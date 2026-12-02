@@ -1568,3 +1568,14 @@ refreshed in a thread), so on the public demo, where the owner met AUDIT 145, ev
 before the page answered. Status: fixed by D216: `Config.moodle_inline` decides it, following `background`
 unless set, and the demo sets it off. `tests/test_moodle_first_run.py` checks that a key saved there answers
 while Moodle has not.
+
+**148. Connections still said a single sign-on Moodle could not be read without the university.** Found on
+2026-12-02 by the owner, reading `_access_view` (D175). For a Moodle that signs in through the university's page
+(`typeoflogin` 2 or 3) the line said Moodle "gives its key to its own app only", so the app read only the course
+pages saved and "reading it by itself needs your university's agreement"; for one with its own form, that
+reading it "would need your password". Both were true at D175 and stopped being so at D208 and D211: the student's
+own key, copied from Moodle's Security keys page, reads their courses either way (with single sign-on its row
+appears once the Moodle app was used, as the key's form says), and D216 says to tap the link again when Moodle
+opens its home page after signing in. Status: fixed: both lines now say the key from «Security keys», in Moodle's
+words in the student's language, lets the app read the courses, the single sign-on's with when its row appears;
+a Moodle closed to apps keeps its line, since no key reads it. `tests/test_connections.py`.

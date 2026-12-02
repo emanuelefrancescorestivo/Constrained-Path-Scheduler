@@ -18362,7 +18362,11 @@ def keep_moodle_access(subscription: Subscription, found: Mapping) -> Subscripti
 
 def _access_view(kept: Mapping, site: str) -> dict:
     """What the student's Moodle said about its sign-in, in the student's words, and
-    what that means for what the app can read (D174, D175)."""
+    what that means for what the app can read (D174, D175). AUDIT 148: since D208 the
+    student's own key, copied from Moodle's Security keys page, reads their courses whether
+    the Moodle signs in through the university or with its own form (with single sign-on its
+    row appears once the Moodle app was used, as `_moodle_key.html` says); only a Moodle
+    closed to apps leaves the app the pages saved and the calendar link."""
     if kept.get("site") != site:
         return {"kind": "unknown", "says": _("Not asked yet.")}
     if not kept.get("ok"):
@@ -18375,21 +18379,24 @@ def _access_view(kept: Mapping, site: str) -> dict:
                 "and the calendar link."
             ),
         }
+    keys = moodle_key_words()["keys"]  # Moodle's own word for the page, in the student's language
     if int(kept.get("login") or 1) in (2, 3):
         providers = ", ".join(kept.get("providers") or ()) or _("your university's page")
         return {
             "kind": "sso",
             "says": _(
-                "Your Moodle signs in through {providers}. It gives its key to its own app only, so this app "
-                "reads the course pages you save; reading it by itself needs your university's agreement.",
+                "Your Moodle signs in through {providers}. Its key from «{keys}» lets this app read your "
+                "courses: its row appears once you have signed in to the Moodle app on your phone.",
                 providers=providers,
+                keys=keys,
             ),
         }
     return {
         "kind": "own",
         "says": _(
-            "Your Moodle signs in with its own form. Reading it by itself would need your password, which "
-            "this app never asks for: it reads the course pages you save."
+            "Your Moodle signs in with its own form. Its key from «{keys}» lets this app read your courses "
+            "without your password, which this app never asks for.",
+            keys=keys,
         ),
     }
 

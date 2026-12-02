@@ -3609,8 +3609,8 @@ MESSAGES: dict[str, str] = {
     "your university's page": "la page de ton université",
     "today at {time}": "aujourd'hui à {time}",
     "this Moodle did not say how it signs in": "ce Moodle n'a pas dit comment s'y connecter",
-    "Your Moodle signs in through {providers}. It gives its key to its own app only, so this app reads the course pages you save; reading it by itself needs your university's agreement.": "Ton Moodle se connecte par {providers}. Il ne donne sa clé qu'à sa propre app : cette app lit donc les pages de cours que tu enregistres ; le lire tout seul demande l'accord de ton université.",
-    "Your Moodle signs in with its own form. Reading it by itself would need your password, which this app never asks for: it reads the course pages you save.": "Ton Moodle se connecte avec son propre formulaire. Le lire tout seul demanderait ton mot de passe, que cette app ne demande jamais : elle lit les pages de cours que tu enregistres.",
+    "Your Moodle signs in through {providers}. Its key from «{keys}» lets this app read your courses: its row appears once you have signed in to the Moodle app on your phone.": "Ton Moodle se connecte par {providers}. Sa clé, dans « {keys} », permet à cette app de lire tes cours : sa ligne apparaît après ta première connexion à l'app Moodle sur ton téléphone.",
+    "Your Moodle signs in with its own form. Its key from «{keys}» lets this app read your courses without your password, which this app never asks for.": "Ton Moodle se connecte avec son propre formulaire. Sa clé, dans « {keys} », permet à cette app de lire tes cours sans ton mot de passe, qu'elle ne demande jamais.",
     # D176: the coach with AI, its answers a day and premium codes
     "A code made here gives premium to the plans that type it in Settings.": "Un code fait ici donne le premium aux plans qui le tapent dans les Réglages.",
     "A new code": "Un nouveau code",

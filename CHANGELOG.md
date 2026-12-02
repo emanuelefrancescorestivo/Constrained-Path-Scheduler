@@ -4,6 +4,9 @@
 
 ### Fixed
 
+- Connections no longer says a Moodle that signs in through the university needs its agreement to be read, nor
+  that one with its own form needs a password: the key from «Security keys» reads the courses either way, and
+  with single sign-on its row appears once the Moodle app was used (AUDIT 148).
 - "Open «Security keys»" lands on Moodle's Security keys page whatever address of the Moodle was typed or
   pasted (its dashboard, a course, Preferences), checked with the Moodle itself; a Moodle that signs in through
   the university says to tap the link again after signing in (AUDIT 146, D216).
