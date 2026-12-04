@@ -21,7 +21,7 @@ from pathlib import Path
 
 import pytest
 
-from cps import sealed, service, sources
+from cps import i18n, sealed, service, sources
 
 pytest.importorskip("fastapi")
 pytest.importorskip("cryptography")
@@ -169,6 +169,35 @@ def test_connections_show_each_link_and_ask_moodle_how_it_signs_in_once(web):
     assert len(ASKED) == 1  # kept for a month
     view = service.connections_view(web.root, service.load_subscription(web.root, token), NOW)
     assert view["attention"] == 0 and view["moodle"]["access"]["kind"] == "sso"
+
+
+def test_how_a_moodle_signs_in_says_its_key_reads_the_courses():
+    """AUDIT 148: since D208 the student's own key, copied from Moodle's Security keys page,
+    reads their courses whether the Moodle signs in through the university or with its own
+    form. The line says so, and no longer that a university's agreement or a password is
+    needed; a Moodle closed to apps keeps its line, a key cannot read it."""
+    site = "https://lms.example.org"
+    sso = service.ask_moodle_access(
+        site, lambda s: {**SIGN_IN, "typeoflogin": 2, "identityproviders": [{"name": "Campus login"}]}, NOW
+    )
+    view = service._access_view(sso, site)
+    assert view["kind"] == "sso"
+    assert view["says"] == (
+        "Your Moodle signs in through Campus login. Its key from «Security keys» lets this app read your "
+        "courses: its row appears once you have signed in to the Moodle app on your phone."
+    )
+    own = service.ask_moodle_access(
+        site, lambda s: {**SIGN_IN, "typeoflogin": 1, "identityproviders": []}, NOW
+    )
+    assert service._access_view(own, site)["says"] == (
+        "Your Moodle signs in with its own form. Its key from «Security keys» lets this app read your "
+        "courses without your password, which this app never asks for."
+    )
+    closed = service.ask_moodle_access(site, lambda s: {**SIGN_IN, "enablemobilewebservice": 0}, NOW)
+    assert service._access_view(closed, site)["kind"] == "closed"
+    with i18n.use("fr"):
+        said = service._access_view(sso, site)["says"]
+    assert said.startswith("Ton Moodle se connecte par Campus login.") and "« Clefs de sécurité »" in said
 
 
 def test_a_moodle_that_does_not_answer_is_asked_again_a_day_later():

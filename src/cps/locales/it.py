@@ -3582,8 +3582,8 @@ MESSAGES: dict[str, str] = {
     "your university's page": "la pagina della tua università",
     "today at {time}": "oggi alle {time}",
     "this Moodle did not say how it signs in": "questo Moodle non ha detto come si accede",
-    "Your Moodle signs in through {providers}. It gives its key to its own app only, so this app reads the course pages you save; reading it by itself needs your university's agreement.": "Al tuo Moodle si accede tramite {providers}. Dà la sua chiave solo alla sua app, quindi questa app legge le pagine dei corsi che salvi; leggerlo da sola richiede l'accordo della tua università.",
-    "Your Moodle signs in with its own form. Reading it by itself would need your password, which this app never asks for: it reads the course pages you save.": "Al tuo Moodle si accede con il suo modulo. Leggerlo da sola richiederebbe la tua password, che questa app non chiede mai: legge le pagine dei corsi che salvi.",
+    "Your Moodle signs in through {providers}. Its key from «{keys}» lets this app read your courses: its row appears once you have signed in to the Moodle app on your phone.": "Al tuo Moodle si accede tramite {providers}. La sua chiave, in «{keys}», permette a questa app di leggere i tuoi corsi: la sua riga compare dopo il tuo primo accesso all'app Moodle sul telefono.",
+    "Your Moodle signs in with its own form. Its key from «{keys}» lets this app read your courses without your password, which this app never asks for.": "Al tuo Moodle si accede con il suo modulo. La sua chiave, in «{keys}», permette a questa app di leggere i tuoi corsi senza la tua password, che non chiede mai.",
     # D176: the coach with AI, its answers a day and premium codes
     "A code made here gives premium to the plans that type it in Settings.": "Un codice creato qui dà il premium ai piani che lo inseriscono nelle Impostazioni.",
     "A new code": "Un nuovo codice",
