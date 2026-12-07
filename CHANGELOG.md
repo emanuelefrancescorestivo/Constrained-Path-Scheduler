@@ -4,6 +4,10 @@
 
 ### Added
 
+- A look of its own, "Il quaderno di Spark" (DECISIONS.md D222): a white page by day and a near-black one by
+  night, the sky of the hour only in each page's header under a faint grid, solid cards with a hairline instead
+  of glass, and orange for what can be tapped. A plan that chose anything in Appearance keeps the look it had; the
+  others start on the new one, and Appearance still offers the old.
 - Your records (DECISIONS.md D221): the longest focus session, the longest streak, the week that added the most
   memory days and the topic that holds longest, on Progress; a timed session that beats the longest says so;
   "Show off" makes a picture of your streak, memory rank or week to share.
@@ -19,6 +23,7 @@
 
 ### Fixed
 
+- Appearance's themes and accents are in Spanish too (AUDIT 151).
 - The memory map's weeks and the memory ranks' named a topic "week of 26 Oct" in every language; they now say
   it in the student's (AUDIT 149).
 - Connections no longer says a Moodle that signs in through the university needs its agreement to be read, nor

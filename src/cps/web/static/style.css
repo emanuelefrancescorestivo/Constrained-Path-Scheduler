@@ -5720,7 +5720,17 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 /* High contrast draws every card's edge. */
 @media (prefers-color-scheme: dark) { :root[data-dark="contrast"]:not([data-theme="light"]) .card { outline: 1px solid var(--line); } }
 :root[data-dark="contrast"][data-theme="dark"] .card { outline: 1px solid var(--line); }
+/* D222: Spark and Evening, the themes of "Il quaderno di Spark". Flat pages and solid cards; unlike the other flat
+   themes they keep the sky of the hour (no --sky-* here), which the rules after the accents draw in the header only. */
+@media (prefers-color-scheme: light) { :root[data-light="spark"]:not([data-theme="dark"]), :root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f5f2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f1e1c; --muted: #6b6964; --line: rgb(31 30 28 / 12%); --accent: #cc420c; --accent-hover: #b33a0a; --accent-soft: rgb(204 66 12 / 10%); --accent-ink: #9e3209; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; } }
+:root[data-light="spark"][data-theme="light"], :root[data-light="spark"][data-theme="light"] body[data-sky] { --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f5f2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f1e1c; --muted: #6b6964; --line: rgb(31 30 28 / 12%); --accent: #cc420c; --accent-hover: #b33a0a; --accent-soft: rgb(204 66 12 / 10%); --accent-ink: #9e3209; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-dark="evening"]:not([data-theme="light"]), :root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --surface-2: #1f2329; --elevated: #171a1f; --material: rgb(23 26 31 / 94%); --text: #f1f2f4; --muted: #a3a7af; --line: rgb(255 255 255 / 10%); --accent: #ff6a2b; --accent-hover: #ff7f47; --accent-soft: rgb(255 106 43 / 20%); --accent-ink: #ff8f5c; --on-accent: #1a0b02; --glass-top: #171a1f; --glass-bottom: #171a1f; } }
+:root[data-dark="evening"][data-theme="dark"], :root[data-dark="evening"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --surface-2: #1f2329; --elevated: #171a1f; --material: rgb(23 26 31 / 94%); --text: #f1f2f4; --muted: #a3a7af; --line: rgb(255 255 255 / 10%); --accent: #ff6a2b; --accent-hover: #ff7f47; --accent-soft: rgb(255 106 43 / 20%); --accent-ink: #ff8f5c; --on-accent: #1a0b02; --glass-top: #171a1f; --glass-bottom: #171a1f; }
 /* An accent chosen (after the themes, so it wins over a theme's own). */
+@media (prefers-color-scheme: light) { :root[data-accent="orange"]:not([data-theme="dark"]), :root[data-accent="orange"]:not([data-theme="dark"]) body[data-sky] { --accent: #cc420c; --accent-hover: #b33a0a; --accent-soft: rgb(204 66 12 / 10%); --accent-ink: #9e3209; --on-accent: #ffffff; } }
+:root[data-accent="orange"][data-theme="light"], :root[data-accent="orange"][data-theme="light"] body[data-sky] { --accent: #cc420c; --accent-hover: #b33a0a; --accent-soft: rgb(204 66 12 / 10%); --accent-ink: #9e3209; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-accent="orange"]:not([data-theme="light"]), :root[data-accent="orange"]:not([data-theme="light"]) body[data-sky] { --accent: #ff6a2b; --accent-hover: #ff7f47; --accent-soft: rgb(255 106 43 / 22%); --accent-ink: #ff8f5c; --on-accent: #1a0b02; } }
+:root[data-accent="orange"][data-theme="dark"], :root[data-accent="orange"][data-theme="dark"] body[data-sky] { --accent: #ff6a2b; --accent-hover: #ff7f47; --accent-soft: rgb(255 106 43 / 22%); --accent-ink: #ff8f5c; --on-accent: #1a0b02; }
 @media (prefers-color-scheme: light) { :root[data-accent="blue"]:not([data-theme="dark"]), :root[data-accent="blue"]:not([data-theme="dark"]) body[data-sky] { --accent: #006ae0; --accent-hover: #005dc5; --accent-soft: rgb(0 106 224 / 12%); --accent-ink: #0a5fc9; --on-accent: #ffffff; } }
 :root[data-accent="blue"][data-theme="light"], :root[data-accent="blue"][data-theme="light"] body[data-sky] { --accent: #006ae0; --accent-hover: #005dc5; --accent-soft: rgb(0 106 224 / 12%); --accent-ink: #0a5fc9; --on-accent: #ffffff; }
 @media (prefers-color-scheme: dark) { :root[data-accent="blue"]:not([data-theme="light"]), :root[data-accent="blue"]:not([data-theme="light"]) body[data-sky] { --accent: #006ae0; --accent-hover: #005dc5; --accent-soft: rgb(0 106 224 / 22%); --accent-ink: #7cb4ff; --on-accent: #ffffff; } }
@@ -5745,6 +5755,71 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 :root[data-accent="violet"][data-theme="light"], :root[data-accent="violet"][data-theme="light"] body[data-sky] { --accent: #7c3aed; --accent-hover: #6d33d1; --accent-soft: rgb(124 58 237 / 12%); --accent-ink: #6d28d9; --on-accent: #ffffff; }
 @media (prefers-color-scheme: dark) { :root[data-accent="violet"]:not([data-theme="light"]), :root[data-accent="violet"]:not([data-theme="light"]) body[data-sky] { --accent: #a78bfa; --accent-hover: #937adc; --accent-soft: rgb(167 139 250 / 22%); --accent-ink: #c4b5fd; --on-accent: #1b0f3d; } }
 :root[data-accent="violet"][data-theme="dark"], :root[data-accent="violet"][data-theme="dark"] body[data-sky] { --accent: #a78bfa; --accent-hover: #937adc; --accent-soft: rgb(167 139 250 / 22%); --accent-ink: #c4b5fd; --on-accent: #1b0f3d; }
+
+/* -- D222: "Il quaderno di Spark", the page itself. Spark (light) and Evening (dark) are full pages:
+   the sky of the hour (D76) is no longer the whole background but the header of every page, under a
+   faint grid, as a notebook page's top; cards are solid, with a hairline instead of glass, which also
+   spares a slow device the blur (D93). The other themes keep their looks. The rules come three times:
+   for each theme followed from the device, then for either chosen outright. */
+@media (prefers-color-scheme: light) { :root[data-light="spark"]:not([data-theme="dark"]) { --grid-line: rgb(40 50 80 / 6%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 10%); } }
+:root[data-light="spark"][data-theme="light"] { --grid-line: rgb(40 50 80 / 6%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 10%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="evening"]:not([data-theme="light"]) { --grid-line: rgb(255 255 255 / 5%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); } }
+:root[data-dark="evening"][data-theme="dark"] { --grid-line: rgb(255 255 255 / 5%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); }
+@media (prefers-color-scheme: light) {
+:root[data-light="spark"]:not([data-theme="dark"]) { background: var(--bg); }
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { position: relative; }
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky]::before {
+  position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
+  background:
+    linear-gradient(to bottom, transparent 30%, var(--bg) 100%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    radial-gradient(circle at 14% 0%, rgb(var(--sky-1) / 75%), rgb(var(--sky-1) / 0%) 55%),
+    radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
+    var(--sky-base);
+}
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
+}
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
+}
+@media (prefers-color-scheme: dark) {
+:root[data-dark="evening"]:not([data-theme="light"]) { background: var(--bg); }
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { position: relative; }
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky]::before {
+  position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
+  background:
+    linear-gradient(to bottom, transparent 30%, var(--bg) 100%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    radial-gradient(circle at 14% 0%, rgb(var(--sky-1) / 75%), rgb(var(--sky-1) / 0%) 55%),
+    radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
+    var(--sky-base);
+}
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
+}
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
+}
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) { background: var(--bg); }
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] { position: relative; }
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky]::before {
+  position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
+  background:
+    linear-gradient(to bottom, transparent 30%, var(--bg) 100%),
+    linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
+    radial-gradient(circle at 14% 0%, rgb(var(--sky-1) / 75%), rgb(var(--sky-1) / 0%) 55%),
+    radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
+    var(--sky-base);
+}
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
+}
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
 /* Each choice's swatch on Appearance: the page, a card and the accent. */
 .swatch.sw-paper { --sw-bg: #f2f2f7; --sw-card: #ffffff; --sw-accent: #006ae0; }
 .swatch.sw-softday { --sw-bg: #ebe8e3; --sw-card: #f7f5f1; --sw-accent: #2c64ad; }
@@ -5754,6 +5829,9 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 .swatch.sw-contrast { --sw-bg: #000000; --sw-card: #0b0b0b; --sw-accent: #3d9bff; }
 .swatch.sw-sky { --sw-bg: #eef5ff; --sw-card: #ffffff; --sw-accent: #006ae0; }
 .swatch.sw-night { --sw-bg: #0b1222; --sw-card: #1a1c23; --sw-accent: #006ae0; }
+.swatch.sw-spark { --sw-bg: #ffffff; --sw-card: #f6f5f2; --sw-accent: #cc420c; } /* D222 */
+.swatch.sw-evening { --sw-bg: #0e1013; --sw-card: #171a1f; --sw-accent: #ff6a2b; }
+.accent-dot.sw-orange { --sw-bg: #cc420c; } /* D222 */
 .accent-dot.sw-blue { --sw-bg: #006ae0; }
 .accent-dot.sw-teal { --sw-bg: #0f766e; }
 .accent-dot.sw-green { --sw-bg: #15803d; }

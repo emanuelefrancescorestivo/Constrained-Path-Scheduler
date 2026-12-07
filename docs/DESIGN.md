@@ -6,6 +6,24 @@ artwork. The code is `src/cps/web/static/style.css` (tokens and components) and
 `src/cps/web/templates/` (screens). Screenshots are retaken by a browser run
 whenever a screen changes, and live in `docs/`.*
 
+## The look: "Il quaderno di Spark" (D222)
+
+The words the screens are made of, so a new one looks like the rest:
+
+| word | what it is | tokens |
+|---|---|---|
+| **page** | plain: white by day (Spark), near-black by night (Evening) | `--bg` |
+| **header** | the sky of the hour (D76) as a band across the top of each page, under a 16 px grid, fading into the page | `--sky-base`, `--sky-1`, `--sky-2`, `--grid-line` |
+| **card** | solid, a hairline round it, no blur, no shadow | `--surface`, `--line`, `--radius` |
+| **field** | a step darker than the card | `--surface-2` |
+| **act** | orange: buttons, links, the selected tab | `--accent`, `--accent-ink` (text), `--on-accent` |
+| **meaning** | red for exams and today, green for done, the course colours for courses | `--danger`, `--ok`, `--c0` … `--c6` |
+| **bars** | the top bar and the tab bar solid, with a hairline | `--bar-shadow` (the tab bar's) |
+| **Spark** | the mascot speaks where the app explains itself | |
+
+Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
+and fails when one is added: a new value comes as a token. The other themes of Appearance (D156) keep their looks.
+
 ## Principles
 
 1. **One question per screen.** Today answers "what now?"; Calendar "when?"; Tasks
@@ -22,7 +40,8 @@ whenever a screen changes, and live in `docs/`.*
 
 ## Tokens
 
-All in `:root` of `style.css`, redefined for dark mode.
+All in `:root` of `style.css`, redefined for dark mode. The table is the first set (D37);
+D156's themes and D222's Spark and Evening redefine them per theme.
 
 | group | tokens | values (light / dark) |
 |---|---|---|

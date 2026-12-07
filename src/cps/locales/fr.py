@@ -4552,4 +4552,8 @@ MESSAGES: dict[str, str] = {
     "sessions this week": "sessions cette semaine",
     "studied, day by day": "étudié, jour après jour",
     "your memory rank": "ton rang de mémoire",
+    # D222, AUDIT 151: Appearance's themes and accents
+    "A white page, the sky of the hour in its header.": "Une page blanche, le ciel de l'heure dans son en-tête.",
+    "Near-black, the evening sky in its header.": "Presque noir, le ciel du soir dans son en-tête.",
+    "Orange": "Orange",
 }

@@ -65,9 +65,14 @@ def _grounds() -> list[tuple[str, dict[str, str]]]:
         ("light", {"surface": "#ffffff", "text": "#000000", "muted": "rgb(60 60 67 / 75%)"}),
         ("dark", {"surface": "#1a1c23", "text": "#ffffff", "muted": "rgb(235 235 245 / 60%)"}),
     ]
-    for key, _n, _l in service.LIGHT_THEMES[1:]:
+    # Sky and Night are the root's own tokens (above); every other theme has its block (D222's too).
+    for key, _n, _l in service.LIGHT_THEMES:
+        if key == "sky":
+            continue
         out.append(("light", _block(f':root[data-light="{key}"][data-theme="light"]', THEMES)))
-    for key, _n, _l in service.DARK_THEMES[1:]:
+    for key, _n, _l in service.DARK_THEMES:
+        if key == "night":
+            continue
         out.append(("dark", _block(f':root[data-dark="{key}"][data-theme="dark"]', THEMES)))
     return out
 
@@ -103,8 +108,8 @@ def test_every_title_reads_on_its_tint_in_every_theme():
             # What is over: the muted text on a 6 % tint.
             under = _mix(cc, surface, 0.06)
             pairs.append((_ratio(_paint(ground["muted"], under), under), f"{mode} past {cc} on {surface}"))
-    # Six themes and the two before them, eight colours, three backgrounds each.
-    assert len(pairs) == 8 * 8 * 3
+    # Eight themes (D222's two among them) and the two before them, eight colours, three backgrounds each.
+    assert len(pairs) == 10 * 8 * 3
     assert all(ratio >= 4.5 for ratio, _ in pairs), [p for p in pairs if p[0] < 4.5]
     lowest = min(pairs)
     # D157 quotes the lowest: the muted title of a past violet class on Soft day's cards.

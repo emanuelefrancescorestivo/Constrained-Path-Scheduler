@@ -9297,11 +9297,15 @@ def set_theme(subscription: Subscription, theme: str) -> Subscription:
 # theme, each used when its mode is (Appearance's Automatic follows the device), and one accent for
 # both. The sky (D73, D76) stays the start; the others are flat. Their colours are in style.css.
 LIGHT_THEMES: tuple[tuple[str, str, str], ...] = (
+    # D222 (the owner chose "Il quaderno di Spark": Notion's page, Strava's activity, Symmetry's
+    # evening, a notebook's gestures): a white page, the sky of the hour in the header only, solid cards.
+    ("spark", "Spark", "A white page, the sky of the hour in its header."),
     ("sky", "Sky", "The sky of the hour behind glass cards."),
     ("paper", "Paper", "A flat grey page and white cards, no sky."),
     ("softday", "Soft day", "Less glare: warm grey and off-white."),
 )
 DARK_THEMES: tuple[tuple[str, str, str], ...] = (
+    ("evening", "Evening", "Near-black, the evening sky in its header."),  # D222
     ("night", "Night sky", "The night's sky behind glass cards."),
     ("calm", "Calm night", "A flat page, lighter cards, clear edges."),
     ("graphite", "Graphite", "Neutral greys, as a phone's own dark mode."),
@@ -9309,6 +9313,7 @@ DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("contrast", "High contrast", "Black, white and outlined edges."),
 )
 ACCENTS: tuple[tuple[str, str], ...] = (
+    ("orange", "Orange"),  # D222: one colour to act, as Strava's
     ("auto", "Automatic"),
     ("blue", "Blue"),
     ("teal", "Teal"),
@@ -9317,7 +9322,9 @@ ACCENTS: tuple[tuple[str, str], ...] = (
     ("rose", "Rose"),
     ("violet", "Violet"),
 )
-PALETTE_START = {"light": "sky", "dark": "night", "accent": "auto"}
+PALETTE_START = {"light": "spark", "dark": "evening", "accent": "orange"}  # D222; D156 started on the sky
+# The themes that draw the sky of the hour, whole or in the header (D222).
+SKY_THEMES = {"sky", "spark", "night", "evening"}
 _PALETTE_CHOICES = {
     "light": [k for k, _n, _l in LIGHT_THEMES],
     "dark": [k for k, _n, _l in DARK_THEMES],
@@ -9326,7 +9333,7 @@ _PALETTE_CHOICES = {
 
 
 def palette_of(subscription: Subscription | None) -> dict[str, str]:
-    """A plan's light theme, dark theme and accent (D156); the sky and its accent of the hour
+    """A plan's light theme, dark theme and accent (D156); since D222 Spark, Evening and orange
     until the student chooses."""
     chosen = (subscription.options.get("palette") if subscription else None) or {}
     out = dict(PALETTE_START)

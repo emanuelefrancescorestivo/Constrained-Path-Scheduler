@@ -58,14 +58,14 @@ def test_each_part_says_what_it_is_set_to(tmp_path):
     assert look == {
         "Language": "English",
         "Appearance": "Automatic",
-        "Themes": "Sky · Night sky",
-        "Accent": "Automatic",
+        "Themes": "Spark · Evening",  # the look a plan starts on (D222)
+        "Accent": "Orange",
     }
     # A change shows on its card.
     changed = service.set_palette(service.set_theme(sub, "dark"), "accent", "teal")
     changed = service.set_palette(changed, "dark", "graphite")
     look = _values(service.settings_overview(tmp_path, changed, now=NOW), "look")
-    assert look["Appearance"] == "Dark" and look["Themes"] == "Sky · Graphite" and look["Accent"] == "Teal"
+    assert look["Appearance"] == "Dark" and look["Themes"] == "Spark · Graphite" and look["Accent"] == "Teal"
     signed_in = service.settings_overview(
         tmp_path, sub, login={"email": "student@example.org", "confirmed": False}, now=NOW
     )
