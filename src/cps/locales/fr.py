@@ -4604,4 +4604,6 @@ MESSAGES: dict[str, str] = {
     "{recalled} of {n} self-tests recalled.": "{recalled} sur {n} auto-tests rappelés.",
     "{time} of study.": "{time} d’étude.",
     "{time} of {course}.": "{time} de {course}.",
+    # AUDIT 153: no step up without a point
+    "Nobody has a point yet this week: the first session done takes a step on the podium.": "Personne n’a encore de point cette semaine : la première séance faite monte sur le podium.",
 }

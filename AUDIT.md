@@ -1605,3 +1605,10 @@ a theme or accent added without its four languages fails.
 `showcard.svg` and its page's words (`SHOW_WORDS`) sat inside `create_app`, out of the test's reach. D221's words had
 all been translated by hand, so nothing was missing; a sentence added there later would have slipped through, as
 AUDIT 151's did. Status: fixed: the test reads the SVG templates too, and `SHOW_WORDS` is a module table it lists.
+
+**153. A friend with no point could move up a league.** Found on 2026-12-07 on the public demo after D223: at a
+week's start every friend has zero points, and the podium showed three of them, ties broken by name. The rule was
+D189's: the top three by rank move up at the week's end, so in a week where nobody studied, three friends would have
+moved up for their names. Status: fixed, the owner's rule ("chi ha 0 punti non sale"): `crests.league_move` moves
+nobody up without a point, and the podium holds only those who go up, so at a week's start it is empty and says the
+first session done takes a step. `tests/test_crests.py`.

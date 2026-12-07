@@ -8466,7 +8466,7 @@ def settle_league(
                 names[profile.token] = profile.handle
             order = _crests.ranking(points, names)
             rank = order.index(subscription.token) + 1
-            move = _crests.league_move(rank, len(order), days)
+            move = _crests.league_move(rank, len(order), days, points=mine)
             results.append(
                 {
                     "week": monday.isoformat(),
@@ -8511,7 +8511,7 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     for rank, key in enumerate(order, start=1):
         _key, profile, sub = next(r for r in rows if r[0] == key)
         crest = crest_of(store, sub)
-        move = _crests.league_move(rank, size, days_of[key]) if enough else 0
+        move = _crests.league_move(rank, size, days_of[key], points=points[key]) if enough else 0
         public = profile.public() if profile else {"handle": "", "initial": "?", "hue": "c0", "face": None}
         if key == subscription.token and not public.get("face"):
             public = {**public, "face": avatar_of(sub)}  # their own avatar, shared or not
@@ -8523,7 +8523,7 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
                 "points": points[key],
                 "level": crest["n"],
                 "metal": crest["league"],
-                "zone": "up" if enough and rank <= _crests.LEAGUE_MOVE else "down" if move < 0 else "stay",
+                "zone": "up" if move > 0 else "down" if move < 0 else "stay",  # AUDIT 153: a point to go up
                 "days": days_of[key],
             }
         )
@@ -8534,8 +8534,9 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
         "profile": me is not None,
         # D223: the top three on a podium once the table moves anyone, the rest below it;
         # the steps wear the metal of the league they climb to (Aurora's own at the top).
-        "podium": table[: _crests.LEAGUE_MOVE] if enough else [],
-        "below": table[_crests.LEAGUE_MOVE :] if enough else table,
+        # AUDIT 153: only those who go up stand on it, so at a week's start, all at zero, it is empty.
+        "podium": [r for r in table if r["zone"] == "up"],
+        "below": [r for r in table if r["zone"] != "up"],
         "step_metal": _step_metal(tier),
         "lower_metal": _crests.LEAGUES[max(tier - 1, 0)],
         **_league_words(tier),
@@ -8686,7 +8687,7 @@ def league_week_view(
         "points": int(found.get("points", 0)),
         "up": to > was,
         "down": to < was,
-        "place": rank if rank <= _crests.LEAGUE_MOVE else 0,
+        "place": rank if rank <= _crests.LEAGUE_MOVE and found.get("points", 0) else 0,
         "step_metal": _step_metal(was),
         "week": format_date(monday, "day"),
         "week_end": format_date(monday + timedelta(days=6), "day"),
@@ -8725,7 +8726,7 @@ def league_result(subscription: Subscription, now: datetime | None = None) -> di
         "points": int(found.get("points", 0)),
         "up": to > int(found["from"]),
         "down": to < int(found["from"]),
-        "place": rank if rank <= _crests.LEAGUE_MOVE else 0,  # D223: on the podium, its step
+        "place": rank if rank <= _crests.LEAGUE_MOVE and found.get("points", 0) else 0,  # D223: its step
         "step_metal": _step_metal(int(found["from"])),
         **_league_words(to),
     }

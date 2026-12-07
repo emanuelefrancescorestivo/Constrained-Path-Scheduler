@@ -269,15 +269,17 @@ def ladder(family: Family) -> str:
     return family.unit.replace("{n}", numbers) if "{n}" in family.unit else numbers
 
 
-def league_move(rank: int, size: int, days_studied: int) -> int:
+def league_move(rank: int, size: int, days_studied: int, *, points: int) -> int:
     """What a week's rank does to the league (+1 up, -1 down, 0 stays): the top
     `LEAGUE_MOVE` up and the bottom `LEAGUE_MOVE` down, unless they studied on
     `LEAGUE_FLOOR_DAYS` days of the week; a table under `LEAGUE_LEAST` moves no one.
-    Ranks start at 1; with six or fewer, the top three move up and nobody down."""
+    Ranks start at 1; with six or fewer, the top three move up and nobody down.
+    AUDIT 153 (the owner, 2026-12-07): nobody moves up without a point, so a week where
+    friends tie at zero does not send the first three by name up a league."""
     if size < LEAGUE_LEAST:
         return 0
     if rank <= LEAGUE_MOVE:
-        return 1
+        return 1 if points > 0 else 0
     if size > 2 * LEAGUE_MOVE and rank > size - LEAGUE_MOVE and days_studied < LEAGUE_FLOOR_DAYS:
         return -1
     return 0

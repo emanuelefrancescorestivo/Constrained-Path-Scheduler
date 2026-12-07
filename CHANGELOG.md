@@ -29,6 +29,7 @@
 
 ### Fixed
 
+- Nobody moves up a league without a point: a week where friends tie at zero sends no one up (AUDIT 153).
 - The share cards' words are checked for every language like the rest of the app (AUDIT 152).
 - Appearance's themes and accents are in Spanish too (AUDIT 151).
 - The memory map's weeks and the memory ranks' named a topic "week of 26 Oct" in every language; they now say

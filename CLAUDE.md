@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 1870 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 1887 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 1871 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 1888 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -76,7 +76,7 @@ more than an impressive number.
 | `rolling.py` | receding-horizon replanning built on `clock.py` and `plan.py`, per-topic exams, topics that appear when taught |
 | `assistant.py` | the product's scheduler: deadlines (EDF), weekly budget, days off, exam practice (taking turns, D46), self-testing, free time; sessions the student moved (pins); a recent week of a course with quizzes in class held at 95 % (`Topic.ready_until`, `Preferences.ready_below`, D194) |
 | `progress.py` | the streak (studied, rest, forgiven, missed days; repaired and paused days, D126), a pair's days in a row both studied (D127), the week, the day grid, full weeks and the Sundays they end on (`full_week_ends`, D189): pure functions of sessions and reports (DECISIONS.md D8, D9) |
-| `crests.py` | D189: the level from every point (level n from 50·n·(n−1), Spark to Mastery), twenty badge families of four tiers (bronze, silver, gold, ice) and four rare ones, each tier's day from events or a best (`tiers_from_events`, `UNDATED`), the weekly league's rules (the top three up, the bottom three down unless three days studied, none under four, `league_move`), ties by name: pure functions |
+| `crests.py` | D189: the level from every point (level n from 50·n·(n−1), Spark to Mastery), twenty badge families of four tiers (bronze, silver, gold, ice) and four rare ones, each tier's day from events or a best (`tiers_from_events`, `UNDATED`), the weekly league's rules (the top three up with a point at least, AUDIT 153, the bottom three down unless three days studied, none under four, `league_move`), ties by name: pure functions |
 | `trends.py` | the trajectory: week-by-week hours, sessions kept, study load (minutes × effort), the 4-week average, courses, parts of the day: pure functions (D22, D23); the climb, the hours added up with a flag at each milestone (D100) |
 | `insights.py` | D80: what a student's own data says, each shown once there is enough of it: starting on time, focus, when they remember best, memory against the forecast; the pace against their own limit and usual weeks, which never asks for more: pure functions |
 | `learning.py` | D82: Your memory, progress only spaced recall can grow: the median stability of the taught topics over the weeks, today's map in four levels of predicted recall, the memory days the week's reviews added, recall reps: pure functions over the plan's FSRS replay; D217: memory ranks, a topic's stability against floors in the crests' metals and Mastery, ranked once a self-test on it is answered, a course's the median, the student's after ten (`rank`, `ranks`, `RANK_FLOORS`, `RANK_OVERALL_LEAST`) |
