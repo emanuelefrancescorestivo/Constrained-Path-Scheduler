@@ -16679,8 +16679,57 @@ def records_view(
     }
 
 
-SHOW_KINDS = ("streak", "rank", "week")  # the share cards (D221)
+# The share cards (D221; D224 added the last session and the league).
+SHOW_KINDS = ("session", "streak", "rank", "week", "league")
 SHOW_BACKGROUNDS = ("sky", "garden", "night", "ember")
+# D224: the last session's card in scenes drawn after the owner's board, and "photo", the student's
+# own picture behind its words, put together on the device: the picture is never sent.
+SHOW_STYLES = ("desk", "library", "night", "receipt", "numbers", "photo")
+
+
+def _last_session_card(store: str | os.PathLike, subscription: Subscription) -> dict | None:
+    """The diary's newest session (D224), as its share card says it: the course, how long, the
+    day, and what that day's self-tests of the course showed when it was saved (D218)."""
+    posts = social.posts_of(_store(store), subscription.token, "session", limit=1)
+    if not posts:
+        return None
+    post = posts[0]
+    data = post.data
+    minutes = int(data.get("minutes") or 0)
+    learned = _learned_words(data.get("learned"))
+    return {
+        "course": str(data.get("course") or ""),
+        "minutes": minutes,
+        "duration": duration_words(minutes) if minutes else "",
+        "day": format_date(date.fromisoformat(post.day), "day_short"),
+        "timed": bool(data.get("timed")),
+        "answered": int(learned["answered"]) if learned else 0,
+        "recalled": int(learned["recalled"]) if learned else 0,
+        "added": int(learned["added"]) if learned else 0,
+        "rank": learned["rank"] if learned else None,
+    }
+
+
+def share_text(card: Mapping, streak: int) -> str:
+    """The words a session's card sends as a message (D224, WhatsApp's link): its numbers only,
+    no address, so nothing of the plan leaves with them."""
+    parts = [
+        _("{time} of {course}.", time=card["duration"], course=card["course"])
+        if card["course"]
+        else _("{time} of study.", time=card["duration"])
+    ]
+    if card["answered"]:
+        parts.append(
+            _n(
+                "{recalled} of {n} self-test recalled.",
+                "{recalled} of {n} self-tests recalled.",
+                card["answered"],
+                recalled=card["recalled"],
+            )
+        )
+    if streak:
+        parts.append(_n("{n} day in a row.", "{n} days in a row.", streak))
+    return " ".join(parts)
 
 
 def showoff_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
@@ -16696,6 +16745,9 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
         if ranked:
             best_course = max(ranked, key=lambda c: c["rank"]["step"])
     me = social.get_profile(_store(store), subscription.token)
+    found = _last_session_card(store, subscription)
+    session = found if found and found["minutes"] else None
+    streak = day["streak"] if day else 0
     week = None
     if subscription.plan is not None:
         learning = learning_view(store, subscription, now)
@@ -16719,6 +16771,12 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
         ),
         "week": week if week and (week["done"] or week["added"]) else None,
         "backgrounds": list(SHOW_BACKGROUNDS),
+        # D224: the diary's newest session, its message's words, and last week's league.
+        "session": session,
+        "text": share_text(session, streak) if session and session["minutes"] else "",
+        "league": league_week_view(store, subscription, now),
+        "streak_count": streak,
+        "styles": list(SHOW_STYLES),
     }
 
 

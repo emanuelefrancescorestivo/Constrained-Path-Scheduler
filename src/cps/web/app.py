@@ -63,7 +63,7 @@ from starlette.datastructures import UploadFile
 
 from cps import service
 
-from . import charts, covers, forms, icon, icons, mathml, sky
+from . import charts, covers, forms, icon, icons, mathml, sharecards, sky
 from .limits import Limiter
 
 HERE = Path(__file__).parent
@@ -139,6 +139,34 @@ RECALL_WORDS = {
     "most": "Most",
     "all": "All",
     "skipped": "Skipped",
+}
+
+# The share cards' words (D221, D224), translated where they are shown.
+SHOW_WORDS = {
+    "kinds": {
+        "session": "Your last session",
+        "streak": "Your streak",
+        "rank": "Your memory rank",
+        "week": "Your week",
+        "league": "Last week's league",
+    },
+    "empty": {
+        "session": "A card of your session comes with a session saved in the diary.",
+        "streak": "A streak starts with a day studied.",
+        "rank": "A rank comes with a self-test answered.",
+        "week": "A week to show starts with a session done.",
+        "league": "The league's card comes once a week of the league is over.",
+    },
+    "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
+    # D224: the session card's scenes, after the owner's board.
+    "styles": {
+        "desk": "Desk",
+        "library": "Library",
+        "night": "Night",
+        "receipt": "Receipt",
+        "numbers": "Numbers",
+        "photo": "Your photo",
+    },
 }
 
 
@@ -1612,18 +1640,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
 
     # D221: show off, the share cards. Their words, in the page's language.
-    SHOW_WORDS = {
-        "kinds": {"streak": "Your streak", "rank": "Your memory rank", "week": "Your week"},
-        "empty": {
-            "streak": "A streak starts with a day studied.",
-            "rank": "A rank comes with a self-test answered.",
-            "week": "A week to show starts with a session done.",
-        },
-        "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
-    }
 
     @app.get("/p/{token}/show", response_class=HTMLResponse)
-    def show(request: Request, token: str, bg: str = "sky") -> HTMLResponse:
+    def show(request: Request, token: str, bg: str = "sky", style: str = "desk") -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -1633,23 +1652,33 @@ def create_app(config: Config | None = None) -> FastAPI:
             "show.html",
             token=token,
             view=service.showoff_view(store, subscription, config.clock()),
-            kinds=service.SHOW_KINDS,
+            kinds=[k for k in service.SHOW_KINDS if k != "session"],
             bg=chosen,
+            style=style if style in service.SHOW_STYLES else "desk",
             KIND_WORDS=SHOW_WORDS["kinds"],
             EMPTY_WORDS=SHOW_WORDS["empty"],
             BG_WORDS=SHOW_WORDS["bgs"],
+            STYLE_WORDS=SHOW_WORDS["styles"],
             tab="progress",
         )
 
     @app.get("/p/{token}/show/{kind}.svg")
-    def show_card(request: Request, token: str, kind: str, bg: str = "sky") -> Response:
-        """D221: one share card as an SVG of 1080 by 1920."""
+    def show_card(request: Request, token: str, kind: str, bg: str = "sky", style: str = "desk") -> Response:
+        """D221: one share card as an SVG of 1080 by 1920; D224: the session's in a scene."""
         subscription = load(token)
         if subscription is None or kind not in service.SHOW_KINDS:
             return Response(status_code=404)
         view = service.showoff_view(store, subscription, config.clock())
         if not view[kind]:
             return Response(status_code=404)
+        if kind == "session":
+            body = sharecards.session_card(
+                view["session"],
+                style if style in service.SHOW_STYLES else "desk",
+                view["handle"],
+                view["streak_count"],
+            )
+            return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
         body = templates.get_template("showcard.svg").render(
             kind=kind,
             card=view,

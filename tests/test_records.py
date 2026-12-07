@@ -151,3 +151,75 @@ def test_the_week_card_counts_the_sessions_done_this_week(tmp_path):
     sub = service.report_session(sub, service.session_id(first), "done", now=after)
     week = service.showoff_view(tmp_path, sub, after)["week"]
     assert week["done"] == 1 and week["planned"] >= 1
+
+
+# --------------------------------------------------------------------------- #
+# D224: the last session's card in scenes, the photo, WhatsApp, the league
+# --------------------------------------------------------------------------- #
+
+
+def test_the_last_session_s_card_says_the_diary_s_newest(tmp_path):
+    from cps.web import sharecards
+
+    sub = _plan(tmp_path)
+    assert service.showoff_view(tmp_path, sub, START)["session"] is None
+    at = START + timedelta(days=1, hours=8)
+    form = {"course": "Algebra 3", "minutes": "52", "effort": "5", "progress": "3", "visibility": "me"}
+    service.log_session(tmp_path, sub, form, now=at)
+    view = service.showoff_view(tmp_path, service.load_subscription(tmp_path, sub.token), at)
+    card = view["session"]
+    assert (card["course"], card["minutes"], card["duration"], card["answered"]) == (
+        "Algebra 3",
+        52,
+        "52 min",
+        0,
+    )
+    # The message carries the numbers only: no address leaves with it.
+    assert view["text"].startswith("52 min of Algebra 3.") and "http" not in view["text"]
+    assert service.share_text({**card, "answered": 14, "recalled": 12}, 35) == (
+        "52 min of Algebra 3. 12 of 14 self-tests recalled. 35 days in a row."
+    )
+    # Every scene draws the same words, the long course name smaller rather than cut.
+    for style in service.SHOW_STYLES:
+        svg = sharecards.session_card(card, style, "ada_b", 3)
+        assert svg.startswith('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920"')
+        assert "Algebra 3" in svg and "52 min" in svg and "@ada_b" in svg, style
+    assert sharecards.fit("Statistica descrittiva e inferenziale", 900, 104) < 104
+    assert sharecards.fit("Algebra 3", 900, 104) == 104
+    # The words are escaped: a course is the student's own text.
+    assert "&lt;b&gt;" in sharecards.session_card({**card, "course": "<b>x"}, "desk", "", 0)
+    # "photo" has no ground of its own: the device lays the student's picture under it.
+    assert '<rect width="1080" height="1920"' not in sharecards.session_card(card, "photo", "", 0)
+
+
+def test_the_show_off_page_offers_the_scenes_the_photo_and_whatsapp(tmp_path):
+    pytest.importorskip("fastapi")
+    from urllib.parse import quote
+
+    from fastapi.testclient import TestClient
+
+    from cps.web import Config, create_app
+
+    sub = _plan(tmp_path)
+    at = START + timedelta(days=1, hours=8)
+    form = {"course": "Algebra 3", "minutes": "40", "effort": "5", "progress": "3", "visibility": "me"}
+    service.log_session(tmp_path, sub, form, now=at)
+    config = Config(store=tmp_path, clock=lambda: at, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as web:
+        page = unescape(web.get(f"/p/{sub.token}/show?style=receipt").text)
+        assert f'<img src="/p/{sub.token}/show/session.svg?style=receipt"' in page
+        for style in service.SHOW_STYLES:
+            assert f"/p/{sub.token}/show?style={style}&bg=sky#session" in page
+        message = service.showoff_view(tmp_path, service.load_subscription(tmp_path, sub.token), at)["text"]
+        assert f'href="https://wa.me/?text={quote(message)}"' in page
+        card = web.get(f"/p/{sub.token}/show/session.svg?style=numbers")
+        assert card.status_code == 200 and "40 min" in card.text
+        assert web.get(f"/p/{sub.token}/show/session.svg?style=nothing").status_code == 200  # the desk
+        photo = unescape(web.get(f"/p/{sub.token}/show?style=photo").text)
+        # The picture is put together on the device: a canvas and a file field, nothing to upload.
+        assert "data-show-canvas" in photo and 'type="file" accept="image/*"' in photo
+        assert "<form" not in photo[photo.index('id="session"') : photo.index("More cards")]
+        assert "needs this page's script" in photo
+        assert web.get(f"/p/{sub.token}/show/league.svg").status_code == 404  # no week of the league yet
+    js = (Path(service.__file__).parent / "web" / "static" / "showoff.js").read_text(encoding="utf-8")
+    assert "createImageBitmap(file)" in js and "fetch(" not in js  # read on the device, never sent

@@ -1599,3 +1599,9 @@ an error. Status: fixed before release: `pyproject.toml` ships `templates/*.svg`
 not on it, so when D201 brought Spanish the 23 names and lines were missed, and a Spanish page said "Paper",
 "Night sky", "Teal". Status: fixed: the Spanish entries are written, and the test now reads the three tables, so
 a theme or accent added without its four languages fails.
+
+**152. The share cards' words were outside the translation check.** Found on 2026-12-07 while adding D224:
+`tests/test_i18n.py` read the templates ending in `.html` and a list of tables, but D221's card template is
+`showcard.svg` and its page's words (`SHOW_WORDS`) sat inside `create_app`, out of the test's reach. D221's words had
+all been translated by hand, so nothing was missing; a sentence added there later would have slipped through, as
+AUDIT 151's did. Status: fixed: the test reads the SVG templates too, and `SHOW_WORDS` is a module table it lists.

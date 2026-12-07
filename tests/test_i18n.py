@@ -55,7 +55,8 @@ TEMPLATE_CALL = re.compile(r"\b(_n|_h|_)\(\s*" + _LITERAL + r"(?:\s*,\s*" + _LIT
 
 def template_sentences() -> set[str]:
     found: set[str] = set()
-    for path in (SRC / "web" / "templates").glob("*.html"):
+    # AUDIT 152: the share cards' SVG templates hold sentences too (D221).
+    for path in [*(SRC / "web" / "templates").glob("*.html"), *(SRC / "web" / "templates").glob("*.svg")]:
         for name, first, second in TEMPLATE_CALL.findall(path.read_text(encoding="utf-8")):
             found.add(ast.literal_eval(first))
             if name == "_n" and second:
@@ -75,6 +76,7 @@ def indirect_sentences() -> set[str]:
         *(label for _, label in service.MILESTONES),
         *service.WEEKDAY_NAMES,
         *web.OUTCOME_WORDS.values(),
+        *(w for table in web.SHOW_WORDS.values() for w in table.values()),  # the share cards (AUDIT 152)
         *web.RECALL_WORDS.values(),
         *(word for _, word in web.FAMILIARITY),
         *web.TASK_NOTICES.values(),

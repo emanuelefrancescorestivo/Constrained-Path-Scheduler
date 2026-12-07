@@ -396,6 +396,11 @@ def test_the_week_s_own_screen_puts_the_student_on_their_step(tmp_path, web, lea
     assert "From Monday you play in the Silver league." in page
     assert '<span class="podium-step"><span>1</span></span>' in page
     assert "The week of 28 September to 4 October" in page
+    # D224: its card to share, the step in the metal of the league reached.
+    assert f'href="/p/{ada.token}/show#league"' in page
+    card = web.get(f"/p/{ada.token}/show/league.svg")
+    assert card.status_code == 200 and "Up to the Silver league" in unescape(card.text)
+    assert 'stop-color="#f5f7fa"' in card.text  # the first step's silver
 
 
 def test_off_the_podium_the_week_s_screen_has_no_step(tmp_path, league):

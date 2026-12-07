@@ -4,6 +4,9 @@
 
 ### Added
 
+- Share your last session (DECISIONS.md D224): its card on a desk, in a library, at night, as a receipt or as the
+  numbers alone, or on your own photo, put together on your phone and never sent; a link to send its numbers on
+  WhatsApp; last week's league as a card too.
 - The league's podium (DECISIONS.md D223): the week's top three on a stage, each on a step in the metal of the
   league they climb to, under a cone of light; the stage is light by day and dark at night. Last week's result
   has its own screen, opened from Today on the new week's first days.
@@ -26,6 +29,7 @@
 
 ### Fixed
 
+- The share cards' words are checked for every language like the rest of the app (AUDIT 152).
 - Appearance's themes and accents are in Spanish too (AUDIT 151).
 - The memory map's weeks and the memory ranks' named a topic "week of 26 Oct" in every language; they now say
   it in the student's (AUDIT 149).
