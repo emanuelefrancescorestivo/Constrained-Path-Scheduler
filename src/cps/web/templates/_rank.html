@@ -1,0 +1,12 @@
+{# Memory ranks (D217): how long a topic holds 90 % without a review, in the crests'
+   metals (D189), Mastery in the aurora's. The crest's shape and metals are D189's
+   classes; it carries the division alone, and the words beside it say the rank. #}
+{% set RANK_METAL = {"bronze": "bronze", "silver": "silver", "gold": "gold", "ice": "ice", "mastery": "aurora"} %}
+
+{% macro rank_crest(r, size="md") -%}
+<span class="crest crest-{{ size }} rank-crest metal-{{ RANK_METAL[r.tier] }}" aria-hidden="true"><span class="crest-inner"><b>{{ r.roman or "★" }}</b></span></span>
+{%- endmacro %}
+
+{% macro rank_chip(r) -%}
+<span class="rank-chip rank-{{ r.tier }}">{{ r.name }}</span>
+{%- endmacro %}

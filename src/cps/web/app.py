@@ -3029,6 +3029,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             else None,
             moodle_list=service.moodle_list(subscription),
             courses=courses,
+            # D217: each course's memory rank on its card
+            course_ranks={
+                c["course"].casefold(): c["rank"]
+                for c in (service.memory_ranks(subscription, config.clock()) or {}).get("courses", [])
+                if c["rank"]
+            },
             tab="courses",
             saved=notice or (_notice(saved) if saved else None),
             class_link=class_link,

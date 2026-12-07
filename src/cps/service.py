@@ -5173,7 +5173,48 @@ def _memory_words(gain: Mapping | None, answer: str | None, zone: ZoneInfo, now:
         "added": max(0, round(gain["added"])),
         "holds": format_date(gain["holds"], "short"),
         "next": _when(datetime.fromisoformat(gain["next"]).astimezone(zone), now) if gain["next"] else None,
+        "rank": _rank_change(gain, after) if "stability" in gain else None,
     }
+
+
+def rank_words(found: _learning.Rank | None) -> dict | None:
+    """A memory rank (D217) as the pages say it: "Silver II", its tier for its colour,
+    the days it starts at, and the next rank with the days it starts at."""
+    if found is None:
+        return None
+    following = _learning.rank(found.next_floor) if found.next_floor is not None else None
+    return {
+        "name": _rank_name(found),
+        "tier": found.tier,
+        "division": found.division,
+        "roman": ("", "I", "II", "III")[found.division],
+        "step": found.step,
+        "floor": round(found.floor),
+        "next": _rank_name(following) if following else None,
+        "next_days": round(found.next_floor) if found.next_floor is not None else None,
+    }
+
+
+RANK_TIER_WORDS = {"bronze": "Bronze", "silver": "Silver", "gold": "Gold", "ice": "Ice", "mastery": "Mastery"}
+
+
+def _rank_name(found: _learning.Rank) -> str:
+    tier = _(RANK_TIER_WORDS[found.tier])
+    return f"{tier} {('', 'I', 'II', 'III')[found.division]}".strip()
+
+
+def _rank_change(gain: Mapping, after: float) -> dict | None:
+    """What an answered self-test did to its topic's rank (D217): a first rank, one
+    up, or one down after a recall forgotten; None when it stays, or stays unranked."""
+    before = _learning.rank(after - gain["added"]) if gain.get("ranked_before") else None
+    now_rank = _learning.rank(after)
+    if now_rank is None or (before is not None and before.step == now_rank.step):
+        return None
+    change = "first" if before is None else "up" if now_rank.step > before.step else "down"
+    # A new metal is the one moment celebrated (D30): a division or a first rank is said
+    # without confetti, so the one D125 keeps for a recall against the odds stays rare.
+    new_tier = change == "up" and before is not None and before.tier != now_rank.tier
+    return {**(rank_words(now_rank) or {}), "change": change, "days": round(after), "new_tier": new_tier}
 
 
 def _stakes(gain: Mapping | None, answer: str | None, day: date) -> dict | None:
@@ -14288,6 +14329,7 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
     for session in sorted(plan.sessions, key=lambda x: x.start_day):
         coming.setdefault(session.title, []).append(session)
     out: dict[str, dict] = {}
+    answered: set[str] = set()  # D217: topics with a self-test answered so far, so ranked
     for session in sorted(plan.history + plan.sessions, key=lambda x: x.start_day):
         if session.title not in states or session.outcome in _NO_MEMORY:
             continue
@@ -14315,7 +14357,12 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
                 "exam": plan.settings.start + timedelta(days=exam),
                 # How long it then holds, for a topic's first month (D130).
                 "stability": after.stability,
+                # D217: whether the topic had a rank before this session (a self-test
+                # answered earlier), for the rank this answer gives or changes.
+                "ranked_before": session.title in answered,
             }
+        if session.kind in _REVIEW_KINDS and session.grade in _GRADES:
+            answered.add(session.title)
         states[session.title] = (after, session.start_day)
     return out
 
@@ -16211,6 +16258,8 @@ def learning_view(
     now_strength = _learning.strength([t.stability for t in topics]) or 0.0
     first = next((v for v in series if v is not None), None)
     return {
+        # D217: the memory ranks, by course and in all.
+        "ranks": _ranks_view(topics, _answered_topics(plan), colours),
         "strength": round(now_strength),
         "milestone": _learning.milestone(now_strength),
         # The first week's strength, when the weeks shown have grown it.
@@ -16227,6 +16276,70 @@ def learning_view(
         "map": tiles,
         "topics": len(topics),
     }
+
+
+def _answered_topics(plan: PlanReport) -> set[str]:
+    """The topics with a self-test the student answered (D217): the ranked ones."""
+    return {x.title for x in plan.history if x.kind in _REVIEW_KINDS and x.grade in _GRADES}
+
+
+def _ranks_view(
+    topics: Sequence[_learning.Topic], answered: Collection[str], colours: Mapping[str, int]
+) -> dict:
+    """The memory ranks (D217) for the pages: the student's own once enough topics are
+    ranked, each course's with its weeks in order, each a rank or none yet."""
+    found = _learning.ranks(topics, answered)
+    return {
+        "ladder": [rank_words(_learning.rank(floor)) for floor, _tier, _division in _learning.RANK_FLOORS],
+        "overall": rank_words(found["overall"]),
+        "ranked": found["ranked"],
+        "least": found["least"],
+        "courses": [
+            {
+                "course": c["course"],
+                "color": colours.get(c["course"].casefold()),
+                "rank": rank_words(c["rank"]),
+                "ranked": c["ranked"],
+                "topics": [
+                    {
+                        "label": _topic_label(t["name"], c["course"]),
+                        "days": t["days"],
+                        "rank": rank_words(t["rank"]),
+                    }
+                    for t in c["topics"]
+                ],
+            }
+            for c in found["courses"]
+        ],
+    }
+
+
+def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The memory ranks alone (D217), for the pages that show a course's rank without
+    the rest of Your memory (Courses). None before a topic is taught."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    model = model_of(plan.settings)
+    today = _days_after(plan.settings.start, now.astimezone(_zone(plan.settings.tz)))
+    _snapshots, _gains, state = _memory_timeline(plan, model, [today])
+    topics = [
+        _learning.Topic(
+            course=spec.get("subject", spec["name"]),
+            name=spec["name"],
+            recall=model.retrievability(
+                max(today - state[spec["name"]][1], 0.0), state[spec["name"]][0].stability
+            ),
+            stability=state[spec["name"]][0].stability,
+        )
+        for spec in plan.specs
+        if spec.get("available_day", 0.0) <= today
+    ]
+    if not topics:
+        return None
+    colours = {name.casefold(): index for name, index in course_colours(plan)}
+    return _ranks_view(topics, _answered_topics(plan), colours)
 
 
 def _card_reps(

@@ -8746,3 +8746,37 @@ measured list, and ask up to eight hosts once per plan; tried against made-up an
 step longer for a student without Moodle (one tap, "Skip"). The key planning at once spends the model's calls
 when AI is on, as "Plan all" did. Checked in Chromium only, at phone size and 1280 px, light and dark, and
 without its script.
+
+## D217. Memory ranks: how long each topic holds, in the crests' metals
+
+The owner, 2026-12-07, after a year of a gym log (Symmetry) that ranks every exercise, then every muscle,
+then the lifter: "rankings, social, logging activities and seeing progress and compare, feeling motivated by
+a streak"; then, of the six proposals drawn from it, "do them all in the order you recommend". This is the
+first: the rest show it. Symmetry's rank measures strength; ours measures how long a topic stays in memory.
+
+**Chosen.**
+- **A rank is a topic's FSRS stability**, the days it holds 90 % without a review (D82's memory strength,
+  topic by topic), against floors: bronze from 3 days (I 3, II 5, III 7), silver from 10 (10, 14, 21), gold
+  from 30 (30, 45, 60), ice from 90 (90, 120, 180), and Mastery from a year (`learning.RANK_FLOORS`). The
+  metals are the crests' (D189), so the app speaks one language of tiers.
+- **It rises only with a recall after a gap**: in FSRS a successful recall adds more the lower the recall it
+  was made at, so cramming climbs little. A break does not lower it (stability does not decay; only today's
+  recall does); a self-test forgotten does.
+- **Ranked once answered**: a topic has a rank only after a self-test on it is answered, never from the
+  starting guess (D24). A course's rank is its ranked weeks' median; the student's own, all ranked topics'
+  median, once ten are ranked (`RANK_OVERALL_LEAST`), as Symmetry waits for ten exercises.
+- **The moment**: the answered self-test's card (D125) says the rank it gave ("First rank: Bronze II"),
+  raised ("Up to Silver II: this topic now holds 20 days. Silver III at 21 days.") or lowered after a recall
+  forgotten, with the way back. Only a new metal is celebrated (D30), so the confetti D125 keeps for a recall
+  against the odds stays rare.
+- **Where**: Progress, under the level and above the fold: the student's rank (or how many of ten so far),
+  each course's, and its weeks as cells in their metal, the ladder folded. Each course's rank on its card in
+  Courses.
+
+**Rejected.** Ranking hours or sessions: they measure work, which the level already counts. A percentile
+("top 9 %") or a global ladder: with a pilot of a few students it would be noise, and Symmetry does not
+publish its own cutoffs. Ranks that fall with time: they would punish the breaks the streak forgives.
+
+**Disclosed.** The floors are choices, not measurements; the stability is the model's estimate with average
+weights (D24), and it counts sessions as the replay does (D82). Checked in Chromium only, at phone size and
+1366 px, light and dark.

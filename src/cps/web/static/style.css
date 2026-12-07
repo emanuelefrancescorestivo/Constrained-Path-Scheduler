@@ -7346,3 +7346,46 @@ main.site.todo-wide { max-width: none; }
 .run-moodle { margin: 0 0 12px; }
 .run-moodle .moodle-key-form { margin: 0; }
 .run-moodle .moodle-key-steps li { margin: 0 0 6px; }
+
+/* D217: memory ranks, in the crests' metals (D189). A rank's crest carries its division;
+   the chip and the cells are the same metals as flat colours. */
+.crest-sm { width: 40px; height: 45px; }
+.crest-sm .crest-inner b { font-size: 1.05rem; }
+.rank-chip { display: inline-flex; align-items: center; border-radius: 99px; padding: 2px 9px; font-size: 0.78rem; font-weight: 700; white-space: nowrap; flex: none; }
+.rank-bronze { background: rgb(176 112 60 / 16%); color: #8a4f22; }
+.rank-silver { background: rgb(141 153 168 / 22%); color: #4f5a68; }
+.rank-gold { background: rgb(211 155 18 / 18%); color: #7d5800; }
+.rank-ice { background: rgb(58 160 216 / 16%); color: #0f6d8c; }
+.rank-mastery { background: rgb(107 77 230 / 15%); color: #4b31b8; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .rank-bronze { color: #e9ad7f; }
+  :root:not([data-theme="light"]) .rank-silver { color: #cfd8e3; }
+  :root:not([data-theme="light"]) .rank-gold { color: #f2c94e; }
+  :root:not([data-theme="light"]) .rank-ice { color: #8fdcf5; }
+  :root:not([data-theme="light"]) .rank-mastery { color: #c2b3ff; }
+}
+:root[data-theme="dark"] .rank-bronze { color: #e9ad7f; }
+:root[data-theme="dark"] .rank-silver { color: #cfd8e3; }
+:root[data-theme="dark"] .rank-gold { color: #f2c94e; }
+:root[data-theme="dark"] .rank-ice { color: #8fdcf5; }
+:root[data-theme="dark"] .rank-mastery { color: #c2b3ff; }
+.banked-rank { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.ranks-card { display: grid; gap: 14px; }
+.ranks-head { display: flex; align-items: center; gap: 14px; }
+.ranks-words { display: grid; gap: 2px; min-width: 0; }
+.ranks-title { font-size: 1.25rem; font-weight: 800; }
+.rank-courses { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rank-course { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-weight: 600; }
+.rank-course .dot { flex: none; }
+.rank-weeks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(18px, 1fr)); gap: 3px; }
+.rank-cell { height: 16px; border-radius: 4px; background: var(--fill-2); }
+.rank-cell.rank-bronze { background: #b5703c; }
+.rank-cell.rank-silver { background: #9aa5b3; }
+.rank-cell.rank-gold { background: #d39b12; }
+.rank-cell.rank-ice { background: #3fb5dc; }
+.rank-cell.rank-mastery { background: #7b5cf0; }
+.rank-how summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; }
+.rank-how p { margin: 8px 0; color: var(--muted); font-size: 0.9rem; }
+.rank-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.rank-ladder li { display: inline-flex; align-items: center; gap: 4px; }
+.cc-head .rank-chip { margin-right: 6px; }
