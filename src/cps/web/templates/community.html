@@ -37,7 +37,7 @@
 <div class="context-col">
 {# The friends' league (D189): this week's points among the friends who play, each with
    their avatar and their level on a small crest; who moves up, who may move down. #}
-{% if view.tab != "explore" and league and league.on %}{% from "_crest.html" import league_table %}
+{% if view.tab != "explore" and league and league.on %}{% from "_crest.html" import league_table, league_podium %}
 <section class="card league-card section" id="league" aria-labelledby="league-title">
   <div class="league-head">
     <span class="crest metal-{{ league.league }}" aria-hidden="true"></span>
@@ -47,7 +47,7 @@
   {% if not league.profile %}
   <p class="hint">{{ _("Make your profile to play the weekly league with your friends.") }} <a href="/p/{{ token }}/profile">{{ _("Make my profile") }}</a></p>
   {% else %}
-  {{ league_table(league, token) }}
+  {% if league.podium %}{{ league_podium(league, token) }}{% else %}{{ league_table(league, token) }}{% endif %}
   {% if not league.enough %}<p class="hint">{{ _n("The league moves once {n} friend plays: people you follow who follow you back.", "The league moves once {n} friends play: people you follow who follow you back.", league.least - 1) }}</p>{% endif %}
   <details class="league-rules">
     <summary>{{ _("How the league works") }}</summary>

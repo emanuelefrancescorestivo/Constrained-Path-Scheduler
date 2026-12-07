@@ -20,6 +20,7 @@ The words the screens are made of, so a new one looks like the rest:
 | **meaning** | red for exams and today, green for done, the course colours for courses | `--danger`, `--ok`, `--c0` … `--c6` |
 | **bars** | the top bar and the tab bar solid, with a hairline | `--bar-shadow` (the tab bar's) |
 | **Spark** | the mascot speaks where the app explains itself | |
+| **stage** | the league's podium (D223): warm by day, dark at night, a cone of light over each step; a step's metal names the league it leads to | `--stage`, `--step-1` … `--step-3`, `--cone` |
 
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
 and fails when one is added: a new value comes as a token. The other themes of Appearance (D156) keep their looks.
