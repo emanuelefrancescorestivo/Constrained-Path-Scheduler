@@ -96,6 +96,9 @@ def indirect_sentences() -> set[str]:
         *service._NOTES_ERRORS.values(),  # why a file of notes gave no text (D134)
         *(label for _, label in usage.PARTS),  # the parts of the app counted (D96)
         *service.SECTION_HINTS.values(),  # each section's line on its first visit (D97)
+        # Appearance's themes and accents (D156, D222; AUDIT 151: Spanish had none)
+        *(words for t in service.LIGHT_THEMES + service.DARK_THEMES for words in t[1:]),
+        *(name for _, name in service.ACCENTS),
         service.JOINED_HINT,  # Community's for a student with a handle (AUDIT 82)
         *(words for q in service.FIT_QUESTIONS for words in (q[1], q[2], q[4])),  # Today's questions (D98)
         *(idea for ideas in service._AIM_IDEAS.values() for idea in ideas),  # aims to tap (D178)

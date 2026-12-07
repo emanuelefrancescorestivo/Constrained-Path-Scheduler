@@ -8882,3 +8882,36 @@ server: it would need an image library (a dependency, the owner's to approve); t
 shows only where it is installed. The memory figures are the model's estimate with average weights, said on the
 cards. Headless Chromium has no share sheet, so the save was tried, not the sheet. Checked in Chromium only, at
 phone size and 1366 px, light and dark.
+
+## D222. One look: "Il quaderno di Spark"
+
+The owner, 2026-12-07: "we need to find and maintain a characteristic design throughout everything that happens in
+the app". Four boards of mock-ups followed. A notebook taken literally was liked and then set aside ("it must not
+become a notebook": it does not draw young students in; kraft paper may come back as a variant); three more
+directions were rejected. The one chosen mixes the app as it was, Spark included, with a white page as Notion's,
+activity and numbers as Strava's, the evening energy of Symmetry (the flame, the metals of the ranks) and a few
+gestures of a notebook. This slice is its foundation; the leagues, the pictures to share, study plans and the map of
+what is known follow, in the order the owner confirms.
+
+**Chosen.**
+- **Two themes through D156's own mechanism**: Spark for light (a white page, cards white with a hairline, a warm
+  grey for fields) and Evening for dark (near-black, cards a step lighter), and an orange accent for what can be
+  tapped, as Strava keeps one colour to act. Red stays for exams and today. They are the start of every plan that
+  never chose in Appearance (`PALETTE_START`); a plan that chose anything there stored all three parts (D156's
+  `set_palette`) and keeps the look it had. Every text on them is checked at 4.5:1 or more with the others
+  (`tests/test_palette.py`).
+- **The sky of the hour in the header only**: D76's sky, still from the sun, is drawn as a band across the top of
+  each page under a faint grid of 16 px, fading into the page, as a notebook page's top; below it the page is plain.
+- **Solid cards, no glass**: a hairline instead of the blur, on cards, tiles, the top bar and the tab bar, which also
+  spares a slow device the blur D93 measured.
+- **A ratchet on values typed by hand** (`tests/test_design.py`): the hex and rgb colours, font sizes, corner radii and
+  shadows written in rules rather than tokens are counted, and a change that adds one fails; new values come as tokens.
+  The ceilings are today's counts and only go down.
+
+**Rejected.** Removing the other themes: a plan that chose Sky or Night keeps it. A grid over the whole page: under
+text it is noise; the header carries it. The handwriting for Spark's notes (Caveat): a new font shipped with the app,
+the owner's to approve, so it waits. A kraft page for everyone: the owner's "not a notebook".
+
+**Disclosed.** Every plan that never chose in Appearance changes look at once. The explaining pages and the front
+page keep their own looks. Whether students find the app more their own is for the pilot. Checked in Chromium only,
+at phone size and 1440 × 900, light and dark.

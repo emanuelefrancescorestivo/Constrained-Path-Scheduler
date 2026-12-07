@@ -1592,3 +1592,10 @@ says it in the student's; the memory map's tiles (D82) and the memory ranks' wee
 `templates/showcard.svg` was not (only `templates/*.html` was). An editable install, as in the tests, has every
 file, so the cards worked here; a normal install, as the host makes, would have answered "Show off"'s images with
 an error. Status: fixed before release: `pyproject.toml` ships `templates/*.svg`.
+
+**151. Appearance's themes and accents were never in Spanish.** Found on 2026-12-07 while adding D222's themes:
+`palette_view` translates each theme's name and line and each accent's name where Appearance shows them, but
+`tests/test_i18n.py` lists only the sentences it can find in `_()` calls and a list of tables; D156's tables were
+not on it, so when D201 brought Spanish the 23 names and lines were missed, and a Spanish page said "Paper",
+"Night sky", "Teal". Status: fixed: the Spanish entries are written, and the test now reads the three tables, so
+a theme or accent added without its four languages fails.

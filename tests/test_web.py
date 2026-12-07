@@ -22,6 +22,9 @@ from cps import service
 from cps.store import Store
 from cps.web import Config, create_app
 
+# The look a plan starts on (D222), on every page's <html> until the student chooses in Appearance.
+LOOK = ' data-light="spark" data-dark="evening" data-accent="orange"'
+
 
 def _unversioned(html: str) -> str:
     """A page with its files' plain names: pages name them under the release's
@@ -1052,7 +1055,7 @@ def test_a_plan_started_in_french_is_french_and_can_switch(web, clock):
     # Every page of the plan speaks French, whatever the browser says.
     for path in ("", "/tasks", "/progress", "/settings", "/feed"):
         page = unescape(web.get(f"/p/{token}{path}", headers={"Accept-Language": "en"}).text)
-        assert '<html lang="fr">' in page, path
+        assert f'<html lang="fr"{LOOK}>' in page, path
         for english in (">Settings<", ">Tasks<", ">Today<", "New task<"):
             assert english not in page, (path, english)
     today = unescape(web.get(f"/p/{token}").text)
@@ -1076,7 +1079,7 @@ def test_a_plan_started_in_french_is_french_and_can_switch(web, clock):
     after = _subscription(web, token)
     assert after.options["lang"] == "en" and after.outcomes[sid] == "done"
     page = unescape(web.get(switched.headers["location"]).text)
-    assert '<html lang="en">' in page and "Language changed." in page
+    assert f'<html lang="en"{LOOK}>' in page and "Language changed." in page
     assert (
         service.PlanReport.from_dict(after.plan)
         .sessions[0]
@@ -1588,7 +1591,7 @@ def test_motion_is_automatic_or_reduced_per_plan(web, planned):
     reduced = web.post(f"/p/{planned}/motion", data={"motion": "reduce"}, follow_redirects=False)
     assert reduced.headers["location"].endswith("#appearance")
     for path in ("", "/progress", "/community", "/cards"):
-        assert '<html lang="en" data-motion="reduce">' in web.get(f"/p/{planned}{path}").text
+        assert f'<html lang="en" data-motion="reduce"{LOOK}>' in web.get(f"/p/{planned}{path}").text
     assert web.post(f"/p/{planned}/motion", data={"motion": "wild"}).status_code == 400
     web.post(f"/p/{planned}/motion", data={"motion": "auto"})
     assert "data-motion" not in web.get(f"/p/{planned}").text.split("<head>")[0]
@@ -1602,7 +1605,7 @@ def test_the_glass_is_automatic_see_through_or_solid_per_plan(web, planned):
     solid = web.post(f"/p/{planned}/glass", data={"glass": "solid"}, follow_redirects=False)
     assert solid.headers["location"].endswith("#appearance")
     for path in ("", "/courses", "/tips"):
-        assert 'data-glass="solid">' in web.get(f"/p/{planned}{path}").text.split("<head>")[0]
+        assert f'data-glass="solid"{LOOK}>' in web.get(f"/p/{planned}{path}").text.split("<head>")[0]
     page = unescape(web.get(f"/p/{planned}/settings/look").text)
     assert 'name="glass" value="solid" class="btn btn-sm" aria-pressed="true"' in page
     assert web.post(f"/p/{planned}/glass", data={"glass": "frosted"}).status_code == 400
@@ -1668,7 +1671,7 @@ def test_appearance_is_automatic_light_or_dark_per_plan(web, planned):
     for path in ("", "/settings", "/progress", "/community", "/tasks"):
         html = web.get(f"/p/{planned}{path}").text
         assert (
-            '<html lang="en" data-theme="dark">' in html
+            f'<html lang="en" data-theme="dark"{LOOK}>' in html
             and '<meta name="color-scheme" content="dark">' in html
         )
     web.post(f"/p/{planned}/appearance", data={"theme": "light"})

@@ -71,7 +71,7 @@ def _pairs() -> list[tuple[float, str]]:
     out = []
     themes = [("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]
     themes += [("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]
-    assert len(themes) == 6
+    assert len(themes) == 8  # since D222 Spark and Evening, flat pages that keep the sky in the header
     for kind, name in themes:
         t = _theme(kind, name)
         for ground in (t["bg"], t["surface"]):
@@ -100,14 +100,15 @@ def _pairs() -> list[tuple[float, str]]:
 
 def test_every_text_is_readable_in_every_theme_with_every_accent():
     pairs = _pairs()
-    # Six themes, eight pairs each; six accents, on three light grounds and five dark ones.
-    assert len(pairs) == 6 * 8 + 6 * ((1 + 3 * 3) + (1 + 5 * 3))
+    # Eight themes, eight pairs each; seven accents, on four light grounds and six dark ones (D222).
+    assert len(pairs) == 8 * 8 + 7 * ((1 + 4 * 3) + (1 + 6 * 3))
     assert all(ratio >= 4.5 for ratio, _label in pairs), [p for p in pairs if p[0] < 4.5]
     # D156 quotes the lowest: Soft day's secondary text on its page.
     lowest = min(pairs)
     assert round(lowest[0], 2) == 4.66 and lowest[1] == "softday muted on #ebe8e3"
     accents = [k for k, _n in service.ACCENTS if k != "auto"]
-    assert accents == ["blue", "teal", "green", "amber", "rose", "violet"]  # red stays for exams and today
+    # Red stays for exams and today.
+    assert accents == ["orange", "blue", "teal", "green", "amber", "rose", "violet"]
 
 
 def _plan(root: Path) -> service.Subscription:
@@ -133,12 +134,14 @@ def web(tmp_path):
 
 def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     sub = _plan(tmp_path)
-    assert service.palette_of(sub) == {"light": "sky", "dark": "night", "accent": "auto"}
+    # D222: a plan starts on Spark, Evening and orange, the sky of the hour kept for the header.
+    assert service.palette_of(sub) == {"light": "spark", "dark": "evening", "accent": "orange"}
     page = unescape(web.get(f"/p/{sub.token}/settings/look").text)
-    assert page.count('class="swatch-btn"') == 8 and page.count('class="accent-btn"') == 7
-    assert re.search(r'value="sky" class="swatch-btn" aria-pressed="true"', page)
+    assert page.count('class="swatch-btn"') == 10 and page.count('class="accent-btn"') == 8
+    assert re.search(r'value="spark" class="swatch-btn" aria-pressed="true"', page)
     today = web.get(f"/p/{sub.token}").text
-    assert "data-light=" not in today and "data-accent=" not in today and "data-sky-sheet" in today
+    assert 'data-light="spark" data-dark="evening" data-accent="orange"' in today
+    assert "data-sky-sheet" in today
     for part, value in (("light", "paper"), ("dark", "graphite"), ("accent", "teal")):
         answer = web.post(
             f"/p/{sub.token}/palette", data={"part": part, "value": value}, follow_redirects=False

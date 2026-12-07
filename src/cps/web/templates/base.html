@@ -33,7 +33,7 @@
 <link rel="preload" href="{{ asset('fonts/plus-jakarta-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 {# The sky of the hour (D76), unless both themes chosen are flat (D156). #}
-{% if sky and sun is number and not (palette and palette.light != "sky" and palette.dark != "night") %}<link rel="stylesheet" href="/sky/{{ sun }}.css" data-sky-sheet>{% endif %}
+{% if sky and sun is number and not (palette and palette.light not in ("sky", "spark") and palette.dark not in ("night", "evening")) %}<link rel="stylesheet" href="/sky/{{ sun }}.css" data-sky-sheet>{% endif %}
 <script type="module" src="{{ asset('errors.js') }}"></script>
 <script type="module" src="{{ asset('motion.js') }}"></script>
 <script type="module" src="{{ asset('pwa.js') }}"></script>
