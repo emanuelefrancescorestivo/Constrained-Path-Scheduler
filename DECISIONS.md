@@ -8746,3 +8746,139 @@ measured list, and ask up to eight hosts once per plan; tried against made-up an
 step longer for a student without Moodle (one tap, "Skip"). The key planning at once spends the model's calls
 when AI is on, as "Plan all" did. Checked in Chromium only, at phone size and 1280 px, light and dark, and
 without its script.
+
+## D217. Memory ranks: how long each topic holds, in the crests' metals
+
+The owner, 2026-12-07, after a year of a gym log (Symmetry) that ranks every exercise, then every muscle,
+then the lifter: "rankings, social, logging activities and seeing progress and compare, feeling motivated by
+a streak"; then, of the six proposals drawn from it, "do them all in the order you recommend". This is the
+first: the rest show it. Symmetry's rank measures strength; ours measures how long a topic stays in memory.
+
+**Chosen.**
+- **A rank is a topic's FSRS stability**, the days it holds 90 % without a review (D82's memory strength,
+  topic by topic), against floors: bronze from 3 days (I 3, II 5, III 7), silver from 10 (10, 14, 21), gold
+  from 30 (30, 45, 60), ice from 90 (90, 120, 180), and Mastery from a year (`learning.RANK_FLOORS`). The
+  metals are the crests' (D189), so the app speaks one language of tiers.
+- **It rises only with a recall after a gap**: in FSRS a successful recall adds more the lower the recall it
+  was made at, so cramming climbs little. A break does not lower it (stability does not decay; only today's
+  recall does); a self-test forgotten does.
+- **Ranked once answered**: a topic has a rank only after a self-test on it is answered, never from the
+  starting guess (D24). A course's rank is its ranked weeks' median; the student's own, all ranked topics'
+  median, once ten are ranked (`RANK_OVERALL_LEAST`), as Symmetry waits for ten exercises.
+- **The moment**: the answered self-test's card (D125) says the rank it gave ("First rank: Bronze II"),
+  raised ("Up to Silver II: this topic now holds 20 days. Silver III at 21 days.") or lowered after a recall
+  forgotten, with the way back. Only a new metal is celebrated (D30), so the confetti D125 keeps for a recall
+  against the odds stays rare.
+- **Where**: Progress, under the level and above the fold: the student's rank (or how many of ten so far),
+  each course's, and its weeks as cells in their metal, the ladder folded. Each course's rank on its card in
+  Courses.
+
+**Rejected.** Ranking hours or sessions: they measure work, which the level already counts. A percentile
+("top 9 %") or a global ladder: with a pilot of a few students it would be noise, and Symmetry does not
+publish its own cutoffs. Ranks that fall with time: they would punish the breaks the streak forgives.
+
+**Disclosed.** The floors are choices, not measurements; the stability is the model's estimate with average
+weights (D24), and it counts sessions as the replay does (D82). Checked in Chromium only, at phone size and
+1366 px, light and dark.
+
+## D218. The session post with what it taught, and "Study like this"
+
+The second of the six proposals drawn from the gym log (D217). There, sets, records and volume reach friends'
+feeds the moment a workout ends, and a friend's workout can be saved and done again. Here a post said time,
+effort and a plant: what the student did, not what they learned.
+
+**Chosen.**
+- **What the day taught** (`learned_on`): the day's self-tests of the session's course, how many were answered
+  and recalled, the memory days they added (D125's) and the best rank they gave or raised (D217). Kept in the
+  post when it is saved, as it was then (`learned` in `social`'s session fields), the rank by its place on the
+  ladder, named in each reader's language when shown.
+- **On the post**: "12/14 recalled · +38 memory days · Up to Silver II", under the time and effort.
+- **At the end of a timed session** (D177): the same numbers for today, above the diary's questions.
+- **"Study like this"** (`study_like`), on a classmate's session the reader may see: the reader's own Focus
+  starts on that course (the reader's course whose name holds all its words, as D211 matches Moodle's; else as
+  the classmate wrote it), with its length rounded down to the lengths offered, its aim and its steps (D178).
+
+**Rejected.** Recomputing a post's numbers from the author's plan on each view: a plan changes and is private;
+the numbers are kept as shared. Counting sessions without a self-test as recalled: "recalled" is only what the
+student answered.
+
+**Disclosed.** "Recalled" is the student's own answer, not a check; memory days and ranks are the model's
+estimate with average weights. A post shared before D218 shows none of it. Checked in Chromium only, at phone
+size and 1366 px, light and dark.
+
+## D219. Head to head with a friend
+
+The third of the six proposals drawn from the gym log (D217): its "Compare" sets two lifters' bodies side by
+side, ranks and common exercises, a crown for whoever is ahead.
+
+**Chosen.**
+- **Who**: a friend of the student's league (D189), someone they follow who follows back, both playing; the same
+  yes that already shows each other's week points shows this. Leaving the league closes it from both sides.
+- **The courses they share** (`compare_view`): each of the student's courses whose name holds all the words of
+  one of the friend's, or whose words the friend's name all holds (`_course_in_common`, so "Algebra 3" meets
+  "Algebra 3 (MATH-301)" either way), with both memory ranks (D217) and a trophy for the higher.
+- **This week**: the league's points and days studied, the streak, and the memory rank in all, each with its
+  trophy; a tie, or a side with nothing, has none. The head of the page counts the trophies.
+- **Ways in**: "Compare with me" on the friend's profile, and each friend's name in the league's table.
+
+**Rejected.** A weekly challenge beside the league: two competitions with the same friends would split it; the
+league already settles each week. Bodies side by side: no likeness in study; the courses are the body here.
+Anything from the plan, an exam, a mark or a note: never shown, as the league never shows them.
+
+**Disclosed.** Courses are matched by the words of their names, so two courses named differently do not meet.
+Ranks are the model's estimate with average weights; a friend's are computed from their plan when the page
+opens. Lucide 0.460.0 as shipped has no crown, so the mark is its trophy. Checked in Chromium only, at phone
+size and 1366 px, light and dark.
+
+## D220. The streak shown: the week at the day's first session, the flame beside a name
+
+The fourth of the six proposals drawn from the gym log (D217). There every workout lights a day under a flame,
+friends see each other's streaks and their posts carry them, and a third day missed resets it for all to see.
+Ours was already kinder (a week's first miss forgiven, rest on days with nothing planned, a missed day
+repaired within two, a pause, D8, D126) but said little of it.
+
+**Chosen.**
+- **The moment**: the day's first timed session ends (D177) on the week, Monday to Sunday, each day a dot as
+  Progress judges it: studied (and repaired), forgiven, paused, rest, missed, today, still ahead; today lit as
+  studied, as the streak counts it once the log is saved (`focus_day`'s `week`, `_streak_week`).
+- **Beside a name, with a yes** (`streak_shown`, off until ticked in the profile, "My streak beside my name"):
+  the flame and the count on the student's profile, and on each session they share, kept as it was then with
+  that session counted.
+
+**Rejected.** Telling friends that a streak broke: shame as a lever, against D129's reminders without guilt;
+only today's count is ever shown. A widget on the phone's home screen: a web page cannot have one; the
+installed icon already draws the week's ring (D74). Showing the streak by default: a count of days studied is
+the student's to share, as Studying now is (D108).
+
+**Disclosed.** The week's dots follow Progress's rules, which are choices (D8, D126). A post keeps the count
+it was shared with. Checked in Chromium only, at phone size and 1366 px, light and dark.
+
+## D221. Records and pictures to share
+
+The fifth of the six proposals drawn from the gym log (D217). There every exercise keeps its records (the
+heaviest set, the most reps), a workout that beats one ends on it, and "Show off" makes story cards of a
+streak, a rank or a week, on a background chosen.
+
+**Chosen.**
+- **Records, each what the app already counts at its best** (`records_view`, on Progress under "Your
+  records"): the longest session timed with Focus (D17), the longest streak (D8), the week whose self-tests
+  added the most memory days (D82), the topic that holds longest without a review (FSRS-6's stability, D217).
+  Each shows once there is one.
+- **A new record said when it is made**: a timed session longer than every one before ends on "New record:
+  your longest focus session." (`session_done_view`'s `record`), not on the day's first session, which has its
+  own moment (D220).
+- **Show off** (`/p/<plan>/show`, from the records): three cards of 1080 × 1920, the streak with its week, the
+  memory rank (the student's, else their best course's) and the week's sessions and memory days, each only
+  once it has something to say (`showoff_view`); four backgrounds. Each card is an SVG the server draws
+  (`showcard.svg`, the handle escaped); "Share the picture" makes it a PNG on the device and hands it to the
+  phone's share sheet, else saves it (`showoff.js`). Without the script each card opens as its image.
+
+**Rejected.** Records of minutes in a day or sessions in a week: they reward more hours, which D80's pace
+never asks for. Posting the card to Community from here: a session's post already carries its numbers (D218);
+the card is for elsewhere, and nothing leaves the app unless the student sends it. Making the picture on the
+server: it would need an image library (a dependency, the owner's to approve); the browser draws the SVG.
+
+**Disclosed.** The picture takes the device's fonts: an SVG drawn as an image loads none, so the app's own face
+shows only where it is installed. The memory figures are the model's estimate with average weights, said on the
+cards. Headless Chromium has no share sheet, so the save was tried, not the sheet. Checked in Chromium only, at
+phone size and 1366 px, light and dark.

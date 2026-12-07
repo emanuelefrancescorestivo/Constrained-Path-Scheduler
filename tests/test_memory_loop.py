@@ -62,6 +62,7 @@ def test_a_self_test_carries_the_chance_the_days_added_and_when_it_comes_back(pl
         "next",
         "exam",
         "stability",
+        "ranked_before",  # D217: whether the topic had a rank before this session
     }
     assert gain["chance"] % 5 == 0 and 0 <= gain["chance"] <= 100  # rounded to 5, as D24 rounds
     assert gain["added"] > 0 and not gain["same_day"]
@@ -113,6 +114,7 @@ def test_the_verdicts_against_the_odds_and_on_the_same_day():
         "added": 12,
         "holds": "Tue 20 Oct",
         "next": "Tue 20 Oct 08:00",
+        "rank": None,  # D217: no stability given, no rank
     }
     assert service._memory_words({**gain, "chance": 50}, "most", PARIS, now)["verdict"] == "forecast"
     same_day = service._memory_words({**gain, "same_day": True, "added": 0.3}, "all", PARIS, now)

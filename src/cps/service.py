@@ -5173,7 +5173,48 @@ def _memory_words(gain: Mapping | None, answer: str | None, zone: ZoneInfo, now:
         "added": max(0, round(gain["added"])),
         "holds": format_date(gain["holds"], "short"),
         "next": _when(datetime.fromisoformat(gain["next"]).astimezone(zone), now) if gain["next"] else None,
+        "rank": _rank_change(gain, after) if "stability" in gain else None,
     }
+
+
+def rank_words(found: _learning.Rank | None) -> dict | None:
+    """A memory rank (D217) as the pages say it: "Silver II", its tier for its colour,
+    the days it starts at, and the next rank with the days it starts at."""
+    if found is None:
+        return None
+    following = _learning.rank(found.next_floor) if found.next_floor is not None else None
+    return {
+        "name": _rank_name(found),
+        "tier": found.tier,
+        "division": found.division,
+        "roman": ("", "I", "II", "III")[found.division],
+        "step": found.step,
+        "floor": round(found.floor),
+        "next": _rank_name(following) if following else None,
+        "next_days": round(found.next_floor) if found.next_floor is not None else None,
+    }
+
+
+RANK_TIER_WORDS = {"bronze": "Bronze", "silver": "Silver", "gold": "Gold", "ice": "Ice", "mastery": "Mastery"}
+
+
+def _rank_name(found: _learning.Rank) -> str:
+    tier = _(RANK_TIER_WORDS[found.tier])
+    return f"{tier} {('', 'I', 'II', 'III')[found.division]}".strip()
+
+
+def _rank_change(gain: Mapping, after: float) -> dict | None:
+    """What an answered self-test did to its topic's rank (D217): a first rank, one
+    up, or one down after a recall forgotten; None when it stays, or stays unranked."""
+    before = _learning.rank(after - gain["added"]) if gain.get("ranked_before") else None
+    now_rank = _learning.rank(after)
+    if now_rank is None or (before is not None and before.step == now_rank.step):
+        return None
+    change = "first" if before is None else "up" if now_rank.step > before.step else "down"
+    # A new metal is the one moment celebrated (D30): a division or a first rank is said
+    # without confetti, so the one D125 keeps for a recall against the odds stays rare.
+    new_tier = change == "up" and before is not None and before.tier != now_rank.tier
+    return {**(rank_words(now_rank) or {}), "change": change, "days": round(after), "new_tier": new_tier}
 
 
 def _stakes(gain: Mapping | None, answer: str | None, day: date) -> dict | None:
@@ -8505,6 +8546,100 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     }
 
 
+# -- head to head with a friend (D219) ----------------------------------------------
+#
+# After a gym log's "Compare" (two bodies side by side, a crown for whoever is ahead): two
+# friends side by side on the courses they share, by memory rank (D217), and on the week.
+# The circle is the league's (D189), people who follow each other back and both play: the
+# same yes shows the same kind of numbers. Never an exam, a mark, a plan or a note.
+
+
+def compare_view(
+    store: str | os.PathLike, subscription: Subscription, handle: str, now: datetime | None = None
+) -> dict | None:
+    """The student and the friend called `handle`, side by side (D219): each course they
+    share (by the words of its name, as D211 matches Moodle's) with both memory ranks and a
+    crown for the higher, then this week's points and days studied, the streak and the
+    memory rank in all, each with its crown. None when the friend is not in the student's
+    league (not a friend who follows back and plays, or the student does not play)."""
+    now = now or datetime.now(UTC)
+    if not league_on(subscription):
+        return None
+    where = _store(store)
+    friend = next(
+        (
+            (p, sub)
+            for p, sub in _league_players(store, subscription)
+            if p.handle.casefold() == handle.casefold()
+        ),
+        None,
+    )
+    me = social.get_profile(where, subscription.token)
+    if friend is None or me is None:
+        return None
+    profile, theirs = friend
+    mine_ranks = memory_ranks(subscription, now) or {"courses": [], "overall": None}
+    their_ranks = memory_ranks(theirs, now) or {"courses": [], "overall": None}
+    their_courses = [c["course"] for c in their_ranks["courses"]]
+    rows = []
+    for c in mine_ranks["courses"]:
+        found = _course_in_common(c["course"], their_courses)
+        if found is None:
+            continue
+        other = their_ranks["courses"][found]
+        rows.append(_crowned(c["course"], c["rank"], other["rank"], key="step", color=c["color"]))
+    monday = _monday_of(subscription, now)
+    my_points, my_days = _week_points(store, subscription, monday)
+    their_points, their_days = _week_points(store, theirs, monday)
+    my_day, their_day = focus_day(store, subscription, now), focus_day(store, theirs, now)
+    week = [
+        _crowned(_("points this week"), {"value": my_points}, {"value": their_points}),
+        _crowned(_("days studied this week"), {"value": my_days}, {"value": their_days}),
+        _crowned(
+            _("days in a row"),
+            {"value": my_day["streak"] if my_day else 0},
+            {"value": their_day["streak"] if their_day else 0},
+        ),
+        _crowned(_("memory rank"), mine_ranks["overall"], their_ranks["overall"], key="step"),
+    ]
+    crowns = [sum(r["crown"] == side for r in rows + week) for side in ("me", "them")]
+    public = profile.public()
+    me_public = me.public()
+    if not me_public.get("face"):
+        me_public = {**me_public, "face": avatar_of(subscription)}
+    return {
+        "me": me_public,
+        "them": public,
+        "courses": rows,
+        "week": week,
+        "crowns": {"me": crowns[0], "them": crowns[1]},
+    }
+
+
+def _course_in_common(mine: str, theirs: Sequence[str]) -> int | None:
+    """The friend's course that is the student's (D219): the one whose name holds all the
+    words of the student's, else one whose words the student's name all holds, so "Algebra 3"
+    meets "Algebra 3 (MATH-301)" from either side. None when no course is shared."""
+    matched = _studyplan.match_courses([mine], list(enumerate(theirs)))
+    if mine in matched:
+        return matched[mine]
+    for index, name in enumerate(theirs):
+        if _studyplan.match_courses([name], [(0, mine)]):
+            return index
+    return None
+
+
+def _crowned(
+    label: str, mine: Mapping | None, theirs: Mapping | None, *, key: str = "value", color=None
+) -> dict:
+    """One row of a head to head: both sides and who has the crown ("me", "them" or "",
+    a tie or a side without a value)."""
+    a = mine.get(key) if mine else None
+    b = theirs.get(key) if theirs else None
+    crown = "" if a is None or b is None or a == b else "me" if a > b else "them"
+    return {"label": label, "me": mine, "them": theirs, "crown": crown, "color": color}
+
+
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
 
 
@@ -10507,8 +10642,61 @@ def focus_day(
         "minutes": minutes,
         "words": duration_words(minutes) if minutes else "",
         "streak": run.current,
+        "best": run.best,
         "today_done": run.today_done,
+        "week": _streak_week(run, today),  # D220
     }
+
+
+# D220: the week a streak's moment draws, after a gym log's flame over a row of days. Each day
+# as Progress judges it (D8, D126): studied, forgiven (the week's first miss), repaired, paused,
+# rest (nothing planned), missed, today, and the days still ahead.
+STREAK_DAY_WORDS = {
+    "studied": "studied",
+    "forgiven": "forgiven: the week's first miss",
+    "repaired": "repaired",
+    "paused": "paused",
+    "rest": "rest: nothing planned",
+    "missed": "missed",
+    "today": "today",
+    "future": "still ahead",
+    "before": "before your plan",
+}
+
+
+def _streak_week(run: _progress.Streak, today: date) -> list[dict]:
+    """This week, Monday to Sunday, each day with its state and its words."""
+    states = {d.day: d.state for d in run.days}
+    first = _progress.monday(today)
+    week = []
+    for offset in range(7):
+        day = first + timedelta(days=offset)
+        state = states.get(day, "future" if day > today else "before")
+        if day == today and run.today_done:
+            state = "studied"
+        week.append(
+            {
+                "letter": _i18n.weekday_name(day, short=True)[:1].upper(),
+                "name": _i18n.weekday_name(day),
+                "state": state,
+                "words": _(STREAK_DAY_WORDS.get(state, state)),
+                "is_today": day == today,
+            }
+        )
+    return week
+
+
+def streak_shown(subscription: Subscription) -> bool:
+    """D220: whether the student lets others see their streak beside their name (on their
+    profile and the sessions they share); off until they say yes."""
+    return bool(subscription.options.get("streak_shown"))
+
+
+def set_streak_shown(subscription: Subscription, shown: bool) -> Subscription:
+    options = {k: v for k, v in subscription.options.items() if k != "streak_shown"}
+    if shown:
+        options["streak_shown"] = True
+    return replace(subscription, options=options)
 
 
 def session_done_view(
@@ -10527,7 +10715,18 @@ def session_done_view(
     minutes = int(draft.get("minutes") or 0)
     goal = int(draft.get("goal") or 0)
     streak = (day["streak"] + (0 if day["today_done"] else 1)) if day else 0
+    week = [dict(d) for d in day["week"]] if day else []
+    if day and not day["today_done"]:  # today counts once the log is saved, planned or rest
+        for d in week:
+            if d["is_today"]:
+                d.update(state="studied", words=_(STREAK_DAY_WORDS["studied"]))
+    longest = _longest_focus(store, subscription.token)
     return {
+        # D221: a new record, the longest session timed with Focus so far.
+        "record": bool(draft.get("checked") or draft.get("timed"))
+        and minutes > 0
+        and (longest is None or minutes > longest["minutes"]),
+        "week": week,  # D220: the streak's week, today lit
         "key": f"session-{draft.get('started', '')}",
         "minutes": minutes,
         "course": str(draft.get("course") or ""),
@@ -10538,7 +10737,51 @@ def session_done_view(
         "points": POINTS_DONE if draft.get("sid") else 0,
         "proof": POINTS_PROOF,
         "unlocks": unlocks_next(store, subscription, now),  # D206
+        # D218: what today's self-tests of the course showed, the best rank raised among it.
+        "learned": _learned_words(
+            learned_on(
+                subscription,
+                str(draft.get("course") or ""),
+                (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date(),
+            )
+        ),
     }
+
+
+def _learned_words(learned: Mapping | None) -> dict | None:
+    """A day's learned numbers (D218) with its rank named, for the end of a session."""
+    if not learned:
+        return None
+    step = (learned.get("rank") or {}).get("step")
+    floors = _learning.RANK_FLOORS
+    named = rank_words(_learning.rank(floors[step][0])) if isinstance(step, int) else None
+    return {**learned, "rank": named}
+
+
+def study_like(
+    store: str | os.PathLike, subscription: Subscription, post_id: str, now: datetime | None = None
+) -> Subscription:
+    """D218 ("compare and save workouts from feed posts", the gym log's): a classmate's
+    session started again as the student's own Focus: its course (the student's own course
+    of the same name, else as written), its length, what it meant to finish and its steps."""
+    where = _store(store)
+    post = social.get_post(where, post_id)
+    if post is None or post.kind != "session" or not social.may_see(where, subscription.token, post):
+        raise InvalidInput(_("this session is no longer there"))
+    written = str(post.data.get("course") or "")
+    # The student's course whose name holds all the classmate's course's words, as a plan's
+    # courses meet Moodle's (D211); none, the course as the classmate wrote it.
+    mine = topic_courses(subscription)
+    matched = _studyplan.match_courses([written], list(enumerate(mine)))
+    course = mine[matched[written]] if written in matched else written
+    minutes = int(post.data.get("goal") or post.data.get("minutes") or 0)
+    goal = max((g for g in FOCUS_GOALS if g <= minutes), default=FOCUS_GOALS[0])
+    aim = str(post.data.get("aim") or post.data.get("title") or "")
+    changed = start_focus(subscription, course, goal=goal, aim=aim, now=now)
+    for step in (post.data.get("steps") or [])[:FOCUS_STEPS_MOST]:
+        if isinstance(step, Mapping) and step.get("text"):
+            changed = add_focus_step(changed, str(step["text"]))
+    return changed
 
 
 def _focus_rewards(goal: int, focused: int) -> list[dict]:
@@ -10565,6 +10808,40 @@ def _focus_rewards(goal: int, focused: int) -> list[dict]:
     for reward, following in zip(rewards, [*rewards[1:], None], strict=True):
         reward["next"] = _("Next: {time}.", time=following["label"]) if following else ""
     return rewards
+
+
+def learned_on(subscription: Subscription, course: str, day: date) -> dict | None:
+    """D218: what a day's self-tests of `course` showed (after a gym log's sets and records
+    on a finished workout): how many were answered and recalled, the memory days they added
+    and the best rank they gave or raised (D217). The model's estimate with average weights;
+    "recalled" is what the student answered. None for a day without one."""
+    if subscription.plan is None or not course:
+        return None
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    gains = session_gains(plan)
+    wanted = course.strip().casefold()
+    answered = recalled = 0
+    added = 0.0
+    best: dict | None = None
+    for session in plan.history:
+        if session.kind not in _REVIEW_KINDS or session.grade not in _GRADES:
+            continue
+        if session.subject.strip().casefold() != wanted:
+            continue
+        if datetime.fromisoformat(session.start).astimezone(zone).date() != day:
+            continue
+        answered += 1
+        recalled += session.grade != "again"
+        gain = gains.get(session_id(session))
+        if gain:
+            added += max(0.0, gain["added"])
+            change = _rank_change(gain, gain["stability"])
+            if change and change["change"] != "down" and (best is None or change["step"] > best["step"]):
+                best = {"tier": change["tier"], "step": change["step"]}  # named when shown
+    if not answered:
+        return None
+    return {"answered": answered, "recalled": recalled, "added": round(added), "rank": best}
 
 
 def log_draft(subscription: Subscription, now: datetime | None = None, sid: str = "") -> dict:
@@ -10656,6 +10933,15 @@ def log_session(
         if draft.get("day")
         else now.astimezone(zone).date()
     )
+    # D218: what the day's self-tests of this course showed, kept as it was when shared.
+    learned = learned_on(subscription, str(data["course"]), day)
+    if learned:
+        data["learned"] = learned
+    # D220: the streak beside the name, when the student shows it, with this session counted.
+    if streak_shown(subscription):
+        today = focus_day(store, subscription, now)
+        if today:
+            data["streak"] = today["streak"] + (0 if today["today_done"] else 1)
     try:
         post = social.create_post(
             _store(store),
@@ -10886,6 +11172,22 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
             card["focus"] = _("timed, focus not checked")
         else:
             card["focus"] = _("not timed")
+        learned = d.get("learned")
+        if isinstance(learned, Mapping) and learned.get("answered"):
+            step = (learned.get("rank") or {}).get("step")
+            floors = _learning.RANK_FLOORS
+            card["learned"] = {
+                "answered": int(learned["answered"]),
+                "recalled": int(learned.get("recalled", 0)),
+                "added": int(learned.get("added", 0)),
+                # The rank in the reader's language, from its place on the ladder (D217).
+                "rank": rank_words(_learning.rank(floors[step][0]))
+                if isinstance(step, int) and 0 <= step < len(floors)
+                else None,
+            }
+        # D218: a session another student can study the same way: its course, aim and steps.
+        card["like"] = not card["mine"] and bool(d.get("course"))
+        card["streak"] = int(d.get("streak") or 0)  # D220: shown by its author's yes
     return card
 
 
@@ -11254,7 +11556,22 @@ def person_view(
         "together_room": len(social.buddies_of(where, subscription.token)) < social.BUDDIES_EACH,
         "notes": dict(zip(("shared", "helpful"), social.notes_recognition(where, person.token), strict=True)),
         "posts": _cards(where, subscription.token, posts, now, zone),
+        # D220: their streak, beside their name, when they show it.
+        "streak": _shown_streak(store, person.token, now),
+        # D219: a friend in the student's league can be compared with, head to head.
+        "compare": person.token != subscription.token
+        and league_on(subscription)
+        and any(p.token == person.token for p, _sub in _league_players(store, subscription)),
     }
+
+
+def _shown_streak(store: str | os.PathLike, token: str, now: datetime) -> int | None:
+    """Someone's streak today, if they show it (D220); None otherwise."""
+    theirs = load_subscription(store, token)
+    if theirs is None or not streak_shown(theirs):
+        return None
+    day = focus_day(store, theirs, now)
+    return day["streak"] if day else None
 
 
 def people_view(store: str | os.PathLike, subscription: Subscription, query: str = "") -> dict:
@@ -14288,6 +14605,7 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
     for session in sorted(plan.sessions, key=lambda x: x.start_day):
         coming.setdefault(session.title, []).append(session)
     out: dict[str, dict] = {}
+    answered: set[str] = set()  # D217: topics with a self-test answered so far, so ranked
     for session in sorted(plan.history + plan.sessions, key=lambda x: x.start_day):
         if session.title not in states or session.outcome in _NO_MEMORY:
             continue
@@ -14315,7 +14633,12 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
                 "exam": plan.settings.start + timedelta(days=exam),
                 # How long it then holds, for a topic's first month (D130).
                 "stability": after.stability,
+                # D217: whether the topic had a rank before this session (a self-test
+                # answered earlier), for the rank this answer gives or changes.
+                "ranked_before": session.title in answered,
             }
+        if session.kind in _REVIEW_KINDS and session.grade in _GRADES:
+            answered.add(session.title)
         states[session.title] = (after, session.start_day)
     return out
 
@@ -16206,11 +16529,13 @@ def learning_view(
     for course in tiles["courses"]:
         course["color"] = colours.get(course["course"].casefold())
         for t in course["topics"]:
-            t["label"] = _topic_label(t["name"], course["course"])
+            t["label"] = topic_words(_topic_label(t["name"], course["course"]))  # AUDIT 149
             t["syllabus"] = _syllabus_of_name(t["name"], course["course"], syllabus)
     now_strength = _learning.strength([t.stability for t in topics]) or 0.0
     first = next((v for v in series if v is not None), None)
     return {
+        # D217: the memory ranks, by course and in all.
+        "ranks": _ranks_view(topics, _answered_topics(plan), colours),
         "strength": round(now_strength),
         "milestone": _learning.milestone(now_strength),
         # The first week's strength, when the weeks shown have grown it.
@@ -16227,6 +16552,175 @@ def learning_view(
         "map": tiles,
         "topics": len(topics),
     }
+
+
+# --------------------------------------------------------------------------- #
+# Personal records and share cards (D221), after a gym log's records per exercise and its
+# "Show off" story cards. Each record is what the app already counts, at its best.
+# --------------------------------------------------------------------------- #
+
+
+def _longest_focus(store: str | os.PathLike, token: str, before: str = "") -> dict | None:
+    """The longest session timed with Focus in the diary (D17), its minutes and day; the
+    posts saved before `before` (an ISO instant) only, when given."""
+    best: dict | None = None
+    longest = -1
+    for post in social.posts_of(_store(store), token, "session"):
+        if not post.data.get("timed"):
+            continue
+        if before and str(post.created) >= before:
+            continue
+        minutes = int(post.data.get("minutes", 0) or 0)
+        if minutes > longest:
+            longest, best = minutes, {"minutes": minutes, "day": post.day}
+    return best
+
+
+def records_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """The student's records (D221): the longest focus session, the longest streak, the
+    week whose self-tests added the most memory days, and the topic that holds longest.
+    Each None until there is one; the whole None without a plan."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    model = model_of(plan.settings)
+    zone = _zone(plan.settings.tz)
+    today = _days_after(plan.settings.start, now.astimezone(zone))
+    _snapshots, gains, state = _memory_timeline(plan, model, [today])
+    weeks: dict[date, float] = {}
+    for day, gain in gains:
+        monday = _progress.monday(plan.settings.start + timedelta(days=day))
+        weeks[monday] = weeks.get(monday, 0.0) + gain
+    best_week = max(weeks.items(), key=lambda item: item[1], default=None)
+    answered = _answered_topics(plan)
+    held = [(name, state[name][0].stability) for name in answered if name in state]
+    topic = max(held, key=lambda item: item[1], default=None)
+    focus = _longest_focus(store, subscription.token)
+    run = focus_day(store, subscription, now)
+    return {
+        "focus": {
+            "minutes": focus["minutes"],
+            "words": duration_words(focus["minutes"]),
+            "day": format_date(date.fromisoformat(focus["day"]), "short"),
+        }
+        if focus and focus["minutes"]
+        else None,
+        "streak": run["best"] if run and run["best"] else None,
+        "week": {"days": round(best_week[1]), "monday": format_date(best_week[0], "day_short")}
+        if best_week and best_week[1] >= 1
+        else None,
+        "topic": {"label": topic_words(topic[0]), "days": round(topic[1])} if topic else None,
+    }
+
+
+SHOW_KINDS = ("streak", "rank", "week")  # the share cards (D221)
+SHOW_BACKGROUNDS = ("sky", "garden", "night", "ember")
+
+
+def showoff_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """What the share cards say (D221), each from what the app already counts: the streak
+    with this week's days, the memory rank (the student's, else their best course's), and
+    this week's sessions and memory days. A card with nothing to say yet is None."""
+    now = now or datetime.now(UTC)
+    day = focus_day(store, subscription, now)
+    ranks = memory_ranks(subscription, now)
+    best_course = None
+    if ranks:
+        ranked = [c for c in ranks["courses"] if c["rank"]]
+        if ranked:
+            best_course = max(ranked, key=lambda c: c["rank"]["step"])
+    me = social.get_profile(_store(store), subscription.token)
+    week = None
+    if subscription.plan is not None:
+        learning = learning_view(store, subscription, now)
+        progress = progress_view(subscription, now)
+        week = {
+            "done": progress["week"]["done"] if progress.get("planned") else 0,
+            "planned": progress["week"]["planned"] if progress.get("planned") else 0,
+            "added": learning["added_week"] if learning else 0,
+        }
+    return {
+        "handle": me.handle if me else "",
+        "streak": {"count": day["streak"], "best": day["best"], "week": day["week"]}
+        if day and day["streak"]
+        else None,
+        "rank": (
+            {"rank": ranks["overall"], "of": _("your memory rank"), "ranked": ranks["ranked"]}
+            if ranks and ranks["overall"]
+            else {"rank": best_course["rank"], "of": best_course["course"], "ranked": best_course["ranked"]}
+            if best_course
+            else None
+        ),
+        "week": week if week and (week["done"] or week["added"]) else None,
+        "backgrounds": list(SHOW_BACKGROUNDS),
+    }
+
+
+def _answered_topics(plan: PlanReport) -> set[str]:
+    """The topics with a self-test the student answered (D217): the ranked ones."""
+    return {x.title for x in plan.history if x.kind in _REVIEW_KINDS and x.grade in _GRADES}
+
+
+def _ranks_view(
+    topics: Sequence[_learning.Topic], answered: Collection[str], colours: Mapping[str, int]
+) -> dict:
+    """The memory ranks (D217) for the pages: the student's own once enough topics are
+    ranked, each course's with its weeks in order, each a rank or none yet."""
+    found = _learning.ranks(topics, answered)
+    return {
+        "ladder": [rank_words(_learning.rank(floor)) for floor, _tier, _division in _learning.RANK_FLOORS],
+        "overall": rank_words(found["overall"]),
+        "ranked": found["ranked"],
+        "least": found["least"],
+        "courses": [
+            {
+                "course": c["course"],
+                "color": colours.get(c["course"].casefold()),
+                "rank": rank_words(c["rank"]),
+                "ranked": c["ranked"],
+                "topics": [
+                    {
+                        "label": topic_words(_topic_label(t["name"], c["course"])),
+                        "days": t["days"],
+                        "rank": rank_words(t["rank"]),
+                    }
+                    for t in c["topics"]
+                ],
+            }
+            for c in found["courses"]
+        ],
+    }
+
+
+def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The memory ranks alone (D217), for the pages that show a course's rank without
+    the rest of Your memory (Courses). None before a topic is taught."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    model = model_of(plan.settings)
+    today = _days_after(plan.settings.start, now.astimezone(_zone(plan.settings.tz)))
+    _snapshots, _gains, state = _memory_timeline(plan, model, [today])
+    topics = [
+        _learning.Topic(
+            course=spec.get("subject", spec["name"]),
+            name=spec["name"],
+            recall=model.retrievability(
+                max(today - state[spec["name"]][1], 0.0), state[spec["name"]][0].stability
+            ),
+            stability=state[spec["name"]][0].stability,
+        )
+        for spec in plan.specs
+        if spec.get("available_day", 0.0) <= today
+    ]
+    if not topics:
+        return None
+    colours = {name.casefold(): index for name, index in course_colours(plan)}
+    return _ranks_view(topics, _answered_topics(plan), colours)
 
 
 def _card_reps(

@@ -2,8 +2,25 @@
 
 ## Unreleased
 
+### Added
+
+- Your records (DECISIONS.md D221): the longest focus session, the longest streak, the week that added the most
+  memory days and the topic that holds longest, on Progress; a timed session that beats the longest says so;
+  "Show off" makes a picture of your streak, memory rank or week to share.
+- The streak shown (DECISIONS.md D220): the day's first session ends on the week as dots, and with your yes
+  the flame and its count sit beside your name, on your profile and the sessions you share.
+- Head to head with a friend of your league (DECISIONS.md D219): the courses you share by memory rank, the
+  week's points, days studied and streak, a trophy for whoever is ahead; from their profile or the league.
+- A shared session says what it taught (DECISIONS.md D218): self-tests recalled, memory days added and a rank
+  raised, also at the end of a timed session; "Study like this" starts your own Focus on a classmate's session.
+- Memory ranks (DECISIONS.md D217): each topic, each course and, after ten topics, the student has a rank,
+  from bronze to ice and Mastery, for how long their memory holds; a self-test answered says the rank it gave,
+  raised or lowered. On Progress under the level, and on each course's card.
+
 ### Fixed
 
+- The memory map's weeks and the memory ranks' named a topic "week of 26 Oct" in every language; they now say
+  it in the student's (AUDIT 149).
 - Connections no longer says a Moodle that signs in through the university needs its agreement to be read, nor
   that one with its own form needs a password: the key from «Security keys» reads the courses either way, and
   with single sign-on its row appears once the Moodle app was used (AUDIT 148).

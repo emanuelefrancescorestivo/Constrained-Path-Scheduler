@@ -106,7 +106,7 @@
   {% for c in courses %}{% set p = h.courses[c.index] %}{% set u = p.unit %}
   <li class="card course-card {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}" id="course-{{ c.index }}">
     <a class="cc-head" href="/p/{{ token }}/courses/{{ c.index }}{% if p.state == 'planned' or p.state == 'reading' %}#study-plan{% endif %}">
-      <span class="dot"></span><b class="grow">{{ c.course }}</b>{% if c.exam %}<small class="course-exam">{{ _("Exam {when}", when=c.exam.says) }}</small>{% endif %}<span class="chev" aria-hidden="true">›</span>
+      <span class="dot"></span><b class="grow">{{ c.course }}</b>{% set cr = course_ranks.get(c.course | lower) if course_ranks else None %}{% if cr %}{% from "_rank.html" import rank_chip %}{{ rank_chip(cr) }}{% endif %}{% if c.exam %}<small class="course-exam">{{ _("Exam {when}", when=c.exam.says) }}</small>{% endif %}<span class="chev" aria-hidden="true">›</span>
     </a>
     {% if p.state == "reading" %}{{ reading(token, c.index, p.reading) }}
     {% elif p.error %}<div class="cc-refused">{{ reading(token, c.index, {"error": p.error}, "courses", choices=moodle_list, current=p.moodle_id) }}</div>{% endif %}

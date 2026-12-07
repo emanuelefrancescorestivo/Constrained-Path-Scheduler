@@ -1605,10 +1605,58 @@ def create_app(config: Config | None = None) -> FastAPI:
             badges=badges,
             insights=service.insights_view(store, subscription, now) if subscription.plan else None,
             memory=service.learning_view(store, subscription, now),
+            records=service.records_view(store, subscription, now),  # D221
             saved=_notice(saved),
             more=opened,
             tab="progress",
         )
+
+    # D221: show off, the share cards. Their words, in the page's language.
+    SHOW_WORDS = {
+        "kinds": {"streak": "Your streak", "rank": "Your memory rank", "week": "Your week"},
+        "empty": {
+            "streak": "A streak starts with a day studied.",
+            "rank": "A rank comes with a self-test answered.",
+            "week": "A week to show starts with a session done.",
+        },
+        "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
+    }
+
+    @app.get("/p/{token}/show", response_class=HTMLResponse)
+    def show(request: Request, token: str, bg: str = "sky") -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        chosen = bg if bg in service.SHOW_BACKGROUNDS else "sky"
+        return page(
+            request,
+            "show.html",
+            token=token,
+            view=service.showoff_view(store, subscription, config.clock()),
+            kinds=service.SHOW_KINDS,
+            bg=chosen,
+            KIND_WORDS=SHOW_WORDS["kinds"],
+            EMPTY_WORDS=SHOW_WORDS["empty"],
+            BG_WORDS=SHOW_WORDS["bgs"],
+            tab="progress",
+        )
+
+    @app.get("/p/{token}/show/{kind}.svg")
+    def show_card(request: Request, token: str, kind: str, bg: str = "sky") -> Response:
+        """D221: one share card as an SVG of 1080 by 1920."""
+        subscription = load(token)
+        if subscription is None or kind not in service.SHOW_KINDS:
+            return Response(status_code=404)
+        view = service.showoff_view(store, subscription, config.clock())
+        if not view[kind]:
+            return Response(status_code=404)
+        body = templates.get_template("showcard.svg").render(
+            kind=kind,
+            card=view,
+            bg=bg if bg in service.SHOW_BACKGROUNDS else "sky",
+            label=service.translate(SHOW_WORDS["kinds"][kind]),
+        )
+        return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
     @app.get("/p/{token}/trends", response_class=HTMLResponse)
     def trends(request: Request, token: str, span: str = "12") -> HTMLResponse:
@@ -2261,6 +2309,21 @@ def create_app(config: Config | None = None) -> FastAPI:
             return refused(request, token, error)
         return RedirectResponse(back(form, token, f"/p/{token}/post/{post_id}"), 303)
 
+    @app.post("/p/{token}/post/{post_id}/study-like")
+    def study_like(request: Request, token: str, post_id: str) -> Response:
+        """D218: a classmate's session, started again as one's own Focus."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        try:
+            service.update_subscription(
+                store, token, lambda current: service.study_like(store, current, post_id, now=config.clock())
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        return RedirectResponse(f"/p/{token}/focus", 303)
+
     @app.post("/p/{token}/post/{post_id}/check")
     async def check(request: Request, token: str, post_id: str) -> Response:
         """A reader's "It's right" on an explanation or notes, or taking it back (D141)."""
@@ -2348,6 +2411,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             next=safe_next(token, next),
             studying_now=service.studying_now_on(store, token),
             league_on=service.league_on(subscription),
+            streak_shown=service.streak_shown(subscription),  # D220
             tab="community",
         )
 
@@ -2386,6 +2450,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 next=then,
                 studying_now=fields.get("studying_now") == "1",
                 league_on=fields.get("league") == "1",
+                streak_shown=fields.get("streak_shown") == "1",
                 error=str(error),
                 tab="community",
             )
@@ -2393,6 +2458,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         playing = fields.get("league") == "1"
         if subscription is not None and service.league_on(subscription) != playing:
             service.update_subscription(store, token, lambda s: service.set_league(s, playing))
+        shown = fields.get("streak_shown") == "1"  # D220
+        if subscription is not None and service.streak_shown(subscription) != shown:
+            service.update_subscription(store, token, lambda s: service.set_streak_shown(s, shown))
         if before is None and subscription is not None:
             service.share_flag(store, subscription)  # D143: an avatar's flag made before the profile
         service.log_event(store, token, "profile", "new" if before is None else "changed")
@@ -2448,6 +2516,26 @@ def create_app(config: Config | None = None) -> FastAPI:
             saved=_notice(saved),
             tab="progress" if view["me"] else "community",
         )
+
+    @app.get("/p/{token}/u/{handle}/compare", response_class=HTMLResponse)
+    def compare(request: Request, token: str, handle: str) -> HTMLResponse:
+        """D219: the student and a friend of their league, head to head."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.compare_view(store, subscription, handle[:40], config.clock())
+        if view is None:
+            return page(
+                request,
+                "message.html",
+                404,
+                title=service.translate("Not found"),
+                message=service.translate(
+                    "You can compare with a friend who follows you back, when you both play the league."
+                ),
+                token=token,
+            )
+        return page(request, "compare.html", token=token, view=view, tab="community")
 
     async def circle_change(
         request: Request, token: str, change: Callable[[], Any], fallback: str
@@ -3029,6 +3117,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             else None,
             moodle_list=service.moodle_list(subscription),
             courses=courses,
+            # D217: each course's memory rank on its card
+            course_ranks={
+                c["course"].casefold(): c["rank"]
+                for c in (service.memory_ranks(subscription, config.clock()) or {}).get("courses", [])
+                if c["rank"]
+            },
             tab="courses",
             saved=notice or (_notice(saved) if saved else None),
             class_link=class_link,

@@ -70,6 +70,20 @@
 {% if together %}{% include "_together.html" %}{% endif %}
 {# The level and the league (D189): every point earned, the league of the week. #}
 {% if crest %}{% from "_crest.html" import level_card %}<div class="section" data-tour="progress-crest">{{ level_card(crest, "/p/" ~ token ~ "/community#league") }}</div>{% endif %}
+{# D217: the memory ranks, beside the level: the level counts what was done, the ranks what is held. #}
+{% if memory and memory.ranks %}{% set ranks = memory.ranks %}{% include "_ranks.html" %}{% endif %}
+{# D221: the records, each what the app already counts at its best, and the share cards. #}
+{% if records and (records.focus or records.streak or records.week or records.topic) %}
+<div class="section" id="records">
+  <div class="section-title"><h2>{{ _("Your records") }}</h2><a href="/p/{{ token }}/show">{{ _("Show off") }}</a></div>
+  <ul class="card records">
+    {% if records.focus %}<li><span class="grow">{{ _("Longest focus session") }}</span><b>{{ records.focus.words }}</b><small class="muted">{{ records.focus.day }}</small></li>{% endif %}
+    {% if records.streak %}<li><span class="grow">{{ _("Longest streak") }}</span><b>{{ _n("{n} day", "{n} days", records.streak) }}</b></li>{% endif %}
+    {% if records.week %}<li><span class="grow">{{ _("Most memory days in a week") }}</span><b>+{{ records.week.days }}</b><small class="muted">{{ _("week of {day}", day=records.week.monday) }}</small></li>{% endif %}
+    {% if records.topic %}<li><span class="grow">{{ _("The topic that holds longest") }}<small class="muted">{{ records.topic.label }}</small></span><b>{{ _n("{n} day", "{n} days", records.topic.days) }}</b></li>{% endif %}
+  </ul>
+</div>
+{% endif %}
 
 {% if view.exams %}
 <div class="section" id="exams" data-tour="progress-exams">

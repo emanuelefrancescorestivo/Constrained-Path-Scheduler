@@ -1579,3 +1579,16 @@ appears once the Moodle app was used, as the key's form says), and D216 says to 
 opens its home page after signing in. Status: fixed: both lines now say the key from «Security keys», in Moodle's
 words in the student's language, lets the app read the courses, the single sign-on's with when its row appears;
 a Moodle closed to apps keeps its line, since no key reads it. `tests/test_connections.py`.
+
+**149. A topic's week was named in English in every language.** Found on 2026-12-07 while adding D221: the
+record of the topic that holds longest read "week of 26 Oct" on a French page. A topic's name is an identifier
+kept in English ("Algebra 3 · week of 26 Oct", so a report survives a change of language) and `topic_words`
+says it in the student's; the memory map's tiles (D82) and the memory ranks' weeks (D217) used
+`_topic_label`, which cut the course off but did not translate. Status: fixed: both, and the record, go through
+`topic_words`. `tests/test_records.py` checks them in French.
+
+**150. The share cards' template would not have been installed.** Found on 2026-12-07 by the full suite after D221:
+`tests/test_install.py` checks that every file the pages use is named by `package-data`, and D221's
+`templates/showcard.svg` was not (only `templates/*.html` was). An editable install, as in the tests, has every
+file, so the cards worked here; a normal install, as the host makes, would have answered "Show off"'s images with
+an error. Status: fixed before release: `pyproject.toml` ships `templates/*.svg`.

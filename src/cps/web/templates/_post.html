@@ -7,7 +7,7 @@
   <header class="post-head">
     {% if p.author %}{{ avatar(p.author) }}{% elif p.kind == "session" and p.work %}{{ art(p.work) }}{% endif %}
     <div class="grow">
-      <p class="kicker">{% if p.author %}<a href="/p/{{ token }}/u/{{ p.author.handle }}">@{{ p.author.handle }}</a>{% if p.author.university %} · {{ p.author.university }}{% endif %} · {% endif %}{{ p.when }}</p>
+      <p class="kicker">{% if p.author %}<a href="/p/{{ token }}/u/{{ p.author.handle }}">@{{ p.author.handle }}</a>{% if p.streak %} <span class="post-streak" title="{{ _n('{n} day in a row', '{n} days in a row', p.streak) }}">{{ lucide("flame") }}{{ p.streak }}</span>{% endif %}{% if p.author.university %} · {{ p.author.university }}{% endif %} · {% endif %}{{ p.when }}</p>
       <h3>{% if p.kudos is defined %}<a class="post-link" href="/p/{{ token }}/post/{{ p.id }}">{% endif %}{% if p.kind == "explain" %}{{ p.concept }}{% elif p.kind == "notes" %}{{ p.title }}{% else %}{% if p.color is defined and p.color is not none %}<span class="dot c{{ p.color }}" aria-hidden="true"></span>{% endif %}{{ p.course }}{% endif %}{% if p.kudos is defined %}</a>{% endif %}</h3>
     </div>
     {% if p.mine and p.hidden %}<span class="badge badge-warn">{{ _("Hidden while it is reviewed") }}</span>{% endif %}
@@ -42,6 +42,10 @@
     <div><dt>{{ _("Progress") }}</dt><dd>{{ grow(p.progress | int) }}{{ p.progress_word }}</dd></div>
   </dl>
   <p class="post-focus">{{ p.focus }}{% if p.goal %} · {{ p.goal }}{% endif %}{% if p.rewards %} · <span class="post-rewards"><span class="medals" aria-hidden="true">{% for _i in range([p.rewards, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", p.rewards) }}</span>{% endif %}</p>
+  {# D218: what the day's self-tests of this course showed when it was shared. #}
+  {% if p.learned %}{% set l = p.learned %}
+  <p class="post-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}<span class="rank-chip rank-{{ l.rank.tier }}">{{ _("Up to {rank}", rank=l.rank.name) }}</span>{% endif %}</p>
+  {% endif %}
   {% if p.simple %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p>{{ p.simple }}</p></blockquote>{% endif %}
   {% if p.note %}<p class="post-note">{{ p.note }}</p>{% endif %}
   {% elif p.kind == "notes" %}
@@ -82,6 +86,10 @@
         {% if p.kudos %}<span class="act-count">{{ p.kudos }}</span>{% endif %}
       </button>
     </form>
+    {% endif %}
+    {% if p.like and p.kudos is defined %}
+    {# D218: the session started again as the reader's own Focus: its course, length, aim and steps. #}
+    <form method="post" action="/p/{{ token }}/post/{{ p.id }}/study-like"><button type="submit" class="act" title="{{ _('Start a focus session on this course, with the same aim and steps') }}">{{ lucide('repeat') }}{{ _("Study like this") }}</button></form>
     {% endif %}
     {% if p.checks is defined and p.kind == "session" %}
     {# D158: a session that says or shows what was done is vouched for by a reader who

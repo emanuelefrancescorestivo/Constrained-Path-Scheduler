@@ -1,0 +1,35 @@
+{# Memory ranks on Progress (D217): `ranks` from service (learning_view's "ranks").
+   The student's own rank once enough topics are ranked, each course's, and its weeks
+   as a row of cells in their rank's metal. A topic is ranked once a self-test on it
+   is answered; the ladder folds below. #}
+{% from "_rank.html" import rank_crest, rank_chip %}
+{% set r = ranks %}
+<div class="section" id="ranks" data-tour="progress-ranks">
+  <div class="section-title"><h2>{{ _("Memory ranks") }}</h2><small>{{ _("a model's estimate") }}</small></div>
+  <div class="card ranks-card">
+    <div class="ranks-head">
+      {% if r.overall %}{{ rank_crest(r.overall, "lg") }}
+      <span class="ranks-words"><b class="ranks-title">{{ r.overall.name }}</b>
+        <span class="muted">{{ _n("Your memory rank, from {n} topic ranked.", "Your memory rank, from {n} topics ranked.", r.ranked) }}{% if r.overall.next %} {{ _("{rank} when your topics hold {n} days, at the median.", rank=r.overall.next, n=r.overall.next_days) }}{% endif %}</span></span>
+      {% else %}<span class="crest crest-lg metal-none" aria-hidden="true"><span class="crest-inner"><b>{{ r.ranked }}</b><small>/ {{ r.least }}</small></span></span>
+      <span class="ranks-words"><b class="ranks-title">{{ _("Your rank comes after {n} topics", n=r.least) }}</b>
+        <span class="muted">{{ _n("{k} of {n} so far: a topic is ranked once you answer a self-test on it.", "{k} of {n} so far: a topic is ranked once you answer a self-test on it.", r.least, k=r.ranked) }}</span></span>
+      {% endif %}
+    </div>
+    <ul class="rank-courses">
+      {% for c in r.courses %}
+      <li class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
+        <p class="rank-course"><span class="dot" aria-hidden="true"></span><span class="grow">{{ c.course }}</span>{% if c.rank %}{{ rank_chip(c.rank) }}{% else %}<small class="muted">{{ _("not ranked yet") }}</small>{% endif %}</p>
+        <ol class="rank-weeks" aria-label="{{ _('The rank of each week of {course}', course=c.course) }}">
+          {% for t in c.topics %}<li class="rank-cell rank-{{ t.rank.tier if t.rank else 'none' }}" title="{{ t.label }}: {% if t.rank %}{{ t.rank.name }}{% else %}{{ _('not ranked yet') }}{% endif %} · {{ _n('holds {n} day', 'holds {n} days', t.days) }}"><span class="visually-hidden">{{ t.label }}: {% if t.rank %}{{ t.rank.name }}{% else %}{{ _("not ranked yet") }}{% endif %}</span></li>{% endfor %}
+        </ol>
+      </li>
+      {% endfor %}
+    </ul>
+    <details class="rank-how">
+      <summary>{{ _("How ranks work") }}</summary>
+      <p>{{ _("A rank says how long a topic holds 90 % without a review, by the memory model. It rises only when you recall a topic after a gap, so cramming climbs little; a break does not lower it; a self-test forgotten does. A course's rank is its weeks' median, yours all your topics' median.") }}</p>
+      <ul class="rank-ladder">{% for step in r.ladder %}<li>{{ rank_chip(step) }} <small class="muted">{{ _n("{n} day", "{n} days", step.floor) }}</small></li>{% endfor %}</ul>
+    </details>
+  </div>
+</div>
