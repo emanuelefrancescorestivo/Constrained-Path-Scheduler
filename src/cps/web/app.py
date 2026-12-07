@@ -1605,10 +1605,58 @@ def create_app(config: Config | None = None) -> FastAPI:
             badges=badges,
             insights=service.insights_view(store, subscription, now) if subscription.plan else None,
             memory=service.learning_view(store, subscription, now),
+            records=service.records_view(store, subscription, now),  # D221
             saved=_notice(saved),
             more=opened,
             tab="progress",
         )
+
+    # D221: show off, the share cards. Their words, in the page's language.
+    SHOW_WORDS = {
+        "kinds": {"streak": "Your streak", "rank": "Your memory rank", "week": "Your week"},
+        "empty": {
+            "streak": "A streak starts with a day studied.",
+            "rank": "A rank comes with a self-test answered.",
+            "week": "A week to show starts with a session done.",
+        },
+        "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
+    }
+
+    @app.get("/p/{token}/show", response_class=HTMLResponse)
+    def show(request: Request, token: str, bg: str = "sky") -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        chosen = bg if bg in service.SHOW_BACKGROUNDS else "sky"
+        return page(
+            request,
+            "show.html",
+            token=token,
+            view=service.showoff_view(store, subscription, config.clock()),
+            kinds=service.SHOW_KINDS,
+            bg=chosen,
+            KIND_WORDS=SHOW_WORDS["kinds"],
+            EMPTY_WORDS=SHOW_WORDS["empty"],
+            BG_WORDS=SHOW_WORDS["bgs"],
+            tab="progress",
+        )
+
+    @app.get("/p/{token}/show/{kind}.svg")
+    def show_card(request: Request, token: str, kind: str, bg: str = "sky") -> Response:
+        """D221: one share card as an SVG of 1080 by 1920."""
+        subscription = load(token)
+        if subscription is None or kind not in service.SHOW_KINDS:
+            return Response(status_code=404)
+        view = service.showoff_view(store, subscription, config.clock())
+        if not view[kind]:
+            return Response(status_code=404)
+        body = templates.get_template("showcard.svg").render(
+            kind=kind,
+            card=view,
+            bg=bg if bg in service.SHOW_BACKGROUNDS else "sky",
+            label=service.translate(SHOW_WORDS["kinds"][kind]),
+        )
+        return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 
     @app.get("/p/{token}/trends", response_class=HTMLResponse)
     def trends(request: Request, token: str, span: str = "12") -> HTMLResponse:

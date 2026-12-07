@@ -10720,7 +10720,12 @@ def session_done_view(
         for d in week:
             if d["is_today"]:
                 d.update(state="studied", words=_(STREAK_DAY_WORDS["studied"]))
+    longest = _longest_focus(store, subscription.token)
     return {
+        # D221: a new record, the longest session timed with Focus so far.
+        "record": bool(draft.get("checked") or draft.get("timed"))
+        and minutes > 0
+        and (longest is None or minutes > longest["minutes"]),
         "week": week,  # D220: the streak's week, today lit
         "key": f"session-{draft.get('started', '')}",
         "minutes": minutes,
@@ -16524,7 +16529,7 @@ def learning_view(
     for course in tiles["courses"]:
         course["color"] = colours.get(course["course"].casefold())
         for t in course["topics"]:
-            t["label"] = _topic_label(t["name"], course["course"])
+            t["label"] = topic_words(_topic_label(t["name"], course["course"]))  # AUDIT 149
             t["syllabus"] = _syllabus_of_name(t["name"], course["course"], syllabus)
     now_strength = _learning.strength([t.stability for t in topics]) or 0.0
     first = next((v for v in series if v is not None), None)
@@ -16546,6 +16551,111 @@ def learning_view(
         "mondays": [m.isoformat() for m in mondays],
         "map": tiles,
         "topics": len(topics),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# Personal records and share cards (D221), after a gym log's records per exercise and its
+# "Show off" story cards. Each record is what the app already counts, at its best.
+# --------------------------------------------------------------------------- #
+
+
+def _longest_focus(store: str | os.PathLike, token: str, before: str = "") -> dict | None:
+    """The longest session timed with Focus in the diary (D17), its minutes and day; the
+    posts saved before `before` (an ISO instant) only, when given."""
+    best: dict | None = None
+    longest = -1
+    for post in social.posts_of(_store(store), token, "session"):
+        if not post.data.get("timed"):
+            continue
+        if before and str(post.created) >= before:
+            continue
+        minutes = int(post.data.get("minutes", 0) or 0)
+        if minutes > longest:
+            longest, best = minutes, {"minutes": minutes, "day": post.day}
+    return best
+
+
+def records_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """The student's records (D221): the longest focus session, the longest streak, the
+    week whose self-tests added the most memory days, and the topic that holds longest.
+    Each None until there is one; the whole None without a plan."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    model = model_of(plan.settings)
+    zone = _zone(plan.settings.tz)
+    today = _days_after(plan.settings.start, now.astimezone(zone))
+    _snapshots, gains, state = _memory_timeline(plan, model, [today])
+    weeks: dict[date, float] = {}
+    for day, gain in gains:
+        monday = _progress.monday(plan.settings.start + timedelta(days=day))
+        weeks[monday] = weeks.get(monday, 0.0) + gain
+    best_week = max(weeks.items(), key=lambda item: item[1], default=None)
+    answered = _answered_topics(plan)
+    held = [(name, state[name][0].stability) for name in answered if name in state]
+    topic = max(held, key=lambda item: item[1], default=None)
+    focus = _longest_focus(store, subscription.token)
+    run = focus_day(store, subscription, now)
+    return {
+        "focus": {
+            "minutes": focus["minutes"],
+            "words": duration_words(focus["minutes"]),
+            "day": format_date(date.fromisoformat(focus["day"]), "short"),
+        }
+        if focus and focus["minutes"]
+        else None,
+        "streak": run["best"] if run and run["best"] else None,
+        "week": {"days": round(best_week[1]), "monday": format_date(best_week[0], "day_short")}
+        if best_week and best_week[1] >= 1
+        else None,
+        "topic": {"label": topic_words(topic[0]), "days": round(topic[1])} if topic else None,
+    }
+
+
+SHOW_KINDS = ("streak", "rank", "week")  # the share cards (D221)
+SHOW_BACKGROUNDS = ("sky", "garden", "night", "ember")
+
+
+def showoff_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """What the share cards say (D221), each from what the app already counts: the streak
+    with this week's days, the memory rank (the student's, else their best course's), and
+    this week's sessions and memory days. A card with nothing to say yet is None."""
+    now = now or datetime.now(UTC)
+    day = focus_day(store, subscription, now)
+    ranks = memory_ranks(subscription, now)
+    best_course = None
+    if ranks:
+        ranked = [c for c in ranks["courses"] if c["rank"]]
+        if ranked:
+            best_course = max(ranked, key=lambda c: c["rank"]["step"])
+    me = social.get_profile(_store(store), subscription.token)
+    week = None
+    if subscription.plan is not None:
+        learning = learning_view(store, subscription, now)
+        progress = progress_view(subscription, now)
+        week = {
+            "done": progress["week"]["done"] if progress.get("planned") else 0,
+            "planned": progress["week"]["planned"] if progress.get("planned") else 0,
+            "added": learning["added_week"] if learning else 0,
+        }
+    return {
+        "handle": me.handle if me else "",
+        "streak": {"count": day["streak"], "best": day["best"], "week": day["week"]}
+        if day and day["streak"]
+        else None,
+        "rank": (
+            {"rank": ranks["overall"], "of": _("your memory rank"), "ranked": ranks["ranked"]}
+            if ranks and ranks["overall"]
+            else {"rank": best_course["rank"], "of": best_course["course"], "ranked": best_course["ranked"]}
+            if best_course
+            else None
+        ),
+        "week": week if week and (week["done"] or week["added"]) else None,
+        "backgrounds": list(SHOW_BACKGROUNDS),
     }
 
 
@@ -16573,7 +16683,7 @@ def _ranks_view(
                 "ranked": c["ranked"],
                 "topics": [
                     {
-                        "label": _topic_label(t["name"], c["course"]),
+                        "label": topic_words(_topic_label(t["name"], c["course"])),
                         "days": t["days"],
                         "rank": rank_words(t["rank"]),
                     }

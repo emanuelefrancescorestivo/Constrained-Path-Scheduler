@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{# D221: show off, after a gym log's story cards: the streak, the memory rank and the week as
+   cards of 9:16, a background to choose, and the picture made on the device to share (its
+   menu) or save. Without the script, each card opens as its image. #}
+{% block title %}{{ _("Show off") }} · {{ _("Study plan") }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('showoff.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/progress">{{ _("Progress") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("Show off") }}</h1>
+  <p>{{ _("A card of your streak, your memory rank or your week, for your stories. Nothing is posted: you choose where it goes.") }}</p>
+</div>
+<nav class="show-bgs" aria-label="{{ _('Background') }}">
+  {% for b in view.backgrounds %}<a class="show-bg bg-{{ b }}" href="/p/{{ token }}/show?bg={{ b }}"{% if b == bg %} aria-current="true"{% endif %}><span class="visually-hidden">{{ _(BG_WORDS[b]) }}</span></a>{% endfor %}
+</nav>
+<div class="show-cards">
+  {% for kind in kinds %}{% set ready = view[kind] %}
+  <figure class="card show-card">
+    {% if ready %}
+    <img src="/p/{{ token }}/show/{{ kind }}.svg?bg={{ bg }}" width="270" height="480" alt="{{ _(KIND_WORDS[kind]) }}" loading="lazy">
+    <figcaption><b>{{ _(KIND_WORDS[kind]) }}</b>
+      <span class="show-actions"><button type="button" class="btn btn-primary btn-sm" data-show-src="/p/{{ token }}/show/{{ kind }}.svg?bg={{ bg }}" data-show-name="{{ kind }}.png" hidden>{{ _("Share the picture") }}</button>
+      <a class="btn btn-sm" href="/p/{{ token }}/show/{{ kind }}.svg?bg={{ bg }}" target="_blank" rel="noopener">{{ _("Open the image") }}</a></span>
+      <small class="show-status" data-show-status role="status" aria-live="polite"></small></figcaption>
+    {% else %}
+    <div class="show-empty"><b>{{ _(KIND_WORDS[kind]) }}</b><span class="muted">{{ _(EMPTY_WORDS[kind]) }}</span></div>
+    {% endif %}
+  </figure>
+  {% endfor %}
+</div>
+{% endblock %}

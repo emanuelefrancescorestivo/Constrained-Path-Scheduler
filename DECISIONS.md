@@ -8852,3 +8852,33 @@ the student's to share, as Studying now is (D108).
 
 **Disclosed.** The week's dots follow Progress's rules, which are choices (D8, D126). A post keeps the count
 it was shared with. Checked in Chromium only, at phone size and 1366 px, light and dark.
+
+## D221. Records and pictures to share
+
+The fifth of the six proposals drawn from the gym log (D217). There every exercise keeps its records (the
+heaviest set, the most reps), a workout that beats one ends on it, and "Show off" makes story cards of a
+streak, a rank or a week, on a background chosen.
+
+**Chosen.**
+- **Records, each what the app already counts at its best** (`records_view`, on Progress under "Your
+  records"): the longest session timed with Focus (D17), the longest streak (D8), the week whose self-tests
+  added the most memory days (D82), the topic that holds longest without a review (FSRS-6's stability, D217).
+  Each shows once there is one.
+- **A new record said when it is made**: a timed session longer than every one before ends on "New record:
+  your longest focus session." (`session_done_view`'s `record`), not on the day's first session, which has its
+  own moment (D220).
+- **Show off** (`/p/<plan>/show`, from the records): three cards of 1080 × 1920, the streak with its week, the
+  memory rank (the student's, else their best course's) and the week's sessions and memory days, each only
+  once it has something to say (`showoff_view`); four backgrounds. Each card is an SVG the server draws
+  (`showcard.svg`, the handle escaped); "Share the picture" makes it a PNG on the device and hands it to the
+  phone's share sheet, else saves it (`showoff.js`). Without the script each card opens as its image.
+
+**Rejected.** Records of minutes in a day or sessions in a week: they reward more hours, which D80's pace
+never asks for. Posting the card to Community from here: a session's post already carries its numbers (D218);
+the card is for elsewhere, and nothing leaves the app unless the student sends it. Making the picture on the
+server: it would need an image library (a dependency, the owner's to approve); the browser draws the SVG.
+
+**Disclosed.** The picture takes the device's fonts: an SVG drawn as an image loads none, so the app's own face
+shows only where it is installed. The memory figures are the model's estimate with average weights, said on the
+cards. Headless Chromium has no share sheet, so the save was tried, not the sheet. Checked in Chromium only, at
+phone size and 1366 px, light and dark.

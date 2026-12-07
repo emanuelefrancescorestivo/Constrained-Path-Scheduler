@@ -7429,3 +7429,25 @@ main.site.todo-wide { max-width: none; }
 .person-streak { margin: 0 0 6px; font-size: 0.95rem; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .post-streak, :root:not([data-theme="light"]) .person-streak { color: #ff9a4d; } }
 :root[data-theme="dark"] .post-streak, :root[data-theme="dark"] .person-streak { color: #ff9a4d; }
+
+/* D221: records, and the share cards. */
+.records { list-style: none; margin: 0; padding: 4px 16px; }
+.records li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--separator, rgb(60 60 67 / 12%)); }
+.records li:last-child { border-bottom: 0; }
+.records .grow { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.records b { white-space: nowrap; }
+.run-record { display: inline-flex; align-items: center; gap: 6px; color: #b07a00; font-weight: 700; margin: 0 0 6px; }
+.run-record svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.show-bgs { display: flex; gap: 10px; margin: 0 0 14px; }
+.show-bg { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--surface, #fff); box-shadow: 0 0 0 1px var(--fill-2); }
+.show-bg[aria-current="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.bg-sky { background: linear-gradient(160deg, #2f6fd0, #76b8ff 55%, #ffd3a1); }
+.bg-garden { background: linear-gradient(160deg, #14603c, #3f9e68 55%, #b9e3a8); }
+.bg-night { background: linear-gradient(160deg, #0d1230, #2c2670 55%, #6d4fc7); }
+.bg-ember { background: linear-gradient(160deg, #9a3412, #ea580c 55%, #fdba74); }
+.show-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.show-card { margin: 0; display: grid; gap: 10px; justify-items: center; }
+.show-card img { width: 100%; max-width: 270px; height: auto; border-radius: 18px; }
+.show-card figcaption { display: grid; gap: 8px; justify-items: center; text-align: center; }
+.show-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.show-empty { display: grid; gap: 4px; text-align: center; padding: 30px 10px; }

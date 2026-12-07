@@ -23,6 +23,7 @@
   {% if done and done.week and done.streak_new and not first %}
   <ol class="streak-week" aria-label="{{ _('This week') }}">{% for d in done.week %}<li class="sw-{{ d.state }}" title="{{ d.name }}: {{ d.words }}"><span class="sw-dot" aria-hidden="true"></span><small aria-hidden="true">{{ d.letter }}</small><span class="visually-hidden">{{ d.name }}: {{ d.words }}</span></li>{% endfor %}</ol>
   {% endif %}
+  {% if done and done.record and not first %}<p class="run-record">{{ lucide("trophy") }}{{ _("New record: your longest focus session.") }}</p>{% endif %}
   {# D218: what today's self-tests of the course showed, and the best rank they raised. #}
   {% if done and done.learned %}{% set l = done.learned %}
   <p class="run-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled today") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}{% from "_rank.html" import rank_chip %}<span>{{ rank_chip(l.rank) }}</span>{% endif %}</p>
@@ -30,6 +31,7 @@
   {% if done and done.points and not first %}<p class="hint">{{ _("Share what you did: once a classmate vouches for it, {n} more.", n=done.proof) }}</p>{% endif %}
   {# D206: what saving this session unlocks for the focus page. #}
   {% if done and done.unlocks %}<p class="run-unlocks"><a href="/p/{{ token }}/rewards">{{ lucide("gift") }}{{ _("Saving this session unlocks: {names}", names=done.unlocks | join(", ")) }}</a></p>{% endif %}
+  {% if done and not first %}<p class="run-show"><a href="/p/{{ token }}/show">{{ _("Show off") }}</a></p>{% endif %}
   {% if lock and lock.link %}<p class="lock-toggle"><a href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Turn your phone's Focus off") }}</a></p>{% endif %}
   <p class="muted">{{ _("Two taps say how it went, then save it.") }}</p>
 </div>

@@ -1,0 +1,36 @@
+{#- D221: a share card, 9:16 as stories ask, drawn from what the app counts (`card`, from
+    service.showoff_view). Text in the app's face, else the device's sans when the phone draws it
+    as a picture (an SVG drawn as an image loads no font). Made up of shapes and words only. -#}
+{%- autoescape true %}
+{%- set G = {"sky": ("#2f6fd0", "#76b8ff", "#ffd3a1"), "garden": ("#14603c", "#3f9e68", "#b9e3a8"), "night": ("#0d1230", "#2c2670", "#6d4fc7"), "ember": ("#9a3412", "#ea580c", "#fdba74")} -%}
+{%- set stops = G.get(bg, G["sky"]) -%}
+{%- set FONT = "Plus Jakarta Sans, Helvetica Neue, Arial, sans-serif" -%}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" role="img" aria-label="{{ label }}">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="0.35" y2="1"><stop offset="0" stop-color="{{ stops[0] }}"/><stop offset="0.55" stop-color="{{ stops[1] }}"/><stop offset="1" stop-color="{{ stops[2] }}"/></linearGradient>
+<linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">{% set M = {"bronze": ("#f0c09a", "#a4643a"), "silver": ("#f4f7fb", "#8d97a6"), "gold": ("#ffe7a0", "#c88f12"), "ice": ("#e0f7ff", "#3aa0d8"), "mastery": ("#b197fc", "#2fd4c4")} %}{% set m = M.get(card.rank.rank.tier if kind == "rank" and card.rank else "silver", M["silver"]) %}<stop offset="0" stop-color="{{ m[0] }}"/><stop offset="1" stop-color="{{ m[1] }}"/></linearGradient></defs>
+<rect width="1080" height="1920" fill="url(#bg)"/>
+<circle cx="900" cy="260" r="360" fill="#ffffff" opacity="0.08"/><circle cx="120" cy="1650" r="420" fill="#ffffff" opacity="0.06"/>
+<text x="96" y="190" font-family="{{ FONT }}" font-size="46" font-weight="700" fill="#ffffff" opacity="0.92">{% if card.handle %}@{{ card.handle }}{% else %}{{ _("Study plan") }}{% endif %}</text>
+{%- if kind == "streak" and card.streak %}{% set s = card.streak %}
+<g transform="translate(540 760) scale(5.4)"><path d="M0 -58c6 16 26 28 26 52a26 26 0 0 1-52 0c0-12 6-19 11-24 1 8 4 12 9 13-3-16 1-29 6-41Z" fill="#ff7a1a"/><path d="M0 -20c3 8 13 14 13 26a13 13 0 0 1-26 0c0-6 4-10 7-12 1 4 2 6 4 7-1-8 1-15 2-21Z" fill="#ffd27a"/></g>
+<text x="540" y="1230" text-anchor="middle" font-family="{{ FONT }}" font-size="300" font-weight="800" fill="#ffffff">{{ s.count }}</text>
+<text x="540" y="1330" text-anchor="middle" font-family="{{ FONT }}" font-size="64" font-weight="700" fill="#ffffff">{{ _n("day in a row", "days in a row", s.count) }}</text>
+{%- for d in s.week %}{% set x = 210 + loop.index0 * 110 %}
+<circle cx="{{ x }}" cy="1480" r="38" fill="{% if d.state in ('studied', 'repaired') %}#ffffff{% else %}none{% endif %}" stroke="#ffffff" stroke-width="6"{% if d.state in ('rest', 'future', 'before') %} stroke-dasharray="10 10" opacity="0.6"{% endif %}/>
+<text x="{{ x }}" y="1570" text-anchor="middle" font-family="{{ FONT }}" font-size="34" font-weight="700" fill="#ffffff" opacity="0.85">{{ d.letter }}</text>
+{%- endfor %}
+{%- elif kind == "rank" and card.rank %}{% set r = card.rank %}
+<path d="M540 420 840 593v346L540 1112 240 939V593Z" fill="url(#metal)"/><path d="M540 480 788 623v286L540 1052 292 909V623Z" fill="#15171c"/>
+<text x="540" y="850" text-anchor="middle" font-family="{{ FONT }}" font-size="230" font-weight="800" fill="url(#metal)">{{ r.rank.roman or "★" }}</text>
+<text x="540" y="1290" text-anchor="middle" font-family="{{ FONT }}" font-size="120" font-weight="800" fill="#ffffff">{{ r.rank.name }}</text>
+<text x="540" y="1380" text-anchor="middle" font-family="{{ FONT }}" font-size="54" font-weight="600" fill="#ffffff" opacity="0.9">{{ r.of }}</text>
+<text x="540" y="1460" text-anchor="middle" font-family="{{ FONT }}" font-size="44" fill="#ffffff" opacity="0.8">{{ _n("it holds {n} day without a review", "it holds {n} days without a review", r.rank.floor) }}+</text>
+{%- elif kind == "week" and card.week %}{% set w = card.week %}
+<text x="540" y="900" text-anchor="middle" font-family="{{ FONT }}" font-size="260" font-weight="800" fill="#ffffff">{{ w.done }}{% if w.planned %}<tspan font-size="130" opacity="0.75">/{{ w.planned }}</tspan>{% endif %}</text>
+<text x="540" y="1010" text-anchor="middle" font-family="{{ FONT }}" font-size="62" font-weight="700" fill="#ffffff">{{ _("sessions this week") }}</text>
+{%- if w.added %}<text x="540" y="1300" text-anchor="middle" font-family="{{ FONT }}" font-size="170" font-weight="800" fill="#ffffff">+{{ w.added }}</text>
+<text x="540" y="1400" text-anchor="middle" font-family="{{ FONT }}" font-size="62" font-weight="700" fill="#ffffff">{{ _n("memory day", "memory days", w.added) }}</text>{% endif %}
+{%- endif %}
+<text x="96" y="1800" font-family="{{ FONT }}" font-size="40" font-weight="600" fill="#ffffff" opacity="0.85">{{ _("Study plan") }} · {{ _("a model's estimate") if kind != "streak" else _("studied, day by day") }}</text>
+</svg>
+{%- endautoescape %}
