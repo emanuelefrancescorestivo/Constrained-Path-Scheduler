@@ -7529,3 +7529,67 @@ main.site.todo-wide { max-width: none; }
 .show-card figcaption { display: grid; gap: 8px; justify-items: center; text-align: center; }
 .show-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .show-empty { display: grid; gap: 4px; text-align: center; padding: 30px 10px; }
+
+/* -- D223: the league's podium, the owner's pick of three boards ("Riflettori e metalli", 3).
+   A stage with a cone of light over each of the top three; the steps wear the metal of the
+   league they climb to, so a metal always names a league, the second's a little towards silver
+   and the third's towards bronze. The stage follows the theme: warm and light by day, dark by
+   night. Every value is a token here, so the design's ratchet (tests/test_design.py) holds. */
+:root {
+  --stage: #f7f4ee; --stage-line: rgb(0 0 0 / 8%); --cone-a: 0.42; --cone-b: 0.2;
+  --step-ink: rgb(0 0 0 / 62%); --step-glint: rgb(255 255 255 / 55%); --step-shade: rgb(0 0 0 / 20%);
+  --step-radius: 10px 10px 3px 3px; --step-lift: 0 10px 18px rgb(0 0 0 / 12%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --stage: #0b0d10; --stage-line: #22262c; --cone-a: 0.46; --cone-b: 0.26; --step-lift: 0 0 0 transparent; }
+}
+:root[data-theme="dark"] { --stage: #0b0d10; --stage-line: #22262c; --cone-a: 0.46; --cone-b: 0.26; --step-lift: 0 0 0 transparent; }
+.step-silver { --step-1: linear-gradient(180deg, #f5f7fa 0, #b7c0ca 30%, #5f6873 100%); --step-2: linear-gradient(180deg, #e9edf1 0, #a6b0bb 30%, #56606b 100%); --step-3: linear-gradient(180deg, #f4e8dd 0, #baaca3 30%, #645c59 100%); --cone: 225 235 250; --ring-1: #b7c0ca; --ring-2: #a6b0bb; --ring-3: #baaca3; }
+.step-gold { --step-1: linear-gradient(180deg, #fbe08a 0, #d9a521 30%, #8c6510 100%); --step-2: linear-gradient(180deg, #fff6d8 0, #e2cf92 30%, #94835a 100%); --step-3: linear-gradient(180deg, #f9d88f 0, #d2992d 30%, #835a14 100%); --cone: 255 205 110; --ring-1: #d9a521; --ring-2: #e2cf92; --ring-3: #d2992d; }
+.step-ice { --step-1: linear-gradient(180deg, #e8f7fd 0, #6cc4e6 30%, #2d6f8c 100%); --step-2: linear-gradient(180deg, #ecf7fc 0, #82c3de 30%, #3c6d84 100%); --step-3: linear-gradient(180deg, #ebe8df 0, #86afb7 30%, #40616b 100%); --cone: 170 225 245; --ring-1: #6cc4e6; --ring-2: #82c3de; --ring-3: #86afb7; }
+.step-aurora { --step-1: linear-gradient(180deg, #c8f5e0 0, #3ddc97 30%, #1d6b5c 100%); --step-2: linear-gradient(180deg, #d6f6e8 0, #62d4a6 30%, #316a63 100%); --step-3: linear-gradient(180deg, #d5e6cb 0, #65c07f 30%, #355e49 100%); --cone: 120 240 190; --ring-1: #3ddc97; --ring-2: #62d4a6; --ring-3: #65c07f; }
+.step-bronze { --step-1: linear-gradient(180deg, #f3c49a 0, #c27d48 30%, #6e3f1d 100%); --cone: 240 160 100; --ring-1: #c27d48; }
+.p1 { --step: var(--step-1); --ring: var(--ring-1); --cone-alpha: var(--cone-a); }
+.p2 { --step: var(--step-2); --ring: var(--ring-2); --cone-alpha: var(--cone-b); }
+.p3 { --step: var(--step-3); --ring: var(--ring-3); --cone-alpha: var(--cone-b); }
+.league-pill { display: inline-block; margin: 4px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: var(--step-ink); background: var(--metal); }
+.league-pill.pill-bronze { --metal: linear-gradient(180deg, #f0be93, #b8733f); }
+.league-pill.pill-silver { --metal: linear-gradient(180deg, #f3f5f7, #aab3bd); }
+.league-pill.pill-gold { --metal: linear-gradient(180deg, #fbe08a, #d6a520); }
+.league-pill.pill-ice { --metal: linear-gradient(180deg, #e8f7fd, #6cc4e6); }
+.league-pill.pill-aurora { --metal: linear-gradient(180deg, #c8f5e0, #3ddc97); }
+.league-zone:has(.league-pill) { padding: 8px 0 0; text-transform: none; letter-spacing: 0; }
+.podium { list-style: none; margin: 0 -16px; padding: 38px 16px 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; background: var(--stage); border-block: 1px solid var(--stage-line); position: relative; z-index: 0; overflow: hidden; }
+.podium-place { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; min-width: 0; }
+.podium-place.p1 { order: 2; } .podium-place.p2 { order: 1; } .podium-place.p3 { order: 3; }
+.podium-cone { position: absolute; z-index: -1; top: -96px; left: 50%; width: 136px; height: 210px; transform: translateX(-50%); clip-path: polygon(44% 0, 56% 0, 100% 100%, 0 100%); background: linear-gradient(to bottom, rgb(var(--cone) / var(--cone-alpha)), rgb(var(--cone) / 0)); pointer-events: none; }
+.podium-face .avatar, .podium-face .avatar.avatar-face:not(.avatar-sm):not(.avatar-lg) { width: 52px; height: 52px; font-size: 1.35rem; box-shadow: 0 0 0 3px var(--ring); }
+.podium-place.p1 .podium-face .avatar, .podium-place.p1 .podium-face .avatar.avatar-face:not(.avatar-sm):not(.avatar-lg) { width: 64px; height: 64px; }
+.podium-place.me .podium-face .avatar { box-shadow: 0 0 0 3px var(--ring), 0 0 0 5.5px var(--accent); }
+.podium-name { margin-top: 8px; font-weight: 700; font-size: 0.9rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.podium-name a { color: inherit; }
+.podium-points { font-size: 0.8rem; color: var(--muted); }
+.podium-step { width: 100%; margin-top: 8px; display: grid; justify-items: center; align-items: start; padding-top: 6px; border-radius: var(--step-radius); background: var(--step); font-size: 1.5rem; font-weight: 800; color: var(--step-ink); text-shadow: 0 1px 0 var(--step-glint); box-shadow: inset 0 2px 0 var(--step-glint), inset 0 -12px 18px var(--step-shade), var(--step-lift); }
+.podium-place.p1 .podium-step { height: 84px; } .podium-place.p2 .podium-step { height: 62px; } .podium-place.p3 .podium-step { height: 46px; }
+.podium-below { margin-top: 4px; }
+/* Today's card on the new week's first days, with the student's step when they made the podium. */
+.league-week.has-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
+.league-week.has-stage > .mini-stage { grid-row: 1 / span 3; }
+.mini-stage { position: relative; z-index: 0; display: block; width: 56px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--stage); border: 1px solid var(--stage-line); }
+.mini-stage .podium-cone { top: -4px; width: 56px; height: 58px; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
+.mini-stage .podium-step { position: absolute; left: 14px; bottom: 0; width: 26px; height: 22px; padding: 0; margin: 0; }
+/* The week's own screen: one cone, on the student. */
+.league-result { padding: 0; overflow: hidden; text-align: center; }
+.result-stage { position: relative; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 300px; padding-top: 86px; background: var(--stage); border-bottom: 1px solid var(--stage-line); overflow: hidden; }
+.result-stage .podium-cone { top: 0; width: 280px; height: 320px; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); }
+.league-result.off-podium { --cone-alpha: var(--cone-b); }
+.result-crest { position: absolute; top: 22px; left: 50%; width: 40px; height: 44px; transform: translateX(-50%); }
+.result-face { margin-bottom: 12px; }
+.result-face .avatar, .result-face .avatar.avatar-lg { width: 96px; height: 96px; box-shadow: 0 0 0 3px var(--ring, var(--line)), 0 0 0 5.5px var(--accent); }
+.off-podium .result-face { margin-bottom: 26px; }
+.result-stage .podium-step { width: 150px; height: 96px; margin: 0; font-size: 2rem; }
+.result-words { padding: 20px 20px 4px; }
+.result-words h1 { margin: 6px 0 8px; font-size: 1.9rem; letter-spacing: -0.02em; }
+.result-words p { margin: 0 0 4px; }
+.result-actions { display: grid; gap: 10px; padding: 14px 20px 20px; }
+.league-result { max-width: 440px; margin-inline: auto; }

@@ -2255,6 +2255,22 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="community",
         )
 
+    @app.get("/p/{token}/league/week", response_class=HTMLResponse)
+    def league_week(request: Request, token: str) -> HTMLResponse:
+        """D223: the last week of the league, on its own screen: the student on their step."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        now = config.clock()
+        subscription = settle_league(subscription, now)
+        return page(
+            request,
+            "league_week.html",
+            token=token,
+            week=service.league_week_view(store, subscription, now),
+            tab="community",
+        )
+
     @app.post("/p/{token}/league")
     async def league_switch(request: Request, token: str) -> Response:
         """Play the weekly league with friends, or leave it (D189)."""

@@ -8532,6 +8532,12 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     return {
         "on": True,
         "profile": me is not None,
+        # D223: the top three on a podium once the table moves anyone, the rest below it;
+        # the steps wear the metal of the league they climb to (Aurora's own at the top).
+        "podium": table[: _crests.LEAGUE_MOVE] if enough else [],
+        "below": table[_crests.LEAGUE_MOVE :] if enough else table,
+        "step_metal": _step_metal(tier),
+        "lower_metal": _crests.LEAGUES[max(tier - 1, 0)],
         **_league_words(tier),
         "next_league": _league_words(min(tier + 1, len(_crests.LEAGUES) - 1))["league_name"],
         "lower_league": _league_words(max(tier - 1, 0))["league_name"],
@@ -8643,6 +8649,53 @@ def _crowned(
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
 
 
+def _step_metal(tier: int) -> str:
+    """The metal of a podium's steps in the league of `tier` (D223): the league its top
+    three climb to, so a metal always names a league; Aurora, the last, keeps its own."""
+    return _crests.LEAGUES[min(tier + 1, len(_crests.LEAGUES) - 1)]
+
+
+def _last_result(subscription: Subscription) -> dict | None:
+    results = subscription.options.get("league", {}).get("results", ())
+    return results[-1] if results else None
+
+
+def league_week_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """The last week of the league settled, as its own screen (D223): the rank among how
+    many, the points, the league it led to, and the student on their step when they were in
+    the top three (the step in the metal of the league reached), else on the floor. None
+    when no week was settled with a table large enough to move anyone."""
+    if not league_on(subscription):
+        return None
+    found = _last_result(subscription)
+    if found is None or found.get("size", 0) < _crests.LEAGUE_LEAST:
+        return None
+    rank, size = int(found["rank"]), int(found["size"])
+    was, to = int(found["from"]), int(found["to"])
+    crest = crest_of(store, subscription)
+    me = social.get_profile(_store(store), subscription.token)
+    public = me.public() if me else {"handle": "", "initial": "?", "hue": "c0", "face": None}
+    if not public.get("face"):
+        public = {**public, "face": avatar_of(subscription)}
+    monday = date.fromisoformat(found["week"])
+    return {
+        "rank": rank,
+        "size": size,
+        "points": int(found.get("points", 0)),
+        "up": to > was,
+        "down": to < was,
+        "place": rank if rank <= _crests.LEAGUE_MOVE else 0,
+        "step_metal": _step_metal(was),
+        "week": format_date(monday, "day"),
+        "week_end": format_date(monday + timedelta(days=6), "day"),
+        "me": {**public, "me": True, "level": crest["n"], "metal": crest["league"]},
+        "from": _league_words(was),
+        **_league_words(to),
+    }
+
+
 def league_result(subscription: Subscription, now: datetime | None = None) -> dict | None:
     """Last week's result, for Today on the first `LEAGUE_SAID_DAYS` days of the week
     after it (D189), so it does not hold Today's one message all week: the rank, the
@@ -8665,12 +8718,15 @@ def league_result(subscription: Subscription, now: datetime | None = None) -> di
     if found is None or found.get("size", 0) < _crests.LEAGUE_LEAST:
         return None
     to = int(found["to"])
+    rank = int(found["rank"])
     return {
-        "rank": int(found["rank"]),
+        "rank": rank,
         "size": int(found["size"]),
         "points": int(found.get("points", 0)),
         "up": to > int(found["from"]),
         "down": to < int(found["from"]),
+        "place": rank if rank <= _crests.LEAGUE_MOVE else 0,  # D223: on the podium, its step
+        "step_metal": _step_metal(int(found["from"])),
         **_league_words(to),
     }
 

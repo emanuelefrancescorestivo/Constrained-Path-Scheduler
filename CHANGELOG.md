@@ -4,6 +4,9 @@
 
 ### Added
 
+- The league's podium (DECISIONS.md D223): the week's top three on a stage, each on a step in the metal of the
+  league they climb to, under a cone of light; the stage is light by day and dark at night. Last week's result
+  has its own screen, opened from Today on the new week's first days.
 - A look of its own, "Il quaderno di Spark" (DECISIONS.md D222): a white page by day and a near-black one by
   night, the sky of the hour only in each page's header under a faint grid, solid cards with a hairline instead
   of glass, and orange for what can be tapped. A plan that chose anything in Appearance keeps the look it had; the

@@ -4529,4 +4529,17 @@ MESSAGES: dict[str, str] = {
     "A white page, the sky of the hour in its header.": "Una pagina bianca, il cielo dell'ora nella sua intestazione.",
     "Near-black, the evening sky in its header.": "Quasi nero, il cielo della sera nella sua intestazione.",
     "Orange": "Arancione",
+    # D223: the league's podium and its week
+    "{n} point": "{n} punto",
+    "{n} points": "{n} punti",
+    "The week of {first} to {last}": "La settimana dal {first} al {last}",
+    "Up to the {league}": "Sali nella {league}",
+    "Down to the {league}": "Scendi nella {league}",
+    "Staying in the {league}": "Resti nella {league}",
+    "{rank} of {size}, with {n} point.": "{rank}° su {size}, con {n} punto.",
+    "{rank} of {size}, with {n} points.": "{rank}° su {size}, con {n} punti.",
+    "From Monday you play in the {league}.": "Da lunedì giochi nella {league}.",
+    "A new week, every point from zero.": "Nuova settimana, si riparte da zero.",
+    "See the league": "Vedi la lega",
+    "No week of the league is over yet.": "Nessuna settimana della lega è ancora finita.",
 }

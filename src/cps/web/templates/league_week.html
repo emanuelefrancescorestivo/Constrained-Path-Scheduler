@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{# D223: the last week of the friends' league on its own screen, after a podium's evening:
+   one cone of light, on the student's step when they were in the top three (the step in the
+   metal of the league they climbed to), else on them where they stand; the league it led
+   to, the rank and the points. Opened from Today's card on the new week's first days. #}
+{% from "_people.html" import avatar %}{% from "_crest.html" import level_chip %}
+{% block title %}{{ _("Last week's league") }} · {{ _("Study plan") }}{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/community#league">{{ _("Community") }}</a></p>
+{% if week %}{% set w = week %}
+<section class="card league-result step-{{ w.step_metal }}{% if w.place %} p{{ w.place }}{% else %} off-podium{% endif %}" aria-labelledby="result-title">
+  <div class="result-stage" aria-hidden="true">
+    <i class="podium-cone"></i>
+    <span class="crest metal-{{ w.league }} result-crest"></span>
+    <span class="league-face result-face">{{ avatar(w.me, "lg") }}{{ level_chip(w.me.level, w.me.metal) }}</span>
+    {% if w.place %}<span class="podium-step"><span>{{ w.place }}</span></span>{% endif %}
+  </div>
+  <div class="result-words">
+    <p class="tip-reason">{{ _("The week of {first} to {last}", first=w.week, last=w.week_end) }}</p>
+    <h1 id="result-title">{% if w.up %}{{ _("Up to the {league}", league=w.league_name) }}{% elif w.down %}{{ _("Down to the {league}", league=w.league_name) }}{% else %}{{ _("Staying in the {league}", league=w.league_name) }}{% endif %}</h1>
+    <p>{{ _n("{rank} of {size}, with {n} point.", "{rank} of {size}, with {n} points.", w.points, rank=w.rank, size=w.size) }}</p>
+    <p class="muted">{% if w.up %}{{ _("From Monday you play in the {league}.", league=w.league_name) }}{% else %}{{ _("A new week, every point from zero.") }}{% endif %}</p>
+  </div>
+  <div class="result-actions">
+    <a class="btn btn-primary" href="/p/{{ token }}/community#league">{{ _("See the league") }}</a>
+    <a class="btn" href="/p/{{ token }}">{{ _("Today") }}</a>
+  </div>
+</section>
+{% else %}
+<div class="page-title"><h1>{{ _("Last week's league") }}</h1>
+<p>{{ _("No week of the league is over yet.") }}</p></div>
+<p><a class="btn" href="/p/{{ token }}/community#league">{{ _("See the league") }}</a></p>
+{% endif %}
+{% endblock %}

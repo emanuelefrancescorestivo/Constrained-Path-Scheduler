@@ -4121,4 +4121,17 @@ MESSAGES: dict[str, str] = {
     "Amber": "Ámbar",
     "Rose": "Rosa",
     "Violet": "Violeta",
+    # D223: the league's podium and its week
+    "{n} point": "{n} punto",
+    "{n} points": "{n} puntos",
+    "The week of {first} to {last}": "La semana del {first} al {last}",
+    "Up to the {league}": "Subes a la {league}",
+    "Down to the {league}": "Bajas a la {league}",
+    "Staying in the {league}": "Sigues en la {league}",
+    "{rank} of {size}, with {n} point.": "{rank}.º de {size}, con {n} punto.",
+    "{rank} of {size}, with {n} points.": "{rank}.º de {size}, con {n} puntos.",
+    "From Monday you play in the {league}.": "Desde el lunes juegas en la {league}.",
+    "A new week, every point from zero.": "Una semana nueva, cada punto desde cero.",
+    "See the league": "Ver la liga",
+    "No week of the league is over yet.": "Todavía no ha terminado ninguna semana de la liga.",
 }

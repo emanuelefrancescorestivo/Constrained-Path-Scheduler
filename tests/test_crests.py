@@ -311,7 +311,10 @@ def test_community_shows_the_league_with_each_friend_s_avatar(web, league):
     ada = league[0]
     page = web.get(f"/p/{ada.token}/community").text
     assert 'id="league"' in page and "Bronze league" in page
-    assert page.count('class="league-row') == 4 + 1  # four rows, and the list's own class
+    # D223: four play, so the table moves people: the top three on the podium, the fourth below.
+    assert (
+        page.count('class="podium-place') == 3 and page.count('class="league-row') == 1 + 1
+    )  # and the list's class
     # D219: a friend's row leads to the head to head with them.
     assert f'href="/p/{ada.token}/u/bea/compare"' in page and ">You<" in page
     assert "Moving up to Silver league" in page
@@ -334,8 +337,76 @@ def test_today_says_last_week_s_league_on_monday(tmp_path, web, league):
     web.clock["now"] = NOW + timedelta(days=6)  # the Monday after, 8:00 in Rome
     page = unescape(web.get(f"/p/{ada.token}").text)
     assert re.findall(r'class="tip-reason">([^<]+)<', page)[0] == "Last week's league"
-    assert "1 of 4: up to the Silver league!" in page and f"/p/{ada.token}/community#league" in page
+    # D223: the card opens the week's own screen.
+    assert "1 of 4: up to the Silver league!" in page and f"/p/{ada.token}/league/week" in page
     assert "70 points last week" in page
     # A make-up session still comes first: it lasts two days, the league's word three.
     assert service.today_message(repair={"day": "x"}, league={"rank": 1}) == "repair"
     assert service.today_message(league={"rank": 1}, insight={"title": "x"}, tip=True) == "league"
+
+
+# --------------------------------------------------------------------------- #
+# D223: the podium, Today's card and the week's own screen
+# --------------------------------------------------------------------------- #
+
+
+def test_the_podium_s_steps_wear_the_league_they_climb_to(tmp_path, league):
+    # Bronze climbs to Silver, Silver to Gold, Gold to Ice, Ice to Aurora; Aurora keeps its own.
+    assert [service._step_metal(t) for t in range(5)] == ["silver", "gold", "ice", "aurora", "aurora"]
+    view = service.league_view(tmp_path, league[0], NOW)
+    assert [r["rank"] for r in view["podium"]] == [1, 2, 3] and [r["rank"] for r in view["below"]] == [4]
+    assert (view["league"], view["step_metal"], view["lower_metal"]) == ("bronze", "silver", "bronze")
+
+
+def test_community_draws_the_podium_two_one_three(web, league):
+    page = unescape(web.get(f"/p/{league[0].token}/community").text)
+    stage = page[page.index('<ol class="podium step-silver">') :]
+    places = re.findall(r'class="podium-place (p\d)', stage)
+    # The list keeps the ranks' order for a screen reader; the stylesheet draws 2, 1, 3.
+    assert places == ["p1", "p2", "p3"]
+    assert '<p class="league-pill pill-silver">Moving up to Silver league</p>' in page
+    assert '<span class="league-pill pill-bronze">Staying in Bronze league</span>' in page
+    css = (Path(service.__file__).parent / "web" / "static" / "style.css").read_text(encoding="utf-8")
+    assert (
+        ".podium-place.p1 { order: 2; } .podium-place.p2 { order: 1; } .podium-place.p3 { order: 3; }" in css
+    )
+
+
+def test_a_table_that_moves_no_one_keeps_its_list(tmp_path, web, league):
+    left = service.set_league(league[1], False)
+    service.save_subscription(tmp_path, left)
+    view = service.league_view(tmp_path, league[0], NOW)
+    assert not view["enough"] and view["podium"] == [] and len(view["below"]) == 3
+    page = web.get(f"/p/{league[0].token}/community").text
+    assert 'class="podium ' not in page and page.count('class="league-row') == 3 + 1
+
+
+def test_the_week_s_own_screen_puts_the_student_on_their_step(tmp_path, web, league):
+    ada = league[0]
+    assert "No week of the league is over yet." in web.get(f"/p/{ada.token}/league/week").text
+    web.get(f"/p/{ada.token}/community")  # the first look, this week
+    for k in range(7):
+        _log(tmp_path, service.load_subscription(tmp_path, ada.token), date(2026, 9, 28) + timedelta(days=k))
+    web.clock["now"] = NOW + timedelta(days=6)  # the Monday after
+    today = unescape(web.get(f"/p/{ada.token}").text)
+    assert '<span class="mini-stage step-silver p1" aria-hidden="true">' in today
+    page = unescape(web.get(f"/p/{ada.token}/league/week").text)
+    assert '<section class="card league-result step-silver p1"' in page
+    assert ">Up to the Silver league</h1>" in page and "1 of 4, with 70 points." in page
+    assert "From Monday you play in the Silver league." in page
+    assert '<span class="podium-step"><span>1</span></span>' in page
+    assert "The week of 28 September to 4 October" in page
+
+
+def test_off_the_podium_the_week_s_screen_has_no_step(tmp_path, league):
+    ada = league[0]
+    result = {"week": "2026-09-21", "rank": 4, "size": 5, "points": 30, "from": 1, "to": 1}
+    kept = dataclasses.replace(
+        ada, options={**ada.options, "league": {"tier": 1, "week": "2026-09-28", "results": [result]}}
+    )
+    week = service.league_week_view(tmp_path, kept, NOW)
+    assert (week["place"], week["up"], week["down"], week["step_metal"]) == (0, False, False, "gold")
+    assert week["league_name"] == "Silver league"
+    small = {**result, "size": 3}
+    few = dataclasses.replace(ada, options={**ada.options, "league": {"tier": 1, "results": [small]}})
+    assert service.league_week_view(tmp_path, few, NOW) is None

@@ -8915,3 +8915,36 @@ the owner's to approve, so it waits. A kraft page for everyone: the owner's "not
 **Disclosed.** Every plan that never chose in Appearance changes look at once. The explaining pages and the front
 page keep their own looks. Whether students find the app more their own is for the pilot. Checked in Chromium only,
 at phone size and 1440 × 900, light and dark.
+
+## D223. The league's podium
+
+The owner, 2026-12-07, after D222: "refine the leagues' graphics". Three boards followed: seven ways to draw the
+league, each with how likely it was to be proposed (the owner asked for the tail of the distribution, not the mode);
+the owner kept only the podium ("the only decent one"); eight styles of podium with the app's own avatars; then the
+spotlights and the metals mixed five ways. The owner chose the third, "Towards Gold", with the second place's gold
+a little towards silver and the third's towards bronze.
+
+**Chosen.**
+- **The top three on a stage** (`league_view`'s `podium`, `_crest.html`'s `league_podium`), once the table moves
+  anyone (`LEAGUE_LEAST`); a cone of light over each, the first brighter. The list keeps the ranks' order for a
+  screen reader; the stylesheet draws them 2, 1, 3. The rest below, each zone under a pill in its league's metal.
+- **The steps wear the metal of the league they climb to** (`_step_metal`): Bronze's are silver, Silver's gold,
+  Gold's ice, Ice's aurora, and Aurora, the last, keeps its own. The podium boards had shown the problem of medal
+  metals: a third place's bronze step in a league that sends it up to Gold. Here a metal always names a league. The
+  second step is the metal mixed 30 % with silver, the third 30 % with bronze (gold's second was paled after the
+  first mix read as olive).
+- **The stage follows the theme**: warm and light by day, dark at night, with the same cones.
+- **The week's own screen** (`/p/<plan>/league/week`, `league_week_view`): one cone, on the student's step when they
+  made the podium (in the metal of the league they reached), else on them where they stand; the league it led to,
+  the rank and the points. Today's card on the new week's first three days (D189) opens it, with a small stage and
+  the student's step when they made the podium.
+- Every value is a token, so `tests/test_design.py`'s ceilings hold.
+
+**Rejected.** The six tails of the first board (tallies in a margin, a mountain, a departures board, five skies, a
+network, a score): the owner found them not decent; the boards keep them. Medal metals (gold, silver, bronze by
+place): the clash above. A podium for a table of three or fewer: nobody moves, so "moving up" would not be true.
+A "Share" button on the week's screen: a league card for stories belongs to the sharing slice still to come.
+
+**Disclosed.** The 30 % mixes and the cones are taste, the owner's pick from mock-ups. Checked in Chromium only, at
+phone size and 1440 × 900, light and dark; Today's card with the app's stylesheet on its own, since the demo's
+Today shows another message first.
