@@ -7389,3 +7389,8 @@ main.site.todo-wide { max-width: none; }
 .rank-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .rank-ladder li { display: inline-flex; align-items: center; gap: 4px; }
 .cc-head .rank-chip { margin-right: 6px; }
+
+/* D218: a session's post and its end say what the day's self-tests showed. */
+.post-learned, .run-learned { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
+.post-learned b, .run-learned b { color: var(--text); font-size: 1rem; }
+.run-learned { justify-content: center; margin: 4px 0 8px; }

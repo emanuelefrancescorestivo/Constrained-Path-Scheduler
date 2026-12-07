@@ -313,6 +313,24 @@ def create_post(
                 for x in (data.get("steps") or [])[:5]
                 if isinstance(x, dict) and str(x.get("text", "")).strip()
             ]
+        learned = data.get("learned")
+        if isinstance(learned, dict) and learned.get("answered"):
+            # D218: what the day's self-tests of the course showed: counts, and the place on
+            # the ladder of the best rank they gave (named when shown, in the reader's words).
+            try:
+                answered = max(0, min(int(learned["answered"]), 99))
+                rank = learned.get("rank") if isinstance(learned.get("rank"), dict) else None
+                step = int(rank["step"]) if rank and str(rank.get("step", "")).isdigit() else None
+                clean["learned"] = {
+                    "answered": answered,
+                    "recalled": max(0, min(int(learned.get("recalled", 0)), answered)),
+                    "added": max(0, min(int(learned.get("added", 0)), 10_000)),
+                    "rank": {"step": step, "tier": str(rank.get("tier", ""))[:12]}
+                    if step is not None and rank
+                    else None,
+                }
+            except (TypeError, ValueError):
+                pass
     elif kind == "notes":
         # A student's own notes, for the library (D26): a course and a title, a few
         # words about them, the pages as photos, and the student's word that they

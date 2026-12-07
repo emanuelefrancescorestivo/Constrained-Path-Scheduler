@@ -2261,6 +2261,21 @@ def create_app(config: Config | None = None) -> FastAPI:
             return refused(request, token, error)
         return RedirectResponse(back(form, token, f"/p/{token}/post/{post_id}"), 303)
 
+    @app.post("/p/{token}/post/{post_id}/study-like")
+    def study_like(request: Request, token: str, post_id: str) -> Response:
+        """D218: a classmate's session, started again as one's own Focus."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        try:
+            service.update_subscription(
+                store, token, lambda current: service.study_like(store, current, post_id, now=config.clock())
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        return RedirectResponse(f"/p/{token}/focus", 303)
+
     @app.post("/p/{token}/post/{post_id}/check")
     async def check(request: Request, token: str, post_id: str) -> Response:
         """A reader's "It's right" on an explanation or notes, or taking it back (D141)."""

@@ -4472,4 +4472,13 @@ MESSAGES: dict[str, str] = {
     "holds {n} day": "regge {n} giorno",
     "How ranks work": "Come funzionano i ranghi",
     "A rank says how long a topic holds 90 % without a review, by the memory model. It rises only when you recall a topic after a gap, so cramming climbs little; a break does not lower it; a self-test forgotten does. A course's rank is its weeks' median, yours all your topics' median.": "Un rango dice quanto a lungo un argomento regge al 90 % senza ripasso, secondo il modello della memoria. Sale solo quando ricordi un argomento dopo una pausa, quindi il ripasso dell'ultimo minuto lo fa salire poco; una pausa non lo abbassa; un autotest dimenticato sì. Il rango di un corso è la mediana delle sue settimane, il tuo quella di tutti i tuoi argomenti.",
+    # D218: the session post with what it taught
+    "recalled": "ricordate",
+    "recalled today": "ricordate oggi",
+    "memory day": "giorno di memoria",
+    "memory days": "giorni di memoria",
+    "Up to {rank}": "Salito a {rank}",
+    "Study like this": "Studia così",
+    "Start a focus session on this course, with the same aim and steps": "Avvia una sessione di focus su questo corso, con lo stesso obiettivo e gli stessi passi",
+    "this session is no longer there": "questa sessione non c'è più",
 }

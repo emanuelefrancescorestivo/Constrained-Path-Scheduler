@@ -8780,3 +8780,28 @@ publish its own cutoffs. Ranks that fall with time: they would punish the breaks
 **Disclosed.** The floors are choices, not measurements; the stability is the model's estimate with average
 weights (D24), and it counts sessions as the replay does (D82). Checked in Chromium only, at phone size and
 1366 px, light and dark.
+
+## D218. The session post with what it taught, and "Study like this"
+
+The second of the six proposals drawn from the gym log (D217). There, sets, records and volume reach friends'
+feeds the moment a workout ends, and a friend's workout can be saved and done again. Here a post said time,
+effort and a plant: what the student did, not what they learned.
+
+**Chosen.**
+- **What the day taught** (`learned_on`): the day's self-tests of the session's course, how many were answered
+  and recalled, the memory days they added (D125's) and the best rank they gave or raised (D217). Kept in the
+  post when it is saved, as it was then (`learned` in `social`'s session fields), the rank by its place on the
+  ladder, named in each reader's language when shown.
+- **On the post**: "12/14 recalled · +38 memory days · Up to Silver II", under the time and effort.
+- **At the end of a timed session** (D177): the same numbers for today, above the diary's questions.
+- **"Study like this"** (`study_like`), on a classmate's session the reader may see: the reader's own Focus
+  starts on that course (the reader's course whose name holds all its words, as D211 matches Moodle's; else as
+  the classmate wrote it), with its length rounded down to the lengths offered, its aim and its steps (D178).
+
+**Rejected.** Recomputing a post's numbers from the author's plan on each view: a plan changes and is private;
+the numbers are kept as shared. Counting sessions without a self-test as recalled: "recalled" is only what the
+student answered.
+
+**Disclosed.** "Recalled" is the student's own answer, not a check; memory days and ranks are the model's
+estimate with average weights. A post shared before D218 shows none of it. Checked in Chromium only, at phone
+size and 1366 px, light and dark.

@@ -4,6 +4,8 @@
 
 ### Added
 
+- A shared session says what it taught (DECISIONS.md D218): self-tests recalled, memory days added and a rank
+  raised, also at the end of a timed session; "Study like this" starts your own Focus on a classmate's session.
 - Memory ranks (DECISIONS.md D217): each topic, each course and, after ten topics, the student has a rank,
   from bronze to ice and Mastery, for how long their memory holds; a self-test answered says the rank it gave,
   raised or lowered. On Progress under the level, and on each course's card.

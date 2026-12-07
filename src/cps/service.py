@@ -10579,7 +10579,51 @@ def session_done_view(
         "points": POINTS_DONE if draft.get("sid") else 0,
         "proof": POINTS_PROOF,
         "unlocks": unlocks_next(store, subscription, now),  # D206
+        # D218: what today's self-tests of the course showed, the best rank raised among it.
+        "learned": _learned_words(
+            learned_on(
+                subscription,
+                str(draft.get("course") or ""),
+                (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date(),
+            )
+        ),
     }
+
+
+def _learned_words(learned: Mapping | None) -> dict | None:
+    """A day's learned numbers (D218) with its rank named, for the end of a session."""
+    if not learned:
+        return None
+    step = (learned.get("rank") or {}).get("step")
+    floors = _learning.RANK_FLOORS
+    named = rank_words(_learning.rank(floors[step][0])) if isinstance(step, int) else None
+    return {**learned, "rank": named}
+
+
+def study_like(
+    store: str | os.PathLike, subscription: Subscription, post_id: str, now: datetime | None = None
+) -> Subscription:
+    """D218 ("compare and save workouts from feed posts", the gym log's): a classmate's
+    session started again as the student's own Focus: its course (the student's own course
+    of the same name, else as written), its length, what it meant to finish and its steps."""
+    where = _store(store)
+    post = social.get_post(where, post_id)
+    if post is None or post.kind != "session" or not social.may_see(where, subscription.token, post):
+        raise InvalidInput(_("this session is no longer there"))
+    written = str(post.data.get("course") or "")
+    # The student's course whose name holds all the classmate's course's words, as a plan's
+    # courses meet Moodle's (D211); none, the course as the classmate wrote it.
+    mine = topic_courses(subscription)
+    matched = _studyplan.match_courses([written], list(enumerate(mine)))
+    course = mine[matched[written]] if written in matched else written
+    minutes = int(post.data.get("goal") or post.data.get("minutes") or 0)
+    goal = max((g for g in FOCUS_GOALS if g <= minutes), default=FOCUS_GOALS[0])
+    aim = str(post.data.get("aim") or post.data.get("title") or "")
+    changed = start_focus(subscription, course, goal=goal, aim=aim, now=now)
+    for step in (post.data.get("steps") or [])[:FOCUS_STEPS_MOST]:
+        if isinstance(step, Mapping) and step.get("text"):
+            changed = add_focus_step(changed, str(step["text"]))
+    return changed
 
 
 def _focus_rewards(goal: int, focused: int) -> list[dict]:
@@ -10606,6 +10650,40 @@ def _focus_rewards(goal: int, focused: int) -> list[dict]:
     for reward, following in zip(rewards, [*rewards[1:], None], strict=True):
         reward["next"] = _("Next: {time}.", time=following["label"]) if following else ""
     return rewards
+
+
+def learned_on(subscription: Subscription, course: str, day: date) -> dict | None:
+    """D218: what a day's self-tests of `course` showed (after a gym log's sets and records
+    on a finished workout): how many were answered and recalled, the memory days they added
+    and the best rank they gave or raised (D217). The model's estimate with average weights;
+    "recalled" is what the student answered. None for a day without one."""
+    if subscription.plan is None or not course:
+        return None
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    gains = session_gains(plan)
+    wanted = course.strip().casefold()
+    answered = recalled = 0
+    added = 0.0
+    best: dict | None = None
+    for session in plan.history:
+        if session.kind not in _REVIEW_KINDS or session.grade not in _GRADES:
+            continue
+        if session.subject.strip().casefold() != wanted:
+            continue
+        if datetime.fromisoformat(session.start).astimezone(zone).date() != day:
+            continue
+        answered += 1
+        recalled += session.grade != "again"
+        gain = gains.get(session_id(session))
+        if gain:
+            added += max(0.0, gain["added"])
+            change = _rank_change(gain, gain["stability"])
+            if change and change["change"] != "down" and (best is None or change["step"] > best["step"]):
+                best = {"tier": change["tier"], "step": change["step"]}  # named when shown
+    if not answered:
+        return None
+    return {"answered": answered, "recalled": recalled, "added": round(added), "rank": best}
 
 
 def log_draft(subscription: Subscription, now: datetime | None = None, sid: str = "") -> dict:
@@ -10697,6 +10775,10 @@ def log_session(
         if draft.get("day")
         else now.astimezone(zone).date()
     )
+    # D218: what the day's self-tests of this course showed, kept as it was when shared.
+    learned = learned_on(subscription, str(data["course"]), day)
+    if learned:
+        data["learned"] = learned
     try:
         post = social.create_post(
             _store(store),
@@ -10927,6 +11009,21 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
             card["focus"] = _("timed, focus not checked")
         else:
             card["focus"] = _("not timed")
+        learned = d.get("learned")
+        if isinstance(learned, Mapping) and learned.get("answered"):
+            step = (learned.get("rank") or {}).get("step")
+            floors = _learning.RANK_FLOORS
+            card["learned"] = {
+                "answered": int(learned["answered"]),
+                "recalled": int(learned.get("recalled", 0)),
+                "added": int(learned.get("added", 0)),
+                # The rank in the reader's language, from its place on the ladder (D217).
+                "rank": rank_words(_learning.rank(floors[step][0]))
+                if isinstance(step, int) and 0 <= step < len(floors)
+                else None,
+            }
+        # D218: a session another student can study the same way: its course, aim and steps.
+        card["like"] = not card["mine"] and bool(d.get("course"))
     return card
 
 
