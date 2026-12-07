@@ -82,6 +82,7 @@ from . import reminders as _reminders
 from . import sealed as _sealed
 from . import social as social
 from . import sources as _sources
+from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
 from . import tips as _tips
@@ -8647,6 +8648,104 @@ def _crowned(
     return {"label": label, "me": mine, "them": theirs, "crown": crown, "color": color}
 
 
+# -- study methods (D225) -----------------------------------------------------------------
+
+METHOD_LEAST = 3  # sessions with self-tests answered before a method is said to work best for you
+
+
+def _method_words(method: _methods.Method) -> dict:
+    label, dots = _methods.STRENGTHS[method.strength]
+    return {
+        "key": method.key,
+        "name": _(method.name),
+        "minutes": method.minutes,
+        "duration": duration_words(method.minutes),
+        "steps": [
+            {
+                "name": _(s.name),
+                "minutes": s.minutes,
+                "duration": duration_words(s.minutes),
+                "what": _(s.what),
+            }
+            for s in method.steps
+        ],
+        "strength": method.strength,
+        "strength_label": _(label),
+        "dots": dots,
+        "why": _(method.why),
+        "limits": _(method.limits),
+        "sources": [
+            {
+                "cite": src.cite,
+                "venue": src.venue,
+                "url": src.url,
+                "checked": f"{format_date(src.checked, 'day_short')} {src.checked.year}",
+            }
+            for src in (_tips.SOURCES[k] for k in method.sources)
+        ],
+    }
+
+
+def _method_record(store: str | os.PathLike, subscription: Subscription) -> dict[str, dict]:
+    """Each method's sessions in the diary (D225): how many, and the self-tests answered and
+    recalled on their days (D218), from what the student logged."""
+    out: dict[str, dict] = {}
+    for post in social.posts_of(_store(store), subscription.token, "session"):
+        key = post.data.get("method")
+        if key not in _methods.BY_KEY:
+            continue
+        found = out.setdefault(key, {"sessions": 0, "tested": 0, "answered": 0, "recalled": 0})
+        found["sessions"] += 1
+        learned = post.data.get("learned") or {}
+        if learned.get("answered"):
+            found["tested"] += 1
+            found["answered"] += int(learned["answered"])
+            found["recalled"] += int(learned.get("recalled", 0))
+    return out
+
+
+def methods_view(store: str | os.PathLike, subscription: Subscription) -> dict:
+    """The study methods (D225), each with its steps, evidence and sources, and how often the
+    student used it; the one that works best for them, once `METHOD_LEAST` of its sessions came
+    with self-tests answered: the share recalled, the student's own answers, few of them."""
+    record = _method_record(store, subscription)
+    methods = []
+    for m in _methods.METHODS:
+        words = _method_words(m)
+        words["used"] = record.get(m.key, {}).get("sessions", 0)
+        methods.append(words)
+    best = None
+    for key, r in record.items():
+        if r["tested"] < METHOD_LEAST or not r["answered"]:
+            continue
+        share = r["recalled"] / r["answered"]
+        if best is None or share > best["share"]:
+            best = {"key": key, "share": share, "tested": r["tested"]}
+    if best:
+        best = {
+            **best,
+            "name": _(_methods.BY_KEY[best["key"]].name),
+            "percent": round(100 * best["share"]),
+        }
+    return {"methods": methods, "best": best, "least": METHOD_LEAST}
+
+
+def method_view(store: str | os.PathLike, subscription: Subscription, key: str) -> dict | None:
+    """One study method (D225) as its page says it, or None for a key that is not one."""
+    method = _methods.BY_KEY.get(key)
+    if method is None:
+        return None
+    words = _method_words(method)
+    words["used"] = _method_record(store, subscription).get(key, {}).get("sessions", 0)
+    return words
+
+
+def method_of(key: str) -> dict | None:
+    """A method's name and steps for the focus page's start form (D225), or None."""
+    method = _methods.BY_KEY.get(key)
+    return _method_words(method) if method else None
+
+
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
 
 
@@ -9946,6 +10045,7 @@ def start_focus(
     place: str | None = None,
     aim: str = "",
     rhythm: bool = False,
+    method: str = "",
     now: datetime | None = None,
 ) -> Subscription:
     """Start the timer for `course`, or for the plan's session `sid`, meant to last
@@ -9988,12 +10088,25 @@ def start_focus(
         "aim": aim,
         "steps": [],
         "rhythm": bool(rhythm),
+        "method": "",
         "block": 0,
         "rest": 0,
         "rounds": 0,
         "pause_from": "",
     }
     focus["beats"] = 0
+    chosen = _methods.BY_KEY.get(method)
+    if chosen is not None:
+        # D225: a study method gives the session its aim and its steps, each with its minutes and
+        # what to do in it; the student ticks them off as the D178 steps they are.
+        focus.update(
+            method=chosen.key,
+            aim=aim or _(chosen.name),
+            steps=[
+                {"text": f"{_(st.name)} · {duration_words(st.minutes)}", "what": _(st.what), "done": False}
+                for st in chosen.steps
+            ][:FOCUS_STEPS_MOST],
+        )
     options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
     if place:
         options["places_recent"] = _remember_place(options, place)
@@ -10378,6 +10491,7 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
         "steps": steps,
         "finished": _finished_guess(steps),
         "rounds": int(focus.get("rounds", 0)),
+        "method": str(focus.get("method") or ""),  # D225
     }
     options = {k: v for k, v in subscription.options.items() if k != "focus"}
     if focus.get("place"):
@@ -10989,6 +11103,8 @@ def log_session(
         data["aim"] = draft["aim"]
         data["finished"] = finished if finished in FOCUS_FINISHED else ""
         data["steps"] = [{"text": x["text"], "done": bool(x.get("done"))} for x in draft.get("steps") or []]
+    if draft.get("method") in _methods.BY_KEY and timed:
+        data["method"] = draft["method"]  # D225: which method the session followed
     visibility = _sharing(store, subscription.token, form.get("visibility"), "followers")
     day = (
         datetime.fromisoformat(draft["started"]).astimezone(zone).date()

@@ -143,8 +143,9 @@
     {% if focus.steps %}
     <div class="aim-bar" aria-hidden="true"><i class="w{{ ((10 * done_steps / (focus.steps | length)) | round | int) * 10 }}"></i></div>
     <ul class="aim-steps">
+      {% set ns = namespace(now=-1) %}{% for st in focus.steps %}{% if ns.now < 0 and not st.done %}{% set ns.now = loop.index0 %}{% endif %}{% endfor %}
       {% for st in focus.steps %}
-      <li><form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}"><input type="hidden" name="done" value="{{ '0' if st.done else '1' }}"><button type="submit" class="aim-step{% if st.done %} is-done{% endif %}" aria-pressed="{{ 'true' if st.done else 'false' }}"><span class="aim-box" aria-hidden="true">{% if st.done %}{{ lucide("circle-check") }}{% endif %}</span><span>{{ st.text }}</span></button></form></li>
+      <li><form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}"><input type="hidden" name="done" value="{{ '0' if st.done else '1' }}"><button type="submit" class="aim-step{% if st.done %} is-done{% endif %}" aria-pressed="{{ 'true' if st.done else 'false' }}"><span class="aim-box" aria-hidden="true">{% if st.done %}{{ lucide("circle-check") }}{% endif %}</span><span>{{ st.text }}{% if st.what and loop.index0 == ns.now %}<small class="aim-what">{{ st.what }}</small>{% endif %}</span></button></form></li>
       {% endfor %}
     </ul>
     {% endif %}
@@ -230,6 +231,10 @@
     course=pick("course_pick", courses, course_now, _("Course")),
     length=pick("goal", goals, focus.goal, _("How long?"))) }}</div>
   <p class="focus-other"><label for="focus-course-other" class="visually-hidden">{{ _("What are you studying?") }}</label><input id="focus-course-other" name="course_other" list="focus-courses" autocomplete="off" maxlength="80" placeholder="{{ _('What are you studying?') }}"></p>
+  {# D225: a study method gives the session its steps; chosen on its page, or started without. #}
+  {% if method %}<input type="hidden" name="method" value="{{ method.key }}">
+  <p class="focus-method">{{ lucide("layout-template") }}<span class="grow">{{ _("Following «{name}»: {steps}", name=method.name, steps=method.steps | map(attribute="name") | join(" → ")) }}</span><a href="/p/{{ token }}/focus">{{ _("Without") }}</a></p>
+  {% else %}<p class="focus-method"><a href="/p/{{ token }}/methods">{{ _("Follow a study method") }}</a></p>{% endif %}
   {# D178 (the owner's 1A): what the session means to finish, in a line; ideas to tap. #}
   <p class="focus-aim-field"><label for="focus-aim-in">{{ _("What do you want to finish?") }}</label><input id="focus-aim-in" name="aim" maxlength="120" autocomplete="off" placeholder="{{ _('optional') }}"></p>
   <p class="aim-ideas" data-fills="focus-aim-in" hidden>{% for idea in aim_ideas %}<button type="button" class="chip" data-fill="{{ idea }}">{{ idea }}</button>{% endfor %}</p>

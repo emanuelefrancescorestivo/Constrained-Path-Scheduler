@@ -4,6 +4,9 @@
 
 ### Added
 
+- Study methods (DECISIONS.md D225): five shapes of a session to try, like a gym's workout plans, each with its
+  steps and minutes, how sure the research is and its sources; "Use it now" starts Focus with its steps, what to do
+  under the current one; after three sessions with self-tests, the one that works best for you is said.
 - Share your last session (DECISIONS.md D224): its card on a desk, in a library, at night, as a receipt or as the
   numbers alone, or on your own photo, put together on your phone and never sent; a link to send its numbers on
   WhatsApp; last week's league as a card too.

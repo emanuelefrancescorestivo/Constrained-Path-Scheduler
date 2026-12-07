@@ -1703,8 +1703,29 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # ------------------------------------------------------------ focus sessions
 
+    @app.get("/p/{token}/methods", response_class=HTMLResponse)
+    def methods(request: Request, token: str) -> HTMLResponse:
+        """D225: the study methods, each with its steps and evidence; the one that works best."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.methods_view(store, subscription)
+        return page(request, "methods.html", token=token, view=view, tab="you")
+
+    @app.get("/p/{token}/methods/{key}", response_class=HTMLResponse)
+    def method(request: Request, token: str, key: str) -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        found = service.method_view(store, subscription, key[:40])
+        if found is None:
+            return missing(request)
+        return page(request, "method.html", token=token, m=found, tab="you")
+
     @app.get("/p/{token}/focus", response_class=HTMLResponse)
-    def focus(request: Request, token: str, place: str = "", cheered: str = "") -> HTMLResponse:
+    def focus(
+        request: Request, token: str, place: str = "", cheered: str = "", method: str = ""
+    ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -1741,6 +1762,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             cheers=service.cheers_view(store, subscription),
             cheered=cheered[:40],
             aim_ideas=service.aim_ideas(focus_now.get("suggested")),
+            method=service.method_of(method[:40]),  # D225: the study method to start with
             rhythm_default=service.focus_rhythm_default(subscription),  # D179
             # D196: what keeps the distracting apps away, for the device the page is on.
             lock=service.lock_view(subscription, service.device_of(request.headers.get("user-agent", ""))),
@@ -1883,6 +1905,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 # page's switch says it (`rhythm_set`, as an unticked box sends nothing); a
                 # session started in one tap elsewhere keeps the student's last choice.
                 aim=str(form.get("aim") or ""),
+                method=str(form.get("method") or "")[:40],  # D225
                 rhythm=form.get("rhythm") == "1"
                 if form.get("rhythm_set")
                 else service.focus_rhythm_default(current),

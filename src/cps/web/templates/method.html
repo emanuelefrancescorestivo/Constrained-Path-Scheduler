@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ m.name }} · {{ _("Study plan") }}{% endblock %}
+{% block main %}
+{# D225: one study method, its steps, why it should work, what the studies do not show and their
+   sources, as the tips say theirs (D62). "Use it now" opens Focus with its steps. #}
+<p class="back"><a href="/p/{{ token }}/methods">{{ _("Study methods") }}</a></p>
+<div class="page-title">
+  <h1>{{ m.name }}</h1>
+  <p>{{ m.duration }} · <span class="strength strength-{{ m.strength }}"><span class="dots" aria-hidden="true">{% for i in range(3) %}<i{% if i < m.dots %} class="on"{% endif %}></i>{% endfor %}</span>{{ m.strength_label }}</span>{% if m.used %} · {{ _n("used {n} time", "used {n} times", m.used) }}{% endif %}</p>
+</div>
+
+<ol class="card method-plan">
+  {% for st in m.steps %}
+  <li><span class="method-n" aria-hidden="true">{{ loop.index }}</span><span class="grow"><b>{{ st.name }}</b> <small>{{ st.duration }}</small><br>{{ st.what }}</span></li>
+  {% endfor %}
+</ol>
+<p><a class="btn btn-primary btn-lg btn-block" href="/p/{{ token }}/focus?method={{ m.key }}">{{ lucide("timer") }}{{ _("Use it now") }}</a></p>
+
+<section class="section">
+  <div class="section-title"><h2>{{ _("Why it should work") }}</h2></div>
+  <div class="card method-why">
+    <p>{{ m.why }}</p>
+    <p class="muted"><b>{{ _("Limits") }}</b> · {{ m.limits }}</p>
+    <ul class="tip-sources" aria-label="{{ _('Sources') }}">
+      {% for s in m.sources %}<li><a href="{{ s.url }}" rel="noopener noreferrer" target="_blank">{{ s.cite }}</a>, <i>{{ s.venue }}</i> <span class="muted">· {{ _("read on {day}", day=s.checked) }}</span></li>{% endfor %}
+    </ul>
+  </div>
+</section>
+
+<p class="section hint">{{ _("General information about studying, not medical advice. Each source was read at its publisher or in a public research database on the day shown.") }} <a href="/p/{{ token }}/feedback">{{ _("Spotted a mistake? Tell us.") }}</a></p>
+{% endblock %}

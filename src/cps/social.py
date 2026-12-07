@@ -313,6 +313,9 @@ def create_post(
                 for x in (data.get("steps") or [])[:5]
                 if isinstance(x, dict) and str(x.get("text", "")).strip()
             ]
+        if re.fullmatch(r"[a-z]+(-[a-z]+)*", str(data.get("method", ""))[:40]):
+            # D225: the study method the session followed, by its key (`studymethods`).
+            clean["method"] = str(data["method"])[:40]
         if str(data.get("streak", "")).isdigit():
             # D220: the author's streak, kept when they show it beside their name.
             clean["streak"] = min(int(data["streak"]), 10_000)

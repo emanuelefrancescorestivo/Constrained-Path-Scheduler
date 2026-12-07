@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Study methods") }} · {{ _("Study plan") }}{% endblock %}
+{% block main %}
+{# D225 (the owner: "templates with study frameworks to try ... with a solid anecdotal or
+   neuroscientific base"): a session's shape, after a gym's workout plans. Each card says its steps,
+   its minutes and how strong the evidence is; its page says the rest, and "Use it now" starts Focus
+   with its steps. The one that works best for the student comes from their own self-tests, said
+   only once enough of them were answered. #}
+<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("Study methods") }}</h1>
+  <p>{{ _("A session's shape to try, with how sure the research is") }}</p>
+</div>
+
+{% if view.best %}
+<p class="card method-best">{{ lucide("trophy") }}<span class="grow"><b>{{ _("Works best for you: {name}", name=view.best.name) }}</b>
+<small>{{ _n("{percent} % of your answers recalled, over {n} session with self-tests", "{percent} % of your answers recalled, over {n} sessions with self-tests", view.best.tested, percent=view.best.percent) }}</small></span></p>
+{% else %}
+<p class="hint">{{ _n("Time a session with a method and answer its self-tests: after {n} of them, the one that works best for you is said here.", "Time sessions with a method and answer their self-tests: after {n} of them, the one that works best for you is said here.", view.least) }}</p>
+{% endif %}
+
+<ul class="method-list">
+  {% for m in view.methods %}
+  <li><a class="card method-card" href="/p/{{ token }}/methods/{{ m.key }}">
+    <span class="method-head"><b>{{ m.name }}</b><span class="method-time">{{ m.duration }}</span></span>
+    <span class="method-steps">{% for st in m.steps %}<span class="method-step">{{ st.name }} <small>{{ st.duration }}</small></span>{% endfor %}</span>
+    <span class="method-foot"><span class="strength strength-{{ m.strength }}"><span class="dots" aria-hidden="true">{% for i in range(3) %}<i{% if i < m.dots %} class="on"{% endif %}></i>{% endfor %}</span>{{ m.strength_label }}</span>
+    {% if m.used %}<small>{{ _n("used {n} time", "used {n} times", m.used) }}</small>{% endif %}</span>
+  </a></li>
+  {% endfor %}
+</ul>
+
+<p class="section hint">{{ _("General information about studying, not medical advice. Each source was read at its publisher or in a public research database on the day shown.") }} <a href="/p/{{ token }}/feedback">{{ _("Spotted a mistake? Tell us.") }}</a></p>
+{% endblock %}

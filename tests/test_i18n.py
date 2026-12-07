@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from cps import crests, i18n, service, tips, usage, weekly
+from cps import crests, i18n, service, studymethods, tips, usage, weekly
 from cps.locales.es import MESSAGES as SPANISH
 from cps.locales.fr import MESSAGES
 from cps.locales.it import MESSAGES as ITALIAN
@@ -90,6 +90,7 @@ def indirect_sentences() -> set[str]:
         *service.PROGRESS_WORDS.values(),
         *tips.sentences(),  # the tips' text, translated where it is shown (D62)
         *weekly.sentences(),  # the weekly notes (D64)
+        *studymethods.sentences(),  # the study methods (D225)
         *service.ROUTINE_SAYS.values(),  # what Spark says about the week (D70)
         *service._INSIGHT_TITLES.values(),  # the insights (D80)
         *service._INSIGHT_HOW.values(),

@@ -8980,3 +8980,40 @@ board drew under the numbers: it meant nothing the session measured.
 **Disclosed.** A card drawn as a picture takes the device's fonts (D221); a long word in another language may still
 run wide, `fit` being an average letter's width. The share sheet was not tried (headless Chromium has none); the
 photo was put together in Chromium from a file, at phone size and 1440 × 900, light and dark.
+
+## D225. Study methods, a session's shape to try
+
+The owner, 2026-12-07: "templates with study frameworks to try (theory, exercise, reflection; recall what you know,
+fill the gaps, exercise; exercise, find the gaps, retry), like a gym's workout plans, but they must have a solid
+anecdotal or neuroscientific base". The app's own name in Italian is "Piano di studio", so these are called study
+methods ("Metodi di studio"), not plans.
+
+**Chosen.**
+- **Five methods** (`studymethods.py`), each a few steps with their minutes and what to do in each: recall, fill the
+  gaps, practise; theory, practice, reflection; try, find the gaps, try again; mix the exercises; explain it simply.
+  The owner's three are the first three, in words the studies use.
+- **The tips' rules** (D62): every source an entry of docs/REFERENCES.md marked checked, every number in a method's
+  words one its sources state, its strength said with as many dots as the tips' levels; a method no study tests says
+  "Anecdotal" and names the nearest evidence (the Feynman technique: explaining to yourself, of moderate use in
+  Dunlosky et al., 2013). `tests/test_studymethods.py` checks all of it.
+- **Under You**, beside the tips: the methods as cards (`/p/<plan>/methods`), each with its page: the steps numbered,
+  why it should work, its limits and sources, and "Use it now".
+- **Focus follows it** (`start_focus(method=)`): the method's name is the aim unless the student wrote one, its steps
+  are the session's steps (D178) with their minutes, and what to do shows under the current one. The focus page says
+  which method it follows, with "Without" to drop it, and links to the methods when none is chosen.
+- **What works for you**: the diary keeps the method of a timed session (`data["method"]`); once three of a method's
+  sessions came with self-tests answered (D218), the one whose answers were recalled most is said atop the methods,
+  with its share and how many sessions it rests on.
+
+**Rejected.** Methods written by students and shared in Community: whether they can be published, and reported, is
+the owner's to decide (asked). The method's length as the session's: the plan's session keeps its own, the steps'
+minutes are a guide. "Works best" from the effort or the progress the student reports: those describe the work, not
+what was remembered. Translating "Recall" and "Again" as the flashcards do: the steps are "From memory" and "Explain
+again", whose words fit a step.
+
+**Disclosed.** The studies tested parts (testing, trying first, interleaving, explaining to yourself), mostly in
+laboratories and classrooms, not these sequences; each method's page says so. "Works best for you" compares the
+student's own answers, few and graded by themselves, on topics that differ from one session to the next: it is a
+hint, not a measurement, and three sessions is a choice. Checked in Chromium only, at phone size and 1366 px, light
+and dark.
+
