@@ -4508,4 +4508,16 @@ MESSAGES: dict[str, str] = {
     "Study like this": "Étudier comme ça",
     "Start a focus session on this course, with the same aim and steps": "Lancer une session de concentration sur ce cours, avec le même but et les mêmes étapes",
     "this session is no longer there": "cette session n'est plus là",
+    # D219: head to head with a friend
+    "points this week": "points cette semaine",
+    "days studied this week": "jours étudiés cette semaine",
+    "memory rank": "rang de mémoire",
+    "You and @{handle}": "Toi et @{handle}",
+    "vs": "contre",
+    "Ahead": "En tête",
+    "Courses you share": "Les cours en commun",
+    "No course in common yet, by their names.": "Pas encore de cours en commun, d'après leurs noms.",
+    "Only what the league already shows, and your memory ranks: never a mark, an exam, a plan or a note. Leaving the league in your profile stops it.": "Seulement ce que la ligue montre déjà, et les rangs de mémoire de chacun : jamais une note, un examen, un plan ou des notes de cours. Quitter la ligue dans ton profil l'arrête.",
+    "You can compare with a friend who follows you back, when you both play the league.": "Tu peux te comparer à un ami qui te suit en retour, quand vous jouez tous les deux à la ligue.",
+    "Compare with me": "Se comparer",
 }

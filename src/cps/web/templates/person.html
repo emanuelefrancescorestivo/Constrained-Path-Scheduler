@@ -18,6 +18,7 @@
     <a class="btn btn-primary btn-sm" href="/p/{{ token }}/profile">{{ _("Choose a handle to follow") }}</a>
   {% else %}
     {% if follows_me %}<span class="badge">{{ _("Follows you") }}</span>{% endif %}
+    {% if compare %}<a class="btn btn-tinted btn-sm" href="/p/{{ token }}/u/{{ person.handle }}/compare">{{ lucide("trophy") }}{{ _("Compare with me") }}</a>{% endif %}
     {% if follow_state == "accepted" %}
     <form method="post" action="/p/{{ token }}/u/{{ person.handle }}/unfollow"><input type="hidden" name="next" value="{{ here }}"><button type="submit" class="btn btn-sm" title="{{ _('Unfollow') }}">{{ _("Following") }}</button></form>
     {% elif follow_state == "pending" %}

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Head to head with a friend of your league (DECISIONS.md D219): the courses you share by memory rank, the
+  week's points, days studied and streak, a trophy for whoever is ahead; from their profile or the league.
 - A shared session says what it taught (DECISIONS.md D218): self-tests recalled, memory days added and a rank
   raised, also at the end of a timed session; "Study like this" starts your own Focus on a classmate's session.
 - Memory ranks (DECISIONS.md D217): each topic, each course and, after ten topics, the student has a rank,

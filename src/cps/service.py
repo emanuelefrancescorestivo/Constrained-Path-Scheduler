@@ -8546,6 +8546,100 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     }
 
 
+# -- head to head with a friend (D219) ----------------------------------------------
+#
+# After a gym log's "Compare" (two bodies side by side, a crown for whoever is ahead): two
+# friends side by side on the courses they share, by memory rank (D217), and on the week.
+# The circle is the league's (D189), people who follow each other back and both play: the
+# same yes shows the same kind of numbers. Never an exam, a mark, a plan or a note.
+
+
+def compare_view(
+    store: str | os.PathLike, subscription: Subscription, handle: str, now: datetime | None = None
+) -> dict | None:
+    """The student and the friend called `handle`, side by side (D219): each course they
+    share (by the words of its name, as D211 matches Moodle's) with both memory ranks and a
+    crown for the higher, then this week's points and days studied, the streak and the
+    memory rank in all, each with its crown. None when the friend is not in the student's
+    league (not a friend who follows back and plays, or the student does not play)."""
+    now = now or datetime.now(UTC)
+    if not league_on(subscription):
+        return None
+    where = _store(store)
+    friend = next(
+        (
+            (p, sub)
+            for p, sub in _league_players(store, subscription)
+            if p.handle.casefold() == handle.casefold()
+        ),
+        None,
+    )
+    me = social.get_profile(where, subscription.token)
+    if friend is None or me is None:
+        return None
+    profile, theirs = friend
+    mine_ranks = memory_ranks(subscription, now) or {"courses": [], "overall": None}
+    their_ranks = memory_ranks(theirs, now) or {"courses": [], "overall": None}
+    their_courses = [c["course"] for c in their_ranks["courses"]]
+    rows = []
+    for c in mine_ranks["courses"]:
+        found = _course_in_common(c["course"], their_courses)
+        if found is None:
+            continue
+        other = their_ranks["courses"][found]
+        rows.append(_crowned(c["course"], c["rank"], other["rank"], key="step", color=c["color"]))
+    monday = _monday_of(subscription, now)
+    my_points, my_days = _week_points(store, subscription, monday)
+    their_points, their_days = _week_points(store, theirs, monday)
+    my_day, their_day = focus_day(store, subscription, now), focus_day(store, theirs, now)
+    week = [
+        _crowned(_("points this week"), {"value": my_points}, {"value": their_points}),
+        _crowned(_("days studied this week"), {"value": my_days}, {"value": their_days}),
+        _crowned(
+            _("days in a row"),
+            {"value": my_day["streak"] if my_day else 0},
+            {"value": their_day["streak"] if their_day else 0},
+        ),
+        _crowned(_("memory rank"), mine_ranks["overall"], their_ranks["overall"], key="step"),
+    ]
+    crowns = [sum(r["crown"] == side for r in rows + week) for side in ("me", "them")]
+    public = profile.public()
+    me_public = me.public()
+    if not me_public.get("face"):
+        me_public = {**me_public, "face": avatar_of(subscription)}
+    return {
+        "me": me_public,
+        "them": public,
+        "courses": rows,
+        "week": week,
+        "crowns": {"me": crowns[0], "them": crowns[1]},
+    }
+
+
+def _course_in_common(mine: str, theirs: Sequence[str]) -> int | None:
+    """The friend's course that is the student's (D219): the one whose name holds all the
+    words of the student's, else one whose words the student's name all holds, so "Algebra 3"
+    meets "Algebra 3 (MATH-301)" from either side. None when no course is shared."""
+    matched = _studyplan.match_courses([mine], list(enumerate(theirs)))
+    if mine in matched:
+        return matched[mine]
+    for index, name in enumerate(theirs):
+        if _studyplan.match_courses([name], [(0, mine)]):
+            return index
+    return None
+
+
+def _crowned(
+    label: str, mine: Mapping | None, theirs: Mapping | None, *, key: str = "value", color=None
+) -> dict:
+    """One row of a head to head: both sides and who has the crown ("me", "them" or "",
+    a tie or a side without a value)."""
+    a = mine.get(key) if mine else None
+    b = theirs.get(key) if theirs else None
+    crown = "" if a is None or b is None or a == b else "me" if a > b else "them"
+    return {"label": label, "me": mine, "them": theirs, "crown": crown, "color": color}
+
+
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
 
 
@@ -11392,6 +11486,10 @@ def person_view(
         "together_room": len(social.buddies_of(where, subscription.token)) < social.BUDDIES_EACH,
         "notes": dict(zip(("shared", "helpful"), social.notes_recognition(where, person.token), strict=True)),
         "posts": _cards(where, subscription.token, posts, now, zone),
+        # D219: a friend in the student's league can be compared with, head to head.
+        "compare": person.token != subscription.token
+        and league_on(subscription)
+        and any(p.token == person.token for p, _sub in _league_players(store, subscription)),
     }
 
 

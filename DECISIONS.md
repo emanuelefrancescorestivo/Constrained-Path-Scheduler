@@ -8805,3 +8805,27 @@ student answered.
 **Disclosed.** "Recalled" is the student's own answer, not a check; memory days and ranks are the model's
 estimate with average weights. A post shared before D218 shows none of it. Checked in Chromium only, at phone
 size and 1366 px, light and dark.
+
+## D219. Head to head with a friend
+
+The third of the six proposals drawn from the gym log (D217): its "Compare" sets two lifters' bodies side by
+side, ranks and common exercises, a crown for whoever is ahead.
+
+**Chosen.**
+- **Who**: a friend of the student's league (D189), someone they follow who follows back, both playing; the same
+  yes that already shows each other's week points shows this. Leaving the league closes it from both sides.
+- **The courses they share** (`compare_view`): each of the student's courses whose name holds all the words of
+  one of the friend's, or whose words the friend's name all holds (`_course_in_common`, so "Algebra 3" meets
+  "Algebra 3 (MATH-301)" either way), with both memory ranks (D217) and a trophy for the higher.
+- **This week**: the league's points and days studied, the streak, and the memory rank in all, each with its
+  trophy; a tie, or a side with nothing, has none. The head of the page counts the trophies.
+- **Ways in**: "Compare with me" on the friend's profile, and each friend's name in the league's table.
+
+**Rejected.** A weekly challenge beside the league: two competitions with the same friends would split it; the
+league already settles each week. Bodies side by side: no likeness in study; the courses are the body here.
+Anything from the plan, an exam, a mark or a note: never shown, as the league never shows them.
+
+**Disclosed.** Courses are matched by the words of their names, so two courses named differently do not meet.
+Ranks are the model's estimate with average weights; a friend's are computed from their plan when the page
+opens. Lucide 0.460.0 as shipped has no crown, so the mark is its trophy. Checked in Chromium only, at phone
+size and 1366 px, light and dark.

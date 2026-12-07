@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{# D219: two friends side by side, after a gym log's "Compare": the courses they share by
+   memory rank (D217), then the week's numbers the league already shows (D189), each row
+   with a trophy for whoever is ahead. Only friends who follow each other back and both
+   play the league; never an exam, a mark, a plan or a note. #}
+{% block title %}{{ _("You and @{handle}", handle=view.them.handle) }} · {{ _("Study plan") }}{% endblock %}
+{% block main %}
+{% from "_people.html" import avatar %}
+{% from "_rank.html" import rank_chip %}
+{% set v = view %}
+<p class="back"><a href="/p/{{ token }}/u/{{ v.them.handle }}">@{{ v.them.handle }}</a></p>
+<div class="card h2h-head">
+  <div class="h2h-side">{{ avatar(v.me, "lg") }}<b>{{ _("You") }}</b>{% if v.crowns.me %}<small class="h2h-count">{{ lucide("trophy") }}{{ v.crowns.me }}</small>{% endif %}</div>
+  <p class="h2h-vs">{{ _("vs") }}</p>
+  <div class="h2h-side">{{ avatar(v.them, "lg") }}<b>@{{ v.them.handle }}</b>{% if v.crowns.them %}<small class="h2h-count">{{ lucide("trophy") }}{{ v.crowns.them }}</small>{% endif %}</div>
+</div>
+<h1 class="visually-hidden">{{ _("You and @{handle}", handle=v.them.handle) }}</h1>
+
+{% macro side(row, who) %}{% set value = row[who] %}<span class="h2h-cell h2h-{{ who }}">{% if row.crown == who %}<span class="h2h-trophy" title="{{ _('Ahead') }}">{{ lucide("trophy") }}</span>{% endif %}{% if value is none %}<small class="muted">–</small>{% elif value.tier is defined %}{{ rank_chip(value) }}{% else %}<b>{{ value.value }}</b>{% endif %}</span>{% endmacro %}
+
+<section class="section" aria-labelledby="h2h-courses">
+  <div class="section-title"><h2 id="h2h-courses">{{ _("Courses you share") }}</h2><small>{{ _("memory rank") }}</small></div>
+  {% if v.courses %}
+  <ul class="card h2h-rows">
+    {% for r in v.courses %}<li>{{ side(r, "me") }}<span class="h2h-label {% if r.color is not none %}c{{ r.color }}{% else %}cn{% endif %}"><span class="dot" aria-hidden="true"></span>{{ r.label }}</span>{{ side(r, "them") }}</li>{% endfor %}
+  </ul>
+  {% else %}
+  <p class="card empty">{{ _("No course in common yet, by their names.") }}</p>
+  {% endif %}
+</section>
+
+<section class="section" aria-labelledby="h2h-week">
+  <div class="section-title"><h2 id="h2h-week">{{ _("This week") }}</h2></div>
+  <ul class="card h2h-rows">
+    {% for r in v.week %}<li>{{ side(r, "me") }}<span class="h2h-label">{{ r.label }}</span>{{ side(r, "them") }}</li>{% endfor %}
+  </ul>
+</section>
+<p class="hint">{{ _("Only what the league already shows, and your memory ranks: never a mark, an exam, a plan or a note. Leaving the league in your profile stops it.") }}</p>
+{% endblock %}

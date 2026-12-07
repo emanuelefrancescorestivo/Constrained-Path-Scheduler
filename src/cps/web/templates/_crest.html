@@ -71,7 +71,7 @@
   <li class="league-row{% if r.me %} me{% endif %}">
     <span class="league-rank">{{ r.rank }}</span>
     <span class="league-face">{{ avatar(r) }}{{ level_chip(r.level, r.metal) }}</span>
-    <span class="league-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}">@{{ r.handle }}</a>{% endif %}</span>
+    <span class="league-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">@{{ r.handle }}</a>{% endif %}</span>
     <b class="league-points">{{ r.points }}</b>
   </li>
   {% endfor %}

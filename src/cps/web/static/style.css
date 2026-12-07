@@ -7394,3 +7394,21 @@ main.site.todo-wide { max-width: none; }
 .post-learned, .run-learned { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
 .post-learned b, .run-learned b { color: var(--text); font-size: 1rem; }
 .run-learned { justify-content: center; margin: 4px 0 8px; }
+
+/* D219: two friends head to head; a trophy on the side that is ahead. */
+.h2h-head { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; text-align: center; gap: 8px; }
+.h2h-side { display: grid; justify-items: center; gap: 4px; min-width: 0; }
+.h2h-side b { overflow-wrap: anywhere; }
+.h2h-vs { margin: 0; color: var(--muted); font-weight: 700; }
+.h2h-count { display: inline-flex; align-items: center; gap: 4px; color: #b07a00; font-weight: 700; font-size: 0.9rem; }
+.h2h-count svg, .h2h-trophy svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; }
+.h2h-rows { list-style: none; margin: 0; padding: 6px 16px; }
+.h2h-rows li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--separator, rgb(60 60 67 / 12%)); }
+.h2h-rows li:last-child { border-bottom: 0; }
+.h2h-label { text-align: center; color: var(--muted); font-size: 0.9rem; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; }
+.h2h-label .dot { flex: none; }
+.h2h-cell { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.h2h-me { justify-self: start; }
+.h2h-them { justify-self: end; flex-direction: row-reverse; }
+.h2h-cell b { font-size: 1.1rem; }
+.h2h-trophy { color: #b07a00; display: inline-flex; }

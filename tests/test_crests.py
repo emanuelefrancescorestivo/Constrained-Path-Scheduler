@@ -312,7 +312,8 @@ def test_community_shows_the_league_with_each_friend_s_avatar(web, league):
     page = web.get(f"/p/{ada.token}/community").text
     assert 'id="league"' in page and "Bronze league" in page
     assert page.count('class="league-row') == 4 + 1  # four rows, and the list's own class
-    assert f'href="/p/{ada.token}/u/bea"' in page and ">You<" in page
+    # D219: a friend's row leads to the head to head with them.
+    assert f'href="/p/{ada.token}/u/bea/compare"' in page and ">You<" in page
     assert "Moving up to Silver league" in page
     # Leaving takes the student out at once; the profile's switch brings them back.
     left = web.post(f"/p/{ada.token}/league", data={"on": "0"}, follow_redirects=False)

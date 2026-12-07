@@ -2464,6 +2464,26 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="progress" if view["me"] else "community",
         )
 
+    @app.get("/p/{token}/u/{handle}/compare", response_class=HTMLResponse)
+    def compare(request: Request, token: str, handle: str) -> HTMLResponse:
+        """D219: the student and a friend of their league, head to head."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.compare_view(store, subscription, handle[:40], config.clock())
+        if view is None:
+            return page(
+                request,
+                "message.html",
+                404,
+                title=service.translate("Not found"),
+                message=service.translate(
+                    "You can compare with a friend who follows you back, when you both play the league."
+                ),
+                token=token,
+            )
+        return page(request, "compare.html", token=token, view=view, tab="community")
+
     async def circle_change(
         request: Request, token: str, change: Callable[[], Any], fallback: str
     ) -> Response:
