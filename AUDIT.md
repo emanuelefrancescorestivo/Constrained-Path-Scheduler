@@ -1586,3 +1586,9 @@ kept in English ("Algebra 3 · week of 26 Oct", so a report survives a change of
 says it in the student's; the memory map's tiles (D82) and the memory ranks' weeks (D217) used
 `_topic_label`, which cut the course off but did not translate. Status: fixed: both, and the record, go through
 `topic_words`. `tests/test_records.py` checks them in French.
+
+**150. The share cards' template would not have been installed.** Found on 2026-12-07 by the full suite after D221:
+`tests/test_install.py` checks that every file the pages use is named by `package-data`, and D221's
+`templates/showcard.svg` was not (only `templates/*.html` was). An editable install, as in the tests, has every
+file, so the cards worked here; a normal install, as the host makes, would have answered "Show off"'s images with
+an error. Status: fixed before release: `pyproject.toml` ships `templates/*.svg`.
