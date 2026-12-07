@@ -313,6 +313,9 @@ def create_post(
                 for x in (data.get("steps") or [])[:5]
                 if isinstance(x, dict) and str(x.get("text", "")).strip()
             ]
+        if str(data.get("streak", "")).isdigit():
+            # D220: the author's streak, kept when they show it beside their name.
+            clean["streak"] = min(int(data["streak"]), 10_000)
         learned = data.get("learned")
         if isinstance(learned, dict) and learned.get("answered"):
             # D218: what the day's self-tests of the course showed: counts, and the place on

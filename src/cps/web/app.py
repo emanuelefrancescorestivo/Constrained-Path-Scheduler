@@ -2363,6 +2363,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             next=safe_next(token, next),
             studying_now=service.studying_now_on(store, token),
             league_on=service.league_on(subscription),
+            streak_shown=service.streak_shown(subscription),  # D220
             tab="community",
         )
 
@@ -2401,6 +2402,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 next=then,
                 studying_now=fields.get("studying_now") == "1",
                 league_on=fields.get("league") == "1",
+                streak_shown=fields.get("streak_shown") == "1",
                 error=str(error),
                 tab="community",
             )
@@ -2408,6 +2410,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         playing = fields.get("league") == "1"
         if subscription is not None and service.league_on(subscription) != playing:
             service.update_subscription(store, token, lambda s: service.set_league(s, playing))
+        shown = fields.get("streak_shown") == "1"  # D220
+        if subscription is not None and service.streak_shown(subscription) != shown:
+            service.update_subscription(store, token, lambda s: service.set_streak_shown(s, shown))
         if before is None and subscription is not None:
             service.share_flag(store, subscription)  # D143: an avatar's flag made before the profile
         service.log_event(store, token, "profile", "new" if before is None else "changed")

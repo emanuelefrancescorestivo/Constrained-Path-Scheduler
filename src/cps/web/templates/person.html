@@ -7,6 +7,7 @@
 <section class="card person-head">
   {{ avatar(person, "lg") }}
   <h1>@{{ person.handle }}</h1>
+  {% if streak %}<p class="person-streak">{{ lucide("flame") }}{{ _n("{n} day in a row", "{n} days in a row", streak) }}</p>{% endif %}
   <p class="person-where">{{ person.university }}{% if person.programme %} · {{ person.programme }}{% endif %}</p>
   {% if person.bio %}<p class="person-bio">{{ person.bio }}</p>{% endif %}
   {% if notes.shared %}<p class="person-notes">{{ _n("Shared {n} set of notes", "Shared {n} sets of notes", notes.shared) }}{% if notes.helpful %} · {{ _n("marked helpful {n} time", "marked helpful {n} times", notes.helpful) }}{% endif %}</p>{% endif %}

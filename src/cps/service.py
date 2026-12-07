@@ -10642,8 +10642,61 @@ def focus_day(
         "minutes": minutes,
         "words": duration_words(minutes) if minutes else "",
         "streak": run.current,
+        "best": run.best,
         "today_done": run.today_done,
+        "week": _streak_week(run, today),  # D220
     }
+
+
+# D220: the week a streak's moment draws, after a gym log's flame over a row of days. Each day
+# as Progress judges it (D8, D126): studied, forgiven (the week's first miss), repaired, paused,
+# rest (nothing planned), missed, today, and the days still ahead.
+STREAK_DAY_WORDS = {
+    "studied": "studied",
+    "forgiven": "forgiven: the week's first miss",
+    "repaired": "repaired",
+    "paused": "paused",
+    "rest": "rest: nothing planned",
+    "missed": "missed",
+    "today": "today",
+    "future": "still ahead",
+    "before": "before your plan",
+}
+
+
+def _streak_week(run: _progress.Streak, today: date) -> list[dict]:
+    """This week, Monday to Sunday, each day with its state and its words."""
+    states = {d.day: d.state for d in run.days}
+    first = _progress.monday(today)
+    week = []
+    for offset in range(7):
+        day = first + timedelta(days=offset)
+        state = states.get(day, "future" if day > today else "before")
+        if day == today and run.today_done:
+            state = "studied"
+        week.append(
+            {
+                "letter": _i18n.weekday_name(day, short=True)[:1].upper(),
+                "name": _i18n.weekday_name(day),
+                "state": state,
+                "words": _(STREAK_DAY_WORDS.get(state, state)),
+                "is_today": day == today,
+            }
+        )
+    return week
+
+
+def streak_shown(subscription: Subscription) -> bool:
+    """D220: whether the student lets others see their streak beside their name (on their
+    profile and the sessions they share); off until they say yes."""
+    return bool(subscription.options.get("streak_shown"))
+
+
+def set_streak_shown(subscription: Subscription, shown: bool) -> Subscription:
+    options = {k: v for k, v in subscription.options.items() if k != "streak_shown"}
+    if shown:
+        options["streak_shown"] = True
+    return replace(subscription, options=options)
 
 
 def session_done_view(
@@ -10662,7 +10715,13 @@ def session_done_view(
     minutes = int(draft.get("minutes") or 0)
     goal = int(draft.get("goal") or 0)
     streak = (day["streak"] + (0 if day["today_done"] else 1)) if day else 0
+    week = [dict(d) for d in day["week"]] if day else []
+    if day and not day["today_done"]:  # today counts once the log is saved, planned or rest
+        for d in week:
+            if d["is_today"]:
+                d.update(state="studied", words=_(STREAK_DAY_WORDS["studied"]))
     return {
+        "week": week,  # D220: the streak's week, today lit
         "key": f"session-{draft.get('started', '')}",
         "minutes": minutes,
         "course": str(draft.get("course") or ""),
@@ -10873,6 +10932,11 @@ def log_session(
     learned = learned_on(subscription, str(data["course"]), day)
     if learned:
         data["learned"] = learned
+    # D220: the streak beside the name, when the student shows it, with this session counted.
+    if streak_shown(subscription):
+        today = focus_day(store, subscription, now)
+        if today:
+            data["streak"] = today["streak"] + (0 if today["today_done"] else 1)
     try:
         post = social.create_post(
             _store(store),
@@ -11118,6 +11182,7 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
             }
         # D218: a session another student can study the same way: its course, aim and steps.
         card["like"] = not card["mine"] and bool(d.get("course"))
+        card["streak"] = int(d.get("streak") or 0)  # D220: shown by its author's yes
     return card
 
 
@@ -11486,11 +11551,22 @@ def person_view(
         "together_room": len(social.buddies_of(where, subscription.token)) < social.BUDDIES_EACH,
         "notes": dict(zip(("shared", "helpful"), social.notes_recognition(where, person.token), strict=True)),
         "posts": _cards(where, subscription.token, posts, now, zone),
+        # D220: their streak, beside their name, when they show it.
+        "streak": _shown_streak(store, person.token, now),
         # D219: a friend in the student's league can be compared with, head to head.
         "compare": person.token != subscription.token
         and league_on(subscription)
         and any(p.token == person.token for p, _sub in _league_players(store, subscription)),
     }
+
+
+def _shown_streak(store: str | os.PathLike, token: str, now: datetime) -> int | None:
+    """Someone's streak today, if they show it (D220); None otherwise."""
+    theirs = load_subscription(store, token)
+    if theirs is None or not streak_shown(theirs):
+        return None
+    day = focus_day(store, theirs, now)
+    return day["streak"] if day else None
 
 
 def people_view(store: str | os.PathLike, subscription: Subscription, query: str = "") -> dict:

@@ -4520,4 +4520,12 @@ MESSAGES: dict[str, str] = {
     "Only what the league already shows, and your memory ranks: never a mark, an exam, a plan or a note. Leaving the league in your profile stops it.": "Seulement ce que la ligue montre déjà, et les rangs de mémoire de chacun : jamais une note, un examen, un plan ou des notes de cours. Quitter la ligue dans ton profil l'arrête.",
     "You can compare with a friend who follows you back, when you both play the league.": "Tu peux te comparer à un ami qui te suit en retour, quand vous jouez tous les deux à la ligue.",
     "Compare with me": "Se comparer",
+    # D220: the streak shown
+    "forgiven: the week's first miss": "pardonné : le premier oubli de la semaine",
+    "rest: nothing planned": "repos : rien de prévu",
+    "missed": "manqué",
+    "still ahead": "à venir",
+    "{n} day in a row": "{n} jour d'affilée",
+    "{n} days in a row": "{n} jours d'affilée",
+    "My streak beside my name: on my profile and the sessions I share": "Ma série à côté de mon nom : sur mon profil et les sessions que je partage",
 }

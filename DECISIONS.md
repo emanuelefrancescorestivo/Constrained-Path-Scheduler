@@ -8829,3 +8829,26 @@ Anything from the plan, an exam, a mark or a note: never shown, as the league ne
 Ranks are the model's estimate with average weights; a friend's are computed from their plan when the page
 opens. Lucide 0.460.0 as shipped has no crown, so the mark is its trophy. Checked in Chromium only, at phone
 size and 1366 px, light and dark.
+
+## D220. The streak shown: the week at the day's first session, the flame beside a name
+
+The fourth of the six proposals drawn from the gym log (D217). There every workout lights a day under a flame,
+friends see each other's streaks and their posts carry them, and a third day missed resets it for all to see.
+Ours was already kinder (a week's first miss forgiven, rest on days with nothing planned, a missed day
+repaired within two, a pause, D8, D126) but said little of it.
+
+**Chosen.**
+- **The moment**: the day's first timed session ends (D177) on the week, Monday to Sunday, each day a dot as
+  Progress judges it: studied (and repaired), forgiven, paused, rest, missed, today, still ahead; today lit as
+  studied, as the streak counts it once the log is saved (`focus_day`'s `week`, `_streak_week`).
+- **Beside a name, with a yes** (`streak_shown`, off until ticked in the profile, "My streak beside my name"):
+  the flame and the count on the student's profile, and on each session they share, kept as it was then with
+  that session counted.
+
+**Rejected.** Telling friends that a streak broke: shame as a lever, against D129's reminders without guilt;
+only today's count is ever shown. A widget on the phone's home screen: a web page cannot have one; the
+installed icon already draws the week's ring (D74). Showing the streak by default: a count of days studied is
+the student's to share, as Studying now is (D108).
+
+**Disclosed.** The week's dots follow Progress's rules, which are choices (D8, D126). A post keeps the count
+it was shared with. Checked in Chromium only, at phone size and 1366 px, light and dark.

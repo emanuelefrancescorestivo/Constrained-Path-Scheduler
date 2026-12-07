@@ -19,6 +19,10 @@
     {% if done and done.points and not first %}<p class="run-points"><b>+{{ done.points }}</b><small>{{ _("points") }}</small></p>
     {% elif draft.course %}<p><b class="run-course">{{ draft.course }}</b><small>{{ _("studied") }}</small></p>{% endif %}
   </div>
+  {# D220: the streak's moment on the day's first session: the week, each day as Progress judges it. #}
+  {% if done and done.week and done.streak_new and not first %}
+  <ol class="streak-week" aria-label="{{ _('This week') }}">{% for d in done.week %}<li class="sw-{{ d.state }}" title="{{ d.name }}: {{ d.words }}"><span class="sw-dot" aria-hidden="true"></span><small aria-hidden="true">{{ d.letter }}</small><span class="visually-hidden">{{ d.name }}: {{ d.words }}</span></li>{% endfor %}</ol>
+  {% endif %}
   {# D218: what today's self-tests of the course showed, and the best rank they raised. #}
   {% if done and done.learned %}{% set l = done.learned %}
   <p class="run-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled today") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}{% from "_rank.html" import rank_chip %}<span>{{ rank_chip(l.rank) }}</span>{% endif %}</p>

@@ -7412,3 +7412,20 @@ main.site.todo-wide { max-width: none; }
 .h2h-them { justify-self: end; flex-direction: row-reverse; }
 .h2h-cell b { font-size: 1.1rem; }
 .h2h-trophy { color: #b07a00; display: inline-flex; }
+
+/* D220: the streak's week on the day's first session, and the flame beside a name. */
+.streak-week { list-style: none; margin: 6px auto 10px; padding: 0; display: grid; grid-template-columns: repeat(7, 32px); gap: 6px; justify-content: center; }
+.streak-week li { display: grid; justify-items: center; gap: 3px; }
+.streak-week small { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+.sw-dot { width: 26px; height: 26px; border-radius: 50%; background: var(--fill-2); box-sizing: border-box; }
+.sw-studied .sw-dot, .sw-repaired .sw-dot { background: #ff7a1a; }
+.sw-forgiven .sw-dot { background: linear-gradient(90deg, #ff7a1a 50%, transparent 50%); border: 2px solid #ff7a1a; }
+.sw-paused .sw-dot { border: 2px solid #ff7a1a; background: transparent; }
+.sw-rest .sw-dot { border: 2px dashed var(--muted); background: transparent; opacity: 0.6; }
+.sw-today .sw-dot { border: 3px solid #ff7a1a; background: transparent; }
+.sw-missed .sw-dot { background: var(--fill-2); }
+.post-streak, .person-streak { display: inline-flex; align-items: center; gap: 2px; color: #c2560c; font-weight: 700; }
+.post-streak svg, .person-streak svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+.person-streak { margin: 0 0 6px; font-size: 0.95rem; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .post-streak, :root:not([data-theme="light"]) .person-streak { color: #ff9a4d; } }
+:root[data-theme="dark"] .post-streak, :root[data-theme="dark"] .person-streak { color: #ff9a4d; }

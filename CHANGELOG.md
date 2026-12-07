@@ -4,6 +4,8 @@
 
 ### Added
 
+- The streak shown (DECISIONS.md D220): the day's first session ends on the week as dots, and with your yes
+  the flame and its count sit beside your name, on your profile and the sessions you share.
 - Head to head with a friend of your league (DECISIONS.md D219): the courses you share by memory rank, the
   week's points, days studied and streak, a trophy for whoever is ahead; from their profile or the league.
 - A shared session says what it taught (DECISIONS.md D218): self-tests recalled, memory days added and a rank
