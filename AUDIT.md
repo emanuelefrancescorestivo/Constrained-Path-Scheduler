@@ -1645,3 +1645,11 @@ and the pane's background on the share forms' course chips since D222. Status: f
 bare fieldsets out, and `tests/test_design.py` checks it; the share forms' chips and the method's steps now sit in
 their card, measured in Chromium, light and dark.
 
+**158. The map's page carried the map in its body's sky.** Found on 2026-12-08 in the owner's
+screenshot of the map, whose header had no sky of the hour: D226's route passed the map's data to
+the page as `sky`, the name `base.html` reads for the page's sky (D76). The body's `data-sky` held
+the whole map instead of a part of the day (the body tag ran to 11,212 characters on the demo's
+@alex), so the page lost its sky, its garden and its live icon. No test read the body of that page. Status: fixed:
+the map is passed as `universe`, and `tests/test_sky_map.py` checks the body's `data-sky` is a part
+of the day.
+

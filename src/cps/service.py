@@ -17246,6 +17246,31 @@ def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dic
 # drawn pale below this recall today (D82's "fading" and "review"). Both are choices.
 SKY_FEW = 3
 SKY_PALE = 0.80
+SKY_MOONS = 6  # D230: a week's topics drawn as moons round its planet; a choice, for room
+
+
+def _week_moons(
+    subscription: Subscription,
+    course: str,
+    name: str,
+    monday: str,
+    syllabus: Mapping[tuple[str, str], list[str]],
+) -> list[str]:
+    """D230: a taught week's topics, its moons: the course's program read for that week (D81,
+    D90, D187) and the topics of its study plan from Moodle (D208), each once, in that order."""
+    found = list(_syllabus_of_name(name, course, syllabus))
+    plan = (subscription.options.get("study_plans") or {}).get(course_key(course)) or {}
+    for week in plan.get("weeks") or ():
+        if monday and week.get("monday") == monday:
+            found += [str(t.get("title") or "") for t in week.get("topics") or ()]
+    out: list[str] = []
+    for title in (" ".join(t.split()) for t in found):
+        # Once: the program's "Eigenvalues" and the file "Lecture 4 · Eigenvalues" are one topic.
+        if title and not any(
+            title.casefold().endswith(t.casefold()) or t.casefold().endswith(title.casefold()) for t in out
+        ):
+            out.append(title)
+    return out[:SKY_MOONS]
 
 
 def sky_view(
@@ -17285,6 +17310,7 @@ def sky_view(
             key = (course_key(card.course), card.week)
             cards[key] = cards.get(key, 0) + 1
     colours = {name.casefold(): index for name, index in course_colours(plan)}
+    syllabus = _syllabus_index(subscription)
     courses: dict[str, list[dict]] = {}
     weeks: dict[str, dict[str, str]] = {}
     for spec in plan.specs:
@@ -17323,6 +17349,7 @@ def sky_view(
                 else None,
                 "monday": week,
                 "cards": cards.get((course_key(course), week), 0) if week else 0,
+                "moons": _week_moons(subscription, course, name, week, syllabus),  # D230
             }
         )
     if not courses:
@@ -17338,6 +17365,8 @@ def sky_view(
                 "rank": rank_words(_learning.rank(middle)) if middle is not None else None,
                 "lit": len(held),
                 "stars": stars,
+                # D230: where its topics are given, for a course whose weeks have no moons yet.
+                "topics_index": _course_index(subscription, course),
             }
         )
     every = [s for c in drawn for s in c["stars"]]

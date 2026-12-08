@@ -1718,13 +1718,38 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/sky", response_class=HTMLResponse)
     def sky_map(request: Request, token: str, week: str = "") -> HTMLResponse:
-        """D226: the map of what is known, each course a constellation, each week a star."""
+        """D226, D230: the map of what is known as a galaxy, each course an arm, each week a
+        star. Passed as `universe`: `sky` is the page's sky of the hour (D76, AUDIT 158)."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         view = service.sky_view(store, subscription, config.clock())
-        geo = charts.constellations(view["courses"]) if view else None
-        return page(request, "sky.html", token=token, sky=view, geo=geo, week=week == "1", tab="you")
+        geo = charts.galaxy(view["courses"]) if view else None
+        return page(request, "sky.html", token=token, universe=view, geo=geo, week=week == "1", tab="you")
+
+    @app.get("/p/{token}/sky/{n:int}", response_class=HTMLResponse)
+    def sky_system(request: Request, token: str, n: int, w: int = -1) -> HTMLResponse:
+        """D230: one course's solar system, its weeks planets and their topics moons; `w` the
+        week whose numbers the sheet says, else the last one taught."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.sky_view(store, subscription, config.clock())
+        if view is None or not 0 <= n < len(view["courses"]):
+            return missing(request)
+        course = view["courses"][n]
+        chosen = w if 0 <= w < len(course["stars"]) else len(course["stars"]) - 1
+        return page(
+            request,
+            "sky_system.html",
+            token=token,
+            universe=view,
+            n=n,
+            course=course,
+            chosen=chosen,
+            geo=charts.solar_system(course["course"], course["stars"]),
+            tab="you",
+        )
 
     @app.get("/p/{token}/methods", response_class=HTMLResponse)
     def methods(request: Request, token: str) -> HTMLResponse:

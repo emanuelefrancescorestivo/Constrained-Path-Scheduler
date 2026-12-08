@@ -12,6 +12,7 @@ share once a star is lit.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -145,14 +146,91 @@ def test_the_page_without_its_scripts_and_the_card(tmp_path, lang):
     client = TestClient(create_app(config))
     page = unescape(client.get(f"/p/{sub.token}/sky").text)
     sky = service.sky_view(tmp_path, sub, at)
+    # D230: the galaxy, every star on its course's arm, each arm a link to its course's system.
     assert page.count('class="sky-star') == sky["total"]
-    for href in re.findall(r'<a href="#(w-\d+-\d+)" class="sky-star', page):
-        assert f'id="{href}"' in page  # each star leads to its week's row
+    arms = re.findall(rf'<a href="/p/{sub.token}/sky/(\d+)" class="galaxy-arm', page)
+    assert arms == [str(i) for i in range(len(sky["courses"]))]
+    # AUDIT 158: the page's own sky of the hour, not the map, on its body.
+    assert re.search(r'<body[^>]* data-sky="(morning|afternoon|evening|night)"', page)
+    assert 'data-zoom-for="galaxy" hidden' in page  # the zoom buttons wait for the script
     assert f'href="/p/{sub.token}/show#sky"' in page
     assert f'href="/p/{sub.token}/sky"' in client.get(f"/p/{sub.token}/you").text
     week = client.get(f"/p/{sub.token}/sky?week=1").text
-    assert 'class="sky-map is-week"' in week
+    assert 'class="map-svg is-week"' in week
+    # A course's system: each week a planet, a link to its numbers, the one asked for picked.
+    course = sky["courses"][0]
+    last = len(course["stars"]) - 1
+    system = unescape(client.get(f"/p/{sub.token}/sky/0?w={last}").text)
+    assert system.count(f'href="/p/{sub.token}/sky/0?w=') == len(course["stars"])
+    assert system.count('aria-current="true"') == 1
+    assert re.search(rf'href="/p/{sub.token}/sky/0\?w={last}#week" class="[^"]*is-chosen', system)
+    assert system == unescape(client.get(f"/p/{sub.token}/sky/0?w=99").text)  # else the last week
+    assert client.get(f"/p/{sub.token}/sky/{len(sky['courses'])}").status_code == 404
     card = client.get(f"/p/{sub.token}/show/sky.svg")
     assert card.status_code == 200 and card.headers["content-type"].startswith("image/svg+xml")
     assert card.text.startswith("<svg") and 'viewBox="0 0 1080 1920"' in card.text
     assert 'id="sky"' in client.get(f"/p/{sub.token}/show").text
+
+
+# D230: the galaxy and a course's system.
+
+
+@pytest.mark.parametrize("sizes", [[1], [6], [6, 7], [12, 11, 12], [5, 5, 5, 5], [8, 3, 9, 4, 6], [14] * 7])
+def test_the_galaxy_keeps_every_star_and_name_inside_its_rim(sizes):
+    courses = _courses(sizes)
+    geo = charts.galaxy(courses)
+    assert geo == charts.galaxy(courses)  # the same galaxy on every visit
+    rim = geo["size"] / 2
+    for course, arm in zip(courses, geo["arms"], strict=True):
+        assert len(arm["stars"]) == len(course["stars"])
+        for p in arm["stars"]:
+            assert ((p["x"] - rim) ** 2 + (p["y"] - rim) ** 2) ** 0.5 <= charts.GALAXY_EDGE + 0.1
+        x, y = arm["label"]
+        assert ((x - rim) ** 2 + (y - rim) ** 2) ** 0.5 < rim  # the name is written inside the rim
+        # Written back towards the core, so it never runs off the edge.
+        assert arm["anchor"] == ("end" if x > rim else "start") or rim - 80 < x < rim + 80
+    for x, y in geo["dust"]:
+        assert ((x - rim) ** 2 + (y - rim) ** 2) ** 0.5 <= rim
+
+
+def test_a_system_puts_each_week_on_its_own_orbit_with_its_moons():
+    stars = [
+        {"tested": True, "tier": "gold", "moons": ["Eigenvalues", "Diagonalization"]},
+        {"tested": False, "tier": None, "moons": []},
+        {"tested": True, "tier": None, "moons": ["Inner products"]},
+    ]
+    geo = charts.solar_system("Algebra 3", stars)
+    assert geo == charts.solar_system("Algebra 3", stars)
+    orbits = [p["orbit"] for p in geo["planets"]]
+    assert orbits == sorted(orbits) and orbits[0] == charts.SYSTEM_FIRST and orbits[-1] == charts.SYSTEM_LAST
+    assert [len(p["moons"]) for p in geo["planets"]] == [2, 0, 1]
+    for p in geo["planets"]:
+        assert abs(((p["x"] - 500) ** 2 + (p["y"] - 500) ** 2) ** 0.5 - p["orbit"]) < 0.2
+        for m in p["moons"]:
+            assert 0 < m["x"] < geo["size"] and 0 < m["y"] < geo["size"]
+
+
+def test_a_week_s_moons_come_from_its_program_and_its_plan_once():
+    monday = date(2026, 10, 5)
+    label = service._week_label(monday)
+    key = service.course_key("Algebra 3")
+    sub = _plan()
+    plans = {
+        key: {
+            "weeks": [
+                {
+                    "monday": monday.isoformat(),
+                    "topics": [{"title": "Lecture 4 · Eigenvalues"}, {"title": "Diagonalization"}],
+                }
+            ]
+        }
+    }
+    sub = replace(sub, options={**sub.options, "study_plans": plans})
+    moons = service._week_moons(
+        sub, "Algebra 3", f"Algebra 3 · week of {label}", monday.isoformat(), {(key, label): ["Eigenvalues"]}
+    )
+    assert moons == [
+        "Eigenvalues",
+        "Diagonalization",
+    ]  # the file's "Lecture 4 · Eigenvalues" is the same topic
+    assert service._week_moons(sub, "Algebra 3", "Algebra 3 · week of x", "", {}) == []

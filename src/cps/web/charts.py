@@ -302,3 +302,109 @@ def constellations(courses: Sequence[dict], *, scale: float = 1.0) -> dict:
         "dust": dust,
         "scale": scale,
     }
+
+
+# --------------------------------------------------------------------------- #
+# D230 (the owner, 2026-12-08, of the map's proposals: "A for the whole view and C for the focus
+# on one course with its topics"): the map as a galaxy and each course as a solar system. The
+# galaxy is a bounded disc: each course an arm turning out from the core, its taught weeks stars
+# along it in order, the first nearest the core. A course's system is its weeks as planets, one
+# orbit each in order, placed round the sun by the golden angle so neighbours never line up, and
+# each week's topics as moons round it. Every place comes from the course's name and the star's
+# place (`_unit`), so a map keeps its shape from one visit to the next.
+# --------------------------------------------------------------------------- #
+
+GALAXY = 1000  # the universe's side, in its own units: it ends here, and the map pans within it
+GALAXY_CORE = 70
+GALAXY_EDGE = 430
+GALAXY_TWIST = 1.7  # how far an arm turns from the core to its end, in radians
+GALAXY_STAR = 2.6  # a star's radius in the galaxy is its D226 radius times this
+GALAXY_DUST = 170
+GALAXY_LABEL_CHARS = 18
+GALAXY_LABEL_GAP = 40  # from an arm's end to its name
+SYSTEM = 1000
+SYSTEM_SUN = 44
+SYSTEM_FIRST = 120  # the first week's orbit
+SYSTEM_LAST = 455  # the last week's
+SYSTEM_PLANET = 3.4  # a planet's radius is its star's D226 radius times this
+SYSTEM_MOON = 7
+SYSTEM_MOON_GAP = 18  # between a planet's edge and its moons' middles
+GOLDEN = math.radians(137.508)
+
+
+def galaxy(courses: Sequence[dict]) -> dict:
+    """The galaxy's geometry for `courses` (each a course and its stars, as for
+    `constellations`): each arm's path, its stars (x, y, r), its name and where it is
+    written (inside the disc, anchored towards the core so it never runs off the edge); and
+    the dust, all within the disc."""
+    n = max(len(courses), 1)
+    middle = GALAXY / 2
+    arms = []
+    for i, course in enumerate(courses):
+        stars = course["stars"]
+        start = 2 * math.pi * i / n - math.pi / 2
+
+        def at(t: float, start: float = start) -> tuple[float, float]:
+            r = GALAXY_CORE + (GALAXY_EDGE - GALAXY_CORE) * t
+            angle = start + GALAXY_TWIST * t
+            return round(middle + r * math.cos(angle), 1), round(middle + r * math.sin(angle), 1)
+
+        points = [at(0.0)] + [at((j + 1) / (len(stars) + 1)) for j in range(len(stars))] + [at(1.0)]
+        drawn = [
+            {
+                "x": x,
+                "y": y,
+                "r": round((STAR_R[star["tier"]] if star["tested"] else STAR_R[None]) * GALAXY_STAR, 1),
+            }
+            for (x, y), star in zip(points[1:-1], stars, strict=True)
+        ]
+        end_x, end_y = points[-1]
+        # The name just past the arm's end, away from the core, and written back towards it.
+        away = math.hypot(end_x - middle, end_y - middle) or 1
+        label_x = end_x + GALAXY_LABEL_GAP * (end_x - middle) / away
+        label_y = end_y + GALAXY_LABEL_GAP * (end_y - middle) / away + 12
+        anchor = "end" if end_x > middle + 60 else "start" if end_x < middle - 60 else "middle"
+        arms.append(
+            {
+                "name": _short(course["course"], GALAXY_LABEL_CHARS),
+                "path": "M" + " L".join(f"{x} {y}" for x, y in points),
+                "stars": drawn,
+                "label": (round(label_x, 1), round(label_y, 1)),
+                "anchor": anchor,
+            }
+        )
+    dust = []
+    for i in range(GALAXY_DUST):
+        a, b = _unit("galaxy", i)
+        r, angle = (GALAXY / 2 - 12) * math.sqrt(a), 2 * math.pi * b
+        dust.append((round(middle + r * math.cos(angle), 1), round(middle + r * math.sin(angle), 1)))
+    return {"size": GALAXY, "middle": middle, "arms": arms, "dust": dust}
+
+
+def solar_system(course: str, stars: Sequence[dict]) -> dict:
+    """A course's system (D230): the sun in the middle, each star (a taught week) a planet on
+    its own orbit, the first nearest, at the golden angle from the last, and each week's
+    topics (`moons`, titles) as moons round its planet."""
+    middle = SYSTEM / 2
+    step = (SYSTEM_LAST - SYSTEM_FIRST) / max(len(stars) - 1, 1)
+    first = 2 * math.pi * _unit(course, "orbit")[0]
+    planets = []
+    for j, star in enumerate(stars):
+        orbit = SYSTEM_FIRST + j * step
+        angle = first + j * GOLDEN
+        x, y = middle + orbit * math.cos(angle), middle + orbit * math.sin(angle)
+        r = (STAR_R[star["tier"]] if star["tested"] else STAR_R[None]) * SYSTEM_PLANET
+        k = len(star.get("moons") or ())
+        turn = 2 * math.pi * _unit(course, j)[1]
+        moons = [
+            {
+                "x": round(x + (r + SYSTEM_MOON_GAP) * math.cos(turn + 2 * math.pi * q / k), 1),
+                "y": round(y + (r + SYSTEM_MOON_GAP) * math.sin(turn + 2 * math.pi * q / k), 1),
+                "r": SYSTEM_MOON,
+            }
+            for q in range(k)
+        ]
+        planets.append(
+            {"x": round(x, 1), "y": round(y, 1), "r": round(r, 1), "orbit": round(orbit, 1), "moons": moons}
+        )
+    return {"size": SYSTEM, "middle": middle, "sun": SYSTEM_SUN, "planets": planets}

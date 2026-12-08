@@ -7697,6 +7697,70 @@ main.site.todo-wide { max-width: none; }
 .sky-week:last-child { border-bottom: 0; }
 .sky-week small { display: block; color: var(--muted); }
 .sky-week:target { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+/* D230: the map as a galaxy and each course as a solar system, the whole screen. The page's bars
+   step aside (the map has its own back button), the stage is the window's height on the night
+   sky in light and dark alike, and the numbers follow under it. Lengths inside the drawings are
+   the drawings' own units, set in the markup; the script pans and zooms within the rim. */
+body.is-immersive > .topbar, body.is-immersive .sidebar, body.is-immersive .tabbar { display: none; }
+body.is-immersive.has-sidebar { padding-left: 0; }
+body.is-immersive.has-tabs { padding-bottom: 0; }
+body.is-immersive { overflow-x: clip; }
+body.is-immersive main.site { padding-top: 0; }
+.map-stage { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100vw; height: 100dvh; margin: 0 0 20px calc(50% - 50vw); background: var(--sky-night); color: var(--sky-ink); overflow: hidden; }
+.map-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 8px; }
+.map-head h1 { margin: 0; font-size: 1.25rem; color: var(--sky-ink); }
+.map-head p, .map-hint, .system-sheet :is(.kicker, .hint, .muted), .system-number { color: color-mix(in srgb, var(--sky-ink) 72%, transparent); fill: color-mix(in srgb, var(--sky-ink) 72%, transparent); }
+.map-head p, .map-hint { margin: 0; font-size: 0.85rem; }
+.map-btn { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--sky-ink) 18%, transparent); background: color-mix(in srgb, var(--sky-ink) 8%, var(--sky-night)); color: var(--sky-ink); cursor: pointer; }
+.map-btn svg { width: 20px; height: 20px; }
+.map-minus { font-size: 1.25rem; line-height: 1; }
+.map-chip { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--sky-ink) 18%, transparent); color: var(--sky-ink); text-decoration: none; font-size: 0.85rem; font-weight: 600; }
+.map-chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.map-svg { display: block; width: 100%; height: 100%; min-height: 0; }
+.map-svg.is-pannable { touch-action: none; cursor: grab; }
+.map-svg.is-week .sky-star:not(.is-new) { opacity: 0.25; }
+.map-rim { fill: none; stroke: color-mix(in srgb, var(--sky-ink) 22%, transparent); stroke-width: 2; stroke-dasharray: 6 10; }
+.galaxy-core { color: var(--sky-ink); }
+.galaxy-arm { color: var(--cc, var(--sky-faint)); }
+.galaxy-arm .arm-glow { fill: none; stroke: currentColor; stroke-width: 46; stroke-linecap: round; stroke-linejoin: round; opacity: 0.14; }
+.galaxy-arm .arm-line { fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.55; }
+.galaxy-arm:is(:hover, :focus-visible) .arm-glow { opacity: 0.28; }
+.galaxy-arm:focus-visible { outline: none; }
+.arm-label { fill: color-mix(in srgb, currentColor 55%, var(--sky-ink)); font-family: var(--font-hand); font-weight: 600; }
+.map-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); }
+.map-zoom { display: flex; gap: 8px; }
+.map-zoom[hidden] { display: none; }
+.sky-systems li a { display: flex; align-items: center; gap: 12px; min-height: 52px; color: inherit; text-decoration: none; }
+.sky-systems .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cc, var(--muted)); }
+.sky-systems small { display: block; color: var(--muted); }
+.system-stage { grid-template-rows: auto minmax(0, 1fr); height: auto; min-height: 100dvh; }
+.system-body { display: grid; min-height: 0; }
+.system-view { position: relative; }
+.system-view .map-svg { aspect-ratio: 1; height: auto; max-height: 62dvh; margin-inline: auto; }
+.system-view .map-zoom { position: absolute; right: 12px; bottom: 12px; flex-direction: column; }
+.system-orbit { fill: none; stroke: color-mix(in srgb, var(--sky-ink) 14%, transparent); stroke-width: 1.5; }
+.system-glow { fill: var(--cc, var(--sky-faint)); opacity: 0.18; }
+.system-sun { fill: var(--cc, var(--sky-ink)); }
+.system-moon { fill: currentColor; opacity: 0.7; }
+.sky-star.is-empty .system-moon { fill: none; stroke: var(--sky-faint); stroke-width: 1.5; }
+.system-pick { fill: none; stroke: var(--accent); stroke-width: 3; }
+.system-sheet { display: grid; align-content: start; gap: 8px; padding: 8px 16px 24px; }
+.system-sheet p { margin: 0; }
+.system-sheet a:not(.btn) { color: var(--sky-ink); text-decoration: underline; text-underline-offset: 3px; }
+.system-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.system-moons-title { margin: 8px 0 0; font-size: 1rem; color: var(--sky-ink); }
+.system-moons { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.system-moons li { display: flex; align-items: center; gap: 10px; }
+.moon-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sky-ink); opacity: 0.7; }
+.system-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.system-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sky-ink); font-weight: 600; text-decoration: none; }
+@media (min-width: 960px) {
+  .system-stage { height: 100dvh; }
+  .system-body { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); }
+  .system-view { min-height: 0; }
+  .system-view .map-svg { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; }
+  .system-sheet { overflow-y: auto; padding-top: 24px; }
+}
 .rank-map { margin: 10px 0 0; }
 .rank-map a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
 .rank-map svg { width: 18px; height: 18px; }

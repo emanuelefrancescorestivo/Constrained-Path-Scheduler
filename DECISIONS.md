@@ -9162,3 +9162,45 @@ draft, a fieldset per step, drew its fields invisible. AUDIT 157.
 students' methods help others is for the pilot. The privacy page's line on posts now names study methods, the
 owner's to approve (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
 
+## D230. The map as a galaxy, and each course as a solar system
+
+D226 drew the map as constellations in a card. The owner, 2026-12-08: "the map should preferably
+be full screen, branch out with each week's topics, a limited but explorable and decoratable
+universe, so students can visit each other's: sketch designs and make me proposals". Of three
+proposals on a canvas (A a spiral galaxy, B an atlas of branching constellations, C solar
+systems), with a page for visits: "I like A for the whole view and C for the focus on one course
+with its topics". This decision is the first of three slices; decorations and visits come next.
+
+**Chosen.**
+- **Two levels, the whole screen.** `/p/<plan>/sky` is a galaxy: each course an arm turning out
+  from the core, each taught week a star along it in order, as D226 lit it (a self-test answered,
+  the rank's metal, few answers and fading today said). An arm is a link to its course's system,
+  `/p/<plan>/sky/<n>`: the course the sun, each week a planet on its own orbit, the first nearest,
+  placed by the golden angle so neighbours never line up, and the week's topics its moons. A
+  planet is a link to its numbers in the sheet beside it (`?w=`), the last week taught by default.
+  Both pages hide the app's bars and fill the window on the night sky, light or dark; what the map
+  cannot know and how accurate it is follow under the first screen.
+- **A bounded universe to explore.** Each drawing ends at a dashed rim. `skymap.js` pans with a
+  drag and zooms with a wheel, two fingers or buttons, from the whole to a fifth of it, never past
+  the rim; a drag never follows a link, a tap does. Without the script the drawing shows whole and
+  every link works.
+- **Topics as moons, honestly.** A week's moons are its topics from the course's program (D81, D90,
+  D187) and its plan from Moodle (D208), each once (a file's "Lecture 4 · Eigenvalues" is the
+  program's "Eigenvalues"), six at most. The model knows a week of lectures, not each topic, so a
+  moon shares its planet's light, which the sheet says; a week without topics says where they come
+  from and links to its course's topics.
+- **Same shape on every visit.** Every place comes from the course's name and the star's place
+  (`charts.galaxy`, `charts.solar_system`), so a student finds their map as they left it.
+
+**Rejected.** A WebGL galaxy (D117's garden): heavier on a weak phone and nothing to read without
+it; the server draws SVG. Topics with their own light: the model has no memory per topic, and a
+moon lit on its own would claim one. B's atlas, which I had recommended: the owner chose A and C.
+
+**Found on the way.** The map's page passed its data as `sky`, which is the name of the page's sky
+of the hour (D76): its body carried the whole map in `data-sky`, and lost its sky, garden and live
+icon since D226. AUDIT 158.
+
+**Disclosed.** The share card "My sky" still draws D226's constellations. The twist, the rim, six
+moons and a fifth of the universe are choices. Checked in Chromium only, at phone size and 1366 px,
+light and dark, with a pointer and without the script.
+

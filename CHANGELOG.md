@@ -4,6 +4,9 @@
 
 ### Added
 
+- Your map as a galaxy (DECISIONS.md D230), the whole screen: each course an arm, each week a star;
+  tap a course to enter its solar system, its weeks planets and their topics moons, each week's
+  numbers beside it. Drag and zoom within the galaxy's rim.
 - Study methods from students (DECISIONS.md D229): write the shape of a session that works for you, step by step,
   and share it; classmates find it under Study methods and in Community, follow it in Focus, mark it helpful,
   comment on it or report it like any post. Its card says it is a student's experience, not a study.
@@ -44,6 +47,7 @@
 
 ### Fixed
 
+- The map's page has its sky of the hour again (AUDIT 158).
 - The fields grouped inside a card, such as the course's chips on the share forms, no longer sit in a box of
   their own (AUDIT 157).
 - "Self-test" is named one way again in Italian and French (AUDIT 154).
