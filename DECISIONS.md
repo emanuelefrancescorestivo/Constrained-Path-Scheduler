@@ -9261,6 +9261,10 @@ are, which is for friends who chose each other. Messages left in a galaxy: Commu
 comments, reported and reviewed (D20); a comet says only that someone came. A notice when a comet
 arrives: the student sees it the next time they open the map, and D129's reminders are for studying.
 
+**In the demo.** Two of its made-up classmates, sofia and lena, opened their galaxy, answered their
+past self-tests and placed a few decorations, so a visitor can try a visit and a comet; the visitor's
+own galaxy stays closed until they say yes, as everyone's does.
+
 **Disclosed.** The privacy page's line naming the decorations and the comets kept is the owner's to
 approve (C2). A visitor can tell a friend's courses and how many of their weeks are lit; the owner's
 yes says so. One a day, a week and thirty are choices. Checked in Chromium only, at phone size and

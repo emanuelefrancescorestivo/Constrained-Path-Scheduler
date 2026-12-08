@@ -638,6 +638,11 @@ def seed_world(where: Path, real_now: datetime | None = None) -> Showcase:
         where, people["marco"], library[2].id, "The trace and determinant check saved me today."
     )
 
+    # D231, D232: two of them opened their galaxy to friends and decorated it, so a student here
+    # can visit one and leave a comet. Their own galaxies stay closed until they say yes.
+    for handle, kinds in (("sofia", ("planet", "moon", "comet")), ("lena", ("moon", "planet"))):
+        _decorated(where, people[handle], kinds, now)
+
     crew = service.create_group(
         where, people["chloe"], {"name": "Exam crew", "goal": "15"}, now=now - timedelta(days=3)
     )
@@ -646,6 +651,40 @@ def seed_world(where: Path, real_now: datetime | None = None) -> Showcase:
     )
     showcase.save(where)
     return showcase
+
+
+def _decorated(where: Path, token: str, kinds: tuple[str, ...], now: datetime) -> None:
+    """A classmate's galaxy opened to friends (D232), its past self-tests answered so that its
+    weeks are lit (D226), with `kinds` placed in its empty space (D231), clear of its stars as
+    the map draws them; one their level has not unlocked is left out."""
+    from .web import charts  # the map's geometry, pure arithmetic: where its page draws each star
+
+    rng = random.Random(token)
+    current = service.load_subscription(where, token)
+    assert current is not None and current.plan is not None
+    for s in service.PlanReport.from_dict(current.plan).sessions:
+        end = datetime.fromisoformat(s.end)
+        if s.kind in ("review", "first review") and end < now - timedelta(days=1):
+            with contextlib.suppress(service.ServiceError):
+                recalled = rng.choice(("some", "most", "most", "all"))
+                current = service.report_session(
+                    current, service.session_id(s), recalled, now=end + timedelta(minutes=10)
+                )
+    service.save_subscription(where, current)
+    view = service.sky_view(where, current, now)
+    geo = charts.galaxy(view["courses"]) if view else {"arms": ()}
+    taken = [(star["x"], star["y"]) for arm in geo["arms"] for star in arm["stars"]]
+    spots = service.decor_spots(current, taken)
+    for kind, at in zip(kinds, spots[3::5], strict=False):
+
+        def place(
+            sub: service.Subscription, kind: str = kind, at: tuple[int, int] = at
+        ) -> service.Subscription:
+            return service.place_decoration(where, sub, kind, *at, taken=taken)
+
+        with contextlib.suppress(service.InvalidInput):
+            service.update_subscription(where, token, place)
+    service.update_subscription(where, token, lambda sub: service.set_sky_open(sub, True))
 
 
 @dataclass(frozen=True)

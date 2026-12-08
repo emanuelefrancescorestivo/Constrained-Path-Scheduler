@@ -223,6 +223,12 @@ def test_the_public_demo_gives_each_visitor_a_student_of_their_own(tmp_path, cap
     for student, sub in ((one, a), (two, b)):
         assert service.group_view(store, sub, student.group, now)["size"] == 4
         assert service.cards_due(store, sub, now) > 0
+    # D231, D232: two classmates opened their galaxy, lit and decorated; the others did not,
+    # and a new student's stays closed until they say yes.
+    for handle in ("sofia", "lena"):
+        visit = service.sky_visit_view(store, a, handle, now)
+        assert visit is not None and visit["lit"] > 0 and len(visit["decor"]) >= 2
+    assert service.sky_visit_view(store, a, "marco", now) is None and not service.sky_open(a)
 
     def start(year):
         return showcase.add_student(store, world, year=year).token
