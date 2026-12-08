@@ -1620,3 +1620,12 @@ and *autotest* without the hyphen: a student read one thing called two names, so
 checks that every sentence has a translation, not which word it uses. Status: fixed: the sixteen Italian sentences
 and twelve French ones say *autotest* and *auto-test*; the one Italian *autoverifiche* left is a tip's "practice
 tests", the studies' term, not the app's session.
+
+**155. The benchmark of a new student's first minutes stopped at D216's Moodle step.** Found on 2026-12-08 while
+adding D227's pledge: `benchmarks/screen_load.mjs` waited after the courses' page for the class step, but since
+D216 a new plan goes to Moodle first, so the walk timed out there and the taps quoted for the first run (9 to Today,
+15 to a first session saved) were D188's, before Moodle's step. It is not a Python test, so the suite did not see it.
+Status: fixed: the walk skips Moodle's step and the pledge (signing it with its default start opens Focus, not
+Today), and was run again on `cps web` and `cps demo`: 11 taps to Today, 17 to a first session saved, no script
+error.
+

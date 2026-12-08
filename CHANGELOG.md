@@ -40,6 +40,7 @@
 ### Fixed
 
 - "Self-test" is named one way again in Italian and French (AUDIT 154).
+- The benchmark of a new student's first minutes walks the first run's Moodle step and pledge again (AUDIT 155).
 - Nobody moves up a league without a point: a week where friends tie at zero sends no one up (AUDIT 153).
 - The share cards' words are checked for every language like the rest of the app (AUDIT 152).
 - Appearance's themes and accents are in Spanish too (AUDIT 151).

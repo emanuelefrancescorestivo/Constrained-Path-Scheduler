@@ -9091,6 +9091,6 @@ every Monday: the card offers it, nothing nags.
 
 **Disclosed.** The source tested plans that say when and where, not a signature held on a screen: whether holding to
 sign makes a pledge kept more often is for the pilot. One and a half seconds, three days, an hour after a class and
-25 minutes are choices. The first run is one step longer, 7 steps; the taps to Today were not measured again: `benchmarks/screen_load.mjs` walks the first run as it was before D216's Moodle step. Checked in Chromium
+25 minutes are choices. The first run is one step longer, 7 steps: 11 taps from the home page to Today and 17 to a first session saved, Moodle's step and the pledge each skipped, against 9 and 15 before D216 (`benchmarks/screen_load.mjs`, which since D216 could not walk the first run, AUDIT 155). Checked in Chromium
 only, at phone size and 1366 px, light and dark, held with a pointer and without the script.
 

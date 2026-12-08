@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 1895 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 1912 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 1906 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 1923 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -304,9 +304,9 @@ a real browser at desktop and phone widths; the Python tests do not run JavaScri
   than Apple's blue (D78 kept 3.3).
 - The first run (D107) was checked in Chromium only, at phone size with touch emulated and at
   1280px, not on a real phone; Strava's flow is described from teardowns, not tried. It costs
-  taps: 9 from the home page to Today since D188 took the welcome cards away (10 with them, 7
-  before D107), 15 to a first session saved
-  (`benchmarks/screen_load.mjs`); every step after the account can be skipped. Whether it
+  taps: 11 from the home page to Today since D216's Moodle step and D227's pledge, each skipped (9 after
+  D188 took the welcome cards away, 10 with them, 7 before D107), 17 to a first session saved (15 before)
+  (`benchmarks/screen_load.mjs`, AUDIT 155); every step after the account can be skipped. Whether it
   brings students back on day 7 is for the pilot.
 - How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
   evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
@@ -398,8 +398,8 @@ a real browser at desktop and phone widths; the Python tests do not run JavaScri
   reproduced here; whether memory or time stopped it is in the host's logs, the owner's. One reader per process
   makes a student wait behind another's courses; the queue is lost on a restart, its courses then said stopped.
 - The pledge (D227): the source tested plans that say when and where, not a signature held on a screen; 1.5 s, three
-  days, an hour after a class and 25 minutes are choices; the first run is one step longer, its taps not measured again
-  (`benchmarks/screen_load.mjs` predates D216's Moodle step). Checked in Chromium only,
+  days, an hour after a class and 25 minutes are choices; the first run is one step longer, 11 taps to Today with
+  Moodle's step and the pledge skipped (`benchmarks/screen_load.mjs`). Checked in Chromium only,
   at phone size and 1366 px, light and dark, held with a pointer and without the script.
 - The constellations map (D226): a star is the model's estimate with average weights from answers the student grades;
   three answers and 80 % are choices; the shapes are drawn, not meaningful; flashcards do not move a star. Checked in
