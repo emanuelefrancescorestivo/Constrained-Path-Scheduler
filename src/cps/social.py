@@ -32,7 +32,7 @@ from .store import LEAVE_GROUPS, Store
 VISIBILITIES = ("me", "followers", "everyone")
 # Notes may also go to one study group (D85): its members only, while the author is one.
 GROUP = "group"
-KINDS = ("session", "explain", "notes")
+KINDS = ("session", "explain", "notes", "method")
 MAX_PHOTOS = 4
 MAX_NOTE_PHOTOS = 8  # a page of notes per photo; a set of notes has more pages (D26)
 MAX_PHOTO_BYTES = 3 * 1024 * 1024
@@ -44,6 +44,14 @@ MAX_PDF_BYTES = pdftext.MAX_BYTES
 MAX_PDF_TEXT = 50_000  # characters of a set's PDFs kept for flashcards; the card maker reads 20,000
 LIMITS = {"course": 80, "title": 120, "note": 1000, "concept": 120, "text": 1200, "simple": 400}
 LIMITS["body"] = 20_000  # notes written as text (D85)
+# D229: a study method a student writes, in the shape of the app's own (D225, `studymethods`): a
+# name, two to five steps, each with its minutes and what to do in it, and why it works for them.
+LIMITS.update(name=60, step=40, what=160, why=400)
+METHOD_STEPS = (2, 5)  # the fewest and the most steps; Focus ticks off five at most (D178)
+METHOD_STEP_MINUTES = 120
+# The method a session followed (D225): one of the app's by its key, or a student's (D229), "c-" and
+# its post's id; anything else is not kept.
+METHOD_KEY = re.compile(r"[a-z]+(-[a-z]+)*|c-[A-Za-z0-9_-]{6,24}")
 
 
 class SocialError(ValueError):
@@ -219,8 +227,8 @@ _COLUMNS = "id, token, kind, created, day, visibility, data, hidden"
 
 
 def _text(value: str, field: str, required: bool = False) -> str:
-    """A field's text, checked: one line, except a note or an explanation."""
-    lines = field in ("note", "text", "simple")
+    """A field's text, checked: one line, except a note, an explanation or why a method works."""
+    lines = field in ("note", "text", "simple", "why")
     value = str(value or "").strip() if lines else " ".join(str(value or "").split())
     if required and not value:
         empty = _("say what you studied") if field in ("course", "concept") else _("write something")
@@ -313,8 +321,9 @@ def create_post(
                 for x in (data.get("steps") or [])[:5]
                 if isinstance(x, dict) and str(x.get("text", "")).strip()
             ]
-        if re.fullmatch(r"[a-z]+(-[a-z]+)*", str(data.get("method", ""))[:40]):
-            # D225: the study method the session followed, by its key (`studymethods`).
+        if METHOD_KEY.fullmatch(str(data.get("method", ""))[:40]):
+            # D225: the study method the session followed, by its key (`studymethods`), or a
+            # student's own, by its post (D229).
             clean["method"] = str(data["method"])[:40]
         if str(data.get("streak", "")).isdigit():
             # D220: the author's streak, kept when they show it beside their name.
@@ -360,6 +369,28 @@ def create_post(
             if member is None or member.joined is None:
                 raise SocialError(_("choose one of your study groups"))
             clean["group"] = group
+    elif kind == "method":
+        # D229: a study method of the student's own, to follow in Focus and to share: no photos,
+        # no group; what it rests on is the author's experience, which its card says.
+        if photos:
+            raise SocialError(_("a study method has no photos"))
+        clean["name"] = _text(data.get("name", ""), "name", required=True)
+        steps = []
+        for step in data.get("steps") or []:
+            if not isinstance(step, dict) or not " ".join(str(step.get("name", "")).split()):
+                continue  # a row left empty
+            steps.append(
+                {
+                    "name": _text(step.get("name", ""), "step"),
+                    "minutes": _scale(step.get("minutes"), 1, METHOD_STEP_MINUTES, _("Minutes")),
+                    "what": _text(step.get("what", ""), "what"),
+                }
+            )
+        least, most = METHOD_STEPS
+        if not least <= len(steps) <= most:
+            raise SocialError(_("a method has from {least} to {most} steps", least=least, most=most))
+        clean["steps"] = steps
+        clean["why"] = _text(data.get("why", ""), "why")
     else:
         clean["concept"] = _text(data.get("concept", ""), "concept", required=True)
         clean["course"] = _text(data.get("course", ""), "course")
@@ -858,6 +889,21 @@ def posts_by(store: Store, viewer: str, author: str, limit: int = 30) -> list[Po
     return [p for p in map(_row, rows) if may_see(store, viewer, p)][:limit]
 
 
+def methods_for(store: Store, viewer: str, limit: int = 60) -> list[Post]:
+    """D229: the study methods students wrote that `viewer` may see, their own among them, newest
+    first: shared with everyone, or with followers and followed, never hidden nor across a block."""
+    with store.connection() as db:
+        rows = db.execute(
+            f"""
+            SELECT {_COLUMNS} FROM posts
+            WHERE kind = 'method' AND (token = ? OR (hidden = 0 AND visibility != 'me'))
+            ORDER BY created DESC LIMIT ?
+            """,
+            (viewer, limit * 3),
+        ).fetchall()
+    return [p for p in map(_row, rows) if may_see(store, viewer, p)][:limit]
+
+
 def toggle_kudos(store: Store, token: str, post: Post, now: datetime | None = None) -> bool:
     """Give kudos, or take them back; True if given. One per person per post."""
     if not may_see(store, token, post):
@@ -866,6 +912,8 @@ def toggle_kudos(store: Store, token: str, post: Post, now: datetime | None = No
         raise SocialError(_("choose a handle first, in your profile"))
     if post.kind == "notes" and post.token == token:
         raise SocialError(_("others mark your notes helpful; you cannot mark your own"))
+    if post.kind == "method" and post.token == token:
+        raise SocialError(_("others mark your method helpful; you cannot mark your own"))
     with store.connection() as db:
         gone = db.execute("DELETE FROM kudos WHERE post = ? AND token = ?", (post.id, token)).rowcount
         if not gone:

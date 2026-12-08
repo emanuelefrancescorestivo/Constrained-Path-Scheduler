@@ -6341,6 +6341,8 @@ def classmates_glance(
                 if card["kind"] == "session"
                 else _("explained {title}", title=data.get("concept", ""))
                 if card["kind"] == "explain"
+                else _("shared a study method")  # D229
+                if card["kind"] == "method"
                 else _("shared notes"),
                 "course": str(data.get("course", "")),
                 "when": card["when"],
@@ -8814,6 +8816,8 @@ def _crowned(
 # -- study methods (D225) -----------------------------------------------------------------
 
 METHOD_LEAST = 3  # sessions with self-tests answered before a method is said to work best for you
+SHARED_METHOD_PREFIX = "c-"  # D229: a student's method's key, before its post's id
+SHARED_METHODS_SHOWN = 12  # students' methods on the methods page, the most marked helpful first
 
 
 def _method_words(method: _methods.Method) -> dict:
@@ -8849,13 +8853,39 @@ def _method_words(method: _methods.Method) -> dict:
     }
 
 
+def _shared_method_words(post: social.Post) -> dict:
+    """D229: a study method a student wrote, in the words `_method_words` gives the app's own, as
+    its author wrote them (not translated) and with no evidence of a study: `shared` says so."""
+    steps: list[dict[str, Any]] = [
+        {
+            "name": str(st.get("name", "")),
+            "minutes": int(st.get("minutes", 0)),
+            "duration": duration_words(int(st.get("minutes", 0))),
+            "what": str(st.get("what", "")),
+        }
+        for st in post.data.get("steps") or []
+    ]
+    minutes = sum(int(st["minutes"]) for st in steps)
+    return {
+        "key": SHARED_METHOD_PREFIX + post.id,
+        "post": post.id,
+        "name": str(post.data.get("name", "")),
+        "minutes": minutes,
+        "duration": duration_words(minutes),
+        "steps": steps,
+        "why": str(post.data.get("why", "")),
+        "shared": True,
+    }
+
+
 def _method_record(store: str | os.PathLike, subscription: Subscription) -> dict[str, dict]:
     """Each method's sessions in the diary (D225): how many, and the self-tests answered and
-    recalled on their days (D218), from what the student logged."""
+    recalled on their days (D218), from what the student logged; a student's method (D229) by its
+    key as the app's are."""
     out: dict[str, dict] = {}
     for post in social.posts_of(_store(store), subscription.token, "session"):
-        key = post.data.get("method")
-        if key not in _methods.BY_KEY:
+        key = str(post.data.get("method") or "")
+        if key not in _methods.BY_KEY and not key.startswith(SHARED_METHOD_PREFIX):
             continue
         found = out.setdefault(key, {"sessions": 0, "tested": 0, "answered": 0, "recalled": 0})
         found["sessions"] += 1
@@ -8867,30 +8897,46 @@ def _method_record(store: str | os.PathLike, subscription: Subscription) -> dict
     return out
 
 
-def methods_view(store: str | os.PathLike, subscription: Subscription) -> dict:
+def methods_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
     """The study methods (D225), each with its steps, evidence and sources, and how often the
     student used it; the one that works best for them, once `METHOD_LEAST` of its sessions came
-    with self-tests answered: the share recalled, the student's own answers, few of them."""
+    with self-tests answered: the share recalled, the student's own answers, few of them. D229: the
+    methods students wrote that the student may see, the most marked helpful first, then the
+    newest, `SHARED_METHODS_SHOWN` of them, each a post's card; how many are the student's own."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
     record = _method_record(store, subscription)
     methods = []
     for m in _methods.METHODS:
         words = _method_words(m)
         words["used"] = record.get(m.key, {}).get("sessions", 0)
         methods.append(words)
+    posts = social.methods_for(where, subscription.token)
+    cards = _cards(where, subscription.token, posts, now, _zone(subscription.options["tz"]))
+    cards.sort(key=lambda c: -int(c.get("kudos", 0)))  # stable: the newest first among equals
+    for card in cards:
+        card["method"]["used"] = record.get(card["method"]["key"], {}).get("sessions", 0)
+    names = {c["method"]["key"]: c["method"]["name"] for c in cards}
     best = None
     for key, r in record.items():
         if r["tested"] < METHOD_LEAST or not r["answered"]:
             continue
+        name = _(_methods.BY_KEY[key].name) if key in _methods.BY_KEY else names.get(key)
+        if name is None:
+            continue  # a student's method deleted, hidden or no longer shared with this student
         share = r["recalled"] / r["answered"]
         if best is None or share > best["share"]:
-            best = {"key": key, "share": share, "tested": r["tested"]}
+            best = {"key": key, "share": share, "tested": r["tested"], "name": name}
     if best:
-        best = {
-            **best,
-            "name": _(_methods.BY_KEY[best["key"]].name),
-            "percent": round(100 * best["share"]),
-        }
-    return {"methods": methods, "best": best, "least": METHOD_LEAST}
+        best["percent"] = round(100 * best["share"])
+    return {
+        "methods": methods,
+        "best": best,
+        "least": METHOD_LEAST,
+        "shared": cards[:SHARED_METHODS_SHOWN],
+        "yours": sum(1 for p in posts if p.token == subscription.token),
+        "profile": social.get_profile(where, subscription.token) is not None,
+    }
 
 
 def method_view(store: str | os.PathLike, subscription: Subscription, key: str) -> dict | None:
@@ -8903,10 +8949,51 @@ def method_view(store: str | os.PathLike, subscription: Subscription, key: str) 
     return words
 
 
-def method_of(key: str) -> dict | None:
-    """A method's name and steps for the focus page's start form (D225), or None."""
+def method_of(
+    key: str, store: str | os.PathLike | None = None, subscription: Subscription | None = None
+) -> dict | None:
+    """A method's name and steps for the focus page's start form (D225), or None. D229: a
+    student's method by its key, "c-" and its post's id, while `subscription`'s student may see it."""
     method = _methods.BY_KEY.get(key)
-    return _method_words(method) if method else None
+    if method is not None:
+        return _method_words(method)
+    if store is None or subscription is None or not key.startswith(SHARED_METHOD_PREFIX):
+        return None
+    where = _store(store)
+    post = social.get_post(where, key[len(SHARED_METHOD_PREFIX) :])
+    if post is None or post.kind != "method" or not social.may_see(where, subscription.token, post):
+        return None
+    return _shared_method_words(post)
+
+
+def share_method(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    form: Mapping[str, str],
+    *,
+    now: datetime | None = None,
+) -> social.Post:
+    """D229: a study method the student wrote, kept as a post: a name, its steps (the form's rows
+    `step_name_i`, `step_minutes_i`, `step_what_i`, a row without a name skipped), why it works for
+    them, and who sees it, everyone by default as an explanation is (D19)."""
+    now = now or datetime.now(UTC)
+    visibility = _sharing(store, subscription.token, form.get("visibility"), "everyone")
+    day = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    steps = [
+        {
+            "name": form.get(f"step_name_{i}", ""),
+            "minutes": form.get(f"step_minutes_{i}", ""),
+            "what": form.get(f"step_what_{i}", ""),
+        }
+        for i in range(social.METHOD_STEPS[1])
+    ]
+    data = {"name": form.get("name", ""), "steps": steps, "why": form.get("why", "")}
+    post: social.Post = _social(
+        lambda: social.create_post(
+            _store(store), subscription.token, "method", day=day, visibility=visibility, data=data, now=now
+        )
+    )
+    return post
 
 
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
@@ -10209,6 +10296,7 @@ def start_focus(
     aim: str = "",
     rhythm: bool = False,
     method: str = "",
+    shared: Mapping | None = None,
     now: datetime | None = None,
 ) -> Subscription:
     """Start the timer for `course`, or for the plan's session `sid`, meant to last
@@ -10217,7 +10305,8 @@ def start_focus(
     saved. `opener` is the card the session opens with (D128, `opening_card`); `place`
     the place on the map it is studied at (D133), checked by the caller. D178: `aim` is
     what the student means to finish, in a line; with `rhythm`, a 5-minute pause comes by
-    itself after every 25 minutes of work (`_rhythm`)."""
+    itself after every 25 minutes of work (`_rhythm`). D229: `shared` is a student's method as
+    `method_of` gives it, followed when `method` is its key."""
     now = now or datetime.now(UTC)
     goal = focus_goal(goal)
     aim = " ".join(str(aim or "").split())[:FOCUS_AIM_MOST]
@@ -10268,6 +10357,16 @@ def start_focus(
             steps=[
                 {"text": f"{_(st.name)} · {duration_words(st.minutes)}", "what": _(st.what), "done": False}
                 for st in chosen.steps
+            ][:FOCUS_STEPS_MOST],
+        )
+    elif shared and method and shared.get("key") == method:
+        # D229: a student's method, its steps in its author's words.
+        focus.update(
+            method=method,
+            aim=aim or " ".join(str(shared.get("name", "")).split())[:FOCUS_AIM_MOST],
+            steps=[
+                {"text": f"{st['name']} · {st['duration']}", "what": st["what"], "done": False}
+                for st in shared.get("steps") or []
             ][:FOCUS_STEPS_MOST],
         )
     options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
@@ -11266,8 +11365,11 @@ def log_session(
         data["aim"] = draft["aim"]
         data["finished"] = finished if finished in FOCUS_FINISHED else ""
         data["steps"] = [{"text": x["text"], "done": bool(x.get("done"))} for x in draft.get("steps") or []]
-    if draft.get("method") in _methods.BY_KEY and timed:
-        data["method"] = draft["method"]  # D225: which method the session followed
+    if timed and (
+        draft.get("method") in _methods.BY_KEY
+        or str(draft.get("method") or "").startswith(SHARED_METHOD_PREFIX)
+    ):
+        data["method"] = draft["method"]  # D225: which method the session followed; D229 a student's
     visibility = _sharing(store, subscription.token, form.get("visibility"), "followers")
     day = (
         datetime.fromisoformat(draft["started"]).astimezone(zone).date()
@@ -11482,6 +11584,8 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         # D95: a set's PDFs, each fetched from the viewer's page, as the photos are.
         card["pdfs"] = [{**f, "src": prefix + f["name"]} for f in d.get("pdfs", [])]
         card["cards_from"] = bool(d.get("body") or d.get("pdf_text")) and viewer is not None
+    if post.kind == "method":
+        card["method"] = _shared_method_words(post)  # D229
     if post.kind == "session":
         effort = int(d.get("effort", 0))
         card["work"] = work_kind(str(d.get("title", "")))
@@ -11539,7 +11643,8 @@ def diary_view(store: str | os.PathLike, subscription: Subscription, now: dateti
     week's focus time."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
-    posts = social.posts_of(_store(store), subscription.token)
+    # A study method (D229) is not something done on a day: it lives on the methods page.
+    posts = [p for p in social.posts_of(_store(store), subscription.token) if p.kind != "method"]
     monday = _progress.monday(now.astimezone(zone).date())
     week = [p for p in posts if p.kind == "session" and date.fromisoformat(p.day) >= monday]
     efforts = [int(p.data["effort"]) for p in week]
@@ -12926,6 +13031,8 @@ def report_view(
         summary = comment.body
     elif post.kind == "explain":
         summary = post.data.get("concept", "")
+    elif post.kind == "method":
+        summary = post.data.get("name", "")  # D229
     else:
         summary = " · ".join(x for x in (post.data.get("course", ""), post.data.get("title", "")) if x)
     return {
@@ -12966,7 +13073,15 @@ def moderation_view(store: str | os.PathLike) -> list[dict]:
         d = item.post.data
         if item.comment:
             text = item.comment.body
-            title = _("Comment on: {what}", what=d.get("concept") or d.get("course", ""))
+            title = _("Comment on: {what}", what=d.get("concept") or d.get("name") or d.get("course", ""))
+        elif item.post.kind == "method":
+            # D229: a study method's name, its steps and why, as its card says them.
+            title = d.get("name", "")
+            steps = [
+                f"{st.get('name', '')} ({duration_words(int(st.get('minutes', 0)))}): {st.get('what', '')}"
+                for st in d.get("steps") or []
+            ]
+            text = "\n".join(x for x in (*steps, d.get("why", "")) if x)
         else:
             text = "\n".join(x for x in (d.get("title", ""), d.get("note", ""), d.get("text", "")) if x)
             title = d.get("concept") or d.get("course", "")

@@ -30,5 +30,26 @@
   {% endfor %}
 </ul>
 
+{# D229: the methods students wrote, as posts: the most marked helpful first, each opening on its
+   post, where it is followed, marked, commented on or reported. #}
+<section class="section" id="shared">
+  <div class="section-title"><h2>{{ _("From students") }}</h2><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/methods/new">{{ lucide("plus") }}{{ _("Write your own") }}</a></div>
+  <p class="hint method-shared-hint">{{ _("Written by students: their experience, not a study. Report one that breaks the guidelines from its menu.") }}</p>
+  {% if view.shared %}
+  <ul class="method-list">
+    {% for c in view.shared %}{% set m = c.method %}
+    <li><a class="card method-card" href="/p/{{ token }}/post/{{ c.id }}">
+      <span class="method-head"><b>{{ m.name }}</b><span class="method-time">{{ m.duration }}</span></span>
+      <span class="method-steps">{% for st in m.steps %}<span class="method-step">{{ st.name }} <small>{{ st.duration }}</small></span>{% endfor %}</span>
+      <span class="method-foot"><span>{% if c.mine %}{{ _("Your method") }}{% if c.hidden %} · {{ _("Hidden while it is reviewed") }}{% elif c.visibility == "me" %} · {{ _("Only me") }}{% endif %}{% elif c.author %}@{{ c.author.handle }}{% endif %}</span>
+      <small>{% if c.kudos %}{{ _n("{n} helpful mark", "{n} helpful marks", c.kudos) }}{% endif %}{% if c.kudos and m.used %} · {% endif %}{% if m.used %}{{ _n("used {n} time", "used {n} times", m.used) }}{% endif %}</small></span>
+    </a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="card empty">{{ _("No method from a student here yet: write the first one.") }}</p>
+  {% endif %}
+</section>
+
 <p class="section hint">{{ _("General information about studying, not medical advice. Each source was read at its publisher or in a public research database on the day shown.") }} <a href="/p/{{ token }}/feedback">{{ _("Spotted a mistake? Tell us.") }}</a></p>
 {% endblock %}

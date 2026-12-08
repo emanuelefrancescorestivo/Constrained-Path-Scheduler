@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Write a study method") }} · {{ _("Study plan") }}{% endblock %}
+{% block main %}
+{# D229 (the owner: "yes to the community's methods, reportable like posts"): a session's shape a
+   student writes in the app's own (D225), kept as a post. Two steps are asked, three more may be
+   added; the first three show the app's first method as an example. What it rests on is the
+   author's experience, which the form and the card both say. #}
+<p class="back"><a href="/p/{{ token }}/methods">{{ _("Study methods") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("Write a study method") }}</h1>
+  <p>{{ _("The shape of a session that works for you, step by step: whoever sees it can follow it in Focus.") }}</p>
+</div>
+{% if not profile %}<p class="card">{{ _h('To share a method, <a href="{href}">choose a handle</a> first. You can still keep one for yourself.', href="/p/" ~ token ~ "/profile") }}</p>{% endif %}
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{% set examples = (("From memory", "10", "Close your notes and write down all you remember of the topic."), ("Fill the gaps", "15", "Open your notes: mark what was missing and read it again."), ("Practise", "20", "Exercises on what was missing, without looking.")) %}
+<form method="post" action="/p/{{ token }}/methods/new" class="log-form share-form method-form">
+  <div class="card">
+    <label for="mt-name">{{ _("Its name") }}</label>
+    <input id="mt-name" name="name" value="{{ draft.name or '' }}" required maxlength="60" placeholder="{{ _('Recall, fill the gaps, practise') }}">
+  </div>
+  {% for i in range(rows) %}
+  <div class="card method-row"><fieldset class="bare">
+    <legend>{{ _("Step {n}", n=loop.index) }}{% if i >= 2 %} <small class="muted">{{ _("optional") }}</small>{% endif %}</legend>
+    <div class="row">
+      <div><label for="mt-s{{ i }}">{{ _("Its name") }}</label><input id="mt-s{{ i }}" name="step_name_{{ i }}" value="{{ draft['step_name_' ~ i] or '' }}" maxlength="40"{% if i < 2 %} required{% endif %}{% if i < examples | length %} placeholder="{{ _(examples[i][0]) }}"{% endif %}></div>
+      <div><label for="mt-m{{ i }}">{{ _("Minutes") }}</label><input id="mt-m{{ i }}" name="step_minutes_{{ i }}" type="number" inputmode="numeric" min="1" max="120" value="{{ draft['step_minutes_' ~ i] or '' }}"{% if i < 2 %} required{% endif %}{% if i < examples | length %} placeholder="{{ examples[i][1] }}"{% endif %}></div>
+    </div>
+    <label for="mt-w{{ i }}">{{ _("What to do in it") }}</label>
+    <input id="mt-w{{ i }}" name="step_what_{{ i }}" value="{{ draft['step_what_' ~ i] or '' }}" maxlength="160"{% if i < examples | length %} placeholder="{{ _(examples[i][2]) }}"{% endif %}>
+  </fieldset></div>
+  {% endfor %}
+  <div class="card">
+    <label for="mt-why">{{ _("Why it works for you") }}</label>
+    <textarea id="mt-why" name="why" rows="4" maxlength="400" placeholder="{{ _('What you noticed when you studied this way.') }}">{{ draft.why or '' }}</textarea>
+  </div>
+  <div class="card section share-foot">
+    <div class="pills" role="radiogroup" aria-label="{{ _('Who sees it') }}">
+      <span class="pills-label">{{ _("Who sees it") }}</span>
+      {% for value, word in (("me", "Only me"), ("followers", "Followers"), ("everyone", "Everyone")) %}<label class="pill"><input type="radio" name="visibility" value="{{ value }}"{% if (draft.visibility or ('everyone' if profile else 'me')) == value %} checked{% endif %}{% if not profile and value != 'me' %} disabled{% endif %}><span>{{ _(word) }}</span></label>{% endfor %}
+    </div>
+    <p class="hint">{{ _("Its card says it comes from a student: your experience, not a study. Whoever sees it can mark it helpful, comment on it or report it.") }}</p>
+    <button type="submit" class="btn btn-primary btn-block">{{ _("Post") }}</button>
+  </div>
+</form>
+{% endblock %}

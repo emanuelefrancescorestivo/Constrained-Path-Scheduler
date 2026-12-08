@@ -4,6 +4,9 @@
 
 ### Added
 
+- Study methods from students (DECISIONS.md D229): write the shape of a session that works for you, step by step,
+  and share it; classmates find it under Study methods and in Community, follow it in Focus, mark it helpful,
+  comment on it or report it like any post. Its card says it is a student's experience, not a study.
 - Handwriting (DECISIONS.md D228): what Spark says, Today's date and your pledge are written in Caveat, a hand
   shipped with the app like its other fonts.
 - A pledge ends the first run (DECISIONS.md D227): "This week I study 4 sessions", the plan's own number, signed by
@@ -41,6 +44,8 @@
 
 ### Fixed
 
+- The fields grouped inside a card, such as the course's chips on the share forms, no longer sit in a box of
+  their own (AUDIT 157).
 - "Self-test" is named one way again in Italian and French (AUDIT 154).
 - The benchmark of a new student's first minutes walks the first run's Moodle step and pledge again (AUDIT 155).
 - The weight of a first visit to Today no longer counts the maths font, which Today never fetches (AUDIT 156).

@@ -9122,3 +9122,43 @@ else, which found AUDIT 156: the benchmark had counted the maths font, which a b
 **Disclosed.** Whether students read handwriting as warmer or harder is for the pilot. Checked in Chromium only, at
 phone size and 1366 px, light and dark.
 
+## D229. Study methods from the community
+
+D225 offered five study methods, each with its evidence, and left out methods students write: "a method from a
+student has no source to check; reporting would be needed first". The owner, 2026-12-08: "yes to the community's
+methods, reportable like posts".
+
+**Chosen.**
+- **A post of its own kind**, `method` beside sessions, explanations and notes (`social.KINDS`), so it inherits what
+  a post already has: who sees it (only me, followers, everyone; a student without a handle keeps it for
+  themselves, D16), blocks, comments, the Report menu and its reasons, hidden once three people reported it until it
+  is reviewed (D20), deletion and its visibility changed by its author. Nothing is new in moderation but what the
+  owner's queue shows of a reported method: its name, its steps and why, as its card says them.
+- **The app's shape** (D225): a name, two to five steps (Focus ticks off five at most, D178), each with its name,
+  its minutes (1 to 120) and what to do in it, and why it works for its author, in their own words, not translated.
+  A row left empty is skipped. No photos and no study group: a method is words to follow.
+- **Said as experience, never as evidence.** Its card says "From a student: their experience, not a study", and has
+  no evidence's dots nor sources; the form says the same before posting. Others mark it "Helpful", as notes (D26),
+  and its author cannot mark their own. It has no "It's right" (D141): a method is not right or wrong as an
+  explanation is.
+- **Followed as the app's are.** "Use it now" opens Focus with its steps, its key `c-` and the post's id, looked up
+  while the student may still see it: a method deleted, hidden or no longer shared starts nothing. The diary keeps it
+  as a timed session's method (D225), so it counts in "used n times" and may be the one that works best for the
+  student, named while they still see it.
+- **Where it is found**: "From students" on the methods page, the most marked helpful first, then the newest, twelve
+  of them; Community's feeds, with "Study methods" in Explore's kinds; Today's window on classmates says "shared a
+  study method". The diary leaves methods out: it lists what was done on a day.
+
+**Rejected.** A rating of the evidence by students: a vote is not a study, and the dots would read as one.
+Translating a student's method: their words, as on every post. A separate table and moderation for methods: posts
+already have both, and two ways to report would confuse. Sharing with a study group: notes are shared there for
+their pages (D85); a method can go to followers.
+
+**Found on the way.** The notebook's solid panes (D222) gave every fieldset a border and a background, the bare ones
+inside a card too (AUDIT 80): the course's chips on the share forms had a border around them, and the form's first
+draft, a fieldset per step, drew its fields invisible. AUDIT 157.
+
+**Disclosed.** Two, five, 120 minutes and twelve are choices. "Helpful" is a reader's word, as on notes; whether
+students' methods help others is for the pilot. The privacy page's line on posts now names study methods, the
+owner's to approve (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
+
