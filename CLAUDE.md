@@ -112,7 +112,7 @@ more than an impressive number.
 | `cli.py`, `console.py` | `cps inspect` / `plan` / `serve` / `web` / `demo` / `sweep` / `backup` / `metrics`; UTF-8 output hardening |
 
 The hosted app's front end is `web/static/`, in the manner of Apple's interface
-guidelines, under calm glass (D73; since D222 its own look, "Il quaderno di Spark" (docs/DESIGN.md): a plain page, the sky of the hour in the header under a grid, solid cards, orange to act, the values typed by hand in rules counted by `tests/test_design.py`; since D139 one face, Plus Jakarta Sans, shipped in `fonts/` (and since D200 Latin Modern Math for a card's mathematics)
+guidelines, under calm glass (D73; since D222 its own look, "Il quaderno di Spark" (docs/DESIGN.md): a plain page, the sky of the hour in the header under a grid, solid cards, orange to act, the values typed by hand in rules counted by `tests/test_design.py`; since D139 one face, Plus Jakarta Sans, shipped in `fonts/` (and since D200 Latin Modern Math for a card's mathematics, since D228 Caveat for what Spark writes by hand, `--font-hand`)
 with its licence, and Lucide's icons drawn inline by `web/icons.py` from `vendor/lucide/` with theirs, a sky that follows the sun behind a plan's pages (D76), glass tinted by default (D132; See-through keeps D73's clear glass), a garden in
 `garden/` that grows with the streak), with grouped lists, translucent bars, sheets, switches, the "+"
 in the bar, continuous corners where the browser draws them, D37): `style.css`
@@ -412,8 +412,11 @@ a real browser at desktop and phone widths; the Python tests do not run JavaScri
   and 1440 × 900, light and dark.
 - The league's podium (D223): its 30 % mixes and cones are the owner's pick from mock-ups; checked in Chromium only, at
   phone size and 1440 × 900, light and dark, Today's card with the stylesheet alone.
-- One look (D222): every plan that never chose in Appearance changes look at once; the handwriting for Spark's notes waits
-  for the owner's yes to a new font. Checked in Chromium only, at phone size and 1440 × 900, light and dark.
+- One look (D222): every plan that never chose in Appearance changes look at once. Checked in Chromium only, at phone size
+  and 1440 × 900, light and dark.
+- The handwriting (D228): Caveat, one weight, for Spark's lines, Today's date and the pledge's sentence; its Latin file is
+  50 KB of a first visit to Today's 849 KB (260 KB with gzip, `benchmarks/page_weight.py`), cached a year; before it
+  arrives the device's own script face, or none, shows. Checked in Chromium only, at phone size and 1366 px, light and dark.
 - Records and pictures to share (D221): records are what the app counts at its best, the topic's and the week's the
   model's estimate with average weights; a card's picture takes the device's fonts; the share sheet was not tried
   (headless Chromium has none), the save was. Checked in Chromium only, at phone size and 1366 px, light and dark.

@@ -3190,6 +3190,20 @@ label.lt-check { cursor: pointer; }
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
     U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+/* D228: Caveat (SIL Open Font License), the notebook's handwriting, one weight (600), the app's own
+   files as the other faces are; fetched only by a page that writes something by hand. */
+@font-face {
+  font-family: "Caveat"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("fonts/caveat-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Caveat"; font-style: normal; font-weight: 600; font-display: swap;
+  src: url("fonts/caveat-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
 /* D200: a card's mathematics in Latin Modern Math (GUST Font License), the font of LaTeX's own
    output, so a formula looks the same on every device; Android and Linux have no maths font of
    their own. The browser fetches it only for a page that draws MathML; one the device has is
@@ -3204,6 +3218,8 @@ label.lt-check { cursor: pointer; }
     Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display",
     "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* D228: the hand, for what Spark writes; a device's own script face before the files arrive. */
+  --font-hand: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
   /* Clear glass: a bright edge on top, a faint one below, a soft glow inside. */
   --glass-top: rgb(255 255 255 / 56%);
   --glass-bottom: rgb(255 255 255 / 24%);
@@ -7709,3 +7725,13 @@ main.site.todo-wide { max-width: none; }
 .pledge-done svg { flex: none; width: 22px; height: 22px; color: var(--ok); }
 :root[data-motion="reduce"] .pledge.is-holding .pledge-fill, :root[data-motion="reduce"] .pledge.is-signed .pledge-signature path { transition: none; }
 @media (prefers-reduced-motion: reduce) { .pledge.is-holding .pledge-fill, .pledge.is-signed .pledge-signature path { transition: none; } }
+
+/* D228: written by hand, after the owner's notebook board: what Spark says (the first run's lines and
+   Today's), Today's date under the greeting, and the pledge's sentence. Advice, explanations and
+   numbers to compare stay in the text face, which reads better at length. Caveat runs small, so
+   each is set larger than the text it replaces. */
+.run-say p, .run-line p, .hello p, .pledge-words { font-family: var(--font-hand); font-weight: 600; letter-spacing: 0; }
+.run-say p, .run-line p { font-size: 1.25rem; line-height: 1.2; }
+.hello p { font-size: 1.5rem; line-height: 1.1; color: var(--text); }
+.pledge-words { font-size: 1.6rem; line-height: 1.15; }
+
