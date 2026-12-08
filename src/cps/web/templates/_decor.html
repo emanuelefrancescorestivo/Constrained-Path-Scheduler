@@ -1,0 +1,18 @@
+{# D231: a decoration of the galaxy, drawn round its own middle in the galaxy's units (about 60
+   across), in fixed colours: the map's ground is the night sky in light and dark alike. #}
+{% macro decor_shape(kind) -%}
+{% if kind == "planet" %}<circle r="16" fill="#8f73ff"></circle><ellipse rx="30" ry="8" fill="none" stroke="#d9ceff" stroke-width="3" transform="rotate(-18)"></ellipse>
+{%- elif kind == "moon" %}<path d="M4 -17.5 A18 18 0 1 0 4 17.5 A20 20 0 0 1 4 -17.5 Z" fill="#ffe7a8"></path>
+{%- elif kind == "comet" %}<path d="M-14 14 L24 -24" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55"></path><circle cx="-16" cy="16" r="7" fill="#ffffff"></circle>
+{%- elif kind == "nebula" %}<ellipse rx="42" ry="22" fill="#c06bd6" opacity="0.38"></ellipse><ellipse cx="-8" cy="-2" rx="22" ry="12" fill="#ff7fb6" opacity="0.45"></ellipse>
+{%- elif kind == "flag" %}<path d="M-10 24 V-24" stroke="#dfe4ee" stroke-width="3"></path><path d="M-9 -23 H20 L13 -13 L20 -3 H-9 Z" fill="#ff6b2c"></path>
+{%- elif kind == "station" %}<rect x="-5" y="-13" width="10" height="26" rx="2" fill="#dfe4ee"></rect><rect x="-28" y="-6" width="20" height="11" fill="#6aa8ff"></rect><rect x="8" y="-6" width="20" height="11" fill="#6aa8ff"></rect>
+{%- elif kind == "satellite" %}<rect x="-8" y="-8" width="16" height="16" rx="2" fill="#c8cfdb" transform="rotate(45)"></rect><path d="M-24 -24 L-11 -11 M11 11 L24 24" stroke="#7fd3f7" stroke-width="5"></path>
+{%- elif kind == "blackhole" %}<ellipse rx="36" ry="8" fill="none" stroke="#ffd36e" stroke-width="2" opacity="0.7"></ellipse><circle r="20" fill="#000000"></circle><circle r="20" fill="none" stroke="#ffb185" stroke-width="3" opacity="0.85"></circle>
+{%- endif %}
+{%- endmacro %}
+
+{# The same, small, for a chip: a 64-unit box. #}
+{% macro decor_icon(kind) -%}
+<svg class="decor-icon" viewBox="-32 -32 64 64" aria-hidden="true">{{ decor_shape(kind) }}</svg>
+{%- endmacro %}

@@ -9204,3 +9204,64 @@ icon since D226. AUDIT 158.
 moons and a fifth of the universe are choices. Checked in Chromium only, at phone size and 1366 px,
 light and dark, with a pointer and without the script.
 
+
+## D231. Decorations in the galaxy
+
+The second of D230's three slices. The owner asked for "a limited but explorable and decoratable
+universe" and chose A, the spiral galaxy, for the whole view.
+
+**Chosen.**
+- **Eight decorations, unlocked by the crest's level.** A ringed planet and a moon from level 1, a
+  comet at 2, a nebula at 3, a flag at 4, a space station at 5, a satellite at 6 and a black hole at
+  8 (`SKY_DECORATIONS`), as the avatar's accessories unlock (D206): the level is D189's, from every
+  point earned, so a decoration rewards the whole of the app and not one screen. A locked one is shown
+  with its level, not hidden.
+- **Placed only in empty space.** "Decorate" on the galaxy turns its arms from links into a canvas:
+  tap a place and the decoration chosen goes there, if it is inside the rim, off the core and clear of
+  every star and every other decoration (`_decor_free`). The stars are the student's memory; nothing
+  may hide one. Twelve at most, each taken away from a list under the map.
+- **Without the script too.** The same mode numbers up to 24 empty places on a lattice, nearest the
+  core first (`decor_spots`); a form picks one by number. With the script, `skymap.js` turns a tap into
+  the galaxy's own units and sends the same form, and a drag still only pans.
+- **Kept with the plan.** `options["sky_decor"]`, the kind and the place of each; a decoration is drawn
+  behind the arms in fixed colours, the map's ground being the night sky in light and dark alike.
+
+**Rejected.** Decorations anywhere, over stars: the map is first a picture of what is known. Buying
+decorations with points: points are earned and never spent (D158, D189), and a shop would make them
+a currency. Dragging a placed decoration: a second gesture on a map that already pans with a drag; one
+is taken away and placed again instead.
+
+**Found on the way.** On a phone, choosing a decoration widened the stage's single column to the chips'
+width, so the galaxy was drawn wider than the screen and a tap landed off it: the column is now
+`minmax(0, 1fr)` and the footer may shrink.
+
+**Disclosed.** The eight shapes, their levels, the dozen, the clearances and the lattice are choices.
+Checked in Chromium only, at phone size and 1366 px, light and dark, tapping with a pointer and a
+finger and without the script.
+
+## D232. Visiting a friend's galaxy, and comets
+
+The last of D230's slices: "so students can visit each other's".
+
+**Chosen.**
+- **Friends, with the owner's yes.** A galaxy may be visited by a friend of the league (D189: who
+  follows back, with no block between them) once its owner opened it (`sky_open`, off until then,
+  undone on the same page). The profile of such a friend offers "Visit their galaxy"; otherwise the
+  page is not found, so a visitor cannot tell a closed galaxy from one that does not exist.
+- **Read only, without numbers.** A visitor sees the courses' names, which weeks are lit and in which
+  metal, and the decorations (`sky_visit_view`): never a recall, a date, a number of answers or a
+  rank's words. The lit stars and the total are counted in the header, as a league friend sees a level.
+- **A comet to say "I came by".** A visitor may leave a comet, one a day to each friend
+  (`leave_comet`); its owner sees it cross their galaxy near the rim for a week, with who left it
+  named under the map (`sky_comets`, `charts.comet_places`, each in the same place on every visit).
+  The last thirty are kept; a friend blocked since is left out.
+
+**Rejected.** Visits by anyone who follows: a galaxy shows the courses a student takes and how far they
+are, which is for friends who chose each other. Messages left in a galaxy: Community already has
+comments, reported and reviewed (D20); a comet says only that someone came. A notice when a comet
+arrives: the student sees it the next time they open the map, and D129's reminders are for studying.
+
+**Disclosed.** The privacy page's line naming the decorations and the comets kept is the owner's to
+approve (C2). A visitor can tell a friend's courses and how many of their weeks are lit; the owner's
+yes says so. One a day, a week and thirty are choices. Checked in Chromium only, at phone size and
+1366 px, light and dark.

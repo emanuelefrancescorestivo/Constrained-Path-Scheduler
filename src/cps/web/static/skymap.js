@@ -3,6 +3,7 @@
 // A drag pans, a wheel or two fingers zoom, the buttons zoom by steps and "See it all" goes back
 // to the whole. A tap that did not move still follows its link (an arm to its system, a planet to
 // its numbers). Without this script the page shows the whole drawing and every link works.
+// D231: while decorating, a tap places the chosen decoration where it fell.
 
 const LEAST = 5; // the closest zoom: a fifth of the universe's side
 const STEP = 1.4; // one button's zoom
@@ -86,17 +87,28 @@ document.querySelectorAll("svg[data-pan]").forEach((svg) => {
   };
   svg.addEventListener("pointerup", end);
   svg.addEventListener("pointercancel", end);
-  // A drag that ends over a link does not follow it.
+  // A drag that ends over a link does not follow it, nor places anything.
   svg.addEventListener(
     "click",
     (event) => {
       if (moved > MOVED) {
         event.preventDefault();
-        event.stopPropagation();
+        event.stopImmediatePropagation();
       }
     },
     true,
   );
+  // D231: while decorating, a tap puts the chosen decoration where it fell, in the galaxy's
+  // units; the server says whether the place is empty enough.
+  const place = svg.dataset.place && document.getElementById(svg.dataset.place);
+  if (place) {
+    svg.addEventListener("click", (event) => {
+      const p = at(event.clientX, event.clientY);
+      place.elements.x.value = Math.round(p.x);
+      place.elements.y.value = Math.round(p.y);
+      place.requestSubmit();
+    });
+  }
   svg.addEventListener(
     "wheel",
     (event) => {

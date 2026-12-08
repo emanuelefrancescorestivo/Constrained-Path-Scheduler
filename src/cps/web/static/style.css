@@ -7706,7 +7706,7 @@ body.is-immersive.has-sidebar { padding-left: 0; }
 body.is-immersive.has-tabs { padding-bottom: 0; }
 body.is-immersive { overflow-x: clip; }
 body.is-immersive main.site { padding-top: 0; }
-.map-stage { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100vw; height: 100dvh; margin: 0 0 20px calc(50% - 50vw); background: var(--sky-night); color: var(--sky-ink); overflow: hidden; }
+.map-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: 100vw; height: 100dvh; margin: 0 0 20px calc(50% - 50vw); background: var(--sky-night); color: var(--sky-ink); overflow: hidden; }
 .map-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 8px; }
 .map-head h1 { margin: 0; font-size: 1.25rem; color: var(--sky-ink); }
 .map-head p, .map-hint, .system-sheet :is(.kicker, .hint, .muted), .system-number { color: color-mix(in srgb, var(--sky-ink) 72%, transparent); fill: color-mix(in srgb, var(--sky-ink) 72%, transparent); }
@@ -7727,7 +7727,7 @@ body.is-immersive main.site { padding-top: 0; }
 .galaxy-arm:is(:hover, :focus-visible) .arm-glow { opacity: 0.28; }
 .galaxy-arm:focus-visible { outline: none; }
 .arm-label { fill: color-mix(in srgb, currentColor 55%, var(--sky-ink)); font-family: var(--font-hand); font-weight: 600; }
-.map-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); }
+.map-foot { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); }
 .map-zoom { display: flex; gap: 8px; }
 .map-zoom[hidden] { display: none; }
 .sky-systems li a { display: flex; align-items: center; gap: 12px; min-height: 52px; color: inherit; text-decoration: none; }
@@ -7754,6 +7754,34 @@ body.is-immersive main.site { padding-top: 0; }
 .moon-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sky-ink); opacity: 0.7; }
 .system-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .system-nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--sky-ink); font-weight: 600; text-decoration: none; }
+/* D231: decorating the galaxy: the kinds as a row of chips in the map's foot, a locked one at its
+   level; the numbered places for a page without its script; what is placed, listed under it. */
+.map-stage.is-decorating .map-foot { flex-wrap: wrap; }
+.decor-kinds { display: flex; gap: 8px; width: 100%; overflow-x: auto; padding-bottom: 4px; }
+.decor-kind { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px; border: 1px solid color-mix(in srgb, var(--sky-ink) 18%, transparent); color: var(--sky-ink); font-size: 0.85rem; cursor: pointer; }
+.decor-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.decor-kind:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.decor-kind:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.decor-kind.is-locked { opacity: 0.55; cursor: default; }
+.decor-kind small { display: block; color: color-mix(in srgb, var(--sky-ink) 72%, transparent); }
+.decor-icon { flex: none; width: 32px; height: 32px; }
+.decor-spot circle { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 4 5; }
+.decor-spot text { fill: var(--accent); }
+.map-stage.is-decorating .map-svg { cursor: crosshair; }
+.decor-form { display: grid; gap: 8px; }
+.decor-place { display: flex; gap: 10px; }
+.decor-place select { flex: 1; }
+.decor-placed li { display: flex; align-items: center; gap: 12px; }
+.decor-placed .decor-icon { border-radius: 50%; background: var(--sky-night); }
+/* D232: visits: the owner's yes on the galaxy's page, the comets left, a friend's galaxy read only. */
+.sky-visits { display: grid; gap: 10px; }
+.sky-visit-row { display: flex; align-items: center; gap: 12px; }
+.sky-visit-row small, .sky-comets { color: var(--muted); }
+.sky-visit-row small { display: block; }
+.sky-comets { display: flex; align-items: center; gap: 8px; margin: 0; }
+.sky-comets svg { flex: none; width: 18px; height: 18px; }
+.visit-foot { flex-wrap: wrap; }
+.visit-avatar { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; }
 @media (min-width: 960px) {
   .system-stage { height: 100dvh; }
   .system-body { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: minmax(0, 1fr); }

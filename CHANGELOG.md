@@ -4,6 +4,12 @@
 
 ### Added
 
+- Visit a friend's galaxy (DECISIONS.md D232): once you open yours, friends who follow you back can see which
+  of your weeks are lit and your decorations, never a number, and leave a comet, one a day, that crosses your
+  galaxy for a week with their name under it.
+- Decorate your galaxy (DECISIONS.md D231): a ringed planet, a moon, a comet, a nebula, a flag, a space station,
+  a satellite and a black hole, each unlocked by your level, placed with a tap in the empty space between your
+  stars, twelve at most.
 - Your map as a galaxy (DECISIONS.md D230), the whole screen: each course an arm, each week a star;
   tap a course to enter its solar system, its weeks planets and their topics moons, each week's
   numbers beside it. Drag and zoom within the galaxy's rim.

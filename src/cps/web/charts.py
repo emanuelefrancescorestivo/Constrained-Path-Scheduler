@@ -408,3 +408,23 @@ def solar_system(course: str, stars: Sequence[dict]) -> dict:
             {"x": round(x, 1), "y": round(y, 1), "r": round(r, 1), "orbit": round(orbit, 1), "moons": moons}
         )
     return {"size": SYSTEM, "middle": middle, "sun": SYSTEM_SUN, "planets": planets}
+
+
+GALAXY_COMET = 462  # D232: how far from the core a friend's comet crosses, near the rim
+
+
+def comet_places(keys: Sequence[str]) -> list[dict]:
+    """D232: where each comet a friend left crosses the galaxy, near its rim, the same place on
+    every visit (`_unit` of its key), turned to fly along the rim."""
+    middle = GALAXY / 2
+    out = []
+    for key in keys:
+        angle = 2 * math.pi * _unit("comet", key)[0]
+        out.append(
+            {
+                "x": round(middle + GALAXY_COMET * math.cos(angle), 1),
+                "y": round(middle + GALAXY_COMET * math.sin(angle), 1),
+                "turn": round(math.degrees(angle) + 90, 1),
+            }
+        )
+    return out
