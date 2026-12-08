@@ -11,6 +11,7 @@ no inline style: positions are SVG attributes, colours are classes.
 
 from __future__ import annotations
 
+import hashlib
 import math
 from collections.abc import Sequence
 
@@ -212,3 +213,92 @@ def vine(stem: dict) -> dict:
         angle = 360 * share + (-45 if leaf["side"] else 45)
         leaves.append({**leaf, "x": round(x, 1), "y": round(y, 1), "angle": round(angle, 1)})
     return {"buds": buds, "leaves": leaves, "percent": stem["percent"]}
+
+
+# --------------------------------------------------------------------------- #
+# D226: the map of what is known, each course a constellation. Each course has a part of the
+# sky (one column for one course, two for up to four, three beyond); its stars, one per taught
+# week in order, run back and forth along rows, each nudged from its cell's middle by a fixed
+# amount drawn from the course's name and the star's place, so a course keeps its shape from
+# one visit to the next; lines join the stars that are lit. A star is larger the longer its
+# rank holds (D217's tiers). The sky's dust is drawn the same way.
+# --------------------------------------------------------------------------- #
+
+SKY_WIDTH = 360
+SKY_ROW = 150  # the height of a course's part of the sky
+SKY_PAD = 14
+SKY_TOP = 24  # room for the course's name
+SKY_NUDGE = 0.6  # how far a star may stray from its cell's middle, in cells
+SKY_DUST = 70
+STAR_R = {None: 2.6, "bronze": 3.2, "silver": 3.8, "gold": 4.6, "ice": 5.4, "mastery": 6.2}
+SKY_LABEL_CHARS = {1: 44, 2: 22, 3: 14}  # a course's name kept within its part, by columns
+
+
+def _unit(*parts: object) -> tuple[float, float]:
+    """Two numbers in [0, 1] fixed by `parts` (not Python's hash, which changes per run)."""
+    digest = hashlib.md5(":".join(map(str, parts)).encode(), usedforsecurity=False).digest()
+    return digest[0] / 255, digest[1] / 255
+
+
+def _short(name: str, most: int) -> str:
+    return name if len(name) <= most else name[: most - 1].rstrip() + "…"
+
+
+def sky_columns(n: int) -> int:
+    """How many courses side by side: one alone, two up to four, three beyond."""
+    return 1 if n <= 1 else 2 if n <= 4 else 3
+
+
+def sky_rows(n: int) -> int:
+    return math.ceil(max(n, 1) / sky_columns(n))
+
+
+def constellations(courses: Sequence[dict], *, scale: float = 1.0) -> dict:
+    """The sky's geometry for `courses` (each a course name and its stars, lit or not, with
+    a tier): the box, the dust, and each course's name, place and stars (x, y, r) with the
+    line through its lit ones. `scale` multiplies every length, for a share card."""
+    n = max(len(courses), 1)
+    cols, rows = sky_columns(n), sky_rows(n)
+    width, height = SKY_WIDTH * scale, rows * SKY_ROW * scale
+    pad, top = SKY_PAD * scale, SKY_TOP * scale
+    out = []
+    for i, course in enumerate(courses):
+        stars = course["stars"]
+        k = max(len(stars), 1)
+        row_of = i // cols
+        part = width / min(cols, n - row_of * cols)  # a last row with fewer courses shares its width
+        x0, y0 = (i % cols) * part, row_of * SKY_ROW * scale
+        inner_w, inner_h = part - 2 * pad, SKY_ROW * scale - top - pad
+        across = max(1, min(k, round(math.sqrt(k * inner_w / inner_h))))
+        down = math.ceil(k / across)
+        cw, ch = inner_w / across, inner_h / down
+        drawn = []
+        for j, star in enumerate(stars):
+            row, col = divmod(j, across)
+            if row % 2:
+                col = across - 1 - col  # back along the next row: one line, no jump
+            jx, jy = _unit(course["course"], j)
+            x = x0 + pad + (col + 0.5 + (jx - 0.5) * SKY_NUDGE) * cw
+            y = y0 + top + (row + 0.5 + (jy - 0.5) * SKY_NUDGE) * ch
+            r = STAR_R[star["tier"]] if star["tested"] else STAR_R[None]
+            drawn.append({"x": round(x, 1), "y": round(y, 1), "r": round(r * scale, 1)})
+        lit = [d for d, s in zip(drawn, stars, strict=True) if s["tested"]]
+        out.append(
+            {
+                "name": _short(course["course"], SKY_LABEL_CHARS[round(width / part)]),
+                "label": (round(x0 + pad, 1), round(y0 + 16 * scale, 1)),
+                "stars": drawn,
+                "line": " ".join(f"{d['x']},{d['y']}" for d in lit) if len(lit) > 1 else "",
+            }
+        )
+    dust = [
+        (round(a * width, 1), round(b * height, 1))
+        for a, b in (_unit("dust", i) for i in range(SKY_DUST * rows))
+    ]
+    return {
+        "width": round(width, 1),
+        "height": round(height, 1),
+        "courses": out,
+        "dust": dust,
+        "scale": scale,
+    }

@@ -812,3 +812,51 @@ const semesterScroll = semesterNow && semesterNow.closest(".sem-scroll");
 if (semesterNow && semesterScroll && semesterScroll.scrollWidth > semesterScroll.clientWidth) {
   semesterScroll.scrollLeft = Math.max(0, semesterNow.offsetLeft - semesterScroll.clientWidth / 2 + semesterNow.offsetWidth / 2);
 }
+
+// D227: the pledge is signed by holding its circle (data-hold, in milliseconds), after
+// Symmetry's. Without this script the button is a plain "Sign". A press shorter than the hold
+// signs nothing; Space or Enter held does the same as a finger. The ring fills by CSS while
+// held, and the signature draws itself before the form is sent.
+document.querySelectorAll("[data-hold]").forEach((button) => {
+  const form = button.closest("form");
+  if (!form) return;
+  const hold = Number(button.dataset.hold) || 1500;
+  form.querySelectorAll("[data-hold-on]").forEach((el) => (el.hidden = false));
+  form.querySelectorAll("[data-hold-off]").forEach((el) => (el.hidden = true));
+  let timer = null;
+  let signed = false;
+  const stop = () => {
+    if (signed) return;
+    clearTimeout(timer);
+    timer = null;
+    form.classList.remove("is-holding");
+  };
+  const start = () => {
+    if (signed || timer) return;
+    form.classList.add("is-holding");
+    timer = setTimeout(() => {
+      signed = true;
+      form.classList.remove("is-holding");
+      form.classList.add("is-signed");
+      setTimeout(() => form.requestSubmit(button), 600);
+    }, hold);
+  };
+  button.addEventListener("click", (event) => {
+    if (!signed) event.preventDefault(); // a tap alone does not sign
+  });
+  button.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0) return;
+    button.setPointerCapture(event.pointerId);
+    start();
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach((name) => button.addEventListener(name, stop));
+  button.addEventListener("contextmenu", (event) => event.preventDefault()); // a long press opens no menu
+  button.addEventListener("keydown", (event) => {
+    if (event.key !== " " && event.key !== "Enter") return;
+    event.preventDefault();
+    if (!event.repeat) start();
+  });
+  button.addEventListener("keyup", (event) => {
+    if (event.key === " " || event.key === "Enter") stop();
+  });
+});

@@ -43,6 +43,8 @@ ART: dict[str, str] = {
     "feedback": "message-square-heart",
     "connections": "link",  # D175
     "rewards": "gift",  # D206
+    "methods": "layout-template",  # D225: the study methods
+    "sky": "sparkles",  # D226: the map of what is known
     # Settings' rows (D103).
     "week": "calendar-days",
     "key": "key-round",

@@ -110,24 +110,24 @@ def test_the_first_run_goes_step_by_step_to_today(tmp_path):
         token = where.split("/")[2]
         assert where == f"/p/{token}/start/you"
         you = unescape(web.get(where).text)
-        # Six steps since D216: Moodle after the courses.
-        assert "Who’s studying?" in you and "Setting up, step 2 of 6" in you and "formnovalidate" in you
+        # Seven steps: Moodle after the courses since D216, the pledge last since D227.
+        assert "Who’s studying?" in you and "Setting up, step 2 of 7" in you and "formnovalidate" in you
         answer = web.post(where, data=ALEX, follow_redirects=False)
         assert answer.headers["location"] == f"/p/{token}/settings?new=1"
         assert service.profile_of(web.root, token)["handle"] == "alex"
         courses = unescape(web.get(f"/p/{token}/settings?new=1").text)
         assert (
             "What do you study?" in courses
-            and "Setting up, step 3 of 6" in courses
+            and "Setting up, step 3 of 7" in courses
             and "Looks right" in courses
         )
         assert _courses(web, token) == f"/p/{token}/start/moodle"  # D216: Moodle, then the class
         moodle = unescape(web.get(f"/p/{token}/start/moodle").text)
-        assert "Plan from your Moodle" in moodle and "Setting up, step 4 of 6" in moodle
+        assert "Plan from your Moodle" in moodle and "Setting up, step 4 of 7" in moodle
         answer = web.post(f"/p/{token}/start/moodle", data={"skip": "1"}, follow_redirects=False)
         assert answer.headers["location"] == f"/p/{token}/start/class"
         mates = unescape(web.get(f"/p/{token}/start/class").text)
-        assert "Study with your class" in mates and "Setting up, step 5 of 6" in mates
+        assert "Study with your class" in mates and "Setting up, step 5 of 7" in mates
         answer = web.post(f"/p/{token}/start/class", follow_redirects=False)
         assert answer.headers["location"] == f"/p/{token}/start/sharing"
         sharing = unescape(web.get(f"/p/{token}/start/sharing").text)
@@ -135,6 +135,11 @@ def test_the_first_run_goes_step_by_step_to_today(tmp_path):
         answer = web.post(
             f"/p/{token}/start/sharing", data={"visibility": "everyone"}, follow_redirects=False
         )
+        # D227: the pledge last, the plan's sessions this week and when to start; "Not now" skips it.
+        assert answer.headers["location"] == f"/p/{token}/start/pledge"
+        pledge = unescape(web.get(f"/p/{token}/start/pledge").text)
+        assert "A promise to yourself" in pledge and "Setting up, step 7 of 7" in pledge
+        answer = web.post(f"/p/{token}/start/pledge", data={"skip": "1"}, follow_redirects=False)
         assert answer.headers["location"] == f"/p/{token}"
         today = unescape(web.get(f"/p/{token}").text)
         # Spark's one line, the tour of Today (D170), and the first day's short session.
@@ -186,8 +191,11 @@ def test_every_step_can_be_skipped(tmp_path):
         sharing = unescape(web.get(f"/p/{token}/start/sharing").text)
         assert "Until you choose a handle, your sessions stay in your diary" in sharing
         web.post(f"/p/{token}/start/sharing", data={"visibility": "followers"})
+        assert service.first_run(service.load_subscription(web.root, token))["step"] == "pledge"
+        web.post(f"/p/{token}/start/pledge", data={"skip": "1"})
         state = service.first_run(service.load_subscription(web.root, token))
         assert state is not None and state["step"] == "today"
+        assert "pledge" not in service.load_subscription(web.root, token).options
 
 
 def test_a_handle_chosen_from_the_class_step_comes_back_to_it(tmp_path):
@@ -278,7 +286,7 @@ def test_the_story_is_the_first_visit_of_every_screen(tmp_path):
     assert ".welcome-card" not in css
 
 
-@pytest.mark.parametrize("step", ["you", "class", "sharing", "remind"])
+@pytest.mark.parametrize("step", ["you", "class", "sharing", "pledge", "remind"])
 def test_each_step_has_one_main_heading_and_no_id_twice(tmp_path, step):
     with _web(tmp_path, Clock(MORNING)) as web:
         token = _start(web).split("/")[2]

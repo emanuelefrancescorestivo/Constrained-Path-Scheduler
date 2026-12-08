@@ -82,6 +82,7 @@ from . import reminders as _reminders
 from . import sealed as _sealed
 from . import social as social
 from . import sources as _sources
+from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
 from . import tips as _tips
@@ -3708,6 +3709,8 @@ MESSAGES = (
     "recalled",
     # Last week's friends' league (D189): where the student finished, said in the week after.
     "league",
+    # Last week's pledge (D227): kept or not, without reproach, and this week's to sign.
+    "pledge",
     "semester",
     # A week without classes ahead (D184): rest or keep studying, asked once.
     "holiday",
@@ -3777,7 +3780,15 @@ def first_day_later(subscription: Subscription, now: datetime | None = None) -> 
 # after the account can be skipped. A plan made before D107 has no first run. D216 (the owner:
 # "it should be proposed in the very first tutorial"): Moodle after the courses, the address and
 # the key on one page, the courses then found, linked by name and planned without another tap.
-FIRST_RUN_STEPS = ("Timetable", "You", "Your courses", "Moodle", "Your class", "Sharing")  # Moodle: D216
+FIRST_RUN_STEPS = (
+    "Timetable",
+    "You",
+    "Your courses",
+    "Moodle",
+    "Your class",
+    "Sharing",
+    "Your pledge",
+)  # Moodle: D216; pledge: D227
 FIRST_RUN_CLASSMATES = 5  # the classmates the class step offers to follow
 SHARE_DEFAULT = "followers"  # who sees a shared session unless the student chose (D107)
 _CLASS_CODE = re.compile(r"[A-Za-z0-9_-]{12}")
@@ -3818,6 +3829,159 @@ def finish_first_run(subscription: Subscription) -> Subscription:
     if state is None:
         return subscription
     return replace(subscription, options={**subscription.options, "first_run": {**state, "finished": True}})
+
+
+# D227: the pledge that ends the first run, after Symmetry's ("make a promise to yourself": hold
+# to sign, then start now, tonight or tomorrow). The number is the plan's own sessions for the
+# week; when to start is the plan's own next moments; the week after, Today says how it went.
+# "Start now": the timer's shortest length, as the first day's session (D106); the board's 10
+# minutes is not a length the timer offers.
+PLEDGE_START_MINUTES = FIRST_DAY_MINUTES
+PLEDGE_AFTER_CLASS = 60  # a session within this many minutes of a class's end starts "after" it
+PLEDGE_SAID_DAYS = 3  # Today says last week's pledge on the new week's first days, as the league does
+PLEDGE_SOURCE = "gollwitzer2006"
+PLEDGE_WHY = (
+    "Deciding when you will start helps you start: across 94 tests, plans of the form "
+    "“when this happens, I will do that” helped people reach their goals."
+)
+PLEDGE_STARTS = ("now", "later", "tomorrow")
+
+
+def _pledge_week(subscription: Subscription, local: datetime) -> tuple[date, list[_progress.Session]]:
+    """The week a pledge made at `local` is for, and its plan's sessions from then on: this
+    week's, or next week's when none is left in this one (a Sunday evening)."""
+    planned = [s for s in progress_sessions(subscription) if s.planned]
+    monday = _progress.monday(local.date())
+    ahead = [s for s in planned if s.start >= local and s.start.date() < monday + timedelta(days=7)]
+    if not ahead:
+        monday += timedelta(days=7)
+        ahead = [s for s in planned if monday <= s.start.date() < monday + timedelta(days=7)]
+    return monday, sorted(ahead, key=lambda s: s.start)
+
+
+def _after_class(plan: PlanReport, start: datetime) -> str:
+    """The course of a class of the timetable that ends within `PLEDGE_AFTER_CLASS` minutes
+    before `start`, the same day, for "Tomorrow after Algebra 3"; "" when there is none."""
+    found = ""
+    latest = None
+    for e in plan.events:
+        if e.source != "calendar":
+            continue
+        end = datetime.fromisoformat(e.end).astimezone(start.tzinfo)
+        near = timedelta(0) <= start - end <= timedelta(minutes=PLEDGE_AFTER_CLASS)
+        if near and end.date() == start.date() and (latest is None or end > latest):
+            latest, found = end, course_of(e.summary)
+    return found
+
+
+def pledge_view(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The pledge to sign (D227): how many of the plan's sessions the week has from now, and
+    when to start, each moment the plan's own: now for `PLEDGE_START_MINUTES` minutes, the
+    plan's next session later today, its first tomorrow (after a class when one ends just
+    before it). None when the plan has nothing to pledge."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    local = now.astimezone(zone)
+    monday, ahead = _pledge_week(subscription, local)
+    if not ahead:
+        return None
+    plan = PlanReport.from_dict(subscription.plan)
+    upcoming = sorted(
+        (s for s in plan.sessions if datetime.fromisoformat(s.start) > now), key=lambda s: s.start
+    )
+    starts = [
+        {
+            "key": "now",
+            "label": _("Start now · {n} minutes", n=PLEDGE_START_MINUTES),
+            "course": upcoming[0].subject if upcoming else "",
+        }
+    ]
+    today = [s for s in upcoming if datetime.fromisoformat(s.start).astimezone(zone).date() == local.date()]
+    if today:
+        start = datetime.fromisoformat(today[0].start).astimezone(zone)
+        at, course = f"{start:%H:%M}", today[0].subject
+        label = (
+            _("Tonight at {time} · {course}", time=at, course=course)
+            if start.hour >= 18
+            else _("Today at {time} · {course}", time=at, course=course)
+        )
+        starts.append({"key": "later", "label": label})
+    tomorrow = [
+        s
+        for s in upcoming
+        if datetime.fromisoformat(s.start).astimezone(zone).date() == local.date() + timedelta(days=1)
+    ]
+    if tomorrow:
+        start = datetime.fromisoformat(tomorrow[0].start).astimezone(zone)
+        after = _after_class(plan, start)
+        label = (
+            _("Tomorrow after {course}", course=after)
+            if after
+            else _("Tomorrow at {time} · {course}", time=f"{start:%H:%M}", course=tomorrow[0].subject)
+        )
+        starts.append({"key": "tomorrow", "label": label})
+    source = _tips.SOURCES[PLEDGE_SOURCE]
+    signed = subscription.options.get("pledge") or {}
+    return {
+        "sessions": len(ahead),
+        "week": monday.isoformat(),
+        "this_week": monday == _progress.monday(local.date()),
+        "starts": starts,
+        "why": _(PLEDGE_WHY),
+        "source": {"cite": source.cite, "venue": source.venue, "url": source.url},
+        "signed": signed if signed.get("week") == monday.isoformat() else None,
+    }
+
+
+def sign_pledge(subscription: Subscription, start: str, now: datetime | None = None) -> Subscription:
+    """The pledge signed (D227): the week, the sessions it promises, when it was signed and
+    how the student will start. The last week's pledge is kept for Today to say."""
+    now = now or datetime.now(UTC)
+    view = pledge_view(subscription, now)
+    if view is None:
+        raise InvalidInput(_("your plan has no session this week or the next to promise"))
+    if start not in {s["key"] for s in view["starts"]}:
+        raise InvalidInput(_("choose when you will start"))
+    signed = {
+        "week": view["week"],
+        "sessions": view["sessions"],
+        "signed": now.astimezone(UTC).isoformat(timespec="seconds"),
+        "start": start,
+    }
+    kept = [p for p in subscription.options.get("pledges", ()) if p.get("week") != view["week"]][-11:]
+    return replace(
+        subscription, options={**subscription.options, "pledge": signed, "pledges": [*kept, signed]}
+    )
+
+
+def pledge_result(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """Last week's pledge, for Today on the new week's first `PLEDGE_SAID_DAYS` days (D227):
+    the sessions promised and those done from the moment it was signed, the plan's reported
+    and the diary's, each counted once (AUDIT 47), and whether it was kept; said without
+    reproach. None when last week had none."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    local = now.astimezone(zone)
+    if local.weekday() >= PLEDGE_SAID_DAYS:
+        return None
+    last = _progress.monday(local.date()) - timedelta(days=7)
+    found = next(
+        (p for p in subscription.options.get("pledges", ()) if p.get("week") == last.isoformat()), None
+    )
+    if found is None:
+        return None
+    since = datetime.fromisoformat(found["signed"]).astimezone(zone)
+    sessions = _progress.merge_logged(progress_sessions(subscription), logged_sessions(store, subscription))
+    end = last + timedelta(days=7)
+    done = sum(
+        1 for s in sessions if s.start >= since and s.start.date() < end and (s.confirmed or not s.planned)
+    )
+    promised = int(found["sessions"])
+    return {"sessions": promised, "done": done, "kept": done >= promised}
 
 
 def _touring(subscription: Subscription) -> bool:
@@ -8647,6 +8811,104 @@ def _crowned(
     return {"label": label, "me": mine, "them": theirs, "crown": crown, "color": color}
 
 
+# -- study methods (D225) -----------------------------------------------------------------
+
+METHOD_LEAST = 3  # sessions with self-tests answered before a method is said to work best for you
+
+
+def _method_words(method: _methods.Method) -> dict:
+    label, dots = _methods.STRENGTHS[method.strength]
+    return {
+        "key": method.key,
+        "name": _(method.name),
+        "minutes": method.minutes,
+        "duration": duration_words(method.minutes),
+        "steps": [
+            {
+                "name": _(s.name),
+                "minutes": s.minutes,
+                "duration": duration_words(s.minutes),
+                "what": _(s.what),
+            }
+            for s in method.steps
+        ],
+        "strength": method.strength,
+        "strength_label": _(label),
+        "dots": dots,
+        "why": _(method.why),
+        "limits": _(method.limits),
+        "sources": [
+            {
+                "cite": src.cite,
+                "venue": src.venue,
+                "url": src.url,
+                "checked": f"{format_date(src.checked, 'day_short')} {src.checked.year}",
+            }
+            for src in (_tips.SOURCES[k] for k in method.sources)
+        ],
+    }
+
+
+def _method_record(store: str | os.PathLike, subscription: Subscription) -> dict[str, dict]:
+    """Each method's sessions in the diary (D225): how many, and the self-tests answered and
+    recalled on their days (D218), from what the student logged."""
+    out: dict[str, dict] = {}
+    for post in social.posts_of(_store(store), subscription.token, "session"):
+        key = post.data.get("method")
+        if key not in _methods.BY_KEY:
+            continue
+        found = out.setdefault(key, {"sessions": 0, "tested": 0, "answered": 0, "recalled": 0})
+        found["sessions"] += 1
+        learned = post.data.get("learned") or {}
+        if learned.get("answered"):
+            found["tested"] += 1
+            found["answered"] += int(learned["answered"])
+            found["recalled"] += int(learned.get("recalled", 0))
+    return out
+
+
+def methods_view(store: str | os.PathLike, subscription: Subscription) -> dict:
+    """The study methods (D225), each with its steps, evidence and sources, and how often the
+    student used it; the one that works best for them, once `METHOD_LEAST` of its sessions came
+    with self-tests answered: the share recalled, the student's own answers, few of them."""
+    record = _method_record(store, subscription)
+    methods = []
+    for m in _methods.METHODS:
+        words = _method_words(m)
+        words["used"] = record.get(m.key, {}).get("sessions", 0)
+        methods.append(words)
+    best = None
+    for key, r in record.items():
+        if r["tested"] < METHOD_LEAST or not r["answered"]:
+            continue
+        share = r["recalled"] / r["answered"]
+        if best is None or share > best["share"]:
+            best = {"key": key, "share": share, "tested": r["tested"]}
+    if best:
+        best = {
+            **best,
+            "name": _(_methods.BY_KEY[best["key"]].name),
+            "percent": round(100 * best["share"]),
+        }
+    return {"methods": methods, "best": best, "least": METHOD_LEAST}
+
+
+def method_view(store: str | os.PathLike, subscription: Subscription, key: str) -> dict | None:
+    """One study method (D225) as its page says it, or None for a key that is not one."""
+    method = _methods.BY_KEY.get(key)
+    if method is None:
+        return None
+    words = _method_words(method)
+    words["used"] = _method_record(store, subscription).get(key, {}).get("sessions", 0)
+    return words
+
+
+def method_of(key: str) -> dict | None:
+    """A method's name and steps for the focus page's start form (D225), or None."""
+    method = _methods.BY_KEY.get(key)
+    return _method_words(method) if method else None
+
+
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
 
 
@@ -9946,6 +10208,7 @@ def start_focus(
     place: str | None = None,
     aim: str = "",
     rhythm: bool = False,
+    method: str = "",
     now: datetime | None = None,
 ) -> Subscription:
     """Start the timer for `course`, or for the plan's session `sid`, meant to last
@@ -9988,12 +10251,25 @@ def start_focus(
         "aim": aim,
         "steps": [],
         "rhythm": bool(rhythm),
+        "method": "",
         "block": 0,
         "rest": 0,
         "rounds": 0,
         "pause_from": "",
     }
     focus["beats"] = 0
+    chosen = _methods.BY_KEY.get(method)
+    if chosen is not None:
+        # D225: a study method gives the session its aim and its steps, each with its minutes and
+        # what to do in it; the student ticks them off as the D178 steps they are.
+        focus.update(
+            method=chosen.key,
+            aim=aim or _(chosen.name),
+            steps=[
+                {"text": f"{_(st.name)} · {duration_words(st.minutes)}", "what": _(st.what), "done": False}
+                for st in chosen.steps
+            ][:FOCUS_STEPS_MOST],
+        )
     options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
     if place:
         options["places_recent"] = _remember_place(options, place)
@@ -10378,6 +10654,7 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
         "steps": steps,
         "finished": _finished_guess(steps),
         "rounds": int(focus.get("rounds", 0)),
+        "method": str(focus.get("method") or ""),  # D225
     }
     options = {k: v for k, v in subscription.options.items() if k != "focus"}
     if focus.get("place"):
@@ -10989,6 +11266,8 @@ def log_session(
         data["aim"] = draft["aim"]
         data["finished"] = finished if finished in FOCUS_FINISHED else ""
         data["steps"] = [{"text": x["text"], "done": bool(x.get("done"))} for x in draft.get("steps") or []]
+    if draft.get("method") in _methods.BY_KEY and timed:
+        data["method"] = draft["method"]  # D225: which method the session followed
     visibility = _sharing(store, subscription.token, form.get("visibility"), "followers")
     day = (
         datetime.fromisoformat(draft["started"]).astimezone(zone).date()
@@ -16681,7 +16960,7 @@ def records_view(
 
 
 # The share cards (D221; D224 added the last session and the league).
-SHOW_KINDS = ("session", "streak", "rank", "week", "league")
+SHOW_KINDS = ("session", "streak", "rank", "week", "league", "sky")  # D226: "sky", the map
 SHOW_BACKGROUNDS = ("sky", "garden", "night", "ember")
 # D224: the last session's card in scenes drawn after the owner's board, and "photo", the student's
 # own picture behind its words, put together on the device: the picture is never sent.
@@ -16748,6 +17027,7 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
     me = social.get_profile(_store(store), subscription.token)
     found = _last_session_card(store, subscription)
     session = found if found and found["minutes"] else None
+    sky = sky_view(store, subscription, now)
     streak = day["streak"] if day else 0
     week = None
     if subscription.plan is not None:
@@ -16778,6 +17058,8 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
         "league": league_week_view(store, subscription, now),
         "streak_count": streak,
         "styles": list(SHOW_STYLES),
+        # D226: the map as a card, once a star is lit.
+        "sky": sky if sky and sky["lit"] else None,
     }
 
 
@@ -16843,6 +17125,115 @@ def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dic
         return None
     colours = {name.casefold(): index for name, index in course_colours(plan)}
     return _ranks_view(topics, _answered_topics(plan), colours)
+
+
+# D226: a star rests on few answers below this many self-tests answered on its week, and is
+# drawn pale below this recall today (D82's "fading" and "review"). Both are choices.
+SKY_FEW = 3
+SKY_PALE = 0.80
+
+
+def sky_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """The map of what is known (D226): each course a constellation, each taught topic (a
+    week of lectures) a star. A star is lit once a self-test on it is answered, in its memory
+    rank's metal (D217, `tier` None under Bronze); it rests on few answers below `SKY_FEW`,
+    and is pale while today's recall is under `SKY_PALE`. Each star says its numbers, its
+    week's Monday and cards (D87) and its next self-test; `new` counts the stars answered this
+    week; `forecast` is D80's check of the model against what the student recalled. None
+    before a topic is taught."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    local = now.astimezone(zone)
+    model = model_of(plan.settings)
+    today = _days_after(plan.settings.start, local)
+    _snapshots, _gains, state = _memory_timeline(plan, model, [today])
+    answers: dict[str, int] = {}
+    this_week: set[str] = set()
+    monday = _progress.monday(local.date())
+    for x in plan.history:
+        if x.kind in _REVIEW_KINDS and x.grade in _GRADES:
+            answers[x.title] = answers.get(x.title, 0) + 1
+            if datetime.fromisoformat(x.start).astimezone(zone).date() >= monday:
+                this_week.add(x.title)
+    following: dict[str, str] = {}
+    for s in plan.sessions:
+        if s.kind in _REVIEW_KINDS and s.title not in following and datetime.fromisoformat(s.start) > now:
+            following[s.title] = s.start
+    cards: dict[tuple[str, str], int] = {}
+    for card in flashcards.of(_store(store), subscription.token):
+        if card.week:
+            key = (course_key(card.course), card.week)
+            cards[key] = cards.get(key, 0) + 1
+    colours = {name.casefold(): index for name, index in course_colours(plan)}
+    courses: dict[str, list[dict]] = {}
+    weeks: dict[str, dict[str, str]] = {}
+    for spec in plan.specs:
+        if spec.get("available_day", 0.0) > today:
+            continue
+        name = spec["name"]
+        course = spec.get("subject", name)
+        if course not in weeks:
+            weeks[course] = {
+                f"{course} · week of {_week_label(m)}": m.isoformat()
+                for m in _teaching(subscription, course)[0]
+            }
+        week = next(
+            (m for base, m in weeks[course].items() if name == base or name.startswith(base + " (")), ""
+        )
+        memory, last = state[name]
+        recall = model.retrievability(max(today - last, 0.0), memory.stability)
+        tested = name in answers
+        found = _learning.rank(memory.stability) if tested else None
+        upcoming = following.get(name)
+        courses.setdefault(course, []).append(
+            {
+                "label": topic_words(_topic_label(name, course)),
+                "tested": tested,
+                "rank": rank_words(found),
+                "tier": found.tier if found else None,
+                "stability": memory.stability,
+                "days": round(memory.stability),
+                "recall": round(100 * recall),
+                "answers": answers.get(name, 0),
+                "few": tested and answers.get(name, 0) < SKY_FEW,
+                "pale": tested and recall < SKY_PALE,
+                "new": name in this_week,
+                "next": format_date(datetime.fromisoformat(upcoming).astimezone(zone).date(), "day_short")
+                if upcoming
+                else None,
+                "monday": week,
+                "cards": cards.get((course_key(course), week), 0) if week else 0,
+            }
+        )
+    if not courses:
+        return None
+    drawn: list[dict] = []
+    for course, stars in courses.items():
+        held = [s["stability"] for s in stars if s["tested"]]
+        middle = _learning.strength(held)
+        drawn.append(
+            {
+                "course": course,
+                "color": colours.get(course.casefold()),
+                "rank": rank_words(_learning.rank(middle)) if middle is not None else None,
+                "lit": len(held),
+                "stars": stars,
+            }
+        )
+    every = [s for c in drawn for s in c["stars"]]
+    return {
+        "courses": drawn,
+        "lit": sum(s["tested"] for s in every),
+        "total": len(every),
+        "new": sum(s["new"] for s in every),
+        "few": SKY_FEW,
+        "forecast": _insights.against_forecast(_insight_inputs(store, subscription, local)[2]),
+    }
 
 
 def _card_reps(

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% from "_pledge.html" import pledge_form %}
+{% block title %}{{ _("Your pledge") }} · {{ _("Study plan") }}{% endblock %}
+{% block main %}
+{# D227: the week's pledge again, from Today's card on a new week's first days. #}
+<p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>
+<div class="page-title"><h1>{{ _("Your pledge") }}</h1></div>
+{% if pledge and pledge.signed %}
+<p class="card pledge-done">{{ lucide("circle-check") }}<span>{{ _n("Signed: {n} session this week.", "Signed: {n} sessions this week.", pledge.signed.sessions) }}</span></p>
+{% elif pledge %}
+{{ pledge_form(pledge, token, "/p/" ~ token ~ "/pledge", error) }}
+{% else %}
+<p class="card hint">{{ _("Your plan has no session this week or the next to promise.") }}</p>
+{% endif %}
+{% endblock %}

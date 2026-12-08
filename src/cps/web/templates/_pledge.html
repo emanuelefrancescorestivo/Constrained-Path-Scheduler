@@ -1,0 +1,28 @@
+{# The pledge (D227), after Symmetry's "make a promise to yourself": the week's sessions as the
+   plan has them, signed by holding the circle for a second and a half (ui.js's `data-hold`;
+   without the script, one tap signs), and when to start, each moment the plan's own. Why the
+   "when" helps is the only claim, with its checked source (D62's rules). #}
+{% macro pledge_form(p, token, action, error=none) -%}
+<form method="post" action="{{ action }}" class="pledge" data-hold-form>
+  <div class="card pledge-card">
+    <p class="pledge-kicker">{{ _("Your pledge") }}</p>
+    <p class="pledge-words">{% if p.this_week %}{{ _n("This week I study {n} session, at the moments the plan found.", "This week I study {n} sessions, at the moments the plan found.", p.sessions) }}{% else %}{{ _n("Next week I study {n} session, at the moments the plan found.", "Next week I study {n} sessions, at the moments the plan found.", p.sessions) }}{% endif %}</p>
+    <p class="pledge-line"><svg class="pledge-signature" viewBox="0 0 180 40" aria-hidden="true" focusable="false"><path pathLength="100" d="M6 28c8-18 14-20 12-6s6-12 12-12-4 16 4 14 8-14 14-10-2 12 6 10c10-2 12-10 20-8s0 10 8 9c9-1 14-6 26-6s30 2 50 0"></path></svg><small>{{ _("signature") }}</small></p>
+  </div>
+  {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+  <fieldset class="card run-choices pledge-start">
+    <legend>{{ _("When do you start?") }}</legend>
+    {% for s in p.starts %}
+    <label class="run-choice"><input type="radio" name="start" value="{{ s.key }}"{% if loop.first %} checked{% endif %}><span><b>{{ s.label }}</b></span></label>
+    {% endfor %}
+  </fieldset>
+  <div class="pledge-sign">
+    <button type="submit" class="pledge-hold" data-hold="1500" aria-describedby="pledge-how">
+      <svg class="pledge-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="pledge-track" cx="50" cy="50" r="44"></circle><circle class="pledge-fill" cx="50" cy="50" r="44" pathLength="100"></circle></svg>
+      <span class="pledge-say"><span data-hold-off>{{ _("Sign") }}</span><span class="pledge-hold-on" data-hold-on hidden>{{ _("Hold to sign") }}</span><span class="pledge-keep">{{ _("Keep holding…") }}</span></span>
+    </button>
+    <p class="hint" id="pledge-how"><span data-hold-on hidden>{{ _("Hold the circle for a second and a half.") }}</span></p>
+  </div>
+  <p class="hint pledge-why">{{ p.why }} <a href="{{ p.source.url }}" rel="noopener noreferrer" target="_blank">{{ p.source.cite }}</a>, <i>{{ p.source.venue }}</i>.</p>
+</form>
+{%- endmacro %}

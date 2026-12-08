@@ -119,7 +119,8 @@ const rows = [];
 // and setting up as it now goes (D98): the exams, the week with its plan, Today. From
 // D107 to D188, a phone first saw three welcome cards ("Get started" is tapped if they
 // are there); since D107 a new plan's first run goes: who is
-// studying, the courses, the class, who sees the sessions, Today.
+// studying, the courses, Moodle (D216), the class, who sees the sessions, the pledge (D227),
+// Today.
 let taps = 0;
 await page.goto(`${WEB}/?lang=en`);
 await measure("new", "home");
@@ -147,14 +148,29 @@ if (/\/start\/you/.test(page.url())) {
 }
 await measure("new", "1-your-exams");
 taps += 1;
-await Promise.all([page.waitForURL(/\/(week|routine)\?new=1|\/start\/class/, { timeout: 120_000 }), page.click("main .btn-primary:visible")]);
+await Promise.all([page.waitForURL(/\/(week|routine)\?new=1|\/start\/(moodle|class)/, { timeout: 120_000 }), page.click("main .btn-primary:visible")]);
+// D216: Moodle after the courses; skipped, as the student without one would (its default is a
+// key from a Moodle, which a walk has not got).
+if (/\/start\/moodle/.test(page.url())) {
+  await measure("new", "2-plan-from-your-moodle");
+  taps += 1;
+  await Promise.all([page.waitForURL(/\/start\/class/, { timeout: 120_000 }), page.click("form.run-later button[name=skip]")]);
+}
 if (/\/start\/class/.test(page.url())) {
   await measure("new", "2-your-class");
   taps += 1;
   await Promise.all([page.waitForURL(/\/start\/sharing/, { timeout: 120_000 }), page.click("main .sticky-actions .btn-primary")]);
   await measure("new", "2-who-sees-your-sessions");
   taps += 1;
-  await Promise.all([page.waitForURL(new RegExp(`/p/${plan}$`), { timeout: 120_000 }), page.click("main .sticky-actions .btn-primary")]);
+  await Promise.all([page.waitForURL(new RegExp(`/p/${plan}(/start/pledge)?$`), { timeout: 120_000 }), page.click("main .sticky-actions .btn-primary")]);
+}
+// D227: the pledge, when the plan has a session to promise; passed with "Not now", since
+// signing it with its default start ("Start now") opens Focus rather than Today. Signing is
+// one tap too, a hold.
+if (/\/start\/pledge/.test(page.url())) {
+  await measure("new", "2-your-pledge");
+  taps += 1;
+  await Promise.all([page.waitForURL(new RegExp(`/p/${plan}$`), { timeout: 120_000 }), page.click("form.run-later button")]);
 }
 // Before D98 the questions about the week came next, one card at a time (D70), and
 // the calendar's links after the week: walked as they come, so that the same script

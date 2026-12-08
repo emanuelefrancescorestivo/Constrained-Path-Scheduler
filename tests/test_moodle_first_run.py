@@ -206,7 +206,7 @@ def test_the_first_run_asks_for_moodle_after_the_courses_and_plans_them_at_once(
         web.post(where, data=ALEX)
         assert _courses(web, token) == f"/p/{token}/start/moodle"
         page = unescape(web.get(f"/p/{token}/start/moodle").text)
-        assert "Plan from your Moodle" in page and "Setting up, step 4 of 6" in page
+        assert "Plan from your Moodle" in page and "Setting up, step 4 of 7" in page
         assert f'data-moodle-where="/p/{token}/moodle/where" data-moodle-guess' in page
         assert 'name="back" value="start"' in page and "Save and plan my courses" in page
         assert "Not on Moodle? Skip" in page and f"with the key {KEY}" in page  # the demo's own
@@ -239,7 +239,7 @@ def test_the_first_run_asks_for_moodle_after_the_courses_and_plans_them_at_once(
         assert linked and planned == linked  # every course linked was planned, no tap more
         assert answer.headers["location"] == f"/p/{token}/start/class?moodle={len(linked)}"
         mates = unescape(web.get(answer.headers["location"]).text)
-        assert "Setting up, step 5 of 6" in mates and "Moodle connected:" in mates
+        assert "Setting up, step 5 of 7" in mates and "Moodle connected:" in mates
         assert service.first_run(kept)["step"] == "class"
 
 

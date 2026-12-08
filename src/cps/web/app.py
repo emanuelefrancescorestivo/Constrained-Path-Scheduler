@@ -149,6 +149,7 @@ SHOW_WORDS = {
         "rank": "Your memory rank",
         "week": "Your week",
         "league": "Last week's league",
+        "sky": "My sky",
     },
     "empty": {
         "session": "A card of your session comes with a session saved in the diary.",
@@ -156,6 +157,7 @@ SHOW_WORDS = {
         "rank": "A rank comes with a self-test answered.",
         "week": "A week to show starts with a session done.",
         "league": "The league's card comes once a week of the league is over.",
+        "sky": "Your sky lights up with a self-test answered.",
     },
     "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
     # D224: the session card's scenes, after the owner's board.
@@ -1493,6 +1495,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             "recalled": service.recall_week(subscription, now),
             # Last week's league among friends, said in the week after (D189).
             "league_week": service.league_result(subscription, now),
+            # Last week's pledge, said in the week after (D227).
+            "pledge_week": service.pledge_result(store, subscription, now),
             # Today as the app's home (D140): the day at a glance, and classmates.
             "day": service.day_agenda(subscription, now),
             # The day as one strip across Today (D171).
@@ -1526,6 +1530,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             remind=service.remind_ask(store, subscription),
             recalled=context["recalled"],
             league=context["league_week"],
+            pledge=context["pledge_week"],
             semester=context["semester_over"],
             holiday=context["holiday"],
             usage=context["usage_ask"],
@@ -1679,6 +1684,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 view["streak_count"],
             )
             return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+        if kind == "sky":
+            # D226: the map, drawn at the card's width and kept between its words and the bottom.
+            rows = charts.sky_rows(len(view["sky"]["courses"]))
+            scale = min(sharecards.W / charts.SKY_WIDTH, sharecards.SKY_ROOM / (rows * charts.SKY_ROW))
+            geo = charts.constellations(view["sky"]["courses"], scale=scale)
+            body = sharecards.sky_card(view["sky"], geo, view["handle"], view["streak_count"])
+            return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
         body = templates.get_template("showcard.svg").render(
             kind=kind,
             card=view,
@@ -1703,8 +1715,39 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # ------------------------------------------------------------ focus sessions
 
+    @app.get("/p/{token}/sky", response_class=HTMLResponse)
+    def sky_map(request: Request, token: str, week: str = "") -> HTMLResponse:
+        """D226: the map of what is known, each course a constellation, each week a star."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.sky_view(store, subscription, config.clock())
+        geo = charts.constellations(view["courses"]) if view else None
+        return page(request, "sky.html", token=token, sky=view, geo=geo, week=week == "1", tab="you")
+
+    @app.get("/p/{token}/methods", response_class=HTMLResponse)
+    def methods(request: Request, token: str) -> HTMLResponse:
+        """D225: the study methods, each with its steps and evidence; the one that works best."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.methods_view(store, subscription)
+        return page(request, "methods.html", token=token, view=view, tab="you")
+
+    @app.get("/p/{token}/methods/{key}", response_class=HTMLResponse)
+    def method(request: Request, token: str, key: str) -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        found = service.method_view(store, subscription, key[:40])
+        if found is None:
+            return missing(request)
+        return page(request, "method.html", token=token, m=found, tab="you")
+
     @app.get("/p/{token}/focus", response_class=HTMLResponse)
-    def focus(request: Request, token: str, place: str = "", cheered: str = "") -> HTMLResponse:
+    def focus(
+        request: Request, token: str, place: str = "", cheered: str = "", method: str = ""
+    ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -1741,6 +1784,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             cheers=service.cheers_view(store, subscription),
             cheered=cheered[:40],
             aim_ideas=service.aim_ideas(focus_now.get("suggested")),
+            method=service.method_of(method[:40]),  # D225: the study method to start with
             rhythm_default=service.focus_rhythm_default(subscription),  # D179
             # D196: what keeps the distracting apps away, for the device the page is on.
             lock=service.lock_view(subscription, service.device_of(request.headers.get("user-agent", ""))),
@@ -1883,6 +1927,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 # page's switch says it (`rhythm_set`, as an unticked box sends nothing); a
                 # session started in one tap elsewhere keeps the student's last choice.
                 aim=str(form.get("aim") or ""),
+                method=str(form.get("method") or "")[:40],  # D225
                 rhythm=form.get("rhythm") == "1"
                 if form.get("rhythm_set")
                 else service.focus_rhythm_default(current),
@@ -5143,7 +5188,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- the first run (D107) ----------------------------------------------------
 
-    FIRST_RUN_PAGES = ("you", "moodle", "class", "sharing", "remind")
+    FIRST_RUN_PAGES = ("you", "moodle", "class", "sharing", "pledge", "remind")
 
     def first_run_page(
         request: Request, subscription: service.Subscription, step: str, status: int = 200, **extra: Any
@@ -5169,6 +5214,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             )
         elif step == "class":
             context["view"] = service.first_run_class_view(store, subscription)
+        elif step == "pledge":
+            context["pledge"] = service.pledge_view(subscription, config.clock())  # D227
         elif step == "sharing":
             context.update(
                 chosen=service.share_default(subscription),
@@ -5187,6 +5234,56 @@ def create_app(config: Config | None = None) -> FastAPI:
             **context,
             **extra,
         )
+
+    def sign_and_start(token: str, start: str) -> Response | service.ServiceError:
+        """D227: the pledge signed; "Start now" opens Focus on the plan's next course for a
+        short session, the other choices go to Today, where the plan already has that moment."""
+        now = config.clock()
+        try:
+            signed = service.update_subscription(
+                store, token, lambda current: service.sign_pledge(current, start, now)
+            )
+        except service.ServiceError as error:
+            return error
+        if signed is None:
+            return RedirectResponse(f"/p/{token}", 303)
+        if start == "now":
+            view = service.pledge_view(signed, now) or {"starts": [{"course": ""}]}
+            course = view["starts"][0]["course"]
+            # Without a course to start on, the focus page asks for one.
+            with contextlib.suppress(service.ServiceError):
+                service.update_subscription(
+                    store,
+                    token,
+                    lambda current: service.start_focus(
+                        current, course, goal=service.PLEDGE_START_MINUTES, now=now
+                    ),
+                )
+            return RedirectResponse(f"/p/{token}/focus", 303)
+        return RedirectResponse(f"/p/{token}", 303)
+
+    @app.get("/p/{token}/pledge", response_class=HTMLResponse)
+    def pledge(request: Request, token: str) -> HTMLResponse:
+        """D227: this week's pledge, signed again each week from Today's card."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.pledge_view(subscription, config.clock())
+        return page(request, "pledge.html", token=token, pledge=view, tab="today")
+
+    @app.post("/p/{token}/pledge")
+    async def pledge_sign(request: Request, token: str) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        done = sign_and_start(token, str(form.get("start") or ""))
+        if isinstance(done, service.ServiceError):
+            view = service.pledge_view(subscription, config.clock())
+            return page(request, "pledge.html", 400, token=token, pledge=view, error=str(done), tab="today")
+        return done
 
     @app.get("/p/{token}/start/{step}", response_class=HTMLResponse)
     def first_run_step(
@@ -5239,18 +5336,31 @@ def create_app(config: Config | None = None) -> FastAPI:
             return RedirectResponse(f"/p/{token}/start/sharing", 303)
         if step == "sharing":
             chosen = fields.get("visibility", "")
+            # D227: the pledge last, when the plan has a session to promise; else Today.
+            then = "pledge" if service.pledge_view(subscription, config.clock()) else "today"
             try:
                 service.update_subscription(
                     store,
                     token,
-                    lambda current: service.first_run_at(service.set_share_default(current, chosen), "today"),
+                    lambda current: service.first_run_at(service.set_share_default(current, chosen), then),
                 )
             except service.ServiceError as error:
                 return first_run_page(request, subscription, "sharing", 400, error=str(error))
             if service.profile_of(store, token) is not None:
                 service.set_studying_now(store, token, fields.get("studying_now") == "1")
             service.log_event(store, token, "first run", f"sharing {chosen}")
-            return RedirectResponse(f"/p/{token}", 303)
+            return RedirectResponse(f"/p/{token}/start/pledge" if then == "pledge" else f"/p/{token}", 303)
+        if step == "pledge":
+            answer: Response = RedirectResponse(f"/p/{token}", 303)
+            if not skipped:
+                done = sign_and_start(token, fields.get("start", ""))
+                if isinstance(done, service.ServiceError):
+                    return first_run_page(request, subscription, "pledge", 400, error=str(done))
+                answer = done
+            service.update_subscription(store, token, lambda current: service.first_run_at(current, "today"))
+            said = "skipped" if skipped else fields.get("start", "")
+            service.log_event(store, token, "first run", f"pledge, {said}")
+            return answer
         # Reminders: on (the page's script asked the browser), or not now. Either way
         # the first run is over.
         service.update_subscription(store, token, service.finish_first_run)

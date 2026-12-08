@@ -280,3 +280,87 @@ def session_card(card: Mapping, style: str, handle: str, streak: int) -> str:
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
         f'aria-label="{label}">{body}</svg>'
     )
+
+
+# D226: the map as a card, "My sky": the words in the band, the constellations under them, as
+# the page draws them (`charts.constellations`, given here at the card's scale), in the metals'
+# and the courses' colours of the dark look, since an SVG drawn as a picture reads no stylesheet.
+SKY_TOP = 640  # where the constellations start, under the words
+SKY_ROOM = 1580 - SKY_TOP  # their height at most, above the story's buttons
+STAR_INK = {
+    "bronze": "#e0a877",
+    "silver": "#d5dce6",
+    "gold": "#f2c14e",
+    "ice": "#7dd3fc",
+    "mastery": "#c4b5fd",
+    None: "#9aa0ad",
+}
+COURSE_INK = ("#3987e5", "#d95926", "#199e70", "#c98500", "#d55181", "#008300", "#9085e9")
+
+
+def sky_card(sky: Mapping, geo: Mapping, handle: str, streak: int) -> str:
+    """The map as an SVG document of 1080 by 1920."""
+    dx = (W - geo["width"]) / 2
+    s = geo["width"] / 360
+    dust = "".join(
+        f'<circle cx="{x + dx:.0f}" cy="{y + SKY_TOP:.0f}" r="{0.8 * s:.1f}" fill="#ffffff" fill-opacity=".35"/>'
+        for x, y in geo["dust"]
+    )
+    figs = []
+    for course, g in zip(sky["courses"], geo["courses"], strict=True):
+        ink = COURSE_INK[course["color"] % len(COURSE_INK)] if course["color"] is not None else "#9aa0ad"
+        if g["line"]:
+            points = " ".join(
+                f"{float(a) + dx:.1f},{float(b) + SKY_TOP:.1f}"
+                for a, b in (p.split(",") for p in g["line"].split())
+            )
+            figs.append(
+                f'<polyline points="{points}" fill="none" stroke="{ink}" stroke-width="{1.2 * s:.1f}" stroke-opacity=".7"/>'
+            )
+        for star, p in zip(course["stars"], g["stars"], strict=True):
+            x, y, r = p["x"] + dx, p["y"] + SKY_TOP, p["r"]
+            if not star["tested"]:
+                figs.append(
+                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="none" stroke="#ffffff" stroke-opacity=".35" stroke-width="{s:.1f}"/>'
+                )
+                continue
+            colour = STAR_INK[star["tier"]]
+            core = ".55" if star["pale"] else "1"
+            if star["few"]:
+                figs.append(
+                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r + 2.6 * s:.1f}" fill="none" stroke="{colour}" '
+                    f'stroke-width="{s:.1f}" stroke-dasharray="{2 * s:.1f} {2 * s:.1f}" stroke-opacity=".85"/>'
+                )
+            else:
+                figs.append(
+                    f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r * 2.6:.1f}" fill="{colour}" fill-opacity=".18"/>'
+                )
+            figs.append(
+                f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="{colour}" fill-opacity="{core}"/>'
+            )
+        lx, ly = g["label"]
+        figs.append(
+            f'<text x="{lx + dx:.1f}" y="{ly + SKY_TOP:.1f}" font-size="{13 * s:.0f}" font-weight="800" '
+            f'fill="#e9eaf2">{escape(g["name"])}</text>'
+        )
+    lit = _("{lit} stars lit of {total}", lit=sky["lit"], total=sky["total"])
+    words = (
+        f'<text x="90" y="330" font-size="34" font-weight="800" fill="#ffb08a" letter-spacing="3">'
+        f"{escape(_('My sky').upper())}</text>"
+        f'<text x="90" y="430" font-size="{fit(lit, 900, 84, 48)}" font-weight="800" fill="#f1f2f4">{escape(lit)}</text>'
+    )
+    if streak:
+        words += _flame(90, 474, 44, "#ff6a2b") + (
+            f'<text x="148" y="510" font-size="38" font-weight="700" fill="#f1f2f4">'
+            f"{escape(_n('{n} day in a row', '{n} days in a row', streak))}</text>"
+        )
+    words += f'<text x="90" y="580" font-size="32" font-weight="600" fill="#c9cbd6">{escape(_signature(handle))}</text>'
+    body = (
+        '<defs><radialGradient id="sk" cx=".5" cy=".35" r=".9"><stop offset="0" stop-color="#1d1f44"/>'
+        '<stop offset="1" stop-color="#07080f"/></radialGradient></defs>'
+        f'<rect width="{W}" height="{H}" fill="url(#sk)"/>{dust}<g font-family="{FONT}">{"".join(figs)}{words}</g>'
+    )
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" role="img" '
+        f'aria-label="{escape(_("My sky"))} · {escape(lit)}">{body}</svg>'
+    )

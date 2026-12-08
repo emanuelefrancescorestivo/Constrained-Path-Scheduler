@@ -8980,3 +8980,117 @@ board drew under the numbers: it meant nothing the session measured.
 **Disclosed.** A card drawn as a picture takes the device's fonts (D221); a long word in another language may still
 run wide, `fit` being an average letter's width. The share sheet was not tried (headless Chromium has none); the
 photo was put together in Chromium from a file, at phone size and 1440 × 900, light and dark.
+
+## D225. Study methods, a session's shape to try
+
+The owner, 2026-12-07: "templates with study frameworks to try (theory, exercise, reflection; recall what you know,
+fill the gaps, exercise; exercise, find the gaps, retry), like a gym's workout plans, but they must have a solid
+anecdotal or neuroscientific base". The app's own name in Italian is "Piano di studio", so these are called study
+methods ("Metodi di studio"), not plans.
+
+**Chosen.**
+- **Five methods** (`studymethods.py`), each a few steps with their minutes and what to do in each: recall, fill the
+  gaps, practise; theory, practice, reflection; try, find the gaps, try again; mix the exercises; explain it simply.
+  The owner's three are the first three, in words the studies use.
+- **The tips' rules** (D62): every source an entry of docs/REFERENCES.md marked checked, every number in a method's
+  words one its sources state, its strength said with as many dots as the tips' levels; a method no study tests says
+  "Anecdotal" and names the nearest evidence (the Feynman technique: explaining to yourself, of moderate use in
+  Dunlosky et al., 2013). `tests/test_studymethods.py` checks all of it.
+- **Under You**, beside the tips: the methods as cards (`/p/<plan>/methods`), each with its page: the steps numbered,
+  why it should work, its limits and sources, and "Use it now".
+- **Focus follows it** (`start_focus(method=)`): the method's name is the aim unless the student wrote one, its steps
+  are the session's steps (D178) with their minutes, and what to do shows under the current one. The focus page says
+  which method it follows, with "Without" to drop it, and links to the methods when none is chosen.
+- **What works for you**: the diary keeps the method of a timed session (`data["method"]`); once three of a method's
+  sessions came with self-tests answered (D218), the one whose answers were recalled most is said atop the methods,
+  with its share and how many sessions it rests on.
+
+**Rejected.** Methods written by students and shared in Community: whether they can be published, and reported, is
+the owner's to decide (asked). The method's length as the session's: the plan's session keeps its own, the steps'
+minutes are a guide. "Works best" from the effort or the progress the student reports: those describe the work, not
+what was remembered. Translating "Recall" and "Again" as the flashcards do: the steps are "From memory" and "Explain
+again", whose words fit a step.
+
+**Disclosed.** The studies tested parts (testing, trying first, interleaving, explaining to yourself), mostly in
+laboratories and classrooms, not these sequences; each method's page says so. "Works best for you" compares the
+student's own answers, few and graded by themselves, on topics that differ from one session to the next: it is a
+hint, not a measurement, and three sessions is a choice. Checked in Chromium only, at phone size and 1366 px, light
+and dark.
+
+## D226. The map of what is known, as constellations
+
+The owner chose it from a board of four maps (a brain of cells, the constellations, Spark filling up, a profile of
+peaks): "B · the constellations". Each course a constellation, each week a star, larger and warmer the longer it
+holds; the evening sky the app already had. The board kept the same signs for all four: the rank's metal, stripes
+for few answers, paleness for a memory fading today, an empty circle for what was not tried yet.
+
+**Chosen.**
+- **A star per taught topic**, a week of lectures (D50's split weeks two), in the course's order (`sky_view`). It is
+  lit only once a self-test on it is answered, as D217 ranks it, in its rank's metal from Bronze to Mastery; a lit
+  topic still under Bronze is a grey star. Its size grows with the tier (`charts.STAR_R`).
+- **Few answers, a dashed ring**: under three answers on its week (`SKY_FEW`) the star has a dashed ring instead of
+  its glow. A star is a few pixels wide, so the board's stripes could not be seen on it.
+- **Fading, pale**: today's recall under 80 % (`SKY_PALE`, D82's "fading" and "review").
+- **The sky's geometry** (`charts.constellations`): one column for one course, two for up to four, three beyond;
+  a last row with fewer courses shares its width; a course's stars run back and forth along rows, each nudged by a
+  fixed amount drawn from its course's name and place (MD5, not Python's hash, which changes per run), so a course
+  keeps its shape from one visit to the next; lines join the lit stars in the course's colour; the night is the same
+  in the light and the dark look.
+- **Each star a link** to its week's row below: its rank, how long it holds, today's recall, its answers, its next
+  self-test and that week's cards (D87). It works without the script, and the row is lit when reached.
+- **Semester and This week**: the week's view leaves lit only the stars answered since Monday.
+- **How accurate it is**: D80's measure, the model's forecast against what the student recalled, after five
+  self-tests, said as "the map may be a little kind to you" or "hard on you".
+- **What the map cannot know**, said on the page: "recalled" is the student's judgement; a week is one star; the
+  weights are the average student's; flashcards do not move a star.
+- **"My sky"**, a share card (`sharecards.sky_card`, D224's rules: the words in the band, the stars under them).
+- Under You beside Progress, and from Progress's memory ranks ("See them as your map").
+
+**Rejected.** The board's "check a star in two minutes, three flashcards and it updates": flashcards keep their own
+schedule (D29) and do not move a topic's memory state, so the star would not change; the row offers the week's
+cards and says when its next self-test is instead. Stripes on a star, too small to see. Future weeks as stars: the
+map shows what was taught. A layout drawn by hand per course: courses differ in number and weeks.
+
+**Disclosed.** A star is the model's estimate with average weights, from answers the student grades; its thresholds
+(three answers, 80 %) are choices. The constellations' shapes are drawn, not meaningful. Checked in Chromium only, at
+phone size and 1366 px, light and dark; the card's picture takes the device's fonts.
+
+## D227. The pledge that ends the first run
+
+The sixth of the proposals borrowed from Symmetry (the owner's order: last). Its first run ends on "make a promise
+to yourself": hold to sign "3 workouts a week", then "start now, tomorrow or at a time of your own". The owner:
+"ok then move on to the pledge in the first run".
+
+**Chosen.**
+- **The number is the plan's.** "This week I study 4 sessions, at the moments the plan found": the plan's sessions
+  from the moment of signing to Sunday, or next week's when none is left (a Sunday evening) (`pledge_view`).
+- **Signed by holding** the circle for a second and a half (`data-hold` in `ui.js`). The ring fills while it is
+  held, "Keep holding…" says why nothing happens yet, and the signature draws itself before the form is sent. A tap
+  signs nothing; Space or Enter held signs from a keyboard. Without the script, the button says "Sign" and one tap
+  signs. Without motion, the ring and the signature simply appear.
+- **When to start, from the plan's own moments**, which is the part with evidence:
+  - "Start now", for 25 minutes (`PLEDGE_START_MINUTES`). It opens Focus on the plan's next course.
+  - The plan's next session later today: "Tonight at 21:00 · Algebra 3".
+  - Its first session tomorrow, "after Algebra 3" when a class of the timetable ends within an hour before it
+    (`_after_class`), an if-then cue.
+
+  The one claim on the page is Gollwitzer and Sheeran's (2006): "when X, I will do Y" plans helped reach goals
+  across 94 tests. Its number is checked against the source's entry, as the tips' are (D62).
+- **The seventh and last step of the first run**, after "Who sees your sessions?" and before Today. It can be
+  skipped, as every step can. A plan with nothing to promise goes straight to Today.
+- **The week after**, Today says how it went on the new week's first three days (`PLEDGE_SAID_DAYS`, as the league
+  does). It says "Kept: 7 sessions, 4 promised", or "3 of 4 sessions. A new week starts fresh", with no reproach.
+  The count starts from the moment of signing, the plan's sessions reported done and the diary's each counted
+  once (AUDIT 47). The card leads to this week's pledge (`/p/<plan>/pledge`).
+
+**Rejected.** The board's "Start now · 10 minutes": the focus timer's shortest length is 25 minutes, the first day's
+session (D106); a length the timer does not offer would need its rewards and pauses rethought. Merging the pledge
+into the sharing step, which the board suggested to save a step: two different questions on one page. Telling
+friends when a pledge is missed: shame as a lever, which Symmetry's study already set aside. Asking for a pledge
+every Monday: the card offers it, nothing nags.
+
+**Disclosed.** The source tested plans that say when and where, not a signature held on a screen: whether holding to
+sign makes a pledge kept more often is for the pilot. One and a half seconds, three days, an hour after a class and
+25 minutes are choices. The first run is one step longer, 7 steps: 11 taps from the home page to Today and 17 to a first session saved, Moodle's step and the pledge each skipped, against 9 and 15 before D216 (`benchmarks/screen_load.mjs`, which since D216 could not walk the first run, AUDIT 155). Checked in Chromium
+only, at phone size and 1366 px, light and dark, held with a pointer and without the script.
+
