@@ -1612,3 +1612,11 @@ D189's: the top three by rank move up at the week's end, so in a week where nobo
 moved up for their names. Status: fixed, the owner's rule ("chi ha 0 punti non sale"): `crests.league_move` moves
 nobody up without a point, and the podium holds only those who go up, so at a week's start it is empty and says the
 first session done takes a step. `tests/test_crests.py`.
+
+**154. "Self-test" was named two ways in Italian and French.** Found on 2026-12-08 while translating D226: the app
+says *autotest* in Italian 67 times and *auto-test* in French 72 times, but D218's words on a shared session, D225's
+on the study methods and D226's first draft said *autoverifica* (a feminine word, so its adjectives changed with it)
+and *autotest* without the hyphen: a student read one thing called two names, sometimes on the same page. The test
+checks that every sentence has a translation, not which word it uses. Status: fixed: the sixteen Italian sentences
+and twelve French ones say *autotest* and *auto-test*; the one Italian *autoverifiche* left is a tip's "practice
+tests", the studies' term, not the app's session.

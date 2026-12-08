@@ -4,6 +4,10 @@
 
 ### Added
 
+- Your map (DECISIONS.md D226): each course a constellation, each week a star in its memory rank's metal, lit
+  once you answer a self-test on it; a dashed ring when it rests on few answers, pale when fading today; each star
+  leads to its week's numbers, cards and next self-test; how accurate the map has been for you, what it cannot
+  know, and "My sky" as a card to share.
 - Study methods (DECISIONS.md D225): five shapes of a session to try, like a gym's workout plans, each with its
   steps and minutes, how sure the research is and its sources; "Use it now" starts Focus with its steps, what to do
   under the current one; after three sessions with self-tests, the one that works best for you is said.
@@ -32,6 +36,7 @@
 
 ### Fixed
 
+- "Self-test" is named one way again in Italian and French (AUDIT 154).
 - Nobody moves up a league without a point: a week where friends tie at zero sends no one up (AUDIT 153).
 - The share cards' words are checked for every language like the rest of the app (AUDIT 152).
 - Appearance's themes and accents are in Spanish too (AUDIT 151).

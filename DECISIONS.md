@@ -9017,3 +9017,41 @@ student's own answers, few and graded by themselves, on topics that differ from 
 hint, not a measurement, and three sessions is a choice. Checked in Chromium only, at phone size and 1366 px, light
 and dark.
 
+## D226. The map of what is known, as constellations
+
+The owner chose it from a board of four maps (a brain of cells, the constellations, Spark filling up, a profile of
+peaks): "B · the constellations". Each course a constellation, each week a star, larger and warmer the longer it
+holds; the evening sky the app already had. The board kept the same signs for all four: the rank's metal, stripes
+for few answers, paleness for a memory fading today, an empty circle for what was not tried yet.
+
+**Chosen.**
+- **A star per taught topic**, a week of lectures (D50's split weeks two), in the course's order (`sky_view`). It is
+  lit only once a self-test on it is answered, as D217 ranks it, in its rank's metal from Bronze to Mastery; a lit
+  topic still under Bronze is a grey star. Its size grows with the tier (`charts.STAR_R`).
+- **Few answers, a dashed ring**: under three answers on its week (`SKY_FEW`) the star has a dashed ring instead of
+  its glow. A star is a few pixels wide, so the board's stripes could not be seen on it.
+- **Fading, pale**: today's recall under 80 % (`SKY_PALE`, D82's "fading" and "review").
+- **The sky's geometry** (`charts.constellations`): one column for one course, two for up to four, three beyond;
+  a last row with fewer courses shares its width; a course's stars run back and forth along rows, each nudged by a
+  fixed amount drawn from its course's name and place (MD5, not Python's hash, which changes per run), so a course
+  keeps its shape from one visit to the next; lines join the lit stars in the course's colour; the night is the same
+  in the light and the dark look.
+- **Each star a link** to its week's row below: its rank, how long it holds, today's recall, its answers, its next
+  self-test and that week's cards (D87). It works without the script, and the row is lit when reached.
+- **Semester and This week**: the week's view leaves lit only the stars answered since Monday.
+- **How accurate it is**: D80's measure, the model's forecast against what the student recalled, after five
+  self-tests, said as "the map may be a little kind to you" or "hard on you".
+- **What the map cannot know**, said on the page: "recalled" is the student's judgement; a week is one star; the
+  weights are the average student's; flashcards do not move a star.
+- **"My sky"**, a share card (`sharecards.sky_card`, D224's rules: the words in the band, the stars under them).
+- Under You beside Progress, and from Progress's memory ranks ("See them as your map").
+
+**Rejected.** The board's "check a star in two minutes, three flashcards and it updates": flashcards keep their own
+schedule (D29) and do not move a topic's memory state, so the star would not change; the row offers the week's
+cards and says when its next self-test is instead. Stripes on a star, too small to see. Future weeks as stars: the
+map shows what was taught. A layout drawn by hand per course: courses differ in number and weeks.
+
+**Disclosed.** A star is the model's estimate with average weights, from answers the student grades; its thresholds
+(three answers, 80 %) are choices. The constellations' shapes are drawn, not meaningful. Checked in Chromium only, at
+phone size and 1366 px, light and dark; the card's picture takes the device's fonts.
+

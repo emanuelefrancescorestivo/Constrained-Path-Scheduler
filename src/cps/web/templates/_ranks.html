@@ -26,6 +26,7 @@
       </li>
       {% endfor %}
     </ul>
+    {% if token %}<p class="rank-map"><a href="/p/{{ token }}/sky">{{ lucide("sparkles") }}{{ _("See them as your map") }}</a></p>{% endif %}
     <details class="rank-how">
       <summary>{{ _("How ranks work") }}</summary>
       <p>{{ _("A rank says how long a topic holds 90 % without a review, by the memory model. It rises only when you recall a topic after a gap, so cramming climbs little; a break does not lower it; a self-test forgotten does. A course's rank is its weeks' median, yours all your topics' median.") }}</p>

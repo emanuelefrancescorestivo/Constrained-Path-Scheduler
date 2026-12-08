@@ -149,6 +149,7 @@ SHOW_WORDS = {
         "rank": "Your memory rank",
         "week": "Your week",
         "league": "Last week's league",
+        "sky": "My sky",
     },
     "empty": {
         "session": "A card of your session comes with a session saved in the diary.",
@@ -156,6 +157,7 @@ SHOW_WORDS = {
         "rank": "A rank comes with a self-test answered.",
         "week": "A week to show starts with a session done.",
         "league": "The league's card comes once a week of the league is over.",
+        "sky": "Your sky lights up with a self-test answered.",
     },
     "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
     # D224: the session card's scenes, after the owner's board.
@@ -1679,6 +1681,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 view["streak_count"],
             )
             return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+        if kind == "sky":
+            # D226: the map, drawn at the card's width and kept between its words and the bottom.
+            rows = charts.sky_rows(len(view["sky"]["courses"]))
+            scale = min(sharecards.W / charts.SKY_WIDTH, sharecards.SKY_ROOM / (rows * charts.SKY_ROW))
+            geo = charts.constellations(view["sky"]["courses"], scale=scale)
+            body = sharecards.sky_card(view["sky"], geo, view["handle"], view["streak_count"])
+            return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
         body = templates.get_template("showcard.svg").render(
             kind=kind,
             card=view,
@@ -1702,6 +1711,16 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
 
     # ------------------------------------------------------------ focus sessions
+
+    @app.get("/p/{token}/sky", response_class=HTMLResponse)
+    def sky_map(request: Request, token: str, week: str = "") -> HTMLResponse:
+        """D226: the map of what is known, each course a constellation, each week a star."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.sky_view(store, subscription, config.clock())
+        geo = charts.constellations(view["courses"]) if view else None
+        return page(request, "sky.html", token=token, sky=view, geo=geo, week=week == "1", tab="you")
 
     @app.get("/p/{token}/methods", response_class=HTMLResponse)
     def methods(request: Request, token: str) -> HTMLResponse:

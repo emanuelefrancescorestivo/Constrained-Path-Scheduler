@@ -16797,7 +16797,7 @@ def records_view(
 
 
 # The share cards (D221; D224 added the last session and the league).
-SHOW_KINDS = ("session", "streak", "rank", "week", "league")
+SHOW_KINDS = ("session", "streak", "rank", "week", "league", "sky")  # D226: "sky", the map
 SHOW_BACKGROUNDS = ("sky", "garden", "night", "ember")
 # D224: the last session's card in scenes drawn after the owner's board, and "photo", the student's
 # own picture behind its words, put together on the device: the picture is never sent.
@@ -16864,6 +16864,7 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
     me = social.get_profile(_store(store), subscription.token)
     found = _last_session_card(store, subscription)
     session = found if found and found["minutes"] else None
+    sky = sky_view(store, subscription, now)
     streak = day["streak"] if day else 0
     week = None
     if subscription.plan is not None:
@@ -16894,6 +16895,8 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
         "league": league_week_view(store, subscription, now),
         "streak_count": streak,
         "styles": list(SHOW_STYLES),
+        # D226: the map as a card, once a star is lit.
+        "sky": sky if sky and sky["lit"] else None,
     }
 
 
@@ -16959,6 +16962,115 @@ def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dic
         return None
     colours = {name.casefold(): index for name, index in course_colours(plan)}
     return _ranks_view(topics, _answered_topics(plan), colours)
+
+
+# D226: a star rests on few answers below this many self-tests answered on its week, and is
+# drawn pale below this recall today (D82's "fading" and "review"). Both are choices.
+SKY_FEW = 3
+SKY_PALE = 0.80
+
+
+def sky_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """The map of what is known (D226): each course a constellation, each taught topic (a
+    week of lectures) a star. A star is lit once a self-test on it is answered, in its memory
+    rank's metal (D217, `tier` None under Bronze); it rests on few answers below `SKY_FEW`,
+    and is pale while today's recall is under `SKY_PALE`. Each star says its numbers, its
+    week's Monday and cards (D87) and its next self-test; `new` counts the stars answered this
+    week; `forecast` is D80's check of the model against what the student recalled. None
+    before a topic is taught."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    local = now.astimezone(zone)
+    model = model_of(plan.settings)
+    today = _days_after(plan.settings.start, local)
+    _snapshots, _gains, state = _memory_timeline(plan, model, [today])
+    answers: dict[str, int] = {}
+    this_week: set[str] = set()
+    monday = _progress.monday(local.date())
+    for x in plan.history:
+        if x.kind in _REVIEW_KINDS and x.grade in _GRADES:
+            answers[x.title] = answers.get(x.title, 0) + 1
+            if datetime.fromisoformat(x.start).astimezone(zone).date() >= monday:
+                this_week.add(x.title)
+    following: dict[str, str] = {}
+    for s in plan.sessions:
+        if s.kind in _REVIEW_KINDS and s.title not in following and datetime.fromisoformat(s.start) > now:
+            following[s.title] = s.start
+    cards: dict[tuple[str, str], int] = {}
+    for card in flashcards.of(_store(store), subscription.token):
+        if card.week:
+            key = (course_key(card.course), card.week)
+            cards[key] = cards.get(key, 0) + 1
+    colours = {name.casefold(): index for name, index in course_colours(plan)}
+    courses: dict[str, list[dict]] = {}
+    weeks: dict[str, dict[str, str]] = {}
+    for spec in plan.specs:
+        if spec.get("available_day", 0.0) > today:
+            continue
+        name = spec["name"]
+        course = spec.get("subject", name)
+        if course not in weeks:
+            weeks[course] = {
+                f"{course} · week of {_week_label(m)}": m.isoformat()
+                for m in _teaching(subscription, course)[0]
+            }
+        week = next(
+            (m for base, m in weeks[course].items() if name == base or name.startswith(base + " (")), ""
+        )
+        memory, last = state[name]
+        recall = model.retrievability(max(today - last, 0.0), memory.stability)
+        tested = name in answers
+        found = _learning.rank(memory.stability) if tested else None
+        upcoming = following.get(name)
+        courses.setdefault(course, []).append(
+            {
+                "label": topic_words(_topic_label(name, course)),
+                "tested": tested,
+                "rank": rank_words(found),
+                "tier": found.tier if found else None,
+                "stability": memory.stability,
+                "days": round(memory.stability),
+                "recall": round(100 * recall),
+                "answers": answers.get(name, 0),
+                "few": tested and answers.get(name, 0) < SKY_FEW,
+                "pale": tested and recall < SKY_PALE,
+                "new": name in this_week,
+                "next": format_date(datetime.fromisoformat(upcoming).astimezone(zone).date(), "day_short")
+                if upcoming
+                else None,
+                "monday": week,
+                "cards": cards.get((course_key(course), week), 0) if week else 0,
+            }
+        )
+    if not courses:
+        return None
+    drawn: list[dict] = []
+    for course, stars in courses.items():
+        held = [s["stability"] for s in stars if s["tested"]]
+        middle = _learning.strength(held)
+        drawn.append(
+            {
+                "course": course,
+                "color": colours.get(course.casefold()),
+                "rank": rank_words(_learning.rank(middle)) if middle is not None else None,
+                "lit": len(held),
+                "stars": stars,
+            }
+        )
+    every = [s for c in drawn for s in c["stars"]]
+    return {
+        "courses": drawn,
+        "lit": sum(s["tested"] for s in every),
+        "total": len(every),
+        "new": sum(s["new"] for s in every),
+        "few": SKY_FEW,
+        "forecast": _insights.against_forecast(_insight_inputs(store, subscription, local)[2]),
+    }
 
 
 def _card_reps(

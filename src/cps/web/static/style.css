@@ -1312,6 +1312,7 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .art-trophy { --hue: var(--t-amber); }
 .art-rewards { --hue: var(--t-pink); }
 .art-methods { --hue: var(--t-teal); }  /* D225 */
+.art-sky { --hue: var(--t-indigo); }  /* D226 */
 .art-repeat { --hue: var(--t-green); }
 .art-hourglass { --hue: var(--t-teal); }
 .art-moon { --hue: var(--t-indigo); }
@@ -7632,3 +7633,48 @@ main.site.todo-wide { max-width: none; }
 .focus-method { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.92rem; }
 .focus-method svg { flex: none; width: 20px; height: 20px; color: var(--accent-ink); }
 .aim-what { display: block; color: var(--muted); font-size: 0.9rem; text-decoration: none; }
+
+/* D226: the map of what is known, as the evening sky in both looks. A star is a link in its
+   rank's metal (D189's `--metal-ink`), its line in its course's colour; a dashed ring when it
+   rests on few answers, pale when fading today, an empty circle until tried. */
+:root { --sky-night: #0d0f1f; --sky-ink: #e9eaf2; --sky-faint: rgb(255 255 255 / 35%); }
+.sky-count { margin: 0 0 8px; font-weight: 700; }
+.sky-figure { margin: 0; }
+.sky-map { display: block; width: 100%; max-width: 600px; height: auto; margin-inline: auto; }
+.sky-ground { fill: var(--sky-night); }
+.sky-dust { fill: var(--sky-faint); }
+.sky-line { fill: none; stroke: var(--cc, var(--sky-faint)); stroke-width: 1.2; opacity: 0.7; }
+.sky-star { color: var(--metal-ink); }
+.sky-star .sky-core { fill: currentColor; }
+.sky-star .sky-halo { fill: currentColor; opacity: 0.18; }
+.sky-star .sky-ring { fill: none; stroke: currentColor; stroke-width: 1; stroke-dasharray: 2 2; opacity: 0.85; }
+.sky-star.is-pale .sky-core { opacity: 0.55; }
+.sky-star.is-pale .sky-halo { opacity: 0.08; }
+.sky-star.is-empty .sky-hole { fill: none; stroke: var(--sky-faint); stroke-width: 1; }
+.sky-hit { fill: transparent; }
+.sky-star:focus-visible { outline: none; }
+.sky-star:focus-visible .sky-hit { stroke: var(--sky-ink); stroke-width: 1.5; }
+.sky-map.is-week .sky-star:not(.is-new), .sky-map.is-week .sky-line { opacity: 0.25; }
+.sky-label { fill: var(--sky-ink); font-size: 13px; font-weight: 700; }
+.sky-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0; padding: 0; list-style: none; font-size: 0.9rem; color: var(--muted); }
+.sky-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.sky-key { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--metal-ink, var(--muted)); }
+.sky-key.is-few { background: none; border: 1.5px dashed var(--muted); }
+.sky-key.is-pale { background: var(--muted); opacity: 0.45; }
+.sky-key.is-empty { background: none; border: 1.5px solid var(--muted); }
+.sky-acc-row { display: flex; flex-wrap: wrap; gap: 18px; margin: 0 0 8px; }
+.sky-acc-row span { display: grid; }
+.sky-acc-row small { color: var(--muted); }
+.sky-acc-row b { font-size: 1.25rem; }
+.sky-acc p:last-child { margin-bottom: 0; }
+.sky-limits { display: grid; gap: 8px; margin: 0; padding: 14px 16px 14px 34px; }
+.sky-course .section-title h2 { display: flex; align-items: center; gap: 8px; }
+.sky-course .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cc, var(--muted)); }
+.sky-weeks { margin: 0; padding: 4px 16px; list-style: none; }
+.sky-week { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 0.5px solid var(--line); scroll-margin-top: calc(var(--topbar) + 8px); }
+.sky-week:last-child { border-bottom: 0; }
+.sky-week small { display: block; color: var(--muted); }
+.sky-week:target { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+.rank-map { margin: 10px 0 0; }
+.rank-map a { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.rank-map svg { width: 18px; height: 18px; }
