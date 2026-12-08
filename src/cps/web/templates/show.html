@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {# D221: show off, after a gym log's story cards: the streak, the memory rank and the week as
    cards of 9:16, a background to choose, and the picture made on the device to share (its
-   menu) or save. Without the script, each card opens as its image. #}
+   menu) or save. Without the script, each card opens as its image.
+   D224: the last session first, in the scenes of the owner's board (a desk, a library, a night,
+   a receipt, the numbers alone) or on the student's own photo, put together on the device and
+   never sent; its words for WhatsApp, the numbers only; and last week's league. #}
 {% block title %}{{ _("Show off") }} · {{ _("Study plan") }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('showoff.js') }}"></script>{% endblock %}
 {% block main %}
@@ -10,12 +13,43 @@
   <h1>{{ _("Show off") }}</h1>
   <p>{{ _("A card of your streak, your memory rank or your week, for your stories. Nothing is posted: you choose where it goes.") }}</p>
 </div>
+<section class="card show-session" id="session" aria-labelledby="show-session-title">
+  <h2 id="show-session-title">{{ _(KIND_WORDS["session"]) }}</h2>
+  {% if view.session %}{% set src = "/p/" ~ token ~ "/show/session.svg?style=" ~ style %}
+  <nav class="show-styles" aria-label="{{ _('Style') }}">
+    {% for st in view.styles %}<a class="chip" href="/p/{{ token }}/show?style={{ st }}&amp;bg={{ bg }}#session"{% if st == style %} aria-current="true"{% endif %}>{{ _(STYLE_WORDS[st]) }}</a>{% endfor %}
+  </nav>
+  <figure class="show-card show-main">
+    {% if style == "photo" %}
+    <div class="show-photo" data-show-photo data-overlay="{{ src }}" hidden>
+      <canvas class="show-canvas" width="1080" height="1920" data-show-canvas aria-label="{{ _(KIND_WORDS['session']) }}"></canvas>
+      <label class="btn btn-sm show-pick">{{ _("Choose a photo") }}<input type="file" accept="image/*" class="visually-hidden" data-show-pick></label>
+      <small class="muted">{{ _("Your photo stays on this device: the picture is put together here, never sent.") }}</small>
+    </div>
+    <p class="hint" data-show-nophoto>{{ _("Putting your photo behind the words needs this page's script.") }}</p>
+    {% else %}
+    <img src="{{ src }}" width="270" height="480" alt="{{ _(KIND_WORDS['session']) }}: {{ _(STYLE_WORDS[style]) }}">
+    {% endif %}
+    <figcaption>
+      <span class="show-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-show-src="{{ src }}" data-show-name="session.png" hidden>{{ _("Share the picture") }}</button>
+        {% if style != "photo" %}<a class="btn btn-sm" href="{{ src }}" target="_blank" rel="noopener">{{ _("Open the image") }}</a>{% endif %}
+        {% if view.text %}<a class="btn btn-sm" href="https://wa.me/?text={{ view.text|urlencode }}" target="_blank" rel="noopener">{{ _("Send on WhatsApp") }}</a>{% endif %}
+      </span>
+      <small class="show-status" data-show-status role="status" aria-live="polite"></small>
+    </figcaption>
+  </figure>
+  {% else %}
+  <p class="muted">{{ _(EMPTY_WORDS["session"]) }}</p>
+  {% endif %}
+</section>
+<div class="section-title"><h2>{{ _("More cards") }}</h2></div>
 <nav class="show-bgs" aria-label="{{ _('Background') }}">
-  {% for b in view.backgrounds %}<a class="show-bg bg-{{ b }}" href="/p/{{ token }}/show?bg={{ b }}"{% if b == bg %} aria-current="true"{% endif %}><span class="visually-hidden">{{ _(BG_WORDS[b]) }}</span></a>{% endfor %}
+  {% for b in view.backgrounds %}<a class="show-bg bg-{{ b }}" href="/p/{{ token }}/show?bg={{ b }}&amp;style={{ style }}"{% if b == bg %} aria-current="true"{% endif %}><span class="visually-hidden">{{ _(BG_WORDS[b]) }}</span></a>{% endfor %}
 </nav>
 <div class="show-cards">
   {% for kind in kinds %}{% set ready = view[kind] %}
-  <figure class="card show-card">
+  <figure class="card show-card" id="{{ kind }}">
     {% if ready %}
     <img src="/p/{{ token }}/show/{{ kind }}.svg?bg={{ bg }}" width="270" height="480" alt="{{ _(KIND_WORDS[kind]) }}" loading="lazy">
     <figcaption><b>{{ _(KIND_WORDS[kind]) }}</b>

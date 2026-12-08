@@ -100,6 +100,8 @@ ignore = [
 "src/cps/locales/*.py" = ["E501"]
 # The tips' covers (D164) are SVG path data, one shape per line; cut, they read worse.
 "src/cps/web/covers.py" = ["E501"]
+# The share cards' scenes (D224) are SVG too, one element per line, for the same reason.
+"src/cps/web/sharecards.py" = ["E501"]
 
 [tool.mypy]
 # No python_version: numpy's stubs need 3.12 syntax, so mypy checks with the

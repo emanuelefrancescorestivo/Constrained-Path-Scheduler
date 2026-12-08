@@ -1599,3 +1599,16 @@ an error. Status: fixed before release: `pyproject.toml` ships `templates/*.svg`
 not on it, so when D201 brought Spanish the 23 names and lines were missed, and a Spanish page said "Paper",
 "Night sky", "Teal". Status: fixed: the Spanish entries are written, and the test now reads the three tables, so
 a theme or accent added without its four languages fails.
+
+**152. The share cards' words were outside the translation check.** Found on 2026-12-07 while adding D224:
+`tests/test_i18n.py` read the templates ending in `.html` and a list of tables, but D221's card template is
+`showcard.svg` and its page's words (`SHOW_WORDS`) sat inside `create_app`, out of the test's reach. D221's words had
+all been translated by hand, so nothing was missing; a sentence added there later would have slipped through, as
+AUDIT 151's did. Status: fixed: the test reads the SVG templates too, and `SHOW_WORDS` is a module table it lists.
+
+**153. A friend with no point could move up a league.** Found on 2026-12-07 on the public demo after D223: at a
+week's start every friend has zero points, and the podium showed three of them, ties broken by name. The rule was
+D189's: the top three by rank move up at the week's end, so in a week where nobody studied, three friends would have
+moved up for their names. Status: fixed, the owner's rule ("chi ha 0 punti non sale"): `crests.league_move` moves
+nobody up without a point, and the podium holds only those who go up, so at a week's start it is empty and says the
+first session done takes a step. `tests/test_crests.py`.

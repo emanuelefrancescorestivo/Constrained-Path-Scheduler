@@ -30,7 +30,20 @@
 <text x="540" y="1010" text-anchor="middle" font-family="{{ FONT }}" font-size="62" font-weight="700" fill="#ffffff">{{ _("sessions this week") }}</text>
 {%- if w.added %}<text x="540" y="1300" text-anchor="middle" font-family="{{ FONT }}" font-size="170" font-weight="800" fill="#ffffff">+{{ w.added }}</text>
 <text x="540" y="1400" text-anchor="middle" font-family="{{ FONT }}" font-size="62" font-weight="700" fill="#ffffff">{{ _n("memory day", "memory days", w.added) }}</text>{% endif %}
+{%- elif kind == "league" and card.league %}{% set l = card.league %}
+{#- D224: the league's week, the step in the metal of the league reached (D223), the place's tint. #}
+{%- set S = {"silver": [("#f5f7fa", "#b7c0ca", "#5f6873"), ("#e9edf1", "#a6b0bb", "#56606b"), ("#f4e8dd", "#baaca3", "#645c59")], "gold": [("#fbe08a", "#d9a521", "#8c6510"), ("#fff6d8", "#e2cf92", "#94835a"), ("#f9d88f", "#d2992d", "#835a14")], "ice": [("#e8f7fd", "#6cc4e6", "#2d6f8c"), ("#ecf7fc", "#82c3de", "#3c6d84"), ("#ebe8df", "#86afb7", "#40616b")], "aurora": [("#c8f5e0", "#3ddc97", "#1d6b5c"), ("#d6f6e8", "#62d4a6", "#316a63"), ("#d5e6cb", "#65c07f", "#355e49")]} %}
+<path d="M540 300 640 358v116L540 532 440 474V358Z" fill="#ffffff" opacity="0.9"/>
+{%- if l.place %}{% set c = S.get(l.step_metal, S["gold"])[l.place - 1] %}
+<defs><linearGradient id="step" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{{ c[0] }}"/><stop offset="0.3" stop-color="{{ c[1] }}"/><stop offset="1" stop-color="{{ c[2] }}"/></linearGradient></defs>
+<path d="M540 640 790 1040H290Z" fill="#ffffff" opacity="0.14"/>
+<rect x="340" y="820" width="400" height="260" rx="28" fill="url(#step)"/>
+<text x="540" y="990" text-anchor="middle" font-family="{{ FONT }}" font-size="160" font-weight="800" fill="#000000" opacity="0.55">{{ l.place }}</text>
 {%- endif %}
-<text x="96" y="1800" font-family="{{ FONT }}" font-size="40" font-weight="600" fill="#ffffff" opacity="0.85">{{ _("Study plan") }} · {{ _("a model's estimate") if kind != "streak" else _("studied, day by day") }}</text>
+<text x="540" y="1290" text-anchor="middle" font-family="{{ FONT }}" font-size="{{ 96 if (l.league_name|length) < 16 else 76 }}" font-weight="800" fill="#ffffff">{% if l.up %}{{ _("Up to the {league}", league=l.league_name) }}{% elif l.down %}{{ _("Down to the {league}", league=l.league_name) }}{% else %}{{ _("Staying in the {league}", league=l.league_name) }}{% endif %}</text>
+<text x="540" y="1390" text-anchor="middle" font-family="{{ FONT }}" font-size="58" font-weight="600" fill="#ffffff" opacity="0.9">{{ _n("{rank} of {size}, with {n} point.", "{rank} of {size}, with {n} points.", l.points, rank=l.rank, size=l.size) }}</text>
+<text x="540" y="1470" text-anchor="middle" font-family="{{ FONT }}" font-size="44" fill="#ffffff" opacity="0.8">{{ _("The week of {first} to {last}", first=l.week, last=l.week_end) }}</text>
+{%- endif %}
+<text x="96" y="1800" font-family="{{ FONT }}" font-size="40" font-weight="600" fill="#ffffff" opacity="0.85">{{ _("Study plan") }} · {{ _("a model's estimate") if kind in ("rank", "week") else _("studied, day by day") if kind == "streak" else _("among friends") }}</text>
 </svg>
 {%- endautoescape %}

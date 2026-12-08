@@ -129,14 +129,27 @@ def test_every_family_climbs_four_tiers_with_its_own_icon():
 
 def test_the_top_three_move_up_and_the_bottom_three_only_without_three_days():
     # A table of three moves no one.
-    assert [crests.league_move(r, 3, 0) for r in (1, 2, 3)] == [0, 0, 0]
+    assert [crests.league_move(r, 3, 0, points=10) for r in (1, 2, 3)] == [0, 0, 0]
     # Of four to six, the top three move up and nobody down.
-    assert [crests.league_move(r, 4, 0) for r in (1, 2, 3, 4)] == [1, 1, 1, 0]
-    assert [crests.league_move(r, 6, 0) for r in range(1, 7)] == [1, 1, 1, 0, 0, 0]
+    assert [crests.league_move(r, 4, 0, points=10) for r in (1, 2, 3, 4)] == [1, 1, 1, 0]
+    assert [crests.league_move(r, 6, 0, points=10) for r in range(1, 7)] == [1, 1, 1, 0, 0, 0]
     # Of ten, the bottom three move down, unless they studied on three days of the week.
-    assert [crests.league_move(r, 10, 0) for r in range(1, 11)] == [1, 1, 1, 0, 0, 0, 0, -1, -1, -1]
-    assert crests.league_move(10, 10, crests.LEAGUE_FLOOR_DAYS) == 0
-    assert crests.league_move(10, 10, crests.LEAGUE_FLOOR_DAYS - 1) == -1
+    assert [crests.league_move(r, 10, 0, points=10) for r in range(1, 11)] == [
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        -1,
+        -1,
+    ]
+    assert crests.league_move(10, 10, crests.LEAGUE_FLOOR_DAYS, points=0) == 0
+    assert crests.league_move(10, 10, crests.LEAGUE_FLOOR_DAYS - 1, points=0) == -1
+    # AUDIT 153: nobody moves up without a point, however the ties fall by name.
+    assert [crests.league_move(r, 4, 0, points=0) for r in (1, 2, 3)] == [0, 0, 0]
     # Bronze is the floor, Aurora the top.
     assert crests.next_league(0, -1) == 0 and crests.next_league(4, 1) == 4 and crests.next_league(1, 1) == 2
 
@@ -307,8 +320,9 @@ def web(tmp_path, league):
         yield client
 
 
-def test_community_shows_the_league_with_each_friend_s_avatar(web, league):
+def test_community_shows_the_league_with_each_friend_s_avatar(tmp_path, web, league):
     ada = league[0]
+    _points(tmp_path, league)  # AUDIT 153: the podium is for those with a point
     page = web.get(f"/p/{ada.token}/community").text
     assert 'id="league"' in page and "Bronze league" in page
     # D223: four play, so the table moves people: the top three on the podium, the fourth below.
@@ -350,15 +364,24 @@ def test_today_says_last_week_s_league_on_monday(tmp_path, web, league):
 # --------------------------------------------------------------------------- #
 
 
+def _points(tmp_path, league):
+    """This week, ada logs three sessions, bea two, cyd one, dan none."""
+    for sub, n in zip(league, (3, 2, 1, 0), strict=True):
+        if n:
+            _log(tmp_path, service.load_subscription(tmp_path, sub.token), date(2026, 9, 28), n=n)
+
+
 def test_the_podium_s_steps_wear_the_league_they_climb_to(tmp_path, league):
     # Bronze climbs to Silver, Silver to Gold, Gold to Ice, Ice to Aurora; Aurora keeps its own.
     assert [service._step_metal(t) for t in range(5)] == ["silver", "gold", "ice", "aurora", "aurora"]
+    _points(tmp_path, league)
     view = service.league_view(tmp_path, league[0], NOW)
     assert [r["rank"] for r in view["podium"]] == [1, 2, 3] and [r["rank"] for r in view["below"]] == [4]
     assert (view["league"], view["step_metal"], view["lower_metal"]) == ("bronze", "silver", "bronze")
 
 
-def test_community_draws_the_podium_two_one_three(web, league):
+def test_community_draws_the_podium_two_one_three(tmp_path, web, league):
+    _points(tmp_path, league)
     page = unescape(web.get(f"/p/{league[0].token}/community").text)
     stage = page[page.index('<ol class="podium step-silver">') :]
     places = re.findall(r'class="podium-place (p\d)', stage)
@@ -368,8 +391,21 @@ def test_community_draws_the_podium_two_one_three(web, league):
     assert '<span class="league-pill pill-bronze">Staying in Bronze league</span>' in page
     css = (Path(service.__file__).parent / "web" / "static" / "style.css").read_text(encoding="utf-8")
     assert (
-        ".podium-place.p1 { order: 2; } .podium-place.p2 { order: 1; } .podium-place.p3 { order: 3; }" in css
+        ".podium-place.p1 { grid-column: 2; grid-row: 1; } .podium-place.p2 { grid-column: 1; grid-row: 1; }"
+        in css
     )
+
+
+def test_nobody_climbs_the_podium_without_a_point(tmp_path, web, league):
+    """AUDIT 153: at a week's start, all at zero, the podium is empty and nobody moves up;
+    a friend with a point stands on it alone."""
+    view = service.league_view(tmp_path, league[0], NOW)
+    assert view["enough"] and view["podium"] == [] and {r["zone"] for r in view["below"]} == {"stay"}
+    page = unescape(web.get(f"/p/{league[0].token}/community").text)
+    assert 'class="podium ' not in page and "the first session done takes a step on the podium" in page
+    _log(tmp_path, service.load_subscription(tmp_path, league[2].token), date(2026, 9, 28))
+    view = service.league_view(tmp_path, league[0], NOW)
+    assert [r["handle"] for r in view["podium"]] == ["cyd"]
 
 
 def test_a_table_that_moves_no_one_keeps_its_list(tmp_path, web, league):
@@ -396,6 +432,11 @@ def test_the_week_s_own_screen_puts_the_student_on_their_step(tmp_path, web, lea
     assert "From Monday you play in the Silver league." in page
     assert '<span class="podium-step"><span>1</span></span>' in page
     assert "The week of 28 September to 4 October" in page
+    # D224: its card to share, the step in the metal of the league reached.
+    assert f'href="/p/{ada.token}/show#league"' in page
+    card = web.get(f"/p/{ada.token}/show/league.svg")
+    assert card.status_code == 200 and "Up to the Silver league" in unescape(card.text)
+    assert 'stop-color="#f5f7fa"' in card.text  # the first step's silver
 
 
 def test_off_the_podium_the_week_s_screen_has_no_step(tmp_path, league):

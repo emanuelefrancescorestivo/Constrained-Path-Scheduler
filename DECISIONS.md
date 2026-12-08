@@ -8948,3 +8948,35 @@ A "Share" button on the week's screen: a league card for stories belongs to the 
 **Disclosed.** The 30 % mixes and the cones are taste, the owner's pick from mock-ups. Checked in Chromium only, at
 phone size and 1440 × 900, light and dark; Today's card with the app's stylesheet on its own, since the demo's
 Today shows another message first.
+
+## D224. Sharing a session, on a scene or on your own photo
+
+The owner, 2026-12-07: "sharing on Instagram, on WhatsApp, etc.", "templates like the one with the coffee", and "let
+the user upload a photo of their notes, or of whatever they want". A board of eight cards drawn at their true size
+(1080 × 1920, the story's safe band kept) came first; D221 had made the streak, the rank and the week into cards.
+
+**Chosen.**
+- **The last session first** (`_last_session_card`): the diary's newest session, as its share card says it: the
+  course, how long, the day, and what that day's self-tests of the course showed when it was saved (D218). Five
+  scenes from the board, drawn on the server (`web/sharecards.py`): a desk with a coffee, a library, a night with a
+  lamp, a receipt, the numbers alone. Every scene keeps one plan: the words in one band (y 250 to about 1040), the
+  scene's objects only below it, nothing where a story's own buttons sit; a long course name is drawn smaller rather
+  than cut (`fit`), and a block left empty closes up.
+- **Your photo**: the words alone on a light card over a clear ground, and the student's own picture under them,
+  put together on the device (`showoff.js`: the file read with `createImageBitmap`, drawn to cover the card on a
+  canvas, the server's words laid over it). The picture is never sent: no form, no upload, nothing fetched but the
+  words. Without the script the page says the photo needs it.
+- **WhatsApp**: a link to WhatsApp with the card's words (`share_text`), the numbers only, no address, so nothing of
+  the plan leaves with them; the picture goes the same way through the phone's share sheet (D221's button).
+- **Last week's league as a card** (D223's week, its step in the metal of the league reached), and "Share" on the
+  week's own screen opens it.
+
+**Rejected.** A public page for the session, so a link in WhatsApp shows a preview: it would publish a page about a
+student, the owner's decision (asked, not answered). Uploading the photo to draw it on the server: the picture would
+leave the phone for nothing the device cannot do. The board's "polaroid", written by hand: its font waits for the
+owner's yes (D222). The board's "my sky": the map of what is known is not built yet. A curve on the scenes, which the
+board drew under the numbers: it meant nothing the session measured.
+
+**Disclosed.** A card drawn as a picture takes the device's fonts (D221); a long word in another language may still
+run wide, `fit` being an average letter's width. The share sheet was not tried (headless Chromium has none); the
+photo was put together in Chromium from a file, at phone size and 1440 × 900, light and dark.

@@ -85,7 +85,7 @@
    2, 1, 3. The rest below, each zone under a pill in its league's metal. #}
 {% macro league_podium(lg, token) -%}
 {% from "_people.html" import avatar %}
-<p class="league-pill pill-{{ lg.step_metal }}">{{ _("Moving up to {league}", league=lg.next_league) if not lg.top else _("The top of the leagues") }}</p>
+{% if lg.podium %}<p class="league-pill pill-{{ lg.step_metal }}">{{ _("Moving up to {league}", league=lg.next_league) if not lg.top else _("The top of the leagues") }}</p>
 <ol class="podium step-{{ lg.step_metal }}">
   {% for r in lg.podium %}
   <li class="podium-place p{{ r.rank }}{% if r.me %} me{% endif %}">
@@ -97,6 +97,7 @@
   </li>
   {% endfor %}
 </ol>
+{% else %}<p class="hint podium-empty">{{ _("Nobody has a point yet this week: the first session done takes a step on the podium.") }}</p>{% endif %}
 <ol class="league-rows podium-below">
   {% for r in lg.below %}
   {% if loop.first and r.zone != "down" %}<li class="league-zone"><span class="league-pill pill-{{ lg.league }}">{{ _("Staying in {league}", league=lg.league_name) }}</span></li>{% endif %}
