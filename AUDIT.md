@@ -1629,3 +1629,10 @@ Status: fixed: the walk skips Moodle's step and the pledge (signing it with its 
 Today), and was run again on `cps web` and `cps demo`: 11 taps to Today, 17 to a first session saved, no script
 error.
 
+**156. The weight of a first visit to Today counted a font Today never fetches.** Found on 2026-12-08 while adding
+D228's handwriting: `benchmarks/page_weight.py` follows every font the stylesheet names, the extended subsets aside,
+so since D200 it counted Latin Modern Math, 382.5 KB that a browser fetches only for a page that draws MathML;
+Chromium's network log of Today shows Plus Jakarta Sans's Latin face alone (and since D228 Caveat's). The benchmark
+printed 1180 KB, 591 KB with gzip, 382.5 KB of them the maths font. Status: fixed: the benchmark leaves the maths
+font out of Today and says why; with D228 it prints 849 KB, 260 KB with gzip.
+

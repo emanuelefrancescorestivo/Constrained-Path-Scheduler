@@ -36,6 +36,7 @@ from cps.web import Config, create_app
 NAMED = re.compile(r'<(?:script[^>]*\bsrc|link[^>]*\bhref)="(/static/[^"]+)"')
 IMPORTS = re.compile(r'^\s*import\b[^"\']*["\'](\.{1,2}/[^"\']+)["\']', re.M)
 FONTS = re.compile(r'url\("?([^")]+\.woff2)"?\)')
+MATHS_ONLY = {"fonts/latinmodern-math.woff2"}  # Today draws no mathematics
 
 
 def files_of(web: TestClient, html: str, base: str) -> dict[str, bytes]:
@@ -55,8 +56,13 @@ def files_of(web: TestClient, html: str, base: str) -> dict[str, bytes]:
         if path.endswith(".js"):
             queue += [urljoin(url, spec) for spec in IMPORTS.findall(answer.text)]
         elif path.endswith(".css"):
-            # Only the Latin faces: the extended ones load for other alphabets only.
-            queue += [urljoin(url, spec) for spec in FONTS.findall(answer.text) if "-ext" not in spec]
+            # Only the Latin faces: the extended ones load for other alphabets only. Nor the maths
+            # font: a browser fetches it only for a page that draws MathML (D200, AUDIT 156).
+            queue += [
+                urljoin(url, spec)
+                for spec in FONTS.findall(answer.text)
+                if "-ext" not in spec and spec not in MATHS_ONLY
+            ]
     return found
 
 

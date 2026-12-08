@@ -4,6 +4,8 @@
 
 ### Added
 
+- Handwriting (DECISIONS.md D228): what Spark says, Today's date and your pledge are written in Caveat, a hand
+  shipped with the app like its other fonts.
 - A pledge ends the first run (DECISIONS.md D227): "This week I study 4 sessions", the plan's own number, signed by
   holding a circle; then start now, later today or tomorrow after a class, the plan's own moments. The week after,
   Today says how it went, without reproach, and leads to this week's pledge.
@@ -41,6 +43,7 @@
 
 - "Self-test" is named one way again in Italian and French (AUDIT 154).
 - The benchmark of a new student's first minutes walks the first run's Moodle step and pledge again (AUDIT 155).
+- The weight of a first visit to Today no longer counts the maths font, which Today never fetches (AUDIT 156).
 - Nobody moves up a league without a point: a week where friends tie at zero sends no one up (AUDIT 153).
 - The share cards' words are checked for every language like the rest of the app (AUDIT 152).
 - Appearance's themes and accents are in Spanish too (AUDIT 151).

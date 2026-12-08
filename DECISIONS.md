@@ -9094,3 +9094,31 @@ sign makes a pledge kept more often is for the pilot. One and a half seconds, th
 25 minutes are choices. The first run is one step longer, 7 steps: 11 taps from the home page to Today and 17 to a first session saved, Moodle's step and the pledge each skipped, against 9 and 15 before D216 (`benchmarks/screen_load.mjs`, which since D216 could not walk the first run, AUDIT 155). Checked in Chromium
 only, at phone size and 1366 px, light and dark, held with a pointer and without the script.
 
+## D228. The handwriting: Caveat
+
+D222 left it out: "The handwriting for Spark's notes (Caveat): a new font shipped with the app, the owner's to
+approve, so it waits." The owner, 2026-12-08: "yes to the Caveat font, go ahead".
+
+**Chosen.**
+- **The app's own files**, as Plus Jakarta Sans is (D139): Caveat 600 from Google Fonts' Latin and Latin Extended
+  subsets (French, Italian and Spanish are in the first), under the SIL Open Font License, shipped in `fonts/` with
+  `OFL-Caveat.txt`. Nothing is fetched from Google: its servers would see every student's address. One weight, not
+  the variable font: 51 KB for the Latin subset instead of 75.
+- **Where it is written by hand**, after the notebook board the owner chose (D222): what Spark says (the first run's
+  lines and Spark's line on Today), Today's date under the greeting, and the pledge's sentence (D227). Each is set
+  larger than the text it replaces, as Caveat runs small. A token, `--font-hand`, with the device's own script faces
+  after Caveat while it loads (`font-display: swap`).
+- **Never** advice, a tip's evidence, explanations or numbers to compare: handwriting reads slower at length, and
+  the board kept those in the text face too.
+
+**Rejected.** The variable font, for one weight. Handwriting the streak's count and the records' numbers, as the
+board did: numbers to compare read better in the text face, with its even figures. Preloading Caveat on every page:
+only Today and the first run's pages draw it, and a preload would cost every other page its bytes.
+
+**Measured.** A first visit to Today fetches Caveat's Latin file, 50 KB of 849 KB (260 KB with gzip, which cannot
+shrink a font), `benchmarks/page_weight.py`. Chromium's network log of Today shows the two Latin faces and nothing
+else, which found AUDIT 156: the benchmark had counted the maths font, which a browser fetches only for MathML.
+
+**Disclosed.** Whether students read handwriting as warmer or harder is for the pilot. Checked in Chromium only, at
+phone size and 1366 px, light and dark.
+

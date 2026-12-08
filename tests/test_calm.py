@@ -99,7 +99,12 @@ def test_the_type_faces_are_the_apps_own_files_with_their_licences(web):
         font = web.get(f"/static/fonts/{name}.woff2")
         assert font.status_code == 200 and font.headers["content-type"] == "font/woff2"
         assert font.content[:4] == b"wOF2"
-    for licence in ("OFL-PlusJakartaSans.txt",):
+    # D228: Caveat, the handwriting, the same way: two subsets, one weight, its licence beside it.
+    for name in ("caveat-latin", "caveat-latin-ext"):
+        assert f'url("fonts/{name}.woff2")' in css
+        font = web.get(f"/static/fonts/{name}.woff2")
+        assert font.status_code == 200 and font.content[:4] == b"wOF2"
+    for licence in ("OFL-PlusJakartaSans.txt", "OFL-Caveat.txt"):
         assert "SIL Open Font License, Version 1.1" in (STATIC / "fonts" / licence).read_text(
             encoding="utf-8"
         )
