@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_rank.html" import rank_chip %}
+{% block title %}{{ course.course }} · {{ _("Your map") }} · {{ _("Study plan") }}{% endblock %}
+{% block body_class %} is-immersive{% endblock %}
+{% block head %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endblock %}
+{% block spark %}{% endblock %}
+{% block main %}
+{# D230: one course as a solar system, the focus the galaxy leads to. The course is the sun; each
+   taught week a planet on its own orbit, in its memory rank's metal as on the galaxy; the week's
+   topics its moons, from the course's program or its plan from Moodle. A planet is a link to its
+   own numbers in the sheet beside it (`?w=`), so it works without a script; with one, the system
+   pans and zooms within its rim. Topics have no memory of their own in the model: they share
+   their week's light, which the sheet says. #}
+{% set RANK_METAL = {"bronze": "bronze", "silver": "silver", "gold": "gold", "ice": "ice", "mastery": "aurora"} %}
+{% set s = course.stars[chosen] %}{% set here = geo.planets[chosen] %}
+{% set total = universe.courses | length %}
+<section class="map-stage system-stage {% if course.color is not none %}c{{ course.color }}{% else %}cn{% endif %}" aria-labelledby="map-title">
+  <header class="map-head">
+    <a class="map-btn" href="/p/{{ token }}/sky" aria-label="{{ _('Your map') }}">{{ lucide("chevron-left") }}</a>
+    <div class="grow">
+      <h1 id="map-title">{{ course.course }}</h1>
+      <p>{{ _("{lit} stars lit of {total}", lit=course.lit, total=course.stars | length) }}</p>
+    </div>
+    {% if course.rank %}{{ rank_chip(course.rank) }}{% endif %}
+  </header>
+  <div class="system-body">
+    <div class="system-view">
+      <svg id="system" class="map-svg" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}" role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=course.lit, total=course.stars | length) }}">
+        <circle class="map-rim" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.middle - 4 }}"></circle>
+        {% for p in geo.planets %}<circle class="system-orbit" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ p.orbit }}"></circle>{% endfor %}
+        <circle class="system-glow" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.sun * 2.2 }}"></circle>
+        <circle class="system-sun" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.sun }}"></circle>
+        {% for st in course.stars %}{% set p = geo.planets[loop.index0] %}
+        <a href="/p/{{ token }}/sky/{{ n }}?w={{ loop.index0 }}#week" class="sky-star{% if st.tested %} metal-{{ RANK_METAL[st.tier] if st.tier else 'none' }}{% else %} is-empty{% endif %}{% if st.few %} is-few{% endif %}{% if st.pale %} is-pale{% endif %}{% if loop.index0 == chosen %} is-chosen{% endif %}"{% if loop.index0 == chosen %} aria-current="true"{% endif %}>
+          <title>{{ st.label }}: {% if st.rank %}{{ st.rank.name }}{% elif st.tested %}{{ _("under Bronze") }}{% else %}{{ _("not tried yet") }}{% endif %}</title>
+          {% for m in p.moons %}<circle class="system-moon" cx="{{ m.x }}" cy="{{ m.y }}" r="{{ m.r }}"></circle>{% endfor %}
+          {% if st.tested %}<circle class="sky-halo" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r * 1.9) | round(1) }}"></circle><circle class="sky-core" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>
+          {% if st.few %}<circle class="sky-ring" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r + 8) | round(1) }}"></circle>{% endif %}
+          {% else %}<circle class="sky-hole" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>{% endif %}
+          {% if loop.index0 == chosen %}<circle class="system-pick" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r + 30) | round(1) }}"></circle>{% endif %}
+          <text class="system-number" x="{{ p.x }}" y="{{ (p.y + p.r + 34) | round(1) }}" text-anchor="middle" font-size="28">{{ loop.index }}</text>
+          <circle class="sky-hit" cx="{{ p.x }}" cy="{{ p.y }}" r="34"></circle>
+        </a>{% endfor %}
+      </svg>
+      <div class="map-zoom" data-zoom-for="system" hidden>
+        <button type="button" class="map-btn" data-zoom="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>
+        <button type="button" class="map-btn" data-zoom="out" aria-label="{{ _('Zoom out') }}"><span class="map-minus" aria-hidden="true">−</span></button>
+        <button type="button" class="map-btn" data-zoom="fit" aria-label="{{ _('See it all') }}">{{ lucide("target") }}</button>
+      </div>
+    </div>
+    <aside class="system-sheet" id="week" aria-label="{{ s.label }}">
+      <p class="kicker">{{ _("Week {n}", n=chosen + 1) }} · {{ s.label }}</p>
+      <p class="system-state">{% if s.tested %}{% if s.rank %}{{ rank_chip(s.rank) }}{% else %}<span>{{ _("under Bronze") }}</span>{% endif %}<span>{% if s.days %}{{ _n("holds {n} day", "holds {n} days", s.days) }}{% else %}{{ _("holds under a day") }}{% endif %} · {{ _("{n} % today", n=s.recall) }} · {{ _n("{n} answer", "{n} answers", s.answers) }}</span>{% else %}<span>{{ _("not tried yet") }}</span>{% endif %}</p>
+      {% if s.next %}<p class="muted">{{ _("Next self-test: {day}", day=s.next) }}</p>{% endif %}
+      {% if s.moons %}
+      <h2 class="system-moons-title">{{ _("Its topics") }}</h2>
+      <ul class="system-moons">{% for m in s.moons %}<li><span class="moon-dot" aria-hidden="true"></span>{{ m }}</li>{% endfor %}</ul>
+      <p class="hint">{{ _("Topics share their week's light: the model knows a week of lectures, not each topic.") }}</p>
+      {% else %}
+      <p class="hint">{{ _("No topics for this week yet: they appear as moons once the course's program, or its plan from Moodle, names them.") }}{% if course.topics_index is not none %} <a href="/p/{{ token }}/topics/{{ course.topics_index }}">{{ _("Add the topics") }}</a>{% endif %}</p>
+      {% endif %}
+      {% if s.cards and s.monday %}<p><a class="btn btn-tinted btn-block" href="/p/{{ token }}/cards/review?course={{ course.course | urlencode }}&amp;week={{ s.monday }}">{{ _n("{n} card", "{n} cards", s.cards) }}</a></p>{% endif %}
+      <nav class="system-nav" aria-label="{{ _('Your courses') }}">
+        {% if n > 0 %}<a href="/p/{{ token }}/sky/{{ n - 1 }}">‹ {{ universe.courses[n - 1].course }}</a>{% else %}<span></span>{% endif %}
+        {% if n + 1 < total %}<a href="/p/{{ token }}/sky/{{ n + 1 }}">{{ universe.courses[n + 1].course }} ›</a>{% endif %}
+      </nav>
+    </aside>
+  </div>
+</section>
+{% endblock %}

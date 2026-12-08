@@ -1,46 +1,66 @@
 {% extends "base.html" %}
 {% from "_rank.html" import rank_chip %}
 {% block title %}{{ _("Your map") }} · {{ _("Study plan") }}{% endblock %}
+{% block body_class %}{% if universe %} is-immersive{% endif %}{% endblock %}
+{% block head %}{% if universe %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endif %}{% endblock %}
+{% block spark %}{% endblock %}
 {% block main %}
-{# D226 (the owner's pick of four maps, "B · the constellations"): what you know as the evening
-   sky. Each course a constellation, each taught week a star in its memory rank's metal (D217),
-   larger the longer it holds; a dashed ring when it rests on few answers, pale when today's
-   recall is fading, an empty circle until a self-test of that week is answered. A star is a link
-   to its week's row below, which says its numbers, its cards and its next self-test. #}
+{# D226, D230 (the owner, of the proposals: "A for the whole view and C for the focus on one
+   course with its topics"): what you know as a galaxy, the whole screen. Each course an arm
+   turning out from the core, each taught week a star along it in its memory rank's metal
+   (D217), larger the longer it holds; a dashed ring when it rests on few answers, pale when
+   today's recall is fading, an empty circle until a self-test of that week is answered. An arm
+   is a link to its course's solar system. The universe ends at its rim: the map pans and zooms
+   within it with the script, and without it shows the whole. The numbers and limits follow
+   under the first screen. #}
 {% set RANK_METAL = {"bronze": "bronze", "silver": "silver", "gold": "gold", "ice": "ice", "mastery": "aurora"} %}
+{% if not universe %}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
 <div class="page-title">
   <h1>{{ _("Your map") }}</h1>
-  <p>{{ _("Each course a constellation, each week a star") }}</p>
+  <p>{{ _("Each course an arm of your galaxy, each week a star") }}</p>
 </div>
-{% if not sky %}
 <p class="card hint">{{ _("Your map starts with the first week of lectures: each week becomes a star when you answer a self-test on it.") }}</p>
 {% else %}
-<nav class="segmented seg-links" aria-label="{{ _('Which stars') }}">
-  <a href="/p/{{ token }}/sky"{% if not week %} aria-current="page"{% endif %}>{{ _("Semester") }}</a>
-  <a href="/p/{{ token }}/sky?week=1"{% if week %} aria-current="page"{% endif %}>{{ _("This week") }}</a>
-</nav>
-<p class="sky-count">{% if week %}{{ _n("{n} star tested this week", "{n} stars tested this week", sky.new) }}{% else %}{{ _("{lit} stars lit of {total}", lit=sky.lit, total=sky.total) }}{% endif %}</p>
-<figure class="sky-figure">
-<svg class="sky-map{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.width }} {{ geo.height }}" role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=sky.lit, total=sky.total) }}">
-  <rect class="sky-ground" width="{{ geo.width }}" height="{{ geo.height }}" rx="14"></rect>
-  {% for x, y in geo.dust %}<circle class="sky-dust" cx="{{ x }}" cy="{{ y }}" r="0.6"></circle>{% endfor %}
-  {% for c in sky.courses %}{% set g = geo.courses[loop.index0] %}{% set ci = loop.index0 %}
-  <g class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
-    {% if g.line %}<polyline class="sky-line" points="{{ g.line }}"></polyline>{% endif %}
-    {% for s in c.stars %}{% set p = g.stars[loop.index0] %}
-    <a href="#w-{{ ci }}-{{ loop.index0 }}" class="sky-star{% if s.tested %} metal-{{ RANK_METAL[s.tier] if s.tier else 'none' }}{% else %} is-empty{% endif %}{% if s.few %} is-few{% endif %}{% if s.pale %} is-pale{% endif %}{% if s.new %} is-new{% endif %}">
-      <title>{{ c.course }}, {{ s.label }}: {% if s.rank %}{{ s.rank.name }}{% elif s.tested %}{{ _("under Bronze") }}{% else %}{{ _("not tried yet") }}{% endif %}</title>
-      {% if s.tested %}{% if not s.few %}<circle class="sky-halo" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r * 2.6) | round(1) }}"></circle>{% endif %}
-      <circle class="sky-core" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>
-      {% if s.few %}<circle class="sky-ring" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r + 2.6) | round(1) }}"></circle>{% endif %}
-      {% else %}<circle class="sky-hole" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>{% endif %}
-      <circle class="sky-hit" cx="{{ p.x }}" cy="{{ p.y }}" r="12"></circle>
+<section class="map-stage" aria-labelledby="map-title">
+  <header class="map-head">
+    <a class="map-btn" href="/p/{{ token }}/you" aria-label="{{ _('You') }}">{{ lucide("chevron-left") }}</a>
+    <div class="grow">
+      <h1 id="map-title">{{ _("Your map") }}</h1>
+      <p>{% if week %}{{ _n("{n} star tested this week", "{n} stars tested this week", universe.new) }}{% else %}{{ _("{lit} stars lit of {total}", lit=universe.lit, total=universe.total) }}{% endif %}</p>
+    </div>
+    <a class="map-chip{% if week %} is-on{% endif %}" href="/p/{{ token }}/sky{% if not week %}?week=1{% endif %}" aria-pressed="{{ 'true' if week else 'false' }}">{{ _("This week") }}</a>
+  </header>
+  <svg id="galaxy" class="map-svg{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}" role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=universe.lit, total=universe.total) }}">
+    <circle class="map-rim" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.middle - 4 }}"></circle>
+    {% for x, y in geo.dust %}<circle class="sky-dust" cx="{{ x }}" cy="{{ y }}" r="1.6"></circle>{% endfor %}
+    <defs><radialGradient id="galaxy-core"><stop offset="0" stop-color="currentColor" stop-opacity="0.75"></stop><stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop><stop offset="1" stop-color="currentColor" stop-opacity="0"></stop></radialGradient></defs>
+    <circle class="galaxy-core" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="110" fill="url(#galaxy-core)"></circle>
+    {% for c in universe.courses %}{% set a = geo.arms[loop.index0] %}
+    <a href="/p/{{ token }}/sky/{{ loop.index0 }}" class="galaxy-arm {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
+      <title>{{ c.course }}: {{ _("{lit} stars lit of {total}", lit=c.lit, total=c.stars | length) }}</title>
+      <path class="arm-glow" d="{{ a.path }}"></path>
+      <path class="arm-line" d="{{ a.path }}"></path>
+      {% for s in c.stars %}{% set p = a.stars[loop.index0] %}
+      <g class="sky-star{% if s.tested %} metal-{{ RANK_METAL[s.tier] if s.tier else 'none' }}{% else %} is-empty{% endif %}{% if s.few %} is-few{% endif %}{% if s.pale %} is-pale{% endif %}{% if s.new %} is-new{% endif %}">
+        {% if s.tested %}{% if not s.few %}<circle class="sky-halo" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r * 2.4) | round(1) }}"></circle>{% endif %}
+        <circle class="sky-core" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>
+        {% if s.few %}<circle class="sky-ring" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r + 6) | round(1) }}"></circle>{% endif %}
+        {% else %}<circle class="sky-hole" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>{% endif %}
+      </g>{% endfor %}
+      <text class="arm-label" x="{{ a.label[0] }}" y="{{ a.label[1] }}" text-anchor="{{ a.anchor }}" font-size="40">{{ a.name }}</text>
     </a>{% endfor %}
-    <text class="sky-label" x="{{ g.label[0] }}" y="{{ g.label[1] }}">{{ g.name }}</text>
-  </g>{% endfor %}
-</svg>
-</figure>
+  </svg>
+  <footer class="map-foot">
+    <p class="map-hint">{{ _("Tap a course to enter its system.") }}</p>
+    <div class="map-zoom" data-zoom-for="galaxy" hidden>
+      <button type="button" class="map-btn" data-zoom="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>
+      <button type="button" class="map-btn" data-zoom="out" aria-label="{{ _('Zoom out') }}"><span class="map-minus" aria-hidden="true">−</span></button>
+      <button type="button" class="map-btn" data-zoom="fit" aria-label="{{ _('See it all') }}">{{ lucide("target") }}</button>
+    </div>
+  </footer>
+</section>
+
 <ul class="sky-legend" aria-label="{{ _('What the stars say') }}">
   <li><i class="sky-key metal-bronze"></i>{{ _("Bronze") }}</li><li><i class="sky-key metal-silver"></i>{{ _("Silver") }}</li><li><i class="sky-key metal-gold"></i>{{ _("Gold") }}</li><li><i class="sky-key metal-ice"></i>{{ _("Ice") }}</li><li><i class="sky-key metal-aurora"></i>{{ _("Mastery") }}</li>
   <li><i class="sky-key is-few"></i>{{ _("few answers") }}</li>
@@ -51,9 +71,18 @@
 <p><a class="btn btn-tinted btn-block" href="/p/{{ token }}/show#sky">{{ lucide("sparkles") }}{{ _("Share my sky") }}</a></p>
 
 <section class="section">
+  <div class="section-title"><h2>{{ _("Your courses") }}</h2></div>
+  <ul class="card list sky-systems">
+    {% for c in universe.courses %}
+    <li class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}"><a href="/p/{{ token }}/sky/{{ loop.index0 }}"><span class="dot" aria-hidden="true"></span><span class="grow"><b>{{ c.course }}</b><small>{{ _("{lit} stars lit of {total}", lit=c.lit, total=c.stars | length) }}</small></span>{% if c.rank %}{{ rank_chip(c.rank) }}{% endif %}{{ lucide("chevron-right") }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="section">
   <div class="section-title"><h2>{{ _("How accurate it is") }}</h2></div>
   <div class="card sky-acc">
-  {% set f = sky.forecast %}
+  {% set f = universe.forecast %}
   {% if f.unlocked %}
     <p class="sky-acc-row"><span><small>{{ _("forecast") }}</small><b>{{ f.expected }} %</b></span><span><small>{{ _("recalled") }}</small><b>{{ f.remembered }} %</b></span><span><small>{{ _("self-tests") }}</small><b>{{ f.have }}</b></span></p>
     <p>{% if f.gap < 0 %}{{ _("Your answers are {n} points below the forecast: the map may be a little kind to you.", n=-f.gap) }}{% elif f.gap > 0 %}{{ _("Your answers are {n} points above the forecast: the map may be a little hard on you.", n=f.gap) }}{% else %}{{ _("Your answers match the forecast.") }}{% endif %}</p>
@@ -72,21 +101,5 @@
     <li>{{ _("Your flashcards keep their own schedule and do not move a star; a self-test does.") }}</li>
   </ul>
 </section>
-
-{% for c in sky.courses %}{% set ci = loop.index0 %}
-<section class="section sky-course {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
-  <div class="section-title"><h2><span class="dot" aria-hidden="true"></span>{{ c.course }}</h2>{% if c.rank %}{{ rank_chip(c.rank) }}{% endif %}</div>
-  <ol class="card sky-weeks">
-    {% for s in c.stars %}
-    <li id="w-{{ ci }}-{{ loop.index0 }}" class="sky-week">
-      <span class="grow"><b>{{ s.label }}</b>
-      <small>{% if s.tested %}{% if s.rank %}{{ s.rank.name }}{% else %}{{ _("under Bronze") }}{% endif %} · {% if s.days %}{{ _n("holds {n} day", "holds {n} days", s.days) }}{% else %}{{ _("holds under a day") }}{% endif %} · {{ _("{n} % today", n=s.recall) }} · {{ _n("{n} answer", "{n} answers", s.answers) }}{% else %}{{ _("not tried yet") }}{% endif %}</small>
-      {% if s.next %}<small>{{ _("Next self-test: {day}", day=s.next) }}</small>{% endif %}</span>
-      {% if s.cards and s.monday %}<a class="btn btn-sm btn-plain" href="/p/{{ token }}/cards/review?course={{ c.course | urlencode }}&amp;week={{ s.monday }}">{{ _n("{n} card", "{n} cards", s.cards) }}</a>{% endif %}
-    </li>
-    {% endfor %}
-  </ol>
-</section>
-{% endfor %}
 {% endif %}
 {% endblock %}

@@ -4723,4 +4723,13 @@ MESSAGES: dict[str, str] = {
     "Study method": "Metodo di studio",
     "From a student: their experience, not a study": "Da uno studente: un'esperienza, non uno studio",
     "Why it works for them": "Perché funziona, secondo chi l'ha scritto",
+    # D230: the map as a galaxy and each course's solar system
+    "Its topics": "I suoi argomenti",
+    "Topics share their week's light: the model knows a week of lectures, not each topic.": "Gli argomenti prendono la luce della loro settimana: il modello conosce una settimana di lezioni, non ogni argomento.",
+    "No topics for this week yet: they appear as moons once the course's program, or its plan from Moodle, names them.": "Ancora nessun argomento per questa settimana: compaiono come lune appena il programma del corso, o il suo piano da Moodle, li nomina.",
+    "Tap a course to enter its system.": "Tocca un corso per entrare nel suo sistema.",
+    "Zoom in": "Avvicina",
+    "Zoom out": "Allontana",
+    "See it all": "Vedi tutto",
+    "Each course an arm of your galaxy, each week a star": "Ogni corso un braccio della tua galassia, ogni settimana una stella",
 }
