@@ -7746,7 +7746,7 @@ body.is-immersive main.site { padding-top: 0; }
 .system-pick { fill: none; stroke: var(--accent); stroke-width: 3; }
 .system-sheet { display: grid; align-content: start; gap: 8px; padding: 8px 16px 24px; }
 .system-sheet p { margin: 0; }
-.system-sheet a:not(.btn) { color: var(--accent); }
+.system-sheet a:not(.btn) { color: var(--sky-ink); text-decoration: underline; text-underline-offset: 3px; }
 .system-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .system-moons-title { margin: 8px 0 0; font-size: 1rem; color: var(--sky-ink); }
 .system-moons { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
