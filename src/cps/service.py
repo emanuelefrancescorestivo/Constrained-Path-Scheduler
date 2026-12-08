@@ -12010,6 +12010,9 @@ def person_view(
         "compare": person.token != subscription.token
         and league_on(subscription)
         and any(p.token == person.token for p, _sub in _league_players(store, subscription)),
+        # D232: a friend who opened their galaxy can be visited.
+        # Not "sky": the page reads that name for its sky of the hour (AUDIT 158).
+        "galaxy": _sky_friend(store, subscription, person.handle) is not None,
     }
 
 
@@ -17247,6 +17250,228 @@ def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dic
 SKY_FEW = 3
 SKY_PALE = 0.80
 SKY_MOONS = 6  # D230: a week's topics drawn as moons round its planet; a choice, for room
+
+# D231 (the owner, of the map: "a limited but explorable and decoratable universe"): what a
+# student may place in the empty space of their galaxy, each unlocked at a level of their crest
+# (D189), as the avatar's accessories are (D206). The levels and the dozen are choices.
+SKY_DECORATIONS: tuple[tuple[str, str, int], ...] = (
+    ("planet", "Ringed planet", 1),
+    ("moon", "Moon", 1),
+    ("comet", "Comet", 2),
+    ("nebula", "Nebula", 3),
+    ("flag", "Flag", 4),
+    ("station", "Space station", 5),
+    ("satellite", "Satellite", 6),
+    ("blackhole", "Black hole", 8),
+)
+SKY_DECOR_LEVEL = {key: level for key, _name, level in SKY_DECORATIONS}
+SKY_DECOR_NAME = {key: name for key, name, _level in SKY_DECORATIONS}
+SKY_DECOR_MOST = 12
+SKY_DECOR_SIZE = 1000  # the galaxy's side in its own units, as `web.charts.GALAXY` draws it
+SKY_DECOR_CLEAR = 44  # how far a decoration keeps from a star and from another decoration
+SKY_DECOR_CORE = 130  # and from the core
+SKY_DECOR_RIM = 34  # and from the rim
+SKY_DECOR_SPOTS = 24  # free places offered by number, for a page without its script
+SKY_DECOR_STEP = 90  # the lattice those places are found on
+
+
+def _decor_free(x: float, y: float, taken: Sequence[tuple[float, float]], placed: Sequence[Mapping]) -> bool:
+    """Whether a decoration fits at (x, y): inside the rim, off the core, clear of every star
+    (`taken`, as the galaxy is drawn) and of the decorations already placed."""
+    middle = SKY_DECOR_SIZE / 2
+    away = math.hypot(x - middle, y - middle)
+    if away > middle - SKY_DECOR_RIM or away < SKY_DECOR_CORE:
+        return False
+    near = [*taken, *((float(d["x"]), float(d["y"])) for d in placed)]
+    return all(math.hypot(x - a, y - b) >= SKY_DECOR_CLEAR for a, b in near)
+
+
+def decor_spots(subscription: Subscription, taken: Sequence[tuple[float, float]]) -> list[tuple[int, int]]:
+    """D231: places a decoration fits, on a lattice, for a page without its script to offer by
+    number: up to `SKY_DECOR_SPOTS`, nearest the core first."""
+    placed = subscription.options.get("sky_decor") or []
+    middle = SKY_DECOR_SIZE / 2
+    found = [
+        (x, y)
+        for x in range(SKY_DECOR_STEP // 2, SKY_DECOR_SIZE, SKY_DECOR_STEP)
+        for y in range(SKY_DECOR_STEP // 2, SKY_DECOR_SIZE, SKY_DECOR_STEP)
+        if _decor_free(x, y, taken, placed)
+    ]
+    found.sort(key=lambda p: (math.hypot(p[0] - middle, p[1] - middle), p))
+    return found[:SKY_DECOR_SPOTS]
+
+
+def decorations_view(store: str | os.PathLike, subscription: Subscription) -> dict:
+    """D231: what the student may place in their galaxy and at which level, what they placed,
+    and how many places are left."""
+    level = crest_of(store, subscription)["n"]
+    placed = list(subscription.options.get("sky_decor") or [])
+    return {
+        "level": level,
+        "kinds": [
+            {"key": key, "name": _(name), "level": needs, "unlocked": level >= needs}
+            for key, name, needs in SKY_DECORATIONS
+        ],
+        "placed": [
+            {"i": i, "kind": d["kind"], "x": d["x"], "y": d["y"], "name": _(SKY_DECOR_NAME[d["kind"]])}
+            for i, d in enumerate(placed)
+            if d.get("kind") in SKY_DECOR_LEVEL
+        ],
+        "left": max(0, SKY_DECOR_MOST - len(placed)),
+        "most": SKY_DECOR_MOST,
+    }
+
+
+def place_decoration(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    kind: str,
+    x: float | str,
+    y: float | str,
+    *,
+    taken: Sequence[tuple[float, float]] = (),
+) -> Subscription:
+    """D231: a decoration placed at (x, y) of the galaxy, if the student's level unlocks it,
+    a place is left and it fits in empty space (`_decor_free`)."""
+    if kind not in SKY_DECOR_LEVEL:
+        raise InvalidInput(_("choose a decoration"))
+    if crest_of(store, subscription)["n"] < SKY_DECOR_LEVEL[kind]:
+        raise InvalidInput(_("this decoration unlocks at level {n}", n=SKY_DECOR_LEVEL[kind]))
+    placed = list(subscription.options.get("sky_decor") or [])
+    if len(placed) >= SKY_DECOR_MOST:
+        raise InvalidInput(_("your galaxy holds {n} decorations: take one away first", n=SKY_DECOR_MOST))
+    try:
+        at = (round(float(x)), round(float(y)))
+    except (TypeError, ValueError):
+        raise InvalidInput(_("tap an empty place in your galaxy")) from None
+    if not _decor_free(*at, taken, placed):
+        raise InvalidInput(_("that place is not empty: choose one away from the stars"))
+    placed.append({"kind": kind, "x": at[0], "y": at[1]})
+    return replace(subscription, options={**subscription.options, "sky_decor": placed})
+
+
+# D232 (the owner: "so students can visit each other's"): a galaxy visited by a friend, with its
+# owner's yes, as the league is played (D189): friends who follow each other back, no block
+# between them. The visitor sees which weeks are lit and in which metal, the decorations and the
+# courses' names; never a percentage, a date or a number of answers. A visitor leaves a comet,
+# one a day to each friend, which the owner sees in their galaxy for a week. All choices.
+SKY_COMETS_KEPT = 30
+SKY_COMETS_DAYS = 7
+
+
+def sky_open(subscription: Subscription) -> bool:
+    """D232: whether friends may visit the student's galaxy (off until they say yes)."""
+    return bool(subscription.options.get("sky_open"))
+
+
+def set_sky_open(subscription: Subscription, on: bool) -> Subscription:
+    return replace(subscription, options={**subscription.options, "sky_open": bool(on)})
+
+
+def _sky_friend(
+    store: str | os.PathLike, subscription: Subscription, handle: str
+) -> tuple[social.Profile, Subscription] | None:
+    """The friend whose galaxy `subscription`'s student may visit: one who follows them back,
+    with no block between them, who opened theirs; None otherwise."""
+    where = _store(store)
+    person = social.profile_by_handle(where, handle)
+    if person is None or person.token == subscription.token:
+        return None
+    if social.blocked_between(where, subscription.token, person.token):
+        return None
+    if person.token not in social.mutual_follows(where, subscription.token):
+        return None
+    theirs = load_subscription(store, person.token)
+    return (person, theirs) if theirs is not None and sky_open(theirs) else None
+
+
+def sky_visit_view(
+    store: str | os.PathLike, subscription: Subscription, handle: str, now: datetime | None = None
+) -> dict | None:
+    """D232: a friend's galaxy as a visitor sees it: each course's name and its weeks, lit or
+    not and in which metal, and their decorations; whether a comet was left today. None when
+    the student may not visit it."""
+    now = now or datetime.now(UTC)
+    found = _sky_friend(store, subscription, handle)
+    if found is None:
+        return None
+    person, theirs = found
+    view = sky_view(store, theirs, now)
+    courses = [
+        {
+            "course": c["course"],
+            "color": c["color"],
+            "lit": c["lit"],
+            "stars": [{"tested": st["tested"], "tier": st["tier"]} for st in c["stars"]],
+        }
+        for c in (view["courses"] if view else [])
+    ]
+    today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    return {
+        "person": person.public(),
+        "courses": courses,
+        "lit": sum(c["lit"] for c in courses),
+        "total": sum(len(c["stars"]) for c in courses),
+        "decor": decorations_view(store, theirs)["placed"],
+        "comet_today": any(
+            c.get("from") == subscription.token and c.get("day") == today
+            for c in theirs.options.get("comets") or ()
+        ),
+    }
+
+
+def leave_comet(
+    store: str | os.PathLike, subscription: Subscription, handle: str, now: datetime | None = None
+) -> None:
+    """D232: a comet left in a friend's galaxy, one a day from each friend; kept with theirs."""
+    now = now or datetime.now(UTC)
+    found = _sky_friend(store, subscription, handle)
+    if found is None:
+        raise InvalidInput(_("you can visit the galaxy of a friend who follows you back and opened theirs"))
+    person, _theirs = found
+    today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+
+    def add(current: Subscription) -> Subscription:
+        comets = [dict(c) for c in current.options.get("comets") or ()]
+        if any(c.get("from") == subscription.token and c.get("day") == today for c in comets):
+            raise InvalidInput(_("you left a comet today: one a day to each friend"))
+        comets.append({"from": subscription.token, "day": today})
+        return replace(current, options={**current.options, "comets": comets[-SKY_COMETS_KEPT:]})
+
+    update_subscription(store, person.token, add)
+
+
+def sky_comets(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> list[dict]:
+    """D232: the comets friends left in the student's galaxy this past week, newest first, each
+    with who left it (a friend since blocked is left out) and a key that places it."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    out = []
+    for c in reversed(subscription.options.get("comets") or ()):
+        try:
+            day = date.fromisoformat(str(c.get("day")))
+        except ValueError:
+            continue
+        if (today - day).days >= SKY_COMETS_DAYS:
+            continue
+        sender = social.get_profile(where, str(c.get("from") or ""))
+        if sender is None or social.blocked_between(where, subscription.token, sender.token):
+            continue
+        out.append(
+            {"handle": sender.handle, "key": f"{sender.handle}:{day.isoformat()}", "today": day == today}
+        )
+    return out
+
+
+def remove_decoration(subscription: Subscription, index: int) -> Subscription:
+    """D231: a decoration taken away from the galaxy."""
+    placed = list(subscription.options.get("sky_decor") or [])
+    if 0 <= index < len(placed):
+        del placed[index]
+    return replace(subscription, options={**subscription.options, "sky_decor": placed})
 
 
 def _week_moons(

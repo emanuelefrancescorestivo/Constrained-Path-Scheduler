@@ -1716,16 +1716,142 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # ------------------------------------------------------------ focus sessions
 
+    def galaxy_page(
+        request: Request,
+        subscription: service.Subscription,
+        *,
+        week: bool,
+        decorate: bool,
+        kind: str,
+        error: str = "",
+    ) -> HTMLResponse:
+        """The galaxy (D230) with the student's decorations (D231); in decorating, the kinds to
+        place, the empty places offered by number and what is placed."""
+        token = subscription.token
+        view = service.sky_view(store, subscription, config.clock())
+        geo = charts.galaxy(view["courses"]) if view else None
+        decor = service.decorations_view(store, subscription)
+        unlocked = [k["key"] for k in decor["kinds"] if k["unlocked"]]
+        chosen = kind if kind in unlocked else (unlocked[0] if unlocked else "")
+        spots = service.decor_spots(subscription, _stars_of(geo)) if decorate and geo else []
+        comets = service.sky_comets(store, subscription, config.clock())  # D232
+        return page(
+            request,
+            "sky.html",
+            400 if error else 200,
+            token=token,
+            universe=view,
+            geo=geo,
+            week=week,
+            decor=decor,
+            decorate=decorate,
+            kind=chosen,
+            spots=spots,
+            comets=comets,
+            comet_places=charts.comet_places([c["key"] for c in comets]),
+            sky_open=service.sky_open(subscription),
+            error=error,
+            tab="you",
+        )
+
+    def _stars_of(geo: dict | None) -> list[tuple[float, float]]:
+        """Every star where the galaxy draws it, which a decoration keeps clear of (D231)."""
+        return [(p["x"], p["y"]) for arm in (geo or {}).get("arms", ()) for p in arm["stars"]]
+
     @app.get("/p/{token}/sky", response_class=HTMLResponse)
-    def sky_map(request: Request, token: str, week: str = "") -> HTMLResponse:
+    def sky_map(
+        request: Request, token: str, week: str = "", decorate: str = "", kind: str = ""
+    ) -> HTMLResponse:
         """D226, D230: the map of what is known as a galaxy, each course an arm, each week a
-        star. Passed as `universe`: `sky` is the page's sky of the hour (D76, AUDIT 158)."""
+        star. Passed as `universe`: `sky` is the page's sky of the hour (D76, AUDIT 158). D231:
+        `decorate=1` places decorations."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
+        return galaxy_page(request, subscription, week=week == "1", decorate=decorate == "1", kind=kind[:20])
+
+    @app.post("/p/{token}/sky/decor")
+    async def sky_decor(request: Request, token: str) -> Response:
+        """D231: a decoration placed where the student tapped (`x`, `y` in the galaxy's units),
+        or at a numbered empty place (`spot`) without the script."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=6)
+        kind = str(form.get("kind") or "")[:20]
         view = service.sky_view(store, subscription, config.clock())
-        geo = charts.galaxy(view["courses"]) if view else None
-        return page(request, "sky.html", token=token, universe=view, geo=geo, week=week == "1", tab="you")
+        taken = _stars_of(charts.galaxy(view["courses"]) if view else None)
+        x, y = str(form.get("x") or ""), str(form.get("y") or "")
+        if not (x and y):
+            spots = service.decor_spots(subscription, taken)
+            spot = str(form.get("spot") or "")
+            if spot.isdigit() and 1 <= int(spot) <= len(spots):
+                x, y = (str(v) for v in spots[int(spot) - 1])
+        try:
+            service.update_subscription(
+                store,
+                token,
+                lambda current: service.place_decoration(store, current, kind, x, y, taken=taken),
+            )
+        except service.ServiceError as error:
+            return galaxy_page(request, subscription, week=False, decorate=True, kind=kind, error=str(error))
+        service.log_event(store, token, "decor", kind)
+        return RedirectResponse(f"/p/{token}/sky?decorate=1&kind={kind}", 303)
+
+    @app.post("/p/{token}/sky/open")
+    async def sky_open(request: Request, token: str) -> Response:
+        """D232: whether friends may visit the student's galaxy, said on the galaxy's page."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        on = form.get("open") == "1"
+        service.update_subscription(store, token, lambda current: service.set_sky_open(current, on))
+        return RedirectResponse(f"/p/{token}/sky#visits", 303)
+
+    @app.get("/p/{token}/u/{handle}/sky", response_class=HTMLResponse)
+    def sky_visit(request: Request, token: str, handle: str, saved: str = "") -> HTMLResponse:
+        """D232: a friend's galaxy, visited: lit weeks, metals and decorations, no numbers."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.sky_visit_view(store, subscription, handle[:40], config.clock())
+        if view is None:
+            return missing(request)
+        return page(
+            request,
+            "sky_visit.html",
+            token=token,
+            visit=view,
+            geo=charts.galaxy(view["courses"]),
+            saved=saved == "comet",
+            tab="community",
+        )
+
+    @app.post("/p/{token}/u/{handle}/sky/comet")
+    async def sky_comet(request: Request, token: str, handle: str) -> Response:
+        """D232: a comet left in a friend's galaxy, one a day."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        # Already left today, or no longer visitable: the page it lands on says which.
+        with contextlib.suppress(service.ServiceError):
+            service.leave_comet(store, subscription, handle[:40], config.clock())
+        service.log_event(store, token, "comet")
+        return RedirectResponse(f"/p/{token}/u/{handle[:40]}/sky?saved=comet", 303)
+
+    @app.post("/p/{token}/sky/decor/{index:int}/remove")
+    async def sky_decor_remove(request: Request, token: str, index: int) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        service.update_subscription(store, token, lambda current: service.remove_decoration(current, index))
+        return RedirectResponse(f"/p/{token}/sky?decorate=1", 303)
 
     @app.get("/p/{token}/sky/{n:int}", response_class=HTMLResponse)
     def sky_system(request: Request, token: str, n: int, w: int = -1) -> HTMLResponse:

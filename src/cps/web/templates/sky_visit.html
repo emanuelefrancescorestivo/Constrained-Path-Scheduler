@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_decor.html" import decor_shape %}
+{% block title %}{{ _("@{handle}'s galaxy", handle=visit.person.handle) }} · {{ _("Study plan") }}{% endblock %}
+{% block body_class %} is-immersive{% endblock %}
+{% block head %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endblock %}
+{% block spark %}{% endblock %}
+{% block main %}
+{# D232 (the owner: "so students can visit each other's"): a friend's galaxy, read only, with
+   their yes. Its arms, its lit weeks in their metals and its decorations, as its owner sees them,
+   but no numbers: no titles with percentages, no dates, no link into a course's system. The
+   visitor may leave a comet, one a day. #}
+{% set RANK_METAL = {"bronze": "bronze", "silver": "silver", "gold": "gold", "ice": "ice", "mastery": "aurora"} %}
+<section class="map-stage" aria-labelledby="map-title">
+  <header class="map-head">
+    <a class="map-btn" href="/p/{{ token }}/u/{{ visit.person.handle }}" aria-label="@{{ visit.person.handle }}">{{ lucide("chevron-left") }}</a>
+    <span class="visit-avatar" aria-hidden="true">{{ visit.person.handle[:1] | upper }}</span>
+    <div class="grow">
+      <h1 id="map-title">{{ _("@{handle}'s galaxy", handle=visit.person.handle) }}</h1>
+      <p>{{ _("Read only") }} · {{ _("{lit} stars lit of {total}", lit=visit.lit, total=visit.total) }}</p>
+    </div>
+  </header>
+  <svg id="galaxy" class="map-svg" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}" role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=visit.lit, total=visit.total) }}">
+    <circle class="map-rim" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.middle - 4 }}"></circle>
+    {% for x, y in geo.dust %}<circle class="sky-dust" cx="{{ x }}" cy="{{ y }}" r="1.6"></circle>{% endfor %}
+    <defs><radialGradient id="galaxy-core"><stop offset="0" stop-color="currentColor" stop-opacity="0.75"></stop><stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop><stop offset="1" stop-color="currentColor" stop-opacity="0"></stop></radialGradient></defs>
+    <circle class="galaxy-core" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="110" fill="url(#galaxy-core)"></circle>
+    {% for d in visit.decor %}<g class="decor" transform="translate({{ d.x }} {{ d.y }})"><title>{{ d.name }}</title>{{ decor_shape(d.kind) }}</g>{% endfor %}
+    {% for c in visit.courses %}{% set a = geo.arms[loop.index0] %}
+    <g class="galaxy-arm {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
+      <title>{{ c.course }}</title>
+      <path class="arm-glow" d="{{ a.path }}"></path>
+      <path class="arm-line" d="{{ a.path }}"></path>
+      {% for s in c.stars %}{% set p = a.stars[loop.index0] %}
+      <g class="sky-star{% if s.tested %} metal-{{ RANK_METAL[s.tier] if s.tier else 'none' }}{% else %} is-empty{% endif %}">
+        {% if s.tested %}<circle class="sky-halo" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r * 2.4) | round(1) }}"></circle><circle class="sky-core" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>
+        {% else %}<circle class="sky-hole" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>{% endif %}
+      </g>{% endfor %}
+      <text class="arm-label" x="{{ a.label[0] }}" y="{{ a.label[1] }}" text-anchor="{{ a.anchor }}" font-size="40">{{ a.name }}</text>
+    </g>{% endfor %}
+  </svg>
+  <footer class="map-foot visit-foot">
+    {% if visit.comet_today %}
+    <p class="map-hint">{% if saved %}{{ _("Comet sent: @{handle} will see it in their galaxy.", handle=visit.person.handle) }}{% else %}{{ _("You left a comet today.") }}{% endif %}</p>
+    {% else %}
+    <form method="post" action="/p/{{ token }}/u/{{ visit.person.handle }}/sky/comet"><button type="submit" class="btn btn-primary">{{ lucide("sparkles") }}{{ _("Leave a comet") }}</button></form>
+    {% endif %}
+    <div class="map-zoom" data-zoom-for="galaxy" hidden>
+      <button type="button" class="map-btn" data-zoom="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>
+      <button type="button" class="map-btn" data-zoom="out" aria-label="{{ _('Zoom out') }}"><span class="map-minus" aria-hidden="true">−</span></button>
+      <button type="button" class="map-btn" data-zoom="fit" aria-label="{{ _('See it all') }}">{{ lucide("target") }}</button>
+    </div>
+  </footer>
+</section>
+<p class="hint">{{ _("@{handle} chose to let friends visit their galaxy. You see stars, metals and decorations, never percentages or dates.", handle=visit.person.handle) }}</p>
+{% endblock %}

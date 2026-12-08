@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_rank.html" import rank_chip %}
+{% from "_decor.html" import decor_shape, decor_icon %}
 {% block title %}{{ _("Your map") }} · {{ _("Study plan") }}{% endblock %}
 {% block body_class %}{% if universe %} is-immersive{% endif %}{% endblock %}
 {% block head %}{% if universe %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endif %}{% endblock %}
@@ -22,22 +23,36 @@
 </div>
 <p class="card hint">{{ _("Your map starts with the first week of lectures: each week becomes a star when you answer a self-test on it.") }}</p>
 {% else %}
-<section class="map-stage" aria-labelledby="map-title">
+<section class="map-stage{% if decorate %} is-decorating{% endif %}" aria-labelledby="map-title">
   <header class="map-head">
+    {% if decorate %}
+    <a class="map-btn" href="/p/{{ token }}/sky" aria-label="{{ _('Your map') }}">{{ lucide("chevron-left") }}</a>
+    <div class="grow">
+      <h1 id="map-title">{{ _("Decorate your galaxy") }}</h1>
+      <p>{{ _n("{n} place left", "{n} places left", decor.left) }} · {{ _("level {n}", n=decor.level) }}</p>
+    </div>
+    <a class="map-chip is-on" href="/p/{{ token }}/sky">{{ _("Done") }}</a>
+    {% else %}
     <a class="map-btn" href="/p/{{ token }}/you" aria-label="{{ _('You') }}">{{ lucide("chevron-left") }}</a>
     <div class="grow">
       <h1 id="map-title">{{ _("Your map") }}</h1>
       <p>{% if week %}{{ _n("{n} star tested this week", "{n} stars tested this week", universe.new) }}{% else %}{{ _("{lit} stars lit of {total}", lit=universe.lit, total=universe.total) }}{% endif %}</p>
     </div>
-    <a class="map-chip{% if week %} is-on{% endif %}" href="/p/{{ token }}/sky{% if not week %}?week=1{% endif %}" aria-pressed="{{ 'true' if week else 'false' }}">{{ _("This week") }}</a>
+    <a class="map-chip" href="/p/{{ token }}/sky?decorate=1">{{ lucide("sparkles") }}{{ _("Decorate") }}</a>
+    {% endif %}
   </header>
-  <svg id="galaxy" class="map-svg{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}" role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=universe.lit, total=universe.total) }}">
+  <svg id="galaxy" class="map-svg{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}"{% if decorate %} data-place="decor-form"{% endif %} role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=universe.lit, total=universe.total) }}">
     <circle class="map-rim" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.middle - 4 }}"></circle>
     {% for x, y in geo.dust %}<circle class="sky-dust" cx="{{ x }}" cy="{{ y }}" r="1.6"></circle>{% endfor %}
     <defs><radialGradient id="galaxy-core"><stop offset="0" stop-color="currentColor" stop-opacity="0.75"></stop><stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop><stop offset="1" stop-color="currentColor" stop-opacity="0"></stop></radialGradient></defs>
     <circle class="galaxy-core" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="110" fill="url(#galaxy-core)"></circle>
+    {# D231: the student's decorations, behind the arms so a star is never covered. #}
+    {% for d in decor.placed %}<g class="decor" transform="translate({{ d.x }} {{ d.y }})"><title>{{ d.name }}</title>{{ decor_shape(d.kind) }}</g>{% endfor %}
+    {# D232: the comets friends left this week, near the rim. #}
+    {% for c in comets %}{% set at = comet_places[loop.index0] %}<g class="decor comet-left" transform="translate({{ at.x }} {{ at.y }}) rotate({{ at.turn }})"><title>{{ _("A comet from @{handle}", handle=c.handle) }}</title>{{ decor_shape("comet") }}</g>{% endfor %}
     {% for c in universe.courses %}{% set a = geo.arms[loop.index0] %}
-    <a href="/p/{{ token }}/sky/{{ loop.index0 }}" class="galaxy-arm {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
+    {# In decorating, an arm is no link: a tap places a decoration instead. #}
+    <{{ 'g' if decorate else 'a' }}{% if not decorate %} href="/p/{{ token }}/sky/{{ loop.index0 }}"{% endif %} class="galaxy-arm {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
       <title>{{ c.course }}: {{ _("{lit} stars lit of {total}", lit=c.lit, total=c.stars | length) }}</title>
       <path class="arm-glow" d="{{ a.path }}"></path>
       <path class="arm-line" d="{{ a.path }}"></path>
@@ -49,16 +64,63 @@
         {% else %}<circle class="sky-hole" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>{% endif %}
       </g>{% endfor %}
       <text class="arm-label" x="{{ a.label[0] }}" y="{{ a.label[1] }}" text-anchor="{{ a.anchor }}" font-size="40">{{ a.name }}</text>
-    </a>{% endfor %}
+    </{{ 'g' if decorate else 'a' }}>{% endfor %}
+    {% if decorate %}{% for x, y in spots %}<g class="decor-spot"><circle cx="{{ x }}" cy="{{ y }}" r="20"></circle><text x="{{ x }}" y="{{ y + 9 }}" text-anchor="middle" font-size="24">{{ loop.index }}</text></g>{% endfor %}{% endif %}
   </svg>
   <footer class="map-foot">
+    {% if decorate %}
+    <div class="decor-kinds" role="radiogroup" aria-label="{{ _('Decorations') }}">
+      {% for k in decor.kinds %}
+      <label class="decor-kind{% if not k.unlocked %} is-locked{% endif %}"><input type="radio" name="kind" value="{{ k.key }}" form="decor-form"{% if k.key == kind %} checked{% endif %}{% if not k.unlocked %} disabled{% endif %}>{{ decor_icon(k.key) }}<span>{{ k.name }}{% if not k.unlocked %}<small>{{ _("level {n}", n=k.level) }}</small>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+    <p class="map-hint">{% if decor.left %}{{ _("Tap an empty place to put it there.") }}{% else %}{{ _("Your galaxy is full: take a decoration away below.") }}{% endif %}</p>
+    {% else %}
     <p class="map-hint">{{ _("Tap a course to enter its system.") }}</p>
+    <a class="map-chip{% if week %} is-on{% endif %}" href="/p/{{ token }}/sky{% if not week %}?week=1{% endif %}" aria-pressed="{{ 'true' if week else 'false' }}">{{ _("This week") }}</a>
+    {% endif %}
     <div class="map-zoom" data-zoom-for="galaxy" hidden>
       <button type="button" class="map-btn" data-zoom="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>
       <button type="button" class="map-btn" data-zoom="out" aria-label="{{ _('Zoom out') }}"><span class="map-minus" aria-hidden="true">−</span></button>
       <button type="button" class="map-btn" data-zoom="fit" aria-label="{{ _('See it all') }}">{{ lucide("target") }}</button>
     </div>
   </footer>
+</section>
+{% if decorate %}
+{# Without tapping (no script, or a keyboard): a numbered place, then what is placed. #}
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<form id="decor-form" method="post" action="/p/{{ token }}/sky/decor" class="card decor-form">
+  <input type="hidden" name="x" value="">
+  <input type="hidden" name="y" value="">
+  <label for="decor-spot">{{ _("Or put it at a numbered place") }}</label>
+  <div class="decor-place">
+    <select id="decor-spot" name="spot">{% for _xy in spots %}<option value="{{ loop.index }}">{{ loop.index }}</option>{% endfor %}</select>
+    <button type="submit" class="btn btn-primary"{% if not decor.left or not spots %} disabled{% endif %}>{{ _("Place") }}</button>
+  </div>
+</form>
+{% if decor.placed %}
+<section class="section">
+  <div class="section-title"><h2>{{ _("In your galaxy") }}</h2></div>
+  <ul class="card list decor-placed">
+    {% for d in decor.placed %}<li>{{ decor_icon(d.kind) }}<span class="grow">{{ d.name }}</span><form method="post" action="/p/{{ token }}/sky/decor/{{ d.i }}/remove"><button type="submit" class="btn btn-sm btn-plain">{{ _("Take away") }}</button></form></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endif %}
+
+{% if not decorate %}
+{# D232: friends' visits: the owner's yes, and the comets left this week. #}
+<section class="section" id="visits">
+  <div class="section-title"><h2>{{ _("Visits") }}</h2></div>
+  <div class="card sky-visits">
+    <form method="post" action="/p/{{ token }}/sky/open" class="sky-visit-row">
+      <input type="hidden" name="open" value="{{ '0' if sky_open else '1' }}">
+      <span class="grow"><b>{{ _("Friends may visit my galaxy") }}</b><small>{{ _("Friends who follow you back see your courses, which weeks are lit and in which metal, and your decorations; never a percentage or a date.") }}</small></span>
+      <button type="submit" class="btn btn-sm{% if sky_open %} btn-plain{% else %} btn-tinted{% endif %}" aria-pressed="{{ 'true' if sky_open else 'false' }}">{% if sky_open %}{{ _("Turn off") }}{% else %}{{ _("Turn on") }}{% endif %}</button>
+    </form>
+    {% if comets %}{% set names %}{% for c in comets %}@{{ c.handle }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}
+    <p class="sky-comets">{{ lucide("sparkles") }}<span>{{ _n("A comet this week from {names}", "{n} comets this week, from {names}", comets | length, names=names) }}</span></p>{% endif %}
+  </div>
 </section>
 
 <ul class="sky-legend" aria-label="{{ _('What the stars say') }}">
@@ -101,5 +163,6 @@
     <li>{{ _("Your flashcards keep their own schedule and do not move a star; a self-test does.") }}</li>
   </ul>
 </section>
+{% endif %}
 {% endif %}
 {% endblock %}
