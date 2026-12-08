@@ -108,3 +108,17 @@ def test_every_theme_and_accent_has_its_swatch():
     for key, _ in service.ACCENTS:
         if key != "auto":
             assert f".accent-dot.sw-{key} " in css, key
+
+
+def test_a_bare_fieldset_is_no_pane_of_its_own():
+    """AUDIT 157: the notebook's solid panes (D222) gave every fieldset a border and a background,
+    the bare ones too, which group a few controls inside a card (AUDIT 80): the course's chips on
+    the share forms, a study method's steps (D229)."""
+    css = re.sub(r"/\*.*?\*/", "", STYLE.read_text(encoding="utf-8"), flags=re.S)
+    notebook = [
+        rule
+        for rule in re.findall(r"([^{}]*\{[^{}]*\})", css)
+        if re.search(r'data-(light="spark"|dark="evening")', rule) and "fieldset" in rule.split("{")[0]
+    ]
+    assert notebook, "the notebook's panes"
+    assert all("fieldset:not(.bare)" in rule.split("{")[0] for rule in notebook), notebook

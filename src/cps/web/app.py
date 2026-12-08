@@ -222,6 +222,7 @@ NETWORK_NOTICES = {
     "posted": "Posted.",
     # D141: an explanation or notes others can see; what they can do with it.
     "shared": "Posted. Classmates can now tell you it's right, or suggest a fix.",
+    "method": "Shared. Classmates can follow it in Focus, mark it helpful and comment on it.",
     "fix": "Fix sent. The author can accept it.",
     "left": "You have left the network. Your diary is still here, visible only to you.",
     "reported": "Thank you. The report is with the owner of this service.",
@@ -1731,8 +1732,52 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        view = service.methods_view(store, subscription)
+        view = service.methods_view(store, subscription, config.clock())
         return page(request, "methods.html", token=token, view=view, tab="you")
+
+    # D229: a study method of the student's own, written in the app's shape and kept as a post:
+    # registered before `/methods/{key}`, which would take "new" for a key.
+    @app.get("/p/{token}/methods/new", response_class=HTMLResponse)
+    def method_new(request: Request, token: str) -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        return page(
+            request,
+            "method_new.html",
+            token=token,
+            draft={},
+            rows=service.social.METHOD_STEPS[1],
+            profile=service.profile_of(store, token),
+            tab="you",
+        )
+
+    @app.post("/p/{token}/methods/new", response_class=HTMLResponse)
+    async def method_save(request: Request, token: str) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=24)
+        fields = {k: str(v)[:2000] for k, v in form.items() if not isinstance(v, UploadFile)}
+        try:
+            post = service.share_method(store, subscription, fields, now=config.clock())
+        except service.ServiceError as error:
+            return page(
+                request,
+                "method_new.html",
+                400,
+                token=token,
+                draft=fields,
+                rows=service.social.METHOD_STEPS[1],
+                profile=service.profile_of(store, token),
+                error=str(error),
+                tab="you",
+            )
+        service.log_event(store, token, "method", post.visibility)
+        saved = "posted" if post.visibility == "me" else "method"
+        return RedirectResponse(f"/p/{token}/post/{post.id}?saved={saved}", 303)
 
     @app.get("/p/{token}/methods/{key}", response_class=HTMLResponse)
     def method(request: Request, token: str, key: str) -> HTMLResponse:
@@ -1784,7 +1829,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             cheers=service.cheers_view(store, subscription),
             cheered=cheered[:40],
             aim_ideas=service.aim_ideas(focus_now.get("suggested")),
-            method=service.method_of(method[:40]),  # D225: the study method to start with
+            # D225: the study method to start with; D229 a student's, while it may be seen.
+            method=service.method_of(method[:40], store, subscription),
             rhythm_default=service.focus_rhythm_default(subscription),  # D179
             # D196: what keeps the distracting apps away, for the device the page is on.
             lock=service.lock_view(subscription, service.device_of(request.headers.get("user-agent", ""))),
@@ -1928,6 +1974,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 # session started in one tap elsewhere keeps the student's last choice.
                 aim=str(form.get("aim") or ""),
                 method=str(form.get("method") or "")[:40],  # D225
+                # D229: a student's method, looked up while the student may still see it.
+                shared=service.method_of(str(form.get("method") or "")[:40], store, current),
                 rhythm=form.get("rhythm") == "1"
                 if form.get("rhythm_set")
                 else service.focus_rhythm_default(current),

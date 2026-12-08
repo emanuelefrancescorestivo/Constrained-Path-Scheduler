@@ -1,4 +1,4 @@
-{# One post: a study session, an explanation or notes. `p` from service.post_card (with
+{# One post: a study session, an explanation, notes or a study method (D229). `p` from service.post_card (with
    author, kudos and comments in the network's pages), `token`, and `here`, the
    page to come back to after a tap. #}
 {% from "_people.html" import avatar %}
@@ -8,7 +8,7 @@
     {% if p.author %}{{ avatar(p.author) }}{% elif p.kind == "session" and p.work %}{{ art(p.work) }}{% endif %}
     <div class="grow">
       <p class="kicker">{% if p.author %}<a href="/p/{{ token }}/u/{{ p.author.handle }}">@{{ p.author.handle }}</a>{% if p.streak %} <span class="post-streak" title="{{ _n('{n} day in a row', '{n} days in a row', p.streak) }}">{{ lucide("flame") }}{{ p.streak }}</span>{% endif %}{% if p.author.university %} · {{ p.author.university }}{% endif %} · {% endif %}{{ p.when }}</p>
-      <h3>{% if p.kudos is defined %}<a class="post-link" href="/p/{{ token }}/post/{{ p.id }}">{% endif %}{% if p.kind == "explain" %}{{ p.concept }}{% elif p.kind == "notes" %}{{ p.title }}{% else %}{% if p.color is defined and p.color is not none %}<span class="dot c{{ p.color }}" aria-hidden="true"></span>{% endif %}{{ p.course }}{% endif %}{% if p.kudos is defined %}</a>{% endif %}</h3>
+      <h3>{% if p.kudos is defined %}<a class="post-link" href="/p/{{ token }}/post/{{ p.id }}">{% endif %}{% if p.kind == "explain" %}{{ p.concept }}{% elif p.kind == "notes" %}{{ p.title }}{% elif p.kind == "method" %}{{ p.method.name }}{% else %}{% if p.color is defined and p.color is not none %}<span class="dot c{{ p.color }}" aria-hidden="true"></span>{% endif %}{{ p.course }}{% endif %}{% if p.kudos is defined %}</a>{% endif %}</h3>
     </div>
     {% if p.mine and p.hidden %}<span class="badge badge-warn">{{ _("Hidden while it is reviewed") }}</span>{% endif %}
     {% if p.mine %}<span class="badge vis-{{ p.visibility }}" title="{{ _('Who sees it') }}">{% if p.visibility == 'me' %}{{ _("Only me") }}{% elif p.visibility == 'followers' %}{{ _("Followers") }}{% elif p.visibility == 'group' %}{{ p.group.name if p.group else _("Group") }}{% else %}{{ _("Everyone") }}{% endif %}</span>{% endif %}
@@ -53,6 +53,17 @@
   {% if p.note %}<p class="post-note">{{ p.note }}</p>{% endif %}
   {% if p.body %}{% if full %}<div class="post-body">{{ p.body }}</div>{% else %}<div class="post-body clamp">{{ p.body | truncate(600) }}</div>{% if p.body | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}{% endif %}{% endif %}
   {% if p.cards_from and full %}<p class="post-cards"><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/cards/make?note={{ p.id }}">{{ _("Make flashcards from these notes") }}</a></p>{% endif %}
+  {% elif p.kind == "method" %}{% set m = p.method %}
+  {# D229: a study method a student wrote, in the app's shape (D225); its author's experience, which
+     the card says, and "Use it now" starts Focus with its steps. #}
+  <p class="explain-tag"><span class="badge badge-accent">{{ _("Study method") }}</span> {{ m.duration }} · {{ _("From a student: their experience, not a study") }}</p>
+  <ol class="method-plan method-plan-post">
+    {% for st in m.steps %}
+    <li><span class="method-n" aria-hidden="true">{{ loop.index }}</span><span class="grow"><b>{{ st.name }}</b> <small>{{ st.duration }}</small>{% if st.what %}<br>{{ st.what }}{% endif %}</span></li>
+    {% endfor %}
+  </ol>
+  {% if m.why %}<blockquote class="post-simple"><p class="kicker">{{ _("Why it works for them") }}</p><p>{{ m.why }}</p></blockquote>{% endif %}
+  {% if token %}<p class="post-cards"><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/focus?method={{ m.key }}">{{ lucide("timer") }}{{ _("Use it now") }}</a></p>{% endif %}
   {% else %}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Explained simply") }}</span>{% if p.course %} {{ p.course }}{% endif %}</p>
   <p class="post-note">{{ p.text }}</p>
@@ -61,8 +72,8 @@
   {% if p.pdfs %}<ul class="list post-pdfs">{% for f in p.pdfs %}<li><span class="file-icon" aria-hidden="true">PDF</span><span class="grow"><b>{{ f.title }}</b><small class="muted">{{ _n("{n} page", "{n} pages", f.pages) }}</small></span><a class="btn btn-sm" href="{{ f.src }}" download>{{ _("Download") }}</a></li>{% endfor %}</ul>{% endif %}
   {% if p.kudos is defined %}
   <footer class="post-actions" id="acts-{{ p.id }}">
-    {% if p.kind == "notes" and p.mine %}
-    {# Others mark notes helpful; an author cannot mark their own (D26). #}
+    {% if p.kind in ("notes", "method") and p.mine %}
+    {# Others mark notes helpful; an author cannot mark their own (D26); a method the same (D229). #}
     <span class="act act-static">{{ lucide('thumbs-up') }}{{ _n("{n} helpful mark", "{n} helpful marks", p.kudos) }}</span>
     {% elif p.reactions is defined %}
     {# A session's reactions (D108): one per person, the same again takes it back;
@@ -82,7 +93,7 @@
     <form method="post" action="/p/{{ token }}/post/{{ p.id }}/kudos" data-async data-region="#acts-{{ p.id }}" data-quiet>
       <input type="hidden" name="next" value="{{ here }}#post-{{ p.id }}">
       <button type="submit" class="act{% if p.kudos_given %} given{% endif %}" aria-pressed="{{ 'true' if p.kudos_given else 'false' }}">
-        {% if p.kind == "notes" %}{{ lucide('thumbs-up') }}{{ _("Helpful") }}{% elif p.kind == "explain" %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>{{ _("I got it") }}{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>{{ _("Kudos") }}{% endif %}
+        {% if p.kind in ("notes", "method") %}{{ lucide('thumbs-up') }}{{ _("Helpful") }}{% elif p.kind == "explain" %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>{{ _("I got it") }}{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>{{ _("Kudos") }}{% endif %}
         {% if p.kudos %}<span class="act-count">{{ p.kudos }}</span>{% endif %}
       </button>
     </form>

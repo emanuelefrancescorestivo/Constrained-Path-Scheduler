@@ -1636,3 +1636,12 @@ Chromium's network log of Today shows Plus Jakarta Sans's Latin face alone (and 
 printed 1180 KB, 591 KB with gzip, 382.5 KB of them the maths font. Status: fixed: the benchmark leaves the maths
 font out of Today and says why; with D228 it prints 849 KB, 260 KB with gzip.
 
+**157. The notebook's panes drew a box around the fieldsets meant to have none.** Found on 2026-12-08 while drawing
+D229's form for a study method: each step's fields were the colour of their pane, so an empty step showed no field
+at all. D222's rules for Spark and Evening set a border, a background and a padding on every fieldset, the bare
+ones too (AUDIT 80: a fieldset that groups a few controls inside a card is no pane of its own), and came later in
+the stylesheet with a stronger selector than AUDIT 80's reset. Chromium's computed style showed a 1-pixel border
+and the pane's background on the share forms' course chips since D222. Status: fixed: the notebook's rules leave
+bare fieldsets out, and `tests/test_design.py` checks it; the share forms' chips and the method's steps now sit in
+their card, measured in Chromium, light and dark.
+

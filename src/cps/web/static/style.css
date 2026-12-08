@@ -5796,7 +5796,9 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
     radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
     var(--sky-base);
 }
-:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+/* A bare fieldset groups controls inside a card and is no pane of its own (AUDIT 80): the
+   notebook's solid panes leave it out (AUDIT 157). */
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
   background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
 }
 :root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
@@ -5815,7 +5817,7 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
     radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
     var(--sky-base);
 }
-:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
   background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
 }
 :root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
@@ -5833,7 +5835,7 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
     radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
     var(--sky-base);
 }
-:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
   background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
 }
 :root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] .topbar { background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom: 1px solid var(--line); }
@@ -7646,6 +7648,10 @@ main.site.todo-wide { max-width: none; }
 .method-plan small { color: var(--muted); }
 .method-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
 .method-why p { margin: 0 0 10px; }
+/* D229: a student's method: the form's step rows (a name beside its minutes), the card in a post. */
+.method-row .row { grid-template-columns: 1fr 6.5rem; }
+.method-plan-post { padding: 0; margin: 12px 0; }
+.method-shared-hint { margin: 0 16px 10px; }
 .focus-method { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 0.92rem; }
 .focus-method svg { flex: none; width: 20px; height: 20px; color: var(--accent-ink); }
 .aim-what { display: block; color: var(--muted); font-size: 0.9rem; text-decoration: none; }
