@@ -4,6 +4,9 @@
 
 ### Added
 
+- A pledge ends the first run (DECISIONS.md D227): "This week I study 4 sessions", the plan's own number, signed by
+  holding a circle; then start now, later today or tomorrow after a class, the plan's own moments. The week after,
+  Today says how it went, without reproach, and leads to this week's pledge.
 - Your map (DECISIONS.md D226): each course a constellation, each week a star in its memory rank's metal, lit
   once you answer a self-test on it; a dashed ring when it rests on few answers, pale when fading today; each star
   leads to its week's numbers, cards and next self-test; how accurate the map has been for you, what it cannot

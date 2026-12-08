@@ -1,16 +1,17 @@
 {% extends "base.html" %}
+{% from "_pledge.html" import pledge_form %}
 {% from "_mascot.html" import mascot %}
 {% from "_people.html" import person_row %}
 {# A new student's first run (D107), after Strava's: who is studying, the class, who
    sees the sessions, and, once the first session is done, reminders. The courses
    are setting up's page (settings.html); Today comes after. Each step can be
    skipped; nothing here needs a script but turning reminders on. #}
-{% block title %}{% if step == "you" %}{{ _("Who’s studying?") }}{% elif step == "moodle" %}{{ _("Plan from your Moodle") }}{% elif step == "class" %}{{ _("Study with your class") }}{% elif step == "sharing" %}{{ _("Who sees your sessions?") }}{% else %}{{ _("Same time tomorrow?") }}{% endif %} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{% if step == "you" %}{{ _("Who’s studying?") }}{% elif step == "moodle" %}{{ _("Plan from your Moodle") }}{% elif step == "class" %}{{ _("Study with your class") }}{% elif step == "sharing" %}{{ _("Who sees your sessions?") }}{% elif step == "pledge" %}{{ _("A promise to yourself") }}{% else %}{{ _("Same time tomorrow?") }}{% endif %} · {{ _("Study plan") }}{% endblock %}
 {% block head %}{% if step == "remind" %}<script type="module" src="{{ asset('push.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 <div class="run run-{{ step }}">
 {% if step != "remind" %}
-{% with step = {"you": 2, "moodle": 4, "class": 5, "sharing": 6}[step] %}{% include "_steps.html" %}{% endwith %}
+{% with step = {"you": 2, "moodle": 4, "class": 5, "sharing": 6, "pledge": 7}[step] %}{% include "_steps.html" %}{% endwith %}
 {% endif %}
 
 {% if step == "you" %}
@@ -107,6 +108,13 @@
   <p class="hint run-note">{% if profile %}{{ _("Each session can still say otherwise when you save it.") }}{% else %}{{ _("Until you choose a handle, your sessions stay in your diary, for you only.") }}{% endif %}</p>
   <div class="sticky-actions"><button type="submit" class="btn btn-primary btn-block">{{ _("Continue") }}</button></div>
 </form>
+
+{% elif step == "pledge" %}
+{# D227: the first run ends on a promise and a start, the moments from the plan. #}
+<div class="run-say">{{ mascot("idle", uid="run") }}<p>{{ _("Last step: a promise to yourself, and when you start.") }}</p></div>
+<h1>{{ _("A promise to yourself") }}</h1>
+{% if pledge %}{{ pledge_form(pledge, token, "/p/" ~ token ~ "/start/pledge", error) }}{% endif %}
+<form method="post" action="/p/{{ token }}/start/pledge" class="run-later"><input type="hidden" name="skip" value="1"><button type="submit" class="btn btn-plain btn-block">{{ _("Not now") }}</button></form>
 
 {% else %}
 <div class="run-hero">{{ mascot("wave", uid="run") }}</div>

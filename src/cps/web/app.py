@@ -1495,6 +1495,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             "recalled": service.recall_week(subscription, now),
             # Last week's league among friends, said in the week after (D189).
             "league_week": service.league_result(subscription, now),
+            # Last week's pledge, said in the week after (D227).
+            "pledge_week": service.pledge_result(store, subscription, now),
             # Today as the app's home (D140): the day at a glance, and classmates.
             "day": service.day_agenda(subscription, now),
             # The day as one strip across Today (D171).
@@ -1528,6 +1530,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             remind=service.remind_ask(store, subscription),
             recalled=context["recalled"],
             league=context["league_week"],
+            pledge=context["pledge_week"],
             semester=context["semester_over"],
             holiday=context["holiday"],
             usage=context["usage_ask"],
@@ -5185,7 +5188,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- the first run (D107) ----------------------------------------------------
 
-    FIRST_RUN_PAGES = ("you", "moodle", "class", "sharing", "remind")
+    FIRST_RUN_PAGES = ("you", "moodle", "class", "sharing", "pledge", "remind")
 
     def first_run_page(
         request: Request, subscription: service.Subscription, step: str, status: int = 200, **extra: Any
@@ -5211,6 +5214,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             )
         elif step == "class":
             context["view"] = service.first_run_class_view(store, subscription)
+        elif step == "pledge":
+            context["pledge"] = service.pledge_view(subscription, config.clock())  # D227
         elif step == "sharing":
             context.update(
                 chosen=service.share_default(subscription),
@@ -5229,6 +5234,56 @@ def create_app(config: Config | None = None) -> FastAPI:
             **context,
             **extra,
         )
+
+    def sign_and_start(token: str, start: str) -> Response | service.ServiceError:
+        """D227: the pledge signed; "Start now" opens Focus on the plan's next course for a
+        short session, the other choices go to Today, where the plan already has that moment."""
+        now = config.clock()
+        try:
+            signed = service.update_subscription(
+                store, token, lambda current: service.sign_pledge(current, start, now)
+            )
+        except service.ServiceError as error:
+            return error
+        if signed is None:
+            return RedirectResponse(f"/p/{token}", 303)
+        if start == "now":
+            view = service.pledge_view(signed, now) or {"starts": [{"course": ""}]}
+            course = view["starts"][0]["course"]
+            # Without a course to start on, the focus page asks for one.
+            with contextlib.suppress(service.ServiceError):
+                service.update_subscription(
+                    store,
+                    token,
+                    lambda current: service.start_focus(
+                        current, course, goal=service.PLEDGE_START_MINUTES, now=now
+                    ),
+                )
+            return RedirectResponse(f"/p/{token}/focus", 303)
+        return RedirectResponse(f"/p/{token}", 303)
+
+    @app.get("/p/{token}/pledge", response_class=HTMLResponse)
+    def pledge(request: Request, token: str) -> HTMLResponse:
+        """D227: this week's pledge, signed again each week from Today's card."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.pledge_view(subscription, config.clock())
+        return page(request, "pledge.html", token=token, pledge=view, tab="today")
+
+    @app.post("/p/{token}/pledge")
+    async def pledge_sign(request: Request, token: str) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        done = sign_and_start(token, str(form.get("start") or ""))
+        if isinstance(done, service.ServiceError):
+            view = service.pledge_view(subscription, config.clock())
+            return page(request, "pledge.html", 400, token=token, pledge=view, error=str(done), tab="today")
+        return done
 
     @app.get("/p/{token}/start/{step}", response_class=HTMLResponse)
     def first_run_step(
@@ -5281,18 +5336,31 @@ def create_app(config: Config | None = None) -> FastAPI:
             return RedirectResponse(f"/p/{token}/start/sharing", 303)
         if step == "sharing":
             chosen = fields.get("visibility", "")
+            # D227: the pledge last, when the plan has a session to promise; else Today.
+            then = "pledge" if service.pledge_view(subscription, config.clock()) else "today"
             try:
                 service.update_subscription(
                     store,
                     token,
-                    lambda current: service.first_run_at(service.set_share_default(current, chosen), "today"),
+                    lambda current: service.first_run_at(service.set_share_default(current, chosen), then),
                 )
             except service.ServiceError as error:
                 return first_run_page(request, subscription, "sharing", 400, error=str(error))
             if service.profile_of(store, token) is not None:
                 service.set_studying_now(store, token, fields.get("studying_now") == "1")
             service.log_event(store, token, "first run", f"sharing {chosen}")
-            return RedirectResponse(f"/p/{token}", 303)
+            return RedirectResponse(f"/p/{token}/start/pledge" if then == "pledge" else f"/p/{token}", 303)
+        if step == "pledge":
+            answer: Response = RedirectResponse(f"/p/{token}", 303)
+            if not skipped:
+                done = sign_and_start(token, fields.get("start", ""))
+                if isinstance(done, service.ServiceError):
+                    return first_run_page(request, subscription, "pledge", 400, error=str(done))
+                answer = done
+            service.update_subscription(store, token, lambda current: service.first_run_at(current, "today"))
+            said = "skipped" if skipped else fields.get("start", "")
+            service.log_event(store, token, "first run", f"pledge, {said}")
+            return answer
         # Reminders: on (the page's script asked the browser), or not now. Either way
         # the first run is over.
         service.update_subscription(store, token, service.finish_first_run)

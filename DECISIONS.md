@@ -9055,3 +9055,42 @@ map shows what was taught. A layout drawn by hand per course: courses differ in 
 (three answers, 80 %) are choices. The constellations' shapes are drawn, not meaningful. Checked in Chromium only, at
 phone size and 1366 px, light and dark; the card's picture takes the device's fonts.
 
+## D227. The pledge that ends the first run
+
+The sixth of the proposals borrowed from Symmetry (the owner's order: last). Its first run ends on "make a promise
+to yourself": hold to sign "3 workouts a week", then "start now, tomorrow or at a time of your own". The owner:
+"ok then move on to the pledge in the first run".
+
+**Chosen.**
+- **The number is the plan's.** "This week I study 4 sessions, at the moments the plan found": the plan's sessions
+  from the moment of signing to Sunday, or next week's when none is left (a Sunday evening) (`pledge_view`).
+- **Signed by holding** the circle for a second and a half (`data-hold` in `ui.js`). The ring fills while it is
+  held, "Keep holding…" says why nothing happens yet, and the signature draws itself before the form is sent. A tap
+  signs nothing; Space or Enter held signs from a keyboard. Without the script, the button says "Sign" and one tap
+  signs. Without motion, the ring and the signature simply appear.
+- **When to start, from the plan's own moments**, which is the part with evidence:
+  - "Start now", for 25 minutes (`PLEDGE_START_MINUTES`). It opens Focus on the plan's next course.
+  - The plan's next session later today: "Tonight at 21:00 · Algebra 3".
+  - Its first session tomorrow, "after Algebra 3" when a class of the timetable ends within an hour before it
+    (`_after_class`), an if-then cue.
+
+  The one claim on the page is Gollwitzer and Sheeran's (2006): "when X, I will do Y" plans helped reach goals
+  across 94 tests. Its number is checked against the source's entry, as the tips' are (D62).
+- **The seventh and last step of the first run**, after "Who sees your sessions?" and before Today. It can be
+  skipped, as every step can. A plan with nothing to promise goes straight to Today.
+- **The week after**, Today says how it went on the new week's first three days (`PLEDGE_SAID_DAYS`, as the league
+  does). It says "Kept: 7 sessions, 4 promised", or "3 of 4 sessions. A new week starts fresh", with no reproach.
+  The count starts from the moment of signing, the plan's sessions reported done and the diary's each counted
+  once (AUDIT 47). The card leads to this week's pledge (`/p/<plan>/pledge`).
+
+**Rejected.** The board's "Start now · 10 minutes": the focus timer's shortest length is 25 minutes, the first day's
+session (D106); a length the timer does not offer would need its rewards and pauses rethought. Merging the pledge
+into the sharing step, which the board suggested to save a step: two different questions on one page. Telling
+friends when a pledge is missed: shame as a lever, which Symmetry's study already set aside. Asking for a pledge
+every Monday: the card offers it, nothing nags.
+
+**Disclosed.** The source tested plans that say when and where, not a signature held on a screen: whether holding to
+sign makes a pledge kept more often is for the pilot. One and a half seconds, three days, an hour after a class and
+25 minutes are choices. The first run is one step longer, 7 steps; the taps to Today were not measured again: `benchmarks/screen_load.mjs` walks the first run as it was before D216's Moodle step. Checked in Chromium
+only, at phone size and 1366 px, light and dark, held with a pointer and without the script.
+

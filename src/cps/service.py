@@ -3709,6 +3709,8 @@ MESSAGES = (
     "recalled",
     # Last week's friends' league (D189): where the student finished, said in the week after.
     "league",
+    # Last week's pledge (D227): kept or not, without reproach, and this week's to sign.
+    "pledge",
     "semester",
     # A week without classes ahead (D184): rest or keep studying, asked once.
     "holiday",
@@ -3778,7 +3780,15 @@ def first_day_later(subscription: Subscription, now: datetime | None = None) -> 
 # after the account can be skipped. A plan made before D107 has no first run. D216 (the owner:
 # "it should be proposed in the very first tutorial"): Moodle after the courses, the address and
 # the key on one page, the courses then found, linked by name and planned without another tap.
-FIRST_RUN_STEPS = ("Timetable", "You", "Your courses", "Moodle", "Your class", "Sharing")  # Moodle: D216
+FIRST_RUN_STEPS = (
+    "Timetable",
+    "You",
+    "Your courses",
+    "Moodle",
+    "Your class",
+    "Sharing",
+    "Your pledge",
+)  # Moodle: D216; pledge: D227
 FIRST_RUN_CLASSMATES = 5  # the classmates the class step offers to follow
 SHARE_DEFAULT = "followers"  # who sees a shared session unless the student chose (D107)
 _CLASS_CODE = re.compile(r"[A-Za-z0-9_-]{12}")
@@ -3819,6 +3829,159 @@ def finish_first_run(subscription: Subscription) -> Subscription:
     if state is None:
         return subscription
     return replace(subscription, options={**subscription.options, "first_run": {**state, "finished": True}})
+
+
+# D227: the pledge that ends the first run, after Symmetry's ("make a promise to yourself": hold
+# to sign, then start now, tonight or tomorrow). The number is the plan's own sessions for the
+# week; when to start is the plan's own next moments; the week after, Today says how it went.
+# "Start now": the timer's shortest length, as the first day's session (D106); the board's 10
+# minutes is not a length the timer offers.
+PLEDGE_START_MINUTES = FIRST_DAY_MINUTES
+PLEDGE_AFTER_CLASS = 60  # a session within this many minutes of a class's end starts "after" it
+PLEDGE_SAID_DAYS = 3  # Today says last week's pledge on the new week's first days, as the league does
+PLEDGE_SOURCE = "gollwitzer2006"
+PLEDGE_WHY = (
+    "Deciding when you will start helps you start: across 94 tests, plans of the form "
+    "“when this happens, I will do that” helped people reach their goals."
+)
+PLEDGE_STARTS = ("now", "later", "tomorrow")
+
+
+def _pledge_week(subscription: Subscription, local: datetime) -> tuple[date, list[_progress.Session]]:
+    """The week a pledge made at `local` is for, and its plan's sessions from then on: this
+    week's, or next week's when none is left in this one (a Sunday evening)."""
+    planned = [s for s in progress_sessions(subscription) if s.planned]
+    monday = _progress.monday(local.date())
+    ahead = [s for s in planned if s.start >= local and s.start.date() < monday + timedelta(days=7)]
+    if not ahead:
+        monday += timedelta(days=7)
+        ahead = [s for s in planned if monday <= s.start.date() < monday + timedelta(days=7)]
+    return monday, sorted(ahead, key=lambda s: s.start)
+
+
+def _after_class(plan: PlanReport, start: datetime) -> str:
+    """The course of a class of the timetable that ends within `PLEDGE_AFTER_CLASS` minutes
+    before `start`, the same day, for "Tomorrow after Algebra 3"; "" when there is none."""
+    found = ""
+    latest = None
+    for e in plan.events:
+        if e.source != "calendar":
+            continue
+        end = datetime.fromisoformat(e.end).astimezone(start.tzinfo)
+        near = timedelta(0) <= start - end <= timedelta(minutes=PLEDGE_AFTER_CLASS)
+        if near and end.date() == start.date() and (latest is None or end > latest):
+            latest, found = end, course_of(e.summary)
+    return found
+
+
+def pledge_view(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The pledge to sign (D227): how many of the plan's sessions the week has from now, and
+    when to start, each moment the plan's own: now for `PLEDGE_START_MINUTES` minutes, the
+    plan's next session later today, its first tomorrow (after a class when one ends just
+    before it). None when the plan has nothing to pledge."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    local = now.astimezone(zone)
+    monday, ahead = _pledge_week(subscription, local)
+    if not ahead:
+        return None
+    plan = PlanReport.from_dict(subscription.plan)
+    upcoming = sorted(
+        (s for s in plan.sessions if datetime.fromisoformat(s.start) > now), key=lambda s: s.start
+    )
+    starts = [
+        {
+            "key": "now",
+            "label": _("Start now · {n} minutes", n=PLEDGE_START_MINUTES),
+            "course": upcoming[0].subject if upcoming else "",
+        }
+    ]
+    today = [s for s in upcoming if datetime.fromisoformat(s.start).astimezone(zone).date() == local.date()]
+    if today:
+        start = datetime.fromisoformat(today[0].start).astimezone(zone)
+        at, course = f"{start:%H:%M}", today[0].subject
+        label = (
+            _("Tonight at {time} · {course}", time=at, course=course)
+            if start.hour >= 18
+            else _("Today at {time} · {course}", time=at, course=course)
+        )
+        starts.append({"key": "later", "label": label})
+    tomorrow = [
+        s
+        for s in upcoming
+        if datetime.fromisoformat(s.start).astimezone(zone).date() == local.date() + timedelta(days=1)
+    ]
+    if tomorrow:
+        start = datetime.fromisoformat(tomorrow[0].start).astimezone(zone)
+        after = _after_class(plan, start)
+        label = (
+            _("Tomorrow after {course}", course=after)
+            if after
+            else _("Tomorrow at {time} · {course}", time=f"{start:%H:%M}", course=tomorrow[0].subject)
+        )
+        starts.append({"key": "tomorrow", "label": label})
+    source = _tips.SOURCES[PLEDGE_SOURCE]
+    signed = subscription.options.get("pledge") or {}
+    return {
+        "sessions": len(ahead),
+        "week": monday.isoformat(),
+        "this_week": monday == _progress.monday(local.date()),
+        "starts": starts,
+        "why": _(PLEDGE_WHY),
+        "source": {"cite": source.cite, "venue": source.venue, "url": source.url},
+        "signed": signed if signed.get("week") == monday.isoformat() else None,
+    }
+
+
+def sign_pledge(subscription: Subscription, start: str, now: datetime | None = None) -> Subscription:
+    """The pledge signed (D227): the week, the sessions it promises, when it was signed and
+    how the student will start. The last week's pledge is kept for Today to say."""
+    now = now or datetime.now(UTC)
+    view = pledge_view(subscription, now)
+    if view is None:
+        raise InvalidInput(_("your plan has no session this week or the next to promise"))
+    if start not in {s["key"] for s in view["starts"]}:
+        raise InvalidInput(_("choose when you will start"))
+    signed = {
+        "week": view["week"],
+        "sessions": view["sessions"],
+        "signed": now.astimezone(UTC).isoformat(timespec="seconds"),
+        "start": start,
+    }
+    kept = [p for p in subscription.options.get("pledges", ()) if p.get("week") != view["week"]][-11:]
+    return replace(
+        subscription, options={**subscription.options, "pledge": signed, "pledges": [*kept, signed]}
+    )
+
+
+def pledge_result(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """Last week's pledge, for Today on the new week's first `PLEDGE_SAID_DAYS` days (D227):
+    the sessions promised and those done from the moment it was signed, the plan's reported
+    and the diary's, each counted once (AUDIT 47), and whether it was kept; said without
+    reproach. None when last week had none."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    local = now.astimezone(zone)
+    if local.weekday() >= PLEDGE_SAID_DAYS:
+        return None
+    last = _progress.monday(local.date()) - timedelta(days=7)
+    found = next(
+        (p for p in subscription.options.get("pledges", ()) if p.get("week") == last.isoformat()), None
+    )
+    if found is None:
+        return None
+    since = datetime.fromisoformat(found["signed"]).astimezone(zone)
+    sessions = _progress.merge_logged(progress_sessions(subscription), logged_sessions(store, subscription))
+    end = last + timedelta(days=7)
+    done = sum(
+        1 for s in sessions if s.start >= since and s.start.date() < end and (s.confirmed or not s.planned)
+    )
+    promised = int(found["sessions"])
+    return {"sessions": promised, "done": done, "kept": done >= promised}
 
 
 def _touring(subscription: Subscription) -> bool:

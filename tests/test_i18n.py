@@ -91,6 +91,7 @@ def indirect_sentences() -> set[str]:
         *tips.sentences(),  # the tips' text, translated where it is shown (D62)
         *weekly.sentences(),  # the weekly notes (D64)
         *studymethods.sentences(),  # the study methods (D225)
+        service.PLEDGE_WHY,  # the pledge's one claim (D227)
         *service.ROUTINE_SAYS.values(),  # what Spark says about the week (D70)
         *service._INSIGHT_TITLES.values(),  # the insights (D80)
         *service._INSIGHT_HOW.values(),
