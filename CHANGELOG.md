@@ -59,6 +59,7 @@
 
 ### Fixed
 
+- Italian says "l'8 gennaio" and "dell'11 marzo", no longer "il 8" and "del 11" (AUDIT.md item 160).
 - The French e-mails named the app "plan d'études" instead of "Plan de révision" (AUDIT.md item 159).
 - The map's page has its sky of the hour again (AUDIT 158).
 - The fields grouped inside a card, such as the course's chips on the share forms, no longer sit in a box of

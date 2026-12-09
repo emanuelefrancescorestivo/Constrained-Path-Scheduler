@@ -18,6 +18,7 @@ system's locale, which differs between Windows and Linux.
 from __future__ import annotations
 
 import importlib
+import re
 from collections.abc import Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
@@ -76,12 +77,31 @@ def catalogue(lang: str) -> dict[str, str]:
     return dict(module.MESSAGES)
 
 
+# AUDIT 160: Italian elides the article before a number said with a vowel ("otto", "ottanta",
+# "ottocento", "undici"): "l'8 gennaio", "dell'11 marzo", "dall'80 %". The sentences say "il {day}",
+# "del {day}"; the article is fixed once the number is in.
+_IT_ELIDED = {"il": "l'", "al": "all'", "dal": "dall'", "del": "dell'", "nel": "nell'", "sul": "sull'"}
+_IT_BEFORE_VOWEL = re.compile(r"\b(il|al|dal|del|nel|sul|Il|Al|Dal|Del|Nel|Sul) (?=8|11(?!\d))")
+
+
+def _elide_it(text: str) -> str:
+    def elided(found: re.Match[str]) -> str:
+        word = found.group(1)
+        short = _IT_ELIDED[word.lower()]
+        return short.capitalize() if word[0].isupper() else short
+
+    return _IT_BEFORE_VOWEL.sub(elided, text)
+
+
 def _(text: str, /, **values: object) -> str:
     """`text` in the current language, with `values` filled in."""
     lang = _current.get()
     if lang != DEFAULT:
         text = catalogue(lang).get(text, text)
-    return text.format(**values) if values else text
+    if not values:
+        return text
+    filled = text.format(**values)
+    return _elide_it(filled) if lang == "it" else filled
 
 
 def _n(singular: str, plural: str, n: int | float, /, **values: object) -> str:

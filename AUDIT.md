@@ -1660,3 +1660,11 @@ plan d'études" and were signed "Plan d'études", while every page of the app ca
 French-speaking student's first e-mail would have named an app they had not signed up to. No test compared the
 e-mails' name with the app's. Status: fixed: both e-mails say "plan de révision" and are signed "Plan de révision";
 `tests/test_launch_checks.py` checks that no French sentence says "plan d'études".
+
+**160. Italian put "il" before a date said with a vowel.** Found on 2026-12-09 on the demo's shared session page (D233),
+"Questa pagina smette di funzionare il 8 gennaio": Italian elides the article before "otto" and "undici", "l'8
+gennaio". The Italian sentences (D34, not written by a native speaker) say "il {day}", "del {day}", "dal {day}"
+throughout, so any date on the 8th or the 11th, and any number from 80 or 800, read wrong ("Settimana del 11
+marzo"). No test filled a sentence with such a number. Status: fixed: `_()` elides "il, al, dal, del, nel, sul"
+before such a number once it is filled in Italian ("l'8", "dell'11", "dall'80 %"); `tests/test_i18n.py` checks it,
+and that "del 18" and "del 1" stay.
