@@ -202,6 +202,43 @@ def test_the_settings_script_asks_three_things_and_makes_the_keys(tmp_path):
 
 
 @ON_THE_SERVER
+def test_a_blank_settings_file_from_the_first_start_does_not_stop_the_script(tmp_path):
+    # AUDIT 161: the cloud config copied env.example to .env, and new-env.sh then refused to run.
+    config = _read(HETZNER / "cloud-init.yaml")
+    assert "hetzner/.env" not in config.replace("hetzner/new-env.sh", "")
+    assert "deploy/hetzner/.env.blank" in _read(ROOT / ".gitignore").splitlines()
+    here = tmp_path / "hetzner"
+    here.mkdir()
+    shutil.copy(HETZNER / "new-env.sh", here / "new-env.sh")
+    shutil.copy(HETZNER / "env.example", here / "env.example")
+    blank = _read(HETZNER / "env.example").replace("CPS_HOST=", "CPS_HOST=changed by hand, ")
+    (here / ".env").write_text(blank, encoding="utf-8")
+    done = subprocess.run(
+        ["bash", str(here / "new-env.sh")],
+        input="a.example.eu\nme@x.org\nA\n",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.returncode == 0, done.stderr
+    assert "kept as .env.blank" in done.stderr
+    assert _read(here / ".env.blank") == blank  # a line changed by hand is not lost
+    assert "CPS_DOMAIN=a.example.eu" in _read(here / ".env").splitlines()
+    # One a value was written into is never replaced: a key in it may be in use.
+    for line in ("CPS_SEAL_KEY=abc", "CPS_DOMAIN=plan.example.eu", 'ANTHROPIC_API_KEY="sk-ant-x"'):
+        (here / ".env").write_text(blank + line + "\n", encoding="utf-8")
+        again = subprocess.run(
+            ["bash", str(here / "new-env.sh")],
+            input="b.example.eu\nme@x.org\nA\n",
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert again.returncode == 1 and "exists already" in again.stderr, line
+        assert _read(here / ".env") == blank + line + "\n"
+
+
+@ON_THE_SERVER
 def test_the_settings_script_takes_e_mail_and_ai_without_showing_their_secrets(tmp_path):
     # D234: typed on the server, so they never pass through a chat; never printed back.
     here = tmp_path / "hetzner"

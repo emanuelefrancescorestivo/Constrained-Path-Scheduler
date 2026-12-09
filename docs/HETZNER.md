@@ -159,6 +159,8 @@ review page, and the one that seals what students link from outside, such as Moo
 calendar link (D175). It writes them into `deploy/hetzner/.env` and shows them once:
 **keep both in your password manager**. A lost seal key means each student pastes their
 Moodle link again. Run twice, the script stops rather than replace keys already in use.
+A `.env` with nothing written in it yet (a server made with the cloud config before
+AUDIT 161 copied the example there) is written anew, the old one kept as `.env.blank`.
 
 The file stays on the server: Git ignores it, only you can read it, and it should never
 be pasted into a chat or an issue. To change anything later (e-mail below, or AI, which

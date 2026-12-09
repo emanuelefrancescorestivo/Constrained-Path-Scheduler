@@ -12,9 +12,16 @@
 set -euo pipefail
 
 cd "$(dirname "$(readlink -f "$0")")"
+# A .env with nothing written in it yet (a server's first start used to copy env.example
+# there, AUDIT 161) holds no key in use: it is replaced, and kept as .env.blank in case a
+# line of it was changed by hand. One with a value the script writes is never touched.
+blank=""
 if [ -e .env ]; then
-	echo "deploy/hetzner/.env exists already; change it with: nano deploy/hetzner/.env" >&2
-	exit 1
+	if grep -qE '^(CPS_DOMAIN|CPS_CONTACT|CPS_CONTROLLER|CPS_ADMIN_TOKEN|CPS_SEAL_KEY|CPS_SMTP_PASSWORD|ANTHROPIC_API_KEY)=.' .env; then
+		echo "deploy/hetzner/.env exists already; change it with: nano deploy/hetzner/.env" >&2
+		exit 1
+	fi
+	blank=yes
 fi
 
 # A value as compose reads it from .env: in double quotes, with \ " and $ escaped, so
@@ -122,6 +129,10 @@ while IFS= read -r line || [ -n "$line" ]; do
 		printf '%s\n' "$line"
 	fi
 done <env.example >.env.new
+if [ -n "$blank" ]; then
+	mv .env .env.blank
+	echo "deploy/hetzner/.env held nothing yet; it is kept as .env.blank and written anew." >&2
+fi
 mv .env.new .env
 admin=${value[CPS_ADMIN_TOKEN]}
 seal=${value[CPS_SEAL_KEY]}
