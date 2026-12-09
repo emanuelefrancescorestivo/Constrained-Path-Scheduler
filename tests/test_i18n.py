@@ -210,3 +210,18 @@ def test_french_speaks_to_one_student_as_tu():
         if formal.search(words) and not plural.search(english):
             found.append(english)
     assert found == []
+
+
+def test_italian_elides_the_article_before_a_number_said_with_a_vowel():
+    # AUDIT 160: "il 8 gennaio" read wrong on the shared page; Italian says "l'8 gennaio".
+    from cps.i18n import _, use
+
+    with use("it"):
+        assert _("Since {day}", day="8 gennaio") == "Dall'8 gennaio"
+        assert _("Week of {day}", day="11 marzo") == "Settimana dell'11 marzo"
+        assert _("Added {date}", date="8 ottobre") == "Aggiunta l'8 ottobre"
+        assert _("Week of {day}", day="18 marzo") == "Settimana del 18 marzo"  # "diciotto"
+        assert _("Week of {day}", day="1 marzo") == "Settimana del 1 marzo"
+        assert _("Week of {day}", day="110") == "Settimana del 110"  # "centodieci"
+    with use("fr"):
+        assert _("It works until {day}.", day="8 janvier") == "Il fonctionne jusqu'au 8 janvier."  # untouched
