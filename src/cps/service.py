@@ -61,6 +61,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
 
+from . import APP_NAME, fitting
 from . import accounts as _accounts
 from . import ai as _ai
 from . import cardmaker as _cardmaker
@@ -68,7 +69,6 @@ from . import cards as flashcards
 from . import coursepages as _coursepages
 from . import crests as _crests
 from . import daylight as _daylight
-from . import fitting
 from . import focussounds as _focussounds
 from . import i18n as _i18n
 from . import inbox as _inbox
@@ -1643,7 +1643,7 @@ def export_ics(
         block_slots=max(1, plan.settings.block_minutes // (24 * 60 // plan.settings.slots_per_day)),
         uid_prefix=uid_prefix,
         refresh=refresh,
-        calendar_name=_("Study plan"),
+        calendar_name=APP_NAME,
         summaries=[f"{_('Study')}: {topic_words(s.title)}" for s in shown],
         times=[(datetime.fromisoformat(s.start), datetime.fromisoformat(s.end)) for s in shown],
     )
@@ -3557,12 +3557,12 @@ def device_name(user_agent: str) -> str:
 
 def _passkey_user(store: str | os.PathLike, subscription: Subscription) -> str:
     """The name a device shows for this plan's passkey: the handle in the network,
-    else "Study plan" and the month it was made. Never the plan's address."""
+    else the app's name and the month it was made. Never the plan's address."""
     profile = social.get_profile(_store(store), subscription.token)
     if profile is not None:
         return f"@{profile.handle}"
     made = datetime.fromisoformat(subscription.created).date()
-    return f"{_('Study plan')} · {format_date(made, 'month')}"
+    return f"{APP_NAME} · {format_date(made, 'month')}"
 
 
 def passkey_options(
@@ -4379,7 +4379,7 @@ def confirmation_mail(
         body=_(
             "Hello,\n\nTo confirm that this is the address of your study plan's account, open this "
             "link within 7 days:\n\n{link}\n\nA confirmed address lets you choose a new password "
-            "if you forget yours. If you did not make this account, ignore this e-mail.\n\nStudy plan",
+            "if you forget yours. If you did not make this account, ignore this e-mail.\n\nRepetita",
             link=link,
         ),
     )
@@ -4402,7 +4402,7 @@ def reset_mail(
         body=_(
             "Hello,\n\nSomeone, hopefully you, asked to choose a new password for your study plan. "
             "To choose it, open this link within two hours:\n\n{link}\n\nIf it was not you, ignore "
-            "this e-mail: your password stays as it is.\n\nStudy plan",
+            "this e-mail: your password stays as it is.\n\nRepetita",
             link=link,
         ),
     )

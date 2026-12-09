@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_why.html" import why with context %}
-{% block title %}{{ _("Flashcards") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Flashcards") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set d = draft or {} %}
 <p class="back"><a href="/p/{{ token }}/focus">{{ _("Focus") }}</a></p>

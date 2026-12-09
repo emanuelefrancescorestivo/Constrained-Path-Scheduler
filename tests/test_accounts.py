@@ -174,7 +174,7 @@ def test_the_options_name_no_secret_and_exclude_the_plans_passkeys(tmp_path, dev
     first = _added(tmp_path, sub, device)
     options = service.passkey_options(tmp_path, sub, rp_id=RP, now=NOW)
     assert sub.token not in str(options)
-    assert options["user"]["name"] == "Study plan · March 2026"
+    assert options["user"]["name"] == "Repetita · March 2026"
     assert options["excludeCredentials"] == [{"type": "public-key", "id": first}]
     assert options["attestation"] == "none" and options["authenticatorSelection"]["residentKey"] == "required"
     service.save_profile(tmp_path, sub.token, {"handle": "ada", "university": "Lyon 1", "old_enough": "1"})

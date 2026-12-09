@@ -72,11 +72,11 @@ def test_with_nothing_set_both_are_off_and_say_how_to_turn_them_on(web):
 
 def test_a_test_e_mail_goes_to_the_smtp_server_now(web, monkeypatch):
     monkeypatch.setenv("CPS_SMTP_HOST", "smtp-relay.example.com")
-    monkeypatch.setenv("CPS_MAIL_FROM", "Study plan <plan@example.eu>")
+    monkeypatch.setenv("CPS_MAIL_FROM", "Repetita <ciao@example.eu>")
     monkeypatch.setenv("CPS_SMTP_PASSWORD", "hunter2-not-shown")
     web.config.mailer = web.sent.append
     page = unescape(web.get(f"/admin/{ADMIN}/checks").text)
-    assert "smtp-relay.example.com" in page and "plan@example.eu" in page
+    assert "smtp-relay.example.com" in page and "ciao@example.eu" in page
     assert "hunter2" not in page and 'value="owner@example.org"' in page
     done = web.post(f"/admin/{ADMIN}/checks/mail", data={"to": "owner@example.org"})
     assert done.status_code == 200 and "Sent to owner@example.org" in unescape(done.text)
@@ -125,9 +125,14 @@ def test_a_key_the_app_cannot_use_is_said(web, monkeypatch):
     assert "A key is set, but the app cannot use it" in page and "sk-ant" not in page
 
 
-def test_the_french_e_mails_name_the_app_as_its_pages_do():
-    # AUDIT 159: the e-mails said "plan d'études", the pages "Plan de révision".
-    from cps.locales import fr
+def test_the_e_mails_are_signed_with_the_apps_name_in_every_language():
+    # AUDIT 159: the French e-mails said "plan d'études" where the pages said "Plan de révision";
+    # since D235 every e-mail is signed with the app's name, Repetita, the same in every language.
+    from cps import APP_NAME
+    from cps.locales import es, fr, it
 
-    assert fr.MESSAGES["Study plan"] == "Plan de révision"
+    signed = [key for key in fr.MESSAGES if key.startswith("Hello,")]
+    assert len(signed) == 2 and all(key.endswith("\n\n" + APP_NAME) for key in signed)
+    for language in (fr, it, es):
+        assert all(language.MESSAGES[key].endswith("\n\n" + APP_NAME) for key in signed)
     assert not [text for text in fr.MESSAGES.values() if "plan d'études" in text.lower()]

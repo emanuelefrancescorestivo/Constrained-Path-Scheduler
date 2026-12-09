@@ -6,7 +6,7 @@
    sees the sessions, and, once the first session is done, reminders. The courses
    are setting up's page (settings.html); Today comes after. Each step can be
    skipped; nothing here needs a script but turning reminders on. #}
-{% block title %}{% if step == "you" %}{{ _("Who’s studying?") }}{% elif step == "moodle" %}{{ _("Plan from your Moodle") }}{% elif step == "class" %}{{ _("Study with your class") }}{% elif step == "sharing" %}{{ _("Who sees your sessions?") }}{% elif step == "pledge" %}{{ _("A promise to yourself") }}{% else %}{{ _("Same time tomorrow?") }}{% endif %} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{% if step == "you" %}{{ _("Who’s studying?") }}{% elif step == "moodle" %}{{ _("Plan from your Moodle") }}{% elif step == "class" %}{{ _("Study with your class") }}{% elif step == "sharing" %}{{ _("Who sees your sessions?") }}{% elif step == "pledge" %}{{ _("A promise to yourself") }}{% else %}{{ _("Same time tomorrow?") }}{% endif %} · {{ APP }}{% endblock %}
 {% block head %}{% if step == "remind" %}<script type="module" src="{{ asset('push.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 <div class="run run-{{ step }}">

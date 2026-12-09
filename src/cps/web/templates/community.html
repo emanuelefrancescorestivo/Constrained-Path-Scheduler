@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
-{% block title %}{{ _("Community") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Community") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set here = request.url.path ~ ("?" ~ request.url.query if request.url.query else "") %}
 <div class="page-title title-row">

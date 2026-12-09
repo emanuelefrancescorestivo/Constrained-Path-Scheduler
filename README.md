@@ -1,5 +1,8 @@
 # Constrained-Path Scheduler
 
+**Repetita** (DECISIONS.md D235, at repetita.eu) is the app; Constrained-Path Scheduler is the
+repository's working name.
+
 A study assistant for busy students. It reads your university timetable (a file or
 its link), finds your courses, lectures and exams, takes your deadlines and the hours
 you are willing to study, and puts a realistic plan in your calendar: deadlines met,

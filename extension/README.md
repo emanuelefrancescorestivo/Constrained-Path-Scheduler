@@ -1,4 +1,4 @@
-# Study plan: Focus (browser extension)
+# Repetita: Focus (browser extension)
 
 While a focus session of a study plan runs, this extension sends Instagram, TikTok, Facebook,
 Messenger and WhatsApp Web to a calm page that says when they are back
@@ -17,8 +17,8 @@ The extension never sees what is browsed, and sends nothing anywhere.
 
 ## Before publishing (the owner's steps)
 
-- Add the hosted app's own address to `content_scripts.matches` in `manifest.json`
-  (`https://<the app's domain>/p/*`). Only the demo, `localhost` and `127.0.0.1` are listed.
+- The hosted app's own address, `https://repetita.eu/p/*` (D235), is in `content_scripts.matches`
+  of `manifest.json`, beside the demo, `localhost` and `127.0.0.1`.
 - Publishing to the Chrome Web Store needs a developer account (a one-off fee) and a privacy
   statement: the extension stores only the session's end instant and the plan's focus page
   address, on the device.

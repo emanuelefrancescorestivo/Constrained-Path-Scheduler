@@ -103,12 +103,19 @@ another one later means students add theirs again.
 
 Buy it from any registrar; Hetzner sells domains too (check prices: a `.eu` was
 reported at about €10 a year, a `.com` at about €13.50). In the registrar's **DNS**
-settings, add two records for the name the app will use (here `plan`):
+settings, add two records for the name the app will use (here `plan`), and two for the
+same name with `www.` before it, which Caddy sends on to the name itself (D235):
 
 | Type | Name | Value |
 |---|---|---|
 | A | `plan` | the server's IPv4 address |
 | AAAA | `plan` | the server's IPv6 address (the one ending in `::1` within the block Hetzner shows) |
+| A | `www.plan` | the same IPv4 address |
+| AAAA | `www.plan` | the same IPv6 address |
+
+With the app on the domain itself, as Repetita is on `repetita.eu`, the name is empty or `@`,
+and the other two are `www`. A registrar's own records for the empty name (a parking page)
+are replaced, not added to; its mail records (MX, the TXT that starts `v=spf1`) stay.
 
 Check that it has spread (PowerShell); both lines must show the server's addresses
 before step 7:
@@ -175,7 +182,7 @@ the passwords and the key are not shown as you type them, nor printed after.
   your domain (it gives DNS records to add, as in step 4, so that mail from your domain is
   not taken for spam), and keep at hand its server (for Brevo `smtp-relay.brevo.com`), port
   (587), user name, password or SMTP key, the sender address it lets you use (for example
-  `Study plan <plan@yourname.eu>`) and its company and country, which the privacy page names.
+  `Repetita <ciao@yourname.eu>`) and its company and country, which the privacy page names.
   Without e-mail the pilot still works: students can confirm later, and a student who
   forgets a password gets a link you make on
   `https://plan.yourname.eu/admin/<CPS_ADMIN_TOKEN>/inbox` and send yourself.

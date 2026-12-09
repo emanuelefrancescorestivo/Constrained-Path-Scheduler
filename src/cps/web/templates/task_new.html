@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {# A task typed in one line, read into the new-task form (D12): the page a browser
    without scripts gets; with them, the sheet fills itself in place. #}
-{% block title %}{{ _("New task") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("New task") }} · {{ APP }}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/tasks">{{ _("Tasks") }}</a></p>
 <div class="page-title">

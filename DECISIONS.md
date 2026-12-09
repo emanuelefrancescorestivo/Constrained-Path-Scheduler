@@ -9336,3 +9336,29 @@ the account is the owner's.
 **Disclosed.** No real e-mail has been sent and no real model answer received here: the checks ran against a fake
 SMTP server and a fake provider; the owner's first tap on each is the first real try. The example service's terms and
 prices are not checked from here.
+
+## D235. The app's name: Repetita
+
+D7 had left the name for later. The owner, 2026-12-09, after a round of proposals (Italian words, English
+compounds, Latin and Greek words, each checked for a free domain): Repetita, at `repetita.eu`, bought that day.
+
+**Chosen.**
+- **The name.** From "repetita iuvant", "things repeated help", spaced repetition's motto in Latin: Italian
+  students know the phrase, and it reads as "repetition" elsewhere. A name, so never translated.
+- **One place.** `cps.APP_NAME`; templates read it as `APP`. Every page's title, the installed app's name, the
+  sign in the bar of a phone's home screen, the share cards, a calendar's name, what a passkey says it is for,
+  the e-mails' signature and the sentences that named the app ("a study group on Repetita", "Join my study group
+  on Repetita", "Shared from Repetita") say it, in every language. "Study plan" stays where it names a feature,
+  a course's study plan from Moodle (D208), with its translations.
+- **One address.** `www.<domain>` is sent to the domain itself by Caddy: one address, which students' passkeys
+  belong to; HETZNER.md's step 4 adds its two records. The browser extension (D198) now runs on `repetita.eu` too.
+- **The front page's pictures** were taken again (`benchmarks/landing_shots.mjs`): their bar shows the name.
+- **What keeps its working name.** The package (`cps`), the command, the repository, the demo's address on Render:
+  renaming them would move nothing a student sees and break the owner's links and the deploy.
+
+**Rejected.** Translating the name ("Piano di studio", "Plan de révision"): a name read four ways is four names.
+A subdomain (`app.repetita.eu`): a longer address in every link sent on WhatsApp, for nothing.
+
+**Disclosed.** The name was not searched in a trademark register from here (EUIPO's search is the owner's step);
+the domains were checked for DNS records only, and the owner bought `repetita.eu`.
+

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if tab == 'calendar' %}{{ _("Calendar") }}{% else %}{{ _("Today") }}{% endif %} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{% if tab == 'calendar' %}{{ _("Calendar") }}{% else %}{{ _("Today") }}{% endif %} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('app.js') }}"></script>{% endblock %}
 {% block body %}
 <div class="plan{% if setup %} setup{% endif %}" data-tab="{{ tab }}" data-token="{{ token }}" data-first="{{ first }}" data-today="{{ today_iso }}"{% if setup %} data-setup="classes"{% endif %}>

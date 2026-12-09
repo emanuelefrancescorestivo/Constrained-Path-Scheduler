@@ -2,7 +2,7 @@
 {% from "_art.html" import art %}
 {# D160: a topic's tips two to a row on a laptop, on a wider page. #}
 {% block site_class %}{% if view.topic %} tips-wide{% endif %}{% endblock %}
-{% block title %}{% if view.topic %}{{ view.name }} · {% endif %}{{ _("Study tips") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{% if view.topic %}{{ view.name }} · {% endif %}{{ _("Study tips") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# Each topic's picture (D99). #}
 {% set pictures = {"studying": "cap", "brain": "brain", "motivation": "trophy", "habits": "repeat", "breaks": "hourglass", "body": "moon"} %}

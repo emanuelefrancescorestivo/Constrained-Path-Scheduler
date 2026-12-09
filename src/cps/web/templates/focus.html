@@ -9,7 +9,7 @@
   <div class="pills">{% for g in goals %}<label class="pill"><input type="radio" name="goal" value="{{ g.minutes }}"{% if g.minutes == chosen %} checked{% endif %}><span>{{ g.label }}</span></label>{% endfor %}</div>
 </fieldset>
 {% endmacro %}
-{% block title %}{{ _("Focus") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Focus") }} · {{ APP }}{% endblock %}
 {% block head %}{% if focus.running %}<script type="module" src="{{ asset('focus.js') }}"></script><script type="module" src="{{ asset('sound.js') }}"></script>{% endif %}{% endblock %}
 {# A session running: nothing floats over the clock (D71). #}
 {% block spark %}{% if not focus.running %}{{ super() }}{% endif %}{% endblock %}

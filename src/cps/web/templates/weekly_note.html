@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_mascot.html" import mascot %}
-{% block title %}{{ note.title }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ note.title }} · {{ APP }}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/weekly">{{ _("The weekly note") }}</a></p>
 <article class="weekly-note">

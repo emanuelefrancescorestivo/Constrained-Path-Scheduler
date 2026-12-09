@@ -8,7 +8,7 @@ Through any SMTP server named in the environment, with the standard library alon
     CPS_SMTP_PORT      587 (STARTTLS, the default) or 465 (TLS from the start)
     CPS_SMTP_USER      the account's user name, if the server asks for one
     CPS_SMTP_PASSWORD  its password or app password
-    CPS_MAIL_FROM      the sender, e.g. "Study plan <plan@example.org>"
+    CPS_MAIL_FROM      the sender, e.g. "Repetita <ciao@example.org>"
 
 Without CPS_SMTP_HOST nothing is sent: the app says so, and the demo shows the e-mail
 on screen instead (`cps demo` only: it is made-up data). Plain text only: no image,

@@ -138,7 +138,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Study plan", {
+    self.registration.showNotification(data.title || "Repetita", {
       body: data.body || "",
       tag: data.tag || "",
       icon: "/static/icons/icon-192.png",

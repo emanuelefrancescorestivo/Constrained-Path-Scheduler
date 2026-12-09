@@ -2,7 +2,7 @@
 {# Connections (D175): every link the plan keeps with the outside, each with its state
    and the one thing to do about it. A dot says the state (green works, amber needs the
    student, grey not linked); the words say it too, for whoever does not see colours. #}
-{% block title %}{{ _("Connections") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Connections") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% macro dot(state) %}<span class="cx-dot is-{{ state }}" aria-hidden="true"></span>{% endmacro %}
 {% set m = view.moodle %}

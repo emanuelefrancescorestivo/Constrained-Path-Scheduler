@@ -217,7 +217,7 @@ def test_the_settings_script_takes_e_mail_and_ai_without_showing_their_secrets(t
             "",  # the port: 587
             "anna@example.org",
             'p@ss "w$rd',
-            "Study plan <plan@example.eu>",
+            "Repetita <ciao@example.eu>",
             "Example Mail SAS (France)",
             "sk-ant-api03-not-a-real-key",
             "",  # the cap: 10 US dollars
@@ -233,7 +233,7 @@ def test_the_settings_script_takes_e_mail_and_ai_without_showing_their_secrets(t
     assert values["CPS_SMTP_HOST"] == "smtp-relay.example.com" and values["CPS_SMTP_PORT"] == "587"
     assert values["CPS_SMTP_USER"] == '"anna@example.org"'
     assert values["CPS_SMTP_PASSWORD"] == '"p@ss \\"w$$rd"'  # compose reads it as typed
-    assert values["CPS_MAIL_FROM"] == '"Study plan <plan@example.eu>"'
+    assert values["CPS_MAIL_FROM"] == '"Repetita <ciao@example.eu>"'
     assert values["CPS_MAIL_PROVIDER"] == '"Example Mail SAS (France)"'
     assert values["ANTHROPIC_API_KEY"] == '"sk-ant-api03-not-a-real-key"'
     assert values["CPS_AI_MONTHLY_CAP_USD"] == "10"

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ card.title }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ card.title }} · {{ APP }}{% endblock %}
 {% block main %}
 <h1>{{ _("How did it go?") }}</h1>
 <div class="section">{% with show_why=true %}{% include "_session.html" %}{% endwith %}</div>

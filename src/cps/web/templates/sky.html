@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_rank.html" import rank_chip %}
 {% from "_decor.html" import decor_shape, decor_icon %}
-{% block title %}{{ _("Your map") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Your map") }} · {{ APP }}{% endblock %}
 {% block body_class %}{% if universe %} is-immersive{% endif %}{% endblock %}
 {% block head %}{% if universe %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endif %}{% endblock %}
 {% block spark %}{% endblock %}

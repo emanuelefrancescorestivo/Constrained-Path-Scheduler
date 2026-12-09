@@ -69,7 +69,7 @@
   <div class="ls-card ls-clash">
     {% for side in ("any", "ours") %}
     <div class="ls-day is-{{ side }}">
-      <p class="ls-day-head">{% if side == "any" %}{{ _("Any revision app") }}{% else %}{{ _("Study plan") }}{% endif %}</p>
+      <p class="ls-day-head">{% if side == "any" %}{{ _("Any revision app") }}{% else %}{{ APP }}{% endif %}</p>
       <div class="ls-hours">
         {% for h in (8, 10, 12, 14, 16, 18) %}<span class="ls-h h{{ h }}">{{ h }}:00</span>{% endfor %}
         <span class="ls-class r9">{{ _("Lecture") }}</span>

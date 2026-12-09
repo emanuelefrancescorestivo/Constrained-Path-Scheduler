@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Card") }} · {{ _("Flashcards") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Card") }} · {{ _("Flashcards") }} · {{ APP }}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/cards?course={{ card.course | urlencode }}">{{ card.course }}</a></p>
 <div class="page-title"><h1>{{ _("Card") }}</h1><p>{% if card.new %}{{ _("new") }}{% else %}{{ _n("answered {n} time", "answered {n} times", card.reps) }}{% if card.due %} · {{ _("next review {when}", when=card.due) }}{% endif %}{% endif %}</p></div>

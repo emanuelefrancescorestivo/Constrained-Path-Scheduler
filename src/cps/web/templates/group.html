@@ -2,7 +2,7 @@
 {% from "_people.html" import avatar %}
 {% from "_charts.html" import columns %}
 {% import "_todo_words.html" as tw with context %}
-{% block title %}{{ view.name }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ view.name }} · {{ APP }}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/groups">{{ _("Groups") }}</a></p>
 <div class="page-title">
@@ -127,8 +127,8 @@
   <p class="hint">{{ _("Whoever opens it can join, with their own plan, until the group is full. Share it with your classmates, on WhatsApp for one.") }}</p>
   <input class="copy" id="g-link" value="{{ view.link }}" readonly aria-label="{{ _('Invitation link') }}">
   <div class="row-buttons">
-    <a class="btn btn-primary btn-sm" href="https://wa.me/?text={{ _('Join my study group «{name}» on Study plan: {link}', name=view.name, link=view.link) | urlencode }}" rel="noopener noreferrer" target="_blank">{{ _("WhatsApp") }}</a>
-    <button type="button" class="btn btn-sm" data-share data-share-text="{{ _('Join my study group «{name}» on Study plan: {link}', name=view.name, link=view.link) }}" hidden>{{ _("Share") }}</button>
+    <a class="btn btn-primary btn-sm" href="https://wa.me/?text={{ _('Join my study group «{name}» on Repetita: {link}', name=view.name, link=view.link) | urlencode }}" rel="noopener noreferrer" target="_blank">{{ _("WhatsApp") }}</a>
+    <button type="button" class="btn btn-sm" data-share data-share-text="{{ _('Join my study group «{name}» on Repetita: {link}', name=view.name, link=view.link) }}" hidden>{{ _("Share") }}</button>
     <button type="button" class="btn btn-sm" data-copy="#g-link" hidden>{{ _("Copy") }}</button>
   </div>
   {% if view.owner %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
-{% block title %}@{{ person.handle }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}@{{ person.handle }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set here = request.url.path %}
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}

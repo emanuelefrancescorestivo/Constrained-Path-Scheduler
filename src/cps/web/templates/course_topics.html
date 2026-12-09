@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ view.course }} · {{ _("Topics") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ view.course }} · {{ _("Topics") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% macro course_facts(f) %}
 {% if f.assessment or f.credits or f.sections %}

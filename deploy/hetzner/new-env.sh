@@ -85,7 +85,7 @@ if [ -n "$smtp_host" ]; then
 	fi
 	optional "Its user name:" smtp_user
 	optional "Its password (not shown):" smtp_password silent
-	ask "The sender, an address it lets you send from, for example Study plan <plan@$domain>:" mail_from
+	ask "The sender, an address it lets you send from, for example Repetita <ciao@$domain>:" mail_from
 	optional "Who delivers the e-mail, its company and country (for the privacy page):" mail_provider
 	value[CPS_SMTP_HOST]=$smtp_host
 	value[CPS_SMTP_PORT]=$smtp_port

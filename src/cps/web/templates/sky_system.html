@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_rank.html" import rank_chip %}
-{% block title %}{{ course.course }} · {{ _("Your map") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ course.course }} · {{ _("Your map") }} · {{ APP }}{% endblock %}
 {% block body_class %} is-immersive{% endblock %}
 {% block head %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endblock %}
 {% block spark %}{% endblock %}

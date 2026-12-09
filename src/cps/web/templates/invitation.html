@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Join «{name}»", name=invite.name) }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Join «{name}»", name=invite.name) }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('invite.js') }}"></script>{% endblock %}
 {% block main %}
 <div class="card invitation" data-invite="{{ invite.code }}">
   <span class="way-icon" aria-hidden="true">{{ lucide('users') }}</span>
   <h1>{{ _("Join «{name}»", name=invite.name) }}</h1>
-  <p>{{ _n("A study group of {n} on Study plan, with a shared goal of {hours} hours a week.", "A study group of {n} on Study plan, with a shared goal of {hours} hours a week.", invite.size, hours=invite.goal | hours) }}</p>
+  <p>{{ _n("A study group of {n} on Repetita, with a shared goal of {hours} hours a week.", "A study group of {n} on Repetita, with a shared goal of {hours} hours a week.", invite.size, hours=invite.goal | hours) }}</p>
   <p class="hint">{{ _("Members see the group's total hours and who has studied this week; never your plan, your courses or your sessions.") }}</p>
   <p><a class="btn btn-primary btn-block" data-join-mine hidden>{{ _("Join with my plan") }}</a></p>
   <p class="hint">{{ _("Your plan is on another device? Open it there, go to Community, Groups, and paste this link.") }}</p>

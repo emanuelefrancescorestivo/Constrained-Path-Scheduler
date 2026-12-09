@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- The app is called **Repetita** (DECISIONS.md D235), at repetita.eu: every page, e-mail, card and the
+  installed app say it, in every language; www.repetita.eu leads to repetita.eu.
+
 ### Added
 
 - E-mail and AI for the launch (DECISIONS.md D234): the server's setup script asks for the e-mail service and the

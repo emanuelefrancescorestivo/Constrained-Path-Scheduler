@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_why.html" import why with context %}
-{% block title %}{{ _("Review") }} · {{ _("Flashcards") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Review") }} · {{ _("Flashcards") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('cards.js') }}"></script>{% endblock %}
 {% block main %}
 <h1 class="visually-hidden">{{ _("Review") }}</h1>
