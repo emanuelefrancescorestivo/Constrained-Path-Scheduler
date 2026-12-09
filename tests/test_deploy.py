@@ -154,10 +154,15 @@ def test_every_setting_the_app_reads_has_a_place_on_the_server():
     assert set(LEFT_OUT) <= read, set(LEFT_OUT) - read  # no reason kept for a setting gone
 
 
-@pytest.mark.skipif(
+# The server's settings script runs on Ubuntu: on Windows, `bash` may be WSL's launcher with no
+# Linux installed (as on GitHub's runners), which answers with a message, not the script.
+ON_THE_SERVER = pytest.mark.skipif(
     sys.platform == "win32" or not shutil.which("bash") or not shutil.which("openssl"),
     reason="the server's script: bash and openssl, as on Ubuntu",
 )
+
+
+@ON_THE_SERVER
 def test_the_settings_script_asks_three_things_and_makes_the_keys(tmp_path):
     pytest.importorskip("cryptography")
     from cryptography.fernet import Fernet
@@ -196,6 +201,7 @@ def test_the_settings_script_asks_three_things_and_makes_the_keys(tmp_path):
     assert _read(written).splitlines() == mine
 
 
+@ON_THE_SERVER
 def test_the_settings_script_takes_e_mail_and_ai_without_showing_their_secrets(tmp_path):
     # D234: typed on the server, so they never pass through a chat; never printed back.
     here = tmp_path / "hetzner"
