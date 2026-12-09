@@ -61,7 +61,7 @@ from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 
-from cps import APP_NAME, service
+from cps import service
 
 from . import charts, covers, forms, icon, icons, mathml, sharecards, sky
 from .limits import Limiter
@@ -413,7 +413,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["familiarity"] = FAMILIARITY
     # Lucide's icons, drawn inline (D139): `lucide(name)`, and each picture's icon.
     templates.env.globals["lucide"] = icons.icon
-    templates.env.globals["APP"] = APP_NAME  # the app's name, never translated (D235)
+    templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
     templates.env.globals["other_course"] = forms.OTHER_COURSE  # the sheet's "Other…" (D159)
     templates.env.globals["busy_groups"] = service.busy_groups  # Settings' busy times (D173)
     templates.env.globals["busy_quick"] = service.quick_busy_view()
@@ -1091,8 +1091,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         background = "#0e1015" if look == "dark" else "#f2f2f7"
         body = {
             "id": start,
-            "name": APP_NAME,
-            "short_name": APP_NAME,
+            "name": service.APP_NAME,
+            "short_name": service.APP_NAME,
             "description": service.translate("Your timetable, your deadlines, your week"),
             "lang": service.current_language(),
             "start_url": opens or start,
