@@ -74,9 +74,9 @@ runcmd:
   - ufw allow 443/udp
   - ufw --force enable
   - systemctl enable --now docker fail2ban unattended-upgrades
-  # The app's code, and its settings file still to fill (never in Git).
+  # The app's code. Its settings are written by deploy/hetzner/new-env.sh (step 6), never in
+  # Git; a blank copy made here stopped that script (AUDIT 161).
   - install -d -o deploy -g deploy /srv/study-plan
   - sudo -u deploy git clone --quiet https://github.com/emanuelefrancescorestivo/Constrained-Path-Scheduler.git /srv/study-plan
-  - sudo -u deploy install -m 600 /srv/study-plan/deploy/hetzner/env.example /srv/study-plan/deploy/hetzner/.env
 
-final_message: "study-plan: the server is ready after $UPTIME seconds; fill /srv/study-plan/deploy/hetzner/.env next"
+final_message: "study-plan: the server is ready after $UPTIME seconds; run /srv/study-plan/deploy/hetzner/new-env.sh next"

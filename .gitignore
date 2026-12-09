@@ -26,6 +26,7 @@ demo.txt
 
 # The pilot server's settings (deploy/hetzner/env.example): never committed.
 deploy/hetzner/.env
+deploy/hetzner/.env.blank
 
 # the focus sounds downloaded by benchmarks/focus_sounds.py (D210)
 .cache/

@@ -1668,3 +1668,12 @@ throughout, so any date on the 8th or the 11th, and any number from 80 or 800, r
 marzo"). No test filled a sentence with such a number. Status: fixed: `_()` elides "il, al, dal, del, nel, sul"
 before such a number once it is filled in Italian ("l'8", "dell'11", "dall'80 %"); `tests/test_i18n.py` checks it,
 and that "del 18" and "del 1" stay.
+
+**161. The server's first start stopped the settings script.** Found on 2026-12-09 when the owner ran step 6 of
+docs/HETZNER.md on the pilot's server: `new-env.sh` answered "deploy/hetzner/.env exists already" before asking
+anything. The cloud config (step 3) copied `env.example` to `.env` for D75's hand-filled settings, and D181's script,
+written later, refuses any `.env` so as never to replace keys in use. The two were never run one after the other: the
+script's test starts from an empty folder, and the package's run in Docker (D181) wrote its settings by hand. Status:
+fixed: the cloud config no longer writes `.env`, and the script writes anew a `.env` with none of its own values in it
+yet, keeping the old one as `.env.blank` (Git ignores it); one with a key, an answer or a secret in it still stops the
+script. `tests/test_deploy.py` checks both, and that the cloud config writes no `.env`.
