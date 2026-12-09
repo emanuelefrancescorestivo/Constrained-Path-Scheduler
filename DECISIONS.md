@@ -9269,3 +9269,70 @@ own galaxy stays closed until they say yes, as everyone's does.
 approve (C2). A visitor can tell a friend's courses and how many of their weeks are lit; the owner's
 yes says so. One a day, a week and thirty are choices. Checked in Chromium only, at phone size and
 1366 px, light and dark.
+
+## D233. A session sent on WhatsApp shows a preview
+
+D224 left a question open: "a public page for the session, so a link in WhatsApp shows a preview: it would publish
+a page about a student, the owner's decision". The owner, 2026-12-09: "yes to the WhatsApp link you asked me about".
+
+**Chosen.**
+- **One tap.** On Show off, "Send on WhatsApp" makes the newest session's page and opens WhatsApp with the card's
+  words and its link, `/shared/<code>`; "Make a link" makes it without leaving, to copy. A plain form, not one sent in
+  the background: its answer is WhatsApp's address. The same session shared again keeps its link, its scene brought
+  up to date; a newer session gets a link of its own.
+- **What the page holds.** The card's words as they were sent (the course, how long, the day, what its self-tests
+  showed, the streak), kept at that moment in `shared_cards`, and its scene drawn by the server; never the
+  student's name, never a way into the plan. It speaks the language it was sent in. The photo scene stays on the
+  device (D224): its page shows the desk, which Show off says.
+- **What a chat reads.** Open Graph's title (the card's words), description, address and picture, the app's icon at
+  an absolute address: WhatsApp's preview needs a PNG or a JPEG, and the server draws SVG only.
+- **How long, and who sees it.** Anyone with the link, for thirty days (`social.SHARED_CARD_DAYS`) or until the
+  student takes it down on Show off (one link or all of them); the sweep deletes it after, and it goes with the
+  plan. The page and its card ask search engines not to list them (the page's robots line and `X-Robots-Tag`) and
+  are never cached. Twelve characters of 72 bits, as a class's link.
+- **In the app's look.** The page is the app's shop window: Spark, Evening and orange (D222), with "Plan your own
+  study" to the front page.
+
+**Rejected.** The card itself as the preview's picture: a PNG drawn on the server needs a library (Pillow, or Cairo
+for the SVG) the app does not carry, a dependency for the owner to approve; the icon says whose page it is. A
+picture made by the phone and uploaded: a student's picture would be kept on a public page, unmoderated. The
+student's handle on the page: the chat already says who sent it, and a link travels further than its chat. No
+expiry: a page about a student should not stay up for good.
+
+**Disclosed.** The privacy page's line naming the page is the owner's to approve (C2). Anyone the link is forwarded
+to can open it until it expires; what the page shows was the student's to send. WhatsApp's preview was not tried (it
+needs the page on a public address WhatsApp can reach); the tags are those Open Graph names. Thirty days and the
+icon as the picture are choices. Checked in Chromium only, at phone size and 1366 px, light and dark.
+
+## D234. E-mail and AI, set on the server and checked before the launch
+
+The owner, 2026-12-09: "yes to e-mail, yes to the Anthropic key, then we send everything out". Both need an account
+the owner makes (an SMTP service, a Claude Console key) and a secret on the server; neither may pass through a chat.
+
+**Chosen.**
+- **Asked by the setup script.** `deploy/hetzner/new-env.sh`, after its three questions, asks for the SMTP service
+  (server, port, user, password, sender, who delivers it) and the Anthropic key with the month's cap, each skipped
+  with Enter or the end of the answers, so a run that answers three things writes what it wrote before. The password
+  and the key are not shown as they are typed nor printed after; a server's name, a port or a cap that is not one
+  stops the script before anything is written; values are quoted as compose reads them (a `$` kept as typed).
+- **Checked from the review page.** `/admin/<key>/checks`, "E-mail and AI": what the server is set to (the SMTP
+  server, port and sender, the models, the cap and the month's spending, never a password or a key), a test e-mail
+  handed to the SMTP server at once with what it answered, and one short question to the coach's model (`ai.check`),
+  counted in the ledger and under the cap like any call, its words or the SDK error's kind on the page. A key the app
+  cannot use (a model without a known price, the SDK missing) is said as such.
+- **The API before the first real call.** The requests were read against Anthropic's current reference: structured
+  outputs as `output_config.format` with effort `low` beside it, every object `additionalProperties: false` and no
+  constraint the API refuses; thinking, on by default on Haiku 5.5 and Opus 5.5, has room in every answer's
+  `max_tokens` (1,000 to 12,000); the SDK stays below 2.0, so the API version does not change. Nothing needed changing.
+- **HETZNER.md** says where each account is made, what the script asks and how to try both.
+
+**Found on the way.** The French e-mails called the app "plan d'études", its pages "Plan de révision" (AUDIT 159).
+
+**Rejected.** The key and the password in this repository's cloud environment, to try them from here: it is shared
+by every project of the owner's and would send the key with all of them; the review page tries them where they are
+used. An e-mail provider chosen for the owner: HETZNER.md names one EU service as an example, marked to check, and
+the account is the owner's.
+
+**Disclosed.** No real e-mail has been sent and no real model answer received here: the checks ran against a fake
+SMTP server and a fake provider; the owner's first tap on each is the first real try. The example service's terms and
+prices are not checked from here.

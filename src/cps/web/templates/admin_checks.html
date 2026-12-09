@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ _("E-mail and AI") }}{% endblock %}
+{% block main %}
+{# D234: before the launch, what this server is set to send and to ask, each tried in one tap: a
+   test e-mail handed to the SMTP server now, and one short question to the coach's model,
+   counted like any call. The page names the server, the sender and the models; never a
+   password or a key, which stay in the server's settings. #}
+<div class="page-title">
+  <h1>{{ _("E-mail and AI") }}</h1>
+  <p><a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/inbox">{{ _("Messages and errors") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/premium">{{ _("Premium codes") }}</a></p>
+</div>
+
+<h2 class="section">{{ _("E-mail") }}</h2>
+<div class="card launch-check" id="mail">
+  {% if view.mail.on %}
+  <p><b>{{ _("On") }}</b> · {{ _("through {host}, port {port}, from {sender}", host=view.mail.host, port=view.mail.port, sender=view.mail.sender) }}{% if view.mail.provider %} · {{ view.mail.provider }}{% endif %}</p>
+  {% else %}
+  <p><b>{{ _("Off") }}</b> · {{ _("Students can still sign up; a forgotten password needs a link you make in your inbox.") }}</p>
+  <p class="hint">{{ _("To turn it on, fill in CPS_SMTP_HOST, CPS_SMTP_PORT, CPS_SMTP_USER, CPS_SMTP_PASSWORD, CPS_MAIL_FROM and CPS_MAIL_PROVIDER in the server's settings, then start the app again.") }}</p>
+  {% endif %}
+  {% if mail_sent %}<p class="notice-ok" role="status">{{ _("Sent to {to}: look in that inbox, and in its spam folder.", to=mail_sent) }}</p>{% endif %}
+  {% if mail_error %}<p class="error" role="alert">{{ mail_error }}</p>{% endif %}
+  {% if view.mail.can_send %}
+  <form method="post" action="/admin/{{ key }}/checks/mail" class="row-end launch-form">
+    <label class="visually-hidden" for="check-to">{{ _("Send the test to") }}</label>
+    <input id="check-to" name="to" type="email" required value="{{ mail_to or contact or '' }}" placeholder="{{ _('your address') }}">
+    <button type="submit" class="btn btn-primary">{{ _("Send a test e-mail") }}</button>
+  </form>
+  {% endif %}
+</div>
+
+<h2 class="section">{{ _("AI") }}</h2>
+<div class="card launch-check" id="ai">
+  {% if view.ai.on %}
+  <p><b>{{ _("On") }}</b> · {{ view.ai.models | join(", ") }}</p>
+  {% elif view.ai.key %}
+  <p><b>{{ _("Off") }}</b> · {{ _("A key is set, but the app cannot use it: a model whose price it does not know, or Anthropic's SDK missing.") }}</p>
+  {% else %}
+  <p><b>{{ _("Off") }}</b> · {{ _("Every feature answers by its rules.") }}</p>
+  <p class="hint">{{ _("To turn it on, fill in ANTHROPIC_API_KEY, and CPS_AI_MONTHLY_CAP_USD if you want another cap, in the server's settings, then start the app again.") }}</p>
+  {% endif %}
+  <p>{{ _("This month: {spent} of {cap} US dollars spent on AI.", spent=view.ai.spent, cap=view.ai.cap) }}</p>
+  {% if answer %}
+  {% if answer.ok %}<p class="notice-ok" role="status">{{ _("{model} answered: “{words}”", model=answer.model, words=answer.words) }} {{ _("({tokens_in} tokens in, {tokens_out} out, {cost} US dollars)", tokens_in=answer.tokens_in, tokens_out=answer.tokens_out, cost=answer.cost) }}</p>
+  {% else %}<p class="error" role="alert">{{ _("{model} gave no answer: {error}", model=answer.model, error=answer.error) }}</p>{% endif %}
+  {% endif %}
+  {% if ai_error %}<p class="error" role="alert">{{ ai_error }}</p>{% endif %}
+  {% if view.ai.on %}
+  <form method="post" action="/admin/{{ key }}/checks/ai" class="row-end">
+    <button type="submit" class="btn btn-primary">{{ _("Ask the model a test question") }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

@@ -194,3 +194,59 @@ def test_the_settings_script_asks_three_things_and_makes_the_keys(tmp_path):
     )
     assert again.returncode == 1 and "exists already" in again.stderr
     assert _read(written).splitlines() == mine
+
+
+def test_the_settings_script_takes_e_mail_and_ai_without_showing_their_secrets(tmp_path):
+    # D234: typed on the server, so they never pass through a chat; never printed back.
+    here = tmp_path / "hetzner"
+    here.mkdir()
+    shutil.copy(HETZNER / "new-env.sh", here / "new-env.sh")
+    shutil.copy(HETZNER / "env.example", here / "env.example")
+    answers = "\n".join(
+        [
+            "plan.example.eu",
+            "me@example.org",
+            "Anna",
+            "smtp-relay.example.com",
+            "",  # the port: 587
+            "anna@example.org",
+            'p@ss "w$rd',
+            "Study plan <plan@example.eu>",
+            "Example Mail SAS (France)",
+            "sk-ant-api03-not-a-real-key",
+            "",  # the cap: 10 US dollars
+        ]
+    )
+    done = subprocess.run(
+        ["bash", str(here / "new-env.sh")], input=answers + "\n", capture_output=True, text=True, check=False
+    )
+    assert done.returncode == 0, done.stderr
+    values = dict(
+        line.split("=", 1) for line in _read(here / ".env").splitlines() if re.match(r"[A-Z]", line)
+    )
+    assert values["CPS_SMTP_HOST"] == "smtp-relay.example.com" and values["CPS_SMTP_PORT"] == "587"
+    assert values["CPS_SMTP_USER"] == '"anna@example.org"'
+    assert values["CPS_SMTP_PASSWORD"] == '"p@ss \\"w$$rd"'  # compose reads it as typed
+    assert values["CPS_MAIL_FROM"] == '"Study plan <plan@example.eu>"'
+    assert values["CPS_MAIL_PROVIDER"] == '"Example Mail SAS (France)"'
+    assert values["ANTHROPIC_API_KEY"] == '"sk-ant-api03-not-a-real-key"'
+    assert values["CPS_AI_MONTHLY_CAP_USD"] == "10"
+    printed = done.stdout + done.stderr
+    assert "w$rd" not in printed and "not-a-real-key" not in printed
+    assert (
+        "E-mail is on, AI is on." in done.stdout
+        and f"/admin/{values['CPS_ADMIN_TOKEN']}/checks" in done.stdout
+    )
+    # A server's name or a cap that is not one stops the script before anything is written.
+    bad = here.parent / "bad"
+    bad.mkdir()
+    shutil.copy(HETZNER / "new-env.sh", bad / "new-env.sh")
+    shutil.copy(HETZNER / "env.example", bad / "env.example")
+    refused = subprocess.run(
+        ["bash", str(bad / "new-env.sh")],
+        input="a.example.eu\nme@x.org\nA\nsmtp host; rm -rf /\n",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert refused.returncode == 1 and not (bad / ".env").exists()

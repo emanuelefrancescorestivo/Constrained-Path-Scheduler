@@ -163,16 +163,37 @@ with Ctrl+O, Enter, then Ctrl+X.
 `openssl rand -base64 24 | tr -d '/+='`) and `CPS_SEAL_KEY` (from
 `openssl rand -base64 32 | tr '+/' '-_'`).
 
-**E-mail (D94).** Students sign up with their e-mail and a password. The app sends
-e-mail for two things only: the link that confirms an address and the link that
-chooses a new password. For that it needs an SMTP service: make an account with one
-(a transactional e-mail service, or your university's mail if it allows it), let it
-check your domain if it asks (it gives DNS records to add, as in step 4), and fill
-in `CPS_SMTP_HOST`, `CPS_SMTP_PORT`, `CPS_SMTP_USER`, `CPS_SMTP_PASSWORD`,
-`CPS_MAIL_FROM` and `CPS_MAIL_PROVIDER` (its company and country, for the privacy
-page). Without them the pilot still works: students can confirm later, and a student
-who forgets a password gets a link you make on
-`https://plan.yourname.eu/admin/<CPS_ADMIN_TOKEN>/inbox` and send yourself.
+**E-mail (D94) and AI (D12), asked by the same script (D234).** After the three questions,
+the script asks for both, each skipped with Enter. What you type there stays on the server:
+the passwords and the key are not shown as you type them, nor printed after.
+
+- *E-mail.* Students sign up with their e-mail and a password, and the app sends e-mail for
+  two things only: the link that confirms an address and the link that chooses a new
+  password. It needs an SMTP service: a transactional e-mail service (Brevo, in France, is
+  one with an EU base and a free tier for a few hundred e-mails a day, **check** its current
+  plan and terms), or your university's mail if it allows it. Make the account, let it check
+  your domain (it gives DNS records to add, as in step 4, so that mail from your domain is
+  not taken for spam), and keep at hand its server (for Brevo `smtp-relay.brevo.com`), port
+  (587), user name, password or SMTP key, the sender address it lets you use (for example
+  `Study plan <plan@yourname.eu>`) and its company and country, which the privacy page names.
+  Without e-mail the pilot still works: students can confirm later, and a student who
+  forgets a password gets a link you make on
+  `https://plan.yourname.eu/admin/<CPS_ADMIN_TOKEN>/inbox` and send yourself.
+- *AI.* The coach's answers, flashcards from notes and a course's plan from Moodle use
+  Claude, opt-in for each student and capped (D12, D176). Make an API key in the Claude
+  Console, at `platform.claude.com/settings/keys` (a Console account is separate from a
+  claude.ai one; it needs a payment method, **check**), and set a monthly spend limit there
+  too, as a second guard beside the app's own cap, which the script asks for (10 US dollars
+  a month for every student together, unless you type another). The coach runs on Claude
+  Haiku 5.5: at most 0.0016 US dollars an answer (`benchmarks/syllabus_cost.py`). Without a
+  key every feature answers by its rules.
+
+Once the app runs (step 7), try both on **your review page's E-mail and AI**
+(`/admin/<CPS_ADMIN_TOKEN>/checks`): *Send a test e-mail* hands one to your SMTP service at
+once and shows what it answered; *Ask the model a test question* asks the coach's model one
+sentence, counted against the cap like any call, and shows its words or the error's kind
+(`AuthenticationError` is a key typed wrong). To change anything later:
+`nano deploy/hetzner/.env`, then `docker compose -f deploy/hetzner/compose.yaml up -d`.
 
 ## 7. The first start
 
@@ -202,8 +223,9 @@ only you can do before you share the address:
 - **Read the privacy page and the terms** (`/privacy`, `/terms`), in the languages your
   students will use, and change what you would not sign (checkpoint C2). Before the app is
   open to anyone who finds it, a lawyer reads them (docs/ROADMAP.md, E16).
-- **E-mail, or not**: without it, a student who forgets a password needs you (the inbox on
-  your review page makes the link).
+- **E-mail and AI**: try both on your review page's *E-mail and AI*, one tap each (D234).
+  Without e-mail, a student who forgets a password needs you (the inbox on your review page
+  makes the link); without AI, the rules answer.
 - **Your review page** (`/admin/<your key>`): open it once a day while the pilot runs (C4).
 - **A copy of your settings**: the two keys from step 6, in your password manager.
 

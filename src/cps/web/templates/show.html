@@ -4,7 +4,8 @@
    menu) or save. Without the script, each card opens as its image.
    D224: the last session first, in the scenes of the owner's board (a desk, a library, a night,
    a receipt, the numbers alone) or on the student's own photo, put together on the device and
-   never sent; its words for WhatsApp, the numbers only; and last week's league. #}
+   never sent; its words for WhatsApp, the numbers only; and last week's league.
+   D233: WhatsApp's message carries a link to the session's own page, for the chat's preview. #}
 {% block title %}{{ _("Show off") }} · {{ _("Study plan") }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('showoff.js') }}"></script>{% endblock %}
 {% block main %}
@@ -34,11 +35,31 @@
       <span class="show-actions">
         <button type="button" class="btn btn-primary btn-sm" data-show-src="{{ src }}" data-show-name="session.png" hidden>{{ _("Share the picture") }}</button>
         {% if style != "photo" %}<a class="btn btn-sm" href="{{ src }}" target="_blank" rel="noopener">{{ _("Open the image") }}</a>{% endif %}
-        {% if view.text %}<a class="btn btn-sm" href="https://wa.me/?text={{ view.text|urlencode }}" target="_blank" rel="noopener">{{ _("Send on WhatsApp") }}</a>{% endif %}
       </span>
       <small class="show-status" data-show-status role="status" aria-live="polite"></small>
     </figcaption>
   </figure>
+  {% if view.text %}{# D233: sent as a link, the session gets a page of its own so the chat shows a
+     preview; one tap makes it and opens WhatsApp. A plain form: the answer is WhatsApp's address. #}
+  <form method="post" action="/p/{{ token }}/show/link" class="row-buttons share-link-send">
+    <input type="hidden" name="style" value="{{ style }}">
+    <button type="submit" class="btn btn-primary btn-sm" name="send" value="whatsapp">{{ _("Send on WhatsApp") }}</button>
+    {% if not links.current %}<button type="submit" class="btn btn-plain btn-sm" name="send" value="link">{{ _("Make a link") }}</button>{% endif %}
+  </form>
+  <p class="hint">{{ _n("Sent as a link, your session gets a page of its own so the chat shows a preview: its numbers, never your name, for {n} day or until you take it down.", "Sent as a link, your session gets a page of its own so the chat shows a preview: its numbers, never your name, for {n} days or until you take it down.", links.days) }}{% if style == "photo" %} {{ _("Your photo stays on this device: the page shows the desk.") }}{% endif %}</p>
+  {% if links.current %}{% set shared_url = here ~ "/shared/" ~ links.current.code %}
+  <div class="share-link">
+    <input class="copy" id="share-link" value="{{ shared_url }}" readonly aria-label="{{ _('Your session\'s link') }}">
+    <div class="row-buttons">
+      <button type="button" class="btn btn-sm" data-copy="#share-link" hidden>{{ _("Copy") }}</button>
+      <a class="btn btn-plain btn-sm" href="{{ shared_url }}" target="_blank" rel="noopener">{{ _("Open the page") }}</a>
+      <form method="post" action="/p/{{ token }}/show/link/stop"><input type="hidden" name="code" value="{{ links.current.code }}"><button type="submit" class="btn btn-destructive btn-sm">{{ _("Take it down") }}</button></form>
+    </div>
+    <p class="hint">{{ _("It works until {day}.", day=links.current.until) }}</p>
+  </div>
+  {% endif %}
+  {% if links.others %}<form method="post" action="/p/{{ token }}/show/link/stop" class="row-buttons"><button type="submit" class="btn btn-destructive btn-sm">{{ _n("Take down your other link", "Take down your {n} other links", links.others) }}</button></form>{% endif %}
+  {% endif %}
   {% else %}
   <p class="muted">{{ _(EMPTY_WORDS["session"]) }}</p>
   {% endif %}

@@ -194,8 +194,6 @@ def test_the_last_session_s_card_says_the_diary_s_newest(tmp_path):
 
 def test_the_show_off_page_offers_the_scenes_the_photo_and_whatsapp(tmp_path):
     pytest.importorskip("fastapi")
-    from urllib.parse import quote
-
     from fastapi.testclient import TestClient
 
     from cps.web import Config, create_app
@@ -210,15 +208,16 @@ def test_the_show_off_page_offers_the_scenes_the_photo_and_whatsapp(tmp_path):
         assert f'<img src="/p/{sub.token}/show/session.svg?style=receipt"' in page
         for style in service.SHOW_STYLES:
             assert f"/p/{sub.token}/show?style={style}&bg=sky#session" in page
-        message = service.showoff_view(tmp_path, service.load_subscription(tmp_path, sub.token), at)["text"]
-        assert f'href="https://wa.me/?text={quote(message)}"' in page
+        # D233: WhatsApp is a form that makes the session's own page, then opens with its link.
+        assert f'action="/p/{sub.token}/show/link"' in page and 'name="send" value="whatsapp"' in page
         card = web.get(f"/p/{sub.token}/show/session.svg?style=numbers")
         assert card.status_code == 200 and "40 min" in card.text
         assert web.get(f"/p/{sub.token}/show/session.svg?style=nothing").status_code == 200  # the desk
         photo = unescape(web.get(f"/p/{sub.token}/show?style=photo").text)
         # The picture is put together on the device: a canvas and a file field, nothing to upload.
         assert "data-show-canvas" in photo and 'type="file" accept="image/*"' in photo
-        assert "<form" not in photo[photo.index('id="session"') : photo.index("More cards")]
+        assert "<form" not in photo[photo.index('id="session"') : photo.index("</figure>")]
+        assert "multipart" not in photo and 'name="photo"' not in photo
         assert "needs this page's script" in photo
         assert web.get(f"/p/{sub.token}/show/league.svg").status_code == 404  # no week of the league yet
     js = (Path(service.__file__).parent / "web" / "static" / "showoff.js").read_text(encoding="utf-8")

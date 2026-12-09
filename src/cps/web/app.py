@@ -72,6 +72,8 @@ HERE = Path(__file__).parent
 mimetypes.add_type("font/woff2", ".woff2")
 # A plan's pages and its sessions' pages: the language is the plan's.
 PLAN_PATH = re.compile(r"^/(?:p|s)/([A-Za-z0-9_-]{22,64})(?:/|$)")
+# D233: a session shared as a link, its page and its card, in the language it was sent in.
+SHARED_PATH = re.compile(r"^/shared/([A-Za-z0-9_-]{12})(?:\.svg)?$")
 # Where signing in may lead back to: one of a plan's pages, nothing else (D94).
 NEXT_PATH = re.compile(r"/(?:p|s)/[A-Za-z0-9_-]{22,64}(?:/[A-Za-z0-9_./-]*)?")
 # The cookie a signed-in device keeps (D94): a random value, nothing else.
@@ -511,6 +513,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             found = PLAN_PATH.match(request.url.path)
             if found:
                 lang = service.plan_language(store, found.group(1))
+            elif shared := SHARED_PATH.match(request.url.path):
+                lang = service.shared_language(store, shared.group(1), config.clock())
         front = request.url.path == "/" or request.url.path.startswith("/account/")
         chosen = service.activate_language(
             service.pick_language(
@@ -1661,6 +1665,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             kinds=[k for k in service.SHOW_KINDS if k != "session"],
             bg=chosen,
             style=style if style in service.SHOW_STYLES else "desk",
+            links=service.share_links_view(store, subscription, config.clock()),  # D233
+            here=base(request),
             KIND_WORDS=SHOW_WORDS["kinds"],
             EMPTY_WORDS=SHOW_WORDS["empty"],
             BG_WORDS=SHOW_WORDS["bgs"],
@@ -1699,6 +1705,85 @@ def create_app(config: Config | None = None) -> FastAPI:
             label=service.translate(SHOW_WORDS["kinds"][kind]),
         )
         return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
+    # D233: the newest session sent as a link to a page of its own, so WhatsApp shows a preview.
+
+    @app.post("/p/{token}/show/link")
+    async def show_link(request: Request, token: str) -> Response:
+        """The newest session's link, made or brought up to date; then WhatsApp opened with the
+        card's words and the link (`send=whatsapp`), or the page again with the link to copy."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        style = str(form.get("style") or "desk")
+        style = style if style in service.SHOW_STYLES else "desk"
+        code = service.share_session_link(store, subscription, style, config.clock())
+        if code is None:
+            return RedirectResponse(f"/p/{token}/show?style={style}#session", 303)
+        service.log_event(store, token, "share_link")
+        if form.get("send") == "whatsapp":
+            view = service.shared_session_view(store, code, config.clock())
+            words = f"{view['text'] if view else ''} {base(request)}/shared/{code}".strip()
+            return RedirectResponse("https://wa.me/?text=" + quote(words, safe=""), 303)
+        return RedirectResponse(f"/p/{token}/show?style={style}#session", 303)
+
+    @app.post("/p/{token}/show/link/stop")
+    async def show_link_stop(request: Request, token: str) -> Response:
+        """A shared link taken down (`code`), or all of them: they stop working at once."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=4)
+        code = str(form.get("code") or "")[:20] or None
+        service.stop_share_links(store, subscription, code)
+        return RedirectResponse(f"/p/{token}/show#session", 303)
+
+    def unlisted(response: Response) -> Response:
+        """A shared session's page and card: never listed by a search engine, never kept by a
+        cache, so a link taken down stops showing at once."""
+        response.headers["X-Robots-Tag"] = "noindex, nofollow"
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.get("/shared/{code}.svg")
+    def shared_card_image(request: Request, code: str) -> Response:
+        """A shared session's card, without the student's name (D233)."""
+        view = service.shared_session_view(store, code, config.clock())
+        if view is None:
+            return unlisted(Response(status_code=404))
+        body = sharecards.session_card(view["card"], view["style"], "", view["streak"])
+        return unlisted(Response(body, media_type="image/svg+xml"))
+
+    @app.get("/shared/{code}", response_class=HTMLResponse)
+    def shared_page(request: Request, code: str) -> Response:
+        """A shared session as anyone with its link sees it (D233): its card, its words, and the
+        way to a plan of one's own; its preview's title, words and picture for a chat app."""
+        view = service.shared_session_view(store, code, config.clock())
+        if view is None:
+            return unlisted(
+                page(
+                    request,
+                    "message.html",
+                    404,
+                    title=service.translate("Not found"),
+                    message=service.translate("this link was taken down or has expired"),
+                    palette=dict(service.PALETTE_START),
+                )
+            )
+        here = base(request)
+        return unlisted(
+            page(
+                request,
+                "shared.html",
+                view=view,
+                url=f"{here}/shared/{code}",
+                picture=f"{here}/static/icons/icon-512.png",
+                palette=dict(service.PALETTE_START),  # the app's own look (D222): it is its shop window
+            )
+        )
 
     @app.get("/p/{token}/trends", response_class=HTMLResponse)
     def trends(request: Request, token: str, span: str = "12") -> HTMLResponse:
@@ -4579,6 +4664,43 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not admin_key(key):
             return missing(request)
         return page(request, "admin_usage.html", key=key, report=service.usage_report(store, config.clock()))
+
+    # D234: before the launch, what the server is set to send and to ask, each tried in one tap.
+
+    def checks_page(request: Request, key: str, status: int = 200, **found: Any) -> HTMLResponse:
+        view = service.launch_checks_view(store, config.clock())
+        view["mail"]["can_send"] = config.mailer is not None  # the mailer this server really uses
+        return page(request, "admin_checks.html", status, key=key, view=view, contact=config.contact, **found)
+
+    @app.get("/admin/{key}/checks", response_class=HTMLResponse)
+    def admin_checks(request: Request, key: str) -> HTMLResponse:
+        if not admin_key(key):
+            return missing(request)
+        return checks_page(request, key)
+
+    @app.post("/admin/{key}/checks/mail", response_class=HTMLResponse)
+    async def admin_check_mail(request: Request, key: str) -> HTMLResponse:
+        """A test e-mail, handed to the SMTP server now: what it answered is on the page."""
+        if not admin_key(key):
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        to = str(form.get("to") or config.contact or "")[:254]
+        try:
+            service.send_test_mail(config.mailer, to)
+        except service.ServiceError as error:
+            return checks_page(request, key, 400, mail_error=str(error), mail_to=to)
+        return checks_page(request, key, mail_sent=to)
+
+    @app.post("/admin/{key}/checks/ai", response_class=HTMLResponse)
+    async def admin_check_ai(request: Request, key: str) -> HTMLResponse:
+        """One short question to the coach's model: its words, or why there are none."""
+        if not admin_key(key):
+            return missing(request)
+        try:
+            answer = service.ask_test_question(store, config.clock())
+        except service.ServiceError as error:
+            return checks_page(request, key, 400, ai_error=str(error))
+        return checks_page(request, key, 200 if answer["ok"] else 502, answer=answer)
 
     @app.get("/admin/{key}/premium", response_class=HTMLResponse)
     def admin_premium(request: Request, key: str) -> HTMLResponse:

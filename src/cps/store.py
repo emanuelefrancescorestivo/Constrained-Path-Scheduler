@@ -325,6 +325,19 @@ CREATE TABLE IF NOT EXISTS class_links (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- A session shared as a link with a preview (D233): its card's words as they were shared,
+-- on a public page anyone with the link can open, without the student's name, until it
+-- expires (`social.SHARED_CARD_DAYS`) or is taken down. One per session post, shared again
+-- with its link kept. It goes with the plan (`_FORGET`).
+CREATE TABLE IF NOT EXISTS shared_cards (
+    code    TEXT PRIMARY KEY,
+    token   TEXT NOT NULL,
+    post    TEXT NOT NULL,
+    data    TEXT NOT NULL,
+    created TEXT NOT NULL,
+    expires TEXT NOT NULL,
+    UNIQUE (token, post)
+);
 -- E-mail accounts (D94): one per student, made before the plan, the password kept
 -- only as its scrypt digest. A plan made while signed in belongs to its account
 -- (`token`) and opens only for that account. A session is a device signed in: only
@@ -492,6 +505,7 @@ _FORGET = (
     "DELETE FROM course_texts WHERE token = :t",  # D208
     "DELETE FROM moodle_reading WHERE token = :t",  # D211
     "DELETE FROM class_links WHERE token = :t",
+    "DELETE FROM shared_cards WHERE token = :t",  # D233
     "DELETE FROM usage WHERE token = :t",
     "DELETE FROM usage_consent WHERE token = :t",
     # The account the plan belongs to (D94), with its devices signed in and its links.
@@ -556,6 +570,8 @@ _EXPORT = {
     "feedback": "SELECT created, kind, page, body FROM feedback WHERE token = :t ORDER BY id",
     "shared_topics": "SELECT university, name, topics, created, updated, uses FROM course_topics "
     "WHERE token = :t ORDER BY created",
+    # D233: the sessions shared as a link, their words and how long each link works; not its code.
+    "shared_links": "SELECT post, data, created, expires FROM shared_cards WHERE token = :t ORDER BY created",
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "
     "ORDER BY course, rowid",
@@ -760,6 +776,7 @@ class Store:
         with self._connect() as db:
             db.execute("DELETE FROM challenges WHERE expires < ?", (stamp,))
             db.execute("DELETE FROM mail_links WHERE expires < ?", (stamp,))
+            db.execute("DELETE FROM shared_cards WHERE expires < ?", (stamp,))  # D233
             rows = db.execute(
                 "SELECT token, data, expires FROM subscriptions WHERE expires < ?"
                 + (" OR expires IS NULL" if expiry is not None else ""),
