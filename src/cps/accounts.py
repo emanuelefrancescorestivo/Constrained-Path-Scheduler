@@ -327,6 +327,7 @@ FAILURES = 10
 LOCKED_FOR = timedelta(minutes=15)
 EMAIL_MAX = 254
 _EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s.]+(?:\.[^@\s.]+)*\.[^@\s.]{2,}")
+EMAIL_SHAPE = _EMAIL  # D234: the owner's test e-mail goes to an address of the same shape
 # Obvious choices, refused whole (NIST SP 800-63B asks for a blocklist of commonly
 # used values, compared with the whole password). Written by hand from the patterns
 # common lists show (digit runs, keyboard rows, "password" and its French and Italian

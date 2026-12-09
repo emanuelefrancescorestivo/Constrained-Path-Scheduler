@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{# D233: a session shared as a link, as anyone who opens it sees it: its card and its words, in the
+   language it was sent in, never the student's name; the preview a chat app reads (Open Graph:
+   the words as its title, the app's icon as its picture); and the way to a plan of one's own.
+   Never listed by a search engine (the page's robots line and its X-Robots-Tag). #}
+{% block title %}{{ view.text }} · {{ _("Study plan") }}{% endblock %}
+{% block head %}
+<meta name="description" content="{{ _('A study session, planned and timed with Study plan.') }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ _('Study plan') }}">
+<meta property="og:title" content="{{ view.text }}">
+<meta property="og:description" content="{{ _('A study session, planned and timed with Study plan.') }}">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:image" content="{{ picture }}">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="{{ _('Study plan') }}">
+<meta name="twitter:card" content="summary">
+{% endblock %}
+{% block main %}
+<div class="card shared-session">
+  <h1>{{ view.text }}</h1>
+  <img class="shared-card" src="/shared/{{ view.code }}.svg" width="270" height="480" alt="{{ _('Study session') }}: {{ view.text }}">
+  <p class="hint">{{ _("Shared from Study plan, without a name. This page stops working on {day}.", day=view.until) }}</p>
+  <p><a class="btn btn-primary btn-block" href="/">{{ _("Plan your own study") }}</a></p>
+</div>
+{% endblock %}

@@ -14588,6 +14588,73 @@ def make_premium_code(store: str | os.PathLike, label: str, most: int, now: date
     return code
 
 
+# D234 (the owner, 2026-12-09: yes to e-mail and to the Anthropic key for the launch): what the
+# server is set to send and to ask, checked by the owner from the review page before students
+# come. The secrets stay in the server's settings; the page names the server and the sender only.
+
+
+def launch_checks_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
+    """The review page's checks (D234): e-mail on or off, through which server and from whom;
+    AI on or off, which models, the month's cap and what was spent."""
+    now = now or datetime.now(UTC)
+    smtp = _mail.Smtp.from_env()
+    coach = _ai.coach_from_env()
+    key = bool(os.environ.get("ANTHROPIC_API_KEY", "").strip())
+    models = {
+        os.environ.get(variable, "").strip() or default
+        for variable, default in (
+            ("CPS_AI_MODEL", _ai.DEFAULT_MODEL),
+            ("CPS_AI_CARDS_MODEL", _ai.CARDS_MODEL),
+            ("CPS_AI_COACH_MODEL", _ai.COACH_MODEL),
+        )
+    }
+    return {
+        "mail": {
+            "on": smtp is not None,
+            "host": smtp.host if smtp else "",
+            "port": smtp.port if smtp else 0,
+            "sender": smtp.sender if smtp else "",
+            "provider": os.environ.get("CPS_MAIL_PROVIDER", ""),
+        },
+        "ai": {
+            "on": coach is not None,
+            "key": key,  # a key without a provider: the `ai` extra missing, or an unknown model
+            "models": sorted(models),
+            "cap": _ai.monthly_cap(),
+            "spent": round(_ai.spent_this_month(_store(store), now), 4),
+        },
+    }
+
+
+def send_test_mail(mailer: Callable[[_mail.Message], None] | None, to: str) -> None:
+    """D234: a test e-mail to `to`, handed to the server's mailer now; InvalidInput says why
+    it could not be (no mailer, no address, or what the SMTP server answered)."""
+    to = to.strip()
+    if mailer is None:
+        raise InvalidInput(_("this server sends no e-mail: fill in CPS_SMTP_HOST and CPS_MAIL_FROM"))
+    if not _accounts.EMAIL_SHAPE.fullmatch(to):
+        raise InvalidInput(_("type the address to send the test to"))
+    body = _(
+        "This is a test from your study plan's server: e-mail works.\n\n"
+        "Students only ever receive two kinds of e-mail from it: the link that confirms their "
+        "address, and the link that chooses a new password."
+    )
+    try:
+        mailer(_mail.Message(to=to, subject=_("Test e-mail from your study plan"), body=body))
+    except _mail.MailError as error:
+        raise InvalidInput(str(error)[:300]) from None
+
+
+def ask_test_question(store: str | os.PathLike, now: datetime | None = None) -> dict:
+    """D234: one short question to the coach's model, counted like any call (`ai.check`)."""
+    now = now or datetime.now(UTC)
+    provider = _ai.coach_from_env()
+    if provider is None:
+        raise InvalidInput(_("AI is off on this server: fill in ANTHROPIC_API_KEY"))
+    language = _LANGUAGE_NAMES.get(_i18n.current(), "English")
+    return _ai.check(_store(store), provider, language, now)
+
+
 def premium_codes_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
     """The owner's codes, newest first, each with its uses; and the month's AI spending
     against the cap, with the coach's answers this month."""
@@ -17105,6 +17172,7 @@ def _last_session_card(store: str | os.PathLike, subscription: Subscription) -> 
         "recalled": int(learned["recalled"]) if learned else 0,
         "added": int(learned["added"]) if learned else 0,
         "rank": learned["rank"] if learned else None,
+        "post": post.id,  # D233: the session a shared link shows
     }
 
 
@@ -17128,6 +17196,88 @@ def share_text(card: Mapping, streak: int) -> str:
     if streak:
         parts.append(_n("{n} day in a row.", "{n} days in a row.", streak))
     return " ".join(parts)
+
+
+# D233 (the owner, 2026-12-09, yes to D224's question): a session sent on WhatsApp as a link to
+# a page of its own, so the chat shows a preview. The page holds the card's words as they were
+# sent, never the student's name; anyone with the link can open it until it expires
+# (`SHARE_LINK_DAYS`) or the student takes it down; search engines are asked not to list it.
+SHARE_LINK_DAYS = social.SHARED_CARD_DAYS
+SHARE_LINK_STYLES = tuple(st for st in SHOW_STYLES if st != "photo")  # the photo stays on the device
+_SHARED_WORDS = ("course", "minutes", "duration", "day", "timed", "answered", "recalled", "added", "rank")
+
+
+def share_session_link(
+    store: str | os.PathLike, subscription: Subscription, style: str = "desk", now: datetime | None = None
+) -> str | None:
+    """The code of the link that shows the diary's newest session (D233), made or brought up to
+    date; None while there is no session to show."""
+    now = now or datetime.now(UTC)
+    card = _last_session_card(store, subscription)
+    if card is None or not card["minutes"]:
+        return None
+    day = focus_day(store, subscription, now)
+    data = {key: card[key] for key in _SHARED_WORDS}
+    data["style"] = style if style in SHARE_LINK_STYLES else "desk"
+    data["streak"] = int(day["streak"]) if day else 0
+    data["lang"] = language_of(subscription)
+    return social.share_card(_store(store), subscription.token, str(card["post"]), data, now)
+
+
+def shared_session_view(store: str | os.PathLike, code: str, now: datetime | None = None) -> dict | None:
+    """A shared session's page as anyone with its link sees it (D233): the card's words and its
+    style, the message's words, and the day the link stops working. None for a link that does not
+    work (any more)."""
+    found = social.shared_card(_store(store), code, now)
+    if found is None:
+        return None
+    _token, data, expires = found
+    card = {key: data.get(key) for key in _SHARED_WORDS}
+    card["minutes"] = int(card["minutes"] or 0)
+    card["answered"] = int(card["answered"] or 0)
+    card["recalled"] = int(card["recalled"] or 0)
+    card["added"] = int(card["added"] or 0)
+    style = str(data.get("style") or "desk")
+    streak = int(data.get("streak") or 0)
+    return {
+        "code": code,
+        "card": card,
+        "style": style if style in SHARE_LINK_STYLES else "desk",
+        "streak": streak,
+        "text": share_text(card, streak),
+        "until": format_date(date.fromisoformat(expires[:10]), "day"),
+    }
+
+
+def shared_language(store: str | os.PathLike, code: str, now: datetime | None = None) -> str | None:
+    """The language a shared session was sent in (D233): its page speaks it."""
+    found = social.shared_card(_store(store), code, now)
+    return str(found[1].get("lang") or "") or None if found else None
+
+
+def share_links_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict:
+    """The student's shared links (D233): the newest session's, if it has one, with the day it
+    stops working, and how many others still work."""
+    links = social.shared_cards_of(_store(store), subscription.token, now)
+    card = _last_session_card(store, subscription)
+    current = next((x for x in links if card and x["post"] == card["post"]), None)
+    return {
+        "current": {
+            "code": current["code"],
+            "until": format_date(date.fromisoformat(current["expires"][:10]), "day"),
+        }
+        if current
+        else None,
+        "others": len(links) - (1 if current else 0),
+        "days": SHARE_LINK_DAYS,
+    }
+
+
+def stop_share_links(store: str | os.PathLike, subscription: Subscription, code: str | None = None) -> int:
+    """D233: one of the student's links taken down, or all of them; they stop working at once."""
+    return social.stop_shared_cards(_store(store), subscription.token, code)
 
 
 def showoff_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:

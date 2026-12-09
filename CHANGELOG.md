@@ -4,6 +4,12 @@
 
 ### Added
 
+- E-mail and AI for the launch (DECISIONS.md D234): the server's setup script asks for the e-mail service and the
+  Anthropic key, each optional, without showing them; the review page's "E-mail and AI" sends a test e-mail and asks
+  the model a test question in one tap each.
+- A session sent on WhatsApp shows a preview (DECISIONS.md D233): one tap makes the session a page of its own, its
+  numbers without your name, for thirty days or until you take it down on Show off.
+
 - Visit a friend's galaxy (DECISIONS.md D232): once you open yours, friends who follow you back can see which
   of your weeks are lit and your decorations, never a number, and leave a comet, one a day, that crosses your
   galaxy for a week with their name under it. In the demo, @sofia and @lena have opened theirs.
@@ -53,6 +59,7 @@
 
 ### Fixed
 
+- The French e-mails named the app "plan d'études" instead of "Plan de révision" (AUDIT.md item 159).
 - The map's page has its sky of the hour again (AUDIT 158).
 - The fields grouped inside a card, such as the course's chips on the share forms, no longer sit in a box of
   their own (AUDIT 157).

@@ -7833,3 +7833,16 @@ body.is-immersive main.site { padding-top: 0; }
 .hello p { font-size: 1.5rem; line-height: 1.1; color: var(--text); }
 .pledge-words { font-size: 1.6rem; line-height: 1.15; }
 
+
+/* D233: a session sent as a link: its link under the card on Show off, and its own page, the card
+   in the middle with the way to a plan of one's own under it. */
+.share-link-send { margin: 0; }
+.share-link { display: grid; gap: 8px; }
+.share-link .hint { margin: 0; }
+.shared-session { max-width: 30rem; margin: 0 auto; display: grid; gap: 14px; justify-items: center; text-align: center; }
+.shared-session h1 { margin: 0; }
+.shared-card { width: 100%; max-width: 270px; height: auto; border-radius: var(--radius-lg); }
+.shared-session .btn { white-space: normal; height: auto; }
+/* D234: the review page's checks, an address and its button on one line where they fit. */
+.launch-form { flex-wrap: wrap; gap: 8px; }
+.launch-form input { flex: 1 1 14rem; min-width: 0; width: auto; }

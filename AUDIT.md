@@ -1653,3 +1653,10 @@ the whole map instead of a part of the day (the body tag ran to 11,212 character
 the map is passed as `universe`, and `tests/test_sky_map.py` checks the body's `data-sky` is a part
 of the day.
 
+
+**159. The French e-mails called the app by another name.** Found on 2026-12-09 while preparing e-mail for the
+launch (D234): the two e-mails (the link that confirms an address, the one that chooses a new password) said "ton
+plan d'études" and were signed "Plan d'études", while every page of the app calls itself "Plan de révision". A
+French-speaking student's first e-mail would have named an app they had not signed up to. No test compared the
+e-mails' name with the app's. Status: fixed: both e-mails say "plan de révision" and are signed "Plan de révision";
+`tests/test_launch_checks.py` checks that no French sentence says "plan d'études".

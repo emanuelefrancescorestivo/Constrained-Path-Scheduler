@@ -2379,3 +2379,67 @@ def class_link_owner(store: Store, code: str) -> str | None:
 def count_class_use(store: Store, code: str) -> None:
     with store.connection() as db:
         db.execute("UPDATE class_links SET uses = uses + 1 WHERE code = ?", (code,))
+
+
+# --------------------------------------------------------------------------- #
+# D233: a session shared as a link, so that WhatsApp shows a preview
+# --------------------------------------------------------------------------- #
+
+# How long a shared session's link works: long enough for a chat to come back to it, short
+# enough that a page about a student does not stay up for good. A choice.
+SHARED_CARD_DAYS = 30
+
+
+def share_card(store: Store, token: str, post: str, data: dict, now: datetime | None = None) -> str:
+    """The code of the link that shows a session post's card: made the first time, kept when
+    the same session is shared again (its words and its month brought up to date)."""
+    moment = now or datetime.now(UTC)
+    expires = _now(moment + timedelta(days=SHARED_CARD_DAYS))
+    words = json.dumps(data, ensure_ascii=False, sort_keys=True)
+    with store.connection() as db:
+        row = db.execute(
+            "SELECT code FROM shared_cards WHERE token = ? AND post = ?", (token, post)
+        ).fetchone()
+        if row is not None:
+            db.execute(
+                "UPDATE shared_cards SET data = ?, created = ?, expires = ? WHERE code = ?",
+                (words, _now(moment), expires, row[0]),
+            )
+            return str(row[0])
+        code = secrets.token_urlsafe(9)  # 12 characters, 72 bits, as a class's link
+        db.execute(
+            "INSERT INTO shared_cards (code, token, post, data, created, expires) VALUES (?, ?, ?, ?, ?, ?)",
+            (code, token, post, words, _now(moment), expires),
+        )
+    return code
+
+
+def shared_card(store: Store, code: str, now: datetime | None = None) -> tuple[str, dict, str] | None:
+    """The plan, the words and the expiry of a shared session's link; None for a link that does
+    not work (any more)."""
+    if not INVITE_CODE.fullmatch(code):
+        return None
+    with store.connection() as db:
+        row = db.execute(
+            "SELECT token, data, expires FROM shared_cards WHERE code = ? AND expires >= ?", (code, _now(now))
+        ).fetchone()
+    return (str(row[0]), json.loads(row[1]), str(row[2])) if row else None
+
+
+def shared_cards_of(store: Store, token: str, now: datetime | None = None) -> list[dict]:
+    """A plan's links that still work, newest first: each one's code, session post and expiry."""
+    with store.connection() as db:
+        rows = db.execute(
+            "SELECT code, post, expires FROM shared_cards WHERE token = ? AND expires >= ? "
+            "ORDER BY created DESC",
+            (token, _now(now)),
+        ).fetchall()
+    return [{"code": str(code), "post": str(post), "expires": str(expires)} for code, post, expires in rows]
+
+
+def stop_shared_cards(store: Store, token: str, code: str | None = None) -> int:
+    """Take down one of a plan's links, or all of them: they stop working at once."""
+    with store.connection() as db:
+        if code is None:
+            return db.execute("DELETE FROM shared_cards WHERE token = ?", (token,)).rowcount
+        return db.execute("DELETE FROM shared_cards WHERE token = ? AND code = ?", (token, code)).rowcount

@@ -558,6 +558,49 @@ def ask(
     return answer.data if answer else None
 
 
+# D234: the owner's check before the launch, from the review page: one short question to the
+# coach's model, counted in the ledger and under the month's cap like any other call, that says
+# whether the key, the model and the network answer, and what one answer costs.
+CHECK_SCHEMA_ANSWER = {
+    "type": "object",
+    "properties": {"answer": {"type": "string"}},
+    "required": ["answer"],
+    "additionalProperties": False,
+}
+CHECK_MAX_ANSWER = 1000  # room for low-effort thinking and one sentence
+
+
+def check(store: Store, provider: Provider, language: str, now: datetime) -> dict:
+    """One test question to `provider`: its words, or why there are none (the SDK's error's
+    kind, a refusal or a cut answer, or the month's cap), with the tokens and the cost."""
+    system = "You answer a test from the server of a study planner, to show that the AI works."
+    prompt = f"In one short sentence in {language}, say that the study planner's AI is working."
+    worst = cost(provider.model, len((system + prompt).encode()), CHECK_MAX_ANSWER)
+    if spent_this_month(store, now) + worst > monthly_cap():
+        return {"ok": False, "words": "", "error": "the month's cap", "model": provider.model, "cost": 0.0}
+    answer: Answer | None = None
+    error = ""
+    try:
+        answer = provider.ask(system, prompt, CHECK_SCHEMA_ANSWER, CHECK_MAX_ANSWER)
+    except AIError as failed:
+        error = str(failed)
+    except Exception as failed:  # anything else the SDK or the network raised
+        error = type(failed).__name__
+    _record(store, "", "check", answer, provider.model, now)
+    words = str((answer.data or {}).get("answer") or "") if answer else ""
+    if answer is not None and not words:
+        error = "no usable answer (a refusal, or cut by its length)"
+    return {
+        "ok": bool(words),
+        "words": words[:300],
+        "error": error,
+        "model": provider.model,
+        "tokens_in": answer.input_tokens if answer else 0,
+        "tokens_out": answer.output_tokens if answer else 0,
+        "cost": round(cost(provider.model, answer.input_tokens, answer.output_tokens), 6) if answer else 0.0,
+    }
+
+
 # --------------------------------------------------------------------------- #
 # The two features' prompts, and what is accepted back
 # --------------------------------------------------------------------------- #
