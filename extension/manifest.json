@@ -17,6 +17,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://repetita.eu/p/*",
         "https://study-plan-demo.onrender.com/p/*",
         "http://localhost/p/*",
         "http://127.0.0.1/p/*"

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ _("Notes") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Notes") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set here = request.url.path ~ ("?" ~ request.url.query if request.url.query else "") %}
 {% set f = view.filters %}

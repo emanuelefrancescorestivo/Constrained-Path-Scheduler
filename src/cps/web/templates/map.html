@@ -3,7 +3,7 @@
    the page's script; the map is Leaflet over OpenStreetMap's tiles, drawn by map.js. The
    people the student follows show by name, everyone else as a count; a place shows only
    where a student chose to study, never where they are. #}
-{% block title %}{{ _("Who's studying where") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Who's studying where") }} · {{ APP }}{% endblock %}
 {% block head %}
 <link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">
 <script src="{{ asset('vendor/leaflet/leaflet.js') }}" defer></script>

@@ -63,6 +63,7 @@ from zoneinfo import ZoneInfo
 from dateutil.rrule import rrulestr
 from icalendar import Calendar, Event, vDuration
 
+from . import APP_NAME
 from .timegrid import SLOTS_PER_DAY, TimeGrid
 
 DEADLINE_KEYWORDS: tuple[str, ...] = (
@@ -828,7 +829,7 @@ def plan_to_ics(
     zone_name: str = "UTC",
     slots_per_day: int = SLOTS_PER_DAY,
     block_slots: int = 3,
-    calendar_name: str = "Study plan",
+    calendar_name: str = APP_NAME,
     uid_prefix: str = "",
     refresh: timedelta | None = None,
     summaries: Sequence[str] | None = None,

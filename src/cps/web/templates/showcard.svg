@@ -10,7 +10,7 @@
 <linearGradient id="metal" x1="0" y1="0" x2="1" y2="1">{% set M = {"bronze": ("#f0c09a", "#a4643a"), "silver": ("#f4f7fb", "#8d97a6"), "gold": ("#ffe7a0", "#c88f12"), "ice": ("#e0f7ff", "#3aa0d8"), "mastery": ("#b197fc", "#2fd4c4")} %}{% set m = M.get(card.rank.rank.tier if kind == "rank" and card.rank else "silver", M["silver"]) %}<stop offset="0" stop-color="{{ m[0] }}"/><stop offset="1" stop-color="{{ m[1] }}"/></linearGradient></defs>
 <rect width="1080" height="1920" fill="url(#bg)"/>
 <circle cx="900" cy="260" r="360" fill="#ffffff" opacity="0.08"/><circle cx="120" cy="1650" r="420" fill="#ffffff" opacity="0.06"/>
-<text x="96" y="190" font-family="{{ FONT }}" font-size="46" font-weight="700" fill="#ffffff" opacity="0.92">{% if card.handle %}@{{ card.handle }}{% else %}{{ _("Study plan") }}{% endif %}</text>
+<text x="96" y="190" font-family="{{ FONT }}" font-size="46" font-weight="700" fill="#ffffff" opacity="0.92">{% if card.handle %}@{{ card.handle }}{% else %}{{ APP }}{% endif %}</text>
 {%- if kind == "streak" and card.streak %}{% set s = card.streak %}
 <g transform="translate(540 760) scale(5.4)"><path d="M0 -58c6 16 26 28 26 52a26 26 0 0 1-52 0c0-12 6-19 11-24 1 8 4 12 9 13-3-16 1-29 6-41Z" fill="#ff7a1a"/><path d="M0 -20c3 8 13 14 13 26a13 13 0 0 1-26 0c0-6 4-10 7-12 1 4 2 6 4 7-1-8 1-15 2-21Z" fill="#ffd27a"/></g>
 <text x="540" y="1230" text-anchor="middle" font-family="{{ FONT }}" font-size="300" font-weight="800" fill="#ffffff">{{ s.count }}</text>
@@ -44,6 +44,6 @@
 <text x="540" y="1390" text-anchor="middle" font-family="{{ FONT }}" font-size="58" font-weight="600" fill="#ffffff" opacity="0.9">{{ _n("{rank} of {size}, with {n} point.", "{rank} of {size}, with {n} points.", l.points, rank=l.rank, size=l.size) }}</text>
 <text x="540" y="1470" text-anchor="middle" font-family="{{ FONT }}" font-size="44" fill="#ffffff" opacity="0.8">{{ _("The week of {first} to {last}", first=l.week, last=l.week_end) }}</text>
 {%- endif %}
-<text x="96" y="1800" font-family="{{ FONT }}" font-size="40" font-weight="600" fill="#ffffff" opacity="0.85">{{ _("Study plan") }} · {{ _("a model's estimate") if kind in ("rank", "week") else _("studied, day by day") if kind == "streak" else _("among friends") }}</text>
+<text x="96" y="1800" font-family="{{ FONT }}" font-size="40" font-weight="600" fill="#ffffff" opacity="0.85">{{ APP }} · {{ _("a model's estimate") if kind in ("rank", "week") else _("studied, day by day") if kind == "streak" else _("among friends") }}</text>
 </svg>
 {%- endautoescape %}

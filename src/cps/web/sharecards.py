@@ -15,7 +15,7 @@ from collections.abc import Mapping
 
 from markupsafe import escape
 
-from cps import service
+from cps import APP_NAME, service
 
 # Invariant 11: the web package reaches the rest of the app through `service` alone.
 _ = service.translate
@@ -59,7 +59,7 @@ def _what(card: Mapping) -> str:
 
 
 def _signature(handle: str) -> str:
-    return f"@{handle} · {_('Study plan')}" if handle else _("Study plan")
+    return f"@{handle} · {APP_NAME}" if handle else APP_NAME
 
 
 def _band(
@@ -216,7 +216,7 @@ def _receipt(card, handle, streak):
         '<stop offset="1" stop-color="#cc420c"/></linearGradient></defs>'
         f'<rect width="{W}" height="{H}" fill="url(#rbg)"/>'
         f'<g transform="rotate(-2 540 900)" font-family="{FONT}"><polygon points="160,260 920,260 {teeth}" fill="#fbfaf6"/>'
-        f'<text x="540" y="370" font-size="50" font-weight="800" fill="#1f1e1c" text-anchor="middle">{escape(_("Study plan").upper())}</text>'
+        f'<text x="540" y="370" font-size="50" font-weight="800" fill="#1f1e1c" text-anchor="middle">{escape(APP_NAME.upper())}</text>'
         f'<text x="540" y="430" font-size="34" fill="#74726c" text-anchor="middle">{escape(_("Study session"))} · {escape(card["day"])}</text>'
         '<line x1="230" y1="480" x2="850" y2="480" stroke="#b9b5ab" stroke-width="4" stroke-dasharray="14 10"/>'
         f'{lines}<line x1="230" y1="{end}" x2="850" y2="{end}" stroke="#b9b5ab" stroke-width="4" stroke-dasharray="14 10"/>'

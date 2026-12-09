@@ -2,7 +2,7 @@
 {% from "_why.html" import why with context %}
 {% from "_art.html" import art %}
 {% set m = view.materials %}
-{% block title %}{% if m %}{{ _("Cards from {course}", course=view.course) }}{% else %}{{ _("Cards from your notes") }}{% endif %} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{% if m %}{{ _("Cards from {course}", course=view.course) }}{% else %}{{ _("Cards from your notes") }}{% endif %} · {{ APP }}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
 <div class="page-title">

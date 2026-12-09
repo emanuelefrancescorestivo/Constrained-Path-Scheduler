@@ -8,3 +8,10 @@
 	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy app:8000
 }
+
+# www.<the domain> sends every request to the domain itself (D235): one address, which the
+# students' passkeys belong to. Its DNS record points at this server too (docs/HETZNER.md,
+# step 4); without one, Caddy only fails to get www's certificate and the domain still works.
+www.{$CPS_DOMAIN} {
+	redir https://{$CPS_DOMAIN}{uri} permanent
+}

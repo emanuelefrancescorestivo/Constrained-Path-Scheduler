@@ -3,7 +3,7 @@
    from Moodle, the teacher's own site, a shared reading list. Each item on its week,
    else for the whole course or for exam practice; moved with one choice, saved as it
    is made (D165). Only names and addresses are kept: the files open where they live. #}
-{% block title %}{{ view.course }} · {{ _("Materials") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ view.course }} · {{ _("Materials") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% macro item_row(m) %}
 <li class="mat-row" id="m-{{ m.id }}">

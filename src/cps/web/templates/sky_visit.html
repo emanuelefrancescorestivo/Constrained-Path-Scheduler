@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_decor.html" import decor_shape %}
-{% block title %}{{ _("@{handle}'s galaxy", handle=visit.person.handle) }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("@{handle}'s galaxy", handle=visit.person.handle) }} · {{ APP }}{% endblock %}
 {% block body_class %} is-immersive{% endblock %}
 {% block head %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endblock %}
 {% block spark %}{% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_share_course.html" import course_pick with context %}
-{% block title %}{{ _("Explain it simply") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Explain it simply") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('log.js') }}"></script>{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/community">{{ _("Community") }}</a></p>

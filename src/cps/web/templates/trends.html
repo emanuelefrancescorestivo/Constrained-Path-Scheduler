@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_charts.html" import columns, line, spark, key %}
-{% block title %}{{ _("Trends") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Trends") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set t = view.tiles %}
 <p class="back"><a href="/p/{{ token }}/progress">{{ _("Progress") }}</a></p>

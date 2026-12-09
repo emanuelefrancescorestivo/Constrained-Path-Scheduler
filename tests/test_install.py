@@ -49,7 +49,7 @@ def test_the_manifest_opens_the_plan_it_was_installed_from(web):
     site = web.get("/manifest.webmanifest")
     assert site.status_code == 200 and site.headers["content-type"].startswith("application/manifest+json")
     body = site.json()
-    assert body["start_url"] == "/" and body["display"] == "standalone" and body["name"] == "Study plan"
+    assert body["start_url"] == "/" and body["display"] == "standalone" and body["name"] == "Repetita"
     for icon in body["icons"]:
         assert (STATIC / icon["src"].removeprefix("/static/")).exists(), icon["src"]
     assert {"192x192", "512x512"} <= {i["sizes"] for i in body["icons"]}
@@ -60,7 +60,7 @@ def test_the_manifest_opens_the_plan_it_was_installed_from(web):
     # D102: it opens on the plan's front door; its id stays the plan's address, so an
     # app installed before stays the same app.
     assert own["start_url"] == f"/p/{token}/open" and own["id"] == f"/p/{token}" and own["lang"] == "it"
-    assert own["name"] == "Piano di studio"  # the plan's language
+    assert own["name"] == "Repetita"  # a name, the same in every language (D235)
     assert web.get("/p/" + "x" * 32 + "/manifest.webmanifest").status_code == 404
     page = _unversioned(web.get(f"/p/{token}/timetable").text)
     assert f'<link rel="manifest" href="/p/{token}/manifest.webmanifest">' in page

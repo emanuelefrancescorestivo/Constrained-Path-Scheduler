@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_pledge.html" import pledge_form %}
-{% block title %}{{ _("Your pledge") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Your pledge") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# D227: the week's pledge again, from Today's card on a new week's first days. #}
 <p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>

@@ -43,12 +43,13 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
+from . import APP_NAME
 from . import passkeys as _pk
 from .passkeys import PasskeyError
 from .store import Store
 
 CHALLENGE_LIFE = timedelta(minutes=5)
-SITE_NAME = "Study plan"
+SITE_NAME = APP_NAME  # what a passkey says it is for (D235)
 MAX_PASSKEYS = 10  # per plan: a phone, a laptop, a tablet and spares
 # Crockford's base 32: no I, L, O or U, so a code copied by hand is read right.
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"

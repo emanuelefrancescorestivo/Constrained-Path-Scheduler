@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_art.html" import art %}
-{% block title %}{{ _("Settings") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("Settings") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% if new %}
 {% set step = 3 if run else 2 %}{% include "_steps.html" %}

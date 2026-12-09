@@ -17,7 +17,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="{{ _('Study plan') }}">
+<meta name="apple-mobile-web-app-title" content="{{ APP }}">
 {# The app's icon (D74): live on a plan's pages (today's weekday in the colours of the
    sky at this moment, D76, drawn for the plan's mode or, when it follows the device,
    for both; swapped by ui.js as the day goes on); what a phone installs is white, or
@@ -29,7 +29,7 @@
 <link rel="icon" href="{{ live_icon or '/static/icons/icon.svg' }}" type="image/svg+xml"{% if live_icon %} data-live-icon{% endif %}>
 <link rel="icon" href="{{ asset('icons/favicon-32.png') }}" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon' ~ ('-dark' if theme == 'dark' else '') ~ '.png') }}">
-<title>{% block title %}{{ _("Study plan") }}{% endblock %}</title>
+<title>{% block title %}{{ APP }}{% endblock %}</title>
 <link rel="preload" href="{{ asset('fonts/plus-jakarta-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ asset('style.css') }}">
 {# The sky of the hour (D76), unless both themes chosen are flat (D156). #}
@@ -50,9 +50,9 @@
 {% set bare = setup or new %}
 {% set section = {"focus": "today", "tasks": "you", "cards": "you", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
 <header class="topbar">
-  {% if token and bare %}<span class="brand"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ _("Study plan") }}</span>
-  {% elif token %}<a class="brand" href="/p/{{ token }}/open"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ _("Study plan") }}</a>
-  {% else %}<a class="brand" href="/"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ _("Study plan") }}</a>{% endif %}
+  {% if token and bare %}<span class="brand"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</span>
+  {% elif token %}<a class="brand" href="/p/{{ token }}/open"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</a>
+  {% else %}<a class="brand" href="/"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</a>{% endif %}
   {% if token and not bare %}
   <nav class="nav" aria-label="{{ _('Your plan') }}" data-tour="sections">
     <a href="/p/{{ token }}" {% if section in ('today', 'calendar') %}aria-current="page"{% endif %}>{{ _("Plan") }}</a>

@@ -11,14 +11,14 @@
    two columns on a laptop, as on the other two explaining pages: its words on the left
    (`.code-copy`), its figure or its evidence on the right; a pinned scene's steps are
    listed under its figure. #}
-{% block title %}{{ _("The science behind it") }} · {{ _("Study plan") }}{% endblock %}
+{% block title %}{{ _("The science behind it") }} · {{ APP }}{% endblock %}
 {% block body_class %} reading{% endblock %}
 {% block site_class %} read tech{% endblock %}
 {% block main %}
 {% set s = science %}
 {% set k = s.kept %}
 {% set base = "/p/" ~ token if token else "" %}
-{% if token %}<p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>{% else %}<p class="back"><a href="/">{{ _("Study plan") }}</a></p>{% endif %}
+{% if token %}<p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>{% else %}<p class="back"><a href="/">{{ APP }}</a></p>{% endif %}
 <header class="code-hero science-head">
   <div class="code-copy">
   <p class="kicker">{{ _("For the curious") }}</p>
