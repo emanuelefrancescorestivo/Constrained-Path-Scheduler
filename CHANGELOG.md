@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Point at something: at the foot of each page (or the "." key), tap a part of the page and say what is wrong
+  or what you would change; the owner's inbox gives the unread as one text to hand to Claude (DECISIONS.md D244).
 - A course's page is lighter, its weeks done folded into one row; Focus on a wide screen puts the clock beside what
   the session works with (DECISIONS.md D243).
 - Five places on a laptop as on a phone: Today, Calendar, Courses (with the flashcards and the tutor), Community,

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Messages and errors") }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('point.js') }}"></script>{% endblock %}
 {% block main %}
 {# The owner's inbox (D43): students' messages, newest first, and the error log. #}
 <div class="page-title">
@@ -17,9 +18,23 @@
 </form>
 {% endif %}
 <h2 class="section">{{ _("Messages") }}</h2>
+{# D244: the unread messages as one text for Claude Code, what each points at included. #}
+{% if view.for_claude %}
+<section class="card for-claude">
+  <p class="kicker">{{ _("For Claude") }}</p>
+  <p class="muted">{{ _("The unread messages as one text: copy it into your conversation with Claude Code, then mark them read.") }}</p>
+  <label for="for-claude" class="visually-hidden">{{ _("For Claude") }}</label>
+  <textarea id="for-claude" readonly rows="8">{{ view.for_claude }}</textarea>
+  <div class="row-end">
+    <button type="button" class="btn btn-primary btn-sm" data-copy-from="#for-claude" data-copied="{{ _('Copied.') }}" hidden>{{ _("Copy for Claude") }}</button>
+    <form method="post" action="/admin/{{ key }}/feedback/seen"><button type="submit" class="btn btn-sm">{{ _("Mark all as read") }}</button></form>
+  </div>
+</section>
+{% endif %}
 {% for m in view.messages %}
 <article class="card inbox-item{% if not m.seen %} unseen{% endif %}">
   <p class="kicker">{{ m.about }} · {{ m.created[:16] | replace('T', ' ') }} · {{ m.page or "–" }} · {{ m.lang }}</p>
+  {% if m.target %}<p class="inbox-target">{{ lucide('target') }}<span>{% if m.target.text %}«{{ m.target.text }}» {% endif %}<code>{{ m.target.path }}</code>{% if m.target.size %} · {{ m.target.size }}{% endif %}{% if m.target.theme %} · {{ m.target.theme }}{% endif %}</span></p>{% endif %}
   <p class="inbox-body">{{ m.body }}</p>
   {% if not m.seen %}<form method="post" action="/admin/{{ key }}/feedback/{{ m.id }}/seen" class="row-end"><button type="submit" class="btn btn-sm">{{ _("Mark as read") }}</button></form>{% endif %}
 </article>

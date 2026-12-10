@@ -6,6 +6,10 @@ the same commit.
 
 ## Limits
 
+- Pointing at a part of a page (D244): the CSS path is the page as it was built when tapped, and may point nowhere
+  after a template changes (its first 200 characters find it then); copying for Claude needs a secure page and a
+  clipboard, otherwise the text is there to select in its box; the privacy page's line is the owner's to approve (C2).
+  Checked in Chromium only, at phone size with touch and 1280 px, light and dark.
 - Study rooms (D241): who is in is as fresh as each page's heartbeat; a room's link works for anyone who has it
   until the room ends, with no taking it down; checked with the tests and in Chromium, not between two real phones.
 - A course's room (D240): classmates are matched by the course's name as each wrote it (ignoring case and spaces),

@@ -21,6 +21,7 @@ free host it is gone at every restart, and the browser's errors never reach it).
 from __future__ import annotations
 
 import hashlib
+import json
 import re
 from datetime import UTC, datetime, timedelta
 
@@ -66,25 +67,77 @@ def page_of(path: str) -> str:
 
 
 def add_feedback(
-    store: Store, token: str, *, kind: str, body: str, page: str, lang: str, now: datetime
+    store: Store,
+    token: str,
+    *,
+    kind: str,
+    body: str,
+    page: str,
+    lang: str,
+    now: datetime,
+    target: str = "",
 ) -> int:
     with store.connection() as db:
         cursor = db.execute(
-            "INSERT INTO feedback (token, created, kind, page, lang, body) VALUES (?, ?, ?, ?, ?, ?)",
-            (token, _stamp(now), kind, page_of(page), lang, body),
+            "INSERT INTO feedback (token, created, kind, page, lang, body, target)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (token, _stamp(now), kind, page_of(page), lang, body, clean_target(target)),
         )
         return int(cursor.lastrowid or 0)
+
+
+# D244: what a message points at on its page: where (a CSS path), its words, the screen's size
+# and theme. Cut to these and their lengths; anything else sent is dropped.
+_TARGET_FIELDS = {"path": 300, "text": 200, "size": 20, "theme": 10}
+
+
+def clean_target(given: str) -> str:
+    """A pointed-at element as the inbox keeps it: compact JSON of the known fields, or ""."""
+    try:
+        data = json.loads(given) if given else {}
+    except ValueError:
+        return ""
+    if not isinstance(data, dict):
+        return ""
+    kept = {
+        key: " ".join(str(data.get(key) or "").split())[:most]
+        for key, most in _TARGET_FIELDS.items()
+        if str(data.get(key) or "").strip()
+    }
+    return json.dumps(kept, ensure_ascii=False, separators=(",", ":")) if kept.get("path") else ""
 
 
 def feedback(store: Store, limit: int = 200) -> list[dict]:
     """The latest messages, newest first, without the plans they came from."""
     with store.connection() as db:
         rows = db.execute(
-            "SELECT id, created, kind, page, lang, body, seen FROM feedback ORDER BY id DESC LIMIT ?",
+            "SELECT id, created, kind, page, lang, body, seen, target FROM feedback ORDER BY id DESC LIMIT ?",
             (limit,),
         ).fetchall()
-    keys = ("id", "created", "kind", "page", "lang", "body", "seen")
-    return [dict(zip(keys, row, strict=True)) for row in rows]
+    keys = ("id", "created", "kind", "page", "lang", "body", "seen", "target")
+    out = [dict(zip(keys, row, strict=True)) for row in rows]
+    for message in out:
+        message["target"] = json.loads(message["target"]) if message["target"] else None
+    return out
+
+
+def for_claude(messages: list[dict], words: dict[str, str]) -> str:
+    """D244: the unread messages as one text to paste into a conversation with Claude Code: each
+    with what it is about, its page and what it points at, the screen, and the words written."""
+    unread = [m for m in messages if not m["seen"]]
+    if not unread:
+        return ""
+    lines = [f"Notes from the app, {len(unread)} unread, newest first:"]
+    for n, m in enumerate(unread, 1):
+        t = m.get("target") or {}
+        where = f" on `{t['path']}`" + (f" («{t['text']}»)" if t.get("text") else "") if t else ""
+        screen = ", ".join(x for x in (t.get("size", ""), t.get("theme", ""), m["lang"]) if x)
+        lines.append(
+            f"{n}. [{words.get(m['kind'], m['kind'])}] {m['page'] or '–'}{where}"
+            + (f" — {screen}" if screen else "")
+            + f" — {m['created'][:16].replace('T', ' ')}\n   {m['body']}"
+        )
+    return "\n".join(lines)
 
 
 def mark_seen(store: Store, ident: int) -> None:

@@ -83,10 +83,32 @@
    (the owner, 2026-11-19). The first visit is still recorded, so the tour shows once. #}
 {% block main %}{% endblock %}
 </main>
-<footer class="footer">{% if demo %}<b>{{ _("Demo") }}</b> · {{ _("made-up classmates; everything starts again when it restarts") }} · {% endif %}<a href="{% if token %}/p/{{ token }}/garden{% else %}/garden?lang={{ lang() }}{% endif %}">{{ _("How it works") }}</a> · <a href="{% if token %}/p/{{ token }}/science{% else %}/science?lang={{ lang() }}{% endif %}">{{ _("The science behind it") }}</a> · <a href="/privacy{% if not token %}?lang={{ lang() }}{% endif %}">{{ _("Privacy") }}</a> · <a href="/terms{% if not token %}?lang={{ lang() }}{% endif %}">{{ _("Terms") }}</a>{% if token %} · <a href="/p/{{ token }}/feedback?from={{ request.url.path | urlencode }}">{{ _("Send feedback") }}</a>{% endif %} · {% if accounts %}{{ _("one cookie to keep you signed in, no trackers") }}{% else %}{{ _("no e-mail, no password, no cookies, no trackers") }}{% endif %}{% if not token %} · {% for code, name in (front_languages if front else languages).items() if code != lang() %}<a href="?lang={{ code }}{% if front and theme in ('light', 'dark') %}&amp;theme={{ theme }}{% endif %}" hreflang="{{ code }}" lang="{{ code }}"{% if front %} data-front-link{% endif %}>{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</footer>
+<footer class="footer">{% if demo %}<b>{{ _("Demo") }}</b> · {{ _("made-up classmates; everything starts again when it restarts") }} · {% endif %}<a href="{% if token %}/p/{{ token }}/garden{% else %}/garden?lang={{ lang() }}{% endif %}">{{ _("How it works") }}</a> · <a href="{% if token %}/p/{{ token }}/science{% else %}/science?lang={{ lang() }}{% endif %}">{{ _("The science behind it") }}</a> · <a href="/privacy{% if not token %}?lang={{ lang() }}{% endif %}">{{ _("Privacy") }}</a> · <a href="/terms{% if not token %}?lang={{ lang() }}{% endif %}">{{ _("Terms") }}</a>{% if token %} · <a href="/p/{{ token }}/feedback?from={{ request.url.path | urlencode }}">{{ _("Send feedback") }}</a><span data-point-start> · <a href="#point" data-point>{{ _("Point at something") }}</a></span>{% endif %} · {% if accounts %}{{ _("one cookie to keep you signed in, no trackers") }}{% else %}{{ _("no e-mail, no password, no cookies, no trackers") }}{% endif %}{% if not token %} · {% for code, name in (front_languages if front else languages).items() if code != lang() %}<a href="?lang={{ code }}{% if front and theme in ('light', 'dark') %}&amp;theme={{ theme }}{% endif %}" hreflang="{{ code }}" lang="{{ code }}"{% if front %} data-front-link{% endif %}>{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</footer>
 {% endblock %}
 {% if token %}
 {% include "_quick_add.html" %}
+{# D244 (the owner: "point you directly, from inside the app, at the things I have doubts about"):
+   with the script, "Point at something" or the "." key lets one tap any part of the page, and this
+   sheet says what was tapped and sends the words with it to the owner's inbox. #}
+<div id="point-sheet" class="sheet" popover aria-label="{{ _('About this') }}" data-picking="{{ _('Tap what you want to talk about, or here to stop.') }}">
+  <form method="post" action="/p/{{ token }}/feedback" data-async data-region="#point-none" class="sheet-line">
+    <input type="hidden" name="from" value="{{ request.url.path }}">
+    <input type="hidden" name="target" value="">
+    <div class="sheet-head">
+      <button type="button" class="btn btn-plain" popovertarget="point-sheet" popovertargetaction="hide">{{ _("Cancel") }}</button>
+      <h2>{{ _("About this") }}</h2>
+      <button type="submit" class="btn btn-plain"><b>{{ _("Send") }}</b></button>
+    </div>
+    <div class="sheet-body">
+      <p class="point-what" id="point-what"></p>
+      <label for="point-kind" class="visually-hidden">{{ _("What it is about") }}</label>
+      <select id="point-kind" name="kind">{% for value, word in feedback_kinds %}<option value="{{ value }}">{{ _(word) }}</option>{% endfor %}</select>
+      <label for="point-body" class="visually-hidden">{{ _("Your message") }}</label>
+      <textarea id="point-body" name="body" rows="4" maxlength="2000" required placeholder="{{ _('What is wrong here, or what would you change?') }}"></textarea>
+    </div>
+  </form>
+</div>
+<script type="module" src="{{ asset('point.js') }}"></script>
 {# Spark's sheet (D71, D97): not while setting up, nor where a page says otherwise. #}
 {% block spark %}{% if not bare %}{% include "_spark.html" %}{% endif %}{% endblock %}
 {% if not bare %}

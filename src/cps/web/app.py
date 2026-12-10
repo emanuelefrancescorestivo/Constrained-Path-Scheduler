@@ -437,6 +437,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["lang"] = service.current_language
     templates.env.globals["languages"] = service.LANGUAGES
     templates.env.globals["front_languages"] = service.FRONT_LANGUAGES  # D193
+    templates.env.globals["feedback_kinds"] = service.FEEDBACK_KINDS  # D244: the sheet of every page
     templates.env.globals["demo"] = config.demo is not None
     templates.env.globals["accounts"] = config.accounts
     templates.env.globals["password_min"] = service.PASSWORD_MIN
@@ -5927,6 +5928,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return too_many(request)
         form = await request.form(max_files=0, max_fields=10)
         values = {k: str(form.get(k) or "") for k in ("kind", "body", "from")}
+        pointed = str(form.get("target") or "")[:2000]  # D244: what the message points at
         try:
             service.send_feedback(
                 store,
@@ -5935,6 +5937,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 body=values["body"],
                 page=values["from"],
                 now=config.clock(),
+                target=pointed,
             )
         except service.ServiceError as error:
             return page(
@@ -5955,6 +5958,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             message=service.translate(
                 "Your message is on its way to the person who makes this app, who reads every one."
             ),
+            # D244: what the page it was sent from says, the message sent from its sheet.
+            saved=service.translate("Sent: thank you.") if pointed else None,
         )
 
     @app.get("/p/{token}/export")
@@ -6023,6 +6028,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             reset_for=email,
             reset_link=next(iter(re.findall(r"https?://\S+", message.body)), "") if message else "",
         )
+
+    @app.post("/admin/{key}/feedback/seen")
+    def admin_feedback_all_seen(request: Request, key: str) -> Response:
+        """D244: every message read, once copied for Claude."""
+        if not admin_key(key):
+            return missing(request)
+        service.mark_all_feedback_seen(store)
+        return RedirectResponse(f"/admin/{key}/inbox", 303)
 
     @app.post("/admin/{key}/feedback/{ident}/seen")
     def admin_feedback_seen(request: Request, key: str, ident: int) -> Response:

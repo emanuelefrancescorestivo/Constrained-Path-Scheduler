@@ -3414,10 +3414,18 @@ FEEDBACK_KINDS = _inbox.FEEDBACK_KINDS
 
 
 def send_feedback(
-    store: str | os.PathLike, token: str, *, kind: str, body: str, page: str = "", now: datetime | None = None
+    store: str | os.PathLike,
+    token: str,
+    *,
+    kind: str,
+    body: str,
+    page: str = "",
+    now: datetime | None = None,
+    target: str = "",
 ) -> None:
     """A student's message to the owner, from the feedback form: what it is about,
-    what they wrote, and the page they came from (without the plan's address)."""
+    what they wrote, and the page they came from (without the plan's address). D244: and,
+    when it was written by pointing at something on that page, what (`inbox.clean_target`)."""
     body = str(body or "").strip()
     if kind not in dict(FEEDBACK_KINDS):
         raise InvalidInput(_("choose what your message is about"))
@@ -3433,15 +3441,21 @@ def send_feedback(
         page=page,
         lang=current_language(),
         now=now or datetime.now(UTC),
+        target=target,
     )
     log_event(store, token, "feedback", kind)
 
 
 def inbox_view(store: str | os.PathLike) -> dict:
-    """The owner's page of students' messages and the error log, newest first."""
+    """The owner's page of students' messages and the error log, newest first; D244: the
+    unread ones as one text for Claude Code."""
     words = dict(FEEDBACK_KINDS)
     messages = [{**m, "about": _(words.get(m["kind"], m["kind"]))} for m in _inbox.feedback(_store(store))]
-    return {"messages": messages, "errors": _inbox.errors(_store(store))}
+    return {
+        "messages": messages,
+        "errors": _inbox.errors(_store(store)),
+        "for_claude": _inbox.for_claude(messages, words),
+    }
 
 
 def page_of(path: str) -> str:
@@ -3451,6 +3465,12 @@ def page_of(path: str) -> str:
 
 def mark_feedback_seen(store: str | os.PathLike, ident: int) -> None:
     _inbox.mark_seen(_store(store), ident)
+
+
+def mark_all_feedback_seen(store: str | os.PathLike) -> None:
+    """D244: every message read, once the owner copied them for Claude."""
+    with _store(store).connection() as db:
+        db.execute("UPDATE feedback SET seen = 1 WHERE seen = 0")
 
 
 def record_error(

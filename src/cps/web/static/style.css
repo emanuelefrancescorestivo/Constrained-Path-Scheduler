@@ -7944,3 +7944,13 @@ input[type="checkbox"].topic-all:not(.pill input), input[type="checkbox"].card-t
 .file-chip span { min-width: 0; }
 .cc-col { grid-template-columns: minmax(0, 1fr); }
 .plan-weeks .plan-week { display: flow-root; }  /* its last line's margin inside its own colour */
+/* D244: pointing at a part of the page: the part under the pointer outlined, a line saying how. */
+.is-pointing, .is-pointing * { cursor: crosshair !important; }
+.point-outline { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+.point-hint { position: fixed; left: 50%; top: calc(var(--topbar) + 12px); z-index: 90; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); margin: 0; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--surface); box-shadow: var(--shadow-sm); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+html:not(.can-point) [data-point-start] { display: none; }
+.point-what { margin: 0 0 10px; color: var(--muted); overflow-wrap: anywhere; }
+#point-sheet .sheet-body { display: grid; gap: 10px; }
+.for-claude textarea { width: 100%; font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+.inbox-target { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0; color: var(--muted); overflow-wrap: anywhere; }
+.inbox-target svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
