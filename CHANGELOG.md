@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Five places on a laptop as on a phone: Today, Calendar, Courses (with the flashcards and the tutor), Community,
+  You (DECISIONS.md D242).
 - Study together: a focus session opens a room with a link for WhatsApp; classmates join with their own plan,
   everyone sees who is in and the same end (DECISIONS.md D241).
 - A course's page is its room: a bar to each part, who you follow studying it now, questions to its classmates

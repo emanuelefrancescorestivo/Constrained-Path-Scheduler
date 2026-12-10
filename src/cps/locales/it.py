@@ -4890,4 +4890,8 @@ MESSAGES: dict[str, str] = {
     "{n} student is studying it now; {minutes} min left.": "{n} studente lo sta studiando ora; mancano {minutes} min.",
     "{n} students are studying it now; {minutes} min left.": "{n} studenti lo stanno studiando ora; mancano {minutes} min.",
     "A study room you open or join: its course, until when, and when you came and left. Those in it see your handle; anyone with its link sees only its course, how many are in and the minutes left.": "Una stanza di studio che apri o in cui entri: il suo corso, fino a quando, e quando sei entrato e uscito. Chi è dentro vede il tuo nome utente; chiunque abbia il link vede solo il corso, quanti sono dentro e i minuti che mancano.",
+    # D242: the five places; what one studies the courses with, in Courses
+    "Ask the tutor": "Chiedi al tutor",
+    "Classmates' notes": "Appunti dei compagni",
+    "Study with": "Studia con",
 }

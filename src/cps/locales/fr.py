@@ -4917,4 +4917,8 @@ MESSAGES: dict[str, str] = {
     "{n} student is studying it now; {minutes} min left.": "{n} étudiant le révise en ce moment ; encore {minutes} min.",
     "{n} students are studying it now; {minutes} min left.": "{n} étudiants le révisent en ce moment ; encore {minutes} min.",
     "A study room you open or join: its course, until when, and when you came and left. Those in it see your handle; anyone with its link sees only its course, how many are in and the minutes left.": "Une salle de révision que tu ouvres ou rejoins : son cours, jusqu'à quand, et quand tu es arrivé et parti. Ceux qui y sont voient ton pseudo ; qui a son lien voit seulement le cours, combien y sont et les minutes qui restent.",
+    # D242: the five places; what one studies the courses with, in Courses
+    "Ask the tutor": "Demander au tuteur",
+    "Classmates' notes": "Notes des camarades",
+    "Study with": "Réviser avec",
 }

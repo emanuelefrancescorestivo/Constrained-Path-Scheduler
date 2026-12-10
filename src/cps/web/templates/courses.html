@@ -7,6 +7,13 @@
 </div>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{# D242 (the owner's F): what one studies the courses with, in Courses: the flashcards, the
+   tutor and the classmates' notes, one tap each. #}
+<nav class="room-bar course-tools" aria-label="{{ _('Study with') }}">
+  <a class="btn btn-sm{% if cards_due %} btn-tinted{% endif %}" href="/p/{{ token }}/cards">{{ lucide('layers') }}{{ _("Flashcards") }}{% if cards_due %} · {{ cards_due }}{% endif %}</a>
+  <a class="btn btn-sm" href="/p/{{ token }}/coach">{{ lucide('message-circle-question') }}{{ _("Ask the tutor") }}</a>
+  <a class="btn btn-sm" href="/p/{{ token }}/notes">{{ lucide('notebook-pen') }}{{ _("Classmates' notes") }}</a>
+</nav>
 {# D162: the courses on the left; on a wide screen, beside them, where their topics come
    from and the class's link. On a phone they follow the list. #}
 <div class="with-context{% if view == "semester" %} is-wide{% endif %}">

@@ -9519,3 +9519,20 @@ the focus page is for focusing; the room's course has its questions (D240).
 
 **Disclosed.** The list of who is in is as fresh as the heartbeat (a page in the background beats less often). A room's
 link works for anyone who has it until the room ends; there is no taking it down but leaving.
+
+## D242. Five places, on a laptop as on a phone (2026-12-10)
+
+The owner chose F: "simplify the menu: five places (Today, Calendar, Courses with the cards, files and tutor inside,
+Community, You)". The phone's bar had the five since D97; the laptop's sidebar (D136) listed thirteen: the five, Focus,
+Flashcards, To-do, Progress, Moodle, the map, the tips, Settings.
+
+**Chosen.** The sidebar's sections are the phone's five, in its order (Today, Calendar, Courses, Community, You), above
+the courses' list and Moodle, where the courses' files come from (D163). Each page marks the place it lives in: Focus in
+Today, the flashcards and the coach as tutor in Courses, the to-do, progress, tips and settings in You, the map in
+Community. The cards due are counted on Courses. Courses opens with what one studies with: Flashcards (with the cards
+due), Ask the tutor and Classmates' notes, one tap each.
+
+**Rejected.** Dropping Moodle's row: the student's Moodle is where every course's file comes from, outside the app, and
+one row away is what D163 asked for. A sixth place for Focus: it starts from Today's next session and from each course.
+
+**Disclosed.** Focus, the flashcards and the to-do are a tap further on a laptop than before (as they were on a phone).

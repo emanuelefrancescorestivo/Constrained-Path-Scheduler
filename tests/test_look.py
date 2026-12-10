@@ -120,10 +120,10 @@ def test_the_sidebar_the_tab_bar_and_the_pictures_are_lucides(web, tmp_path):
     side = you[you.index('<aside class="sidebar"') : you.index("</aside>")]
     tabs = you[you.index('<nav class="tabbar"') :]
     tabs = tabs[: tabs.index("</nav>")]
-    for part, count in ((side, 11), (tabs, 5)):
+    for part, count in ((side, 6), (tabs, 5)):  # D242: the five places and Moodle
         drawn = re.findall(r"<svg[^>]*>", part)
         assert len(drawn) >= count and all(d.startswith(LUCIDE[:-1]) for d in drawn), drawn
-    assert str(icons.icon("list-checks")) in side and str(icons.icon("settings")) in side
+    assert str(icons.icon("book-open-text")) in side and str(icons.icon("circle-user")) in side
     pictures = re.findall(r'<span class="art art-([a-z]+)" aria-hidden="true">(<svg[^>]*>)', you)
     # Sixteen rows: D163 added Moodle's, D175 Connections, D206 Rewards, D225 Study methods, D226 Your map.
     assert len(pictures) == 16 and all(svg.startswith(LUCIDE[:-1]) for _, svg in pictures)

@@ -3558,6 +3558,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             request,
             "courses.html",
             token=token,
+            cards_due=service.cards_due(store, subscription, config.clock()),  # D242: the cards, in Courses
             moodle_guide=service.moodle_guide_view(subscription, store=store, now=config.clock()),  # D209
             hub=service.plan_hub(store, subscription, config.clock()),  # D213
             # D214: this week, course by course (C), or the whole semester (B)
