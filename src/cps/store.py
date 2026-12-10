@@ -437,6 +437,7 @@ _ADDED_COLUMNS = (
     ("profiles", "country", "TEXT NOT NULL DEFAULT ''"),
     ("study_groups", "invite", "TEXT"),
     ("cards", "week", "TEXT"),  # the Monday of the week of lectures a card belongs to (D87)
+    ("cards", "topic", "TEXT"),  # the topic a card is on, the student's or the model's (D239)
     # A reaction to a session (D108); the kudos given before it stay kudos.
     ("kudos", "kind", "TEXT NOT NULL DEFAULT 'kudos'"),
     ("profiles", "studying_now", "INTEGER NOT NULL DEFAULT 0"),  # the yes to Studying now (D108)
@@ -558,8 +559,8 @@ _EXPORT = {
     "COALESCE(p.handle, '') AS handle, b.created, b.accepted FROM buddies b LEFT JOIN profiles p "
     "ON p.token = CASE WHEN b.asker = :t THEN b.asked ELSE b.asker END "
     "WHERE b.asker = :t OR b.asked = :t ORDER BY b.created, b.rowid",
-    "cards": "SELECT id, course, front, back, created, stability, difficulty, last, due, reps, lapses "
-    "FROM cards WHERE token = :t ORDER BY created",
+    "cards": "SELECT id, course, front, back, created, stability, difficulty, last, due, reps, lapses, "
+    "week, topic FROM cards WHERE token = :t ORDER BY created",
     "card_reviews": "SELECT card, at, grade, elapsed FROM card_reviews WHERE token = :t ORDER BY at",
     "card_fit": "SELECT weights, reviews, at, loss, default_loss FROM card_fits WHERE token = :t",
     "passkeys": "SELECT device, created, used FROM passkeys WHERE token = :t ORDER BY created",

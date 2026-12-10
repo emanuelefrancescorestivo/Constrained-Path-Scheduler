@@ -6,6 +6,8 @@ the same commit.
 
 ## Limits
 
+- Flashcards by topic (D239): the cards made before have none until moved; the notes' subject the model names was
+  checked against a fake provider only; a topic's case is matched for Latin letters only; deleting has no undo.
 - The coach as a tutor (D238): ran against a fake provider only; a course's files are matched to a question by their
   titles' words; without them it answers from general knowledge, which it says. The links to ChatGPT and Claude carry
   the words in their address as those services take them today; Gemini's are copied. Checked with the tests only.
