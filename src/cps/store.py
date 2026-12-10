@@ -454,6 +454,8 @@ _ADDED_COLUMNS = (
     ("study_groups", "invite", "TEXT"),
     ("cards", "week", "TEXT"),  # the Monday of the week of lectures a card belongs to (D87)
     ("cards", "topic", "TEXT"),  # the topic a card is on, the student's or the model's (D239)
+    # D244: what a message points at on its page, as JSON (where, its words, the screen); "" for none.
+    ("feedback", "target", "TEXT NOT NULL DEFAULT ''"),
     # A reaction to a session (D108); the kudos given before it stay kudos.
     ("kudos", "kind", "TEXT NOT NULL DEFAULT 'kudos'"),
     ("profiles", "studying_now", "INTEGER NOT NULL DEFAULT 0"),  # the yes to Studying now (D108)
@@ -587,7 +589,7 @@ _EXPORT = {
     "reminder_devices": "SELECT device, created FROM push_devices WHERE token = :t ORDER BY created",
     "ai_usage": "SELECT created, feature, model, input_tokens, output_tokens, cost, ok FROM ai_usage "
     "WHERE token = :t ORDER BY created",
-    "feedback": "SELECT created, kind, page, body FROM feedback WHERE token = :t ORDER BY id",
+    "feedback": "SELECT created, kind, page, body, target FROM feedback WHERE token = :t ORDER BY id",
     "shared_topics": "SELECT university, name, topics, created, updated, uses FROM course_topics "
     "WHERE token = :t ORDER BY created",
     # D233: the sessions shared as a link, their words and how long each link works; not its code.

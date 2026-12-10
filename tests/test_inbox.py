@@ -331,3 +331,43 @@ def test_the_terms_say_they_are_a_draft_in_each_language(web, lang, title, draft
     page = unescape(web.get(f"/terms?lang={lang}").text)
     assert title in page and draft in page and "owner@example.org" in page
     assert 'href="/terms' in unescape(web.get(f"/?lang={lang}").text)
+
+
+def test_a_message_points_at_a_part_of_its_page_and_the_owner_copies_them_for_claude(web):
+    # D244 (the owner: "point you directly, from inside the app, at the things I have doubts about"):
+    # a message sent from the sheet keeps what it points at; the inbox gives the unread as one text.
+    token = _start(web)
+    page = unescape(web.get(f"/p/{token}/courses").text)
+    assert 'id="point-sheet"' in page and "data-point-start" in page and "point.js" in page
+    assert 'href="#point" data-point' in web.get(f"/p/{token}").text  # Today: its panel's foot
+    target = {
+        "path": "section#study-plan > ol > li:nth-of-type(2)",
+        "text": "Week 8 · 14 Dec",
+        "size": "1280×900",
+        "theme": "dark",
+    }
+    sent = web.post(
+        f"/p/{token}/feedback",
+        data={
+            "kind": "wrong",
+            "body": "Too much space here.",
+            "from": f"/p/{token}/courses/0",
+            "target": json.dumps({**target, "extra": "x" * 50}),
+        },
+    )
+    assert sent.status_code == 200 and "Sent: thank you." in unescape(sent.text)
+    web.post(
+        f"/p/{token}/feedback", data={"kind": "idea", "body": "A plain message.", "from": f"/p/{token}/week"}
+    )
+    newest, pointed = inbox.feedback(Store(web.path))
+    assert pointed["target"] == target and newest["target"] is None  # the rest dropped
+    assert inbox.clean_target("not json") == "" == inbox.clean_target('{"text": "no path"}')
+    assert inbox.clean_target("[1]") == ""
+    owner = unescape(web.get("/admin/owner-secret-key-0123456789/inbox").text)
+    text = owner.split('id="for-claude"', 1)[1].split("</textarea>", 1)[0]
+    assert "Notes from the app, 2 unread, newest first:" in text
+    assert "/p/…/courses/0 on `section#study-plan > ol > li:nth-of-type(2)` («Week 8 · 14 Dec»)" in text
+    assert "1280×900, dark, en" in text and "Too much space here." in text and token not in owner
+    web.post("/admin/owner-secret-key-0123456789/feedback/seen")
+    assert inbox.unseen(Store(web.path)) == 0
+    assert 'id="for-claude"' not in web.get("/admin/owner-secret-key-0123456789/inbox").text

@@ -9557,3 +9557,31 @@ each week stands in memory) and the second carries the week's actions; folding b
 width for the focus page's two columns: the clock's column takes what the screen leaves.
 
 **Disclosed.** A link to a folded week (`#w5`) opens it where the browser opens a fold for a link (Chromium does).
+
+## D244. Pointing at a part of the app and telling Claude (2026-12-11)
+
+The owner: "a way for me, from inside the app, to point you directly at the things I have doubts about or would ask
+your advice on, so that we act together on what should be improved". Until now a doubt reached Claude as a screenshot
+and a description of where it was, typed again into a chat.
+
+**Chosen.**
+- **Point at something**, at the foot of every page of a plan (and the "." key on a laptop, not while typing): the
+  page waits for a tap, outlining what the pointer is on, with a hint at the top that stops it when tapped (or
+  Esc). A tap opens the message sheet (D43's kinds: idea, something wrong, a question) with what was tapped named
+  in it. The message keeps the page, and a short description of the part: a CSS path to it, its first words, the
+  screen's size, the theme. The plan's address is cut from the page as in every message (D43).
+- **For Claude**, on the owner's inbox: the unread messages as one text, newest first, each with its page, the part
+  and its words, ready to copy into a chat with Claude in one tap, and **Mark all as read** once handed over. Claude
+  finds the part from the path and the words, in the templates.
+
+**Rejected.** A screenshot sent with the message: a picture of a plan's page carries a student's courses, names and
+notes to the owner, which a CSS path and a few words of the tapped part do not; and a page drawn again in the browser
+is a large library or an unreliable copy. Sending the messages to Claude by itself (an API call or a GitHub issue
+from the server): it would put students' words into a third service without their consent and need a key on the
+server for it; the owner copying is one tap and keeps the choice of what goes. Pointing only for the owner: any
+student's doubt about a page is as useful, and the sheet is the same.
+
+**Disclosed.** The path is how the page was built when it was tapped; after a change to a template it may point
+nowhere, and the words are then what finds it. The first 200 characters of the tapped part are kept: if a student
+taps their own notes, those words reach the owner, as anything typed in a message does. The privacy page says so,
+and that the owner may pass a message to Claude without the plan's address (the owner's to approve, C2).
