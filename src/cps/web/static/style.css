@@ -7911,3 +7911,36 @@ input[type="checkbox"].topic-all:not(.pill input), input[type="checkbox"].card-t
 .room-who, .focus-room .hint { margin: 0; }
 .room-send { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .focus-room form { margin: 0; }
+/* D243: the focus page on a wide screen: the clock in its column, held in view, and what the
+   session works with beside it; one column, the clock first, on a phone. */
+.focus-work { width: 100%; }
+.focus-main, .focus-side { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.focus-side { margin-top: 12px; }
+.focus-side > :not(.visually-hidden) { width: 100%; max-width: 460px; }
+.focus-side > .focus-moodle, .focus-side > .focus-study, .focus-side > .focus-materials { margin-left: auto; margin-right: auto; }
+@media (min-width: 1100px) {
+  .focus-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: 40px; align-items: start; max-width: 1180px; }
+  .focus-main { position: sticky; top: calc(var(--topbar) + 16px); }
+  .focus-side { margin-top: 0; align-items: stretch; }
+  .focus-side > :not(.visually-hidden) { max-width: none; margin-left: 0; margin-right: 0; }
+  main.site.focus-page { max-width: 74rem; }
+  .focus-side > .focus-moodle { text-align: left; }
+}
+/* D243: a course's page, lighter. The plan's weeks are rows of one card, not a card each; the
+   weeks done fold into one row that opens (here and in Week by week); this week stands out. */
+.plan-weeks.card { display: block; padding: 0; overflow: hidden; }
+.plan-weeks.card > .plan-week + .plan-week { border-top: 1px solid var(--line); }
+.plan-weeks .plan-week > details > summary { padding: 12px 16px; }
+.plan-weeks.card > .plan-week.is-now { background: var(--accent-soft); }
+.plan-weeks.card .plan-week.is-now { border-color: var(--line); box-shadow: none; }
+.plan-past { margin: 0 0 10px; padding: 0; }
+.plan-past > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; padding: 12px 16px; cursor: pointer; }
+.plan-past > summary small { color: var(--muted); }
+.plan-past > ol { display: block; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.plan-past > ol > .plan-week + .plan-week { border-top: 1px solid var(--line); }
+.plan-past > ol.course-weeks { padding: 4px 16px; }
+/* The course card's files stay in their column: a chip's name shrinks to an ellipsis (it did
+   not, its minimum width being its whole name, and pushed the column past its edge). */
+.file-chip span { min-width: 0; }
+.cc-col { grid-template-columns: minmax(0, 1fr); }
+.plan-weeks .plan-week { display: flow-root; }  /* its last line's margin inside its own colour */

@@ -9536,3 +9536,24 @@ due), Ask the tutor and Classmates' notes, one tap each.
 one row away is what D163 asked for. A sixth place for Focus: it starts from Today's next session and from each course.
 
 **Disclosed.** Focus, the flashcards and the to-do are a tap further on a laptop than before (as they were on a phone).
+
+## D243. A course's page that does not overwhelm, and Focus on a wide screen (2026-12-11)
+
+The owner, on a course's page: "it's so not engaging to look at algebra, it just feels overwhelming"; on the focus page
+on a wide laptop: "all this free space here". The study plan stacked a card a week (fourteen for a semester), Week by
+week listed the same weeks again, and the focus page was one narrow column in the middle of the screen.
+
+**Chosen.**
+- **A course's page.** The plan's weeks are rows of one card, not a card each. The weeks done fold into one row that
+  opens ("6 weeks done · Week 1 – Week 6"), in the plan and in Week by week; this week stays open and tinted; the weeks
+  to come are rows. On the demo's course the page went from 5,035 to about 4,000 pixels at laptop width.
+- **Focus on a wide screen** (1,100 pixels and wider): the clock in a column of its own, held in view while the page
+  scrolls, and beside it what the session works with: the week's material, the steps, the room (D241), the student's own
+  AI (D238), the garden and the rewards. On a phone, the same under the clock: the week's material now follows the clock
+  rather than pushing it down.
+
+**Rejected.** Merging the plan and Week by week into one list: they answer two questions (what to study and how; where
+each week stands in memory) and the second carries the week's actions; folding both was the smaller change. A fixed
+width for the focus page's two columns: the clock's column takes what the screen leaves.
+
+**Disclosed.** A link to a folded week (`#w5`) opens it where the browser opens a fold for a link (Chromium does).

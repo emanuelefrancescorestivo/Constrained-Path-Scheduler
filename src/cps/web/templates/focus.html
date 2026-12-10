@@ -14,6 +14,8 @@
 {# A session running: nothing floats over the clock (D71). #}
 {% block spark %}{% if not focus.running %}{{ super() }}{% endif %}{% endblock %}
 {% block spark_button %}{% if not focus.running %}{{ super() }}{% endif %}{% endblock %}
+{# D243: a running session's page is wider on a wide screen, for its two columns. #}
+{% block site_class %}{% if focus.running %} focus-page{% endif %}{% endblock %}
 {% block main %}
 {% if focus.running %}
 {# D178 (the owner's picks): the aim and its steps (1A, 1B), the rewards as a stem whose
@@ -46,34 +48,12 @@
 
   <div class="focus-work">
   {% set fm = focus.moodle %}
-  {% if focus.materials %}
-  {# D174: this week's materials of the course, read from its page, beside the clock. #}
-  <ul class="focus-materials" aria-label="{{ _('This week') }}">
-    {% for m in focus.materials %}<li><a href="{{ m.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[m.kind], "mat-icon") }}<span>{{ m.title }}</span></a></li>{% endfor %}
-  </ul>
-  {% endif %}
-  {% if focus.study %}
-  {# D208: this week's part of the course's study plan, beside the clock. #}
-  <div class="focus-study">
-    <p class="kicker">{{ _("Week {n}", n=focus.study.number) }} · {{ focus.study.topics | join(" · ") }}</p>
-    {% for h in focus.study.how %}<p><b>{{ h.name }}:</b> {{ h.what }}</p>{% endfor %}
-  </div>
-  {% endif %}
-  {% if fm and fm.linked %}
-  {# D163: the course's pages on Moodle beside the clock. Another tab is time away (D17). #}
-  <p class="focus-moodle"><a href="{{ fm.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("Materials on Moodle") }} ↗</a> · <a href="{{ fm.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a><br><small>{{ _("They open in another tab; the clock goes on.") }}</small></p>
-  {% endif %}
+  {# D243 (the owner, on a wide screen: "all this free space"): the clock in a column of its own and,
+     beside it on a wide screen, what the session works with: the week's material, the steps, the
+     room, the student's own AI, the garden. On a phone the same, under the clock. #}
+  <div class="focus-main">
   {% if focus.stakes %}<p class="focus-stakes">{{ focus.stakes.words }}</p>{% endif %}
   {% if place %}<p class="focus-place"><a href="/p/{{ token }}/map?at={{ place.id }}">{{ _("At {place}", place=place.name) }}</a></p>{% endif %}
-  {% if question %}
-  {# A curious start (D128): one question from the week's cards; the answer comes at the end. #}
-  <div class="card focus-question">
-    <p class="kicker">{{ _("Before your notes") }}</p>
-    <p class="focus-question-front">{{ question.front | maths }}</p>
-    <p class="hint">{{ _("Think of the answer: it shows when you finish.") }}</p>
-    <form method="post" action="/p/{{ token }}/focus/question/skip"><button type="submit" class="btn btn-sm btn-plain">{{ _("Skip the question") }}</button></form>
-  </div>
-  {% endif %}
   {# The ring is the vine (D179, the owner's B): it grows round the clock with the minutes on the
      page, the clock's own number; a bud at each reward opens into a flower, the length's ringed.
      A full turn is the session's stem (its length or an hour, whichever is longer). #}
@@ -136,6 +116,34 @@
   {% set names = [] %}{% for c in cheers %}{% set _x = names.append('@' ~ c.handle) %}{% endfor %}
   <p class="focus-cheers" id="focus-cheers" data-one="{{ _('@{handle} is cheering you on.') }}" data-many="{{ _('{names} are cheering you on.') }}"{% if not cheers %} hidden{% endif %}>{% if cheers | length == 1 %}{{ _("@{handle} is cheering you on.", handle=cheers[0].handle) }}{% elif cheers %}{{ _("{names} are cheering you on.", names=names | join(', ')) }}{% endif %}</p>
 
+  </div>
+  <div class="focus-side">
+  {% if question %}
+  {# A curious start (D128): one question from the week's cards; the answer comes at the end. #}
+  <div class="card focus-question">
+    <p class="kicker">{{ _("Before your notes") }}</p>
+    <p class="focus-question-front">{{ question.front | maths }}</p>
+    <p class="hint">{{ _("Think of the answer: it shows when you finish.") }}</p>
+    <form method="post" action="/p/{{ token }}/focus/question/skip"><button type="submit" class="btn btn-sm btn-plain">{{ _("Skip the question") }}</button></form>
+  </div>
+  {% endif %}
+  {% if focus.materials %}
+  {# D174: this week's materials of the course, read from its page, beside the clock. #}
+  <ul class="focus-materials" aria-label="{{ _('This week') }}">
+    {% for m in focus.materials %}<li><a href="{{ m.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[m.kind], "mat-icon") }}<span>{{ m.title }}</span></a></li>{% endfor %}
+  </ul>
+  {% endif %}
+  {% if focus.study %}
+  {# D208: this week's part of the course's study plan, beside the clock. #}
+  <div class="focus-study">
+    <p class="kicker">{{ _("Week {n}", n=focus.study.number) }} · {{ focus.study.topics | join(" · ") }}</p>
+    {% for h in focus.study.how %}<p><b>{{ h.name }}:</b> {{ h.what }}</p>{% endfor %}
+  </div>
+  {% endif %}
+  {% if fm and fm.linked %}
+  {# D163: the course's pages on Moodle beside the clock. Another tab is time away (D17). #}
+  <p class="focus-moodle"><a href="{{ fm.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("Materials on Moodle") }} ↗</a> · <a href="{{ fm.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a><br><small>{{ _("They open in another tab; the clock goes on.") }}</small></p>
+  {% endif %}
   {# What the session means to finish, and its steps (D178, the owner's 1A and 1B). #}
   {% set done_steps = focus.steps_done %}
   <div class="card focus-aim" id="focus-aim">
@@ -211,6 +219,7 @@
   <div class="card mascot-tip focus-reward" aria-live="polite"{% if not reached %} hidden{% endif %}>
     {{ mascot("cheer", "mascot-reward") }}
     <span class="mascot-words"><b id="focus-reward-words">{{ reached[-1].cheer if reached else "" }}</b><span id="focus-reward-next">{{ reached[-1].next if reached else "" }}</span></span>
+  </div>
   </div>
   </div>
 

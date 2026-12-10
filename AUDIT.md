@@ -1752,3 +1752,19 @@ the demo's store, the server's time for Today went from 64 to 38 ms, Progress 62
 to 91. Rejected: trimming the stylesheet (490 KB, 6,000 rules), which a browser reads once in 18 ms at a quarter of a
 phone's speed and keeps; fetching a page as a link is touched, which with pages that are never stored would count
 visits and use up first-visit tours for pages never opened.
+
+**171. Cards from a course's materials were written from its first 400 characters.** Found on 2026-12-11 from the
+owner's screenshot: "Claude could not write cards this time", "Long materials: the first 400 characters are read", for a course
+with 41 topics. Two defects. `service.py` set `MATERIALS_MOST` twice: 150,000 characters for what a course's materials
+may give the model (D101), then, a few thousand lines later, 400 for the items read from a course's pages (D174); the
+second replaced the first when the module loaded, so the model got 400 characters of a course and the check of cards
+written from notes (D138) read 400 characters of them. The tests compared with the name, not the number, so they agreed
+with the defect. And a course's materials were its topics and its shared notes only, never its own files read from
+Moodle (D208): with no notes shared, the model had little to read. Status: fixed: D174's cap is `PAGE_MATERIALS_MOST`;
+the materials hold the course's files read from Moodle (a week's, for a week); a test pins the cap's number, another
+fails on any module constant assigned twice.
+
+**172. A file's name ran out of its column on a course's card.** Found on 2026-12-11 from the owner's screenshot (Courses,
+a course's "What" column). A file chip's name could not shrink (its minimum width was its whole name), so a long name
+pushed the column past its edge and over the next one. Status: fixed: the name shrinks to an ellipsis, the column's
+track is `minmax(0, 1fr)`; checked on the demo: no column has anything past its edge.
