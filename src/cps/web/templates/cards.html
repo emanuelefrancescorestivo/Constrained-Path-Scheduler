@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_why.html" import why with context %}
 {% block title %}{{ _("Flashcards") }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('cards.js') }}"></script>{% endblock %}
 {% block main %}
 {% set d = draft or {} %}
 <p class="back"><a href="/p/{{ token }}/focus">{{ _("Focus") }}</a></p>
@@ -33,16 +34,41 @@
 {% endif %}
 
 {% if view.cards %}
-<div class="section">
+{# D239 (the owner: "manage the cards not only by course but by topic too, and delete
+   them"): the course's cards by topic, each topic reviewed on its own; tick cards, then
+   put them under a topic or delete them. Move comes first, so Enter in its field moves. #}
+<form method="post" action="/p/{{ token }}/cards/manage" class="section card-manage" id="card-manage">
+  <input type="hidden" name="course" value="{{ view.course }}">
   <div class="section-title"><h2>{{ view.course }}</h2><small>{{ _n("{n} card", "{n} cards", view.cards | length) }}</small></div>
-  <ul class="card list card-list">
-    {% for c in view.cards %}
-    <li>
-      <a class="grow" href="/p/{{ token }}/cards/{{ c.id }}"><span class="card-front">{{ c.front | maths_inline }}</span><br><small>{% if c.week_label %}{{ c.week_label }} · {% endif %}{% if c.new %}{{ _("new") }}{% elif c.due %}{{ _("next review {when}", when=c.due) }}{% endif %}{% if c.lapses %} · {{ _n("forgotten {n} time", "forgotten {n} times", c.lapses) }}{% endif %}</small></a>
-    </li>
-    {% endfor %}
-  </ul>
-</div>
+  {% for g in view.groups %}
+  <div class="topic-group">
+    <div class="topic-head">
+      <input type="checkbox" class="topic-all" data-all="topic-{{ loop.index }}" aria-label="{{ _('Tick every card of {topic}', topic=g.label) }}" hidden>
+      <h3 class="grow">{{ g.label }}</h3>
+      <small>{{ _n("{n} card", "{n} cards", g.cards | length) }}</small>
+      {% if g.practice %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/cards/review?course={{ view.course | urlencode }}&amp;topic={{ g.topic | urlencode }}">{{ _("Review") }}</a>{% endif %}
+    </div>
+    <ul class="card list card-list" id="topic-{{ loop.index }}">
+      {% for c in g.cards %}
+      <li>
+        <input type="checkbox" class="card-tick" name="card" value="{{ c.id }}" aria-label="{{ _('Tick this card') }}">
+        <a class="grow" href="/p/{{ token }}/cards/{{ c.id }}"><span class="card-front">{{ c.front | maths_inline }}</span><br><small>{% if c.week_label %}{{ c.week_label }} · {% endif %}{% if c.new %}{{ _("new") }}{% elif c.due %}{{ _("next review {when}", when=c.due) }}{% endif %}{% if c.lapses %} · {{ _n("forgotten {n} time", "forgotten {n} times", c.lapses) }}{% endif %}</small></a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+  <div class="card sticky-actions manage-bar" id="manage-bar" data-one="{{ _('{n} card ticked') }}" data-many="{{ _('{n} cards ticked') }}">
+    <p class="manage-count" id="manage-count">{{ _("Tick cards, then:") }}</p>
+    <div class="manage-row">
+      <label for="mv-topic" class="visually-hidden">{{ _("Topic") }}</label>
+      <input id="mv-topic" name="topic" maxlength="80" list="card-topics" autocomplete="off" placeholder="{{ _('Topic') }}">
+      <button type="submit" name="action" value="move" class="btn btn-sm btn-tinted">{{ _("Move") }}</button>
+      <button type="submit" name="action" value="delete" class="btn btn-sm destructive">{{ _("Delete") }}</button>
+    </div>
+  </div>
+</form>
+{% if view.topics %}<datalist id="card-topics">{% for t in view.topics %}<option value="{{ t }}">{% endfor %}</datalist>{% endif %}
 {% elif not view.decks %}
 <div class="card empty"><b>{{ _("No cards yet") }}</b>{{ _("Write a question and its answer, or make cards from your notes.") }}</div>
 {% endif %}
@@ -81,6 +107,8 @@
   <label for="c-week">{{ _("Week") }}</label>
   <select id="c-week" name="week"><option value="">{{ _("The whole course") }}</option>{% for o in view.weeks %}<option value="{{ o.value }}"{% if (d.week if d.week is defined else view.week) == o.value %} selected{% endif %}>{{ o.label }}</option>{% endfor %}</select>
   {% endif %}
+  <label for="c-topic">{{ _("Topic") }} <small class="muted">{{ _("optional") }}</small></label>
+  <input id="c-topic" name="topic" maxlength="80" list="card-topics" autocomplete="off" value="{{ d.topic or '' }}">
   <label for="c-front">{{ _("Question") }}</label>
   <textarea id="c-front" name="front" rows="2" maxlength="300" placeholder="{{ _('What is an eigenvalue?') }}">{{ d.front or '' }}</textarea>
   <label for="c-back">{{ _("Answer") }}</label>

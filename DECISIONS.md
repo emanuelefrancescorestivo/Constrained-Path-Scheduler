@@ -9434,3 +9434,32 @@ later.
 **Disclosed.** The tutor ran against a fake provider only. Whether ChatGPT and Claude keep taking words in the address
 is theirs to change; Gemini takes none. The privacy page now says the coach sends the course files a question names (the
 owner's to approve, C2).
+
+## D239. Flashcards by topic, and the cards ticked moved or deleted (2026-12-10)
+
+The owner, with a screenshot of a course's 41 cards in one list, among them "Q", "V_i" and "Head 1": "I want to manage
+the cards not only by course but by topic too; I want to be able to delete them too". A card could be deleted only
+from its own page, one at a time, and a course's cards were one list.
+
+**Chosen.**
+- **A card is on a topic**, a lecture or a chapter, or on none: a word or a few, at most 80 characters, spelt as the
+  student's cards already spell it ("groups" typed again goes under "Groups"). Cards made from a course's materials
+  keep the topic of the syllabus the model filed them under (D101). Cards from a file or pasted notes go under the
+  notes' subject: the model now names it first (at most six words, never a file name), else the file's name ("L10
+  transformers"), else a note's title; the maker's Topic field shows it, to change before adding. A new card and a
+  card's page have the field too, with the course's topics to pick from (its cards', then the syllabus's).
+- **A course's list by topic**, in the order each topic was first used, those on none last ("No topic"), each with
+  "Review": the topic's cards not yet answered today, the due first, as a week's practice (D87).
+- **Ticks.** Each card has a tick, each topic a box that ticks all its cards; under the list, "Move" puts the cards
+  ticked under the topic written (none if empty) and "Delete" deletes them with their answers. Move comes first, so
+  Enter in the field moves and never deletes. The bar shows once a card is ticked, with how many; without the script
+  it stays in view and each card is ticked on its own.
+
+**Rejected.** A topic per card from the model for a file's notes: it named three to eight subtopics of a single
+lecture, which makes some sixty groups in a semester; the lecture is the topic a student reviews before a quiz. A
+confirmation before deleting (D165: none that need not be; the cards are ticked one by one or by their topic's box
+first). An undo: it would keep deleted cards somewhere, against deleting meaning deleting; for later if asked.
+
+**Disclosed.** The cards made before have no topic: they are under "No topic" until ticked and moved. The notes'
+subject was checked against a fake provider only. A topic's spelling is matched without regard to case for Latin
+letters only (SQLite's NOCASE).

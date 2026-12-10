@@ -4342,13 +4342,24 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/cards", response_class=HTMLResponse)
     def cards_list(
-        request: Request, token: str, course: str = "", saved: str = "", added: int = 0
+        request: Request,
+        token: str,
+        course: str = "",
+        saved: str = "",
+        added: int = 0,
+        deleted: int = 0,
+        moved: int = 0,
     ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
         service.log_visit(store, token, config.clock())
         notice = service.translate_plural("{n} card added.", "{n} cards added.", added) if added else None
+        # D239: what the cards ticked became.
+        if deleted:
+            notice = service.translate_plural("{n} card deleted.", "{n} cards deleted.", deleted)
+        elif moved:
+            notice = service.translate_plural("{n} card moved.", "{n} cards moved.", moved)
         if saved in CARD_NOTICES:
             notice = service.translate(CARD_NOTICES[saved])
         return cards_page(request, subscription, course, saved=notice)
@@ -4360,7 +4371,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=6)
+        form = await request.form(max_files=0, max_fields=7)
         fields = {k: str(v) for k, v in form.items()}
         try:
             added = service.add_cards(store, subscription, fields, now=config.clock())
@@ -4371,6 +4382,30 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "cards", str(added))
         course = quote(fields.get("course", "").strip())
         return RedirectResponse(f"/p/{token}/cards?course={course}&added={added}", 303)
+
+    @app.post("/p/{token}/cards/manage", response_class=HTMLResponse)
+    async def cards_manage(request: Request, token: str) -> Response:
+        """D239: the cards ticked on a course's list, deleted or put under a topic."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=service.CARDS_MOST + 6)
+        course = str(form.get("course") or "")[:80]
+        action = str(form.get("action") or "")
+        try:
+            done = service.manage_cards(
+                store,
+                subscription,
+                action,
+                [str(v)[:40] for v in form.getlist("card")],
+                str(form.get("topic") or ""),
+            )
+        except service.ServiceError as error:
+            return cards_page(request, subscription, course, 400, error=str(error))
+        said = "deleted" if action == "delete" else "moved"
+        return RedirectResponse(f"/p/{token}/cards?course={quote(course.strip())}&{said}={done}", 303)
 
     # -- flashcards from notes (D84) ---------------------------------------------------
 
@@ -4430,14 +4465,18 @@ def create_app(config: Config | None = None) -> FastAPI:
             return cards_make_page(request, subscription, 413, error=message)
         # The cards found travel back with the form: three fields each, at most 200 (D84).
         # Four with a week of its own (D101). One file of notes (D134).
-        form = await request.form(max_files=1, max_fields=4 * service.CARDS_MADE_MOST + 12)
+        # D239: five with a topic of its own.
+        form = await request.form(max_files=1, max_fields=5 * service.CARDS_MADE_MOST + 12)
         text = str(form.get("text") or "")[: service.CARDS_TEXT_MOST]
         course = str(form.get("course") or "")[:80]
         action = form.get("action")
         from_course = form.get("from") == "course" and bool(course.strip())
         upload = form.get("file")
         read_note = None
+        topic = str(form.get("topic") or "")[:80] or None  # D239
+        file_title = ""
         if isinstance(upload, UploadFile) and upload.filename and action != "add":
+            file_title = service.file_topic(str(upload.filename))
             data = await upload.read(service.NOTES_FILE_MOST + 1)
             await upload.close()
             try:
@@ -4461,6 +4500,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                     now=config.clock(),
                     week=str(form.get("week") or "")[:10] or None,
                     weeks=[str(v)[:10] for v in form.getlist("cardweek")],
+                    topic=topic,
+                    topics=[str(v)[:80] for v in form.getlist("cardtopic")],
                 )
             except service.ServiceError as error:
                 return cards_make_page(
@@ -4472,6 +4513,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     error=str(error),
                     from_course=from_course,
                     of_week=str(form.get("of") or "")[:10] or None,
+                    topic=topic,
                 )
             service.log_event(store, token, "cards", str(added))
             return RedirectResponse(f"/p/{token}/cards?course={quote(course.strip())}&added={added}", 303)
@@ -4487,15 +4529,19 @@ def create_app(config: Config | None = None) -> FastAPI:
             week=str(form.get("week") or "")[:10] if "week" in form else None,
             from_course=from_course,
             of_week=str(form.get("of") or "")[:10] or None,
+            topic=topic,
+            file_title=file_title,
         )
 
     @app.get("/p/{token}/cards/review", response_class=HTMLResponse)
-    def cards_review(request: Request, token: str, course: str = "", week: str = "") -> HTMLResponse:
+    def cards_review(
+        request: Request, token: str, course: str = "", week: str = "", topic: str = ""
+    ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
         view = service.card_review_view(
-            store, subscription, config.clock(), course=course[:80], week=week[:10]
+            store, subscription, config.clock(), course=course[:80], week=week[:10], topic=topic[:80]
         )
         why_tip = service.tip_here(subscription, "review", config.clock())  # D135
         return page(
@@ -4517,9 +4563,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=4)
+        form = await request.form(max_files=0, max_fields=5)
         course = str(form.get("course") or "")[:80]
         week = str(form.get("week") or "")[:10]
+        topic = str(form.get("topic") or "")[:80]  # a topic's own cards (D239)
         try:
             service.answer_card(
                 store, subscription, card_id, str(form.get("grade") or ""), now=config.clock()
@@ -4529,6 +4576,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         # The student's own parameters, when a fit is due (D53): after the answer.
         background.add_task(service.refit_cards, store, subscription, config.clock())
         practice = f"&week={quote(week)}" if week else ""  # a week's own cards (D87)
+        practice += f"&topic={quote(topic)}" if topic and not week else ""
         return RedirectResponse(f"/p/{token}/cards/review?course={quote(course)}{practice}", 303)
 
     @app.get("/p/{token}/cards/{card_id}", response_class=HTMLResponse)
@@ -4553,7 +4601,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        form = await request.form(max_files=0, max_fields=5)
+        form = await request.form(max_files=0, max_fields=6)
         fields = {k: str(v) for k, v in form.items()}
         card = service.card_view(store, subscription, card_id)
         try:

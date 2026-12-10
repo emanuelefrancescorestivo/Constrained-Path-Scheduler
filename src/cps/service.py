@@ -12569,7 +12569,44 @@ def _card_dict(card: flashcards.Card, now: datetime) -> dict:
         "week_label": _("week of {day}", day=format_date(date.fromisoformat(card.week), "day_short"))
         if card.week
         else "",
+        "topic": card.topic or "",
     }
+
+
+def card_topics(subscription: Subscription, course: str, cards: Sequence[flashcards.Card] = ()) -> list[str]:
+    """D239: the topics a course's cards can go under: those of its cards, in the order
+    they were first used, then the course's topics the plan knows (D101), each once."""
+    names = [c.topic for c in cards if c.topic]
+    kept = (subscription.options.get("topics") or {}).get(course_key(course)) or {}
+    names += [str(i.get("title") or "") for i in kept.get("items") or ()]
+    seen: set[str] = set()
+    out = []
+    for name in names:
+        name = " ".join(name.split())[: flashcards.LIMITS["topic"]]
+        if name and name.casefold() not in seen:
+            seen.add(name.casefold())
+            out.append(name)
+    return out
+
+
+def _card_groups(cards: list[flashcards.Card], now: datetime, zone: ZoneInfo) -> list[dict]:
+    """D239: a course's cards by topic, in the order each topic was first used; those on
+    none last. Each with how many it has to practise now."""
+    groups: dict[str, dict] = {}
+    for card in cards:
+        name = card.topic or ""
+        group = groups.setdefault(name.casefold(), {"topic": name, "label": name or _("No topic"), "of": []})
+        group["of"].append(card)
+    ordered = [g for k, g in groups.items() if k] + [g for k, g in groups.items() if not k]
+    return [
+        {
+            "topic": g["topic"],
+            "label": g["label"],
+            "cards": [_card_dict(c, now) for c in g["of"]],
+            "practice": len(flashcards.practice_of(g["of"], now, zone)) if g["topic"] else 0,
+        }
+        for g in ordered
+    ]
 
 
 def cards_view(
@@ -12604,6 +12641,9 @@ def cards_view(
         "total": len(every),
         "course": chosen[0].course if chosen else course,
         "cards": [_card_dict(c, now) for c in chosen],
+        # D239: the course's cards by topic, and the topics a card can go under.
+        "groups": _card_groups(chosen, now, zone),
+        "topics": card_topics(subscription, chosen[0].course if chosen else course, chosen),
         "next": wait_words(later - now) if later else None,
         "today": flashcards.reviewed_today(where, token, now, zone),
         "courses": course_names(subscription),
@@ -12621,9 +12661,11 @@ def card_review_view(
     now: datetime | None = None,
     course: str = "",
     week: str = "",
+    topic: str = "",
 ) -> dict:
     """The next card to review, with when it would come back after each answer; with
-    a course and a week, the next of that week's cards to practise (D87)."""
+    a course and a week, the next of that week's cards to practise (D87); with a course
+    and a topic, of that topic's (D239)."""
     now = now or datetime.now(UTC)
     where = _store(store)
     zone = _zone(subscription.options["tz"])
@@ -12631,12 +12673,17 @@ def card_review_view(
         week = date.fromisoformat(week).isoformat() if week and course else ""
     except ValueError:
         week = ""
+    topic = " ".join(topic.split())[: flashcards.LIMITS["topic"]] if course and not week else ""
     if week:
         waiting = flashcards.week_practice(where, subscription.token, now, zone, course, week)
+    elif topic:
+        waiting = flashcards.topic_practice(where, subscription.token, now, zone, course, topic)
     else:
         waiting = flashcards.queue(where, subscription.token, now, zone, course)
     view: dict = {
         "course": course,
+        "topic": topic,
+        "topic_cards": len(flashcards.of_topic(where, subscription.token, course, topic)) if topic else 0,
         "week": week,
         "week_label": _("week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
         if week
@@ -12685,7 +12732,8 @@ def add_cards(
         else:
             pairs = [(form.get("front", ""), form.get("back", ""))]
         week = form.get("week") or None
-        return len(flashcards.add(where, subscription.token, form.get("course", ""), pairs, now, week))
+        topic = form.get("topic")  # D239
+        return len(flashcards.add(where, subscription.token, form.get("course", ""), pairs, now, week, topic))
 
     return int(_flash(make))
 
@@ -12718,6 +12766,10 @@ def card_view(store: str | os.PathLike, subscription: Subscription, card_id: str
     return {
         **_card_dict(card, now),
         "weeks": _week_choice(subscription, card.course, now, card.week or "")["weeks"],
+        # D239: the topics it can go under.
+        "topics": card_topics(
+            subscription, card.course, flashcards.of(_store(store), subscription.token, card.course)
+        ),
     }
 
 
@@ -12733,14 +12785,45 @@ def edit_card(
             form.get("course", ""),
             form.get("front", ""),
             form.get("back", ""),
-            # Its week (D87) changes only when the form has the field.
-            *([form.get("week") or None] if "week" in form else []),
+            # Its week (D87) and its topic (D239) change only when the form has the field.
+            **({"week": form.get("week") or None} if "week" in form else {}),
+            **({"topic": form.get("topic") or None} if "topic" in form else {}),
         )
     )
 
 
 def delete_card(store: str | os.PathLike, subscription: Subscription, card_id: str) -> bool:
     return flashcards.delete(_store(store), subscription.token, card_id)
+
+
+CARDS_MOST = flashcards.MAX_CARDS  # one student's cards, all courses: what a page may tick at once
+
+
+def file_topic(filename: str) -> str:
+    """D239: a file's name as a topic its cards go under: without its extension, its
+    underscores and dashes as spaces ("L10_transformers.pdf" is "L10 transformers")."""
+    stem = filename.replace("\\", "/").rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    words = " ".join(stem.replace("_", " ").replace("-", " ").split())
+    return words[: flashcards.LIMITS["topic"]] if len(words) >= 2 else ""
+
+
+def manage_cards(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    action: str,
+    card_ids: Sequence[str],
+    topic: str = "",
+) -> int:
+    """D239: the cards ticked on the flashcards page deleted, with their answers, or put
+    under a topic ("" for none). How many; nobody else's card is touched."""
+    if not card_ids:
+        raise InvalidInput(_("tick the cards first"))
+    where = _store(store)
+    if action == "delete":
+        return flashcards.delete_many(where, subscription.token, card_ids)
+    if action == "move":
+        return int(_flash(lambda: flashcards.move_many(where, subscription.token, card_ids, topic)))
+    raise InvalidInput(_("choose what to do with the cards ticked"))
 
 
 # -- flashcards from notes (D84) -------------------------------------------------------
@@ -12799,6 +12882,8 @@ def card_maker_view(
     from_course: bool = False,
     of_week: str | None = None,
     read_note: str | None = None,
+    topic: str | None = None,
+    file_title: str = "",
 ) -> dict:
     """The page that makes flashcards from notes (D84): the text (pasted, or a note's),
     and the cards read from it for the student to pick. By rules; by the model too
@@ -12821,13 +12906,14 @@ def card_maker_view(
     found = _cardmaker.read(text)
     if both:
         found = _cardmaker.both_ways(found)[: _cardmaker.MAX_CARDS]
-    candidates = [{"front": c.front, "back": c.back, "kind": c.kind, "week": ""} for c in found]
+    candidates = [{"front": c.front, "back": c.back, "kind": c.kind, "week": "", "topic": ""} for c in found]
     used_ai = checked = ai_failed = False
+    titled = ""  # D239: the notes' subject, as the model named it
     source = materials["text"] if materials is not None else text
     model = (provider or _ai.cards_from_env()) if use_ai and ai_on(subscription) and source.strip() else None
     if model is not None:
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
-        written: list[tuple[str, str, str]] = []
+        written: list[tuple[str, str, str, str]] = []  # question, answer, week, topic (D239)
         if materials is not None:
             topics = materials["topics"]
             system, prompt = _ai.materials_prompt(
@@ -12849,8 +12935,9 @@ def card_maker_view(
                 now=now,
             )
             weeks_of = {t["id"]: t["monday"] for t in topics}
+            titles = {t["id"]: t["title"] for t in topics}
             written = [
-                (f, b, weeks_of.get(t, "") or (of_week or ""))
+                (f, b, weeks_of.get(t, "") or (of_week or ""), titles.get(t, ""))
                 for f, b, t in (_ai.materials_from_answer(data, list(weeks_of)) if data else [])
             ]
         else:
@@ -12866,11 +12953,12 @@ def card_maker_view(
                 max_tokens=_ai.CARDS_MAX_TOKENS,
                 now=now,
             )
-            written = [(f, b, "") for f, b in (_ai.cards_from_answer(data) if data else [])]
+            written = [(f, b, "", "") for f, b in (_ai.cards_from_answer(data) if data else [])]
+            titled = _ai.notes_title(data)
         if written:
             # D138: each card checked against what it was written from; kept, fixed or
             # dropped. A check that cannot be read leaves the cards as written, said so.
-            pairs = [(f, b) for f, b, _w in written]
+            pairs = [(f, b) for f, b, _w, _t in written]
             system, prompt = _ai.check_prompt(source[: _ai_check_chars()], pairs, language)
             verdicts = _ai.ask(
                 _store(store),
@@ -12886,19 +12974,20 @@ def card_maker_view(
             kept_ai = _ai.checked_cards(verdicts, pairs)
             if kept_ai is not None:
                 checked = True
-                written = [(f, b, written[i][2]) for i, f, b in kept_ai]
+                written = [(f, b, written[i][2], written[i][3]) for i, f, b in kept_ai]
         if written:
             used_ai = True
             # D138: the model's cards alone once it wrote some; the rules' are the
             # fallback, not a second list of lesser cards under them.
-            candidates = [{"front": f, "back": b, "kind": "ai", "week": w} for f, b, w in written][
-                : _cardmaker.MAX_CARDS
-            ]
+            candidates = [
+                {"front": f, "back": b, "kind": "ai", "week": w, "topic": t} for f, b, w, t in written
+            ][: _cardmaker.MAX_CARDS]
         else:
             ai_failed = True
         log_event(store, subscription.token, "cardmaker", "ai" if used_ai else "rules")
     choice = _week_choice(subscription, course, now, week)
     labels = {o["value"]: o["label"] for o in choice["weeks"]}
+    noted_title = note.data.get("title", "") if note else ""
     for c in candidates:
         c["word"] = _(CARD_KINDS[c["kind"]])
         c["week_label"] = labels.get(c["week"], "")
@@ -12922,6 +13011,15 @@ def card_maker_view(
         "most_text": _cardmaker.MAX_TEXT,
         # A file of notes read (D134): what was left out, if anything.
         "read_note": read_note,
+        # D239: the topic the cards go under when the model gave them none: the one on the
+        # form, else the notes' subject as the model named it, else the file's or the
+        # note's title; and the course's topics to choose from.
+        "topic": " ".join((topic or (titled if used_ai else "") or file_title or noted_title).split())[
+            : flashcards.LIMITS["topic"]
+        ],
+        "topics": card_topics(subscription, course, flashcards.of(_store(store), subscription.token, course))
+        if course
+        else [],
         # The course's weeks, to file the cards under one (D87): this week by default.
         **choice,
     }
@@ -13005,22 +13103,28 @@ def add_made_cards(
     now: datetime | None = None,
     week: str | None = None,
     weeks: Sequence[str] = (),
+    topic: str | None = None,
+    topics: Sequence[str] = (),
 ) -> int:
     """The cards the student ticked in the preview, added to the course's deck, and
     to one of its weeks when chosen (D87); a card with a week of its own (`weeks`,
-    from the topic the model filed it under, D101) goes to that week."""
+    from the topic the model filed it under, D101) goes to that week. D239: each under
+    the topic the model gave it (`topics`), else the one written on the form."""
     now = now or datetime.now(UTC)
     chosen = {int(i) for i in picked if str(i).isdigit()}
-    by_week: dict[str | None, list[tuple[str, str]]] = {}
+    batches: dict[tuple[str | None, str | None], list[tuple[str, str]]] = {}
     for i, (f, b) in enumerate(zip(fronts, backs, strict=False)):
         if i in chosen:
             own = weeks[i] if i < len(weeks) else ""
-            by_week.setdefault(own or week or None, []).append((f, b))
-    if not by_week:
+            its = topics[i] if i < len(topics) else ""
+            batches.setdefault((own or week or None, its or topic or None), []).append((f, b))
+    if not batches:
         raise InvalidInput(_("tick the cards to add"))
     added = 0
-    for filed, pairs in by_week.items():
-        call = functools.partial(flashcards.add, _store(store), subscription.token, course, pairs, now, filed)
+    for (filed, on), pairs in batches.items():
+        call = functools.partial(
+            flashcards.add, _store(store), subscription.token, course, pairs, now, filed, on
+        )
         added += len(_flash(call))
     return added
 

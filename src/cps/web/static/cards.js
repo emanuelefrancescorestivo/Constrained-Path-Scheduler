@@ -17,3 +17,36 @@ document.addEventListener("keydown", (event) => {
     button.click();
   }
 });
+
+// D239: on a course's list, a box at each topic ticks all its cards, and the bar under the
+// list says how many are ticked; it shows once one is. Without this script each card is
+// ticked on its own and the bar stays in view.
+const manage = document.getElementById("card-manage");
+const bar = document.getElementById("manage-bar");
+const count = document.getElementById("manage-count");
+
+function ticked() {
+  const n = manage.querySelectorAll(".card-tick:checked").length;
+  bar.classList.toggle("is-idle", n === 0);
+  if (n) count.textContent = (n === 1 ? bar.dataset.one : bar.dataset.many).replace("{n}", String(n));
+  manage.querySelectorAll(".topic-all").forEach((all) => {
+    const boxes = [...document.getElementById(all.dataset.all).querySelectorAll(".card-tick")];
+    const on = boxes.filter((b) => b.checked).length;
+    all.checked = on > 0 && on === boxes.length;
+    all.indeterminate = on > 0 && on < boxes.length;
+  });
+}
+
+if (manage && bar && count) {
+  manage.querySelectorAll(".topic-all").forEach((all) => {
+    all.hidden = false;
+    all.addEventListener("change", () => {
+      document.getElementById(all.dataset.all).querySelectorAll(".card-tick").forEach((b) => (b.checked = all.checked));
+      ticked();
+    });
+  });
+  manage.addEventListener("change", (event) => {
+    if (event.target.classList.contains("card-tick")) ticked();
+  });
+  ticked();
+}

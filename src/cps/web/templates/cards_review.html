@@ -7,7 +7,7 @@
 <p class="back">{% if view.week and view.course_index is not none %}<a href="/p/{{ token }}/courses/{{ view.course_index }}#weeks">{{ view.course }}</a>{% else %}<a href="/p/{{ token }}/cards{% if view.course %}?course={{ view.course | urlencode }}{% endif %}">{{ _("Flashcards") }}</a>{% endif %}</p>
 {% if view.card %}
 {% set c = view.card %}
-<p class="review-count">{{ c.course }}{% if view.week %} · {{ view.week_label }}{% endif %} · {{ _n("{n} card left", "{n} cards left", view.left) }}{% if c.new %} · <span class="badge badge-accent">{{ _("new") }}</span>{% endif %}</p>
+<p class="review-count">{{ c.course }}{% if view.week %} · {{ view.week_label }}{% elif view.topic %} · {{ view.topic }}{% endif %} · {{ _n("{n} card left", "{n} cards left", view.left) }}{% if c.new %} · <span class="badge badge-accent">{{ _("new") }}</span>{% endif %}</p>
 <section class="card flashcard" aria-label="{{ _('Card') }}">
   <p class="flash-front">{{ c.front | maths }}</p>
   <details class="flash-answer" id="flash-answer">
@@ -15,7 +15,7 @@
     <p class="flash-back">{{ c.back | maths }}</p>
     <form method="post" action="/p/{{ token }}/cards/{{ c.id }}/answer" class="flash-grades">
       <input type="hidden" name="course" value="{{ view.course }}">
-      {% if view.week %}<input type="hidden" name="week" value="{{ view.week }}">{% endif %}
+      {% if view.week %}<input type="hidden" name="week" value="{{ view.week }}">{% elif view.topic %}<input type="hidden" name="topic" value="{{ view.topic }}">{% endif %}
       <p class="hint">{{ _("How well did you recall it?") }}</p>
       <div class="grades">
         {% for o in view.options %}
@@ -32,6 +32,12 @@
   <b>{{ _("No cards for this week yet") }}</b>
   {{ _("Make them from your notes of the week: they come back here, and in the week's self-tests.") }}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make?course={{ view.course | urlencode }}&amp;week={{ view.week }}">{{ _("Make cards for this week") }}</a></p>
+</section>
+{% elif view.topic %}
+<section class="card empty"{% if view.today %} data-celebrate="cards-{{ view.date }}"{% endif %}>
+  <b>{{ _("This topic's cards are done for today") }}</b>
+  {{ _("Each comes back when the memory model says it is time.") }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards?course={{ view.course | urlencode }}">{{ view.course }}</a></p>
 </section>
 {% elif view.week %}
 <section class="card empty"{% if view.today %} data-celebrate="cards-{{ view.date }}"{% endif %}>

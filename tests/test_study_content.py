@@ -216,6 +216,7 @@ def test_the_model_reads_the_notes_only_when_asked_with_ai_on(tmp_path, people):
         "word": "Written by AI",
         "week": "",
         "week_label": "",
+        "topic": "",  # D239: a note's cards go under the form's topic
     }
     assert len(view["candidates"]) == 1  # the model's alone: the rules' nine are the fallback (D138)
     broken = _Model({"cards": []})

@@ -87,7 +87,8 @@ def test_the_writing_asks_for_exam_questions_and_forbids_titles_and_guesses():
     # on them only, asked in the model's own words; exercises and other subjects left out.
     assert "central topics" in system and "on those topics only" in system and "own words" in system
     assert "Never copy a sentence of the notes" in system and "exercise or homework" in system
-    assert list(ai.CARDS_SCHEMA["properties"]) == ["topics", "cards"]  # the topics written first
+    # The topics written first, after the notes' title (D239).
+    assert list(ai.CARDS_SCHEMA["properties"]) == ["title", "topics", "cards"]
 
 
 def test_the_rules_leave_out_slide_numbers_and_exercises():

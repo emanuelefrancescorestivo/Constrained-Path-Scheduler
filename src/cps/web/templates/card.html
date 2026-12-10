@@ -7,6 +7,9 @@
 <form method="post" action="/p/{{ token }}/cards/{{ card.id }}" class="card section">
   <label for="e-course">{{ _("Course") }}</label>
   <input id="e-course" name="course" required maxlength="80" value="{{ draft.course }}">
+  <label for="e-topic">{{ _("Topic") }} <small class="muted">{{ _("optional") }}</small></label>
+  <input id="e-topic" name="topic" maxlength="80" list="card-topics" autocomplete="off" value="{{ draft.topic or '' }}">
+  {% if card.topics %}<datalist id="card-topics">{% for t in card.topics %}<option value="{{ t }}">{% endfor %}</datalist>{% endif %}
   <label for="e-front">{{ _("Question") }}</label>
   <textarea id="e-front" name="front" rows="2" maxlength="300" required>{{ draft.front }}</textarea>
   <label for="e-back">{{ _("Answer") }}</label>

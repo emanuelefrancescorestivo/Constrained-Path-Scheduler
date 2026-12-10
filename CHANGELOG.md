@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Flashcards by topic: each card on a lecture or chapter, a course's cards listed and reviewed by topic, and the
+  cards ticked moved to another topic or deleted at once (DECISIONS.md D239).
 - The coach tutors a course's content: what matters and questions to test yourself, from the course's files when it
   has them; and "Ask your own AI" opens ChatGPT, Claude or Gemini with the question written, on the coach and in
   Focus (DECISIONS.md D238).

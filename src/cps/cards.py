@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import secrets
+from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -43,7 +44,7 @@ RELEARN = timedelta(minutes=10)  # "Again": back in the same sitting
 NEW_PER_DAY = 20
 MAX_CARDS = 2000  # one student's cards, all courses
 MAX_PASTE = 200  # cards added in one paste
-LIMITS = {"course": 80, "front": 300, "back": 600}
+LIMITS = {"course": 80, "front": 300, "back": 600, "topic": 80}
 GRADES = {
     "again": memory.Grade.AGAIN,
     "hard": memory.Grade.HARD,
@@ -73,6 +74,8 @@ class Card:
     # The Monday of the week of lectures the card belongs to (D87), ISO; None for a
     # card of the whole course.
     week: str | None = None
+    # The topic it is on (D239): a lecture, a chapter, a subject; None for none.
+    topic: str | None = None
 
     @property
     def new(self) -> bool:
@@ -84,7 +87,9 @@ class Card:
         return memory.MemoryState(self.stability, self.difficulty)
 
 
-_COLUMNS = "id, token, course, front, back, created, stability, difficulty, last, due, reps, lapses, week"
+_COLUMNS = (
+    "id, token, course, front, back, created, stability, difficulty, last, due, reps, lapses, week, topic"
+)
 
 
 def _stamp(at: datetime) -> str:
@@ -130,6 +135,27 @@ def _week(value: object) -> str | None:
     return monday.isoformat()
 
 
+def topic_of(value: object) -> str | None:
+    """A topic as the cards keep it (D239): its words on one line, or None for none."""
+    text = " ".join(str(value or "").split())
+    if len(text) > LIMITS["topic"]:
+        raise CardError(_("at most {n} characters here", n=LIMITS["topic"]))
+    return text or None
+
+
+def _as_known(store: Store, token: str, topic: str | None) -> str | None:
+    """`topic` as the student's cards already spell it, when one does in another case:
+    "groups" typed again goes under "Groups", not beside it."""
+    if topic is None:
+        return None
+    with store.connection() as db:
+        row = db.execute(
+            "SELECT topic FROM cards WHERE token = ? AND topic = ? COLLATE NOCASE ORDER BY rowid LIMIT 1",
+            (token, topic),
+        ).fetchone()
+    return str(row[0]) if row else topic
+
+
 def add(
     store: Store,
     token: str,
@@ -137,11 +163,13 @@ def add(
     pairs: list[tuple[str, str]],
     now: datetime,
     week: str | None = None,
+    topic: str | None = None,
 ) -> list[Card]:
-    """New cards for `course` (and one of its weeks, D87), from (question, answer)
-    pairs; all checked before any is kept."""
+    """New cards for `course` (and one of its weeks, D87, and a topic, D239), from
+    (question, answer) pairs; all checked before any is kept."""
     course = _text(course, "course")
     week = _week(week)
+    topic = _as_known(store, token, topic_of(topic))
     if not pairs:
         raise CardError(_("write the question"))
     if len(pairs) > MAX_PASTE:
@@ -163,14 +191,15 @@ def add(
             0,
             0,
             week,
+            topic,
         )
         for f, b in pairs
     ]
     with store.connection() as db:
         db.executemany(
-            f"INSERT INTO cards ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            f"INSERT INTO cards ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
-                (c.id, c.token, c.course, c.front, c.back, c.created, None, None, None, None, 0, 0, c.week)
+                (c.id, token, c.course, c.front, c.back, c.created, *(None,) * 4, 0, 0, c.week, c.topic)
                 for c in made
             ],
         )
@@ -223,25 +252,50 @@ def edit(
     front: str,
     back: str,
     week: object = _KEEP,
+    topic: object = _KEEP,
 ) -> Card:
-    """Change a card; its week only when one is given (None takes it off)."""
+    """Change a card; its week and its topic only when given (None takes it off)."""
     card = get(store, token, card_id)
     if card is None:
         raise CardError(_("this card is not, or no longer, there"))
     course, front, back = _text(course, "course"), _text(front, "front"), _text(back, "back")
     kept = card.week if week is _KEEP else _week(week)
+    on = card.topic if topic is _KEEP else _as_known(store, token, topic_of(topic))
     with store.connection() as db:
         db.execute(
-            "UPDATE cards SET course = ?, front = ?, back = ?, week = ? WHERE id = ? AND token = ?",
-            (course, front, back, kept, card_id, token),
+            "UPDATE cards SET course = ?, front = ?, back = ?, week = ?, topic = ? "
+            "WHERE id = ? AND token = ?",
+            (course, front, back, kept, on, card_id, token),
         )
-    return replace(card, course=course, front=front, back=back, week=kept)
+    return replace(card, course=course, front=front, back=back, week=kept, topic=on)
 
 
 def delete(store: Store, token: str, card_id: str) -> bool:
+    return delete_many(store, token, [card_id]) > 0
+
+
+def delete_many(store: Store, token: str, card_ids: Sequence[str]) -> int:
+    """The student's own cards among `card_ids` gone, with their answers (D239): how many."""
+    ids = list(dict.fromkeys(str(i) for i in card_ids))[:MAX_CARDS]
+    if not ids:
+        return 0
+    marks = ", ".join("?" * len(ids))
     with store.connection() as db:
-        db.execute("DELETE FROM card_reviews WHERE card = ? AND token = ?", (card_id, token))
-        return db.execute("DELETE FROM cards WHERE id = ? AND token = ?", (card_id, token)).rowcount > 0
+        db.execute(f"DELETE FROM card_reviews WHERE token = ? AND card IN ({marks})", (token, *ids))
+        return db.execute(f"DELETE FROM cards WHERE token = ? AND id IN ({marks})", (token, *ids)).rowcount
+
+
+def move_many(store: Store, token: str, card_ids: Sequence[str], topic: object) -> int:
+    """The student's own cards among `card_ids` put under `topic`, or under none (D239)."""
+    on = _as_known(store, token, topic_of(topic))
+    ids = list(dict.fromkeys(str(i) for i in card_ids))[:MAX_CARDS]
+    if not ids:
+        return 0
+    marks = ", ".join("?" * len(ids))
+    with store.connection() as db:
+        return db.execute(
+            f"UPDATE cards SET topic = ? WHERE token = ? AND id IN ({marks})", (on, token, *ids)
+        ).rowcount
 
 
 def _day_start(now: datetime, zone: ZoneInfo) -> datetime:
@@ -285,8 +339,26 @@ def week_practice(
     and the longest overdue first, then the rest by when they come back, then the
     new ones. Answering them early is a review like any other: FSRS counts the days
     since the last one, so a card practised before it is due gains less."""
+    return practice_of(of_week(store, token, course, week), now, zone)
+
+
+def of_topic(store: Store, token: str, course: str, topic: str) -> list[Card]:
+    """A course's cards on one topic (D239), "" for those on none, in the order they were written."""
+    key = (topic_of(topic) or "").casefold()
+    return [c for c in of(store, token, course) if (c.topic or "").casefold() == key]
+
+
+def topic_practice(
+    store: Store, token: str, now: datetime, zone: ZoneInfo, course: str, topic: str
+) -> list[Card]:
+    """A topic's cards to practise now (D239), as a week's are (`week_practice`)."""
+    return practice_of(of_topic(store, token, course, topic), now, zone)
+
+
+def practice_of(cards: list[Card], now: datetime, zone: ZoneInfo) -> list[Card]:
+    """`cards` to practise now: those not answered today, the due first (D87, D239)."""
     today = _stamp(_day_start(now, zone))
-    left = [c for c in of_week(store, token, course, week) if c.last is None or c.last < today]
+    left = [c for c in cards if c.last is None or c.last < today]
     seen = sorted((c for c in left if not c.new), key=lambda c: c.due or "")
     return seen + [c for c in left if c.new]
 

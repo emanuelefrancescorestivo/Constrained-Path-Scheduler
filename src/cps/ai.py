@@ -848,6 +848,8 @@ CARDS_MAX_TOKENS = 6000  # the answer's cap: thinking and up to 40 cards (a choi
 CARDS_SCHEMA = {
     "type": "object",
     "properties": {
+        # D239: the notes' subject, the topic their cards are kept under.
+        "title": {"type": "string"},
         # D237: the notes' central topics, written before the cards, which are asked on them only.
         "topics": {"type": "array", "items": {"type": "string"}},
         "cards": {
@@ -860,7 +862,7 @@ CARDS_SCHEMA = {
             },
         },
     },
-    "required": ["topics", "cards"],
+    "required": ["title", "topics", "cards"],
     "additionalProperties": False,
 }
 
@@ -871,10 +873,12 @@ def cards_prompt(notes: str, language: str, course: str) -> tuple[str, str]:
     middle of a sentence, numbered definitions and theorems, formulas in plain text)."""
     system = (
         "You turn a university student's own lecture notes or slides into flashcards for spaced review.\n"
-        "First list the notes' central topics, three to eight: what the lecture is about, judged by its "
+        "First give the notes a title: their subject in at most six words, as a student would name the "
+        "lecture (never a file name, a course name or a number alone). "
+        "Then list the notes' central topics, three to eight: what the lecture is about, judged by its "
         "title and headings, what it defines, explains or comes back to, and the room each takes. Then "
         f"write cards on those topics only, at most {CARDS_MOST}, about one for each key idea: fewer good "
-        "cards are better than filler. Write them, and the topics, in "
+        "cards are better than filler. Write them, the title and the topics, in "
         f"{language} unless the notes are in another language, then in theirs.\n"
         "Write every question in your own words, as a teacher would ask it to check understanding: what "
         "it is, why it holds or is needed, how it works or is computed, how two things differ, what "
@@ -989,6 +993,13 @@ def cards_from_answer(data: dict) -> list[tuple[str, str]]:
     """The model's cards that fit the flashcards' limits, each once, at most
     `CARDS_MOST`; an empty list when none does (the rules' cards stay)."""
     return [(front, back) for front, back, _topic in _cards_of(data, CARDS_MOST, ())]
+
+
+def notes_title(data: dict | None) -> str:
+    """D239: the notes' subject as the model named it, the topic their cards go under;
+    "" when there is none that fits a topic (at most 80 characters)."""
+    title = " ".join(str((data or {}).get("title") or "").split()) if isinstance(data, dict) else ""
+    return title if 3 <= len(title) <= 80 else ""
 
 
 def _cards_of(data: dict, most: int, topics: Sequence[str]) -> list[tuple[str, str, str]]:

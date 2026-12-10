@@ -7867,3 +7867,20 @@ body.is-immersive main.site { padding-top: 0; }
 .elsewhere-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 /* On the focus page the card lines up with the steps and the garden around it. */
 .focus-aim ~ .elsewhere { width: 100%; max-width: 460px; margin: 12px auto 0; text-align: left; }
+/* D239: a course's cards by topic, ticked to be moved or deleted. */
+.topic-group { margin-top: 14px; }
+.topic-head { display: flex; align-items: center; gap: 8px; padding: 0 4px 6px; }
+.topic-head h3 { margin: 0; }
+.topic-head small { color: var(--muted); }
+/* A card ticked to be moved or deleted is a tick, not the app's switch (as `.cc-steps`). */
+input[type="checkbox"].topic-all:not(.pill input), input[type="checkbox"].card-tick:not(.pill input) {
+  appearance: auto; -webkit-appearance: checkbox; width: 20px; height: 20px; margin: 0; border: 0;
+  background: none; box-shadow: none; accent-color: var(--accent); flex: none;
+}
+.card-list > li > .card-tick { margin-right: 12px; }
+/* The bar is a card of its own, held above the list's end while cards are ticked. */
+.manage-bar.card { margin-top: 12px; padding: 12px 14px; background: var(--surface); }
+.manage-bar.is-idle { display: none; }
+.manage-count { margin: 0 0 8px; color: var(--muted); }
+.manage-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.manage-row input { flex: 1 1 160px; min-width: 0; }

@@ -148,6 +148,9 @@ def test_the_model_writes_cards_filed_under_their_topics_weeks_only_with_ai_on(t
         ("What is an eigenvalue?", third),
         ("What is the rank?", ""),
     ]
+    # D239: and each keeps the topic it is on, under which it is listed and reviewed.
+    title = service.course_materials(tmp_path, ada, "Algebra 3")["topics"][2]["title"]
+    assert [c["topic"] for c in made] == [title, ""]
     # D138: written, then checked; the model's cards alone, the rules' are the fallback.
     assert len(model.calls) == 2 and model.calls[1][2] is ai.CHECK_SCHEMA
     assert len(view["candidates"]) == 2 and view["ai_checked"]
