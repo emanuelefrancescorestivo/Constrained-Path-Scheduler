@@ -4,6 +4,9 @@ name: CI
 # cancels the run before; main runs every version, and only a green run on main deploys
 # (deploy.yml). Before, every push ran the twelve jobs twice, once for the branch and once
 # for the pull request, each Windows job up to 25 minutes: the owner's "it can't take ages".
+# Since 2026-12-11 (the owner: "make fixing faster than re-running every test each time") a
+# pull request's tests run as four parts at once on each system (`--shard`, tests/conftest.py),
+# a test file whole in one part; main still runs them whole, with coverage.
 on:
   push:
     branches: [main]
@@ -64,6 +67,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python: ${{ github.event_name == 'pull_request' && fromJSON('["3.13"]') || fromJSON('["3.11", "3.12", "3.13"]') }}
+        # 0: the whole suite, with coverage (main); 1 to 4: a pull request's parts.
+        shard: ${{ github.event_name == 'pull_request' && fromJSON('[1, 2, 3, 4]') || fromJSON('[0]') }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -74,12 +79,18 @@ jobs:
       - name: Install
         run: python -m pip install -e ".[dev,app,web,ai]"
       - name: Test (all, including slow)
+        if: matrix.shard == 0
         run: python -m pytest -m "slow or not slow" --cov=cps --cov-report=term
+      - name: Test (one part of four, including slow)
+        if: matrix.shard != 0
+        run: python -m pytest -m "slow or not slow" --shard=${{ matrix.shard }}/4
       - name: Demo (quick)
+        if: matrix.shard <= 1
         # Redirected on purpose: a redirected stdout on Windows is cp1252 unless
         # console.ensure_utf8_output() does its job (AUDIT.md item 21).
         run: python demo.py --quick > demo.txt
       - name: Export has no stray CR
+        if: matrix.shard <= 1
         # bash on both systems, so the quoting is the same; the file is still
         # written by Python on Windows, which is what this checks.
         shell: bash

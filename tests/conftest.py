@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import zlib
 from collections.abc import Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -223,3 +224,30 @@ class PasskeyDevice:
 def device() -> PasskeyDevice:
     pytest.importorskip("cryptography")
     return PasskeyDevice()
+
+
+# -- a pull request's tests in parallel parts (the owner, 2026-12-11: "make fixing faster than
+# re-running every test each time") -----------------------------------------------------------
+# `--shard i/n` keeps the i-th of n parts, a test file always whole in one part (its fixtures
+# made once), the part chosen by a hash of the file's name so it stays the same from run to run.
+# CI runs a pull request's tests as four parts on each system at once; main runs them all.
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    parser.addoption("--shard", default="", help="i/n: run the i-th of n parts of the tests, by file")
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    shard = str(config.getoption("--shard") or "")
+    if not shard:
+        return
+    part, parts = (int(x) for x in shard.split("/"))
+    if not 1 <= part <= parts:
+        raise pytest.UsageError(f"--shard {shard}: the part is from 1 to {parts}")
+    kept, dropped = [], []
+    for item in items:
+        name = item.nodeid.split("::", 1)[0].replace("\\", "/")
+        (kept if zlib.crc32(name.encode()) % parts == part - 1 else dropped).append(item)
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+    items[:] = kept
