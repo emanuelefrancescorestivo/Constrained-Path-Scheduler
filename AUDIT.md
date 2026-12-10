@@ -1677,3 +1677,27 @@ script's test starts from an empty folder, and the package's run in Docker (D181
 fixed: the cloud config no longer writes `.env`, and the script writes anew a `.env` with none of its own values in it
 yet, keeping the old one as `.env.blank` (Git ignores it); one with a key, an answer or a secret in it still stops the
 script. `tests/test_deploy.py` checks both, and that the cloud config writes no `.env`.
+
+**162. The review page did not say why the model refused.** Found on 2026-12-10 on the pilot's server, when the
+owner's first test question (D234) answered "claude-haiku-5-5 gave no answer: BadRequestError". The provider kept
+only the SDK error's class name, so a request the model cannot take and an account without credit read the same,
+and the owner had to run Python inside the container to learn which. The fake provider the tests use never raised a
+real SDK error. Status: fixed: `ai.api_said` keeps the error's kind, its status and the API's own sentence (never the
+request nor the key), and the review page shows it; `tests/test_launch_checks.py` raises a real `BadRequestError`
+through the provider.
+
+**163. The e-mail settings pointed at a port Hetzner blocks.** Found on 2026-12-10 when the owner's test e-mail from
+the pilot's server did not arrive. It was set to OVH's mail on port 465, the only port OVH's Zimbra guide gives, as the
+owner was told here; Hetzner's users report that new Cloud servers cannot open outgoing connections on ports 25 and
+465, a block against spam (Hetzner's own FAQ was not read from here). Neither `docs/HETZNER.md`, `env.example` nor
+`new-env.sh` said so; the package's run in Docker (D181) never sent an e-mail. Status: the three say to use 587 with
+STARTTLS. On the pilot's server `nc` timed out on smtp.mail.ovh.net's 465 and reached its 587 (2026-12-10);
+whether OVH's mail then sends on 587 is for the owner's next test to show.
+
+**164. The e-mails still called the app a study plan.** Found on 2026-12-10 in the owner's first real e-mail from the
+pilot's server, sent by "Repetita <ciao@repetita.eu>" with the subject "E-mail test de ton plan de révision". D235
+renamed the app where `_("Study plan")` named it and signed the two account e-mails, but the test e-mail and the
+account e-mails' own sentences still said "your study plan", which French, Italian and Spanish had translated as
+the old name. `tests/test_brand.py` looked at pages, cards and the calendar, not at what an e-mail says. Status:
+fixed: the three e-mails name the app from `APP_NAME` ("Test e-mail from Repetita", "your Repetita account") in
+every language, and `tests/test_brand.py` checks them.

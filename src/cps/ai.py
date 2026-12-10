@@ -393,7 +393,7 @@ class AnthropicProvider:
                 output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
             )
         except self._errors as error:
-            raise AIError(type(error).__name__) from None
+            raise AIError(api_said(error)) from None
         usage = response.usage
         tokens_in = (
             usage.input_tokens
@@ -410,6 +410,22 @@ class AnthropicProvider:
             except ValueError:
                 data = None
         return Answer(data, self.model, tokens_in, usage.output_tokens)
+
+
+def api_said(error: Exception) -> str:
+    """Why the API refused, for the owner's review page (AUDIT 162): the error's kind, its
+    status and the API's own sentence, never the request. The kind alone ("BadRequestError")
+    did not tell a request the model cannot take from an account without credit. Shown, never
+    branched on: the API's wording can change."""
+    kind = type(error).__name__
+    status = getattr(error, "status_code", None)
+    body = getattr(error, "body", None)
+    inner = body.get("error") if isinstance(body, dict) else None
+    said = str(inner.get("message") or "") if isinstance(inner, dict) else ""
+    if not said:
+        said = str(getattr(error, "message", "") or "")
+    head = f"{kind} ({status})" if status else kind
+    return f"{head}: {said}"[:300] if said else head
 
 
 @functools.lru_cache(maxsize=1)

@@ -75,3 +75,28 @@ def test_pages_cards_and_the_calendar_say_the_name_in_every_language(tmp_path):
     assert sharecards._signature("ada_b") == "@ada_b · Repetita" and sharecards._signature("") == "Repetita"
     calendar = calendar_io.plan_to_ics([], date(2026, 9, 28))
     assert "X-WR-CALNAME:Repetita" in calendar
+
+
+@pytest.mark.parametrize("lang", ["en", "fr", "it", "es"])
+def test_the_e_mails_name_the_app_not_a_study_plan(lang):
+    # AUDIT 164: the owner's first real e-mail, in French, read "E-mail test de ton plan de révision"
+    # from Repetita; the three e-mails now name the app wherever they named the plan.
+    from cps import i18n, mail
+
+    sent: list[mail.Message] = []
+    with i18n.use(lang):
+        service.send_test_mail(sent.append, "owner@example.org")
+        catalogue = i18n.catalogue(lang)
+    (test,) = sent
+    assert APP_NAME in test.subject and APP_NAME in test.body
+    old = ("study plan", "plan de révision", "piano di studio", "plan de estudio")
+    accounts = [key for key in catalogue if key.startswith("Hello,\n\n")] or [
+        key for key in i18n.catalogue("fr") if key.startswith("Hello,\n\n")
+    ]
+    assert len(accounts) == 2
+    for key in accounts:
+        with i18n.use(lang):
+            words = i18n._(key, link="https://example.org/x", app=APP_NAME)
+        assert APP_NAME in words.split("\n\n")[1]  # named in the sentence, not only signed
+        assert not any(name in words.lower() for name in old), words
+    assert not any(name in (test.subject + test.body).lower() for name in old)
