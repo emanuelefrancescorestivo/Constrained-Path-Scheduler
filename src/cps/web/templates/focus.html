@@ -196,7 +196,7 @@
   <p class="focus-tools" hidden>
     <button type="button" class="btn btn-sm" id="focus-full">{{ _("Full screen") }}</button>
   </p>
-  <p class="hint focus-hint">{{ _("Stay on this page: leaving it is counted and shown on your session. Turn on your phone's Focus or Do Not Disturb mode to silence the rest.") }}</p>
+  <p class="hint focus-hint">{{ _("The clock goes on if you leave this page to study with other tools. Turn on your phone's Focus or Do Not Disturb mode to silence the rest.") }}</p>
   {% if tip and not focus.rhythm %}<a class="card link-card mascot-tip focus-break" href="/p/{{ token }}/tips?topic={{ tip.topic }}#tip-{{ tip.key }}" data-break-at="{{ tip.break_after }}"{% if focus.elapsed < tip.break_after %} hidden{% endif %}>
     {{ mascot(tip.break_mood, "mascot-break") }}
     <span class="mascot-words"><b>{{ _("A short break now?") }}</b><span>{{ _("In one study, students who stopped for 6 minutes every 24 felt less tired and more focused.") }}</span></span>

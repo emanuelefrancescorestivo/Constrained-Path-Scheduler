@@ -10237,7 +10237,9 @@ def hide_review(subscription: Subscription, week: str) -> Subscription:
 # Focus sessions and the diary (DECISIONS.md D17)
 
 # The focus page sends a heartbeat this often; a gap longer than the grace is time
-# away (the page hidden, the phone on another app, the tab closed).
+# away (the page hidden, the phone on another app, the tab closed). Since D236 (the
+# owner, 2026-12-10) time away is studied time: a student leaves the page to use an AI
+# chatbot, a PDF or Moodle while studying. It is still measured and said in the diary.
 FOCUS_BEAT = timedelta(seconds=30)
 FOCUS_GRACE = timedelta(seconds=75)
 FOCUS_LONGEST = timedelta(hours=12)
@@ -10252,8 +10254,8 @@ def _instant(moment: datetime) -> str:
 
 # How long a focus session is meant to last, chosen before starting (D67), in
 # minutes; 0 is no length. Its rewards come at 30 minutes, at an hour, then every
-# 45 minutes, and when the length chosen is reached; all on focused time, the time
-# on the page, so leaving the app does not earn them.
+# 45 minutes, and when the length chosen is reached; all on the clock's time, less the
+# rhythm's pauses (since D236 time away counts, as the student studies elsewhere too).
 FOCUS_GOALS = (25, 45, 60, 90, 120, 180)
 FOCUS_LADDER = (30, 60, *range(105, 12 * 60 + 1, 45))
 # How far ahead the page lists rewards: the length chosen, or six hours.
@@ -10593,7 +10595,7 @@ def _beat(focus: dict, now: datetime) -> dict:
             away += added
             interruptions += 1
     if focus.get("rhythm"):
-        focus = _rhythm(focus, now, away=added)
+        focus = _rhythm(focus, now)  # D236: time away is work too
     return {
         **focus,
         "last": _instant(now),
@@ -10733,7 +10735,7 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
     elapsed = min(now - started, FOCUS_LONGEST)
     # D178: the rhythm's pauses are not studied time.
     paused = timedelta(seconds=int(focus.get("rest", 0)) + _paused_now(focus, now))
-    focused = max(elapsed - timedelta(seconds=focus["away"]) - paused, timedelta(minutes=1))
+    focused = max(elapsed - paused, timedelta(minutes=1))  # D236: time away is studied time
     steps = [dict(x) for x in focus.get("steps") or []]
     draft = {
         "course": focus["course"],
@@ -10846,7 +10848,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
         rhythm = _rhythm(focus, now)
         pausing = _paused_now(rhythm, now)
         elapsed = round((now - started).total_seconds()) - int(rhythm.get("rest", 0)) - pausing
-        focused = max(0, elapsed - focus["away"])
+        focused = max(0, elapsed)  # D236: time away is studied time
         steps = [dict(x) for x in focus.get("steps") or []]
         known = {course_key(c): c for c in topic_courses(subscription)}
         running = known.get(course_key(str(focus["course"])))

@@ -37,7 +37,10 @@ checkpoints marked **(owner)**. `docs/PRODUCT.md` says why; this page says what.
       D72, D75), following `docs/HETZNER.md`; go through setup on a phone with
       one's own timetable. (Render, `docs/DEPLOY.md`, stays a second way.) The package
       is ready (0.4.0, D181): `deploy/hetzner/new-env.sh` writes the settings from three
-      answers and makes the keys.
+      answers and makes the keys. Done on 2026-12-10 but the last part: the pilot answers at
+      repetita.eu, on a Hetzner server in Helsinki behind Caddy and Let's Encrypt, its e-mail
+      through OVH's mail and its AI tried once each from the review page (AUDIT 161 to 165);
+      setup on a phone with one's own timetable is still to do.
 - [ ] **C2 (owner)** Approve the privacy notice (its lines since D133 are new, AUDIT 123);
       two or three friends try it.
 

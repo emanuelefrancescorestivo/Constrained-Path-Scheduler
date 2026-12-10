@@ -2,10 +2,11 @@
 Focus, the owner's B (DECISIONS.md D179): the clock's ring is the vine, and the clock, the
 vine and the diary read one number, the minutes on the page.
 
-What must hold: the clock shows the time on the page, the time away taken off (AUDIT 119:
-it showed the time since the start, eight minutes ahead of the stem on the owner's phone);
-the vine's next flower is counted from the same number; its buds and leaves sit on the ring,
-no leaf on a bud. A session started in one tap (Today, Join, a session's card) keeps the
+What must hold: the clock, the vine and the diary read the same number (AUDIT 119: the clock
+was eight minutes ahead of the stem on the owner's phone), since D236 the time since the start
+less the rhythm's pauses, time away included; the vine's next flower is counted from it; its
+buds and leaves sit on the ring, no leaf on a bud. A session started in one tap (Today, Join, a
+session's card) keeps the
 25 + 5 rhythm the student last chose, on to start (AUDIT 120: those sessions had none). The
 line of classmates draws its chevron itself, not through the summary's pseudo-elements
 (AUDIT 121).
@@ -49,20 +50,21 @@ def _plan(root: Path) -> service.Subscription:
 def test_the_clock_shows_the_minutes_on_the_page_as_the_vine_counts_them(tmp_path):
     sub = service.start_focus(_plan(tmp_path), "Algebra 3", goal=25, now=NOW)
     sub = service.focus_beat(sub, now=NOW + timedelta(minutes=1))
-    # Ten minutes off the page, then back: 9.5 of them away (a heartbeat's grace kept).
+    # Ten minutes off the page, then back: 9.5 of them away (a heartbeat's grace kept), measured,
+    # and studied all the same since D236.
     sub = service.focus_beat(sub, now=NOW + timedelta(minutes=11))
     for m in range(12, 26):
         sub = service.focus_beat(sub, now=NOW + timedelta(minutes=m))
     view = service.focus_view(sub, NOW + timedelta(minutes=25))
-    assert view["elapsed"] == 25 * 60 and view["away"] == 570 and view["focused"] == 25 * 60 - 570
-    assert view["stem"]["next"] == 10 and view["grace"] == 75  # 15.5 minutes in: the length at 25
+    assert view["elapsed"] == 25 * 60 and view["away"] == 570 and view["focused"] == 25 * 60
+    assert view["stem"]["next"] == 5 and view["grace"] == 75  # 25 minutes in: the next flower at 30
     service.save_subscription(tmp_path, sub)
     config = Config(
         store=tmp_path, clock=lambda: NOW + timedelta(minutes=25), background=False, sweep_every=None
     )
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/focus").text)
-    assert 'id="focus-timer" aria-live="off">15:30<' in page and "Next flower in 10 min" in page
+    assert 'id="focus-timer" aria-live="off">25:00<' in page and "Next flower in 5 min" in page
     assert 'data-grace="75"' in page and 'class="focus-vine"' in page and "focus-sweep" not in page
     # Past an hour, hours come first.
     long = service.start_focus(_plan(tmp_path), "Algebra 3", goal=90, now=NOW)

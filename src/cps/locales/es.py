@@ -2261,7 +2261,7 @@ MESSAGES: dict[str, str] = {
     "Statistics report, problem sheet…": "Informe de estadística, hoja de problemas…",
     "Stats report for Friday, about 6 h": "Informe de estadística para el viernes, unas 6 h",
     "Stats report Friday, 6 h": "Informe de estadística viernes, 6 h",
-    "Stay on this page: leaving it is counted and shown on your session. Turn on your phone's Focus or Do Not Disturb mode to silence the rest.": "Quédate en esta página: salir de ella se cuenta y se muestra en tu sesión. Activa el modo Concentración o No molestar de tu móvil para silenciar el resto.",
+    "The clock goes on if you leave this page to study with other tools. Turn on your phone's Focus or Do Not Disturb mode to silence the rest.": "El reloj sigue si sales de esta página para estudiar con otras herramientas. Activa el modo Concentración o No molestar de tu móvil para silenciar el resto.",
     "Staying in {league}": "Se quedan en la {league}",
     "steady": "estable",
     "step": "paso",

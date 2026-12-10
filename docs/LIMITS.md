@@ -1,0 +1,539 @@
+# Known defects and limits
+
+Moved out of CLAUDE.md on 2026-12-10, as docs/MAP.md was. Each entry says what a feature does not
+do or was not checked on; AUDIT.md has the defects. Read the entries of what you change; update them in
+the same commit.
+
+## Limits
+
+- Time away is studied time (D236): a clock left running while the student does something else counts, up to
+  twelve hours; the diary's minutes can be changed before saving. Checked with the tests and the server's numbers, not
+  yet on a phone left on another app.
+- The product runs the assistant (rules); the FSRS + AO* planner is the research
+  reference and saves about one session in twenty on its own objective
+  (`benchmarks/rule_vs_planner.py`, AUDIT item 36). Do not present the search as
+  what makes the product better; `docs/PRODUCT.md` is the product plan.
+
+- Two memory models (D52): the product's plans and flashcards run FSRS-6, the research
+  planner and every row of `benchmarks/rule_vs_planner.py` FSRS-4.5, so the numbers
+  below that come from it are FSRS-4.5's. Scored by FSRS-6, a plan made with FSRS-6 is
+  not better on every measure (`benchmarks/fsrs6_product.py`: at 15 hours a week, 44
+  of 69 topics at 90% against 50, the lowest recall 0.829 against 0.792). FSRS-6 was
+  chosen for its forecast, not for the plan.
+- A student's own parameters (D53) are measured on made-up students only: how far real
+  students are from the population, and how they grade, are assumptions in
+  `fitting.py`. The gain there is small (log loss 0.0035 lower at 400 answers) and the
+  plan's topics keep the population's parameters.
+- CP-SAT was tried against the rules (D54) and lost: a few more topics at 90%, a much
+  lower floor. The product keeps the rules and never imports OR-Tools.
+- Quick self-tests (D48) count as full reviews in FSRS, which ignores a review's
+  length: part of their gain in `benchmarks/rule_vs_planner.py` (52 of 69 topics at
+  90% instead of 51 at 15 hours a week, 53 before D183 kept the time around exams free) is the
+  model's, not the student's.
+- When the student studies best (D45) moves which topics reach 90%: with evening
+  sessions, 45 of 69 instead of 51 at 15 hours a week; mean recall at the exams is
+  the same within 0.005 (`benchmarks/rule_vs_planner.py`).
+- The time around an exam (D183): the hour before and the half hour after are choices, an exam typed
+  by hand is taken to last two hours; on the benchmark semester it costs one topic at 90 % with quick
+  self-tests and one with Algebra 3 weighing more (`benchmarks/rule_vs_planner.py`).
+- Holidays (D184) are read from the timetable's gaps: seven days without a class of the plan's courses
+  or of a course with an exam, between two days with one; seven days and asking two weeks ahead are
+  choices. The weeks after the last class are never a holiday. A rested holiday moves its sessions to
+  the days after it, as a pause does. Checked in Chromium only, at 1280 px and phone size.
+- Courses without an exam (D185) are every course of the timetable with no exam found, a club among
+  them; a date given plans one. Checked in Chromium only, at 1280 px and phone size.
+- The planner beats a fixed-0.90 scheduler on durability past the exam, not on
+  exam-day recall; say so wherever results are quoted.
+- With lectures in the calendar, a topic is one week of one subject (a week with more
+  than three hours of its lectures is split, D50), reviewed in one
+  block and starting "seen once and shaky"; each window considers at most four
+  topics (METHOD.md §7). A semester takes about half a minute to plan.
+- Sessions not reported count as done as planned, except a self-test a day after it
+  ended, which counts as unknown and gains no memory (D44). In `cps web` a report reaches the
+  feed; in the Streamlit page it does not. Since 2026-12-10 the pilot runs at repetita.eu on the
+  owner's Hetzner server in Helsinki (docs/HETZNER.md, checkpoint C1 of docs/ROADMAP.md), behind
+  Caddy with Let's Encrypt; its e-mail goes through OVH's mail on port 587 (AUDIT 163). The GitHub
+  deploy is not set up, and no student has used it yet. The privacy page's lines since D133 (AUDIT 123) are the
+  owner's to approve (C2). Google Calendar
+  refreshes a subscribed feed on its own schedule, often hours apart.
+- The exam forecast and each self-test's gain (D24) come from FSRS with population
+  weights and a guessed starting state; they are estimates, rounded to 5 %, and say
+  so. Study load (D23) describes work, not learning.
+- Motion (D30): page transitions and the sliding tab pill need cross-document view
+  transitions (Chrome, Edge, Safari 18.2+); elsewhere pages simply load. Checked in
+  Chromium only.
+- A course's topics (D81), a whole course page (D83) and a semester's program (D90) are
+  read by rules; a list without weeks is spread by lecture hours, each topic running to the next (D187),
+  an even pace no course keeps. Two real programs were tried (the owner's, not in the repository; AUDIT
+  items 74 and 122, the first year's since D180); the other shapes are written for the tests. Weeks count the timetable's weeks
+  with lectures; a schedule's dates place topics first. A PDF is read for its text only
+  (no OCR), within 10 MB and 80 pages; a PDF crafted to make pypdf work long is not
+  stopped. Course names and classmates' lists match by the words as written.
+- The tips on the brain and on motivation (D91) rest on abstracts; most are single
+  laboratory or animal studies, and say how far they carry to a semester is not known.
+- Moodle is never signed in to with a password (D92): links, the calendar export and the program
+  import; since D208 a student's own key reads the courses they linked, read-only (docs/CURRICULUM.md §5a
+  says what a university's agreement would add).
+- The workload check (D86) counts the timetable's lectures and the plan's sessions, not hours logged
+  alone; credits are a typical student's workload. A plan begun a week or more into a course counts
+  from its first day, the credits' share by the days left to the exam (D186), a choice. A week
+  of Courses (D88) is "reviewed" once one of its sessions is done. The phone's bar has five
+  tabs and Spark is in the top bar (D97), checked in Chromium only.
+- The app opens on Today for everyone again (D124; D102 had opened on the feed), checked in
+  Chromium only; a home-screen app added under D102 may keep opening on the feed until it is
+  added again.
+- The memory loop's first slice (D125) is the model's estimate with average weights, said on
+  each card: the chance of recall is shown only after the answer, so D55's calibration is not
+  anchored; "against the odds" is a recall the model gave under 50 %, a threshold chosen, not
+  measured; with a plan that reviews at 90 %, most answers read "as forecast", and the
+  surprises come after a lapse or a missed week. Whether the loop keeps students on their plan
+  is for the pilot (docs/PRODUCT.md). Checked in Chromium only.
+- Studying together (D127): a pair's count and "studied today" give away each one's days
+  studied, as a group of two gives away its hours; checked in Chromium only.
+- The stakes and a curious start (D128) rest on two laboratory studies (money as the reward,
+  trivia as the questions); the 90 % day assumes a recall graded good, with average weights.
+  The opening question needs cards in the session's week. Checked in Chromium only.
+- Reminders that vary (D129) rotate their lines in turn; Duolingo's study chose templates by
+  results as well as freshness, so whether rotation brings sessions here is for the pilot.
+  Not tried on a real phone.
+- The study map (D133) loads OpenStreetMap's tiles, which see each viewer's internet address and
+  the area viewed, with no guarantee of service; places are what students tapped, not checked,
+  and cannot be reported yet; a count of one at a small place can tell who is there. Checked in
+  Chromium only, with tiles loaded.
+- Unannounced moments (D130): a month and three answers are choices; the month is the memory
+  model's estimate with average weights. A week with every topic above 90 % was rejected:
+  on a plan followed exactly, some topic is always below it. Checked in Chromium only.
+- The semester recap (D131) counts what was reported or logged, as Progress does; its memory
+  figures are the model's estimate. The share sheet was not tried (headless Chromium has
+  none); the copy button was. Checked in Chromium only.
+- Repair and pause (D126): the two days and the 25 minutes are choices, not measured; a pause
+  moves the sessions it displaces to the days after it, which near an exam means more in fewer
+  days. Checked in Chromium only.
+- The full check's fixes (D106) were checked in Chromium only, at 320 to 1280px with touch
+  emulated, not on a real phone nor with a screen reader. Tap areas are asked of the page
+  21px above and below each control: 47 controls on 17 pages still answer over less, where
+  controls sit close. The tab bar's labels are 11px under 376px (401px in French), 10px
+  under 341px; the rest of the text is 12px or more. Dark mode's buttons keep 4.5:1, darker
+  than Apple's blue (D78 kept 3.3).
+- The first run (D107) was checked in Chromium only, at phone size with touch emulated and at
+  1280px, not on a real phone; Strava's flow is described from teardowns, not tried. It costs
+  taps: 11 from the home page to Today since D216's Moodle step and D227's pledge, each skipped (9 after
+  D188 took the welcome cards away, 10 with them, 7 before D107), 17 to a first session saved (15 before)
+  (`benchmarks/screen_load.mjs`, AUDIT 155); every step after the account can be skipped. Whether it
+  brings students back on day 7 is for the pilot.
+- How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
+  evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
+  themselves only where the browser ties animations to scrolling (Chrome, Edge, Safari 26);
+  checked in Chromium only, at phone size and 1280px. Since D120 the explaining pages have no sky (D110's dusk is gone).
+  The 3D (D111) is CSS only and still where motion is off; what a tilting card costs a slow
+  device was not measured. The scenes that run as they are scrolled through (D112) need scroll
+  timelines too (elsewhere each is complete, its steps a list); the search's disc draws the 114
+  nodes AO* opened and the states its best plans reached, not every state it produced. The
+  technical pages' panels are solid whatever the glass setting (AUDIT 94). The science page's
+  scenes (D113) run the same way, checked in Chromium only; its landscape starts at topics that
+  hold 3 days, because FSRS-6 treats a review on the same day apart.
+- How it works (D116) is a likeness: the garden's water is the memory model's estimate with
+  average weights, and each chapter says where its picture stops. The month to plan (D121) has three
+  made-up courses; there and in the cramming chapter a revision works with the chance its recall
+  gives, as an expected value (not one student's luck), and since D142 the app's plan is its
+  self-test rule and a last pass before the exam, standing for the exam practice it plans (D46),
+  each comparison at equal effort. Its sentences are kept under 25 words by a
+  test; its wording is the owner's to review, and the Italian was not written by a native speaker.
+  Its 3D is WebGL (D117), checked in Chromium only with software rendering, at phone size and three
+  laptop sizes, light and dark, with motion and without, the month also without a script; not on a
+  real graphics chip, a phone, Safari or Firefox. Without WebGL or a script a flat drawing shows instead. What it costs a slow device
+  was not measured. The plants (D119), a rosette when light and a plant of light when dark, and their
+  glow and flowers are choices of taste. The explaining pages' layout (D118, D120) was checked in Chromium only, at two laptop
+  sizes, four shorter laptop windows (to fit its panels) and a phone's; on a laptop the pages are 10 to 18 %
+  longer than D118's, each pinned panel holding the window for four fifths of a screen of scrolling;
+  the lit step follows the scene's part, not exactly the window's middle. How it works (D121) is
+  17.3 screens long at 1440 × 900 and 12.0 on a phone since D146's chapter on the evenings (15.3 and
+  10.7 before it; 23.6 on a phone before D142's scenes stopped pinning there); a chapter's words still fading in as they enter leave a band empty for a moment.
+- The evenings redrawn (D146): the dials, the tubes and the card of lights are the owner's choice
+  from a page of four designs, drawn from the worked example's week (the same lectures every day,
+  one block an evening) and three made-up topics; the tubes are FSRS-6's estimate with average
+  weights, every revision a success, on a scale from 80 to 100 % that the figure says. Checked in
+  Chromium only, at phone size and two laptop sizes, light and dark, with motion and without.
+- The student's avatar (D115, D137, D150) has eight skin tones, twenty-one hair styles (a fade, a mullet,
+  curtains, locs, cornrows among them), six eyes, five brows, five mouths, seven things on the head, six
+  details (one at a time), six kinds of clothes and a background, a choice and not every person; it
+  is shown on the student's own pages, in How it works and, since D153, on their posts and profile
+  in Community once saved with a profile (before that, the initial on a colour). Since D143 it is
+  drawn in ink, and a flag of where the student is from, which they
+  choose (none until then), is a round badge on it and on their initial in Community; the
+  countries' names are in English; flag-icons 7.6.0 (MIT) is shipped with its licence.
+  Its preview needs CSS `:has` (elsewhere it shows the avatar as saved). Checked in Chromium only.
+- The front page's story (D188): its scenes follow the scroll where the browser ties animations to it,
+  with motion on; elsewhere every part is in place. Its pictures are the demo's made-up class, in
+  light and dark as the device asks, taken again by hand (`benchmarks/landing_shots.mjs`) when the
+  screens change; its curves are
+  FSRS-6's estimate with average weights. Whether movement tied to scrolling unsettles anyone here
+  (D132) was not measured. Its wording is the owner's to review. Checked in Chromium only, at 1440 ×
+  900 and phone size, light and dark, in English, French and Italian.
+- Crests and the league (D189): every threshold, the 50 and 100 points, the level's step, three up and
+  three down, three days, three diary sessions a day and Today's three days are choices, not measured.
+  A league is among friends who follow each other back, on until left; the privacy page's line is the
+  owner's to approve (C2). Points are what students report: two friends can report sessions never
+  studied. A friend's level counts their badges as their Progress last computed them. Whether a league
+  brings more sessions or more anxious ones is for the pilot. Checked in Chromium only, at 1440 × 900
+  and phone size, light and dark, in English, French and Italian.
+- The front page's scenes (D203): their people, days and courses are made up; the marks are a study's average over
+  222 classrooms (Φ of g = 0.499), not a promise, and the app never sees marks; the tube is FSRS-6's estimate with
+  average weights. Without the script or with motion off each scene stands complete. Checked in Chromium only, at
+  1440 × 900 and phone size, light and dark, in English, French, Italian and Spanish.
+- The front page's films (D205): the marks are Φ of Yang et al.'s g (Cohen's U3), assuming bell-shaped marks with equal spread,
+  against studying without tests; the Moodle page, people, session and notes are made up; the front page now fetches the
+  mathematics font (391 KB) once. Checked in Chromium only, at 1440 × 900 and phone size, light and dark, in four languages.
+- The front page's course (D190): twelve weeks, an exam two weeks later, four cramming days and the 80 %
+  line are choices; another shape gives other numbers. "Holds" is FSRS-6's estimate with average
+  weights.
+- The front page as a launch (D191): its scenes follow the scroll where the browser ties animations to it,
+  with motion on; elsewhere the week has a real switch and Today's last session a real tick. The week is the
+  planner's on the sample timetable, kept as data and checked against the planner by a test; the streak and
+  the league's points are made up. Checked in Chromium only, at 1440 × 900 and phone size, light and dark,
+  in English, French and Italian.
+- Rewards to unlock (D206): the thresholds (5 to 50 sessions timed with Focus, levels 2, 4 and 6) and the
+  looks are choices; whether they bring more timed sessions is for the pilot, and a reward for time on the
+  clock may reward leaving it running. The demo's students log without the timer, so theirs start locked.
+  Checked in Chromium only, at phone size and 1280 px, light and dark.
+- A course read from Moodle and planned (D208): with the student's own key, before any university's
+  agreement (the owner's choice; docs/CURRICULUM.md §5a); tried against a made-up Moodle only; a
+  university can turn its mobile service off; with single sign-on the key may appear only after the Moodle
+  app is used once. The model's plan ran against a fake provider only; 0.009 to 0.013 USD a course with
+  Haiku (`benchmarks/syllabus_cost.py`). The privacy page's lines are the owner's to approve (C2). Checked
+  in Chromium only, at phone size and 1280 px, light and dark.
+- The backbone (D213): a file goes in the week it was put on Moodle when the course's files went up over three
+  of its weeks or more, a weekend's for the week after; a lecture's number is a class when the numbers keep up
+  with half the classes held. These are choices, tried on a Moodle written for the tests from the owner's
+  screenshots, not on their real course: a teacher who uploads a week ahead puts files a week early. Checked in
+  Chromium only, at 1440 × 900 and phone size, light and dark.
+- Reading Moodle in a queue (D215): the owner's 502 on "Plan all my courses" was on the demo's free host, not
+  reproduced here; whether memory or time stopped it is in the host's logs, the owner's. One reader per process
+  makes a student wait behind another's courses; the queue is lost on a restart, its courses then said stopped.
+- The pledge (D227): the source tested plans that say when and where, not a signature held on a screen; 1.5 s, three
+  days, an hour after a class and 25 minutes are choices; the first run is one step longer, 11 taps to Today with
+  Moodle's step and the pledge skipped (`benchmarks/screen_load.mjs`). Checked in Chromium only,
+  at phone size and 1366 px, light and dark, held with a pointer and without the script.
+- The constellations map (D226): a star is the model's estimate with average weights from answers the student grades;
+  three answers and 80 % are choices; the shapes are drawn, not meaningful; flashcards do not move a star. Checked in
+  Chromium only, at phone size and 1366 px, light and dark.
+- The name (D235): Repetita, the owner's choice, not searched in a trademark register from here; the package, command,
+  repository and the demo's address keep their working names. `www.` leads to the bare domain.
+- E-mail and AI for the launch (D234): on the pilot's server one test e-mail through OVH's mail reached a Gmail inbox and
+  Claude Haiku 5.5 answered one test question (2026-12-10, after AUDIT 162 to 165); HETZNER.md's Brevo example is not
+  checked from here.
+- A session sent as a link (D233): its page is public to anyone with the link for thirty days or until taken down, never
+  listed by search engines; the preview's picture is the app's icon (the card as a PNG needs a library, the owner's call);
+  WhatsApp's preview was not tried; the privacy page's line is the owner's to approve (C2). Checked in Chromium only, at
+  phone size and 1366 px, light and dark.
+- Visits and comets (D232): only friends of the league, with the owner's yes; a visitor sees a friend's courses and how many of
+  their weeks are lit, never a number; one comet a day, a week and thirty kept are choices; the privacy page's line is the
+  owner's to approve (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
+- Decorations (D231): the eight shapes, their levels, a dozen, the clearances and the lattice are choices; a decoration never
+  covers a star. Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer, a finger and without the script.
+- The map as a galaxy and solar systems (D230): a moon shares its week's light, the model knowing a week, not each topic;
+  the share card still draws D226's constellations; the twist, the rim, six moons and the closest zoom are choices.
+  Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer and without the script.
+- Study methods from students (D229): a student's experience, not a study, which each card says; reported, hidden and
+  reviewed as any post; two to five steps, 120 minutes and twelve shown are choices; the privacy page's line naming them
+  is the owner's to approve (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
+- Study methods (D225): five sequences of steps tested in parts, not as sequences; the explaining one rests on practice
+  (the Feynman technique); "works best for you" compares the student's own answers over three sessions or more, a
+  choice. Checked in Chromium only, at phone size and 1366 px, light and dark.
+- Sharing a session (D224): the photo is put together on the device and never sent; since D233 a link to the session's
+  own page gives a chat its preview. The share sheet was not tried (headless Chromium has none). Checked in Chromium only, at phone size
+  and 1440 × 900, light and dark.
+- The league's podium (D223): its 30 % mixes and cones are the owner's pick from mock-ups; checked in Chromium only, at
+  phone size and 1440 × 900, light and dark, Today's card with the stylesheet alone.
+- One look (D222): every plan that never chose in Appearance changes look at once. Checked in Chromium only, at phone size
+  and 1440 × 900, light and dark.
+- The handwriting (D228): Caveat, one weight, for Spark's lines, Today's date and the pledge's sentence; its Latin file is
+  50 KB of a first visit to Today's 849 KB (260 KB with gzip, `benchmarks/page_weight.py`), cached a year; before it
+  arrives the device's own script face, or none, shows. Checked in Chromium only, at phone size and 1366 px, light and dark.
+- Records and pictures to share (D221): records are what the app counts at its best, the topic's and the week's the
+  model's estimate with average weights; a card's picture takes the device's fonts; the share sheet was not tried
+  (headless Chromium has none), the save was. Checked in Chromium only, at phone size and 1366 px, light and dark.
+- The streak shown (D220): off until the student says yes; a post keeps the count it was shared with. Checked
+  in Chromium only, at phone size and 1366 px, light and dark.
+- Head to head (D219): only friends of the league; courses matched by the words of their names; ranks the
+  model's estimate. Checked in Chromium only, at phone size and 1366 px, light and dark.
+- What a session taught (D218): "recalled" is the student's answer, not a check; kept as shared, so a post
+  from before shows none. Checked in Chromium only, at phone size and 1366 px, light and dark.
+- Memory ranks (D217): the floors (3 days to a year) are choices, not measurements; a rank is the model's
+  estimate with average weights; a topic is ranked once a self-test on it is answered. Checked in Chromium only,
+  at phone size and 1366 px, light and dark.
+- Moodle in the first run (D216): the address typed is checked with the Moodle's own public answer, tried
+  against made-up answers only; which address the owner typed when the link failed (AUDIT 146) was not seen, and
+  a Moodle that signs in through another page may still open its home page after signing in, which the page
+  says. The guesses from a university's domains are four common shapes, not a measured list, asked once per
+  plan. The key now plans the courses it links wherever it is given. Checked in Chromium only, at 1280 px and
+  phone size, light and dark, and without the script.
+- Courses around the week (D214): the trace that found AUDIT 142 to 144 ran on a Moodle written from the
+  owner's screenshots, not on their course; why their course gave nothing is for its new message to say. Once a
+  day, the digest's parts and two sessions are choices; a week after the last file goes on with the last part
+  until the next look; links in a text area are read only to Moodle's own files on the course's site; the engine
+  still plans when from the timetable's lectures. Checked in Chromium only, at 1440 × 900 and phone size, light
+  and dark.
+- Moodle as each teacher uses it (D212): a course whose sections name no week is planned in its order, each
+  part an equal share of the lecture hours, an even pace no course keeps until the student moves a file; half
+  the sections, three files and the course-wide words are choices, tried on pages written for the tests and the
+  demo only. Exams and deadlines are never read from a course on Moodle. Checked in Chromium only, at 1280 px and
+  phone size, light and dark.
+- Moodle without copying and pasting (D211): courses are matched by the words of their names, tried on names
+  written for the tests and the demo only; the list read is kept with the plan (the privacy page's line is the
+  owner's to approve, C2); a reading in the background stops if the server restarts, and the page says so; six
+  at once, three seconds and ten minutes are choices. Tried against a made-up Moodle only. Checked in Chromium
+  only, at 1280 px and phone size, light and dark.
+- Planning from Moodle step by step (D209): the guide's pictures are drawn, not Moodle's own; Moodle's menu
+  words are Moodle 4.5's in the app's language. The demo's made-up Moodle leads nowhere when its links are
+  opened. Checked in Chromium only, at 1280 px and phone size, light and dark.
+- Sounds to focus (D207, D210): since D210 every sound but binaural is a recording under CC0 (Freesound, the
+  Internet Archive), chosen by its kind, downloads and steadiest minute, not by ear, here; 7.9 MB in all, each
+  fetched only when played. D207's sounds made by the browser play instead before a first fetch offline.
+  Whether any sound helps focus was not measured, and the page claims nothing. Their loudness was matched
+  in Chromium only (LUFS, then at the output); not tried on a phone's speaker nor in Safari.
+- The blocking extension (D198) is not published; its content script runs on the demo and localhost only until
+  the owner adds the hosted domain. Checked by loading it in Chromium; Firefox and Safari not tried. Phones need
+  native apps (Apple's Screen Time API, Android's usage access): the owner's decision.
+- Focus and distracting apps (D196): a website cannot block other apps; the focus page gives the phone's own
+  steps (iPhone Focus and Screen Time, Android Focus mode) and, on an iPhone, opens the student's Focus shortcut.
+  Menu names may differ by maker and version. Not tried on a real phone nor in Safari; checked in Chromium with
+  an iPhone's and a Pixel's User-Agent. Blocking from the app itself needs native apps: the owner's decision.
+- Tests the timetable does not show (D194): quizzes in class hold a recent week at 95 % for 14 days, both
+  choices; on the sample semester the recall a quiz would find rises by 0.2 to 2.2 points for 0 to 6
+  self-tests more, and a midterm told brings 2 sessions of practice before it (`benchmarks/quiz_ready.py`):
+  the model's estimate with average weights. Checked in Chromium only, at 1280 px and phone size, light and dark.
+- The front page in four languages (D193): the mode chosen rides in the address and is
+  forgotten by the explaining pages.
+- Spanish everywhere (D201): 3,575 sentences, not written by a native speaker (the owner's to review), with
+  informal "tú"; Moodle's menu words from its 4.5 Spanish pack; tasks typed in Spanish read by rules.
+  Checked in Chromium only, by the front page's pictures taken again in Spanish. Checked in Chromium only, at 1440 × 900 and phone size, light and dark.
+- Calm colours (D192): classes grey, sessions in the accent, tests red; Today's strip keeps the courses'
+  colours. Whether students find their way better is for the pilot. Checked in Chromium only.
+- The demo in a first year (D182): its sample keeps a real first year's courses, hours, exams and cancelled
+  classes (no person); a demo student plans three of the year's courses. Checked in Chromium only.
+- Studying now and reactions (D108) were checked in Chromium only, at phone size and 1280px;
+  the reactions are the device's emoji. Studying now is off until a student says yes, and seen
+  only by their followers; whether Join brings more sessions is for the pilot.
+- How an exam went beside its forecast (D105) sets the model's estimate (average weights, a
+  guessed starting state) beside a pass, not a mark; checked in Chromium only, with a plan whose
+  clock stood after its exams: no demo student has an exam behind them yet.
+- A class's link (D104) matches courses by the words of their names, as a program's are; checked in
+  Chromium only. Whether whole classes join this way is for the pilot.
+- Lighter pages (D103) were measured by `benchmarks/screen_load.mjs` and checked in Chromium
+  only; a bookmark to a part of the old Settings page (`…/settings#ai`) reaches its page only
+  with the page's script, and without it lands on the list. The pilot switch for extras
+  (package C3 of the review) waits for the owner's choice.
+- The pictures (D99, D100) were checked in Chromium only. The climb's milestones are a
+  choice; a diary session's picture is read by rules from its title's words, a compound
+  word missed. Whether the climb motivates more than the weekly columns is for the pilot.
+- Cards from notes by Claude (D138) are written and then checked by a second call; both ran
+  against a fake provider only (no key here): no real answer has been tried on real notes. At most
+  0.023 USD a file with Haiku (`benchmarks/syllabus_cost.py`). Since D151 a PDF of notes is read with its
+  words spaced and its mathematics marked (`R^{n}`, `x_{i}`), drawn on cards as superscripts and
+  subscripts; tried on one page made by pdfTeX (`tests/data/latex-notes.tex`), not on the owner's file nor
+  other TeX engines; since D166 fractions (`\frac{a}{b}`, drawn on cards over a rule), limits and big
+  delimiters are read from where they are drawn, tried on pdfTeX, LuaTeX and dvipdfmx (`tests/data/latex-fractions.tex`)
+  but not on the owner's file, whose run-together words were not reproduced (AUDIT 115); fractions and a sum's limits are stacked scripts, and pypdf can hand two limits as one
+  piece (∑ with "ni" over "=1"). Since D199 a card's LaTeX is typeset as MathML by the browser, since D200 in Latin Modern Math, shipped (GUST
+  Font License, 391 KB, fetched only by a page with mathematics; offline before its first fetch, the device's font); D197's spans are the fallback.
+- Flashcards from a file of notes (D134) are read by rules, for free: prose gives few cards;
+  tried on files written by the tests and by LibreOffice, not by Microsoft Office, Google Docs or
+  note-taking apps; photos, scans, equations and tables' layout are not read. Checked in
+  Chromium only.
+- Cards from notes (D84) are read by rules from shapes notes commonly take, not from real
+  students' notes; the model's cards, from a note or a course's materials (D101, Haiku 5.5),
+  ran against a fake provider only. A classmate's notes reach the model under the reader's
+  yes alone (AUDIT 81). Photos of notes are
+  not read. A group's notes (D85) were checked in Chromium only.
+- Your memory (D82) is the memory model's estimate with average weights, not a
+  measurement; recall reps count what was reported. Checked in Chromium only.
+- The insights (D80) rest on small numbers, said on each card; their thresholds are
+  choices, not results. Starting on time counts only sessions started with the timer,
+  from logs written since 2026-10-21. Checked in Chromium only.
+- The layout pass (D149): on a laptop the top bar is the sidebar's head, the calendar has no tip
+  line, Today's widgets are packed by `app.js` (a grid of 2px rows; without the script, rows as
+  tall as their tallest widget). Checked in Chromium only, light and dark; the countries' list fix
+  (AUDIT 109) was not tried on Windows, where it was seen. A LaTeX PDF's run-together words the
+  owner met are not reproduced here (AUDIT 99).
+- Hours for your exams (D147) are the memory model's estimate with average weights, if every
+  session is kept; four blocks, a first week, two weeks and a week before the last exam are choices. A last pass
+  before each exam was measured (`benchmarks/last_pass.py`) and rejected: on the benchmark semester
+  it never fired over 3 to 21 days, and lost a topic over 28. Checked in Chromium only.
+- A study group's list (D204), also an eighth scene on the front page: members see who wrote and ticked each line, said on the page and the privacy page (the
+  owner's to approve, C2); no notice when a line is added; 100 lines and 200 characters are choices; a line sent from
+  one's own list then lives apart. Checked in Chromium only, at 1280 px and phone size, light and dark.
+- The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; dragging needs a pointer and the script. Checked in Chromium only, at 1800 px dark, the board and phone size.
+- The to-do page (D195) reads each line by rules (D12): "6 h" is work, "6h" alone a time, as "18h" is in
+  French; editing a line does not rename its task; 200 lines are a choice. Its table is the owner's pick of
+  three mock-ups. Checked in Chromium only, at 1280 px and phone size, light and dark.
+- On your mind and steps (D145) rest on two laboratory studies (Masicampo and Baumeister, 2011;
+  Scullin et al., 2018), read in their abstracts; whether a list in an app does the same is not
+  known. Three hours before bed, three things and forty items are choices. Checked in Chromium
+  only, at phone size and 1280px, light and dark.
+- Focus and attention from Today (D144): the card's three lengths, its four courses and the
+  shortest length chosen are choices; the part of the day is named from four timed sessions in
+  four weeks and two per part, thresholds chosen, not measured, and describes the sessions a
+  student chose to time; minutes typed by hand are not drawn. Checked in Chromium only, at phone
+  size and 1280px, light and dark.
+- Themes and accents (D156): the themes' values are the owner's choice of a page of options, the
+  accents' chosen and measured (`tests/test_palette.py`, every text at 4.5:1 or more); the flat
+  themes' cards are opaque whatever the glass; an installed icon keeps the sky's colours. Checked in
+  Chromium only, at phone size and 1280px, light and dark.
+- Moodle within reach (D163): the four pages are Moodle 4.5's standard addresses, read in its source, not
+  tried on a real university's Moodle; a course is linked by pasting its address once. On the focus screen
+  the materials open in another tab, studied time for the clock since D236. Checked in Chromium
+  only, at phone size and 1280px, light and dark.
+- The list and its context (D162): two columns from 960px; at 1100px, beside the sidebar, the list is
+  about 480px. On Community the side column comes first in the page, so a keyboard reaches Studying
+  now before the feed on a laptop too; groups and classmates beside the feed show on a wide screen
+  only. This week's time for tasks counts as done only sessions the plan has moved to its past.
+  Checked in Chromium only, at phone size and 1000, 1100 and 1440px, light and dark.
+- Settings as a dashboard (D161): each card a summary of its part; whether the app is installed is not
+  known to the server. Checked in Chromium only, at two laptop sizes and phone size, light and dark.
+- The tips' covers (D164, after D160's pictures, drawn again under D168) are a matter of taste, drawn by hand and checked against
+  each tip's advice, not with students; D168's at three times their size, light and dark; fourteen of 26 tips have a number under theirs, each checked against
+  the tip's text. The limits fold one tap away. Checked in Chromium only, at phone size and two laptop sizes,
+  light and dark, with the default accent and amber.
+- The new-task sheet's month and times (D159) were checked in Chromium only; Firefox and Safari were
+  not tried and may show their own calendar button beside the app's. A phone keeps its own wheel.
+- Points and proof of work (D158): a vouch is a classmate's word, not a check; two friends can
+  vouch for sessions that never happened. The 10 and 20 are choices; whether points bring more
+  sessions or more honest reports is for the pilot. Points are private, with no ranking. Checked in
+  Chromium only, at phone size and 1440px, light and dark.
+- The calendar, cleaner (D157): a title is 40 % of its course's colour (A's 55 % failed on Soft
+  day); the ribbon is today's sky beside every day shown, for the time zone's main city; the kinds'
+  marks are a choice; courses hidden are kept on the device only. Checked in Chromium only, at
+  phone size and two laptop sizes, light and dark.
+- Connections and the sealed link (D175): the key kept in the store protects a plan's document, its
+  copy and the logs, not a stolen database; `CPS_SEAL_KEY` on the host keeps them apart. The timetable's
+  own link is not sealed yet. How a Moodle signs in is its own public answer, asked once a month. Checked in
+  Chromium only, at 1280 px and phone size.
+- A course's materials (D174) are read by rules from the pages a student brings: a course page saved
+  from Moodle (a computer's step), a teacher's site or a shared document read from its address. Tried on
+  the owner's six course pages, one teacher's site and one reading list (not in the repository); Moodle 3's
+  markup was not tried on a real page. Moodle is not signed in to: the files open there with the student's
+  own sign-in, and only names and addresses are kept. A tutorial goes with the lecture of its number.
+  Checked in Chromium only, at 1280 px and phone size, light and dark.
+- Busy times in Settings (D173): the same name and hours on several days are one card; checked in Chromium
+  only, at 1280 px and phone size.
+- Busy times, flexible (D172): four shifts per busy time and the clock's chips are choices; the clock
+  replaces the system's list on a computer only. Checked in Chromium only, at 1280 px and phone size.
+- Today as one thing (D171): the owner's choice from three mock-ups; the strip's labels are cut short on a
+  narrow block, and a phone gets a list. Checked in Chromium only, at 1600 and 1280 px and phone size,
+  light and dark, in French.
+- Spark's tour for a new student (D170): the tours wait for the first run to reach Today; a plan whose
+  tours were spent unseen before D170 gets them back from Settings only. Checked in Chromium only.
+- Edit Today saves each switch as it is flipped (D165): a flip made just before leaving may be lost
+  if the answer has not come back. Checked in Chromium only.
+- Focus as one sentence (D169): the owner's choice from three mock-ups; without CSS `:has` the "Other…"
+  field always shows. Checked in Chromium only, at phone size, dark and French.
+- Lighter pages (D167): a course's page is 4.6 screens at phone size instead of 5.9; Progress's diary is
+  tidier, not shorter. The exam's fields are saved as they change, as on Edit Today. Checked in Chromium
+  only, at phone size.
+- Edit Today (D155): five widgets to start (six since D177, Community second), the owner's choice from a mock-up that did not list This
+  week or Flashcards; both start off, so the streak's strip is on Progress until turned on. Checked in
+  Chromium only, at phone size and 1280px.
+- Today as home (D140): its widgets and their order are choices, longer than D97 left Today; the
+  classmates' window shows two posts; "Yours" is the hours awake less the timetable and the plan,
+  meals and travel in it; attention counts sessions timed with Focus only; "Open Moodle" shows only
+  when the deadlines link is a Moodle calendar export; checked in Chromium only, at phone, tablet and
+  laptop sizes.
+- Spark's tour in every section and peer checks (D141): each section's tour shows once, with its
+  line, even if left half way; "It's right" is a reader's word, not a verification, and readers who
+  share a mistake can check it. Checked in Chromium only.
+- The look (D139): one face and Lucide's icons (0.460.0, ISC, shipped with the licence), the tiles'
+  hues a choice of taste; checked in Chromium only, light and dark.
+- The sidebar (D136) shows from 1100px and was checked in Chromium only, light and dark; a
+  phone keeps the tab bar.
+- The tips in context (D135) are chosen by rules from the plan, one a page; their lines tie
+  research done elsewhere to the plan, and each says what it does not show. Checked in Chromium
+  only.
+- The tips (D62) rest on abstracts and database records, not full texts; their wording is the
+  owner's to review, and a tip may cite only a checked reference (`tests/test_tips.py`).
+- AI (D12), the coach (D65) included, has answered the review page's one test question on the pilot's
+  server (D234); no student's sentence has been tried yet. With no `ANTHROPIC_API_KEY`, the rules answer, as they do whenever
+  the model is off, over the cap or wrong.
+- The coach on Haiku (D176): five answers a day free and 200 with premium are choices; premium comes
+  from the owner's codes, nothing is sold; every call counts, a failed one too. Its longest answer
+  costs at most 0.0016 USD at the highest estimate (`benchmarks/syllabus_cost.py`); the monthly cap
+  pays for 6,130. The plan's facts it is told are the memory model's estimate with average weights;
+  whether they make answers better is for the pilot. Checked in Chromium only.
+- The end of a session celebrated (D177): the streak shown counts today, assuming the log is saved;
+  Community second on Today is the owner's choice, whether it brings sessions is for the pilot.
+  Checked in Chromium only, at phone size and 1280 px.
+- Focus, the owner's picks (D178): 25 and 5 minutes are the Pomodoro technique's usual lengths, a
+  convention; the aim's ideas, the pause's and the garden's half are choices; whether aims, steps and cheers bring more
+  done is for the pilot. A cheer is seen within a heartbeat while the page is open and cannot be
+  answered. Checked in Chromium only, at phone size and 1280 px, light and dark, in Italian.
+- The ring is the vine (D179): since D236 the clock counts from the start less the rhythm's pauses, time
+  away included (measured and said in the diary, never taken off). The twelve leaves are a
+  choice. The line of classmates' chevron (AUDIT 121) was not tried on Safari. Checked in Chromium
+  only, at phone size, 320 px and 1280 px, light and dark.
+- Moodle deadlines (D148) are read in eight languages, from Moodle 4.5's own strings
+  (English, French, Italian, Spanish, German, Portuguese, Brazilian Portuguese, Dutch), on
+  exports written for the tests, not a real university's; a site's own changed strings, and
+  other languages, are not read. An event a person named "… closes" (or the same in another of
+  the eight) is taken as a deadline. Their hours are a guess (2 h) until the student changes
+  them. Tasks typed in one line are read by rules in English, French, Italian and Spanish (D201) only. The
+  Italian (D34) was not written by a native speaker.
+- Offline and install (D33) were checked in Chromium only, not on an iPhone. So was the
+  calendar's sideways strip (D68), with touch emulated.
+- Calm glass (D73) was checked in Chromium only, with phone sizes emulated; browsers
+  without backdrop blur show the glass as a translucent fill.
+- Calm glass (D132): which effect made the owner feel sick was not isolated; the tint and the
+  removed movements are the likely causes. Nothing on the app's pages moves with the scroll
+  (`tests/test_tinted_glass.py`); the explaining pages keep their scenes with motion on.
+- What a page costs a device (D93) was measured in headless Chromium on one machine, its
+  software rendering standing in for a weak graphics chip, not on a real low-end phone or
+  laptop, nor in Safari or Firefox. A page at rest takes 0 to 5 % of a core; the first six
+  seconds after it opens or after a tap still take about half a core with see-through
+  glass, a fifth with Solid.
+- The sky follows the sun of the time zone's main city (D76): a student far from it
+  (Brest under Europe/Paris) sees a sunset about half an hour early. Checked in
+  Chromium only.
+- Spark's tour (D77) and the accent of the moment (D78) were checked in Chromium only,
+  not with a screen reader nor on a real phone; without a script there is no tour.
+  The accent's hues are a choice of taste; only their contrast is measured.
+- The live icon (D74) was checked in Chromium only. An installed icon stays as it was
+  installed (white, or graphite if the plan or the device was dark then); Safari's
+  tab shows the white PNG.
+- The interface polish (D37) was checked in Chromium only; continuous corners and
+  the scroll-linked top bar fall back to circular corners and a solid bar elsewhere.
+- Passkeys (D35) were checked with a simulated device and Chromium's virtual
+  authenticator, not on a real phone. A plan with neither a passkey nor a recovery
+  code cannot be found again without its address. Passkeys belong to the host name:
+  use `localhost`, not `127.0.0.1`, on a computer.
+- The trip to campus (D42) is kept around every timed event of the timetable on a
+  day: a personal calendar with dinners in it gets trips around dinner too, and
+  online classes are not told apart from classes on campus.
+- The list of universities (D39) names most in English; a typed local name and the
+  list's English one do not match as classmates.
+- Accounts (D94) were checked with the test client and in Chromium; the pilot sent one real test
+  e-mail (D234), no student's confirmation yet. An address is not the student's until it is
+  confirmed. A plan without an account (the demo's students, any made before D94) still
+  opens by its address, which its calendar feed carries (AUDIT 76). The blocklist of
+  obvious passwords is short and written by hand.
+- Notes as PDFs (D95) were tried on PDFs made by the tests and by pypdf, not on files from
+  note-taking apps; they are downloaded, not shown in the site; there is no limit on a
+  student's total storage.
+- What a student uses (D96) is counted only for those who said yes, who may use the app
+  differently from those who did not; a part used through a script alone (a fold, Spark's
+  sheet, the calendar's views) is not seen. A day is a UTC day.
+- The lighter app (D97, D98) was measured by `benchmarks/screen_load.mjs` in Chromium only
+  (AUDIT 77 fixed how it counted folds); whether students find their way better is for the
+  pilot to say. Words still to approve are listed in D97.
+- Setting up as one sentence (D154): its choices are around where most students' days fall;
+  Moodle's words are those of Moodle 4.5's English, French and Italian packs, the app's
+  language, not necessarily the student's Moodle's. Without `::details-content` each value sits
+  on its own line. A student who adds nothing keeps the defaults, and Today's questions about the
+  week come from the second day. Checked in Chromium only, at phone size with touch and 1280px.
+- Reminders (D38) need the server awake: on a host that sleeps when idle (the free
+  demo), they arrive only while it is awake. A push was accepted by Google's push
+  service and shown by the service worker in Chromium; not tried on a real phone.
+- Plans are deleted 12 months after the last visit (D36); the feed being read does
+  not count. Between two semesters, Progress waits for the new semester's first exam
+  or deadline; the past sessions are kept.
+- FSRS weights are population defaults; a subject's starting stability and
+  difficulty are user-supplied guesses. The target and the 40-block failure penalty
+  are stated choices.

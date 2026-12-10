@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Protocol
 
+from . import APP_NAME
 from .store import Store
 
 # --------------------------------------------------------------------------- #
@@ -589,8 +590,8 @@ CHECK_MAX_ANSWER = 1000  # room for low-effort thinking and one sentence
 def check(store: Store, provider: Provider, language: str, now: datetime) -> dict:
     """One test question to `provider`: its words, or why there are none (the SDK's error's
     kind, a refusal or a cut answer, or the month's cap), with the tokens and the cost."""
-    system = "You answer a test from the server of a study planner, to show that the AI works."
-    prompt = f"In one short sentence in {language}, say that the study planner's AI is working."
+    system = f"You answer a test from the server of {APP_NAME}, a study planner, to show that the AI works."
+    prompt = f"In one short sentence in {language}, say that {APP_NAME}'s AI is working."
     worst = cost(provider.model, len((system + prompt).encode()), CHECK_MAX_ANSWER)
     if spent_this_month(store, now) + worst > monthly_cap():
         return {"ok": False, "words": "", "error": "the month's cap", "model": provider.model, "cost": 0.0}

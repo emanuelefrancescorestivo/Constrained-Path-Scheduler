@@ -1701,3 +1701,10 @@ account e-mails' own sentences still said "your study plan", which French, Itali
 the old name. `tests/test_brand.py` looked at pages, cards and the calendar, not at what an e-mail says. Status:
 fixed: the three e-mails name the app from `APP_NAME` ("Test e-mail from Repetita", "your Repetita account") in
 every language, and `tests/test_brand.py` checks them.
+
+**165. The review page wrote a cost as "3.9e-05".** Found on 2026-12-10 in the owner's first real answer from the
+model on the pilot's server: "(238 tokens in, 30 out, 3.9e-05 US dollars)", Python's own way of printing a small
+float, and the month's spending "0.0 … 10.0" with a point in French. The test question also asked the model about
+"the study planner", which it named in its answer. The fake provider's cost was never printed by a test. Status:
+fixed: the page writes the amounts as the language writes numbers (`0,000039`), the question names Repetita, and
+`tests/test_launch_checks.py` checks that no number is printed in that form.

@@ -9362,3 +9362,21 @@ A subdomain (`app.repetita.eu`): a longer address in every link sent on WhatsApp
 **Disclosed.** The name was not searched in a trademark register from here (EUIPO's search is the owner's step);
 the domains were checked for DNS records only, and the owner bought `repetita.eu`.
 
+
+## D236. Time away from the focus page is studied time (2026-12-10)
+
+The owner, after the launch: "when I leave the focus page it does not progress, although a user necessarily needs
+to leave the page to use other tools like AI chatbots for studying". Since D17 the clock took time away off (more
+than 75 seconds without the page's heartbeat), and since D179 the clock on the page showed that number.
+
+**Chosen.** The clock runs from the start, less the rhythm's pauses (D178), whether the page is open or not; the
+diary's minutes, the rewards, the vine and the points read that number. Time away is still measured and said in the
+diary ("left the app 2 times, 12 min"), as information, never taken off. The rhythm's work blocks go on while away.
+The focus page's line says the clock goes on when the student studies with other tools.
+
+**Rejected.** A button "I'm studying elsewhere" that keeps the clock going: one more thing to remember (D165), and
+forgotten it would take the time off as before. Counting time away only up to a limit: a limit chosen by guess.
+
+**Disclosed.** A clock left running while the student does something else now counts as studied; the diary's
+minutes can be changed before saving, and a session never counts past twelve hours. D206's rewards for time on the
+clock reward leaving it running more than before.
