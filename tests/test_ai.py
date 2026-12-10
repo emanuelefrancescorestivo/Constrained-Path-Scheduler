@@ -239,6 +239,14 @@ def test_a_failing_model_gives_the_rules_reading_and_is_counted(tmp_path, sub):
     )
     assert read["by"] == "rules" and read["due"] == "2026-10-12T23:59" and len(model.calls) == 1
     assert ai.usage(Store(tmp_path), NOW - timedelta(days=1))["calls"] == 1
+    # AUDIT 167: why it failed is on the owner's error log, never the prompt (a student's words).
+    from cps import inbox
+
+    (logged,) = inbox.errors(Store(tmp_path))
+    assert (
+        logged["source"] == "ai" and logged["kind"] == "RuntimeError" and "network down" in logged["message"]
+    )
+    assert "essay" not in str(logged)
 
 
 def test_the_monthly_cap_and_the_daily_limit_stop_calls(tmp_path, sub, monkeypatch):

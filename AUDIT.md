@@ -1708,3 +1708,17 @@ float, and the month's spending "0.0 … 10.0" with a point in French. The test 
 "the study planner", which it named in its answer. The fake provider's cost was never printed by a test. Status:
 fixed: the page writes the amounts as the language writes numbers (`0,000039`), the question names Repetita, and
 `tests/test_launch_checks.py` checks that no number is printed in that form.
+
+**166. The paddings were still off.** Found on 2026-12-10 by the owner on the live app, then measured here in
+Chromium at 390 px on 37 pages: labels laid out as rows (a checkbox or a radio with its words) took the form field
+label's 14 px above them, spacing a course's How, Edit Today, Tests, the pledge and Focus's rhythm wide and unevenly; a
+post's numbers ran 14 px past its card when its progress word was long; a note's row kept 6 px on its right; and the
+garden's vine and bud stuck out of every card's edge in the phone's 16 px gutter. No test measured spacing. Status:
+fixed in `style.css`, checked by `tests/test_design.py` and again in Chromium (the page measure found none left but a
+table that scrolls by design).
+
+**167. A failed AI call left no trace of why.** Found on 2026-12-10 when the owner's cards from notes fell back to the
+rules ("Claude could not write cards this time"): `ai.ask` swallowed the error, so neither the student nor the owner
+could tell an empty credit balance from a bad request (AUDIT 162 fixed this for the review page's test only). Status:
+fixed: every failed call is written to the owner's error log (source "ai", the feature, the error's kind and the API's
+own sentence, never the prompt), counted once per kind; `tests/test_ai.py` checks it.

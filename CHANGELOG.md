@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Cards from notes: Claude first finds the notes' central topics and asks about those only, every question in
+  its own words; the rules leave out slide numbers and exercises (DECISIONS.md D237).
 - The focus clock goes on when you leave its page to study with other tools, an AI chatbot or a PDF: time away
   is studied time, still said in the diary (DECISIONS.md D236).
 - Faster updates: a pull request is tested on Python 3.13 on Linux and Windows (every version on main), a newer
@@ -69,6 +71,9 @@
 
 ### Fixed
 
+- Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
+  sticking out of the cards (AUDIT.md item 166).
+- A failed AI call says why on the owner's error log (AUDIT.md item 167).
 - The review page writes the AI's cost as a number, not "3.9e-05" (AUDIT.md item 165).
 - The e-mails name Repetita, not "your study plan", in every language (AUDIT.md item 164).
 - The server's guide and settings say to send e-mail on port 587: Hetzner blocks 465 going out (AUDIT.md item 163).

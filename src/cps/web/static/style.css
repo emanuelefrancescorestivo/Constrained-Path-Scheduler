@@ -1016,7 +1016,7 @@ td.d { display: table-cell; padding: 0; }
 .post-head h3 { margin: 2px 0 0; font-size: 1.1rem; }
 .post-head .badge { flex: none; }
 .post-title { margin: 6px 0 0; font-weight: 600; }
-.post-stats { display: flex; gap: 22px; margin: 12px 0 0; }
+.post-stats { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 12px 0 0; }  /* wraps on a phone: AUDIT 166 */
 .post-stats div { display: flex; flex-direction: column; }
 .post-stats dt { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.02em; }
 .post-stats dd { margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -0.02em; color: var(--text); }
@@ -1660,7 +1660,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
   .filters { grid-template-columns: 1fr 1fr; }
   /* The helpful button keeps its icon and count; its word stays for screen readers. */
   .note-act .act-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .note-row { padding: 10px 6px 10px 10px; gap: 4px; }
+  .note-row { padding: 10px 12px 10px 10px; gap: 4px; }  /* AUDIT 166: 6px left its text at the edge */
   .note-thumb { width: 54px; height: 72px; }
   .tiles { grid-template-columns: 1fr 1fr; }
   .meter-row, .spark-row { grid-template-columns: 7.2rem 1fr 4.4rem; font-size: 0.84rem; gap: 8px; }
@@ -7846,3 +7846,13 @@ body.is-immersive main.site { padding-top: 0; }
 /* D234: the review page's checks, an address and its button on one line where they fit. */
 .launch-form { flex-wrap: wrap; gap: 8px; }
 .launch-form input { flex: 1 1 14rem; min-width: 0; width: auto; }
+
+/* AUDIT 166 (the owner, after the launch: "the paddings are still off"). Labels laid out as rows, a
+   checkbox or a radio with its words, took the form field label's 14px above them (`label`'s margin),
+   which spaced their lists wide and unevenly: a course's How, Edit Today, Tests, the pledge, Focus's
+   rhythm. And on a phone the garden's vine and bud sat in the 16px gutter beside the cards, a piece of
+   them sticking out of every card's edge; the sprout in the header stays. */
+.cc-steps label, .run-choice, .widget-row, .check-row, .focus-rhythm { margin: 0; }
+@media (max-width: 700px) {
+  body[data-sky][data-garden] .garden .g-vine, body[data-sky][data-garden] .garden .g-flower { display: none; }
+}

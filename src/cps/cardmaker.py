@@ -207,11 +207,32 @@ def _is_term(term: str) -> bool:
     return not term[0].isdigit()
 
 
+# D237 (the owner's slides): a "why" or "how" answered by a bare number got a slide's or a page's
+# number ("2 + 2? 4" keeps its); an "answer" that tells the student to do something is an
+# exercise set to them, not a fact to recall.
+_EXPLAIN = re.compile(
+    r"^(?:why|how (?:does|do|is|are|can|to)|pourquoi|comment|perch[eé]|come mai|por ?qu[eé]|c[oó]mo|"
+    r"warum|wie funktioniert|waarom|hoe)\b",
+    re.I,
+)
+_TASK = re.compile(
+    r"^(?:write|describe|explain|discuss|compare|analy[sz]e|comment on|summari[sz]e|"
+    r"écris|écrivez|décris|décrivez|explique[zr]?|commente[zr]?|"
+    r"scrivi|descrivi|spiega|commenta|confronta|analizza|"
+    r"escribe|describe|explica|comenta|compara|analiza)\b",
+    re.I,
+)
+
+
 def _card(front: str, back: str, kind: str) -> Candidate | None:
     front, back = _clean(front), _clean(back)
     if not front or not back or len(front) > FRONT_MOST or len(back) > BACK_MOST:
         return None
     if not any(c.isalnum() for c in back):
+        return None
+    if back.strip(" .").isdigit() and _EXPLAIN.match(front):
+        return None
+    if kind in ("term", "definition") and _TASK.match(back):
         return None
     if kind == "definition":  # a term taken from inside a sentence: "a basis" -> "Basis"
         front = front[0].upper() + front[1:]
