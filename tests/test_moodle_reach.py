@@ -178,7 +178,7 @@ def test_the_course_page_links_it_and_the_rest_of_the_app_follows(web, tmp_path)
     web.post(f"{base}/focus/start", data={"course": course, "goal": "25"})
     focus = web.get(f"{base}/focus").text
     assert 'href="https://moodle.example.edu/course/resources.php?id=4127"' in focus
-    assert "which the clock counts as time away" in focus
+    assert "They open in another tab; the clock goes on." in focus  # time away is studied (D236, D238)
 
     # Unlinked: the course page asks again; the site stays.
     web.post(f"{base}/courses/0/moodle", data={"action": "unlink"})

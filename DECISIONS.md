@@ -9403,3 +9403,34 @@ adds a few dozen tokens a call.
 
 **Disclosed.** Tried against a fake provider only, as D138 was: the first real answers are the owner's next file. The
 rules still cannot tell a lecture's central topics; they keep what has a card's shape.
+
+## D238. The coach tutors a course's content; the student's own AI one tap away (2026-12-10)
+
+The owner, on the coach declining "L10 and L11 for a quiz tomorrow: make me a document with what matters most": "if I
+were a user I'd drop at once". And: "why not let students use the AI they prefer (ChatGPT, Claude, Gemini) without
+leaving the app, rather than paying for it ourselves?" D65 had kept the coach to the tips' research and made it decline
+any work on a course's content.
+
+**Chosen.**
+- **A tutor.** The coach answers two kinds of question. Advice on how to study stays as D65 made it. A course's content
+  (a lecture, a topic, what matters for a test) now gets a sheet: a short answer, five to ten key points in the model's
+  own words, and three to five questions to test oneself, each answer folded until tapped. It reads the course's files
+  that the question names (the text read from Moodle, D208, matched by their titles' words: "L10", "lecture 10",
+  "attention"), at most 60,000 characters, and names them; without them it answers from general knowledge and says so.
+  It still declines graded work and an exam while it runs, and still sends health questions elsewhere. Claude Haiku 5.5,
+  up to 4,000 tokens an answer, within the five answers a day (D176).
+- **The student's own AI.** Under every answer of the coach, and on the focus page beside what the session is on, three
+  buttons open ChatGPT, Claude or Gemini in the student's own account, with the question and a tutor's instructions
+  (explain simply, then one question at a time) already written: in the address for ChatGPT and Claude, copied before
+  Gemini opens. Their account, their cost; the clock goes on meanwhile (D236).
+
+**Rejected.** Embedding those apps in a frame: they refuse to be framed, and their sign-in would not work inside it;
+their subscriptions cannot be used by another app. A model trained or distilled by the project: Claude Code's credits
+cannot pay for training nor for the app's AI, Anthropic's terms forbid training a competing model on Claude's output (as
+far as read here; to check before any such step), and a model of its own needs a server with a GPU, dearer than the few
+dollars a month the capped calls cost. A key of the student's own for the in-app coach: few students have one; kept for
+later.
+
+**Disclosed.** The tutor ran against a fake provider only. Whether ChatGPT and Claude keep taking words in the address
+is theirs to change; Gemini takes none. The privacy page now says the coach sends the course files a question names (the
+owner's to approve, C2).

@@ -6,6 +6,9 @@ the same commit.
 
 ## Limits
 
+- The coach as a tutor (D238): ran against a fake provider only; a course's files are matched to a question by their
+  titles' words; without them it answers from general knowledge, which it says. The links to ChatGPT and Claude carry
+  the words in their address as those services take them today; Gemini's are copied. Checked with the tests only.
 - Time away is studied time (D236): a clock left running while the student does something else counts, up to
   twelve hours; the diary's minutes can be changed before saving. Checked with the tests and the server's numbers, not
   yet on a phone left on another app.

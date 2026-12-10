@@ -1722,3 +1722,20 @@ rules ("Claude could not write cards this time"): `ai.ask` swallowed the error, 
 could tell an empty credit balance from a bad request (AUDIT 162 fixed this for the review page's test only). Status:
 fixed: every failed call is written to the owner's error log (source "ai", the feature, the error's kind and the API's
 own sentence, never the prompt), counted once per kind; `tests/test_ai.py` checks it.
+
+**168. The notes page made each line wait.** Found on 2026-12-10 by the owner ("the Notion-style notes page is very
+slow"). Measured in Chromium with the CPU four times slower and 80 ms added to each request: after Enter the field was
+free again only after 206 to 275 ms, once the server had answered, the page had been read again and the swap had
+animated. Status: fixed: the field is emptied at once (the words come back if the server refuses), and quiet forms (a
+to-do line, a kudos) are put in place without the movement; measured again, the field is free after 52 to 90 ms and the
+line in the list after about 200 ms.
+
+**169. The calendar froze at each new week.** Found on 2026-12-10 by the owner ("the app is slow, the calendar too"),
+measured in Chromium at 1280 px with the CPU four times slower, on the demo's week: a step to the next week took 1.4 s,
+0.75 s of it in one block in which nothing moved. A profile put 0.82 s in working out the page's styles, all of it inside
+`fitLabels`: for each block on the grid it changed the label, then read its size, so the browser worked out the whole
+page's styles again block by block; a real timetable, with more blocks, paid more for each. The grid also drew a line
+every half hour that the stylesheet never showed. Status: fixed: every label is changed first, then everything is read,
+then the clamps are written; only the hours' lines are drawn (about 500 fewer elements in a week). Measured again: the
+styles take 0.10 s, the longest block at a new week is 0.10 to 0.18 s (it was 0.75) and at a change of view 0.08 to
+0.10 s (0.40 to 0.58).

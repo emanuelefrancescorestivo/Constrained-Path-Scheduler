@@ -465,8 +465,9 @@ export class Calendar {
         class: `cal-col${day.date === data.now.date ? " today" : ""}${day.in_horizon ? " can-add" : ""}`,
         "data-day": String(d),
       });
-      for (let m = this.top; m < this.bottom; m += 30) {
-        const line = h("div", { class: `cal-line${m % 60 ? " half" : ""}` });
+      // An hour's line; the half hours' were drawn and never shown (AUDIT.md item 169).
+      for (let m = this.top; m < this.bottom; m += 60) {
+        const line = h("div", { class: "cal-line" });
         line.style.top = `${(m - this.top) * PX}px`;
         column.append(line);
       }
@@ -667,30 +668,42 @@ export class Calendar {
   // clamped to the block's height, the last one ending in an ellipsis; and if a
   // single word is wider than the block, one line with an ellipsis instead of a
   // word cut in two. The full title is in the popover and the tooltip.
+  //
+  // AUDIT.md item 169: the writes first, then every measure, then the writes they call
+  // for. Writing and measuring box by box made the browser work out the whole page's
+  // styles again for each box: about 0.8 s of a week's 1.4 s on a slow laptop.
   fitLabels() {
     if (!this.columns || !this.columns.length) return;
     const narrowColumns = this.columns[0].clientWidth < 120;
     const ruler = (this.ruler = this.ruler || document.createElement("canvas").getContext("2d"));
+    const boxes = [];
     this.root.querySelectorAll(".ev:not(.ghost)").forEach((node) => {
       const label = node.querySelector(".l");
       if (!label) return;
       label.textContent = narrowColumns && node.dataset.short ? node.dataset.short : node.dataset.full;
       node.classList.remove("tight");
+      boxes.push({ node, label });
+    });
+    let font = "";
+    for (const box of boxes) {
+      const { node, label } = box;
       const style = getComputedStyle(label);
-      ruler.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-      const room = node.clientWidth - parseFloat(getComputedStyle(node).paddingLeft) - parseFloat(getComputedStyle(node).paddingRight);
+      const its = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      if (its !== font) ruler.font = font = its;
+      const outer = getComputedStyle(node);
+      const room = node.clientWidth - parseFloat(outer.paddingLeft) - parseFloat(outer.paddingRight);
       const widest = Math.max(...label.textContent.split(/\s+/).map((w) => ruler.measureText(w).width));
-      if (widest > room + 0.5) {
-        node.classList.add("tight");
-        label.style.webkitLineClamp = "";
-        return;
-      }
+      box.tight = widest > room + 0.5;
+      if (box.tight) continue;
       const time = node.querySelector(".t");
       const timeHeight = time && getComputedStyle(time).display !== "none" ? time.offsetHeight : 0;
       const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.25;
-      const lines = Math.max(1, Math.floor((node.clientHeight - 6 - timeHeight) / lineHeight));
-      label.style.webkitLineClamp = String(lines);
-    });
+      box.lines = Math.max(1, Math.floor((node.clientHeight - 6 - timeHeight) / lineHeight));
+    }
+    for (const { node, label, tight, lines } of boxes) {
+      node.classList.toggle("tight", tight);
+      label.style.webkitLineClamp = tight ? "" : String(lines);
+    }
   }
 
   box(box, d) {

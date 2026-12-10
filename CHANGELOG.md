@@ -4,6 +4,9 @@
 
 ### Changed
 
+- The coach tutors a course's content: what matters and questions to test yourself, from the course's files when it
+  has them; and "Ask your own AI" opens ChatGPT, Claude or Gemini with the question written, on the coach and in
+  Focus (DECISIONS.md D238).
 - Cards from notes: Claude first finds the notes' central topics and asks about those only, every question in
   its own words; the rules leave out slide numbers and exercises (DECISIONS.md D237).
 - The focus clock goes on when you leave its page to study with other tools, an AI chatbot or a PDF: time away
@@ -71,6 +74,8 @@
 
 ### Fixed
 
+- The notes page frees its field at once after each line (AUDIT.md item 168).
+- The calendar no longer freezes at each new week or view: its labels are measured all at once (AUDIT.md item 169).
 - Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
   sticking out of the cards (AUDIT.md item 166).
 - A failed AI call says why on the owner's error log (AUDIT.md item 167).

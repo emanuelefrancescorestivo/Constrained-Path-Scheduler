@@ -10876,6 +10876,10 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             # and its rhythm: at work or pausing, the seconds left of a pause, the work
             # block so far, the blocks done and those its length makes.
             aim=str(focus.get("aim") or ""),
+            # D238: the session's course and aim, opened in the student's own AI as a tutor.
+            elsewhere=ask_elsewhere(
+                ": ".join(x for x in (str(focus["course"]), str(focus.get("aim") or "")) if x)
+            ),
             steps=steps,
             steps_done=sum(1 for x in steps if x.get("done")),
             steps_most=FOCUS_STEPS_MOST,
@@ -14409,7 +14413,13 @@ def coach(
     if model is not None and not spent:
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         library = [{"key": t.key, "advice": t.advice, "why": t.why, "limits": t.limits} for t in _tips.TIPS]
-        system, prompt = _ai.coach_prompt(question, language, library, _coach_plan(subscription, now))
+        system, prompt = _ai.coach_prompt(
+            question,
+            language,
+            library,
+            _coach_plan(subscription, now),
+            _coach_materials(store, subscription, question),
+        )
         data = _ai.ask(
             _store(store),
             subscription.token,
@@ -14432,6 +14442,11 @@ def coach(
                 "tips": [_tip(by_key[k]) for k in answer["tips"]],
                 "mood": "idle" if answer["kind"] == "declined" else "think",
                 "spent": False,
+                "tutor": answer["kind"] == "tutor",  # D238
+                "points": answer["points"],
+                "check": answer["check"],
+                "sources": answer["sources"],
+                "elsewhere": ask_elsewhere(question),
             }
     matched = _coach_rules(question)
     log_event(store, subscription.token, "coach", "rules")
@@ -14445,7 +14460,87 @@ def coach(
         "tips": [_tip(by_key[k]) for k in matched],
         "mood": "think" if matched else "idle",
         "spent": spent,
+        "tutor": False,
+        "points": [],
+        "check": [],
+        "sources": [],
+        "elsewhere": ask_elsewhere(question),
     }
+
+
+# D238: the words of a question that can name a course's file: a lecture's short name
+# ("L10", "lez3"), a number, or a word of four letters or more.
+_MATERIAL_WORDS = re.compile(r"[a-zà-ÿ]+\d+|\d+|[a-zà-ÿ]{4,}")
+
+
+def _coach_materials(store: str | os.PathLike, subscription: Subscription, question: str) -> list[dict]:
+    """D238: the text of the course files read from Moodle (D208) that a question names, for
+    the tutor: the files whose titles share the most words with the question ("L10", "lecture
+    10", "attention"), a course named by the question adding to its files; when no title does
+    but a course is named, its latest files. At most `ai.COACH_MATERIALS` characters in all,
+    each file whole or cut at the budget's end."""
+    asked = set(_MATERIAL_WORDS.findall(question.casefold()))
+    if not asked:
+        return []
+    names = {course_key(n): n for n in course_names(subscription)}
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT course, title, week, text FROM course_texts WHERE token = ? ORDER BY rowid",
+            (subscription.token,),
+        ).fetchall()
+    if not rows:
+        return []
+    named = {key for key, name in names.items() if asked & set(_MATERIAL_WORDS.findall(name.casefold()))}
+    scored = []
+    for order, (course, title, week, text) in enumerate(rows):
+        hits = len(asked & set(_MATERIAL_WORDS.findall(str(title).casefold())))
+        scored.append((hits, course in named, order, course, title, week, text))
+    chosen = [s for s in scored if s[0]]
+    if chosen:
+        chosen.sort(key=lambda s: (-s[0], not s[1], s[2]))
+    else:
+        chosen = sorted((s for s in scored if s[1]), key=lambda s: -s[2])  # a course named: its latest
+    out, left = [], _ai.COACH_MATERIALS
+    for _hits, _named, _order, course, title, week, text in chosen:
+        if left <= 500:
+            break
+        piece = str(text)[:left]
+        left -= len(piece)
+        out.append(
+            {"course": names.get(course, course), "title": str(title), "week": str(week), "text": piece}
+        )
+    return out
+
+
+# D238 (the owner: "why not let students use the AI they prefer, without leaving the app?"):
+# the question, or what a focus session is on, opened in the student's own ChatGPT, Claude or
+# Gemini with a tutor's instructions written for them; their account, their plan, their
+# cost. ChatGPT and Claude take the words in the address; Gemini opens and the words are
+# copied first. The clock goes on meanwhile (D236).
+ELSEWHERE = (
+    ("ChatGPT", "https://chatgpt.com/?q="),
+    ("Claude", "https://claude.ai/new?q="),
+    ("Gemini", ""),
+)
+ELSEWHERE_MOST = 1500  # characters of a question carried in an address
+
+
+def ask_elsewhere(subject: str) -> dict:
+    """The words to give another AI about `subject`, and a link to each one."""
+    words = _(
+        "Be my study tutor on this. Explain it simply, then ask me one question at a time and wait "
+        "for my answer before going on: {subject}",
+        subject=" ".join(str(subject).split())[:ELSEWHERE_MOST],
+    )
+    links = [
+        {
+            "name": name,
+            "url": f"{start}{quote(words)}" if start else "https://gemini.google.com/app",
+            "copy": not start,
+        }
+        for name, start in ELSEWHERE
+    ]
+    return {"words": words, "links": links}
 
 
 # The coach's answers with AI a day (D176): five for everyone, the owner paying for the
