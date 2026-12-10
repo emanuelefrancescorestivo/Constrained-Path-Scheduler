@@ -12,6 +12,14 @@
 </div>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{# D240: the course's room, everything about it one tap away. #}
+<nav class="room-bar" aria-label="{{ _('In this course') }}">
+  {% if plan %}<a class="btn btn-sm" href="#study-plan">{{ _("Study plan") }}</a>{% endif %}
+  <a class="btn btn-sm" href="#classmates">{{ _("Classmates") }}{% if room.questions %} · {{ room.questions | length }}{% endif %}</a>
+  <a class="btn btn-sm" href="#weeks">{{ _("Week by week") }}</a>
+  <a class="btn btn-sm" href="#material">{{ _("Material") }}</a>
+  <a class="btn btn-sm" href="#exam">{{ _("Exam") }}</a>
+</nav>
 
 {% from "_art.html" import art %}
 {% from "_moodle_reading.html" import reading %}
@@ -110,6 +118,44 @@
 </section>
 
 
+
+{# D240 (the owner's A and B): the course's room. Who studies it now among the people the
+   student follows; a question to its classmates, the tutor answering first with AI on; its
+   questions, the student's university's first; and the student's own AI. #}
+{% set r = room %}{% set a = asked or {} %}
+<section class="section course-room" id="classmates" aria-labelledby="room-title">
+  <div class="section-title"><h2 id="room-title">{{ _("Classmates") }}</h2><small>{{ _n("{n} question", "{n} questions", r.questions | length) }}</small></div>
+  {% if r.studying %}
+  <p class="room-now">{{ lucide('users') }}<span>{% for s in r.studying %}<a href="/p/{{ token }}/u/{{ s.person.handle }}">@{{ s.person.handle }}</a>{% if not loop.last %}, {% endif %}{% endfor %} {{ _n("is studying it now", "are studying it now", r.studying | length) }}</span></p>
+  {% endif %}
+  {% if r.can_ask %}
+  <form method="post" action="/p/{{ token }}/courses/{{ v.index }}/ask" class="card ask-form">
+    <label for="ask-q">{{ _("Ask your classmates") }}</label>
+    <textarea id="ask-q" name="question" rows="2" maxlength="600" required placeholder="{{ _('What did you not get? Ask it as you would a classmate.') }}">{{ a.question or '' }}</textarea>
+    <div class="ask-row">
+      <label for="ask-l" class="visually-hidden">{{ _("Lecture or topic") }}</label>
+      <input id="ask-l" name="lecture" maxlength="80" list="ask-lectures" autocomplete="off" placeholder="{{ _('Lecture or topic (optional)') }}" value="{{ a.lecture or '' }}">
+      <label for="ask-who" class="visually-hidden">{{ _("Who sees it") }}</label>
+      <select id="ask-who" name="visibility"><option value="everyone">{{ _("Everyone") }}</option><option value="followers"{% if a.visibility == 'followers' %} selected{% endif %}>{{ _("Followers") }}</option></select>
+      <button type="submit" class="btn btn-primary btn-sm">{{ _("Ask") }}</button>
+    </div>
+    <p class="hint">{% if r.ai %}{{ _("The tutor answers first, by AI, from your course's files; then your classmates.") }}{% else %}{{ _("Your classmates of this course see it and answer.") }}{% endif %}</p>
+  </form>
+  {% if r.lectures %}<datalist id="ask-lectures">{% for l in r.lectures %}<option value="{{ l }}">{% endfor %}</datalist>{% endif %}
+  {% else %}
+  <p class="card muted">{{ _h('To ask your classmates, <a href="{href}">choose a handle</a> first.', href="/p/" ~ token ~ "/profile") }}</p>
+  {% endif %}
+  {% if r.questions %}
+  <ul class="card list room-questions">
+    {% for q in r.questions %}
+    <li><a class="grow" href="/p/{{ token }}/post/{{ q.id }}"><b>{{ q.question | truncate(160) }}</b><br><small>{% if q.lecture %}{{ q.lecture }} · {% endif %}{% if q.author %}@{{ q.author.handle }} · {% endif %}{{ q.when }} · {{ _n("{n} answer", "{n} answers", q.answers) }}{% if q.tutor %} · {{ _("the tutor answered") }}{% endif %}{% if q.helped %} · {{ _("it helped") }}{% endif %}</small></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">{{ _("No question on this course yet: yours can be the first.") }}</p>
+  {% endif %}
+  {% if r.elsewhere %}{% with e = r.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
+</section>
 
 {# Where the course stands: weeks taught, reviewed, and this week #}
 {% if v.weeks %}

@@ -4,6 +4,9 @@
 
 ### Changed
 
+- A course's page is its room: a bar to each part, who you follow studying it now, questions to its classmates
+  with the tutor answering first from your files (AI on), answers and the one that helped, and your own AI a tap
+  away (DECISIONS.md D240).
 - Flashcards by topic: each card on a lecture or chapter, a course's cards listed and reviewed by topic, and the
   cards ticked moved to another topic or deleted at once (DECISIONS.md D239).
 - The coach tutors a course's content: what matters and questions to test yourself, from the course's files when it

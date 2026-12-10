@@ -9463,3 +9463,33 @@ first). An undo: it would keep deleted cards somewhere, against deleting meaning
 **Disclosed.** The cards made before have no topic: they are under "No topic" until ticked and moved. The notes'
 subject was checked against a fake provider only. A topic's spelling is matched without regard to case for Latin
 letters only (SQLite's NOCASE).
+
+## D240. A course's page is its room: classmates' questions, the tutor first (2026-12-10)
+
+The owner chose A and B of the proposals to make the app "every student's headquarters", the community playing a large
+part: "A. a course's room: one page per course with everything (Moodle files, cards, classmates' notes, the tutor, who
+studies it now)"; "B. questions and answers per lecture: classmates of the same course answer; the tutor answers first
+from the files".
+
+**Chosen.**
+- **The room is the course's page**, not a new one: it already held the plan, the weeks, the materials, the cards and
+  the notes (D88, D174, D208). A bar under its title goes to each part, and a new part, Classmates, holds the rest: who
+  among the people the student follows studies the course now (Studying now, D108), a question to its classmates, its
+  questions, and "Ask your own AI" (D238).
+- **A question is a post of its own kind**, so the network's rules hold without new ones: who sees it (everyone or
+  followers; never only oneself), reports, blocks, hiding. It has its course, a lecture or topic (picked from the
+  course's topics or typed) and the words. Answers are comments; its asker marks one "It helped", as an author accepts a
+  fix (D141); "Me too" is the kudos. It is listed on every page of a course of that name, the asker's university's
+  questions first, and in Explore's kinds; not in the diary.
+- **The tutor answers first**: with AI on, the question goes to the coach as a tutor (D238) with the course and lecture
+  named, so the course's files are read; its sheet (answer, points, questions to test oneself, the files read) is kept
+  with the question, labelled as written by AI, for everyone who sees it. A declined answer, or AI off, leaves it to
+  classmates. It counts as one of the coach's answers of the day. A question is checked before the tutor is asked.
+
+**Rejected.** A separate room page beside the course's (two places for one course). Waiting hours before the tutor
+answers (a quiz is tomorrow; and a scheduler for it). Matching classmates by a shared course list across plans: there
+is none, each student names their courses; the name and the university are what is known.
+
+**Disclosed.** A course named differently by two students ("Algebra 3", "Algèbre III") makes two rooms. The tutor ran
+against a fake provider only. Nobody is told when their question is answered yet. The privacy page says questions and
+the tutor's answers are kept and shown (the owner's to approve, C2).

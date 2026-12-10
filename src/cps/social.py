@@ -21,7 +21,7 @@ import re
 import secrets
 import sqlite3
 import struct
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
@@ -32,7 +32,7 @@ from .store import LEAVE_GROUPS, Store
 VISIBILITIES = ("me", "followers", "everyone")
 # Notes may also go to one study group (D85): its members only, while the author is one.
 GROUP = "group"
-KINDS = ("session", "explain", "notes", "method")
+KINDS = ("session", "explain", "notes", "method", "question")
 MAX_PHOTOS = 4
 MAX_NOTE_PHOTOS = 8  # a page of notes per photo; a set of notes has more pages (D26)
 MAX_PHOTO_BYTES = 3 * 1024 * 1024
@@ -47,6 +47,9 @@ LIMITS["body"] = 20_000  # notes written as text (D85)
 # D229: a study method a student writes, in the shape of the app's own (D225, `studymethods`): a
 # name, two to five steps, each with its minutes and what to do in it, and why it works for them.
 LIMITS.update(name=60, step=40, what=160, why=400)
+# D240: a question to a course's classmates: its lecture or topic, and the question.
+LIMITS.update(lecture=80, question=600)
+TUTOR_POINTS, TUTOR_CHECKS, TUTOR_SOURCES = 10, 5, 6  # the tutor's first answer, as the coach gives it
 METHOD_STEPS = (2, 5)  # the fewest and the most steps; Focus ticks off five at most (D178)
 METHOD_STEP_MINUTES = 120
 # The method a session followed (D225): one of the app's by its key, or a student's (D229), "c-" and
@@ -228,7 +231,7 @@ _COLUMNS = "id, token, kind, created, day, visibility, data, hidden"
 
 def _text(value: str, field: str, required: bool = False) -> str:
     """A field's text, checked: one line, except a note, an explanation or why a method works."""
-    lines = field in ("note", "text", "simple", "why")
+    lines = field in ("note", "text", "simple", "why", "question")
     value = str(value or "").strip() if lines else " ".join(str(value or "").split())
     if required and not value:
         empty = _("say what you studied") if field in ("course", "concept") else _("write something")
@@ -391,6 +394,17 @@ def create_post(
             raise SocialError(_("a method has from {least} to {most} steps", least=least, most=most))
         clean["steps"] = steps
         clean["why"] = _text(data.get("why", ""), "why")
+    elif kind == "question":
+        # D240: a question to the course's classmates, on one of its lectures or topics, and
+        # the tutor's first answer when AI wrote one (`_tutor_answer`). Asked of others only.
+        if photos:
+            raise SocialError(_("a question has no photos"))
+        if visibility not in ("everyone", "followers"):
+            raise SocialError(_("a question is asked of your classmates or of your followers"))
+        clean.update(question_fields(data))
+        tutor = _tutor_answer(data.get("tutor"))
+        if tutor:
+            clean["tutor"] = tutor
     else:
         clean["concept"] = _text(data.get("concept", ""), "concept", required=True)
         clean["course"] = _text(data.get("course", ""), "course")
@@ -412,6 +426,39 @@ def create_post(
         )
         db.executemany("INSERT INTO photos (name, post) VALUES (?, ?)", [(n, post.id) for n in names])
     return post
+
+
+def question_fields(data: Mapping[str, object]) -> dict:
+    """D240: a question's course, lecture or topic, and words, checked."""
+    question = _text(str(data.get("question") or ""), "question", required=True)
+    if len(question) < 3:
+        raise SocialError(_("ask a question in a few words"))
+    return {
+        "course": _text(str(data.get("course") or ""), "course", required=True),
+        "lecture": _text(str(data.get("lecture") or ""), "lecture"),
+        "question": question,
+    }
+
+
+def _tutor_answer(given: object) -> dict | None:
+    """D240: the tutor's first answer to a question as a post keeps it: its answer, its
+    points, its questions to test oneself and the files it read, cut to the coach's limits."""
+    if not isinstance(given, dict) or not str(given.get("answer") or "").strip():
+        return None
+
+    def words(value: object, most: int) -> str:
+        return " ".join(str(value or "").split())[:most]
+
+    return {
+        "answer": words(given.get("answer"), 1200),
+        "points": [words(p, 300) for p in list(given.get("points") or [])[:TUTOR_POINTS] if words(p, 300)],
+        "check": [
+            {"question": words(c.get("question"), 300), "answer": words(c.get("answer"), 600)}
+            for c in list(given.get("check") or [])[:TUTOR_CHECKS]
+            if isinstance(c, dict) and words(c.get("question"), 300) and words(c.get("answer"), 600)
+        ],
+        "sources": [words(x, 120) for x in list(given.get("sources") or [])[:TUTOR_SOURCES] if words(x, 120)],
+    }
 
 
 def get_post(store: Store, post_id: str) -> Post | None:
@@ -889,6 +936,32 @@ def posts_by(store: Store, viewer: str, author: str, limit: int = 30) -> list[Po
     return [p for p in map(_row, rows) if may_see(store, viewer, p)][:limit]
 
 
+def questions_on(store: Store, viewer: str, course: str, limit: int = 20) -> list[Post]:
+    """D240: the questions asked on a course (its name, ignoring case and spaces) that
+    `viewer` may see, their own among them: those of the viewer's university first,
+    then the newest; never hidden, nor across a block."""
+    me = get_profile(store, viewer)
+    with store.connection() as db:
+        rows = db.execute(
+            f"""
+            SELECT {", ".join("p." + c.strip() for c in _COLUMNS.split(","))} FROM posts p
+            LEFT JOIN profiles a ON a.token = p.token
+            WHERE p.kind = 'question'
+              AND LOWER(TRIM(json_extract(p.data, '$.course'))) = LOWER(TRIM(:course))
+              AND (p.token = :v OR (p.hidden = 0 AND p.visibility != 'me'))
+            ORDER BY (:uni != '' AND LOWER(COALESCE(a.university, '')) = LOWER(:uni)) DESC, p.created DESC
+            LIMIT :n
+            """,
+            {
+                "v": viewer,
+                "course": " ".join(course.split()),
+                "uni": me.university if me else "",
+                "n": limit * 3,
+            },
+        ).fetchall()
+    return [p for p in map(_row, rows) if may_see(store, viewer, p)][:limit]
+
+
 def methods_for(store: Store, viewer: str, limit: int = 60) -> list[Post]:
     """D229: the study methods students wrote that `viewer` may see, their own among them, newest
     first: shared with everyone, or with followers and followed, never hidden nor across a block."""
@@ -1349,6 +1422,19 @@ def comment_counts(store: Store, post_ids: Iterable[str]) -> dict[str, int]:
         )
 
 
+def helped_answers(store: Store, post_ids: Iterable[str]) -> set[str]:
+    """D240: the questions among `post_ids` whose asker marked an answer that helped."""
+    ids = list(post_ids)
+    if not ids:
+        return set()
+    marks = ",".join("?" * len(ids))
+    with store.connection() as db:
+        rows = db.execute(
+            f"SELECT DISTINCT post FROM comments WHERE hidden = 0 AND accepted = 1 AND post IN ({marks})", ids
+        ).fetchall()
+    return {r[0] for r in rows}
+
+
 def delete_comment(store: Store, token: str, comment_id: str) -> bool:
     """A comment goes when its author deletes it, or the author of the post."""
     with store.connection() as db:
@@ -1428,17 +1514,19 @@ def fixes_of(store: Store, post_ids: Iterable[str]) -> dict[str, tuple[int, int]
 def accept_fix(store: Store, token: str, comment_id: str) -> bool:
     """The post's author accepts a fix suggested to it, or takes the acceptance back;
     True if accepted (D141). Accepting changes nothing in the post: it shows readers
-    the correction stands, above the other comments."""
+    the correction stands, above the other comments. D240: on a question, its asker
+    marks an answer that helped the same way."""
     with store.connection() as db:
         row = db.execute(
-            "SELECT c.kind, c.accepted, c.hidden, p.token FROM comments c JOIN posts p ON p.id = c.post "
-            "WHERE c.id = ?",
+            "SELECT c.kind, c.accepted, c.hidden, p.token, p.kind, c.token FROM comments c "
+            "JOIN posts p ON p.id = c.post WHERE c.id = ?",
             (comment_id,),
         ).fetchone()
         if row is None or row[3] != token:
             raise SocialError(_("only the post's author accepts a fix to it"))
-        kind, accepted, hidden, _author = row
-        if kind != "fix" or hidden:
+        kind, accepted, hidden, _author, post_kind, writer = row
+        answer = post_kind == "question" and kind == "comment" and writer != token
+        if (kind != "fix" and not answer) or hidden:
             raise SocialError(_("only a fix suggested to your post can be accepted"))
         db.execute("UPDATE comments SET accepted = ? WHERE id = ?", (0 if accepted else 1, comment_id))
     return not accepted

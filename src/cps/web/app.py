@@ -226,6 +226,8 @@ NETWORK_NOTICES = {
     "shared": "Posted. Classmates can now tell you it's right, or suggest a fix.",
     "method": "Shared. Classmates can follow it in Focus, mark it helpful and comment on it.",
     "fix": "Fix sent. The author can accept it.",
+    # D240: a question to a course's classmates.
+    "asked": "Asked. Your classmates of this course see it; their answers come here.",
     "left": "You have left the network. Your diary is still here, visible only to you.",
     "reported": "Thank you. The report is with the owner of this service.",
     "blocked": "Blocked. Neither of you sees the other any more; undo it in People.",
@@ -3697,6 +3699,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D214: why Moodle could not be read for this course, with the ways out; D215: or
             # where its reading stands, queued or under way
             moodle_state=service.moodle_reading(store, subscription, view["course"], config.clock()),
+            # D240: the course's room: its classmates, their questions and the tutor.
+            room=service.course_room(store, subscription, view["course"], config.clock()),
             tab="courses",
             exam_row=exam,
             values=values,
@@ -4105,6 +4109,24 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not rows:
             return RedirectResponse(f"/p/{token}/settings/exams?saved=removed", 303)
         return RedirectResponse(f"/p/{token}/courses/{index}?saved=exam#exam", 303)
+
+    @app.post("/p/{token}/courses/{index}/ask")
+    async def course_ask(request: Request, token: str, index: int) -> Response:
+        """D240: a question to the course's classmates, the tutor answering first with AI on;
+        its own page opens, with the tutor's answer and room for classmates' answers."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=5)
+        fields = {k: str(v) for k, v in form.items()}
+        try:
+            course = service.course_view(store, subscription, index, config.clock())["course"]
+            post = service.ask_question(store, subscription, {**fields, "course": course}, now=config.clock())
+        except service.ServiceError as error:
+            return course_page(request, subscription, index, 400, error=str(error), asked=fields)
+        return RedirectResponse(f"/p/{token}/post/{post.id}?saved=asked", 303)
 
     @app.post("/p/{token}/courses/{index}/links")
     async def course_link(request: Request, token: str, index: int) -> Response:
