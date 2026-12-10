@@ -20,19 +20,16 @@
       </tbody>
     </table>
   </section>
+  {# D242 (the owner's F): the five places of the phone's bar, in its order; what the sidebar
+     listed besides lives in them: Focus in Today, the flashcards and the tutor in Courses
+     (the cards due counted on it), the to-do, progress, tips, the map and settings in You. #}
+  {% set place = {"focus": "today", "cards": "courses", "coach": "courses", "tasks": "you", "tips": "you", "progress": "you", "settings": "you", "connect": "you"}.get(tab, tab) %}
   <nav class="side-nav" aria-label="{{ _('Sections') }}">
-    {{ item("", _("Today"), tab == "today", "sun") }}
-    {{ item("/week", _("Calendar"), tab == "calendar", "calendar") }}
-    {# D153: Community among the main sections, after the calendar (the owner, 2026-11-19:
-       "community is at the very bottom it could be easier to reach"); the map stays below. #}
-    {{ item("/community", _("Community"), tab == "community" and not here.endswith("/map"), "users") }}
-    {# D213: the courses and their study plans, a section of their own, not only a heading;
-       after Community, which D153 put third. #}
-    {{ item("/courses", _("Courses"), tab == "courses", "book-open-text") }}
-    {{ item("/focus", _("Focus"), tab == "focus", "timer") }}
-    {{ item("/cards", _("Flashcards"), tab == "cards", "layers", sidebar.cards_due) }}
-    {{ item("/todo", _("To-do"), tab == "tasks", "list-checks") }}
-    {{ item("/progress", _("Progress"), tab == "progress", "chart-column") }}
+    {{ item("", _("Today"), place == "today", "sun") }}
+    {{ item("/week", _("Calendar"), place == "calendar", "calendar") }}
+    {{ item("/courses", _("Courses"), place == "courses", "book-open-text", sidebar.cards_due) }}
+    {{ item("/community", _("Community"), place == "community", "users") }}
+    {{ item("/you", _("You"), place == "you", "circle-user") }}
   </nav>
   <section class="side-courses" aria-labelledby="side-courses-title">
     <h2 class="side-title" id="side-courses-title"><a href="/p/{{ token }}/courses">{{ _("Your courses") }}</a></h2>
@@ -47,12 +44,9 @@
     {% endif %}
   </section>
   <nav class="side-nav" aria-label="{{ _('More') }}">
-    {# D163: the student's Moodle; before it is known, where to give it. #}
+    {# D163: the student's Moodle, where the courses' files come from; before it is known,
+       where to give it. The rest of what was here is in You (D242). #}
     {% if sidebar.moodle %}<a href="{{ sidebar.moodle.dashboard }}" rel="noopener noreferrer" target="_blank">{{ lucide('graduation-cap') }}<span class="grow">{{ _("Moodle") }}</span><span class="side-out" aria-hidden="true">↗</span></a>
     {% else %}{{ item("/settings/exams#deadlines", _("Moodle"), False, "graduation-cap") }}{% endif %}
-    {{ item("/map", _("Who's studying where"), here.endswith("/map"), "map-pin") }}
-    {{ item("/tips", _("Study tips"), tab == "tips", "lightbulb") }}
-    {{ item("/you", _("You"), tab == "you", "circle-user") }}
-    {{ item("/settings", _("Settings"), tab == "settings", "settings") }}
   </nav>
 </aside>

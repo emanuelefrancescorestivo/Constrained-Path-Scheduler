@@ -158,6 +158,26 @@
     {% endif %}
   </div>
 
+  {# D241 (the owner's D): the session studied together. A room's link for WhatsApp; who is in
+     and the minutes left, kept up by the heartbeat (focus.js); leaving keeps the session. #}
+  <section class="card focus-room" id="room" aria-labelledby="room-title">
+  {% if room and room.open %}
+    <div class="room-head"><h2 id="room-title">{{ _("Studying together") }}</h2><span>{{ _("ends at {time}", time=room.ends) }} · <span id="room-left" data-words="{{ _('{n} min left') }}">{{ _("{n} min left", n=room.left) }}</span></span></div>
+    <p class="room-who" id="room-who" data-someone="{{ _('a classmate') }}">{% for p in room.people %}{% if p.handle %}@{{ p.handle }}{% else %}{{ _("a classmate") }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+    {% set words = _("Study {course} with me now on Repetita, same timer: {link}", course=room.course, link=room_url) %}
+    <p class="room-send">
+      <a class="btn btn-primary btn-sm" href="https://wa.me/?text={{ words | urlencode }}" rel="noopener noreferrer" target="_blank">{{ _("WhatsApp") }}</a>
+      <button type="button" class="btn btn-sm" data-share data-share-text="{{ words }}" hidden>{{ _("Share") }}</button>
+      <button type="button" class="btn btn-sm" data-copy="#room-link" hidden>{{ _("Copy the link") }}</button>
+      <textarea id="room-link" hidden readonly>{{ room_url }}</textarea>
+    </p>
+    <form method="post" action="/p/{{ token }}/focus/room/leave"><button type="submit" class="btn btn-plain btn-sm">{{ _("Leave the room") }}</button></form>
+  {% else %}
+    <div class="room-head"><h2 id="room-title">{{ _("Study together") }}</h2></div>
+    <p class="hint">{{ _("A link to send on WhatsApp: classmates join with their own plan, and you all end at the same time.") }}</p>
+    <form method="post" action="/p/{{ token }}/focus/room"><button type="submit" class="btn btn-tinted btn-sm">{{ lucide('users') }} {{ _("Open a room") }}</button></form>
+  {% endif %}
+  </section>
   {# D238: under the steps, as a tool of the session; above, it pushed the clock down. #}
   {% if focus.elsewhere %}{% with e = focus.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
 

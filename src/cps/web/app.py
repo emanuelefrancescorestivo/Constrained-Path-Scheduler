@@ -226,6 +226,8 @@ NETWORK_NOTICES = {
     "shared": "Posted. Classmates can now tell you it's right, or suggest a fix.",
     "method": "Shared. Classmates can follow it in Focus, mark it helpful and comment on it.",
     "fix": "Fix sent. The author can accept it.",
+    # D240: a question to a course's classmates.
+    "asked": "Asked. Your classmates of this course see it; their answers come here.",
     "left": "You have left the network. Your diary is still here, visible only to you.",
     "reported": "Thank you. The report is with the owner of this service.",
     "blocked": "Blocked. Neither of you sees the other any more; undo it in People.",
@@ -2065,6 +2067,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             else [],
             cheers=service.cheers_view(store, subscription),
             cheered=cheered[:40],
+            # D241: the room the session is studied in, with its link to send.
+            room=service.study_room_view(store, subscription, config.clock()) if running else None,
+            room_url=f"{base(request)}/r/{running.get('room')}" if running.get("room") else "",
             aim_ideas=service.aim_ideas(focus_now.get("suggested")),
             # D225: the study method to start with; D229 a student's, while it may be seen.
             method=service.method_of(method[:40], store, subscription),
@@ -2295,7 +2300,77 @@ def create_app(config: Config | None = None) -> FastAPI:
         answer = {k: view.get(k) for k in keys}
         # D178: who cheered the student during this session, for the page to say.
         answer["cheers"] = [p["handle"] for p in service.cheers_view(store, fresh)] if fresh else []
+        # D241: who is in the room now, and its minutes left.
+        room = service.study_room_view(store, fresh, config.clock()) if fresh else None
+        if room is not None:
+            answer["room"] = {"people": [p["handle"] for p in room["people"]], "left": room["left"]}
         return JSONResponse(answer)
+
+    @app.post("/p/{token}/focus/room")
+    async def focus_room(request: Request, token: str) -> Response:
+        """D241: the running session opened as a room, its link ready to send."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.open_study_room(store, current, config.clock()),
+            "room opened",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus#room", 303)
+
+    @app.post("/p/{token}/focus/room/leave")
+    async def focus_room_leave(request: Request, token: str) -> Response:
+        """D241: out of the room; the session goes on."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.leave_study_room(store, current, config.clock()),
+            "room left",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
+
+    @app.get("/r/{code}", response_class=HTMLResponse)
+    def room_link(request: Request, code: str) -> Response:
+        """D241: a study room as anyone with its link sees it: its course, how many are in and the
+        minutes left, and the way in with the plan this device remembers (invite.js)."""
+        view = service.study_room_public(store, code[:20], config.clock())
+        if view is None:
+            message = service.translate("this link was taken down or has expired")
+            return unlisted(
+                page(request, "message.html", 404, title=service.translate("Not found"), message=message)
+            )
+        return unlisted(page(request, "room.html", view=view, palette=dict(service.PALETTE_START)))
+
+    @app.get("/p/{token}/room/{code}", response_class=HTMLResponse)
+    def room_page(request: Request, token: str, code: str) -> Response:
+        """D241: a room seen from one's own plan, one tap from joining it."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.study_room_public(store, code[:20], config.clock())
+        if view is None:
+            return page(
+                request,
+                "message.html",
+                404,
+                title=service.translate("Not found"),
+                message=service.translate("this link was taken down or has expired"),
+                token=token,
+            )
+        if (subscription.options.get("focus") or {}).get("room") == view["code"]:
+            return RedirectResponse(f"/p/{token}/focus#room", 303)
+        running = (subscription.options.get("focus") or {}).get("course")
+        return page(request, "room.html", token=token, view=view, running=running, tab="focus")
+
+    @app.post("/p/{token}/room/{code}/join")
+    async def room_join(request: Request, token: str, code: str) -> Response:
+        """D241: in the room, with the session running or one started on its course."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.join_study_room(store, current, code[:20], config.clock()),
+            "room joined",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus#room", 303)
 
     @app.post("/p/{token}/focus/finish")
     async def focus_finish(request: Request, token: str) -> Response:
@@ -3483,6 +3558,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             request,
             "courses.html",
             token=token,
+            cards_due=service.cards_due(store, subscription, config.clock()),  # D242: the cards, in Courses
             moodle_guide=service.moodle_guide_view(subscription, store=store, now=config.clock()),  # D209
             hub=service.plan_hub(store, subscription, config.clock()),  # D213
             # D214: this week, course by course (C), or the whole semester (B)
@@ -3697,6 +3773,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D214: why Moodle could not be read for this course, with the ways out; D215: or
             # where its reading stands, queued or under way
             moodle_state=service.moodle_reading(store, subscription, view["course"], config.clock()),
+            # D240: the course's room: its classmates, their questions and the tutor.
+            room=service.course_room(store, subscription, view["course"], config.clock()),
             tab="courses",
             exam_row=exam,
             values=values,
@@ -4105,6 +4183,24 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not rows:
             return RedirectResponse(f"/p/{token}/settings/exams?saved=removed", 303)
         return RedirectResponse(f"/p/{token}/courses/{index}?saved=exam#exam", 303)
+
+    @app.post("/p/{token}/courses/{index}/ask")
+    async def course_ask(request: Request, token: str, index: int) -> Response:
+        """D240: a question to the course's classmates, the tutor answering first with AI on;
+        its own page opens, with the tutor's answer and room for classmates' answers."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=5)
+        fields = {k: str(v) for k, v in form.items()}
+        try:
+            course = service.course_view(store, subscription, index, config.clock())["course"]
+            post = service.ask_question(store, subscription, {**fields, "course": course}, now=config.clock())
+        except service.ServiceError as error:
+            return course_page(request, subscription, index, 400, error=str(error), asked=fields)
+        return RedirectResponse(f"/p/{token}/post/{post.id}?saved=asked", 303)
 
     @app.post("/p/{token}/courses/{index}/links")
     async def course_link(request: Request, token: str, index: int) -> Response:

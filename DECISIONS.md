@@ -9463,3 +9463,76 @@ first). An undo: it would keep deleted cards somewhere, against deleting meaning
 **Disclosed.** The cards made before have no topic: they are under "No topic" until ticked and moved. The notes'
 subject was checked against a fake provider only. A topic's spelling is matched without regard to case for Latin
 letters only (SQLite's NOCASE).
+
+## D240. A course's page is its room: classmates' questions, the tutor first (2026-12-10)
+
+The owner chose A and B of the proposals to make the app "every student's headquarters", the community playing a large
+part: "A. a course's room: one page per course with everything (Moodle files, cards, classmates' notes, the tutor, who
+studies it now)"; "B. questions and answers per lecture: classmates of the same course answer; the tutor answers first
+from the files".
+
+**Chosen.**
+- **The room is the course's page**, not a new one: it already held the plan, the weeks, the materials, the cards and
+  the notes (D88, D174, D208). A bar under its title goes to each part, and a new part, Classmates, holds the rest: who
+  among the people the student follows studies the course now (Studying now, D108), a question to its classmates, its
+  questions, and "Ask your own AI" (D238).
+- **A question is a post of its own kind**, so the network's rules hold without new ones: who sees it (everyone or
+  followers; never only oneself), reports, blocks, hiding. It has its course, a lecture or topic (picked from the
+  course's topics or typed) and the words. Answers are comments; its asker marks one "It helped", as an author accepts a
+  fix (D141); "Me too" is the kudos. It is listed on every page of a course of that name, the asker's university's
+  questions first, and in Explore's kinds; not in the diary.
+- **The tutor answers first**: with AI on, the question goes to the coach as a tutor (D238) with the course and lecture
+  named, so the course's files are read; its sheet (answer, points, questions to test oneself, the files read) is kept
+  with the question, labelled as written by AI, for everyone who sees it. A declined answer, or AI off, leaves it to
+  classmates. It counts as one of the coach's answers of the day. A question is checked before the tutor is asked.
+
+**Rejected.** A separate room page beside the course's (two places for one course). Waiting hours before the tutor
+answers (a quiz is tomorrow; and a scheduler for it). Matching classmates by a shared course list across plans: there
+is none, each student names their courses; the name and the university are what is known.
+
+**Disclosed.** A course named differently by two students ("Algebra 3", "Algèbre III") makes two rooms. The tutor ran
+against a fake provider only. Nobody is told when their question is answered yet. The privacy page says questions and
+the tutor's answers are kept and shown (the owner's to approve, C2).
+
+## D241. Studying together from a link: a focus session's room (2026-12-10)
+
+The owner chose D: "studying together live: a Focus session shared by a WhatsApp link, with the same timer and who is in
+shown". Studying now (D108) shows who studies; nobody could study with them.
+
+**Chosen.**
+- **A running session opens a room**, from its card on the focus page: a link to send on WhatsApp (its words written:
+  "Study {course} with me now on Repetita, same timer: {link}"), by the phone's share sheet, or copied. The room lasts
+  until the session's length ends, or three hours from now without one; twelve people at most.
+- **A classmate joins with their own plan**: the link's page (`/r/<code>`) offers the plan this device remembers
+  (as a group's invitation does, D40), and the room's page on their plan joins in one tap. A session they have
+  running goes in the room; otherwise one starts on the room's course with no length of its own. Each keeps their own
+  clock, minutes, rewards and diary; the room gives everyone the same end, its countdown and who is in, kept up by the
+  focus page's heartbeat.
+- **Leaving** keeps the session going, alone; finishing or cancelling it leaves the room too.
+- **Anyone with the link** sees the course, how many are in and the minutes left, never who; the page is not listed
+  nor cached (as D233's). Inside, people show by their handle, "a classmate" without one. Someone blocked either way
+  is refused. A deleted plan takes the rooms it opened.
+
+**Rejected.** One clock for everyone, started by the host: the app's lengths are fixed (D67) and a late joiner would
+start mid-way; the shared end does the work. Live audio or video: another kind of app, and of privacy. Chat in the room:
+the focus page is for focusing; the room's course has its questions (D240).
+
+**Disclosed.** The list of who is in is as fresh as the heartbeat (a page in the background beats less often). A room's
+link works for anyone who has it until the room ends; there is no taking it down but leaving.
+
+## D242. Five places, on a laptop as on a phone (2026-12-10)
+
+The owner chose F: "simplify the menu: five places (Today, Calendar, Courses with the cards, files and tutor inside,
+Community, You)". The phone's bar had the five since D97; the laptop's sidebar (D136) listed thirteen: the five, Focus,
+Flashcards, To-do, Progress, Moodle, the map, the tips, Settings.
+
+**Chosen.** The sidebar's sections are the phone's five, in its order (Today, Calendar, Courses, Community, You), above
+the courses' list and Moodle, where the courses' files come from (D163). Each page marks the place it lives in: Focus in
+Today, the flashcards and the coach as tutor in Courses, the to-do, progress, tips and settings in You, the map in
+Community. The cards due are counted on Courses. Courses opens with what one studies with: Flashcards (with the cards
+due), Ask the tutor and Classmates' notes, one tap each.
+
+**Rejected.** Dropping Moodle's row: the student's Moodle is where every course's file comes from, outside the app, and
+one row away is what D163 asked for. A sixth place for Focus: it starts from Today's next session and from each course.
+
+**Disclosed.** Focus, the flashcards and the to-do are a tap further on a laptop than before (as they were on a phone).

@@ -4,6 +4,13 @@
 
 ### Changed
 
+- Five places on a laptop as on a phone: Today, Calendar, Courses (with the flashcards and the tutor), Community,
+  You (DECISIONS.md D242).
+- Study together: a focus session opens a room with a link for WhatsApp; classmates join with their own plan,
+  everyone sees who is in and the same end (DECISIONS.md D241).
+- A course's page is its room: a bar to each part, who you follow studying it now, questions to its classmates
+  with the tutor answering first from your files (AI on), answers and the one that helped, and your own AI a tap
+  away (DECISIONS.md D240).
 - Flashcards by topic: each card on a lecture or chapter, a course's cards listed and reviewed by topic, and the
   cards ticked moved to another topic or deleted at once (DECISIONS.md D239).
 - The coach tutors a course's content: what matters and questions to test yourself, from the course's files when it
@@ -78,6 +85,8 @@
 
 - The notes page frees its field at once after each line (AUDIT.md item 168).
 - The calendar no longer freezes at each new week or view: its labels are measured all at once (AUDIT.md item 169).
+- Pages answer faster (Today 64 to 38 ms on the server, Progress 62 to 33) and arrive in 0.18 s rather than 0.32 s
+  (AUDIT.md item 170).
 - Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
   sticking out of the cards (AUDIT.md item 166).
 - A failed AI call says why on the owner's error log (AUDIT.md item 167).

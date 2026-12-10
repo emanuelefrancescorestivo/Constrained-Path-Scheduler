@@ -82,21 +82,37 @@ def web(tmp_path):
 
 
 # D195: the to-do page took Tasks' place in the sidebar; Tasks' page is reached from it.
-SECTIONS = ("", "/week", "/focus", "/cards", "/todo", "/progress")
-SECTIONS += ("/community", "/map", "/tips", "/you", "/settings")
+# D242 (the owner's F): the sidebar's places are the phone's five; each page marks the place
+# it lives in: Focus in Today, the flashcards in Courses, the map in Community, the rest in You.
+PLACES = ("", "/week", "/courses", "/community", "/you")
+SECTIONS = {
+    "": "",
+    "/week": "/week",
+    "/focus": "",
+    "/cards": "/courses",
+    "/todo": "/you",
+    "/progress": "/you",
+}
+SECTIONS |= {
+    "/community": "/community",
+    "/map": "/community",
+    "/tips": "/you",
+    "/you": "/you",
+    "/settings": "/you",
+}
 
 
 def test_every_page_of_a_plan_has_the_sidebar_with_its_section_marked(web, tmp_path):
     token = _plan(tmp_path).token
-    for path in SECTIONS:
+    for path, place in SECTIONS.items():
         page = unescape(web.get(f"/p/{token}{path}").text)
         assert "has-sidebar" in page and '<aside class="sidebar"' in page, path
         opens = page.index('<aside class="sidebar"')
         side = page[opens : page.index("</aside>", opens)]
-        for other in SECTIONS:
+        for other in PLACES:
             assert f'href="/p/{token}{other}"' in side, (path, other)
         current = side.split('aria-current="page"')[0].rsplit("<a ", 1)[1]
-        assert f'href="/p/{token}{path}"' in current, path
+        assert f'href="/p/{token}{place}"' in current, path
     course = unescape(web.get(f"/p/{token}/courses/0").text)
     side = course[course.index('<aside class="sidebar"') :]
     assert f'href="/p/{token}/courses/0" class="c' in side

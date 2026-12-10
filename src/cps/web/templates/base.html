@@ -48,7 +48,8 @@
    lives in one of them, and the tab bar shows which. While setting up there is one way
    forward and nothing else: no tabs, no "+", no Spark (`bare`). #}
 {% set bare = setup or new %}
-{% set section = {"focus": "today", "tasks": "you", "cards": "you", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
+{# D242: the flashcards and the tutor are in Courses. #}
+{% set section = {"focus": "today", "tasks": "you", "cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
 <header class="topbar">
   {% if token and bare %}<span class="brand"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</span>
   {% elif token %}<a class="brand" href="/p/{{ token }}/open"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</a>

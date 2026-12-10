@@ -883,6 +883,12 @@ class PlanSettings:
         return out
 
 
+# AUDIT.md item 170: the reports last built from a plan's saved form, by its identity (`from_dict`).
+_REPORTS: dict[int, tuple[Mapping, PlanReport]] = {}
+_REPORTS_KEPT = 32
+_REPORTS_LOCK = threading.Lock()
+
+
 @dataclass(frozen=True)
 class PlanReport:
     """A plan: what to study when, why, and how likely it is to work.
@@ -924,6 +930,24 @@ class PlanReport:
 
     @classmethod
     def from_dict(cls, data: Mapping) -> PlanReport:
+        """The report a plan's saved form describes. AUDIT.md item 170: a page asked for it twenty
+        to thirty times, rebuilding it each time (a quarter to a half of the server's time on a
+        page). A saved form is never changed in place (a change makes a new subscription) and a
+        report is immutable, so the last reports built are kept by the identity of the form they
+        were built from, and given again only for that same form."""
+        with _REPORTS_LOCK:
+            kept = _REPORTS.get(id(data))
+        if kept is not None and kept[0] is data:
+            return kept[1]
+        report = cls._built(data)
+        with _REPORTS_LOCK:
+            _REPORTS[id(data)] = (data, report)
+            while len(_REPORTS) > _REPORTS_KEPT:
+                _REPORTS.pop(next(iter(_REPORTS)))
+        return report
+
+    @classmethod
+    def _built(cls, data: Mapping) -> PlanReport:
         try:
             settings = dict(data["settings"])
             settings["start"] = date.fromisoformat(settings["start"])
@@ -8968,6 +8992,79 @@ def method_of(
     return _shared_method_words(post)
 
 
+QUESTIONS_SHOWN = 12  # D240: the questions a course's page lists, the viewer's university's first
+
+
+def ask_question(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    form: Mapping[str, str],
+    *,
+    now: datetime | None = None,
+    provider: _ai.Provider | None = None,
+) -> social.Post:
+    """D240: a question to the course's classmates, on one of its lectures or topics. With AI on,
+    the tutor answers first, as the coach does (D238), from the course's files the question
+    names; that answer is one of the coach's of the day and is kept with the question for
+    everyone who sees it. Asked of everyone, or of the student's followers."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    if social.get_profile(where, subscription.token) is None:
+        raise InvalidInput(_("to ask your classmates, choose a handle in your profile first"))
+    visibility = "followers" if form.get("visibility") == "followers" else "everyone"
+    # Checked before the tutor is asked: a question refused costs nothing.
+    data: dict = _social(lambda: social.question_fields(form))
+    if ai_on(subscription):
+        named = " · ".join(x for x in (data["course"], data["lecture"]) if x)
+        answer = coach(
+            store, subscription, f"{named}: {data['question']}"[:COACH_MAX], now=now, provider=provider
+        )
+        if answer["by"] == "ai" and not answer["declined"]:
+            data["tutor"] = {k: answer[k] for k in ("answer", "points", "check", "sources")}
+    day = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    post: social.Post = _social(
+        lambda: social.create_post(
+            where, subscription.token, "question", day=day, visibility=visibility, data=data, now=now
+        )
+    )
+    log_event(store, subscription.token, "question", "tutor" if "tutor" in data else "classmates")
+    return post
+
+
+def course_room(
+    store: str | os.PathLike, subscription: Subscription, course: str, now: datetime | None = None
+) -> dict:
+    """D240: a course's room on its page: its questions to classmates, each with its answers
+    and whether one helped; the people the student follows who study it now; the lectures and
+    topics a question can be on; and the student's own AI, a tap away (D238)."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    zone = _zone(subscription.options["tz"])
+    token = subscription.token
+    asked = social.questions_on(where, token, course, limit=QUESTIONS_SHOWN)
+    cards = _cards(where, token, asked, now, zone)
+    answers = social.comment_counts(where, [p.id for p in asked])
+    helped = social.helped_answers(where, [p.id for p in asked])
+    for card in cards:
+        card["answers"] = answers.get(card["id"], 0)
+        card["helped"] = card["id"] in helped
+    key = course_key(course)
+    studying = [
+        {"person": person.public(), "minutes": max(0, round((now - started).total_seconds() / 60))}
+        for person, on, started in social.present_followed(where, token, now)
+        if course_key(on) == key
+    ]
+    return {
+        "course": course,
+        "questions": cards,
+        "studying": studying,
+        "lectures": card_topics(subscription, course, flashcards.of(where, token, course)),
+        "can_ask": social.get_profile(where, token) is not None,
+        "ai": ai_on(subscription) and _ai.coach_from_env() is not None,
+        "elsewhere": ask_elsewhere(course),
+    }
+
+
 def share_method(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -10880,6 +10977,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             elsewhere=ask_elsewhere(
                 ": ".join(x for x in (str(focus["course"]), str(focus.get("aim") or "")) if x)
             ),
+            room_code=str(focus.get("room") or ""),  # D241: the room it is studied in, if any
             steps=steps,
             steps_done=sum(1 for x in steps if x.get("done")),
             steps_most=FOCUS_STEPS_MOST,
@@ -11594,6 +11692,8 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         card["cards_from"] = bool(d.get("body") or d.get("pdf_text")) and viewer is not None
     if post.kind == "method":
         card["method"] = _shared_method_words(post)  # D229
+    if post.kind == "question":
+        card["tutor"] = d.get("tutor") or None  # D240: the tutor's first answer, when AI wrote one
     if post.kind == "session":
         effort = int(d.get("effort", 0))
         card["work"] = work_kind(str(d.get("title", "")))
@@ -11652,7 +11752,10 @@ def diary_view(store: str | os.PathLike, subscription: Subscription, now: dateti
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
     # A study method (D229) is not something done on a day: it lives on the methods page.
-    posts = [p for p in social.posts_of(_store(store), subscription.token) if p.kind != "method"]
+    # D240: a question to classmates lives on its course's page, not in the diary.
+    posts = [
+        p for p in social.posts_of(_store(store), subscription.token) if p.kind not in ("method", "question")
+    ]
     monday = _progress.monday(now.astimezone(zone).date())
     week = [p for p in posts if p.kind == "session" and date.fromisoformat(p.day) >= monday]
     efforts = [int(p.data["effort"]) for p in week]
@@ -11980,14 +12083,27 @@ def post_view(
                 "mine": c.token == subscription.token,
                 "kind": c.kind,  # "comment" or "fix" (D141)
                 "accepted": c.accepted,
-                "can_accept": c.kind == "fix" and post.token == subscription.token and not c.hidden,
+                # D240: the asker marks an answer that helped, as an author accepts a fix.
+                "can_accept": post.token == subscription.token
+                and not c.hidden
+                and (c.kind == "fix" or (post.kind == "question" and c.token != post.token)),
             }
         )
     # A fix the author accepted comes first: readers see the correction before the rest.
     comments.sort(key=lambda c: not c["accepted"])
     can_comment = social.get_profile(where, subscription.token) is not None
     can_fix = can_comment and post.kind in social.CHECKED and post.token != subscription.token
-    return {"post": card, "comments": comments, "can_comment": can_comment, "can_fix": can_fix}
+    # D240: a question goes back to its course's page, where it was asked.
+    course_index = None
+    if post.kind == "question":
+        course_index = _course_index(subscription, post.data.get("course", ""))
+    return {
+        "post": card,
+        "comments": comments,
+        "can_comment": can_comment,
+        "can_fix": can_fix,
+        "course_index": course_index,
+    }
 
 
 def person_view(
@@ -13350,6 +13466,8 @@ def sync_presence(store: str | os.PathLike, subscription: Subscription, now: dat
     page's heartbeat says it goes on, never past four hours; gone when it stops."""
     where = _store(store)
     focus = subscription.options.get("focus")
+    # D241: a student out of a room's session is out of the room: its end, a cancel, another room.
+    _leave_other_rooms(where, subscription.token, str((focus or {}).get("room") or ""), now)
     if not focus:
         social.clear_presence(where, subscription.token)
         return
@@ -13363,6 +13481,127 @@ def sync_presence(store: str | os.PathLike, subscription: Subscription, now: dat
     social.mark_present(
         where, subscription.token, focus["course"], started, until, place=focus.get("place") or None
     )
+
+
+# -- study rooms (D241) -----------------------------------------------------------------
+# The owner's D: "studying together live: a focus session shared by a WhatsApp link, with the
+# same timer and who is in shown". A running session opened as a room has a link; a classmate
+# who opens it joins with their own plan, their own session started on the room's course, or
+# the one they have running. Each keeps their own clock, minutes and rewards; the room gives
+# them the same end, its countdown, and who is in.
+
+
+def _leave_other_rooms(where: Store, token: str, kept: str, now: datetime | None) -> None:
+    with where.connection() as db:
+        codes = [
+            r[0]
+            for r in db.execute(
+                "SELECT code FROM room_members WHERE token = ? AND left IS NULL AND code != ?", (token, kept)
+            )
+        ]
+    for code in codes:
+        social.leave_room(where, token, code, now)
+
+
+def open_study_room(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription:
+    """The running focus session opened as a room (D241), until the end of its length, or
+    `social.ROOM_MOST` from now without one; the room it is in already, while it is open."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    focus = subscription.options.get("focus")
+    if not focus:
+        raise InvalidInput(_("start a focus session first"))
+    current = social.get_room(where, str(focus.get("room") or ""))
+    if current is not None and current.open_at(now):
+        return subscription
+    started = datetime.fromisoformat(focus["started"])
+    goal = int(focus.get("goal") or 0)
+    ends = started + timedelta(minutes=goal) if goal and started + timedelta(minutes=goal) > now else None
+    room = social.open_room(where, subscription.token, focus["course"], now, ends or now + social.ROOM_MOST)
+    return replace(subscription, options={**subscription.options, "focus": {**focus, "room": room.code}})
+
+
+def join_study_room(
+    store: str | os.PathLike, subscription: Subscription, code: str, now: datetime | None = None
+) -> Subscription:
+    """D241: the student in a classmate's room: the session they have running goes in it, or one
+    starts on the room's course, with no length of its own: the room's end is the end."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    room: social.Room = _social(lambda: social.join_room(where, subscription.token, code, now))
+    focus = subscription.options.get("focus")
+    if not focus:
+        subscription = start_focus(subscription, room.course, now=now)
+        focus = subscription.options["focus"]
+    return replace(subscription, options={**subscription.options, "focus": {**focus, "room": room.code}})
+
+
+def leave_study_room(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription:
+    """D241: out of the room; the session goes on, alone."""
+    focus = subscription.options.get("focus")
+    if not focus or not focus.get("room"):
+        return subscription
+    social.leave_room(_store(store), subscription.token, str(focus["room"]), now)
+    return replace(
+        subscription,
+        options={**subscription.options, "focus": {k: v for k, v in focus.items() if k != "room"}},
+    )
+
+
+def study_room_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """D241: the room the running session is in, for the focus page and its heartbeat: who is
+    in (by their handle; "a classmate" without one), its end and the minutes left."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    focus = subscription.options.get("focus") or {}
+    room = social.get_room(where, str(focus.get("room") or ""))
+    if room is None:
+        return None
+    people = []
+    for token in social.room_people(where, room.code):
+        profile = social.get_profile(where, token)
+        people.append(
+            {
+                "handle": profile.handle if profile else "",
+                "person": profile.public() if profile else None,
+                "me": token == subscription.token,
+                "host": token == room.host,
+            }
+        )
+    until = datetime.fromisoformat(room.until)
+    return {
+        "code": room.code,
+        "course": room.course,
+        "people": people,
+        "ends": f"{until.astimezone(_zone(subscription.options['tz'])):%H:%M}",
+        "left": max(0, math.ceil((until - now).total_seconds() / 60)),
+        "open": room.open_at(now),
+        "host": room.host == subscription.token,
+    }
+
+
+def study_room_public(store: str | os.PathLike, code: str, now: datetime | None = None) -> dict | None:
+    """D241: a room as anyone with its link sees it: its course, how many are in and the minutes
+    left; never who. None for no such room."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    room = social.get_room(where, code)
+    if room is None:
+        return None
+    until = datetime.fromisoformat(room.until)
+    return {
+        "code": room.code,
+        "course": room.course,
+        "people": len(social.room_people(where, room.code)),
+        "left": max(0, math.ceil((until - now).total_seconds() / 60)),
+        "open": room.open_at(now),
+    }
 
 
 # -- the study map (D133) ----------------------------------------------------------------
@@ -17964,13 +18203,9 @@ def _card_reps(
 ) -> list[_learning.Rep]:
     """A rep for each flashcard answered in the weeks shown, on its week's Monday."""
     out = []
-    where = _store(store)
+    counts = flashcards.answers_by_week(_store(store), subscription.token, mondays, zone)
     for first in mondays:
-        begin = datetime.combine(first, time(0, 0), tzinfo=zone)
-        count = flashcards.reviews_since(where, subscription.token, begin) - flashcards.reviews_since(
-            where, subscription.token, begin + timedelta(days=7)
-        )
-        out += [_learning.Rep(first, "card")] * count
+        out += [_learning.Rep(first, "card")] * counts[first]
     return out
 
 

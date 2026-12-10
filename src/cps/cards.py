@@ -24,6 +24,7 @@ answers have grown by a quarter (`REFIT_GROWTH`).
 
 from __future__ import annotations
 
+import bisect
 import json
 import secrets
 from collections.abc import Sequence
@@ -502,6 +503,30 @@ def reviews_since(store: Store, token: str, since: datetime) -> int:
                 "SELECT COUNT(*) FROM card_reviews WHERE token = ? AND at >= ?", (token, _stamp(since))
             ).fetchone()[0]
         )
+
+
+def answers_by_week(store: Store, token: str, mondays: Sequence[date], zone: ZoneInfo) -> dict[date, int]:
+    """How many answers fell in each week that starts on one of `mondays` (local midnight to
+    local midnight a week later), in one query (AUDIT.md item 170: two a week before)."""
+    if not mondays:
+        return {}
+    bounds = {
+        first: (_stamp(start), _stamp(start + timedelta(days=7)))
+        for first in mondays
+        for start in [datetime.combine(first, datetime.min.time(), tzinfo=zone)]
+    }
+    with store.connection() as db:
+        stamps = [
+            r[0]
+            for r in db.execute(
+                "SELECT at FROM card_reviews WHERE token = ? AND at >= ? ORDER BY at",
+                (token, min(lo for lo, _hi in bounds.values())),
+            )
+        ]
+    return {
+        first: bisect.bisect_left(stamps, hi) - bisect.bisect_left(stamps, lo)
+        for first, (lo, hi) in bounds.items()
+    }
 
 
 def reviewed_today(store: Store, token: str, now: datetime, zone: ZoneInfo) -> int:

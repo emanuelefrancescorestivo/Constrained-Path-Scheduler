@@ -74,7 +74,7 @@ def test_five_sections_in_the_tab_bar_and_four_in_the_top_bar(web):
 
 @pytest.mark.parametrize(
     ("path", "current"),
-    [("", "Today"), ("/week", "Calendar"), ("/progress", "You"), ("/cards", "You"), ("/focus", "Today")],
+    [("", "Today"), ("/week", "Calendar"), ("/progress", "You"), ("/cards", "Courses"), ("/focus", "Today")],
 )
 def test_each_page_is_in_one_section(web, path, current):
     token = _start(web)

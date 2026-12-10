@@ -12,7 +12,8 @@ try {
 }
 if (box && button && plan && /^[A-Za-z0-9_-]{22,64}$/.test(plan)) {
   // A group's invitation joins it; a class's link (D104) takes its program.
-  const path = box.dataset.joinPath === "class" ? "class" : "join";
+  // D241: a study room's link opens the room from the plan, one tap from joining.
+  const path = { class: "class", room: "room" }[box.dataset.joinPath] || "join";
   button.href = `/p/${plan}/${path}/${box.dataset.invite}`;
   button.hidden = false;
 }

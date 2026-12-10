@@ -6,6 +6,11 @@ the same commit.
 
 ## Limits
 
+- Study rooms (D241): who is in is as fresh as each page's heartbeat; a room's link works for anyone who has it
+  until the room ends, with no taking it down; checked with the tests and in Chromium, not between two real phones.
+- A course's room (D240): classmates are matched by the course's name as each wrote it (ignoring case and spaces),
+  their university's first; a course named differently is another room. The tutor's first answer ran against a fake
+  provider only and is one of the coach's answers of the day. No notification when a question is answered.
 - Flashcards by topic (D239): the cards made before have none until moved; the notes' subject the model names was
   checked against a fake provider only; a topic's case is matched for Latin letters only; deleting has no undo.
 - The coach as a tutor (D238): ran against a fake provider only; a course's files are matched to a question by their
