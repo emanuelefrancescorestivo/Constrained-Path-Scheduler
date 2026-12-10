@@ -64,6 +64,7 @@
 
 ### Fixed
 
+- The review page's test question says why the model refused, in the API's own words (AUDIT.md item 162).
 - The server's settings script no longer stops at the blank settings file its first start made
   (AUDIT.md item 161).
 - Italian says "l'8 gennaio" and "dell'11 marzo", no longer "il 8" and "del 11" (AUDIT.md item 160).

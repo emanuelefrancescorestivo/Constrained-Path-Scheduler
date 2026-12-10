@@ -136,3 +136,32 @@ def test_the_e_mails_are_signed_with_the_apps_name_in_every_language():
     for language in (fr, it, es):
         assert all(language.MESSAGES[key].endswith("\n\n" + APP_NAME) for key in signed)
     assert not [text for text in fr.MESSAGES.values() if "plan d'études" in text.lower()]
+
+
+def test_the_page_says_why_the_api_refused(web, monkeypatch):
+    # AUDIT 162: the kind alone, "BadRequestError", did not say why; the API's own sentence does.
+    anthropic = pytest.importorskip("anthropic")
+    httpx2 = pytest.importorskip("httpx2")
+    request = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    body = {
+        "type": "error",
+        "error": {"type": "invalid_request_error", "message": "Your credit balance is too low."},
+    }
+    refused = anthropic.BadRequestError(
+        "Error code: 400", response=httpx2.Response(400, request=request), body=body
+    )
+    assert ai.api_said(refused) == "BadRequestError (400): Your credit balance is too low."
+    assert (
+        ai.api_said(anthropic.APIConnectionError(request=request)) == "APIConnectionError: Connection error."
+    )
+
+    provider = ai.AnthropicProvider("sk-ant-not-a-real-key", ai.COACH_MODEL)
+
+    def fail(**_):
+        raise refused
+
+    monkeypatch.setattr(provider._client.messages, "create", fail)
+    monkeypatch.setattr(ai, "coach_from_env", lambda: provider)
+    page = unescape(web.post(f"/admin/{ADMIN}/checks/ai").text)
+    assert "BadRequestError (400): Your credit balance is too low." in page
+    assert "sk-ant-not-a-real-key" not in page

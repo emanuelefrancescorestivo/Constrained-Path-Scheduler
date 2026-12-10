@@ -1677,3 +1677,11 @@ script's test starts from an empty folder, and the package's run in Docker (D181
 fixed: the cloud config no longer writes `.env`, and the script writes anew a `.env` with none of its own values in it
 yet, keeping the old one as `.env.blank` (Git ignores it); one with a key, an answer or a secret in it still stops the
 script. `tests/test_deploy.py` checks both, and that the cloud config writes no `.env`.
+
+**162. The review page did not say why the model refused.** Found on 2026-12-10 on the pilot's server, when the
+owner's first test question (D234) answered "claude-haiku-5-5 gave no answer: BadRequestError". The provider kept
+only the SDK error's class name, so a request the model cannot take and an account without credit read the same,
+and the owner had to run Python inside the container to learn which. The fake provider the tests use never raised a
+real SDK error. Status: fixed: `ai.api_said` keeps the error's kind, its status and the API's own sentence (never the
+request nor the key), and the review page shows it; `tests/test_launch_checks.py` raises a real `BadRequestError`
+through the provider.
