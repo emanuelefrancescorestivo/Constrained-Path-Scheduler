@@ -694,7 +694,6 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
    spreadsheet's thick cross felt like a tool, not a calendar (the owner, 2026-10-20). */
 .cal-col.can-add { cursor: default; }
 .cal-line { position: absolute; left: 0; right: 0; border-top: 0.5px solid var(--line); pointer-events: none; }
-.cal-line.half { display: none; }
 .cal-closed { position: absolute; left: 0; right: 0; pointer-events: none; background: var(--fill-4); }
 .cal-now { position: absolute; left: -1px; right: 0; height: 0; border-top: 2px solid var(--now); z-index: 6; pointer-events: none; }
 .cal-now::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: var(--now); }
