@@ -14,7 +14,7 @@
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {# D240: the course's room, everything about it one tap away. #}
 <nav class="room-bar" aria-label="{{ _('In this course') }}">
-  {% if plan %}<a class="btn btn-sm" href="#study-plan">{{ _("Study plan") }}</a>{% endif %}
+  {% if plan %}<a class="btn btn-sm" href="#study-plan">{{ _("Plan") }}</a>{% endif %}
   <a class="btn btn-sm" href="#classmates">{{ _("Classmates") }}{% if room.questions %} · {{ room.questions | length }}{% endif %}</a>
   <a class="btn btn-sm" href="#weeks">{{ _("Week by week") }}</a>
   <a class="btn btn-sm" href="#material">{{ _("Material") }}</a>
