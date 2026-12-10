@@ -85,6 +85,8 @@
 
 - The notes page frees its field at once after each line (AUDIT.md item 168).
 - The calendar no longer freezes at each new week or view: its labels are measured all at once (AUDIT.md item 169).
+- Pages answer faster (Today 64 to 38 ms on the server, Progress 62 to 33) and arrive in 0.18 s rather than 0.32 s
+  (AUDIT.md item 170).
 - Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
   sticking out of the cards (AUDIT.md item 166).
 - A failed AI call says why on the owner's error log (AUDIT.md item 167).

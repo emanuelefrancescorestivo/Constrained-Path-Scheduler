@@ -658,6 +658,7 @@ def find_assignments(ics_text: str, tz: str) -> list[Assignment]:
     return sorted((a for _, a in found.values()), key=lambda a: a.due)
 
 
+@functools.lru_cache(maxsize=8192)  # AUDIT.md item 170: asked 1,700 to 2,200 times a page
 def course_of(title: str) -> str:
     """The course a timetable event belongs to, or "" if the title names none.
 

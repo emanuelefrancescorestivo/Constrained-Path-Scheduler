@@ -883,6 +883,12 @@ class PlanSettings:
         return out
 
 
+# AUDIT.md item 170: the reports last built from a plan's saved form, by its identity (`from_dict`).
+_REPORTS: dict[int, tuple[Mapping, PlanReport]] = {}
+_REPORTS_KEPT = 32
+_REPORTS_LOCK = threading.Lock()
+
+
 @dataclass(frozen=True)
 class PlanReport:
     """A plan: what to study when, why, and how likely it is to work.
@@ -924,6 +930,24 @@ class PlanReport:
 
     @classmethod
     def from_dict(cls, data: Mapping) -> PlanReport:
+        """The report a plan's saved form describes. AUDIT.md item 170: a page asked for it twenty
+        to thirty times, rebuilding it each time (a quarter to a half of the server's time on a
+        page). A saved form is never changed in place (a change makes a new subscription) and a
+        report is immutable, so the last reports built are kept by the identity of the form they
+        were built from, and given again only for that same form."""
+        with _REPORTS_LOCK:
+            kept = _REPORTS.get(id(data))
+        if kept is not None and kept[0] is data:
+            return kept[1]
+        report = cls._built(data)
+        with _REPORTS_LOCK:
+            _REPORTS[id(data)] = (data, report)
+            while len(_REPORTS) > _REPORTS_KEPT:
+                _REPORTS.pop(next(iter(_REPORTS)))
+        return report
+
+    @classmethod
+    def _built(cls, data: Mapping) -> PlanReport:
         try:
             settings = dict(data["settings"])
             settings["start"] = date.fromisoformat(settings["start"])
@@ -18179,13 +18203,9 @@ def _card_reps(
 ) -> list[_learning.Rep]:
     """A rep for each flashcard answered in the weeks shown, on its week's Monday."""
     out = []
-    where = _store(store)
+    counts = flashcards.answers_by_week(_store(store), subscription.token, mondays, zone)
     for first in mondays:
-        begin = datetime.combine(first, time(0, 0), tzinfo=zone)
-        count = flashcards.reviews_since(where, subscription.token, begin) - flashcards.reviews_since(
-            where, subscription.token, begin + timedelta(days=7)
-        )
-        out += [_learning.Rep(first, "card")] * count
+        out += [_learning.Rep(first, "card")] * counts[first]
     return out
 
 

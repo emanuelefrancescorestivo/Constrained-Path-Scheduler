@@ -1732,14 +1732,15 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .seg-links a[aria-current="page"] { view-transition-name: seg-pill; }
 .flashcard { view-transition-name: flashcard; }
 ::view-transition-old(root) { animation: 0.14s var(--ease-in) both vt-out; }
-::view-transition-new(root) { animation: 0.32s var(--ease-out) both vt-in; }
-::view-transition-group(nav-pill), ::view-transition-group(seg-pill) { animation-duration: 0.38s; animation-timing-function: var(--ease-out); }
+/* AUDIT.md item 170: the new page in full sight sooner, 0.18 s rather than 0.32 (the bars' 0.36). */
+::view-transition-new(root) { animation: 0.18s var(--ease-out) both vt-in; }
+::view-transition-group(nav-pill), ::view-transition-group(seg-pill) { animation-duration: 0.26s; animation-timing-function: var(--ease-out); }
 ::view-transition-old(flashcard) { animation: 0.26s var(--ease-in) both card-out; }
 ::view-transition-new(flashcard) { animation: 0.4s var(--ease-out) both card-in; }
 /* Inside a page (a report on Today, a tick on Tasks): only what moves, moves. */
 html:active-view-transition-type(swap)::view-transition-old(root),
 html:active-view-transition-type(swap)::view-transition-new(root) { animation: none; }
-::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: var(--ease-out); }
+::view-transition-group(*) { animation-duration: 0.24s; animation-timing-function: var(--ease-out); }
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }  /* a fade, no rise (D132) */
 @keyframes card-out { to { opacity: 0; transform: translateX(-38%) rotate(-5deg); } }

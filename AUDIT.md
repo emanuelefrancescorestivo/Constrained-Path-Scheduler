@@ -1739,3 +1739,16 @@ every half hour that the stylesheet never showed. Status: fixed: every label is 
 then the clamps are written; only the hours' lines are drawn (about 500 fewer elements in a week). Measured again: the
 styles take 0.10 s, the longest block at a new week is 0.10 to 0.18 s (it was 0.75) and at a change of view 0.08 to
 0.10 s (0.40 to 0.58).
+
+**170. The server took twice what a page needs.** Found on 2026-12-10 while answering the owner's "make the app faster"
+(E). A profile of the main pages on the demo's store: a page asked for the plan's report (`PlanReport.from_dict`) twenty
+to thirty times, each rebuilding it from its saved form; the course of an event's title (`calendar_io.course_of`) was
+worked out 1,700 to 2,200 times a page; Community's group card counted each member's card answers with two queries a
+week, each on a connection of its own (298 connections for one page). And each page arrived through a 0.32 s fade.
+Status: fixed: the last reports built are kept by the identity of the form they came from (a saved form is never
+changed in place, and a report is immutable); `course_of`, a function of its title alone, keeps its answers; a member's
+answers are read once and counted by week; the new page fades in over 0.18 s, the bars move over 0.24 s. Measured on
+the demo's store, the server's time for Today went from 64 to 38 ms, Progress 62 to 33, Courses 35 to 25, Community 104
+to 91. Rejected: trimming the stylesheet (490 KB, 6,000 rules), which a browser reads once in 18 ms at a quarter of a
+phone's speed and keeps; fetching a page as a link is touched, which with pages that are never stored would count
+visits and use up first-visit tours for pages never opened.
