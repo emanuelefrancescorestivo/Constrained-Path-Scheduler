@@ -1691,4 +1691,5 @@ the pilot's server did not arrive. It was set to OVH's mail on port 465, the onl
 owner was told here; Hetzner's users report that new Cloud servers cannot open outgoing connections on ports 25 and
 465, a block against spam (Hetzner's own FAQ was not read from here). Neither `docs/HETZNER.md`, `env.example` nor
 `new-env.sh` said so; the package's run in Docker (D181) never sent an e-mail. Status: the three say to use 587 with
-STARTTLS; whether the owner's server timed out on 465, and whether OVH takes 587, is for the owner's next test to show.
+STARTTLS. On the pilot's server `nc` timed out on smtp.mail.ovh.net's 465 and reached its 587 (2026-12-10);
+whether OVH's mail then sends on 587 is for the owner's next test to show.

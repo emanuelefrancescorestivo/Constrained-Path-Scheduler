@@ -186,7 +186,8 @@ the passwords and the key are not shown as you type them, nor printed after.
   (587), user name, password or SMTP key, the sender address it lets you use (for example
   `Repetita <ciao@yourname.eu>`) and its company and country, which the privacy page names.
   **Use port 587** (STARTTLS): Hetzner blocks outgoing ports 25 and 465 on new Cloud servers
-  against spam (reported by its users, **check** its FAQ), so a service set to 465 times out
+  against spam (reported by its users; on the pilot's server 465 timed out and 587 answered),
+  so a service set to 465 times out
   (AUDIT 163). OVH's Zimbra guide names 465 only; 587 with STARTTLS, the usual port for
   sending from a program, is the one to try with it.
   Without e-mail the pilot still works: students can confirm later, and a student who
