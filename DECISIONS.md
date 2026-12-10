@@ -9493,3 +9493,29 @@ is none, each student names their courses; the name and the university are what 
 **Disclosed.** A course named differently by two students ("Algebra 3", "Algèbre III") makes two rooms. The tutor ran
 against a fake provider only. Nobody is told when their question is answered yet. The privacy page says questions and
 the tutor's answers are kept and shown (the owner's to approve, C2).
+
+## D241. Studying together from a link: a focus session's room (2026-12-10)
+
+The owner chose D: "studying together live: a Focus session shared by a WhatsApp link, with the same timer and who is in
+shown". Studying now (D108) shows who studies; nobody could study with them.
+
+**Chosen.**
+- **A running session opens a room**, from its card on the focus page: a link to send on WhatsApp (its words written:
+  "Study {course} with me now on Repetita, same timer: {link}"), by the phone's share sheet, or copied. The room lasts
+  until the session's length ends, or three hours from now without one; twelve people at most.
+- **A classmate joins with their own plan**: the link's page (`/r/<code>`) offers the plan this device remembers
+  (as a group's invitation does, D40), and the room's page on their plan joins in one tap. A session they have
+  running goes in the room; otherwise one starts on the room's course with no length of its own. Each keeps their own
+  clock, minutes, rewards and diary; the room gives everyone the same end, its countdown and who is in, kept up by the
+  focus page's heartbeat.
+- **Leaving** keeps the session going, alone; finishing or cancelling it leaves the room too.
+- **Anyone with the link** sees the course, how many are in and the minutes left, never who; the page is not listed
+  nor cached (as D233's). Inside, people show by their handle, "a classmate" without one. Someone blocked either way
+  is refused. A deleted plan takes the rooms it opened.
+
+**Rejected.** One clock for everyone, started by the host: the app's lengths are fixed (D67) and a late joiner would
+start mid-way; the shared end does the work. Live audio or video: another kind of app, and of privacy. Chat in the room:
+the focus page is for focusing; the room's course has its questions (D240).
+
+**Disclosed.** The list of who is in is as fresh as the heartbeat (a page in the background beats less often). A room's
+link works for anyone who has it until the room ends; there is no taking it down but leaving.

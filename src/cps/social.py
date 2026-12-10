@@ -2531,3 +2531,93 @@ def stop_shared_cards(store: Store, token: str, code: str | None = None) -> int:
         if code is None:
             return db.execute("DELETE FROM shared_cards WHERE token = ?", (token,)).rowcount
         return db.execute("DELETE FROM shared_cards WHERE token = ? AND code = ?", (token, code)).rowcount
+
+
+# --------------------------------------------------------------------------- #
+# Study rooms (D241): a focus session studied together from its link
+# --------------------------------------------------------------------------- #
+
+ROOM_MOST = timedelta(hours=3)  # a room without a length chosen lasts this long at most
+ROOM_PEOPLE = 12  # who may be in a room at once, its host among them
+ROOM_CODE = re.compile(r"[A-Za-z0-9_-]{12}")
+
+
+@dataclass(frozen=True)
+class Room:
+    code: str
+    host: str
+    course: str
+    started: str
+    until: str
+
+    def open_at(self, now: datetime) -> bool:
+        return datetime.fromisoformat(self.until) > now
+
+
+def open_room(store: Store, token: str, course: str, started: datetime, until: datetime) -> Room:
+    """A room for the session `token` is running, until it ends: its host is its first member."""
+    room = Room(
+        _new_id(), token, course[: LIMITS["course"]], _now(started), _now(min(until, started + ROOM_MOST))
+    )
+    with store.connection() as db:
+        db.execute(
+            "INSERT INTO study_rooms (code, host, course, started, until) VALUES (?, ?, ?, ?, ?)",
+            (room.code, token, room.course, room.started, room.until),
+        )
+        db.execute(
+            "INSERT INTO room_members (code, token, joined) VALUES (?, ?, ?)",
+            (room.code, token, room.started),
+        )
+    return room
+
+
+def get_room(store: Store, code: str) -> Room | None:
+    if not ROOM_CODE.fullmatch(code or ""):
+        return None
+    with store.connection() as db:
+        row = db.execute(
+            "SELECT code, host, course, started, until FROM study_rooms WHERE code = ?", (code,)
+        ).fetchone()
+    return Room(*row) if row else None
+
+
+def room_people(store: Store, code: str) -> list[str]:
+    """Who is in a room now, by when they came: the members who have not left."""
+    with store.connection() as db:
+        rows = db.execute(
+            "SELECT token FROM room_members WHERE code = ? AND left IS NULL ORDER BY joined, rowid", (code,)
+        ).fetchall()
+    return [r[0] for r in rows]
+
+
+def join_room(store: Store, token: str, code: str, now: datetime | None = None) -> Room:
+    """`token` in the room, again if they had left; refused once it ended or is full."""
+    room = get_room(store, code)
+    moment = datetime.fromisoformat(_now(now))
+    if room is None or not room.open_at(moment):
+        raise SocialError(_("this study room has ended"))
+    people = room_people(store, code)
+    if token not in people and len(people) >= ROOM_PEOPLE:
+        raise SocialError(_("this study room is full: {n} people", n=ROOM_PEOPLE))
+    if blocked_between_any(store, token, people):
+        raise SocialError(_("this study room is not open to you"))
+    with store.connection() as db:
+        db.execute(
+            "INSERT INTO room_members (code, token, joined) VALUES (?, ?, ?) "
+            "ON CONFLICT (code, token) DO UPDATE SET left = NULL",
+            (code, token, _now(now)),
+        )
+    return room
+
+
+def leave_room(store: Store, token: str, code: str, now: datetime | None = None) -> None:
+    with store.connection() as db:
+        db.execute(
+            "UPDATE room_members SET left = ? WHERE code = ? AND token = ? AND left IS NULL",
+            (_now(now), code, token),
+        )
+
+
+def blocked_between_any(store: Store, token: str, others: Iterable[str]) -> bool:
+    """Whether `token` blocked, or was blocked by, any of `others`."""
+    return any(blocked_between(store, token, other) for other in others if other != token)

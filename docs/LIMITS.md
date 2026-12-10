@@ -6,6 +6,8 @@ the same commit.
 
 ## Limits
 
+- Study rooms (D241): who is in is as fresh as each page's heartbeat; a room's link works for anyone who has it
+  until the room ends, with no taking it down; checked with the tests and in Chromium, not between two real phones.
 - A course's room (D240): classmates are matched by the course's name as each wrote it (ignoring case and spaces),
   their university's first; a course named differently is another room. The tutor's first answer ran against a fake
   provider only and is one of the coach's answers of the day. No notification when a question is answered.

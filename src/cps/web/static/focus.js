@@ -147,6 +147,15 @@ function reward(focused) {
   });
 }
 
+// D241: who is in the study room now, and its minutes left, as the heartbeat says.
+const roomWho = document.getElementById("room-who");
+const roomLeft = document.getElementById("room-left");
+function sayRoom(room) {
+  if (!room || !roomWho) return;
+  roomWho.textContent = room.people.map((h) => (h ? `@${h}` : roomWho.dataset.someone)).join(", ");
+  if (roomLeft) roomLeft.textContent = roomLeft.dataset.words.replace("{n}", String(room.left));
+}
+
 async function beat() {
   try {
     const answer = await fetch(`/p/${token}/focus/beat`, { method: "POST", keepalive: true });
@@ -161,6 +170,7 @@ async function beat() {
       setPausing(Boolean(state.pausing));
     }
     sayCheers(state.cheers);
+    sayRoom(state.room);
     draw();
     if (state.interruptions) {
       away.textContent = ` · ${t(state.interruptions === 1 ? "left the app {n} time ({minutes} min)" : "left the app {n} times ({minutes} min)", { n: state.interruptions, minutes: state.away_minutes })}`;

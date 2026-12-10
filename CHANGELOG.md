@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Study together: a focus session opens a room with a link for WhatsApp; classmates join with their own plan,
+  everyone sees who is in and the same end (DECISIONS.md D241).
 - A course's page is its room: a bar to each part, who you follow studying it now, questions to its classmates
   with the tutor answering first from your files (AI on), answers and the one that helped, and your own AI a tap
   away (DECISIONS.md D240).

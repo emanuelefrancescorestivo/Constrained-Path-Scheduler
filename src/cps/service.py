@@ -10953,6 +10953,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             elsewhere=ask_elsewhere(
                 ": ".join(x for x in (str(focus["course"]), str(focus.get("aim") or "")) if x)
             ),
+            room_code=str(focus.get("room") or ""),  # D241: the room it is studied in, if any
             steps=steps,
             steps_done=sum(1 for x in steps if x.get("done")),
             steps_most=FOCUS_STEPS_MOST,
@@ -13441,6 +13442,8 @@ def sync_presence(store: str | os.PathLike, subscription: Subscription, now: dat
     page's heartbeat says it goes on, never past four hours; gone when it stops."""
     where = _store(store)
     focus = subscription.options.get("focus")
+    # D241: a student out of a room's session is out of the room: its end, a cancel, another room.
+    _leave_other_rooms(where, subscription.token, str((focus or {}).get("room") or ""), now)
     if not focus:
         social.clear_presence(where, subscription.token)
         return
@@ -13454,6 +13457,127 @@ def sync_presence(store: str | os.PathLike, subscription: Subscription, now: dat
     social.mark_present(
         where, subscription.token, focus["course"], started, until, place=focus.get("place") or None
     )
+
+
+# -- study rooms (D241) -----------------------------------------------------------------
+# The owner's D: "studying together live: a focus session shared by a WhatsApp link, with the
+# same timer and who is in shown". A running session opened as a room has a link; a classmate
+# who opens it joins with their own plan, their own session started on the room's course, or
+# the one they have running. Each keeps their own clock, minutes and rewards; the room gives
+# them the same end, its countdown, and who is in.
+
+
+def _leave_other_rooms(where: Store, token: str, kept: str, now: datetime | None) -> None:
+    with where.connection() as db:
+        codes = [
+            r[0]
+            for r in db.execute(
+                "SELECT code FROM room_members WHERE token = ? AND left IS NULL AND code != ?", (token, kept)
+            )
+        ]
+    for code in codes:
+        social.leave_room(where, token, code, now)
+
+
+def open_study_room(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription:
+    """The running focus session opened as a room (D241), until the end of its length, or
+    `social.ROOM_MOST` from now without one; the room it is in already, while it is open."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    focus = subscription.options.get("focus")
+    if not focus:
+        raise InvalidInput(_("start a focus session first"))
+    current = social.get_room(where, str(focus.get("room") or ""))
+    if current is not None and current.open_at(now):
+        return subscription
+    started = datetime.fromisoformat(focus["started"])
+    goal = int(focus.get("goal") or 0)
+    ends = started + timedelta(minutes=goal) if goal and started + timedelta(minutes=goal) > now else None
+    room = social.open_room(where, subscription.token, focus["course"], now, ends or now + social.ROOM_MOST)
+    return replace(subscription, options={**subscription.options, "focus": {**focus, "room": room.code}})
+
+
+def join_study_room(
+    store: str | os.PathLike, subscription: Subscription, code: str, now: datetime | None = None
+) -> Subscription:
+    """D241: the student in a classmate's room: the session they have running goes in it, or one
+    starts on the room's course, with no length of its own: the room's end is the end."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    room: social.Room = _social(lambda: social.join_room(where, subscription.token, code, now))
+    focus = subscription.options.get("focus")
+    if not focus:
+        subscription = start_focus(subscription, room.course, now=now)
+        focus = subscription.options["focus"]
+    return replace(subscription, options={**subscription.options, "focus": {**focus, "room": room.code}})
+
+
+def leave_study_room(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription:
+    """D241: out of the room; the session goes on, alone."""
+    focus = subscription.options.get("focus")
+    if not focus or not focus.get("room"):
+        return subscription
+    social.leave_room(_store(store), subscription.token, str(focus["room"]), now)
+    return replace(
+        subscription,
+        options={**subscription.options, "focus": {k: v for k, v in focus.items() if k != "room"}},
+    )
+
+
+def study_room_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """D241: the room the running session is in, for the focus page and its heartbeat: who is
+    in (by their handle; "a classmate" without one), its end and the minutes left."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    focus = subscription.options.get("focus") or {}
+    room = social.get_room(where, str(focus.get("room") or ""))
+    if room is None:
+        return None
+    people = []
+    for token in social.room_people(where, room.code):
+        profile = social.get_profile(where, token)
+        people.append(
+            {
+                "handle": profile.handle if profile else "",
+                "person": profile.public() if profile else None,
+                "me": token == subscription.token,
+                "host": token == room.host,
+            }
+        )
+    until = datetime.fromisoformat(room.until)
+    return {
+        "code": room.code,
+        "course": room.course,
+        "people": people,
+        "ends": f"{until.astimezone(_zone(subscription.options['tz'])):%H:%M}",
+        "left": max(0, math.ceil((until - now).total_seconds() / 60)),
+        "open": room.open_at(now),
+        "host": room.host == subscription.token,
+    }
+
+
+def study_room_public(store: str | os.PathLike, code: str, now: datetime | None = None) -> dict | None:
+    """D241: a room as anyone with its link sees it: its course, how many are in and the minutes
+    left; never who. None for no such room."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    room = social.get_room(where, code)
+    if room is None:
+        return None
+    until = datetime.fromisoformat(room.until)
+    return {
+        "code": room.code,
+        "course": room.course,
+        "people": len(social.room_people(where, room.code)),
+        "left": max(0, math.ceil((until - now).total_seconds() / 60)),
+        "open": room.open_at(now),
+    }
 
 
 # -- the study map (D133) ----------------------------------------------------------------

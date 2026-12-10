@@ -417,6 +417,22 @@ CREATE TABLE IF NOT EXISTS cheers (
     at       TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS cheers_by_receiver ON cheers (receiver, at);
+-- D241: a focus session studied together from its link: the room, who opened it, its
+-- course and until when, and who joined; a member who left keeps the row, with when.
+CREATE TABLE IF NOT EXISTS study_rooms (
+    code    TEXT PRIMARY KEY,
+    host    TEXT NOT NULL,
+    course  TEXT NOT NULL,
+    started TEXT NOT NULL,
+    until   TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS room_members (
+    code   TEXT NOT NULL,
+    token  TEXT NOT NULL,
+    joined TEXT NOT NULL,
+    left   TEXT,
+    PRIMARY KEY (code, token)
+);
 CREATE TABLE IF NOT EXISTS errors (
     key     TEXT PRIMARY KEY,
     source  TEXT NOT NULL,
@@ -507,6 +523,9 @@ _FORGET = (
     "DELETE FROM moodle_reading WHERE token = :t",  # D211
     "DELETE FROM class_links WHERE token = :t",
     "DELETE FROM shared_cards WHERE token = :t",  # D233
+    # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
+    "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
+    "DELETE FROM study_rooms WHERE host = :t",
     "DELETE FROM usage WHERE token = :t",
     "DELETE FROM usage_consent WHERE token = :t",
     # The account the plan belongs to (D94), with its devices signed in and its links.
@@ -573,6 +592,9 @@ _EXPORT = {
     "WHERE token = :t ORDER BY created",
     # D233: the sessions shared as a link, their words and how long each link works; not its code.
     "shared_links": "SELECT post, data, created, expires FROM shared_cards WHERE token = :t ORDER BY created",
+    # D241: the study rooms one joined (one's own included), their course, and when.
+    "study_rooms": "SELECT r.course, r.started, r.until, m.joined, m.left FROM room_members m "
+    "JOIN study_rooms r ON r.code = m.code WHERE m.token = :t ORDER BY m.joined",
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "
     "ORDER BY course, rowid",
