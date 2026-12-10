@@ -40,7 +40,8 @@ def _beats(sub, start, seconds):
     return sub
 
 
-def test_the_timer_counts_time_away_from_the_page(sub):
+def test_the_timer_measures_time_away_and_counts_it_as_studied(sub):
+    # D236 (the owner, 2026-12-10): a student leaves the page to study with other tools.
     started = service.start_focus(sub, "Algebra 3", now=NOW)
     # A beat every 30 s for 20 min, then 10 min away (the phone on another app),
     # then 20 more min on the page.
@@ -51,8 +52,8 @@ def test_the_timer_counts_time_away_from_the_page(sub):
     done = service.finish_focus(running, now=NOW + timedelta(seconds=3000))
     draft = service.log_draft(done)
     assert draft["interruptions"] == 1 and draft["checked"] and draft["timed"]
-    # 50 min on the clock, about 10 min away: 40 focused.
-    assert draft["away_minutes"] == 10 and draft["minutes"] == 40
+    # 50 min on the clock, about 10 min of them away, said; all 50 studied since D236 (40 before).
+    assert draft["away_minutes"] == 10 and draft["minutes"] == 50
     assert "focus" not in done.options
 
 

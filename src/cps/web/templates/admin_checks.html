@@ -39,9 +39,9 @@
   <p><b>{{ _("Off") }}</b> · {{ _("Every feature answers by its rules.") }}</p>
   <p class="hint">{{ _("To turn it on, fill in ANTHROPIC_API_KEY, and CPS_AI_MONTHLY_CAP_USD if you want another cap, in the server's settings, then start the app again.") }}</p>
   {% endif %}
-  <p>{{ _("This month: {spent} of {cap} US dollars spent on AI.", spent=view.ai.spent, cap=view.ai.cap) }}</p>
+  <p>{{ _("This month: {spent} of {cap} US dollars spent on AI.", spent=view.ai.spent | hours(4), cap=view.ai.cap | hours(2)) }}</p>
   {% if answer %}
-  {% if answer.ok %}<p class="notice-ok" role="status">{{ _("{model} answered: “{words}”", model=answer.model, words=answer.words) }} {{ _("({tokens_in} tokens in, {tokens_out} out, {cost} US dollars)", tokens_in=answer.tokens_in, tokens_out=answer.tokens_out, cost=answer.cost) }}</p>
+  {% if answer.ok %}<p class="notice-ok" role="status">{{ _("{model} answered: “{words}”", model=answer.model, words=answer.words) }} {{ _("({tokens_in} tokens in, {tokens_out} out, {cost} US dollars)", tokens_in=answer.tokens_in, tokens_out=answer.tokens_out, cost=answer.cost | hours(6)) }}</p>
   {% else %}<p class="error" role="alert">{{ _("{model} gave no answer: {error}", model=answer.model, error=answer.error) }}</p>{% endif %}
   {% endif %}
   {% if ai_error %}<p class="error" role="alert">{{ ai_error }}</p>{% endif %}

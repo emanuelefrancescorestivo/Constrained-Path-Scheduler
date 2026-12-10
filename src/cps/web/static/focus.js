@@ -19,21 +19,15 @@ let lock = null;
 // The break nudge (D63): the server says after how long; it is in the page,
 // hidden, and shown when the clock gets there.
 const nudge = document.querySelector(".focus-break[data-break-at]");
-// The rewards (D67): each at a second of focused time, the time on the page (the
-// clock less the time away, which the server measures); the server marks those
-// already reached, this script marks the rest as they come, and shows the next.
+// The rewards (D67): each at a second of the clock's time (since D236 time away counts:
+// a student studies with other tools too); the server marks those already reached,
+// this script marks the rest as they come, and shows the next.
 const rewards = [...document.querySelectorAll(".focus-rewards [data-at]")];
 const rewardCard = document.querySelector(".focus-reward");
-let awaySeconds = Number(section.dataset.away || 0);
 const pad = (n) => String(n).padStart(2, "0");
-// D179: the clock shows the minutes on the page, the vine's and the diary's: the time away
-// is taken off. While the page is hidden nothing runs; back on it, the time it was hidden
-// is taken off at once as the server will (more than a grace, less one heartbeat), until
-// the heartbeat's answer brings the server's own count.
-const grace = Number(section.dataset.grace || 75);
-let hiddenAt = null;
-let localAway = 0;
-const focusedNow = () => Math.max(0, now() - awaySeconds - localAway);
+// D236 (after D179): the clock goes on while the page is hidden, since a student leaves it
+// to study with other tools; back on it, it shows the time since the start, less the pauses.
+const focusedNow = () => Math.max(0, now());
 const clockText = (s) =>
   s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
 
@@ -159,8 +153,6 @@ async function beat() {
     if (!answer.ok) return stop();
     const state = await answer.json();
     elapsed = state.elapsed;
-    awaySeconds = Number(state.away || 0);
-    localAway = 0;
     since = performance.now();
     if (rhythm) {
       // The server's rhythm has the last word (D178).
@@ -201,17 +193,9 @@ async function keepAwake() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    hiddenAt = pausing ? null : performance.now();  // a pause is never time away (D178)
-    return stop();
-  }
-  if (hiddenAt !== null) {
-    const gone = (performance.now() - hiddenAt) / 1000;
-    if (gone > grace) localAway += Math.round(gone - beatEvery / 1000);  // whole seconds: the digits keep their beat
-    hiddenAt = null;
-    draw();
-  }
-  start();
+  if (document.hidden) return stop();
+  draw();
+  start();  // the beat's answer brings the server's clock, which went on meanwhile
 });
 tick();
 start();

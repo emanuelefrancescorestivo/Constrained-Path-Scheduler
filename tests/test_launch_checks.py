@@ -8,6 +8,7 @@ and under the month's cap like any call, its words or the error's kind on the pa
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from html import unescape
 
@@ -100,8 +101,11 @@ def test_a_test_question_is_answered_counted_and_kept_under_the_cap(web, monkeyp
     assert "<b>On</b>" in page and "claude-haiku-5-5" in page
     answered = unescape(web.post(f"/admin/{ADMIN}/checks/ai").text)
     assert "claude-haiku-5-5 answered: “The study planner's AI is working.”" in answered
-    assert len(model.calls) == 1 and "English" in model.calls[0][1]
+    assert len(model.calls) == 1 and "English" in model.calls[0][1] and "Repetita" in model.calls[0][1]
     assert ai.spent_this_month(Store(web.path), NOW) > 0  # in the ledger, as any call
+    # AUDIT 165: the cost as a number is written, never "3.9e-05".
+    cost = re.search(r"out, ([0-9.,]+) US dollars\)", answered)
+    assert cost and float(cost[1]) > 0 and not re.search(r"\de-\d", answered)
     # The SDK's error, said by its kind; a refusal or a cut answer, said as such.
     monkeypatch.setattr(ai, "coach_from_env", lambda: Fake(error="AuthenticationError"))
     failed = web.post(f"/admin/{ADMIN}/checks/ai")

@@ -363,7 +363,7 @@ MESSAGES: dict[str, str] = {
     "Started at {time}": "Iniziata alle {time}",
     "Finish": "Fine",
     "Full screen": "Schermo intero",
-    "Stay on this page: leaving it is counted and shown on your session. Turn on your phone's Focus or Do Not Disturb mode to silence the rest.": "Resta su questa pagina: uscire viene contato e mostrato nella tua sessione. Attiva la modalità Full immersion o Non disturbare del telefono per silenziare il resto.",
+    "The clock goes on if you leave this page to study with other tools. Turn on your phone's Focus or Do Not Disturb mode to silence the rest.": "Il cronometro continua se esci da questa pagina per studiare con altri strumenti. Attiva la modalità Full immersion o Non disturbare del telefono per silenziare il resto.",
     "Stop without saving": "Ferma senza salvare",
     "A session is running: {course}. Back to it": "Una sessione è in corso: {course}. Torna lì",
     "Start focus": "Inizia il focus",

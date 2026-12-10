@@ -122,3 +122,14 @@ def test_a_bare_fieldset_is_no_pane_of_its_own():
     ]
     assert notebook, "the notebook's panes"
     assert all("fieldset:not(.bare)" in rule.split("{")[0] for rule in notebook), notebook
+
+
+def test_rows_of_choices_keep_no_form_labels_margin_and_a_posts_numbers_wrap():
+    # AUDIT 166 (the owner: "the paddings are still off"): measured in Chromium at 390 px.
+    css = STYLE.read_text(encoding="utf-8")
+    assert ".cc-steps label, .run-choice, .widget-row, .check-row, .focus-rhythm { margin: 0; }" in css
+    assert ".post-stats { display: flex; flex-wrap: wrap;" in css
+    assert (
+        "body[data-sky][data-garden] .garden .g-vine, "
+        "body[data-sky][data-garden] .garden .g-flower { display: none; }" in css
+    )
