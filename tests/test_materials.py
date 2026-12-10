@@ -108,7 +108,8 @@ def test_long_materials_are_cut_below_the_price_step(tmp_path, people):
     for n in range(9):  # a note's text holds 20,000 characters; nine of them pass the cut
         _note(tmp_path, ada, "me", body="Term: its definition. " * 900, title=f"Chapter {n}")
     m = service.course_materials(tmp_path, ada, "Algebra 3")
-    assert m["cut"] and len(m["text"]) == service.MATERIALS_MOST == m["chars"]
+    # AUDIT 171: the number itself, not the name another constant once took over (it read 400).
+    assert m["cut"] and len(m["text"]) == service.MATERIALS_MOST == m["chars"] == 150_000
     # Even at two characters a token, the materials stay under Haiku 5.5's step.
     limit, _prices = ai.LONG_PROMPTS[ai.CARDS_MODEL]
     assert limit > service.MATERIALS_MOST / 2
@@ -252,3 +253,49 @@ def test_the_pages_offer_a_course_s_materials_in_one_tap(tmp_path, people, monke
         course = web.get(f"/p/{ada.token}/courses/0").text
         assert "/cards/make?from=course&amp;course=Algebra%203" in course
     assert social.get_post is not None  # the notes stay where they were
+
+
+def test_a_course_s_files_read_from_moodle_are_its_materials_too(tmp_path, people):
+    # AUDIT 171: cards from a course's materials were written from its topics and notes only, never
+    # from its own files read from Moodle (D208): with no notes shared, the model had nothing to read.
+    from cps.store import Store
+
+    ada = people[0]
+    with Store(tmp_path).connection() as db:
+        for item, title, week, text in (
+            ("a", "Lecture 12 - Fubini", "2026-10-05", "Fubini's theorem swaps the order of integration."),
+            ("b", "Lecture 13 - Change of variables", "2026-10-12", "The Jacobian rescales the volume."),
+            ("c", "Syllabus", "", "Assessment: one written exam."),
+        ):
+            db.execute(
+                "INSERT INTO course_texts (token, course, item, title, week, text, read)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (ada.token, service.course_key("Analysis 3"), item, title, week, text, "2026-10-01"),
+            )
+    whole = service.course_materials(tmp_path, ada, "Analysis 3")
+    assert whole["files"] == 3 and "Jacobian" in whole["text"] and "swaps the order" in whole["text"]
+    assert next(s["title"] for s in whole["sources"] if s.get("moodle")) == "Lecture 12 - Fubini"
+    week = service.course_materials(tmp_path, ada, "Analysis 3", "2026-10-12")
+    assert week["files"] == 1 and "Jacobian" in week["text"] and "Fubini" not in week["text"]
+    assert "Analysis 3" in service.courses_with_materials(tmp_path, ada)
+
+
+def test_no_module_gives_a_constant_two_values():
+    # AUDIT 171: a second MATERIALS_MOST in service.py, for another purpose, replaced the first when
+    # the module loaded, and the tests compared with the name, so they agreed with the defect.
+    import ast
+    from pathlib import Path
+
+    twice = []
+    for path in sorted((Path(service.__file__).parent).rglob("*.py")):
+        seen: dict[str, int] = {}
+        for node in ast.parse(path.read_text(encoding="utf-8")).body:
+            names = [t.id for t in getattr(node, "targets", []) if isinstance(t, ast.Name)]
+            if isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name):
+                names = [node.target.id]
+            for name in names:
+                if name.lstrip("_").isupper():
+                    if name in seen:
+                        twice.append(f"{path.name}: {name} on lines {seen[name]} and {node.lineno}")
+                    seen.setdefault(name, node.lineno)
+    assert twice == []

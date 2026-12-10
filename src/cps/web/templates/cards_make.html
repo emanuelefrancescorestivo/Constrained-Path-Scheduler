@@ -25,9 +25,9 @@
 <div class="card section materials">
   <div class="materials-head">{{ art("cards") }}<div class="grow">
     <h2>{% if m.week %}{{ _("This week's materials") }}{% else %}{{ _("The course's materials") }}{% endif %}</h2>
-    <p class="muted">{% if m.topics %}{{ _n("{n} topic", "{n} topics", m.topics | length) }}{% else %}{{ _("No topics yet") }}{% endif %} · {{ _n("{n} set of notes", "{n} sets of notes", m.sources | length) }}</p>
+    <p class="muted">{% if m.topics %}{{ _n("{n} topic", "{n} topics", m.topics | length) }}{% else %}{{ _("No topics yet") }}{% endif %} · {{ _n("{n} set of notes", "{n} sets of notes", (m.sources | length) - m.files) }}{% if m.files %} · {{ _n("{n} file from Moodle", "{n} files from Moodle", m.files) }}{% endif %}</p>
   </div></div>
-  {% if m.sources %}<ul class="materials-list">{% for src in m.sources %}<li><b>{{ src.title }}</b> <small class="muted">{% if src.mine %}{{ _("your notes") }}{% else %}{{ _("a classmate's") }}{% endif %}{% if src.pdfs %} · {{ _n("{n} PDF", "{n} PDFs", src.pdfs) }}{% endif %}</small></li>{% endfor %}</ul>{% endif %}
+  {% if m.sources %}<ul class="materials-list">{% for src in m.sources %}<li><b>{{ src.title }}</b> <small class="muted">{% if src.moodle %}{{ _("from Moodle") }}{% elif src.mine %}{{ _("your notes") }}{% else %}{{ _("a classmate's") }}{% endif %}{% if src.pdfs %} · {{ _n("{n} PDF", "{n} PDFs", src.pdfs) }}{% endif %}</small></li>{% endfor %}</ul>{% endif %}
   {% if m.cut %}<p class="hint">{{ _("Long materials: the first {n} characters are read.", n=m.chars | hours) }}</p>{% endif %}
   {% if not m.text %}
   <p>{{ _("Nothing to read yet for this course: add its topics, or share notes for it.") }}</p>

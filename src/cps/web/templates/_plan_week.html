@@ -1,0 +1,10 @@
+{# D208's week of a course's study plan, a row; `w` the week, `opened` whether it starts open.
+   D243: the rows share one card, the weeks done folded in one row of their own. #}
+<li class="plan-week{% if w.now %} is-now{% elif w.past %} is-past{% endif %}">
+  <details{% if opened %} open{% endif %}>
+    <summary><b>{{ w.label }}</b>{% if w.now %} <span class="pill-now">{{ _("This week") }}</span>{% endif %}{% if w.continued %} <small class="plan-cont">{{ _("going on from week {n}", n=w.continued) }}</small>{% endif %}<small>{{ w.topics | map(attribute="title") | join(" · ") }}</small></summary>
+    <ol class="plan-topics">{% for t in w.topics %}<li><b>{{ t.title }}</b>{% if t.points %}<ul>{% for p in t.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}</li>{% endfor %}</ol>
+    {% if w.needs %}<p class="plan-needs"><b>{{ _("First:") }}</b> {{ w.needs | join(" · ") }}</p>{% endif %}
+    {% if w.how %}<ul class="plan-how">{% for h in w.how %}<li class="how-{{ h.kind }}"><b>{{ h.name }}</b><span>{{ h.what }}</span></li>{% endfor %}</ul>{% endif %}
+  </details>
+</li>

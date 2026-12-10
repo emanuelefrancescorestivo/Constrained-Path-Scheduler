@@ -4,6 +4,8 @@
 
 ### Changed
 
+- A course's page is lighter, its weeks done folded into one row; Focus on a wide screen puts the clock beside what
+  the session works with (DECISIONS.md D243).
 - Five places on a laptop as on a phone: Today, Calendar, Courses (with the flashcards and the tutor), Community,
   You (DECISIONS.md D242).
 - Study together: a focus session opens a room with a link for WhatsApp; classmates join with their own plan,
@@ -87,6 +89,9 @@
 - The calendar no longer freezes at each new week or view: its labels are measured all at once (AUDIT.md item 169).
 - Pages answer faster (Today 64 to 38 ms on the server, Progress 62 to 33) and arrive in 0.18 s rather than 0.32 s
   (AUDIT.md item 170).
+- Cards from a course's materials read all of it, its Moodle files included, not its first 400 characters
+  (AUDIT.md item 171).
+- A long file name stays in its column on a course's card (AUDIT.md item 172).
 - Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
   sticking out of the cards (AUDIT.md item 166).
 - A failed AI call says why on the owner's error log (AUDIT.md item 167).

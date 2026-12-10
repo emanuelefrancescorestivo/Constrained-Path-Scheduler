@@ -1,0 +1,30 @@
+{# A course's week as a row of Week by week (D167); `w` the week, `v` the course, `token` the plan.
+   D243: the weeks done fold into one row of their own. #}
+{# D167: a week is one row (its name, where it stands, its recall, its topics); its
+   readings and what to do with it open in place. This week opens by itself. #}
+<li class="week-{{ w.state }}" id="w{{ w.n }}">
+  <details class="week-fold"{% if w.state == "now" %} open{% endif %}>
+  <summary>
+  <span class="week-mark" aria-hidden="true">{% if w.state == "ahead" %}○{% elif w.done %}✓{% else %}●{% endif %}</span>
+  <span class="grow">
+    <span class="week-name"><b>{{ w.label }}</b> <small class="week-state">{% if w.state == "now" %}{{ _("this week") }}{% elif w.state == "ahead" %}{{ _("to come") }}{% elif w.done %}{{ _n("reviewed {n} time", "reviewed {n} times", w.done) }}{% else %}{{ _("taught, not reviewed yet") }}{% endif %}</small></span>
+    {% if w.topics %}<span class="week-topics-line">{{ w.topics | join(" · ") }}</span>{% endif %}
+  </span>
+  {% if w.memory %}<span class="mtag lvl-{{ w.memory.level }}">{{ w.memory.recall }} %</span>{% endif %}
+  </summary>
+  <div class="week-body">
+    {% if w.assessments %}<p class="week-assessments">{% for a in w.assessments %}<span class="mtag mtag-exam">{{ a }}</span>{% endfor %}</p>{% endif %}
+    {% if w.topics %}<ul class="week-topics">{% for t in w.topics %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+    {% if w.readings %}<p class="week-readings"><span class="muted">{{ _("To read") }}:</span> {{ w.readings | join("; ") }}</p>{% endif %}
+    {# D174: the week's materials, read from the course's pages, and the links added by hand. #}
+    {% if w.links %}<ul class="week-materials">{% for l in w.links %}<li><a href="{{ l.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[l.kind or "link"], "mat-icon") }}<span>{{ l.title }}</span></a></li>{% endfor %}</ul>{% endif %}
+    <p class="week-meta">
+      {% if w.memory %}<span class="mtag lvl-{{ w.memory.level }}">{{ _("{n} % recall today", n=w.memory.recall) }}</span>{% endif %}
+      {% if w.ahead %}<span>{{ _n("{n} review planned", "{n} reviews planned", w.ahead) }}</span>{% endif %}
+      {% if w.cards %}<a href="/p/{{ token }}/cards/review?course={{ v.course | urlencode }}&amp;week={{ w.monday }}">{{ _n("Practise its {n} card", "Practise its {n} cards", w.cards) }}</a>{% elif w.state != "ahead" %}<a href="/p/{{ token }}/cards/make?from=course&amp;course={{ v.course | urlencode }}&amp;week={{ w.monday }}">{{ _("Make cards for this week") }}</a>{% endif %}
+      {# D141: explaining a week's idea opens with its course and first topic filled in. #}
+      {% if w.state != "ahead" %}<a href="/p/{{ token }}/explain?course={{ v.course | urlencode }}{% if w.topics %}&amp;concept={{ w.topics[0] | truncate(120, true, '') | urlencode }}{% endif %}">{{ _("Explain it simply") }}</a>{% endif %}
+    </p>
+  </div>
+  </details>
+</li>

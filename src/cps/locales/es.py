@@ -4486,4 +4486,10 @@ MESSAGES: dict[str, str] = {
     "Ask the tutor": "Preguntar al tutor",
     "Classmates' notes": "Apuntes de compañeros",
     "Study with": "Estudiar con",
+    # D243 and AUDIT 171: a lighter course page; cards from the course's Moodle files
+    "{n} file from Moodle": "{n} archivo de Moodle",
+    "{n} files from Moodle": "{n} archivos de Moodle",
+    "from Moodle": "de Moodle",
+    "{n} week done": "{n} semana hecha",
+    "{n} weeks done": "{n} semanas hechas",
 }

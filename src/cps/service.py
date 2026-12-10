@@ -13160,14 +13160,20 @@ def courses_with_materials(store: str | os.PathLike, subscription: Subscription)
     noted = {
         course_key(p.data.get("course", "")) for p in posts if p.data.get("body") or p.data.get("pdf_text")
     }
-    return [c for c in course_names(subscription) if course_key(c) in kept | noted]
+    # AUDIT.md item 171: a course whose files were read from Moodle has materials too.
+    with where.connection() as db:
+        read = {
+            r[0] for r in db.execute("SELECT DISTINCT course FROM course_texts WHERE token = ?", (token,))
+        }
+    return [c for c in course_names(subscription) if course_key(c) in kept | noted | read]
 
 
 def course_materials(
     store: str | os.PathLike, subscription: Subscription, course: str, week: str | None = None
 ) -> dict:
     """D101: what a course gives to make cards from: its topics (a week's, when `week`
-    names one of its Mondays), then the notes of the course the student may read,
+    names one of its Mondays), the text of its files read from Moodle (D208; the week's,
+    or those of the whole course), then the notes of the course the student may read,
     theirs and their groups', newest first, each note's text and its PDFs'. Cut at
     `MATERIALS_MOST` characters, which the view says."""
     key = course_key(course)
@@ -13182,6 +13188,14 @@ def course_materials(
     ]
     notes: list[str] = []
     sources: list[dict] = []
+    # AUDIT.md item 171: the course's own files, read from Moodle, which cards were made without.
+    for f in course_texts(store, subscription, course):
+        if not f["text"].strip() or (week is not None and f["week"] != week):
+            continue  # a week's materials are that week's files
+        notes.append(f"## {f['title']}\n\n{f['text'].strip()}")
+        sources.append(
+            {"title": f["title"], "mine": True, "chars": len(f["text"]), "pdfs": 0, "moodle": True}
+        )
     for post in _course_note_posts(store, subscription, course):
         body = "\n\n".join(t for t in (post.data.get("body", ""), post.data.get("pdf_text", "")) if t).strip()
         if body:
@@ -13204,6 +13218,7 @@ def course_materials(
         "sources": sources,
         "chars": min(len(whole), MATERIALS_MOST),
         "cut": len(whole) > MATERIALS_MOST,
+        "files": sum(1 for x in sources if x.get("moodle")),
         "week": week or "",
         "index": _course_index(subscription, course),
     }
@@ -18594,7 +18609,10 @@ def remove_course_link(subscription: Subscription, index: int, link_id: str) -> 
 # --------------------------------------------------------------------------- #
 
 MATERIALS_FILE_MOST = 4 * 1024 * 1024  # bytes of a page saved from the browser
-MATERIALS_MOST = 2 * _coursepages.MAX_ITEMS  # one course's materials read from pages, every source
+# AUDIT.md item 171: named MATERIALS_MOST until 2026-12-10, it replaced D101's cap of the same name
+# (150,000 characters) when the module loaded: cards from a course's materials and their check read
+# its first 400 characters.
+PAGE_MATERIALS_MOST = 2 * _coursepages.MAX_ITEMS  # one course's materials read from pages, every source
 MATERIALS_ON_FOCUS = 6  # the week's materials on the focus screen
 _GOOGLE_DOC = re.compile(r"^https://docs\.google\.com/document/d/([\w-]{20,})", re.IGNORECASE)
 
@@ -18767,7 +18785,7 @@ def _keep_reading(
     old = [x for x in _links(subscription, course) if x.get("source") == source]
     moved = {x["url"]: x for x in old if x.get("moved")}
     others = [x for x in _links(subscription, course) if x.get("source") != source]
-    room = MATERIALS_MOST - sum(1 for x in others if x.get("source"))
+    room = PAGE_MATERIALS_MOST - sum(1 for x in others if x.get("source"))
     fresh = []
     for item, where in list(zip(reading.items, places, strict=True))[: max(0, room)]:
         kept = moved.get(item.url)

@@ -34,18 +34,20 @@
   {# D212: a teacher's Moodle that gives the order of the course and not its weeks. #}
   {% if plan.in_order %}<p class="hint plan-spread">{{ lucide('layers') }}<span>{{ _n("This course's Moodle gives its order, not its weeks: the app spread its {n} part over your {weeks} weeks of lectures.", "This course's Moodle gives its order, not its weeks: the app spread its {n} parts over your {weeks} weeks of lectures.", plan.steps, weeks=plan.teaching) }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>
   {% elif plan.how == "uploaded" %}<p class="hint plan-spread">{{ lucide('calendar-check') }}<span>{{ _("This course's Moodle does not say its weeks: each file is in the week your teacher put it on Moodle.") }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>{% endif %}
-  <ol class="plan-weeks">
-    {% for w in plan.weeks %}
-    <li class="card plan-week{% if w.now %} is-now{% elif w.past %} is-past{% endif %}">
-      <details{% if w.now or (loop.first and not plan.weeks | selectattr("now") | list) %} open{% endif %}>
-        <summary><b>{{ w.label }}</b>{% if w.now %} <span class="pill-now">{{ _("This week") }}</span>{% endif %}{% if w.continued %} <small class="plan-cont">{{ _("going on from week {n}", n=w.continued) }}</small>{% endif %}<small>{{ w.topics | map(attribute="title") | join(" · ") }}</small></summary>
-        <ol class="plan-topics">{% for t in w.topics %}<li><b>{{ t.title }}</b>{% if t.points %}<ul>{% for p in t.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}</li>{% endfor %}</ol>
-        {% if w.needs %}<p class="plan-needs"><b>{{ _("First:") }}</b> {{ w.needs | join(" · ") }}</p>{% endif %}
-        {% if w.how %}<ul class="plan-how">{% for h in w.how %}<li class="how-{{ h.kind }}"><b>{{ h.name }}</b><span>{{ h.what }}</span></li>{% endfor %}</ul>{% endif %}
-      </details>
-    </li>
-    {% endfor %}
-  </ol>
+  {# D243 (the owner: "so not engaging to look at, it feels overwhelming"): the weeks done fold
+     into one row that opens; this week open; the weeks to come as rows of one card. #}
+  {% set past = plan.weeks | selectattr("past") | list %}
+  {% set rest = plan.weeks | rejectattr("past") | list %}
+  {% set current = rest | selectattr("now") | list %}
+  {% if past %}
+  <details class="card plan-past">
+    <summary><b>{{ _n("{n} week done", "{n} weeks done", past | length) }}</b><small>{{ past[0].label }} – {{ past[-1].label }}</small></summary>
+    <ol class="plan-weeks">{% for w in past %}{% with opened = false %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol>
+  </details>
+  {% endif %}
+  {% if rest %}
+  <ol class="card plan-weeks">{% for w in rest %}{% with opened = w.now or (loop.first and not current) %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol>
+  {% endif %}
   <p class="hint">{% if plan.by_names %}{{ _("Made by the app's rules from the course's sections and the files' names, while their text is read.") }}{% elif plan.by_ai %}{{ _("Written by Claude Haiku from the course's files: it may miss or mix things up, so check it against them.") }}{% else %}{{ _("Made by the app's rules from the files' names and headings.") }}{% if plan.ai_offer %} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn on AI for a fuller plan") }}</a>{% endif %}{% endif %}{% if plan.failed %} {{ _n("{n} file could not be read.", "{n} files could not be read.", plan.failed) }}{% endif %}{% if plan.left %} {{ _n("{n} more file was left out: the app reads at most 60.", "{n} more files were left out: the app reads at most 60.", plan.left) }}{% endif %}</p>
 </section>
 {% endif %}
@@ -168,38 +170,18 @@
 
 <div class="section" id="weeks" data-tour="course-weeks">
   <div class="section-title"><h2>{{ _("Week by week") }}</h2><a href="/p/{{ token }}/topics/{{ v.index }}">{% if v.topics %}{{ _("Change the topics") }}{% else %}{{ _("Add the topics") }}{% endif %}</a></div>
-  <ol class="card list course-weeks">
-    {% for w in v.weeks %}
-    {# D167: a week is one row (its name, where it stands, its recall, its topics); its
-       readings and what to do with it open in place. This week opens by itself. #}
-    <li class="week-{{ w.state }}" id="w{{ w.n }}">
-      <details class="week-fold"{% if w.state == "now" %} open{% endif %}>
-      <summary>
-      <span class="week-mark" aria-hidden="true">{% if w.state == "ahead" %}○{% elif w.done %}✓{% else %}●{% endif %}</span>
-      <span class="grow">
-        <span class="week-name"><b>{{ w.label }}</b> <small class="week-state">{% if w.state == "now" %}{{ _("this week") }}{% elif w.state == "ahead" %}{{ _("to come") }}{% elif w.done %}{{ _n("reviewed {n} time", "reviewed {n} times", w.done) }}{% else %}{{ _("taught, not reviewed yet") }}{% endif %}</small></span>
-        {% if w.topics %}<span class="week-topics-line">{{ w.topics | join(" · ") }}</span>{% endif %}
-      </span>
-      {% if w.memory %}<span class="mtag lvl-{{ w.memory.level }}">{{ w.memory.recall }} %</span>{% endif %}
-      </summary>
-      <div class="week-body">
-        {% if w.assessments %}<p class="week-assessments">{% for a in w.assessments %}<span class="mtag mtag-exam">{{ a }}</span>{% endfor %}</p>{% endif %}
-        {% if w.topics %}<ul class="week-topics">{% for t in w.topics %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
-        {% if w.readings %}<p class="week-readings"><span class="muted">{{ _("To read") }}:</span> {{ w.readings | join("; ") }}</p>{% endif %}
-        {# D174: the week's materials, read from the course's pages, and the links added by hand. #}
-        {% if w.links %}<ul class="week-materials">{% for l in w.links %}<li><a href="{{ l.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[l.kind or "link"], "mat-icon") }}<span>{{ l.title }}</span></a></li>{% endfor %}</ul>{% endif %}
-        <p class="week-meta">
-          {% if w.memory %}<span class="mtag lvl-{{ w.memory.level }}">{{ _("{n} % recall today", n=w.memory.recall) }}</span>{% endif %}
-          {% if w.ahead %}<span>{{ _n("{n} review planned", "{n} reviews planned", w.ahead) }}</span>{% endif %}
-          {% if w.cards %}<a href="/p/{{ token }}/cards/review?course={{ v.course | urlencode }}&amp;week={{ w.monday }}">{{ _n("Practise its {n} card", "Practise its {n} cards", w.cards) }}</a>{% elif w.state != "ahead" %}<a href="/p/{{ token }}/cards/make?from=course&amp;course={{ v.course | urlencode }}&amp;week={{ w.monday }}">{{ _("Make cards for this week") }}</a>{% endif %}
-          {# D141: explaining a week's idea opens with its course and first topic filled in. #}
-          {% if w.state != "ahead" %}<a href="/p/{{ token }}/explain?course={{ v.course | urlencode }}{% if w.topics %}&amp;concept={{ w.topics[0] | truncate(120, true, '') | urlencode }}{% endif %}">{{ _("Explain it simply") }}</a>{% endif %}
-        </p>
-      </div>
-      </details>
-    </li>
-    {% endfor %}
-  </ol>
+  {# D243: the weeks done (before this one) fold into one row that opens, as the plan's do. #}
+  {% set done_weeks = v.weeks | rejectattr("state", "in", ["now", "ahead"]) | list %}
+  {% set open_weeks = v.weeks | selectattr("state", "in", ["now", "ahead"]) | list %}
+  {% if done_weeks and open_weeks %}
+  <details class="card plan-past">
+    <summary><b>{{ _n("{n} week done", "{n} weeks done", done_weeks | length) }}</b><small>{{ done_weeks[0].label }} – {{ done_weeks[-1].label }}</small></summary>
+    <ol class="list course-weeks">{% for w in done_weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
+  </details>
+  <ol class="card list course-weeks">{% for w in open_weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
+  {% else %}
+  <ol class="card list course-weeks">{% for w in v.weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
+  {% endif %}
   {% if v.before or v.unplaced %}
   <div class="card section">
     {% if v.before %}<p class="tile-label">{{ _("Taught before your plan began") }}</p><ul class="week-topics">{% for t in v.before %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
