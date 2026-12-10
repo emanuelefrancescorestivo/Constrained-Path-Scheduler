@@ -34,11 +34,27 @@ function send(action, fields) {
 
 if (line && form) {
   let sent = false;
-  form.addEventListener("submit", () => (sent = true), true);
+  let pending = "";
+  form.addEventListener(
+    "submit",
+    () => {
+      sent = true;
+      // AUDIT 168: the field is free at once for the next line; ui.js has read the form by
+      // then (this runs after the submit's handlers). A refusal puts the words back.
+      pending = line.value;
+      setTimeout(() => {
+        if (line.value === pending) line.value = "";
+        line.focus();
+      }, 0);
+    },
+    true,
+  );
+  form.addEventListener("cps:failed", () => {
+    if (!line.value) line.value = pending;
+  });
   document.addEventListener("cps:changed", () => {
     if (!sent) return;
     sent = false;
-    line.value = "";
     line.focus();
   });
 

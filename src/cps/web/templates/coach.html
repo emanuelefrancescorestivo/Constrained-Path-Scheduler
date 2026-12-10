@@ -7,15 +7,15 @@
 <p class="back"><a href="/p/{{ token }}/tips">{{ _("Study tips") }}</a></p>
 <div class="page-title">
   <h1>{{ _("Ask the coach") }}</h1>
-  <p>{{ _("A question about how to study, rest or keep going. The coach answers from the tips' research, and helps you study rather than doing the work for you.") }}</p>
+  <p>{{ _("A question about a lecture, a topic or how to study. The coach sums up what matters and quizzes you, from your course's files when it has them, and gives the research behind its advice.") }}</p>
 </div>
 
 <form method="post" action="/p/{{ token }}/coach" class="card coach-form">
   <label for="coach-question">{{ _("Your question") }}</label>
-  <textarea id="coach-question" name="question" rows="3" maxlength="{{ limit }}" required placeholder="{{ _('I have two exams next week. How should I split my time?') }}">{{ asked or "" }}</textarea>
+  <textarea id="coach-question" name="question" rows="3" maxlength="{{ limit }}" required placeholder="{{ _('I have a quiz on lectures 10 and 11 tomorrow: what matters most?') }}">{{ asked or "" }}</textarea>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
   <div class="row-end"><button type="submit" class="btn btn-primary">{{ _("Ask") }}</button></div>
-  <p class="hint">{% if by_ai %}{{ _("AI is on: Claude, a model by Anthropic, answers from the tips and from what your plan says today: your next exams, the topics you may remember least, today's sessions. Your question is not kept.") }}
+  <p class="hint">{% if by_ai %}{{ _("AI is on: Claude, a model by Anthropic, answers from your course's files read from Moodle, the tips and what your plan says today: your next exams, the topics you may remember least, today's sessions. Your question is not kept.") }}
     {% if allowance %}<span class="coach-left">{% if allowance.left %}{{ _n("{n} answer with AI left today.", "{n} answers with AI left today.", allowance.left) }}{% else %}{{ _("Today's answers with AI are used: until midnight the coach answers from the tips.") }}{% if not allowance.premium %} <a href="/p/{{ token }}/settings/data#premium">{{ _("A premium code gives more") }}</a>{% endif %}{% endif %}</span>{% endif %}{% else %}{{ _("AI is off: the coach matches your question to the tips.") }}{% if ai_available %} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on in Settings") }}</a>{% endif %}{% endif %}</p>
 </form>
 
@@ -26,9 +26,19 @@
     <div class="mascot-words">
       <span class="tip-reason">{% if answer.by == "ai" %}{{ _("The coach, with AI") }}{% else %}{{ _("The coach, from the tips") }}{% endif %}</span>
       <p>{{ answer.answer }}</p>
+      {% if answer.points %}
+      <p class="kicker">{{ _("What matters") }}</p>
+      <ul class="coach-points">{% for x in answer.points %}<li>{{ x | maths }}</li>{% endfor %}</ul>
+      {% endif %}
+      {% if answer.check %}
+      <p class="kicker">{{ _("Test yourself, then open the answer") }}</p>
+      {% for c in answer.check %}<details class="coach-check"><summary>{{ c.question | maths }}</summary><p>{{ c.answer | maths }}</p></details>{% endfor %}
+      {% endif %}
+      {% if answer.sources %}<p class="hint">{{ _("From your files: {files}", files=answer.sources | join(", ")) }}</p>{% endif %}
       {% if answer.ask %}<p><b>{{ answer.ask }}</b></p>{% endif %}
     </div>
   </div>
+  {% if answer.elsewhere %}{% with e = answer.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
   {% for tip in answer.tips %}
   <a class="card link-card cards-link" href="/p/{{ token }}/tips?topic={{ tip.topic }}#tip-{{ tip.key }}">
     <span class="strength strength-{{ tip.strength }}">{{ tip.strength_label }}</span>
@@ -36,7 +46,7 @@
     <span>{% for s in tip.sources %}{{ s.cite }}{% if not loop.last %}; {% endif %}{% endfor %} ›</span>
   </a>
   {% endfor %}
-  {% if answer.by == "ai" %}<p class="hint">{{ _("Written by AI from the tips above: check it against them. It can be wrong.") }}</p>{% endif %}
+  {% if answer.by == "ai" %}<p class="hint">{% if answer.tutor %}{{ _("Written by AI from your files, or from general knowledge where it says so: check it against your course. It can be wrong.") }}{% else %}{{ _("Written by AI from the tips above: check it against them. It can be wrong.") }}{% endif %}</p>{% endif %}
 </section>
 {% endif %}
 {% endblock %}

@@ -1722,3 +1722,10 @@ rules ("Claude could not write cards this time"): `ai.ask` swallowed the error, 
 could tell an empty credit balance from a bad request (AUDIT 162 fixed this for the review page's test only). Status:
 fixed: every failed call is written to the owner's error log (source "ai", the feature, the error's kind and the API's
 own sentence, never the prompt), counted once per kind; `tests/test_ai.py` checks it.
+
+**168. The notes page made each line wait.** Found on 2026-12-10 by the owner ("the Notion-style notes page is very
+slow"). Measured in Chromium with the CPU four times slower and 80 ms added to each request: after Enter the field was
+free again only after 206 to 275 ms, once the server had answered, the page had been read again and the swap had
+animated. Status: fixed: the field is emptied at once (the words come back if the server refuses), and quiet forms (a
+to-do line, a kudos) are put in place without the movement; measured again, the field is free after 52 to 90 ms and the
+line in the list after about 200 ms.

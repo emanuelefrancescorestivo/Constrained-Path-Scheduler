@@ -7856,3 +7856,15 @@ body.is-immersive main.site { padding-top: 0; }
 @media (max-width: 700px) {
   body[data-sky][data-garden] .garden .g-vine, body[data-sky][data-garden] .garden .g-flower { display: none; }
 }
+
+/* D238: the tutor's sheet on the coach's page, and the student's own AI (coach and focus). */
+.coach-points { margin: 4px 0 10px; padding-left: 20px; }
+.coach-points li { margin: 4px 0; }
+.coach-check { margin: 6px 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.coach-check summary { cursor: pointer; font-weight: 600; }
+.coach-check p { margin: 8px 0 0; }
+.elsewhere-head { margin: 0 0 8px; }
+.elsewhere-head small { display: block; color: var(--muted); }
+.elsewhere-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+/* On the focus page the card lines up with the steps and the garden around it. */
+.focus-aim ~ .elsewhere { width: 100%; max-width: 460px; margin: 12px auto 0; text-align: left; }

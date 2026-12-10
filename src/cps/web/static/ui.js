@@ -66,10 +66,16 @@ async function send(form, submitter, data = new FormData(form, submitter)) {
   if (swaps.length) {
     // One movement: what stays slides to its place, rings and numbers move from their
     // old values, and the part that was tapped is marked so its icon can pop (D30).
-    const before = swaps.map(([here]) => here.cloneNode(true));
-    await transition(() => swaps.forEach(([here, there]) => here.replaceWith(there)));
+    // A quiet form (a to-do line, a kudos) is put in place at once, without the movement:
+    // typing line after line must not wait for an animation (the owner: "the notes page is
+    // very slow", AUDIT 168).
+    const quiet = "quiet" in form.dataset;
+    const before = quiet ? [] : swaps.map(([here]) => here.cloneNode(true));
+    const swap = () => swaps.forEach(([here, there]) => here.replaceWith(there));
+    if (quiet) swap();
+    else await transition(swap);
     swaps.forEach(([, there], i) => {
-      carryOver(before[i], there);
+      if (!quiet) carryOver(before[i], there);
       if (form.dataset.region) there.classList.add("just");
     });
   }
@@ -124,6 +130,7 @@ document.addEventListener("submit", async (event) => {
   try {
     const answer = await send(form, event.submitter, data);
     if (!answer.ok) {
+      form.dispatchEvent(new CustomEvent("cps:failed", { bubbles: true }));
       toast(answer.message || t("That did not work. Try again."), { bad: true });
       if (task) task.classList.remove("ticking");
       return;

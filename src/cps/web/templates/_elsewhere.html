@@ -1,0 +1,8 @@
+{# D238: what the student is on, opened in their own ChatGPT, Claude or Gemini with a tutor's
+   instructions written for them. ChatGPT and Claude take the words in the address; Gemini
+   opens and the words are copied first (where the browser lets a page copy). #}
+<div class="card elsewhere">
+  <p class="elsewhere-head"><b>{{ _("Ask your own AI") }}</b> <small>{{ _("in your account, the question and a tutor's instructions written for you") }}</small></p>
+  <textarea id="elsewhere-words" hidden readonly>{{ e.words }}</textarea>
+  <p class="elsewhere-links">{% for l in e.links %}<a class="btn btn-sm" href="{{ l.url }}" rel="noopener noreferrer" target="_blank"{% if l.copy %} data-copy="#elsewhere-words"{% endif %}>{{ l.name }} ↗</a>{% endfor %}</p>
+</div>

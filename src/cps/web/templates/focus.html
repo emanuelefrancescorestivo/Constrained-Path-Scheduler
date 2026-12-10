@@ -61,7 +61,7 @@
   {% endif %}
   {% if fm and fm.linked %}
   {# D163: the course's pages on Moodle beside the clock. Another tab is time away (D17). #}
-  <p class="focus-moodle"><a href="{{ fm.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("Materials on Moodle") }} ↗</a> · <a href="{{ fm.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a><br><small>{{ _("They open in another tab, which the clock counts as time away.") }}</small></p>
+  <p class="focus-moodle"><a href="{{ fm.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("Materials on Moodle") }} ↗</a> · <a href="{{ fm.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a><br><small>{{ _("They open in another tab; the clock goes on.") }}</small></p>
   {% endif %}
   {% if focus.stakes %}<p class="focus-stakes">{{ focus.stakes.words }}</p>{% endif %}
   {% if place %}<p class="focus-place"><a href="/p/{{ token }}/map?at={{ place.id }}">{{ _("At {place}", place=place.name) }}</a></p>{% endif %}
@@ -158,6 +158,8 @@
     {% endif %}
   </div>
 
+  {# D238: under the steps, as a tool of the session; above, it pushed the clock down. #}
+  {% if focus.elsewhere %}{% with e = focus.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
 
   {# The week's garden (D178, the owner's 2B): a plant a day from the sessions timed. #}
   {% if week_garden %}

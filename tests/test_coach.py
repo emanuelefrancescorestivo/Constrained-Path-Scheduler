@@ -154,3 +154,89 @@ def test_the_coach_page_without_its_scripts(tmp_path):
         assert "pose une question en quelques mots" in empty
     measures = service.engagement(tmp_path)
     assert measures["coach_7"] == 1 and measures["coach_questions_7"] == {"ai": 0, "rules": 1}
+
+
+def test_the_coach_tutors_a_lecture_from_the_courses_files(tmp_path, sub):
+    # D238 (the owner: "if I were a user I'd drop at once" when the coach declined to sum up
+    # two lectures for tomorrow's quiz): a tutor's sheet, from the files the question names.
+    from cps.store import Store
+
+    on = service.set_ai(sub, True)
+    with Store(tmp_path).connection() as db:
+        for item, title, text in (
+            ("a", "L10 - Attention", "Attention weighs the values by how well queries match keys."),
+            ("b", "L11 - Transformers", "A transformer stacks attention and feed-forward layers."),
+            ("c", "L02 - Gradients", "Backpropagation computes gradients layer by layer."),
+        ):
+            db.execute(
+                "INSERT INTO course_texts (token, course, item, title, week, text, read)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (on.token, service.course_key("Algebra 3"), item, title, "2026-11-30", text, "2026-12-01"),
+            )
+    sheet = {
+        "kind": "tutor",
+        "answer": "Focus on how attention works and how a transformer stacks it, then test yourself.",
+        "tips": [],
+        "points": [
+            "Attention weighs values by query-key match.",
+            "Transformers stack attention.",
+            "Keys, queries, values.",
+        ],
+        "check": [{"question": "What do queries and keys decide?", "answer": "How much each value counts."}],
+        "sources": ["L10 - Attention", "L11 - Transformers"],
+        "question": "Which part feels least clear?",
+    }
+    model = Fake(sheet)
+    asked = "I have a quiz on L10 and L11 tomorrow: what matters?"
+    answer = service.coach(tmp_path, on, asked, now=NOW, provider=model)
+    assert answer["by"] == "ai" and answer["tutor"] and not answer["declined"]
+    assert len(answer["points"]) == 3 and answer["check"][0]["answer"] == "How much each value counts."
+    sent = json.loads(model.calls[0][1])
+    assert [m["title"] for m in sent["materials"]] == [
+        "L10 - Attention",
+        "L11 - Transformers",
+    ]  # L02 left out
+    system = model.calls[0][0]
+    assert "tutor:" in system and "Never invent what a lecture contains" in system
+    assert model.calls[0][3] == ai.COACH_MAX_TOKENS == 4000
+    # The student's own AI, the question and a tutor's instructions in the address.
+    links = {x["name"]: x for x in answer["elsewhere"]["links"]}
+    assert links["ChatGPT"]["url"].startswith("https://chatgpt.com/?q=") and "L10" in links["ChatGPT"]["url"]
+    assert links["Claude"]["url"].startswith("https://claude.ai/new?q=") and links["Gemini"]["copy"]
+    # A tutor's sheet without three points is not used: the rules answer.
+    thin = Fake({**sheet, "points": ["Only one point."]})
+    assert service.coach(tmp_path, on, asked, now=NOW, provider=thin)["by"] == "rules"
+
+
+def test_the_tutors_sheet_and_the_students_own_ai_on_the_pages(tmp_path, monkeypatch):
+    sheet = {
+        "kind": "tutor",
+        "answer": "Two ideas carry both lectures: attention, and stacking it in layers.",
+        "tips": [],
+        "points": ["Attention weighs values.", "Queries meet keys.", "Layers stack attention."],
+        "check": [{"question": "What does attention weigh?", "answer": "The values."}],
+        "sources": [],
+        "question": "Which one shall we start with?",
+    }
+    monkeypatch.setattr(ai, "coach_from_env", lambda: Fake(sheet))
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None)
+    with TestClient(create_app(config)) as web:
+        files = {"file": ("timetable.ics", (EXAMPLES / "sample-semester.ics").read_bytes(), "text/calendar")}
+        start = web.post("/start", data={"tz": "Europe/Paris"}, files=files, follow_redirects=False)
+        token = start.headers["location"].split("/")[2]
+        root = config.store
+        service.save_subscription(root, service.set_ai(service.load_subscription(root, token), True))
+        page = unescape(web.post(f"/p/{token}/coach", data={"question": "Lecture 10 for tomorrow?"}).text)
+        assert "What matters" in page and "<summary>What does attention weigh?</summary>" in page
+        assert (
+            "https://chatgpt.com/?q=" in page
+            and "Ask your own AI" in page
+            and 'data-copy="#elsewhere-words"' in page
+        )
+        assert "from general knowledge where it says so" in page
+        # The focus page offers the student's own AI on what the session is about.
+        running = service.start_focus(service.load_subscription(root, token), "Algebra 3", now=NOW)
+        service.save_subscription(root, running)
+        focus = unescape(web.get(f"/p/{token}/focus").text)
+        assert "Ask your own AI" in focus and "https://claude.ai/new?q=" in focus
+        assert "The clock goes on if you leave this page" in focus  # D236
