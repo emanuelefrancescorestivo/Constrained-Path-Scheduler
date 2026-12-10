@@ -84,7 +84,7 @@ if [ -n "$smtp_host" ]; then
 		echo "\"$smtp_host\" is not a server's name such as smtp-relay.brevo.com" >&2
 		exit 1
 	fi
-	optional "Its port, 587 or 465 [587]:" smtp_port
+	optional "Its port, 587 or 465 (Hetzner blocks 465 going out) [587]:" smtp_port
 	smtp_port=${smtp_port:-587}
 	if ! [[ $smtp_port =~ ^[0-9]{2,5}$ ]]; then
 		echo "\"$smtp_port\" is not a port such as 587" >&2

@@ -1685,3 +1685,10 @@ and the owner had to run Python inside the container to learn which. The fake pr
 real SDK error. Status: fixed: `ai.api_said` keeps the error's kind, its status and the API's own sentence (never the
 request nor the key), and the review page shows it; `tests/test_launch_checks.py` raises a real `BadRequestError`
 through the provider.
+
+**163. The e-mail settings pointed at a port Hetzner blocks.** Found on 2026-12-10 when the owner's test e-mail from
+the pilot's server did not arrive. It was set to OVH's mail on port 465, the only port OVH's Zimbra guide gives, as the
+owner was told here; Hetzner's users report that new Cloud servers cannot open outgoing connections on ports 25 and
+465, a block against spam (Hetzner's own FAQ was not read from here). Neither `docs/HETZNER.md`, `env.example` nor
+`new-env.sh` said so; the package's run in Docker (D181) never sent an e-mail. Status: the three say to use 587 with
+STARTTLS; whether the owner's server timed out on 465, and whether OVH takes 587, is for the owner's next test to show.
