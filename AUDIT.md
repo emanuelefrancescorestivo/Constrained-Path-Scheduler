@@ -1693,3 +1693,11 @@ owner was told here; Hetzner's users report that new Cloud servers cannot open o
 `new-env.sh` said so; the package's run in Docker (D181) never sent an e-mail. Status: the three say to use 587 with
 STARTTLS. On the pilot's server `nc` timed out on smtp.mail.ovh.net's 465 and reached its 587 (2026-12-10);
 whether OVH's mail then sends on 587 is for the owner's next test to show.
+
+**164. The e-mails still called the app a study plan.** Found on 2026-12-10 in the owner's first real e-mail from the
+pilot's server, sent by "Repetita <ciao@repetita.eu>" with the subject "E-mail test de ton plan de révision". D235
+renamed the app where `_("Study plan")` named it and signed the two account e-mails, but the test e-mail and the
+account e-mails' own sentences still said "your study plan", which French, Italian and Spanish had translated as
+the old name. `tests/test_brand.py` looked at pages, cards and the calendar, not at what an e-mail says. Status:
+fixed: the three e-mails name the app from `APP_NAME` ("Test e-mail from Repetita", "your Repetita account") in
+every language, and `tests/test_brand.py` checks them.

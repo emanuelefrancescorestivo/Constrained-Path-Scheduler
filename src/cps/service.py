@@ -4377,10 +4377,11 @@ def confirmation_mail(
         to=account.email,
         subject=_("Confirm your e-mail address"),
         body=_(
-            "Hello,\n\nTo confirm that this is the address of your study plan's account, open this "
+            "Hello,\n\nTo confirm that this is the address of your {app} account, open this "
             "link within 7 days:\n\n{link}\n\nA confirmed address lets you choose a new password "
             "if you forget yours. If you did not make this account, ignore this e-mail.\n\nRepetita",
             link=link,
+            app=APP_NAME,
         ),
     )
 
@@ -4400,10 +4401,11 @@ def reset_mail(
         to=account.email,
         subject=_("Choose a new password"),
         body=_(
-            "Hello,\n\nSomeone, hopefully you, asked to choose a new password for your study plan. "
+            "Hello,\n\nSomeone, hopefully you, asked to choose a new password for your {app} account. "
             "To choose it, open this link within two hours:\n\n{link}\n\nIf it was not you, ignore "
             "this e-mail: your password stays as it is.\n\nRepetita",
             link=link,
+            app=APP_NAME,
         ),
     )
 
@@ -14635,12 +14637,13 @@ def send_test_mail(mailer: Callable[[_mail.Message], None] | None, to: str) -> N
     if not _accounts.EMAIL_SHAPE.fullmatch(to):
         raise InvalidInput(_("type the address to send the test to"))
     body = _(
-        "This is a test from your study plan's server: e-mail works.\n\n"
+        "This is a test from {app}'s server: e-mail works.\n\n"
         "Students only ever receive two kinds of e-mail from it: the link that confirms their "
-        "address, and the link that chooses a new password."
+        "address, and the link that chooses a new password.",
+        app=APP_NAME,
     )
     try:
-        mailer(_mail.Message(to=to, subject=_("Test e-mail from your study plan"), body=body))
+        mailer(_mail.Message(to=to, subject=_("Test e-mail from {app}", app=APP_NAME), body=body))
     except _mail.MailError as error:
         raise InvalidInput(str(error)[:300]) from None
 
