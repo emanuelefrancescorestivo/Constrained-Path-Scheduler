@@ -946,4 +946,5 @@ def test_the_fsrs6_numbers_quoted_are_the_benchmarks():
             f"| {hours} | {a['ready']} against {b['ready']}{' of 69' if hours == 12 else ''} | "
             f"{a['recall']:.3f} against {b['recall']:.3f} | {a['lowest']:.3f} against {b['lowest']:.3f} |"
         ) in decisions
-    assert rows[(15, "fsrs-6")]["once"] == 0 and rows[(15, "fsrs-4.5")]["once"] == 2
+    # D246's last self-test on an exam's day leaves one topic of the FSRS-6 plan at a single review.
+    assert rows[(15, "fsrs-6")]["once"] == 1 and rows[(15, "fsrs-4.5")]["once"] == 2

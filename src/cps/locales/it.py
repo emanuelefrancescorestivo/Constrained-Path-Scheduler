@@ -4912,4 +4912,10 @@ MESSAGES: dict[str, str] = {
     "The unread messages as one text: copy it into your conversation with Claude Code, then mark them read.": "I messaggi non letti in un unico testo: copialo nella tua conversazione con Claude Code, poi segnali come letti.",
     "What is wrong here, or what would you change?": "Cosa non va qui, o cosa cambieresti?",
     "What it is about": "Di cosa si tratta",
+    # D246: the day of an exam
+    "The exam is today; practice under exam conditions is what prepares for it ({done} of {n}).": "L'esame è oggi; esercitarsi in condizioni d'esame è ciò che prepara davvero ({done} di {n}).",
+    "The exam is today: a last self-test of {what}, the part you remember least (about {recall}).": "L'esame è oggi: un ultimo autotest su {what}, la parte che ricordi meno (circa {recall}).",
+    # D247: cards from the files picked
+    "Choose what to make cards from": "Scegli da cosa fare le carte",
+    "Tick one file or a few; with none ticked, all of them are read.": "Spunta un file o qualcuno; se non ne spunti nessuno, si leggono tutti.",
 }

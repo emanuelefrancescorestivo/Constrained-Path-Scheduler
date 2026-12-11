@@ -1882,7 +1882,9 @@ def calendar_week(
                 "id": session_id(session),
                 "detail": session.detail,
                 "why": session.rationale,
-                "title": topic_words(session.title),
+                # AUDIT 176: exam practice's title is its id, "Exam practice: <course>", in
+                # English; its label says the same in the student's language.
+                "title": "" if session.kind == "practice" else topic_words(session.title),
                 "session_kind": session.kind,
                 "pinned": session.pinned,
                 "course": session.subject,
@@ -13020,6 +13022,7 @@ def card_maker_view(
     read_note: str | None = None,
     topic: str | None = None,
     file_title: str = "",
+    chosen: Sequence[str] = (),
 ) -> dict:
     """The page that makes flashcards from notes (D84): the text (pasted, or a note's),
     and the cards read from it for the student to pick. By rules; by the model too
@@ -13028,10 +13031,13 @@ def card_maker_view(
     `from_course` (D101): the course's materials instead of a text, its topics and the
     notes the student may read, one week's topics when `of_week` names it. The rules
     read the notes; the model reads all of it, and each of its cards comes with the
-    week of the topic it belongs to."""
+    week of the topic it belongs to. D247: `chosen` names the course's files and notes to
+    read, when the student picked some."""
     now = now or datetime.now(UTC)
     note = _note_source(store, subscription, note_id)
-    materials = course_materials(store, subscription, course, of_week or None) if from_course else None
+    materials = (
+        course_materials(store, subscription, course, of_week or None, chosen) if from_course else None
+    )
     if materials is not None:
         text = materials["notes"]
     elif note is not None and text is None:
@@ -13189,13 +13195,23 @@ def courses_with_materials(store: str | os.PathLike, subscription: Subscription)
 
 
 def course_materials(
-    store: str | os.PathLike, subscription: Subscription, course: str, week: str | None = None
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    week: str | None = None,
+    chosen: Sequence[str] = (),
 ) -> dict:
     """D101: what a course gives to make cards from: its topics (a week's, when `week`
     names one of its Mondays), the text of its files read from Moodle (D208; the week's,
     or those of the whole course), then the notes of the course the student may read,
     theirs and their groups', newest first, each note's text and its PDFs'. Cut at
-    `MATERIALS_MOST` characters, which the view says."""
+    `MATERIALS_MOST` characters, which the view says.
+
+    D247: each source has a `key`; `chosen` keys keep those sources alone (a file picked to
+    make cards from), all of them when none is known. A file read twice (the same text,
+    saved again as "(1)", "(2)") is listed once. The rules read the notes only (`notes`):
+    a course's files are slides, syllabi and exercise sheets, whose "Key: value" lines are
+    no cards (AUDIT 177); the model reads all of it (`text`)."""
     key = course_key(course)
     kept = (subscription.options.get("topics") or {}).get(key) or {}
     # A chapter that runs over several weeks (D187) belongs to each of them.
@@ -13206,34 +13222,55 @@ def course_materials(
         {"id": f"t{n}", "title": i["title"], "monday": week or i.get("monday") or ""}
         for n, i in enumerate(items, 1)
     ]
-    notes: list[str] = []
     sources: list[dict] = []
+    seen: set[str] = set()
     # AUDIT.md item 171: the course's own files, read from Moodle, which cards were made without.
     for f in course_texts(store, subscription, course):
-        if not f["text"].strip() or (week is not None and f["week"] != week):
+        text = f["text"].strip()
+        if not text or (week is not None and f["week"] != week):
             continue  # a week's materials are that week's files
-        notes.append(f"## {f['title']}\n\n{f['text'].strip()}")
+        sign = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        if sign in seen:
+            continue  # D247: the same file saved twice on Moodle
+        seen.add(sign)
         sources.append(
-            {"title": f["title"], "mine": True, "chars": len(f["text"]), "pdfs": 0, "moodle": True}
+            {
+                "key": "f" + sign[:12],
+                "title": f["title"],
+                "mine": True,
+                "chars": len(text),
+                "pdfs": 0,
+                "moodle": True,
+                "body": f"## {f['title']}\n\n{text}",
+            }
         )
     for post in _course_note_posts(store, subscription, course):
         body = "\n\n".join(t for t in (post.data.get("body", ""), post.data.get("pdf_text", "")) if t).strip()
         if body:
             title = post.data.get("title", "") or _("Notes")
-            notes.append(f"## {title}\n\n{body}")
             sources.append(
                 {
+                    "key": "n" + str(post.id),
                     "title": title,
                     "mine": post.token == subscription.token,
                     "chars": len(body),
                     "pdfs": len(post.data.get("pdfs", [])),
+                    "body": f"## {title}\n\n{body}",
                 }
             )
+    keys = {s["key"] for s in sources}
+    picked = [k for k in dict.fromkeys(chosen) if k in keys]
+    used = [s for s in sources if not picked or s["key"] in picked]
+    for s in sources:
+        s["picked"] = s["key"] in picked
     listed = "\n".join(f"- {t['title']}" for t in topics)
-    whole = "\n\n".join(x for x in ((f"## {_('Topics')}\n\n{listed}" if topics else ""), *notes) if x)
+    whole = "\n\n".join(
+        x for x in ((f"## {_('Topics')}\n\n{listed}" if topics else ""), *(s["body"] for s in used)) if x
+    )
     return {
         "text": whole[:MATERIALS_MOST],
-        "notes": "\n\n".join(notes),
+        "notes": "\n\n".join(s["body"] for s in used if not s.get("moodle")),
+        "picked": picked,
         "topics": topics,
         "sources": sources,
         "chars": min(len(whole), MATERIALS_MOST),
@@ -15082,6 +15119,7 @@ def launch_checks_view(store: str | os.PathLike, now: datetime | None = None) ->
         for variable, default in (
             ("CPS_AI_MODEL", _ai.DEFAULT_MODEL),
             ("CPS_AI_CARDS_MODEL", _ai.CARDS_MODEL),
+            ("CPS_AI_PLAN_MODEL", _ai.PLAN_MODEL),
             ("CPS_AI_COACH_MODEL", _ai.COACH_MODEL),
         )
     }
@@ -19608,7 +19646,7 @@ def read_moodle_course(
     spread = how in ("order", "uploaded")  # a week without files goes on with the last part
     # Names only, when files are left to read; with none, the plan is as whole as it gets.
     plan, by, order = None, "names" if not files and to_read else "rules", ""
-    model = (provider or _ai.cards_from_env()) if files and ai and ai_on(subscription) and read else None
+    model = (provider or _ai.plan_from_env()) if files and ai and ai_on(subscription) and read else None
     if model is not None:
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         by_week, whole = _plan_input(read, weeks, every=spread)

@@ -174,10 +174,11 @@ Health Check Path `/health` (under Advanced), and an environment variable
 **Cards from notes by Claude on the demo (D138).** In the service's Environment page,
 add `ANTHROPIC_API_KEY` with a key from Anthropic's console, and save: the service
 deploys again. A visitor then taps "Turn on AI" on Flashcards, and a file of notes is
-written into cards by Claude Haiku and checked card by card: at most 0.023 USD a file
-(`benchmarks/syllabus_cost.py`), within `CPS_AI_MONTHLY_CAP_USD` (5 dollars a month on
-the demo, every visitor together) and 20 calls a day per student (10 files). Without
-the key, the rules read the notes, as before.
+written into cards by Claude and checked card by card, within `CPS_AI_MONTHLY_CAP_USD`
+(5 dollars a month on the demo, every visitor together) and 20 calls a day per student
+(10 files). Since D247 the cards' model is Opus 5.5, at most 0.92 USD a file: on the demo,
+set `CPS_AI_CARDS_MODEL` to `claude-haiku-5-5` (at most 0.023 USD a file,
+`benchmarks/syllabus_cost.py`). Without the key, the rules read the notes, as before.
 
 **What to expect.** A free instance sleeps after about fifteen minutes without
 visitors **(check)**; the next visit waits about a minute while it wakes and makes

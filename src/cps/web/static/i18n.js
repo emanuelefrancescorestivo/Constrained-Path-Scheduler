@@ -50,6 +50,7 @@ const FR = {
   "Date": "Date",
   "Start": "Début",
   "Move it": "La déplacer",
+  "How, and why now": "Comment, et pourquoi maintenant", // D245
   "It stays where you put it.": "Elle reste là où tu la mets.",
   "Or drag it on the calendar. It stays where you put it.": "Ou fais-la glisser dans le calendrier. Elle reste là où tu la mets.",
   "The plan chooses its time again.": "Le plan choisit de nouveau son horaire.",
@@ -194,6 +195,7 @@ const IT = {
   "Date": "Data",
   "Start": "Inizio",
   "Move it": "Spostala",
+  "How, and why now": "Come, e perché adesso", // D245
   "It stays where you put it.": "Resta dove la metti.",
   "Or drag it on the calendar. It stays where you put it.": "Oppure trascinala sul calendario. Resta dove la metti.",
   "The plan chooses its time again.": "Il piano sceglie di nuovo il suo orario.",
@@ -333,6 +335,7 @@ const ES = {
   "Date": "Fecha",
   "Start": "Inicio",
   "Move it": "Moverla",
+  "How, and why now": "Cómo, y por qué ahora", // D245
   "It stays where you put it.": "Se queda donde la pones.",
   "Or drag it on the calendar. It stays where you put it.": "O arrástrala en el calendario. Se queda donde la pones.",
   "The plan chooses its time again.": "El plan vuelve a elegir su hora.",

@@ -22,19 +22,25 @@ A block on a rest day, or beyond the week's budget, is left free. Otherwise:
    (all earlier tasks included), the earliest-due task gets the block. This is the
    classical earliest-deadline-first test, and it is what makes "every deadline
    met" hold whenever the calendar allows it.
-2. **Exam practice.** In the last `practice_days` before an exam, past papers or
+2. **The day of an exam** (D246). A block on an exam's day, ending before the exam,
+   goes to that exam: its practice while any is left, else a last self-test on its
+   most faded topic, whatever its recall. Without it, the morning of a test went to
+   practice for another exam six days away (the owner, 2026-12-11). It costs other
+   exams a little, as D147's last pass did: on the benchmark semester the lowest recall
+   at an exam is lower at 12 and 15 hours a week (DECISIONS.md D246 has the numbers).
+3. **Exam practice.** In the last `practice_days` before an exam, past papers or
    exam-style problems, a number of blocks set per exam (`service` sizes it by the
    weeks the course was taught, D46). When several exams are in their last days,
    the one with the most practice left per day before it goes first: exams in the
    same week take turns, and the nearest wins once it falls behind.
-3. **Self-testing on what is being forgotten.** Among the topics taught so far whose
+4. **Self-testing on what is being forgotten.** Among the topics taught so far whose
    exam is still ahead, the one with the lowest predicted recall (FSRS-4.5), if it
    has fallen to `review_below`. A topic just taught is reviewed first when it
    fades, a few days later, which is also what the evidence on spacing says. A
    topic of a course with quizzes in class is held higher while it is recent
    (`ready_below` until `ready_until`, D194): a quiz can come at any class.
-4. **Working ahead** on the task due soonest.
-5. Otherwise the block stays free. A plan that fills every free hour is a plan
+5. **Working ahead** on the task due soonest.
+6. Otherwise the block stays free. A plan that fills every free hour is a plan
    nobody follows; this one uses time only when something needs it.
 
 A session the student moved (a `Pin`) comes before all of these: it happens where
@@ -202,7 +208,7 @@ def schedule(
     its calendar week for the budget. `week_used` counts the minutes already spent
     in each week (by sessions reported before a replan). `pins` are sessions the
     student placed; their blocks must not be among `blocks`. `quick` is room for
-    quick self-tests (D48), offered to rule 3 only."""
+    quick self-tests (D48), offered to rule 4 only."""
     prefs = preferences or Preferences()
     pinned = {id(p.block): p for p in pins}
     short = {id(q.block): q for q in quick}
@@ -304,7 +310,18 @@ def schedule(
         if free_tasks and tight(here, open_tasks):
             choice = _task_session(block, free_tasks[0], left, _("a deadline is close"))
 
-        # 2. Exam practice in the last days before an exam.
+        # 2. The day of an exam (D246): a block before it, that day, goes to its course.
+        if choice is None:
+            todays = [e for e in exams if math.floor(e.day) == block.day and now + size / 1440 <= e.day]
+            if todays:
+                exam = min(todays, key=lambda e: e.day)
+                if practice[exam.course] > 0 and not held("practice", f"Exam practice: {exam.course}", now):
+                    practice[exam.course] -= 1
+                    choice = _practice_session(block, exam, practice[exam.course], now)
+                else:
+                    choice = _last_look(block, exam, topics, state, reviewed, prefs, held)
+
+        # 3. Exam practice in the last days before an exam.
         if choice is None:
             due_exams = [
                 e
@@ -323,36 +340,18 @@ def schedule(
                     key=lambda e: (practice[e.course] / max(e.day - now, 1 / 24), -e.day),
                 )
                 practice[exam.course] -= 1
-                choice = Session(
-                    block,
-                    "practice",
-                    exam.course,
-                    f"Exam practice: {exam.course}",
-                    _(
-                        "Do a past paper or exam-style problems under exam conditions, timed and "
-                        "without notes, with the kinds of question mixed as the exam will mix them, "
-                        "not one chapter at a time. Then mark it and write down what you missed: "
-                        "that list is what the next sessions are for."
-                    ),
-                    _(
-                        "The exam is in {days} days; practice under exam conditions is what "
-                        "prepares for it ({done} of {n}).",
-                        days=f"{exam.day - now:.0f}",
-                        done=exam.practice_blocks - practice[exam.course],
-                        n=exam.practice_blocks,
-                    ),
-                )
+                choice = _practice_session(block, exam, practice[exam.course], now)
 
-        # 3. Self-testing on the taught topic that is being forgotten most.
+        # 4. Self-testing on the taught topic that is being forgotten most.
         if choice is None:
             choice = _self_test(block, topics, state, reviewed, prefs, held, None, needs_full)
 
-        # 4. Working ahead on the task due soonest.
+        # 5. Working ahead on the task due soonest.
         if choice is None and free_tasks:
             choice = _task_session(block, free_tasks[0], left, _("nothing else needs this block"))
 
         if choice is None:
-            continue  # 5. free time
+            continue  # 6. free time
         if choice.kind == "task":
             finish[choice.title] = now
         used[week(block)] = used.get(week(block), 0) + size
@@ -365,6 +364,81 @@ def schedule(
     return result
 
 
+def _practice_session(block: Block, exam: Exam, left: int, now: float) -> Session:
+    """An exam practice block (rules 2 and 3); `left` is the practice still to place after it."""
+    return Session(
+        block,
+        "practice",
+        exam.course,
+        f"Exam practice: {exam.course}",
+        _(
+            "Do a past paper or exam-style problems under exam conditions, timed and "
+            "without notes, with the kinds of question mixed as the exam will mix them, "
+            "not one chapter at a time. Then mark it and write down what you missed: "
+            "that list is what the next sessions are for."
+        ),
+        _(
+            "The exam is today; practice under exam conditions is what prepares for it ({done} of {n}).",
+            done=exam.practice_blocks - left,
+            n=exam.practice_blocks,
+        )
+        if math.floor(exam.day) == block.day
+        else _(
+            "The exam is in {days} days; practice under exam conditions is what "
+            "prepares for it ({done} of {n}).",
+            days=f"{exam.day - now:.0f}",
+            done=exam.practice_blocks - left,
+            n=exam.practice_blocks,
+        ),
+    )
+
+
+def _last_look(
+    block: Block,
+    exam: Exam,
+    topics: Sequence[Topic],
+    state: dict[str, tuple[MemoryState, float]],
+    reviewed: set[str],
+    prefs: Preferences,
+    held: Callable[[str, str, float], bool],
+) -> Session | None:
+    """Rule 2 (D246), an exam whose practice is done: a self-test on its most faded topic,
+    whatever its recall, as the last look before it that day. An exam's topics are those
+    whose exam it is (a partial exam's key is not its course's name). None when none is
+    taught yet; `state` and `reviewed` are updated."""
+    now = block.start_day
+    ours = [
+        (prefs.model.retrievability(max(now - state[t.name][1], 0.0), state[t.name][0].stability), t)
+        for t in topics
+        if abs(t.exam_day - exam.day) < 1e-9
+        and t.available_day <= now < t.exam_day
+        and not held("review", t.name, now)
+    ]
+    if not ours:
+        return None
+    recall, topic = min(ours, key=lambda pair: (pair[0], -pair[1].weight))
+    memory, last = state[topic.name]
+    after = prefs.model.review(memory, max(now - last, 0.0), Grade.GOOD)
+    state[topic.name] = (after, now)
+    first = topic.name not in reviewed
+    reviewed.add(topic.name)
+    return Session(
+        block,
+        "first review" if first else "review",
+        topic.course,
+        topic.name,
+        _review_text(topic, first),
+        _(
+            "The exam is today: a last self-test of {what}, the part you remember least (about {recall}).",
+            what=topic.note or topic.name,
+            recall=f"{recall:.0%}",
+        ),
+        recall=recall,
+        stability_before=memory.stability,
+        stability_after=after.stability,
+    )
+
+
 def _self_test(
     block: Block,
     topics: Sequence[Topic],
@@ -375,7 +449,7 @@ def _self_test(
     room: Quick | None = None,
     needs_full: set[str] | None = None,
 ) -> Session | None:
-    """Rule 3: a self-test on the taught topic being forgotten most, if one has
+    """Rule 4: a self-test on the taught topic being forgotten most, if one has
     faded to `prefs.review_below`; `state` and `reviewed` are updated. In `room`, a
     quick one (D48). FSRS counts a review, not its length: a quick self-test raises
     the topic's memory as much as a full one in the model, which it does not in a

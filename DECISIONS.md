@@ -1444,15 +1444,15 @@ against the plan made with FSRS-4.5:
 
 | hours a week | at 90% or more | mean recall at the exams | lowest |
 |---|---|---|---|
-| 12 | 31 against 30 of 69 | 0.875 against 0.874 | 0.761 against 0.752 |
-| 15 | 44 against 50 | 0.917 against 0.923 | 0.829 against 0.792 |
-| 18 | 58 against 62 | 0.943 against 0.940 | 0.849 against 0.876 |
+| 12 | 31 against 30 of 69 | 0.874 against 0.874 | 0.747 against 0.747 |
+| 15 | 44 against 50 | 0.916 against 0.923 | 0.793 against 0.792 |
+| 18 | 58 against 63 | 0.944 against 0.944 | 0.849 against 0.875 |
 
 A mixed result, said as such: the assistant is a rule (the most faded topic first),
 not an optimiser, so a better model does not make its plan better on every measure.
-At 15 hours the FSRS-6 plan reviews every topic at least twice (FSRS-4.5's leaves two
-topics at one review), which raises the lowest recall, and leaves more topics just
-under 90%. The reason to move is the forecast, not the plan: a student reads
+At 15 hours the FSRS-6 plan leaves one topic at a single review where FSRS-4.5's leaves
+two, and more topics just under 90%. (Re-run for D246, the last self-test on an exam's
+day: until then FSRS-6's plan reviewed every topic twice and its lowest recall was 0.829.) The reason to move is the forecast, not the plan: a student reads
 predicted recall on Today, Progress and every self-test, and FSRS-6's is the better
 prediction. The two models also disagree on the same sessions: FSRS-6 puts the
 lowest recall of FSRS-4.5's own 15-hour plan at 0.792 where FSRS-4.5 says 0.755.
@@ -1529,11 +1529,11 @@ replay, every review assumed to succeed:
 
 | hours a week | planner | at 90% or more | mean recall at the exams | lowest |
 |---|---|---|---|---|
-| 12 | rules | 31 of 69 | 0.875 | 0.761 |
+| 12 | rules | 31 of 69 | 0.874 | 0.747 |
 | 12 | CP-SAT, re-solved weekly | 34 | 0.757 | 0.504 |
-| 15 | rules | 44 | 0.917 | 0.829 |
+| 15 | rules | 44 | 0.916 | 0.793 |
 | 15 | CP-SAT, re-solved weekly | 46 | 0.832 | 0.527 |
-| 18 | rules | 58 | 0.943 | 0.849 |
+| 18 | rules | 58 | 0.944 | 0.849 |
 | 18 | CP-SAT, re-solved weekly | 63 | 0.921 | 0.534 |
 
 Solved once, CP-SAT is worse on every measure (20, 33 and 42 topics at 90%).
@@ -9585,3 +9585,74 @@ student's doubt about a page is as useful, and the sheet is the same.
 nowhere, and the words are then what finds it. The first 200 characters of the tapped part are kept: if a student
 taps their own notes, those words reach the owner, as anything typed in a message does. The privacy page says so,
 and that the owner may pass a message to Claude without the plan's address (the owner's to approve, C2).
+
+## D245. A session's sheet you can take in at a glance (2026-12-11)
+
+The owner, on the sheet a session opens on the calendar: "too much text for a student who surely does not want to read
+all of it". It held the session's kind, day and time, its title twice (AUDIT 176), a paragraph on how to do it, a line
+on why now, a card of points with their rule, then the date and time to move it.
+
+**Chosen.** What the session is (its kind, day, time and name) and what it gives (its points) show; when it has begun,
+the question of how it went. How to do it and why now, with the points' rule, fold under "How, and why now", as on
+Today; moving it folds under "Move it". The session's page is one tap away, as before.
+
+**Rejected.** Cutting the paragraph on how to do it: it is what makes a session more than a slot in a calendar, and
+the students who want it are one tap from it. A shorter paragraph for each kind: the same words are on Today and on the
+session's page, and a second wording would drift from them.
+
+## D246. The day of an exam goes to it (2026-12-11)
+
+The owner: "today I have a quiz in Deep Learning, and when I took the morning's lecture off, saying I skip it, instead
+of giving me Deep Learning it gave me philosophy for next week". The freed block went to exam practice for a partial
+exam six days later (its turn by D46's rule). The plan took the quiz as Deep Learning's exam (the calendar drew it as
+one), its practice done and its topics above 90 %: no rule asked for it.
+
+**Chosen.** A rule before exam practice: a block on the day of an exam, ending before it, goes to that exam: its
+practice while any is left (D46 gave it that already; it now says "the exam is today"), else a last self-test on its
+weakest topic, however well it is remembered ("the exam is today: a last self-test of …"). For a final exam, a partial
+exam and a test the student gave as their exam alike: a student does not prepare another exam on the morning of one.
+
+**Measured** (`benchmarks/fsrs6_product.py`, the synthetic semester): it costs other exams a little, as D147's last pass
+did. Scored by FSRS-6, the lowest recall at an exam of the plan made with FSRS-6 goes from 0.761 to 0.747 at 12 hours a
+week and from 0.829 to 0.793 at 15, and stays 0.849 at 18; the topics at 90 % or more stay 31, 44 and 58, and the mean
+recall moves by a thousandth. D52's and D54's tables are re-run with it.
+
+**Rejected.** The last self-test only before a partial exam, which left the benchmarks as they were: the owner's quiz
+was their course's exam in the plan, so it would not have helped them, and a final's morning is the same morning.
+
+**Disclosed.** A quiz marked as one (D61) already had its hour of preparation before it, as a deadline (rule 1). A test
+given as the course's exam is the end of that course in the plan: its topics are not reviewed after it.
+
+## D247. Flashcards from the file you pick, written by the strongest model (2026-12-11)
+
+The owner, making cards from a course's materials on a phone, without the PDFs on it: "it reads all the documents,
+when I may want to pick one in particular to make flashcards from. This feature is maybe the most important, because
+it lets spaced repetition happen anywhere, anytime"; "long mathematical proofs or arguments can be split into
+different but contiguous cards"; "let us make it perfect, whatever it costs, and then, from that ceiling of efficiency
+for a real student with real needs, start trading off with the cost".
+
+**Chosen.**
+- **Pick what to read.** A course's files read from Moodle and the notes the student may open are a list to tick; a
+  tap writes cards from the ticked ones alone, and with none ticked from all of them, as before. A file saved twice on
+  Moodle ("(1)", "(2)") is listed once (AUDIT 177).
+- **Proofs as runs.** The model is asked to turn a proof, a derivation or a long argument into a short run of cards,
+  one step each, in order, each front naming what is proved and which step ("Proof of Lagrange's theorem, step 2 of
+  4: …"), so that the run reviewed in order rebuilds the whole; the check keeps a run's steps as cards, not repeats.
+- **The strongest model.** Flashcards are written and checked by Opus 5.5 (D101 had Haiku 5.5). A course's study plan
+  from Moodle (D208) stays on Haiku 5.5 (`PLAN_MODEL`), under its price step; each model can still be named by the
+  server (`CPS_AI_CARDS_MODEL`, `CPS_AI_PLAN_MODEL`).
+
+**Measured** (`benchmarks/syllabus_cost.py`, prices times documented token counts, no call made): a whole course's
+materials, 150,000 characters and up to 60 cards, 0.39 to 0.55 USD a call with Opus 5.5 against 0.0098 to 0.0137
+with Haiku 5.5, the cap reserving 0.85; a file of notes written and checked, at most 0.92 USD against 0.023. At the
+default monthly cap of 10 USD that is about ten such files a month for the whole server: the cap
+(`CPS_AI_MONTHLY_CAP_USD`) is the owner's to raise. A file picked alone costs a part of a whole course.
+
+**Rejected.** Sonnet 5.5 as the middle (0.20 to 0.27 USD a course): the owner asked for the ceiling first, and the
+trade-off to come starts from it. Points and the community for reviewing cards: the owner's next step, once this is
+in hand.
+
+**Disclosed.** No answer of Opus 5.5 has been tried on real notes here (no key): the cards, the runs of a proof and
+the check ran against a fake provider. A call of the strongest model on a whole course takes longer; the wait is up
+to four minutes (`CARDS_TIMEOUT`).
+

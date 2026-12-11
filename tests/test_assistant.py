@@ -89,6 +89,35 @@ def test_exam_practice_is_in_the_last_days_and_never_after_the_exam():
     assert len(practice) == 3 and all(20.2 <= d < 30.2 for d in practice)
 
 
+def test_the_morning_of_an_exam_goes_to_it_not_to_an_exam_days_away():
+    """D246 (the owner, 2026-12-11: a quiz in Deep Learning that afternoon, and the
+    morning's free block went to practice for another exam six days later). Its practice
+    already done, the exam still gets the block, as a last self-test on its weakest
+    topic, however well it is remembered; with practice left, its practice."""
+    morning = [Block(slot=-1, day=3, start_day=3.4)]  # Thursday, 09:36
+    topics = [
+        Topic("dl-w1", "Deep Learning", MemoryState(40.0, 5.0), 3.0, 0.5, 3.6, "week 1"),
+        Topic("dl-w2", "Deep Learning", MemoryState(9.0, 5.0), 2.0, 1.5, 3.6, "week 2"),
+        Topic("eth-w1", "Ethics", MemoryState(40.0, 5.0), 3.0, 0.5, 9.0, "week 1"),
+    ]
+    later = Exam("Ethics", 9.0, practice_blocks=3)
+
+    def first(practice: int, at: float = 3.6):
+        today = Exam("Deep Learning", at, practice_blocks=practice)
+        return schedule(morning, first_weekday=MONDAY, topics=topics, exams=[today, later]).sessions[0]
+
+    last = first(practice=0)
+    assert last.kind in ("review", "first review") and last.course == "Deep Learning"
+    assert last.title == "dl-w2"  # its weakest topic
+    assert last.recall > 0.9 and "exam is today" in last.why
+    practice = first(practice=1)
+    assert practice.kind == "practice" and practice.course == "Deep Learning"
+    assert "The exam is today" in practice.why
+    # Not before an exam that day the block runs into, nor on another day.
+    assert first(practice=0, at=3.45).course == "Ethics"
+    assert first(practice=0, at=4.6).course == "Ethics"
+
+
 def test_free_time_stays_free_when_nothing_needs_it():
     """The research planner filled every block of a semester; the assistant leaves
     the evenings a single, remembered topic does not need."""

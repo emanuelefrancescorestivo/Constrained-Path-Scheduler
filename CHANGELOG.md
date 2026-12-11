@@ -4,6 +4,12 @@
 
 ### Changed
 
+- Flashcards from a course: tick the file to make them from; a proof becomes a run of cards, a step each; the
+  cards are written and checked by Opus 5.5 (DECISIONS.md D247).
+- A session's sheet on the calendar shows what it is and what it gives; how to do it, why now and moving it are
+  folded (DECISIONS.md D245).
+- On the day of an exam, a free block before it goes to it: its practice, else a last self-test
+  (DECISIONS.md D246).
 - Point at something: at the foot of each page (or the "." key), tap a part of the page and say what is wrong
   or what you would change; the owner's inbox gives the unread as one text to hand to Claude (DECISIONS.md D244).
 - A course's page is lighter, its weeks done folded into one row; Focus on a wide screen puts the clock beside what
@@ -97,6 +103,10 @@
 - A deploy puts live the commit CI passed on, not a newer one merged while CI ran (AUDIT.md item 173).
 - The front page no longer says the app never signs in to Moodle: with the key a student gives, it reads their
   courses and files (AUDIT.md item 174).
+- On a phone, a swipe over a busy time scrolls the calendar; holding it still moves it (AUDIT.md item 175).
+- A session's sheet no longer repeats its name in English (AUDIT.md item 176).
+- Cards from a course's materials no longer make cards of its syllabus's lines, nor of an e-mail address
+  (AUDIT.md item 177).
 - Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
   sticking out of the cards (AUDIT.md item 166).
 - A failed AI call says why on the owner's error log (AUDIT.md item 167).
