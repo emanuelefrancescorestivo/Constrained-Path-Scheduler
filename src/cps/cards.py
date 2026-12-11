@@ -628,3 +628,84 @@ def made_used(store: Store, key: str) -> None:
     """One more classmate given the cards kept under `key`."""
     with store.connection() as db:
         db.execute("UPDATE file_cards SET uses = uses + 1 WHERE key = ?", (key,))
+
+
+# --------------------------------------------------------------------------- #
+# D252: a day's answers, each with what it took and what it gave, for the day's recap
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class Answered:
+    """One answer of a day: when, the card's course and front, whether it was recalled, the
+    chance the model gave of recalling it then (None for a card seen the first time), and the
+    memory days it added (stability after less before, never below 0, as D82 counts them)."""
+
+    at: datetime
+    course: str
+    front: str
+    recalled: bool
+    chance: float | None
+    added: float
+
+
+def day_answers(
+    store: Store, token: str, first: datetime, last: datetime, model: memory.Model
+) -> list[Answered]:
+    """The answers given from `first` to `last`, in order. Each card answered then is replayed
+    from its first answer with `model` (the student's own parameters when fitted, D53), so each
+    answer has the chance and the gain the model gives it today, as `schedule` would."""
+    with store.connection() as db:
+        answered = [
+            r[0]
+            for r in db.execute(
+                "SELECT DISTINCT card FROM card_reviews WHERE token = ? AND at >= ? AND at < ?",
+                (token, _stamp(first), _stamp(last)),
+            )
+        ]
+        if not answered:
+            return []
+        marks = ",".join("?" * len(answered))
+        rows = db.execute(
+            f"SELECT card, at, grade FROM card_reviews WHERE token = ? AND card IN ({marks})"
+            " ORDER BY card, at, rowid",
+            (token, *answered),
+        ).fetchall()
+        faces = {
+            r[0]: (str(r[1]), str(r[2]))
+            for r in db.execute(
+                f"SELECT id, course, front FROM cards WHERE token = ? AND id IN ({marks})", (token, *answered)
+            )
+        }
+    out: list[Answered] = []
+    state: memory.MemoryState | None = None
+    previous: datetime | None = None
+    card_id = ""
+    for card, at, grade in rows:
+        if card != card_id:
+            card_id, state, previous = card, None, None
+        when = datetime.fromisoformat(at)
+        mark = memory.Grade(grade)
+        if state is None or previous is None:
+            after, chance, before = model.initial_state(mark), None, 0.0
+        else:
+            elapsed = max(0.0, (when - previous) / timedelta(days=1))
+            after, chance, before = (
+                model.review(state, elapsed, mark),
+                model.retrievability(elapsed, state.stability),
+                state.stability,
+            )
+        if first <= when < last:
+            course, front = faces.get(card, ("", ""))
+            out.append(
+                Answered(
+                    when,
+                    course,
+                    front,
+                    mark != memory.Grade.AGAIN,
+                    chance,
+                    max(0.0, after.stability - before),
+                )
+            )
+        state, previous = after, when
+    return sorted(out, key=lambda a: a.at)

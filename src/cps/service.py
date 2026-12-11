@@ -17982,6 +17982,151 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
     }
 
 
+# -- D252: the day's recap, effort in what was recalled rather than in hours --------------------
+#
+# The owner, 2026-12-11, with a gym log's recaps after a workout (volume, reps, the heaviest set, the
+# muscles worked): "we need agreed upon metrics for studying effort more than time spent on it". The
+# two techniques research rates highest for learning are practice testing and spacing it out (Dunlosky
+# et al., 2013), and a recall that was harder to reach does more (Bjork's desirable difficulties): so a
+# day is counted in answers (a gym's reps), recalled or not, in the memory days they added, the
+# stability the memory model gives after an answer less before (a gym's volume, D82's measure), and in
+# its hardest recall, the lowest chance the model gave of an answer that was recalled (its heaviest
+# set). Time timed with Focus is one figure among them, not the measure.
+
+RECAP_KINDS = ("receipt", "total", "hardest", "curve", "tiles", "split")
+RECAP_BACKGROUNDS = ("ink", "sky", "night", "ember", "clear")
+RECAP_FONTS = ("sans", "mono", "serif")
+RECAP_CURVE_LEAST = 3  # answers with a chance before the curve says something
+
+
+def day_recap(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
+) -> dict:
+    """D252: a day's study as its recap cards say it: the flashcards answered and the plan's
+    self-tests, each with the chance the model gave of recalling it and the memory days it
+    added; the time timed with Focus; the hardest recall; the answers by course and the chance
+    at each answer in turn. The model's estimate, said on the cards; "recalled" is the student's
+    own answer."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    token = subscription.token
+    zone = _zone(subscription.options["tz"])
+    day = day or now.astimezone(zone).date()
+    first = datetime.combine(day, time(0, 0), tzinfo=zone)
+    last = first + timedelta(days=1)
+    rows: list[dict] = [
+        {
+            "at": a.at,
+            "course": a.course,
+            "what": a.front,
+            "recalled": a.recalled,
+            "chance": a.chance,
+            "added": a.added,
+        }
+        for a in flashcards.day_answers(where, token, first, last, flashcards.model_for(where, token))
+    ]
+    if subscription.plan is not None:
+        plan = PlanReport.from_dict(subscription.plan)
+        gains = session_gains(plan)
+        for session in plan.history:
+            if session.kind not in _REVIEW_KINDS or session.grade not in _GRADES:
+                continue
+            at = datetime.fromisoformat(session.start)
+            if at.astimezone(zone).date() != day:
+                continue
+            gain = gains.get(session_id(session)) or {}
+            rows.append(
+                {
+                    "at": at,
+                    "course": session.subject,
+                    "what": topic_words(session.title),
+                    "recalled": session.grade != "again",
+                    "chance": gain.get("chance"),
+                    "added": max(0.0, float(gain.get("added") or 0.0)),
+                }
+            )
+    rows.sort(key=lambda r: r["at"])
+    timed = [p for p in social.posts_of(where, token, "session", limit=50) if p.day == day.isoformat()]
+    minutes = sum(int(p.data.get("minutes") or 0) for p in timed)
+    draft = subscription.options.get("focus_draft") or {}
+    started = str(draft.get("started") or "")
+    if draft.get("timed") and started[:10] == day.isoformat():  # timed, not yet logged
+        minutes += int(draft.get("minutes") or 0)
+    by_course: dict[str, dict] = {}
+    for r in rows:
+        c = by_course.setdefault(r["course"] or _("Study"), {"answers": 0, "recalled": 0, "added": 0.0})
+        c["answers"] += 1
+        c["recalled"] += r["recalled"]
+        c["added"] += r["added"]
+    answers = len(rows)
+    recalled = sum(r["recalled"] for r in rows)
+    courses = [
+        {
+            "course": name,
+            "answers": c["answers"],
+            "recalled": c["recalled"],
+            "added": round(c["added"]),
+            "share": round(100 * c["answers"] / answers) if answers else 0,
+        }
+        for name, c in sorted(by_course.items(), key=lambda kv: (-kv[1]["answers"], kv[0].casefold()))
+    ]
+    hard = [r for r in rows if r["recalled"] and r["chance"] is not None]
+    hardest = min(hard, key=lambda r: r["chance"]) if hard else None
+    titled = next(
+        (
+            str(p.data.get("aim") or p.data.get("title") or "")
+            for p in timed
+            if p.data.get("aim") or p.data.get("title")
+        ),
+        "",
+    )
+    title = (
+        titled
+        or (courses[0]["course"] if courses else "")
+        or (str(timed[0].data.get("course") or "") if timed else "")
+    )
+    me = social.get_profile(where, token)
+    focus = focus_day(store, subscription, now)
+    return {
+        "title": title or _("Study day"),
+        "day": format_date(day, "long"),
+        "date": day.isoformat(),
+        "answers": answers,
+        "recalled": recalled,
+        "rate": round(100 * recalled / answers) if answers else 0,
+        "added": round(sum(r["added"] for r in rows)),
+        "minutes": minutes,
+        "focus": duration_words(minutes) if minutes else "",
+        "hardest": {
+            "what": hardest["what"],
+            "course": hardest["course"],
+            "chance": round(100 * hardest["chance"]),
+        }
+        if hardest and hardest["chance"] < 0.9
+        else None,
+        "courses": courses,
+        "curve": [
+            {"chance": r["chance"], "recalled": r["recalled"]} for r in rows if r["chance"] is not None
+        ],
+        "marks": [r["recalled"] for r in rows],  # every answer in turn, the receipt's barcode
+        "streak": focus["streak"] if focus else 0,
+        "handle": me.handle if me else "",
+        "empty": not answers and not minutes,
+    }
+
+
+def recap_ready(recap: Mapping, kind: str) -> bool:
+    """D252: whether a recap card has something to say."""
+    if recap["empty"]:
+        return False
+    return {
+        "hardest": recap["hardest"] is not None,
+        "curve": len(recap["curve"]) >= RECAP_CURVE_LEAST,
+        "split": len(recap["courses"]) >= 2,
+        "total": recap["added"] > 0,
+    }.get(kind, True)
+
+
 def _answered_topics(plan: PlanReport) -> set[str]:
     """The topics with a self-test the student answered (D217): the ranked ones."""
     return {x.title for x in plan.history if x.kind in _REVIEW_KINDS and x.grade in _GRADES}

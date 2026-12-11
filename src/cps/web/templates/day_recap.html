@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{# D252: the day's recap, after a gym log's recaps of a workout: effort in what was recalled, not only
+   in time, as cards of 9:16 to choose from, on a ground and in a lettering to choose. Each picture is
+   made on the device and handed to the phone's share sheet (showoff.js, D221); nothing is posted.
+   Without the script, each card opens as its image. #}
+{% block title %}{{ _("Your day's recap") }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('showoff.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/progress">{{ _("Progress") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("Your day's recap") }}</h1>
+  <p>{{ view.day }}</p>
+</div>
+{% if view.empty %}
+<section class="card empty">
+  <b>{{ _("Nothing to recap yet today") }}</b>
+  {{ _("Review your flashcards, answer a self-test or time a session with Focus: the recap fills in as you study.") }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/review">{{ _("Review your cards") }}</a></p>
+</section>
+{% else %}
+<dl class="recap-sums">
+  <div><dt>{{ _("answers") }}</dt><dd>{{ view.answers }}</dd></div>
+  <div><dt>{{ _("recalled") }}</dt><dd>{{ view.rate }}%</dd></div>
+  <div><dt>{{ _("memory days") }}</dt><dd>+{{ view.added }}</dd></div>
+  {% if view.hardest %}<div><dt>{{ _("hardest recall") }}</dt><dd>{{ view.hardest.chance }}%</dd></div>{% endif %}
+  {% if view.focus %}<div><dt>{{ _("of focus") }}</dt><dd>{{ view.focus }}</dd></div>{% endif %}
+</dl>
+<div class="recap-pick">
+  <nav class="recap-bgs" aria-label="{{ _('Background') }}">
+    {% for b in bgs %}<a class="show-bg bg-{{ b }}" href="/p/{{ token }}/day-recap?bg={{ b }}&amp;font={{ font }}"{% if b == bg %} aria-current="true"{% endif %} title="{{ _(WORDS.recap_bgs[b]) }}"><span class="visually-hidden">{{ _(WORDS.recap_bgs[b]) }}</span></a>{% endfor %}
+  </nav>
+  <nav class="recap-fonts" aria-label="{{ _('Lettering') }}">
+    {% for f in fonts %}<a class="recap-font rf-{{ f }}" href="/p/{{ token }}/day-recap?bg={{ bg }}&amp;font={{ f }}"{% if f == font %} aria-current="true"{% endif %} title="{{ _(WORDS.fonts[f]) }}">Aa<span class="visually-hidden"> {{ _(WORDS.fonts[f]) }}</span></a>{% endfor %}
+  </nav>
+</div>
+<div class="recap-grid">
+  {% for kind in ready %}{% set src = "/p/" ~ token ~ "/day-recap/" ~ kind ~ ".svg?bg=" ~ bg ~ "&font=" ~ font %}
+  <figure class="recap-card rb-{{ bg }}">
+    <img src="{{ src }}" width="270" height="480" alt="{{ _(WORDS.recap[kind]) }}" loading="lazy">
+    <figcaption>
+      <span class="show-actions">
+        <button type="button" class="btn btn-primary btn-sm" data-show-src="{{ src }}" data-show-name="recap-{{ kind }}.png" hidden>{{ _("Share the picture") }}</button>
+        <a class="btn btn-sm" href="{{ src }}" target="_blank" rel="noopener">{{ _("Open the image") }}</a>
+      </span>
+      <small class="show-status" data-show-status role="status" aria-live="polite"></small>
+    </figcaption>
+  </figure>
+  {% endfor %}
+</div>
+<p class="hint">{{ _("Answers count your flashcards and self-tests; memory days are how much longer they hold after today, and the hardest recall is the lowest chance the memory model gave of an answer you then recalled. The model's estimate; recalled or not is your own answer.") }}</p>
+{% endif %}
+{% endblock %}

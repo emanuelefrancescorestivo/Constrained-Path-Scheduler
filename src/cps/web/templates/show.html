@@ -14,6 +14,8 @@
   <h1>{{ _("Show off") }}</h1>
   <p>{{ _("A card of your streak, your memory rank or your week, for your stories. Nothing is posted: you choose where it goes.") }}</p>
 </div>
+{# D252: the day's recap, effort in what was recalled. #}
+<p><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/day-recap">{{ _("Your day's recap") }} ›</a></p>
 <section class="card show-session" id="session" aria-labelledby="show-session-title">
   <h2 id="show-session-title">{{ _(KIND_WORDS["session"]) }}</h2>
   {% if view.session %}{% set src = "/p/" ~ token ~ "/show/session.svg?style=" ~ style %}

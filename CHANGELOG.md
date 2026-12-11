@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Added
+
+- The day's recap: answers, recalled, memory days gained and the hardest recall, as six cards to share on a ground
+  and in a lettering to choose (DECISIONS.md D252).
+
 ### Changed
 
 - On a laptop the sidebar is the five places, each a fold of what lives in it (DECISIONS.md D251).
