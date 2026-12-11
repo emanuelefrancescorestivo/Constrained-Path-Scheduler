@@ -4,6 +4,7 @@
 
 ### Changed
 
+- On a laptop the sidebar is the five places, each a fold of what lives in it (DECISIONS.md D251).
 - On a phone: the status bar in the top bar's colour, less room lost at the sides, a long form's button where the form
   ends; the calendar zoomed out, and a week's titles wrapped instead of cut (DECISIONS.md D250).
 - Flashcards are written by Sonnet 5.5, by Opus 5.5 with premium; the cards of a course's file are made once and

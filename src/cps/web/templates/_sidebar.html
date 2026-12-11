@@ -1,52 +1,83 @@
-{# The sidebar on a laptop (D136), as Notion Calendar's: this month, each day a link to
-   the calendar on that day (a dot where the plan studies, red where an exam or a test
-   is); every section one click away; the courses in their colours with the days to their
-   exams. The same on every page of a plan and kept in place while pages change (its own
+{# The sidebar on a laptop (D136), as Notion Calendar's: every section one click away, the
+   same on every page of a plan and kept in place while pages change (its own
    view-transition name). Hidden under 1100px, where the top bar's sections and the tab
    bar are the way around. `sidebar` comes from service.sidebar_view; `tab` and the
-   address mark where the student is. #}
+   address mark where the student is.
+   D251 (the owner, 2026-12-11: "only the five main things, but they could be toggles for
+   what is nested inside"): the five places of the phone's bar, each a fold. Its name goes to
+   its page; its arrow opens what lives in it: Today's Focus; the calendar's month, each day a
+   link to the calendar on that day (a dot where the plan studies, red where an exam or a test
+   is), and on the calendar its courses' switches (app.js); the courses in their colours with
+   the days to their exams, the flashcards and the tutor; the community's feeds, notes and
+   groups; You's pages. The place the student is in opens; what they open or close stays so
+   on this device (ui.js). Without scripts, every fold works as it is. #}
 {% set here = request.url.path %}
-{% macro item(path, label, current, icon, count=0) -%}
-<a href="/p/{{ token }}{{ path }}"{% if current %} aria-current="page"{% endif %}>{{ lucide(icon) }}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
+{% set full = here ~ ("?" ~ request.url.query if request.url.query else "") %}
+{# D242: the five places of the phone's bar, in its order; Focus in Today, the flashcards and
+   the tutor in Courses (the cards due counted on it), the to-do, progress, tips, the map and
+   settings in You. #}
+{% set place = {"focus": "today", "cards": "courses", "coach": "courses", "tasks": "you", "tips": "you", "progress": "you", "settings": "you", "connect": "you"}.get(tab, tab) %}
+{% macro sub(path, label, count=0) -%}
+<a href="/p/{{ token }}{{ path }}"{% if full == "/p/" ~ token ~ path %} aria-current="page"{% endif %}><span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
+{%- endmacro %}
+{% macro group(key, path, label, icon, count=0) -%}
+<details class="side-group" data-side="{{ key }}"{% if place == key %} open{% endif %}>
+  <summary><a href="/p/{{ token }}{{ path }}"{% if place == key %} aria-current="page"{% endif %}>{{ lucide(icon) }}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a><span class="side-chev" aria-hidden="true"></span></summary>
+  <div class="side-nested">{{ caller() }}</div>
+</details>
 {%- endmacro %}
 <aside class="sidebar" aria-label="{{ _('Your plan') }}">
-  <section class="side-month" aria-labelledby="side-month-title">
-    <h2 class="side-title" id="side-month-title"><a href="/p/{{ token }}/week">{{ sidebar.month }}</a></h2>
-    <table class="mini-month">
-      <thead><tr>{% for w in sidebar.weekdays %}<th scope="col"><abbr title="{{ w.name }}">{{ w.letter }}</abbr></th>{% endfor %}</tr></thead>
-      <tbody>
-      {% for week in sidebar.weeks %}<tr>{% for d in week %}<td><a href="/p/{{ token }}/week?day={{ d.date }}" class="side-day{% if not d.in_month %} is-out{% endif %}{% if d.today %} is-today{% endif %}{% if d.study %} is-study{% endif %}{% if d.exam %} is-exam{% endif %}" aria-label="{{ d.label }}"{% if d.today %} aria-current="date"{% endif %}>{{ d.day }}</a></td>{% endfor %}</tr>
-      {% endfor %}
-      </tbody>
-    </table>
-  </section>
-  {# D242 (the owner's F): the five places of the phone's bar, in its order; what the sidebar
-     listed besides lives in them: Focus in Today, the flashcards and the tutor in Courses
-     (the cards due counted on it), the to-do, progress, tips, the map and settings in You. #}
-  {% set place = {"focus": "today", "cards": "courses", "coach": "courses", "tasks": "you", "tips": "you", "progress": "you", "settings": "you", "connect": "you"}.get(tab, tab) %}
-  <nav class="side-nav" aria-label="{{ _('Sections') }}">
-    {{ item("", _("Today"), place == "today", "sun") }}
-    {{ item("/week", _("Calendar"), place == "calendar", "calendar") }}
-    {{ item("/courses", _("Courses"), place == "courses", "book-open-text", sidebar.cards_due) }}
-    {{ item("/community", _("Community"), place == "community", "users") }}
-    {{ item("/you", _("You"), place == "you", "circle-user") }}
+  <nav class="side-nav side-tree" aria-label="{{ _('Sections') }}">
+    {% call group("today", "", _("Today"), "sun") %}
+      {{ sub("/focus", _("Focus and diary")) }}
+    {% endcall %}
+    {% call group("calendar", "/week", _("Calendar"), "calendar") %}
+    <section class="side-month" aria-labelledby="side-month-title">
+      <h2 class="side-title" id="side-month-title"><a href="/p/{{ token }}/week">{{ sidebar.month }}</a></h2>
+      <table class="mini-month">
+        <thead><tr>{% for w in sidebar.weekdays %}<th scope="col"><abbr title="{{ w.name }}">{{ w.letter }}</abbr></th>{% endfor %}</tr></thead>
+        <tbody>
+        {% for week in sidebar.weeks %}<tr>{% for d in week %}<td><a href="/p/{{ token }}/week?day={{ d.date }}" class="side-day{% if not d.in_month %} is-out{% endif %}{% if d.today %} is-today{% endif %}{% if d.study %} is-study{% endif %}{% if d.exam %} is-exam{% endif %}" aria-label="{{ d.label }}"{% if d.today %} aria-current="date"{% endif %}>{{ d.day }}</a></td>{% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </section>
+    {% endcall %}
+    {% call group("courses", "/courses", _("Courses"), "book-open-text", sidebar.cards_due) %}
+    <div class="side-courses">
+      {% if sidebar.courses %}
+      <ul>
+        {% for c in sidebar.courses %}<li><a href="/p/{{ token }}/courses/{{ c.index }}" class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}"{% if here.endswith("/courses/" ~ c.index) %} aria-current="page"{% endif %}><span class="dot"></span><span class="grow">{{ c.name }}</span>{% if c.exam %}<small class="{% if c.soon %}is-soon{% endif %}">{{ c.exam }}</small>{% endif %}</a></li>
+        {% endfor %}
+      </ul>
+      {% if sidebar.more_courses %}<p class="side-more-courses"><a href="/p/{{ token }}/courses">{{ _n("{n} more", "{n} more", sidebar.more_courses) }} ›</a></p>{% endif %}
+      {% else %}
+      <p class="hint"><a href="/p/{{ token }}/courses">{{ _("Add your courses") }}</a></p>
+      {% endif %}
+    </div>
+    {{ sub("/cards", _("Flashcards"), sidebar.cards_due) }}
+    {{ sub("/coach", _("Ask the tutor")) }}
+    {% endcall %}
+    {% call group("community", "/community", _("Community"), "users") %}
+      {{ sub("/community?tab=explore", _("Explore")) }}
+      {{ sub("/notes", _("Notes")) }}
+      {{ sub("/groups", _("Groups")) }}
+    {% endcall %}
+    {% call group("you", "/you", _("You"), "circle-user") %}
+      {{ sub("/progress", _("Progress")) }}
+      {{ sub("/todo", _("To-do")) }}
+      {{ sub("/sky", _("Your map")) }}
+      {{ sub("/rewards", _("Rewards")) }}
+      {{ sub("/methods", _("Study methods")) }}
+      {{ sub("/tips", _("Study tips")) }}
+      {{ sub("/settings", _("Settings")) }}
+      {{ sub("/connections", _("Connections")) }}
+    {% endcall %}
   </nav>
-  <section class="side-courses" aria-labelledby="side-courses-title">
-    <h2 class="side-title" id="side-courses-title"><a href="/p/{{ token }}/courses">{{ _("Your courses") }}</a></h2>
-    {% if sidebar.courses %}
-    <ul>
-      {% for c in sidebar.courses %}<li><a href="/p/{{ token }}/courses/{{ c.index }}" class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}"{% if here.endswith("/courses/" ~ c.index) %} aria-current="page"{% endif %}><span class="dot"></span><span class="grow">{{ c.name }}</span>{% if c.exam %}<small class="{% if c.soon %}is-soon{% endif %}">{{ c.exam }}</small>{% endif %}</a></li>
-      {% endfor %}
-    </ul>
-    {% if sidebar.more_courses %}<p class="side-more-courses"><a href="/p/{{ token }}/courses">{{ _n("{n} more", "{n} more", sidebar.more_courses) }} ›</a></p>{% endif %}
-    {% else %}
-    <p class="hint"><a href="/p/{{ token }}/courses">{{ _("Add your courses") }}</a></p>
-    {% endif %}
-  </section>
   <nav class="side-nav" aria-label="{{ _('More') }}">
     {# D163: the student's Moodle, where the courses' files come from; before it is known,
        where to give it. The rest of what was here is in You (D242). #}
     {% if sidebar.moodle %}<a href="{{ sidebar.moodle.dashboard }}" rel="noopener noreferrer" target="_blank">{{ lucide('graduation-cap') }}<span class="grow">{{ _("Moodle") }}</span><span class="side-out" aria-hidden="true">↗</span></a>
-    {% else %}{{ item("/settings/exams#deadlines", _("Moodle"), False, "graduation-cap") }}{% endif %}
+    {% else %}<a href="/p/{{ token }}/settings/exams#deadlines">{{ lucide('graduation-cap') }}<span class="grow">{{ _("Moodle") }}</span></a>{% endif %}
   </nav>
 </aside>

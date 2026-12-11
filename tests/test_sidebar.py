@@ -8,6 +8,7 @@ on every page of a plan but not while setting up.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime
 from html import unescape
 from pathlib import Path
@@ -135,3 +136,26 @@ def test_no_sidebar_while_setting_up_or_without_a_plan(web, tmp_path):
     token = start.headers["location"].split("/")[2]
     assert '<aside class="sidebar"' not in web.get(f"/p/{token}/week?new=1").text
     assert '<aside class="sidebar"' not in web.get("/").text
+
+
+def test_the_five_places_are_folds_and_the_page_s_place_is_open(web, tmp_path):
+    """D251 (the owner: "only the five main things, but they could be toggles for what is nested
+    inside"): each place a fold, its name a link to its page, what lives in it under it; the
+    place of the page open, the others closed until opened."""
+    token = _plan(tmp_path).token
+    for path, opened, inside in (
+        ("/week", "calendar", 'class="mini-month"'),
+        ("/cards", "courses", f'href="/p/{token}/courses/0"'),
+        ("/focus", "today", f'href="/p/{token}/focus" aria-current="page"'),
+        ("/settings", "you", f'href="/p/{token}/connections"'),
+    ):
+        page = unescape(web.get(f"/p/{token}{path}").text)
+        side = page[page.index('<aside class="sidebar"') : page.index("</aside>")]
+        folds = re.findall(r'<details class="side-group" data-side="([a-z]+)"( open)?>', side)
+        assert [name for name, _ in folds] == ["today", "calendar", "courses", "community", "you"], path
+        assert [name for name, is_open in folds if is_open] == [opened], path
+        fold = side.split(f'data-side="{opened}"', 1)[1].split("</details>", 1)[0]
+        assert inside in fold, path
+    community = unescape(web.get(f"/p/{token}/community").text)
+    for nested in ("/community?tab=explore", "/notes", "/groups"):
+        assert f'href="/p/{token}{nested}"' in community
