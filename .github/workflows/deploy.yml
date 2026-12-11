@@ -38,6 +38,9 @@ jobs:
       - name: Deploy over SSH
         env:
           HOST: ${{ vars.DEPLOY_HOST }}
+          # AUDIT 173: the commit CI passed on, not main's newest (which may still be in CI);
+          # by hand, the commit the run was started on.
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
           KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
@@ -45,4 +48,4 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/deploy
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes "deploy@$HOST"
+          ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes "deploy@$HOST" "$COMMIT"

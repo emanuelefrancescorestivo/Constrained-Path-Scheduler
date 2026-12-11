@@ -248,7 +248,8 @@ only you can do before you share the address:
 After this step, every merge into `main` goes live once CI has passed, by the
 **Deploy** workflow (`.github/workflows/deploy.yml`). GitHub signs in to the server
 with a key of its own, which may run `deploy/hetzner/deploy.sh` and nothing else:
-fetch `main`, build, start, wait until the app answers, fail loudly if it does not.
+fetch `main`, put live the commit CI passed on (AUDIT 173), build, start, wait until the
+app answers, fail loudly if it does not.
 
 **A key for GitHub** (PowerShell). Press Enter at both passphrase questions: GitHub
 cannot type one.

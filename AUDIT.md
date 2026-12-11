@@ -1768,3 +1768,13 @@ fails on any module constant assigned twice.
 a course's "What" column). A file chip's name could not shrink (its minimum width was its whole name), so a long name
 pushed the column past its edge and over the next one. Status: fixed: the name shrinks to an ellipsis, the column's
 track is `minmax(0, 1fr)`; checked on the demo: no column has anything past its edge.
+
+**173. A merge could go live before its own CI had passed.** Found on 2026-12-11 while checking the deploys of two
+pull requests merged ten minutes apart: the Deploy run started by CI's success on the first merge (7be3961) put the
+second (a396b2a) live, while CI on main was still running on it. `deploy.sh` reset the server to the newest `main`,
+whatever commit the CI that started it had passed on. No harm that night (the second merge's tree had passed CI on its
+pull request), but a merge whose tests fail on main would have gone live with the one before's success. Status: fixed:
+the workflow names the commit CI passed on (`workflow_run.head_sha`), the key's forced command hands it to `deploy.sh`
+as `SSH_ORIGINAL_COMMAND`, and the script resets to it when it is a whole commit name of `main`, else to the newest
+`main` (by hand). A test runs the script on a throwaway repository and fails on the old one. The first deploy after this
+merge still runs the old script, which the server holds until then.

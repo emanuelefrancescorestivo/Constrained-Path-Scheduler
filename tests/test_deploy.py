@@ -125,6 +125,9 @@ def test_the_deploy_script_runs_whole_and_waits_for_health():
 def test_the_deploy_workflow_does_nothing_until_it_is_configured():
     workflow = _read(ROOT / ".github" / "workflows" / "deploy.yml")
     assert "vars.DEPLOY_HOST != ''" in workflow
+    # AUDIT 173: it names the commit CI passed on, which deploy.sh puts live.
+    assert "COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}" in workflow
+    assert '"deploy@$HOST" "$COMMIT"' in workflow
     assert "github.event.workflow_run.conclusion == 'success'" in workflow
     assert "StrictHostKeyChecking=yes" in workflow
     assert "permissions: {}" in workflow
@@ -293,3 +296,69 @@ def test_the_settings_script_takes_e_mail_and_ai_without_showing_their_secrets(t
         check=False,
     )
     assert refused.returncode == 1 and not (bad / ".env").exists()
+
+
+@pytest.mark.skipif(
+    sys.platform == "win32" or not shutil.which("bash") or not shutil.which("git"),
+    reason="the server's script: bash and git, as on Ubuntu",
+)
+def test_the_deploy_puts_live_the_commit_ci_passed_on_and_only_one_of_main(tmp_path):
+    """AUDIT 173: a merge made while CI ran on the one before went live with that CI's
+    success, before its own CI had passed. The script now takes the commit it is named,
+    if it is one of `main`; anything else, and nothing, puts `main`'s newest live."""
+    env = {
+        **os.environ,
+        "GIT_AUTHOR_NAME": "t",
+        "GIT_AUTHOR_EMAIL": "t@t",
+        "GIT_COMMITTER_NAME": "t",
+        "GIT_COMMITTER_EMAIL": "t@t",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1",
+    }
+
+    def git(*args: str, where: Path) -> str:
+        done = subprocess.run(["git", *args], cwd=where, env=env, capture_output=True, text=True, check=True)
+        return done.stdout.strip()
+
+    origin, work, server, bin_ = (tmp_path / n for n in ("origin.git", "work", "server", "bin"))
+    git("init", "--quiet", "--bare", "--initial-branch=main", str(origin), where=tmp_path)
+    git("clone", "--quiet", str(origin), str(work), where=tmp_path)
+    (work / "deploy" / "hetzner").mkdir(parents=True)
+    shutil.copy(HETZNER / "deploy.sh", work / "deploy" / "hetzner" / "deploy.sh")
+    commits = []
+    for n in range(2):
+        (work / "app.txt").write_text(f"version {n}\n", encoding="utf-8")
+        git("add", "-A", where=work)
+        git("commit", "--quiet", "-m", f"v{n}", where=work)
+        commits.append(git("rev-parse", "HEAD", where=work))
+    git("push", "--quiet", "origin", "HEAD:main", where=work)
+    git("checkout", "--quiet", "-b", "elsewhere", where=work)
+    (work / "app.txt").write_text("not merged\n", encoding="utf-8")
+    git("commit", "--quiet", "-am", "off main", where=work)
+    git("push", "--quiet", "origin", "elsewhere", where=work)
+    off_main = git("rev-parse", "HEAD", where=work)
+    git("clone", "--quiet", "--branch", "main", str(origin), str(server), where=tmp_path)
+    bin_.mkdir()
+    (bin_ / "docker").write_text("#!/usr/bin/env bash\nexit 0\n", encoding="utf-8")
+    (bin_ / "docker").chmod(0o755)
+
+    def deploy(asked: str | None) -> str:
+        run_env = {**env, "PATH": f"{bin_}{os.pathsep}{env['PATH']}"}
+        run_env.pop("SSH_ORIGINAL_COMMAND", None)
+        if asked is not None:
+            run_env["SSH_ORIGINAL_COMMAND"] = asked
+        done = subprocess.run(
+            ["bash", str(server / "deploy" / "hetzner" / "deploy.sh")],
+            env=run_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert done.returncode == 0, done.stderr
+        return git("rev-parse", "HEAD", where=server)
+
+    assert deploy(commits[0]) == commits[0]  # the one CI passed on, though main has moved on
+    assert deploy(None) == commits[1]  # by hand: main's newest
+    assert deploy(commits[0][:12]) == commits[1]  # only a whole commit name
+    assert deploy(off_main) == commits[1]  # never a commit off main
+    assert deploy("; rm -rf /") == commits[1]
