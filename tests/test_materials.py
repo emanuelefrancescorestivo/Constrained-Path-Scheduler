@@ -110,8 +110,9 @@ def test_long_materials_are_cut_below_the_price_step(tmp_path, people):
     m = service.course_materials(tmp_path, ada, "Algebra 3")
     # AUDIT 171: the number itself, not the name another constant once took over (it read 400).
     assert m["cut"] and len(m["text"]) == service.MATERIALS_MOST == m["chars"] == 150_000
-    # Even at two characters a token, the materials stay under Haiku 5.5's step.
-    limit, _prices = ai.LONG_PROMPTS[ai.CARDS_MODEL]
+    # Even at two characters a token, the materials stay under Haiku 5.5's step, for a server
+    # that keeps the cards on it (`CPS_AI_CARDS_MODEL`, D247).
+    limit, _prices = ai.LONG_PROMPTS["claude-haiku-5-5"]
     assert limit > service.MATERIALS_MOST / 2
 
 
@@ -191,8 +192,11 @@ def test_each_card_ticked_goes_to_its_own_week(tmp_path, people):
     assert filed == {"Front one": weeks[2], "Front two": weeks[0], "Front three": weeks[4]}
 
 
-def test_cards_are_written_by_the_smallest_model_unless_the_server_names_another(monkeypatch):
-    assert ai.CARDS_MODEL == "claude-haiku-5-5" and ai.CARDS_MODEL in ai.PRICES
+def test_cards_are_written_by_the_strongest_model_unless_the_server_names_another(monkeypatch):
+    # D247 (the owner: "make it perfect, whatever it costs"): D101 had the smallest. A course's
+    # study plan from Moodle stays on the smallest (D208), under its price step.
+    assert ai.CARDS_MODEL == "claude-opus-5-5" and ai.CARDS_MODEL in ai.PRICES
+    assert ai.PLAN_MODEL == "claude-haiku-5-5" and ai.PLAN_MODEL in ai.LONG_PROMPTS
     ai.cards_from_env.cache_clear()
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     assert ai.cards_from_env() is None
@@ -278,6 +282,80 @@ def test_a_course_s_files_read_from_moodle_are_its_materials_too(tmp_path, peopl
     week = service.course_materials(tmp_path, ada, "Analysis 3", "2026-10-12")
     assert week["files"] == 1 and "Jacobian" in week["text"] and "Fubini" not in week["text"]
     assert "Analysis 3" in service.courses_with_materials(tmp_path, ada)
+
+
+def test_a_student_picks_the_files_to_make_cards_from_and_the_rules_read_notes_only(
+    tmp_path, people, monkeypatch
+):
+    """D247 (the owner: "it reads all the documents, when I may want to pick one in particular to
+    make flashcards from"). A file saved twice on Moodle is listed once (the owner's syllabus, three
+    times). AUDIT 177: the rules read the notes only, never a course's files, whose "Key: value"
+    lines made cards of a syllabus ("Contact information: <the teacher's e-mail>")."""
+    ada = people[0]
+    syllabus = "Course: Analysis 3\nNumber of hours: 84\nContact information: teacher@university.eu"
+    with Store(tmp_path).connection() as db:
+        for item, title, text in (
+            ("a", "Lecture 12 - Fubini", "Fubini's theorem swaps the order of integration."),
+            ("b", "Syllabus", syllabus),
+            ("c", "Syllabus (1)", syllabus),
+        ):
+            db.execute(
+                "INSERT INTO course_texts (token, course, item, title, week, text, read)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (ada.token, service.course_key("Analysis 3"), item, title, "", text, "2026-10-01"),
+            )
+    _note(tmp_path, ada, "me", body="Jacobian: the determinant of the derivative.", course="Analysis 3")
+    whole = service.course_materials(tmp_path, ada, "Analysis 3")
+    assert [x["title"] for x in whole["sources"] if x.get("moodle")] == ["Lecture 12 - Fubini", "Syllabus"]
+    assert (
+        "Fubini" not in whole["notes"] and "teacher@" not in whole["notes"] and "Jacobian" in whole["notes"]
+    )
+    fubini = whole["sources"][0]["key"]
+    one = service.course_materials(tmp_path, ada, "Analysis 3", chosen=[fubini, "nonsense"])
+    assert one["picked"] == [fubini] and "Fubini" in one["text"] and "Course:" not in one["text"]
+    assert "Jacobian" not in one["text"] and one["notes"] == ""
+    assert service.course_materials(tmp_path, ada, "Analysis 3", chosen=["nonsense"])["text"] == whole["text"]
+    # The page: the files to tick; a tap writes cards from the ticked one alone.
+    model = Fake(
+        {
+            "cards": [
+                {
+                    "front": "What does Fubini's theorem say?",
+                    "back": "The order of integration may be swapped.",
+                    "topic": "",
+                }
+            ]
+        }
+    )
+    monkeypatch.setattr(ai, "cards_from_env", lambda: model)
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None)
+    with TestClient(create_app(config)) as web:
+        web.post(f"/p/{ada.token}/ai", data={"on": "1"})
+        page = web.get(f"/p/{ada.token}/cards/make?from=course&course=Analysis%203").text
+        assert page.count('name="src"') == 3 and "Choose what to make cards from" in page
+        assert "teacher@university.eu" not in page  # no card of the syllabus by the rules
+        written = web.post(
+            f"/p/{ada.token}/cards/make",
+            data={"from": "course", "course": "Analysis 3", "action": "ai", "src": fubini},
+        ).text
+        sent = model.calls[0][1]["materials"]
+        assert "Fubini" in sent and "Number of hours" not in sent and "Jacobian" not in sent
+        assert "What does Fubini" in written and f'value="{fubini}" checked' in written
+
+
+def test_proofs_become_runs_of_cards_and_e_mail_addresses_no_cards():
+    # D247: "long proofs or arguments split into different but contiguous cards".
+    for system in (
+        ai.cards_prompt("notes", "English", "Algebra")[0],
+        ai.materials_prompt("notes", "English", "Algebra", [], only_topics=False)[0],
+    ):
+        assert ai.PROOF_STEPS in system and "step 2 of 4" in system
+    assert "a run, not repeats" in ai.check_prompt("notes", [("a", "b")], "English")[0]
+    # AUDIT 177: a "Key: value" line holding an e-mail address is no card.
+    from cps import cardmaker
+
+    found = cardmaker.read("Contact information: teacher@university.eu\nEigenvalue: a number λ with Av = λv")
+    assert [c.front for c in found] == ["Eigenvalue"]
 
 
 def test_no_module_gives_a_constant_two_values():

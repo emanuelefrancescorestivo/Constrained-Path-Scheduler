@@ -142,6 +142,7 @@ LEFT_OUT = {
     "CPS_AI_MODEL": "the models in ai.py are the ones priced; another is the owner's choice (docs/DEPLOY.md)",
     "CPS_AI_COACH_MODEL": "as above",
     "CPS_AI_CARDS_MODEL": "as above",
+    "CPS_AI_PLAN_MODEL": "as above",
     "CPS_VAPID_PRIVATE_KEY": "made once and kept in the store (D38); given only to move reminders elsewhere",
 }
 

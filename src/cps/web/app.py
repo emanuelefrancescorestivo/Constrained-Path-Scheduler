@@ -4571,6 +4571,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         upload = form.get("file")
         read_note = None
         topic = str(form.get("topic") or "")[:80] or None  # D239
+        chosen = [str(v)[:40] for v in form.getlist("src")][:200]  # D247: the files picked
         file_title = ""
         if isinstance(upload, UploadFile) and upload.filename and action != "add":
             file_title = service.file_topic(str(upload.filename))
@@ -4628,6 +4629,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             of_week=str(form.get("of") or "")[:10] or None,
             topic=topic,
             file_title=file_title,
+            chosen=chosen,
         )
 
     @app.get("/p/{token}/cards/review", response_class=HTMLResponse)

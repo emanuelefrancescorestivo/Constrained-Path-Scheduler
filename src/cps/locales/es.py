@@ -4507,4 +4507,7 @@ MESSAGES: dict[str, str] = {
     # D246: the day of an exam
     "The exam is today; practice under exam conditions is what prepares for it ({done} of {n}).": "El examen es hoy; practicar en condiciones de examen es lo que prepara para él ({done} de {n}).",
     "The exam is today: a last self-test of {what}, the part you remember least (about {recall}).": "El examen es hoy: una última autoevaluación de {what}, la parte que menos recuerdas (alrededor de {recall}).",
+    # D247: cards from the files picked
+    "Choose what to make cards from": "Elige de qué hacer las tarjetas",
+    "Tick one file or a few; with none ticked, all of them are read.": "Marca un archivo o unos pocos; si no marcas ninguno, se leen todos.",
 }

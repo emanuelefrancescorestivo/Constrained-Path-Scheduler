@@ -27,19 +27,28 @@
     <h2>{% if m.week %}{{ _("This week's materials") }}{% else %}{{ _("The course's materials") }}{% endif %}</h2>
     <p class="muted">{% if m.topics %}{{ _n("{n} topic", "{n} topics", m.topics | length) }}{% else %}{{ _("No topics yet") }}{% endif %} · {{ _n("{n} set of notes", "{n} sets of notes", (m.sources | length) - m.files) }}{% if m.files %} · {{ _n("{n} file from Moodle", "{n} files from Moodle", m.files) }}{% endif %}</p>
   </div></div>
-  {% if m.sources %}<ul class="materials-list">{% for src in m.sources %}<li><b>{{ src.title }}</b> <small class="muted">{% if src.moodle %}{{ _("from Moodle") }}{% elif src.mine %}{{ _("your notes") }}{% else %}{{ _("a classmate's") }}{% endif %}{% if src.pdfs %} · {{ _n("{n} PDF", "{n} PDFs", src.pdfs) }}{% endif %}</small></li>{% endfor %}</ul>{% endif %}
+  {% macro source_words(src) %}<small class="muted">{% if src.moodle %}{{ _("from Moodle") }}{% elif src.mine %}{{ _("your notes") }}{% else %}{{ _("a classmate's") }}{% endif %}{% if src.pdfs %} · {{ _n("{n} PDF", "{n} PDFs", src.pdfs) }}{% endif %}</small>{% endmacro %}
+  {% if m.sources and not view.ai_ready %}<ul class="materials-list">{% for src in m.sources %}<li><b>{{ src.title }}</b> {{ source_words(src) }}</li>{% endfor %}</ul>{% endif %}
   {% if m.cut %}<p class="hint">{{ _("Long materials: the first {n} characters are read.", n=m.chars | hours) }}</p>{% endif %}
   {% if not m.text %}
   <p>{{ _("Nothing to read yet for this course: add its topics, or share notes for it.") }}</p>
   <p>{% if m.index is not none %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/topics/{{ m.index }}">{{ _("Add the topics") }}</a> {% endif %}<a class="btn btn-sm btn-plain" href="/p/{{ token }}/notes/new">{{ _("Share notes") }}</a></p>
   {% elif view.ai_ready %}
-  <form method="post" action="/p/{{ token }}/cards/make" class="form-actions">
+  {# D247 (the owner: "I may want to pick one in particular to make flashcards from"): the
+     files and notes to read, ticked; none ticked, all of them. #}
+  <form method="post" action="/p/{{ token }}/cards/make">
     <input type="hidden" name="from" value="course"><input type="hidden" name="course" value="{{ view.course }}">
     {% if m.week %}<input type="hidden" name="of" value="{{ m.week }}">{% endif %}
     {% if view.weeks %}<input type="hidden" name="week" value="{{ view.week }}">{% endif %}
-    <button class="btn btn-primary" name="action" value="ai">{% if view.ai_used %}{{ _("Write more with AI") }}{% else %}{{ _("Write cards with AI") }}{% endif %}</button>
+    {% if m.sources %}
+    <fieldset class="materials-pick">
+      <legend>{{ _("Choose what to make cards from") }}</legend>
+      <ul class="materials-list picks">{% for src in m.sources %}<li><label class="check check-long"><input type="checkbox" name="src" value="{{ src.key }}"{% if src.picked %} checked{% endif %}> <span><b>{{ src.title }}</b> {{ source_words(src) }}</span></label></li>{% endfor %}</ul>
+    </fieldset>
+    {% endif %}
+    <div class="form-actions"><button class="btn btn-primary" name="action" value="ai">{% if view.ai_used %}{{ _("Write more with AI") }}{% else %}{{ _("Write cards with AI") }}{% endif %}</button></div>
   </form>
-  <p class="hint">{{ _("The materials are sent to the model, within your AI limits; each card it writes says the topic it belongs to and goes to that topic's week.") }}</p>
+  <p class="hint">{% if m.sources %}{{ _("Tick one file or a few; with none ticked, all of them are read.") }} {% endif %}{{ _("The materials are sent to the model, within your AI limits; each card it writes says the topic it belongs to and goes to that topic's week.") }}</p>
   {% elif view.ai_off %}
   <p class="hint">{{ _("Below, the cards read by rules from the notes. With AI on, a model writes cards from all of it, topics included.") }} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on in Settings") }}</a></p>
   {% else %}

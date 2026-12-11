@@ -1225,6 +1225,12 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .materials-head p { margin: 2px 0 0; }
 .materials-list { margin: 12px 0 0; padding-left: 1.1em; }
 .materials-list li + li { margin-top: 4px; }
+/* D247: the course's files and notes to tick, one or a few, to make cards from */
+.materials-pick { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+.materials-pick legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.materials-list.picks { list-style: none; padding-left: 0; margin-top: 0; }
+.materials-list.picks .check { align-items: flex-start; }
+.materials-list.picks .check span { min-width: 0; overflow-wrap: anywhere; }
 .course-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; }
 /* With a picture (D99): the picture, then the words. */
 .cards-link.with-art { flex-direction: row; align-items: center; gap: 12px; }

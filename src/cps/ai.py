@@ -334,13 +334,18 @@ PRICES = {
 # costs five times as much, input and output alike (the same cached reference).
 LONG_PROMPTS = {"claude-haiku-5-5": (100_000, (0.50, 2.50))}
 DEFAULT_MODEL = "claude-opus-5-5"
-# D101: flashcards are written by the smallest model unless the server names another
-# (`CPS_AI_CARDS_MODEL`). Cards from a student's materials are reading and rephrasing
-# what is there, not reasoning, and the answer is checked card by card by the student;
-# at Haiku 5.5's prices a whole course's materials cost about a cent
-# (benchmarks/syllabus_cost.py).
-CARDS_MODEL = "claude-haiku-5-5"
-CARDS_TIMEOUT = 90.0  # seconds: a course's materials and up to 60 cards take longer than a task
+# D247 (the owner, 2026-12-11, on flashcards: "make it perfect, whatever it costs; then,
+# from that ceiling, trade off with the cost"): flashcards are written and checked by the
+# strongest model unless the server names another (`CPS_AI_CARDS_MODEL`). D101 had chosen
+# the smallest, Haiku 5.5, at about a cent a whole course's materials; with Opus 5.5 that
+# call is 0.39 to 0.55 USD and a file of notes, written and checked, at most 0.92
+# (benchmarks/syllabus_cost.py), so the monthly cap is the owner's to raise.
+CARDS_MODEL = "claude-opus-5-5"
+CARDS_TIMEOUT = 240.0  # seconds: the strongest model, a course's materials and up to 60 cards
+# D247: a course's study plan from its files on Moodle (D208) stays on the smallest model,
+# which sorts files into weeks (`CPS_AI_PLAN_MODEL`); its text is cut under Haiku 5.5's
+# price step (`studyplan.TEXT_MOST`).
+PLAN_MODEL = "claude-haiku-5-5"
 # D176: the coach is answered by the smallest model too, unless the server names another
 # (`CPS_AI_COACH_MODEL`). Its answer keeps to the tips' summaries and the plan's facts
 # sent with the question, and is checked by rules before it is shown
@@ -441,6 +446,13 @@ def cards_from_env() -> Provider | None:
     """The provider that writes flashcards (D101): the same key, the model named by
     `CPS_AI_CARDS_MODEL`, else `CARDS_MODEL`, with a longer timeout."""
     return _provider("CPS_AI_CARDS_MODEL", CARDS_MODEL, CARDS_TIMEOUT)
+
+
+@functools.lru_cache(maxsize=1)
+def plan_from_env() -> Provider | None:
+    """The provider that plans a course from its files on Moodle (D208, D247): the same key,
+    the model named by `CPS_AI_PLAN_MODEL`, else `PLAN_MODEL`."""
+    return _provider("CPS_AI_PLAN_MODEL", PLAN_MODEL, CARDS_TIMEOUT)
 
 
 @functools.lru_cache(maxsize=1)
@@ -867,6 +879,16 @@ CARDS_SCHEMA = {
 }
 
 
+# D247 (the owner: "long mathematical proofs or arguments can be split into different but
+# contiguous cards"): a run of cards, one step each, reviewed in order.
+PROOF_STEPS = (
+    "A proof, a derivation or a long argument becomes a short run of cards, one step each, in the "
+    "argument's order: each front names what is proved and which step it asks ('Proof of Lagrange's "
+    "theorem, step 2 of 4: why do the cosets have the same size?'), each back gives that step alone, "
+    "so that the run, reviewed in order, rebuilds the whole. "
+)
+
+
 def cards_prompt(notes: str, language: str, course: str) -> tuple[str, str]:
     """D138: the instructions that make cards a student would ask themselves, from
     lecture notes as they come out of a PDF (words run together, lines broken in the
@@ -886,7 +908,7 @@ def cards_prompt(notes: str, language: str, course: str) -> tuple[str, str]:
         "(at most 200 characters) asks one thing and makes sense on its own, naming its subject; the "
         "back (at most 400) is the shortest complete answer, in your own words, faithful to the notes, "
         "recallable without them. A theorem or rule is asked by its name or its subject, never by its "
-        "number alone.\n"
+        "number alone. " + PROOF_STEPS + "\n"
         "Never make a card from a title, a course name, a lecture, week or slide number, an aside, an "
         "exercise or homework set to the students, a question the notes ask without answering, a page "
         "about another subject, a reference or the notes' layout. Never add a fact, a number, a condition "
@@ -947,7 +969,9 @@ def check_prompt(notes: str, cards: Sequence[tuple[str, str]], language: str) ->
         "short); give the corrected front (at most 200 characters) and back (at most 400);\n"
         "drop: the notes do not state its answer, it adds something the notes do not say, it is about "
         "a title, a course, lecture or slide name or number, a remark, an exercise set to the students, "
-        "something off the notes' main subject or the layout, or it repeats an earlier card.\n"
+        "something off the notes' main subject or the layout, or it repeats an earlier card. The steps of "
+        "a proof or an argument, each a card of its own in order ('step 2 of 4'), are a run, not repeats: "
+        "keep or fix each step as a card.\n"
         f"With keep or drop, repeat the card's front and back unchanged. Write in {language} unless the "
         "card is in another language, then in its own; each formula in LaTeX between $ signs, as the "
         "cards write it (AUDIT 131), and the words around it outside them. "
@@ -1076,8 +1100,11 @@ def materials_prompt(
         "on the front (at most 200 characters) and its answer on the back (at most 400), short enough to "
         "recall without the materials. Ask for definitions, causes, steps, differences, results and "
         "formulas the materials state; never add a fact, a number or an example they do not contain, and "
-        "skip anything you would have to guess. Write each question in your own words, as a teacher would "
-        "ask it to check understanding, never a sentence of the materials copied; no cards from exercises "
+        "skip anything you would have to guess. "
+        + PROOF_STEPS
+        + "Write each formula in LaTeX between $ signs, which the card typesets. Write each question in "
+        "your own words, as a teacher would ask it to check understanding, never a sentence of the "
+        "materials copied; no cards from exercises "
         "set to the students or pages about another subject (D237). For each card give the id of the "
         "topic it belongs to, "
         "from the list, or an empty string if none fits. No cards about the materials themselves (their "
@@ -1094,8 +1121,8 @@ def materials_from_answer(data: dict, topics: Sequence[str]) -> list[tuple[str, 
 
 
 # --------------------------------------------------------------------------- #
-# D208: a course's study plan from its own materials on Moodle. One call, by the cards'
-# model (Haiku 5.5); the materials are cut to stay under the price step of
+# D208: a course's study plan from its own materials on Moodle. One call, by the plan's
+# model (Haiku 5.5, `PLAN_MODEL`, D247); the materials are cut to stay under the price step of
 # `LONG_PROMPTS` (`studyplan.TEXT_MOST`), and the answer is kept to its shape and to the
 # course's weeks by `studyplan.checked_plan`.
 # --------------------------------------------------------------------------- #

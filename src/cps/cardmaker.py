@@ -224,10 +224,15 @@ _TASK = re.compile(
 )
 
 
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")  # AUDIT 177
+
+
 def _card(front: str, back: str, kind: str) -> Candidate | None:
     front, back = _clean(front), _clean(back)
     if not front or not back or len(front) > FRONT_MOST or len(back) > BACK_MOST:
         return None
+    if _EMAIL.search(front) or _EMAIL.search(back):
+        return None  # AUDIT 177: a syllabus's "Contact: name@university.eu" is no card, and a person's
     if not any(c.isalnum() for c in back):
         return None
     if back.strip(" .").isdigit() and _EXPLAIN.match(front):

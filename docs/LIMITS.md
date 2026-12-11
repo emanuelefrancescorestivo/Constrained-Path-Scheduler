@@ -6,6 +6,10 @@ the same commit.
 
 ## Limits
 
+- Flashcards from the file picked (D247): the strongest model's cards, its runs of a proof and its check ran
+  against a fake provider only; a whole course costs 0.39 to 0.55 USD a call with Opus 5.5, so the default
+  monthly cap of 10 USD holds about ten files of notes a month for the whole server. The rules read the notes,
+  never a course's files (AUDIT 177). Checked in Chromium only, at phone size and 1280 px.
 - The day of an exam (D246): a free block before it goes to it, which costs other exams a little on the benchmark
   semester (the lowest recall at an exam 0.793 against 0.829 at 15 hours a week). A busy time held to be moved on a
   phone (AUDIT 175): a swipe over it is scrolled by the script, without the browser's own bounce at the ends. Checked
@@ -347,7 +351,7 @@ the same commit.
   word missed. Whether the climb motivates more than the weekly columns is for the pilot.
 - Cards from notes by Claude (D138) are written and then checked by a second call; both ran
   against a fake provider only (no key here): no real answer has been tried on real notes. At most
-  0.023 USD a file with Haiku (`benchmarks/syllabus_cost.py`). Since D151 a PDF of notes is read with its
+  0.92 USD a file with Opus 5.5, the cards' model since D247, 0.023 with Haiku (`benchmarks/syllabus_cost.py`). Since D151 a PDF of notes is read with its
   words spaced and its mathematics marked (`R^{n}`, `x_{i}`), drawn on cards as superscripts and
   subscripts; tried on one page made by pdfTeX (`tests/data/latex-notes.tex`), not on the owner's file nor
   other TeX engines; since D166 fractions (`\frac{a}{b}`, drawn on cards over a rule), limits and big
@@ -360,7 +364,7 @@ the same commit.
   note-taking apps; photos, scans, equations and tables' layout are not read. Checked in
   Chromium only.
 - Cards from notes (D84) are read by rules from shapes notes commonly take, not from real
-  students' notes; the model's cards, from a note or a course's materials (D101, Haiku 5.5),
+  students' notes; the model's cards, from a note or a course's materials (D101; Opus 5.5 since D247),
   ran against a fake provider only. A classmate's notes reach the model under the reader's
   yes alone (AUDIT 81). Photos of notes are
   not read. A group's notes (D85) were checked in Chromium only.

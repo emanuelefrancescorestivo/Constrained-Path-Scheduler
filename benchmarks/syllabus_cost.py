@@ -239,9 +239,9 @@ def study_plan() -> None:
     print(f"  {'model':<20}{'lowest':>9}{'highest':>9}{'cap reserves':>14}")
     for model in ai.PRICES:
         low, high, worst = study_plan_cost(model)
-        mark = "  (the plan's model)" if model == ai.CARDS_MODEL else ""
+        mark = "  (the plan's model)" if model == ai.PLAN_MODEL else ""
         print(f"  {model:<20}{low:>9.4f}{high:>9.4f}{worst:>14.4f}{mark}")
-    _low, high, worst = study_plan_cost(ai.CARDS_MODEL)
+    _low, high, worst = study_plan_cost(ai.PLAN_MODEL)
     print(
         f"  Six courses a student, at the highest estimate: {6 * high:.3f} USD;"
         f" the {ai.DEFAULT_MONTHLY_CAP:.0f} USD monthly cap pays for"

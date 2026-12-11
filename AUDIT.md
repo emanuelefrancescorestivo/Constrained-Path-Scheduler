@@ -1801,3 +1801,11 @@ sent a session's title beside its label, for the topic's week; exam practice's t
 a report survives a change of language. Status: fixed: exam practice sends no second title; a test reads the calendar
 over the plan's semester and finds none.
 
+**177. Cards from a course's materials read its syllabus by rules.** Found on 2026-12-11 from the owner's screenshots
+(Flashcards, a course's materials): the cards offered, ticked, were "Course: Algebra 3", "Number of hours: 84",
+"Contact information: <the teacher's e-mail address>", "Lecture: Tuesday, 09h00 - 12h15", the syllabus's rows.
+AUDIT 171 put a course's files read from Moodle among its materials, in the text the rules read as well as in the
+model's: the rules turn every "Key: value" line into a card, and a syllabus is made of them. Status: fixed: the rules
+read the notes only (a course's files go to the model); a line holding an e-mail address is never a card, whatever it
+comes from; a file saved twice on Moodle is listed and read once.
+

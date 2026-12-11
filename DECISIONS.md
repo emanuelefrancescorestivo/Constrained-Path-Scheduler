@@ -9622,3 +9622,37 @@ was their course's exam in the plan, so it would not have helped them, and a fin
 
 **Disclosed.** A quiz marked as one (D61) already had its hour of preparation before it, as a deadline (rule 1). A test
 given as the course's exam is the end of that course in the plan: its topics are not reviewed after it.
+
+## D247. Flashcards from the file you pick, written by the strongest model (2026-12-11)
+
+The owner, making cards from a course's materials on a phone, without the PDFs on it: "it reads all the documents,
+when I may want to pick one in particular to make flashcards from. This feature is maybe the most important, because
+it lets spaced repetition happen anywhere, anytime"; "long mathematical proofs or arguments can be split into
+different but contiguous cards"; "let us make it perfect, whatever it costs, and then, from that ceiling of efficiency
+for a real student with real needs, start trading off with the cost".
+
+**Chosen.**
+- **Pick what to read.** A course's files read from Moodle and the notes the student may open are a list to tick; a
+  tap writes cards from the ticked ones alone, and with none ticked from all of them, as before. A file saved twice on
+  Moodle ("(1)", "(2)") is listed once (AUDIT 177).
+- **Proofs as runs.** The model is asked to turn a proof, a derivation or a long argument into a short run of cards,
+  one step each, in order, each front naming what is proved and which step ("Proof of Lagrange's theorem, step 2 of
+  4: …"), so that the run reviewed in order rebuilds the whole; the check keeps a run's steps as cards, not repeats.
+- **The strongest model.** Flashcards are written and checked by Opus 5.5 (D101 had Haiku 5.5). A course's study plan
+  from Moodle (D208) stays on Haiku 5.5 (`PLAN_MODEL`), under its price step; each model can still be named by the
+  server (`CPS_AI_CARDS_MODEL`, `CPS_AI_PLAN_MODEL`).
+
+**Measured** (`benchmarks/syllabus_cost.py`, prices times documented token counts, no call made): a whole course's
+materials, 150,000 characters and up to 60 cards, 0.39 to 0.55 USD a call with Opus 5.5 against 0.0098 to 0.0137
+with Haiku 5.5, the cap reserving 0.85; a file of notes written and checked, at most 0.92 USD against 0.023. At the
+default monthly cap of 10 USD that is about ten such files a month for the whole server: the cap
+(`CPS_AI_MONTHLY_CAP_USD`) is the owner's to raise. A file picked alone costs a part of a whole course.
+
+**Rejected.** Sonnet 5.5 as the middle (0.20 to 0.27 USD a course): the owner asked for the ceiling first, and the
+trade-off to come starts from it. Points and the community for reviewing cards: the owner's next step, once this is
+in hand.
+
+**Disclosed.** No answer of Opus 5.5 has been tried on real notes here (no key): the cards, the runs of a proof and
+the check ran against a fake provider. A call of the strongest model on a whole course takes longer; the wait is up
+to four minutes (`CARDS_TIMEOUT`).
+

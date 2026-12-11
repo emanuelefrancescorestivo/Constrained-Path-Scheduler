@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Flashcards from a course: tick the file to make them from; a proof becomes a run of cards, a step each; the
+  cards are written and checked by Opus 5.5 (DECISIONS.md D247).
 - A session's sheet on the calendar shows what it is and what it gives; how to do it, why now and moving it are
   folded (DECISIONS.md D245).
 - On the day of an exam, a free block before it goes to it: its practice, else a last self-test
@@ -103,6 +105,8 @@
   courses and files (AUDIT.md item 174).
 - On a phone, a swipe over a busy time scrolls the calendar; holding it still moves it (AUDIT.md item 175).
 - A session's sheet no longer repeats its name in English (AUDIT.md item 176).
+- Cards from a course's materials no longer make cards of its syllabus's lines, nor of an e-mail address
+  (AUDIT.md item 177).
 - Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
   sticking out of the cards (AUDIT.md item 166).
 - A failed AI call says why on the owner's error log (AUDIT.md item 167).
