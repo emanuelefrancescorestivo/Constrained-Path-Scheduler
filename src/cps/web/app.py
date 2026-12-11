@@ -63,7 +63,7 @@ from starlette.datastructures import UploadFile
 
 from cps import service
 
-from . import charts, covers, forms, icon, icons, mathml, sharecards, sky
+from . import charts, covers, forms, icon, icons, mathml, recapcards, sharecards, sky
 from .limits import Limiter
 
 HERE = Path(__file__).parent
@@ -171,6 +171,17 @@ SHOW_WORDS = {
         "numbers": "Numbers",
         "photo": "Your photo",
     },
+    # D252: the day's recap cards, their grounds and their lettering.
+    "recap": {
+        "receipt": "Receipt",
+        "total": "Memory days",
+        "hardest": "The hardest recall",
+        "curve": "Answer by answer",
+        "tiles": "The day in four",
+        "split": "By course",
+    },
+    "recap_bgs": {"ink": "Dark", "sky": "Sky", "night": "Night", "ember": "Ember", "clear": "No background"},
+    "fonts": {"sans": "Sans", "mono": "Mono", "serif": "Serif"},
 }
 
 
@@ -1707,6 +1718,56 @@ def create_app(config: Config | None = None) -> FastAPI:
             card=view,
             bg=bg if bg in service.SHOW_BACKGROUNDS else "sky",
             label=service.translate(SHOW_WORDS["kinds"][kind]),
+        )
+        return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
+
+    # D252: the day's recap, effort in what was recalled, as cards to share.
+
+    def _recap_day(value: str) -> date | None:
+        try:
+            chosen = date.fromisoformat(value[:10]) if value else None
+        except ValueError:
+            return None
+        return chosen if chosen and chosen <= config.clock().date() else None
+
+    @app.get("/p/{token}/day-recap", response_class=HTMLResponse)
+    def day_recap(
+        request: Request, token: str, bg: str = "ink", font: str = "sans", day: str = ""
+    ) -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.day_recap(store, subscription, config.clock(), _recap_day(day))
+        return page(
+            request,
+            "day_recap.html",
+            token=token,
+            view=view,
+            ready=recapcards.kinds_ready(view, service.RECAP_KINDS),
+            bg=bg if bg in service.RECAP_BACKGROUNDS else "ink",
+            font=font if font in service.RECAP_FONTS else "sans",
+            bgs=service.RECAP_BACKGROUNDS,
+            fonts=service.RECAP_FONTS,
+            WORDS=SHOW_WORDS,
+            tab="progress",
+        )
+
+    @app.get("/p/{token}/day-recap/{kind}.svg")
+    def recap_image(
+        request: Request, token: str, kind: str, bg: str = "ink", font: str = "sans", day: str = ""
+    ) -> Response:
+        """D252: one recap card as an SVG of 1080 by 1920."""
+        subscription = load(token)
+        if subscription is None or kind not in service.RECAP_KINDS:
+            return Response(status_code=404)
+        view = service.day_recap(store, subscription, config.clock(), _recap_day(day))
+        if not service.recap_ready(view, kind):
+            return Response(status_code=404)
+        body = recapcards.recap_card(
+            view,
+            kind,
+            bg if bg in service.RECAP_BACKGROUNDS else "ink",
+            font if font in service.RECAP_FONTS else "sans",
         )
         return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
 

@@ -8027,3 +8027,26 @@ html:not(.can-point) [data-point-start] { display: none; }
 .side-nested .side-month { margin: 4px 0 6px; }
 .side-nested .side-courses li a { min-height: 30px; font-size: 0.85rem; }
 .side-nested .side-shows { margin-top: 6px; }
+
+/* -- D252: the day's recap, after a gym log's recaps: the day's sums in a row, a ground and a
+   lettering to pick, then the cards two by two as on a phone's gallery. */
+.recap-sums { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.recap-sums > div { flex: 1 1 96px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface); }
+.recap-sums dt { color: var(--muted); font-size: 0.85rem; }
+.recap-sums dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.recap-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.recap-bgs, .recap-fonts { display: flex; gap: 10px; }
+.bg-ink { background: #1a1c23; }
+.bg-clear { background: repeating-conic-gradient(var(--fill-2) 0 25%, var(--surface) 0 50%) 0 0 / 12px 12px; }
+.recap-font {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  background: var(--fill-3); color: var(--text); font-weight: 700; text-decoration: none !important;
+}
+.recap-font[aria-current="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.rf-mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+.rf-serif { font-family: Georgia, "Times New Roman", serif; }
+.recap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.recap-card { margin: 0; display: grid; gap: 8px; }
+.recap-card img { width: 100%; height: auto; border-radius: 18px; background: #1a1c23; }
+.recap-card figcaption { display: grid; gap: 6px; justify-items: center; }
+.cards-recap { margin: 8px 0 0; }

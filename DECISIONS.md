@@ -9771,3 +9771,45 @@ when its name is clicked as well as going to its page (two things for one click)
 
 **Disclosed.** A page drawn by the server with its own place open may close or open a fold a moment later, when
 `ui.js` puts back what the student chose. Checked in Chromium at 1280 px; the sidebar is hidden under 1100 px.
+
+
+## D252. The day's recap: effort in what was recalled, as cards to share (2026-12-11)
+
+The owner, with eight screenshots of a gym log's recap after a workout (a receipt of the sets, the volume in one big
+number, the reps per set as a curve, the heaviest set as a record, the muscles worked, four figures in tiles, each card
+on a photo or a dark ground, in one of three letterings): "they are so inspiring, we need to replicate that; we need to
+find agreed upon metrics for studying effort more than time spent on it, because it really makes the striving more
+rewarding and shareable".
+
+**The metrics.** What research agrees most helps learning is retrieving what was learned (practice testing) and
+spacing those retrievals out; both were the two techniques rated of high utility in Dunlosky et al. (2013), and a
+retrieval that is harder, and still succeeds, does more for memory (Bjork's "desirable difficulties"). So a day of study
+is counted as a gym counts a workout, in what was done rather than in minutes:
+- **Answers** (the reps): each flashcard answered and each of the plan's self-tests, recalled or not.
+- **Recalled**: the share of them the student recalled, by their own answer.
+- **Memory days** (the volume): the days each answer added to how long its memory holds, the memory model's stability
+  after the answer less before, never below zero; for a flashcard seen the first time, all of its new stability. It
+  is D82's measure, which D218 already shows after self-tests; a harder recall at the right moment adds more.
+- **The hardest recall** (the heaviest set): the lowest chance the model gave of an answer that was then recalled.
+- Time timed with Focus stays one figure among them, not the measure.
+
+**Chosen.** `/p/<plan>/day-recap` (from the end of a timed session, the end of a review, and Show off): the day's sums,
+then six cards of 1080 × 1920 drawn on the server (`web/recapcards.py`): a receipt (a row a course, the day's sums, the
+total, a barcode of the answers, on a torn strip), the memory days in one number, the hardest recall as a record in
+gold with its card's question, the chance at each answer as a curve (recalled filled, forgotten hollow), the day in
+four tiles, and the answers split by course in a ring. Five grounds (dark, sky, night, ember, none: a sticker to lay
+over the student's own photo in the story, its words lifted by a shadow) and three letterings (a sans, a mono, a serif
+the phone has). A card with nothing to say is not offered: no curve without three answers that had a chance, no
+hardest recall without one below 90 %, no split with one course. Each picture is made on the device and handed to the
+share sheet as D221's are; nothing is posted. Each flashcard answered that day is replayed from its first answer with
+the student's own parameters (D53) when fitted, as answering scheduled it (`cards.day_answers`).
+
+**Rejected.** Minutes as the headline (the owner's point: time spent is not effort). A score of its own made of these
+figures with weights (a number no one agrees on; each figure here has a meaning a student can check). A photo of the
+student's taken and drawn on the server (the "none" ground lets the story app put the card on any photo, and nothing
+leaves the phone). The muscle map of the gym log: the map of what is known (D226) is its counterpart, already a card.
+
+**Disclosed.** The memory days and the chances are the memory model's estimate, said on every card; for a flashcard
+they are recomputed with today's parameters, so a day's figures can move a little when the parameters are fitted again.
+A card drawn as a picture takes the phone's fonts (D221). Checked in Chromium at 393 px and on each card at its size,
+not on a phone's share sheet.

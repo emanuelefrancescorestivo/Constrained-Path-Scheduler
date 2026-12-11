@@ -6,6 +6,9 @@ the same commit.
 
 ## Limits
 
+- The day's recap (D252): its memory days and chances are the memory model's estimate, a flashcard's recomputed with
+  today's parameters; a day counts the answers of local midnight to midnight, not one session's. Its cards take the
+  phone's fonts. The share sheet was not tried (headless Chromium has none). Checked in Chromium only.
 - A phone's screen (D250): the status bar takes the top bar's colour from `ui.js`, not seen on an iPhone (whether iOS
   repaints it when the page changes it is unknown here), and a page without scripts keeps the grey. A week's titles
   break inside a word where the browser cannot hyphenate. The calendar has one zoom on a phone, no pinch. Checked in
