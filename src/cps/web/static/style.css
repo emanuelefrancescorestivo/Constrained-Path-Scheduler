@@ -7507,7 +7507,7 @@ main.site.todo-wide { max-width: none; }
 .post-learned b, .run-learned b { color: var(--text); font-size: 1rem; }
 /* D249: the day's points from cards, at the end of a review, and the share in one tap. */
 .cards-points .cards-points-line { margin: 0 0 10px; color: var(--muted); }
-.cards-points .cards-points-line b { color: var(--accent); font-size: 1.2rem; }
+.cards-points .cards-points-line b { color: var(--accent-ink); font-size: 1.2rem; }
 .cards-points .cards-points-line small { display: block; }
 .run-learned { justify-content: center; margin: 4px 0 8px; }
 
