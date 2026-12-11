@@ -3112,6 +3112,7 @@ MESSAGES: dict[str, str] = {
     "Send a PDF, Word, PowerPoint or text file: Claude writes cards from it and checks each against your notes; you pick the ones to keep.": "Envoie un fichier PDF, Word, PowerPoint ou texte : Claude en tire des cartes et vérifie chacune par rapport à tes notes ; tu choisis celles à garder.",
     "Turn on AI": "Activer l'IA",
     "Written by Claude from your notes, then checked against them card by card: still read each before you keep it.": "Écrites par Claude à partir de tes notes, puis vérifiées carte par carte : relis quand même chacune avant de la garder.",
+    "Written by Claude for a classmate who made cards from the same files, and checked against them card by card: still read each before you keep it.": "Écrites par Claude pour un camarade qui a fait des cartes à partir des mêmes fichiers, et vérifiées carte par carte : relis quand même chacune avant de la garder.",
     # -- Today as home (D140) --
     "Nothing on the calendar today.": "Rien au calendrier aujourd'hui.",
     "studied {time}": "a révisé {time}",
@@ -4945,4 +4946,14 @@ MESSAGES: dict[str, str] = {
     # D247: cards from the files picked
     "Choose what to make cards from": "Choisis de quoi faire les cartes",
     "Tick one file or a few; with none ticked, all of them are read.": "Coche un fichier ou quelques-uns ; si tu n'en coches aucun, tous sont lus.",
+    # D249: points for flashcards, and the day's cards shared
+    "Flashcards: +1 for each card you review, up to +{n} a day.": "Cartes : +1 pour chaque carte que tu révises, jusqu'à +{n} par jour.",
+    "a day's flashcards have no photos": "les cartes d'une journée n'ont pas de photos",
+    "review a card first": "révise d'abord une carte",
+    "card reviewed": "carte révisée",
+    "cards reviewed": "cartes révisées",
+    "points today from your cards": "points aujourd'hui grâce à tes cartes",
+    "+1 a card, up to +{n} a day": "+1 par carte, jusqu'à +{n} par jour",
+    "Update your post": "Mets à jour ta publication",
+    "Show your followers": "Montre-le à tes abonnés",
 }

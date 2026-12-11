@@ -867,3 +867,28 @@ document.querySelectorAll("[data-hold]").forEach((button) => {
     if (event.key === " " || event.key === "Enter") stop();
   });
 });
+
+// D250: the phone's status bar in the colour of the top bar under it, so that the app reads as
+// the whole screen (the owner, 2026-12-11: "why does it not take the whole screen?"); the page
+// said one grey (#f2f2f7) for every theme. The bar's colour over the page's, drawn once on a
+// canvas, gives one opaque colour every browser reads; a change of light or dark draws it again.
+function matchStatusBar() {
+  const bar = document.querySelector(".topbar");
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (!bar || !metas.length) return;
+  const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  if (!paint) return;
+  paint.canvas.width = paint.canvas.height = 1;
+  const clear = (colour) => !colour || colour === "transparent" || /^rgba\(.*,\s*0\)$/.test(colour);
+  const under = [document.body, document.documentElement]
+    .map((node) => getComputedStyle(node).backgroundColor)
+    .find((colour) => !clear(colour));
+  paint.fillStyle = under || "white";
+  paint.fillRect(0, 0, 1, 1);
+  paint.fillStyle = getComputedStyle(bar).backgroundColor;
+  paint.fillRect(0, 0, 1, 1);
+  const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
+  metas.forEach((meta) => meta.setAttribute("content", `rgb(${r}, ${g}, ${b})`));
+}
+matchStatusBar();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => matchStatusBar());

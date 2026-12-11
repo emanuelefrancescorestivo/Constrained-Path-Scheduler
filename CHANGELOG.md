@@ -4,6 +4,13 @@
 
 ### Changed
 
+- On a phone: the status bar in the top bar's colour, less room lost at the sides, a long form's button where the form
+  ends; the calendar zoomed out, and a week's titles wrapped instead of cut (DECISIONS.md D250).
+- Flashcards are written by Sonnet 5.5, by Opus 5.5 with premium; the cards of a course's file are made once and
+  given to each classmate who makes cards from the same file; the check writes back only the cards it fixes
+  (DECISIONS.md D248).
+- Reviewing flashcards gives points, +1 a card up to 20 a day, in the level and the league; the day's cards can be
+  shown to followers in one tap (DECISIONS.md D249).
 - Flashcards from a course: tick the file to make them from; a proof becomes a run of cards, a step each; the
   cards are written and checked by Opus 5.5 (DECISIONS.md D247).
 - A session's sheet on the calendar shows what it is and what it gives; how to do it, why now and moving it are
@@ -93,6 +100,7 @@
 
 ### Fixed
 
+- A card's first heading no longer sits 40 px under its top on four parts of Settings (AUDIT.md item 178).
 - The notes page frees its field at once after each line (AUDIT.md item 168).
 - The calendar no longer freezes at each new week or view: its labels are measured all at once (AUDIT.md item 169).
 - Pages answer faster (Today 64 to 38 ms on the server, Progress 62 to 33) and arrive in 0.18 s rather than 0.32 s

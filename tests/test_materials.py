@@ -3,7 +3,8 @@ Flashcards from a course's materials (DECISIONS.md D101). What must hold: the ma
 are the course's topics and the notes the student may read, nothing else; they are cut
 to stay under the smallest model's price step; the model is asked only with AI on, and
 each of its cards goes to the week of the topic it names; the rules still read the notes
-without a model; the cards are written by Claude Haiku 5.5 unless the server names another.
+without a model; the cards are written by Claude Sonnet 5.5, Opus 5.5 with premium, unless the server names
+another, and a file's are made once for a class (D248).
 No model is called here: a fake provider answers.
 """
 
@@ -192,19 +193,111 @@ def test_each_card_ticked_goes_to_its_own_week(tmp_path, people):
     assert filed == {"Front one": weeks[2], "Front two": weeks[0], "Front three": weeks[4]}
 
 
-def test_cards_are_written_by_the_strongest_model_unless_the_server_names_another(monkeypatch):
-    # D247 (the owner: "make it perfect, whatever it costs"): D101 had the smallest. A course's
-    # study plan from Moodle stays on the smallest (D208), under its price step.
-    assert ai.CARDS_MODEL == "claude-opus-5-5" and ai.CARDS_MODEL in ai.PRICES
+def test_cards_are_written_by_the_middle_model_and_by_the_strongest_with_premium(monkeypatch):
+    # D248 (the owner, launching for 19 and 50 students: "an efficient middle between Opus 5.5 and
+    # Haiku"): Sonnet 5.5; Opus 5.5, which D247 gave everyone, with premium (D176). A course's study
+    # plan from Moodle stays on the smallest (D208), under its price step.
+    assert ai.CARDS_MODEL == "claude-sonnet-5-5" and ai.CARDS_PREMIUM_MODEL == "claude-opus-5-5"
+    assert ai.strength("claude-haiku-5-5") < ai.strength(ai.CARDS_MODEL) < ai.strength(ai.CARDS_PREMIUM_MODEL)
+    assert ai.strength("not-a-priced-model") == 0
     assert ai.PLAN_MODEL == "claude-haiku-5-5" and ai.PLAN_MODEL in ai.LONG_PROMPTS
     ai.cards_from_env.cache_clear()
+    ai.cards_premium_from_env.cache_clear()
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    assert ai.cards_from_env() is None
+    assert ai.cards_from_env() is None and ai.cards_premium_from_env() is None
     ai.cards_from_env.cache_clear()
+    ai.cards_premium_from_env.cache_clear()
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
     monkeypatch.setenv("CPS_AI_CARDS_MODEL", "not-a-priced-model")
+    monkeypatch.setenv("CPS_AI_CARDS_PREMIUM_MODEL", "not-a-priced-model")
     assert ai.cards_from_env() is None  # a model whose calls could not be counted is never asked
+    assert ai.cards_premium_from_env() is None
     ai.cards_from_env.cache_clear()
+    ai.cards_premium_from_env.cache_clear()
+
+
+def _files(tmp_path, sub, files, course="Analysis 3"):
+    with Store(tmp_path).connection() as db:
+        for item, title, text in files:
+            db.execute(
+                "INSERT INTO course_texts (token, course, item, title, week, text, read)"
+                " VALUES (?,?,?,?,?,?,?)",
+                (sub.token, service.course_key(course), item, title, "", text, "2026-10-01"),
+            )
+
+
+def test_a_file_s_cards_are_made_once_for_the_class_and_never_from_notes(tmp_path, people):
+    """D248: 69 students making cards from the same lecture paid for it 69 times. The cards made
+    from a course's files are given again, without a call, to a classmate who makes cards from the
+    very same files (its text read from their own Moodle), unless their plan's model is stronger;
+    from notes, never."""
+    ada, bob, cleo, _group = people
+    lecture = ("a", "Lecture 12 - Fubini", "Fubini's theorem swaps the order of integration.")
+    for sub in (ada, bob, cleo):
+        _files(tmp_path, sub, [lecture, ("b", "Lecture 13", "The Jacobian rescales volumes.")])
+    ada, bob, cleo = (service.set_ai(s, True) for s in (ada, bob, cleo))
+    key = service.course_materials(tmp_path, ada, "Analysis 3")["sources"][0]["key"]
+    answer = {
+        "cards": [
+            {"front": "What does Fubini's theorem say?", "back": "The order may be swapped.", "topic": ""}
+        ]
+    }
+
+    def make(sub, model, chosen=(key,)):
+        return service.card_maker_view(
+            tmp_path,
+            sub,
+            course="Analysis 3",
+            from_course=True,
+            use_ai=True,
+            now=NOW,
+            provider=model,
+            chosen=chosen,
+        )
+
+    first = Fake(answer)
+    view = make(ada, first)
+    assert len(first.calls) == 2 and view["ai_checked"] and not view["ai_shared"]
+    # The check writes again only the cards it fixes (D248): the index says which card it is.
+    assert "leave front and back empty" in first.calls[1][0]
+    again = Fake(answer)
+    view = make(bob, again)
+    assert again.calls == [] and view["ai_shared"] and view["ai_checked"]
+    assert [c["front"] for c in view["candidates"]] == ["What does Fubini's theorem say?"]
+    # Another set of files is another call; so are the same files read with a note beside them.
+    other = Fake(answer)
+    make(bob, other, chosen=())
+    assert len(other.calls) == 2
+    _note(tmp_path, bob, "me", body="Jacobian: the determinant of the derivative.", course="Analysis 3")
+    noted = Fake(answer)
+    bobs = service.course_materials(tmp_path, bob, "Analysis 3")["sources"]
+    make(bob, noted, chosen=[s["key"] for s in bobs if not s.get("moodle")] + [key])
+    assert len(noted.calls) == 2
+    # A stronger model (premium) makes them again, and its cards are the ones given from then on.
+    strong = Fake(answer, model=ai.CARDS_PREMIUM_MODEL)
+    make(bob, strong)
+    assert len(strong.calls) == 2
+    weaker = Fake(answer)
+    assert make(cleo, weaker)["ai_shared"] and weaker.calls == []
+    with Store(tmp_path).connection() as db:
+        rows = db.execute("SELECT token, model, uses FROM file_cards").fetchall()
+    assert (bob.token, ai.CARDS_PREMIUM_MODEL, 1) in rows and all("Jacobian:" not in str(r) for r in rows)
+    # They go with the plan of whoever made them.
+    service.delete_subscription(tmp_path, bob.token)
+    with Store(tmp_path).connection() as db:
+        assert db.execute("SELECT COUNT(*) FROM file_cards WHERE token = ?", (bob.token,)).fetchone()[0] == 0
+
+
+def test_a_plan_with_premium_has_its_cards_written_by_the_strongest_model(tmp_path, people, monkeypatch):
+    ada = people[0]
+    middle, strong = Fake({}, model=ai.CARDS_MODEL), Fake({}, model=ai.CARDS_PREMIUM_MODEL)
+    monkeypatch.setattr(ai, "cards_from_env", lambda: middle)
+    monkeypatch.setattr(ai, "cards_premium_from_env", lambda: strong)
+    assert service.cards_provider(ada) is middle
+    given = service.replace(ada, options={**ada.options, "premium": {"since": "2026-12-11", "code": "x"}})
+    assert service.cards_provider(given) is strong
+    monkeypatch.setattr(ai, "cards_premium_from_env", lambda: None)
+    assert service.cards_provider(given) is middle  # a server without the strongest model
 
 
 def test_a_prompt_past_haiku_s_step_costs_five_times_as_much():

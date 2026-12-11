@@ -3066,6 +3066,7 @@ MESSAGES: dict[str, str] = {
     "written by AI": "escrita por IA",
     "Written by AI from the tips above: check it against them. It can be wrong.": "Escrito por IA a partir de los consejos de arriba: compáralo con ellos. Puede estar equivocado.",
     "Written by Claude from your notes, then checked against them card by card: still read each before you keep it.": "Escritas por Claude a partir de tus apuntes, y luego comprobadas con ellos tarjeta a tarjeta: aun así lee cada una antes de guardarla.",
+    "Written by Claude for a classmate who made cards from the same files, and checked against them card by card: still read each before you keep it.": "Escritas por Claude para un compañero que hizo tarjetas de los mismos archivos, y comprobadas tarjeta a tarjeta: aun así lee cada una antes de guardarla.",
     "Wrong e-mail address or password.": "Correo o contraseña incorrectos.",
     "Year": "Año",
     "Yes": "Sí",
@@ -4510,4 +4511,14 @@ MESSAGES: dict[str, str] = {
     # D247: cards from the files picked
     "Choose what to make cards from": "Elige de qué hacer las tarjetas",
     "Tick one file or a few; with none ticked, all of them are read.": "Marca un archivo o unos pocos; si no marcas ninguno, se leen todos.",
+    # D249: points for flashcards, and the day's cards shared
+    "Flashcards: +1 for each card you review, up to +{n} a day.": "Tarjetas: +1 por cada tarjeta que repasas, hasta +{n} al día.",
+    "a day's flashcards have no photos": "las tarjetas de un día no llevan fotos",
+    "review a card first": "primero repasa una tarjeta",
+    "card reviewed": "tarjeta repasada",
+    "cards reviewed": "tarjetas repasadas",
+    "points today from your cards": "puntos hoy con tus tarjetas",
+    "+1 a card, up to +{n} a day": "+1 por tarjeta, hasta +{n} al día",
+    "Update your post": "Actualiza tu publicación",
+    "Show your followers": "Muéstralo a tus seguidores",
 }

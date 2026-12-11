@@ -9656,3 +9656,97 @@ in hand.
 the check ran against a fake provider. A call of the strongest model on a whole course takes longer; the wait is up
 to four minutes (`CARDS_TIMEOUT`).
 
+
+
+## D248. Flashcards by the middle model, a file's cards made once a class (2026-12-11)
+
+The owner, about to launch for 19 and 50 students: "we must find an efficient middle between Opus 5.5 and Haiku,
+because if I launch the app for 19 + 50 students and they all use the flashcards, how much does it cost me? Too much".
+
+**Chosen.**
+- **The middle model, the strongest with premium.** Cards are written and checked by Sonnet 5.5 (`CARDS_MODEL`), at
+  half Opus 5.5's price; a plan with premium (D176, a code the owner gives) has Opus 5.5 (`CARDS_PREMIUM_MODEL`), as
+  D247 gave everyone. Each is the server's to change (`CPS_AI_CARDS_MODEL`, `CPS_AI_CARDS_PREMIUM_MODEL`).
+- **A file's cards made once a class.** The cards the model wrote and checked from a course's files alone are kept
+  (`file_cards`), under the digest of those files' texts and of the instructions (which hold the language), and a
+  classmate who makes cards from the very same files is given them at once, without a call, filed under their own
+  topic of the same title. Only someone whose own Moodle gave them the same text to the character is given them; cards
+  from notes, a student's own or a group's, are never kept. A stronger model's cards replace a weaker's, and are given
+  to all; a student whose model is stronger than the kept cards' makes them again. The page says when cards came from
+  a classmate's making. They go with the plan of who made them.
+- **The check writes only what it fixes.** It wrote every card back, kept or dropped; an output token costs five
+  times an input token, and the card's index already says which it is.
+
+**Measured** (`benchmarks/syllabus_cost.py`, prices times documented token counts, every answer's whole cap billed, no
+call made): one file picked on Moodle, its first 12,000 characters, written and checked, at most 0.2846 USD with
+Sonnet 5.5 against 0.5693 with Opus 5.5 and 0.0142 with Haiku 5.5. A month of the pilot, two classes of 19 and 50
+following six courses each, three new files a course a week and every student making cards from every file: at most
+1,531.93 USD with Sonnet 5.5 if each student paid for each file, 44.40 paid once a class (88.81 with Opus 5.5, 2.22
+with Haiku 5.5). That is an upper bound: an answer seldom uses its whole cap, and not everyone makes cards from every
+file. What is spent is on the owner's review page, and the monthly cap (`CPS_AI_MONTHLY_CAP_USD`) stops every call
+past it, the rules then reading the notes.
+
+**Rejected.** Haiku 5.5 for everyone (its cards were the complaint of D138). Opus 5.5 for everyone (D247): twice
+Sonnet's price, and the trade-off the owner asked for. The Batch API (half price): its answer can take up to a day.
+Prompt caching between the writing and the check: their instructions differ, so the cached prefix would be short.
+Cards from notes shared too: a student's notes are theirs.
+
+**Disclosed.** Sonnet 5.5's and Opus 5.5's cards ran against a fake provider only: how much better Opus's are was not
+measured. A file posted again with one change is a new call. How often classmates pick the same files is for the
+pilot.
+
+
+## D249. Points for reviewing flashcards, and the day's cards in the community (2026-12-11)
+
+The owner: "reviewing flashcards gives points and shows in the community to other students, so that people are keener,
+in their free time, to recall the definitions".
+
+**Chosen.**
+- **+1 a card answered, at most 20 a day** (`CARD_POINTS_A_DAY`), each card once a day however often it comes back.
+  The points count in the level and in the week's league, and a day of cards is a day studied there. A card's answer
+  is the app's own record, not a word given (a session done is), and takes seconds: twenty, about a day's reviews,
+  are worth two sessions done and less than one vouched for, so a deck made for points cannot outrun the plan's
+  sessions. The league's rule says it.
+- **The day's cards in one tap.** At the end of a review the day's points are said, and "Show your followers" posts
+  the day's cards: how many were answered, how many recalled at their first answer, the points and the courses,
+  counted by the app, never typed. One post a day, renewed with the day's counts when shared again (its kudos and
+  comments kept); followers see it in their feed, and its menu can show it to everyone. Explore can be filtered to it.
+  Without a handle the points are said and nothing is shared.
+
+**Rejected.** A post made by itself after each review: the owner's rule is that the network sees only what the student
+chooses to show. Points with no daily limit: a pasted deck would buy the league. A point an answer: a card shown again
+after "Again" would count twice.
+
+**Disclosed.** Whether points bring students to review in their free time is for the pilot. A deck of easy cards made
+for points earns them, within the day's twenty. Checked in Chromium only.
+
+
+## D250. A phone's screen used to its edges, and the calendar zoomed out (2026-12-11)
+
+The owner, with screenshots of Settings, You and the calendar on a phone: "why does it not take the whole screen? why is
+the padding still like this?"; "still padding problems, and the calendar is very crowded: maybe fill the space better
+and zoom out a little".
+
+**Chosen.**
+- **The status bar in the top bar's colour.** The page told the phone one grey (`#f2f2f7`) for its status bar, whatever
+  the theme, so a band of grey sat above the app's own bar. `ui.js` now gives it the top bar's colour as drawn (the
+  bar's over the page's), and again when the device turns dark or light.
+- **Less room lost at the sides.** On a phone a card is 10 px from the screen's edge and its words 14 px inside it, 24
+  px in all where they were 32; a card's first heading has no margin over it (AUDIT 178).
+- **A long form's button where the form ends,** on a plan's pages on a phone: floating, the "Save and plan" button of
+  Your week covered the fields under it and left them showing between it and the tab bar, as the share forms' did
+  before D141. Setting up, with no tab bar, keeps its button at hand.
+- **The calendar zoomed out on a phone:** 42 px an hour where it was 54, so a day from noon to night is on one
+  screen; the hours' column 44 px, not 52; the bar above it shorter. In a week on a phone each day's name sits over its
+  number, so seven fit, and a title wraps within its column ("Alge-bra 3", hyphenated where the browser can) instead
+  of ending in an ellipsis ("Alg…"); the time is in the box's sheet. A laptop's calendar is as it was.
+
+**Rejected.** Cards from edge to edge on a phone (no gutter): their rounded corners and the page's sky are the look the
+owner chose (D222). Pinching the calendar to zoom: more to learn and to get wrong under a finger that scrolls and holds
+(AUDIT 175); one zoom that shows the day was asked for. Course names cut to initials in a week ("AS" for Advanced
+Statistics): the owner reads the names. A status bar the page draws under (`black-translucent`): iOS then writes the
+time in white, unreadable over a light top bar.
+
+**Disclosed.** Checked in Chromium at 393 px and 1280 px, not on an iPhone: whether iOS repaints its status bar when the
+page changes the colour it asks for was not seen here. Breaking a word is the browser's: with a dictionary for the
+page's language it hyphenates; without one (Chromium here) a word breaks without a hyphen ("Algeb/ra 3").

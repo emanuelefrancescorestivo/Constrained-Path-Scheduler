@@ -1809,3 +1809,10 @@ model's: the rules turn every "Key: value" line into a card, and a syllabus is m
 read the notes only (a course's files go to the model); a line holding an e-mail address is never a card, whatever it
 comes from; a file saved twice on Moodle is listed and read once.
 
+
+**178. A card's first heading sat 40 px under its top edge.** Found on 2026-12-11 from the owner's screenshot of
+Settings › Language and appearance ("why is the padding still like this?"), then measured here in Chromium at 390 px on
+25 pages: on four parts of Settings (account, phone, appearance, data) the card's first heading kept its section's
+26 px above it, inside the card's own 14 px. AUDIT 166's measure looked at rows of choices and edges, not at a card's
+top. Status: fixed in `style.css` (a card's first heading has no margin above it), checked again by the same measure in
+Chromium, which found it nowhere else.

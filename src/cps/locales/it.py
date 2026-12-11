@@ -3085,6 +3085,7 @@ MESSAGES: dict[str, str] = {
     "Send a PDF, Word, PowerPoint or text file: Claude writes cards from it and checks each against your notes; you pick the ones to keep.": "Manda un file PDF, Word, PowerPoint o di testo: Claude ne ricava carte e controlla ciascuna sui tuoi appunti; scegli tu quali tenere.",
     "Turn on AI": "Attiva l'IA",
     "Written by Claude from your notes, then checked against them card by card: still read each before you keep it.": "Scritte da Claude dai tuoi appunti, poi controllate carta per carta: rileggi comunque ciascuna prima di tenerla.",
+    "Written by Claude for a classmate who made cards from the same files, and checked against them card by card: still read each before you keep it.": "Scritte da Claude per un compagno che ha fatto carte dagli stessi file, e controllate carta per carta: rileggi comunque ciascuna prima di tenerla.",
     # -- Today as home (D140) --
     "Nothing on the calendar today.": "Niente in calendario oggi.",
     "studied {time}": "ha studiato {time}",
@@ -4918,4 +4919,14 @@ MESSAGES: dict[str, str] = {
     # D247: cards from the files picked
     "Choose what to make cards from": "Scegli da cosa fare le carte",
     "Tick one file or a few; with none ticked, all of them are read.": "Spunta un file o qualcuno; se non ne spunti nessuno, si leggono tutti.",
+    # D249: points for flashcards, and the day's cards shared
+    "Flashcards: +1 for each card you review, up to +{n} a day.": "Flashcard: +1 per ogni carta che ripassi, fino a +{n} al giorno.",
+    "a day's flashcards have no photos": "le flashcard di un giorno non hanno foto",
+    "review a card first": "prima ripassa una carta",
+    "card reviewed": "carta ripassata",
+    "cards reviewed": "carte ripassate",
+    "points today from your cards": "punti oggi dalle tue carte",
+    "+1 a card, up to +{n} a day": "+1 a carta, fino a +{n} al giorno",
+    "Update your post": "Aggiorna il tuo post",
+    "Show your followers": "Mostralo ai tuoi follower",
 }

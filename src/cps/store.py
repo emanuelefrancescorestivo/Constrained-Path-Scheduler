@@ -338,6 +338,20 @@ CREATE TABLE IF NOT EXISTS shared_cards (
     expires TEXT NOT NULL,
     UNIQUE (token, post)
 );
+-- D248: flashcards the model made from a course's files on Moodle, kept for each classmate
+-- who makes cards from the same files, in the same language: one row per key, the digest of
+-- the files' texts and of the instructions (`service._file_cards_key`), so only someone who
+-- read those very files from Moodle is given them. Cards of notes are never kept here. A
+-- stronger model's cards replace a weaker's. It goes with the plan of who made it (`_FORGET`).
+CREATE TABLE IF NOT EXISTS file_cards (
+    key     TEXT PRIMARY KEY,
+    token   TEXT NOT NULL,
+    model   TEXT NOT NULL,
+    checked INTEGER NOT NULL,
+    cards   TEXT NOT NULL,
+    created TEXT NOT NULL,
+    uses    INTEGER NOT NULL DEFAULT 0
+);
 -- E-mail accounts (D94): one per student, made before the plan, the password kept
 -- only as its scrypt digest. A plan made while signed in belongs to its account
 -- (`token`) and opens only for that account. A session is a device signed in: only
@@ -525,6 +539,7 @@ _FORGET = (
     "DELETE FROM moodle_reading WHERE token = :t",  # D211
     "DELETE FROM class_links WHERE token = :t",
     "DELETE FROM shared_cards WHERE token = :t",  # D233
+    "DELETE FROM file_cards WHERE token = :t",  # D248
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
     "DELETE FROM study_rooms WHERE host = :t",
@@ -597,6 +612,10 @@ _EXPORT = {
     # D241: the study rooms one joined (one's own included), their course, and when.
     "study_rooms": "SELECT r.course, r.started, r.until, m.joined, m.left FROM room_members m "
     "JOIN study_rooms r ON r.code = m.code WHERE m.token = :t ORDER BY m.joined",
+    # D248: the cards made from a course's files and given to classmates who read the same files;
+    # not the key, which is a digest of those files.
+    "cards_made_for_classmates": "SELECT model, checked, cards, created, uses FROM file_cards "
+    "WHERE token = :t ORDER BY created",
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "
     "ORDER BY course, rowid",

@@ -249,6 +249,7 @@ TABLES = {
     "course_texts": "course_texts",  # D208: the text read from a course's files on Moodle
     "class_links": "class_link",  # D104: when it was made and its uses, not its code
     "shared_cards": "shared_links",  # D233: a session's words shared as a link, not its code
+    "file_cards": "cards_made_for_classmates",  # D248: cards of a course's files, given to classmates
     "accounts": "account",
     "sessions": "signed_in",
     "usage_consent": "usage_answer",

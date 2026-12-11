@@ -7505,6 +7505,10 @@ main.site.todo-wide { max-width: none; }
 /* D218: a session's post and its end say what the day's self-tests showed. */
 .post-learned, .run-learned { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
 .post-learned b, .run-learned b { color: var(--text); font-size: 1rem; }
+/* D249: the day's points from cards, at the end of a review, and the share in one tap. */
+.cards-points .cards-points-line { margin: 0 0 10px; color: var(--muted); }
+.cards-points .cards-points-line b { color: var(--accent-ink); font-size: 1.2rem; }
+.cards-points .cards-points-line small { display: block; }
 .run-learned { justify-content: center; margin: 4px 0 8px; }
 
 /* D219: two friends head to head; a trophy on the side that is ahead. */
@@ -7968,3 +7972,35 @@ html:not(.can-point) [data-point-start] { display: none; }
 .for-claude textarea { width: 100%; font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
 .inbox-target { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0; color: var(--muted); overflow-wrap: anywhere; }
 .inbox-target svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
+
+/* -- D250: a phone's screen used to its edges; the calendar zoomed out ---------------------
+   The owner, 2026-12-11, with screenshots of Settings, You and the calendar: "why does it not take
+   the whole screen? why is the padding still like this?"; "the calendar is very crowded, maybe fill
+   the space better and zoom out a little". */
+/* A card's first heading sat 26 px under the card's own padding, its section's spacing between
+   cards (40 px of empty card above "Language" on four pages of Settings). */
+.card > .section:first-child { margin-top: 0; }
+@media (max-width: 520px) {
+  /* 10 px from the screen's edge to a card and 14 px inside it: 24 px to the words, not 32. */
+  .site { padding: 14px 10px 40px; }
+  .card { padding: 14px; }
+  .section-title { margin: 0 14px 7px; }
+}
+@media (max-width: 900px) {
+  /* A long form's button stays where the form ends, on a plan's pages: floating, it covered the
+     fields under it and left them showing between it and the tab bar (as the share forms, D141).
+     Setting up, with no tab bar, keeps its button at hand. */
+  body.has-tabs .sticky-actions { position: static; padding: 14px 0 4px; background: none; }
+  /* The calendar's bar in less height, the hours' column narrower (calendar.js, 44 px). */
+  .board-bar { padding: 6px 10px 4px; row-gap: 2px; }
+  .cal-scroll.days-strip { scroll-padding-left: 44px; }
+  .cal-hour { right: 10px; }
+  /* A week on a phone (`.cal.dense`): each day's name over its number, so seven fit; titles wrap
+     within their column instead of ending in an ellipsis; the time is in the box's sheet. */
+  .cal.dense .cal-day { padding: 4px 0; }
+  .cal.dense .cal-day-in { flex-direction: column; align-items: center; gap: 0; padding: 2px 6px; }
+  .cal.dense .cal-day .wd { font-size: 0.75rem; }
+  .cal.dense .ev { padding: 2px 2px 2px 5px; font-size: 0.75rem; line-height: 1.2; }
+  .cal.dense .ev .l { overflow-wrap: anywhere; }
+  .cal.dense .ev .t { display: none; }
+}
