@@ -333,7 +333,7 @@ topics are predicted at 90% or more at their exam, which it says, instead of qui
 asking for more hours. Every row here is FSRS-4.5, the model the planner was built
 on. The product's plans have run FSRS-6 since DECISIONS.md D52. Scored by FSRS-6, the
 same week planned with it has 173 sessions, 44 of the 69 topics at 90% or more and
-the lowest recall at an exam 0.829; planned with FSRS-4.5, 50 topics and 0.792
+the lowest recall at an exam 0.793; planned with FSRS-4.5, 50 topics and 0.792
 (`python benchmarks/fsrs6_product.py`).
 
 **Two findings a student can use.** Spacing, not the number of free evenings, is

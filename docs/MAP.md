@@ -18,7 +18,7 @@ fast and cheap updates). Read the row of the module you change; keep it up to da
 | `budget.py` | `V(D, S, b)`: cost with a finite block budget. Superseded by `clock.py` (AUDIT item 20) |
 | `plan.py` | AO* on the AND/OR calendar graph, exact solver, heuristics, aggregation; free time cut into blocks, and the gaps too short for one (D48); AO*'s trace, on request: each expansion, the root's value, the best plan then (D112) |
 | `rolling.py` | receding-horizon replanning built on `clock.py` and `plan.py`, per-topic exams, topics that appear when taught |
-| `assistant.py` | the product's scheduler: deadlines (EDF), weekly budget, days off, exam practice (taking turns, D46), self-testing, free time; sessions the student moved (pins); a recent week of a course with quizzes in class held at 95 % (`Topic.ready_until`, `Preferences.ready_below`, D194) |
+| `assistant.py` | the product's scheduler: deadlines (EDF), weekly budget, days off, the day of an exam goes to it (D246), exam practice (taking turns, D46), self-testing, free time; sessions the student moved (pins); a recent week of a course with quizzes in class held at 95 % (`Topic.ready_until`, `Preferences.ready_below`, D194) |
 | `progress.py` | the streak (studied, rest, forgiven, missed days; repaired and paused days, D126), a pair's days in a row both studied (D127), the week, the day grid, full weeks and the Sundays they end on (`full_week_ends`, D189): pure functions of sessions and reports (DECISIONS.md D8, D9) |
 | `crests.py` | D189: the level from every point (level n from 50·n·(n−1), Spark to Mastery), twenty badge families of four tiers (bronze, silver, gold, ice) and four rare ones, each tier's day from events or a best (`tiers_from_events`, `UNDATED`), the weekly league's rules (the top three up with a point at least, AUDIT 153, the bottom three down unless three days studied, none under four, `league_move`), ties by name: pure functions |
 | `trends.py` | the trajectory: week-by-week hours, sessions kept, study load (minutes × effort), the 4-week average, courses, parts of the day: pure functions (D22, D23); the climb, the hours added up with a flag at each milestone (D100) |
@@ -63,7 +63,7 @@ with its licence, and Lucide's icons drawn inline by `web/icons.py` from `vendor
 in the bar, continuous corners where the browser draws them, D37): `style.css`
 (tokens, light and dark, seven course colours checked for colour-blind separation;
 red is for exams and today), `calendar.js` (the calendar: Day / 3 Days / Week over the whole day (D59), and a Month of six weeks (D79), a strip that scrolls sideways a day at a time (D68), draw,
-drag, popovers, titles that fit, AUDIT 39; with no timetable file, a week drawn by
+drag (on a phone a busy time is held to be moved, a swipe over it scrolls, AUDIT 175), popovers (a session's how, why and move folded, D245), titles that fit, AUDIT 39; with no timetable file, a week drawn by
 hand, classes first, D32; since D157 cleaner, after Notion Calendar: the month and the week over one menu, each title first in its course's colour with its kind's mark, what is over faded, the courses as switches (the sidebar's "On the calendar" on a laptop), the day's sky beside the hours and the line of now in the hour's colour), `app.js` (the plan screen: the panel is
 server-rendered HTML, fetched again after each change) and `ui.js` (every page:
 forms sent in the background with the page's own HTML as the answer, the new-task

@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import re
 import time
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
 
@@ -922,6 +922,18 @@ def test_a_task_added_from_the_sheet_with_a_duration_pill_or_other_hours(web, pl
     assert hours == {"Stats report": 6.0, "Reading": 4.0, "Slides": 1.5}
     bad = web.post(f"/p/{planned}/tasks", data={"name": "", "due": "2026-10-06T12:00", "back": "tasks"})
     assert bad.status_code == 400 and "give the task a name" in bad.text and "<h1>Tasks</h1>" in bad.text
+
+
+def test_exam_practice_on_the_calendar_has_no_english_second_title(web, planned):
+    # AUDIT 176: the sheet showed "Exam practice: <course>", the session's id in English,
+    # under its label in the student's language.
+    start = date(2026, 9, 28)
+    practice = []
+    for week in range(0, 30, 6):
+        first = (start + timedelta(weeks=week)).isoformat()
+        items = web.get(f"/p/{planned}/calendar.json?start={first}&days=42").json()["items"]
+        practice += [i for i in items if i.get("session_kind") == "practice"]
+    assert practice and all(i["title"] == "" for i in practice)
 
 
 def test_a_task_ticked_off_frees_its_sessions_and_can_be_reopened(web, planned):

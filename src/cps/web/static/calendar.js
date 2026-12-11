@@ -6,11 +6,16 @@
 // Mouse: drag on empty time to block it, drag a busy time or a study session to
 // move it, pull a busy time's lower edge to resize it, click anything for details.
 // Touch: tap empty time to block it, tap anything for details (moving a session
-// is done there, with a date and a time); a swipe scrolls.
+// is done there, with a date and a time); a swipe scrolls, on a busy time too:
+// a busy time is moved only once a finger has held it still for a moment (AUDIT 175).
 
 const SNAP = 15; // minutes
 const PX = 0.9; // pixels per minute: 54 px an hour
 const GUTTER = 52; // px
+// AUDIT 175: a finger held this long, and this still, on a busy time lifts it; sooner or
+// further, it is a swipe and the page scrolls. 400 ms, as a long press reads elsewhere.
+const HOLD_MS = 400;
+const HOLD_SLOP = 8; // px
 import { t } from "./i18n.js";
 import { still } from "./motion.js";
 
@@ -778,10 +783,18 @@ export class Calendar {
     node.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.stopPropagation();
-      // A finger on a study session or the timetable scrolls; only a busy time
-      // is dragged by touch (its box refuses to scroll the page).
+      // A finger on a study session or the timetable scrolls; a busy time is moved by
+      // touch once held still (AUDIT 175: a swipe over one moved it).
       const touchDrag = box.kind === "own";
-      if (!draggable || (event.pointerType === "touch" && !touchDrag)) {
+      if (draggable && touchDrag && event.pointerType === "touch") {
+        this.holdOrSwipe(event, node, () => open(), () => {
+          node.classList.add("lifted");
+          if (navigator.vibrate) navigator.vibrate(10);
+          this.drag(event, node, box, d, open, () => node.classList.remove("lifted"));
+        });
+        return;
+      }
+      if (!draggable || event.pointerType === "touch") {
         const x0 = event.clientX;
         const y0 = event.clientY;
         const up = (e) => {
@@ -808,6 +821,82 @@ export class Calendar {
   }
 
   // -- dragging ----------------------------------------------------------------
+
+  // AUDIT 175: a finger on a busy time. Its box takes the touch (touch-action: none, or
+  // the browser cancels the pointer the moment a held box starts to move), so a swipe
+  // is scrolled here, the calendar following the finger and gliding on after it; a
+  // finger held still for HOLD_MS lifts the box (`lift`); a tap opens it (`tap`).
+  holdOrSwipe(event, node, tap, lift) {
+    const scroller = this.root.querySelector(".cal-scroll");
+    const id = event.pointerId;
+    const x0 = event.clientX;
+    const y0 = event.clientY;
+    const top0 = scroller.scrollTop;
+    const left0 = scroller.scrollLeft;
+    const track = [{ x: x0, y: y0, t: performance.now() }];
+    let swiping = false;
+    const quit = () => {
+      clearTimeout(hold);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    const move = (e) => {
+      if (e.pointerId !== id) return;
+      const dx = e.clientX - x0;
+      const dy = e.clientY - y0;
+      if (!swiping && Math.abs(dx) + Math.abs(dy) > HOLD_SLOP) {
+        swiping = true;
+        clearTimeout(hold);
+        scroller.classList.add("dragging"); // the days' snapping waits for the end
+      }
+      if (!swiping) return;
+      scroller.scrollTop = top0 - dy;
+      scroller.scrollLeft = left0 - dx;
+      track.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+      if (track.length > 5) track.shift();
+    };
+    const up = (e) => {
+      if (e.pointerId !== id) return;
+      quit();
+      if (!swiping) {
+        if (e.type === "pointerup") tap();
+        return;
+      }
+      this.glide(scroller, track);
+    };
+    const hold = setTimeout(() => {
+      quit();
+      lift();
+    }, HOLD_MS);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }
+
+  // A swipe scrolled by hand glides on at the finger's last speed, slowing down, as the
+  // browser's own scrolling does; with motion reduced it stops where the finger left.
+  glide(scroller, track) {
+    const a = track[0];
+    const b = track[track.length - 1];
+    const ms = Math.max(b.t - a.t, 1);
+    let vx = (b.x - a.x) / ms;
+    let vy = (b.y - a.y) / ms;
+    let prev = performance.now();
+    const step = (now) => {
+      const dt = now - prev;
+      prev = now;
+      scroller.scrollTop -= vy * dt;
+      scroller.scrollLeft -= vx * dt;
+      const slow = 0.996 ** dt;
+      vx *= slow;
+      vy *= slow;
+      if (Math.abs(vx) + Math.abs(vy) > 0.02) requestAnimationFrame(step);
+      else scroller.classList.remove("dragging");
+    };
+    if (still()) scroller.classList.remove("dragging");
+    else requestAnimationFrame(step);
+  }
 
   minuteAt(column, clientY) {
     return this.top + (clientY - column.getBoundingClientRect().top) / PX;
@@ -839,7 +928,7 @@ export class Calendar {
     if (scroller) scroller.classList.remove("dragging");
   }
 
-  drag(event, node, box, d0, open) {
+  drag(event, node, box, d0, open, done = () => {}) {
     event.preventDefault();
     const resizing = event.target.classList.contains("grip");
     const length = box.end - box.start;
@@ -881,6 +970,7 @@ export class Calendar {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", cancel);
       this.endDrag();
+      done();
     };
     const up = (e) => {
       if (e.pointerId !== pointer) return;
@@ -1128,9 +1218,10 @@ export class Calendar {
           h("h3", {}, box.label),
           box.title && !box.label.endsWith(box.title) ? h("p", { class: "muted" }, box.title) : null,
           box.pinned ? h("span", { class: "badge badge-accent" }, t("Placed by you")) : null)),
-      box.detail ? h("p", {}, box.detail) : null,
-      box.why ? h("p", { class: "hint" }, box.why) : null,
     ];
+    // D245 (the owner: "too much text for a student who surely does not want to read all
+    // that"): what the session is and what it gives show; how to do it, why now, and
+    // moving it are a tap away, folded.
     if (box.points) parts.push(this.pointsPart(box));
     if (box.started) {
       const recall = SELF_TESTS.includes(box.session_kind);
@@ -1145,10 +1236,16 @@ export class Calendar {
               : t("Recorded: {word}. The plan has adjusted.", { word: t(word).toLowerCase() })),
         }, t(word)))));
     }
+    if (box.detail || box.why || box.points) {
+      parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("How, and why now")),
+        box.detail ? h("p", {}, box.detail) : null,
+        box.why ? h("p", { class: "hint" }, box.why) : null,
+        box.points && box.points.state === "to do" ? h("p", { class: "hint" }, t("{done} points for doing it, {proof} more once a classmate vouches for what you share of it.", this.data.points_rule)) : null));
+    }
     if (box.movable) {
       const date = h("input", { type: "date", value: box.at.slice(0, 10), "aria-label": t("Date") });
       const time = h("input", { type: "time", step: "900", value: toClock(box.start), "aria-label": t("Start") });
-      parts.push(h("hr"), h("p", { class: "label" }, t("Move it")),
+      parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("Move it")),
         h("div", { class: "row" }, h("div", {}, date), h("div", {}, time)),
         h("p", { class: "hint" }, narrow() ? t("It stays where you put it.") : t("Or drag it on the calendar. It stays where you put it.")),
         h("div", { class: "pop-actions" },
@@ -1162,7 +1259,7 @@ export class Calendar {
             class: "btn btn-primary",
             onclick: () => this.change(`sessions/${box.id}/move`, { to: `${date.value}T${time.value}` },
               t("Moved. It stays there; the rest of the plan has made room.")),
-          }, t("Move"))));
+          }, t("Move")))));
     }
     parts.push(h("p", { class: "hint" }, h("a", { href: `/s/${this.token}/${box.id}` }, t("Open this session's page"))));
     this.openPop(anchor, parts, box.label);
@@ -1174,7 +1271,7 @@ export class Calendar {
     const p = box.points;
     const rule = this.data.points_rule;
     const lines = {
-      "to do": t("{done} points for doing it, {proof} more once a classmate vouches for what you share of it.", rule),
+      "to do": "", // D245: the rule is told in the fold, "How, and why now"
       done: t("Done: {done} points. Share what you did: {proof} more once a classmate vouches for it.", rule),
       proven: t("Done, and a classmate vouched for what you shared."),
       skipped: t("Skipped: no points."),
@@ -1182,7 +1279,7 @@ export class Calendar {
     const share = box.started && (p.state === "to do" || p.state === "done");
     return h("div", { class: "pop-points" },
       h("p", { class: "label" }, t("{earned} of {possible} points", p)),
-      h("p", { class: "hint" }, lines[p.state]),
+      lines[p.state] ? h("p", { class: "hint" }, lines[p.state]) : null,
       share ? h("a", { class: "btn btn-sm btn-tinted", href: `/p/${this.token}/log?sid=${encodeURIComponent(box.id)}` }, t("Share what you did")) : null);
   }
 

@@ -4504,4 +4504,7 @@ MESSAGES: dict[str, str] = {
     "The unread messages as one text: copy it into your conversation with Claude Code, then mark them read.": "Los mensajes no leídos en un solo texto: cópialo en tu conversación con Claude Code y luego márcalos como leídos.",
     "What is wrong here, or what would you change?": "¿Qué falla aquí, o qué cambiarías?",
     "What it is about": "De qué se trata",
+    # D246: the day of an exam
+    "The exam is today; practice under exam conditions is what prepares for it ({done} of {n}).": "El examen es hoy; practicar en condiciones de examen es lo que prepara para él ({done} de {n}).",
+    "The exam is today: a last self-test of {what}, the part you remember least (about {recall}).": "El examen es hoy: una última autoevaluación de {what}, la parte que menos recuerdas (alrededor de {recall}).",
 }

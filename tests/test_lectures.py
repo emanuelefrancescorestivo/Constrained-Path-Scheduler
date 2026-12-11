@@ -275,10 +275,12 @@ def test_a_partial_exam_is_practised_for_and_may_take_its_material_off_the_final
     at, summary = TEST_CLASS
     key = "Algebra 3, partial exam of Thu 5 Nov"
 
-    def reviews(sub: service.Subscription, topic: str) -> list[str]:
+    def reviews(sub: service.Subscription, topic: str) -> list[datetime]:
         plan = service.PlanReport.from_dict(sub.plan)
         return [
-            s.start[:10] for s in plan.sessions if s.kind in ("review", "first review") and s.title == topic
+            datetime.fromisoformat(s.start)
+            for s in plan.sessions
+            if s.kind in ("review", "first review") and s.title == topic
         ]
 
     kept = service.change_lecture(plan_now, at, summary, "partial", now=MORNING)
@@ -300,7 +302,10 @@ def test_a_partial_exam_is_practised_for_and_may_take_its_material_off_the_final
     assert exams["taught before 29 Sep"] == exams["week of 28 Sep"] == exams["week of 02 Nov"] == "2026-11-05"
     assert exams["week of 09 Nov"] == exams["week of 14 Dec"] == "2027-01-26"
     first_week = "Algebra 3 · week of 28 Sep"
-    assert max(reviews(taken, first_week)) < "2026-11-05" < max(reviews(kept, first_week))
+    partial = datetime.fromisoformat(at)
+    assert max(reviews(taken, first_week)) < partial < max(reviews(kept, first_week))
+    # D246: the morning of the partial, its practice done, a last self-test of its weakest week.
+    assert any(r.date() == partial.date() for r in reviews(taken, first_week))
     view = service.calendar_view(taken, date(2026, 11, 5), 1, MORNING)
     item = next(i for i in view["items"] if i.get("at") == at)
     assert item["kind"] == "partial" and item["exempt"] and item["label"] == "Partial exam: Algebra 3"

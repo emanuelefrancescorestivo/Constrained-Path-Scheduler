@@ -6,6 +6,10 @@ the same commit.
 
 ## Limits
 
+- The day of an exam (D246): a free block before it goes to it, which costs other exams a little on the benchmark
+  semester (the lowest recall at an exam 0.793 against 0.829 at 15 hours a week). A busy time held to be moved on a
+  phone (AUDIT 175): a swipe over it is scrolled by the script, without the browser's own bounce at the ends. Checked
+  in Chromium with touch only, not on a real phone.
 - Pointing at a part of a page (D244): the CSS path is the page as it was built when tapped, and may point nowhere
   after a template changes (its first 200 characters find it then); copying for Claude needs a secure page and a
   clipboard, otherwise the text is there to select in its box; the privacy page's line was approved by the owner on 2026-12-11 (C2).
@@ -32,7 +36,7 @@ the same commit.
   planner and every row of `benchmarks/rule_vs_planner.py` FSRS-4.5, so the numbers
   below that come from it are FSRS-4.5's. Scored by FSRS-6, a plan made with FSRS-6 is
   not better on every measure (`benchmarks/fsrs6_product.py`: at 15 hours a week, 44
-  of 69 topics at 90% against 50, the lowest recall 0.829 against 0.792). FSRS-6 was
+  of 69 topics at 90% against 50, the lowest recall 0.793 against 0.792). FSRS-6 was
   chosen for its forecast, not for the plan.
 - A student's own parameters (D53) are measured on made-up students only: how far real
   students are from the population, and how they grade, are assumptions in

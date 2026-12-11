@@ -1786,3 +1786,18 @@ Since D208 and D216 a student can give their Moodle key, and the server reads th
 files with it (the privacy page says so). Status: fixed: the caption says that, with the key the student gives, the app
 reads their courses and their files, never asks for their password, and the files open on Moodle with their own
 sign-in; in English, French, Italian and Spanish.
+
+**175. On a phone, a swipe over a busy time moved it.** Found on 2026-12-11 from the owner: "the calendar, at least on
+the phone, is extremely sensitive: just scrolling with a finger moves things, so a student can make a mistake". A busy
+time's box refused to scroll (`touch-action: none`) so that a finger could drag it, and the drag began at the first move:
+on a day of long busy times (work, lunch) most swipes started on one. Status: fixed: a finger on a busy time scrolls the
+calendar (the script follows the finger and glides on after it, the box keeping the touch so that a held one can still
+move), and the box is lifted only once the finger has held it still for 400 ms; a tap still opens it. Checked in Chromium
+with touch: a swipe scrolled 348 pixels and left the busy time where it was; held, then moved an hour, it moved.
+
+**176. A session's sheet showed its name a second time, in English.** Found on 2026-12-11 from the owner's screenshot:
+"Esercitazione: Ethics & Philosophy of AI, …" and under it "Exam practice: Ethics & Philosophy of AI, …". The calendar
+sent a session's title beside its label, for the topic's week; exam practice's title is its id, kept in English so that
+a report survives a change of language. Status: fixed: exam practice sends no second title; a test reads the calendar
+over the plan's semester and finds none.
+

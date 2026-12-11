@@ -760,7 +760,10 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
 .ev-own {
   background: repeating-linear-gradient(135deg, var(--fill-3) 0 6px, var(--fill-4) 6px 12px);
   color: var(--text); cursor: grab; touch-action: none;
+  /* AUDIT 175: the script scrolls a swipe over it and lifts it when held (holdOrSwipe) */
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
+.ev-own.lifted { transform: scale(1.03); box-shadow: var(--shadow); z-index: 5; }
 .ev-own::before { background: var(--busy); }
 /* The trip to campus, made from the answer about it (D42): busy like the student's
    own time, but not theirs to drag; Settings changes its length */
@@ -6272,6 +6275,11 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .nx-how > summary { color: var(--muted); font-weight: 600; font-size: 0.92rem; cursor: pointer; }
 .nx-how[open] > summary { margin-bottom: 6px; }
 .nx-how p { max-width: 70ch; margin: 0 0 8px; }
+/* D245: the session sheet's folds, how and why, and moving it: as Today's fold */
+.pop-more { margin-top: 10px; }
+.pop-more > summary { color: var(--muted); font-weight: 600; font-size: 0.92rem; cursor: pointer; padding: 6px 0; }
+.pop-more[open] > summary { margin-bottom: 6px; }
+.pop-more p { margin: 0 0 8px; }
 .nx-side { display: grid; gap: 14px; align-content: center; }
 .nx-stat { margin: 0; padding-left: 14px; border-left: 3px solid color-mix(in srgb, var(--cc, var(--accent)) 60%, transparent); display: grid; gap: 2px; }
 .nx-stat b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }

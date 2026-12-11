@@ -1882,7 +1882,9 @@ def calendar_week(
                 "id": session_id(session),
                 "detail": session.detail,
                 "why": session.rationale,
-                "title": topic_words(session.title),
+                # AUDIT 176: exam practice's title is its id, "Exam practice: <course>", in
+                # English; its label says the same in the student's language.
+                "title": "" if session.kind == "practice" else topic_words(session.title),
                 "session_kind": session.kind,
                 "pinned": session.pinned,
                 "course": session.subject,
