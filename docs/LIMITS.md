@@ -6,6 +6,10 @@ the same commit.
 
 ## Limits
 
+- A phone's screen (D250): the status bar takes the top bar's colour from `ui.js`, not seen on an iPhone (whether iOS
+  repaints it when the page changes it is unknown here), and a page without scripts keeps the grey. A week's titles
+  break inside a word where the browser cannot hyphenate. The calendar has one zoom on a phone, no pinch. Checked in
+  Chromium at 393 px and 1280 px only.
 - Points for flashcards (D249): +1 a card answered, at most 20 a day, in the level and the league; a deck of
   easy cards made for points earns them too, within the day's 20. The day's cards shared as a post show counts
   only. Whether points make students review in their free time is for the pilot. Checked in Chromium only.

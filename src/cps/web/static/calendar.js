@@ -10,8 +10,12 @@
 // a busy time is moved only once a finger has held it still for a moment (AUDIT 175).
 
 const SNAP = 15; // minutes
-const PX = 0.9; // pixels per minute: 54 px an hour
-const GUTTER = 52; // px
+const narrow = () => window.matchMedia("(max-width: 900px)").matches;
+// Pixels per minute: 54 px an hour; 42 on a phone, where the owner found the day too tall to
+// see (2026-12-11, D250), so that most of a day's classes are on one screen.
+const px = () => (narrow() ? 0.7 : 0.9);
+// The hours' column; narrower on a phone (D250), where its width is taken from the days.
+const gutterWidth = () => (narrow() ? 44 : 52);
 // AUDIT 175: a finger held this long, and this still, on a busy time lifts it; sooner or
 // further, it is a swipe and the page scrolls. 400 ms, as a long press reads elsewhere.
 const HOLD_MS = 400;
@@ -36,7 +40,6 @@ const toClock = (minutes) => {
   return m === 1440 ? "24:00" : `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 };
 const snap = (minutes) => Math.round(minutes / SNAP) * SNAP;
-const narrow = () => window.matchMedia("(max-width: 900px)").matches;
 const shiftDate = (iso, days) => {
   const d = new Date(`${iso}T12:00:00Z`);
   d.setUTCDate(d.getUTCDate() + days);
@@ -419,14 +422,14 @@ export class Calendar {
     // outside the window are shaded.
     this.top = 0;
     this.bottom = 24 * 60;
-    const height = (this.bottom - this.top) * PX;
+    const height = (this.bottom - this.top) * px();
     // In the strip a column is a share of the width (the days shown share it);
     // the days drawn ahead lie beyond the edges. The width is the calendar's box,
     // which its days cannot widen (CSS: min-width 0, overflow hidden).
-    const width = (this.root.getBoundingClientRect().width || window.innerWidth) - GUTTER;
+    const width = (this.root.getBoundingClientRect().width || window.innerWidth) - gutterWidth();
     this.column = this.strip ? Math.max(width / this.count, 40) : 0;
     const track = this.strip ? `${this.column}px` : "minmax(0, 1fr)";
-    const columns = `${GUTTER}px repeat(${days.length}, ${track})`;
+    const columns = `${gutterWidth()}px repeat(${days.length}, ${track})`;
 
     const head = h("div", { class: "cal-head" }, h("div"));
     head.style.gridTemplateColumns = columns;
@@ -459,7 +462,7 @@ export class Calendar {
     for (let m = this.top; m < this.bottom; m += 60) {
       // Midnight is named too, set under the top edge rather than across it.
       const label = h("div", { class: `cal-hour${m === this.top ? " first" : ""}` }, toClock(m));
-      label.style.top = `${(m - this.top) * PX}px`;
+      label.style.top = `${(m - this.top) * px()}px`;
       gutter.append(label);
     }
     body.append(gutter);
@@ -473,14 +476,14 @@ export class Calendar {
       // An hour's line; the half hours' were drawn and never shown (AUDIT.md item 169).
       for (let m = this.top; m < this.bottom; m += 60) {
         const line = h("div", { class: "cal-line" });
-        line.style.top = `${(m - this.top) * PX}px`;
+        line.style.top = `${(m - this.top) * px()}px`;
         column.append(line);
       }
       const shade = (from, to) => {
         if (to <= from) return;
         const block = h("div", { class: "cal-closed" });
-        block.style.top = `${(from - this.top) * PX}px`;
-        block.style.height = `${(to - from) * PX}px`;
+        block.style.top = `${(from - this.top) * px()}px`;
+        block.style.height = `${(to - from) * px()}px`;
         column.append(block);
       };
       shade(this.top, Math.min(earliest, this.bottom));
@@ -521,7 +524,9 @@ export class Calendar {
           h("b", {}, t("Drag on the calendar to add your first class")),
           h("span", {}, narrow() ? t("Tap the hour it starts; you can change it after.") : t("From its start to its end, on its day; you can change it after."))))
       : null;
-    this.root.replaceChildren(h("div", { class: "cal" }, scroll, empty, legend));
+    // D250: a week on a phone is dense: its day names stacked, its titles wrapped, not cut.
+    const dense = narrow() && this.count >= 5;
+    this.root.replaceChildren(h("div", { class: `cal${dense ? " dense" : ""}` }, scroll, empty, legend));
     this.placeNow();
     this.fitLabels();
 
@@ -529,7 +534,7 @@ export class Calendar {
     else {
       // Drawing a week starts where classes do, in the morning; a plan, at now.
       const focus = !this.setup && days.some((d) => d.date === data.now.date) ? Math.max(data.now.minute - 90, earliest) : earliest;
-      scroll.scrollTop = Math.max((focus - this.top) * PX, 0);
+      scroll.scrollTop = Math.max((focus - this.top) * px(), 0);
     }
     let shown = 0;
     if (this.strip) {
@@ -654,16 +659,16 @@ export class Calendar {
     };
     this.columns.forEach((column, k) => {
       const line = colour(h("div", { class: `cal-now${k === d ? "" : " faint"}`, "aria-hidden": "true" }));
-      line.style.top = `${(minute - this.top) * PX}px`;
+      line.style.top = `${(minute - this.top) * px()}px`;
       column.append(line);
     });
     // As Apple Calendar does: the time itself in the hour gutter, here in the hour's colour.
     const label = colour(h("div", { class: `cal-now-label${hour ? " sun" : ""}`, "aria-hidden": "true" },
       hour ? h("span", { class: "sunmark" }, hour.up ? "☀" : "☾") : null, toClock(Math.floor(minute))));
-    label.style.top = `${(minute - this.top) * PX}px`;
+    label.style.top = `${(minute - this.top) * px()}px`;
     this.gutter.append(label);
     this.root.querySelectorAll(".cal-hour").forEach((hour) => {
-      const near = Math.abs(parseFloat(hour.style.top) - (minute - this.top) * PX) < 12;
+      const near = Math.abs(parseFloat(hour.style.top) - (minute - this.top) * px()) < 12;
       hour.style.visibility = near ? "hidden" : "";
     });
   }
@@ -680,6 +685,9 @@ export class Calendar {
   fitLabels() {
     if (!this.columns || !this.columns.length) return;
     const narrowColumns = this.columns[0].clientWidth < 120;
+    // D250: in a phone's week a word longer than its column breaks onto the next line
+    // ("Analy/sis 3") instead of ending in an ellipsis ("Anal…"): the title is all there.
+    const wraps = Boolean(this.root.querySelector(".cal.dense"));
     const ruler = (this.ruler = this.ruler || document.createElement("canvas").getContext("2d"));
     const boxes = [];
     this.root.querySelectorAll(".ev:not(.ghost)").forEach((node) => {
@@ -698,7 +706,7 @@ export class Calendar {
       const outer = getComputedStyle(node);
       const room = node.clientWidth - parseFloat(outer.paddingLeft) - parseFloat(outer.paddingRight);
       const widest = Math.max(...label.textContent.split(/\s+/).map((w) => ruler.measureText(w).width));
-      box.tight = widest > room + 0.5;
+      box.tight = wraps ? room < 20 : widest > room + 0.5;
       if (box.tight) continue;
       const time = node.querySelector(".t");
       const timeHeight = time && getComputedStyle(time).display !== "none" ? time.offsetHeight : 0;
@@ -727,7 +735,7 @@ export class Calendar {
     // once it ended (above).
     if (box.kind !== "study" && box.past) cls += " past";
     else if (box.kind === "own" && box.own === "class") cls += ` ev-class${colour}`;
-    const tall = (to - from) * PX;
+    const tall = (to - from) * px();
     if (tall < 34) cls += " short";
     let label = box.label;
     let short = "";
@@ -759,7 +767,7 @@ export class Calendar {
       "data-glyph": box.kind === "study" ? (DONE.includes(box.reported) ? "✓" : GLYPHS[box.session_kind] || null) : null,
     }, label),
     h("span", { class: "t" }, h("span", { class: "tm" }, span), this.pointsMark(box.points)));
-    node.style.top = `${(from - this.top) * PX}px`;
+    node.style.top = `${(from - this.top) * px()}px`;
     node.style.height = `${Math.max(tall - 2, 16)}px`;
     node.style.left = `calc(${(100 * box.lane) / box.lanes}% + 2px)`;
     node.style.width = `calc(${100 / box.lanes}% - 4px)`;
@@ -899,7 +907,7 @@ export class Calendar {
   }
 
   minuteAt(column, clientY) {
-    return this.top + (clientY - column.getBoundingClientRect().top) / PX;
+    return this.top + (clientY - column.getBoundingClientRect().top) / px();
   }
 
   dayAt(clientX) {
@@ -919,7 +927,7 @@ export class Calendar {
     // (snapping is off meanwhile, or the strip would spring back).
     if (!this.strip || clientX === null) return;
     scroller.classList.add("dragging");
-    if (clientX < rect.left + GUTTER + 28) scroller.scrollLeft -= 10;
+    if (clientX < rect.left + gutterWidth() + 28) scroller.scrollLeft -= 10;
     else if (clientX > rect.right - 28) scroller.scrollLeft += 10;
   }
 
@@ -961,8 +969,8 @@ export class Calendar {
         node.style.left = "2px";
         node.style.width = "calc(100% - 4px)";
       }
-      node.style.top = `${(start - this.top) * PX}px`;
-      node.style.height = `${(end - start) * PX - 2}px`;
+      node.style.top = `${(start - this.top) * px()}px`;
+      node.style.height = `${(end - start) * px() - 2}px`;
       node.querySelector(".t").textContent = `${toClock(start)}–${toClock(end)}`;
     };
     const stop = () => {
@@ -1035,8 +1043,8 @@ export class Calendar {
       let from = origin;
       let to = origin + SNAP;
       const drawGhost = () => {
-        ghost.style.top = `${(from - this.top) * PX}px`;
-        ghost.style.height = `${(to - from) * PX}px`;
+        ghost.style.top = `${(from - this.top) * px()}px`;
+        ghost.style.height = `${(to - from) * px()}px`;
         ghost.style.left = "2px";
         ghost.style.width = "calc(100% - 4px)";
         ghost.firstChild.textContent = `${toClock(from)}–${toClock(to)}`;

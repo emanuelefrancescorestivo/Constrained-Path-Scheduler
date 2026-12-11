@@ -9719,3 +9719,34 @@ after "Again" would count twice.
 
 **Disclosed.** Whether points bring students to review in their free time is for the pilot. A deck of easy cards made
 for points earns them, within the day's twenty. Checked in Chromium only.
+
+
+## D250. A phone's screen used to its edges, and the calendar zoomed out (2026-12-11)
+
+The owner, with screenshots of Settings, You and the calendar on a phone: "why does it not take the whole screen? why is
+the padding still like this?"; "still padding problems, and the calendar is very crowded: maybe fill the space better
+and zoom out a little".
+
+**Chosen.**
+- **The status bar in the top bar's colour.** The page told the phone one grey (`#f2f2f7`) for its status bar, whatever
+  the theme, so a band of grey sat above the app's own bar. `ui.js` now gives it the top bar's colour as drawn (the
+  bar's over the page's), and again when the device turns dark or light.
+- **Less room lost at the sides.** On a phone a card is 10 px from the screen's edge and its words 14 px inside it, 24
+  px in all where they were 32; a card's first heading has no margin over it (AUDIT 178).
+- **A long form's button where the form ends,** on a plan's pages on a phone: floating, the "Save and plan" button of
+  Your week covered the fields under it and left them showing between it and the tab bar, as the share forms' did
+  before D141. Setting up, with no tab bar, keeps its button at hand.
+- **The calendar zoomed out on a phone:** 42 px an hour where it was 54, so a day from noon to night is on one
+  screen; the hours' column 44 px, not 52; the bar above it shorter. In a week on a phone each day's name sits over its
+  number, so seven fit, and a title wraps within its column ("Alge-bra 3", hyphenated where the browser can) instead
+  of ending in an ellipsis ("Alg…"); the time is in the box's sheet. A laptop's calendar is as it was.
+
+**Rejected.** Cards from edge to edge on a phone (no gutter): their rounded corners and the page's sky are the look the
+owner chose (D222). Pinching the calendar to zoom: more to learn and to get wrong under a finger that scrolls and holds
+(AUDIT 175); one zoom that shows the day was asked for. Course names cut to initials in a week ("AS" for Advanced
+Statistics): the owner reads the names. A status bar the page draws under (`black-translucent`): iOS then writes the
+time in white, unreadable over a light top bar.
+
+**Disclosed.** Checked in Chromium at 393 px and 1280 px, not on an iPhone: whether iOS repaints its status bar when the
+page changes the colour it asks for was not seen here. Breaking a word is the browser's: with a dictionary for the
+page's language it hyphenates; without one (Chromium here) a word breaks without a hyphen ("Algeb/ra 3").
