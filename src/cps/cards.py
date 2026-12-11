@@ -529,6 +529,35 @@ def answers_by_week(store: Store, token: str, mondays: Sequence[date], zone: Zon
     }
 
 
+def answered_by_day(
+    store: Store, token: str, zone: ZoneInfo, since: datetime | None = None
+) -> dict[date, tuple[int, int, list[str]]]:
+    """D249: each local day's flashcards, since `since`: how many cards were answered (each
+    once, however often it came back that day), how many of them were recalled at their first
+    answer of the day, and their courses, most answered first."""
+    query = "SELECT r.at, r.card, r.grade, c.course FROM card_reviews r LEFT JOIN cards c ON c.id = r.card"
+    query += " WHERE r.token = ?"
+    args: list = [token]
+    if since is not None:
+        query += " AND r.at >= ?"
+        args.append(_stamp(since))
+    with store.connection() as db:
+        rows = db.execute(query + " ORDER BY r.at", args).fetchall()
+    days: dict[date, dict[str, tuple[int, str]]] = {}
+    for at, card, grade, course in rows:
+        day = datetime.fromisoformat(at).astimezone(zone).date()
+        days.setdefault(day, {}).setdefault(card, (int(grade), str(course or "")))
+    out: dict[date, tuple[int, int, list[str]]] = {}
+    for day, first in days.items():
+        courses: dict[str, int] = {}
+        for _grade, course in first.values():
+            if course:
+                courses[course] = courses.get(course, 0) + 1
+        recalled = sum(1 for grade, _course in first.values() if grade != memory.Grade.AGAIN)
+        out[day] = (len(first), recalled, sorted(courses, key=lambda c: -courses[c]))
+    return out
+
+
 def reviewed_today(store: Store, token: str, now: datetime, zone: ZoneInfo) -> int:
     """Answers given since local midnight."""
     return reviews_since(store, token, _day_start(now, zone))
@@ -539,3 +568,63 @@ def next_due(store: Store, token: str, now: datetime, course: str = "") -> datet
     stamp = _stamp(now)
     later = [c.due for c in of(store, token, course) if c.due and c.due > stamp]
     return datetime.fromisoformat(min(later)) if later else None
+
+
+# --------------------------------------------------------------------------- #
+# D248: cards the model made from a course's files, kept for the classmates who make
+# cards from the same files, so that a class pays for a file once
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class Made:
+    """Cards made once from files: by which model, whether the check read them, and each
+    card's front, back and the title of the topic it was filed under ("" for none)."""
+
+    model: str
+    checked: bool
+    cards: list[tuple[str, str, str]]
+
+
+def made_from_files(store: Store, key: str) -> Made | None:
+    """The cards kept under `key` (`service._file_cards_key`), None when there are none."""
+    with store.connection() as db:
+        row = db.execute("SELECT model, checked, cards FROM file_cards WHERE key = ?", (key,)).fetchone()
+    if row is None:
+        return None
+    try:
+        cards = [(str(f), str(b), str(t)) for f, b, t in json.loads(row[2])]
+    except (ValueError, TypeError):
+        return None
+    return Made(str(row[0]), bool(row[1]), cards)
+
+
+def keep_made(
+    store: Store,
+    key: str,
+    token: str,
+    model: str,
+    checked: bool,
+    cards: Sequence[tuple[str, str, str]],
+    now: datetime,
+) -> None:
+    """Keep the cards made under `key`, in place of any kept before (a stronger model's)."""
+    with store.connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO file_cards (key, token, model, checked, cards, created, uses)"
+            " VALUES (?, ?, ?, ?, ?, ?, 0)",
+            (
+                key,
+                token,
+                model,
+                int(checked),
+                json.dumps([list(c) for c in cards], ensure_ascii=False),
+                _stamp(now),
+            ),
+        )
+
+
+def made_used(store: Store, key: str) -> None:
+    """One more classmate given the cards kept under `key`."""
+    with store.connection() as db:
+        db.execute("UPDATE file_cards SET uses = uses + 1 WHERE key = ?", (key,))

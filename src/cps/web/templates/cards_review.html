@@ -52,6 +52,15 @@
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
 </section>
 {% endif %}
+{# D249: the day's points from cards, and the day's cards shared in one tap. #}
+{% if view.points_today %}
+<section class="card cards-points">
+  <p class="cards-points-line"><b>+{{ view.points_today }}</b> {{ _("points today from your cards") }} <small>{{ _("+1 a card, up to +{n} a day", n=view.points_most) }}</small></p>
+  {% if view.can_share %}
+  <form method="post" action="/p/{{ token }}/cards/share"><button type="submit" class="btn btn-tinted btn-block">{{ lucide('users') }}{% if view.shared %}{{ _("Update your post") }}{% else %}{{ _("Show your followers") }}{% endif %}</button></form>
+  {% endif %}
+</section>
+{% endif %}
 {% endif %}
 {# D135: below the card, or below the end of the queue. #}
 {% if why_tip %}{{ why(why_tip) }}{% endif %}

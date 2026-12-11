@@ -51,7 +51,7 @@
   {% if not league.enough %}<p class="hint">{{ _n("The league moves once {n} friend plays: people you follow who follow you back.", "The league moves once {n} friends play: people you follow who follow you back.", league.least - 1) }}</p>{% endif %}
   <details class="league-rules">
     <summary>{{ _("How the league works") }}</summary>
-    <p class="hint">{{ _("Each week, Monday to Sunday: +{done} for a session done, +{proof} more once a classmate vouches for it (once a day). The top {n} move up a league; the bottom {n} move down, unless they studied on {days} days of the week. Your hours and what you study are never shown.", done=league.rule.done, proof=league.rule.proof, n=league.move, days=league.floor) }}</p>
+    <p class="hint">{{ _("Each week, Monday to Sunday: +{done} for a session done, +{proof} more once a classmate vouches for it (once a day). The top {n} move up a league; the bottom {n} move down, unless they studied on {days} days of the week. Your hours and what you study are never shown.", done=league.rule.done, proof=league.rule.proof, n=league.move, days=league.floor) }} {{ _("Flashcards: +1 for each card you review, up to +{n} a day.", n=league.rule.cards) }}</p>
     <form method="post" action="/p/{{ token }}/league" class="league-off"><input type="hidden" name="on" value="0"><button type="submit" class="btn btn-sm">{{ _("Leave the league") }}</button></form>
   </details>
   {% endif %}
@@ -121,6 +121,7 @@
     <option value="explain"{% if f.kind == 'explain' %} selected{% endif %}>{{ _("Explanations") }}</option>
     <option value="notes"{% if f.kind == 'notes' %} selected{% endif %}>{{ _("Notes") }}</option>
     <option value="method"{% if f.kind == 'method' %} selected{% endif %}>{{ _("Study methods") }}</option>
+    <option value="cards"{% if f.kind == 'cards' %} selected{% endif %}>{{ _("Flashcards") }}</option>
     <option value="question"{% if f.kind == 'question' %} selected{% endif %}>{{ _("Questions") }}</option>
   </select>
   <button type="submit" class="btn btn-sm">{{ _("Filter") }}</button>

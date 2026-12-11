@@ -4,6 +4,11 @@
 
 ### Changed
 
+- Flashcards are written by Sonnet 5.5, by Opus 5.5 with premium; the cards of a course's file are made once and
+  given to each classmate who makes cards from the same file; the check writes back only the cards it fixes
+  (DECISIONS.md D248).
+- Reviewing flashcards gives points, +1 a card up to 20 a day, in the level and the league; the day's cards can be
+  shown to followers in one tap (DECISIONS.md D249).
 - Flashcards from a course: tick the file to make them from; a proof becomes a run of cards, a step each; the
   cards are written and checked by Opus 5.5 (DECISIONS.md D247).
 - A session's sheet on the calendar shows what it is and what it gives; how to do it, why now and moving it are

@@ -4678,6 +4678,20 @@ def create_app(config: Config | None = None) -> FastAPI:
         practice += f"&topic={quote(topic)}" if topic and not week else ""
         return RedirectResponse(f"/p/{token}/cards/review?course={quote(course)}{practice}", 303)
 
+    @app.post("/p/{token}/cards/share")
+    def cards_share(request: Request, token: str) -> Response:
+        """D249: the day's flashcards as a post, in one tap; then the post."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        try:
+            post = service.share_cards_day(store, subscription, now=config.clock())
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        return RedirectResponse(f"/p/{token}/post/{post.id}", 303)
+
     @app.get("/p/{token}/cards/{card_id}", response_class=HTMLResponse)
     def card_page(request: Request, token: str, card_id: str) -> HTMLResponse:
         subscription = load(token)

@@ -32,7 +32,7 @@ from .store import LEAVE_GROUPS, Store
 VISIBILITIES = ("me", "followers", "everyone")
 # Notes may also go to one study group (D85): its members only, while the author is one.
 GROUP = "group"
-KINDS = ("session", "explain", "notes", "method", "question")
+KINDS = ("session", "explain", "notes", "method", "question", "cards")
 MAX_PHOTOS = 4
 MAX_NOTE_PHOTOS = 8  # a page of notes per photo; a set of notes has more pages (D26)
 MAX_PHOTO_BYTES = 3 * 1024 * 1024
@@ -405,6 +405,10 @@ def create_post(
         tutor = _tutor_answer(data.get("tutor"))
         if tutor:
             clean["tutor"] = tutor
+    elif kind == "cards":
+        if photos:
+            raise SocialError(_("a day's flashcards have no photos"))
+        clean.update(cards_fields(data))
     else:
         clean["concept"] = _text(data.get("concept", ""), "concept", required=True)
         clean["course"] = _text(data.get("course", ""), "course")
@@ -426,6 +430,35 @@ def create_post(
         )
         db.executemany("INSERT INTO photos (name, post) VALUES (?, ?)", [(n, post.id) for n in names])
     return post
+
+
+CARDS_COURSES = 3  # the courses a day's flashcards post names, most answered first (D249)
+
+
+def cards_fields(data: Mapping[str, object]) -> dict:
+    """D249: a day's flashcards, as the app counted them (never typed): the cards answered,
+    those recalled at their first answer of the day, the points they gave, and the courses."""
+    answered = _scale(data.get("answered"), 1, 100_000, _("Flashcards"))
+    given = data.get("courses")
+    courses = list(given) if isinstance(given, list) else []
+    return {
+        "answered": answered,
+        "recalled": _scale(data.get("recalled", 0), 0, answered, _("Flashcards")),
+        "points": _scale(data.get("points", 0), 0, 1000, _("points")),
+        "courses": [_text(str(c), "course") for c in courses[:CARDS_COURSES] if str(c).strip()],
+    }
+
+
+def renew_cards_post(store: Store, token: str, post_id: str, data: Mapping[str, object]) -> bool:
+    """D249: the day's flashcards post with the day's counts as they are now, its kudos and
+    comments kept. False when it is not the student's own post of that kind."""
+    clean = {**cards_fields(data), "photos": []}
+    with store.connection() as db:
+        changed = db.execute(
+            "UPDATE posts SET data = ? WHERE id = ? AND token = ? AND kind = 'cards'",
+            (json.dumps(clean), post_id, token),
+        ).rowcount
+    return bool(changed)
 
 
 def question_fields(data: Mapping[str, object]) -> dict:

@@ -1,7 +1,8 @@
 """
 What reading a syllabus with a model would cost (docs/CURRICULUM.md §3a),
-flashcards made from notes by the model at most (DECISIONS.md D84), and flashcards
-from a whole course's materials (D101), and an answer of the coach (D176).
+flashcards made from notes by the model at most (DECISIONS.md D84), flashcards
+from a whole course's materials (D101) and from one file picked on Moodle, for a
+month of the pilot (D247, D248), and an answer of the coach (D176).
 
 Nothing is called: this multiplies documented token counts by the price list the
 app already keeps (`cps.ai.PRICES`, Anthropic's list as cached on 2026-10-06 and
@@ -50,6 +51,11 @@ ANSWER = 4_000  # max_tokens: thinking and up to about 40 topics (a choice)
 PAGES = (2, 5, 10)
 COURSES_A_SEMESTER = 6  # a full-time semester of 30 ECTS in 5-ECTS courses (an example)
 CHARS_PER_TOKEN = (2.0, 4.0)  # an assumption, not a documented figure (see above)
+# D248: the owner's launch, 2026-12-11 ("19+50 students"), taken as two classes with no course
+# in common; the files a course puts on Moodle a week are an assumption, not a measure.
+PILOT_CLASSES = (19, 50)
+FILES_A_WEEK = 3
+WEEKS_A_MONTH = 52 / 12
 
 
 def cost(model: str, input_tokens: int, batch: bool = False) -> float:
@@ -94,6 +100,7 @@ def main() -> None:
         )
     cards()
     materials()
+    file_cards()
     coach()
     study_plan()
 
@@ -123,6 +130,56 @@ def materials() -> None:
         low, high, worst = materials_cost(model)
         mark = "  (the cards' model)" if model == ai.CARDS_MODEL else ""
         print(f"  {model:<20}{low:>9.4f}{high:>9.4f}{worst:>14.4f}{mark}")
+
+
+def file_cards_cost(model: str) -> tuple[float, float]:
+    """D247, D248: flashcards from one file picked on Moodle, at its cut
+    (`studyplan.TEXT_PER_FILE`), with a course's twelve weekly topics, written and then checked
+    with up to `ai.MATERIALS_CARDS` cards at their longest: the lowest and highest estimate at
+    `CHARS_PER_TOKEN`, each answer's whole cap billed."""
+    text = "x" * studyplan.TEXT_PER_FILE
+    topics = [(f"t{n}", "x" * 60) for n in range(1, 13)]
+    system, prompt = ai.materials_prompt(text, "English", "x" * 80, topics, only_topics=False)
+    cards = [("q" * cardmaker.FRONT_MOST, "a" * cardmaker.BACK_MOST)] * ai.MATERIALS_CARDS
+    check_system, check_prompt = ai.check_prompt(text, cards, "English")
+    write, check = len(system + prompt), len(check_system + check_prompt)
+    low, high = (
+        ai.cost(model, round(write / per), ai.MATERIALS_MAX_TOKENS)
+        + ai.cost(model, round(check / per), ai.CHECK_MAX_TOKENS)
+        for per in reversed(CHARS_PER_TOKEN)
+    )
+    return low, high
+
+
+def file_cards() -> None:
+    print(
+        f"\nFlashcards from one file picked on Moodle (D247), its first {studyplan.TEXT_PER_FILE:,}"
+        f" characters, written and checked, up to {ai.MATERIALS_CARDS} cards (US dollars):"
+    )
+    print(f"  {'model':<20}{'lowest':>9}{'highest':>9}")
+    for model in ai.PRICES:
+        low, high = file_cards_cost(model)
+        mark = (
+            "  (the cards' model)"
+            if model == ai.CARDS_MODEL
+            else "  (with premium)"
+            if model == ai.CARDS_PREMIUM_MODEL
+            else ""
+        )
+        print(f"  {model:<20}{low:>9.4f}{high:>9.4f}{mark}")
+    students = sum(PILOT_CLASSES)
+    files = COURSES_A_SEMESTER * FILES_A_WEEK * WEEKS_A_MONTH  # a class's new files a month
+    print(
+        f"\nA month of the pilot (D248): {' and '.join(map(str, PILOT_CLASSES))} students in"
+        f" {len(PILOT_CLASSES)} classes of {COURSES_A_SEMESTER} courses, {FILES_A_WEEK} new files a"
+        f" course a week, cards made from every file by every student (the most use), at the highest"
+        f" estimate (US dollars):"
+    )
+    print(f"  {'model':<20}{'each student pays':>19}{'once a class':>14}")
+    for model in ai.PRICES:
+        _low, high = file_cards_cost(model)
+        alone, shared = students * files * high, len(PILOT_CLASSES) * files * high
+        print(f"  {model:<20}{alone:>19.2f}{shared:>14.2f}")
 
 
 def cards_worst(model: str) -> float:

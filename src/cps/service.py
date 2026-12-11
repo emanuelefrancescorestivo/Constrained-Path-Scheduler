@@ -5552,6 +5552,22 @@ POINTS_DONE = 10
 POINTS_PROOF = 20
 # The answers that say a session happened; "skipped" does not (D25, D44).
 DONE_REPORTS = frozenset({"done", "struggled", "forgot", "some", "most", "all"})
+# D249 (the owner, 2026-12-11: "reviewing flashcards gives points and shows in the community to
+# other students, so people are keener to recall definitions in their free time"): +1 for each
+# card answered, each card once a day, at most `CARD_POINTS_A_DAY` a day. A card's answer is the
+# app's own record, not a word given (a session done is one), and takes seconds: twenty, about a
+# day's reviews, are worth two sessions done and less than one vouched for, so a deck made for
+# points cannot outrun the plan's sessions in the league.
+CARD_POINTS_A_DAY = 20
+
+
+def card_points(
+    store: str | os.PathLike, subscription: Subscription, since: datetime | None = None
+) -> dict[date, int]:
+    """D249: each day's points from flashcards, days in the plan's time zone."""
+    zone = _zone(subscription.options["tz"])
+    answered = flashcards.answered_by_day(_store(store), subscription.token, zone, since)
+    return {day: min(n, CARD_POINTS_A_DAY) for day, (n, _recalled, _courses) in answered.items()}
 
 
 def proof_posts(store: str | os.PathLike, token: str) -> list[dict]:
@@ -8437,6 +8453,7 @@ def crest_of(store: str | os.PathLike, subscription: Subscription) -> dict:
     point their sessions earned and the badges' points last counted (`crests_view`
     keeps them, `options["crest"]`), and the league they play in."""
     points, _by_day = _session_points_total(store, subscription)
+    points += sum(card_points(store, subscription).values())  # D249
     bonus = int(subscription.options.get("crest", {}).get("bonus", 0))
     level = _crests.level_of(points + bonus)
     tier = int(subscription.options.get("league", {}).get("tier", 0))
@@ -8525,7 +8542,8 @@ def crests_view(
             }
         )
     points, _by_day = _session_points_total(store, subscription)
-    level = _crests.level_of(points + bonus)
+    cards_points = sum(card_points(store, subscription).values())  # D249
+    level = _crests.level_of(points + cards_points + bonus)
     return {
         "level": {**level, "name": _(level["name"]), "next_name": _(level["next_name"])},
         "league": _league_words(int(subscription.options.get("league", {}).get("tier", 0))),
@@ -8536,6 +8554,7 @@ def crests_view(
         "families": len(_crests.FAMILIES),
         "bonus": bonus,
         "session_points": points,
+        "card_points": cards_points,
         "tier_points": _crests.TIER_POINTS,
     }
 
@@ -8615,7 +8634,8 @@ def _week_points(store: str | os.PathLike, subscription: Subscription, monday: d
     """A student's league points for the week from `monday`, and the days they studied:
     +10 a session done (one of the plan's reported, or one of the diary's outside it, at
     most `crests.LOGGED_A_DAY` a day), and +20 for a vouched one, once a day
-    (`PROOF_A_DAY`), so two friends cannot vouch each other to the top."""
+    (`PROOF_A_DAY`), so two friends cannot vouch each other to the top. D249: +1 a card
+    answered, at most `CARD_POINTS_A_DAY` a day; a day of cards is a day studied."""
     _total, by_day = _session_points_total(store, subscription)
     end = monday + timedelta(days=7)
     points = 0
@@ -8629,6 +8649,11 @@ def _week_points(store: str | os.PathLike, subscription: Subscription, monday: d
         if p["state"] == "proven" and proven.get(day, 0) < _crests.PROOF_A_DAY:
             proven[day] = proven.get(day, 0) + 1
             points += POINTS_PROOF
+    first = datetime.combine(monday, time(0, 0), tzinfo=_zone(subscription.options["tz"]))
+    for day, earned in card_points(store, subscription, since=first).items():
+        if monday <= day < end and earned:
+            days.add(day)
+            points += earned
     return points, len(days)
 
 
@@ -8763,7 +8788,7 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
         "move": _crests.LEAGUE_MOVE,
         "floor": _crests.LEAGUE_FLOOR_DAYS,
         "days_left": days_left,
-        "rule": {"done": POINTS_DONE, "proof": POINTS_PROOF},
+        "rule": {"done": POINTS_DONE, "proof": POINTS_PROOF, "cards": CARD_POINTS_A_DAY},
     }
 
 
@@ -11716,6 +11741,8 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         card["method"] = _shared_method_words(post)  # D229
     if post.kind == "question":
         card["tutor"] = d.get("tutor") or None  # D240: the tutor's first answer, when AI wrote one
+    if post.kind == "cards":
+        card["courses"] = list(d.get("courses") or [])  # D249
     if post.kind == "session":
         effort = int(d.get("effort", 0))
         card["work"] = work_kind(str(d.get("title", "")))
@@ -12847,7 +12874,59 @@ def card_review_view(
     else:
         later = flashcards.next_due(where, subscription.token, now, course)
         view["next"] = wait_words(later - now) if later else None
+        # D249: the day's points from cards, and the day's cards shared in one tap.
+        today = now.astimezone(zone).date()
+        first = datetime.combine(today, time(0, 0), tzinfo=zone)
+        answered = flashcards.answered_by_day(where, subscription.token, zone, since=first).get(today)
+        view["points_today"] = min(answered[0], CARD_POINTS_A_DAY) if answered else 0
+        view["points_most"] = CARD_POINTS_A_DAY
+        view["can_share"] = bool(answered) and social.get_profile(where, subscription.token) is not None
+        view["shared"] = _cards_post_of(where, subscription.token, today) is not None
     return view
+
+
+def _cards_post_of(where: Store, token: str, day: date) -> social.Post | None:
+    return next(
+        (p for p in social.posts_of(where, token, "cards", limit=5) if p.day == day.isoformat()), None
+    )
+
+
+def share_cards_day(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> social.Post:
+    """D249: the day's flashcards as a post, in one tap at the end of a review: the cards
+    answered, those recalled, the points and the courses, counted by the app. One post a day,
+    renewed with the day's counts when shared again (its kudos and comments kept); shown to
+    the student's followers, whom the post's menu can widen to everyone."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    token = subscription.token
+    if social.get_profile(where, token) is None:
+        raise InvalidInput(_("choose a handle first, in your profile"))
+    zone = _zone(subscription.options["tz"])
+    today = now.astimezone(zone).date()
+    first = datetime.combine(today, time(0, 0), tzinfo=zone)
+    answered = flashcards.answered_by_day(where, token, zone, since=first).get(today)
+    if not answered:
+        raise InvalidInput(_("review a card first"))
+    n, recalled, courses = answered
+    data = {
+        "answered": n,
+        "recalled": recalled,
+        "points": min(n, CARD_POINTS_A_DAY),
+        "courses": courses[: social.CARDS_COURSES],
+    }
+    kept = _cards_post_of(where, token, today)
+    if kept is not None:
+        _social(lambda: social.renew_cards_post(where, token, kept.id, data))
+        renewed = social.get_post(where, kept.id)
+        assert renewed is not None
+        return renewed
+    return _social(
+        lambda: social.create_post(
+            where, token, "cards", day=today.isoformat(), visibility="followers", data=data, now=now
+        )
+    )
 
 
 def cards_due(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> int:
@@ -13005,6 +13084,25 @@ def _ai_check_chars() -> int:
     return MATERIALS_MOST
 
 
+def _file_cards_key(system: str, materials: Mapping, only_topics: bool) -> str:
+    """D248: what cards made from a course's files are kept under, for the classmates who make
+    cards from the same files: the digest of the files' texts, of the instructions (which hold
+    the language and change with any change to how cards are written) and, for a week's cards
+    on its topics alone, of those topics' titles. "" when notes are read too: a student's notes
+    are theirs, and their cards are never given to anyone else."""
+    if not materials.get("files_sign"):
+        return ""
+    topics = sorted(t["title"].casefold() for t in materials["topics"]) if only_topics else []
+    parts = [materials["files_sign"], hashlib.sha256(system.encode()).hexdigest(), *topics]
+    return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()
+
+
+def cards_provider(subscription: Subscription) -> _ai.Provider | None:
+    """The model that writes a student's cards (D248): the strongest with premium (D176),
+    the middle one otherwise; None without a key."""
+    return (_ai.cards_premium_from_env() if premium(subscription) else None) or _ai.cards_from_env()
+
+
 def card_maker_view(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -13049,22 +13147,37 @@ def card_maker_view(
     if both:
         found = _cardmaker.both_ways(found)[: _cardmaker.MAX_CARDS]
     candidates = [{"front": c.front, "back": c.back, "kind": c.kind, "week": "", "topic": ""} for c in found]
-    used_ai = checked = ai_failed = False
+    used_ai = checked = ai_failed = shared = False
     titled = ""  # D239: the notes' subject, as the model named it
     source = materials["text"] if materials is not None else text
-    model = (provider or _ai.cards_from_env()) if use_ai and ai_on(subscription) and source.strip() else None
+    model = (
+        (provider or cards_provider(subscription))
+        if use_ai and ai_on(subscription) and source.strip()
+        else None
+    )
     if model is not None:
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         written: list[tuple[str, str, str, str]] = []  # question, answer, week, topic (D239)
+        kept_key = ""
         if materials is not None:
             topics = materials["topics"]
+            only = bool(of_week and topics)
             system, prompt = _ai.materials_prompt(
-                materials["text"],
-                language,
-                course,
-                [(t["id"], t["title"]) for t in topics],
-                only_topics=bool(of_week and topics),
+                materials["text"], language, course, [(t["id"], t["title"]) for t in topics], only_topics=only
             )
+            # D248: the same files' cards, made for a classmate by a model as strong, are given
+            # again without a call; their topics are this student's of the same title.
+            kept_key = _file_cards_key(system, materials, only)
+            made = flashcards.made_from_files(_store(store), kept_key) if kept_key else None
+            if made is not None and made.cards and _ai.strength(made.model) >= _ai.strength(model.model):
+                by_title = {t["title"].casefold(): t for t in topics}
+                for front, back, title in made.cards:
+                    mine = by_title.get(title.casefold())
+                    week_of = (mine["monday"] if mine else "") or (of_week or "")
+                    written.append((front, back, week_of, mine["title"] if mine else ""))
+                shared, checked = True, made.checked
+                flashcards.made_used(_store(store), kept_key)
+        if materials is not None and not shared:
             data = _ai.ask(
                 _store(store),
                 subscription.token,
@@ -13082,7 +13195,7 @@ def card_maker_view(
                 (f, b, weeks_of.get(t, "") or (of_week or ""), titles.get(t, ""))
                 for f, b, t in (_ai.materials_from_answer(data, list(weeks_of)) if data else [])
             ]
-        else:
+        elif materials is None:
             system, prompt = _ai.cards_prompt(text, language, course)
             data = _ai.ask(
                 _store(store),
@@ -13097,7 +13210,7 @@ def card_maker_view(
             )
             written = [(f, b, "", "") for f, b in (_ai.cards_from_answer(data) if data else [])]
             titled = _ai.notes_title(data)
-        if written:
+        if written and not shared:
             # D138: each card checked against what it was written from; kept, fixed or
             # dropped. A check that cannot be read leaves the cards as written, said so.
             pairs = [(f, b) for f, b, _w, _t in written]
@@ -13117,6 +13230,16 @@ def card_maker_view(
             if kept_ai is not None:
                 checked = True
                 written = [(f, b, written[i][2], written[i][3]) for i, f, b in kept_ai]
+            if kept_key and checked and written:  # D248: checked cards of files alone, for classmates
+                flashcards.keep_made(
+                    _store(store),
+                    kept_key,
+                    subscription.token,
+                    model.model,
+                    checked,
+                    [(f, b, t) for f, b, _w, t in written],
+                    now,
+                )
         if written:
             used_ai = True
             # D138: the model's cards alone once it wrote some; the rules' are the
@@ -13126,7 +13249,9 @@ def card_maker_view(
             ][: _cardmaker.MAX_CARDS]
         else:
             ai_failed = True
-        log_event(store, subscription.token, "cardmaker", "ai" if used_ai else "rules")
+        log_event(
+            store, subscription.token, "cardmaker", "shared" if shared else "ai" if used_ai else "rules"
+        )
     choice = _week_choice(subscription, course, now, week)
     labels = {o["value"]: o["label"] for o in choice["weeks"]}
     noted_title = note.data.get("title", "") if note else ""
@@ -13149,6 +13274,8 @@ def card_maker_view(
         # (off, over the cap, or no usable answer) and the rules' cards are offered.
         "ai_checked": checked,
         "ai_failed": ai_failed,
+        # D248: made for a classmate from the same files, given again without a call.
+        "ai_shared": shared,
         "most": _cardmaker.MAX_CARDS,
         "most_text": _cardmaker.MAX_TEXT,
         # A file of notes read (D134): what was left out, if anything.
@@ -13236,6 +13363,7 @@ def course_materials(
         sources.append(
             {
                 "key": "f" + sign[:12],
+                "sign": sign,
                 "title": f["title"],
                 "mine": True,
                 "chars": len(text),
@@ -13270,6 +13398,10 @@ def course_materials(
     return {
         "text": whole[:MATERIALS_MOST],
         "notes": "\n\n".join(s["body"] for s in used if not s.get("moodle")),
+        # D248: the files' texts, when files alone are read, for cards made once a class.
+        "files_sign": hashlib.sha256("\n".join(sorted(s["sign"] for s in used)).encode()).hexdigest()
+        if used and all(s.get("moodle") for s in used)
+        else "",
         "picked": picked,
         "topics": topics,
         "sources": sources,
@@ -13336,6 +13468,8 @@ def report_view(
         summary = post.data.get("concept", "")
     elif post.kind == "method":
         summary = post.data.get("name", "")  # D229
+    elif post.kind == "cards":
+        summary = _("Flashcards")  # D249: counts only, nothing typed
     else:
         summary = " · ".join(x for x in (post.data.get("course", ""), post.data.get("title", "")) if x)
     return {
@@ -15119,6 +15253,7 @@ def launch_checks_view(store: str | os.PathLike, now: datetime | None = None) ->
         for variable, default in (
             ("CPS_AI_MODEL", _ai.DEFAULT_MODEL),
             ("CPS_AI_CARDS_MODEL", _ai.CARDS_MODEL),
+            ("CPS_AI_CARDS_PREMIUM_MODEL", _ai.CARDS_PREMIUM_MODEL),  # D248
             ("CPS_AI_PLAN_MODEL", _ai.PLAN_MODEL),
             ("CPS_AI_COACH_MODEL", _ai.COACH_MODEL),
         )

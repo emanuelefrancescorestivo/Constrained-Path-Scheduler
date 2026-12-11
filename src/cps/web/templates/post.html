@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
-{% block title %}{% if post.kind == "explain" %}{{ post.concept }}{% elif post.kind == "notes" %}{{ post.title }}{% elif post.kind == "question" %}{{ post.question | truncate(60) }}{% else %}{{ post.course }}{% endif %} · {{ APP }}{% endblock %}
+{% block title %}{% if post.kind == "explain" %}{{ post.concept }}{% elif post.kind == "notes" %}{{ post.title }}{% elif post.kind == "question" %}{{ post.question | truncate(60) }}{% elif post.kind == "cards" %}{{ _("Flashcards") }}{% else %}{{ post.course }}{% endif %} · {{ APP }}{% endblock %}
 {% block main %}
 {% set here = request.url.path %}
 <p class="back">{% if course_index is not none %}<a href="/p/{{ token }}/courses/{{ course_index }}#classmates">{{ post.course }}</a>{% else %}<a href="/p/{{ token }}/community">{{ _("Community") }}</a>{% endif %}</p>

@@ -8,7 +8,7 @@
     {% if p.author %}{{ avatar(p.author) }}{% elif p.kind == "session" and p.work %}{{ art(p.work) }}{% endif %}
     <div class="grow">
       <p class="kicker">{% if p.author %}<a href="/p/{{ token }}/u/{{ p.author.handle }}">@{{ p.author.handle }}</a>{% if p.streak %} <span class="post-streak" title="{{ _n('{n} day in a row', '{n} days in a row', p.streak) }}">{{ lucide("flame") }}{{ p.streak }}</span>{% endif %}{% if p.author.university %} · {{ p.author.university }}{% endif %} · {% endif %}{{ p.when }}</p>
-      <h3>{% if p.kudos is defined %}<a class="post-link" href="/p/{{ token }}/post/{{ p.id }}">{% endif %}{% if p.kind == "explain" %}{{ p.concept }}{% elif p.kind == "notes" %}{{ p.title }}{% elif p.kind == "method" %}{{ p.method.name }}{% elif p.kind == "question" %}{{ p.course }}{% if p.lecture %} · {{ p.lecture }}{% endif %}{% else %}{% if p.color is defined and p.color is not none %}<span class="dot c{{ p.color }}" aria-hidden="true"></span>{% endif %}{{ p.course }}{% endif %}{% if p.kudos is defined %}</a>{% endif %}</h3>
+      <h3>{% if p.kudos is defined %}<a class="post-link" href="/p/{{ token }}/post/{{ p.id }}">{% endif %}{% if p.kind == "explain" %}{{ p.concept }}{% elif p.kind == "notes" %}{{ p.title }}{% elif p.kind == "method" %}{{ p.method.name }}{% elif p.kind == "question" %}{{ p.course }}{% if p.lecture %} · {{ p.lecture }}{% endif %}{% elif p.kind == "cards" %}{{ _("Flashcards") }}{% if p.courses %} · {{ p.courses | join(" · ") }}{% endif %}{% else %}{% if p.color is defined and p.color is not none %}<span class="dot c{{ p.color }}" aria-hidden="true"></span>{% endif %}{{ p.course }}{% endif %}{% if p.kudos is defined %}</a>{% endif %}</h3>
     </div>
     {% if p.mine and p.hidden %}<span class="badge badge-warn">{{ _("Hidden while it is reviewed") }}</span>{% endif %}
     {% if p.mine %}<span class="badge vis-{{ p.visibility }}" title="{{ _('Who sees it') }}">{% if p.visibility == 'me' %}{{ _("Only me") }}{% elif p.visibility == 'followers' %}{{ _("Followers") }}{% elif p.visibility == 'group' %}{{ p.group.name if p.group else _("Group") }}{% else %}{{ _("Everyone") }}{% endif %}</span>{% endif %}
@@ -48,6 +48,9 @@
   {% endif %}
   {% if p.simple %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p>{{ p.simple }}</p></blockquote>{% endif %}
   {% if p.note %}<p class="post-note">{{ p.note }}</p>{% endif %}
+  {% elif p.kind == "cards" %}
+  {# D249: a day's flashcards, counted by the app, never typed. #}
+  <p class="post-learned"><span><b>{{ p.answered }}</b> {{ _n("card reviewed", "cards reviewed", p.answered) }}</span><span><b>{{ p.recalled }}/{{ p.answered }}</b> {{ _("recalled") }}</span><span><b>+{{ p.points }}</b> {{ _("points") }}</span></p>
   {% elif p.kind == "notes" %}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Notes") }}</span> {{ p.course }}{% if p.photos %} · {{ _n("{n} page", "{n} pages", p.photos | length) }}{% endif %}{% if p.top %} <span class="badge badge-top">{{ _("No. {rank} this month", rank=p.top) }}</span>{% endif %}{% if p.group and p.visibility == "group" and not p.mine %} · {{ _("shared with {group}", group=p.group.name) }}{% endif %}</p>
   {% if p.note %}<p class="post-note">{{ p.note }}</p>{% endif %}

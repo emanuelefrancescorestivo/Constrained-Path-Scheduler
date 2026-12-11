@@ -7505,6 +7505,10 @@ main.site.todo-wide { max-width: none; }
 /* D218: a session's post and its end say what the day's self-tests showed. */
 .post-learned, .run-learned { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
 .post-learned b, .run-learned b { color: var(--text); font-size: 1rem; }
+/* D249: the day's points from cards, at the end of a review, and the share in one tap. */
+.cards-points .cards-points-line { margin: 0 0 10px; color: var(--muted); }
+.cards-points .cards-points-line b { color: var(--accent); font-size: 1.2rem; }
+.cards-points .cards-points-line small { display: block; }
 .run-learned { justify-content: center; margin: 4px 0 8px; }
 
 /* D219: two friends head to head; a trophy on the side that is ahead. */
