@@ -1778,3 +1778,11 @@ the workflow names the commit CI passed on (`workflow_run.head_sha`), the key's 
 as `SSH_ORIGINAL_COMMAND`, and the script resets to it when it is a whole commit name of `main`, else to the newest
 `main` (by hand). A test runs the script on a throwaway repository and fails on the old one. The first deploy after this
 merge still runs the old script, which the server holds until then.
+
+**174. The front page said the app never signs in to Moodle.** Found on 2026-12-11 while checking each claim of a
+deck for presenting the app in class against the live site. The caption under the front page's Moodle scene said "The
+app never signs in to Moodle; the files open there with your own sign-in", written when nothing reached Moodle (D163).
+Since D208 and D216 a student can give their Moodle key, and the server reads their courses and the linked courses'
+files with it (the privacy page says so). Status: fixed: the caption says that, with the key the student gives, the app
+reads their courses and their files, never asks for their password, and the files open on Moodle with their own
+sign-in; in English, French, Italian and Spanish.

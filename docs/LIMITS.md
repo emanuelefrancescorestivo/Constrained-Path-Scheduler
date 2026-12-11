@@ -8,7 +8,7 @@ the same commit.
 
 - Pointing at a part of a page (D244): the CSS path is the page as it was built when tapped, and may point nowhere
   after a template changes (its first 200 characters find it then); copying for Claude needs a secure page and a
-  clipboard, otherwise the text is there to select in its box; the privacy page's line is the owner's to approve (C2).
+  clipboard, otherwise the text is there to select in its box; the privacy page's line was approved by the owner on 2026-12-11 (C2).
   Checked in Chromium only, at phone size with touch and 1280 px, light and dark.
 - Study rooms (D241): who is in is as fresh as each page's heartbeat; a room's link works for anyone who has it
   until the room ends, with no taking it down; checked with the tests and in Chromium, not between two real phones.
@@ -67,8 +67,8 @@ the same commit.
   feed; in the Streamlit page it does not. Since 2026-12-10 the pilot runs at repetita.eu on the
   owner's Hetzner server in Helsinki (docs/HETZNER.md, checkpoint C1 of docs/ROADMAP.md), behind
   Caddy with Let's Encrypt; its e-mail goes through OVH's mail on port 587 (AUDIT 163). The GitHub
-  deploy is not set up, and no student has used it yet. The privacy page's lines since D133 (AUDIT 123) are the
-  owner's to approve (C2). Google Calendar
+  deploy is not set up, and no student has used it yet. The privacy page's lines since D133 (AUDIT 123) were approved by the
+  owner on 2026-12-11 (C2). Google Calendar
   refreshes a subscribed feed on its own schedule, often hours apart.
 - The exam forecast and each self-test's gain (D24) come from FSRS with population
   weights and a guessed starting state; they are estimates, rounded to 5 %, and say
@@ -186,8 +186,8 @@ the same commit.
   900 and phone size, light and dark, in English, French and Italian.
 - Crests and the league (D189): every threshold, the 50 and 100 points, the level's step, three up and
   three down, three days, three diary sessions a day and Today's three days are choices, not measured.
-  A league is among friends who follow each other back, on until left; the privacy page's line is the
-  owner's to approve (C2). Points are what students report: two friends can report sessions never
+  A league is among friends who follow each other back, on until left; the privacy page's line was approved by the
+  owner on 2026-12-11 (C2). Points are what students report: two friends can report sessions never
   studied. A friend's level counts their badges as their Progress last computed them. Whether a league
   brings more sessions or more anxious ones is for the pilot. Checked in Chromium only, at 1440 × 900
   and phone size, light and dark, in English, French and Italian.
@@ -214,7 +214,7 @@ the same commit.
   agreement (the owner's choice; docs/CURRICULUM.md §5a); tried against a made-up Moodle only; a
   university can turn its mobile service off; with single sign-on the key may appear only after the Moodle
   app is used once. The model's plan ran against a fake provider only; 0.009 to 0.013 USD a course with
-  Haiku (`benchmarks/syllabus_cost.py`). The privacy page's lines are the owner's to approve (C2). Checked
+  Haiku (`benchmarks/syllabus_cost.py`). The privacy page's lines were approved by the owner on 2026-12-11 (C2). Checked
   in Chromium only, at phone size and 1280 px, light and dark.
 - The backbone (D213): a file goes in the week it was put on Moodle when the course's files went up over three
   of its weeks or more, a weekend's for the week after; a lecture's number is a class when the numbers keep up
@@ -238,11 +238,11 @@ the same commit.
   checked from here.
 - A session sent as a link (D233): its page is public to anyone with the link for thirty days or until taken down, never
   listed by search engines; the preview's picture is the app's icon (the card as a PNG needs a library, the owner's call);
-  WhatsApp's preview was not tried; the privacy page's line is the owner's to approve (C2). Checked in Chromium only, at
+  WhatsApp's preview was not tried; the privacy page's line was approved by the owner on 2026-12-11 (C2). Checked in Chromium only, at
   phone size and 1366 px, light and dark.
 - Visits and comets (D232): only friends of the league, with the owner's yes; a visitor sees a friend's courses and how many of
-  their weeks are lit, never a number; one comet a day, a week and thirty kept are choices; the privacy page's line is the
-  owner's to approve (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
+  their weeks are lit, never a number; one comet a day, a week and thirty kept are choices; the privacy page's line was approved by the
+  owner on 2026-12-11 (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
 - Decorations (D231): the eight shapes, their levels, a dozen, the clearances and the lattice are choices; a decoration never
   covers a star. Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer, a finger and without the script.
 - The map as a galaxy and solar systems (D230): a moon shares its week's light, the model knowing a week, not each topic;
@@ -250,7 +250,7 @@ the same commit.
   Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer and without the script.
 - Study methods from students (D229): a student's experience, not a study, which each card says; reported, hidden and
   reviewed as any post; two to five steps, 120 minutes and twelve shown are choices; the privacy page's line naming them
-  is the owner's to approve (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
+  was approved by the owner on 2026-12-11 (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
 - Study methods (D225): five sequences of steps tested in parts, not as sequences; the explaining one rests on practice
   (the Feynman technique); "works best for you" compares the student's own answers over three sessions or more, a
   choice. Checked in Chromium only, at phone size and 1366 px, light and dark.
@@ -294,8 +294,8 @@ the same commit.
   demo only. Exams and deadlines are never read from a course on Moodle. Checked in Chromium only, at 1280 px and
   phone size, light and dark.
 - Moodle without copying and pasting (D211): courses are matched by the words of their names, tried on names
-  written for the tests and the demo only; the list read is kept with the plan (the privacy page's line is the
-  owner's to approve, C2); a reading in the background stops if the server restarts, and the page says so; six
+  written for the tests and the demo only; the list read is kept with the plan (the privacy page's line was approved by
+  the owner on 2026-12-11, C2); a reading in the background stops if the server restarts, and the page says so; six
   at once, three seconds and ten minutes are choices. Tried against a made-up Moodle only. Checked in Chromium
   only, at 1280 px and phone size, light and dark.
 - Planning from Moodle step by step (D209): the guide's pictures are drawn, not Moodle's own; Moodle's menu
@@ -374,8 +374,8 @@ the same commit.
   session is kept; four blocks, a first week, two weeks and a week before the last exam are choices. A last pass
   before each exam was measured (`benchmarks/last_pass.py`) and rejected: on the benchmark semester
   it never fired over 3 to 21 days, and lost a topic over 28. Checked in Chromium only.
-- A study group's list (D204), also an eighth scene on the front page: members see who wrote and ticked each line, said on the page and the privacy page (the
-  owner's to approve, C2); no notice when a line is added; 100 lines and 200 characters are choices; a line sent from
+- A study group's list (D204), also an eighth scene on the front page: members see who wrote and ticked each line, said on the page and the privacy page (approved by the
+  owner on 2026-12-11, C2); no notice when a line is added; 100 lines and 200 characters are choices; a line sent from
   one's own list then lives apart. Checked in Chromium only, at 1280 px and phone size, light and dark.
 - The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; dragging needs a pointer and the script. Checked in Chromium only, at 1800 px dark, the board and phone size.
 - The to-do page (D195) reads each line by rules (D12): "6 h" is work, "6h" alone a time, as "18h" is in
