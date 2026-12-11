@@ -8004,3 +8004,26 @@ html:not(.can-point) [data-point-start] { display: none; }
   .cal.dense .ev .l { overflow-wrap: anywhere; }
   .cal.dense .ev .t { display: none; }
 }
+
+/* -- D251: the sidebar's five places, each a fold of what lives in it ----------------------
+   The owner, 2026-12-11, of the laptop's sidebar: "only the five main things, but they could be
+   toggles for what is nested inside". A place's name goes to its page; the arrow beside it opens
+   or closes what is in it, indented under it, as Notion's sidebar does. */
+.side-tree { gap: 2px; }
+.side-group > summary { display: flex; align-items: center; gap: 2px; list-style: none; cursor: default; border-radius: 8px; }
+.side-group > summary::-webkit-details-marker { display: none; }
+.side-group > summary::before { content: none; } /* the arrow is the button at the right */
+.side-group > summary > a { flex: 1; min-width: 0; }
+.side-chev {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  color: var(--muted); cursor: pointer;
+}
+.side-chev::before { content: "›"; font-size: 1rem; line-height: 1; transition: transform 0.15s var(--ease-out); }
+.side-group[open] > summary .side-chev::before { transform: rotate(90deg); }
+.side-chev:hover { background: var(--fill-3); color: var(--text); }
+.side-nested { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 10px 18px; }
+.side-nested > a { min-height: 30px; font-size: 0.85rem; color: var(--muted); }
+.side-nested > a[aria-current="page"] { color: var(--accent-ink); }
+.side-nested .side-month { margin: 4px 0 6px; }
+.side-nested .side-courses li a { min-height: 30px; font-size: 0.85rem; }
+.side-nested .side-shows { margin-top: 6px; }

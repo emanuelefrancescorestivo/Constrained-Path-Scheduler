@@ -9750,3 +9750,24 @@ time in white, unreadable over a light top bar.
 **Disclosed.** Checked in Chromium at 393 px and 1280 px, not on an iPhone: whether iOS repaints its status bar when the
 page changes the colour it asks for was not seen here. Breaking a word is the browser's: with a dictionary for the
 page's language it hyphenates; without one (Chromium here) a word breaks without a hyphen ("Algeb/ra 3").
+
+
+## D251. The laptop's sidebar: the five places, each a fold of what lives in it (2026-12-11)
+
+The owner, with a screenshot of the sidebar (the month, "On the calendar", the five places, "Your courses", Moodle):
+"in here we could have, yes, only the five main things, but they could be toggles for what is nested inside".
+
+**Chosen.** The sidebar is the five places of the phone's bar (D242), each a fold (`<details>`): its name goes to its
+page, the arrow at its right opens or closes what lives in it, indented under it, as Notion's sidebar does. Today:
+Focus and the diary. Calendar: the month, each day a link to it, and on the calendar its courses' switches. Courses:
+the courses with the days to their exams, the flashcards with the cards due, the tutor. Community: Explore, notes,
+groups. You: progress, the to-do, the map, rewards, study methods, tips, settings, connections. The place of the page
+opens by itself; a fold opened or closed by hand stays so on that device (`ui.js`, the browser's storage). Moodle stays
+under them. Without scripts every fold opens and closes as it is.
+
+**Rejected.** Every fold open (the sidebar was as long as before, which the owner wanted shorter). Opening a place's fold
+when its name is clicked as well as going to its page (two things for one click). A fold's state kept on the server
+(a setting for a habit of one device).
+
+**Disclosed.** A page drawn by the server with its own place open may close or open a fold a moment later, when
+`ui.js` puts back what the student chose. Checked in Chromium at 1280 px; the sidebar is hidden under 1100 px.

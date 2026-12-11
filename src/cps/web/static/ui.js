@@ -892,3 +892,28 @@ function matchStatusBar() {
 }
 matchStatusBar();
 window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => matchStatusBar());
+
+// D251: the sidebar's folds as the student left them, on this device: the place a page is in
+// opens by itself (the server marks it), and a fold opened or closed by hand stays so.
+function keepFolds() {
+  const key = "cps-side-folds";
+  let kept = {};
+  try {
+    kept = JSON.parse(window.localStorage.getItem(key) || "{}") || {};
+  } catch {
+    kept = {};
+  }
+  document.querySelectorAll("details.side-group[data-side]").forEach((fold) => {
+    const name = fold.dataset.side;
+    if (typeof kept[name] === "boolean") fold.open = kept[name];
+    fold.addEventListener("toggle", () => {
+      kept[name] = fold.open;
+      try {
+        window.localStorage.setItem(key, JSON.stringify(kept));
+      } catch {
+        /* not kept; the fold still opens now */
+      }
+    });
+  });
+}
+keepFolds();
