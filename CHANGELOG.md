@@ -95,6 +95,8 @@
   (AUDIT.md item 171).
 - A long file name stays in its column on a course's card (AUDIT.md item 172).
 - A deploy puts live the commit CI passed on, not a newer one merged while CI ran (AUDIT.md item 173).
+- The front page no longer says the app never signs in to Moodle: with the key a student gives, it reads their
+  courses and files (AUDIT.md item 174).
 - Paddings: rows of choices evenly spaced, a post's numbers inside its card on a phone, the garden no longer
   sticking out of the cards (AUDIT.md item 166).
 - A failed AI call says why on the owner's error log (AUDIT.md item 167).

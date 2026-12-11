@@ -41,7 +41,7 @@ checkpoints marked **(owner)**. `docs/PRODUCT.md` says why; this page says what.
       repetita.eu, on a Hetzner server in Helsinki behind Caddy and Let's Encrypt, its e-mail
       through OVH's mail and its AI tried once each from the review page (AUDIT 161 to 165);
       setup on a phone with one's own timetable is still to do.
-- [ ] **C2 (owner)** Approve the privacy notice (its lines since D133 are new, AUDIT 123);
+- [x] **C2 (owner)** Approve the privacy notice (its lines since D133 are new, AUDIT 123): approved by the owner on 2026-12-11, as it stood with D244;
       two or three friends try it.
 
 ## Phase 1b: a reason to come back every day
