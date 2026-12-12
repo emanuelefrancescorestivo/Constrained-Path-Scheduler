@@ -7,6 +7,7 @@ before the course's next one.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -227,7 +228,7 @@ def _practice(sub: service.Subscription) -> dict[str, list[str]]:
     return out
 
 
-def test_a_quiz_stays_busy_and_brings_an_hour_to_prepare(plan_now):
+def test_a_quiz_stays_busy_and_is_prepared_for_in_the_days_before_it(plan_now):
     at, summary = TEST_CLASS
     week = dict(start=date(2026, 11, 2), tz="Europe/Paris", days=7)
     before = service.analyse_calendar(SEMESTER.read_bytes(), **week)
@@ -237,25 +238,60 @@ def test_a_quiz_stays_busy_and_brings_an_hour_to_prepare(plan_now):
     assert [e.source for e in after.events if e.start == at] == ["quiz"]
 
     quiz = service.change_lecture(plan_now, at, summary, "quiz", now=MORNING)
-    [task] = [t for t in quiz.options["tasks"] if t["name"].startswith("Prepare")]
-    assert task == {
-        "name": "Prepare for the quiz: Algebra 3, Thu 5 Nov",
-        "due": "2026-11-05 16:00",
-        "hours": 1.0,
-        "course": "Algebra 3",
-    }
+    assert quiz.options.get("tasks", []) == []  # D253: no task, its preparation is planned from it
+    plan = service.PlanReport.from_dict(quiz.plan)
+    assert plan.settings.preferences["quizzes"] == [
+        {"key": "Algebra 3, quiz of Thu 5 Nov", "course": "Algebra 3", "day": pytest.approx(37.67, abs=0.01)}
+    ]
+    # Two self-tests of Algebra 3 in the four days before it, on two days, said as its preparation.
+    quiz_at = datetime.fromisoformat(at)
+    prep = [
+        s
+        for s in plan.sessions
+        if s.subject == "Algebra 3"
+        and s.kind in ("review", "first review")
+        and timedelta(0) < quiz_at - datetime.fromisoformat(s.end) < timedelta(days=4)
+    ]
+    assert len({s.start[:10] for s in prep}) == len(prep) == 2
+    assert any("quiz is in 3 days" in s.rationale for s in prep)
+    # Planned again after the first, reported, the second is still planned, and only it.
+    first = min(prep, key=lambda s: s.start)
+    after = datetime.fromisoformat(first.end) + timedelta(minutes=5)
+    reported = service.report_session(quiz, service.session_id(first), "most", now=after)
+    again = service.PlanReport.from_dict(reported.plan)
+    later = [s for s in again.sessions if s.subject == "Algebra 3" and s.start < at and "quiz" in s.rationale]
+    assert len(later) == 1 and "(2 of 2)" in later[0].rationale
     view = service.calendar_view(quiz, date(2026, 11, 5), 1, MORNING)
     item = next(i for i in view["items"] if i.get("at") == at)
-    assert item["kind"] == "quiz" and item["label"] == "Quiz: Algebra 3" and item["catch_up"] == task["name"]
+    assert item["kind"] == "quiz" and item["label"] == "Quiz: Algebra 3" and not item["catch_up"]
     with pytest.raises(service.InvalidInput, match="already marked as a test"):
         service.change_lecture(quiz, at, summary, "mock", now=MORNING)
     with pytest.raises(service.InvalidInput, match="a test is one class"):
         service.change_lecture(plan_now, at, summary, "quiz", every_week=True, now=MORNING)
     restored = service.change_lecture(quiz, at, summary, "restore", now=MORNING)
-    assert not [t for t in restored.options.get("tasks", ()) if t["name"] == task["name"]]
+    assert not service.PlanReport.from_dict(restored.plan).settings.preferences["quizzes"]
     assert {e.source for e in service.PlanReport.from_dict(restored.plan).events if e.start == at} == {
         "calendar"
     }
+
+
+def test_a_quiz_marked_before_d253_loses_its_hour_of_task_but_not_its_mark(plan_now):
+    """Before D253 a quiz brought a task due when it began; a plan made then drops it,
+    unless done, at its next refresh, and the quiz is prepared for as any other."""
+    at, summary = TEST_CLASS
+    quiz = service.change_lecture(plan_now, at, summary, "quiz", now=MORNING)
+    name = "Prepare for the quiz: Algebra 3, Thu 5 Nov"
+    task = {"name": name, "due": "2026-11-05 16:00", "hours": 1.0, "course": "Algebra 3"}
+    done = {**task, "name": "Prepare for the quiz: Algebra 3, Thu 5 Nov (2)", "done": True}
+    marks = [
+        {**c, "task": name} if c.get("action") == "quiz" else c for c in quiz.options["lecture_changes"]
+    ] + [{"at": "2026-10-01T16:00+02:00", "summary": summary, "action": "quiz", "task": done["name"]}]
+    old = replace(quiz, options={**quiz.options, "tasks": [task, done], "lecture_changes": marks})
+    again = service.refresh_subscription(old, now=MORNING, reread=False)
+    assert [t["name"] for t in again.options["tasks"]] == [done["name"]]
+    assert [c.get("action") for c in again.options["lecture_changes"]] == ["quiz", "quiz"]
+    assert not any("task" in c for c in again.options["lecture_changes"])
+    assert service.PlanReport.from_dict(again.plan).settings.preferences["quizzes"]
 
 
 def test_a_mock_exam_in_class_counts_as_exam_practice(plan_now):
@@ -313,6 +349,18 @@ def test_a_partial_exam_is_practised_for_and_may_take_its_material_off_the_final
     week = service.calendar_view(taken, date(2026, 10, 26), 7, MORNING)
     algebra = next(i["color"] for i in week["items"] if i.get("course") == "Algebra 3")
     assert {i["color"] for i in week["items"] if i.get("course") == key} == {algebra}
+    # AUDIT 179: its practice, moved to a free block the day before, stays where it was put.
+    plan = service.PlanReport.from_dict(kept.plan)
+    practice = next(s for s in plan.sessions if s.kind == "practice" and s.subject == key)
+    taken_starts = {s.start for s in plan.sessions}
+    free = max(
+        b.start
+        for b in plan.blocks
+        if not b.quick and b.start < practice.start[:10] and b.start not in taken_starts
+    )
+    moved = service.move_session(kept, service.session_id(practice), free, now=MORNING)
+    there = [s for s in service.PlanReport.from_dict(moved.plan).sessions if s.start == free]
+    assert [(s.kind, s.subject, s.pinned) for s in there] == [("practice", key, True)]
 
 
 def test_the_calendar_and_the_weeks_list_mark_a_test(tmp_path):

@@ -339,6 +339,9 @@ the same commit.
   choices; on the sample semester the recall a quiz would find rises by 0.2 to 2.2 points for 0 to 6
   self-tests more, and a midterm told brings 2 sessions of practice before it (`benchmarks/quiz_ready.py`):
   the model's estimate with average weights. Checked in Chromium only, at 1280 px and phone size, light and dark.
+- A quiz marked on a class (D253): two self-tests of its course in the four days before it, both choices; on the
+  sample semester the recall a quiz finds rises from 0.953 to 0.978 for the same self-tests (`benchmarks/quiz_ready.py`,
+  the model's estimate). Only a quiz marked on its class is prepared for; a presentation has no kind of its own.
 - The front page in four languages (D193): the mode chosen rides in the address and is
   forgotten by the explaining pages.
 - Spanish everywhere (D201): 3,575 sentences, not written by a native speaker (the owner's to review), with

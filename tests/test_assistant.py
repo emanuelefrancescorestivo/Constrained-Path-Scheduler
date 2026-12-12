@@ -11,13 +11,14 @@ second, so that it can be run again whenever anything changes.
 from __future__ import annotations
 
 import time
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
 from cps import service
-from cps.assistant import Exam, Pin, Preferences, Task, Topic, blocks_for_hours, schedule
+from cps.assistant import Exam, Pin, Preferences, Quiz, Task, Topic, blocks_for_hours, schedule
 from cps.memory import MemoryState
 from cps.plan import Block
 
@@ -116,6 +117,61 @@ def test_the_morning_of_an_exam_goes_to_it_not_to_an_exam_days_away():
     # Not before an exam that day the block runs into, nor on another day.
     assert first(practice=0, at=3.45).course == "Ethics"
     assert first(practice=0, at=4.6).course == "Ethics"
+
+
+def test_a_quiz_next_week_is_prepared_for_over_the_days_before_it():
+    """D253 (the owner, 2026-12-12: "next week I have two programming quizzes … yet
+    today's plan tells me to study statistics"). Statistics fades and would take every
+    evening; a quiz in Programming on Friday 10:00 takes two of them first, one a day,
+    spaced over the four days before it, each a self-test of the Programming week taught
+    lately that is remembered least, said as preparation for the quiz."""
+    topics = [
+        Topic("stats-w1", "Statistics", MemoryState(0.5, 5.0), 0.0, 0.0, 40.0, "week 1"),
+        Topic("stats-w2", "Statistics", MemoryState(0.5, 5.0), 0.0, 0.0, 40.0, "week 2"),
+        Topic("prog-old", "Programming", MemoryState(200.0, 5.0), -20.0, -20.0, 40.0, "the first weeks"),
+        Topic("prog-w1", "Programming", MemoryState(30.0, 5.0), 0.0, 0.0, 40.0, "week 1"),
+    ]
+    blocks = evenings(5, per_day=1)  # Monday to Friday, 18:00
+    quiz = Quiz("Programming, quiz of Fri", "Programming", 4.42, 2)
+    plain = schedule(blocks, first_weekday=MONDAY, topics=topics)
+    assert {s.course for s in plain.sessions} == {"Statistics"}
+    told = schedule(blocks, first_weekday=MONDAY, topics=topics, quizzes=[quiz])
+    prep = [s for s in told.sessions if s.course == "Programming"]
+    # Two evenings, not the same one, before the quiz; the first once it is four days
+    # away (Monday 18:00 is 3.7 days), the second once it is two (Wednesday 18:00).
+    assert [s.block.day for s in prep] == [0, 2]
+    # The recent week, though the older one is remembered less: a quiz asks what was taught lately.
+    assert {s.title for s in prep} == {"prog-w1"} and all(s.recall > 0.9 for s in prep)
+    assert "quiz is in 4 days" in prep[0].why and "(1 of 2)" in prep[0].why
+    assert "quiz is in 2 days" in prep[1].why and "(2 of 2)" in prep[1].why
+    # A self-test of the course placed by another rule counts among them in its turn (the
+    # last within two days of the quiz), and one already done today (`last_day`) holds the
+    # next until tomorrow.
+    once = schedule(
+        blocks, first_weekday=MONDAY, topics=topics, quizzes=[replace(quiz, blocks=1, last_day=2)]
+    )
+    assert [s.block.day for s in once.sessions if s.course == "Programming"] == [3]
+    # Nothing to self-test (no exam of the course in the plan): a session named for the quiz.
+    alone = schedule(blocks, first_weekday=MONDAY, topics=topics[:2], quizzes=[quiz])
+    named = [s for s in alone.sessions if s.course == quiz.key]
+    assert [s.kind for s in named] == ["practice", "practice"] and named[0].title == "Quiz prep: Programming"
+
+
+def test_a_quiz_keeps_its_preparation_when_the_days_before_it_are_few():
+    """A quiz on Monday 11:00, Sunday off: the second self-test is due on Saturday,
+    though the quiz is a little more than two days away then, since no later day
+    has a block before it."""
+    topic = Topic("prog-w1", "Programming", MemoryState(30.0, 5.0), 0.0, 0.0, 40.0, "week 1")
+    blocks = [Block(slot=d, day=d, start_day=d + 1 / 3) for d in range(2, 7)]  # Wed to Sun, 08:00
+    quiz = Quiz("Programming, quiz of Mon", "Programming", 7.46, 2)
+    result = schedule(
+        blocks,
+        first_weekday=MONDAY,
+        topics=[topic],
+        quizzes=[quiz],
+        preferences=Preferences(rest_weekdays=(6,)),
+    )
+    assert [s.block.day for s in result.sessions] == [4, 5]  # Friday (3.1 days), then Saturday (2.1)
 
 
 def test_free_time_stays_free_when_nothing_needs_it():

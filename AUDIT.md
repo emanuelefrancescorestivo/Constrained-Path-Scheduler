@@ -1816,3 +1816,11 @@ Settings › Language and appearance ("why is the padding still like this?"), th
 26 px above it, inside the card's own 14 px. AUDIT 166's measure looked at rows of choices and edges, not at a card's
 top. Status: fixed in `style.css` (a card's first heading has no margin above it), checked again by the same measure in
 Chromium, which found it nowhere else.
+
+**179. A partial exam's practice, moved, disappeared.** Found on 2026-12-12 while giving quizzes their preparation
+(D253): a session of practice for a partial exam (D61) moved to another time was kept as a pin under its exam's key
+("Algebra 3, partial exam of Thu 5 Nov"), but the plan kept a pin of practice only when its course was a course of the
+plan, so the session vanished from both places, and its practice was planned again elsewhere. Status: fixed: a pin of
+practice is kept under a partial exam's key or a quiz's, as under a course's; a test moves one on the sample semester
+and finds it where it was put (it failed before the fix).
+

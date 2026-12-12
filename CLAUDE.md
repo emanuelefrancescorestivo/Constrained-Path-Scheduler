@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 1990 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2007 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 1993 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2010 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -43,7 +43,7 @@ more than an impressive number.
     python benchmarks/personal_fsrs.py       # a student's own parameters: how many answers before they help (D53)
     python benchmarks/cpsat_trial.py         # CP-SAT placement against the rules (D54; the trial extra)
     python benchmarks/last_pass.py           # a last pass before each exam, measured and rejected (D147)
-    python benchmarks/quiz_ready.py          # quizzes in class and a midterm the timetable leaves out, told and not (D194)
+    python benchmarks/quiz_ready.py          # quizzes in class and a midterm the timetable leaves out, told and not (D194); a marked quiz prepared for (D253)
     python benchmarks/focus_sounds.py        # the focus page's recordings cut into loops at one loudness, and their notice (D210; ffmpeg, the network)
     TOKEN=<alex> node benchmarks/focus_loudness.mjs   # each focus sound's loudness at the page's output, from binaural's (D210; Node + Playwright, ffmpeg)
     python benchmarks/figures.py             # the README's figures (docs/figures/*.svg), from the runs above

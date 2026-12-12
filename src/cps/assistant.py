@@ -22,12 +22,20 @@ A block on a rest day, or beyond the week's budget, is left free. Otherwise:
    (all earlier tasks included), the earliest-due task gets the block. This is the
    classical earliest-deadline-first test, and it is what makes "every deadline
    met" hold whenever the calendar allows it.
-2. **The day of an exam** (D246). A block on an exam's day, ending before the exam,
-   goes to that exam: its practice while any is left, else a last self-test on its
-   most faded topic, whatever its recall. Without it, the morning of a test went to
-   practice for another exam six days away (the owner, 2026-12-11). It costs other
-   exams a little, as D147's last pass did: on the benchmark semester the lowest recall
-   at an exam is lower at 12 and 15 hours a week (DECISIONS.md D246 has the numbers).
+2. **A test that is close.** First, the day of an exam (D246): a block on an exam's
+   day, ending before the exam, goes to that exam: its practice while any is left,
+   else a last self-test on its most faded topic, whatever its recall. Without it,
+   the morning of a test went to practice for another exam six days away (the owner,
+   2026-12-11). It costs other exams a little, as D147's last pass did: on the
+   benchmark semester the lowest recall at an exam is lower at 12 and 15 hours a week
+   (DECISIONS.md D246 has the numbers). Then a quiz in class in the next `quiz_days`
+   (D253): a self-test of its course, the week taught lately it remembers least,
+   whatever its recall, `quiz_blocks` of them spaced over those days, one a day at
+   most, the nearest quiz first. Any self-test of the course in those days counts
+   among them. Before D253 a quiz brought an hour's task due when it began, which
+   the deadline rule placed at the last moment, and the days before it went to the
+   self-tests of other courses (the owner, 2026-12-12: "next week I have two
+   programming quizzes … yet today's plan tells me to study statistics").
 3. **Exam practice.** In the last `practice_days` before an exam, past papers or
    exam-style problems, a number of blocks set per exam (`service` sizes it by the
    weeks the course was taught, D46). When several exams are in their last days,
@@ -118,6 +126,20 @@ class Exam:
 
 
 @dataclass(frozen=True, slots=True)
+class Quiz:
+    """A quiz in class (D61), prepared for in the days before it (D253): `blocks`
+    self-tests of `course` still to place, the last counted on `last_day` (one a day
+    at most). `key` names a session with no topic to self-test ("Algebra 3, quiz of
+    Thu 5 Nov"), as a partial exam's key does."""
+
+    key: str
+    course: str
+    day: float
+    blocks: int
+    last_day: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Preferences:
     weekly_blocks: int | None = None  # at most this many study blocks a week
     rest_weekdays: tuple[int, ...] = ()  # 0 = Monday
@@ -130,6 +152,13 @@ class Preferences:
     # blocks of `block_minutes`; without it, `weekly_blocks` blocks.
     weekly_minutes: int | None = None
     block_minutes: int = 90
+    # D253: a quiz in class takes `quiz_blocks` self-tests of its course in the
+    # `quiz_days` before it, spaced: with n left, the next once the quiz is
+    # n * quiz_days / quiz_blocks days away or less; its preparation chooses among
+    # the weeks taught in the `quiz_recent` days before it.
+    quiz_blocks: int = 2
+    quiz_days: float = 4.0
+    quiz_recent: float = 14.0
     # The memory model the rules predict recall with (D52): the product passes
     # FSRS-6; FSRS-4.5 is the research planner's, kept for comparisons with it.
     model: Model = FSRS_4_5
@@ -201,6 +230,7 @@ def schedule(
     week_used: dict[int, int] | None = None,
     pins: Sequence[Pin] = (),
     quick: Sequence[Quick] = (),
+    quizzes: Sequence[Quiz] = (),
 ) -> Schedule:
     """Fill `blocks` by the rules in the module docstring.
 
@@ -208,7 +238,8 @@ def schedule(
     its calendar week for the budget. `week_used` counts the minutes already spent
     in each week (by sessions reported before a replan). `pins` are sessions the
     student placed; their blocks must not be among `blocks`. `quick` is room for
-    quick self-tests (D48), offered to rule 4 only."""
+    quick self-tests (D48), offered to rule 4 only. `quizzes` are quizzes in class
+    still ahead (D253, rule 2)."""
     prefs = preferences or Preferences()
     pinned = {id(p.block): p for p in pins}
     short = {id(q.block): q for q in quick}
@@ -248,6 +279,53 @@ def schedule(
     state = {t.name: (t.memory, t.last_review_day) for t in topics}
     reviewed: set[str] = set()
     result = Schedule()
+    quiz_left = {q.key: q.blocks for q in quizzes}
+    quiz_last = {q.key: q.last_day for q in quizzes if q.last_day is not None}
+
+    def prepared(session: Session) -> None:
+        """A self-test of a quiz's course in the days before it, whichever rule placed
+        it, is preparation for that quiz (D253); so is a session named for the quiz."""
+        now = session.block.start_day
+        for q in quizzes:
+            ours = (
+                session.kind in ("review", "first review")
+                and session.course.casefold() == q.course.casefold()
+            ) or (session.kind == "practice" and session.course == q.key)
+            n = quiz_left[q.key]
+            turn = n * prefs.quiz_days / max(prefs.quiz_blocks, 1)
+            if ours and n > 0 and quiz_last.get(q.key) != session.block.day and 0 < q.day - now <= turn:
+                quiz_left[q.key] -= 1
+                quiz_last[q.key] = session.block.day
+
+    def quiz_due(q: Quiz, block: Block, after: int) -> bool:
+        """Is a block of preparation for `q` due here (D253): some left, the block over
+        before the quiz, none yet today, and the quiz near enough for the next one, or
+        too little room left to wait (`quiz_room`)? Without the last, a quiz on Monday
+        morning lost its second self-test to a Saturday a few hours too early and a
+        Sunday off, or to a week's budget spent by other rules on the days before."""
+        n, now = quiz_left[q.key], block.start_day
+        if n <= 0 or now + size / 1440 > q.day or quiz_last.get(q.key) == block.day:
+            return False
+        if q.day - now <= n * prefs.quiz_days / max(prefs.quiz_blocks, 1):
+            return True
+        return q.day - now <= prefs.quiz_days and quiz_room(q, block, after) < n
+
+    def quiz_room(q: Quiz, block: Block, after: int) -> int:
+        """The days after `block`'s with a block (from eligible[after] on) over before
+        `q`, as many as each week's budget still holds once `block` is spent on something
+        else: the earliest-deadline-first test of rule 1, one self-test a day."""
+        days: dict[int, set[int]] = {}
+        for b in eligible[after:]:
+            if b.start_day + size / 1440 > q.day:
+                break
+            if b.day > block.day:
+                days.setdefault(week(b), set()).add(b.day)
+        if cap is None:
+            return sum(len(d) for d in days.values())
+        spent = {week(block): size}
+        return sum(
+            min(len(d), max(cap - used.get(w, 0) - spent.get(w, 0), 0) // size) for w, d in days.items()
+        )
 
     def tight(after: int, open_tasks: Sequence[Task]) -> bool:
         """Earliest-deadline-first test: do the blocks from eligible[after] on,
@@ -281,6 +359,7 @@ def schedule(
                 finish[forced.title] = max(finish.get(forced.title, now), now)
             used[week(block)] = used.get(week(block), 0) + size
             result.sessions.append(forced)
+            prepared(forced)
             continue
         if resting(block):
             continue
@@ -295,6 +374,7 @@ def schedule(
             if chosen is not None:
                 used[week(block)] = used.get(week(block), 0) + cost
                 result.sessions.append(chosen)
+                prepared(chosen)
             continue
         here = position
         position += 1
@@ -320,6 +400,13 @@ def schedule(
                     choice = _practice_session(block, exam, practice[exam.course], now)
                 else:
                     choice = _last_look(block, exam, topics, state, reviewed, prefs, held)
+
+        # 2. Then a quiz in class in the coming days (D253): its course self-tested.
+        if choice is None:
+            near = [q for q in quizzes if quiz_due(q, block, here + 1)]
+            if near:
+                quiz = min(near, key=lambda q: q.day)
+                choice = _quiz_prep(block, quiz, quiz_left[quiz.key], topics, state, reviewed, prefs, held)
 
         # 3. Exam practice in the last days before an exam.
         if choice is None:
@@ -356,6 +443,7 @@ def schedule(
             finish[choice.title] = now
         used[week(block)] = used.get(week(block), 0) + size
         result.sessions.append(choice)
+        prepared(choice)
 
     result.topics = state
     result.task_left = {name: n for name, n in left.items() if n > 0}
@@ -436,6 +524,109 @@ def _last_look(
         recall=recall,
         stability_before=memory.stability,
         stability_after=after.stability,
+    )
+
+
+def _quiz_prep(
+    block: Block,
+    quiz: Quiz,
+    left: int,
+    topics: Sequence[Topic],
+    state: dict[str, tuple[MemoryState, float]],
+    reviewed: set[str],
+    prefs: Preferences,
+    held: Callable[[str, str, float], bool],
+) -> Session | None:
+    """Rule 2 (D253), a quiz in class in the coming days: a self-test of its course,
+    the week taught in the `quiz_recent` days before the quiz it remembers least,
+    whatever its recall (any week of the course when none is that recent), since a quiz
+    asks about what was taught lately. A course with nothing taught to self-test (no
+    exam in the plan) gets a session named for the quiz. `left` counts this one; `state`
+    and `reviewed` are updated."""
+    now = block.start_day
+    n = prefs.quiz_blocks
+    done = max(n - left + 1, 1)
+    days = max(math.floor(quiz.day) - block.day, 0)
+    ours = [
+        t
+        for t in topics
+        if t.course.casefold() == quiz.course.casefold()
+        and t.available_day <= now < t.exam_day
+        and not held("review", t.name, now)
+    ]
+    recent = [t for t in ours if t.available_day >= quiz.day - prefs.quiz_recent] or ours
+    if not recent:
+        title = _("Quiz prep: {course}", course=quiz.course)
+        if held("practice", title, now):
+            return None
+        return Session(
+            block,
+            "practice",
+            quiz.key,
+            title,
+            _(
+                "Close your notes and write down what the last classes taught, then answer "
+                "a few questions on it: the course's exercises or ones you make up. Then "
+                "check and go back over what you missed."
+            ),
+            _quiz_why(days, done, n),
+        )
+    fading = [
+        (prefs.model.retrievability(max(now - state[t.name][1], 0.0), state[t.name][0].stability), t)
+        for t in recent
+    ]
+    recall, topic = min(fading, key=lambda pair: (pair[0], -pair[1].weight))
+    memory, last = state[topic.name]
+    after = prefs.model.review(memory, max(now - last, 0.0), Grade.GOOD)
+    state[topic.name] = (after, now)
+    first = topic.name not in reviewed
+    reviewed.add(topic.name)
+    return Session(
+        block,
+        "first review" if first else "review",
+        topic.course,
+        topic.name,
+        _review_text(topic, first),
+        _quiz_why(days, done, n, topic.note or topic.name, recall),
+        recall=recall,
+        stability_before=memory.stability,
+        stability_after=after.stability,
+    )
+
+
+def _quiz_why(days: int, done: int, n: int, what: str = "", recall: float = 0.0) -> str:
+    """Why a block prepares for a quiz in class (D253), in one sentence: what it self-tests,
+    the recent part of the course remembered least, when there is one."""
+    count = {"done": done, "total": n}
+    if not what:
+        if days == 0:
+            return _(
+                "The quiz is today: a self-test of what the course taught lately prepares for it "
+                "({done} of {total}).",
+                **count,
+            )
+        return _n(
+            "The quiz is tomorrow: a self-test of what the course taught lately prepares for it "
+            "({done} of {total}).",
+            "The quiz is in {n} days: a self-test of what the course taught lately prepares for it "
+            "({done} of {total}).",
+            days,
+            **count,
+        )
+    part = {"what": what, "recall": f"{recall:.0%}", **count}
+    if days == 0:
+        return _(
+            "The quiz is today: a self-test of {what}, the recent part you remember least (about {recall}), "
+            "prepares for it ({done} of {total}).",
+            **part,
+        )
+    return _n(
+        "The quiz is tomorrow: a self-test of {what}, the recent part you remember least (about {recall}), "
+        "prepares for it ({done} of {total}).",
+        "The quiz is in {n} days: a self-test of {what}, the recent part you remember least "
+        "(about {recall}), prepares for it ({done} of {total}).",
+        days,
+        **part,
     )
 
 

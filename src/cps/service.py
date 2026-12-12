@@ -90,7 +90,7 @@ from . import trends as _trends
 from . import universities as _universities
 from . import usage as _usage
 from . import weekly as _weekly
-from .assistant import Exam, Pin, Preferences, Quick, Task, Topic, blocks_for_hours
+from .assistant import Exam, Pin, Preferences, Quick, Quiz, Task, Topic, blocks_for_hours
 from .assistant import schedule as assist
 from .calendar_io import (
     BusyEvent,
@@ -470,9 +470,13 @@ LECTURE_ACTIONS = ("skip", "self")
 # A class may be a test (D61): a pop-up quiz, a mock exam, or a partial exam. It
 # stays busy; it is drawn and planned around as what it is.
 TEST_KINDS = ("quiz", "mock", "partial")
-# The preparation a quiz brings, as a task due when it starts: a short self-test of
-# what the course has taught, which is what a quiz rewards [ref:yang2021].
-QUIZ_PREPARATION_HOURS = 1.0
+# The preparation a quiz brings (D253): QUIZ_PREPARATION self-tests of its course in the
+# QUIZ_PREPARATION_DAYS before it, spaced, ahead of other courses' self-tests; a short
+# self-test of what the course taught lately is what a quiz rewards [ref:yang2021].
+# Before D253, an hour's task due when it began, which the deadline rule placed at the
+# last moment. Two and four days are choices, measured by benchmarks/quiz_ready.py.
+QUIZ_PREPARATION = 2
+QUIZ_PREPARATION_DAYS = 4.0
 # D194: tests the timetable does not show. A course with quizzes in class, announced
 # or not, keeps each week of its lectures above QUIZ_READY_RECALL for QUIZ_READY_DAYS
 # after it is taught (a quiz asks about what was taught lately); a midterm the student
@@ -1159,6 +1163,26 @@ def _partials(report: CalendarReport) -> list[dict[str, Any]]:
                 "exam": e.start,
                 "exam_day": _days_after(report.start, start),
                 "exempt": bool(change.get("exempt")),
+            }
+        )
+    return out
+
+
+def _quizzes(report: CalendarReport) -> list[dict[str, Any]]:
+    """The classes of the timetable marked as quizzes (D61), each prepared for in the
+    days before it (D253), named for a session with nothing to self-test ("Algebra 3,
+    quiz of Thu 5 Nov")."""
+    out = []
+    for e in report.events:
+        if e.source != "quiz":
+            continue
+        start = datetime.fromisoformat(e.start)
+        course = course_of(e.summary) or short_title(e.summary)
+        out.append(
+            {
+                "key": _("{course}, quiz of {day}", course=course, day=format_date(start.date(), "short")),
+                "course": course,
+                "day": _days_after(report.start, start),
             }
         )
     return out
@@ -2241,6 +2265,7 @@ def _refresh(
     now = now or datetime.now(UTC)
     if reread:
         subscription = sync_deadlines(subscription, now=now, fetch=fetch)
+    subscription = _without_quiz_tasks(subscription)
     options = subscription.options
     cached = subscription.ics_text
     try:
@@ -2307,6 +2332,20 @@ def _refresh(
         refreshed=now.astimezone(UTC).isoformat(timespec="seconds"),
         error=None,
     )
+
+
+def _without_quiz_tasks(subscription: Subscription) -> Subscription:
+    """A quiz marked before D253 brought an hour's task ("Prepare for the quiz: …"); its
+    preparation is now planned from the quiz itself, so the task goes, unless it was
+    done. The mark stays."""
+    options = subscription.options
+    changes = options.get("lecture_changes", ())
+    brought = {c["task"] for c in changes if c.get("action") == "quiz" and c.get("task")}
+    if not brought:
+        return subscription
+    tasks = [t for t in options.get("tasks", ()) if t["name"] not in brought or t.get("done")]
+    kept = [{k: v for k, v in c.items() if k != "task"} if c.get("action") == "quiz" else c for c in changes]
+    return replace(subscription, options={**options, "tasks": tasks, "lecture_changes": kept})
 
 
 def session_id(session: SessionView) -> str:
@@ -2694,11 +2733,6 @@ def change_lecture(
         hours = max(0.5, math.ceil(event.duration / timedelta(minutes=30)) / 2)
         name = _("Catch up: {course}, class of {day}", course=course, day=format_date(local.date(), "short"))
         task = TaskSpec(name, f"{due:%Y-%m-%d %H:%M}", hours, course)
-    elif action == "quiz":
-        name = _(
-            "Prepare for the quiz: {course}, {day}", course=course, day=format_date(local.date(), "short")
-        )
-        task = TaskSpec(name, f"{local:%Y-%m-%d %H:%M}", QUIZ_PREPARATION_HOURS, course)
     elif action == "partial":
         change["exempt"] = bool(exempt)
     if task is not None:
@@ -16544,6 +16578,8 @@ def make_schedule(
             # exams, which count as practice.
             "partials": partials,
             "mocks": _mocks(report),
+            # Quizzes in class (D253): each prepared for in the days before it.
+            "quizzes": [q for q in _quizzes(report) if q["day"] > 0],
         },
     )
     views = tuple(
@@ -16560,6 +16596,7 @@ def make_schedule(
     known = {s["name"] for s in specs} | {t.name for t in views}
     known |= {f"Exam practice: {s['subject']}" for s in specs}
     known |= {f"Exam practice: {p['key']}" for p in partials}
+    known |= {_("Quiz prep: {course}", course=q["course"]) for q in settings.preferences.get("quizzes") or ()}
     history = tuple(
         replace(x, index=i)
         for i, x in enumerate(sorted((x for x in done if x.title in known), key=lambda x: x.start_day))
@@ -16587,7 +16624,11 @@ def _assist(
     zone = _zone(settings.tz)
     # A finished task's pins go with it: nothing more is planned for it.
     names = {s["name"] for s in specs} | {t.name for t in tasks if not t.done}
+    # A practice session is pinned under its exam's key: a course's, a partial exam's
+    # (D61; AUDIT 179: its moved practice was dropped), or a quiz's (D253).
     courses = {s.get("subject", s["name"]) for s in specs}
+    courses |= {p["key"] for p in prefs.get("partials") or ()}
+    courses |= {q["key"] for q in prefs.get("quizzes") or ()}
     pinned_views: list[BlockView] = []
     forced: list[Pin] = []
     for i, p in enumerate(pins):
@@ -16676,6 +16717,22 @@ def _assist(
         key: Exam(key, day, max(practice_blocks(key) - done_practice.get(key, 0), 0))
         for key, day in keyed.items()
     }
+    # A quiz in class (D253): the self-tests of its course already done in the days
+    # before it, each in its turn as the assistant counts them (`Quiz`), and a session
+    # named for it, are its preparation done.
+    quizzes = []
+    for q in prefs.get("quizzes") or ():
+        left, prepared_on = QUIZ_PREPARATION, None
+        for h in sorted(counted, key=lambda x: x.start_day):
+            ours = (
+                h.kind in _REVIEW_KINDS
+                and h.outcome not in _NO_MEMORY
+                and h.subject.casefold() == q["course"].casefold()
+            ) or (h.kind == "practice" and h.subject == q["key"])
+            turn = left * QUIZ_PREPARATION_DAYS / max(QUIZ_PREPARATION, 1)
+            if ours and left > 0 and h.day != prepared_on and 0 < q["day"] - h.start_day <= turn:
+                left, prepared_on = left - 1, h.day
+        quizzes.append(Quiz(q["key"], q["course"], q["day"], left, prepared_on))
     work = [
         Task(t.name, t.due_day, 0 if t.done else max(t.blocks - done_task.get(t.name, 0), 0), t.course)
         for t in tasks
@@ -16704,10 +16761,14 @@ def _assist(
             model=model,
             weekly_minutes=None if weekly is None else max(minutes, round(weekly * 60)),
             block_minutes=minutes,
+            quiz_blocks=QUIZ_PREPARATION,
+            quiz_days=QUIZ_PREPARATION_DAYS,
+            quiz_recent=QUIZ_READY_DAYS,
         ),
         week_used=week_used,
         pins=forced,
         quick=[Quick(b.as_block(), b.minutes, b.quick) for b in ahead if b.quick],
+        quizzes=[q for q in quizzes if q.day > after_day],
     )
 
     by_slot = {b.slot: b for b in (*blocks, *pinned_views)}
