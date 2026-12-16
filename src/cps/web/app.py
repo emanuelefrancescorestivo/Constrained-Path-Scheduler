@@ -4792,7 +4792,13 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/cards/review", response_class=HTMLResponse)
     def cards_review(
-        request: Request, token: str, course: str = "", week: str = "", topic: str = ""
+        request: Request,
+        token: str,
+        course: str = "",
+        week: str = "",
+        topic: str = "",
+        combo: str = "",
+        gain: str = "",
     ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
@@ -4801,6 +4807,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             store, subscription, config.clock(), course=course[:80], week=week[:10], topic=topic[:80]
         )
         why_tip = service.tip_here(subscription, "review", config.clock())  # D135
+        # D258: answers recalled in a row, carried from one card to the next in the address
+        # (a number of the student's own run, not kept: a new visit starts at none).
+        run = int(combo) if combo.isdigit() and len(combo) < 4 else 0
         return page(
             request,
             "cards_review.html",
@@ -4808,6 +4817,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             view=view,
             words=CARD_WORDS,
             why_tip=why_tip,
+            combo=run,
+            gained=gain == "1" and view["earned_last"],
             tab="cards",
         )
 
@@ -4820,20 +4831,23 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=5)
+        form = await request.form(max_files=0, max_fields=6)
         course = str(form.get("course") or "")[:80]
         week = str(form.get("week") or "")[:10]
         topic = str(form.get("topic") or "")[:80]  # a topic's own cards (D239)
+        grade = str(form.get("grade") or "")
         try:
-            service.answer_card(
-                store, subscription, card_id, str(form.get("grade") or ""), now=config.clock()
-            )
+            service.answer_card(store, subscription, card_id, grade, now=config.clock())
         except service.ServiceError as error:
             return refused(request, token, error)
         # The student's own parameters, when a fit is due (D53): after the answer.
         background.add_task(service.refit_cards, store, subscription, config.clock())
         practice = f"&week={quote(week)}" if week else ""  # a week's own cards (D87)
         practice += f"&topic={quote(topic)}" if topic and not week else ""
+        # D258: the run of answers recalled (all but "again") and the point just earned.
+        before = str(form.get("combo") or "")
+        run = (int(before) if before.isdigit() and len(before) < 4 else 0) + 1 if grade != "again" else 0
+        practice += f"&combo={run}&gain=1"
         return RedirectResponse(f"/p/{token}/cards/review?course={quote(course)}{practice}", 303)
 
     @app.post("/p/{token}/cards/share")

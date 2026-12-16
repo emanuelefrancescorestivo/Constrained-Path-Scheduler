@@ -2,24 +2,35 @@
 {% from "_why.html" import why with context %}
 {% block title %}{{ _("Review") }} · {{ _("Flashcards") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('cards.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
 {% block main %}
 <h1 class="visually-hidden">{{ _("Review") }}</h1>
-<p class="back">{% if view.week and view.course_index is not none %}<a href="/p/{{ token }}/courses/{{ view.course_index }}#weeks">{{ view.course }}</a>{% else %}<a href="/p/{{ token }}/cards{% if view.course %}?course={{ view.course | urlencode }}{% endif %}">{{ _("Flashcards") }}</a>{% endif %}</p>
+{# D258: the review as a game's screen (the owner: "more dopaminergic, fill the whole space"): the
+   way back, how far through, the day's points with a +1 that jumps, and the answers recalled in a
+   row; the card takes the rest of the screen. #}
+<div class="review-bar">
+  <a class="review-back" href="{% if view.week and view.course_index is not none %}/p/{{ token }}/courses/{{ view.course_index }}#weeks{% else %}/p/{{ token }}/cards{% if view.course %}?course={{ view.course | urlencode }}{% endif %}{% endif %}" aria-label="{{ _('Flashcards') }}">{{ lucide('chevron-left') }}</a>
+  {% if view.card %}<progress class="review-progress" value="{{ view.today }}" max="{{ view.today + view.left }}" aria-label="{{ _n('{n} card left', '{n} cards left', view.left) }}">{{ view.today }}/{{ view.today + view.left }}</progress>{% endif %}
+  <span class="review-points{% if gained %} is-gained{% endif %}" title="{{ _('+1 a card, up to +{n} a day', n=view.points_most) }}">{{ lucide('sparkles') }}<b>{{ view.points_today }}</b>{% if gained %}<span class="review-plus" aria-hidden="true">+1</span>{% endif %}</span>
+</div>
 {% if view.card %}
 {% set c = view.card %}
-<p class="review-count">{{ c.course }}{% if view.week %} · {{ view.week_label }}{% elif view.topic %} · {{ view.topic }}{% endif %} · {{ _n("{n} card left", "{n} cards left", view.left) }}{% if c.new %} · <span class="badge badge-accent">{{ _("new") }}</span>{% endif %}</p>
-<section class="card flashcard" aria-label="{{ _('Card') }}">
+{% if combo >= 2 %}<p class="review-combo{% if combo % 5 == 0 %} is-milestone{% endif %}" role="status">{{ lucide('flame') }} {{ _("{n} in a row", n=combo) }}</p>{% endif %}
+<section class="card flashcard flashcard-full" aria-label="{{ _('Card') }}">
+  <p class="flash-course">{{ c.course }}{% if view.week %} · {{ view.week_label }}{% elif view.topic %} · {{ view.topic }}{% endif %}{% if c.new %} · <span class="badge badge-accent">{{ _("new") }}</span>{% endif %}</p>
   <p class="flash-front">{{ c.front | maths }}</p>
+  {% if view.hint %}<details class="flash-hint"><summary>{{ lucide('lightbulb') }} {{ _("Hint") }}</summary><p class="flash-hint-text">{{ view.hint }}</p></details>{% endif %}
   <details class="flash-answer" id="flash-answer">
-    <summary class="btn btn-tinted btn-block">{{ _("Show the answer") }}</summary>
+    <summary class="btn btn-primary btn-lg btn-block flash-show">{{ _("Show the answer") }}</summary>
     <p class="flash-back">{{ c.back | maths }}</p>
     <form method="post" action="/p/{{ token }}/cards/{{ c.id }}/answer" class="flash-grades">
       <input type="hidden" name="course" value="{{ view.course }}">
+      <input type="hidden" name="combo" value="{{ combo }}">
       {% if view.week %}<input type="hidden" name="week" value="{{ view.week }}">{% elif view.topic %}<input type="hidden" name="topic" value="{{ view.topic }}">{% endif %}
       <p class="hint">{{ _("How well did you recall it?") }}</p>
       <div class="grades">
         {% for o in view.options %}
-        <button type="submit" name="grade" value="{{ o.grade }}" class="grade grade-{{ o.grade }}" data-key="{{ loop.index }}"><b>{{ _(words[o.grade]) }}</b><small>{{ o.when }}</small></button>
+        <button type="submit" name="grade" value="{{ o.grade }}" class="grade grade-{{ o.grade }}" data-key="{{ loop.index }}"><b>{{ _(words[o.grade]) }}</b></button>
         {% endfor %}
       </div>
     </form>

@@ -1839,3 +1839,10 @@ the app kept them so, and the page escaped them again. Status: fixed: the names 
 the courses, and a list kept before is read as text when shown; a test lists "Ethics &amp; Philosophy of AI" and
 finds "Ethics & Philosophy of AI".
 
+**182. On a laptop the sidebar's head jumped from the sky to its colour.** Found on 2026-12-16 from the owner's two
+screenshots ("when I scroll it instantly goes from background to white"). D255 let the top bar show the sky at the
+top of the page and turn to glass in the page's first 28 px of scrolling; on a laptop the top bar is the sidebar's
+head, which until then kept the sidebar's colour, so a little scrolling turned it from sky blue to grey at once.
+Status: fixed: over a sky the top bar turns over 96 px, and the sidebar's head over 240 px, about the sky's band,
+into the sidebar's colour. Checked in Chromium at 1280 px; a test reads the two ranges.
+

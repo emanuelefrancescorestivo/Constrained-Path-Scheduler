@@ -5000,4 +5000,7 @@ MESSAGES: dict[str, str] = {
     "Play Match": "Gioca ad Abbina",
     "choose a course to play": "scegli un corso per giocare",
     "this round could not be counted": "questa partita non può essere contata",
+    # D258: the review as a game's screen
+    "Hint": "Aiutino",
+    "{n} in a row": "{n} di fila",
 }

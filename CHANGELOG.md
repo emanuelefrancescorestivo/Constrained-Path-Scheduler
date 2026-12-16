@@ -4,6 +4,8 @@
 
 ### Added
 
+- Match, the first mini-game: pair six of a course's cards with their answers against the clock, a best time
+  per course; no points and no change to when the cards come back (DECISIONS.md D257).
 - A course's document uploaded on its page: its text for flashcards and the tutor, a program's topics on the
   course's weeks (DECISIONS.md D256).
 - The day's recap: answers, recalled, memory days gained and the hardest recall, as six cards to share on a ground
@@ -11,6 +13,9 @@
 
 ### Changed
 
+- The card review fills the screen: a bar of how far through, the day's points with a +1 that jumps, the
+  answers recalled in a row, a hint, and no longer when each answer brings the card back; inside a plan a
+  page's foot keeps only Send feedback and Point at something, the rest under You (DECISIONS.md D258).
 - The same margins on every page, Today's included; over a sky the top bar is clear at the top of the page; a
   fold in a card no longer adds space at its edges (DECISIONS.md D255).
 - The cards to review are the first thing on Today, one tap from the review; no tip between one card and the
@@ -116,6 +121,8 @@
 
 ### Fixed
 
+- On a laptop the sidebar's head no longer jumps from the sky to its colour in the page's first lines of
+  scrolling: it turns as the sky scrolls away (AUDIT 182).
 - A session of practice for a partial exam moved to another time disappeared from the plan; it now stays where it
   was put (AUDIT.md item 179).
 - Why a course could not be read from Moodle is shown in the page's language, not the one it was read in

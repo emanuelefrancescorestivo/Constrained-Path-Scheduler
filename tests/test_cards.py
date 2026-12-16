@@ -154,16 +154,22 @@ def test_cards_are_private_and_go_with_the_plan(tmp_path, sub):
         assert db.execute("SELECT COUNT(*) FROM card_reviews").fetchone()[0] == 0
 
 
-def test_the_review_page_says_when_each_answer_brings_the_card_back(tmp_path, sub):
+def test_each_answer_brings_the_card_back_by_fsrs_unsaid_on_the_review(tmp_path, sub):
     card = _one(tmp_path, sub)
     view = service.card_review_view(tmp_path, sub, NOW)
     assert view["card"]["id"] == card.id and view["left"] == 1
-    assert [(o["grade"], o["when"]) for o in view["options"]] == [
-        ("again", "in 10 minutes"),
-        ("hard", "in 1 day"),
-        ("good", "in 2 days"),
-        ("easy", "in 8 days"),
-    ]  # FSRS-6's first stabilities: 1.29, 2.31 and 8.30 days (D52)
+    # D258: the four answers no longer say when the card comes back (the owner: the student
+    # need not know); the model gives each its date as before.
+    assert [o["grade"] for o in view["options"]] == ["again", "hard", "good", "easy"]
+    assert all("when" not in o for o in view["options"])
+    store = Store(tmp_path)
+    model = cards.model_for(store, sub.token)
+    waits = [
+        service.wait_words(cards.schedule(card, cards.GRADES[g], NOW, model)[1] - NOW)
+        for g in ("again", "hard", "good", "easy")
+    ]
+    assert waits == ["in 10 minutes", "in 1 day", "in 2 days", "in 8 days"]
+    # FSRS-6's first stabilities: 1.29, 2.31 and 8.30 days (D52)
     service.answer_card(tmp_path, sub, card.id, "good", now=NOW)
     done = service.card_review_view(tmp_path, sub, NOW)
     assert done["card"] is None and done["next"] == "in 2 days" and done["today"] == 1

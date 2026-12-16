@@ -12764,6 +12764,33 @@ def wait_words(delta: timedelta) -> str:
     return _n("in {n} month", "in {n} months", months)
 
 
+CARD_HINT_WORDS = 12  # D258: a hint shows at most this many words of the answer
+
+
+def card_hint(back: str) -> str:
+    """D258: a hint for a card's answer, each word's first letter and a line for each
+    letter after it ("The product" -> "T__ p______"), digits and signs kept. Maths is not
+    hinted: the words before the first formula only, none when the answer starts with one.
+    Rejected: the answer's first words in full, which give away a short answer whole."""
+    text = " ".join(back.split())
+    cut = min((i for i in (text.find("$"), text.find("\\")) if i >= 0), default=-1)
+    if cut >= 0:
+        text = text[:cut].strip()
+    words = text.split(" ") if text else []
+    hinted = []
+    for word in words[:CARD_HINT_WORDS]:
+        seen = False
+        letters = []
+        for ch in word:  # each run of letters keeps its first: "det(A" -> "d__(A"
+            letters.append("_" if ch.isalpha() and seen else ch)
+            seen = ch.isalpha()
+        hinted.append("".join(letters))
+    if len(words) > CARD_HINT_WORDS:
+        hinted.append("…")
+    hint = " ".join(hinted)
+    return hint if "_" in hint else ""  # nothing hidden is no hint
+
+
 def _card_dict(card: flashcards.Card, now: datetime) -> dict:
     due = datetime.fromisoformat(card.due) if card.due else None
     return {
@@ -12968,7 +12995,7 @@ def card_review_view(
     week: str = "",
     topic: str = "",
 ) -> dict:
-    """The next card to review, with when it would come back after each answer; with
+    """The next card to review, with its four answers and a hint (D258); with
     a course and a week, the next of that week's cards to practise (D87); with a course
     and a topic, of that topic's (D239)."""
     now = now or datetime.now(UTC)
@@ -13003,23 +13030,25 @@ def card_review_view(
         "today": flashcards.reviewed_today(where, subscription.token, now, zone),
         "card": None,
     }
+    # D249: the day's points from cards; since D258 on every card too, and whether the last
+    # answer earned one (the day's answers still within the day's most).
+    today = now.astimezone(zone).date()
+    first = datetime.combine(today, time(0, 0), tzinfo=zone)
+    answered = flashcards.answered_by_day(where, subscription.token, zone, since=first).get(today)
+    view["points_today"] = min(answered[0], CARD_POINTS_A_DAY) if answered else 0
+    view["points_most"] = CARD_POINTS_A_DAY
+    view["earned_last"] = answered is not None and answered[0] <= CARD_POINTS_A_DAY
     if waiting:
         card = waiting[0]
         view["card"] = _card_dict(card, now)
-        view["options"] = []
-        model = flashcards.model_for(where, subscription.token)
-        for grade in CARD_GRADES:
-            _after, due, _elapsed = flashcards.schedule(card, flashcards.GRADES[grade], now, model)
-            view["options"].append({"grade": grade, "when": wait_words(due - now)})
+        view["hint"] = card_hint(card.back)
+        # D258: the four answers without when each brings the card back (the owner: the
+        # student does not need to know); the model still schedules each as before.
+        view["options"] = [{"grade": grade} for grade in CARD_GRADES]
     else:
         later = flashcards.next_due(where, subscription.token, now, course)
         view["next"] = wait_words(later - now) if later else None
-        # D249: the day's points from cards, and the day's cards shared in one tap.
-        today = now.astimezone(zone).date()
-        first = datetime.combine(today, time(0, 0), tzinfo=zone)
-        answered = flashcards.answered_by_day(where, subscription.token, zone, since=first).get(today)
-        view["points_today"] = min(answered[0], CARD_POINTS_A_DAY) if answered else 0
-        view["points_most"] = CARD_POINTS_A_DAY
+        # D249: the day's cards shared in one tap.
         view["can_share"] = bool(answered) and social.get_profile(where, subscription.token) is not None
         view["shared"] = _cards_post_of(where, subscription.token, today) is not None
     return view

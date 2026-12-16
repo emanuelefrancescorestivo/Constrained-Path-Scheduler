@@ -4592,4 +4592,7 @@ MESSAGES: dict[str, str] = {
     "Play Match": "Jugar a Parejas",
     "choose a course to play": "elige un curso para jugar",
     "this round could not be counted": "esta partida no se pudo contar",
+    # D258: the review as a game's screen
+    "Hint": "Pista",
+    "{n} in a row": "{n} seguidas",
 }

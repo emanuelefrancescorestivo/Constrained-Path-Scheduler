@@ -13,6 +13,11 @@ the same commit.
   repaints it when the page changes it is unknown here), and a page without scripts keeps the grey. A week's titles
   break inside a word where the browser cannot hyphenate. The calendar has one zoom on a phone, no pinch. Checked in
   Chromium at 393 px and 1280 px only.
+- Match (D257): a round is recognising, not recalling: it changes no card's schedule and gives no points; six
+  cards a round, both sides 90 characters at most; the best time is kept per course on the plan.
+- The review as a game (D258): a hint hides each word's letters after its first, so a one-word answer of two
+  letters is half given; the run of answers in a row lives in the address and starts again on a new visit;
+  the bar of how far through counts every answer of the day, not only this course's or week's.
 - Points for flashcards (D249): +1 a card answered, at most 20 a day, in the level and the league; a deck of
   easy cards made for points earns them too, within the day's 20. The day's cards shared as a post show counts
   only. Whether points make students review in their free time is for the pilot. Checked in Chromium only.

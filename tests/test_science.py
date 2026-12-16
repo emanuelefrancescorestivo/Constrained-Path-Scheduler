@@ -104,9 +104,10 @@ def test_the_page_opens_for_anyone_and_from_you_inside_a_plan(tmp_path):
         files = {"file": ("timetable.ics", (EXAMPLES / "sample-semester.ics").read_bytes(), "text/calendar")}
         start = web.post("/start", data={"tz": "Europe/Paris"}, files=files, follow_redirects=False)
         token = start.headers["location"].split("/")[2]
-        # Inside a plan it is one of the places under You (D97), and in the pages' footer.
+        # Inside a plan it is one of the places under You (D97); since D258 no longer in every
+        # page's foot (the owner: no "the science behind it" at the bottom of each page).
         assert f'href="/p/{token}/science"' in web.get(f"/p/{token}/you").text
-        assert f'href="/p/{token}/science"' in web.get(f"/p/{token}/courses").text
+        assert f'href="/p/{token}/science"' not in web.get(f"/p/{token}/courses").text
         inside = web.get(f"/p/{token}/science")
         assert inside.status_code == 200 and f'href="/p/{token}"' in inside.text
         assert web.get("/p/not-a-plan/science").status_code == 404
