@@ -45,6 +45,7 @@ import html as _html
 import json
 import math
 import os
+import random
 import re
 import secrets
 import sqlite3
@@ -7676,7 +7677,7 @@ def link_moodle_course(subscription: Subscription, index: int, form: Mapping[str
         match = next((c for c in listed.get("courses") or () if str(c["id"]) == chosen), None)
         if match is None:
             raise InvalidInput(_("choose one of the options shown"))
-        options = dict(subscription.options)
+        options = _undeclined(dict(subscription.options), course)
         options["moodle_courses"] = {
             **(options.get("moodle_courses") or {}),
             course_key(course): {"site": str(listed["site"]), "id": int(match["id"])},
@@ -7690,6 +7691,7 @@ def link_moodle_course(subscription: Subscription, index: int, form: Mapping[str
     if number is None:
         options["moodle_site"] = site
     else:
+        options = _undeclined(options, course)
         options["moodle_courses"] = {
             **(options.get("moodle_courses") or {}),
             course_key(course): {"site": site, "id": number},
@@ -7698,10 +7700,21 @@ def link_moodle_course(subscription: Subscription, index: int, form: Mapping[str
 
 
 def unlink_moodle_course(subscription: Subscription, index: int) -> Subscription:
+    """A course's link to Moodle removed; since D259 remembered (`moodle_declined`), so the
+    daily look at the student's Moodle courses does not link it again by its name."""
     course = _topic_course(subscription, index)
     linked = dict(subscription.options.get("moodle_courses") or {})
     linked.pop(course_key(course), None)
-    return replace(subscription, options={**subscription.options, "moodle_courses": linked})
+    declined = sorted({*(subscription.options.get("moodle_declined") or ()), course_key(course)})
+    return replace(
+        subscription, options={**subscription.options, "moodle_courses": linked, "moodle_declined": declined}
+    )
+
+
+def _undeclined(options: dict, course: str) -> dict:
+    """D259: a course linked by hand is no longer one the student unlinked."""
+    declined = [k for k in options.get("moodle_declined") or () if k != course_key(course)]
+    return {**options, "moodle_declined": declined}
 
 
 # D154: Moodle's own words for the way to its calendar's link, in the app's languages,
@@ -12763,6 +12776,33 @@ def wait_words(delta: timedelta) -> str:
     return _n("in {n} month", "in {n} months", months)
 
 
+CARD_HINT_WORDS = 12  # D258: a hint shows at most this many words of the answer
+
+
+def card_hint(back: str) -> str:
+    """D258: a hint for a card's answer, each word's first letter and a line for each
+    letter after it ("The product" -> "T__ p______"), digits and signs kept. Maths is not
+    hinted: the words before the first formula only, none when the answer starts with one.
+    Rejected: the answer's first words in full, which give away a short answer whole."""
+    text = " ".join(back.split())
+    cut = min((i for i in (text.find("$"), text.find("\\")) if i >= 0), default=-1)
+    if cut >= 0:
+        text = text[:cut].strip()
+    words = text.split(" ") if text else []
+    hinted = []
+    for word in words[:CARD_HINT_WORDS]:
+        seen = False
+        letters = []
+        for ch in word:  # each run of letters keeps its first: "det(A" -> "d__(A"
+            letters.append("_" if ch.isalpha() and seen else ch)
+            seen = ch.isalpha()
+        hinted.append("".join(letters))
+    if len(words) > CARD_HINT_WORDS:
+        hinted.append("…")
+    hint = " ".join(hinted)
+    return hint if "_" in hint else ""  # nothing hidden is no hint
+
+
 def _card_dict(card: flashcards.Card, now: datetime) -> dict:
     due = datetime.fromisoformat(card.due) if card.due else None
     return {
@@ -12816,6 +12856,101 @@ def _card_groups(cards: list[flashcards.Card], now: datetime, zone: ZoneInfo) ->
         }
         for g in ordered
     ]
+
+
+# D257 (the owner, 2026-12-16: "test themselves as a mini-game, maybe we can make more mini-games!"):
+# Match, the first mini-game. Up to MATCH_PAIRS of the student's own flashcards, their questions and
+# answers shuffled in two columns, to pair against the clock; a wrong pair adds MATCH_PENALTY seconds.
+# Cards already reviewed come first (a game of what was learned), new ones fill in; a side longer than
+# MATCH_SIDE_MOST characters is no tile. A round needs MATCH_LEAST pairs. Pairing an answer seen beside
+# others is recognition, not recall: a round changes no card's memory, and gives no points (the league
+# counts recall and sessions, D249, D158); its best time per course is kept.
+MATCH_PAIRS = 6
+MATCH_LEAST = 3
+MATCH_SIDE_MOST = 90
+MATCH_PENALTY = 5.0
+
+
+def _match_usable(cards: Sequence[flashcards.Card]) -> list[flashcards.Card]:
+    """The cards a round of Match can show: both sides short enough for a tile, each answer once."""
+    out, backs, fronts = [], set(), set()
+    for c in cards:
+        front, back = " ".join(c.front.split()), " ".join(c.back.split())
+        if not front or not back or len(front) > MATCH_SIDE_MOST or len(back) > MATCH_SIDE_MOST:
+            continue
+        if back.casefold() in backs or front.casefold() in fronts:
+            continue
+        backs.add(back.casefold())
+        fronts.add(front.casefold())
+        out.append(c)
+    return out
+
+
+def match_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
+) -> dict:
+    """A round of Match (D257): the courses with enough cards to play, the one chosen (the first
+    when none is), its tiles in two shuffled columns, each tile's pair a random key, and the best
+    time on it so far."""
+    now = now or datetime.now(UTC)
+    every = flashcards.of(_store(store), subscription.token)
+    by_course: dict[str, list[flashcards.Card]] = {}
+    for c in every:
+        by_course.setdefault(c.course, []).append(c)
+    playable = {name: _match_usable(cs) for name, cs in by_course.items()}
+    courses = [name for name, cs in playable.items() if len(cs) >= MATCH_LEAST]
+    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
+    chosen = chosen or (courses[0] if courses else "")
+    pool = playable.get(chosen, [])
+    rng = random.Random(secrets.randbits(64))
+    seen = [c for c in pool if c.reps]
+    rng.shuffle(seen)
+    fresh = [c for c in pool if not c.reps]
+    rng.shuffle(fresh)
+    picked = (seen + fresh)[:MATCH_PAIRS]
+    keys = [secrets.token_hex(4) for _ in picked]
+    fronts = [{"key": k, "text": c.front} for k, c in zip(keys, picked, strict=True)]
+    backs = [{"key": k, "text": c.back} for k, c in zip(keys, picked, strict=True)]
+    rng.shuffle(fronts)
+    rng.shuffle(backs)
+    games = (subscription.options.get("games") or {}).get("match") or {}
+    best = (games.get(course_key(chosen)) or {}).get("best") if chosen else None
+    return {
+        "course": chosen,
+        "courses": courses,
+        "fronts": fronts,
+        "backs": backs,
+        "pairs": len(picked),
+        "ready": len(picked) >= MATCH_LEAST,
+        "best": best,
+        "penalty": MATCH_PENALTY,
+        "least": MATCH_LEAST,
+    }
+
+
+def finish_match(
+    subscription: Subscription, course: str, seconds: float, mistakes: int, pairs: int
+) -> tuple[Subscription, dict]:
+    """A round of Match played (D257): its score, the seconds plus MATCH_PENALTY a wrong pair, kept
+    as the course's best when lower; the rounds played counted. Returns the plan and the score, the
+    best and whether it is a new one."""
+    if not course.strip():
+        raise InvalidInput(_("choose a course to play"))
+    if not (MATCH_LEAST <= pairs <= MATCH_PAIRS) or not (0 < seconds < 3600) or not (0 <= mistakes < 1000):
+        raise InvalidInput(_("this round could not be counted"))
+    score = round(seconds + MATCH_PENALTY * mistakes, 1)
+    games = dict(subscription.options.get("games") or {})
+    match = dict(games.get("match") or {})
+    key = course_key(course)
+    entry = dict(match.get(key) or {})
+    before = entry.get("best")
+    new_best = before is None or score < float(before)
+    entry["best"] = score if before is None or new_best else float(before)
+    entry["played"] = int(entry.get("played", 0)) + 1
+    match[key] = entry
+    games["match"] = match
+    changed = replace(subscription, options={**subscription.options, "games": games})
+    return changed, {"score": score, "best": entry["best"], "new_best": new_best, "played": entry["played"]}
 
 
 def cards_view(
@@ -12872,7 +13007,7 @@ def card_review_view(
     week: str = "",
     topic: str = "",
 ) -> dict:
-    """The next card to review, with when it would come back after each answer; with
+    """The next card to review, with its four answers and a hint (D258); with
     a course and a week, the next of that week's cards to practise (D87); with a course
     and a topic, of that topic's (D239)."""
     now = now or datetime.now(UTC)
@@ -12907,23 +13042,25 @@ def card_review_view(
         "today": flashcards.reviewed_today(where, subscription.token, now, zone),
         "card": None,
     }
+    # D249: the day's points from cards; since D258 on every card too, and whether the last
+    # answer earned one (the day's answers still within the day's most).
+    today = now.astimezone(zone).date()
+    first = datetime.combine(today, time(0, 0), tzinfo=zone)
+    answered = flashcards.answered_by_day(where, subscription.token, zone, since=first).get(today)
+    view["points_today"] = min(answered[0], CARD_POINTS_A_DAY) if answered else 0
+    view["points_most"] = CARD_POINTS_A_DAY
+    view["earned_last"] = answered is not None and answered[0] <= CARD_POINTS_A_DAY
     if waiting:
         card = waiting[0]
         view["card"] = _card_dict(card, now)
-        view["options"] = []
-        model = flashcards.model_for(where, subscription.token)
-        for grade in CARD_GRADES:
-            _after, due, _elapsed = flashcards.schedule(card, flashcards.GRADES[grade], now, model)
-            view["options"].append({"grade": grade, "when": wait_words(due - now)})
+        view["hint"] = card_hint(card.back)
+        # D258: the four answers without when each brings the card back (the owner: the
+        # student does not need to know); the model still schedules each as before.
+        view["options"] = [{"grade": grade} for grade in CARD_GRADES]
     else:
         later = flashcards.next_due(where, subscription.token, now, course)
         view["next"] = wait_words(later - now) if later else None
-        # D249: the day's points from cards, and the day's cards shared in one tap.
-        today = now.astimezone(zone).date()
-        first = datetime.combine(today, time(0, 0), tzinfo=zone)
-        answered = flashcards.answered_by_day(where, subscription.token, zone, since=first).get(today)
-        view["points_today"] = min(answered[0], CARD_POINTS_A_DAY) if answered else 0
-        view["points_most"] = CARD_POINTS_A_DAY
+        # D249: the day's cards shared in one tap.
         view["can_share"] = bool(answered) and social.get_profile(where, subscription.token) is not None
         view["shared"] = _cards_post_of(where, subscription.token, today) is not None
     return view
@@ -13165,6 +13302,8 @@ def card_maker_view(
     topic: str | None = None,
     file_title: str = "",
     chosen: Sequence[str] = (),
+    feature: str = "cards",
+    cap: float | None = None,
 ) -> dict:
     """The page that makes flashcards from notes (D84): the text (pasted, or a note's),
     and the cards read from it for the student to pick. By rules; by the model too
@@ -13226,12 +13365,13 @@ def card_maker_view(
                 _store(store),
                 subscription.token,
                 model,
-                "cards",
+                feature,
                 system=system,
                 prompt=prompt,
                 schema=_ai.MATERIALS_SCHEMA,
                 max_tokens=_ai.MATERIALS_MAX_TOKENS,
                 now=now,
+                cap=cap,
             )
             weeks_of = {t["id"]: t["monday"] for t in topics}
             titles = {t["id"]: t["title"] for t in topics}
@@ -13245,12 +13385,13 @@ def card_maker_view(
                 _store(store),
                 subscription.token,
                 model,
-                "cards",
+                feature,
                 system=system,
                 prompt=prompt,
                 schema=_ai.CARDS_SCHEMA,
                 max_tokens=_ai.CARDS_MAX_TOKENS,
                 now=now,
+                cap=cap,
             )
             written = [(f, b, "", "") for f, b in (_ai.cards_from_answer(data) if data else [])]
             titled = _ai.notes_title(data)
@@ -13263,12 +13404,13 @@ def card_maker_view(
                 _store(store),
                 subscription.token,
                 model,
-                "cards-check",
+                f"{feature}-check",
                 system=system,
                 prompt=prompt,
                 schema=_ai.CHECK_SCHEMA,
                 max_tokens=_ai.CHECK_MAX_TOKENS,
                 now=now,
+                cap=cap,
             )
             kept_ai = _ai.checked_cards(verdicts, pairs)
             if kept_ai is not None:
@@ -13491,6 +13633,203 @@ def add_made_cards(
         )
         added += len(_flash(call))
     return added
+
+
+# D260: cards and summaries on their own. After a course's files are read from Moodle (D211, D259),
+# its latest week taught with files gets a summary (by the plan's model, Haiku 5.5) and cards (by
+# the cards' model, D248), for a student who said yes to AI; again only when that week's files
+# change. A classmate's of the same files is given again without a call (`file_summaries`,
+# `file_cards`), so a class pays once a week a course.
+AUTO_SHARE = 0.5  # made on their own only while the month's AI spending is under half its cap
+AUTO_WEEKS_A_DAY = 4  # a plan's weeks given cards and a summary on their own in a day, at most
+
+
+def _summary_key(system: str, files_sign: str) -> str:
+    return hashlib.sha256(
+        "\x1f".join([files_sign, hashlib.sha256(system.encode()).hexdigest()]).encode()
+    ).hexdigest()
+
+
+def _kept_summary(where: Store, key: str) -> dict | None:
+    with where.connection() as db:
+        row = db.execute("SELECT summary FROM file_summaries WHERE key = ?", (key,)).fetchone()
+    if row is None:
+        return None
+    try:
+        kept = json.loads(row[0])
+    except ValueError:
+        return None
+    return kept if isinstance(kept, dict) else None
+
+
+def _latest_taught_week(
+    store: str | os.PathLike, subscription: Subscription, course: str, now: datetime
+) -> str:
+    """The latest Monday, today's week's included, that a course's files read from Moodle are on."""
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    weeks = set()
+    for f in course_texts(store, subscription, course):
+        if not f["text"].strip() or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(f["week"] or "")):
+            continue  # a file of the whole course, or of exam practice, is no week's
+        if date.fromisoformat(f["week"]) <= today:
+            weeks.add(f["week"])
+    return max(weeks) if weeks else ""
+
+
+def study_on_its_own(
+    store: str | os.PathLike,
+    token: str,
+    index: int,
+    now: datetime | None = None,
+    *,
+    cards_model: _ai.Provider | None = None,
+    summary_model: _ai.Provider | None = None,
+) -> dict:
+    """D260: a course's latest week taught with files, summarised and turned into cards, on their
+    own, for a student who said yes to AI: the cards checked (D138) and added to the week's deck,
+    those already there by their question left out. Nothing when the week's files are those last
+    used, past `AUTO_WEEKS_A_DAY` weeks in a day, or past `AUTO_SHARE` of the month's cap; what
+    could not be made is tried again at the next reading. Returns what was made."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    subscription = load_subscription(store, token)
+    if subscription is None or not ai_on(subscription):
+        return {}
+    names = topic_courses(subscription)
+    if not 0 <= index < len(names):
+        return {}
+    course = names[index]
+    week = _latest_taught_week(store, subscription, course, now)
+    if not week:
+        return {}
+    every = course_materials(store, subscription, course, week)
+    files = [x["key"] for x in every["sources"] if x.get("moodle")]
+    materials = course_materials(store, subscription, course, week, files) if files else every
+    sign = materials["files_sign"]
+    if not sign:
+        return {}
+    study = subscription.options.get("auto_study") or {}
+    before = (study.get(course_key(course)) or {}).get(week) or {}
+    if before.get("sign") == sign:
+        return {}
+    day_ago = now - timedelta(days=1)
+    made_today = sum(
+        1
+        for weeks in study.values()
+        for entry in (weeks or {}).values()
+        if entry.get("at") and datetime.fromisoformat(entry["at"]) > day_ago
+    )
+    if made_today >= AUTO_WEEKS_A_DAY:
+        return {}
+    cap = _ai.monthly_cap() * AUTO_SHARE
+    language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
+    label = _("week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
+    # The week's summary: a classmate's of the same files, or one call.
+    summary_key = str(before.get("summary") or "")
+    writer = summary_model or _ai.plan_from_env()
+    summarised = False
+    if writer is not None:
+        system, prompt = _ai.summary_prompt(materials["text"], language, course, label)
+        key = _summary_key(system, sign)
+        if _kept_summary(where, key) is not None:
+            with where.connection() as db:
+                db.execute("UPDATE file_summaries SET uses = uses + 1 WHERE key = ?", (key,))
+            summary_key, summarised = key, True
+        else:
+            data = _ai.ask(
+                where,
+                token,
+                writer,
+                "auto-summary",
+                system=system,
+                prompt=prompt,
+                schema=_ai.SUMMARY_SCHEMA,
+                max_tokens=_ai.SUMMARY_MAX_TOKENS,
+                now=now,
+                cap=cap,
+            )
+            made = _ai.summary_from_answer(data)
+            if made is not None:
+                with where.connection() as db:
+                    db.execute(
+                        "INSERT OR REPLACE INTO file_summaries (key, token, model, summary, created, uses)"
+                        " VALUES (?, ?, ?, ?, ?, 0)",
+                        (key, token, writer.model, json.dumps(made, ensure_ascii=False), now.isoformat()),
+                    )
+                summary_key, summarised = key, True
+    # The week's cards: the card maker's own way (D101, D138, D248), on the week's files alone.
+    view = card_maker_view(
+        store,
+        subscription,
+        course=course,
+        from_course=True,
+        of_week=week,
+        use_ai=True,
+        chosen=files,
+        now=now,
+        provider=cards_model,
+        feature="auto-cards",
+        cap=cap,
+    )
+    written = [c for c in view["candidates"] if c["kind"] == "ai"]
+    have = {" ".join(c.front.casefold().split()) for c in flashcards.of(where, token, course)}
+    new = [c for c in written if " ".join(c["front"].casefold().split()) not in have]
+    added = (
+        add_made_cards(
+            store,
+            subscription,
+            course,
+            [c["front"] for c in new],
+            [c["back"] for c in new],
+            [str(i) for i in range(len(new))],
+            now=now,
+            week=week,
+            weeks=[c["week"] or week for c in new],
+            topics=[c["topic"] for c in new],
+        )
+        if new
+        else 0
+    )
+    whole = (summarised or writer is None) and (view["ai_used"] or view["ai_shared"])
+    entry = {
+        # The files' sign once both are made: what failed (the cap, the model) is tried again.
+        "sign": sign if whole else str(before.get("sign") or ""),
+        "summary": summary_key,
+        "cards": int(before.get("cards") or 0) + added,
+        "at": now.astimezone(UTC).isoformat(timespec="seconds"),
+    }
+
+    def keep(current: Subscription) -> Subscription:
+        kept = dict(current.options.get("auto_study") or {})
+        kept[course_key(course)] = {**(kept.get(course_key(course)) or {}), week: entry}
+        return replace(current, options={**current.options, "auto_study": kept})
+
+    update_subscription(store, token, keep)
+    log_event(store, token, "auto study", f"{added} cards, summary {'yes' if summarised else 'no'}")
+    return {"week": week, "summary": summarised, "cards": added}
+
+
+def week_summary(store: str | os.PathLike, subscription: Subscription, course: str, week: str) -> dict | None:
+    """D260: the summary and the cards made on their own for a course's week, as its page shows
+    them; None when none was made."""
+    entry = ((subscription.options.get("auto_study") or {}).get(course_key(course)) or {}).get(week) or {}
+    kept = _kept_summary(_store(store), str(entry.get("summary") or "")) if entry.get("summary") else None
+    if kept is None and not entry.get("cards"):
+        return None
+    return {
+        "overview": (kept or {}).get("overview", ""),
+        "points": (kept or {}).get("points", []),
+        "words": (kept or {}).get("words", []),
+        "cards": int(entry.get("cards") or 0),
+        "week": week,
+    }
+
+
+def week_summaries(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, dict]:
+    """D260: each week of a course with a summary or cards made on their own, by its Monday."""
+    weeks = (subscription.options.get("auto_study") or {}).get(course_key(course)) or {}
+    found = {w: week_summary(store, subscription, course, w) for w in weeks}
+    return {w: s for w, s in found.items() if s is not None}
 
 
 REPORT_REASONS = social.REPORT_REASONS
@@ -18069,6 +18408,17 @@ RECAP_FONTS = ("sans", "mono", "serif")
 RECAP_CURVE_LEAST = 3  # answers with a chance before the curve says something
 
 
+def _rounded_parts(values: Sequence[float]) -> list[int]:
+    """Whole numbers that add up to the rounded sum of `values`, each as close to its value as
+    that allows: largest remainders first (AUDIT 184)."""
+    total = round(sum(values))
+    parts = [math.floor(v) for v in values]
+    order = sorted(range(len(values)), key=lambda i: (-(values[i] - parts[i]), i))
+    for i in order[: max(0, total - sum(parts))]:
+        parts[i] += 1
+    return parts
+
+
 def day_recap(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
 ) -> dict:
@@ -18130,15 +18480,20 @@ def day_recap(
         c["added"] += r["added"]
     answers = len(rows)
     recalled = sum(r["recalled"] for r in rows)
+    ordered = sorted(by_course.items(), key=lambda kv: (-kv[1]["answers"], kv[0].casefold()))
+    # AUDIT 184: each course's days and share rounded so that they add up to the day's (+3 and +3
+    # under a total of +5 was each rounded on its own).
+    days = _rounded_parts([c["added"] for _name, c in ordered])
+    shares = _rounded_parts([100 * c["answers"] / answers for _name, c in ordered]) if answers else []
     courses = [
         {
             "course": name,
             "answers": c["answers"],
             "recalled": c["recalled"],
-            "added": round(c["added"]),
-            "share": round(100 * c["answers"] / answers) if answers else 0,
+            "added": days[i],
+            "share": shares[i] if answers else 0,
         }
-        for name, c in sorted(by_course.items(), key=lambda kv: (-kv[1]["answers"], kv[0].casefold()))
+        for i, (name, c) in enumerate(ordered)
     ]
     hard = [r for r in rows if r["recalled"] and r["chance"] is not None]
     hardest = min(hard, key=lambda r: r["chance"]) if hard else None
@@ -19430,6 +19785,7 @@ def moodle_key_view(subscription: Subscription) -> dict:
         "page": f"{site}{MOODLE_KEY_PAGE}" if site else None,
         "site": bool(site),
         "words": moodle_key_words(),  # AUDIT 139
+        "last": moodle_last_look(subscription) if linked else "",  # D259
     }
 
 
@@ -19685,7 +20041,8 @@ def find_moodle_courses(
         "courses": courses[:MOODLE_LIST_MOST],
     }
     linked = dict(options.get("moodle_courses") or {})
-    open_names = [c for c in topic_courses(subscription) if course_key(c) not in linked]
+    declined = set(options.get("moodle_declined") or ())  # D259: unlinked by the student, left so
+    open_names = [c for c in topic_courses(subscription) if course_key(c) not in {*linked, *declined}]
     taken = {int(e["id"]) for e in linked.values() if str(e.get("site")) == site}
     offered = [(c["id"], f"{c['name']} {c['short']}") for c in courses if c["id"] not in taken]
     for name, number in _studyplan.match_courses(open_names, offered).items():
@@ -19884,6 +20241,94 @@ def moodle_due(subscription: Subscription, now: datetime | None = None) -> list[
         if not seen or now - max(seen) >= MOODLE_REREAD:
             out.append(index)
     return out
+
+
+# D259: Moodle on its own. The server looks at each student's Moodle by itself, the app open or not:
+# once a day it reads again the list of their courses there (a course enrolled in later, the next
+# semester's, is linked by its name and planned), and it reads again the courses planned from Moodle
+# that were not looked at for a day (D214, which waited for the student to open the app).
+MOODLE_ROUND = timedelta(hours=1)  # how often the server goes through the plans with a Moodle key
+MOODLE_FIND_EVERY = timedelta(days=1)  # how often the list of a student's courses on Moodle is read
+
+
+@dataclass(frozen=True)
+class MoodleRound:
+    """What one plan's look at Moodle queues: the courses to read for the first time, those to
+    read again, and the plan's language, for the words the reading keeps."""
+
+    token: str
+    first: list[int]
+    again: list[int]
+    lang: str
+
+
+def moodle_round(
+    store: str | os.PathLike, now: datetime | None = None, *, call: Callable[..., object] | None = None
+) -> list[MoodleRound]:
+    """D259: for each plan with a Moodle key, what to read now. The list of its courses on Moodle
+    is read again once a day (`find_moodle_courses`; a course the student unlinked stays so); a
+    course linked and never planned from Moodle is read for the first time (one Moodle refused, or
+    whose reading stopped, again a day later: its files may be there now), and one planned and not
+    looked at for a day again. Moodle refusing the list leaves the courses already planned
+    to be looked at as before; the refusal is the next tap's to say."""
+    now = now or datetime.now(UTC)
+    out = []
+    for token in _store(store).tokens():
+        subscription = load_subscription(store, token)
+        if subscription is None or not moodle_key_view(subscription)["linked"]:
+            continue
+        listed = (subscription.options.get("moodle_list") or {}).get("at")
+        if not listed or now - datetime.fromisoformat(listed) >= MOODLE_FIND_EVERY:
+            # A refusal, or the student's own edit at the same moment: the list waits for the next look.
+            with contextlib.suppress(ServiceError, Conflict):
+                subscription = (
+                    update_subscription(
+                        store, token, lambda current: find_moodle_courses(current, call=call, now=now)
+                    )
+                    or subscription
+                )
+        plans = subscription.options.get("study_plans") or {}
+        linked = subscription.options.get("moodle_courses") or {}
+        reading = _readings(store, token)
+        first = [
+            index
+            for index, name in enumerate(topic_courses(subscription))
+            if course_key(name) in linked
+            and not plans.get(course_key(name))
+            and _moodle_waits(reading.get(course_key(name)), now)
+        ]
+        again = moodle_due(subscription, now)
+        if first or again:
+            lang = str(subscription.options.get("lang") or current_language())
+            out.append(MoodleRound(token, first, again, lang))
+    return out
+
+
+def _moodle_waits(row: dict | None, now: datetime) -> bool:
+    """D259: a course never read, or one Moodle refused (nothing there yet) or whose reading
+    stopped, a day ago or more; not one being read."""
+    if row is None:
+        return True
+    at = datetime.fromisoformat(row["at"]) if row.get("at") else now
+    state = _reading_state(row, now) or {}
+    return (bool(row.get("error")) or bool(state.get("stopped"))) and now - at >= MOODLE_FIND_EVERY
+
+
+def moodle_last_look(subscription: Subscription) -> str:
+    """D259: when the courses planned from Moodle were last looked at, in words ("" for never)."""
+    plans = subscription.options.get("study_plans") or {}
+    linked = subscription.options.get("moodle_courses") or {}
+    seen = [
+        datetime.fromisoformat(v)
+        for key, plan in plans.items()
+        if key in linked
+        for v in ((plan or {}).get("read"), (plan or {}).get("checked"))
+        if v
+    ]
+    if not seen:
+        return ""
+    when = max(seen).astimezone(_zone(subscription.options["tz"]))
+    return _("{day}, {time}", day=format_date(when.date(), "day_month"), time=when.strftime("%H:%M"))
 
 
 def queue_moodle_course(store: str | os.PathLike, token: str, index: int, now: datetime) -> None:

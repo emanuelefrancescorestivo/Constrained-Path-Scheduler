@@ -78,6 +78,10 @@ def test_a_day_counts_answers_recalls_memory_days_and_its_hardest_recall(day):
     )
     assert len(answered) == 7 and all(a.chance is not None and 0 < a.chance < 1 for a in answered)
     assert recap["added"] == round(sum(a.added for a in answered)) and recap["added"] > 0
+    # AUDIT 184: the courses' days add up to the day's, each rounded by its largest remainder.
+    assert sum(c["added"] for c in recap["courses"]) == recap["added"]
+    assert service._rounded_parts([2.6, 2.6]) == [3, 2] and service._rounded_parts([]) == []
+    assert service._rounded_parts([100 / 3] * 3) == [34, 33, 33]
     assert all(a.added == 0 for a in answered if not a.recalled)  # a lapse adds nothing
     hardest = min((a for a in answered if a.recalled), key=lambda a: a.chance)
     assert recap["hardest"] == {

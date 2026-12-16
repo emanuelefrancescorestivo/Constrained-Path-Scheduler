@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{# D257: Match, the first mini-game: the student's own flashcards, questions and answers in two
+   shuffled columns, paired against the clock (play.js). A round changes no card's memory and gives
+   no points; its best time per course is kept. #}
+{% block title %}{{ _("Match") }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("Match") }}</h1>
+  <p>{{ _("Pair each question with its answer, against the clock. A wrong pair adds {n} seconds.", n=view.penalty | int) }}</p>
+</div>
+{% if view.courses | length > 1 %}
+<nav class="seg-links match-courses" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/match?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
+{% endif %}
+{% if view.ready %}
+<section class="card match" data-match data-post="/p/{{ token }}/play/match" data-course="{{ view.course }}" data-pairs="{{ view.pairs }}" data-penalty="{{ view.penalty }}">
+  <p class="match-bar"><span><b data-match-time>0.0</b> s</span><span>{{ _("Mistakes") }} <b data-match-mistakes>0</b></span>{% if view.best is not none %}<span>{{ _("Your best") }} <b>{{ "%.1f" | format(view.best) }}</b> s</span>{% endif %}</p>
+  <div class="match-grid">
+    <div class="match-col">{% for f in view.fronts %}<button type="button" class="match-tile" data-side="front" data-pair="{{ f.key }}">{{ f.text | maths }}</button>{% endfor %}</div>
+    <div class="match-col">{% for b in view.backs %}<button type="button" class="match-tile is-answer" data-side="back" data-pair="{{ b.key }}">{{ b.text | maths }}</button>{% endfor %}</div>
+  </div>
+  <div class="match-end" data-match-end hidden>
+    <p class="match-score"><b data-match-score></b> s</p>
+    <p class="match-new" data-match-new hidden>{{ _("A new best!") }}</p>
+    <p class="muted" data-match-before hidden>{{ _("Your best") }}: <b data-match-best></b> s</p>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/match?course={{ view.course | urlencode }}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/cards/review?course={{ view.course | urlencode }}">{{ _("Review your cards") }}</a></p>
+  </div>
+  <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
+</section>
+<p class="hint">{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
+{% else %}
+<section class="card empty">
+  <b>{{ _("Not enough cards to play yet") }}</b>
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

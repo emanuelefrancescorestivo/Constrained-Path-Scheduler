@@ -38,6 +38,13 @@ def test_only_the_explaining_pages_move_with_the_scroll():
         assert ':root:not([data-motion="reduce"])' in selector, selector
 
 
+def test_over_a_sky_the_bar_turns_as_the_sky_scrolls_away():
+    # AUDIT 182: in the page's first 28 px the sidebar's head went from sky blue to grey at once.
+    ranges = {sel: re.search(r"animation-range\s*:\s*([^;]+)", body) for sel, body in _rules()}
+    assert ranges[":root body[data-sky] .topbar"].group(1).strip() == "0 96px"
+    assert ranges[":root body[data-sky].has-sidebar > .topbar"].group(1).strip() == "0 240px"
+
+
 def test_pages_fade_into_each_other_without_moving():
     frames = re.search(r"@keyframes vt-in\s*\{([^}]*)\}", PLAIN).group(1)
     assert "opacity" in frames and "transform" not in frames and "translate" not in frames

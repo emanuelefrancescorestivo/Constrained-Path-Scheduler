@@ -1839,3 +1839,33 @@ the app kept them so, and the page escaped them again. Status: fixed: the names 
 the courses, and a list kept before is read as text when shown; a test lists "Ethics &amp; Philosophy of AI" and
 finds "Ethics & Philosophy of AI".
 
+**182. On a laptop the sidebar's head jumped from the sky to its colour.** Found on 2026-12-16 from the owner's two
+screenshots ("when I scroll it instantly goes from background to white"). D255 let the top bar show the sky at the
+top of the page and turn to glass in the page's first 28 px of scrolling; on a laptop the top bar is the sidebar's
+head, which until then kept the sidebar's colour, so a little scrolling turned it from sky blue to grey at once.
+Status: fixed: over a sky the top bar turns over 96 px, and the sidebar's head over 240 px, about the sky's band,
+into the sidebar's colour. Checked in Chromium at 1280 px; a test reads the two ranges.
+
+**183. On a phone the front page's words stood 10 px from the screen's edge.** Found on 2026-12-16 when the owner
+asked to fix the front page's padding. The phones' margins of the app's pages (10 px to a card, 14 px inside it) were
+written for every page, the front page's too, whose words are not in cards; and its pictures' caption sat 168 px
+above the story. Status: fixed: the front page keeps 20 px on a phone, and the hero's foot is 32 px (16 px on a phone);
+its pictures were taken again from the current app (`benchmarks/landing_shots.mjs`), and Today's "Edit Today" stands in
+line with the greeting. Checked in Chromium at 393 px and 1280 px.
+
+**184. The day's recap: each course's memory days did not add up to the day's.** Found on 2026-12-16 while taking the
+deck's pictures: a recap card said Algebra +3, Analysis +3, total +5. Each course's days, and each course's share of
+the answers, were rounded on their own. Status: fixed: they are rounded together, by the largest remainders, so they
+add up to the day's (`_rounded_parts`); a test adds them up.
+
+**185. The front page's headline cut the tail of its "y".** Found on 2026-12-16 from the owner's screenshot ("the y
+is cut off"). The headline takes the field's colours through `background-clip: text`, which paints inside the
+heading's box only; at a line height of 1.02 the descenders of its last line ("your") reach below that box and were
+left unpainted. Status: fixed: the box reaches 0.2 em further down and up, taken back from its margins, so the words
+below stay where they were. Checked in Chromium at 393 px and 1280 px, in English and Italian.
+
+**186. A stop after a formula could fall alone onto the next line.** Found on 2026-12-16 checking the week's summaries
+at 393 px for the owner ("make sure the mathematics is well rendered in LaTeX in the summaries too"): "for every
+$g$." broke between the formula and its full stop, the "." alone on a line; cards were drawn the same way. Status:
+fixed: a formula and the stops or brackets right after it are kept on one line (`.math-glue`); a test types one.
+

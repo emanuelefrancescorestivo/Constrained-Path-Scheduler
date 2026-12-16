@@ -161,7 +161,8 @@ def test_the_page_lists_topics_and_its_ticks_move_and_delete(web, tmp_path):
         data={"course": COURSE, "topic": "Groups", "grade": "good"},
         follow_redirects=False,
     )
-    assert answered.headers["location"].endswith("&topic=Groups")
+    # The topic's cards go on; D258 adds the run of answers recalled and the point just earned.
+    assert answered.headers["location"].endswith("&topic=Groups&combo=1&gain=1")
     moved = web.post(
         f"/p/{sub.token}/cards/manage",
         data={"course": COURSE, "action": "move", "topic": "Rings", "card": [b.id]},

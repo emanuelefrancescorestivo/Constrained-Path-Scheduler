@@ -7,7 +7,7 @@
 <p class="back"><a href="/p/{{ token }}/focus">{{ _("Focus") }}</a></p>
 <div class="page-title title-row">
   <h1>{{ _("Flashcards") }}</h1>
-  {% if view.waiting %}<div class="title-actions"><a class="btn btn-primary btn-sm" href="/p/{{ token }}/cards/review" data-tour="cards-review">{{ _n("Review {n} card", "Review {n} cards", view.waiting) }}</a></div>{% endif %}
+  <div class="title-actions">{% if view.waiting %}<a class="btn btn-primary btn-sm" href="/p/{{ token }}/cards/review" data-tour="cards-review">{{ _n("Review {n} card", "Review {n} cards", view.waiting) }}</a>{% endif %}<a class="btn btn-tinted btn-sm" href="/p/{{ token }}/play/match">{{ _("Play Match") }}</a></div>
 </div>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}

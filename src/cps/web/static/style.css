@@ -2295,6 +2295,10 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
     background-size: 150% 100%;
     -webkit-background-clip: text; background-clip: text; color: transparent;
     animation: sheen 16s ease-in-out infinite alternate;
+    /* AUDIT 185: the colour is painted inside the heading's box only, and at a line height of 1.02
+       a "y" or a "g" of the last line reaches below it: its tail was cut. The box reaches 0.2 em
+       further down and up, the same taken back from its margins, so nothing else moves. */
+    padding-block: 0.2em; margin-block: -0.2em;
   }
 }
 @keyframes sheen { to { background-position: 100% 0; } }
@@ -5721,7 +5725,7 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 /* D155: Edit Today. The button sits with the greeting; the list is a phone's settings, each
    widget a row with its switch. */
 .hello { position: relative; }
-.hello-edit { margin-top: 6px; }
+.hello-edit { margin-top: 6px; margin-left: -12px; }  /* its words in line with the greeting, not its padding */
 .widget-list > li { padding: 0; }
 .widget-list .widget-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; cursor: pointer; }
 .widget-list .widget-row .grow { flex: 1 1 auto; min-width: 0; }
@@ -8068,10 +8072,16 @@ html:not(.can-point) [data-point-start] { display: none; }
   :root body[data-sky] .topbar {
     animation: bar-over-sky linear both;
     animation-timeline: scroll(root block);
-    animation-range: 0 28px;
+    animation-range: 0 96px;
   }
   @keyframes bar-over-sky {
     from { background-color: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+  /* AUDIT 182: over 96 px above, not 28, so the sky gives way to the glass as the page moves rather than
+     at once (the owner: "it instantly goes from background to white"); on a laptop the sidebar's head,
+     the top bar there, over the sky's band, into the sidebar's own colour under it. */
+  @media (min-width: 1100px) {
+    :root body[data-sky].has-sidebar > .topbar { animation-range: 0 240px; }
   }
 }
 /* A fold's head inside a card keeps no space of its own at the card's edges, over the card's
@@ -8104,3 +8114,101 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
   /* A page's line under its title clear of the garden's sprout in the corner (D73), not written over it. */
   .page-title > p { padding-right: 52px; }
 }
+
+
+/* -- D257: Match, the first mini-game --------------------------------------------------------------- */
+.match-courses { margin: 0 0 14px; }
+.match-bar { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.match-bar b { color: var(--text); }
+.match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.match-grid[hidden] { display: none; }
+.match-col { display: grid; gap: 10px; align-content: start; }
+.match-tile {
+  min-height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius, 14px);
+  background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, opacity 0.25s, transform 0.15s;
+}
+.match-tile.is-answer { background: var(--surface-2); }
+.match-tile.is-picked { border-color: var(--accent); background: var(--accent-soft); }
+.match-tile.is-done { opacity: 0; transform: scale(0.96); pointer-events: none; }
+.match-tile.is-wrong { animation: match-shake 0.3s; border-color: var(--accent); }
+@keyframes match-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.match-end { display: grid; gap: 6px; justify-items: center; text-align: center; margin-top: 8px; }
+.match-score b { font-family: var(--font-display); font-size: 2.1rem; }
+.match-new { color: var(--accent-ink); font-weight: 650; }
+
+/* -- D258: the review as a game's screen ------------------------------------------------------------ */
+/* The way back, how far through, the day's points; the card fills the rest of the screen, its
+   question in the middle and the answers at the thumb. Values are the sheet's own (D222's ratchet). */
+main.site:has(.flashcard-full) { display: flex; flex-direction: column; min-height: calc(100dvh - var(--topbar) - 24px); padding-bottom: 16px; }
+@media (max-width: 900px) {
+  /* Above the tab bar, which stands over the page's foot. */
+  body.has-tabs main.site:has(.flashcard-full) { min-height: calc(100dvh - var(--topbar) - var(--tabbar) - env(safe-area-inset-bottom)); padding-bottom: 12px; }
+}
+.flashcard-full summary::before { content: none; }
+.review-bar { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
+.review-back { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); flex: none; }
+.review-back svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.review-progress { flex: 1; min-width: 0; height: 12px; border: 0; border-radius: 999px; background: var(--fill-3); overflow: hidden; appearance: none; }
+.review-progress::-webkit-progress-bar { background: var(--fill-3); border-radius: 999px; }
+.review-progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; transition: inline-size 0.5s var(--ease-out); }
+.review-progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+.review-points { position: relative; display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--accent-ink); font-weight: 750; font-variant-numeric: tabular-nums; flex: none; }
+.review-points svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.review-points.is-gained b { animation: points-bump 0.5s var(--ease-out); display: inline-block; }
+.review-plus { position: absolute; right: 0; top: -2px; font-size: 1.05rem; font-weight: 800; color: var(--accent-ink); pointer-events: none; animation: points-fly 0.9s var(--ease-out) both; }
+@keyframes points-bump { 40% { transform: scale(1.45); } }
+@keyframes points-fly { from { opacity: 1; transform: translateY(0) scale(1.2); } to { opacity: 0; transform: translateY(-28px) scale(0.9); } }
+.review-combo { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 0 10px; color: var(--accent-ink); font-weight: 750; animation: rise 0.35s var(--ease-out) both; }
+.review-combo svg { width: 20px; height: 20px; fill: var(--accent-soft); stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.review-combo.is-milestone { font-size: 1.25rem; animation: combo-pop 0.6s var(--ease-out) both; }
+@keyframes combo-pop { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.18); } 100% { transform: scale(1); } }
+.flashcard-full { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 20px; margin: 0; }
+.flashcard-full .flash-course { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.flashcard-full .flash-front { margin: auto 0; padding: 12px 0; font-size: clamp(1.45rem, 3.2vw, 1.9rem); line-height: 1.3; text-align: center; }
+.flashcard-full .flash-answer { margin-top: auto; }
+.flashcard-full .flash-answer[open] { margin-top: 0; }
+.flashcard-full .flash-show { min-height: 56px; }
+.flashcard-full .flash-back { font-size: 1.25rem; text-align: center; padding-top: 18px; margin-bottom: 18px; }
+.flashcard-full .grade { min-height: 64px; justify-content: center; border-radius: var(--radius); }
+.flashcard-full .grade b { font-size: 1.05rem; }
+.flash-hint { text-align: center; }
+.flash-hint > summary { display: inline-flex; align-items: center; gap: 6px; list-style: none; color: var(--accent-ink); font-weight: 650; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); }
+.flash-hint > summary::-webkit-details-marker { display: none; }
+.flash-hint > summary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.flash-hint[open] > summary { display: none; }
+.flash-hint-text { margin: 0; color: var(--muted); font-size: 1.1rem; letter-spacing: 0.08em; overflow-wrap: anywhere; animation: rise 0.3s var(--ease-out) both; }
+.flashcard-full:has(.flash-answer[open]) .flash-hint { display: none; }
+.flashcard-full:has(.flash-answer[open]) .flash-front { margin: 0; }
+/* The answer shown: it and the four answers take the card's height, the answers at the thumb;
+   the garden's sprout in the corner would stand over the day's points (D73). */
+.flashcard-full .flash-answer[open] { flex: 1; display: flex; flex-direction: column; }
+.flashcard-full .flash-answer[open] .flash-back { margin: auto 0; }
+.flashcard-full .flash-grades { margin-top: auto; }
+body:has(.flashcard-full) .garden { display: none; }
+.flashcard-full .flash-answer[open]::details-content { flex: 1; display: flex; flex-direction: column; }
+
+/* -- AUDIT 183: the front page's margins ---------------------------------------------------------------
+   On a phone the app's pages sit 10 px from the screen's edge because their words are inside cards
+   with 14 px of their own; the front page's words are not, and stood 10 px from the edge. And a
+   tall empty band (the hero's 96 px and the story's 72 px) parted the pictures' caption from the story. */
+main.site.home .hero { padding-bottom: 32px; }
+@media (max-width: 520px) {
+  main.site.home { padding-inline: 20px; }
+  main.site.home .hero { padding-bottom: 16px; }
+}
+
+/* -- D260: a week's summary, made on its own from its files ------------------------------------------- */
+.week-summary { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--accent-soft); }
+.week-summary > p { margin: 0 0 8px; }
+.week-summary-head { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent-ink); }
+.week-summary-head svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.week-points { margin: 0 0 8px; padding-left: 1.2em; }
+.week-points li { margin: 0 0 4px; }
+.week-words { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; margin: 0 0 8px; }
+.week-words dt, .week-words dd { margin: 0; }
+.week-words dt { font-weight: 650; }
+.week-words dd { margin: 0; color: var(--muted); }
+.week-summary .hint { margin: 0; }
+/* A formula and the stop after it on one line: "for every g" then "." alone on the next. */
+.math-glue { white-space: nowrap; }

@@ -9943,3 +9943,99 @@ rules' topics fall short.
 **Disclosed.** A program is told by the rules alone: a document that is not one keeps its text and changes no topics,
 and a program without weeks, lectures or a content heading is not recognised. A scan has no text and is refused.
 Checked in Chromium at 393 px.
+
+## D257. Match, the first mini-game (2026-12-16)
+
+The owner: "test themselves as a mini-game (maybe we can make more mini-games!!!)".
+
+**Chosen.** Under Flashcards, "Play Match": six of a course's cards, their questions in one column and their answers
+in the other, shuffled; tap a question and its answer to clear the pair, against the clock. A wrong pair adds five
+seconds. The best time is kept per course and said when beaten. A course plays once it has three cards whose two
+sides are short enough for a tile (90 characters each, no two alike); the cards seen least lately come first.
+The game works with the page's script; without it the page says so and links to the review.
+
+**Rejected.** Counting a round as a review, or giving it points: matching is recognising an answer among six, not
+recalling it, and FSRS's schedule rests on recall (D29); a game that moved cards or gave points would reward the
+easier task. A board of more than six pairs: at phone size twelve tiles already fill the screen.
+
+**Disclosed.** A round changes no card's schedule and gives no points; its best time is kept on the plan, not
+compared with classmates. Checked in Chromium at 393 px.
+
+## D258. The review as a game's screen; the pages' foot (2026-12-16)
+
+The owner: "the flashcard playing MUST BE more dopaminergic, fill the whole space, the student does not need to know
+when the cards are gonna come back based on their retrieval, there could be hints too, I don't want the specs at the
+bottom of the page for each page (how it works, the science behind it etc.)".
+
+**Chosen.**
+- The review fills the screen between the top bar and the tab bar: the question in the middle in large type, "Show
+  the answer" and then the four answers at the thumb. Above it, the way back, a bar of how far through the day's
+  cards, and the day's points from cards, with a "+1" that jumps when an answer earns one (D249's +1 a card, up to
+  20 a day). Answers recalled in a row (all but "Again") are counted above the card, larger at each fifth; the
+  phone buzzes on an answer where it can.
+- The four answers no longer say when each brings the card back: the model schedules each as before (D29).
+- A hint, one tap under the question: each word of the answer with its first letter and a line for each letter
+  after it, digits and signs kept; up to twelve words; none for an answer that starts with a formula.
+- Inside a plan, a page's foot keeps only "Send feedback" and "Point at something"; How it works, The science
+  behind it, Privacy and Terms are under You. The review and Match have no foot. The public pages keep theirs.
+
+**Rejected.** Hiding the tab bar on the review (the way back is one tap, and the bar is where every place is).
+Keeping the run of answers on the plan: it lives in the review's address, a new visit starts at none. A hint that
+shows the answer's first words in full, which gives a short answer away whole.
+
+**Disclosed.** A hint does not change the grade or the schedule: the student grades the recall as before. The bar
+of how far through counts the day's answers against those left, so on a course's or a week's cards it counts the
+day's other answers too. Checked in Chromium at 393 px and 1280 px.
+
+## D259. Moodle on its own (2026-12-16)
+
+The owner: "streamlining automatic retrieval from Moodle"; after the presentation, "while you wait, work on automatic
+Moodle".
+
+**Chosen.** Every hour the server goes through the plans with a Moodle key, the app open or not:
+- once a day it reads the list of the student's courses on Moodle again (one call); a course enrolled in later, the
+  next semester's, is linked to the plan's course of the same name (D211) and read;
+- a course linked and never planned is read for the first time; one Moodle refused (nothing there yet) or whose
+  reading stopped, again a day later;
+- a course planned from Moodle and not looked at for a day is looked at again (D214, which waited for the student
+  to open Today or Courses; that look stays too): only a course whose files changed is planned again.
+The courses go into the queue the pages already follow (D215), one plan at a time, each in its plan's language.
+A course the student unlinked is remembered and never linked again by its name; linking it by hand lifts that.
+Connections says it ("It looks at your courses on Moodle on its own once a day, the app open or not") and when it last
+looked.
+
+**Rejected.** Making a new file's flashcards on the same round: cards are made by a model and cost money (D248), so
+they stay a student's tap until the owner chooses a budget for doing it on its own. Reading at night only: the round
+goes by each course's last look, so the load spreads over the day by itself.
+
+**Disclosed.** A key Moodle stops accepting is not said by the round: the courses already planned keep their plan,
+and the next tap says the refusal. The round runs where Moodle is read in the background (`cps web`), not in tests'
+apps, which read inline and run it by hand.
+
+## D260. Cards and summaries on their own (2026-12-16)
+
+The owner: "streamlining automatic retrieval from Moodle and flashcard making and summary making to help students
+keep up with the program and test themselves"; "now work on automatic flashcards and summaries".
+
+**Chosen.** Once a course's files are read from Moodle (a tap, the daily look of D214, or D259's round), its latest
+week taught that has files gets, for a student who said yes to AI (D96):
+- a summary of the week: two or three sentences on what it was about, up to eight key points in the order taught,
+  up to eight terms it defines, by the plan's model (Haiku 5.5: it restates, it does not reason), on the course's
+  page under the week, said to be written by AI from the week's files, its formulas typeset as a card's (D199;
+  the owner: "make sure the mathematics is well rendered in LaTeX in the summaries too");
+- the week's cards, written and checked as a tap makes them (D101, D138, D248), added to the week's deck without a
+  tap, one already there by its question left out.
+Again only when that week's files change. A classmate with the same files is given the summary and the cards without
+a call (`file_summaries`, as `file_cards` in D248), so a class pays once a course a week. These calls have an
+allowance of their own (`OWN_ALLOWANCE`): at most four weeks of a plan a day, and only while the month's AI spending
+is under half its cap (`AUTO_SHARE`), so the student's own taps keep their day and the cap's other half; what was not
+made is tried at the next reading.
+
+**Rejected.** Every week taught, from the semester's start: a course read in its seventh week would cost seven weeks
+at once; the earlier weeks stay one tap away ("Make cards for this week"). Summaries by the cards' model: a summary
+restates the files, and the plan's model costs a small part of it. A summary of the notes the student wrote: theirs,
+and never given to anyone else (D248).
+
+**Disclosed.** The summary and the cards are the model's reading of the files, checked (the cards) against them but
+not by a teacher; the page says so. With the default month's cap, the half left to this lasts a class a few weeks; the
+owner raises the cap with `CPS_AI_MONTHLY_CAP_USD`.

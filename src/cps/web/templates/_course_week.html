@@ -14,6 +14,18 @@
   </summary>
   <div class="week-body">
     {% if w.assessments %}<p class="week-assessments">{% for a in w.assessments %}<span class="mtag mtag-exam">{{ a }}</span>{% endfor %}</p>{% endif %}
+    {# D260: the week's summary, written by the model from its files on Moodle, on its own. #}
+    {% set s = summaries.get(w.monday) if summaries else none %}
+    {% if s and (s.overview or s.points) %}
+    <section class="week-summary" aria-label="{{ _('Summary of the week') }}">
+      <p class="week-summary-head">{{ lucide('sparkles') }} {{ _("Summary of the week") }}</p>
+      {% if s.overview %}<p>{{ s.overview | maths }}</p>{% endif %}
+      {% if s.points %}<ul class="week-points">{% for p in s.points %}<li>{{ p | maths }}</li>{% endfor %}</ul>{% endif %}
+      {% if s.words %}<dl class="week-words">{% for x in s.words %}<dt>{{ x.term | maths_inline }}</dt><dd>{{ x.meaning | maths_inline }}</dd>{% endfor %}</dl>{% endif %}
+      <p class="hint">{{ _("Written by AI from this week's files on Moodle: check it against them.") }}{% if s.cards %} {{ _n("{n} card made from them is in your deck.", "{n} cards made from them are in your deck.", s.cards) }}{% endif %}</p>
+    </section>
+    {% elif s and s.cards %}<p class="hint">{{ _n("{n} card made from this week's files on Moodle is in your deck.", "{n} cards made from this week's files on Moodle are in your deck.", s.cards) }}</p>
+    {% endif %}
     {% if w.topics %}<ul class="week-topics">{% for t in w.topics %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
     {% if w.readings %}<p class="week-readings"><span class="muted">{{ _("To read") }}:</span> {{ w.readings | join("; ") }}</p>{% endif %}
     {# D174: the week's materials, read from the course's pages, and the links added by hand. #}

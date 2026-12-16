@@ -4,6 +4,14 @@
 
 ### Added
 
+- Cards and summaries on their own: once a course's files are read from Moodle, its latest week taught gets a
+  summary on the course's page and checked cards in the deck, for a student who said yes to AI; made once a
+  class, within half the month's AI cap (DECISIONS.md D260).
+- Moodle on its own: once a day, the app open or not, the server finds a student's new courses on Moodle,
+  links and reads them, and looks at the planned ones again; an unlinked course stays unlinked; Connections
+  says when it last looked (DECISIONS.md D259).
+- Match, the first mini-game: pair six of a course's cards with their answers against the clock, a best time
+  per course; no points and no change to when the cards come back (DECISIONS.md D257).
 - A course's document uploaded on its page: its text for flashcards and the tutor, a program's topics on the
   course's weeks (DECISIONS.md D256).
 - The day's recap: answers, recalled, memory days gained and the hardest recall, as six cards to share on a ground
@@ -11,6 +19,9 @@
 
 ### Changed
 
+- The card review fills the screen: a bar of how far through, the day's points with a +1 that jumps, the
+  answers recalled in a row, a hint, and no longer when each answer brings the card back; inside a plan a
+  page's foot keeps only Send feedback and Point at something, the rest under You (DECISIONS.md D258).
 - The same margins on every page, Today's included; over a sky the top bar is clear at the top of the page; a
   fold in a card no longer adds space at its edges (DECISIONS.md D255).
 - The cards to review are the first thing on Today, one tap from the review; no tip between one card and the
@@ -116,6 +127,13 @@
 
 ### Fixed
 
+- A full stop after a formula no longer falls alone onto the next line, on cards and summaries (AUDIT 186).
+- The front page's headline no longer cuts the tail of a "y" or a "g" (AUDIT 185).
+- The day's recap: each course's memory days add up to the day's total (AUDIT 184).
+- The front page's words keep their margin on a phone, its pictures of the app are the current app's, and
+  less empty space parts them from the story; Today's "Edit Today" in line with the greeting (AUDIT 183).
+- On a laptop the sidebar's head no longer jumps from the sky to its colour in the page's first lines of
+  scrolling: it turns as the sky scrolls away (AUDIT 182).
 - A session of practice for a partial exam moved to another time disappeared from the plan; it now stays where it
   was put (AUDIT.md item 179).
 - Why a course could not be read from Moodle is shown in the page's language, not the one it was read in

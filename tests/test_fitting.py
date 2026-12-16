@@ -142,8 +142,13 @@ def test_cards_use_the_students_own_parameters_once_there_are_enough(tmp_path, s
     service.add_cards(tmp_path, sub, {"course": "Algebra 3", "front": "Q", "back": "A"}, now=later)
     review = service.card_review_view(tmp_path, sub, later)
     model = cards.model_for(store, sub.token)
-    good = cards.schedule(cards.of(store, sub.token)[0], Grade.GOOD, later, model)[1]
-    assert {o["grade"]: o["when"] for o in review["options"]}["good"] == service.wait_words(good - later)
+    card = cards.of(store, sub.token)[0]
+    good = cards.schedule(card, Grade.GOOD, later, model)[1]
+    # D258: the review no longer says when each answer brings the card back; the date it
+    # is given is still the fitted model's.
+    assert review["card"]["id"] == card.id and all("when" not in o for o in review["options"])
+    service.answer_card(tmp_path, sub, card.id, "good", now=later)
+    assert cards.of(store, sub.token)[0].due == cards._stamp(good)
 
     # The fit goes with the plan: in its copy, and deleted with it.
     assert service.export_data(tmp_path, sub.token, NOW)["card_fit"][0]["reviews"] == enough

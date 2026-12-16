@@ -352,6 +352,9 @@ class Config:
     host: str | None = None  # who hosts the server, and where, named there too
     sweep_every: timedelta | None = SWEEP_EVERY
     remind_every: timedelta | None = REMIND_EVERY  # None: no reminders sent (tests send by hand)
+    # D259: how often the server looks at its students' Moodle on its own; None: never (only when
+    # a page is opened, D214). It runs where Moodle is read in the background, not in tests' apps.
+    moodle_every: timedelta | None = service.MOODLE_ROUND
     push_send: Callable[..., int] | None = None  # replaces the push sender (tests)
     backup_dir: Path | None = None  # a dated copy of the store every `backup_every`, a week kept
     backup_every: timedelta = timedelta(days=1)
@@ -487,6 +490,18 @@ def create_app(config: Config | None = None) -> FastAPI:
                         LOG.exception("reminders failed")
 
             threading.Thread(target=reminders, name="cps-reminders", daemon=True).start()
+        if config.moodle_every is not None and not read_inline:
+            look_every = config.moodle_every.total_seconds()
+
+            def moodle_rounds() -> None:
+                # D259: the first look one period after start, like the reminders' first round.
+                while not stop.wait(look_every):
+                    try:
+                        moodle_round()
+                    except Exception:  # a failed look must not stop the next one
+                        LOG.exception("the look at Moodle failed")
+
+            threading.Thread(target=moodle_rounds, name="cps-moodle-look", daemon=True).start()
         if config.backup_dir is not None:
             directory, every = config.backup_dir, config.backup_every.total_seconds()
 
@@ -3842,6 +3857,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D240: the course's room: its classmates, their questions and the tutor.
             room=service.course_room(store, subscription, view["course"], config.clock()),
             documents=service.course_documents(store, subscription, view["course"]),  # D256
+            summaries=service.week_summaries(store, subscription, view["course"]),  # D260
             tab="courses",
             exam_row=exam,
             values=values,
@@ -3860,6 +3876,23 @@ def create_app(config: Config | None = None) -> FastAPI:
     reading_lock = threading.Lock()
     reading_queue: queue.Queue[tuple[str, int, bool, contextvars.Context]] = queue.Queue()
     reader_started = threading.Event()
+
+    def study_after(token: str, index: int) -> None:
+        """D260: the latest week's summary and cards, on their own, once a course's files are read; a
+        failure here is the owner's to read, not a reading that stopped."""
+        try:
+            service.study_on_its_own(store, token, index, config.clock())
+        except Exception as error:
+            LOG.warning("a week's cards and summary were not made: %s", type(error).__name__)
+            service.record_error(
+                store,
+                source="server",
+                route="auto-study",
+                kind=type(error).__name__,
+                message=str(error)[:300],
+                detail="",
+                now=config.clock(),
+            )
 
     def read_one(token: str, index: int, again: bool) -> None:
         """A course's plan from its files' names, then its files read. A refusal is kept on the
@@ -3884,6 +3917,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     fetch=config.fetch_file,
                     clock=config.clock,
                 )
+            study_after(token, index)
         except Exception as error:  # kept for the owner; the course says it stopped
             LOG.warning("a course's files were not read: %s", type(error).__name__)
             service.record_error(
@@ -3931,6 +3965,23 @@ def create_app(config: Config | None = None) -> FastAPI:
                 threading.Thread(target=reader, name="cps-moodle", daemon=True).start()
                 reader_started.set()
         return chosen
+
+    def moodle_round() -> int:
+        """D259: each plan's courses to read from Moodle, queued without the student, each in its
+        plan's language; the number of courses queued."""
+        queued = 0
+        for look in service.moodle_round(store, config.clock(), call=config.moodle_call):
+            chosen = service.activate_language(look.lang)
+            try:
+                if look.first:
+                    queued += len(plan_from_moodle(look.token, look.first))
+                if look.again:
+                    queued += len(plan_from_moodle(look.token, look.again, again=True))
+            finally:
+                service.deactivate_language(chosen)
+        return queued
+
+    app.state.moodle_round = moodle_round  # the tests' way to run a look at once
 
     # D214 (AUDIT 144): once a day, when the student opens Today or Courses, the courses planned
     # from Moodle are looked at again, in the queue above, so a teacher's new slides reach the
@@ -4642,6 +4693,47 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="cards",
         )
 
+    # D257: Match, the first mini-game, from the student's own flashcards.
+    @app.get("/p/{token}/play/match", response_class=HTMLResponse)
+    def play_match(request: Request, token: str, course: str = "") -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.match_view(store, subscription, config.clock(), course=course[:200])
+        return page(request, "play_match.html", token=token, view=view, tab="courses")
+
+    @app.post("/p/{token}/play/match")
+    async def play_match_done(request: Request, token: str) -> Response:
+        """A round played: its score kept as the course's best when lower. Answered in JSON,
+        for the page's script (the game needs it)."""
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        form = await request.form(max_files=0, max_fields=6)
+        try:
+            course = str(form.get("course") or "")[:200]
+            seconds = float(str(form.get("seconds") or 0))
+            mistakes = int(str(form.get("mistakes") or 0))
+            pairs = int(str(form.get("pairs") or 0))
+        except ValueError:
+            return JSONResponse({"message": "not a round"}, 400)
+        found: dict = {}
+
+        def done(current: service.Subscription) -> service.Subscription:
+            changed, result = service.finish_match(current, course, seconds, mistakes, pairs)
+            found.update(result)
+            return changed
+
+        try:
+            saved = service.update_subscription(store, token, done)
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        if saved is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        service.log_event(store, token, "match", "best" if found.get("new_best") else "played")
+        return JSONResponse(found)
+
     @app.get("/p/{token}/cards/make", response_class=HTMLResponse)
     def cards_make(
         request: Request,
@@ -4751,7 +4843,13 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/cards/review", response_class=HTMLResponse)
     def cards_review(
-        request: Request, token: str, course: str = "", week: str = "", topic: str = ""
+        request: Request,
+        token: str,
+        course: str = "",
+        week: str = "",
+        topic: str = "",
+        combo: str = "",
+        gain: str = "",
     ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
@@ -4760,6 +4858,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             store, subscription, config.clock(), course=course[:80], week=week[:10], topic=topic[:80]
         )
         why_tip = service.tip_here(subscription, "review", config.clock())  # D135
+        # D258: answers recalled in a row, carried from one card to the next in the address
+        # (a number of the student's own run, not kept: a new visit starts at none).
+        run = int(combo) if combo.isdigit() and len(combo) < 4 else 0
         return page(
             request,
             "cards_review.html",
@@ -4767,6 +4868,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             view=view,
             words=CARD_WORDS,
             why_tip=why_tip,
+            combo=run,
+            gained=gain == "1" and view["earned_last"],
             tab="cards",
         )
 
@@ -4779,20 +4882,23 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=5)
+        form = await request.form(max_files=0, max_fields=6)
         course = str(form.get("course") or "")[:80]
         week = str(form.get("week") or "")[:10]
         topic = str(form.get("topic") or "")[:80]  # a topic's own cards (D239)
+        grade = str(form.get("grade") or "")
         try:
-            service.answer_card(
-                store, subscription, card_id, str(form.get("grade") or ""), now=config.clock()
-            )
+            service.answer_card(store, subscription, card_id, grade, now=config.clock())
         except service.ServiceError as error:
             return refused(request, token, error)
         # The student's own parameters, when a fit is due (D53): after the answer.
         background.add_task(service.refit_cards, store, subscription, config.clock())
         practice = f"&week={quote(week)}" if week else ""  # a week's own cards (D87)
         practice += f"&topic={quote(topic)}" if topic and not week else ""
+        # D258: the run of answers recalled (all but "again") and the point just earned.
+        before = str(form.get("combo") or "")
+        run = (int(before) if before.isdigit() and len(before) < 4 else 0) + 1 if grade != "again" else 0
+        practice += f"&combo={run}&gain=1"
         return RedirectResponse(f"/p/{token}/cards/review?course={quote(course)}{practice}", 303)
 
     @app.post("/p/{token}/cards/share")
@@ -7291,14 +7397,31 @@ def _maths(text: str, block: bool = True) -> Markup:
     hold, and the runs of signs around a mark of LaTeX; a formula alone on the card set apart
     (`block`). The rest, and what cannot be read, as `_spans` draws it."""
     out: list[str] = []
+    glued = ""  # D260: a formula and the stop after it, kept on one line
     for kind, part in mathml.segments(str(text)):
         if kind == "prose":
-            out.append(str(_spans(part)))
+            if glued:
+                stop = re.match(r"[.,;:!?)\]]+", part)
+                tail = stop.group(0) if stop else ""
+                out.append(f'<span class="math-glue">{glued}{_spans(tail)}</span>' if tail else glued)
+                part, glued = part[len(tail) :], ""
+            if part:
+                out.append(str(_spans(part)))
             continue
+        if glued:
+            out.append(glued)
+            glued = ""
         try:
-            out.append(mathml.to_mathml(part, display=block and kind == "block"))
+            drawn = mathml.to_mathml(part, display=block and kind == "block")
         except mathml.Unreadable:
             out.append(str(_spans(part)))
+            continue
+        if kind == "block" and block:
+            out.append(drawn)
+        else:
+            glued = drawn
+    if glued:
+        out.append(glued)
     return Markup("".join(out))
 
 

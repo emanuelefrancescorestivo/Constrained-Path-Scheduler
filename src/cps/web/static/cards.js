@@ -50,3 +50,17 @@ if (manage && bar && count) {
   });
   ticked();
 }
+
+// D258: an answer is felt as well as seen: a short buzz where the phone has one (two for
+// "Again"), then the card leaves and the next comes in (the view transition, D141).
+if (answer) {
+  answer.addEventListener("click", (event) => {
+    const grade = event.target.closest(".grade");
+    if (!grade || !navigator.vibrate) return;
+    try {
+      navigator.vibrate(grade.value === "again" ? [18, 40, 18] : 12);
+    } catch {
+      // Some browsers refuse a buzz without a gesture they count; the answer goes on.
+    }
+  });
+}
