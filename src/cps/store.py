@@ -352,6 +352,17 @@ CREATE TABLE IF NOT EXISTS file_cards (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- D260: a week's summary of a course's files, written once for the classmates who read the same
+-- files (the key is a digest of their texts and of the instructions, as `file_cards`'), each
+-- given it again without a call. It goes with the plan of who made it (`_FORGET`).
+CREATE TABLE IF NOT EXISTS file_summaries (
+    key     TEXT PRIMARY KEY,
+    token   TEXT NOT NULL,
+    model   TEXT NOT NULL,
+    summary TEXT NOT NULL,
+    created TEXT NOT NULL,
+    uses    INTEGER NOT NULL DEFAULT 0
+);
 -- E-mail accounts (D94): one per student, made before the plan, the password kept
 -- only as its scrypt digest. A plan made while signed in belongs to its account
 -- (`token`) and opens only for that account. A session is a device signed in: only
@@ -540,6 +551,7 @@ _FORGET = (
     "DELETE FROM class_links WHERE token = :t",
     "DELETE FROM shared_cards WHERE token = :t",  # D233
     "DELETE FROM file_cards WHERE token = :t",  # D248
+    "DELETE FROM file_summaries WHERE token = :t",  # D260
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
     "DELETE FROM study_rooms WHERE host = :t",
@@ -615,6 +627,9 @@ _EXPORT = {
     # D248: the cards made from a course's files and given to classmates who read the same files;
     # not the key, which is a digest of those files.
     "cards_made_for_classmates": "SELECT model, checked, cards, created, uses FROM file_cards "
+    "WHERE token = :t ORDER BY created",
+    # D260: the weeks' summaries made from a course's files, given to classmates with the same files.
+    "summaries_made_for_classmates": "SELECT model, summary, created, uses FROM file_summaries "
     "WHERE token = :t ORDER BY created",
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "

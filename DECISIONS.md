@@ -10011,3 +10011,30 @@ goes by each course's last look, so the load spreads over the day by itself.
 **Disclosed.** A key Moodle stops accepting is not said by the round: the courses already planned keep their plan,
 and the next tap says the refusal. The round runs where Moodle is read in the background (`cps web`), not in tests'
 apps, which read inline and run it by hand.
+
+## D260. Cards and summaries on their own (2026-12-16)
+
+The owner: "streamlining automatic retrieval from Moodle and flashcard making and summary making to help students
+keep up with the program and test themselves"; "now work on automatic flashcards and summaries".
+
+**Chosen.** Once a course's files are read from Moodle (a tap, the daily look of D214, or D259's round), its latest
+week taught that has files gets, for a student who said yes to AI (D96):
+- a summary of the week: two or three sentences on what it was about, up to eight key points in the order taught,
+  up to eight terms it defines, by the plan's model (Haiku 5.5: it restates, it does not reason), on the course's
+  page under the week, said to be written by AI from the week's files;
+- the week's cards, written and checked as a tap makes them (D101, D138, D248), added to the week's deck without a
+  tap, one already there by its question left out.
+Again only when that week's files change. A classmate with the same files is given the summary and the cards without
+a call (`file_summaries`, as `file_cards` in D248), so a class pays once a course a week. These calls have an
+allowance of their own (`OWN_ALLOWANCE`): at most four weeks of a plan a day, and only while the month's AI spending
+is under half its cap (`AUTO_SHARE`), so the student's own taps keep their day and the cap's other half; what was not
+made is tried at the next reading.
+
+**Rejected.** Every week taught, from the semester's start: a course read in its seventh week would cost seven weeks
+at once; the earlier weeks stay one tap away ("Make cards for this week"). Summaries by the cards' model: a summary
+restates the files, and the plan's model costs a small part of it. A summary of the notes the student wrote: theirs,
+and never given to anyone else (D248).
+
+**Disclosed.** The summary and the cards are the model's reading of the files, checked (the cards) against them but
+not by a teacher; the page says so. With the default month's cap, the half left to this lasts a class a few weeks; the
+owner raises the cap with `CPS_AI_MONTHLY_CAP_USD`.

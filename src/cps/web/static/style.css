@@ -8197,3 +8197,16 @@ main.site.home .hero { padding-bottom: 32px; }
   main.site.home { padding-inline: 20px; }
   main.site.home .hero { padding-bottom: 16px; }
 }
+
+/* -- D260: a week's summary, made on its own from its files ------------------------------------------- */
+.week-summary { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--accent-soft); }
+.week-summary > p { margin: 0 0 8px; }
+.week-summary-head { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent-ink); }
+.week-summary-head svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.week-points { margin: 0 0 8px; padding-left: 1.2em; }
+.week-points li { margin: 0 0 4px; }
+.week-words { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; margin: 0 0 8px; }
+.week-words dt, .week-words dd { margin: 0; }
+.week-words dt { font-weight: 650; }
+.week-words dd { margin: 0; color: var(--muted); }
+.week-summary .hint { margin: 0; }

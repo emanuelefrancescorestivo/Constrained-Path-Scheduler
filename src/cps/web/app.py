@@ -3857,6 +3857,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D240: the course's room: its classmates, their questions and the tutor.
             room=service.course_room(store, subscription, view["course"], config.clock()),
             documents=service.course_documents(store, subscription, view["course"]),  # D256
+            summaries=service.week_summaries(store, subscription, view["course"]),  # D260
             tab="courses",
             exam_row=exam,
             values=values,
@@ -3875,6 +3876,23 @@ def create_app(config: Config | None = None) -> FastAPI:
     reading_lock = threading.Lock()
     reading_queue: queue.Queue[tuple[str, int, bool, contextvars.Context]] = queue.Queue()
     reader_started = threading.Event()
+
+    def study_after(token: str, index: int) -> None:
+        """D260: the latest week's summary and cards, on their own, once a course's files are read; a
+        failure here is the owner's to read, not a reading that stopped."""
+        try:
+            service.study_on_its_own(store, token, index, config.clock())
+        except Exception as error:
+            LOG.warning("a week's cards and summary were not made: %s", type(error).__name__)
+            service.record_error(
+                store,
+                source="server",
+                route="auto-study",
+                kind=type(error).__name__,
+                message=str(error)[:300],
+                detail="",
+                now=config.clock(),
+            )
 
     def read_one(token: str, index: int, again: bool) -> None:
         """A course's plan from its files' names, then its files read. A refusal is kept on the
@@ -3899,6 +3917,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     fetch=config.fetch_file,
                     clock=config.clock,
                 )
+            study_after(token, index)
         except Exception as error:  # kept for the owner; the course says it stopped
             LOG.warning("a course's files were not read: %s", type(error).__name__)
             service.record_error(

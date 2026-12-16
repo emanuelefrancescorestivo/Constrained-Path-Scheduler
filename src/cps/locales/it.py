@@ -5007,4 +5007,11 @@ MESSAGES: dict[str, str] = {
     "It looks at your courses on Moodle on its own once a day, the app open or not: a new course or new files go into your plan.": "Guarda da sola i tuoi corsi su Moodle una volta al giorno, con l'app aperta o no: un corso nuovo o file nuovi entrano nel tuo piano.",
     "Last looked at: {when}.": "Ultima volta: {when}.",
     "{day}, {time}": "{day}, {time}",
+    # D260: cards and summaries on their own
+    "Summary of the week": "Riassunto della settimana",
+    "Written by AI from this week's files on Moodle: check it against them.": "Scritto dall'IA dai file della settimana su Moodle: controllalo con quelli.",
+    "{n} card made from them is in your deck.": "{n} carta fatta da questi è nel tuo mazzo.",
+    "{n} cards made from them are in your deck.": "{n} carte fatte da questi sono nel tuo mazzo.",
+    "{n} card made from this week's files on Moodle is in your deck.": "{n} carta fatta dai file della settimana su Moodle è nel tuo mazzo.",
+    "{n} cards made from this week's files on Moodle are in your deck.": "{n} carte fatte dai file della settimana su Moodle sono nel tuo mazzo.",
 }

@@ -13,6 +13,10 @@ the same commit.
   repaints it when the page changes it is unknown here), and a page without scripts keeps the grey. A week's titles
   break inside a word where the browser cannot hyphenate. The calendar has one zoom on a phone, no pinch. Checked in
   Chromium at 393 px and 1280 px only.
+- Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
+  checked (the cards) against the files, never by a teacher; only for a student who said yes to AI; within half
+  the month's AI cap, so with the default cap they stop for the month after a few weeks of a class. Tried with
+  fake models only.
 - Moodle on its own (D259): the server looks once a day per course, so a file put on Moodle reaches the plan within
   a day, not at once; a key Moodle stops accepting is said at the next tap, not by the round; a new file's
   flashcards are still made by a tap (D248's cost). Tried against the demo's made-up Moodle only.

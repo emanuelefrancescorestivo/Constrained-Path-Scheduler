@@ -13302,6 +13302,8 @@ def card_maker_view(
     topic: str | None = None,
     file_title: str = "",
     chosen: Sequence[str] = (),
+    feature: str = "cards",
+    cap: float | None = None,
 ) -> dict:
     """The page that makes flashcards from notes (D84): the text (pasted, or a note's),
     and the cards read from it for the student to pick. By rules; by the model too
@@ -13363,12 +13365,13 @@ def card_maker_view(
                 _store(store),
                 subscription.token,
                 model,
-                "cards",
+                feature,
                 system=system,
                 prompt=prompt,
                 schema=_ai.MATERIALS_SCHEMA,
                 max_tokens=_ai.MATERIALS_MAX_TOKENS,
                 now=now,
+                cap=cap,
             )
             weeks_of = {t["id"]: t["monday"] for t in topics}
             titles = {t["id"]: t["title"] for t in topics}
@@ -13382,12 +13385,13 @@ def card_maker_view(
                 _store(store),
                 subscription.token,
                 model,
-                "cards",
+                feature,
                 system=system,
                 prompt=prompt,
                 schema=_ai.CARDS_SCHEMA,
                 max_tokens=_ai.CARDS_MAX_TOKENS,
                 now=now,
+                cap=cap,
             )
             written = [(f, b, "", "") for f, b in (_ai.cards_from_answer(data) if data else [])]
             titled = _ai.notes_title(data)
@@ -13400,12 +13404,13 @@ def card_maker_view(
                 _store(store),
                 subscription.token,
                 model,
-                "cards-check",
+                f"{feature}-check",
                 system=system,
                 prompt=prompt,
                 schema=_ai.CHECK_SCHEMA,
                 max_tokens=_ai.CHECK_MAX_TOKENS,
                 now=now,
+                cap=cap,
             )
             kept_ai = _ai.checked_cards(verdicts, pairs)
             if kept_ai is not None:
@@ -13628,6 +13633,203 @@ def add_made_cards(
         )
         added += len(_flash(call))
     return added
+
+
+# D260: cards and summaries on their own. After a course's files are read from Moodle (D211, D259),
+# its latest week taught with files gets a summary (by the plan's model, Haiku 5.5) and cards (by
+# the cards' model, D248), for a student who said yes to AI; again only when that week's files
+# change. A classmate's of the same files is given again without a call (`file_summaries`,
+# `file_cards`), so a class pays once a week a course.
+AUTO_SHARE = 0.5  # made on their own only while the month's AI spending is under half its cap
+AUTO_WEEKS_A_DAY = 4  # a plan's weeks given cards and a summary on their own in a day, at most
+
+
+def _summary_key(system: str, files_sign: str) -> str:
+    return hashlib.sha256(
+        "\x1f".join([files_sign, hashlib.sha256(system.encode()).hexdigest()]).encode()
+    ).hexdigest()
+
+
+def _kept_summary(where: Store, key: str) -> dict | None:
+    with where.connection() as db:
+        row = db.execute("SELECT summary FROM file_summaries WHERE key = ?", (key,)).fetchone()
+    if row is None:
+        return None
+    try:
+        kept = json.loads(row[0])
+    except ValueError:
+        return None
+    return kept if isinstance(kept, dict) else None
+
+
+def _latest_taught_week(
+    store: str | os.PathLike, subscription: Subscription, course: str, now: datetime
+) -> str:
+    """The latest Monday, today's week's included, that a course's files read from Moodle are on."""
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    weeks = set()
+    for f in course_texts(store, subscription, course):
+        if not f["text"].strip() or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(f["week"] or "")):
+            continue  # a file of the whole course, or of exam practice, is no week's
+        if date.fromisoformat(f["week"]) <= today:
+            weeks.add(f["week"])
+    return max(weeks) if weeks else ""
+
+
+def study_on_its_own(
+    store: str | os.PathLike,
+    token: str,
+    index: int,
+    now: datetime | None = None,
+    *,
+    cards_model: _ai.Provider | None = None,
+    summary_model: _ai.Provider | None = None,
+) -> dict:
+    """D260: a course's latest week taught with files, summarised and turned into cards, on their
+    own, for a student who said yes to AI: the cards checked (D138) and added to the week's deck,
+    those already there by their question left out. Nothing when the week's files are those last
+    used, past `AUTO_WEEKS_A_DAY` weeks in a day, or past `AUTO_SHARE` of the month's cap; what
+    could not be made is tried again at the next reading. Returns what was made."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    subscription = load_subscription(store, token)
+    if subscription is None or not ai_on(subscription):
+        return {}
+    names = topic_courses(subscription)
+    if not 0 <= index < len(names):
+        return {}
+    course = names[index]
+    week = _latest_taught_week(store, subscription, course, now)
+    if not week:
+        return {}
+    every = course_materials(store, subscription, course, week)
+    files = [x["key"] for x in every["sources"] if x.get("moodle")]
+    materials = course_materials(store, subscription, course, week, files) if files else every
+    sign = materials["files_sign"]
+    if not sign:
+        return {}
+    study = subscription.options.get("auto_study") or {}
+    before = (study.get(course_key(course)) or {}).get(week) or {}
+    if before.get("sign") == sign:
+        return {}
+    day_ago = now - timedelta(days=1)
+    made_today = sum(
+        1
+        for weeks in study.values()
+        for entry in (weeks or {}).values()
+        if entry.get("at") and datetime.fromisoformat(entry["at"]) > day_ago
+    )
+    if made_today >= AUTO_WEEKS_A_DAY:
+        return {}
+    cap = _ai.monthly_cap() * AUTO_SHARE
+    language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
+    label = _("week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
+    # The week's summary: a classmate's of the same files, or one call.
+    summary_key = str(before.get("summary") or "")
+    writer = summary_model or _ai.plan_from_env()
+    summarised = False
+    if writer is not None:
+        system, prompt = _ai.summary_prompt(materials["text"], language, course, label)
+        key = _summary_key(system, sign)
+        if _kept_summary(where, key) is not None:
+            with where.connection() as db:
+                db.execute("UPDATE file_summaries SET uses = uses + 1 WHERE key = ?", (key,))
+            summary_key, summarised = key, True
+        else:
+            data = _ai.ask(
+                where,
+                token,
+                writer,
+                "auto-summary",
+                system=system,
+                prompt=prompt,
+                schema=_ai.SUMMARY_SCHEMA,
+                max_tokens=_ai.SUMMARY_MAX_TOKENS,
+                now=now,
+                cap=cap,
+            )
+            made = _ai.summary_from_answer(data)
+            if made is not None:
+                with where.connection() as db:
+                    db.execute(
+                        "INSERT OR REPLACE INTO file_summaries (key, token, model, summary, created, uses)"
+                        " VALUES (?, ?, ?, ?, ?, 0)",
+                        (key, token, writer.model, json.dumps(made, ensure_ascii=False), now.isoformat()),
+                    )
+                summary_key, summarised = key, True
+    # The week's cards: the card maker's own way (D101, D138, D248), on the week's files alone.
+    view = card_maker_view(
+        store,
+        subscription,
+        course=course,
+        from_course=True,
+        of_week=week,
+        use_ai=True,
+        chosen=files,
+        now=now,
+        provider=cards_model,
+        feature="auto-cards",
+        cap=cap,
+    )
+    written = [c for c in view["candidates"] if c["kind"] == "ai"]
+    have = {" ".join(c.front.casefold().split()) for c in flashcards.of(where, token, course)}
+    new = [c for c in written if " ".join(c["front"].casefold().split()) not in have]
+    added = (
+        add_made_cards(
+            store,
+            subscription,
+            course,
+            [c["front"] for c in new],
+            [c["back"] for c in new],
+            [str(i) for i in range(len(new))],
+            now=now,
+            week=week,
+            weeks=[c["week"] or week for c in new],
+            topics=[c["topic"] for c in new],
+        )
+        if new
+        else 0
+    )
+    whole = (summarised or writer is None) and (view["ai_used"] or view["ai_shared"])
+    entry = {
+        # The files' sign once both are made: what failed (the cap, the model) is tried again.
+        "sign": sign if whole else str(before.get("sign") or ""),
+        "summary": summary_key,
+        "cards": int(before.get("cards") or 0) + added,
+        "at": now.astimezone(UTC).isoformat(timespec="seconds"),
+    }
+
+    def keep(current: Subscription) -> Subscription:
+        kept = dict(current.options.get("auto_study") or {})
+        kept[course_key(course)] = {**(kept.get(course_key(course)) or {}), week: entry}
+        return replace(current, options={**current.options, "auto_study": kept})
+
+    update_subscription(store, token, keep)
+    log_event(store, token, "auto study", f"{added} cards, summary {'yes' if summarised else 'no'}")
+    return {"week": week, "summary": summarised, "cards": added}
+
+
+def week_summary(store: str | os.PathLike, subscription: Subscription, course: str, week: str) -> dict | None:
+    """D260: the summary and the cards made on their own for a course's week, as its page shows
+    them; None when none was made."""
+    entry = ((subscription.options.get("auto_study") or {}).get(course_key(course)) or {}).get(week) or {}
+    kept = _kept_summary(_store(store), str(entry.get("summary") or "")) if entry.get("summary") else None
+    if kept is None and not entry.get("cards"):
+        return None
+    return {
+        "overview": (kept or {}).get("overview", ""),
+        "points": (kept or {}).get("points", []),
+        "words": (kept or {}).get("words", []),
+        "cards": int(entry.get("cards") or 0),
+        "week": week,
+    }
+
+
+def week_summaries(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, dict]:
+    """D260: each week of a course with a summary or cards made on their own, by its Monday."""
+    weeks = (subscription.options.get("auto_study") or {}).get(course_key(course)) or {}
+    found = {w: week_summary(store, subscription, course, w) for w in weeks}
+    return {w: s for w, s in found.items() if s is not None}
 
 
 REPORT_REASONS = social.REPORT_REASONS

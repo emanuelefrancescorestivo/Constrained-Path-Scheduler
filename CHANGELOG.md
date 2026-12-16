@@ -4,6 +4,9 @@
 
 ### Added
 
+- Cards and summaries on their own: once a course's files are read from Moodle, its latest week taught gets a
+  summary on the course's page and checked cards in the deck, for a student who said yes to AI; made once a
+  class, within half the month's AI cap (DECISIONS.md D260).
 - Moodle on its own: once a day, the app open or not, the server finds a student's new courses on Moodle,
   links and reads them, and looks at the planned ones again; an unlinked course stays unlinked; Connections
   says when it last looked (DECISIONS.md D259).

@@ -1444,10 +1444,12 @@ def test_flashcards_from_writing_to_reviewing(web, planned):
     assert "1 card to review" in unescape(web.get(f"/p/{planned}").text)
     review = _unversioned(unescape(web.get(f"/p/{planned}/cards/review").text))
     assert "Eigenvalue?" in review and "Show the answer" in review and "Av = λv" in review
-    assert "in 10 minutes" in review and "in 2 days" in review and 'src="/static/cards.js"' in review
+    # D258: the answers no longer say when the card comes back; a bar of how far through and a hint.
+    assert "in 10 minutes" not in review and "in 2 days" not in review and 'src="/static/cards.js"' in review
+    assert 'class="review-progress"' in review and 'class="flash-hint"' in review
     card = re.search(r'action="/p/[^/]+/cards/([^/]+)/answer"', review).group(1)
     answered = web.post(f"/p/{planned}/cards/{card}/answer", data={"grade": "good"}, follow_redirects=False)
-    assert answered.headers["location"] == f"/p/{planned}/cards/review?course="
+    assert answered.headers["location"] == f"/p/{planned}/cards/review?course=&combo=1&gain=1"
     done = unescape(web.get(answered.headers["location"]).text)
     assert "All done for now" in done and "The next card comes back in 2 days." in done
     pasted = web.post(
