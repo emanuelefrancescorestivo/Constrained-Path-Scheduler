@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_art.html" import art %}
+{# D262: the mini-games in one place, each with its best round by course; reached from Today, the end
+   of a review, Flashcards and, on a laptop, the sidebar. #}
+{% block title %}{{ _("Games") }} · {{ APP }}{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("Games") }}</h1>
+  <p>{{ _("Your own cards, as games: a few minutes to see what you know.") }}</p>
+</div>
+{% if cards_due %}<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>{% endif %}
+<div class="game-tiles">
+  <a class="card game-tile{% if not games.match %} is-off{% endif %}" href="/p/{{ token }}/play/match">
+    <span class="game-icon">{{ lucide('layers') }}</span>
+    <b>{{ _("Match") }}</b>
+    <span class="muted">{{ _("Pair each question with its answer, against the clock.") }}</span>
+    {% for g in games.match if g.best is defined %}<small>{{ g.course }}: {{ "%.1f" | format(g.best) }} s</small>{% endfor %}
+  </a>
+  <a class="card game-tile{% if not games.truth %} is-off{% endif %}" href="/p/{{ token }}/play/truth">
+    <span class="game-icon">{{ lucide('circle-check') }}</span>
+    <b>{{ _("True or false") }}</b>
+    <span class="muted">{{ _("Is this the answer? Ten in a row, as fast as you can.") }}</span>
+    {% for g in games.truth if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/10 · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
+  </a>
+</div>
+{% if not games.any %}<p class="hint">{{ _("A game needs a few cards with a short question and answer.") }} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
+<p class="hint">{{ _("Games are for recognising: they give no points and do not change when your cards come back. Reviewing does both.") }}</p>
+{% endblock %}

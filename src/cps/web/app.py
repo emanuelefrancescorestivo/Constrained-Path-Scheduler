@@ -1503,6 +1503,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             ),
             "focus": subscription.options.get("focus"),
             "cards_due": service.cards_due(store, subscription, now),
+            "games": service.games_view(store, subscription),  # D262: revise and play, at hand
             "tip": service.tip_of_the_day(subscription, now),
             "insight": service.insights_view(store, subscription, now)["today"]
             if subscription.plan
@@ -4694,6 +4695,16 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
 
     # D257: Match, the first mini-game, from the student's own flashcards.
+    @app.get("/p/{token}/play", response_class=HTMLResponse)
+    def play_hub(request: Request, token: str) -> HTMLResponse:
+        """D262: the mini-games, each with its best rounds by course."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        games = service.games_view(store, subscription)
+        cards_due = service.cards_due(store, subscription, config.clock())
+        return page(request, "play.html", token=token, games=games, cards_due=cards_due, tab="courses")
+
     @app.get("/p/{token}/play/truth", response_class=HTMLResponse)
     def play_truth(request: Request, token: str, course: str = "") -> HTMLResponse:
         """D261: True or false, the second mini-game."""
@@ -4899,6 +4910,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             store, subscription, config.clock(), course=course[:80], week=week[:10], topic=topic[:80]
         )
         why_tip = service.tip_here(subscription, "review", config.clock())  # D135
+        games = service.games_view(store, subscription) if view["card"] is None else None  # D262
         # D258: answers recalled in a row, carried from one card to the next in the address
         # (a number of the student's own run, not kept: a new visit starts at none).
         run = int(combo) if combo.isdigit() and len(combo) < 4 else 0
@@ -4911,6 +4923,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             why_tip=why_tip,
             combo=run,
             gained=gain == "1" and view["earned_last"],
+            games=games,
             tab="cards",
         )
 

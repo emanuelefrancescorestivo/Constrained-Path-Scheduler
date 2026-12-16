@@ -115,6 +115,15 @@
 {% if cards_due %}
 <a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>
 {% endif %}
+{# D262 (the owner: "where can one access the games?"; revise and play at one's fingertips): the
+   mini-games one tap from Today, under the cards, once a course has enough cards for them. #}
+{% if games and games.any %}
+<nav class="play-strip" aria-label="{{ _('Games') }}">
+  {% if games.match %}<a href="/p/{{ token }}/play/match">{{ lucide('layers') }}<span>{{ _("Match") }}</span></a>{% endif %}
+  {% if games.truth %}<a href="/p/{{ token }}/play/truth">{{ lucide('circle-check') }}<span>{{ _("True or false") }}</span></a>{% endif %}
+  <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("Your records") }}</span></a>
+</nav>
+{% endif %}
 <div class="hub">
 {% if view.planned %}
 {# The one thing (D171): the first day's short session when offered, else the session

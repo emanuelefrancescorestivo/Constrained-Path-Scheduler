@@ -4613,4 +4613,11 @@ MESSAGES: dict[str, str] = {
     "False": "Falso",
     "The answer": "La respuesta",
     "Play true or false": "Jugar a Verdadero o falso",
+    # D262: revise and play at hand
+    "Games": "Juegos",
+    "Your own cards, as games: a few minutes to see what you know.": "Tus propias tarjetas, como juegos: unos minutos para ver lo que sabes.",
+    "Pair each question with its answer, against the clock.": "Empareja cada pregunta con su respuesta, contra el reloj.",
+    "Is this the answer? Ten in a row, as fast as you can.": "¿Es esta la respuesta? Diez seguidas, lo más rápido que puedas.",
+    "A game needs a few cards with a short question and answer.": "Un juego necesita algunas tarjetas con pregunta y respuesta cortas.",
+    "Games are for recognising: they give no points and do not change when your cards come back. Reviewing does both.": "Los juegos entrenan a reconocer: no dan puntos ni cambian cuándo vuelven las tarjetas. El repaso hace ambas cosas.",
 }

@@ -8231,3 +8231,22 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .truth-btn { min-height: 64px; border: 0; border-radius: var(--radius); font: inherit; font-weight: 750; font-size: 1.05rem; cursor: pointer; background: var(--fill-3); color: var(--text); }
 .truth-yes { background: var(--accent-soft); color: var(--accent-ink); }
 .truth-btn:active { transform: scale(0.97); }
+
+/* -- D262: revise and play at hand -------------------------------------------------------------------- */
+.play-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.play-strip a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; text-decoration: none !important; }
+.play-strip a.play-all { background: var(--fill-3); color: var(--text); }
+.play-strip svg, .game-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.game-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 0 0 14px; }
+.game-tile { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none !important; }
+.game-tiles > .card { margin: 0; }  /* side by side, not stepped by a card's margin after another */
+@media (max-width: 520px) {
+  /* One row of three, the words under each icon: the plan stays where it was on Today. */
+  .play-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .play-strip a { flex-direction: column; justify-content: center; gap: 2px; padding: 8px 6px; border-radius: var(--radius); text-align: center; font-size: 0.85rem; line-height: 1.2; }
+}
+.game-tile b { font-size: 1.25rem; }
+.game-tile small { color: var(--accent-ink); font-weight: 650; }
+.game-tile.is-off { opacity: 0.55; }
+.game-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); }
+.game-icon svg { width: 22px; height: 22px; }

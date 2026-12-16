@@ -4,6 +4,8 @@
 
 ### Added
 
+- The games at hand: Match and True or false one tap from Today and from the end of a review, and a games'
+  page with the best rounds, in the sidebar (DECISIONS.md D262).
 - True or false, the second mini-game: ten statements from a course's cards, said true or false as fast as
   you can, a run of right answers and a best round per course (DECISIONS.md D261).
 - Cards and summaries on their own: once a course's files are read from Moodle, its latest week taught gets a

@@ -13028,6 +13028,28 @@ def finish_truth(
     }
 
 
+def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
+    """D262: the mini-games a student can play now, for Today, the end of a review and the games'
+    page: each game ready when a course has enough short cards for it, and its best rounds by
+    course."""
+    by_course: dict[str, list[flashcards.Card]] = {}
+    for c in flashcards.of(_store(store), subscription.token):
+        by_course.setdefault(c.course, []).append(c)
+    usable = {name: len(_match_usable(cs)) for name, cs in by_course.items()}
+    kept = subscription.options.get("games") or {}
+
+    def bests(game: str, least: int) -> list[dict]:
+        scores = kept.get(game) or {}
+        return [
+            {"course": name, **(scores.get(course_key(name)) or {})}
+            for name, n in sorted(usable.items(), key=lambda kv: kv[0].casefold())
+            if n >= least
+        ]
+
+    match, truth = bests("match", MATCH_LEAST), bests("truth", TRUTH_LEAST)
+    return {"match": match, "truth": truth, "any": bool(match or truth)}
+
+
 def cards_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
 ) -> dict:

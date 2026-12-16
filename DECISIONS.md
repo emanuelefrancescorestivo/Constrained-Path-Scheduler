@@ -10057,3 +10057,24 @@ a change to a card's schedule, for the reason D257 gives: telling a right answer
 **Disclosed.** As Match: no points, no change to when the cards come back, the best kept on the plan only. A false
 statement can by chance be true in another way (two cards whose answers say the same thing); the game takes the
 card's own answer as the only right one. Checked in Chromium at 393 px.
+
+## D262. Revise and play at hand (2026-12-16)
+
+The owner: "where can one access the games? … the user must have at their fingertips the occasion to revise and
+play, and have their dashboard with plans at hand all the time, and trust it because it is neat, clean, fluid,
+frictionless".
+
+**Chosen.** The games are one tap away where a student already is:
+- on Today, under the cards to review, a row of Match, True or false and "Your records", once a course has enough
+  short cards for a game (three for Match, four for True or false); on a phone, one row of three;
+- at the end of a review, "Match" and "True or false", to play on;
+- a games' page (`/play`) with each game and its best round by course, in the laptop's sidebar under Courses and on
+  Flashcards.
+Today stays the dashboard: the plan's next session follows the row, where it was.
+
+**Rejected.** A sixth place in the tab bar (D97's five places are the app's map; a game is a few minutes of the
+cards, which live under Courses). The games before the cards to review: reviewing is what keeps the memory and gives
+points; playing is the way on from it.
+
+**Disclosed.** The row shows a game only once there are cards for it, so a new plan with no cards sees none.
+Checked in Chromium at 393 px and 1280 px.
