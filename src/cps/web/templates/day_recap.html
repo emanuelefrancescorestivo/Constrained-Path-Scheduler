@@ -33,6 +33,12 @@
     {% for f in fonts %}<a class="recap-font rf-{{ f }}" href="/p/{{ token }}/day-recap?bg={{ bg }}&amp;font={{ f }}"{% if f == font %} aria-current="true"{% endif %} title="{{ _(WORDS.fonts[f]) }}">Aa<span class="visually-hidden"> {{ _(WORDS.fonts[f]) }}</span></a>{% endfor %}
   </nav>
 </div>
+{# D254: a photo of the student's behind every card, put together on the device (showoff.js). #}
+<div class="recap-photo" data-recap-photo hidden>
+  <label class="btn btn-sm show-pick">{{ _("Choose a photo") }}<input type="file" accept="image/*" class="visually-hidden" data-recap-pick></label>
+  <small class="muted">{{ _("Your photo stays on this device: the picture is put together here, never sent.") }}</small>
+  <small class="show-status" data-show-status role="status" aria-live="polite"></small>
+</div>
 <div class="recap-grid">
   {% for kind in ready %}{% set src = "/p/" ~ token ~ "/day-recap/" ~ kind ~ ".svg?bg=" ~ bg ~ "&font=" ~ font %}
   <figure class="recap-card rb-{{ bg }}">

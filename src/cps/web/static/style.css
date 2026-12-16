@@ -1240,6 +1240,10 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
   border-radius: var(--radius, 14px); background: var(--surface); color: var(--text); text-decoration: none !important;
 }
 .cards-due span { color: var(--accent-ink); font-weight: 550; font-size: 0.9rem; }
+/* D254: the cards waiting, first on Today: their picture, the count, the points they give. */
+.cards-first { justify-content: flex-start; }
+.cards-first b { flex: 1; }
+.cards-first b small { display: block; color: var(--muted); font-weight: 400; font-size: 0.9rem; }
 
 /* -- the public demo (D31) ------------------------------------------------------ */
 
@@ -7230,7 +7234,6 @@ main.site.todo-wide { max-width: none; }
 .plan-week > details > :not(summary) { margin-left: 16px; margin-right: 16px; }
 .plan-week > details > :last-child { margin-bottom: 14px; }
 .plan-week.is-now { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.plan-week.is-past summary b { color: var(--muted); }
 .pill-now { justify-self: start; display: inline-block; margin-left: 0; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 0.8rem; font-weight: 700; }
 .plan-topics { margin: 0 0 10px; padding-left: 20px; }
 .plan-topics > li { margin: 0 0 6px; }
@@ -8048,5 +8051,8 @@ html:not(.can-point) [data-point-start] { display: none; }
 .recap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .recap-card { margin: 0; display: grid; gap: 8px; }
 .recap-card img { width: 100%; height: auto; border-radius: 18px; background: #1a1c23; }
+.recap-card .show-canvas { max-width: none; }
+.recap-photo { display: grid; gap: 6px; justify-items: start; margin: 0 0 14px; }
+.recap-photo[hidden] { display: none; }
 .recap-card figcaption { display: grid; gap: 6px; justify-items: center; }
 .cards-recap { margin: 8px 0 0; }

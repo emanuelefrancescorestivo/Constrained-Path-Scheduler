@@ -9,6 +9,12 @@
 
 ### Changed
 
+- The cards to review are the first thing on Today, one tap from the review; no tip between one card and the
+  next; a part of a course's plan that goes on for weeks is one row; the Moodle guide names the courses on Moodle
+  that are not in the plan; the day's recap can be put on a photo of your own (DECISIONS.md D254).
+- A quiz marked on a class is prepared for over the four days before it, ahead of other courses' self-tests:
+  two self-tests of what its course taught lately, on two days, the second within two days of the quiz; the
+  hour's task a quiz brought goes (DECISIONS.md D253).
 - On a laptop the sidebar is the five places, each a fold of what lives in it (DECISIONS.md D251).
 - On a phone: the status bar in the top bar's colour, less room lost at the sides, a long form's button where the form
   ends; the calendar zoomed out, and a week's titles wrapped instead of cut (DECISIONS.md D250).
@@ -106,6 +112,11 @@
 
 ### Fixed
 
+- A session of practice for a partial exam moved to another time disappeared from the plan; it now stays where it
+  was put (AUDIT.md item 179).
+- Why a course could not be read from Moodle is shown in the page's language, not the one it was read in
+  (AUDIT.md item 180).
+- A course's name from Moodle shows "&", not "&amp;" (AUDIT.md item 181).
 - A card's first heading no longer sits 40 px under its top on four parts of Settings (AUDIT.md item 178).
 - The notes page frees its field at once after each line (AUDIT.md item 168).
 - The calendar no longer freezes at each new week or view: its labels are measured all at once (AUDIT.md item 169).

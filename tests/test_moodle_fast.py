@@ -16,6 +16,7 @@ only when quick.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -125,6 +126,8 @@ def test_hidden_courses_are_left_out_and_a_moodle_without_the_list_still_takes_t
             {"id": 2, "fullname": "Analysis 3", "shortname": "AN3", "visible": 0},
             {"id": "x", "fullname": "Broken"},
             {"id": 4, "fullname": ""},
+            # AUDIT 181: Moodle sends names as HTML; the page showed "Ethics &amp; Philo".
+            {"id": 5, "fullname": "Ethics &amp; Philosophy of AI", "shortname": "E&amp;P", "visible": 1},
         ],
     }
     asked = []
@@ -135,7 +138,17 @@ def test_hidden_courses_are_left_out_and_a_moodle_without_the_list_still_takes_t
 
     found = service.connect_moodle_key(sub, KEY, call=call, now=NOW, site_text="moodle.u.example")
     assert asked[-1] == ("core_enrol_get_users_courses", {"userid": 3})
-    assert service.moodle_list(found) == [{"id": 1, "name": "Algebra 3", "short": "A3"}]
+    assert service.moodle_list(found) == [
+        {"id": 1, "name": "Algebra 3", "short": "A3"},
+        {"id": 5, "name": "Ethics & Philosophy of AI", "short": "E&P"},
+    ]
+    # D254: a course on Moodle linked to none of the plan's is named on the guide, not dropped.
+    assert [c["name"] for c in service.moodle_guide_view(found)["outside"]] == ["Ethics & Philosophy of AI"]
+    # A list kept before the fix reads as text too.
+    old = {**found.options["moodle_list"], "courses": [{"id": 5, "name": "Ethics &amp; Philo", "short": ""}]}
+    assert service.moodle_list(replace(found, options={**found.options, "moodle_list": old}))[0]["name"] == (
+        "Ethics & Philo"
+    )
     assert service.course_key("Analysis 3") not in found.options["moodle_courses"]  # hidden on Moodle
     # A Moodle whose mobile service does not list courses: the key is kept, the list is not read.
     answers["core_webservice_get_site_info"]["functions"] = [{"name": "core_course_get_contents"}]

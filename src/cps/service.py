@@ -41,6 +41,7 @@ import base64
 import contextlib
 import functools
 import hashlib
+import html as _html
 import json
 import math
 import os
@@ -90,7 +91,7 @@ from . import trends as _trends
 from . import universities as _universities
 from . import usage as _usage
 from . import weekly as _weekly
-from .assistant import Exam, Pin, Preferences, Quick, Task, Topic, blocks_for_hours
+from .assistant import Exam, Pin, Preferences, Quick, Quiz, Task, Topic, blocks_for_hours
 from .assistant import schedule as assist
 from .calendar_io import (
     BusyEvent,
@@ -156,6 +157,15 @@ class ServiceError(Exception):
 
 class InvalidInput(ServiceError):
     code = "invalid_input"
+
+
+class MoodleNothing(InvalidInput):
+    """A course on Moodle with nothing to read (D214), with what it held by kind (`kinds`), so
+    that its sentence is written in the language of whoever reads it later (AUDIT 180)."""
+
+    def __init__(self, kinds: Mapping[str, int]) -> None:
+        self.kinds = dict(kinds)
+        super().__init__(_moodle_nothing(self.kinds))
 
 
 class InvalidCalendar(ServiceError):
@@ -470,9 +480,13 @@ LECTURE_ACTIONS = ("skip", "self")
 # A class may be a test (D61): a pop-up quiz, a mock exam, or a partial exam. It
 # stays busy; it is drawn and planned around as what it is.
 TEST_KINDS = ("quiz", "mock", "partial")
-# The preparation a quiz brings, as a task due when it starts: a short self-test of
-# what the course has taught, which is what a quiz rewards [ref:yang2021].
-QUIZ_PREPARATION_HOURS = 1.0
+# The preparation a quiz brings (D253): QUIZ_PREPARATION self-tests of its course in the
+# QUIZ_PREPARATION_DAYS before it, spaced, ahead of other courses' self-tests; a short
+# self-test of what the course taught lately is what a quiz rewards [ref:yang2021].
+# Before D253, an hour's task due when it began, which the deadline rule placed at the
+# last moment. Two and four days are choices, measured by benchmarks/quiz_ready.py.
+QUIZ_PREPARATION = 2
+QUIZ_PREPARATION_DAYS = 4.0
 # D194: tests the timetable does not show. A course with quizzes in class, announced
 # or not, keeps each week of its lectures above QUIZ_READY_RECALL for QUIZ_READY_DAYS
 # after it is taught (a quiz asks about what was taught lately); a midterm the student
@@ -1159,6 +1173,26 @@ def _partials(report: CalendarReport) -> list[dict[str, Any]]:
                 "exam": e.start,
                 "exam_day": _days_after(report.start, start),
                 "exempt": bool(change.get("exempt")),
+            }
+        )
+    return out
+
+
+def _quizzes(report: CalendarReport) -> list[dict[str, Any]]:
+    """The classes of the timetable marked as quizzes (D61), each prepared for in the
+    days before it (D253), named for a session with nothing to self-test ("Algebra 3,
+    quiz of Thu 5 Nov")."""
+    out = []
+    for e in report.events:
+        if e.source != "quiz":
+            continue
+        start = datetime.fromisoformat(e.start)
+        course = course_of(e.summary) or short_title(e.summary)
+        out.append(
+            {
+                "key": _("{course}, quiz of {day}", course=course, day=format_date(start.date(), "short")),
+                "course": course,
+                "day": _days_after(report.start, start),
             }
         )
     return out
@@ -2241,6 +2275,7 @@ def _refresh(
     now = now or datetime.now(UTC)
     if reread:
         subscription = sync_deadlines(subscription, now=now, fetch=fetch)
+    subscription = _without_quiz_tasks(subscription)
     options = subscription.options
     cached = subscription.ics_text
     try:
@@ -2307,6 +2342,20 @@ def _refresh(
         refreshed=now.astimezone(UTC).isoformat(timespec="seconds"),
         error=None,
     )
+
+
+def _without_quiz_tasks(subscription: Subscription) -> Subscription:
+    """A quiz marked before D253 brought an hour's task ("Prepare for the quiz: …"); its
+    preparation is now planned from the quiz itself, so the task goes, unless it was
+    done. The mark stays."""
+    options = subscription.options
+    changes = options.get("lecture_changes", ())
+    brought = {c["task"] for c in changes if c.get("action") == "quiz" and c.get("task")}
+    if not brought:
+        return subscription
+    tasks = [t for t in options.get("tasks", ()) if t["name"] not in brought or t.get("done")]
+    kept = [{k: v for k, v in c.items() if k != "task"} if c.get("action") == "quiz" else c for c in changes]
+    return replace(subscription, options={**options, "tasks": tasks, "lecture_changes": kept})
 
 
 def session_id(session: SessionView) -> str:
@@ -2694,11 +2743,6 @@ def change_lecture(
         hours = max(0.5, math.ceil(event.duration / timedelta(minutes=30)) / 2)
         name = _("Catch up: {course}, class of {day}", course=course, day=format_date(local.date(), "short"))
         task = TaskSpec(name, f"{due:%Y-%m-%d %H:%M}", hours, course)
-    elif action == "quiz":
-        name = _(
-            "Prepare for the quiz: {course}, {day}", course=course, day=format_date(local.date(), "short")
-        )
-        task = TaskSpec(name, f"{local:%Y-%m-%d %H:%M}", QUIZ_PREPARATION_HOURS, course)
     elif action == "partial":
         change["exempt"] = bool(exempt)
     if task is not None:
@@ -14293,7 +14337,7 @@ TODAY_WIDGETS: tuple[tuple[str, str, str], ...] = (
     ("tips", "Tips for today", "A tip to study and one to live well, with their evidence."),
     ("work", "Workspace", "Each course's links, and your learning platform."),
     ("week", "This week", "The week's sessions and your days in a row."),
-    ("cards", "Flashcards", "The cards waiting for you today."),
+    # D254: the cards waiting are first on Today whenever there are any, not a widget.
 )
 # D171 (the owner's A): the next step's band starts any session, so Focus gave way to On
 # your mind; a student who chose keeps their choice.
@@ -14311,7 +14355,6 @@ TODAY_PICTURES = {
     "tips": "tips",
     "work": "reading",
     "week": "progress",
-    "cards": "cards",
     "friends": "group",
 }
 
@@ -16544,6 +16587,8 @@ def make_schedule(
             # exams, which count as practice.
             "partials": partials,
             "mocks": _mocks(report),
+            # Quizzes in class (D253): each prepared for in the days before it.
+            "quizzes": [q for q in _quizzes(report) if q["day"] > 0],
         },
     )
     views = tuple(
@@ -16560,6 +16605,7 @@ def make_schedule(
     known = {s["name"] for s in specs} | {t.name for t in views}
     known |= {f"Exam practice: {s['subject']}" for s in specs}
     known |= {f"Exam practice: {p['key']}" for p in partials}
+    known |= {_("Quiz prep: {course}", course=q["course"]) for q in settings.preferences.get("quizzes") or ()}
     history = tuple(
         replace(x, index=i)
         for i, x in enumerate(sorted((x for x in done if x.title in known), key=lambda x: x.start_day))
@@ -16587,7 +16633,11 @@ def _assist(
     zone = _zone(settings.tz)
     # A finished task's pins go with it: nothing more is planned for it.
     names = {s["name"] for s in specs} | {t.name for t in tasks if not t.done}
+    # A practice session is pinned under its exam's key: a course's, a partial exam's
+    # (D61; AUDIT 179: its moved practice was dropped), or a quiz's (D253).
     courses = {s.get("subject", s["name"]) for s in specs}
+    courses |= {p["key"] for p in prefs.get("partials") or ()}
+    courses |= {q["key"] for q in prefs.get("quizzes") or ()}
     pinned_views: list[BlockView] = []
     forced: list[Pin] = []
     for i, p in enumerate(pins):
@@ -16676,6 +16726,22 @@ def _assist(
         key: Exam(key, day, max(practice_blocks(key) - done_practice.get(key, 0), 0))
         for key, day in keyed.items()
     }
+    # A quiz in class (D253): the self-tests of its course already done in the days
+    # before it, each in its turn as the assistant counts them (`Quiz`), and a session
+    # named for it, are its preparation done.
+    quizzes = []
+    for q in prefs.get("quizzes") or ():
+        left, prepared_on = QUIZ_PREPARATION, None
+        for h in sorted(counted, key=lambda x: x.start_day):
+            ours = (
+                h.kind in _REVIEW_KINDS
+                and h.outcome not in _NO_MEMORY
+                and h.subject.casefold() == q["course"].casefold()
+            ) or (h.kind == "practice" and h.subject == q["key"])
+            turn = left * QUIZ_PREPARATION_DAYS / max(QUIZ_PREPARATION, 1)
+            if ours and left > 0 and h.day != prepared_on and 0 < q["day"] - h.start_day <= turn:
+                left, prepared_on = left - 1, h.day
+        quizzes.append(Quiz(q["key"], q["course"], q["day"], left, prepared_on))
     work = [
         Task(t.name, t.due_day, 0 if t.done else max(t.blocks - done_task.get(t.name, 0), 0), t.course)
         for t in tasks
@@ -16704,10 +16770,14 @@ def _assist(
             model=model,
             weekly_minutes=None if weekly is None else max(minutes, round(weekly * 60)),
             block_minutes=minutes,
+            quiz_blocks=QUIZ_PREPARATION,
+            quiz_days=QUIZ_PREPARATION_DAYS,
+            quiz_recent=QUIZ_READY_DAYS,
         ),
         week_used=week_used,
         pins=forced,
         quick=[Quick(b.as_block(), b.minutes, b.quick) for b in ahead if b.quick],
+        quizzes=[q for q in quizzes if q.day > after_day],
     )
 
     by_slot = {b.slot: b for b in (*blocks, *pinned_views)}
@@ -19601,8 +19671,10 @@ def find_moodle_courses(
     for c in found if isinstance(found, list) else []:
         if not isinstance(c, Mapping) or not isinstance(c.get("id"), int) or c.get("visible") == 0:
             continue
-        name = " ".join(str(c.get("fullname") or c.get("displayname") or "").split())[:160]
-        short = " ".join(str(c.get("shortname") or "").split())[:60]
+        # AUDIT 181: Moodle sends a course's names as HTML ("Ethics &amp; Philosophy of AI");
+        # kept as text, so that a page escaping them once shows "&".
+        name = " ".join(_html.unescape(str(c.get("fullname") or c.get("displayname") or "")).split())[:160]
+        short = " ".join(_html.unescape(str(c.get("shortname") or "")).split())[:60]
         if name:
             courses.append({"id": c["id"], "name": name, "short": short})
     courses.sort(key=lambda c: c["name"].casefold())
@@ -19731,9 +19803,37 @@ def queue_moodle_course(store: str | os.PathLike, token: str, index: int, now: d
     _set_reading(store, token, key, {"done": -1, "total": 0, "at": at})
 
 
+# AUDIT 180: why a course could not be read is kept with the course and shown for days, in
+# whatever language its page is read in then; a refusal the app words itself is kept as what
+# happened, not as a sentence, and worded when shown (`_refusal_words`). A refusal Moodle or the
+# network gave is kept as it was said.
+_REFUSAL_STOPPED = "cps:stopped"
+_REFUSAL_NOTHING = "cps:nothing "
+
+
+def moodle_refusal(error: ServiceError) -> str:
+    """How a refusal to read a course is kept (`keep_moodle_refusal`)."""
+    if isinstance(error, MoodleNothing):
+        return _REFUSAL_NOTHING + json.dumps(error.kinds)  # in Moodle's order, which breaks ties
+    return str(error)
+
+
+def _refusal_words(kept: str) -> str:
+    """A kept refusal in the reader's language (AUDIT 180)."""
+    if kept == _REFUSAL_STOPPED:
+        return _("The reading stopped: read it again.")
+    if kept.startswith(_REFUSAL_NOTHING):
+        try:
+            kinds = json.loads(kept[len(_REFUSAL_NOTHING) :])
+        except ValueError:
+            kinds = {}
+        return _moodle_nothing({str(k): int(v) for k, v in kinds.items()} if isinstance(kinds, dict) else {})
+    return kept
+
+
 def moodle_stopped(store: str | os.PathLike, token: str, index: int, now: datetime) -> None:
     """D215: a reading that failed for a reason of the server's own, said on the course."""
-    keep_moodle_refusal(store, token, index, _("The reading stopped: read it again."), now)
+    keep_moodle_refusal(store, token, index, _REFUSAL_STOPPED, now)
 
 
 def keep_moodle_refusal(store: str | os.PathLike, token: str, index: int, words: str, now: datetime) -> None:
@@ -19837,7 +19937,7 @@ def read_moodle_course(
         raise InvalidInput(str(exc)) from exc
     found = _studyplan.sections(contents, site)
     if not any(sec.activities for sec in found):
-        raise InvalidInput(_moodle_nothing(_studyplan.inventory(contents)))
+        raise MoodleNothing(_studyplan.inventory(contents))
     sign = _moodle_sign(found)
     stamp = now.astimezone(UTC).isoformat(timespec="seconds")
     plans_before = subscription.options.get("study_plans") or {}
@@ -20132,7 +20232,7 @@ def read_moodle_files(
         )
     except ServiceError as error:
         at = clock().astimezone(UTC).isoformat(timespec="seconds")
-        _set_reading(store, token, key, {"error": str(error), "at": at})
+        _set_reading(store, token, key, {"error": moodle_refusal(error), "at": at})
         return None
     _merge_moodle_read(store, token, read)
     _set_reading(store, token, key, None)
@@ -20145,7 +20245,7 @@ def _reading_state(state: dict | None, now: datetime) -> dict | None:
     at = datetime.fromisoformat(state["at"]) if state.get("at") else now
     if state.get("error"):
         return {
-            "error": state["error"],
+            "error": _refusal_words(state["error"]),
             "done": 0,
             "total": 0,
             "stopped": False,
@@ -20180,8 +20280,17 @@ def moodle_reading(
 
 
 def moodle_list(subscription: Subscription) -> list[dict]:
-    """D211: the student's courses on Moodle, as their key last read them, to choose from."""
-    return list((subscription.options.get("moodle_list") or {}).get("courses") or ())
+    """D211: the student's courses on Moodle, as their key last read them, to choose from; names
+    kept before AUDIT 181 as Moodle's HTML are read as text."""
+    courses = (subscription.options.get("moodle_list") or {}).get("courses") or ()
+    return [
+        {
+            **c,
+            "name": _html.unescape(str(c.get("name") or "")),
+            "short": _html.unescape(str(c.get("short") or "")),
+        }
+        for c in courses
+    ]
 
 
 def moodle_readings(
@@ -20219,6 +20328,35 @@ def moodle_readings(
         "said": _n("{done} of {n} file read", "{done} of {n} files read", total, done=done),
         "percent": round(100 * done / total) if total else 0,
     }
+
+
+def _fold_runs(weeks: list[dict], kept: Sequence[Mapping]) -> list[dict]:
+    """A part that goes on over several weeks (D212, D213) as one row, "Weeks 1–7", not a row a
+    week each saying "going on from week 1" (the owner, 2026-12-13: "hard to navigate"). This
+    week stays a row of its own, and the weeks done and to come are never folded together."""
+    mondays = {w["number"]: date.fromisoformat(w["monday"]) for w in kept}
+    out: list[dict] = []
+    for w in weeks:
+        head = out[-1] if out else None
+        part = (head.get("continued") or head["number"]) if head else None
+        if (
+            head is not None
+            and w["continued"]
+            and w["continued"] == part
+            and not w["now"]
+            and not head["now"]
+            and w["past"] == head["past"]
+        ):
+            head["until"] = w["number"]
+            head["label"] = _(
+                "Weeks {a}–{b} · {day}",
+                a=head["number"],
+                b=w["number"],
+                day=format_date(mondays[head["number"]], "day_short"),
+            )
+            continue
+        out.append(dict(w))
+    return out
 
 
 def study_plan_view(
@@ -20263,6 +20401,7 @@ def study_plan_view(
     read = datetime.fromisoformat(kept["read"])
     return {
         "weeks": weeks,
+        "rows": _fold_runs(weeks, kept.get("weeks") or ()),  # the page's rows, a part's run as one
         "by_names": kept.get("by") == "names",  # D211: from the files' names, the files still to read
         # D212: a course whose Moodle gives an order, not weeks: its steps spread over the weeks
         "in_order": bool(kept.get("in_order")),
@@ -20577,8 +20716,8 @@ def moodle_guide_view(
     linked = options.get("moodle_courses") or {}
     plans = options.get("study_plans") or {}
     key = moodle_key_view(subscription)
-    listed = options.get("moodle_list") or {}
-    names = {int(c["id"]): c["name"] for c in listed.get("courses") or ()}
+    listed = moodle_list(subscription)  # AUDIT 181: names as text
+    names = {int(c["id"]): c["name"] for c in listed}
     courses = []
     for index, name in enumerate(topic_courses(subscription)):
         entry = linked.get(course_key(name)) or {}
@@ -20609,7 +20748,12 @@ def moodle_guide_view(
         "done": sum(done.values()),
         "next": next((step for step in MOODLE_GUIDE_STEPS if not done[step]), None),
         "courses": courses,
-        "list": listed.get("courses") or [],  # D211: the student's courses, as their key read them
+        "list": listed,  # D211: the student's courses, as their key read them
+        # D254 (the owner: "it never considered the Economics course, though I pasted the key"): the
+        # courses on Moodle linked to none of the plan's, which is made of the courses with an exam.
+        "outside": [
+            c for c in listed if int(c["id"]) not in {int(e["id"]) for e in linked.values() if e.get("id")}
+        ],
         "lists": bool((options.get("moodle_key") or {}).get("lists")),
         "reading": any(_moving(c["reading"]) for c in courses),
         # Linked and not planned from their files yet, nor being read now: "Plan all my courses".

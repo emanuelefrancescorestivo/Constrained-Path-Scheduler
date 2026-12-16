@@ -114,6 +114,8 @@ def test_every_card_is_drawn_on_every_ground_and_lettering_its_words_escaped(day
     config = Config(store=where, clock=lambda: DAY2 + timedelta(hours=1), background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
         page = web.get(f"/p/{sub.token}/day-recap").text
+        # D254: a photo of one's own behind the cards, put together on the device by the script.
+        assert "data-recap-photo hidden" in page and 'accept="image/*"' in page
         for kind in service.RECAP_KINDS:
             assert f"/p/{sub.token}/day-recap/{kind}.svg?bg=ink&amp;font=sans" in page, kind
         for kind in service.RECAP_KINDS:

@@ -1816,3 +1816,26 @@ Settings › Language and appearance ("why is the padding still like this?"), th
 26 px above it, inside the card's own 14 px. AUDIT 166's measure looked at rows of choices and edges, not at a card's
 top. Status: fixed in `style.css` (a card's first heading has no margin above it), checked again by the same measure in
 Chromium, which found it nowhere else.
+
+**179. A partial exam's practice, moved, disappeared.** Found on 2026-12-12 while giving quizzes their preparation
+(D253): a session of practice for a partial exam (D61) moved to another time was kept as a pin under its exam's key
+("Algebra 3, partial exam of Thu 5 Nov"), but the plan kept a pin of practice only when its course was a course of the
+plan, so the session vanished from both places, and its practice was planned again elsewhere. Status: fixed: a pin of
+practice is kept under a partial exam's key or a quiz's, as under a course's; a test moves one on the sample semester
+and finds it where it was put (it failed before the fix).
+
+**180. Why a course could not be read from Moodle was shown in the language it was read in.** Found on 2026-12-12 from
+the owner's screenshot of a course page in Italian: "Moodle a envoyé ce cours avec 1 activité et aucun fichier de cours
+dedans : forums." The refusal (D214) was kept with the course as a sentence, worded in the language of the request
+that queued the reading, and shown in it for as long as the course stayed unread, whatever the page's language then.
+Status: fixed: a refusal the app words itself (a course with nothing to read, a reading stopped) is kept as what
+happened (Moodle's kinds of activity, in Moodle's order) and worded when the page is shown; one Moodle or the network
+gave is kept as it was said. A test keeps one while reading in French and reads it in Italian. A refusal kept before
+the fix stays as it was until the course is read again.
+
+**181. A course's name from Moodle showed "&amp;".** Found on 2026-12-12 from the owner's screenshot of a course page:
+the list of their courses on Moodle offered "Ethics &amp; Philo". Moodle's web services send a course's names as HTML;
+the app kept them so, and the page escaped them again. Status: fixed: the names are read as text when the key lists
+the courses, and a list kept before is read as text when shown; a test lists "Ethics &amp; Philosophy of AI" and
+finds "Ethics & Philosophy of AI".
+

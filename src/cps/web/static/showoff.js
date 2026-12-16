@@ -55,12 +55,53 @@ if (photo) {
   });
 }
 
+// D254 (the owner, on the day's recap: "one should be able to upload an image if they wish"): one
+// photo behind every recap card, read from the file picked (nothing sent), each card's words drawn
+// over it from its sticker ground ("clear"), whichever ground the page shows.
+const recapPhoto = document.querySelector("[data-recap-photo]");
+if (recapPhoto) {
+  recapPhoto.hidden = false;
+  recapPhoto.querySelector("[data-recap-pick]").addEventListener("change", async (event) => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    const status = recapPhoto.querySelector("[data-show-status]");
+    try {
+      const bitmap = await createImageBitmap(file);
+      for (const figure of document.querySelectorAll(".recap-card")) {
+        const image = figure.querySelector("img");
+        const button = figure.querySelector("[data-show-src]");
+        if (!image || !button) continue;
+        const words = await picture(button.dataset.showSrc.replace(/([?&]bg=)[a-z]+/, "$1clear"));
+        let canvas = figure.querySelector("[data-show-canvas]");
+        if (!canvas) {
+          canvas = document.createElement("canvas");
+          canvas.width = W;
+          canvas.height = H;
+          canvas.className = "show-canvas";
+          canvas.dataset.showCanvas = "";
+          canvas.setAttribute("aria-label", image.alt);
+          image.after(canvas);
+          image.hidden = true;
+        }
+        const context = canvas.getContext("2d");
+        cover(context, bitmap);
+        context.drawImage(words, 0, 0, W, H);
+      }
+      bitmap.close();
+      if (status) status.textContent = "";
+    } catch {
+      if (status) status.textContent = t("This photo could not be read: try another.");
+    }
+  });
+}
+
 for (const button of document.querySelectorAll("[data-show-src]")) {
   const status = button.closest("figcaption").querySelector("[data-show-status]");
-  const own = button.closest("figure").querySelector("[data-show-canvas]");
   button.hidden = false;
   button.addEventListener("click", async () => {
-    if (own && !photoChosen) {
+    // Looked for at the click: a recap card gets its canvas once a photo is chosen (D254).
+    const own = button.closest("figure").querySelector("[data-show-canvas]");
+    if (own && photo && photo.contains(own) && !photoChosen) {
       if (status) status.textContent = t("Choose a photo first.");
       return;
     }

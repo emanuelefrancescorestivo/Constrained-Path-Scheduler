@@ -9813,3 +9813,80 @@ leaves the phone). The muscle map of the gym log: the map of what is known (D226
 they are recomputed with today's parameters, so a day's figures can move a little when the parameters are fitted again.
 A card drawn as a picture takes the phone's fonts (D221). Checked in Chromium at 393 px and on each card at its size,
 not on a phone's share sheet.
+
+
+## D253. A quiz next week comes first: prepared over the days before it (2026-12-12)
+
+The owner: "next week I have two programming quizzes and a philosophy presentation, yet today's plan tells me to study
+statistics. That doesn't look very optimal, and this is really the central point of our application."
+
+**Why the plan did that.** A class marked as a quiz (D61) brought one thing: an hour's task, due when the quiz began.
+The deadline rule (the assistant's rule 1) gives a task a block only once the blocks left before its deadline barely
+cover it, so the hour landed at the last moment, or, marked weeks ahead, in the first free block, six weeks early
+(`benchmarks/quiz_ready.py`). Every other block of the days before went to the most faded topic of any course (rule 4):
+statistics.
+
+**Chosen.** A quiz in class is a test that is close, in the assistant's rule 2, after the day of an exam (D246) and before
+exam practice and self-tests:
+- In the four days before it (`QUIZ_PREPARATION_DAYS`), two self-tests of its course (`QUIZ_PREPARATION`), on two
+  different days: the first once the quiz is four days away, the second once it is two, or earlier when too few days
+  are left with a free block within the week's budget (a Monday quiz with Sunday off, a week spent by Friday). The
+  nearest quiz goes first.
+- Each is a self-test of the week of the course taught in the 14 days before the quiz (D194's `QUIZ_READY_DAYS`) it
+  remembers least, whatever its recall (any week of the course when none is that recent): a quiz asks about what was
+  taught lately, and a short self-test is the practice it rewards [ref:yang2021]. It counts as a review in the memory
+  model, so the course's later self-tests move with it. Its sentence says so (a quiz of Algebra 3 on Thursday 5
+  November, on the sample semester): "The quiz is in 3 days: a self-test of the lectures of the week of 19 October,
+  the recent part you remember least (about 93%), prepares for it (1 of 2)."
+- A self-test of the course that another rule placed counts as one of them when it falls in its turn (the first
+  within four days, the second within two): the plan does not add what it already does. Reported ones count the same
+  way when the plan is made again.
+- A course with nothing to self-test (no exam in the plan) gets a session named for the quiz ("Quiz prep: course").
+- The hour's task goes. A plan made before keeps its quiz marks; their tasks are removed, unless done, at its next
+  refresh.
+
+Measured (`benchmarks/quiz_ready.py`, the sample semester at 15 hours a week, a quiz on each course's first class from
+9 November in turn, marked a week before it, the plan followed until then): the predicted recall, as the quiz begins,
+of the course's weeks taught in the 14 days before it rises from 0.953 to 0.978 in the mean over the six courses
+(Advanced Statistics 0.942 to 0.982, Deep Learning 1 0.941 to 0.971), with the same self-tests over the semester (159.8
+and 160.0) and the recall at the exams 0.9270 and 0.9265; the topics at 90 % or more at their exam go from 45 to 47.67 of
+66. Tried and kept out: two self-tests over seven days (0.961: a self-test a week before counted as one of them) and
+three over seven days (0.966).
+
+**Rejected.** Treating a quiz as an exam with exam practice (a past paper under exam conditions is not what a quiz in
+class asks). More time for a quiz (the hour of D61 became two blocks; more took from the other courses for less). Moving
+the work on every task due within the week ahead of self-tests (a presentation added as a task is still planned by the
+deadline rule; changing it would move every assignment, which nobody asked for and nothing measured).
+
+**Disclosed.** Only a quiz the app knows of is prepared for: one marked on its class ("Is it a test?" on the calendar).
+A presentation in class has no kind of its own: marked as a quiz, its course is self-tested before it; added as a task,
+it is planned as one. The four days, the two self-tests and the measure are the model's estimate with average weights;
+no student was measured. A quiz's prep session with nothing to self-test, moved by hand, says "the exam" in its reason.
+
+
+## D254. Flashcards first: open the app, review in one tap (2026-12-16)
+
+The owner, with a screenshot of a card under review and Spark's tip below it: "the tip in the middle gets in the way;
+it must be extremely accessible: a student opens the app, sees what they can do today, boom, flashcards, so they can
+review, earn points, share with their friends. It must be truly frictionless to open the app, review a couple of
+definitions, earn points and share; for longer sessions we already have the architecture." And, on a course's page:
+"hard to navigate: why the near transparent headings, why all the 'going on from week 1'?"
+
+**Chosen.**
+- The cards waiting are the first thing on Today, under the greeting and before the plan's next session, for every
+  student with cards due: their count, "+1 point a card" (D249) and one tap to the review. The Flashcards widget,
+  off unless switched on (it was not among the six to start), is gone from Edit Today.
+- While cards are left, the review shows the card and nothing else; Spark's tip (D135) waits for the end of the queue.
+- A course's study plan shows a part that goes on over several weeks (D212, D213) as one row, "Weeks 1–7", instead of a
+  row a week saying "going on from week 1"; this week stays a row of its own, and the weeks done are no longer greyed.
+- The Moodle guide names the courses the key found that are linked to none of the plan's ("Economics of AI"), with
+  the way to plan one: an exam date in Settings (the owner: "it never considered the Economics course, though I
+  pasted the key"). The plan is made of the courses with an exam (D185); before, such a course was silently left out.
+- The day's recap (D252) takes a photo of the student's own behind every card ("one should be able to upload an image
+  if they wish"), put together on the device as D224's photo card is: the words drawn from the sticker ground over the
+  photo, the photo never sent. Without the page's script, the grounds stay.
+
+**Rejected.** Opening the app straight onto the review (a student with a session planned now would lose it; the review
+is one tap). Keeping the widget as a choice beside the strip (two ways to show the same count).
+
+**Disclosed.** Checked in Chromium at 390 and 1280 px.
