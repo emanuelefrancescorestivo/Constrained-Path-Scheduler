@@ -5003,4 +5003,5 @@ MESSAGES: dict[str, str] = {
     "The quiz is today: a self-test of {what}, the recent part you remember least (about {recall}), prepares for it ({done} of {total}).": "L'interro est aujourd'hui : un auto-test sur {what}, la partie récente dont tu te souviens le moins (environ {recall}), y prépare ({done} sur {total}).",
     "+1 point a card": "+1 point par carte",
     "Weeks {a}–{b} · {day}": "Semaines {a}–{b} · {day}",
+    "Not linked to a course of your plan: {names}. A course is planned once it has an exam: give its date in Settings.": "Non reliés à un cours de ton plan : {names}. Un cours est planifié dès qu'il a un examen : donne sa date dans les Réglages.",
 }

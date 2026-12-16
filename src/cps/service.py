@@ -20716,8 +20716,8 @@ def moodle_guide_view(
     linked = options.get("moodle_courses") or {}
     plans = options.get("study_plans") or {}
     key = moodle_key_view(subscription)
-    listed = options.get("moodle_list") or {}
-    names = {int(c["id"]): c["name"] for c in listed.get("courses") or ()}
+    listed = moodle_list(subscription)  # AUDIT 181: names as text
+    names = {int(c["id"]): c["name"] for c in listed}
     courses = []
     for index, name in enumerate(topic_courses(subscription)):
         entry = linked.get(course_key(name)) or {}
@@ -20748,7 +20748,12 @@ def moodle_guide_view(
         "done": sum(done.values()),
         "next": next((step for step in MOODLE_GUIDE_STEPS if not done[step]), None),
         "courses": courses,
-        "list": listed.get("courses") or [],  # D211: the student's courses, as their key read them
+        "list": listed,  # D211: the student's courses, as their key read them
+        # D254 (the owner: "it never considered the Economics course, though I pasted the key"): the
+        # courses on Moodle linked to none of the plan's, which is made of the courses with an exam.
+        "outside": [
+            c for c in listed if int(c["id"]) not in {int(e["id"]) for e in linked.values() if e.get("id")}
+        ],
         "lists": bool((options.get("moodle_key") or {}).get("lists")),
         "reading": any(_moving(c["reading"]) for c in courses),
         # Linked and not planned from their files yet, nor being read now: "Plan all my courses".

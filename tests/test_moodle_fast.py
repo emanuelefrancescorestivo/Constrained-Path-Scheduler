@@ -142,6 +142,8 @@ def test_hidden_courses_are_left_out_and_a_moodle_without_the_list_still_takes_t
         {"id": 1, "name": "Algebra 3", "short": "A3"},
         {"id": 5, "name": "Ethics & Philosophy of AI", "short": "E&P"},
     ]
+    # D254: a course on Moodle linked to none of the plan's is named on the guide, not dropped.
+    assert [c["name"] for c in service.moodle_guide_view(found)["outside"]] == ["Ethics & Philosophy of AI"]
     # A list kept before the fix reads as text too.
     old = {**found.options["moodle_list"], "courses": [{"id": 5, "name": "Ethics &amp; Philo", "short": ""}]}
     assert service.moodle_list(replace(found, options={**found.options, "moodle_list": old}))[0]["name"] == (

@@ -9879,6 +9879,9 @@ definitions, earn points and share; for longer sessions we already have the arch
 - While cards are left, the review shows the card and nothing else; Spark's tip (D135) waits for the end of the queue.
 - A course's study plan shows a part that goes on over several weeks (D212, D213) as one row, "Weeks 1–7", instead of a
   row a week saying "going on from week 1"; this week stays a row of its own, and the weeks done are no longer greyed.
+- The Moodle guide names the courses the key found that are linked to none of the plan's ("Economics of AI"), with
+  the way to plan one: an exam date in Settings (the owner: "it never considered the Economics course, though I
+  pasted the key"). The plan is made of the courses with an exam (D185); before, such a course was silently left out.
 
 **Rejected.** Opening the app straight onto the review (a student with a session planned now would lose it; the review
 is one tap). Keeping the widget as a choice beside the strip (two ways to show the same count).

@@ -74,6 +74,7 @@
     {% else %}
     <p class="hint">{{ _("Your plan has no courses with an exam yet. Add them in Settings, then come back.") }}</p>
     {% endif %}
+    {% if g.outside and g.courses %}<p class="hint">{{ _("Not linked to a course of your plan: {names}. A course is planned once it has an exam: give its date in Settings.", names=g.outside | map(attribute="name") | join(", ")) }} <a href="/p/{{ token }}/settings/exams">{{ _("Add exams") }}</a></p>{% endif %}
     <form method="post" action="/p/{{ token }}/moodle/find" class="guide-find"><button type="submit" class="btn btn-sm btn-plain">{{ lucide('repeat') }}{{ _("Look again on Moodle") }}</button></form>
     {% else %}
     {% if g.key.linked and g.lists %}
