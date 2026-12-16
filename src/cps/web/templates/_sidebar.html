@@ -56,6 +56,7 @@
       {% endif %}
     </div>
     {{ sub("/cards", _("Flashcards"), sidebar.cards_due) }}
+    {{ sub("/play", _("Games")) }}
     {{ sub("/coach", _("Ask the tutor")) }}
     {% endcall %}
     {% call group("community", "/community", _("Community"), "users") %}

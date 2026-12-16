@@ -63,6 +63,13 @@
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
 </section>
 {% endif %}
+{# D262: done reviewing, play on: the games one tap away. #}
+{% if games and games.any %}
+<nav class="play-strip" aria-label="{{ _('Games') }}">
+  {% if games.match %}<a href="/p/{{ token }}/play/match{% if view.course %}?course={{ view.course | urlencode }}{% endif %}">{{ lucide('layers') }}<span>{{ _("Match") }}</span></a>{% endif %}
+  {% if games.truth %}<a href="/p/{{ token }}/play/truth{% if view.course %}?course={{ view.course | urlencode }}{% endif %}">{{ lucide('circle-check') }}<span>{{ _("True or false") }}</span></a>{% endif %}
+</nav>
+{% endif %}
 {# D249: the day's points from cards, and the day's cards shared in one tap. #}
 {% if view.points_today %}
 <section class="card cards-points">

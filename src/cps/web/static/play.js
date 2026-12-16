@@ -85,3 +85,97 @@ if (board) {
     });
   }
 }
+
+// D261: True or false. One statement at a time; a right answer turns the card green and counts the
+// run, a wrong one shakes it and shows the true answer a moment before the next. The clock runs from
+// the first statement shown to the last answer; the round goes to the server, which keeps the best.
+const truth = document.querySelector("[data-truth]");
+if (truth) {
+  const cards = [...truth.querySelectorAll("[data-statement]")];
+  const progress = truth.querySelector("[data-truth-progress]");
+  const rightBox = truth.querySelector("[data-truth-right]");
+  const combo = truth.querySelector("[data-truth-combo]");
+  const buttons = truth.querySelector("[data-truth-buttons]");
+  const start = performance.now();
+  let at = 0;
+  let right = 0;
+  let run = 0;
+  let waiting = false;
+
+  async function finish() {
+    const seconds = (performance.now() - start) / 1000;
+    buttons.hidden = true;
+    cards.forEach((c) => (c.hidden = true));
+    const end = truth.querySelector("[data-truth-end]");
+    end.querySelector("[data-truth-score]").textContent = String(right);
+    end.querySelector("[data-truth-time]").textContent = `${seconds.toFixed(1)} s`;
+    end.hidden = false;
+    try {
+      const answer = await fetch(truth.dataset.post, {
+        method: "POST",
+        body: new URLSearchParams({
+          course: truth.dataset.course,
+          right: String(right),
+          rounds: String(cards.length),
+          seconds: seconds.toFixed(2),
+        }),
+      });
+      if (!answer.ok) return;
+      const result = await answer.json();
+      if (result.new_best) {
+        end.querySelector("[data-truth-new]").hidden = false;
+      } else {
+        end.querySelector("[data-truth-best]").textContent =
+          `${result.best.right}/${cards.length} · ${Number(result.best.time).toFixed(1)} s`;
+        end.querySelector("[data-truth-before]").hidden = false;
+      }
+    } catch {
+      // The round still shows; only the best is not kept.
+    }
+  }
+
+  function answer(said) {
+    if (waiting || at >= cards.length) return;
+    const card = cards[at];
+    const good = (card.dataset.true === "1") === said;
+    waiting = true;
+    if (good) {
+      right += 1;
+      run += 1;
+      card.classList.add("is-right");
+    } else {
+      run = 0;
+      card.classList.add("is-wrong");
+      card.querySelector(".truth-answer").hidden = false;
+    }
+    rightBox.textContent = String(right);
+    progress.value = at + 1;
+    combo.hidden = run < 2;
+    combo.classList.toggle("is-milestone", run > 0 && run % 5 === 0);
+    combo.querySelector("span").textContent = truth.dataset.row.replace("{n}", String(run));
+    try {
+      if (navigator.vibrate) navigator.vibrate(good ? 12 : [18, 40, 18]);
+    } catch {
+      // No buzz; the game goes on.
+    }
+    setTimeout(
+      () => {
+        card.hidden = true;
+        at += 1;
+        waiting = false;
+        if (at < cards.length) cards[at].hidden = false;
+        else finish();
+      },
+      good ? 350 : 1400,
+    );
+  }
+
+  buttons.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-answer]");
+    if (button) answer(button.dataset.answer === "1");
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") answer(false);
+    if (event.key === "ArrowRight") answer(true);
+  });
+}

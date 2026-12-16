@@ -10039,3 +10039,42 @@ and never given to anyone else (D248).
 **Disclosed.** The summary and the cards are the model's reading of the files, checked (the cards) against them but
 not by a teacher; the page says so. With the default month's cap, the half left to this lasts a class a few weeks; the
 owner raises the cap with `CPS_AI_MONTHLY_CAP_USD`.
+
+## D261. True or false, the second mini-game (2026-12-16)
+
+The owner: "maybe we can make more mini-games!!!"; "now work on more mini-games".
+
+**Chosen.** Under Flashcards, "Play true or false": ten statements from a course's cards, each a card's question with
+an answer that is its own or, about half the time, another card's; the student taps True or False, as fast as they
+can. A right answer turns the card green and counts the run ("4 in a row", larger at each fifth); a wrong one shakes
+it and shows the true answer a moment before the next. The best round per course is the one with the most right,
+then the fastest. A course plays once it has four cards short enough for a statement (D257's rule), so a false answer
+comes from three others. Arrow keys answer on a laptop.
+
+**Rejected.** Typing the answer (recall, which the review is for, and a typed answer is hard to mark fairly). Points or
+a change to a card's schedule, for the reason D257 gives: telling a right answer from a wrong one is recognising.
+
+**Disclosed.** As Match: no points, no change to when the cards come back, the best kept on the plan only. A false
+statement can by chance be true in another way (two cards whose answers say the same thing); the game takes the
+card's own answer as the only right one. Checked in Chromium at 393 px.
+
+## D262. Revise and play at hand (2026-12-16)
+
+The owner: "where can one access the games? … the user must have at their fingertips the occasion to revise and
+play, and have their dashboard with plans at hand all the time, and trust it because it is neat, clean, fluid,
+frictionless".
+
+**Chosen.** The games are one tap away where a student already is:
+- on Today, under the cards to review, a row of Match, True or false and "Your records", once a course has enough
+  short cards for a game (three for Match, four for True or false); on a phone, one row of three;
+- at the end of a review, "Match" and "True or false", to play on;
+- a games' page (`/play`) with each game and its best round by course, in the laptop's sidebar under Courses and on
+  Flashcards.
+Today stays the dashboard: the plan's next session follows the row, where it was.
+
+**Rejected.** A sixth place in the tab bar (D97's five places are the app's map; a game is a few minutes of the
+cards, which live under Courses). The games before the cards to review: reviewing is what keeps the memory and gives
+points; playing is the way on from it.
+
+**Disclosed.** The row shows a game only once there are cards for it, so a new plan with no cards sees none.
+Checked in Chromium at 393 px and 1280 px.

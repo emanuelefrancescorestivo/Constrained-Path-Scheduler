@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{# D261: True or false, the second mini-game: a course's cards as statements, a question with its own
+   answer or another card's, said true or false as fast as one can (play.js). Like Match, it changes no
+   card's memory and gives no points; the best round per course is kept. #}
+{% block title %}{{ _("True or false") }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("True or false") }}</h1>
+  <p>{{ _("Is this the answer to the question? {n} in a row, as fast as you can.", n=view.rounds or 10) }}</p>
+</div>
+{% if view.courses | length > 1 %}
+<nav class="seg-links match-courses" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/truth?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
+{% endif %}
+{% if view.ready %}
+<section class="card truth" data-truth data-post="/p/{{ token }}/play/truth" data-course="{{ view.course }}" data-rounds="{{ view.rounds }}" data-row="{{ _('{n} in a row', n='{n}') }}">
+  <div class="truth-top">
+    <progress class="review-progress" value="0" max="{{ view.rounds }}" data-truth-progress>0/{{ view.rounds }}</progress>
+    <span class="truth-count"><b data-truth-right>0</b>/{{ view.rounds }}</span>
+  </div>
+  <p class="review-combo" data-truth-combo hidden>{{ lucide('flame') }} <span></span></p>
+  {% for st in view.statements %}
+  <div class="truth-card" data-statement data-true="{{ 1 if st.true else 0 }}"{% if not loop.first %} hidden{% endif %}>
+    <p class="flash-front">{{ st.front | maths }}</p>
+    <p class="truth-shown">{{ st.shown | maths }}</p>
+    <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ st.back | maths }}</p>
+  </div>
+  {% endfor %}
+  <div class="truth-buttons" data-truth-buttons>
+    <button type="button" class="truth-btn truth-no" data-answer="0">{{ _("False") }}</button>
+    <button type="button" class="truth-btn truth-yes" data-answer="1">{{ _("True") }}</button>
+  </div>
+  <div class="match-end" data-truth-end hidden>
+    <p class="match-score"><b data-truth-score></b>/{{ view.rounds }}</p>
+    <p class="muted" data-truth-time></p>
+    <p class="match-new" data-truth-new hidden>{{ _("A new best!") }}</p>
+    <p class="muted" data-truth-before hidden>{{ _("Your best") }}: <b data-truth-best></b></p>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/truth?course={{ view.course | urlencode }}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play/match?course={{ view.course | urlencode }}">{{ _("Match") }}</a></p>
+  </div>
+  <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
+</section>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.rounds }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
+{% else %}
+<section class="card empty">
+  <b>{{ _("Not enough cards to play yet") }}</b>
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
+</section>
+{% endif %}
+{% endblock %}
