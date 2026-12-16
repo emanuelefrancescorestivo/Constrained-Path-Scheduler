@@ -4566,4 +4566,6 @@ MESSAGES: dict[str, str] = {
     "The quiz is in {n} days: a self-test of {what}, the recent part you remember least (about {recall}), prepares for it ({done} of {total}).": "El cuestionario es dentro de {n} días: una autoevaluación de {what}, la parte reciente que menos recuerdas (alrededor de {recall}), prepara para él ({done} de {total}).",
     "The quiz is tomorrow: a self-test of {what}, the recent part you remember least (about {recall}), prepares for it ({done} of {total}).": "El cuestionario es mañana: una autoevaluación de {what}, la parte reciente que menos recuerdas (alrededor de {recall}), prepara para él ({done} de {total}).",
     "The quiz is today: a self-test of {what}, the recent part you remember least (about {recall}), prepares for it ({done} of {total}).": "El cuestionario es hoy: una autoevaluación de {what}, la parte reciente que menos recuerdas (alrededor de {recall}), prepara para él ({done} de {total}).",
+    "+1 point a card": "+1 punto por tarjeta",
+    "Weeks {a}–{b} · {day}": "Semanas {a}–{b} · {day}",
 }

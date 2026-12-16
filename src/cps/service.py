@@ -41,6 +41,7 @@ import base64
 import contextlib
 import functools
 import hashlib
+import html as _html
 import json
 import math
 import os
@@ -14336,7 +14337,7 @@ TODAY_WIDGETS: tuple[tuple[str, str, str], ...] = (
     ("tips", "Tips for today", "A tip to study and one to live well, with their evidence."),
     ("work", "Workspace", "Each course's links, and your learning platform."),
     ("week", "This week", "The week's sessions and your days in a row."),
-    ("cards", "Flashcards", "The cards waiting for you today."),
+    # D254: the cards waiting are first on Today whenever there are any, not a widget.
 )
 # D171 (the owner's A): the next step's band starts any session, so Focus gave way to On
 # your mind; a student who chose keeps their choice.
@@ -14354,7 +14355,6 @@ TODAY_PICTURES = {
     "tips": "tips",
     "work": "reading",
     "week": "progress",
-    "cards": "cards",
     "friends": "group",
 }
 
@@ -19671,8 +19671,10 @@ def find_moodle_courses(
     for c in found if isinstance(found, list) else []:
         if not isinstance(c, Mapping) or not isinstance(c.get("id"), int) or c.get("visible") == 0:
             continue
-        name = " ".join(str(c.get("fullname") or c.get("displayname") or "").split())[:160]
-        short = " ".join(str(c.get("shortname") or "").split())[:60]
+        # AUDIT 181: Moodle sends a course's names as HTML ("Ethics &amp; Philosophy of AI");
+        # kept as text, so that a page escaping them once shows "&".
+        name = " ".join(_html.unescape(str(c.get("fullname") or c.get("displayname") or "")).split())[:160]
+        short = " ".join(_html.unescape(str(c.get("shortname") or "")).split())[:60]
         if name:
             courses.append({"id": c["id"], "name": name, "short": short})
     courses.sort(key=lambda c: c["name"].casefold())
@@ -20278,8 +20280,17 @@ def moodle_reading(
 
 
 def moodle_list(subscription: Subscription) -> list[dict]:
-    """D211: the student's courses on Moodle, as their key last read them, to choose from."""
-    return list((subscription.options.get("moodle_list") or {}).get("courses") or ())
+    """D211: the student's courses on Moodle, as their key last read them, to choose from; names
+    kept before AUDIT 181 as Moodle's HTML are read as text."""
+    courses = (subscription.options.get("moodle_list") or {}).get("courses") or ()
+    return [
+        {
+            **c,
+            "name": _html.unescape(str(c.get("name") or "")),
+            "short": _html.unescape(str(c.get("short") or "")),
+        }
+        for c in courses
+    ]
 
 
 def moodle_readings(
@@ -20317,6 +20328,35 @@ def moodle_readings(
         "said": _n("{done} of {n} file read", "{done} of {n} files read", total, done=done),
         "percent": round(100 * done / total) if total else 0,
     }
+
+
+def _fold_runs(weeks: list[dict], kept: Sequence[Mapping]) -> list[dict]:
+    """A part that goes on over several weeks (D212, D213) as one row, "Weeks 1–7", not a row a
+    week each saying "going on from week 1" (the owner, 2026-12-13: "hard to navigate"). This
+    week stays a row of its own, and the weeks done and to come are never folded together."""
+    mondays = {w["number"]: date.fromisoformat(w["monday"]) for w in kept}
+    out: list[dict] = []
+    for w in weeks:
+        head = out[-1] if out else None
+        part = (head.get("continued") or head["number"]) if head else None
+        if (
+            head is not None
+            and w["continued"]
+            and w["continued"] == part
+            and not w["now"]
+            and not head["now"]
+            and w["past"] == head["past"]
+        ):
+            head["until"] = w["number"]
+            head["label"] = _(
+                "Weeks {a}–{b} · {day}",
+                a=head["number"],
+                b=w["number"],
+                day=format_date(mondays[head["number"]], "day_short"),
+            )
+            continue
+        out.append(dict(w))
+    return out
 
 
 def study_plan_view(
@@ -20361,6 +20401,7 @@ def study_plan_view(
     read = datetime.fromisoformat(kept["read"])
     return {
         "weeks": weeks,
+        "rows": _fold_runs(weeks, kept.get("weeks") or ()),  # the page's rows, a part's run as one
         "by_names": kept.get("by") == "names",  # D211: from the files' names, the files still to read
         # D212: a course whose Moodle gives an order, not weeks: its steps spread over the weeks
         "in_order": bool(kept.get("in_order")),

@@ -9862,3 +9862,25 @@ deadline rule; changing it would move every assignment, which nobody asked for a
 A presentation in class has no kind of its own: marked as a quiz, its course is self-tested before it; added as a task,
 it is planned as one. The four days, the two self-tests and the measure are the model's estimate with average weights;
 no student was measured. A quiz's prep session with nothing to self-test, moved by hand, says "the exam" in its reason.
+
+
+## D254. Flashcards first: open the app, review in one tap (2026-12-16)
+
+The owner, with a screenshot of a card under review and Spark's tip below it: "the tip in the middle gets in the way;
+it must be extremely accessible: a student opens the app, sees what they can do today, boom, flashcards, so they can
+review, earn points, share with their friends. It must be truly frictionless to open the app, review a couple of
+definitions, earn points and share; for longer sessions we already have the architecture." And, on a course's page:
+"hard to navigate: why the near transparent headings, why all the 'going on from week 1'?"
+
+**Chosen.**
+- The cards waiting are the first thing on Today, under the greeting and before the plan's next session, for every
+  student with cards due: their count, "+1 point a card" (D249) and one tap to the review. The Flashcards widget,
+  off unless switched on (it was not among the six to start), is gone from Edit Today.
+- While cards are left, the review shows the card and nothing else; Spark's tip (D135) waits for the end of the queue.
+- A course's study plan shows a part that goes on over several weeks (D212, D213) as one row, "Weeks 1–7", instead of a
+  row a week saying "going on from week 1"; this week stays a row of its own, and the weeks done are no longer greyed.
+
+**Rejected.** Opening the app straight onto the review (a student with a session planned now would lose it; the review
+is one tap). Keeping the widget as a choice beside the strip (two ways to show the same count).
+
+**Disclosed.** Checked in Chromium at 390 and 1280 px.

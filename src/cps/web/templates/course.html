@@ -36,8 +36,8 @@
   {% elif plan.how == "uploaded" %}<p class="hint plan-spread">{{ lucide('calendar-check') }}<span>{{ _("This course's Moodle does not say its weeks: each file is in the week your teacher put it on Moodle.") }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>{% endif %}
   {# D243 (the owner: "so not engaging to look at, it feels overwhelming"): the weeks done fold
      into one row that opens; this week open; the weeks to come as rows of one card. #}
-  {% set past = plan.weeks | selectattr("past") | list %}
-  {% set rest = plan.weeks | rejectattr("past") | list %}
+  {% set past = plan.rows | selectattr("past") | list %}
+  {% set rest = plan.rows | rejectattr("past") | list %}
   {% set current = rest | selectattr("now") | list %}
   {% if past %}
   <details class="card plan-past">

@@ -5001,4 +5001,6 @@ MESSAGES: dict[str, str] = {
     "The quiz is in {n} days: a self-test of {what}, the recent part you remember least (about {recall}), prepares for it ({done} of {total}).": "L'interro est dans {n} jours : un auto-test sur {what}, la partie récente dont tu te souviens le moins (environ {recall}), y prépare ({done} sur {total}).",
     "The quiz is tomorrow: a self-test of {what}, the recent part you remember least (about {recall}), prepares for it ({done} of {total}).": "L'interro est demain : un auto-test sur {what}, la partie récente dont tu te souviens le moins (environ {recall}), y prépare ({done} sur {total}).",
     "The quiz is today: a self-test of {what}, the recent part you remember least (about {recall}), prepares for it ({done} of {total}).": "L'interro est aujourd'hui : un auto-test sur {what}, la partie récente dont tu te souviens le moins (environ {recall}), y prépare ({done} sur {total}).",
+    "+1 point a card": "+1 point par carte",
+    "Weeks {a}–{b} · {day}": "Semaines {a}–{b} · {day}",
 }

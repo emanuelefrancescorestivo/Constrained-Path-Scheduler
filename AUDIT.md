@@ -1833,3 +1833,9 @@ happened (Moodle's kinds of activity, in Moodle's order) and worded when the pag
 gave is kept as it was said. A test keeps one while reading in French and reads it in Italian. A refusal kept before
 the fix stays as it was until the course is read again.
 
+**181. A course's name from Moodle showed "&amp;".** Found on 2026-12-12 from the owner's screenshot of a course page:
+the list of their courses on Moodle offered "Ethics &amp; Philo". Moodle's web services send a course's names as HTML;
+the app kept them so, and the page escaped them again. Status: fixed: the names are read as text when the key lists
+the courses, and a list kept before is read as text when shown; a test lists "Ethics &amp; Philosophy of AI" and
+finds "Ethics & Philosophy of AI".
+

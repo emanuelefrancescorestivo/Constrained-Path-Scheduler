@@ -109,6 +109,12 @@
 </div>
 {% endif %}
 
+{# D254 (the owner, 2026-12-13: "a student opens the app, sees what to do today, boom, flashcards:
+   review, earn points, share with friends"): the cards waiting, one tap away, first on Today for
+   every student, before the plan's next session; no longer a widget to switch on. #}
+{% if cards_due %}
+<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>
+{% endif %}
 <div class="hub">
 {% if view.planned %}
 {# The one thing (D171): the first day's short session when offered, else the session
@@ -568,12 +574,6 @@
 </section>
 {% endif %}
 
-{% if cards_due and "cards" in shown %}
-<section class="w w-cards">
-  {{ head(_("Flashcards"), "cards", "/p/" ~ token ~ "/cards", _("See all")) }}
-  <a class="cards-due" href="/p/{{ token }}/cards/review"><b>{{ _n("{n} card to review", "{n} cards to review", cards_due) }}</b><span>{{ _("Review") }} ›</span></a>
-</section>
-{% endif %}
 
 
 

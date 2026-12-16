@@ -62,8 +62,9 @@
   {# D252: the day's recap as cards for a story. #}
   <p class="cards-recap"><a class="btn btn-plain btn-block" href="/p/{{ token }}/day-recap">{{ _("Your day's recap") }} ›</a></p>
 </section>
-{% endif %}
-{% endif %}
-{# D135: below the card, or below the end of the queue. #}
+{# D135: at the end of the queue only; while cards are left, nothing stands between one card
+   and the next (the owner, 2026-12-13: "the tip in the middle gets in the way"). #}
 {% if why_tip %}{{ why(why_tip) }}{% endif %}
+{% endif %}
+{% endif %}
 {% endblock %}
