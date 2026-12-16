@@ -153,7 +153,7 @@ def test_a_formula_alone_on_a_card_is_typeset_apart():
             [
                 "the map ",
                 "<math><mi>f</mi><mo>:</mo><msup><mi>R</mi>",
-                "</math> is of class <math><msup><mi>C</mi>",
+                '</math> is of class <span class="math-glue"><math><msup><mi>C</mi>',
             ],
         ),
         ("Let $x \\in \\mathbb{R}$ be real", ["Let <math><mi>x</mi><mo>∈</mo><mi>ℝ</mi></math> be real"]),
@@ -183,6 +183,8 @@ def test_a_formula_alone_on_a_card_is_typeset_apart():
         # Words with underscores, money and unknown commands stay as typed.
         ("snake_case and file_name", ["snake_case and file_name"]),
         ("costs $5 and $10", ["costs $5 and $10"]),
+        # D260: a formula and the stop after it on one line, never the stop alone on the next.
+        ("for every $g$.", ['for every <span class="math-glue"><math><mi>g</mi></math>.</span>']),
     ],
 )
 def test_a_card_s_latex_is_typeset_as_mathml(typed, parts):

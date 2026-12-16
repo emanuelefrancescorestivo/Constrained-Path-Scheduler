@@ -10021,7 +10021,8 @@ keep up with the program and test themselves"; "now work on automatic flashcards
 week taught that has files gets, for a student who said yes to AI (D96):
 - a summary of the week: two or three sentences on what it was about, up to eight key points in the order taught,
   up to eight terms it defines, by the plan's model (Haiku 5.5: it restates, it does not reason), on the course's
-  page under the week, said to be written by AI from the week's files;
+  page under the week, said to be written by AI from the week's files, its formulas typeset as a card's (D199;
+  the owner: "make sure the mathematics is well rendered in LaTeX in the summaries too");
 - the week's cards, written and checked as a tap makes them (D101, D138, D248), added to the week's deck without a
   tap, one already there by its question left out.
 Again only when that week's files change. A classmate with the same files is given the summary and the cards without

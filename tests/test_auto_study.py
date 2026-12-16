@@ -41,8 +41,11 @@ WRITTEN = [
 ]
 SUMMARY = {
     "overview": "The week defined groups and their products.",
-    "points": ["A group is a set with an associative operation, an identity and inverses."],
-    "words": [{"term": "Normal subgroup", "meaning": "A subgroup N with gN = Ng for every g."}],
+    "points": [
+        "A group is a set with an associative operation, an identity and inverses.",
+        "An eigenvalue $\\lambda$ of $A$ satisfies $Av = \\lambda v$ for some $v \\neq 0$.",
+    ],
+    "words": [{"term": "Normal subgroup", "meaning": "A subgroup $N$ with $gN = Ng$ for every $g$."}],
 }
 
 
@@ -177,5 +180,11 @@ def test_the_course_page_shows_the_summary_and_says_who_wrote_it(tmp_path):
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/courses/{algebra}").text)
     assert "Summary of the week" in page and SUMMARY["overview"] in page
+    # The owner: "make sure the mathematics is well rendered in LaTeX in the summaries too": the
+    # formulas typeset as MathML, as on a card (D199), no dollar sign left.
+    summary = page[
+        page.index('class="week-summary"') : page.index("</section>", page.index('class="week-summary"'))
+    ]
+    assert summary.count("<math") >= 5 and "$" not in summary and "\\lambda" not in summary
     assert "Written by AI from this week's files on Moodle: check it against them." in page
     assert "2 cards made from them are in your deck." in page and made["week"]

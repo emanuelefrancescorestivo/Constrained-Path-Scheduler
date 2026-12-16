@@ -1864,3 +1864,8 @@ heading's box only; at a line height of 1.02 the descenders of its last line ("y
 left unpainted. Status: fixed: the box reaches 0.2 em further down and up, taken back from its margins, so the words
 below stay where they were. Checked in Chromium at 393 px and 1280 px, in English and Italian.
 
+**186. A stop after a formula could fall alone onto the next line.** Found on 2026-12-16 checking the week's summaries
+at 393 px for the owner ("make sure the mathematics is well rendered in LaTeX in the summaries too"): "for every
+$g$." broke between the formula and its full stop, the "." alone on a line; cards were drawn the same way. Status:
+fixed: a formula and the stops or brackets right after it are kept on one line (`.math-glue`); a test types one.
+

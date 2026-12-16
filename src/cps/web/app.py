@@ -7397,14 +7397,31 @@ def _maths(text: str, block: bool = True) -> Markup:
     hold, and the runs of signs around a mark of LaTeX; a formula alone on the card set apart
     (`block`). The rest, and what cannot be read, as `_spans` draws it."""
     out: list[str] = []
+    glued = ""  # D260: a formula and the stop after it, kept on one line
     for kind, part in mathml.segments(str(text)):
         if kind == "prose":
-            out.append(str(_spans(part)))
+            if glued:
+                stop = re.match(r"[.,;:!?)\]]+", part)
+                tail = stop.group(0) if stop else ""
+                out.append(f'<span class="math-glue">{glued}{_spans(tail)}</span>' if tail else glued)
+                part, glued = part[len(tail) :], ""
+            if part:
+                out.append(str(_spans(part)))
             continue
+        if glued:
+            out.append(glued)
+            glued = ""
         try:
-            out.append(mathml.to_mathml(part, display=block and kind == "block"))
+            drawn = mathml.to_mathml(part, display=block and kind == "block")
         except mathml.Unreadable:
             out.append(str(_spans(part)))
+            continue
+        if kind == "block" and block:
+            out.append(drawn)
+        else:
+            glued = drawn
+    if glued:
+        out.append(glued)
     return Markup("".join(out))
 
 

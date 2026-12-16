@@ -8210,3 +8210,5 @@ main.site.home .hero { padding-bottom: 32px; }
 .week-words dt { font-weight: 650; }
 .week-words dd { margin: 0; color: var(--muted); }
 .week-summary .hint { margin: 0; }
+/* A formula and the stop after it on one line: "for every g" then "." alone on the next. */
+.math-glue { white-space: nowrap; }

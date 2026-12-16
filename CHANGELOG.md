@@ -127,6 +127,7 @@
 
 ### Fixed
 
+- A full stop after a formula no longer falls alone onto the next line, on cards and summaries (AUDIT 186).
 - The front page's headline no longer cuts the tail of a "y" or a "g" (AUDIT 185).
 - The day's recap: each course's memory days add up to the day's total (AUDIT 184).
 - The front page's words keep their margin on a phone, its pictures of the app are the current app's, and
