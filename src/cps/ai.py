@@ -1164,7 +1164,9 @@ SUMMARY_POINTS = 8  # key points one summary may give
 SUMMARY_WORDS = 8  # terms one summary may define
 SUMMARY_QUIZ = 6  # D273: the questions one week's quiz may have
 SUMMARY_CURIOSITIES = 3  # D273: the curiosities one week may give
-SUMMARY_MAX_TOKENS = 5000  # the answer's cap: a summary, a quiz, curiosities and low-effort thinking (a choice)
+SUMMARY_MAX_TOKENS = (
+    5000  # the answer's cap: a summary, a quiz, curiosities and low-effort thinking (a choice)
+)
 
 SUMMARY_SCHEMA = {
     "type": "object",

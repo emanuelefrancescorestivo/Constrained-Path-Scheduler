@@ -192,7 +192,8 @@ def main() -> None:
     for yes in (1, CLASS):
         result = run(yes)
         print(
-            f"A class of {result['size']}, {yes} of whom said yes to AI, the class's material by {result['class_model']}:"
+            f"A class of {result['size']}, {yes} of whom said yes to AI,"
+            f" the class's material by {result['class_model']}:"
         )
         for day, have in enumerate(result["days"], 1):
             shown = ", ".join(f"{what} {n}/{result['size']}" for what, n in sorted(have.items())) or "nothing"

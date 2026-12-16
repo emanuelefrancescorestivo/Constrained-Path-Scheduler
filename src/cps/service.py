@@ -13209,7 +13209,9 @@ def _week_questions(store: str | os.PathLike, subscription: Subscription, course
     for _week, summary in sorted(week_summaries(store, subscription, course).items(), reverse=True):
         for q in summary.get("quiz") or ():
             options = [{"text": text, "right": i == q["answer"]} for i, text in enumerate(q["options"])]
-            out.append({"kind": "quiz", "front": q["question"], "options": options, "back": q["why"], "ai": True})
+            out.append(
+                {"kind": "quiz", "front": q["question"], "options": options, "back": q["why"], "ai": True}
+            )
     return out
 
 
