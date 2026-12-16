@@ -8101,4 +8101,6 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
   .plan[data-tab="today"] .panel { padding: 14px 10px 40px; }
   .hello { margin-inline: 0; }
   .site > h2.section { margin-inline: 14px; }
+  /* A page's line under its title clear of the garden's sprout in the corner (D73), not written over it. */
+  .page-title > p { padding-right: 52px; }
 }
