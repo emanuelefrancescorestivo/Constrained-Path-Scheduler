@@ -1286,6 +1286,10 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .usage-table tr:last-child td { border-bottom: 0; }
 
 /* -- You, the fifth section (D97); Spark in the top bar ---------------------------- */
+/* The owner ("too blocky, divide them"): You's links in small groups, two side by side on a laptop. */
+.you-groups { display: grid; gap: 0 16px; }
+.you-group > .card { margin-bottom: 0; }
+@media (min-width: 900px) { .you-groups { grid-template-columns: 1fr 1fr; align-items: start; } }
 .you-list a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none !important; width: 100%; }
 .you-list .grow { min-width: 0; }
 .you-list b { display: block; }
@@ -3387,6 +3391,14 @@ body[data-sky] :is(.card, fieldset, .sheet[popover]) :is(.card, fieldset, .stat,
   box-shadow: inset 0 1px 0 var(--glass-hi); -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 body[data-sky] .panel { background: transparent; }
+/* AUDIT 188: on a touch screen the panes are solid, without a blur behind them. Safari on an iPhone
+   left a tall pane's words unpainted, blank white, while the page scrolled (a pane of files to pick,
+   a tip's fold); the bars keep their glass, which is small. */
+@media (pointer: coarse) {
+  body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+    background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+}
 body[data-sky] .topbar {
   background: var(--glass-bar); border-bottom: 1px solid var(--glass-rim);
   -webkit-backdrop-filter: blur(22px) saturate(190%); backdrop-filter: blur(22px) saturate(190%);
@@ -6642,6 +6654,10 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 /* D199: a card's mathematics typeset by the browser (MathML), in the device's mathematics font. */
 math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Noto Sans Math", math; font-size: 1.1em; }
 math[display="block"] { margin: 0.35em 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
+/* AUDIT 188: the strip a formula set apart scrolls in, where the browser does not scroll the formula. */
+.math-wide { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+.math-wide > math[display="block"] { max-width: none; overflow: visible; }
+.math-wide.is-wide { -webkit-mask-image: linear-gradient(to right, black 85%, transparent); mask-image: linear-gradient(to right, black 85%, transparent); }
 math .mbf { font-weight: 700; }
 
 /* D195: the to-do page as a table (the owner's pick of three, 2026-11-25): straight edges, a
@@ -8231,6 +8247,16 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .truth-btn { min-height: 64px; border: 0; border-radius: var(--radius); font: inherit; font-weight: 750; font-size: 1.05rem; cursor: pointer; background: var(--fill-3); color: var(--text); }
 .truth-yes { background: var(--accent-soft); color: var(--accent-ink); }
 .truth-btn:active { transform: scale(0.97); }
+
+/* -- D264: Quiz and Mix: the True or false card, with four answers as buttons ------------------------- */
+.quiz-label { margin: 0; font-weight: 650; }
+.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+.quiz-option { min-height: 64px; padding: 10px 12px; border: 2px solid transparent; border-radius: var(--radius); font: inherit; font-weight: 650; text-align: left; cursor: pointer; background: var(--fill-3); color: var(--text); overflow-wrap: anywhere; }
+.quiz-option:active, .quiz .truth-btn:active { transform: scale(0.97); }
+.quiz .is-picked-right { border-color: var(--ok); background: var(--ok-soft); color: var(--text); }
+.quiz .is-picked-wrong { border-color: var(--accent); }
+.quiz [data-pick]:disabled { cursor: default; }
+@media (max-width: 520px) { .quiz-options { grid-template-columns: 1fr; } .quiz-option { min-height: 52px; } }
 
 /* -- D262: revise and play at hand -------------------------------------------------------------------- */
 .play-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }

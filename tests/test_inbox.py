@@ -251,6 +251,7 @@ TABLES = {
     "shared_cards": "shared_links",  # D233: a session's words shared as a link, not its code
     "file_cards": "cards_made_for_classmates",  # D248: cards of a course's files, given to classmates
     "file_summaries": "summaries_made_for_classmates",  # D260: a week's summary, given to classmates
+    "file_plans": "plans_made_for_classmates",  # D263: a course's plan from its files, given to classmates
     "accounts": "account",
     "sessions": "signed_in",
     "usage_consent": "usage_answer",

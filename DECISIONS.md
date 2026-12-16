@@ -10078,3 +10078,91 @@ points; playing is the way on from it.
 
 **Disclosed.** The row shows a game only once there are cards for it, so a new plan with no cards sees none.
 Checked in Chromium at 393 px and 1280 px.
+
+## D263. What one reading makes, the whole class has (2026-12-16)
+
+The owner: "show me it is reliable: if a student uses it today and connects Moodle, the app on its own downloads the
+material and makes the quizzes, the flashcards and so on for the whole class, so we do not spend too much and can
+still give quality material".
+
+**Chosen.** What a reading of a course's files on Moodle makes with a model is made once for the class and given to
+every classmate whose Moodle has the same files, with no call:
+- the course's plan from its files (D247), kept under the digest of the instructions and the input (the files by
+  week, the course's name, the language) in `file_plans`; a classmate who would send the same is given it, AI on or
+  not, so the class's week topics are the same for everyone;
+- the week's summary (D260, `file_summaries`) and its cards (D248, `file_cards`), as before, now given also to a
+  student who did not say yes to AI: nothing of theirs is sent anywhere, they are given what a classmate's reading
+  made;
+- the server's hourly look (D259) reads first the plans that said yes to AI, so what they make is there when the
+  others' courses are read in the same round.
+
+`benchmarks/class_pipeline.py` runs the server itself on a class of 30 with the demo Moodle and stand-in models: with
+one student saying yes, all 30 have each course's plan, summary, cards, quiz and mix after the first look, from
+8 calls (2 courses, 4 kinds); with all 30 saying yes, the same 8 calls. At the worst case it bills (each prompt at two
+characters a token, each answer's whole cap) that is at most 0.42 $ for the class, the cards and their check most
+of it. `tests/test_class_pipeline.py` keeps both cases.
+
+**Rejected.** Each student's own plan by the model, as before: a model's plans differ from one call to the next, so
+their week topics differed, and the cards of a week's topics (kept under those titles, D248) were made again for each
+student (AUDIT 187). Making the class's material only for the students who said yes: the material comes from the
+course's files, not from them.
+
+**Disclosed.** A classmate is given what was made only when their reading is the same: the same files, the same
+course name as they typed it, the same language; otherwise their own reading asks again. The benchmark's models
+write the same answers every time: it measures who calls and who is given what, not the quality of real cards.
+Its cost is a worst case under this project's assumption of two characters a token, not a measured bill.
+
+## D264. Quiz and Mix (2026-12-16)
+
+The owner: "yes, quizzes made automatically, and the user can choose which to train on or to mix the kinds of games;
+great for definitions, but of course it does not replace real study sessions".
+
+**Chosen.** Two more games from the cards (made once a class from the files, D248, D260, D263), so a round costs no
+call:
+- Quiz: ten questions of a course, each with four answers to choose from, its own and three of other cards;
+- Mix: quiz questions and true-or-false statements in one round, about half each.
+A course plays once it has four short cards. Each answer is a button that knows whether it is right; a wrong pick
+shows the right one. The best round per course and per game is kept, the most right then the fastest. The choice is
+one tap: Today's row is Mix, Quiz and All games; Flashcards has "Play a mix" and Games; the games' page has all four.
+Each game's page says it is good for definitions and facts and does not replace a study session.
+
+**Rejected.** Questions written by a model for the quiz (a call a round, and its wrong answers would need a check);
+other cards' answers are real answers of the course, close enough to be a choice. Points or a change to a card's
+schedule, for the reason D257 gives.
+
+**Disclosed.** A wrong answer is another card's, so two cards that say the same thing can make two right answers;
+the game takes the card's own as the only one. Checked in Chromium at 393 px and 1280 px.
+
+## D265. You in small groups (2026-12-16)
+
+The owner, of the You page: "too blocky, divide them".
+
+**Chosen.** Six groups of two to four links instead of three long lists: Your progress (Progress, Your map, Rewards),
+Revise and play (Flashcards, the Games, Focus and diary), Organise (To-do, Moodle), Learning to learn (How it works,
+Study methods, Study tips), Behind the app (the science, the code), Your plan (Settings, Connections, the calendar
+feed, feedback). On a laptop the groups stand two side by side. The Games are linked here too (D262).
+
+**Rejected.** Tiles in a grid (each link's line of explanation would be cut), or fewer links (each leads somewhere
+the sidebar or Today does not).
+
+**Disclosed.** Checked in Chromium at 393 px and 1280 px.
+
+## D266. The terms and the privacy page brought up to date (2026-12-16)
+
+The owner: "repetita.eu/terms … need to update this".
+
+**Chosen.** The terms, still a draft of 13 October, now say: an account with an e-mail and a password (D94) beside the
+secret address; Moodle read with the student's key, also on its own once a day (D259), the files belonging to their
+authors and the university, read only for the student and classmates with the same files, never published; what AI
+makes from a course's files (its plan, the week's summary, flashcards) made once for the class and given without
+names to classmates with the same files, AI on or off (D260, D263), to be checked against the course's materials;
+the games a way to revise, not to replace studying. The privacy page says the same of what is sent and kept: the
+files' text sent on the server's own look too, what is made from files alone kept and given without a name, what was
+made for a classmate given to a student whose AI is off with nothing of theirs sent. Both are dated 16 December 2026,
+in the four languages.
+
+**Rejected.** Waiting for a lawyer's reading before saying what the app now does: the pages must say what it does
+today; they stay marked as a draft not yet read by a lawyer.
+
+**Disclosed.** Not read by a lawyer. The translations are the assistant's, not a translator's.
+

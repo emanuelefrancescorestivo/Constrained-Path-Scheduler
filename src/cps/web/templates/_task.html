@@ -1,7 +1,9 @@
 {# One task, as in Reminders: a ring to tick it off. `t` from service.tasks_view,
-   `token`, `back` (the page to return to). #}
+   `token`, `back` (the page to return to). Ticked, only the parts that change are put in place,
+   at once (the owner: "when I tick a task it refreshes the whole page, not good"): on Today the
+   tasks and the day, on Tasks its list. #}
 <li class="task {% if t.color is not none %}c{{ t.color }}{% else %}cn{% endif %}{% if t.finished %} finished{% endif %}">
-  <form method="post" action="/p/{{ token }}/tasks/done" data-async>
+  <form method="post" action="/p/{{ token }}/tasks/done" data-async data-quiet data-region="{{ '.w-tasks,.w-day' if back == 'today' else '#tasks' }}">
     <input type="hidden" name="name" value="{{ t.name }}">
     <input type="hidden" name="done" value="{{ '0' if t.finished else '1' }}">
     <input type="hidden" name="back" value="{{ back }}">

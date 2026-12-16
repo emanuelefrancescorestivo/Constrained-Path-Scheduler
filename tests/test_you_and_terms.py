@@ -1,0 +1,68 @@
+"""
+You in small groups (DECISIONS.md D265) and the terms brought up to date (D266). The owner: "too blocky,
+divide them"; "repetita.eu/terms … need to update this".
+
+What must hold: You shows six small groups in their order, the Games among them, the tour's three steps
+still on their groups; the terms are dated 16 December 2026 and say how Moodle is read and what AI makes
+for a class; the privacy page says that what is made from a course's files is given to classmates without
+a name, and that nothing of a student's is sent for what they are given.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import UTC, datetime
+from html import unescape
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+from fastapi.testclient import TestClient
+
+from cps import service
+from cps.web import Config, create_app
+
+SEMESTER = Path(__file__).resolve().parent.parent / "examples" / "sample-semester.ics"
+NOW = datetime(2026, 9, 29, 6, 0, tzinfo=UTC)
+
+
+def _web(tmp_path) -> TestClient:
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    return TestClient(create_app(config))
+
+
+def test_you_shows_six_small_groups_with_the_games(tmp_path):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    with _web(tmp_path) as web:
+        page = unescape(web.get(f"/p/{sub.token}/you").text)
+    groups = re.findall(r'<section class="you-group">\s*<h2 class="section">([^<]+)</h2>', page)
+    assert groups == [
+        "Your progress",
+        "Revise and play",
+        "Organise",
+        "Learning to learn",
+        "Behind the app",
+        "Your plan",
+    ]
+    lists = re.findall(r'<ul class="card list you-list"[^>]*>(.*?)</ul>', page, re.S)
+    assert [len(re.findall(r"<li>", items)) for items in lists] == [3, 3, 2, 3, 2, 4]
+    assert f'href="/p/{sub.token}/play"' in lists[1]
+    for step in ("you-study", "you-learn", "you-plan"):
+        assert page.count(f'data-tour="{step}"') == 1
+
+
+def test_the_terms_and_the_privacy_page_say_what_the_app_does_today(tmp_path):
+    with _web(tmp_path) as web:
+        terms = unescape(web.get("/terms").text)
+        privacy = unescape(web.get("/privacy").text)
+        italian = unescape(web.get("/terms?lang=it").text)
+    assert "A draft of 16 December 2026" in terms and "13 October" not in terms
+    assert "There is no account with a password" not in terms
+    assert "Your Moodle" in terms and "also on its own about once a day" in terms
+    assert "does not publish them" in terms
+    assert "What AI makes for your class" in terms and "their AI on or off" in terms
+    assert "given, without your name, to classmates whose Moodle has the same files" in privacy
+    assert "nothing of yours is sent for it" in privacy
+    assert "Una bozza del 16 dicembre 2026" in italian and "Cosa crea l'AI per la tua classe" in italian

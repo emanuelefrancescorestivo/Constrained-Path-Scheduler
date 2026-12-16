@@ -137,7 +137,9 @@ def test_a_formula_alone_on_a_card_is_typeset_apart():
     from cps.web.app import _maths
 
     html = str(_maths(r"\sum_{i=1}^{n} i = \frac{n(n+1)}{2}"))
-    assert html.startswith('<math display="block">') and html.endswith("</math>")
+    # AUDIT 188: set apart in a strip that scrolls when the formula is wider than the card.
+    assert html.startswith('<span class="math-wide"><math display="block">')
+    assert html.endswith("</math></span>")
     assert '<munderover><mo largeop="true" movablelimits="true">∑</mo>' in html  # limits above and below
     assert "<mfrac><mrow><mi>n</mi><mo>(</mo>" in html
     # In a list of cards, in its line.

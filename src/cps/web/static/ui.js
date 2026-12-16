@@ -359,6 +359,9 @@ async function reopen(form, name) {
     input.value = value;
     undo.append(input);
   }
+  // The undo puts back the same parts as the tick, as quietly.
+  if (form.dataset.region) undo.dataset.region = form.dataset.region;
+  if ("quiet" in form.dataset) undo.dataset.quiet = "";
   const answer = await send(undo, null);
   toast(answer.ok ? t("Reopened: {name}.", { name }) : answer.message || t("Could not reopen it."), { bad: !answer.ok });
   document.dispatchEvent(new CustomEvent("cps:changed"));
@@ -917,3 +920,26 @@ function keepFolds() {
   });
 }
 keepFolds();
+
+// AUDIT 188: a formula set apart that is wider than its card is made smaller to fit, down to two
+// thirds of its size; past that it scrolls in its strip, whose right edge fades to say so. It is
+// measured when the strip is first drawn and whenever its width changes (an answer shown, the
+// phone turned), never in a loop on its own height.
+const widths = new WeakMap();
+function fitFormula(strip) {
+  const math = strip.firstElementChild;
+  if (!math || !strip.clientWidth || widths.get(strip) === strip.clientWidth) return;
+  widths.set(strip, strip.clientWidth);
+  math.style.removeProperty("font-size");
+  const over = strip.scrollWidth / strip.clientWidth;
+  if (over > 1.01) {
+    const size = parseFloat(getComputedStyle(math).fontSize);
+    math.style.fontSize = `${(size * Math.max(2 / 3, 1 / over)).toFixed(2)}px`;
+  }
+  strip.classList.toggle("is-wide", strip.scrollWidth > strip.clientWidth + 1);
+}
+const strips = document.querySelectorAll(".math-wide");
+if (strips.length && "ResizeObserver" in window) {
+  const watch = new ResizeObserver((entries) => entries.forEach((entry) => fitFormula(entry.target)));
+  strips.forEach((strip) => watch.observe(strip));
+}

@@ -4746,6 +4746,48 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "truth", "best" if found.get("new_best") else "played")
         return JSONResponse(found)
 
+    @app.get("/p/{token}/play/quiz", response_class=HTMLResponse)
+    def play_quiz(request: Request, token: str, course: str = "", kind: str = "quiz") -> HTMLResponse:
+        """D264: Quiz (four answers to choose from) or Mix (quiz and true or false in one round)."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.quiz_view(store, subscription, config.clock(), course=course[:200], kind=kind[:10])
+        return page(request, "play_quiz.html", token=token, view=view, tab="courses")
+
+    @app.post("/p/{token}/play/quiz")
+    async def play_quiz_done(request: Request, token: str) -> Response:
+        """A round of Quiz or Mix played, kept as the course's best when better; JSON, for the
+        page's script."""
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        form = await request.form(max_files=0, max_fields=6)
+        try:
+            kind = str(form.get("kind") or "")[:10]
+            course = str(form.get("course") or "")[:200]
+            right = int(str(form.get("right") or 0))
+            rounds = int(str(form.get("rounds") or 0))
+            seconds = float(str(form.get("seconds") or 0))
+        except ValueError:
+            return JSONResponse({"message": "not a round"}, 400)
+        found: dict = {}
+
+        def done(current: service.Subscription) -> service.Subscription:
+            changed, result = service.finish_quiz(current, kind, course, right, rounds, seconds)
+            found.update(result)
+            return changed
+
+        try:
+            saved = service.update_subscription(store, token, done)
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        if saved is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        service.log_event(store, token, f"game-{kind}", "best" if found.get("new_best") else "played")
+        return JSONResponse(found)
+
     @app.get("/p/{token}/play/match", response_class=HTMLResponse)
     def play_match(request: Request, token: str, course: str = "") -> HTMLResponse:
         subscription = load(token)
@@ -7471,7 +7513,9 @@ def _maths(text: str, block: bool = True) -> Markup:
             out.append(str(_spans(part)))
             continue
         if kind == "block" and block:
-            out.append(drawn)
+            # AUDIT 188: a formula wider than the card scrolls inside its own strip; Safari does
+            # not scroll a `<math>` element itself, so a long one was cut at the card's edge.
+            out.append(f'<span class="math-wide">{drawn}</span>')
         else:
             glued = drawn
     if glued:

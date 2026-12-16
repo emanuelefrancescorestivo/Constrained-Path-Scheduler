@@ -35,22 +35,31 @@ def test_today_and_the_end_of_a_review_offer_the_games_once_there_are_cards(tmp_
     service.save_subscription(tmp_path, sub)
     with _web(tmp_path) as web:
         assert 'class="play-strip"' not in web.get(f"/p/{sub.token}").text  # no cards, no game
-        assert service.games_view(tmp_path, sub) == {"match": [], "truth": [], "any": False}
+        assert service.games_view(tmp_path, sub) == {
+            "match": [],
+            "truth": [],
+            "quiz": [],
+            "mix": [],
+            "any": False,
+        }
         cards.add(
             service._store(tmp_path), sub.token, "Algebra 3", [(f"Q{n}?", f"A{n}") for n in range(3)], NOW
         )
         today = unescape(web.get(f"/p/{sub.token}").text)
-        assert f'href="/p/{sub.token}/play/match"' in today  # three cards: Match
-        assert f'href="/p/{sub.token}/play/truth"' not in today  # True or false needs four
-        assert f'href="/p/{sub.token}/play"' in today  # the games' page, from Today and the sidebar
+        assert f'href="/p/{sub.token}/play"' in today  # three cards: Match, on the games' page
+        assert f'href="/p/{sub.token}/play/quiz' not in today  # Quiz and Mix need four
         cards.add(service._store(tmp_path), sub.token, "Algebra 3", [("Q3?", "A3")], NOW)
-        assert f'href="/p/{sub.token}/play/truth"' in unescape(web.get(f"/p/{sub.token}").text)
+        today = unescape(web.get(f"/p/{sub.token}").text)
+        # D264: the mix first, then the quiz, then every game.
+        assert today.index(f'href="/p/{sub.token}/play/quiz?kind=mix"') < today.index(
+            f'href="/p/{sub.token}/play/quiz"'
+        )
         # A review done: play on.
         for card in cards.of(service._store(tmp_path), sub.token):
             service.answer_card(tmp_path, sub, card.id, "good", now=NOW)
         done = unescape(web.get(f"/p/{sub.token}/cards/review").text)
-        assert "All done for now" in done and f'href="/p/{sub.token}/play/match?course=' not in done
-        assert f'href="/p/{sub.token}/play/match"' in done and f'href="/p/{sub.token}/play/truth"' in done
+        assert "All done for now" in done and "course=" not in done.split('class="play-strip"')[1][:600]
+        assert f'href="/p/{sub.token}/play/quiz?kind=mix"' in done and f'href="/p/{sub.token}/play"' in done
 
 
 def test_the_games_page_lists_each_game_with_its_best_by_course(tmp_path):
@@ -63,7 +72,11 @@ def test_the_games_page_lists_each_game_with_its_best_by_course(tmp_path):
     service.update_subscription(
         tmp_path, sub.token, lambda s: service.finish_truth(s, "Algebra 3", 9, 10, 7.0)[0]
     )
+    service.update_subscription(
+        tmp_path, sub.token, lambda s: service.finish_quiz(s, "mix", "Algebra 3", 8, 10, 21.0)[0]
+    )
     with _web(tmp_path) as web:
         page = unescape(web.get(f"/p/{sub.token}/play").text)
     assert "Games" in page and "Algebra 3: 19.0 s" in page and "Algebra 3: 9/10 · 7.0 s" in page
+    assert "Algebra 3: 8/10 · 21.0 s" in page and f'href="/p/{sub.token}/play/quiz?kind=mix"' in page
     assert "they give no points" in page
