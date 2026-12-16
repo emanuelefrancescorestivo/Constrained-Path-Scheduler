@@ -8051,5 +8051,8 @@ html:not(.can-point) [data-point-start] { display: none; }
 .recap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
 .recap-card { margin: 0; display: grid; gap: 8px; }
 .recap-card img { width: 100%; height: auto; border-radius: 18px; background: #1a1c23; }
+.recap-card .show-canvas { max-width: none; }
+.recap-photo { display: grid; gap: 6px; justify-items: start; margin: 0 0 14px; }
+.recap-photo[hidden] { display: none; }
 .recap-card figcaption { display: grid; gap: 6px; justify-items: center; }
 .cards-recap { margin: 8px 0 0; }

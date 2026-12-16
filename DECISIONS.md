@@ -9882,6 +9882,9 @@ definitions, earn points and share; for longer sessions we already have the arch
 - The Moodle guide names the courses the key found that are linked to none of the plan's ("Economics of AI"), with
   the way to plan one: an exam date in Settings (the owner: "it never considered the Economics course, though I
   pasted the key"). The plan is made of the courses with an exam (D185); before, such a course was silently left out.
+- The day's recap (D252) takes a photo of the student's own behind every card ("one should be able to upload an image
+  if they wish"), put together on the device as D224's photo card is: the words drawn from the sticker ground over the
+  photo, the photo never sent. Without the page's script, the grounds stay.
 
 **Rejected.** Opening the app straight onto the review (a student with a session planned now would lose it; the review
 is one tap). Keeping the widget as a choice beside the strip (two ways to show the same count).
