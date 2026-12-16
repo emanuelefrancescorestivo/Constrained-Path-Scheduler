@@ -132,9 +132,9 @@ def test_more_detail_opens_for_a_link_into_it_and_after_a_diary_change(web):
     assert 'id="more" open>' in web.get(logged.headers["location"]).text
     # The links into it ask for it: Today's insight, the weekly review's.
     templates = ROOT / "src" / "cps" / "web" / "templates"
-    assert "/progress?more=1#insights" in (templates / "_panel.html").read_text()
-    assert "/progress?more=1#review" in (templates / "_review.html").read_text()
-    progress = (templates / "progress.html").read_text()
+    assert "/progress?more=1#insights" in (templates / "_panel.html").read_text(encoding="utf-8")
+    assert "/progress?more=1#review" in (templates / "_review.html").read_text(encoding="utf-8")
+    progress = (templates / "progress.html").read_text(encoding="utf-8")
     assert 'id="review"' in progress  # its anchor exists
     # D167: the review comes before the diary, under its own name, not a second "Last week".
     assert progress.index('id="review"') < progress.index('id="diary"') and "Last week, in review" in progress
@@ -167,7 +167,7 @@ def test_settings_is_six_rows_each_its_own_page_with_its_picture(web):
             # the topics' section is gone (Courses has them); a plan without an account has no login
             if name not in ("topics", "login"):
                 assert f'id="{name}"' in body, (part, name)
-    script = (ROOT / "src" / "cps" / "web" / "static" / "ui.js").read_text()
+    script = (ROOT / "src" / "cps" / "web" / "static" / "ui.js").read_text(encoding="utf-8")
     assert ".settings-list a[data-anchors]" in script and "location.replace" in script
 
 

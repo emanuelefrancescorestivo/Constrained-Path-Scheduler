@@ -251,9 +251,9 @@ def test_the_skys_sheet_carries_the_accent_and_text_uses_its_ink():
     sheet = sky.stylesheet(300)
     for name in ("--accent:", "--accent-hover:", "--accent-soft:", "--accent-ink:"):
         assert sheet.count(name) == 3, name  # light, the device's dark, the plan's dark
-    css = (
-        Path(__file__).resolve().parent.parent / "src" / "cps" / "web" / "static" / "style.css"
-    ).read_text()
+    css = (Path(__file__).resolve().parent.parent / "src" / "cps" / "web" / "static" / "style.css").read_text(
+        encoding="utf-8"
+    )
     # Text in the accent's hue reads the ink, so a sky can lighten it in dark mode.
     assert not re.search(r"(?<![-\w])color: var\(--accent\)", css)
     # Full screen shows the focus timer alone: it carries the sky with it (AUDIT 71).

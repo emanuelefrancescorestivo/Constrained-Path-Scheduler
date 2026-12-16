@@ -340,6 +340,31 @@ def test_a_message_points_at_a_part_of_its_page_and_the_owner_copies_them_for_cl
     # D244 (the owner: "point you directly, from inside the app, at the things I have doubts about"):
     # a message sent from the sheet keeps what it points at; the inbox gives the unread as one text.
     token = _start(web)
+    # D268 (the owner: "I really hope I am the only one who can point at something"): a student's
+    # pages have Send feedback, not the pointing; a message's target from them is dropped.
+    page = unescape(web.get(f"/p/{token}/courses").text)
+    assert 'id="point-sheet"' not in page and "data-point-start" not in page and "point.js" not in page
+    assert "Send feedback" in page and 'href="#point"' not in web.get(f"/p/{token}").text
+    web.post(
+        f"/p/{token}/feedback",
+        data={
+            "kind": "idea",
+            "body": "From a student.",
+            "from": "/",
+            "target": '{"path": "main", "text": "x"}',
+        },
+    )
+    assert inbox.feedback(Store(web.path))[0]["target"] is None
+    # The owner marks this device from the review page; only a valid mark counts.
+    web.cookies.set("cps_point", "0" * 64)
+    assert "point.js" not in web.get(f"/p/{token}/courses").text
+    web.cookies.clear()
+    assert web.post("/admin/wrong-key-0123456789abcdefgh/point").status_code == 404
+    marked = web.post("/admin/owner-secret-key-0123456789/point", follow_redirects=False)
+    assert marked.status_code == 303 and "httponly" in marked.headers["set-cookie"].lower()
+    assert "This device can point at a part of a page" in unescape(
+        web.get("/admin/owner-secret-key-0123456789").text
+    )
     page = unescape(web.get(f"/p/{token}/courses").text)
     assert 'id="point-sheet"' in page and "data-point-start" in page and "point.js" in page
     assert 'href="#point" data-point' in web.get(f"/p/{token}").text  # Today: its panel's foot
@@ -362,13 +387,13 @@ def test_a_message_points_at_a_part_of_its_page_and_the_owner_copies_them_for_cl
     web.post(
         f"/p/{token}/feedback", data={"kind": "idea", "body": "A plain message.", "from": f"/p/{token}/week"}
     )
-    newest, pointed = inbox.feedback(Store(web.path))
+    newest, pointed = inbox.feedback(Store(web.path))[:2]
     assert pointed["target"] == target and newest["target"] is None  # the rest dropped
     assert inbox.clean_target("not json") == "" == inbox.clean_target('{"text": "no path"}')
     assert inbox.clean_target("[1]") == ""
     owner = unescape(web.get("/admin/owner-secret-key-0123456789/inbox").text)
     text = owner.split('id="for-claude"', 1)[1].split("</textarea>", 1)[0]
-    assert "Notes from the app, 2 unread, newest first:" in text
+    assert "Notes from the app, 3 unread, newest first:" in text
     assert "/p/…/courses/0 on `section#study-plan > ol > li:nth-of-type(2)` («Week 8 · 14 Dec»)" in text
     assert "1280×900, dark, en" in text and "Too much space here." in text and token not in owner
     web.post("/admin/owner-secret-key-0123456789/feedback/seen")

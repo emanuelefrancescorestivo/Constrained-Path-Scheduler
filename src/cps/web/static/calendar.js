@@ -1269,6 +1269,22 @@ export class Calendar {
               t("Moved. It stays there; the rest of the plan has made room.")),
           }, t("Move")))));
     }
+    // AUDIT 193 (the owner: "I cannot drag and draw a new commitment where a study session is already
+    // scheduled"): busy at the session's time (an exam, an interview), one tap blocks that time, on that
+    // day only, and the plan moves the session around it.
+    if (!box.started) {
+      parts.push(h("p", {}, h("button", {
+        type: "button",
+        class: "btn btn-sm btn-tinted",
+        onclick: () => {
+          // The day by its date, found when tapped: the calendar loads other days as it scrolls.
+          const date = box.at.slice(0, 10);
+          let at = this.data.days.findIndex((x) => x.date === date);
+          if (at < 0) at = Math.max(this.data.days.findIndex((x) => x.date === this.data.now.date), 0);
+          this.activityForm({ kind: "other", start: toClock(box.start), end: toClock(box.end), weekly: false }, at, true, anchor);
+        },
+      }, t("Busy then? Block this time"))));
+    }
     parts.push(h("p", { class: "hint" }, h("a", { href: `/s/${this.token}/${box.id}` }, t("Open this session's page"))));
     this.openPop(anchor, parts, box.label);
   }
@@ -1310,11 +1326,14 @@ export class Calendar {
         event.currentTarget.parentElement.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", b === event.currentTarget ? "true" : "false"));
       },
     }, k.label));
-    // Which day: the one drawn on, or any other of the seven from the first shown,
-    // even in a 3-day view (adding with the button, or on a phone, starts on today).
+    // Which day: the one drawn on, or any of the three weeks from today (from the day drawn on, if
+    // earlier). AUDIT 193 (the owner: "the block time panel does not let me choose days properly"):
+    // the seven days from the first day loaded were last week's, the calendar loading one before the
+    // week shown, and the day drawn on was not among them.
     const lang = document.documentElement.lang || "en";
-    const week = Array.from({ length: 7 }, (_, i) => {
-      const date = shiftDate(this.data.days[0].date, i);
+    const first = day.date < this.data.now.date ? day.date : this.data.now.date;
+    const week = Array.from({ length: 21 }, (_, i) => {
+      const date = shiftDate(first, i);
       const shown = this.data.days.find((x) => x.date === date);
       if (shown) return { ...shown, short: shown.label.split(" ")[0] };
       const at = new Date(`${date}T12:00:00Z`);
@@ -1325,12 +1344,13 @@ export class Calendar {
         short: at.toLocaleDateString(lang, { weekday: "short", timeZone: "UTC" }),
       };
     });
+    const here = Math.max(week.findIndex((x) => x.date === day.date), 0);
     const dayPick = h("select", { id: "busy-day", "aria-label": t("Day") },
-      week.map((x, i) => h("option", { value: String(i), selected: i === d }, x.label)));
-    const chosen = () => week[Number(dayPick.value)] || week[d];
+      week.map((x, i) => h("option", { value: String(i), selected: i === here }, x.label)));
+    const chosen = () => week[Number(dayPick.value)] || week[here];
     const from = h("input", { type: "time", step: "900", value: row.start, "aria-label": t("From") });
     const to = h("input", { type: "time", step: "900", value: row.end === "24:00" ? "23:59" : row.end, "aria-label": t("To") });
-    const weekly = h("input", { type: "checkbox", id: "weekly", checked: isNew ? true : !row.date });
+    const weekly = h("input", { type: "checkbox", id: "weekly", checked: isNew ? row.weekly !== false : !row.date });
     const every = h("span", {}, t("Every {day}", { day: day.label.split(" ")[0] }));
     const kicker = h("p", { class: "kicker" }, day.label);
     dayPick.addEventListener("change", () => {

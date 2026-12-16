@@ -68,13 +68,13 @@ def test_each_place_under_you_has_its_own_picture(web):
     # How it works since D116, Moodle since D163, Connections since D175, Rewards since D206,
     # Study methods since D225, Your map since D226, the Games since D265.
     assert len(rows) == 17 and len({name for _, name in rows}) == 17
-    art = (WEB / "templates" / "_art.html").read_text()
+    art = (WEB / "templates" / "_art.html").read_text(encoding="utf-8")
     assert "style=" not in art and "<script" not in art  # the Content-Security-Policy allows neither
     # Since D139 each picture is a Lucide icon on a soft tile of the place's colour.
     from cps.web import icons
 
     assert all(name in icons.ART for _, name in rows)
-    css = (WEB / "static" / "style.css").read_text()
+    css = (WEB / "static" / "style.css").read_text(encoding="utf-8")
     for name in icons.ART:
         assert f".art-{name} {{ --hue: var(--t-" in css, name
 
@@ -101,7 +101,7 @@ def test_the_lengths_on_focus_are_no_pane_of_their_own(web):
     # D169: the length is a word of the sentence now, and no fieldset is left to frame.
     assert focus.count('<fieldset class="focus-lengths bare">') == focus.count("<fieldset") == 0
     assert '<details class="pick" name="focus">' in focus
-    css = (WEB / "static" / "style.css").read_text()
+    css = (WEB / "static" / "style.css").read_text(encoding="utf-8")
     rule = re.search(r"\nfieldset\.bare, (.*?) \{(.*?)\}", css, re.S)
     assert rule, "no rule for a bare fieldset"
     for prefix in ("body[data-sky]", ':root:not([data-glass="clear"])', ':root[data-glass="solid"]'):

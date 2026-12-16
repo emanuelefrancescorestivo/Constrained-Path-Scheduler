@@ -226,7 +226,7 @@ def test_one_main_heading_no_level_skipped_and_no_id_twice(tmp_path, path):
 
 def test_no_text_under_12px():
     small = []
-    for line in CSS.read_text().splitlines():
+    for line in CSS.read_text(encoding="utf-8").splitlines():
         if ".climb-plot text" in line or ".sci-tick" in line:
             continue  # inside a drawing, which scales its text with it
         if ".tabbar a" in line and re.search(r"\{ font-size: 0\.6(875|25)rem", line):
@@ -242,7 +242,7 @@ def _token(name: str, css: str) -> str:
 
 
 def test_buttons_links_and_grey_text_read_at_4_5_to_1():
-    css = CSS.read_text()
+    css = CSS.read_text(encoding="utf-8")
     root = css[: css.index("@media")]  # the light tokens come first
     hexed = lambda value: tuple(int(value.lstrip("#")[i : i + 2], 16) for i in (0, 2, 4))  # noqa: E731
     page, white = hexed(_token("--bg", root)), sky.WHITE
@@ -264,6 +264,6 @@ def test_buttons_links_and_grey_text_read_at_4_5_to_1():
 def test_the_home_pages_glow_stays_inside_the_screen():
     """AUDIT 86: the glow behind the sign-up spilled 30 % past each side, and a phone
     widened the whole page to fit it (91px on a 390px screen, measured in Chromium)."""
-    css = CSS.read_text()
+    css = CSS.read_text(encoding="utf-8")
     assert "inset: -60px max(-30%, calc(50% - 50vw)) 0" in css
     assert "html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }" in css

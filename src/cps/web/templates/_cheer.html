@@ -1,0 +1,26 @@
+{# D267 (the owner: "animations for achievements when a student gets them, like Duolingo, with sound effects,
+   sparks, motion and haptic feedback: a rotating emblem, then boom, it lands and says well done"): a badge
+   earned since the last look, announced once. The emblem waits, dimmed, for a tap: the tap is what lets a
+   phone play the sound and buzz (no page may do either on its own). Then it spins, lands with a ring and a
+   burst of confetti, and says what was earned. cheer.js; without the script, nothing shows. #}
+{% from "_crest.html" import badge_crest %}
+<div class="cheer" data-cheer hidden role="dialog" aria-modal="true" aria-labelledby="cheer-title">
+  <div class="cheer-stage">
+    <p class="cheer-kicker" data-cheer-before>{{ _("New achievement!") }}</p>
+    <button type="button" class="cheer-seal" data-cheer-open aria-label="{{ _('Tap to reveal') }}">
+      <span class="cheer-rays" aria-hidden="true"></span>
+      <span class="cheer-ring" aria-hidden="true"></span>
+      <span class="cheer-emblem">{{ badge_crest(cheer.icon, cheer.metal, cheer.roman, "xl") }}</span>
+    </button>
+    <p class="cheer-hint" data-cheer-before>{{ _("Tap to reveal") }}</p>
+    <div class="cheer-words" data-cheer-after hidden>
+      <p class="cheer-kicker">{{ _("Achievement unlocked!") }}</p>
+      <h2 id="cheer-title">{{ cheer.name }}{% if cheer.roman %} {{ cheer.roman }}{% endif %}</h2>
+      <p class="cheer-how">{{ cheer.how }}</p>
+      <p class="cheer-well">{{ _("Well done!") }}</p>
+      {% if cheer.more %}<p class="cheer-more">{{ _n("And {n} more: see them on Progress.", "And {n} more: see them on Progress.", cheer.more) }}</p>{% endif %}
+      <button type="button" class="btn btn-primary cheer-go" data-cheer-close>{{ _("Keep going") }}</button>
+    </div>
+  </div>
+</div>
+<script type="module" src="{{ asset('cheer.js') }}"></script>

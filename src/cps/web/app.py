@@ -46,7 +46,7 @@ import time
 import traceback
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -78,6 +78,7 @@ SHARED_PATH = re.compile(r"^/shared/([A-Za-z0-9_-]{12})(?:\.svg)?$")
 NEXT_PATH = re.compile(r"/(?:p|s)/[A-Za-z0-9_-]{22,64}(?:/[A-Za-z0-9_./-]*)?")
 # The cookie a signed-in device keeps (D94): a random value, nothing else.
 SESSION_COOKIE = "cps_session"
+POINT_COOKIE = "cps_point"  # D268: the owner's devices that point at things
 LOG = logging.getLogger("cps.web")
 MAX_UPLOAD = 5 * 1024 * 1024  # the same bound as a timetable read from a link
 MAX_POST_UPLOAD = 4 * 3 * 1024 * 1024 + 64 * 1024  # four photos of 3 MB, and the fields
@@ -596,6 +597,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     def page(request: Request, name: str, status: int = 200, **context: Any) -> HTMLResponse:
         token = context.get("token")
+        context.setdefault("can_point", can_point(request))  # D268
         subscription = None
         if not token:
             # The front page and the account's pages (D193): Spanish among their languages,
@@ -647,6 +649,29 @@ def create_app(config: Config | None = None) -> FastAPI:
                     context["sidebar"] = service.sidebar_view(store, subscription, config.clock())
             except Exception:
                 LOG.exception("could not work out the sidebar")
+        if (
+            token
+            and "cheer" not in context
+            and (context.get("tab") in ("today", "progress") or name == "cards_review.html")
+        ):
+            # D267: a badge earned since the last look, announced once by a moment of its own.
+            try:
+                subscription = subscription or service.load_subscription(store, token)
+                if subscription is not None:
+                    cheer, changed = service.achievement_cheer(store, subscription, config.clock())
+                    if changed is not None:
+                        service.update_subscription(
+                            store,
+                            token,
+                            lambda s: replace(
+                                s, options={**s.options, "cheered": changed.options["cheered"]}
+                            ),
+                        )
+                    context["cheer"] = cheer
+                    if cheer:
+                        context["tour"] = None  # one moment at a time: Spark's tour waits for the next page
+            except Exception:
+                LOG.exception("could not work out the badges to announce")
         if token and "run" not in context:
             # A new student's first run (D107): its steps' bar, Spark's line on Today.
             subscription = subscription or service.load_subscription(store, token)
@@ -1434,7 +1459,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 raise service.InvalidInput(
                     service.translate("paste your timetable's link, or choose its file")
                 )
-            subscription = service.start_subscription(
+            subscription = await run_in_threadpool(
+                service.start_subscription,
                 tz=tz,
                 source_url=link,
                 ics=None if link else ics,
@@ -2209,7 +2235,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=3)
         asked = str(form.get("question") or "")[: service.COACH_MAX + 100]
         try:
-            answer = service.coach(store, subscription, asked, now=config.clock())
+            answer = await run_in_threadpool(service.coach, store, subscription, asked, now=config.clock())
         except service.ServiceError as error:
             return coach_page(request, token, subscription, asked=asked, error=str(error))
         return coach_page(request, token, subscription, asked=asked, answer=answer)
@@ -3035,10 +3061,20 @@ def create_app(config: Config | None = None) -> FastAPI:
                 message=service.translate("there is nobody called @{handle}", handle=handle[:40]),
                 token=token,
             )
+        # The way back (the owner: "need a back button"): the plan page it was opened from, else People.
+        came = urlsplit(request.headers.get("referer") or "")
+        came_from = (
+            came.path + (f"?{came.query}" if came.query else "")
+            if came.netloc == request.url.netloc
+            and came.path.startswith(f"/p/{token}/")
+            and came.path != request.url.path
+            else ""
+        )
         return page(
             request,
             "person.html",
             token=token,
+            came_from=came_from,
             **view,
             profile=service.profile_of(store, token),
             saved=_notice(saved),
@@ -3272,7 +3308,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         pdfs = [(name, data) for name, data in uploads if data.startswith(b"%PDF-")]
         photos = [data for _name, data in uploads if not data.startswith(b"%PDF-")]
         try:
-            post = service.post_notes(store, subscription, fields, photos, pdfs=pdfs, now=config.clock())
+            post = await run_in_threadpool(
+                service.post_notes, store, subscription, fields, photos, pdfs=pdfs, now=config.clock()
+            )
         except service.ServiceError as error:
             return again(400, str(error), fields)
         service.log_event(store, token, "notes", post.visibility)
@@ -3574,6 +3612,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D138: who writes cards from notes here: the model (checked) or the rules.
             ai_cards=service.cards_by_ai(subscription),
             ai_offer=service.ai_cards_offer(subscription),
+            # The owner ("why is it all empty here?"): the games under the decks, where the column was empty.
+            games=service.games_view(store, subscription) if not course else None,
             tab="cards",
             **extra,
         )
@@ -3790,7 +3830,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             data = await upload.read(service.PDF_MOST + 1)
             await upload.close()
             try:
-                text, note = service.pdf_text(data)
+                text, note = await run_in_threadpool(service.pdf_text, data)
             except service.ServiceError as error:
                 return program_page(request, subscription, 400, error=str(error))
             text = service.program_text(text)
@@ -4207,7 +4247,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         site = str(form.get("site") or "")[:500]  # D211: the Moodle's address, when not known yet
         back = str(form.get("back") or "")
         try:
-            service.update_subscription(
+            await run_in_threadpool(
+                service.update_subscription,
                 store,
                 token,
                 lambda current: service.connect_moodle_key(
@@ -4269,7 +4310,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return changed
 
         try:
-            saved = service.update_subscription(store, token, add)
+            saved = await run_in_threadpool(service.update_subscription, store, token, add)
         except service.ServiceError as error:
             return course_page(request, subscription, index, 400, error=str(error))
         if saved is None:
@@ -4481,7 +4522,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return changed
 
         try:
-            saved = service.update_subscription(store, token, read)
+            saved = await run_in_threadpool(service.update_subscription, store, token, read)
         except service.ServiceError as error:
             return materials_page(request, subscription, index, 400, error=str(error), draft=address)
         if saved is None:
@@ -4881,7 +4922,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             data = await upload.read(service.NOTES_FILE_MOST + 1)
             await upload.close()
             try:
-                text, read_note = service.notes_file_text(str(upload.filename), data)
+                text, read_note = await run_in_threadpool(service.notes_file_text, str(upload.filename), data)
             except service.ServiceError as error:
                 return cards_make_page(request, subscription, 400, course=course, error=str(error))
             finally:
@@ -4918,7 +4959,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 )
             service.log_event(store, token, "cards", str(added))
             return RedirectResponse(f"/p/{token}/cards?course={quote(course.strip())}&added={added}", 303)
-        return cards_make_page(
+        # AUDIT 190: the model's cards take seconds; written on a worker thread, not on the loop
+        # every other request waits on.
+        return await run_in_threadpool(
+            cards_make_page,
             request,
             subscription,
             text=None if from_course else text,
@@ -5126,6 +5170,18 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # ------------------------------------------------------------ the owner's review
 
+    # D268 (the owner: "I really hope I am the only one who can point at something"): pointing at a part
+    # of a page (D244) is the owner's alone, on the devices they mark from the review page. The mark is
+    # a digest of the review key: worth nothing without it, and gone when the key changes.
+    def point_mark() -> str:
+        return hashlib.sha256(f"point-at-something\x1f{config.admin_token or ''}".encode()).hexdigest()
+
+    def can_point(request: Request) -> bool:
+        if len(config.admin_token or "") < 24:
+            return False
+        got = request.cookies.get(POINT_COOKIE, "")
+        return bool(got) and secrets.compare_digest(got.encode(), point_mark().encode())
+
     def admin_key(key: str) -> bool:
         """Whether `key` is the owner's review key (CPS_ADMIN_TOKEN). Without one
         set, or with one too short to be secret, there is no review page."""
@@ -5138,6 +5194,27 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         notice = service.translate("Done.") if saved else None
         return page(request, "admin.html", key=key, items=service.moderation_view(store), saved=notice)
+
+    @app.post("/admin/{key}/point")
+    async def admin_point(request: Request, key: str) -> Response:
+        """D268: this device may point at a part of a page, or no longer."""
+        if not admin_key(key):
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        answer = RedirectResponse(f"/admin/{key}?saved=1", 303)
+        if form.get("stop"):
+            answer.delete_cookie(POINT_COOKIE, path="/")
+        else:
+            answer.set_cookie(
+                POINT_COOKIE,
+                point_mark(),
+                max_age=365 * 24 * 3600,
+                path="/",
+                secure=base(request).startswith("https://"),
+                httponly=True,
+                samesite="lax",
+            )
+        return answer
 
     @app.get("/admin/{key}/usage", response_class=HTMLResponse)
     def admin_usage(request: Request, key: str) -> HTMLResponse:
@@ -5167,7 +5244,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=2)
         to = str(form.get("to") or config.contact or "")[:254]
         try:
-            service.send_test_mail(config.mailer, to)
+            await run_in_threadpool(service.send_test_mail, config.mailer, to)
         except service.ServiceError as error:
             return checks_page(request, key, 400, mail_error=str(error), mail_to=to)
         return checks_page(request, key, mail_sent=to)
@@ -5178,7 +5255,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not admin_key(key):
             return missing(request)
         try:
-            answer = service.ask_test_question(store, config.clock())
+            answer = await run_in_threadpool(service.ask_test_question, store, config.clock())
         except service.ServiceError as error:
             return checks_page(request, key, 400, ai_error=str(error))
         return checks_page(request, key, 200 if answer["ok"] else 502, answer=answer)
@@ -6263,7 +6340,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             return too_many(request)
         form = await request.form(max_files=0, max_fields=10)
         values = {k: str(form.get(k) or "") for k in ("kind", "body", "from")}
-        pointed = str(form.get("target") or "")[:2000]  # D244: what the message points at
+        # D244: what the message points at; D268: only from the owner's marked devices.
+        pointed = str(form.get("target") or "")[:2000] if can_point(request) else ""
         try:
             service.send_feedback(
                 store,
@@ -6723,7 +6801,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 raise service.InvalidInput(
                     service.translate("paste your timetable's link, or choose its file")
                 )
-            fresh = service.update_subscription(
+            fresh = await run_in_threadpool(
+                service.update_subscription,
                 store,
                 token,
                 lambda current: service.start_next_semester(
@@ -6996,7 +7075,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         words = str(form.get("words") or "")
         wants_json = "application/json" in request.headers.get("accept", "")
         try:
-            read = service.understand_task(store, subscription, words, now=config.clock())
+            read = await run_in_threadpool(
+                service.understand_task, store, subscription, words, now=config.clock()
+            )
         except service.ServiceError as error:
             if wants_json:
                 return JSONResponse(error.to_dict(), 400)

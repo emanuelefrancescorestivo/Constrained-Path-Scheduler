@@ -250,3 +250,48 @@ def test_without_ai_the_page_offers_it_in_one_tap_and_comes_back(web, tmp_path, 
     # Anywhere else, the switch still goes back to Settings.
     elsewhere = web.post(f"/p/{token}/ai", data={"on": "0", "back": "/evil"}, follow_redirects=False)
     assert elsewhere.headers["location"] == f"/p/{token}/settings/data?saved=ai#ai"
+
+
+def test_a_slow_model_does_not_hold_up_other_students(tmp_path, monkeypatch):
+    """AUDIT 190 (the owner: "it is very slow, it is taking ages to do a simple follow"): the cards a
+    model writes take seconds; while one student waits for them, another's page is answered at once,
+    not after them."""
+    pytest.importorskip("fastapi")
+    import asyncio
+    import time
+
+    import httpx
+
+    from cps.web import Config, create_app
+
+    class Slow(Writer):
+        def ask(self, system, prompt, schema, max_tokens):
+            time.sleep(1.0)
+            return super().ask(system, prompt, schema, max_tokens)
+
+    monkeypatch.setattr(ai, "cards_from_env", lambda: Slow(WRITTEN[:1]))
+    token = _plan(tmp_path).token
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    app = create_app(config)
+
+    async def race() -> tuple[float, float]:
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+            began = time.perf_counter()
+
+            async def make() -> float:
+                form = {"action": "ai", "text": LECTURE, "course": "Algebra 3"}
+                await client.post(f"/p/{token}/cards/make", data=form)
+                return time.perf_counter() - began
+
+            async def health() -> float:
+                await asyncio.sleep(0.2)
+                await client.get("/health")
+                return time.perf_counter() - began
+
+            made, healthy = await asyncio.gather(make(), health())
+            return made, healthy
+
+    made, healthy = asyncio.run(race())
+    assert made >= 2.0  # the cards and their check, a second each
+    assert healthy < 1.0  # answered while the model was still writing

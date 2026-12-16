@@ -18,8 +18,8 @@
 <section class="card match" data-match data-post="/p/{{ token }}/play/match" data-course="{{ view.course }}" data-pairs="{{ view.pairs }}" data-penalty="{{ view.penalty }}">
   <p class="match-bar"><span><b data-match-time>0.0</b> s</span><span>{{ _("Mistakes") }} <b data-match-mistakes>0</b></span>{% if view.best is not none %}<span>{{ _("Your best") }} <b>{{ "%.1f" | format(view.best) }}</b> s</span>{% endif %}</p>
   <div class="match-grid">
-    <div class="match-col">{% for f in view.fronts %}<button type="button" class="match-tile" data-side="front" data-pair="{{ f.key }}">{{ f.text | maths }}</button>{% endfor %}</div>
-    <div class="match-col">{% for b in view.backs %}<button type="button" class="match-tile is-answer" data-side="back" data-pair="{{ b.key }}">{{ b.text | maths }}</button>{% endfor %}</div>
+    <div class="match-col">{% for f in view.fronts %}<button type="button" class="match-tile" data-fit-math data-side="front" data-pair="{{ f.key }}">{{ f.text | maths }}</button>{% endfor %}</div>
+    <div class="match-col">{% for b in view.backs %}<button type="button" class="match-tile is-answer" data-fit-math data-side="back" data-pair="{{ b.key }}">{{ b.text | maths }}</button>{% endfor %}</div>
   </div>
   <div class="match-end" data-match-end hidden>
     <p class="match-score"><b data-match-score></b> s</p>

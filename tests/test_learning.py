@@ -136,7 +136,9 @@ def _rgb(value: str) -> tuple[int, int, int]:
 
 
 def test_the_text_on_every_tile_reads_at_four_and_a_half_to_one_in_both_themes():
-    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text()
+    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(
+        encoding="utf-8"
+    )
     block = css[css.index("/* Your memory (D82)") :]
     themes = re.findall(r"--mem-review: [^}]*", block)[:2]  # light, then dark
     assert len(themes) == 2

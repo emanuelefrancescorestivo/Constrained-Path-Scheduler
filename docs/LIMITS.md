@@ -23,6 +23,10 @@ the same commit.
 - Formulas on a phone (AUDIT 188): a formula set apart is made smaller to fit down to two thirds of its size, then
   scrolls; a formula within a line cannot break and can still run past a narrow card. On a touch screen the panes
   are solid, not frosted; that this ends the blank panes seen on an iPhone is not verified here.
+- An achievement announced (D267): only on Today, Progress and the cards' review, one at a time; the sound and the
+  buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
+- Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
+- A profile's achievements (D269): seen by its owner and their accepted followers only.
 - Quiz and Mix (D264): recognising, no points; a wrong answer is another card's, so two cards that say the same can
   make two right answers, the card's own taken as the only one.
 - Moodle on its own (D259): the server looks once a day per course, so a file put on Moodle reaches the plan within

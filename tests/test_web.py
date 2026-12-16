@@ -1657,7 +1657,9 @@ def test_every_endless_animation_rests_while_the_page_is_read():
 def test_pages_carry_what_moves_and_the_stylesheet_keeps_it_still_on_request(web, planned):
     progress = web.get(f"/p/{planned}/progress").text
     assert 'class="big" data-count>' in progress and "data-celebrate" not in progress  # nothing reached yet
-    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text()
+    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(
+        encoding="utf-8"
+    )
     assert "@view-transition { navigation: auto; types: page; }" in css
     # Every animation and transition is switched off, by the device or by the plan.
     still = "*, *::before, *::after { animation: none !important; transition: none !important; }"
@@ -1673,7 +1675,7 @@ def test_pages_carry_what_moves_and_the_stylesheet_keeps_it_still_on_request(web
     assert ':root:not([data-motion="reduce"]) details' in opened
     # Entrance animations are for a page's arrival: motion.js settles them.
     assert "html:not(.settled) .ring-arc" in css
-    js = (Path(__file__).resolve().parent.parent / "src/cps/web/static/motion.js").read_text()
+    js = (Path(__file__).resolve().parent.parent / "src/cps/web/static/motion.js").read_text(encoding="utf-8")
     assert 'root.classList.add("settled")' in js and "prefers-reduced-motion: reduce" in js
 
 
