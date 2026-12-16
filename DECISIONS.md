@@ -9905,9 +9905,11 @@ at the top of every page; a fold's head in a card added 12 px above and below it
   it, as the plain themes' bar already did (D37); where scroll-driven animations do not exist, it keeps its glass.
 - A fold's head inside a card keeps no margin at the card's edges: "› Change", "Add a link" and "6 weeks done" sit in
   the card's padding alone (the weeks done went from 122 to 48 px high).
+- A group's heading between cards (You's "Your study", Settings' groups) in line with the words inside the cards, as
+  `.section-title`'s are, not on the card's edge; the avatar's card keeps its arrow at its right edge.
 
 **Rejected.** Wider margins on every page instead (D250's 10 px was the owner's own ask). Hiding the top bar while
 scrolling (it holds the + and the mascot, used at any point of a page).
 
-**Disclosed.** Checked in Chromium at 393 and 1280 px, in Spark and Sky; not on an iPhone, whose Safari has
-scroll-driven animations only from version 26.
+**Disclosed.** A page too short to scroll keeps the glass bar, as before. Checked in Chromium at 393 and 1280 px, in
+Spark and Sky; not on an iPhone, whose Safari has scroll-driven animations only from version 26.

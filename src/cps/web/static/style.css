@@ -8080,10 +8080,15 @@ html:not(.can-point) [data-point-start] { display: none; }
 :is(.card, details.card) > summary:first-child, .card > details:first-child > summary { margin-top: 0; }
 details.card:not([open]) > summary, .card > details:last-child:not([open]) > summary { margin-bottom: 0; }
 .card.plan-past { padding: 0; }
+/* A group's heading between cards (You, Settings) in line with the words inside them, as `.section-title`'s:
+   on the card's edge, "Your study" read as part of the card above. */
+.site > h2.section { margin: 26px 16px 8px; }
+.you-me > .grow { flex: 1; }
 .plan-past > summary { margin: 0; }
 @media (max-width: 520px) {
   /* Today on a phone at the same 10 px from the screen's edge as every other page (D250), its
      greeting in line with the other pages' titles. */
   .plan[data-tab="today"] .panel { padding: 14px 10px 40px; }
   .hello { margin-inline: 0; }
+  .site > h2.section { margin-inline: 14px; }
 }
