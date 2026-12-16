@@ -20077,7 +20077,8 @@ def moodle_round(
             continue
         listed = (subscription.options.get("moodle_list") or {}).get("at")
         if not listed or now - datetime.fromisoformat(listed) >= MOODLE_FIND_EVERY:
-            with contextlib.suppress(ServiceError):
+            # A refusal, or the student's own edit at the same moment: the list waits for the next look.
+            with contextlib.suppress(ServiceError, Conflict):
                 subscription = (
                     update_subscription(
                         store, token, lambda current: find_moodle_courses(current, call=call, now=now)
