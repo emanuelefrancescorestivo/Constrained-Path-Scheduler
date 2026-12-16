@@ -8084,6 +8084,10 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
    on the card's edge, "Your study" read as part of the card above. */
 .site > h2.section { margin: 26px 16px 8px; }
 .you-me > .grow { flex: 1; }
+/* The answers to a session's report fill their columns: on Today they sat at each column's start, "Skipped"
+   alone in the middle under them. */
+.outcomes { width: 100%; box-sizing: border-box; }
+.outcomes > .btn { width: 100%; justify-content: center; }
 .plan-past > summary { margin: 0; }
 @media (max-width: 520px) {
   /* Today on a phone at the same 10 px from the screen's edge as every other page (D250), its
