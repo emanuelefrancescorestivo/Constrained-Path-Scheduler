@@ -72,7 +72,7 @@ def test_every_way_in_goes_through_the_door_and_the_feed_is_one_tap_away(web):
     assert f'<a class="brand" href="/p/{token}/open">' in today  # the logo is the door too
     app = web.get(f"/p/{token}/manifest.webmanifest").json()
     assert app["start_url"] == f"/p/{token}/open" and app["id"] == f"/p/{token}"
-    sw = (Path(__file__).resolve().parent.parent / "src/cps/web/static/sw.js").read_text()
+    sw = (Path(__file__).resolve().parent.parent / "src/cps/web/static/sw.js").read_text(encoding="utf-8")
     assert "/open$/" in sw and "/community`" not in sw  # offline, the installed app opens on the kept Today
 
 

@@ -179,7 +179,7 @@ def test_each_page_puts_its_list_and_its_context_in_two_columns(web, tmp_path):
 
 
 def test_one_column_on_a_phone_two_from_960px():
-    css = STYLE.read_text()
+    css = STYLE.read_text(encoding="utf-8")
     block = css[css.index("/* -- D162") : css.index("/* -- end of D162")]
     assert ".with-context { display: grid; grid-template-columns: minmax(0, 1fr);" in block
     # The side column's own track never grows past its width (a file field did, at first).

@@ -149,6 +149,8 @@
 
 ### Fixed
 
+- The tests read the front end's files as UTF-8, so they pass on Windows whatever characters the files hold
+  (AUDIT 195).
 - Blocking time offers the days from today, the right one chosen, and a session's sheet blocks its own time in one
   tap, for an exam or an interview over a planned session (AUDIT 193).
 - The sidebar's folds no longer replay their opening on every page, and it keeps its scroll (AUDIT 194).

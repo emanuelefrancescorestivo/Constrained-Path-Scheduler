@@ -112,7 +112,9 @@ def test_the_caption_stays_on_its_cover():
     """AUDIT 113: on a phone, "128 experiments" ran out of D160's 68px tile into the title.
     The caption now has its own band under the scene: as wide as the cover at most, wrapped
     if it must, and never laid over the drawing."""
-    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text()
+    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(
+        encoding="utf-8"
+    )
     rule = re.search(r"\.tip-cover-wrap figcaption \{([^}]*)\}", css)
     assert (
         rule and "position: absolute" not in rule.group(1) and "max-width: calc(100% - 20px)" in rule.group(1)
@@ -123,7 +125,9 @@ def test_the_caption_stays_on_its_cover():
 
 
 def test_every_colour_a_cover_uses_is_in_the_style_sheet_and_every_sun_is_whole():
-    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text()
+    css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(
+        encoding="utf-8"
+    )
     used = set()
     for key in covers.COVERS:
         for node in ET.fromstring(str(covers.cover(key))).iter():

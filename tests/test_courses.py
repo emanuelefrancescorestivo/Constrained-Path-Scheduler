@@ -271,6 +271,6 @@ def test_the_courses_section_and_its_pages(tmp_path):
 
 def test_every_list_that_is_a_card_keeps_its_rows_inside_the_card():
     # AUDIT item 73: lists drawn as cards had no margins unless a rule named them.
-    css = (ROOT / "src/cps/web/static/style.css").read_text()
+    css = (ROOT / "src/cps/web/static/style.css").read_text(encoding="utf-8")
     assert ".card.list { padding: 4px 16px; }" in css
     assert ".card.list a.grow { color: inherit; text-decoration: none !important; }" in css

@@ -282,7 +282,7 @@ def test_the_story_is_the_first_visit_of_every_screen(tmp_path):
         assert 'id="story"' not in failed and "hero-short" in failed
     with _web(tmp_path, Clock(MORNING), demo=lambda year: "") as demo:
         assert 'id="story"' in demo.get("/").text
-    css = (ROOT / "src/cps/web/static/style.css").read_text()
+    css = (ROOT / "src/cps/web/static/style.css").read_text(encoding="utf-8")
     assert ".welcome-card" not in css
 
 

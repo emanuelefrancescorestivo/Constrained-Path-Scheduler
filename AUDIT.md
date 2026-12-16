@@ -1931,3 +1931,9 @@ place; the folds the student had opened were reopened by the script once the pag
 movement, and the sidebar scrolled back to its top. Status: fixed: the folds are put back still, the movement kept
 for a fold opened by hand, and the sidebar's scroll kept from page to page.
 
+**195. Twenty-three tests read the front end's files in Windows' own encoding.** Found on 2026-12-17 by CI on Windows
+for this batch: the stylesheet's new arrow ("←", UTF-8 bytes E2 86 90) has a byte that Windows' default code page
+(cp1252) cannot decode, and the tests that read `style.css`, `ui.js`, `sw.js` and templates called `read_text()`
+without an encoding. Earlier characters had happened to decode, wrongly but silently. Status: fixed: every such read
+says UTF-8, as the project's Windows rules ask; reading the stylesheet as cp1252 fails, as UTF-8 it passes.
+
