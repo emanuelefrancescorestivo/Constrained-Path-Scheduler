@@ -10166,3 +10166,66 @@ today; they stay marked as a draft not yet read by a lawyer.
 
 **Disclosed.** Not read by a lawyer. The translations are the assistant's, not a translator's.
 
+## D267. An achievement, announced (2026-12-16)
+
+The owner: "I would love to have animations for achievements when a student gets them, like Duolingo, with sound
+effects, animation sparks and motion and haptic feedback: a rotating emblem with the achievement, then boom, it lands
+on the screen and says well done, or achievement reached, something motivating".
+
+**Chosen.** A badge earned since the last look (a tier of a family, or a rare one, D189) is announced once, on the next
+page of Today, Progress or the cards' review: the screen dims, its emblem waits, dark and floating, under "New
+achievement!" and "Tap to reveal". The tap spins it three times, it lands with a bounce, a ring and turning rays, a
+burst of confetti, a short fanfare made in the browser (a rising sweep, a low thump, four notes up) and a buzz; then
+"Achievement unlocked!", its name and tier, what it was for, "Well done!" and Keep going. Several earned together are
+one moment, the latest and highest, the others counted ("and 2 more, on Progress"). On a plan's first look, badges
+earned more than two days before are taken as known, so nobody is greeted by a flood. Spark's tour waits for the next
+page.
+
+**Rejected.** Playing the sound and the buzz as the page opens: no phone lets a page do either without a tap, so the
+tap to reveal is the moment's first beat, as a chest opened in a game. A recording for the sound (a file to fetch and
+license; the browser makes these notes). Announcing on every page (working out the badges costs about 20 ms; three
+pages are where a badge is earned or looked at).
+
+**Disclosed.** The buzz is Android's vibration; on an iPhone, Safari has no vibration, and a switch toggled by the
+tap, which Safari 18 makes felt, is tried instead, not seen on an iPhone here. Without the page's script, nothing is
+announced. With reduced motion the emblem does not spin and no confetti falls; the sound plays. Checked in Chromium at
+393 px.
+
+## D268. Pointing at something is the owner's alone (2026-12-16)
+
+The owner: "I really hope I am the only one who can point at something and report it".
+
+**Chosen.** Point at something (D244) is shown only on the devices the owner marks, from the review page (Point from
+this device; Stop on this device). The mark is a cookie holding a digest of the review key: worthless without the key,
+void when the key changes. A message's target sent from an unmarked device is dropped. Students keep Send feedback,
+at the foot of every page.
+
+**Rejected.** D244's choice, pointing for every student. Marking the owner's plan instead of the device: a plan's
+address is shared with nothing that proves who holds it, while the review key already is the owner's.
+
+**Disclosed.** A device's mark lasts a year, or until the owner stops it there; another browser on the same computer
+needs its own.
+
+## D269. People one tap away, a way back, and a profile's achievements (2026-12-16)
+
+The owner: "put the follow button and the profile button next to users: you can explore their profiles with their
+achievements, logs, photos and notes"; "need a back button, like an arrow"; of Flashcards on a laptop, "why is it all
+empty here?".
+
+**Chosen.**
+- Each person in the lists to discover (your university's, a search's) has Profile and Follow; one followed or asked
+  says Following.
+- The way back on every page is a chip with an arrow; a profile has one too, back to the page it was opened from (a
+  page of the same plan), else People.
+- A profile shows its owner's earned badges, small crests with their names, to them and to the people they accepted
+  as followers; nobody else sees them, and the privacy page says so. Sessions, explanations, notes and photos were
+  there already, each as its owner shared it.
+- Flashcards on a laptop has the games (Mix, Quiz, Match, True or false) under the decks, where the column was empty.
+- Under a comment's field, a row of ten emoji, one tap each, put where the cursor is (the owner: "I cannot comment
+  with an emoji!": a laptop has no emoji key at hand).
+
+**Rejected.** Badges for everyone who opens a profile: the owner keeps privacy first, and a follower is someone the
+student chose.
+
+**Disclosed.** Checked in Chromium at 393 px and 1280 px.
+

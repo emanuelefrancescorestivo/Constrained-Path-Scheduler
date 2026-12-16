@@ -1,8 +1,11 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
+{% from "_crest.html" import badge_crest %}
 {% block title %}@{{ person.handle }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set here = request.url.path %}
+{# The owner: "need a back button, like an arrow": back to where the profile was opened from. #}
+<p class="back"><a href="{{ came_from or '/p/' ~ token ~ '/people' }}">{{ _("Back") }}</a></p>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 <section class="card person-head">
   {{ avatar(person, "lg") }}
@@ -51,6 +54,14 @@
   {% if not me and follow_state != "accepted" %}<p class="hint">{{ _("They see your request and choose. Until then you see only what they share with everyone.") }}</p>{% endif %}
   {% if not me and profile and not together and together_room %}<p class="hint">{{ _("Study together: you both see the days in a row you both studied, and whether the other studied today. Never how long.") }}</p>{% endif %}
 </section>
+
+{# D269: their achievements, for them and the people they let follow them. #}
+{% if badges %}
+<div class="section">
+  <div class="section-title"><h2>{{ _("Achievements") }}</h2><small>{{ badges | length }}</small></div>
+  <ul class="card person-badges">{% for b in badges %}<li>{{ badge_crest(b.icon, b.metal, b.roman, "sm") }}<small>{{ b.name }}</small></li>{% endfor %}</ul>
+</div>
+{% endif %}
 
 <div class="section feed">
   <div class="section-title"><h2>{% if me %}{{ _("What others can see") }}{% else %}{{ _("Sessions, explanations and notes") }}{% endif %}</h2></div>

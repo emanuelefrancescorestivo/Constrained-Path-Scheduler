@@ -30,7 +30,7 @@
     <p class="flash-front">{{ r.front | maths }}</p>
     {% if r.kind == "truth" %}
     <p class="quiz-label muted">{{ _("True or false") }}</p>
-    <p class="truth-shown">{{ r.shown | maths }}</p>
+    <p class="truth-shown" data-fit-math>{{ r.shown | maths }}</p>
     <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ r.back | maths }}</p>
     <div class="truth-buttons">
       <button type="button" class="truth-btn truth-no" data-pick data-right="{{ 0 if r.true else 1 }}">{{ _("False") }}</button>
@@ -38,7 +38,7 @@
     </div>
     {% else %}
     <div class="quiz-options">
-      {% for o in r.options %}<button type="button" class="quiz-option" data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
+      {% for o in r.options %}<button type="button" class="quiz-option" data-fit-math data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
     </div>
     {% endif %}
   </div>

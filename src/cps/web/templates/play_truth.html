@@ -24,7 +24,7 @@
   {% for st in view.statements %}
   <div class="truth-card" data-statement data-true="{{ 1 if st.true else 0 }}"{% if not loop.first %} hidden{% endif %}>
     <p class="flash-front">{{ st.front | maths }}</p>
-    <p class="truth-shown">{{ st.shown | maths }}</p>
+    <p class="truth-shown" data-fit-math>{{ st.shown | maths }}</p>
     <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ st.back | maths }}</p>
   </div>
   {% endfor %}

@@ -8616,6 +8616,63 @@ def crests_view(
     }
 
 
+# D267 (the owner: "animations for achievements when a student gets them, like Duolingo, with sound effects,
+# sparks, motion and haptic feedback"): a badge earned is announced once, on the next page of Today, Progress
+# or the cards' review, by a moment of its own (`_cheer.html`, cheer.js). On a plan's first look, what was
+# earned more than `CHEER_RECENT` ago is taken as already known, so nobody is greeted by a flood.
+CHEER_RECENT = timedelta(days=2)
+
+
+def achievement_cheer(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> tuple[dict | None, Subscription | None]:
+    """The badge to announce now, if any, and the plan with every new badge marked as announced
+    (None when nothing changed). One is announced at a time, the latest earned and the highest
+    tier first; those earned with it are counted (`more`), and seen on Progress."""
+    now = now or datetime.now(UTC)
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    tiers, rare, _counts = _crest_events(store, subscription, now, logged_sessions(store, subscription))
+    earned: list[tuple[str, date, int, dict]] = []
+    for f in _crests.FAMILIES:
+        for tier, day in enumerate(tiers.get(f.key, []), 1):
+            if day is not None:
+                item = {
+                    "name": _(f.name),
+                    "how": _(f.how),
+                    "icon": f.icon,
+                    "metal": _crests.TIERS[tier - 1],
+                    "roman": _crests.TIER_ROMAN[tier - 1],
+                    "rare": False,
+                }
+                earned.append((f"{f.key}-{tier}", day, tier, item))
+    for r in _crests.RARES:
+        day = rare.get(r.key)
+        if day is not None:
+            item = {
+                "name": _(r.name),
+                "how": _(r.how),
+                "icon": r.icon,
+                "metal": "aurora",
+                "roman": "",
+                "rare": True,
+            }
+            earned.append((f"rare-{r.key}", day, 5, item))
+    kept = subscription.options.get("cheered")
+    if kept is None:
+        known = {key for key, day, _t, _i in earned if day == _crests.UNDATED or today - day > CHEER_RECENT}
+    else:
+        known = set(kept)
+    fresh = [e for e in earned if e[0] not in known]
+    changed = None
+    if kept is None or fresh:
+        options = {**subscription.options, "cheered": sorted(known | {e[0] for e in fresh})}
+        changed = replace(subscription, options=options)
+    if not fresh:
+        return None, changed
+    key, _day, _tier, item = max(fresh, key=lambda e: (e[1], e[2]))
+    return {**item, "key": key, "more": len(fresh) - 1}, changed
+
+
 def _ladder_words(family: _crests.Family) -> str:
     numbers = " · ".join(format_number(t) for t in family.thresholds)
     if family.key == "deep_focus":
@@ -12243,7 +12300,39 @@ def person_view(
         # D232: a friend who opened their galaxy can be visited.
         # Not "sky": the page reads that name for its sky of the hour (AUDIT 158).
         "galaxy": _sky_friend(store, subscription, person.handle) is not None,
+        # D269 (the owner: "explore their profiles with their achievements"): the badges they earned,
+        # for themselves and the people they let follow them; nobody else.
+        "badges": _earned_badges(store, person.token, now)
+        if person.token == subscription.token
+        or social.follow_status(where, subscription.token, person.token) == "accepted"
+        else None,
     }
+
+
+def _earned_badges(store: str | os.PathLike, token: str, now: datetime) -> list[dict]:
+    """Someone's earned badges, each at the tier reached, the rare ones last (D269)."""
+    theirs = load_subscription(store, token)
+    if theirs is None:
+        return []
+    tiers, rare, _counts = _crest_events(store, theirs, now, logged_sessions(store, theirs))
+    out = []
+    for f in _crests.FAMILIES:
+        tier = _crests.tier_of(tiers.get(f.key, [None] * 4))
+        if tier:
+            out.append(
+                {
+                    "name": _(f.name),
+                    "icon": f.icon,
+                    "metal": _crests.TIERS[tier - 1],
+                    "roman": _crests.TIER_ROMAN[tier - 1],
+                }
+            )
+    out += [
+        {"name": _(r.name), "icon": r.icon, "metal": "aurora", "roman": ""}
+        for r in _crests.RARES
+        if rare.get(r.key)
+    ]
+    return out
 
 
 def _shown_streak(store: str | os.PathLike, token: str, now: datetime) -> int | None:

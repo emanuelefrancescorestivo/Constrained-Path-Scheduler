@@ -143,6 +143,7 @@ const FR = {
   "{n} more": "{n} de plus",
   "{day}: {list}": "{day} : {list}",
   "{day}: nothing on the calendar": "{day} : rien au calendrier",
+  "Busy then? Block this time": "Pris à ce moment ? Bloque ce créneau",
 };
 
 
@@ -287,6 +288,7 @@ const IT = {
   "{n} more": "altri {n}",
   "{day}: {list}": "{day}: {list}",
   "{day}: nothing on the calendar": "{day}: niente in calendario",
+  "Busy then? Block this time": "Occupato a quest'ora? Blocca questo tempo",
 };
 
 
@@ -423,6 +425,7 @@ const ES = {
   "{n} more": "{n} más",
   "{day}: {list}": "{day}: {list}",
   "{day}: nothing on the calendar": "{day}: nada en el calendario",
+  "Busy then? Block this time": "¿Ocupado a esa hora? Bloquea este tiempo",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

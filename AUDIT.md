@@ -1895,3 +1895,39 @@ in place only the tasks and the day (on Tasks, only its list), at once and witho
 On your mind; the undo does the same; a session's report form, left in place, is wired once, not again. Checked in
 Chromium at 393 px: the rest of the page is the same element before and after.
 
+**190. One student's slow request held up everyone else's.** Found on 2026-12-16 from the owner ("it is very slow, it
+is taking ages to do a simple follow"). A follow takes 9 ms on the demo; the wait was elsewhere. Several routes are
+`async` (they read a form or a file) and then called slow work in the same breath: the model writing cards (two calls,
+seconds each), the coach, reading a new task with AI, a PDF read, Moodle checking a key, a new plan or semester
+planned, the admin's test e-mail and AI question. On the server's one event loop, every other request waited for
+them: a follow tapped while a classmate had Claude write cards waited for those cards. Status: fixed: that work runs
+on a worker thread (`run_in_threadpool`), so the loop answers others meanwhile. A test races a page against cards
+written by a model slowed to a second a call: the page answers in under a second, where it took 2.1 s before.
+
+**191. On a phone, Match's answers with formulas ran off the screen.** Found on 2026-12-16 from the owner's iPhone
+screenshot ("need to work on the formatting"). The board's two columns were `1fr` each, which a formula that cannot
+break widens: the answers' column took the screen, the questions shrank to a word a line, and the formulas were cut
+at the edge. Status: fixed: two equal columns whatever they hold; a formula wider than its tile is made smaller to fit,
+down to a little over half its size (ui.js), and the tile cuts it past that rather than the page growing sideways;
+the quiz's answers and True or false's statements the same. Checked in Chromium at 393 px and 1280 px.
+
+**192. A heading in a card touched the row under it.** Found on 2026-12-16 from the owner's screenshot of Settings
+("padding g"): the "g" of Language touched the English button. A heading inside a card had no space under it. Status:
+fixed: 10 px under it. Checked in Chromium at 393 px.
+
+**193. Blocking time for tomorrow offered last week's days, and nothing could be drawn over a session.** Found on
+2026-12-17 from the owner, blocking an oral exam ("the block time panel does not let me choose days properly, and
+since the plan is already on the calendar, I cannot drag and draw a new commitment where there is a study session").
+The panel's days were the seven from the first day the calendar had loaded, which is a week before the week shown:
+Thu 10 to Wed 16 on Thu 17, the day drawn on not among them, so the first was chosen. And a press on a study session
+moves the session, so a commitment could only be drawn on empty time. Status: fixed: the days are the three weeks from
+today (from the day drawn on, if earlier), the right one chosen; a session's sheet has "Busy then? Block this time",
+which opens the panel on its day and hours, on that day only, and the plan moves the session around it; the day is
+found by its date when tapped, as the calendar loads other days while it scrolls. Checked in Chromium at 1280 px.
+
+**194. Every page put the sidebar's folds back with their opening movement.** Found on 2026-12-17 from the owner
+("every time I make an action the whole sidebar restarts the animation"). The server opens the fold of the page's
+place; the folds the student had opened were reopened by the script once the page was drawn, each with its opening
+movement, and the sidebar scrolled back to its top. Status: fixed: the folds are put back still, the movement kept
+for a fold opened by hand, and the sidebar's scroll kept from page to page.
+

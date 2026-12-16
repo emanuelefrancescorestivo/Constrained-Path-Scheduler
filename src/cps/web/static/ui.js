@@ -906,9 +906,33 @@ function keepFolds() {
   } catch {
     kept = {};
   }
+  // AUDIT 194 (the owner: "every time I make an action the whole sidebar restarts the animation"):
+  // the folds the student keep open are put back still, without the opening movement, and the
+  // sidebar scrolled where it was; only a fold opened by hand moves.
+  const side = document.querySelector(".sidebar");
+  if (side) side.classList.add("is-restoring");
   document.querySelectorAll("details.side-group[data-side]").forEach((fold) => {
     const name = fold.dataset.side;
     if (typeof kept[name] === "boolean") fold.open = kept[name];
+  });
+  if (side) {
+    try {
+      const was = Number(window.sessionStorage.getItem("cps-side-scroll"));
+      if (was > 0) side.scrollTop = was;
+    } catch {
+      /* from the top, as before */
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => side.classList.remove("is-restoring")));
+    window.addEventListener("pagehide", () => {
+      try {
+        window.sessionStorage.setItem("cps-side-scroll", String(side.scrollTop));
+      } catch {
+        /* not kept */
+      }
+    });
+  }
+  document.querySelectorAll("details.side-group[data-side]").forEach((fold) => {
+    const name = fold.dataset.side;
     fold.addEventListener("toggle", () => {
       kept[name] = fold.open;
       try {
@@ -938,8 +962,49 @@ function fitFormula(strip) {
   }
   strip.classList.toggle("is-wide", strip.scrollWidth > strip.clientWidth + 1);
 }
-const strips = document.querySelectorAll(".math-wide");
-if (strips.length && "ResizeObserver" in window) {
-  const watch = new ResizeObserver((entries) => entries.forEach((entry) => fitFormula(entry.target)));
-  strips.forEach((strip) => watch.observe(strip));
+// AUDIT 191: the same for a formula inside a line, in a box marked data-fit-math (a game's tile, a
+// quiz's answer): each formula wider than the box's room is made smaller, down to a little over half
+// its size; past that the box cuts it rather than the page growing sideways.
+function fitInline(box) {
+  if (!box.clientWidth || widths.get(box) === box.clientWidth) return;
+  widths.set(box, box.clientWidth);
+  const style = getComputedStyle(box);
+  const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  box.querySelectorAll("math").forEach((math) => {
+    math.style.removeProperty("font-size");
+    const wide = math.getBoundingClientRect().width;
+    if (room > 0 && wide > room) {
+      const size = parseFloat(getComputedStyle(math).fontSize);
+      math.style.fontSize = `${(size * Math.max(0.55, room / wide)).toFixed(2)}px`;
+    }
+  });
 }
+const strips = document.querySelectorAll(".math-wide");
+const boxes = document.querySelectorAll("[data-fit-math]");
+if ((strips.length || boxes.length) && "ResizeObserver" in window) {
+  const watch = new ResizeObserver((entries) =>
+    entries.forEach((entry) => (entry.target.matches("[data-fit-math]") ? fitInline : fitFormula)(entry.target)),
+  );
+  strips.forEach((strip) => watch.observe(strip));
+  boxes.forEach((box) => { if (box.querySelector("math")) watch.observe(box); });
+}
+
+// A row of emoji under a comment's field (the owner: "I cannot comment with an emoji!"): a tap puts one
+// where the cursor is, and the field keeps the focus.
+document.querySelectorAll("[data-emoji-for]").forEach((row) => {
+  const field = document.getElementById(row.dataset.emojiFor);
+  if (!field) return;
+  row.hidden = false;
+  row.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-emoji]");
+    if (!button) return;
+    const at = field.selectionStart ?? field.value.length;
+    const end = field.selectionEnd ?? at;
+    const emoji = button.dataset.emoji;
+    if (field.value.length - (end - at) + emoji.length > field.maxLength && field.maxLength > 0) return;
+    field.setRangeText(emoji, at, end, "end");
+    field.focus();
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+});
+

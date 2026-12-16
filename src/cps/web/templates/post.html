@@ -40,6 +40,9 @@
   <form method="post" action="/p/{{ token }}/post/{{ post.id }}/comments" class="card comment-form">
     <label for="comment-body" class="sr-only">{{ _("Your comment") }}</label>
     <textarea id="comment-body" name="body" rows="2" maxlength="600" required placeholder="{% if asked %}{{ _('Your answer: what you understood, or where to find it…') }}{% elif post.kind == 'explain' %}{{ _('A question, or what made it click…') }}{% elif post.kind == 'notes' %}{{ _('What helped, or a question about a page…') }}{% else %}{{ _('Say something encouraging, or ask how they did it…') }}{% endif %}">{{ draft or '' }}</textarea>
+    {# The owner ("I cannot comment with an emoji!"): a laptop has no emoji key at hand; one tap puts one in
+       where the cursor is (ui.js). Without the script the row stays hidden; the keyboard's own picker works. #}
+    <div class="emoji-row" data-emoji-for="comment-body" role="group" aria-label="{{ _('Add an emoji') }}" hidden>{% for e in ("👏", "🔥", "💪", "🧠", "🎉", "😂", "❤️", "🙌", "👍", "💯") %}<button type="button" class="emoji-btn" data-emoji="{{ e }}">{{ e }}</button>{% endfor %}</div>
     <div class="row-end">
       {# D141: the same words sent as a fix to suggest, which the author can accept. #}
       {% if can_fix %}<button type="submit" name="kind" value="fix" class="btn btn-tinted btn-sm">{{ lucide('pencil-line') }} {{ _("Suggest a fix") }}</button>{% endif %}

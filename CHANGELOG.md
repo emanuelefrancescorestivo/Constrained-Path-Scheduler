@@ -4,6 +4,12 @@
 
 ### Added
 
+- A row of emoji under a comment's field, one tap each.
+- An achievement announced: a badge earned is revealed with a tap, its emblem spinning and landing with a ring,
+  confetti, a fanfare and a buzz, then "Well done!" (DECISIONS.md D267).
+- Profile and Follow beside each person to discover; a profile shows its owner's achievements to their followers; the
+  games under the decks on Flashcards (DECISIONS.md D269).
+
 - Quiz and Mix: a question with four answers to choose from, and quiz and true or false in one round; Today's
   row offers Mix, Quiz and every game (DECISIONS.md D264).
 - What one reading of Moodle makes, the whole class has: a course's plan, its week's summary and cards are made
@@ -29,6 +35,9 @@
 
 ### Changed
 
+- Point at something is the owner's alone, on the devices they mark from the review page; students keep Send
+  feedback (DECISIONS.md D268).
+- The way back is a chip with an arrow on every page, a profile's included (DECISIONS.md D269).
 - The terms and the privacy page say what the app does today: accounts, Moodle read on its own, and what AI makes
   once for a class and gives to classmates with the same files (DECISIONS.md D266).
 - You in six small groups, two side by side on a laptop, with the Games (DECISIONS.md D265).
@@ -140,6 +149,13 @@
 
 ### Fixed
 
+- Blocking time offers the days from today, the right one chosen, and a session's sheet blocks its own time in one
+  tap, for an exam or an interview over a planned session (AUDIT 193).
+- The sidebar's folds no longer replay their opening on every page, and it keeps its scroll (AUDIT 194).
+- One student's slow request (cards written by a model, the coach, a PDF) no longer holds up every other student's
+  pages (AUDIT 190).
+- Match's answers with formulas stay on a phone's screen, the formulas made smaller to fit (AUDIT 191).
+- A heading inside a card no longer touches the row under it (AUDIT 192).
 - Ticking a task off no longer redraws the whole of Today: only the tasks and the day change (AUDIT 189).
 - A long formula set apart is made smaller to fit its card, and scrolls past that, instead of running off its edge;
   on a touch screen the panes are solid, as Safari on an iPhone left tall frosted panes blank (AUDIT 188).

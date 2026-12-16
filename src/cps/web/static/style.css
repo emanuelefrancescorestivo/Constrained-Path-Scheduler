@@ -1092,7 +1092,9 @@ td.d { display: table-cell; padding: 0; }
   background: var(--danger-fill); color: #fff; font-size: 0.75rem; font-weight: 700;
 }
 .back { margin: 0 0 6px; font-size: 0.95rem; }
-.back a::before { content: "‹ "; font-weight: 600; }
+/* The owner: "need a back button, like an arrow <-": the way back as a chip with an arrow, easy to hit. */
+.back a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; text-decoration: none !important; }
+.back a::before { content: "←"; font-weight: 700; }
 .seg-links { display: flex; margin: 0 0 14px; }
 .seg-links a {
   flex: 1; text-align: center; padding: 6px 12px; border-radius: 7px; min-height: 30px;
@@ -2250,6 +2252,8 @@ a, button, summary, label, .pill { touch-action: manipulation; }
     :root:not([data-motion="reduce"]) details:not(.menu):not(.flash-answer):not(.pick)::details-content {
       transition: block-size 0.35s var(--ease-out), content-visibility 0.35s allow-discrete;
     }
+    /* AUDIT 194: the sidebar's folds put back as they were left, still. */
+    :root .sidebar.is-restoring details::details-content { transition: none; }
   }
 }
 
@@ -8109,6 +8113,9 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
 /* A group's heading between cards (You, Settings) in line with the words inside them, as `.section-title`'s:
    on the card's edge, "Your study" read as part of the card above. */
 .site > h2.section { margin: 26px 16px 8px; }
+/* AUDIT 192: a heading inside a card (Settings' Language, Appearance) clear of the row under it; its
+   "g" touched the pills. */
+.card > h2.section { margin-bottom: 10px; }
 .you-me > .grow { flex: 1; }
 /* The answers to a session's report fill their columns: on Today they sat at each column's start, "Skipped"
    alone in the middle under them. */
@@ -8136,13 +8143,16 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
 .match-courses { margin: 0 0 14px; }
 .match-bar { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .match-bar b { color: var(--text); }
-.match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* AUDIT 191: two equal columns whatever they hold; a formula wider than its tile no longer widens its
+   column past the screen (ui.js makes it smaller to fit). */
+.match-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .match-grid[hidden] { display: none; }
 .match-col { display: grid; gap: 10px; align-content: start; }
 .match-tile {
   min-height: 64px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius, 14px);
   background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer;
   transition: background-color 0.15s, border-color 0.15s, opacity 0.25s, transform 0.15s;
+  min-width: 0; overflow: hidden; overflow-wrap: anywhere;
 }
 .match-tile.is-answer { background: var(--surface-2); }
 .match-tile.is-picked { border-color: var(--accent); background: var(--accent-soft); }
@@ -8250,8 +8260,8 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 
 /* -- D264: Quiz and Mix: the True or false card, with four answers as buttons ------------------------- */
 .quiz-label { margin: 0; font-weight: 650; }
-.quiz-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
-.quiz-option { min-height: 64px; padding: 10px 12px; border: 2px solid transparent; border-radius: var(--radius); font: inherit; font-weight: 650; text-align: left; cursor: pointer; background: var(--fill-3); color: var(--text); overflow-wrap: anywhere; }
+.quiz-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 8px; }
+.quiz-option { min-height: 64px; padding: 10px 12px; border: 2px solid transparent; border-radius: var(--radius); font: inherit; font-weight: 650; text-align: left; cursor: pointer; background: var(--fill-3); color: var(--text); overflow-wrap: anywhere; overflow: hidden; min-width: 0; }
 .quiz-option:active, .quiz .truth-btn:active { transform: scale(0.97); }
 .quiz .is-picked-right { border-color: var(--ok); background: var(--ok-soft); color: var(--text); }
 .quiz .is-picked-wrong { border-color: var(--accent); }
@@ -8264,6 +8274,7 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .play-strip a.play-all { background: var(--fill-3); color: var(--text); }
 .play-strip svg, .game-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .game-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 0 0 14px; }
+.game-tiles-mini { grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
 .game-tile { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none !important; }
 .game-tiles > .card { margin: 0; }  /* side by side, not stepped by a card's margin after another */
 @media (max-width: 520px) {
@@ -8276,3 +8287,55 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .game-tile.is-off { opacity: 0.55; }
 .game-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); }
 .game-icon svg { width: 22px; height: 22px; }
+
+/* -- D267: an achievement, announced -------------------------------------------------------------- */
+.cheer { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: rgb(30 30 32 / 92%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: white; opacity: 0; transition: opacity 0.25s; }
+.cheer-seal:focus { outline: none; }
+body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not under it */
+.cheer[hidden] { display: none; }
+.cheer.is-in { opacity: 1; }
+.cheer.is-out { opacity: 0; }
+.cheer-stage { display: grid; justify-items: center; gap: 8px; max-width: 360px; text-align: center; }
+.cheer-kicker { margin: 0; font-size: 0.9rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.cheer-hint { margin: 0; opacity: 0.8; animation: cheer-breathe 1.6s ease-in-out 8; }
+.cheer-seal { position: relative; display: grid; place-items: center; width: 220px; height: 220px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.crest-badge-xl .crest-fill { width: 120px; height: 132px; }
+.crest-badge-xl .crest-fill svg { width: 56px; height: 56px; }
+.crest-badge-xl .crest-roman { font-size: 1.05rem; }
+.cheer-emblem { position: relative; display: inline-block; filter: grayscale(1) brightness(0.55); animation: cheer-float 1.6s ease-in-out 8; }
+.cheer-ring { position: absolute; inset: 40px; border: 3px solid var(--accent); border-radius: 50%; opacity: 0; pointer-events: none; }
+.cheer-rays { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, rgb(255 214 90 / 90%) 0deg 8deg, rgb(255 214 90 / 0%) 8deg 30deg); -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent); mask-image: radial-gradient(closest-side, black 30%, transparent); pointer-events: none; }
+.cheer.is-open .cheer-emblem { filter: none; animation: cheer-spin 0.6s cubic-bezier(0.3, 0.1, 0.3, 1) both, cheer-land 0.55s 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.cheer.is-open .cheer-ring { animation: cheer-ring 0.7s 0.6s ease-out both; }
+.cheer.is-open .cheer-rays { animation: cheer-rays-in 0.5s 0.6s ease-out both, cheer-turn 12s 0.6s linear 3; }
+.cheer-words { display: grid; justify-items: center; gap: 6px; animation: cheer-rise 0.45s ease-out both; }
+.cheer-words h2 { margin: 0; font-size: 1.9rem; line-height: 1.15; }
+.cheer-how { margin: 0; opacity: 0.85; }
+.cheer-well { margin: 4px 0 0; font-size: 1.25rem; font-weight: 800; color: rgb(255 214 90 / 90%); }
+.cheer-more { margin: 0; opacity: 0.75; }
+.cheer-go { margin-top: 10px; min-width: 180px; }
+@keyframes cheer-float { 50% { transform: translateY(-6px) scale(1.03); } }
+@keyframes cheer-breathe { 50% { opacity: 0.45; } }
+@keyframes cheer-spin { from { transform: perspective(600px) rotateY(0) scale(0.7); } to { transform: perspective(600px) rotateY(1080deg) scale(1.35); } }
+@keyframes cheer-land { 0% { transform: scale(1.35); } 55% { transform: scale(0.9); } 100% { transform: scale(1); } }
+@keyframes cheer-ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(2.2); } }
+@keyframes cheer-rays-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 0.55; transform: scale(1); } }
+@keyframes cheer-turn { to { rotate: 360deg; } }
+@keyframes cheer-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cheer-emblem, .cheer-hint, .cheer.is-open .cheer-emblem, .cheer.is-open .cheer-ring, .cheer.is-open .cheer-rays, .cheer-words { animation: none; }
+  .cheer.is-open .cheer-rays { opacity: 0.4; }
+}
+:root[data-motion="reduce"] :is(.cheer-emblem, .cheer-hint, .cheer-words), :root[data-motion="reduce"] .cheer.is-open :is(.cheer-emblem, .cheer-ring, .cheer-rays) { animation: none; }
+
+/* D269: a profile's achievements, small crests in a row that wraps. */
+.person-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; margin: 0; padding: 14px; list-style: none; }
+.person-badges li { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.person-badges small { color: var(--muted); line-height: 1.25; }
+
+/* A comment's row of emoji, one tap each (the owner: "I cannot comment with an emoji!"). */
+.emoji-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
+.emoji-row[hidden] { display: none; }
+.emoji-btn { min-width: 40px; min-height: 40px; padding: 4px; border: 0; border-radius: 999px; background: var(--fill-3); font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.emoji-btn:active { transform: scale(0.9); }
+
