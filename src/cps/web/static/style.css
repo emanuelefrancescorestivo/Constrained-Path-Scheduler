@@ -8087,6 +8087,12 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
 /* The answers to a session's report fill their columns: on Today they sat at each column's start, "Skipped"
    alone in the middle under them. */
 .outcomes { width: 100%; box-sizing: border-box; }
+/* The calendar's list: a class's "Can't go?" and "Is it a test?" on one line, the one opened below
+   them; the weeks' bar on one line, "Earlier" and "Later" either side of its range. */
+.lecture-form { display: flex; flex-wrap: wrap; column-gap: 16px; align-items: baseline; }
+.lecture-form > details.inline[open] { flex-basis: 100%; order: 1; }
+.site > .board-bar { flex-wrap: nowrap; }
+.site > .board-bar .range { flex: 1 1 0; min-width: 0; text-align: center; }
 .outcomes > .btn { width: 100%; justify-content: center; }
 .plan-past > summary { margin: 0; }
 @media (max-width: 520px) {

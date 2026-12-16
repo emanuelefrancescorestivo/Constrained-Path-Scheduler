@@ -9909,6 +9909,8 @@ at the top of every page; a fold's head in a card added 12 px above and below it
   `.section-title`'s are, not on the card's edge; the avatar's card keeps its arrow at its right edge.
 - A session's report on Today ("Nothing, Some, Most, All, Skipped") fills the card's width, each answer its column's;
   it sat in half the card, each answer at its column's start and "Skipped" alone under them.
+- The calendar's list: a class's "Can't go?" and "Is it a test?" on one line, the one opened below them (each took a
+  line of its own, doubling every class's height); its weeks' bar on one line, "Earlier" and "Later" either side.
 
 **Rejected.** Wider margins on every page instead (D250's 10 px was the owner's own ask). Hiding the top bar while
 scrolling (it holds the + and the mascot, used at any point of a page).
