@@ -9890,3 +9890,56 @@ definitions, earn points and share; for longer sessions we already have the arch
 is one tap). Keeping the widget as a choice beside the strip (two ways to show the same count).
 
 **Disclosed.** Checked in Chromium at 390 and 1280 px.
+
+
+## D255. Margins and layout, the same on every page (2026-12-16)
+
+The owner, with screenshots of Today and You on a phone: "padding ugly, top bar ugly"; then "margins everywhere and
+layout first". Measured in Chromium at 393 px on ten pages, in Spark and in Sky: every page's title and cards stood
+10 px from the screen's edge (D250) but Today's, at 20 and 16; the top bar was a band of white glass across the sky
+at the top of every page; a fold's head in a card added 12 px above and below it to the card's own padding.
+
+**Chosen.**
+- Today on a phone at the same 10 px as the other pages, its greeting in line with their titles.
+- Over a sky, the top bar is the sky itself at the top of the page and becomes its glass once the page moves under
+  it, as the plain themes' bar already did (D37); where scroll-driven animations do not exist, it keeps its glass.
+- A fold's head inside a card keeps no margin at the card's edges: "› Change", "Add a link" and "6 weeks done" sit in
+  the card's padding alone (the weeks done went from 122 to 48 px high).
+- A group's heading between cards (You's "Your study", Settings' groups) in line with the words inside the cards, as
+  `.section-title`'s are, not on the card's edge; the avatar's card keeps its arrow at its right edge.
+- A session's report on Today ("Nothing, Some, Most, All, Skipped") fills the card's width, each answer its column's;
+  it sat in half the card, each answer at its column's start and "Skipped" alone under them.
+- The calendar's list: a class's "Can't go?" and "Is it a test?" on one line, the one opened below them (each took a
+  line of its own, doubling every class's height); its weeks' bar on one line, "Earlier" and "Later" either side.
+- On a phone, a page's line under its title stays clear of the garden's sprout in the corner (D73) instead of running
+  under it (Courses, Progress).
+
+**Rejected.** Wider margins on every page instead (D250's 10 px was the owner's own ask). Hiding the top bar while
+scrolling (it holds the + and the mascot, used at any point of a page).
+
+**Disclosed.** A page too short to scroll keeps the glass bar, as before. Checked in Chromium at 393 and 1280 px, in
+Spark and Sky; not on an iPhone, whose Safari has scroll-driven animations only from version 26.
+
+
+## D256. A course's document, uploaded on its page (2026-12-16)
+
+The owner: "on the courses' page, where there is no syllabus, as for Ethics and Philosophy of AI, one should be able to
+upload a document that contains the course's structure, its materials and so on."
+
+**Chosen.** On a course's page, under Material, "Upload a document": a PDF, Word, PowerPoint, OpenDocument or text file,
+read on the server as notes are (D134), the file itself not kept.
+- Its text is kept with the course's files read from Moodle (`course_texts`), so it is among the sources flashcards are
+  made from (D247) and what the tutor reads; reading the course from Moodle again keeps it.
+- When it reads as the course's program (a content section, or a schedule by week, lecture or date, three topics or
+  more), its topics go on the course's weeks and their sessions (D81), unless the course has topics given another way
+  (pasted, a classmate's, Moodle's): those are kept.
+- Each document is listed with its cards and "Remove"; a course keeps ten at most. When Moodle sent a course with
+  nothing to read (D214), its box offers the upload first.
+
+**Rejected.** Keeping the file (its text is what is used, and a file is a copy of the teacher's work on the server).
+A study plan written by the model from the document now (the Moodle path's, D208): a next step, once the pilot shows the
+rules' topics fall short.
+
+**Disclosed.** A program is told by the rules alone: a document that is not one keeps its text and changes no topics,
+and a program without weeks, lectures or a content heading is not recognised. A scan has no text and is refused.
+Checked in Chromium at 393 px.

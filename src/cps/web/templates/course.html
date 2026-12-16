@@ -337,6 +337,20 @@
       <a class="grow" href="/p/{{ token }}/courses/{{ v.index }}/materials"><b>{{ _("Materials") }}</b><br><small>{% if v.materials.count %}{{ _n("{n} item", "{n} items", v.materials.count) }} · {{ _n("on {n} week", "on {n} weeks", v.materials.weeks) }}{% else %}{{ _("Bring them in from Moodle or the teacher's site, week by week.") }}{% endif %}</small></a>
       {% if not v.materials.count %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Bring them in") }}</a>{% endif %}
     </li>
+    {# D256: the course's documents uploaded here, read for its cards and the tutor. #}
+    {% for doc in documents %}
+    <li>
+      <span class="grow"><b>{{ doc.title }}</b><br><small>{{ _("uploaded document") }}</small></span>
+      <a class="btn btn-sm btn-plain" href="/p/{{ token }}/cards/make?from=course&amp;course={{ v.course | urlencode }}">{{ _("Flashcards") }}</a>
+      <form method="post" action="/p/{{ token }}/courses/{{ v.index }}/document/{{ doc.id }}/delete"><button type="submit" class="btn btn-sm btn-plain" aria-label="{{ _('Remove {title}', title=doc.title) }}">{{ _("Remove") }}</button></form>
+    </li>
+    {% endfor %}
+    <li id="document">
+      <form method="post" action="/p/{{ token }}/courses/{{ v.index }}/document" enctype="multipart/form-data" class="doc-upload grow">
+        <label for="doc-file"><b>{{ _("Upload a document") }}</b><br><small>{{ _("The syllabus, slides or notes: PDF, Word, PowerPoint or text. Its text is read for flashcards and the tutor, a program goes on your weeks; the file is not kept.") }}</small></label>
+        <div class="row-input"><input id="doc-file" name="document" type="file" required accept=".pdf,.docx,.pptx,.odt,.odp,.txt,.md"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Upload") }}</button></div>
+      </form>
+    </li>
     <li>
       <a class="grow" href="/p/{{ token }}/cards?course={{ v.course | urlencode }}"><b>{{ _("Flashcards") }}</b><br><small>{% if v.cards %}{{ _n("{n} card", "{n} cards", v.cards) }}{% if v.due %} · {{ _n("{n} to review", "{n} to review", v.due) }}{% endif %}{% if v.unfiled %} · {{ _n("{n} without a week", "{n} without a week", v.unfiled) }}{% endif %}{% else %}{{ _("No cards yet") }}{% endif %}</small></a>
       {% if v.due %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/cards/review?course={{ v.course | urlencode }}">{{ _("Review") }}</a>{% endif %}<a class="btn btn-sm btn-plain" href="/p/{{ token }}/cards/make?from=course&amp;course={{ v.course | urlencode }}">{{ _("Make cards") }}</a>

@@ -4,11 +4,15 @@
 
 ### Added
 
+- A course's document uploaded on its page: its text for flashcards and the tutor, a program's topics on the
+  course's weeks (DECISIONS.md D256).
 - The day's recap: answers, recalled, memory days gained and the hardest recall, as six cards to share on a ground
   and in a lettering to choose (DECISIONS.md D252).
 
 ### Changed
 
+- The same margins on every page, Today's included; over a sky the top bar is clear at the top of the page; a
+  fold in a card no longer adds space at its edges (DECISIONS.md D255).
 - The cards to review are the first thing on Today, one tap from the review; no tip between one card and the
   next; a part of a course's plan that goes on for weeks is one row; the Moodle guide names the courses on Moodle
   that are not in the plan; the day's recap can be put on a photo of your own (DECISIONS.md D254).

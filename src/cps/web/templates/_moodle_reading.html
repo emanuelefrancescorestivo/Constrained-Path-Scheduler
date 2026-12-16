@@ -31,6 +31,7 @@
     <button type="submit" class="btn btn-sm">{{ _("Use this course") }}</button>
   </form>
   {% endif %}
+  <a class="btn btn-sm btn-tinted" href="/p/{{ token }}/courses/{{ index }}#document">{{ _("Upload a document") }}</a>
   <a class="btn btn-sm btn-plain" href="/p/{{ token }}/courses/{{ index }}/materials">{{ lucide('link') }}{{ _("Add your teacher's site or a document") }}</a>
   <form method="post" action="/p/{{ token }}/courses/{{ index }}/moodle"><input type="hidden" name="action" value="unlink"><button type="submit" class="btn btn-sm btn-plain">{{ _("Only the lectures of my timetable") }}</button></form>
   {% endif %}
