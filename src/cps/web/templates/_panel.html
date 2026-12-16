@@ -119,9 +119,10 @@
    mini-games one tap from Today, under the cards, once a course has enough cards for them. #}
 {% if games and games.any %}
 <nav class="play-strip" aria-label="{{ _('Games') }}">
-  {% if games.match %}<a href="/p/{{ token }}/play/match">{{ lucide('layers') }}<span>{{ _("Match") }}</span></a>{% endif %}
-  {% if games.truth %}<a href="/p/{{ token }}/play/truth">{{ lucide('circle-check') }}<span>{{ _("True or false") }}</span></a>{% endif %}
-  <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("Your records") }}</span></a>
+  {# D264: the round that mixes the kinds first, then the quiz; every game, and the records, one tap on. #}
+  {% if games.mix %}<a href="/p/{{ token }}/play/quiz?kind=mix">{{ lucide('repeat') }}<span>{{ _("Mix") }}</span></a>{% endif %}
+  {% if games.quiz %}<a href="/p/{{ token }}/play/quiz">{{ lucide('list-checks') }}<span>{{ _("Quiz") }}</span></a>{% endif %}
+  <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("All games") }}</span></a>
 </nav>
 {% endif %}
 <div class="hub">
@@ -420,7 +421,7 @@
   <div class="w-head">{{ art("summary", "xs") }}<h2 id="mind-title">{{ _("On your mind") }}</h2>{% if mind.tip %}<a class="w-link" href="/p/{{ token }}/tips?topic={{ mind.tip.topic }}#tip-{{ mind.tip.key }}">{{ _("Why") }} ›</a>{% endif %}</div>
   <div class="card">
     {% if mind.close %}
-    <form method="post" action="/p/{{ token }}/mind/close" class="close-day" data-async data-quiet>
+    <form method="post" action="/p/{{ token }}/mind/close" class="close-day" data-async data-quiet data-region=".w-mind,.w-day">
       <p class="close-title"><b>{{ _("Close the day") }}</b> <span class="muted">{{ _("Tomorrow's first three, as specifically as you can.") }}</span></p>
       {% for k in range(mind.firsts) %}<input name="first" maxlength="160" autocomplete="off" aria-label="{{ _('Tomorrow, thing {n}', n=loop.index) }}" placeholder="{{ loop.index }}.">{% endfor %}
       <div class="row-end"><button type="submit" class="btn btn-plain btn-sm" name="skip" value="1">{{ _("Not tonight") }}</button><button type="submit" class="btn btn-primary btn-sm">{{ _("Close the day") }}</button></div>
@@ -430,14 +431,14 @@
     <ul class="mind-list">
       {% for x in mind.entries %}
       <li class="{% if x.today %}is-today{% endif %}{% if x.left %} is-left{% endif %}">
-        <form method="post" action="/p/{{ token }}/mind/{{ x.id }}/off" data-async data-quiet>
+        <form method="post" action="/p/{{ token }}/mind/{{ x.id }}/off" data-async data-quiet data-region=".w-mind,.w-day">
           <button type="submit" class="tick" aria-label="{{ _('Cross off: {what}', what=x.text) }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></button>
         </form>
         <span class="grow"><span class="mind-text">{{ x.text }}</span>{% if x.when %}<small class="mind-when">{{ x.when }}</small>{% endif %}</span>
         <details class="menu">
           <summary aria-label="{{ _('When: {what}', what=x.text) }}">{{ lucide('calendar') }}</summary>
           <div class="menu-items">
-            <form method="post" action="/p/{{ token }}/mind/{{ x.id }}/when" data-async data-quiet>
+            <form method="post" action="/p/{{ token }}/mind/{{ x.id }}/when" data-async data-quiet data-region=".w-mind,.w-day">
               <button type="submit" name="when" value="today">{{ _("Today") }}</button>
               <button type="submit" name="when" value="tomorrow">{{ _("Tomorrow") }}</button>
               <label class="mind-date"><span>{{ _("On a day") }}</span><input type="date" name="day" min="{{ mind.today_iso }}"></label>
@@ -452,7 +453,7 @@
       {% endfor %}
     </ul>
     {% endif %}
-    <form method="post" action="/p/{{ token }}/mind" class="mind-add" data-async data-quiet>
+    <form method="post" action="/p/{{ token }}/mind" class="mind-add" data-async data-quiet data-region=".w-mind,.w-day">
       <label class="visually-hidden" for="mind-text">{{ _("What is on your mind?") }}</label>
       <input id="mind-text" name="text" maxlength="160" required autocomplete="off" placeholder="{{ _('What is on your mind?') }}">
       <div class="pills mind-days">

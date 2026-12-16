@@ -174,6 +174,10 @@ function wirePanel() {
   if (!panel()) return;
   packHub();
   panel().querySelectorAll("form[data-report]").forEach((form) => {
+    // A part of the panel put in place on its own (a task ticked) leaves the rest as it was: a
+    // form wired already is not wired twice, which would send its report twice.
+    if (form.dataset.wired) return;
+    form.dataset.wired = "1";
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const outcome = event.submitter ? event.submitter.value : "done";

@@ -2,15 +2,15 @@
 {% block title %}{{ _("Terms of use") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# A draft (D43): the rules of the pilot in plain words, for the owner and a lawyer to
-   read before the app opens to everyone. #}
+   read before the app opens to everyone; brought up to date on 2026-12-16. #}
 <h1>{{ _("Terms of use") }}</h1>
-<p class="notice" role="note">{{ _("A draft of 13 October 2026, written for the pilot and not yet read by a lawyer. It will change before the app opens to everyone; a change that matters will be shown on Today.") }}</p>
+<p class="notice" role="note">{{ _("A draft of 16 December 2026, written for the pilot and not yet read by a lawyer. It will change before the app opens to everyone; a change that matters will be shown on Today.") }}</p>
 
 <h2>{{ _("What this is") }}</h2>
 <p>{{ _("A study planner, free to use, run as a pilot by the person who makes it. It reads your timetable, plans when to study, and keeps the plan up to date as you say what you did.") }}</p>
 
 <h2>{{ _("Your plan's address") }}</h2>
-<p>{{ _("There is no account with a password: your plan is at a secret address, which works like a key. Anyone who has it can open and change your plan, so keep it private. A passkey or a recovery code brings you back to it; without either, a lost address cannot be found again.") }}</p>
+<p>{{ _("Your plan is at a secret address, which works like a key: anyone who has it can open and change your plan, so keep it private. A passkey or a recovery code brings you back to it; without either, a lost address cannot be found again. If you made an account with your e-mail and a password, your plan opens only when you are signed in to it.") }}</p>
 
 <h2>{{ _("A plan is advice") }}</h2>
 <p>{{ _("The plan is made by rules and a memory model from what you entered. It can be wrong: a date misread, a session at a bad time, an estimate that is off. You stay in charge of your studies: check exam dates with your university, and move or skip any session that does not suit you.") }}</p>
@@ -22,6 +22,14 @@
 <p>{{ _("What you post (sessions, explanations, notes, photos, comments) stays yours. You let the app show it to the people you chose for it, for as long as you keep it up.") }}</p>
 <p>{{ _h('Share only your own work: no copied exam papers, nothing that is not yours to share, nothing hurtful. The <a href="{href}">community guidelines</a> say more. Something reported that breaks them may be hidden or removed, and a plan that keeps breaking them may be closed.', href="/guidelines") }}</p>
 <p>{{ _("To join the study network you must be 15 or older.") }}</p>
+
+{# The owner, 2026-12-16 ("need to update this"): Moodle read on its own (D259) and what AI makes
+   once for a class (D260, D263). #}
+<h2>{{ _("Your Moodle") }}</h2>
+<p>{{ _("If you link your Moodle with your key, the app reads the list of your courses, their deadlines and the files of the courses you link, also on its own about once a day, without you opening it. You can unlink a course or forget the key at any time in Connections. The files belong to their authors and your university: the app reads them only to plan your study and to make study material for you and for your classmates who have the same files on their Moodle, and does not publish them.") }}</p>
+
+<h2>{{ _("What AI makes for your class") }}</h2>
+<p>{{ _("With AI on, a model writes from a course's files its study plan, a summary of the latest week taught and flashcards. Each is made once for the class and given, without anyone's name, to the classmates whose Moodle has the same files, their AI on or off; nothing of theirs is sent for it. It can be wrong: check it against the course's materials, which come first. The games made from your cards help you revise; they do not replace studying.") }}</p>
 
 <h2>{{ _("AI") }}</h2>
 <p>{{ _h('AI is off unless you turn it on; what is then sent, and to whom, is on the <a href="{href}">privacy page</a>. An answer from an AI can be wrong, as a plan can.', href="/privacy") }}</p>

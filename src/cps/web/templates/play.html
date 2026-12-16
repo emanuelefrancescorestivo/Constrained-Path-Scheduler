@@ -11,6 +11,18 @@
 </div>
 {% if cards_due %}<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>{% endif %}
 <div class="game-tiles">
+  <a class="card game-tile{% if not games.mix %} is-off{% endif %}" href="/p/{{ token }}/play/quiz?kind=mix">
+    <span class="game-icon">{{ lucide('repeat') }}</span>
+    <b>{{ _("Mix") }}</b>
+    <span class="muted">{{ _("Quiz questions and true or false in one round.") }}</span>
+    {% for g in games.mix if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/10 · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
+  </a>
+  <a class="card game-tile{% if not games.quiz %} is-off{% endif %}" href="/p/{{ token }}/play/quiz">
+    <span class="game-icon">{{ lucide('list-checks') }}</span>
+    <b>{{ _("Quiz") }}</b>
+    <span class="muted">{{ _("A question, four answers: choose the right one.") }}</span>
+    {% for g in games.quiz if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/10 · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
+  </a>
   <a class="card game-tile{% if not games.match %} is-off{% endif %}" href="/p/{{ token }}/play/match">
     <span class="game-icon">{{ lucide('layers') }}</span>
     <b>{{ _("Match") }}</b>
@@ -25,5 +37,5 @@
   </a>
 </div>
 {% if not games.any %}<p class="hint">{{ _("A game needs a few cards with a short question and answer.") }} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
-<p class="hint">{{ _("Games are for recognising: they give no points and do not change when your cards come back. Reviewing does both.") }}</p>
+<p class="hint">{{ _("Games are for recognising: good for definitions and facts, they give no points and do not change when your cards come back. Reviewing does both, and a study session goes further.") }}</p>
 {% endblock %}

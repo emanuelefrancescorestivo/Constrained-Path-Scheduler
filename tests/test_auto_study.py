@@ -188,3 +188,29 @@ def test_the_course_page_shows_the_summary_and_says_who_wrote_it(tmp_path):
     assert summary.count("<math") >= 5 and "$" not in summary and "\\lambda" not in summary
     assert "Written by AI from this week's files on Moodle: check it against them." in page
     assert "2 cards made from them are in your deck." in page and made["week"]
+
+
+def test_a_classmate_who_did_not_say_yes_to_ai_is_given_what_the_class_made(tmp_path):
+    """D263 (the owner: "if a student uses it today and connects Moodle, the app on its own downloads
+    the material and makes the quizzes, the flashcards and so on for the whole class, so we do not
+    spend too much"): what one student's reading made is given to every classmate whose Moodle has
+    the same files, AI on or not, with no call; nothing of theirs is sent anywhere."""
+    first, algebra = _student(tmp_path)
+    writer, summariser = Writer(), Summariser()
+    made = service.study_on_its_own(
+        tmp_path, first.token, algebra, NOW, cards_model=writer, summary_model=summariser
+    )
+    assert made["cards"] == 2 and (writer.calls, summariser.calls) == (2, 1)
+    other, index = _student(tmp_path, ai_on=False)
+    given = service.study_on_its_own(
+        tmp_path, other.token, index, NOW, cards_model=writer, summary_model=summariser
+    )
+    assert given == {"week": made["week"], "summary": True, "cards": 2}
+    assert (writer.calls, summariser.calls) == (2, 1)  # no call for the classmate
+    assert ai.calls_today(Store(tmp_path), other.token, NOW, "auto-summary") == 0
+    deck = cards.of(Store(tmp_path), other.token, "Algebra 3")
+    assert sorted(c.front for c in deck) == sorted(w["front"] for w in WRITTEN)
+    other = service.load_subscription(tmp_path, other.token)
+    assert service.week_summary(tmp_path, other, "Algebra 3", made["week"])["overview"] == SUMMARY["overview"]
+    # With two cards the class has no quiz yet (four are needed); the games say so rather than fail.
+    assert not service.quiz_view(tmp_path, other, NOW, kind="mix")["ready"]

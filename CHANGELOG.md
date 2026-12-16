@@ -4,6 +4,12 @@
 
 ### Added
 
+- Quiz and Mix: a question with four answers to choose from, and quiz and true or false in one round; Today's
+  row offers Mix, Quiz and every game (DECISIONS.md D264).
+- What one reading of Moodle makes, the whole class has: a course's plan, its week's summary and cards are made
+  once and given to every classmate with the same files, AI on or not; `benchmarks/class_pipeline.py` shows a
+  class of 30 served by 8 calls (DECISIONS.md D263).
+
 - The games at hand: Match and True or false one tap from Today and from the end of a review, and a games'
   page with the best rounds, in the sidebar (DECISIONS.md D262).
 - True or false, the second mini-game: ten statements from a course's cards, said true or false as fast as
@@ -23,6 +29,9 @@
 
 ### Changed
 
+- The terms and the privacy page say what the app does today: accounts, Moodle read on its own, and what AI makes
+  once for a class and gives to classmates with the same files (DECISIONS.md D266).
+- You in six small groups, two side by side on a laptop, with the Games (DECISIONS.md D265).
 - The card review fills the screen: a bar of how far through, the day's points with a +1 that jumps, the
   answers recalled in a row, a hint, and no longer when each answer brings the card back; inside a plan a
   page's foot keeps only Send feedback and Point at something, the rest under You (DECISIONS.md D258).
@@ -131,6 +140,11 @@
 
 ### Fixed
 
+- Ticking a task off no longer redraws the whole of Today: only the tasks and the day change (AUDIT 189).
+- A long formula set apart is made smaller to fit its card, and scrolls past that, instead of running off its edge;
+  on a touch screen the panes are solid, as Safari on an iPhone left tall frosted panes blank (AUDIT 188).
+- A class's week cards were made again for each student, the model's plans giving each one other topics; the
+  plan is now made once a class (AUDIT 187).
 - A full stop after a formula no longer falls alone onto the next line, on cards and summaries (AUDIT 186).
 - The front page's headline no longer cuts the tail of a "y" or a "g" (AUDIT 185).
 - The day's recap: each course's memory days add up to the day's total (AUDIT 184).

@@ -78,7 +78,7 @@ def test_the_page_shows_one_statement_and_keeps_a_round(tmp_path):
             == 9
         )
         assert 'data-row="{n} in a row"' in page and "gives no points" in page
-        assert f'href="/p/{sub.token}/play/truth"' in unescape(web.get(f"/p/{sub.token}/cards").text)
+        assert f'href="/p/{sub.token}/play/truth"' in unescape(web.get(f"/p/{sub.token}/play").text)
         kept = web.post(
             f"/p/{sub.token}/play/truth",
             data={"course": "Algebra 3", "right": "9", "rounds": "10", "seconds": "7.12"},

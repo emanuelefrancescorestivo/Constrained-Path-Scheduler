@@ -69,7 +69,9 @@ def test_the_page_draws_the_board_and_keeps_a_round(tmp_path):
         page = unescape(web.get(f"/p/{sub.token}/play/match").text)
         assert page.count('class="match-tile"') == 6 and page.count('class="match-tile is-answer"') == 6
         assert "play.js" in page and "gives no points" in page
-        assert f'href="/p/{sub.token}/play/match"' in unescape(web.get(f"/p/{sub.token}/cards").text)
+        # D264: Flashcards offers the mix and the games' page, which has Match.
+        assert f'href="/p/{sub.token}/play"' in unescape(web.get(f"/p/{sub.token}/cards").text)
+        assert f'href="/p/{sub.token}/play/match"' in unescape(web.get(f"/p/{sub.token}/play").text)
         kept = web.post(
             f"/p/{sub.token}/play/match",
             data={"course": "Algebra 3", "seconds": "18.4", "mistakes": "1", "pairs": "6"},

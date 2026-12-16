@@ -363,6 +363,18 @@ CREATE TABLE IF NOT EXISTS file_summaries (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- D263: a course's plan from its files on Moodle (D247), asked once for the classmates whose
+-- reading sends the model the same thing (the key is a digest of the model, the instructions and
+-- the input: the files' texts by week, the course's name and the language), each given it again
+-- without a call. It goes with the plan of who made it (`_FORGET`).
+CREATE TABLE IF NOT EXISTS file_plans (
+    key     TEXT PRIMARY KEY,
+    token   TEXT NOT NULL,
+    model   TEXT NOT NULL,
+    plan    TEXT NOT NULL,
+    created TEXT NOT NULL,
+    uses    INTEGER NOT NULL DEFAULT 0
+);
 -- E-mail accounts (D94): one per student, made before the plan, the password kept
 -- only as its scrypt digest. A plan made while signed in belongs to its account
 -- (`token`) and opens only for that account. A session is a device signed in: only
@@ -552,6 +564,7 @@ _FORGET = (
     "DELETE FROM shared_cards WHERE token = :t",  # D233
     "DELETE FROM file_cards WHERE token = :t",  # D248
     "DELETE FROM file_summaries WHERE token = :t",  # D260
+    "DELETE FROM file_plans WHERE token = :t",  # D263
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
     "DELETE FROM study_rooms WHERE host = :t",
@@ -630,6 +643,9 @@ _EXPORT = {
     "WHERE token = :t ORDER BY created",
     # D260: the weeks' summaries made from a course's files, given to classmates with the same files.
     "summaries_made_for_classmates": "SELECT model, summary, created, uses FROM file_summaries "
+    "WHERE token = :t ORDER BY created",
+    # D263: the courses' plans made from their files, given to classmates whose reading was the same.
+    "plans_made_for_classmates": "SELECT model, plan, created, uses FROM file_plans "
     "WHERE token = :t ORDER BY created",
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "

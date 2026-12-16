@@ -1869,3 +1869,29 @@ at 393 px for the owner ("make sure the mathematics is well rendered in LaTeX in
 $g$." broke between the formula and its full stop, the "." alone on a line; cards were drawn the same way. Status:
 fixed: a formula and the stops or brackets right after it are kept on one line (`.math-glue`); a test types one.
 
+**187. A class's week cards were made again for each student.** Found on 2026-12-16 by `benchmarks/class_pipeline.py`,
+written for the owner's "show me it is reliable … for the whole class". The cards of a week's topics are kept for
+classmates under those topics' titles (D248), and each student's course plan was written by the model for them alone
+(D247): two calls of a model give two sets of titles, so a classmate's key never matched and the week's cards were
+made again, student by student, until half the month's cap was spent; a student who had not said yes to AI was given
+none. Status: fixed: the course's plan from its files is asked once for the class and given to every classmate whose
+reading is the same, AI on or not (D263); the benchmark's class of 30 now has everything from 8 calls, and a test
+keeps it.
+
+**188. On an iPhone a long formula was cut at the card's edge, and tall panes showed blank.** Found on 2026-12-16 from
+the owner's iPhone screenshots ("some more obvious formatting issues"). A formula set apart (`$$…$$`) wider than the
+card ran past its edge: the style let the `<math>` element scroll, which Safari does not do; Chromium cut it the same
+way at 393 px. And the card maker's pane of files to pick and a tip's fold showed blank white, their words unpainted,
+while the page scrolled: panes are frosted glass (`backdrop-filter`), which Safari on an iPhone is known to leave
+unpainted on tall elements. Status: fixed for the formula: it sits in a strip of its own, made smaller to fit down to
+two thirds of its size, and past that scrolls with its right edge faded (checked in Chromium at 393 px; a test reads
+the strip). The blank panes: on a touch screen the panes are now solid, without the blur, the bars keeping theirs;
+the cause is probable, not seen on an iPhone here, so it stays open until the owner's phone shows it gone.
+
+**189. Ticking a task off redrew the whole of Today.** Found on 2026-12-16 from the owner ("when I tick a task it
+refreshes the whole page, not good"). A tick was sent in the background, but the answer replaced the whole panel of
+widgets, with its movement, so every widget redrew and its animations started again. Status: fixed: a task's tick puts
+in place only the tasks and the day (on Tasks, only its list), at once and without the movement, and so do the lines
+On your mind; the undo does the same; a session's report form, left in place, is wired once, not again. Checked in
+Chromium at 393 px: the rest of the page is the same element before and after.
+

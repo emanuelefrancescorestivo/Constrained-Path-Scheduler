@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{# D264: Quiz, a question and four answers to choose from (its own and three of other cards of the
+   course), and Mix, quiz questions and true-or-false statements in one round. Made from the cards,
+   themselves made once a class from the course's files (D248, D260), so a round costs no call. Every
+   choice is a button that knows whether it is right (play.js); like the other games it changes no
+   card's memory and gives no points; the best round per course is kept. #}
+{% set title = _("Mix") if view.kind == "mix" else _("Quiz") %}
+{% block title %}{{ title }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
+<div class="page-title">
+  <h1>{{ title }}</h1>
+  <p>{% if view.kind == "mix" %}{{ _("Quiz questions and true or false, mixed: {n} in a row.", n=view.count or 10) }}{% else %}{{ _("Choose the right answer out of four: {n} in a row.", n=view.count or 10) }}{% endif %}</p>
+</div>
+<nav class="seg-links match-courses" aria-label="{{ _('Game') }}"><a href="/p/{{ token }}/play/quiz?kind=quiz&amp;course={{ view.course | urlencode }}"{% if view.kind == "quiz" %} aria-current="page"{% endif %}>{{ _("Quiz") }}</a><a href="/p/{{ token }}/play/quiz?kind=mix&amp;course={{ view.course | urlencode }}"{% if view.kind == "mix" %} aria-current="page"{% endif %}>{{ _("Mix") }}</a></nav>
+{% if view.courses | length > 1 %}
+<nav class="seg-links match-courses" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
+{% endif %}
+{% if view.ready %}
+<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}">
+  <div class="truth-top">
+    <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
+    <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
+  </div>
+  <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
+  {% for r in view.rounds %}
+  <div class="truth-card quiz-card" data-round{% if not loop.first %} hidden{% endif %}>
+    <p class="flash-front">{{ r.front | maths }}</p>
+    {% if r.kind == "truth" %}
+    <p class="quiz-label muted">{{ _("True or false") }}</p>
+    <p class="truth-shown">{{ r.shown | maths }}</p>
+    <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ r.back | maths }}</p>
+    <div class="truth-buttons">
+      <button type="button" class="truth-btn truth-no" data-pick data-right="{{ 0 if r.true else 1 }}">{{ _("False") }}</button>
+      <button type="button" class="truth-btn truth-yes" data-pick data-right="{{ 1 if r.true else 0 }}">{{ _("True") }}</button>
+    </div>
+    {% else %}
+    <div class="quiz-options">
+      {% for o in r.options %}<button type="button" class="quiz-option" data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+  <div class="match-end" data-quiz-end hidden>
+    <p class="match-score"><b data-quiz-score></b>/{{ view.count }}</p>
+    <p class="muted" data-quiz-time></p>
+    <p class="match-new" data-quiz-new hidden>{{ _("A new best!") }}</p>
+    <p class="muted" data-quiz-before hidden>{{ _("Your best") }}: <b data-quiz-best></b></p>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play">{{ _("All games") }}</a></p>
+  </div>
+  <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
+</section>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.count }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("Good for definitions and facts; it does not replace a study session, and does not change when your cards come back.") }}</p>
+{% else %}
+<section class="card empty">
+  <b>{{ _("Not enough cards to play yet") }}</b>
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

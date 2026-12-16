@@ -14,9 +14,17 @@ the same commit.
   break inside a word where the browser cannot hyphenate. The calendar has one zoom on a phone, no pinch. Checked in
   Chromium at 393 px and 1280 px only.
 - Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
-  checked (the cards) against the files, never by a teacher; only for a student who said yes to AI; within half
-  the month's AI cap, so with the default cap they stop for the month after a few weeks of a class. Tried with
-  fake models only.
+  checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
+  every classmate with the same files (D263); within half the month's AI cap. Tried with fake models only.
+- One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
+  as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`
+  uses stand-in models and the demo's Moodle, so its 8 calls and 0.42 $ are the pipeline's worst case under an
+  assumed two characters a token, not a bill.
+- Formulas on a phone (AUDIT 188): a formula set apart is made smaller to fit down to two thirds of its size, then
+  scrolls; a formula within a line cannot break and can still run past a narrow card. On a touch screen the panes
+  are solid, not frosted; that this ends the blank panes seen on an iPhone is not verified here.
+- Quiz and Mix (D264): recognising, no points; a wrong answer is another card's, so two cards that say the same can
+  make two right answers, the card's own taken as the only one.
 - Moodle on its own (D259): the server looks once a day per course, so a file put on Moodle reaches the plan within
   a day, not at once; a key Moodle stops accepting is said at the next tap, not by the round; a new file's
   flashcards are still made by a tap (D248's cost). Tried against the demo's made-up Moodle only.

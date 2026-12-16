@@ -179,3 +179,106 @@ if (truth) {
     if (event.key === "ArrowRight") answer(true);
   });
 }
+
+// D264: Quiz and Mix. Each round is a card whose buttons know whether they are right (data-right): a
+// quiz question's four answers, or a statement's True and False. A right pick turns the card green; a
+// wrong one marks the pick, shows the right answer and waits a moment longer. Same clock and the same
+// best per course as True or false.
+const quiz = document.querySelector("[data-quiz]");
+if (quiz) {
+  const rounds = [...quiz.querySelectorAll("[data-round]")];
+  const progress = quiz.querySelector("[data-quiz-progress]");
+  const rightBox = quiz.querySelector("[data-quiz-right]");
+  const combo = quiz.querySelector("[data-quiz-combo]");
+  const start = performance.now();
+  let at = 0;
+  let right = 0;
+  let run = 0;
+  let waiting = false;
+
+  async function finish() {
+    const seconds = (performance.now() - start) / 1000;
+    const end = quiz.querySelector("[data-quiz-end]");
+    end.querySelector("[data-quiz-score]").textContent = String(right);
+    end.querySelector("[data-quiz-time]").textContent = `${seconds.toFixed(1)} s`;
+    end.hidden = false;
+    combo.hidden = true;
+    try {
+      const answer = await fetch(quiz.dataset.post, {
+        method: "POST",
+        body: new URLSearchParams({
+          kind: quiz.dataset.kind,
+          course: quiz.dataset.course,
+          right: String(right),
+          rounds: String(rounds.length),
+          seconds: seconds.toFixed(2),
+        }),
+      });
+      if (!answer.ok) return;
+      const result = await answer.json();
+      if (result.new_best) {
+        end.querySelector("[data-quiz-new]").hidden = false;
+      } else {
+        end.querySelector("[data-quiz-best]").textContent =
+          `${result.best.right}/${rounds.length} · ${Number(result.best.time).toFixed(1)} s`;
+        end.querySelector("[data-quiz-before]").hidden = false;
+      }
+    } catch {
+      // The round still shows; only the best is not kept.
+    }
+  }
+
+  function pick(button) {
+    if (waiting || at >= rounds.length) return;
+    const card = rounds[at];
+    if (!card.contains(button)) return;
+    const good = button.dataset.right === "1";
+    waiting = true;
+    card.querySelectorAll("[data-pick]").forEach((b) => (b.disabled = true));
+    if (good) {
+      right += 1;
+      run += 1;
+      card.classList.add("is-right");
+      button.classList.add("is-picked-right");
+    } else {
+      run = 0;
+      card.classList.add("is-wrong");
+      button.classList.add("is-picked-wrong");
+      card.querySelectorAll('[data-right="1"]').forEach((b) => b.classList.add("is-picked-right"));
+      const shown = card.querySelector(".truth-answer");
+      if (shown) shown.hidden = false;
+    }
+    rightBox.textContent = String(right);
+    progress.value = at + 1;
+    combo.hidden = run < 2;
+    combo.classList.toggle("is-milestone", run > 0 && run % 5 === 0);
+    combo.querySelector("span").textContent = quiz.dataset.row.replace("{n}", String(run));
+    try {
+      if (navigator.vibrate) navigator.vibrate(good ? 12 : [18, 40, 18]);
+    } catch {
+      // No buzz; the game goes on.
+    }
+    setTimeout(
+      () => {
+        card.hidden = true;
+        at += 1;
+        waiting = false;
+        if (at < rounds.length) rounds[at].hidden = false;
+        else finish();
+      },
+      good ? 400 : 1600,
+    );
+  }
+
+  quiz.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-pick]");
+    if (button) pick(button);
+  });
+  document.addEventListener("keydown", (event) => {
+    const card = rounds[at];
+    if (!card || waiting) return;
+    const n = Number(event.key);
+    const buttons = [...card.querySelectorAll("[data-pick]")];
+    if (n >= 1 && n <= buttons.length) pick(buttons[n - 1]);
+  });
+}

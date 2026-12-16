@@ -13004,10 +13004,20 @@ def finish_truth(
     or as many in less time. Returns the plan and the round, the best and whether it is a new one."""
     if not course.strip():
         raise InvalidInput(_("choose a course to play"))
+    return _finish_scored(subscription, "truth", course, right, rounds, seconds)
+
+
+def _finish_scored(
+    subscription: Subscription, game: str, course: str, right: int, rounds: int, seconds: float
+) -> tuple[Subscription, dict]:
+    """A round of a game scored by answers right then time (D261, D264), kept as the course's
+    best when better."""
+    if not course.strip():
+        raise InvalidInput(_("choose a course to play"))
     if rounds != TRUTH_ROUNDS or not (0 <= right <= rounds) or not (0 < seconds < 3600):
         raise InvalidInput(_("this round could not be counted"))
     games = dict(subscription.options.get("games") or {})
-    truth = dict(games.get("truth") or {})
+    truth = dict(games.get(game) or {})
     key = course_key(course)
     entry = dict(truth.get(key) or {})
     before = (int(entry["right"]), float(entry["time"])) if "right" in entry else None
@@ -13016,7 +13026,7 @@ def finish_truth(
         entry["right"], entry["time"] = right, round(seconds, 1)
     entry["played"] = int(entry.get("played", 0)) + 1
     truth[key] = entry
-    games["truth"] = truth
+    games[game] = truth
     changed = replace(subscription, options={**subscription.options, "games": games})
     return changed, {
         "right": right,
@@ -13026,6 +13036,78 @@ def finish_truth(
         "new_best": new_best,
         "played": entry["played"],
     }
+
+
+# D264: Quiz, a question with four answers to choose from, its own and three of other cards of the same
+# course; and Mix, quiz questions and true-or-false statements in one round. Both are made from the
+# cards (themselves made once a class from the files, D248, D260), so a round costs no call.
+QUIZ_KINDS = ("quiz", "mix")
+QUIZ_OPTIONS = 4
+
+
+def quiz_view(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    now: datetime | None = None,
+    course: str = "",
+    kind: str = "quiz",
+) -> dict:
+    """A round of Quiz or Mix (D264): the courses with enough cards, the one chosen, its ten
+    rounds (each a question with four answers, or in Mix about half of them a true-or-false
+    statement), and the best so far."""
+    kind = kind if kind in QUIZ_KINDS else "quiz"
+    every = flashcards.of(_store(store), subscription.token)
+    by_course: dict[str, list[flashcards.Card]] = {}
+    for c in every:
+        by_course.setdefault(c.course, []).append(c)
+    playable = {name: _match_usable(cs) for name, cs in by_course.items()}
+    courses = [name for name, cs in playable.items() if len(cs) >= QUIZ_OPTIONS]
+    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
+    chosen = chosen or (courses[0] if courses else "")
+    pool = list(playable.get(chosen, []))
+    rng = random.Random(secrets.randbits(64))
+    rng.shuffle(pool)
+    rounds = []
+    for i in range(TRUTH_ROUNDS if len(pool) >= QUIZ_OPTIONS else 0):
+        card = pool[i % len(pool)]
+        others = [c for c in pool if c.id != card.id]
+        if kind == "mix" and rng.random() < 0.5:
+            true = rng.random() < 0.5
+            shown = card if true else rng.choice(others)
+            rounds.append(
+                {"kind": "truth", "front": card.front, "shown": shown.back, "true": true, "back": card.back}
+            )
+            continue
+        options = [{"text": card.back, "right": True}] + [
+            {"text": c.back, "right": False} for c in rng.sample(others, QUIZ_OPTIONS - 1)
+        ]
+        rng.shuffle(options)
+        rounds.append({"kind": "quiz", "front": card.front, "options": options, "back": card.back})
+    best = (
+        ((subscription.options.get("games") or {}).get(kind) or {}).get(course_key(chosen))
+        if chosen
+        else None
+    )
+    return {
+        "kind": kind,
+        "course": chosen,
+        "courses": courses,
+        "rounds": rounds,
+        "count": len(rounds),
+        "ready": bool(rounds),
+        "best": best if best and "right" in best else None,
+        "least": QUIZ_OPTIONS,
+    }
+
+
+def finish_quiz(
+    subscription: Subscription, kind: str, course: str, right: int, rounds: int, seconds: float
+) -> tuple[Subscription, dict]:
+    """A round of Quiz or Mix played (D264), kept as the course's best when it has more right, or as
+    many in less time."""
+    if kind not in QUIZ_KINDS:
+        raise InvalidInput(_("this round could not be counted"))
+    return _finish_scored(subscription, kind, course, right, rounds, seconds)
 
 
 def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
@@ -13047,7 +13129,8 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
         ]
 
     match, truth = bests("match", MATCH_LEAST), bests("truth", TRUTH_LEAST)
-    return {"match": match, "truth": truth, "any": bool(match or truth)}
+    quiz, mix = bests("quiz", QUIZ_OPTIONS), bests("mix", QUIZ_OPTIONS)
+    return {"match": match, "truth": truth, "quiz": quiz, "mix": mix, "any": bool(match or truth or quiz)}
 
 
 def cards_view(
@@ -13786,12 +13869,15 @@ def study_on_its_own(
     own, for a student who said yes to AI: the cards checked (D138) and added to the week's deck,
     those already there by their question left out. Nothing when the week's files are those last
     used, past `AUTO_WEEKS_A_DAY` weeks in a day, or past `AUTO_SHARE` of the month's cap; what
-    could not be made is tried again at the next reading. Returns what was made."""
+    could not be made is tried again at the next reading. D263: a student who did not say yes is
+    given what a classmate's reading of the same files made, with no call (nothing of theirs is
+    sent anywhere), so the whole class has it. Returns what was made or given."""
     now = now or datetime.now(UTC)
     where = _store(store)
     subscription = load_subscription(store, token)
-    if subscription is None or not ai_on(subscription):
+    if subscription is None:
         return {}
+    consents = ai_on(subscription)
     names = topic_courses(subscription)
     if not 0 <= index < len(names):
         return {}
@@ -13821,54 +13907,61 @@ def study_on_its_own(
     cap = _ai.monthly_cap() * AUTO_SHARE
     language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
     label = _("week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
-    # The week's summary: a classmate's of the same files, or one call.
+    # The week's summary: a classmate's of the same files, or one call (for a student who said yes).
     summary_key = str(before.get("summary") or "")
-    writer = summary_model or _ai.plan_from_env()
+    writer = (summary_model or _ai.plan_from_env()) if consents else None
     summarised = False
-    if writer is not None:
-        system, prompt = _ai.summary_prompt(materials["text"], language, course, label)
-        key = _summary_key(system, sign)
-        if _kept_summary(where, key) is not None:
+    system, prompt = _ai.summary_prompt(materials["text"], language, course, label)
+    key = _summary_key(system, sign)
+    if _kept_summary(where, key) is not None:
+        with where.connection() as db:
+            db.execute("UPDATE file_summaries SET uses = uses + 1 WHERE key = ?", (key,))
+        summary_key, summarised = key, True
+    elif writer is not None:
+        data = _ai.ask(
+            where,
+            token,
+            writer,
+            "auto-summary",
+            system=system,
+            prompt=prompt,
+            schema=_ai.SUMMARY_SCHEMA,
+            max_tokens=_ai.SUMMARY_MAX_TOKENS,
+            now=now,
+            cap=cap,
+        )
+        made = _ai.summary_from_answer(data)
+        if made is not None:
             with where.connection() as db:
-                db.execute("UPDATE file_summaries SET uses = uses + 1 WHERE key = ?", (key,))
+                db.execute(
+                    "INSERT OR REPLACE INTO file_summaries (key, token, model, summary, created, uses)"
+                    " VALUES (?, ?, ?, ?, ?, 0)",
+                    (key, token, writer.model, json.dumps(made, ensure_ascii=False), now.isoformat()),
+                )
             summary_key, summarised = key, True
-        else:
-            data = _ai.ask(
-                where,
-                token,
-                writer,
-                "auto-summary",
-                system=system,
-                prompt=prompt,
-                schema=_ai.SUMMARY_SCHEMA,
-                max_tokens=_ai.SUMMARY_MAX_TOKENS,
-                now=now,
-                cap=cap,
-            )
-            made = _ai.summary_from_answer(data)
-            if made is not None:
-                with where.connection() as db:
-                    db.execute(
-                        "INSERT OR REPLACE INTO file_summaries (key, token, model, summary, created, uses)"
-                        " VALUES (?, ?, ?, ?, ?, 0)",
-                        (key, token, writer.model, json.dumps(made, ensure_ascii=False), now.isoformat()),
-                    )
-                summary_key, summarised = key, True
-    # The week's cards: the card maker's own way (D101, D138, D248), on the week's files alone.
-    view = card_maker_view(
-        store,
-        subscription,
-        course=course,
-        from_course=True,
-        of_week=week,
-        use_ai=True,
-        chosen=files,
-        now=now,
-        provider=cards_model,
-        feature="auto-cards",
-        cap=cap,
-    )
-    written = [c for c in view["candidates"] if c["kind"] == "ai"]
+    # The week's cards: the card maker's own way (D101, D138, D248), on the week's files alone; for a
+    # student who did not say yes, a classmate's cards of the same files only (D263).
+    if consents:
+        view = card_maker_view(
+            store,
+            subscription,
+            course=course,
+            from_course=True,
+            of_week=week,
+            use_ai=True,
+            chosen=files,
+            now=now,
+            provider=cards_model,
+            feature="auto-cards",
+            cap=cap,
+        )
+        written = [c for c in view["candidates"] if c["kind"] == "ai"]
+        got = bool(view["ai_used"] or view["ai_shared"])
+    else:
+        written = _class_cards(where, subscription, course, week, materials)
+        got = bool(written)
+        if not got and not summarised:
+            return {}  # nothing made for the class yet: looked at again at the next reading
     have = {" ".join(c.front.casefold().split()) for c in flashcards.of(where, token, course)}
     new = [c for c in written if " ".join(c["front"].casefold().split()) not in have]
     added = (
@@ -13887,7 +13980,7 @@ def study_on_its_own(
         if new
         else 0
     )
-    whole = (summarised or writer is None) and (view["ai_used"] or view["ai_shared"])
+    whole = (summarised or (consents and writer is None)) and got
     entry = {
         # The files' sign once both are made: what failed (the cap, the model) is tried again.
         "sign": sign if whole else str(before.get("sign") or ""),
@@ -13904,6 +13997,37 @@ def study_on_its_own(
     update_subscription(store, token, keep)
     log_event(store, token, "auto study", f"{added} cards, summary {'yes' if summarised else 'no'}")
     return {"week": week, "summary": summarised, "cards": added}
+
+
+def _class_cards(
+    where: Store, subscription: Subscription, course: str, week: str, materials: dict
+) -> list[dict]:
+    """D263: the cards a classmate's reading made from the same week's files, in this plan's
+    language, with this plan's topics of the same title (D248's key); none when none were made."""
+    language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
+    topics = materials["topics"]
+    only = bool(week and topics)
+    system, _prompt = _ai.materials_prompt(
+        materials["text"], language, course, [(t["id"], t["title"]) for t in topics], only_topics=only
+    )
+    key = _file_cards_key(system, materials, only)
+    made = flashcards.made_from_files(where, key) if key else None
+    if made is None or not made.cards:
+        return []
+    flashcards.made_used(where, key)
+    by_title = {t["title"].casefold(): t for t in topics}
+    out = []
+    for front, back, title in made.cards:
+        mine = by_title.get(title.casefold())
+        out.append(
+            {
+                "front": front,
+                "back": back,
+                "week": (mine["monday"] if mine else "") or week,
+                "topic": mine["title"] if mine else "",
+            }
+        )
+    return out
 
 
 def week_summary(store: str | os.PathLike, subscription: Subscription, course: str, week: str) -> dict | None:
@@ -20348,6 +20472,50 @@ MOODLE_ROUND = timedelta(hours=1)  # how often the server goes through the plans
 MOODLE_FIND_EVERY = timedelta(days=1)  # how often the list of a student's courses on Moodle is read
 
 
+def _class_plan(
+    store: str | os.PathLike,
+    token: str,
+    model: _ai.Provider | None,
+    system: str,
+    prompt: str,
+    now: datetime,
+) -> dict | None:
+    """D263: a course's plan from its files (D247), asked once for a class. A classmate whose
+    reading would send the same instructions and input (the same files by week, the same course
+    name and language) is given the answer kept for it, without a call, whichever model wrote it;
+    with no model (a student who did not say yes to AI), only that. A new answer is kept only when
+    it can be read as a plan, so a failed call is tried again by the next reading."""
+    where = _store(store)
+    key = hashlib.sha256("\x1f".join((system, prompt)).encode()).hexdigest()
+    with where.connection() as db:
+        row = db.execute("SELECT plan FROM file_plans WHERE key = ?", (key,)).fetchone()
+        if row is not None:
+            db.execute("UPDATE file_plans SET uses = uses + 1 WHERE key = ?", (key,))
+            kept: dict = json.loads(row[0])
+            return kept
+    if model is None:
+        return None
+    data = _ai.ask(
+        where,
+        token,
+        model,
+        "study-plan",
+        system=system,
+        prompt=prompt,
+        schema=_ai.PLAN_SCHEMA,
+        max_tokens=_ai.PLAN_MAX_TOKENS,
+        now=now,
+    )
+    if data and data.get("weeks"):
+        with where.connection() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO file_plans (key, token, model, plan, created, uses) "
+                "VALUES (?, ?, ?, ?, ?, 0)",
+                (key, token, model.model, json.dumps(data, ensure_ascii=False), now.isoformat()),
+            )
+    return data
+
+
 @dataclass(frozen=True)
 class MoodleRound:
     """What one plan's look at Moodle queues: the courses to read for the first time, those to
@@ -20357,6 +20525,7 @@ class MoodleRound:
     first: list[int]
     again: list[int]
     lang: str
+    ai: bool = False  # D263: said yes to AI, read first
 
 
 def moodle_round(
@@ -20397,7 +20566,10 @@ def moodle_round(
         again = moodle_due(subscription, now)
         if first or again:
             lang = str(subscription.options.get("lang") or current_language())
-            out.append(MoodleRound(token, first, again, lang))
+            out.append(MoodleRound(token, first, again, lang, ai_on(subscription)))
+    # D263: the plans that said yes to AI are read first, so what their reading makes for the class
+    # (cards, summaries, plans) is there when the others' courses are read in the same round.
+    out.sort(key=lambda look: not look.ai)
     return out
 
 
@@ -20662,22 +20834,16 @@ def read_moodle_course(
     spread = how in ("order", "uploaded")  # a week without files goes on with the last part
     # Names only, when files are left to read; with none, the plan is as whole as it gets.
     plan, by, order = None, "names" if not files and to_read else "rules", ""
-    model = (provider or _ai.plan_from_env()) if files and ai and ai_on(subscription) and read else None
-    if model is not None:
+    asks = bool(files and ai and read)
+    model = (provider or _ai.plan_from_env()) if asks and ai_on(subscription) else None
+    if asks:
+        # D263: a student who did not say yes is given the plan a classmate's reading of the same
+        # files made, if there is one, with no call; so the class's week topics, and the cards made
+        # once on them (D248), are the same for everyone.
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         by_week, whole = _plan_input(read, weeks, every=spread)
         system, prompt = _ai.plan_prompt(course, language, by_week, whole, how=how)
-        data = _ai.ask(
-            _store(store),
-            subscription.token,
-            model,
-            "study-plan",
-            system=system,
-            prompt=prompt,
-            schema=_ai.PLAN_SCHEMA,
-            max_tokens=_ai.PLAN_MAX_TOKENS,
-            now=now,
-        )
+        data = _class_plan(store, subscription.token, model, system, prompt, now)
         plan = _studyplan.checked_plan(data, weeks)
         if plan is not None:
             by, order = "ai", _studyplan.clip((data or {}).get("order") or "", 400)
