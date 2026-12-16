@@ -1425,7 +1425,7 @@ def test_a_study_group_from_starting_it_to_leaving(web, planned, clock):
 
 
 def test_flashcards_from_writing_to_reviewing(web, planned):
-    _widgets(web, planned, "cards")
+    # D254: the cards due are first on Today for everyone, with no widget to switch on.
     assert "No cards yet" in unescape(web.get(f"/p/{planned}/cards").text)
     refused = web.post(
         f"/p/{planned}/cards", data={"course": "Algebra 3", "front": "Eigenvalue?", "back": ""}
