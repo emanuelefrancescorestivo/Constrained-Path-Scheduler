@@ -20,6 +20,8 @@ the same commit.
 - Moodle on its own (D259): the server looks once a day per course, so a file put on Moodle reaches the plan within
   a day, not at once; a key Moodle stops accepting is said at the next tap, not by the round; a new file's
   flashcards are still made by a tap (D248's cost). Tried against the demo's made-up Moodle only.
+- True or false (D261): as Match, recognising and no points; a statement shown false can be true in other words
+  (two cards that say the same), the card's own answer being the only one taken as right.
 - Match (D257): a round is recognising, not recalling: it changes no card's schedule and gives no points; six
   cards a round, both sides 90 characters at most; the best time is kept per course on the plan.
 - The review as a game (D258): a hint hides each word's letters after its first, so a one-word answer of two

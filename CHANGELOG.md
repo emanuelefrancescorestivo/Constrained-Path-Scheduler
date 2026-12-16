@@ -4,6 +4,8 @@
 
 ### Added
 
+- True or false, the second mini-game: ten statements from a course's cards, said true or false as fast as
+  you can, a run of right answers and a best round per course (DECISIONS.md D261).
 - Cards and summaries on their own: once a course's files are read from Moodle, its latest week taught gets a
   summary on the course's page and checked cards in the deck, for a student who said yes to AI; made once a
   class, within half the month's AI cap (DECISIONS.md D260).

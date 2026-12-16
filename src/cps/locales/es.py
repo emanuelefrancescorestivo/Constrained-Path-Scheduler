@@ -4606,4 +4606,11 @@ MESSAGES: dict[str, str] = {
     "{n} cards made from them are in your deck.": "{n} tarjetas hechas a partir de ellos están en tu mazo.",
     "{n} card made from this week's files on Moodle is in your deck.": "{n} tarjeta hecha con los archivos de la semana en Moodle está en tu mazo.",
     "{n} cards made from this week's files on Moodle are in your deck.": "{n} tarjetas hechas con los archivos de la semana en Moodle están en tu mazo.",
+    # D261: True or false
+    "True or false": "Verdadero o falso",
+    "Is this the answer to the question? {n} in a row, as fast as you can.": "¿Es esta la respuesta a la pregunta? {n} seguidas, lo más rápido que puedas.",
+    "True": "Verdadero",
+    "False": "Falso",
+    "The answer": "La respuesta",
+    "Play true or false": "Jugar a Verdadero o falso",
 }

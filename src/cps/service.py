@@ -12953,6 +12953,81 @@ def finish_match(
     return changed, {"score": score, "best": entry["best"], "new_best": new_best, "played": entry["played"]}
 
 
+# D261: True or false, the second mini-game. A course's cards become statements, a question with an
+# answer, its own or another card's; the student says true or false, as fast as they can. Like Match it
+# is recognising: no points, no change to when a card comes back; the best (most right, then fastest)
+# is kept per course.
+TRUTH_ROUNDS = 10
+TRUTH_LEAST = 4  # cards a round needs, so that a false answer can come from three others
+
+
+def truth_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
+) -> dict:
+    """A round of True or false (D261): the courses with enough cards, the one chosen, its
+    statements (each a card's question with its own answer or, about half the time, another card's),
+    and the best so far."""
+    every = flashcards.of(_store(store), subscription.token)
+    by_course: dict[str, list[flashcards.Card]] = {}
+    for c in every:
+        by_course.setdefault(c.course, []).append(c)
+    playable = {name: _match_usable(cs) for name, cs in by_course.items()}
+    courses = [name for name, cs in playable.items() if len(cs) >= TRUTH_LEAST]
+    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
+    chosen = chosen or (courses[0] if courses else "")
+    pool = list(playable.get(chosen, []))
+    rng = random.Random(secrets.randbits(64))
+    rng.shuffle(pool)
+    statements = []
+    for i in range(TRUTH_ROUNDS if len(pool) >= TRUTH_LEAST else 0):
+        card = pool[i % len(pool)]
+        true = rng.random() < 0.5
+        other = rng.choice([c for c in pool if c.id != card.id]) if not true else card
+        statements.append({"front": card.front, "shown": other.back, "true": true, "back": card.back})
+    games = (subscription.options.get("games") or {}).get("truth") or {}
+    best = games.get(course_key(chosen)) if chosen else None
+    return {
+        "course": chosen,
+        "courses": courses,
+        "statements": statements,
+        "rounds": len(statements),
+        "ready": bool(statements),
+        "best": best if best and "right" in best else None,
+        "least": TRUTH_LEAST,
+    }
+
+
+def finish_truth(
+    subscription: Subscription, course: str, right: int, rounds: int, seconds: float
+) -> tuple[Subscription, dict]:
+    """A round of True or false played (D261): kept as the course's best when it has more right,
+    or as many in less time. Returns the plan and the round, the best and whether it is a new one."""
+    if not course.strip():
+        raise InvalidInput(_("choose a course to play"))
+    if rounds != TRUTH_ROUNDS or not (0 <= right <= rounds) or not (0 < seconds < 3600):
+        raise InvalidInput(_("this round could not be counted"))
+    games = dict(subscription.options.get("games") or {})
+    truth = dict(games.get("truth") or {})
+    key = course_key(course)
+    entry = dict(truth.get(key) or {})
+    before = (int(entry["right"]), float(entry["time"])) if "right" in entry else None
+    new_best = before is None or right > before[0] or (right == before[0] and seconds < before[1])
+    if new_best:
+        entry["right"], entry["time"] = right, round(seconds, 1)
+    entry["played"] = int(entry.get("played", 0)) + 1
+    truth[key] = entry
+    games["truth"] = truth
+    changed = replace(subscription, options={**subscription.options, "games": games})
+    return changed, {
+        "right": right,
+        "rounds": rounds,
+        "time": round(seconds, 1),
+        "best": {"right": entry["right"], "time": entry["time"]},
+        "new_best": new_best,
+        "played": entry["played"],
+    }
+
+
 def cards_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
 ) -> dict:

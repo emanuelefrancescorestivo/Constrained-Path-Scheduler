@@ -10039,3 +10039,21 @@ and never given to anyone else (D248).
 **Disclosed.** The summary and the cards are the model's reading of the files, checked (the cards) against them but
 not by a teacher; the page says so. With the default month's cap, the half left to this lasts a class a few weeks; the
 owner raises the cap with `CPS_AI_MONTHLY_CAP_USD`.
+
+## D261. True or false, the second mini-game (2026-12-16)
+
+The owner: "maybe we can make more mini-games!!!"; "now work on more mini-games".
+
+**Chosen.** Under Flashcards, "Play true or false": ten statements from a course's cards, each a card's question with
+an answer that is its own or, about half the time, another card's; the student taps True or False, as fast as they
+can. A right answer turns the card green and counts the run ("4 in a row", larger at each fifth); a wrong one shakes
+it and shows the true answer a moment before the next. The best round per course is the one with the most right,
+then the fastest. A course plays once it has four cards short enough for a statement (D257's rule), so a false answer
+comes from three others. Arrow keys answer on a laptop.
+
+**Rejected.** Typing the answer (recall, which the review is for, and a typed answer is hard to mark fairly). Points or
+a change to a card's schedule, for the reason D257 gives: telling a right answer from a wrong one is recognising.
+
+**Disclosed.** As Match: no points, no change to when the cards come back, the best kept on the plan only. A false
+statement can by chance be true in another way (two cards whose answers say the same thing); the game takes the
+card's own answer as the only right one. Checked in Chromium at 393 px.
