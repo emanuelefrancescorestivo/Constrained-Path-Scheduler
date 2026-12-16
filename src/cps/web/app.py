@@ -352,6 +352,9 @@ class Config:
     host: str | None = None  # who hosts the server, and where, named there too
     sweep_every: timedelta | None = SWEEP_EVERY
     remind_every: timedelta | None = REMIND_EVERY  # None: no reminders sent (tests send by hand)
+    # D259: how often the server looks at its students' Moodle on its own; None: never (only when
+    # a page is opened, D214). It runs where Moodle is read in the background, not in tests' apps.
+    moodle_every: timedelta | None = service.MOODLE_ROUND
     push_send: Callable[..., int] | None = None  # replaces the push sender (tests)
     backup_dir: Path | None = None  # a dated copy of the store every `backup_every`, a week kept
     backup_every: timedelta = timedelta(days=1)
@@ -487,6 +490,18 @@ def create_app(config: Config | None = None) -> FastAPI:
                         LOG.exception("reminders failed")
 
             threading.Thread(target=reminders, name="cps-reminders", daemon=True).start()
+        if config.moodle_every is not None and not read_inline:
+            look_every = config.moodle_every.total_seconds()
+
+            def moodle_rounds() -> None:
+                # D259: the first look one period after start, like the reminders' first round.
+                while not stop.wait(look_every):
+                    try:
+                        moodle_round()
+                    except Exception:  # a failed look must not stop the next one
+                        LOG.exception("the look at Moodle failed")
+
+            threading.Thread(target=moodle_rounds, name="cps-moodle-look", daemon=True).start()
         if config.backup_dir is not None:
             directory, every = config.backup_dir, config.backup_every.total_seconds()
 
@@ -3931,6 +3946,23 @@ def create_app(config: Config | None = None) -> FastAPI:
                 threading.Thread(target=reader, name="cps-moodle", daemon=True).start()
                 reader_started.set()
         return chosen
+
+    def moodle_round() -> int:
+        """D259: each plan's courses to read from Moodle, queued without the student, each in its
+        plan's language; the number of courses queued."""
+        queued = 0
+        for look in service.moodle_round(store, config.clock(), call=config.moodle_call):
+            chosen = service.activate_language(look.lang)
+            try:
+                if look.first:
+                    queued += len(plan_from_moodle(look.token, look.first))
+                if look.again:
+                    queued += len(plan_from_moodle(look.token, look.again, again=True))
+            finally:
+                service.deactivate_language(chosen)
+        return queued
+
+    app.state.moodle_round = moodle_round  # the tests' way to run a look at once
 
     # D214 (AUDIT 144): once a day, when the student opens Today or Courses, the courses planned
     # from Moodle are looked at again, in the queue above, so a teacher's new slides reach the

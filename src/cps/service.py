@@ -7677,7 +7677,7 @@ def link_moodle_course(subscription: Subscription, index: int, form: Mapping[str
         match = next((c for c in listed.get("courses") or () if str(c["id"]) == chosen), None)
         if match is None:
             raise InvalidInput(_("choose one of the options shown"))
-        options = dict(subscription.options)
+        options = _undeclined(dict(subscription.options), course)
         options["moodle_courses"] = {
             **(options.get("moodle_courses") or {}),
             course_key(course): {"site": str(listed["site"]), "id": int(match["id"])},
@@ -7691,6 +7691,7 @@ def link_moodle_course(subscription: Subscription, index: int, form: Mapping[str
     if number is None:
         options["moodle_site"] = site
     else:
+        options = _undeclined(options, course)
         options["moodle_courses"] = {
             **(options.get("moodle_courses") or {}),
             course_key(course): {"site": site, "id": number},
@@ -7699,10 +7700,21 @@ def link_moodle_course(subscription: Subscription, index: int, form: Mapping[str
 
 
 def unlink_moodle_course(subscription: Subscription, index: int) -> Subscription:
+    """A course's link to Moodle removed; since D259 remembered (`moodle_declined`), so the
+    daily look at the student's Moodle courses does not link it again by its name."""
     course = _topic_course(subscription, index)
     linked = dict(subscription.options.get("moodle_courses") or {})
     linked.pop(course_key(course), None)
-    return replace(subscription, options={**subscription.options, "moodle_courses": linked})
+    declined = sorted({*(subscription.options.get("moodle_declined") or ()), course_key(course)})
+    return replace(
+        subscription, options={**subscription.options, "moodle_courses": linked, "moodle_declined": declined}
+    )
+
+
+def _undeclined(options: dict, course: str) -> dict:
+    """D259: a course linked by hand is no longer one the student unlinked."""
+    declined = [k for k in options.get("moodle_declined") or () if k != course_key(course)]
+    return {**options, "moodle_declined": declined}
 
 
 # D154: Moodle's own words for the way to its calendar's link, in the app's languages,
@@ -19571,6 +19583,7 @@ def moodle_key_view(subscription: Subscription) -> dict:
         "page": f"{site}{MOODLE_KEY_PAGE}" if site else None,
         "site": bool(site),
         "words": moodle_key_words(),  # AUDIT 139
+        "last": moodle_last_look(subscription) if linked else "",  # D259
     }
 
 
@@ -19826,7 +19839,8 @@ def find_moodle_courses(
         "courses": courses[:MOODLE_LIST_MOST],
     }
     linked = dict(options.get("moodle_courses") or {})
-    open_names = [c for c in topic_courses(subscription) if course_key(c) not in linked]
+    declined = set(options.get("moodle_declined") or ())  # D259: unlinked by the student, left so
+    open_names = [c for c in topic_courses(subscription) if course_key(c) not in {*linked, *declined}]
     taken = {int(e["id"]) for e in linked.values() if str(e.get("site")) == site}
     offered = [(c["id"], f"{c['name']} {c['short']}") for c in courses if c["id"] not in taken]
     for name, number in _studyplan.match_courses(open_names, offered).items():
@@ -20025,6 +20039,93 @@ def moodle_due(subscription: Subscription, now: datetime | None = None) -> list[
         if not seen or now - max(seen) >= MOODLE_REREAD:
             out.append(index)
     return out
+
+
+# D259: Moodle on its own. The server looks at each student's Moodle by itself, the app open or not:
+# once a day it reads again the list of their courses there (a course enrolled in later, the next
+# semester's, is linked by its name and planned), and it reads again the courses planned from Moodle
+# that were not looked at for a day (D214, which waited for the student to open the app).
+MOODLE_ROUND = timedelta(hours=1)  # how often the server goes through the plans with a Moodle key
+MOODLE_FIND_EVERY = timedelta(days=1)  # how often the list of a student's courses on Moodle is read
+
+
+@dataclass(frozen=True)
+class MoodleRound:
+    """What one plan's look at Moodle queues: the courses to read for the first time, those to
+    read again, and the plan's language, for the words the reading keeps."""
+
+    token: str
+    first: list[int]
+    again: list[int]
+    lang: str
+
+
+def moodle_round(
+    store: str | os.PathLike, now: datetime | None = None, *, call: Callable[..., object] | None = None
+) -> list[MoodleRound]:
+    """D259: for each plan with a Moodle key, what to read now. The list of its courses on Moodle
+    is read again once a day (`find_moodle_courses`; a course the student unlinked stays so); a
+    course linked and never planned from Moodle is read for the first time (one Moodle refused, or
+    whose reading stopped, again a day later: its files may be there now), and one planned and not
+    looked at for a day again. Moodle refusing the list leaves the courses already planned
+    to be looked at as before; the refusal is the next tap's to say."""
+    now = now or datetime.now(UTC)
+    out = []
+    for token in _store(store).tokens():
+        subscription = load_subscription(store, token)
+        if subscription is None or not moodle_key_view(subscription)["linked"]:
+            continue
+        listed = (subscription.options.get("moodle_list") or {}).get("at")
+        if not listed or now - datetime.fromisoformat(listed) >= MOODLE_FIND_EVERY:
+            with contextlib.suppress(ServiceError):
+                subscription = (
+                    update_subscription(
+                        store, token, lambda current: find_moodle_courses(current, call=call, now=now)
+                    )
+                    or subscription
+                )
+        plans = subscription.options.get("study_plans") or {}
+        linked = subscription.options.get("moodle_courses") or {}
+        reading = _readings(store, token)
+        first = [
+            index
+            for index, name in enumerate(topic_courses(subscription))
+            if course_key(name) in linked
+            and not plans.get(course_key(name))
+            and _moodle_waits(reading.get(course_key(name)), now)
+        ]
+        again = moodle_due(subscription, now)
+        if first or again:
+            lang = str(subscription.options.get("lang") or current_language())
+            out.append(MoodleRound(token, first, again, lang))
+    return out
+
+
+def _moodle_waits(row: dict | None, now: datetime) -> bool:
+    """D259: a course never read, or one Moodle refused (nothing there yet) or whose reading
+    stopped, a day ago or more; not one being read."""
+    if row is None:
+        return True
+    at = datetime.fromisoformat(row["at"]) if row.get("at") else now
+    state = _reading_state(row, now) or {}
+    return (bool(row.get("error")) or bool(state.get("stopped"))) and now - at >= MOODLE_FIND_EVERY
+
+
+def moodle_last_look(subscription: Subscription) -> str:
+    """D259: when the courses planned from Moodle were last looked at, in words ("" for never)."""
+    plans = subscription.options.get("study_plans") or {}
+    linked = subscription.options.get("moodle_courses") or {}
+    seen = [
+        datetime.fromisoformat(v)
+        for key, plan in plans.items()
+        if key in linked
+        for v in ((plan or {}).get("read"), (plan or {}).get("checked"))
+        if v
+    ]
+    if not seen:
+        return ""
+    when = max(seen).astimezone(_zone(subscription.options["tz"]))
+    return _("{day}, {time}", day=format_date(when.date(), "day_month"), time=when.strftime("%H:%M"))
 
 
 def queue_moodle_course(store: str | os.PathLike, token: str, index: int, now: datetime) -> None:

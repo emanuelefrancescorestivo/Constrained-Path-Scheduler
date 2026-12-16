@@ -5003,4 +5003,8 @@ MESSAGES: dict[str, str] = {
     # D258: the review as a game's screen
     "Hint": "Aiutino",
     "{n} in a row": "{n} di fila",
+    # D259: Moodle on its own
+    "It looks at your courses on Moodle on its own once a day, the app open or not: a new course or new files go into your plan.": "Guarda da sola i tuoi corsi su Moodle una volta al giorno, con l'app aperta o no: un corso nuovo o file nuovi entrano nel tuo piano.",
+    "Last looked at: {when}.": "Ultima volta: {when}.",
+    "{day}, {time}": "{day}, {time}",
 }

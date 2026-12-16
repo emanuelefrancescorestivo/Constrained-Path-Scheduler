@@ -9986,3 +9986,28 @@ shows the answer's first words in full, which gives a short answer away whole.
 **Disclosed.** A hint does not change the grade or the schedule: the student grades the recall as before. The bar
 of how far through counts the day's answers against those left, so on a course's or a week's cards it counts the
 day's other answers too. Checked in Chromium at 393 px and 1280 px.
+
+## D259. Moodle on its own (2026-12-16)
+
+The owner: "streamlining automatic retrieval from Moodle"; after the presentation, "while you wait, work on automatic
+Moodle".
+
+**Chosen.** Every hour the server goes through the plans with a Moodle key, the app open or not:
+- once a day it reads the list of the student's courses on Moodle again (one call); a course enrolled in later, the
+  next semester's, is linked to the plan's course of the same name (D211) and read;
+- a course linked and never planned is read for the first time; one Moodle refused (nothing there yet) or whose
+  reading stopped, again a day later;
+- a course planned from Moodle and not looked at for a day is looked at again (D214, which waited for the student
+  to open Today or Courses; that look stays too): only a course whose files changed is planned again.
+The courses go into the queue the pages already follow (D215), one plan at a time, each in its plan's language.
+A course the student unlinked is remembered and never linked again by its name; linking it by hand lifts that.
+Connections says it ("It looks at your courses on Moodle on its own once a day, the app open or not") and when it last
+looked.
+
+**Rejected.** Making a new file's flashcards on the same round: cards are made by a model and cost money (D248), so
+they stay a student's tap until the owner chooses a budget for doing it on its own. Reading at night only: the round
+goes by each course's last look, so the load spreads over the day by itself.
+
+**Disclosed.** A key Moodle stops accepting is not said by the round: the courses already planned keep their plan,
+and the next tap says the refusal. The round runs where Moodle is read in the background (`cps web`), not in tests'
+apps, which read inline and run it by hand.

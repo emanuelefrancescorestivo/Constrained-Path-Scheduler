@@ -4,6 +4,9 @@
 
 ### Added
 
+- Moodle on its own: once a day, the app open or not, the server finds a student's new courses on Moodle,
+  links and reads them, and looks at the planned ones again; an unlinked course stays unlinked; Connections
+  says when it last looked (DECISIONS.md D259).
 - Match, the first mini-game: pair six of a course's cards with their answers against the clock, a best time
   per course; no points and no change to when the cards come back (DECISIONS.md D257).
 - A course's document uploaded on its page: its text for flashcards and the tutor, a program's topics on the
