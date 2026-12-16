@@ -2295,6 +2295,10 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
     background-size: 150% 100%;
     -webkit-background-clip: text; background-clip: text; color: transparent;
     animation: sheen 16s ease-in-out infinite alternate;
+    /* AUDIT 185: the colour is painted inside the heading's box only, and at a line height of 1.02
+       a "y" or a "g" of the last line reaches below it: its tail was cut. The box reaches 0.2 em
+       further down and up, the same taken back from its margins, so nothing else moves. */
+    padding-block: 0.2em; margin-block: -0.2em;
   }
 }
 @keyframes sheen { to { background-position: 100% 0; } }

@@ -1858,3 +1858,9 @@ deck's pictures: a recap card said Algebra +3, Analysis +3, total +5. Each cours
 the answers, were rounded on their own. Status: fixed: they are rounded together, by the largest remainders, so they
 add up to the day's (`_rounded_parts`); a test adds them up.
 
+**185. The front page's headline cut the tail of its "y".** Found on 2026-12-16 from the owner's screenshot ("the y
+is cut off"). The headline takes the field's colours through `background-clip: text`, which paints inside the
+heading's box only; at a line height of 1.02 the descenders of its last line ("your") reach below that box and were
+left unpainted. Status: fixed: the box reaches 0.2 em further down and up, taken back from its margins, so the words
+below stay where they were. Checked in Chromium at 393 px and 1280 px, in English and Italian.
+
