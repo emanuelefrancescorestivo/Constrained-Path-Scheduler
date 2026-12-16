@@ -9890,3 +9890,24 @@ definitions, earn points and share; for longer sessions we already have the arch
 is one tap). Keeping the widget as a choice beside the strip (two ways to show the same count).
 
 **Disclosed.** Checked in Chromium at 390 and 1280 px.
+
+
+## D255. Margins and layout, the same on every page (2026-12-16)
+
+The owner, with screenshots of Today and You on a phone: "padding ugly, top bar ugly"; then "margins everywhere and
+layout first". Measured in Chromium at 393 px on ten pages, in Spark and in Sky: every page's title and cards stood
+10 px from the screen's edge (D250) but Today's, at 20 and 16; the top bar was a band of white glass across the sky
+at the top of every page; a fold's head in a card added 12 px above and below it to the card's own padding.
+
+**Chosen.**
+- Today on a phone at the same 10 px as the other pages, its greeting in line with their titles.
+- Over a sky, the top bar is the sky itself at the top of the page and becomes its glass once the page moves under
+  it, as the plain themes' bar already did (D37); where scroll-driven animations do not exist, it keeps its glass.
+- A fold's head inside a card keeps no margin at the card's edges: "› Change", "Add a link" and "6 weeks done" sit in
+  the card's padding alone (the weeks done went from 122 to 48 px high).
+
+**Rejected.** Wider margins on every page instead (D250's 10 px was the owner's own ask). Hiding the top bar while
+scrolling (it holds the + and the mascot, used at any point of a page).
+
+**Disclosed.** Checked in Chromium at 393 and 1280 px, in Spark and Sky; not on an iPhone, whose Safari has
+scroll-driven animations only from version 26.

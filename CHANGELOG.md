@@ -9,6 +9,8 @@
 
 ### Changed
 
+- The same margins on every page, Today's included; over a sky the top bar is clear at the top of the page; a
+  fold in a card no longer adds space at its edges (DECISIONS.md D255).
 - The cards to review are the first thing on Today, one tap from the review; no tip between one card and the
   next; a part of a course's plan that goes on for weeks is one row; the Moodle guide names the courses on Moodle
   that are not in the plan; the day's recap can be put on a photo of your own (DECISIONS.md D254).

@@ -8056,3 +8056,34 @@ html:not(.can-point) [data-point-start] { display: none; }
 .recap-photo[hidden] { display: none; }
 .recap-card figcaption { display: grid; gap: 6px; justify-items: center; }
 .cards-recap { margin: 8px 0 0; }
+
+/* -- D255: margins and layout, the same on every page ---------------------------------------------
+   The owner, 2026-12-13, with screenshots of Today and You on a phone: "padding ugly, top bar ugly";
+   2026-12-16: "margins everywhere and layout first". */
+/* The top bar over a sky (D222's header, or the whole page's) is the sky itself at the top of the
+   page and becomes its glass as the page moves under it: glass from the top (AUDIT 68) drew a white
+   band across the sky. Where scroll-driven animations do not exist, or the page does not scroll,
+   the bar keeps its glass, as before. */
+@supports (animation-timeline: scroll()) {
+  :root body[data-sky] .topbar {
+    animation: bar-over-sky linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 28px;
+  }
+  @keyframes bar-over-sky {
+    from { background-color: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  }
+}
+/* A fold's head inside a card keeps no space of its own at the card's edges, over the card's
+   padding: "› Change" sat in 26 px more than the card's padding, a closed fold alone in a card was
+   twice as tall as its line ("Add a link", "8 weeks done"). */
+:is(.card, details.card) > summary:first-child, .card > details:first-child > summary { margin-top: 0; }
+details.card:not([open]) > summary, .card > details:last-child:not([open]) > summary { margin-bottom: 0; }
+.card.plan-past { padding: 0; }
+.plan-past > summary { margin: 0; }
+@media (max-width: 520px) {
+  /* Today on a phone at the same 10 px from the screen's edge as every other page (D250), its
+     greeting in line with the other pages' titles. */
+  .plan[data-tab="today"] .panel { padding: 14px 10px 40px; }
+  .hello { margin-inline: 0; }
+}
