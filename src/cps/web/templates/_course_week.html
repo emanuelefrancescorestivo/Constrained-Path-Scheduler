@@ -22,6 +22,9 @@
       {% if s.overview %}<p>{{ s.overview | maths }}</p>{% endif %}
       {% if s.points %}<ul class="week-points">{% for p in s.points %}<li>{{ p | maths }}</li>{% endfor %}</ul>{% endif %}
       {% if s.words %}<dl class="week-words">{% for x in s.words %}<dt>{{ x.term | maths_inline }}</dt><dd>{{ x.meaning | maths_inline }}</dd>{% endfor %}</dl>{% endif %}
+      {# D273: what makes the week memorable, from its files, and its quiz in one tap. #}
+      {% if s.curiosities %}<p class="week-summary-head">{{ lucide('lightbulb') }} {{ _("Did you know?") }}</p><ul class="week-points week-curiosities">{% for c in s.curiosities %}<li>{{ c | maths }}</li>{% endfor %}</ul>{% endif %}
+      {% if s.quiz %}<p><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/play/quiz?course={{ v.course | urlencode }}">{{ lucide('list-checks') }} {{ _n("The week's quiz: {n} question", "The week's quiz: {n} questions", s.quiz | length) }}</a></p>{% endif %}
       <p class="hint">{{ _("Written by AI from this week's files on Moodle: check it against them.") }}{% if s.cards %} {{ _n("{n} card made from them is in your deck.", "{n} cards made from them are in your deck.", s.cards) }}{% endif %}</p>
     </section>
     {% elif s and s.cards %}<p class="hint">{{ _n("{n} card made from this week's files on Moodle is in your deck.", "{n} cards made from this week's files on Moodle are in your deck.", s.cards) }}</p>

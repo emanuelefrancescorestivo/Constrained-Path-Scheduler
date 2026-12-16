@@ -1291,6 +1291,8 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 /* The owner ("too blocky, divide them"): You's links in small groups, two side by side on a laptop. */
 .you-groups { display: grid; gap: 0 16px; }
 .you-group > .card { margin-bottom: 0; }
+/* AUDIT 196 (the owner: "you really have a problem with padding"): each group's title clear of its card. */
+.you-group > h2.section { margin: 26px 4px 10px; }
 @media (min-width: 900px) { .you-groups { grid-template-columns: 1fr 1fr; align-items: start; } }
 .you-list a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none !important; width: 100%; }
 .you-list .grow { min-width: 0; }

@@ -13097,13 +13097,19 @@ def finish_truth(
 
 
 def _finish_scored(
-    subscription: Subscription, game: str, course: str, right: int, rounds: int, seconds: float
+    subscription: Subscription,
+    game: str,
+    course: str,
+    right: int,
+    rounds: int,
+    seconds: float,
+    least: int = TRUTH_ROUNDS,
 ) -> tuple[Subscription, dict]:
     """A round of a game scored by answers right then time (D261, D264), kept as the course's
     best when better."""
     if not course.strip():
         raise InvalidInput(_("choose a course to play"))
-    if rounds != TRUTH_ROUNDS or not (0 <= right <= rounds) or not (0 < seconds < 3600):
+    if not (least <= rounds <= TRUTH_ROUNDS) or not (0 <= right <= rounds) or not (0 < seconds < 3600):
         raise InvalidInput(_("this round could not be counted"))
     games = dict(subscription.options.get("games") or {})
     truth = dict(games.get(game) or {})
@@ -13150,14 +13156,18 @@ def quiz_view(
     for c in every:
         by_course.setdefault(c.course, []).append(c)
     playable = {name: _match_usable(cs) for name, cs in by_course.items()}
+    # D273: the questions the model wrote from a week's files, the latest weeks first, for each course.
+    written = {name: _week_questions(store, subscription, name) for name in topic_courses(subscription)}
     courses = [name for name, cs in playable.items() if len(cs) >= QUIZ_OPTIONS]
+    courses += [name for name, qs in written.items() if len(qs) >= QUIZ_LEAST and name not in courses]
     chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
     chosen = chosen or (courses[0] if courses else "")
     pool = list(playable.get(chosen, []))
     rng = random.Random(secrets.randbits(64))
     rng.shuffle(pool)
-    rounds = []
-    for i in range(TRUTH_ROUNDS if len(pool) >= QUIZ_OPTIONS else 0):
+    rounds = list(written.get(chosen, []))[:TRUTH_ROUNDS]
+    rng.shuffle(rounds)
+    for i in range(TRUTH_ROUNDS - len(rounds) if len(pool) >= QUIZ_OPTIONS else 0):
         card = pool[i % len(pool)]
         others = [c for c in pool if c.id != card.id]
         if kind == "mix" and rng.random() < 0.5:
@@ -13189,14 +13199,28 @@ def quiz_view(
     }
 
 
+QUIZ_LEAST = 4  # D273: the model's questions of a course that make a round on their own
+
+
+def _week_questions(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:
+    """D273: a course's questions written by the model from its weeks' files, as rounds of Quiz, the
+    latest week's first; each knows why its answer is right."""
+    out = []
+    for _week, summary in sorted(week_summaries(store, subscription, course).items(), reverse=True):
+        for q in summary.get("quiz") or ():
+            options = [{"text": text, "right": i == q["answer"]} for i, text in enumerate(q["options"])]
+            out.append({"kind": "quiz", "front": q["question"], "options": options, "back": q["why"], "ai": True})
+    return out
+
+
 def finish_quiz(
     subscription: Subscription, kind: str, course: str, right: int, rounds: int, seconds: float
 ) -> tuple[Subscription, dict]:
     """A round of Quiz or Mix played (D264), kept as the course's best when it has more right, or as
-    many in less time."""
+    many in less time. D273: a round of the model's questions alone may be shorter than ten."""
     if kind not in QUIZ_KINDS:
         raise InvalidInput(_("this round could not be counted"))
-    return _finish_scored(subscription, kind, course, right, rounds, seconds)
+    return _finish_scored(subscription, kind, course, right, rounds, seconds, least=QUIZ_LEAST)
 
 
 def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
@@ -13998,7 +14022,7 @@ def study_on_its_own(
     label = _("week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
     # The week's summary: a classmate's of the same files, or one call (for a student who said yes).
     summary_key = str(before.get("summary") or "")
-    writer = (summary_model or _ai.plan_from_env()) if consents else None
+    writer = (summary_model or _ai.class_from_env()) if consents else None  # D272: the strongest
     summarised = False
     system, prompt = _ai.summary_prompt(materials["text"], language, course, label)
     key = _summary_key(system, sign)
@@ -14040,7 +14064,7 @@ def study_on_its_own(
             use_ai=True,
             chosen=files,
             now=now,
-            provider=cards_model,
+            provider=cards_model or _ai.class_from_env(),  # D272: made once a class, by the strongest
             feature="auto-cards",
             cap=cap,
         )
@@ -14130,6 +14154,8 @@ def week_summary(store: str | os.PathLike, subscription: Subscription, course: s
         "overview": (kept or {}).get("overview", ""),
         "points": (kept or {}).get("points", []),
         "words": (kept or {}).get("words", []),
+        "quiz": (kept or {}).get("quiz", []),  # D273
+        "curiosities": (kept or {}).get("curiosities", []),  # D273
         "cards": int(entry.get("cards") or 0),
         "week": week,
     }
