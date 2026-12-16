@@ -27,11 +27,12 @@ def test_only_the_explaining_pages_move_with_the_scroll():
     tied = [sel for sel, body in _rules() if re.search(r"(animation|view)-timeline\s*:\s*(?!none)", body)]
     assert tied
     for selector in tied:
-        if selector == ".topbar":
-            # The top bar's colour comes in as the page scrolls under it (D37): a colour,
-            # nothing that moves.
-            frames = re.search(r"@keyframes bar-solid\s*\{(.*?)\}\s*\}", PLAIN, flags=re.S).group(1)
-            assert "transform" not in frames and "translate" not in frames
+        if selector.endswith(".topbar"):
+            # The top bar's colour comes in as the page scrolls under it (D37), over a sky too
+            # (D255): a colour, its glass, nothing that moves.
+            for name in ("bar-solid", "bar-over-sky"):
+                frames = re.search(rf"@keyframes {name}\s*\{{(.*?)\}}\s*\}}", PLAIN, flags=re.S).group(1)
+                assert "transform" not in frames and "translate" not in frames, name
             continue
         assert any(name in selector for name in EXPLAINING), selector
         assert ':root:not([data-motion="reduce"])' in selector, selector
