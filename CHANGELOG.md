@@ -121,6 +121,8 @@
 
 ### Fixed
 
+- The front page's words keep their margin on a phone, its pictures of the app are the current app's, and
+  less empty space parts them from the story; Today's "Edit Today" in line with the greeting (AUDIT 183).
 - On a laptop the sidebar's head no longer jumps from the sky to its colour in the page's first lines of
   scrolling: it turns as the sky scrolls away (AUDIT 182).
 - A session of practice for a partial exam moved to another time disappeared from the plan; it now stays where it

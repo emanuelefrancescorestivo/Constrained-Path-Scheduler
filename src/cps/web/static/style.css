@@ -5721,7 +5721,7 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 /* D155: Edit Today. The button sits with the greeting; the list is a phone's settings, each
    widget a row with its switch. */
 .hello { position: relative; }
-.hello-edit { margin-top: 6px; }
+.hello-edit { margin-top: 6px; margin-left: -12px; }  /* its words in line with the greeting, not its padding */
 .widget-list > li { padding: 0; }
 .widget-list .widget-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; cursor: pointer; }
 .widget-list .widget-row .grow { flex: 1 1 auto; min-width: 0; }
@@ -8183,3 +8183,13 @@ main.site:has(.flashcard-full) { display: flex; flex-direction: column; min-heig
 .flashcard-full .flash-grades { margin-top: auto; }
 body:has(.flashcard-full) .garden { display: none; }
 .flashcard-full .flash-answer[open]::details-content { flex: 1; display: flex; flex-direction: column; }
+
+/* -- AUDIT 183: the front page's margins ---------------------------------------------------------------
+   On a phone the app's pages sit 10 px from the screen's edge because their words are inside cards
+   with 14 px of their own; the front page's words are not, and stood 10 px from the edge. And a
+   tall empty band (the hero's 96 px and the story's 72 px) parted the pictures' caption from the story. */
+main.site.home .hero { padding-bottom: 32px; }
+@media (max-width: 520px) {
+  main.site.home { padding-inline: 20px; }
+  main.site.home .hero { padding-bottom: 16px; }
+}

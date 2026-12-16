@@ -1846,3 +1846,10 @@ head, which until then kept the sidebar's colour, so a little scrolling turned i
 Status: fixed: over a sky the top bar turns over 96 px, and the sidebar's head over 240 px, about the sky's band,
 into the sidebar's colour. Checked in Chromium at 1280 px; a test reads the two ranges.
 
+**183. On a phone the front page's words stood 10 px from the screen's edge.** Found on 2026-12-16 when the owner
+asked to fix the front page's padding. The phones' margins of the app's pages (10 px to a card, 14 px inside it) were
+written for every page, the front page's too, whose words are not in cards; and its pictures' caption sat 168 px
+above the story. Status: fixed: the front page keeps 20 px on a phone, and the hero's foot is 32 px (16 px on a phone);
+its pictures were taken again from the current app (`benchmarks/landing_shots.mjs`), and Today's "Edit Today" stands in
+line with the greeting. Checked in Chromium at 393 px and 1280 px.
+
