@@ -121,6 +121,7 @@
 
 ### Fixed
 
+- The day's recap: each course's memory days add up to the day's total (AUDIT 184).
 - The front page's words keep their margin on a phone, its pictures of the app are the current app's, and
   less empty space parts them from the story; Today's "Edit Today" in line with the greeting (AUDIT 183).
 - On a laptop the sidebar's head no longer jumps from the sky to its colour in the page's first lines of

@@ -1853,3 +1853,8 @@ above the story. Status: fixed: the front page keeps 20 px on a phone, and the h
 its pictures were taken again from the current app (`benchmarks/landing_shots.mjs`), and Today's "Edit Today" stands in
 line with the greeting. Checked in Chromium at 393 px and 1280 px.
 
+**184. The day's recap: each course's memory days did not add up to the day's.** Found on 2026-12-16 while taking the
+deck's pictures: a recap card said Algebra +3, Analysis +3, total +5. Each course's days, and each course's share of
+the answers, were rounded on their own. Status: fixed: they are rounded together, by the largest remainders, so they
+add up to the day's (`_rounded_parts`); a test adds them up.
+

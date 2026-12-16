@@ -18194,6 +18194,17 @@ RECAP_FONTS = ("sans", "mono", "serif")
 RECAP_CURVE_LEAST = 3  # answers with a chance before the curve says something
 
 
+def _rounded_parts(values: Sequence[float]) -> list[int]:
+    """Whole numbers that add up to the rounded sum of `values`, each as close to its value as
+    that allows: largest remainders first (AUDIT 184)."""
+    total = round(sum(values))
+    parts = [math.floor(v) for v in values]
+    order = sorted(range(len(values)), key=lambda i: (-(values[i] - parts[i]), i))
+    for i in order[: max(0, total - sum(parts))]:
+        parts[i] += 1
+    return parts
+
+
 def day_recap(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
 ) -> dict:
@@ -18255,15 +18266,20 @@ def day_recap(
         c["added"] += r["added"]
     answers = len(rows)
     recalled = sum(r["recalled"] for r in rows)
+    ordered = sorted(by_course.items(), key=lambda kv: (-kv[1]["answers"], kv[0].casefold()))
+    # AUDIT 184: each course's days and share rounded so that they add up to the day's (+3 and +3
+    # under a total of +5 was each rounded on its own).
+    days = _rounded_parts([c["added"] for _name, c in ordered])
+    shares = _rounded_parts([100 * c["answers"] / answers for _name, c in ordered]) if answers else []
     courses = [
         {
             "course": name,
             "answers": c["answers"],
             "recalled": c["recalled"],
-            "added": round(c["added"]),
-            "share": round(100 * c["answers"] / answers) if answers else 0,
+            "added": days[i],
+            "share": shares[i] if answers else 0,
         }
-        for name, c in sorted(by_course.items(), key=lambda kv: (-kv[1]["answers"], kv[0].casefold()))
+        for i, (name, c) in enumerate(ordered)
     ]
     hard = [r for r in rows if r["recalled"] and r["chance"] is not None]
     hardest = min(hard, key=lambda r: r["chance"]) if hard else None
