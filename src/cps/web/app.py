@@ -4642,6 +4642,47 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="cards",
         )
 
+    # D257: Match, the first mini-game, from the student's own flashcards.
+    @app.get("/p/{token}/play/match", response_class=HTMLResponse)
+    def play_match(request: Request, token: str, course: str = "") -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.match_view(store, subscription, config.clock(), course=course[:200])
+        return page(request, "play_match.html", token=token, view=view, tab="courses")
+
+    @app.post("/p/{token}/play/match")
+    async def play_match_done(request: Request, token: str) -> Response:
+        """A round played: its score kept as the course's best when lower. Answered in JSON,
+        for the page's script (the game needs it)."""
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        form = await request.form(max_files=0, max_fields=6)
+        try:
+            course = str(form.get("course") or "")[:200]
+            seconds = float(str(form.get("seconds") or 0))
+            mistakes = int(str(form.get("mistakes") or 0))
+            pairs = int(str(form.get("pairs") or 0))
+        except ValueError:
+            return JSONResponse({"message": "not a round"}, 400)
+        found: dict = {}
+
+        def done(current: service.Subscription) -> service.Subscription:
+            changed, result = service.finish_match(current, course, seconds, mistakes, pairs)
+            found.update(result)
+            return changed
+
+        try:
+            saved = service.update_subscription(store, token, done)
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        if saved is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        service.log_event(store, token, "match", "best" if found.get("new_best") else "played")
+        return JSONResponse(found)
+
     @app.get("/p/{token}/cards/make", response_class=HTMLResponse)
     def cards_make(
         request: Request,

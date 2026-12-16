@@ -45,6 +45,7 @@ import html as _html
 import json
 import math
 import os
+import random
 import re
 import secrets
 import sqlite3
@@ -12816,6 +12817,101 @@ def _card_groups(cards: list[flashcards.Card], now: datetime, zone: ZoneInfo) ->
         }
         for g in ordered
     ]
+
+
+# D257 (the owner, 2026-12-16: "test themselves as a mini-game, maybe we can make more mini-games!"):
+# Match, the first mini-game. Up to MATCH_PAIRS of the student's own flashcards, their questions and
+# answers shuffled in two columns, to pair against the clock; a wrong pair adds MATCH_PENALTY seconds.
+# Cards already reviewed come first (a game of what was learned), new ones fill in; a side longer than
+# MATCH_SIDE_MOST characters is no tile. A round needs MATCH_LEAST pairs. Pairing an answer seen beside
+# others is recognition, not recall: a round changes no card's memory, and gives no points (the league
+# counts recall and sessions, D249, D158); its best time per course is kept.
+MATCH_PAIRS = 6
+MATCH_LEAST = 3
+MATCH_SIDE_MOST = 90
+MATCH_PENALTY = 5.0
+
+
+def _match_usable(cards: Sequence[flashcards.Card]) -> list[flashcards.Card]:
+    """The cards a round of Match can show: both sides short enough for a tile, each answer once."""
+    out, backs, fronts = [], set(), set()
+    for c in cards:
+        front, back = " ".join(c.front.split()), " ".join(c.back.split())
+        if not front or not back or len(front) > MATCH_SIDE_MOST or len(back) > MATCH_SIDE_MOST:
+            continue
+        if back.casefold() in backs or front.casefold() in fronts:
+            continue
+        backs.add(back.casefold())
+        fronts.add(front.casefold())
+        out.append(c)
+    return out
+
+
+def match_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
+) -> dict:
+    """A round of Match (D257): the courses with enough cards to play, the one chosen (the first
+    when none is), its tiles in two shuffled columns, each tile's pair a random key, and the best
+    time on it so far."""
+    now = now or datetime.now(UTC)
+    every = flashcards.of(_store(store), subscription.token)
+    by_course: dict[str, list[flashcards.Card]] = {}
+    for c in every:
+        by_course.setdefault(c.course, []).append(c)
+    playable = {name: _match_usable(cs) for name, cs in by_course.items()}
+    courses = [name for name, cs in playable.items() if len(cs) >= MATCH_LEAST]
+    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
+    chosen = chosen or (courses[0] if courses else "")
+    pool = playable.get(chosen, [])
+    rng = random.Random(secrets.randbits(64))
+    seen = [c for c in pool if c.reps]
+    rng.shuffle(seen)
+    fresh = [c for c in pool if not c.reps]
+    rng.shuffle(fresh)
+    picked = (seen + fresh)[:MATCH_PAIRS]
+    keys = [secrets.token_hex(4) for _ in picked]
+    fronts = [{"key": k, "text": c.front} for k, c in zip(keys, picked, strict=True)]
+    backs = [{"key": k, "text": c.back} for k, c in zip(keys, picked, strict=True)]
+    rng.shuffle(fronts)
+    rng.shuffle(backs)
+    games = (subscription.options.get("games") or {}).get("match") or {}
+    best = (games.get(course_key(chosen)) or {}).get("best") if chosen else None
+    return {
+        "course": chosen,
+        "courses": courses,
+        "fronts": fronts,
+        "backs": backs,
+        "pairs": len(picked),
+        "ready": len(picked) >= MATCH_LEAST,
+        "best": best,
+        "penalty": MATCH_PENALTY,
+        "least": MATCH_LEAST,
+    }
+
+
+def finish_match(
+    subscription: Subscription, course: str, seconds: float, mistakes: int, pairs: int
+) -> tuple[Subscription, dict]:
+    """A round of Match played (D257): its score, the seconds plus MATCH_PENALTY a wrong pair, kept
+    as the course's best when lower; the rounds played counted. Returns the plan and the score, the
+    best and whether it is a new one."""
+    if not course.strip():
+        raise InvalidInput(_("choose a course to play"))
+    if not (MATCH_LEAST <= pairs <= MATCH_PAIRS) or not (0 < seconds < 3600) or not (0 <= mistakes < 1000):
+        raise InvalidInput(_("this round could not be counted"))
+    score = round(seconds + MATCH_PENALTY * mistakes, 1)
+    games = dict(subscription.options.get("games") or {})
+    match = dict(games.get("match") or {})
+    key = course_key(course)
+    entry = dict(match.get(key) or {})
+    before = entry.get("best")
+    new_best = before is None or score < float(before)
+    entry["best"] = score if before is None or new_best else float(before)
+    entry["played"] = int(entry.get("played", 0)) + 1
+    match[key] = entry
+    games["match"] = match
+    changed = replace(subscription, options={**subscription.options, "games": games})
+    return changed, {"score": score, "best": entry["best"], "new_best": new_best, "played": entry["played"]}
 
 
 def cards_view(
