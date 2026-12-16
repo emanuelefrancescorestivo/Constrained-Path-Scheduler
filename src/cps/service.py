@@ -19714,15 +19714,109 @@ def _keep_texts(
     items: Sequence[str],
     now: datetime,
 ) -> None:
-    """The text of a course's files, in place of what was read before (D208)."""
+    """The text of a course's files, in place of what was read before (D208); a document the
+    student uploaded (D256, its item `DOCUMENT_ITEM`...) stays."""
     at = now.astimezone(UTC).isoformat(timespec="seconds")
     with _store(store).connection() as db:
-        db.execute("DELETE FROM course_texts WHERE token = ? AND course = ?", (token, course))
+        db.execute(
+            "DELETE FROM course_texts WHERE token = ? AND course = ? AND item NOT LIKE ?",
+            (token, course, DOCUMENT_ITEM + "%"),
+        )
         db.executemany(
             "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
             [(token, course, item, r.title, r.week, r.text, at) for r, item in zip(read, items, strict=True)],
         )
+
+
+# D256 (the owner, 2026-12-12: "where there is no syllabus, as for Ethics and Philosophy of AI, one
+# should be able to upload a document with the course's structure and materials"): a document of a
+# course uploaded on its page, its text kept with the course's files (`course_texts`, item
+# DOCUMENT_ITEM + a digest of its text), read for cards and by the tutor as they are; when it reads as
+# a program (a content section, or a schedule by week, lecture or date, DOCUMENT_TOPICS_LEAST rows or
+# more), its topics placed on the course's weeks, unless the course has topics given another way.
+DOCUMENT_ITEM = "upload:"
+DOCUMENT_TOPICS_LEAST = 3
+DOCUMENTS_MOST = 10  # documents kept for one course
+
+
+def course_documents(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:
+    """The documents uploaded for a course (D256): each one's id, name, length and day."""
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT item, title, length(text), read FROM course_texts WHERE token = ? AND course = ? "
+            "AND item LIKE ? ORDER BY rowid",
+            (subscription.token, course_key(course), DOCUMENT_ITEM + "%"),
+        ).fetchall()
+    return [{"id": i[len(DOCUMENT_ITEM) :], "title": t, "chars": n, "read": r} for i, t, n, r in rows]
+
+
+def add_course_document(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    index: int,
+    name: str,
+    data: bytes,
+    *,
+    now: datetime | None = None,
+) -> tuple[Subscription, dict]:
+    """A document of a course uploaded on its page (D256): its text read here and kept with the
+    course's files, the file itself not kept; and, when it reads as the course's program, its
+    topics on the course's weeks. Returns the plan, with the topics when they were taken, and
+    what was read: its name, its length, the topics taken, a note when only part was read."""
+    now = now or datetime.now(UTC)
+    course = _topic_course(subscription, index)
+    key = course_key(course)
+    title = " ".join(str(name or "").split())[:120] or _("Document")
+    text, note = notes_file_text(title, data)
+    text = text.strip()
+    if not text:
+        raise InvalidInput(_(_NOTES_ERRORS["empty"]))
+    kept = course_documents(store, subscription, course)
+    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+    if digest not in {d["id"] for d in kept} and len(kept) >= DOCUMENTS_MOST:
+        raise InvalidInput(_("A course keeps at most {n} documents: remove one first.", n=DOCUMENTS_MOST))
+    at = now.astimezone(UTC).isoformat(timespec="seconds")
+    with _store(store).connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (subscription.token, key, DOCUMENT_ITEM + digest, title, "course", text, at),
+        )
+    topics = 0
+    before = (subscription.options.get("topics") or {}).get(key) or {}
+    if not before.get("items") or before.get("source") == "document":
+        section = _syllabus.course_text(text[:TOPICS_TEXT_MOST])
+        found = _syllabus.read(section)
+        scheduled = sum(1 for t in found if t.week or t.lecture or t.day)
+        if len(found) >= DOCUMENT_TOPICS_LEAST and (section != text[:TOPICS_TEXT_MOST] or scheduled >= 2):
+            subscription = save_course_topics(store, subscription, index, section, share=False, now=now)
+            entry = dict((subscription.options.get("topics") or {}).get(key) or {})
+            if entry:
+                entry["source"] = "document"
+                subscription = replace(
+                    subscription,
+                    options={
+                        **subscription.options,
+                        "topics": {**subscription.options["topics"], key: entry},
+                    },
+                )
+                topics = len(entry.get("items") or ())
+    return subscription, {"title": title, "chars": len(text), "topics": topics, "note": note}
+
+
+def remove_course_document(
+    store: str | os.PathLike, subscription: Subscription, index: int, doc: str
+) -> bool:
+    """Take back a document uploaded for a course (D256); the topics read from it stay, as
+    pasted ones do, until changed on the topics page."""
+    course = _topic_course(subscription, index)
+    with _store(store).connection() as db:
+        gone = db.execute(
+            "DELETE FROM course_texts WHERE token = ? AND course = ? AND item = ?",
+            (subscription.token, course_key(course), DOCUMENT_ITEM + doc),
+        ).rowcount
+    return bool(gone)
 
 
 def course_texts(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:

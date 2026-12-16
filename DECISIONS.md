@@ -9919,3 +9919,27 @@ scrolling (it holds the + and the mascot, used at any point of a page).
 
 **Disclosed.** A page too short to scroll keeps the glass bar, as before. Checked in Chromium at 393 and 1280 px, in
 Spark and Sky; not on an iPhone, whose Safari has scroll-driven animations only from version 26.
+
+
+## D256. A course's document, uploaded on its page (2026-12-16)
+
+The owner: "on the courses' page, where there is no syllabus, as for Ethics and Philosophy of AI, one should be able to
+upload a document that contains the course's structure, its materials and so on."
+
+**Chosen.** On a course's page, under Material, "Upload a document": a PDF, Word, PowerPoint, OpenDocument or text file,
+read on the server as notes are (D134), the file itself not kept.
+- Its text is kept with the course's files read from Moodle (`course_texts`), so it is among the sources flashcards are
+  made from (D247) and what the tutor reads; reading the course from Moodle again keeps it.
+- When it reads as the course's program (a content section, or a schedule by week, lecture or date, three topics or
+  more), its topics go on the course's weeks and their sessions (D81), unless the course has topics given another way
+  (pasted, a classmate's, Moodle's): those are kept.
+- Each document is listed with its cards and "Remove"; a course keeps ten at most. When Moodle sent a course with
+  nothing to read (D214), its box offers the upload first.
+
+**Rejected.** Keeping the file (its text is what is used, and a file is a copy of the teacher's work on the server).
+A study plan written by the model from the document now (the Moodle path's, D208): a next step, once the pilot shows the
+rules' topics fall short.
+
+**Disclosed.** A program is told by the rules alone: a document that is not one keeps its text and changes no topics,
+and a program without weeks, lectures or a content heading is not recognised. A scan has no text and is refused.
+Checked in Chromium at 393 px.

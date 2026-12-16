@@ -4,6 +4,8 @@
 
 ### Added
 
+- A course's document uploaded on its page: its text for flashcards and the tutor, a program's topics on the
+  course's weeks (DECISIONS.md D256).
 - The day's recap: answers, recalled, memory days gained and the hardest recall, as six cards to share on a ground
   and in a lettering to choose (DECISIONS.md D252).
 

@@ -342,6 +342,8 @@ the same commit.
 - A quiz marked on a class (D253): two self-tests of its course in the four days before it, both choices; on the
   sample semester the recall a quiz finds rises from 0.953 to 0.978 for the same self-tests (`benchmarks/quiz_ready.py`,
   the model's estimate). Only a quiz marked on its class is prepared for; a presentation has no kind of its own.
+- A course's document (D256): a program is told by the rules alone (a content heading, or a schedule by week,
+  lecture or date); a document that is not one changes no topics; a scan has no text and is refused.
 - The front page in four languages (D193): the mode chosen rides in the address and is
   forgotten by the explaining pages.
 - Spanish everywhere (D201): 3,575 sentences, not written by a native speaker (the owner's to review), with

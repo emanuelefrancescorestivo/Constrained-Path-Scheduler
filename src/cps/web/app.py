@@ -3590,6 +3590,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         "moodle_off": "No longer linked to Moodle.",
         # D208
         "read": "Read from Moodle: the course's study plan is below.",
+        # D256
+        "document": "Document read: its text is with the course's files, for flashcards and the tutor.",
+        "document_topics": "Document read: its program is on your weeks, its text with the course's files.",
+        "document_off": "Document removed.",
     }
     # D174: a course's materials page.
     MATERIAL_NOTICES = {
@@ -3837,6 +3841,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             moodle_state=service.moodle_reading(store, subscription, view["course"], config.clock()),
             # D240: the course's room: its classmates, their questions and the tutor.
             room=service.course_room(store, subscription, view["course"], config.clock()),
+            documents=service.course_documents(store, subscription, view["course"]),  # D256
             tab="courses",
             exam_row=exam,
             values=values,
@@ -4184,6 +4189,55 @@ def create_app(config: Config | None = None) -> FastAPI:
         return page(
             request, "guide_moodle.html", token=token, guide=guide, moodle_key=guide["key"], tab="courses"
         )
+
+    @app.post("/p/{token}/courses/{index}/document", response_class=HTMLResponse)
+    async def course_document(request: Request, token: str, index: int) -> Response:
+        """D256: a document of the course uploaded on its page, read in memory: its text kept
+        with the course's files, never the file itself."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=1, max_fields=2)
+        upload = form.get("document")
+        if not isinstance(upload, UploadFile) or not upload.filename:
+            message = service.translate("Choose the document to upload.")
+            return course_page(request, subscription, index, 400, error=message)
+        name = upload.filename
+        data = await upload.read(service.NOTES_FILE_MOST + 1)
+        await upload.close()
+        found: dict = {}
+
+        def add(current: service.Subscription) -> service.Subscription:
+            changed, summary = service.add_course_document(
+                store, current, index, name, data, now=config.clock()
+            )
+            found.update(summary)
+            return changed
+
+        try:
+            saved = service.update_subscription(store, token, add)
+        except service.ServiceError as error:
+            return course_page(request, subscription, index, 400, error=str(error))
+        if saved is None:
+            return missing(request)
+        service.log_event(store, token, "document", "topics" if found.get("topics") else "text")
+        done = "document_topics" if found.get("topics") else "document"
+        return RedirectResponse(f"/p/{token}/courses/{index}?saved={done}#material", 303)
+
+    @app.post("/p/{token}/courses/{index}/document/{doc}/delete")
+    async def course_document_delete(request: Request, token: str, index: int, doc: str) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        try:
+            service.remove_course_document(store, subscription, index, doc[:40])
+        except service.ServiceError:
+            return missing(request)
+        return RedirectResponse(f"/p/{token}/courses/{index}?saved=document_off#material", 303)
 
     @app.get("/p/{token}/courses/{index}", response_class=HTMLResponse)
     def course(request: Request, token: str, index: int, saved: str = "") -> HTMLResponse:
