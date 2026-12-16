@@ -158,6 +158,15 @@ class InvalidInput(ServiceError):
     code = "invalid_input"
 
 
+class MoodleNothing(InvalidInput):
+    """A course on Moodle with nothing to read (D214), with what it held by kind (`kinds`), so
+    that its sentence is written in the language of whoever reads it later (AUDIT 180)."""
+
+    def __init__(self, kinds: Mapping[str, int]) -> None:
+        self.kinds = dict(kinds)
+        super().__init__(_moodle_nothing(self.kinds))
+
+
 class InvalidCalendar(ServiceError):
     code = "invalid_calendar"
 
@@ -19792,9 +19801,37 @@ def queue_moodle_course(store: str | os.PathLike, token: str, index: int, now: d
     _set_reading(store, token, key, {"done": -1, "total": 0, "at": at})
 
 
+# AUDIT 180: why a course could not be read is kept with the course and shown for days, in
+# whatever language its page is read in then; a refusal the app words itself is kept as what
+# happened, not as a sentence, and worded when shown (`_refusal_words`). A refusal Moodle or the
+# network gave is kept as it was said.
+_REFUSAL_STOPPED = "cps:stopped"
+_REFUSAL_NOTHING = "cps:nothing "
+
+
+def moodle_refusal(error: ServiceError) -> str:
+    """How a refusal to read a course is kept (`keep_moodle_refusal`)."""
+    if isinstance(error, MoodleNothing):
+        return _REFUSAL_NOTHING + json.dumps(error.kinds)  # in Moodle's order, which breaks ties
+    return str(error)
+
+
+def _refusal_words(kept: str) -> str:
+    """A kept refusal in the reader's language (AUDIT 180)."""
+    if kept == _REFUSAL_STOPPED:
+        return _("The reading stopped: read it again.")
+    if kept.startswith(_REFUSAL_NOTHING):
+        try:
+            kinds = json.loads(kept[len(_REFUSAL_NOTHING) :])
+        except ValueError:
+            kinds = {}
+        return _moodle_nothing({str(k): int(v) for k, v in kinds.items()} if isinstance(kinds, dict) else {})
+    return kept
+
+
 def moodle_stopped(store: str | os.PathLike, token: str, index: int, now: datetime) -> None:
     """D215: a reading that failed for a reason of the server's own, said on the course."""
-    keep_moodle_refusal(store, token, index, _("The reading stopped: read it again."), now)
+    keep_moodle_refusal(store, token, index, _REFUSAL_STOPPED, now)
 
 
 def keep_moodle_refusal(store: str | os.PathLike, token: str, index: int, words: str, now: datetime) -> None:
@@ -19898,7 +19935,7 @@ def read_moodle_course(
         raise InvalidInput(str(exc)) from exc
     found = _studyplan.sections(contents, site)
     if not any(sec.activities for sec in found):
-        raise InvalidInput(_moodle_nothing(_studyplan.inventory(contents)))
+        raise MoodleNothing(_studyplan.inventory(contents))
     sign = _moodle_sign(found)
     stamp = now.astimezone(UTC).isoformat(timespec="seconds")
     plans_before = subscription.options.get("study_plans") or {}
@@ -20193,7 +20230,7 @@ def read_moodle_files(
         )
     except ServiceError as error:
         at = clock().astimezone(UTC).isoformat(timespec="seconds")
-        _set_reading(store, token, key, {"error": str(error), "at": at})
+        _set_reading(store, token, key, {"error": moodle_refusal(error), "at": at})
         return None
     _merge_moodle_read(store, token, read)
     _set_reading(store, token, key, None)
@@ -20206,7 +20243,7 @@ def _reading_state(state: dict | None, now: datetime) -> dict | None:
     at = datetime.fromisoformat(state["at"]) if state.get("at") else now
     if state.get("error"):
         return {
-            "error": state["error"],
+            "error": _refusal_words(state["error"]),
             "done": 0,
             "total": 0,
             "stopped": False,

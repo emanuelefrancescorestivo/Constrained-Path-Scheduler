@@ -111,6 +111,8 @@
 
 - A session of practice for a partial exam moved to another time disappeared from the plan; it now stays where it
   was put (AUDIT.md item 179).
+- Why a course could not be read from Moodle is shown in the page's language, not the one it was read in
+  (AUDIT.md item 180).
 - A card's first heading no longer sits 40 px under its top on four parts of Settings (AUDIT.md item 178).
 - The notes page frees its field at once after each line (AUDIT.md item 168).
 - The calendar no longer freezes at each new week or view: its labels are measured all at once (AUDIT.md item 169).

@@ -3866,7 +3866,9 @@ def create_app(config: Config | None = None) -> FastAPI:
                 )
             except service.ServiceError as error:
                 if not again:
-                    service.keep_moodle_refusal(store, token, index, str(error), config.clock())
+                    service.keep_moodle_refusal(
+                        store, token, index, service.moodle_refusal(error), config.clock()
+                    )
                 return
             if summary["pending"]:
                 service.read_moodle_files(

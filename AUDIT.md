@@ -1824,3 +1824,12 @@ plan, so the session vanished from both places, and its practice was planned aga
 practice is kept under a partial exam's key or a quiz's, as under a course's; a test moves one on the sample semester
 and finds it where it was put (it failed before the fix).
 
+**180. Why a course could not be read from Moodle was shown in the language it was read in.** Found on 2026-12-12 from
+the owner's screenshot of a course page in Italian: "Moodle a envoyé ce cours avec 1 activité et aucun fichier de cours
+dedans : forums." The refusal (D214) was kept with the course as a sentence, worded in the language of the request
+that queued the reading, and shown in it for as long as the course stayed unread, whatever the page's language then.
+Status: fixed: a refusal the app words itself (a course with nothing to read, a reading stopped) is kept as what
+happened (Moodle's kinds of activity, in Moodle's order) and worded when the page is shown; one Moodle or the network
+gave is kept as it was said. A test keeps one while reading in French and reads it in Italian. A refusal kept before
+the fix stays as it was until the course is read again.
+

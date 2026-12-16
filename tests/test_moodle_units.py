@@ -244,6 +244,25 @@ def test_a_course_with_nothing_to_read_says_what_moodle_sent_and_stays_on_the_co
         assert said in courses
     with service.use("fr"):
         assert "Moodle a envoyé ce cours vide" in service._moodle_nothing({})
+    # AUDIT 180: kept while the reading ran in French, it is said in the language of whoever reads
+    # the course later: the owner's Italian page showed it in French.
+    with service.use("fr"):
+        kept = service.moodle_refusal(service.MoodleNothing({"forum": 1}))
+        service.keep_moodle_refusal(tmp_path, token, analysis, kept, NOW)
+    with service.use("it"):
+        state = service.moodle_reading(
+            tmp_path, service.load_subscription(tmp_path, token), "Analysis 3", NOW
+        )
+        assert state is not None and state["error"] == service._moodle_nothing({"forum": 1})
+        assert "Moodle a envoyé" not in state["error"] and state["error"].startswith("Moodle ha")
+    service.moodle_stopped(tmp_path, token, analysis, NOW)
+    with service.use("it"):
+        state = service.moodle_reading(
+            tmp_path, service.load_subscription(tmp_path, token), "Analysis 3", NOW
+        )
+        assert state is not None and state["error"] == service.translate(
+            "The reading stopped: read it again."
+        )
 
 
 def test_a_course_planned_from_moodle_is_looked_at_again_once_a_day(tmp_path):
