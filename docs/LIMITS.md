@@ -404,7 +404,14 @@ the same commit.
   guessed starting state) beside a pass, not a mark; checked in Chromium only, with a plan whose
   clock stood after its exams: no demo student has an exam behind them yet.
 - A class's link (D104) matches courses by the words of their names, as a program's are; checked in
-  Chromium only. Whether whole classes join this way is for the pilot.
+  Chromium only. Whether whole classes join this way is for the pilot. Since D285 an opening counts
+  unless the browser says it is a chat app fetching a preview (WhatsApp, Telegram and a few others,
+  by name only); a plan started from a link before D285 is not counted as the link's; Today offers
+  the invitation only while the feed is thin.
+- The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
+  pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the
+  demo or before the event log have not. "Saved" is an estimate: what the class's copies cost to make,
+  on average, times the classmates given them without a call.
 - Lighter pages (D103) were measured by `benchmarks/screen_load.mjs` and checked in Chromium
   only; a bookmark to a part of the old Settings page (`…/settings#ai`) reaches its page only
   with the page's script, and without it lands on the list. The pilot switch for extras

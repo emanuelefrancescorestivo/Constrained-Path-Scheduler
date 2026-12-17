@@ -4,6 +4,10 @@
 
 ### Added
 
+- The owner's metrics page: activation, returns day by day and week by week, classes, invitations, AI spent and
+  what the class's material saved (DECISIONS.md D284).
+- "Invite your class on WhatsApp" on Today's community and in the first run; the class link's preview in chats;
+  openings and new students from a link counted (DECISIONS.md D285).
 - The avatar is drawn in smooth curves (hairlines, long hair, the bob, locs, plaited braids, collars), and the maker
   has Save and "Surprise me" beside its preview (DECISIONS.md D283).
 - Badges earned and the day's flashcards are activities in the followers' feed, under the same choice as sessions;

@@ -3487,7 +3487,16 @@ def create_app(config: Config | None = None) -> FastAPI:
                 title=service.translate("Not found"),
                 message=service.translate("this class link does not work any more"),
             )
-        return page(request, "class.html", view=view)
+        # D285: an opening by a person counted for the class link's maker; a chat app's preview is not.
+        service.class_link_opened(store, code, request.headers.get("user-agent", ""))
+        here = base(request)
+        return page(
+            request,
+            "class.html",
+            view=view,
+            url=f"{here}/c/{code}",
+            picture=f"{here}/static/icons/icon-512.png",
+        )
 
     @app.get("/p/{token}/join/{code}", response_class=HTMLResponse)
     def join_page(request: Request, token: str, code: str) -> HTMLResponse:
@@ -3806,6 +3815,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=2)
         action = str(form.get("action") or "make")
         try:
+            if action == "whatsapp":
+                # D285: the class invited in one tap: the link made if need be, WhatsApp opened with it.
+                invite = service.class_invite(store, subscription, lambda code: f"{base(request)}/c/{code}")
+                service.log_event(store, token, "class link", action)
+                return RedirectResponse(invite, 303)
             if action == "stop":
                 service.stop_class_link(store, subscription)
             else:
@@ -5377,6 +5391,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not admin_key(key):
             return missing(request)
         return page(request, "admin_usage.html", key=key, report=service.usage_report(store, config.clock()))
+
+    @app.get("/admin/{key}/metrics", response_class=HTMLResponse)
+    def admin_metrics(request: Request, key: str) -> HTMLResponse:
+        """D284: the owner's measures on one page: activation, returns, classes, invitations, AI."""
+        if not admin_key(key):
+            return missing(request)
+        return page(request, "admin_metrics.html", key=key, view=service.metrics_view(store, config.clock()))
 
     # D234: before the launch, what the server is set to send and to ask, each tried in one tap.
 

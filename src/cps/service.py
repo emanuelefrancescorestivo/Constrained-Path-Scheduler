@@ -4026,7 +4026,10 @@ def begin_first_run(subscription: Subscription, code: object = "") -> Subscripti
     """A plan a new student just made starts its first run (D107); the class link
     they came with, if any, is what the class step offers."""
     state = {"step": "you", "class": class_code(code)}
-    return replace(subscription, options={**subscription.options, "first_run": state})
+    options = {**subscription.options, "first_run": state}
+    if state["class"]:
+        options["joined_class"] = state["class"]  # D285: the class link that brought them, for the measures
+    return replace(subscription, options=options)
 
 
 def first_run(subscription: Subscription) -> dict | None:
@@ -4264,6 +4267,8 @@ def first_run_class_view(store: str | os.PathLike, subscription: Subscription) -
         "class": class_page_view(store, code) if code else None,
         "profile": me.public() if me else None,
         "classmates": mates,
+        # D285: a student who came without a class link brings their class, when it has courses to bring.
+        "invite": not code and bool(_class_courses(subscription)),
     }
 
 
@@ -12086,6 +12091,8 @@ def today_feed(
         "suggest": suggest,
         "join_minutes": JOIN_MINUTES,
         "university": me.university,
+        # D285: the class invited from here while the feed is thin, when a class link has something to bring.
+        "invite": len(posts) < TODAY_FEED and bool(_class_courses(subscription)),
     }
 
 
@@ -17097,6 +17104,151 @@ def engagement(store: str | os.PathLike, now: datetime | None = None) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# D284 (the owner approved "a metrics page" after the review of what would make the app scale):
+# the pilot's measures on one page for the owner, beside `engagement`'s: how far new students get
+# (the funnel), whether they come back (day 1, 7, 30, and week by week of joining), how many study
+# three planned sessions a week, the classes (a course's page on Moodle, as `_class_of`), the
+# invitations to a class (D285), what AI costs and what the class's material saved (D263): each
+# class copy given again without a call. Counts over every plan, computed when asked; with a pilot
+# they are counts to read, not rates to test.
+# --------------------------------------------------------------------------- #
+
+METRICS_COHORTS = 8  # weeks of joining shown, the latest first
+METRICS_CLASSES = 10  # classes listed, the most students first
+NORTH_STAR_SESSIONS = 3  # planned sessions confirmed in 7 days that make a week "kept" (D284)
+# The class's material (D248, D260, D263): where each copy is kept, and the AI features that made it.
+CLASS_MATERIAL = (
+    ("file_cards", ("auto-cards", "auto-cards-check"), "Flashcards from the files"),
+    ("file_summaries", ("auto-summary",), "Week summaries"),
+    ("file_plans", ("study-plan",), "Course plans"),
+)
+
+
+def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
+    """The owner's metrics page (D284): `engagement`'s measures and, beside them, the funnel,
+    returns, cohorts, classes, invitations and AI's cost and savings."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    base = engagement(store, now)
+    week_ago = now - timedelta(days=7)
+    events = where.all_events((now - timedelta(days=400)).isoformat(timespec="seconds"))
+    started = {t: datetime.fromisoformat(at) for t, at, kind, _d in events if kind == "start"}
+    visits: dict[str, set[date]] = {}
+    opened: dict[str, int] = {}  # a class link opened, by the token of who made it (D285)
+    for t, at, kind, _detail in events:
+        if kind == "visit":
+            visits.setdefault(t, set()).add(datetime.fromisoformat(at).date())
+        elif kind == "class opened":
+            opened[t] = opened.get(t, 0) + 1
+    tokens = where.tokens()
+    funnel = {"started": 0, "courses": 0, "set_up": 0, "studied": 0, "handle": 0, "sharing": 0}
+    kept_3 = 0
+    classes: dict[str, dict] = {}
+    joined: dict[str, int] = {}  # plans started from a class link, by its code (D285)
+    for token in tokens:
+        subscription = load_subscription(store, token)
+        if subscription is None:
+            continue
+        funnel["started"] += 1
+        courses = topic_courses(subscription)
+        if courses:
+            funnel["courses"] += 1
+        if first_run(subscription) is None:
+            funnel["set_up"] += 1
+        sessions = progress_sessions(subscription)
+        logged = logged_sessions(store, subscription)
+        if any(x.confirmed for x in sessions) or logged:
+            funnel["studied"] += 1
+        if social.get_profile(where, token) is not None:
+            funnel["handle"] += 1
+        if auto_share(subscription) == "followers":
+            funnel["sharing"] += 1
+        recent = [x for x in sessions if week_ago <= x.start <= now and x.confirmed]
+        recent += [x for x in logged if x.start.date() >= week_ago.date()]
+        if len(recent) >= NORTH_STAR_SESSIONS:
+            kept_3 += 1
+        active = any(d >= week_ago.date() for d in visits.get(token, ()))
+        for course in courses:
+            klass = _class_of(subscription, course)
+            if klass is None:
+                continue
+            seen = classes.setdefault(klass, {"course": course, "students": 0, "active": 0})
+            seen["students"] += 1
+            seen["active"] += int(active)
+        code = str(subscription.options.get("joined_class") or "")
+        if code:
+            joined[code] = joined.get(code, 0) + 1
+
+    def back(days: int) -> tuple[int, int]:
+        eligible = [t for t in tokens if t in started and started[t] <= now - timedelta(days=days)]
+        came = [t for t in eligible if (started[t] + timedelta(days=days)).date() in visits.get(t, set())]
+        return len(came), len(eligible)
+
+    monday = now.date() - timedelta(days=now.weekday())
+    cohorts = []
+    for k in range(METRICS_COHORTS):
+        first = monday - timedelta(weeks=k)
+        members = [t for t, at in started.items() if first <= at.date() < first + timedelta(days=7)]
+        shares: list[int | None] = []
+        for w in (1, 2, 4):
+            if first + timedelta(days=7 * w + 7) > now.date() or not members:
+                shares.append(None)  # not old enough yet: no share to say
+                continue
+            came = 0
+            for t in members:
+                lo = started[t].date() + timedelta(days=7 * w - 6)
+                if any(lo <= d <= lo + timedelta(days=6) for d in visits.get(t, ())):
+                    came += 1
+            shares.append(round(100 * came / len(members)))
+        cohorts.append({"week": format_date(first, "short"), "n": len(members), "weeks": shares})
+    month = now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    with where.connection() as db:
+        by_feature = [
+            {"feature": f, "calls": int(n), "dollars": float(c or 0)}
+            for f, n, c in db.execute(
+                "SELECT feature, COUNT(*), SUM(cost) FROM ai_usage WHERE created >= ? GROUP BY feature "
+                "ORDER BY SUM(cost) DESC",
+                (month.isoformat(),),
+            )
+        ]
+        material = []
+        for table, features, label in CLASS_MATERIAL:
+            made, given = db.execute(f"SELECT COUNT(*), COALESCE(SUM(uses), 0) FROM {table}").fetchone()
+            marks = ",".join("?" * len(features))
+            spent = db.execute(
+                f"SELECT COALESCE(SUM(cost), 0) FROM ai_usage WHERE ok = 1 AND feature IN ({marks})", features
+            ).fetchone()[0]
+            each = float(spent) / made if made else 0.0
+            row = {"label": label, "made": int(made), "given": int(given), "each": each}
+            material.append({**row, "saved": each * int(given)})
+        links, takes = db.execute("SELECT COUNT(*), COALESCE(SUM(uses), 0) FROM class_links").fetchone()
+    ai_month = base["ai"]
+    active_30 = base["active_30"]
+    listed = sorted(classes.values(), key=lambda c: (-c["students"], c["course"]))
+    joins = sum(joined.values())
+    return {
+        **base,
+        "funnel": funnel,
+        "kept_3": kept_3,
+        "return_1": back(1),
+        "cohorts": cohorts,
+        "classes": {"count": len(classes), "rows": listed[:METRICS_CLASSES]},
+        "invites": {
+            "links": int(links),
+            "opened": sum(opened.values()),
+            "joined": joins,
+            "taken": int(takes),
+            "best": max(joined.values(), default=0),
+            "per_link": round(joins / int(links), 2) if links else 0.0,
+        },
+        "ai_by_feature": by_feature,
+        "per_active": ai_month["dollars"] / active_30 if active_30 else 0.0,
+        "material": material,
+        "saved": sum(m["saved"] for m in material),
+    }
+
+
+# --------------------------------------------------------------------------- #
 # The exam forecast and the trajectory (DECISIONS.md D22 to D24)
 
 _REVIEW_KINDS = ("review", "first review")
@@ -18604,6 +18756,30 @@ def make_class_link(
 
 def stop_class_link(store: str | os.PathLike, subscription: Subscription) -> None:
     social.stop_class_link(_store(store), subscription.token)
+
+
+# D285 (the owner approved "class invite"): the class link (D104) one tap away where a class is met
+# (Today's community, the first run's class step), shared on WhatsApp with a preview, and measured:
+# each opening by a person (not a chat app fetching its preview), and each plan it started.
+LINK_PREVIEWERS = ("whatsapp", "facebookexternalhit", "telegrambot", "twitterbot", "slackbot", "discordbot")
+
+
+def class_link_opened(store: str | os.PathLike, code: str, agent: str = "") -> None:
+    """A class link opened by a person, counted for the plan that made it (D285); a chat app
+    fetching the link's preview is not a person, nor is a link that no longer works."""
+    if any(bot in agent.casefold() for bot in LINK_PREVIEWERS):
+        return
+    owner = social.class_link_owner(_store(store), code)
+    if owner:
+        log_event(store, owner, "class opened")
+
+
+def class_invite(store: str | os.PathLike, subscription: Subscription, url_of: Callable[[str], str]) -> str:
+    """D285: WhatsApp's address that sends the class link, made now if the plan has none, with
+    its words in the student's language; `url_of` turns a code into the link's address."""
+    code = make_class_link(store, subscription)
+    text = _("Our courses, week by week, for your study plan: {link}", link=url_of(code))
+    return "https://wa.me/?text=" + quote(text)
 
 
 def class_page_view(store: str | os.PathLike, code: str) -> dict | None:
