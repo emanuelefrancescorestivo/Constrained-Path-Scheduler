@@ -34,6 +34,7 @@
     {% set pw = plan.by_monday.get(w.monday) if plan and plan.by_monday else none %}
     {% if pw and pw.topics and not pw.continued %}<ol class="plan-topics">{% for t in pw.topics %}<li><b>{{ t.title | replace("_", " ") }}</b>{% if t.points %}<ul>{% for p in t.points %}<li>{{ p }}</li>{% endfor %}</ul>{% endif %}</li>{% endfor %}</ol>
     {% elif w.topics %}<ul class="week-topics">{% for t in w.topics %}<li>{{ t | replace("_", " ") }}</li>{% endfor %}</ul>{% endif %}
+    {% if pw and pw.continued %}<p class="hint plan-cont">{{ _("going on from week {n}", n=pw.continued) }}</p>{% endif %}
     {% if pw and pw.needs %}<p class="plan-needs"><b>{{ _("First:") }}</b> {{ pw.needs | join(" · ") }}</p>{% endif %}
     {% if pw and pw.how %}<ul class="plan-how">{% for h in pw.how %}<li class="how-{{ h.kind }}"><b>{{ h.name }}</b><span>{{ h.what }}</span></li>{% endfor %}</ul>{% endif %}
     {% if w.readings %}<p class="week-readings"><span class="muted">{{ _("To read") }}:</span> {{ w.readings | join("; ") }}</p>{% endif %}

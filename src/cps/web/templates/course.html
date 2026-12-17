@@ -122,10 +122,10 @@
   {% if m.linked %}
   {# D274: the four pages as one row, not four tiles. #}
   <p class="moodle-chips">
-    <a class="btn btn-sm btn-tinted" href="{{ m.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a>
-    <a class="btn btn-sm btn-tinted" href="{{ m.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("All materials") }} ↗</a>
-    <a class="btn btn-sm btn-tinted" href="{{ m.pages.assignments }}" rel="noopener noreferrer" target="_blank">{{ _("Assignments") }} ↗</a>
-    <a class="btn btn-sm btn-tinted" href="{{ m.pages.grades }}" rel="noopener noreferrer" target="_blank">{{ _("Grades") }} ↗</a>
+    <a href="{{ m.pages.course }}" class="btn btn-sm btn-tinted" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a>
+    <a href="{{ m.pages.materials }}" class="btn btn-sm btn-tinted" rel="noopener noreferrer" target="_blank">{{ _("All materials") }} ↗</a>
+    <a href="{{ m.pages.assignments }}" class="btn btn-sm btn-tinted" rel="noopener noreferrer" target="_blank">{{ _("Assignments") }} ↗</a>
+    <a href="{{ m.pages.grades }}" class="btn btn-sm btn-tinted" rel="noopener noreferrer" target="_blank">{{ _("Grades") }} ↗</a>
   </p>
   {% if plan %}<p class="hint moodle-source"><a href="#study-plan">{{ _("Plan") }}</a> · {% if plan.by_names %}{{ _n("from the names of {n} file on Moodle", "from the names of {n} files on Moodle", plan.pending) }}{% else %}{{ _n("from {n} file on Moodle", "from {n} files on Moodle", plan.files) }}{% endif %} · {{ plan.read }}</p>{% endif %}
   <details class="moodle-change"{% if md %} open{% endif %}>
