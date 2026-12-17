@@ -331,6 +331,12 @@ CARD_NOTICES = {
     "card_deleted": "Deleted.",
     # D138: AI turned on from a card page.
     "ai": "AI is on: cards from your notes are written by Claude, then each is checked against them.",
+    # D276: the class's deck.
+    "class_shared": "Your cards are in the class's deck, as a classmate's.",
+    "class_unshared": "Your cards are out of the class's deck.",
+    "class_on": "Cards from classmates are on: theirs come into your deck.",
+    "class_off": "Cards from classmates are off. Those you have stay.",
+    "class_wrong": "Thank you: that card is out of your deck, and the class is told.",
 }
 # The four answers to a card, as its buttons say them (D29).
 CARD_WORDS = {"again": "Again", "hard": "Hard", "good": "Good", "easy": "Easy"}
@@ -2365,13 +2371,14 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/focus/step/{index}")
     async def focus_step_tick(request: Request, token: str, index: int) -> Response:
-        """A step ticked, or unticked (D178)."""
-        done = await focus_change(
-            request,
-            token,
-            lambda current, form: service.tick_focus_step(current, index, form.get("done") == "1"),
-            "focus step",
-        )
+        """A step ticked, or unticked (D178); its words changed (D273)."""
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            if "text" in form:
+                return service.edit_focus_step(current, index, str(form.get("text") or ""))
+            return service.tick_focus_step(current, index, form.get("done") == "1")
+
+        done = await focus_change(request, token, change, "focus step")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus#focus-aim", 303)
 
     @app.post("/p/{token}/focus/resume")
@@ -3621,7 +3628,16 @@ def create_app(config: Config | None = None) -> FastAPI:
     def cards_page(
         request: Request, subscription: service.Subscription, course: str, status: int = 200, **extra: Any
     ) -> HTMLResponse:
-        view = service.cards_view(store, subscription, config.clock(), course=course[:80])
+        course = course[:80]
+        if course and service.class_cards_waiting(store, subscription, course):
+            # D276: the class's new cards, given as the course's cards are opened.
+            fresh = service.update_subscription(
+                store,
+                subscription.token,
+                lambda current: service.take_class_cards(store, current, course, config.clock())[0],
+            )
+            subscription = fresh or subscription
+        view = service.cards_view(store, subscription, config.clock(), course=course)
         why_tip = service.tip_here(subscription, "cards", config.clock())  # D135
         return page(
             request,
@@ -3635,6 +3651,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             ai_offer=service.ai_cards_offer(subscription),
             # The owner ("why is it all empty here?"): the games under the decks, where the column was empty.
             games=service.games_view(store, subscription) if not course else None,
+            class_deck=service.class_deck_view(store, subscription, course),  # D276
             tab="cards",
             **extra,
         )
@@ -5076,6 +5093,60 @@ def create_app(config: Config | None = None) -> FastAPI:
             return refused(request, token, error)
         return RedirectResponse(f"/p/{token}/post/{post.id}", 303)
 
+    @app.post("/p/{token}/cards/class")
+    async def cards_class(request: Request, token: str) -> Response:
+        """D276: the class's deck: the student's cards shared or taken out, classmates' switched on
+        or off (on, theirs are given at once)."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        course, action = str(form.get("course") or "")[:80], str(form.get("action") or "")
+        try:
+            if action == "share":
+                current = load(token)
+                assert current is not None
+                service.share_with_class(store, current, course, config.clock())
+            elif action == "unshare":
+                current = load(token)
+                assert current is not None
+                service.unshare_from_class(store, current, course)
+            elif action in ("on", "off"):
+
+                def switch(current: service.Subscription) -> service.Subscription:
+                    changed = service.set_class_cards(current, course, action == "on")
+                    return service.take_class_cards(store, changed, course, config.clock())[0]
+
+                service.update_subscription(store, token, switch)
+            else:
+                raise service.InvalidInput(service.translate("choose what to do with the class's deck"))
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "class deck", action)
+        notice = {"share": "class_shared", "unshare": "class_unshared", "on": "class_on", "off": "class_off"}
+        return RedirectResponse(
+            f"/p/{token}/cards?course={quote(course)}&saved={notice[action]}#class-deck", 303
+        )
+
+    @app.post("/p/{token}/cards/{card_id}/wrong")
+    async def card_wrong(request: Request, token: str, card_id: str) -> Response:
+        """D276: a classmate's card said to be wrong: out of this deck, and counted for the class."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        card = service.card_view(store, subscription, card_id)
+        try:
+            service.update_subscription(
+                store, token, lambda current: service.flag_class_card(store, current, card_id)
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        course = quote(card["course"]) if card else ""
+        return RedirectResponse(f"/p/{token}/cards?course={course}&saved=class_wrong", 303)
+
     @app.get("/p/{token}/cards/{card_id}", response_class=HTMLResponse)
     def card_page(request: Request, token: str, card_id: str) -> HTMLResponse:
         subscription = load(token)
@@ -5504,6 +5575,26 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse(error.to_dict(), 400)
         return JSONResponse({**view, "sun": _sun_colours(view["sun"])})
 
+    @app.post("/p/{token}/busy")
+    async def busy_now(request: Request, token: str) -> Response:
+        """D275: busy from now, in one tap on Today; the plan made again around it."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        span, until = str(form.get("for") or ""), str(form.get("until") or "")[:5]
+        try:
+            fresh = service.update_subscription(
+                store, token, lambda current: service.busy_now(current, span, until, now=config.clock())
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        if fresh is None:
+            return missing(request)
+        service.log_event(store, token, "busy now", span)
+        return RedirectResponse(f"/p/{token}", 303)
+
     @app.post("/p/{token}/activities")
     async def activities(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
         """The calendar's busy times, all of them, as the page holds them after an
@@ -5586,6 +5677,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 str(body.get("action") or ""),
                 every_week=bool(body.get("every_week")),
                 exempt=bool(body.get("exempt")),
+                free=bool(body.get("free")),
                 now=config.clock(),
             )
 
@@ -5614,6 +5706,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     action.removesuffix("-weekly"),
                     every_week=weekly,
                     exempt=fields.get("exempt") == "1",
+                    free=fields.get("free") == "1",
                     now=config.clock(),
                 ),
             )

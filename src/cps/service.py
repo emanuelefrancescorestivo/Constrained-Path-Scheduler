@@ -665,9 +665,14 @@ def analyse_calendar(
             change = _lecture_change(lecture_changes, e, zone_) if source == "calendar" else None
             if change is None or e.start in exams:
                 return source
-            # Skipped: shown, not busy (D60). A test: busy, shown as what it is (D61).
+            # D275: a class skipped stays busy (an interview, a doctor), shown as skipped, unless
+            # the student freed its time to study; a skip from before D275, saved without
+            # `free`, kept its time free (D60), and still does. A test: busy, shown as it is (D61).
+            if change["action"] == "skip" and change.get("free") is False:
+                held.add((e.start, e.summary))
             return change["action"] if change["action"] in TEST_KINDS else "skipped"
 
+        held: set[tuple[datetime, str]] = set()
         tagged = [(e, changed(e, source)) for e, source in tagged]
         # A test the timetable does not have, added by the student (D194): busy, and a
         # test like a class marked as one.
@@ -697,7 +702,8 @@ def analyse_calendar(
     if lunch:
         meals = lunch_events(lunch, start, days, _zone(tz), _("Lunch"))
         tagged = sorted(tagged + [(e, "lunch") for e in meals], key=lambda pair: (pair[0].start, pair[0].end))
-    events = [e for e, source in tagged if source != "skipped"]
+    held_busy = held if lecture_changes else set()
+    events = [e for e, source in tagged if source != "skipped" or (e.start, e.summary) in held_busy]
     # A pause after training or work (D45): busy for the grid, not an event to show.
     pauses = [
         BusyEvent(e.end, e.end + PAUSE_AFTER, "")
@@ -2659,12 +2665,14 @@ def change_lecture(
     *,
     every_week: bool = False,
     exempt: bool = False,
+    free: bool = False,
     now: datetime | None = None,
 ) -> Subscription:
     """Change one class of the timetable (D60, D61), named by its start `at` and
     `which`, its title as the timetable gives it or that title's `lecture_ref`:
 
-    - "skip" it (and, `every_week`, the same class every week from this one on), or
+    - "skip" it (and, `every_week`, the same class every week from this one on): its time stays
+      busy (D275), or with `free` is given to the plan; or
       skip it and study it on one's own ("self": a task as long as the class, due
       before the course's next one);
     - mark it as a test (D61): a pop-up "quiz" (an hour's preparation, a task due
@@ -2735,6 +2743,8 @@ def change_lecture(
     else:
         change = {"at": _iso(start)}
     change.update(summary=summary, action=action)
+    if action == "skip":
+        change["free"] = bool(free)  # D275
     course = course_of(summary) or short_title(summary)
     task: TaskSpec | None = None
     if action == "self":
@@ -3322,6 +3332,43 @@ def answer_routine(
         now=now,
         strict=False,
     )
+
+
+# D275 (the owner, approved: "I'm busy" in one tap on Today): busy from now for an hour, two, the
+# rest of the day or until a time; a one-off block like one drawn on the calendar, and the plan is
+# made again around it. Its start is now, to five minutes: a session already begun is not moved.
+BUSY_NOW_SPANS = ("60", "120", "day", "until")
+
+
+def busy_now(
+    subscription: Subscription, span: str, until: str = "", now: datetime | None = None
+) -> Subscription:
+    """Today busy from now (D275), as a block of the calendar; the plan made again around it."""
+    now = now or datetime.now(UTC)
+    if span not in BUSY_NOW_SPANS:
+        raise InvalidInput(_("choose how long you are busy"))
+    local = now.astimezone(_zone(subscription.options["tz"])).replace(second=0, microsecond=0)
+    start = local - timedelta(minutes=local.minute % 5)
+    end_text = "24:00"
+    if span in ("60", "120"):
+        end = start + timedelta(minutes=int(span))
+        end_text = f"{end:%H:%M}" if end.date() == start.date() else "24:00"
+    elif span == "until":
+        try:
+            hour, minute = (int(x) for x in until.split(":", 1))
+            end_text = f"{time(hour, minute):%H:%M}"
+        except ValueError:
+            raise InvalidInput(_("say until what time, such as 18:30")) from None
+        if end_text <= f"{start:%H:%M}":
+            raise InvalidInput(_("that time has already passed today"))
+    row = {
+        "label": _("Busy"),
+        "kind": "other",
+        "date": start.date().isoformat(),
+        "start": f"{start:%H:%M}",
+        "end": end_text,
+    }
+    return revise_subscription(subscription, busy_rows=[*subscription.busy_rows, row], now=now, strict=False)
 
 
 def _rows(busy_rows: Iterable[BusyRow | Mapping]) -> tuple[dict, ...]:
@@ -10960,6 +11007,22 @@ def tick_focus_step(subscription: Subscription, index: int, done: bool) -> Subsc
     return replace(subscription, options={**subscription.options, "focus": {**focus, "steps": steps}})
 
 
+def edit_focus_step(subscription: Subscription, index: int, text: str) -> Subscription:
+    """A step's words changed (D273), a mistyped one put right. Emptied, it stays as it was: taking
+    it away would move the steps after it while the page still holds their places."""
+    focus = subscription.options.get("focus")
+    if not focus:
+        raise InvalidInput(_("there is no session running"))
+    steps = [dict(x) for x in focus.get("steps") or []]
+    if not 0 <= index < len(steps):
+        raise InvalidInput(_("that step is not in this session"))
+    text = " ".join(str(text or "").split())[:FOCUS_STEP_MOST]
+    if not text:
+        return subscription
+    steps[index]["text"] = text
+    return replace(subscription, options={**subscription.options, "focus": {**focus, "steps": steps}})
+
+
 def _finished_guess(steps: Sequence[Mapping]) -> str:
     """The diary's answer the steps already give (D178): every step ticked, yes; some, in
     part; none, no; no steps, none yet."""
@@ -13457,15 +13520,234 @@ def card_view(store: str | os.PathLike, subscription: Subscription, card_id: str
     if card is None:
         return None
     now = datetime.now(UTC)
+    got = _class_state(subscription, card.course).get("got") or {}
     # The course's weeks, to move the card to another (D87).
     return {
         **_card_dict(card, now),
+        "from_class": card.id in got.values(),  # D276: a classmate's, to say wrong
         "weeks": _week_choice(subscription, card.course, now, card.week or "")["weeks"],
         # D239: the topics it can go under.
         "topics": card_topics(
             subscription, card.course, flashcards.of(_store(store), subscription.token, card.course)
         ),
     }
+
+
+# --------------------------------------------------------------------------- #
+# D276: a class's deck (the owner: "a deck per class with the possibility for a user to add cards
+# to the deck if others allow too"; their yes to the proposal). A student shares their own cards
+# of a course with its class; a classmate who switched "Cards from classmates" on gets copies,
+# scheduled for them, as a card of their own; who shared one is never named. A class is the
+# students of one course's page on Moodle: without it linked, no deck. A card three classmates
+# said is wrong is no longer given; the one who says so no longer has it.
+# --------------------------------------------------------------------------- #
+
+CLASS_FLAGS_HIDE = 3
+CLASS_SHARE_MOST = 500  # cards one student shares with one class
+
+
+def _class_of(subscription: Subscription, course: str) -> str | None:
+    """The class of a course (D276): its page on Moodle, as a digest; None when not linked."""
+    entry = (subscription.options.get("moodle_courses") or {}).get(course_key(course))
+    if not entry or entry.get("id") is None:
+        return None
+    site = _host(str(entry.get("site") or ""))
+    return hashlib.sha256(f"class\x1f{site}\x1f{int(entry['id'])}".encode()).hexdigest()[:20]
+
+
+def _class_state(subscription: Subscription, course: str) -> dict:
+    """What a student keeps of a course's class deck: `on`, and `got`, each shared card's id with
+    the id of their copy ("" once they said it is wrong)."""
+    return dict((subscription.options.get("class_decks") or {}).get(course_key(course)) or {})
+
+
+def _with_class_state(subscription: Subscription, course: str, state: Mapping) -> Subscription:
+    decks = {**(subscription.options.get("class_decks") or {}), course_key(course): dict(state)}
+    return replace(subscription, options={**subscription.options, "class_decks": decks})
+
+
+def _flags(raw: object) -> list[str]:
+    try:
+        found = json.loads(str(raw or "[]"))
+    except ValueError:
+        return []
+    return [str(x) for x in found] if isinstance(found, list) else []
+
+
+def _class_rows(where: Store, klass: str, token: str) -> list[sqlite3.Row]:
+    """The class's cards shared by others and still given (fewer than `CLASS_FLAGS_HIDE` flags)."""
+    with where.connection() as db:
+        db.row_factory = sqlite3.Row
+        rows = db.execute(
+            "SELECT id, front, back, week, topic, flags FROM class_cards WHERE class = ? AND token <> ? "
+            "ORDER BY created, id",
+            (klass, token),
+        ).fetchall()
+    return [r for r in rows if len(_flags(r["flags"])) < CLASS_FLAGS_HIDE]
+
+
+def class_deck_view(store: str | os.PathLike, subscription: Subscription, course: str) -> dict | None:
+    """A course's class deck, for its cards page (D276): whether there is one (the course linked
+    to Moodle), whether the student gets its cards, how many of theirs they shared, and how many
+    from classmates there are and wait to be given."""
+    if not course.strip():
+        return None
+    klass = _class_of(subscription, course)
+    if klass is None:
+        return {"linked": False}
+    where = _store(store)
+    state = _class_state(subscription, course)
+    got = state.get("got") or {}
+    received = set(got.values())
+    mine = [
+        c
+        for c in flashcards.of(where, subscription.token)
+        if course_key(c.course) == course_key(course) and c.id not in received
+    ]
+    with where.connection() as db:
+        shared = db.execute(
+            "SELECT count(*) FROM class_cards WHERE class = ? AND token = ?", (klass, subscription.token)
+        ).fetchone()[0]
+    others = _class_rows(where, klass, subscription.token)
+    return {
+        "linked": True,
+        "on": bool(state.get("on")),
+        "mine": len(mine),
+        "shared": int(shared),
+        "others": len(others),
+        "waiting": sum(1 for r in others if r["id"] not in got),
+        "received": sum(1 for v in got.values() if v),
+    }
+
+
+def share_with_class(
+    store: str | os.PathLike, subscription: Subscription, course: str, now: datetime | None = None
+) -> int:
+    """The student's own cards of `course` in its class's deck (D276), their words as they are now;
+    shared again, the words are brought up to date. Returns how many are shared."""
+    now = now or datetime.now(UTC)
+    klass = _class_of(subscription, course)
+    if klass is None:
+        raise InvalidInput(_("Link this course to its page on Moodle first: its class is who shares it."))
+    where = _store(store)
+    received = set((_class_state(subscription, course).get("got") or {}).values())
+    mine = [
+        c
+        for c in flashcards.of(where, subscription.token)
+        if course_key(c.course) == course_key(course) and c.id not in received
+    ][:CLASS_SHARE_MOST]
+    if not mine:
+        raise InvalidInput(_("You have no cards of your own in this course to share."))
+    stamp = now.astimezone(UTC).isoformat(timespec="seconds")
+    with where.connection() as db:
+        db.executemany(
+            "INSERT INTO class_cards (id, class, token, card, course, front, back, week, topic, created) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (token, card) DO UPDATE SET "
+            "front = excluded.front, back = excluded.back, week = excluded.week, topic = excluded.topic",
+            [
+                (
+                    secrets.token_urlsafe(9),
+                    klass,
+                    subscription.token,
+                    c.id,
+                    c.course,
+                    c.front,
+                    c.back,
+                    c.week,
+                    c.topic,
+                    stamp,
+                )
+                for c in mine
+            ],
+        )
+    return len(mine)
+
+
+def unshare_from_class(store: str | os.PathLike, subscription: Subscription, course: str) -> int:
+    """The student's cards out of the class's deck (D276); the copies classmates have stay theirs."""
+    klass = _class_of(subscription, course)
+    if klass is None:
+        return 0
+    with _store(store).connection() as db:
+        return db.execute(
+            "DELETE FROM class_cards WHERE class = ? AND token = ?", (klass, subscription.token)
+        ).rowcount
+
+
+def class_cards_waiting(store: str | os.PathLike, subscription: Subscription, course: str) -> int:
+    """How many of the class's cards a student who gets them has not been given yet (D276)."""
+    state = _class_state(subscription, course)
+    klass = _class_of(subscription, course)
+    if not state.get("on") or klass is None:
+        return 0
+    got = state.get("got") or {}
+    return sum(1 for r in _class_rows(_store(store), klass, subscription.token) if r["id"] not in got)
+
+
+def take_class_cards(
+    store: str | os.PathLike, subscription: Subscription, course: str, now: datetime | None = None
+) -> tuple[Subscription, int]:
+    """The class's cards not yet given, as cards of the student's own (D276), each once."""
+    now = now or datetime.now(UTC)
+    state = _class_state(subscription, course)
+    klass = _class_of(subscription, course)
+    if not state.get("on") or klass is None:
+        return subscription, 0
+    where = _store(store)
+    got = dict(state.get("got") or {})
+    given = 0
+    for row in _class_rows(where, klass, subscription.token):
+        if row["id"] in got:
+            continue
+        try:
+            made = flashcards.add(
+                where,
+                subscription.token,
+                course,
+                [(row["front"], row["back"])],
+                now,
+                week=row["week"],
+                topic=row["topic"],
+            )
+        except flashcards.CardError:
+            break  # the deck is full: what is left waits
+        got[row["id"]] = made[0].id
+        given += 1
+    return _with_class_state(subscription, course, {**state, "got": got}), given
+
+
+def set_class_cards(subscription: Subscription, course: str, on: bool) -> Subscription:
+    """Cards from classmates switched on or off for a course (D276); off, those given stay."""
+    if on and _class_of(subscription, course) is None:
+        raise InvalidInput(_("Link this course to its page on Moodle first: its class is who shares it."))
+    return _with_class_state(subscription, course, {**_class_state(subscription, course), "on": bool(on)})
+
+
+def flag_class_card(store: str | os.PathLike, subscription: Subscription, card_id: str) -> Subscription:
+    """A classmate's card the student says is wrong (D276): it leaves their deck, and at
+    `CLASS_FLAGS_HIDE` such students it is no longer given to anyone. Who said so is kept as a
+    digest, once."""
+    where = _store(store)
+    card = flashcards.get(where, subscription.token, card_id)
+    if card is None:
+        raise InvalidInput(_("this card is not, or no longer, there"))
+    state = _class_state(subscription, card.course)
+    got = dict(state.get("got") or {})
+    shared = next((k for k, v in got.items() if v == card_id), None)
+    if shared is None:
+        raise InvalidInput(_("Only a card from your classmates can be said wrong here."))
+    who = hashlib.sha256(f"flag\x1f{subscription.token}".encode()).hexdigest()[:16]
+    with where.connection() as db:
+        row = db.execute("SELECT flags FROM class_cards WHERE id = ?", (shared,)).fetchone()
+        if row is not None:
+            flags = _flags(row[0])
+            if who not in flags:
+                db.execute(
+                    "UPDATE class_cards SET flags = ? WHERE id = ?", (json.dumps([*flags, who]), shared)
+                )
+    flashcards.delete(where, subscription.token, card_id)
+    got[shared] = ""
+    return _with_class_state(subscription, card.course, {**state, "got": got})
 
 
 def edit_card(
@@ -21303,6 +21585,7 @@ def study_plan_view(
         weeks.append(
             {
                 "number": w["number"],
+                "monday": w["monday"],  # D274: the week of Week by week it goes in
                 "label": _("Week {n} · {day}", n=w["number"], day=format_date(monday, "day_short")),
                 "now": monday <= today < monday + timedelta(days=7),
                 "past": monday + timedelta(days=7) <= today,
@@ -21322,6 +21605,7 @@ def study_plan_view(
     read = datetime.fromisoformat(kept["read"])
     return {
         "weeks": weeks,
+        "by_monday": {w["monday"]: w for w in weeks},  # D274: each week's part, shown in its row
         "rows": _fold_runs(weeks, kept.get("weeks") or ()),  # the page's rows, a part's run as one
         "by_names": kept.get("by") == "names",  # D211: from the files' names, the files still to read
         # D212: a course whose Moodle gives an order, not weeks: its steps spread over the weeks

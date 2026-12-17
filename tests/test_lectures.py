@@ -1,6 +1,7 @@
 """
 Changing a class of the timetable (DECISIONS.md D60): skipping it once or every week
-frees its time for the plan, while it stays on the calendar to be restored;
+keeps its time busy (D275: an interview, a doctor) or, asked, frees it for the plan, while
+it stays on the calendar to be restored;
 skipping it to study it on one's own adds a catch-up task as long as the class, due
 before the course's next one.
 """
@@ -38,13 +39,21 @@ def test_a_class_skipped_once_frees_its_time_and_stays_on_the_calendar(plan_now)
     at, summary = STATS
     week = dict(start=MORNING.date(), tz="Europe/Paris", days=7)
     before = service.analyse_calendar(SEMESTER.read_bytes(), **week)
-    change = {"at": at, "summary": summary, "action": "skip"}
+    change = {"at": at, "summary": summary, "action": "skip"}  # saved before D275: its time free
     after = service.analyse_calendar(SEMESTER.read_bytes(), **week, lecture_changes=[change])
     # The class was inside the study window (08:00 to 22:00) and overlapped nothing.
     assert before.busy_hours - after.busy_hours == pytest.approx(1.5)
     assert [e.source for e in after.events if e.start == at and e.summary == summary] == ["skipped"]
+    # D275: skipped now, its time stays busy unless freed; shown as skipped either way.
+    held = service.analyse_calendar(
+        SEMESTER.read_bytes(), **week, lecture_changes=[{**change, "free": False}]
+    )
+    assert held.busy_hours == pytest.approx(before.busy_hours)
+    assert [e.source for e in held.events if e.start == at and e.summary == summary] == ["skipped"]
+    kept = service.change_lecture(plan_now, at, summary, "skip", now=MORNING)
+    assert kept.options["lecture_changes"][0]["free"] is False
 
-    skipped = service.change_lecture(plan_now, at, summary, "skip", now=MORNING)
+    skipped = service.change_lecture(plan_now, at, summary, "skip", free=True, now=MORNING)
     sources = _sources(skipped, summary)
     assert sources[at] == "skipped"
     assert all(source == "calendar" for start, source in sources.items() if start != at)
@@ -78,7 +87,14 @@ def test_a_class_skipped_every_week_is_skipped_from_that_week_on(plan_now):
     thursdays = [start for start in sources if datetime.fromisoformat(start).weekday() == 3]
     assert len(thursdays) > 5 and all(sources[s] == "skipped" for s in thursdays if s >= at)
     assert weekly.options["lecture_changes"] == [
-        {"weekday": 3, "time": "16:00", "from": "2026-10-01", "summary": summary, "action": "skip"}
+        {
+            "weekday": 3,
+            "time": "16:00",
+            "from": "2026-10-01",
+            "summary": summary,
+            "action": "skip",
+            "free": False,
+        }
     ]
     agenda = service.agenda(weekly, 0, later)
     entry = next(e for d in agenda["days"] for e in d["entries"] if e.get("at") == at)

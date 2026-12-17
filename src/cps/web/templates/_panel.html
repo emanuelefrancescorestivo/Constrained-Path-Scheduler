@@ -125,6 +125,20 @@
   <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("All games") }}</span></a>
 </nav>
 {% endif %}
+{% macro busy_row() %}
+{# D275 (the owner's yes to "I'm busy" in one tap): busy from now for an hour, two, the rest of the
+   day or until a time; the plan moves around it, as a block drawn on the calendar. #}
+<form method="post" action="/p/{{ token }}/busy" class="busy-now">
+  <span class="busy-now-label">{{ _("Busy now?") }}</span>
+  <button type="submit" name="for" value="60" class="btn btn-sm btn-tinted">{{ _("1 h") }}</button>
+  <button type="submit" name="for" value="120" class="btn btn-sm btn-tinted">{{ _("2 h") }}</button>
+  <button type="submit" name="for" value="day" class="btn btn-sm btn-tinted">{{ _("Rest of the day") }}</button>
+  <details class="busy-until"><summary class="btn btn-sm btn-plain">{{ _("Until…") }}</summary>
+    <label for="busy-until" class="visually-hidden">{{ _("Busy until") }}</label><input id="busy-until" name="until" type="time" required data-clock>
+    <button type="submit" name="for" value="until" class="btn btn-sm btn-tinted">{{ _("Block") }}</button>
+  </details>
+</form>
+{% endmacro %}
 <div class="hub">
 {% if view.planned %}
 {# The one thing (D171): the first day's short session when offered, else the session
@@ -132,7 +146,7 @@
    keeps it on Today (D155: `shown`); what asks for an answer is always drawn. #}
 {% set first = first_day if message == "first" else none %}
 {% if first %}
-<section class="w w-next w-wide nx section next-step {% if first.color is not none %}c{{ first.color }}{% else %}cn{% endif %}" data-tour="next">{{ nx_first(first) }}</section>
+<section class="w w-next w-wide nx section next-step {% if first.color is not none %}c{{ first.color }}{% else %}cn{% endif %}" data-tour="next">{{ nx_first(first) }}{{ busy_row() }}</section>
 {% elif "next" in shown %}
 {% set nx_card = view.now or (view.next[0] if view.next and not view.done else none) %}
 <section class="w w-next w-wide nx section next-step {% if nx_card and nx_card.color is not none %}c{{ nx_card.color }}{% else %}cn{% endif %}" data-tour="next"{% if nx_card %} data-vt="s{{ nx_card.id }}"{% endif %}>
@@ -152,6 +166,7 @@
 {% else %}
 <div class="nx-main"><p class="nx-kicker">{{ art("target", "sm") }}<span>{{ _("Up next") }}</span></p><h2 class="nx-title">{{ _("Nothing planned after now") }}</h2><p class="nx-sub">{{ _("Add a task or an exam to plan for.") }}</p></div>
 {% endif %}
+{{ busy_row() }}
 </section>
 {% endif %}
 

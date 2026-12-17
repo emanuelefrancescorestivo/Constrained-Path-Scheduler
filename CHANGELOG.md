@@ -4,6 +4,10 @@
 
 ### Added
 
+- A class's deck: share your cards of a course with the students of its Moodle course, never named; get theirs by
+  switching "Cards from classmates" on; a card three classmates say is wrong is no longer given (DECISIONS.md D276).
+- "Busy now?" on Today: 1 h, 2 h, the rest of the day or until a time, in one tap; the plan moves around it
+  (DECISIONS.md D275).
 - A week's quiz and curiosities from its files: under the summary, "Did you know?" and the week's quiz; Quiz plays a
   course's questions from its files first, each with why (DECISIONS.md D271).
 - What a class is given from its files is written by Opus 5.5, made once for the whole class (DECISIONS.md D270).
@@ -38,6 +42,10 @@
 
 ### Changed
 
+- A skipped class keeps its time busy, unless "Use its time to study" is ticked (DECISIONS.md D275).
+- A course's page has one list of weeks, the study plan's part in each week's row; Moodle's pages as one row
+  (DECISIONS.md D274).
+- A focus step's words can be put right; the box ticks it (DECISIONS.md D273).
 - Show off and the day's recap are one: a session's end has one wide button, "Show off your day", and Show off opens
   on the day's recap (DECISIONS.md D272).
 - Point at something is the owner's alone, on the devices they mark from the review page; students keep Send
@@ -154,6 +162,8 @@
 
 ### Fixed
 
+- A Moodle course with subsections is read in its order, the latest material last (AUDIT 197).
+- A long file name no longer runs past the focus page's card (AUDIT 198).
 - You's group titles have room above and below, off the cards under them (AUDIT 196).
 - The tests read the front end's files as UTF-8, so they pass on Windows whatever characters the files hold
   (AUDIT 195).

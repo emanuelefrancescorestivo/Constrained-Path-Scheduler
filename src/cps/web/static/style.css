@@ -6558,6 +6558,14 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .aim-box { flex: none; width: 24px; height: 24px; border-radius: 7px; border: 2px solid var(--line-strong); display: grid; place-items: center; color: var(--ok); }
 .aim-step.is-done .aim-box { border-color: var(--ok); background: var(--ok-soft); }
 .aim-box svg { width: 18px; height: 18px; }
+/* D273: the box ticks, the words are a field to put right; it looks like text until touched. */
+.aim-row { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+.aim-tick .aim-step { width: 44px; justify-content: center; }
+.aim-edit { flex: 1; min-width: 0; display: grid; }
+.aim-edit input { width: 100%; min-height: 40px; padding: 0 8px; margin-left: -8px; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; font-size: 1.02rem; }
+.aim-edit input:hover, .aim-edit input:focus { background: var(--fill-3); }
+.aim-row.is-done .aim-edit input { color: var(--muted); text-decoration: line-through; }
+.focus-study .kicker { overflow-wrap: anywhere; }
 .aim-add { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; }
 .aim-add input { flex: 1 1 200px; min-width: 0; }
 
@@ -8346,3 +8354,28 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .emoji-btn { min-width: 40px; min-height: 40px; padding: 4px; border: 0; border-radius: 999px; background: var(--fill-3); font: inherit; font-size: 1.25rem; line-height: 1; cursor: pointer; }
 .emoji-btn:active { transform: scale(0.9); }
 
+/* D274: a course's page, less crowded: its weeks first, the progress their first line; Moodle's
+   four pages as one row of chips. */
+.weeks-progress { display: grid; gap: 6px; margin: 0 4px 12px; }
+.weeks-progress p { margin: 0; }
+.weeks-progress b { font-size: 1.25rem; }
+.weeks-progress small { color: var(--muted); }
+.course-weeks-all .plan-spread { margin: 0 4px 12px; }
+.moodle-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.moodle-source { margin: 8px 0 0; }
+
+/* D275: busy now, one tap under the next session. */
+.busy-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; padding-top: 12px; border-top: 0.5px solid var(--line); }
+.busy-now-label { color: var(--muted); font-size: 0.9rem; font-weight: 600; margin-right: 2px; }
+.busy-until { display: inline-flex; align-items: center; gap: 8px; }
+.busy-until[open] { display: flex; }
+.busy-until > summary { list-style: none; }
+.busy-until > summary::-webkit-details-marker { display: none; }
+.busy-until input { width: auto; min-height: 36px; }
+
+/* D276: a course's class deck, above its cards. */
+.class-deck { display: grid; gap: 10px; }
+.class-deck h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.15rem; }
+.class-deck h2 svg { flex: none; width: 20px; height: 20px; }
+.class-deck p { margin: 0; }
+.course-room { margin-bottom: 18px; }

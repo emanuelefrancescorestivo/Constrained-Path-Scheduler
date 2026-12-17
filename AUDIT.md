@@ -1941,3 +1941,17 @@ says UTF-8, as the project's Windows rules ask; reading the stylesheet as cp1252
 ("bro u really have a problem with padding"). A group's title (D265) took the margin of a section's title, which
 has none below, so it sat on its card. Status: fixed: the title has room above and below; checked in Chromium.
 
+**197. A Moodle course with subsections lost what was not in them.** Found on 2026-12-17 from the owner ("compared
+to moodle it still does not retrieve the course structure properly because the latest content should be the one on
+generative ai and agentic coding tools"). Since Moodle 4.5 a section may hold subsections; the web service gives each
+as a section of its own, after the others. The app read "Tutorial 1" and "Tutorial 2" as lectures 1 and 2, and the
+lectures and quizzes of their section as material for the whole course, so the plan had the tutorials and nothing
+after them. Reproduced with a made-up course of that shape. Status: fixed: each subsection is put where it sits in
+its section, the section cut there, and the course reads in its order; a subsection of a section that names its week
+stays in that week (tests/test_generality.py, a French and an Italian case). The daily look sees the course changed
+and plans it again.
+
+**198. A long file name ran past the focus page's card.** Found on 2026-12-17 from the owner's screenshot ("fuori dal
+margine in focus page"): a week's title made of a file's name with underscores has no place to break. Status: fixed:
+it breaks anywhere, and the underscores read as spaces there and on a course's weeks.
+

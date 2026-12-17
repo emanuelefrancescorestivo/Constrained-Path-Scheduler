@@ -144,6 +144,8 @@ const FR = {
   "{day}: {list}": "{day} : {list}",
   "{day}: nothing on the calendar": "{day} : rien au calendrier",
   "Busy then? Block this time": "Pris à ce moment ? Bloque ce créneau",
+  "Skipped. Its time stays busy.": "Sauté. Son temps reste occupé.",
+  "Use its time to study": "Utiliser ce temps pour étudier",
 };
 
 
@@ -289,6 +291,8 @@ const IT = {
   "{day}: {list}": "{day}: {list}",
   "{day}: nothing on the calendar": "{day}: niente in calendario",
   "Busy then? Block this time": "Occupato a quest'ora? Blocca questo tempo",
+  "Skipped. Its time stays busy.": "Saltata. Il suo tempo resta occupato.",
+  "Use its time to study": "Usa quel tempo per studiare",
 };
 
 
@@ -426,6 +430,8 @@ const ES = {
   "{day}: {list}": "{day}: {list}",
   "{day}: nothing on the calendar": "{day}: nada en el calendario",
   "Busy then? Block this time": "¿Ocupado a esa hora? Bloquea este tiempo",
+  "Skipped. Its time stays busy.": "Saltada. Su tiempo sigue ocupado.",
+  "Use its time to study": "Usar ese tiempo para estudiar",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

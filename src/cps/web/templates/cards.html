@@ -44,6 +44,29 @@
 </div>
 {% endif %}
 
+{# D276: the course's class deck: one's cards shared, classmates' taken, each in one tap. #}
+{% if class_deck %}{% set cd = class_deck %}
+<section class="card section class-deck" id="class-deck" aria-labelledby="class-deck-title">
+  <h2 id="class-deck-title">{{ lucide('users') }} {{ _("Class deck") }}</h2>
+  {% if not cd.linked %}
+  <p class="hint">{{ _("Link this course to its page on Moodle to share a deck with its class.") }} <a href="/p/{{ token }}/courses">{{ _("Courses") }}</a></p>
+  {% else %}
+  <p>{{ _n("{n} card from classmates", "{n} cards from classmates", cd.others) }}{% if cd.shared %} · {{ _n("{n} of yours shared", "{n} of yours shared", cd.shared) }}{% endif %}</p>
+  <div class="row-buttons">
+    <form method="post" action="/p/{{ token }}/cards/class"><input type="hidden" name="course" value="{{ view.course }}">
+      {% if cd.on %}<button type="submit" name="action" value="off" class="btn btn-sm" aria-pressed="true">{{ lucide('circle-check') }} {{ _("Cards from classmates: on") }}</button>
+      {% else %}<button type="submit" name="action" value="on" class="btn btn-sm btn-tinted" aria-pressed="false">{{ _("Get cards from classmates") }}</button>{% endif %}
+    </form>
+    <form method="post" action="/p/{{ token }}/cards/class"><input type="hidden" name="course" value="{{ view.course }}">
+      {% if cd.mine %}<button type="submit" name="action" value="share" class="btn btn-sm{% if not cd.shared %} btn-tinted{% endif %}">{% if cd.shared %}{{ _("Share again, brought up to date") }}{% else %}{{ _n("Share your {n} card", "Share your {n} cards", cd.mine) }}{% endif %}</button>{% endif %}
+      {% if cd.shared %}<button type="submit" name="action" value="unshare" class="btn btn-sm btn-plain">{{ _("Take yours out") }}</button>{% endif %}
+    </form>
+  </div>
+  <p class="hint">{{ _("Your classmates on the same Moodle course see your cards as a classmate's, never your name; each gets copies of their own. A card three classmates say is wrong is no longer given.") }}</p>
+  {% endif %}
+</section>
+{% endif %}
+
 {% if view.cards %}
 {# D239 (the owner: "manage the cards not only by course but by topic too, and delete
    them"): the course's cards by topic, each topic reviewed on its own; tick cards, then

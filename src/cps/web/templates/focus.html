@@ -136,7 +136,7 @@
   {% if focus.study %}
   {# D208: this week's part of the course's study plan, beside the clock. #}
   <div class="focus-study">
-    <p class="kicker">{{ _("Week {n}", n=focus.study.number) }} · {{ focus.study.topics | join(" · ") }}</p>
+    <p class="kicker">{{ _("Week {n}", n=focus.study.number) }} · {{ focus.study.topics | join(" · ") | replace("_", " ") }}</p>
     {% for h in focus.study.how %}<p><b>{{ h.name }}:</b> {{ h.what }}</p>{% endfor %}
   </div>
   {% endif %}
@@ -153,7 +153,17 @@
     <ul class="aim-steps">
       {% set ns = namespace(now=-1) %}{% for st in focus.steps %}{% if ns.now < 0 and not st.done %}{% set ns.now = loop.index0 %}{% endif %}{% endfor %}
       {% for st in focus.steps %}
-      <li><form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}"><input type="hidden" name="done" value="{{ '0' if st.done else '1' }}"><button type="submit" class="aim-step{% if st.done %} is-done{% endif %}" aria-pressed="{{ 'true' if st.done else 'false' }}"><span class="aim-box" aria-hidden="true">{% if st.done %}{{ lucide("circle-check") }}{% endif %}</span><span>{{ st.text }}{% if st.what and loop.index0 == ns.now %}<small class="aim-what">{{ st.what }}</small>{% endif %}</span></button></form></li>
+      {# D273 (the owner: "i mistyped something and id like to change it but instead i get it done by
+         clicking on it"): the box ticks, the words are a field that keeps a change as it is made
+         (Enter saves it without the script). #}
+      <li class="aim-row{% if st.done %} is-done{% endif %}">
+        <form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}" class="aim-tick"><input type="hidden" name="done" value="{{ '0' if st.done else '1' }}"><button type="submit" class="aim-step{% if st.done %} is-done{% endif %}" aria-pressed="{{ 'true' if st.done else 'false' }}" aria-label="{{ _('Done: {step}', step=st.text) }}"><span class="aim-box" aria-hidden="true">{% if st.done %}{{ lucide("circle-check") }}{% endif %}</span></button></form>
+        <form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}" class="aim-edit" data-autosave>
+          <label for="aim-text-{{ loop.index0 }}" class="visually-hidden">{{ _("Step {n}", n=loop.index) }}</label>
+          <input id="aim-text-{{ loop.index0 }}" name="text" value="{{ st.text }}" maxlength="80" autocomplete="off" enterkeyhint="done">
+          {% if st.what and loop.index0 == ns.now %}<small class="aim-what">{{ st.what }}</small>{% endif %}
+        </form>
+      </li>
       {% endfor %}
     </ul>
     {% endif %}

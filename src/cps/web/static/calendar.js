@@ -1168,8 +1168,8 @@ export class Calendar {
   lectureActions(box) {
     const tests = ["quiz", "mock", "partial"];
     if (!["calendar", "skipped", ...tests].includes(box.kind) || !box.at) return [];
-    const send = (action, every_week, done, exempt = false) => () =>
-      this.change("lecture.json", { at: box.at, ref: box.ref, action, every_week, exempt }, done);
+    const send = (action, every_week, done, exempt = false, free = false) => () =>
+      this.change("lecture.json", { at: box.at, ref: box.ref, action, every_week, exempt, free }, done);
     if (box.kind === "skipped") {
       return [h("div", { class: "pop-actions" }, h("button", {
         type: "button",
@@ -1199,16 +1199,20 @@ export class Calendar {
           t("Partial exam"))),
       h("label", { class: "check check-long" }, exempt, ` ${t("Passing it takes its material off the final exam")}`),
     ];
+    // D275: a class skipped stays busy (an interview, a doctor), unless its time is given to the plan.
+    const free = h("input", { type: "checkbox" });
+    const skip = (weekly) => () => send("skip", weekly,
+      free.checked ? t("Skipped. Its time is free for the plan.") : weekly ? t("Skipped every week from this one on.") : t("Skipped. Its time stays busy."),
+      false, free.checked)();
     return [
       h("hr"),
       h("p", { class: "label" }, t("Can't go?")),
       h("div", { class: "pop-actions stacked" },
         h("button", { type: "button", class: "btn btn-sm btn-tinted", onclick: send("self", false, t("Skipped. A catch-up as long as the class is in your tasks.")) },
           t("Skip it and study it on my own")),
-        h("button", { type: "button", class: "btn btn-sm", onclick: send("skip", false, t("Skipped. Its time is free for the plan.")) },
-          t("Skip this one")),
-        h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: send("skip", true, t("Skipped every week from this one on.")) },
-          t("Skip it every week"))),
+        h("button", { type: "button", class: "btn btn-sm", onclick: skip(false) }, t("Skip this one")),
+        h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: skip(true) }, t("Skip it every week"))),
+      h("label", { class: "check check-long" }, free, ` ${t("Use its time to study")}`),
       ...test,
     ];
   }
