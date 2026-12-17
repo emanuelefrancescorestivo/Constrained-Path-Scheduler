@@ -96,6 +96,10 @@
   {% if p.pdfs %}<ul class="list post-pdfs">{% for f in p.pdfs %}<li><span class="file-icon" aria-hidden="true">PDF</span><span class="grow"><b>{{ f.title }}</b><small class="muted">{{ _n("{n} page", "{n} pages", f.pages) }}</small></span><a class="btn btn-sm" href="{{ f.src }}" download>{{ _("Download") }}</a></li>{% endfor %}</ul>{% endif %}
   {% if p.kudos is defined %}
   <footer class="post-actions" id="acts-{{ p.id }}">
+    {% if p.reactors %}{% set rs = p.reactors %}
+    {# D287: who reacted, as on Strava: three faces and the newest name; everyone on the post's page. #}
+    <a class="post-reactors" href="/p/{{ token }}/post/{{ p.id }}#reactions"><span class="reactor-faces" aria-hidden="true">{% for r in rs[:3] %}{{ avatar(r.person, "xs") }}{% endfor %}</span><span>{% if rs | length == 1 %}{{ _("@{handle} reacted", handle=rs[0].person.handle) }}{% else %}{{ _n("@{handle} and {n} other reacted", "@{handle} and {n} others reacted", rs | length - 1, handle=rs[0].person.handle) }}{% endif %}</span></a>
+    {% endif %}
     {% if p.kind == "question" and p.mine %}
     {# D240: the asker sees how many have the same question; they do not mark their own. #}
     <span class="act act-static">{{ lucide('users') }}{{ _n("{n} with the same question", "{n} with the same question", p.kudos) }}</span>

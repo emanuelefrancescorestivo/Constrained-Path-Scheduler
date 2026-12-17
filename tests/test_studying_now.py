@@ -263,3 +263,35 @@ def test_the_feed_shows_reactions_on_sessions(web):
     # The author sees what came, without buttons of their own.
     mine = unescape(web.get(f"/p/{ada.token}/community").text)
     assert f'/post/{post}/react"' not in mine and "On fire: 1" in mine
+
+
+def test_who_reacted_is_shown_as_on_strava_never_across_a_block(tmp_path):
+    """D287 (the owner: "I want to see who likes and interacts with a post, as on Strava"): a post
+    shows the faces and the newest name of those who reacted, its page everyone with their reaction;
+    someone blocked either way is in neither."""
+    ada = _plan(tmp_path, "ada")
+    ben = _plan(tmp_path, "ben")
+    cleo = _plan(tmp_path, "cleo")
+    dan = _plan(tmp_path, "dan")
+    for other, name in ((ben, "ben"), (cleo, "cleo"), (dan, "dan")):
+        _friends(tmp_path, other, ada, name, "ada")
+    post = _post(tmp_path, ada)
+    service.react(tmp_path, ben.token, post, "fire", now=NOW)
+    service.react(tmp_path, cleo.token, post, "brain", now=NOW + timedelta(minutes=1))
+    service.react(tmp_path, dan.token, post, "kudos", now=NOW + timedelta(minutes=2))
+    seen = service.post_view(tmp_path, ada, post, NOW)
+    assert seen is not None
+    assert [(r["person"]["handle"], r["emoji"]) for r in seen["post"]["reactors"]] == [
+        ("dan", "👏"),
+        ("cleo", "🧠"),
+        ("ben", "🔥"),
+    ]
+    service.block(tmp_path, ada.token, "dan")
+    seen = service.post_view(tmp_path, ada, post, NOW)
+    assert [r["person"]["handle"] for r in seen["post"]["reactors"]] == ["cleo", "ben"]
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as client:
+        page = unescape(client.get(f"/p/{ada.token}/post/{post}").text)
+        assert 'id="reactions"' in page and "2 reactions" in page
+        assert page.index("@cleo") < page.index("@ben") and "@dan" not in page
+        assert "@cleo and 1 other reacted" in page and f"/p/{ada.token}/post/{post}#reactions" in page

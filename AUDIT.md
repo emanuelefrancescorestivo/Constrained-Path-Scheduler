@@ -1974,3 +1974,11 @@ question at most once in a round; the plan keeps when each was last given (`game
 plays each of the model's questions as true or false, with its right answer or one of the three it wrote as wrong,
 unless an answer leans on the others ("all of the above"). No call to a model. tests/test_quiz_game.py.
 
+**202. Over a sky, the top bar stayed clear on an iPhone.** Found on 2026-12-17 in the owner's screenshots of
+Today: "Repetita" written across the post and the to-do chips that had scrolled under it, the bar clear far
+down the page. Over a sky the bar takes its glass by an animation tied to the page's scroll (D255, AUDIT 182);
+on the owner's iPhone it stayed at its start. Not reproduced: Chromium, the only browser here, runs it. Status:
+fixed where seen, unverified on an iPhone: once the page has moved past the bar's range with the bar still clear,
+motion.js drives the same glass from the page's scroll itself (`data-bar="js"`); where the animation works,
+nothing changes.
+

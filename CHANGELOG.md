@@ -4,6 +4,10 @@
 
 ### Added
 
+- Who reacted to a post, as on Strava: three faces and a name under it, everyone with their reaction on its page,
+  never someone across a block (DECISIONS.md D287).
+- Every accent keeps 7:1 text and button labels in every light and dark theme, as amber on the evening sky; blue
+  in the dark is now bright under dark letters, amber in the light a deep gold (DECISIONS.md D288).
 - What's new: the newest change not told yet is Today's message until "Got it"; a What's new page lists every
   change, newest first, from You; a phone with reminders on gets one notification for the newest, in the two days
   after it comes, never at night, and Settings can stop it (DECISIONS.md D286).
@@ -185,6 +189,7 @@
 
 ### Fixed
 
+- Over a sky, the top bar no longer stays clear over the text scrolled under it on an iPhone (AUDIT 202).
 - Quiz and Mix no longer give the same ten questions every round: every week's questions and every card, the ones
   given longest ago first, and in Mix the week's questions also as true or false; on a phone the courses wrap as
   chips and a question with its four answers fits above the tab bar (AUDIT 201).

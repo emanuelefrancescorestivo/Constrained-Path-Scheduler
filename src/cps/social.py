@@ -1123,6 +1123,33 @@ def react(store: Store, token: str, post: Post, kind: str, now: datetime | None 
     return kind
 
 
+def reactors_of(
+    store: Store, post_ids: Iterable[str], viewer: str, limit: int | None = None
+) -> dict[str, list[tuple[str, str]]]:
+    """D287: per post, who reacted and with what (kudos, a session's reactions, a helpful mark), the
+    newest first, `limit` of them if given; never someone across a block with `viewer`, as comments."""
+    ids = list(post_ids)
+    out: dict[str, list[tuple[str, str]]] = {i: [] for i in ids}
+    if not ids:
+        return out
+    marks = ",".join("?" * len(ids))
+    with store.connection() as db:
+        rows = db.execute(
+            f"""
+            SELECT post, token, kind FROM kudos k
+            WHERE post IN ({marks})
+              AND k.token NOT IN (SELECT blocked FROM blocks WHERE blocker = ?)
+              AND k.token NOT IN (SELECT blocker FROM blocks WHERE blocked = ?)
+            ORDER BY created DESC
+            """,
+            [*ids, viewer, viewer],
+        ).fetchall()
+    for post, token, kind in rows:
+        if limit is None or len(out[post]) < limit:
+            out[post].append((token, kind or "kudos"))
+    return out
+
+
 def reactions_of(store: Store, post_ids: Iterable[str], viewer: str) -> dict[str, dict]:
     """Per post: how many of each reaction, and `viewer`'s own (None if none)."""
     ids = list(post_ids)

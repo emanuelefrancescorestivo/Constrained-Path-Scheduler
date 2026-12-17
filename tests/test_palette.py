@@ -111,6 +111,38 @@ def test_every_text_is_readable_in_every_theme_with_every_accent():
     assert accents == ["orange", "blue", "teal", "green", "amber", "rose", "violet"]
 
 
+def test_the_accent_keeps_the_contrast_of_amber_on_the_evening_sky():
+    """D288 (the owner, on amber over the evening's dark blue: "I want every theme, light and dark, and
+    every colour chosen to keep this contrast"): accent text 7:1 on every page and card, a button's
+    label 7:1 on its colour, accent text 6:1 on its tint, and in the dark a button 5:1 against the card
+    it sits on, for every theme's own accent and every accent on every theme of its mode."""
+    pairs: list[tuple[float, float, str]] = []  # (ratio, floor, what)
+    themes = [("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]
+    themes += [("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]
+    lights = [SKY] + [_theme("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]
+    darks = [NIGHT] + [_theme("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]
+    sets = [(f"{name} own", kind, _theme(kind, name), [_theme(kind, name)]) for kind, name in themes]
+    for name in [k for k, _n in service.ACCENTS if k != "auto"]:
+        sets += [
+            (name, mode, _accent(name, mode), lights if mode == "light" else darks)
+            for mode in ("light", "dark")
+        ]
+    for name, mode, a, grounds in sets:
+        pairs.append((_ratio(a["accent"], a["on-accent"]), 7.0, f"{name} {mode} button"))
+        for g in grounds:
+            for ground in (g["bg"], g["surface"]):
+                pairs.append((_ratio(a["accent-ink"], ground), 7.0, f"{name} {mode} text on {ground}"))
+            soft = _mix(a["accent"], g["surface"], 0.12 if mode == "light" else 0.22)
+            pairs.append((_ratio(a["accent-ink"], soft), 6.0, f"{name} {mode} tinted on {g['surface']}"))
+            if mode == "dark":
+                pairs.append((_ratio(a["accent"], g["surface"]), 5.0, f"{name} button on {g['surface']}"))
+    low = [p for p in pairs if p[0] < p[1]]
+    assert not low, low
+    # The reference: amber's label on its button, as the owner's screenshot.
+    amber = _accent("amber", "dark")
+    assert round(_ratio(amber["accent"], amber["on-accent"]), 1) == 9.7
+
+
 def _plan(root: Path) -> service.Subscription:
     sub = service.new_subscription(
         subjects=[service.SubjectSpec("Algebra 3", None, familiarity=3)],

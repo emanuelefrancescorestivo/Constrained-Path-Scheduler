@@ -224,20 +224,21 @@ def _hue_of(colour: tuple[int, int, int]) -> float:
 @pytest.mark.parametrize("mode", ["light", "dark"])
 def test_the_accent_follows_the_sky_and_stays_readable_at_every_step(mode):
     # Buttons and links take a hue of the moment (D76), never red or orange (red is
-    # for exams and today); their lightness keeps white text and accent text legible.
+    # for exams and today); D288: their lightness keeps a button's label and accent text 7:1.
     for step in range(sky.STEPS):
         button, hover, ink = sky.accent(step, mode)
         base = sky.colours(step, mode)[0]
         assert 200 <= _hue_of(button) <= 290, (step, button)
         if mode == "light":
-            assert sky.contrast(button, sky.WHITE) >= 4.5, step  # white text on a button
-            assert sky.contrast(ink, base) >= 4.5, step  # accent text on the sky
+            assert sky.contrast(button, sky.WHITE) >= 7.0, step  # white text on a button
+            assert sky.contrast(ink, base) >= 7.0, step  # accent text on the sky
             assert sky.contrast(hover, sky.WHITE) > sky.contrast(button, sky.WHITE)  # pressed: darker
         else:
-            # White text on a button reads as in light mode (D106; 3.0 before, after
-            # Apple's dark blue), its pressed colour lighter but still readable.
-            assert sky.contrast(button, sky.WHITE) >= 4.5, step
-            assert 4.5 <= sky.contrast(hover, sky.WHITE) < sky.contrast(button, sky.WHITE), step
+            # A bright button under near-black letters, as amber on the evening sky (D288);
+            # pressed, brighter still; and it stands out from the night it sits on.
+            assert sky.contrast(button, sky.ON_DARK) >= 7.0, step
+            assert sky.contrast(hover, sky.ON_DARK) > sky.contrast(button, sky.ON_DARK), step
+            assert sky.contrast(button, base) >= 5.0, step
             assert sky.contrast(ink, base) >= 7.0, step
 
 

@@ -10563,3 +10563,37 @@ on, and the student already said yes to notifications); a notification for every
 (tests/test_i18n.py asks), and merge on that day or the day before: the notification goes only in the two
 days after it.
 
+
+## D287. Who reacted, as on Strava (2026-12-17)
+
+The owner: "I want to see who likes a post and interacts with it, as on Strava". A post said how many reacted,
+not who.
+
+**Chosen.** Under a post, the faces of the three who reacted last and the newest's handle ("@cleo and 2 others
+reacted"), a tap to the post's page; there, everyone who reacted, the newest first, each with their reaction
+(a session's four, or the one mark notes, methods, explanations and questions take), their university and a
+link to their profile; the comments stay under it. Someone the reader blocked, or who blocked them, is in
+neither list, as in the comments. The author sees the list too: it is theirs.
+
+**Rejected.** A separate page of reactions (the post's page is one tap and holds the comments already); the
+count alone on the post, as before (the owner asked for the people).
+
+## D288. Every accent as readable as amber on the evening sky (2026-12-17)
+
+The owner, with a screenshot of amber over the dark blue: "I find this contrast perfect, and I want every
+theme, light and dark, and every colour chosen to keep it, because it makes everything easier to read and to
+find". Amber's text on the cards was 11:1 and its button's label 9.7:1; blue on a dark theme was 3:1 against
+the card, with white letters 5.1:1, and the light themes' accents were 5 to 6:1.
+
+**Chosen.** Floors, held by tests/test_palette.py for every theme's own accent and every accent on every
+theme of its mode: accent text 7:1 on every page and card (WCAG's AAA), a button's label 7:1 on its colour,
+accent text 6:1 on its tint, and in the dark a button 5:1 against its card. In the dark each accent is a
+bright tone under near-black letters, as amber is (blue moved from a deep blue under white to a bright one);
+in the light each is a deeper tone under white letters, and amber there is a deep gold: yellow on white
+cannot be read. The sky's own accent, which follows the hour, holds the same floors (`web/sky.py`).
+
+**Rejected.** Bright fills under dark letters in the light themes too: the accent also draws lines, rings
+and icons on the white page, where a bright yellow, teal or green falls to 2:1 and vanishes. Tinting the page
+to the opposite of each accent (yellow on blue): luminance is what reading needs, and the theme stays the
+student's choice.
+

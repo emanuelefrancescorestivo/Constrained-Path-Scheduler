@@ -129,8 +129,9 @@ def test_the_sun_of_each_hour_comes_with_the_calendar(web, tmp_path):
     assert len(sun) == 25 and [hour["up"] for hour in sun] == [1 <= h <= 3 for h in hours]
     for hour in sun:
         assert set(hour) == {"sky_light", "sky_dark", "light", "dark", "up"}
-        # The line of now and its label: white text on the accent of the hour.
-        assert _ratio(hour["light"], "#ffffff") >= 4.5 and _ratio(hour["dark"], "#ffffff") >= 4.5
+        # The line of now and its label: white text on the accent of the hour in the light, near-black
+        # on its bright tone in the dark (D288), 7:1 both.
+        assert _ratio(hour["light"], "#ffffff") >= 7.0 and _ratio(hour["dark"], "#080c16") >= 7.0
     # The ribbon's sky turns warm at sunrise: more red than blue in its first light.
     sunrise = next(k for k, h in enumerate(hours) if h >= 1)
     morning = _rgb(sun[sunrise]["sky_light"])

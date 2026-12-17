@@ -5224,4 +5224,9 @@ MESSAGES: dict[str, str] = {
     "Your friends' feed on Today": "Le fil de tes amis sur Aujourd'hui",
     "Your phone is not told about new changes.": "Ton téléphone ne te prévient pas des nouveautés.",
     "Nothing new yet.": "Rien de nouveau pour l'instant.",
+    "@{handle} reacted": "@{handle} a réagi",
+    "@{handle} and {n} other reacted": "@{handle} et {n} autre personne ont réagi",
+    "@{handle} and {n} others reacted": "@{handle} et {n} autres personnes ont réagi",
+    "{n} reaction": "{n} réaction",
+    "{n} reactions": "{n} réactions",
 }
