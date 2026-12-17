@@ -37,8 +37,9 @@
   {# D278: asked once, as Strava does: each session ended goes to the student's followers' feed. #}
   {% if done and not first and profile and auto_share is none %}
   <form method="post" action="/p/{{ token }}/share-sessions" class="card share-ask">
-    <p><b>{{ _("Show each session to your followers, as on Strava?") }}</b></p>
-    <p class="hint">{{ _("When the timer ends, it goes to their feed: the course, the time, how focused you were. Your diary's words only if you save them. Change it on your profile.") }}</p>
+    {# D282: the same choice brings the badges earned and the day's flashcards to the feed. #}
+    <p><b>{{ _("Show your sessions, badges and flashcards to your followers, as on Strava?") }}</b></p>
+    <p class="hint">{{ _("Each session when the timer ends (the course, the time, how focused you were), each badge you earn and the day's flashcards go to their feed. Your diary's words only if you save them. Change it on your profile.") }}</p>
     <div class="row-buttons">
       <button type="submit" name="share" value="followers" class="btn btn-primary btn-sm">{{ _("Yes, my followers") }}</button>
       <button type="submit" name="share" value="me" class="btn btn-plain btn-sm">{{ _("Only me") }}</button>

@@ -7555,6 +7555,10 @@ main.site.todo-wide { max-width: none; }
 /* D218: a session's post and its end say what the day's self-tests showed. */
 .post-learned, .run-learned { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
 .post-learned b, .run-learned b { color: var(--text); font-size: 1rem; }
+/* D282: a badge earned, in the feed: its crest beside how it is earned. */
+.post-badge { display: flex; align-items: center; gap: 14px; margin: 8px 0 0; }
+.post-badge p { margin: 0; color: var(--muted); font-size: 0.9rem; }
+.post-badge p b { color: var(--text); }
 /* D249: the day's points from cards, at the end of a review, and the share in one tap. */
 .cards-points .cards-points-line { margin: 0 0 10px; color: var(--muted); }
 .cards-points .cards-points-line b { color: var(--accent-ink); font-size: 1.2rem; }

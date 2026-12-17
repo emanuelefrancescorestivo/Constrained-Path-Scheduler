@@ -10437,3 +10437,28 @@ take it as studied then. It is studied at the new time, which stays where it was
 - Moving a session of an earlier day: it is reported instead; a skip plans it again, and a day long gone has
   nothing to move into.
 
+## D282. Badges and the day's flashcards in the feed (2026-12-17)
+
+The owner approved the next step of the feed (D278): "Sì, badge nel feed". What a student earns is an activity
+too, as on Strava, so the feed shows more than sessions ended.
+
+**Chosen.**
+- Under the same choice as sessions (D278: followers, once asked), a badge earned is a post for the student's
+  followers when it is announced (D267). It is posted once, and a badge already known on a plan's first look is
+  not. At most three are posted at once, the latest. A post keeps only the badge's key. Its name, how it is
+  earned, its metal and tier are drawn from the key in each reader's language, so a follower reading in Italian
+  reads it in Italian. Followers give it Kudos and comments.
+- The day's flashcards (D249) go on their own, made once ten are answered or none is left to review, then
+  renewed with the day's counts at each answer. One the student deleted is not made again that day.
+- The question at a session's end, the profile's switch and the privacy page say that badges and the day's
+  flashcards go too.
+
+**Rejected.**
+- A switch of its own for each kind: one more choice where the owner's first pillar asks for fewer (D165). Badges
+  and counts of cards say less than a session does, which the student already shares.
+- Posting the day's cards at the first answer: followers would see "1 card reviewed" grow through the day.
+- Storing a badge's name in the post: a reader in another language would read the poster's.
+
+**Disclosed.** Students who said yes before D282 said it for sessions; from now on their badges and day's cards
+go to the same followers. The pilot is small, and the owner was told; the profile's switch turns all three off.
+

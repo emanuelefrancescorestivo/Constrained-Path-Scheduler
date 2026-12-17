@@ -32,7 +32,7 @@ from .store import LEAVE_GROUPS, Store
 VISIBILITIES = ("me", "followers", "everyone")
 # Notes may also go to one study group (D85): its members only, while the author is one.
 GROUP = "group"
-KINDS = ("session", "explain", "notes", "method", "question", "cards")
+KINDS = ("session", "explain", "notes", "method", "question", "cards", "badge")  # badge: D282
 MAX_PHOTOS = 4
 MAX_NOTE_PHOTOS = 8  # a page of notes per photo; a set of notes has more pages (D26)
 MAX_PHOTO_BYTES = 3 * 1024 * 1024
@@ -418,6 +418,12 @@ def create_post(
         if photos:
             raise SocialError(_("a day's flashcards have no photos"))
         clean.update(cards_fields(data))
+    elif kind == "badge":
+        # D282: a badge earned, as the app counted it; its name and how it is earned are drawn
+        # from its key in each reader's language, never stored as words.
+        if photos:
+            raise SocialError(_("a badge has no photos"))
+        clean.update(badge_fields(data))
     else:
         clean["concept"] = _text(data.get("concept", ""), "concept", required=True)
         clean["course"] = _text(data.get("course", ""), "course")
@@ -456,6 +462,18 @@ def cards_fields(data: Mapping[str, object]) -> dict:
         "points": _scale(data.get("points", 0), 0, 1000, _("points")),
         "courses": [_text(str(c), "course") for c in courses[:CARDS_COURSES] if str(c).strip()],
     }
+
+
+BADGE_KEY = re.compile(r"(?:[a-z_]{2,40}-[1-4]|rare-[a-z_]{2,40})")
+
+
+def badge_fields(data: Mapping[str, object]) -> dict:
+    """D282: a badge's key, as `crests` names it: a family and its tier ("streak-2"), or a
+    rare one ("rare-first"). Whether it was posted on its own is kept too."""
+    key = str(data.get("key") or "")
+    if not BADGE_KEY.fullmatch(key):
+        raise SocialError(_("that is not one of the app's badges"))
+    return {"key": key, "auto": bool(data.get("auto"))}
 
 
 def renew_cards_post(store: Store, token: str, post_id: str, data: Mapping[str, object]) -> bool:

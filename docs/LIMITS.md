@@ -25,8 +25,10 @@ the same commit.
   slowed Chromium and varied by a third between runs, so no time is claimed. What is below the screen is drawn
   once scrolled near on browsers with `content-visibility` (Chromium, Safari 18); others draw it at once, as before.
 - Today's feed (D278): four activities; a session shown to followers only, when the student said so; a session ended
-  and never saved in the diary stays an activity without effort or progress. Badges and the day's cards are not
-  activities of their own yet.
+  and never saved in the diary stays an activity without effort or progress. Badges and the day's cards are
+  activities since D282, under the same choice: a badge once, when it is announced (one earned while the student
+  does not open Today, Progress or a review waits for that page), at most three at once; the day's cards after ten
+  answers or once none is left, so a short review left half done is not shown.
 - A class's deck (D276): only for a course linked to Moodle; a card's later changes reach the class when shared
   again; the copies a classmate has stay theirs when it is taken out. Three flags hide a card, whoever they are.
 - Moodle's subsections (AUDIT 197): read from the web service's `component` and `itemid`, else by name; tried on

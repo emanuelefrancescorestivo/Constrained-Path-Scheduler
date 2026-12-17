@@ -5120,4 +5120,11 @@ MESSAGES: dict[str, str] = {
     "Your cards, and games to play with them": "Le tue carte, e giochi per giocarci",
     "When each card comes back": "Quando torna ogni carta",
     "you have already said how this session went; it stays where it was": "hai già detto com'è andata questa sessione; resta dov'era",
+    "a badge has no photos": "un badge non ha foto",
+    "that is not one of the app's badges": "questo non è uno dei badge dell'app",
+    "A badge": "Un badge",
+    "Show your sessions, badges and flashcards to your followers, as on Strava?": "Mostrare sessioni, badge e flashcard ai tuoi follower, come su Strava?",
+    "Each session when the timer ends (the course, the time, how focused you were), each badge you earn and the day's flashcards go to their feed. Your diary's words only if you save them. Change it on your profile.": "Ogni sessione quando finisce il timer (il corso, il tempo, quanto eri concentrato), ogni badge che ottieni e le flashcard del giorno vanno nel loro feed. Le parole del diario solo se le salvi. Lo cambi dal profilo.",
+    "My sessions, badges and the day's flashcards: in my followers' feed, as on Strava": "Le mie sessioni, i badge e le flashcard del giorno: nel feed dei miei follower, come su Strava",
+    "If you chose to show your sessions to your followers (asked once, changed on your profile): each session you end, its course, its time and how focused you were, in their feed, before you write anything in your diary; each badge you earn; and the day's flashcards, how many and how many recalled.": "Se hai scelto di mostrare le sessioni ai tuoi follower (chiesto una volta, modificabile dal profilo): ogni sessione che finisci, il corso, il tempo e quanto eri concentrato, nel loro feed, prima che tu scriva qualcosa nel diario; ogni badge che ottieni; e le flashcard del giorno, quante e quante ricordate.",
 }
