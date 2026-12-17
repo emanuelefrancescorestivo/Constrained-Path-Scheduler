@@ -99,7 +99,7 @@ def test_the_log_page_celebrates_each_session_once_and_today_shows_community_nex
             tmp_path, sub.token, {"handle": "sam_c", "university": "University of Bologna", "old_enough": "1"}
         )
         quiet = unescape(web.get(f"/p/{sub.token}").text)
-        assert "Nobody you follow is studying right now" in quiet
+        assert "Nothing yet from the people you follow" in quiet  # D278: the feed, empty for now
         mate = _plan(tmp_path)
         service.save_profile(
             tmp_path,
@@ -117,7 +117,7 @@ def test_the_log_page_celebrates_each_session_once_and_today_shows_community_nex
             data={"course": "Algebra 3", "effort": 5, "progress": 3, "minutes": 40},
         )
         lively = unescape(web.get(f"/p/{sub.token}").text)
-        assert "@lea_m" in lively and "studied 40 min" in lively
+        assert "@lea_m" in lively and "40 min" in lively and 'class="card post"' in lively  # D278: a card
         assert re.findall(r'<section class="w w-(\w+)', lively)[:2] == ["next", "friends"]
 
 

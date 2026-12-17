@@ -34,6 +34,17 @@
   {# D252 and D272: one thing to share, as wide as the page: Show off, opening on the day's recap
      (the owner: "why so small the day's recap and showoff, and why 2 different features??"). #}
   {% if done and not first %}<p class="run-show"><a class="btn btn-tinted btn-block btn-lg" href="/p/{{ token }}/show#day">{{ lucide("sparkles") }}{{ _("Show off your day") }}</a></p>{% endif %}
+  {# D278: asked once, as Strava does: each session ended goes to the student's followers' feed. #}
+  {% if done and not first and profile and auto_share is none %}
+  <form method="post" action="/p/{{ token }}/share-sessions" class="card share-ask">
+    <p><b>{{ _("Show each session to your followers, as on Strava?") }}</b></p>
+    <p class="hint">{{ _("When the timer ends, it goes to their feed: the course, the time, how focused you were. Your diary's words only if you save them. Change it on your profile.") }}</p>
+    <div class="row-buttons">
+      <button type="submit" name="share" value="followers" class="btn btn-primary btn-sm">{{ _("Yes, my followers") }}</button>
+      <button type="submit" name="share" value="me" class="btn btn-plain btn-sm">{{ _("Only me") }}</button>
+    </div>
+  </form>
+  {% endif %}
   {% if lock and lock.link %}<p class="lock-toggle"><a href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Turn your phone's Focus off") }}</a></p>{% endif %}
   <p class="muted">{{ _("Two taps say how it went, then save it.") }}</p>
 </div>

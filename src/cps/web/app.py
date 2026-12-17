@@ -1569,7 +1569,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             "day": service.day_agenda(subscription, now),
             # The day as one strip across Today (D171).
             "strip": service.day_strip(subscription, now) if "day" in shown else None,
-            "classmates": service.classmates_glance(store, subscription, now) if "friends" in shown else None,
+            # D278: the feed of what people did, as on Strava.
+            "classmates": service.today_feed(store, subscription, now) if "friends" in shown else None,
             # D177: Community right under the next step; with nothing to show yet, the way in.
             "community_way": service.community_way(store, subscription) if "friends" in shown else None,
             # The student's time today and attention this week (D140).
@@ -2512,7 +2513,34 @@ def create_app(config: Config | None = None) -> FastAPI:
             lambda current, form: service.finish_focus(current, now=config.clock()),
             "focus done",
         )
-        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log", 303)
+        if isinstance(done, Response):
+            return done
+        # D278: the session as an activity for the student's followers, when they said so once.
+        service.update_subscription(
+            store, token, lambda current: service.post_finished_session(store, current, config.clock())
+        )
+        return RedirectResponse(f"/p/{token}/log", 303)
+
+    @app.post("/p/{token}/share-sessions")
+    async def share_sessions(request: Request, token: str) -> Response:
+        """D278: whom finished sessions are shown to on their own, asked once; "followers" posts the
+        session just ended at once."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=3)
+        choice = str(form.get("share") or "")
+        try:
+            service.update_subscription(
+                store,
+                token,
+                lambda current: service.post_finished_session(
+                    store, service.set_auto_share(current, choice), config.clock()
+                ),
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "auto share", choice)
+        return RedirectResponse(back(form, token, f"/p/{token}/log"), 303)
 
     # ------------------------------------------------------------ the study map (D133)
 
@@ -2653,6 +2681,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             first=service.first_session(store, subscription),
             # D177: every timed session ends celebrated, as a lesson does in Duolingo.
             done=service.session_done_view(store, subscription, config.clock()),
+            auto_share=service.auto_share(subscription),  # D278: asked once, None until then
             tab="focus",
         )
 
@@ -2994,6 +3023,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             studying_now=service.studying_now_on(store, token),
             league_on=service.league_on(subscription),
             streak_shown=service.streak_shown(subscription),  # D220
+            auto_share=service.auto_share(subscription),  # D278
             tab="community",
         )
 
@@ -3043,6 +3073,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         shown = fields.get("streak_shown") == "1"  # D220
         if subscription is not None and service.streak_shown(subscription) != shown:
             service.update_subscription(store, token, lambda s: service.set_streak_shown(s, shown))
+        # D278: unticked is "only me" once the box was seen; an unanswered question stays unanswered.
+        sharing = "followers" if fields.get("auto_share") == "1" else "me"
+        was = service.auto_share(subscription) if subscription is not None else None
+        if before is not None and was != sharing and (sharing == "followers" or was is not None):
+            service.update_subscription(store, token, lambda s: service.set_auto_share(s, sharing))
         if before is None and subscription is not None:
             service.share_flag(store, subscription)  # D143: an avatar's flag made before the profile
         service.log_event(store, token, "profile", "new" if before is None else "changed")

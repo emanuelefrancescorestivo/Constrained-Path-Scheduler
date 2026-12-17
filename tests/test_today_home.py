@@ -161,7 +161,8 @@ def test_today_is_the_widgets_and_calendar_the_calendar(web, tmp_path):
     items = re.findall(r'<li class="(dl-item [^"]*)"', day)
     assert items and all("dl-now" not in c.split() for c in items)
     assert {c.split()[2] for c in items} <= {"at-past", "at-now", "at-later"}
-    assert "@ada" in today and "explained Eigenvalues" in today
+    # D278: the feed's cards, as Community draws them.
+    assert "@ada" in today and "Eigenvalues" in today and "Explained simply" in today
     # The page's redraw is the same widgets.
     assert '<div class="hub">' in web.get(f"/p/{ben.token}/panel").text
     calendar = web.get(f"/p/{ben.token}/week").text

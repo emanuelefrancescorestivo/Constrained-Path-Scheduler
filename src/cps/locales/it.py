@@ -5104,4 +5104,13 @@ MESSAGES: dict[str, str] = {
     "Only a card from your classmates can be said wrong here.": "Qui si può segnalare come sbagliata solo una carta dei compagni.",
     "choose what to do with the class's deck": "scegli cosa fare con il mazzo della classe",
     "give the test's day, and when it starts and ends": "indica il giorno del test, e quando inizia e finisce",
+    "Show each session to your followers, as on Strava?": "Mostrare ogni sessione ai tuoi follower, come su Strava?",
+    "When the timer ends, it goes to their feed: the course, the time, how focused you were. Your diary's words only if you save them. Change it on your profile.": "Quando il timer finisce, va nel loro feed: il corso, il tempo, quanto eri concentrato. Le parole del diario solo se le salvi. Lo cambi dal tuo profilo.",
+    "Yes, my followers": "Sì, ai miei follower",
+    "choose who sees your sessions: your followers or only you": "scegli chi vede le tue sessioni: i tuoi follower o solo tu",
+    "Each session I end: in my followers' feed, as on Strava (the course, the time, how focused)": "Ogni sessione che finisco: nel feed dei miei follower, come su Strava (il corso, il tempo, la concentrazione)",
+    "{done} of {n} steps done": "{done} passi su {n} fatti",
+    "Nothing yet from the people you follow. When they study, their sessions show here.": "Ancora niente dalle persone che segui. Quando studiano, le loro sessioni compaiono qui.",
+    "People to follow": "Persone da seguire",
+    "If you chose to show your sessions to your followers (asked once, changed on your profile): each session you end, its course, its time and how focused you were, in their feed, before you write anything in your diary.": "Se hai scelto di mostrare le tue sessioni ai follower (chiesto una volta, si cambia dal profilo): ogni sessione che finisci, il corso, il tempo e quanto eri concentrato, nel loro feed, prima che tu scriva qualcosa nel diario.",
 }

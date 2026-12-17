@@ -287,8 +287,17 @@ def create_post(
         # What was done, said so a student of another subject would follow it: the
         # owner's notebook asks for it as part of logging, not as a second post.
         clean["simple"] = _text(data.get("simple", ""), "simple")
-        clean["effort"] = _scale(data.get("effort"), 1, 10, _("Effort"))
-        clean["progress"] = _scale(data.get("progress"), 1, 5, _("Progress"))
+        # D278: a session posted on its own when the timer ends says no effort or progress until
+        # the diary does (0, not shown); a guess would put words in the student's mouth.
+        auto = bool(data.get("auto"))
+        clean["effort"] = (
+            0 if auto and not data.get("effort") else _scale(data.get("effort"), 1, 10, _("Effort"))
+        )
+        clean["progress"] = (
+            0 if auto and not data.get("progress") else _scale(data.get("progress"), 1, 5, _("Progress"))
+        )
+        if auto:
+            clean["auto"] = True
         minutes = _scale(data.get("minutes"), 1, 16 * 60, _("Minutes"))
         clean.update(
             minutes=minutes,
@@ -492,6 +501,19 @@ def _tutor_answer(given: object) -> dict | None:
         ],
         "sources": [words(x, 120) for x in list(given.get("sources") or [])[:TUTOR_SOURCES] if words(x, 120)],
     }
+
+
+def carry_over(store: Store, token: str, old_id: str, new_id: str) -> bool:
+    """D278: what an activity posted on its own received (kudos and reactions, comments, checks,
+    reports) moved to the full post the diary made of it, and the first post gone. False when the
+    first is not the student's own."""
+    with store.connection() as db:
+        if db.execute("SELECT 1 FROM posts WHERE id = ? AND token = ?", (old_id, token)).fetchone() is None:
+            return False
+        for table in ("kudos", "comments", "checks"):
+            db.execute(f"UPDATE {table} SET post = ? WHERE post = ?", (new_id, old_id))
+        db.execute("UPDATE reports SET target = ? WHERE target = ?", (new_id, old_id))
+    return delete_post(store, token, old_id)
 
 
 def get_post(store: Store, post_id: str) -> Post | None:

@@ -173,30 +173,39 @@
 {# Community (D140, D177): who is studying now (D108) and what the people followed shared,
    right under the next step; with nothing to show yet, the way in. #}
 {% if classmates %}
-<section class="w w-friends">
+<section class="w w-friends w-wide feed-today">
   {{ head(_("Community"), "group", "/p/" ~ token ~ "/community", _("See all")) }}
   {% from "_people.html" import avatar %}
-  <div class="card">
+  {# D278 (the owner's pitch): the feed of what people did, as on Strava. Who studies now, in one
+     row; then the latest activities, each with its reactions; while the people followed have shown
+     little, what the student's university shared and people to follow. #}
   {% if classmates.now %}
-  <h3 class="w-sub"><span class="live-dot" aria-hidden="true"></span>{{ _("Studying now") }}</h3>
-  <ul class="glance">
+  <ul class="feed-now" aria-label="{{ _('Studying now') }}">
     {% for s in classmates.now %}
-    <li>{{ avatar(s) }}<a class="grow" href="/p/{{ token }}/u/{{ s.handle }}"><b>@{{ s.handle }}</b><small>{{ _n("{course} · for {n} minute", "{course} · for {n} minutes", s.minutes, course=s.course) }}</small></a>
-      {% if not focus %}<form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ s.join }}"><input type="hidden" name="goal" value="{{ classmates.join_minutes }}"><button type="submit" class="btn btn-sm btn-tinted" aria-label="{{ _('Join @{handle}: {n} minutes on {course}', handle=s.handle, n=classmates.join_minutes, course=s.join) }}">{{ _("Join") }}</button></form>{% endif %}
+    <li><span class="live-dot" aria-hidden="true"></span>{{ avatar(s) }}<a href="/p/{{ token }}/u/{{ s.handle }}"><b>@{{ s.handle }}</b><small>{{ s.course }}</small></a>
+      {% if not focus %}<form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ s.join }}"><input type="hidden" name="goal" value="{{ classmates.join_minutes }}"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Join") }}</button></form>{% endif %}
     </li>
     {% endfor %}
   </ul>
   {% endif %}
-  {% if classmates.posts %}
-  <ul class="glance">
-    {% for p in classmates.posts %}
-    <li>{% if p.author %}{{ avatar(p.author) }}{% endif %}<a class="grow" href="/p/{{ token }}/post/{{ p.id }}"><b>{% if p.author %}@{{ p.author.handle }}{% endif %} <span class="glance-says">{{ p.says }}</span></b><small>{% if p.course %}{{ p.course }} · {% endif %}{{ p.when }}</small></a></li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  {# D141: sharing from home, the course being studied already picked. #}
-  <p class="glance-share"><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/explain">{{ lucide('lightbulb') }} {{ _("Explain an idea") }}</a> <a class="btn btn-sm btn-plain" href="/p/{{ token }}/notes/new">{{ lucide('notebook-pen') }} {{ _("Share notes") }}</a></p>
+  {% set here = "/p/" ~ token %}{% set compact = true %}
+  {% for p in classmates.posts %}
+  {% if p.from_class and (loop.first or not loop.previtem.from_class) %}<p class="feed-from">{{ _("At {university}", university=classmates.university) }}</p>{% endif %}
+  {% include "_post.html" %}
+  {% else %}
+  <p class="card muted feed-empty">{{ _("Nothing yet from the people you follow. When they study, their sessions show here.") }}</p>
+  {% endfor %}
+  {% if classmates.suggest %}
+  <div class="card feed-suggest">
+    <p class="w-sub">{{ _("People to follow") }}</p>
+    <ul class="glance">
+      {% for person in classmates.suggest %}
+      <li>{{ avatar(person) }}<a class="grow" href="/p/{{ token }}/u/{{ person.handle }}"><b>@{{ person.handle }}</b>{% if person.programme %}<small>{{ person.programme }}</small>{% endif %}</a>
+        <form method="post" action="/p/{{ token }}/u/{{ person.handle }}/follow"><input type="hidden" name="next" value="/p/{{ token }}"><button type="submit" class="btn btn-sm btn-primary">{{ _("Follow") }}</button></form></li>
+      {% endfor %}
+    </ul>
   </div>
+  {% endif %}
 </section>
 {% elif community_way %}
 <section class="w w-friends">
