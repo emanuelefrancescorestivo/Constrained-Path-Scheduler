@@ -30,6 +30,7 @@ from dataclasses import dataclass
 from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
+from . import syllabus
 from .coursepages import folded
 
 # What is downloaded and read: notes' kinds (`notefiles`), within the limits below. A
@@ -168,24 +169,32 @@ def inventory(contents: object) -> Counter[str]:
     return kinds
 
 
+_Read = tuple[Section, Mapping, list[tuple[int, object, str]]]  # a section, Moodle's answer, its subsections
+
+
 def sections(contents: object, site: str) -> list[Section]:
     """Moodle's answer to `core_course_get_contents` read into sections, keeping only the
     activities that hold material and only files on the same site as the course (a file's
     address carries the student's key when it is fetched, so it must never lead
     elsewhere). Anything not shaped as Moodle answers is left out."""
     host = (urlsplit(site).hostname or "").lower()
-    out: list[Section] = []
+    read: list[_Read] = []
     for raw in contents if isinstance(contents, list) else []:
         if not isinstance(raw, Mapping):
             continue
         name = " ".join(str(raw.get("name") or "").split())
         number = raw.get("section")
-        number = number if isinstance(number, int) else len(out)
+        number = number if isinstance(number, int) else len(read)
         activities = _text_files(raw.get("summary"), host, name, name, number)
+        breaks: list[tuple[int, object, str]] = []  # AUDIT 197: where each subsection sits
         for module in raw.get("modules") or []:
             if not isinstance(module, Mapping):
                 continue
             if module.get("visible") == 0 or module.get("uservisible") is False:
+                continue
+            if module.get("modname") == "subsection":
+                label = " ".join(str(module.get("name")).split())
+                breaks.append((len(activities), module.get("instance"), label))
                 continue
             if module.get("modname") == "label":  # D214: a text area, and the files it links
                 title = " ".join(str(module.get("name") or "").split())
@@ -220,7 +229,54 @@ def sections(contents: object, site: str) -> list[Section]:
                     )
                 )
             activities.append(Activity(title, str(module["modname"]), page, tuple(files)))
-        out.append(Section(name, number, tuple(activities)))
+        read.append((Section(name, number, tuple(activities)), raw, breaks))
+    return _subsections_in_place(read)
+
+
+def _subsections_in_place(read: Sequence[_Read]) -> list[Section]:
+    """AUDIT 197 (the owner's course: "the latest content should be the one on generative ai"): since
+    Moodle 4.5 a section may hold subsections (`mod_subsection`). The web service gives each one as a
+    section of its own, marked by `component` and `itemid`, while its place is a module of the parent
+    (`modname` "subsection", its `instance` the `itemid`). Each is put back where it sits: the parent
+    is cut there, so the course reads in the order its page shows, each piece a section of its own (a
+    step of a course read in order, D212), the parent's pieces after the first numbered past every
+    section's. A subsection inside a section that names its week, day or lecture takes that name in
+    front of its own, so it stays there. One found nowhere stays where Moodle gave it."""
+    delegated = {
+        raw.get("itemid"): section
+        for section, raw, _ in read
+        if str(raw.get("component") or "") == "mod_subsection" and raw.get("itemid") is not None
+    }
+    by_name: dict[str, list[Section]] = {}
+    for section in delegated.values():
+        by_name.setdefault(folded(section.name), []).append(section)
+    used: set[int] = set()
+    spare = max((section.number for section, _, _ in read), default=0)
+    out: list[Section] = []
+    for section, _raw, breaks in read:
+        if id(section) in {id(s) for s in delegated.values()}:
+            continue  # put in place below, or at the end if its place is not found
+        if not breaks:
+            out.append(section)
+            continue
+        placing = syllabus.marked(section.name)
+        says = placing is not None and bool(placing.week or placing.lecture or getattr(placing, "day", None))
+        start, number = 0, section.number
+        for at, instance, name in breaks:
+            found = delegated.get(instance)
+            if found is None:
+                twins = by_name.get(folded(name)) or []
+                found = twins[0] if len(twins) == 1 else None
+            if found is None or id(found) in used:
+                continue
+            used.add(id(found))
+            out.append(Section(section.name, number, section.activities[start:at]))
+            inner = f"{section.name} · {found.name}" if says else found.name
+            out.append(Section(inner, found.number, found.activities))
+            spare += 1
+            start, number = at, spare
+        out.append(Section(section.name, number, section.activities[start:]))
+    out += [s for s in delegated.values() if id(s) not in used]
     return out
 
 

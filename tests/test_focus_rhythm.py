@@ -266,3 +266,25 @@ def test_the_length_line_clears_the_card_above_it():
         encoding="utf-8"
     )
     assert page.index('class="card focus-garden"') < page.index('class="focus-goal"')
+
+
+def test_a_mistyped_step_is_put_right_not_ticked(tmp_path):
+    """D273 (the owner: "i mistyped something and id like to change it but instead i get it done by
+    clicking on it"): the box ticks, the words are a field; emptied, the step stays as it was."""
+    sub = _plan(tmp_path)
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None)
+    with TestClient(create_app(config)) as web:
+        web.post(
+            f"/p/{sub.token}/focus/start", data={"course": "Algebra 3", "goal": "60", "aim": "chapter 4"}
+        )
+        web.post(f"/p/{sub.token}/focus/step", data={"step": "Read 4.1"})
+        web.post(f"/p/{sub.token}/focus/step", data={"step": "Raed 4.2"})
+        web.post(f"/p/{sub.token}/focus/step/0", data={"done": "1"})
+        web.post(f"/p/{sub.token}/focus/step/1", data={"text": "  Read   4.2 "})
+        web.post(f"/p/{sub.token}/focus/step/1", data={"text": "   "})
+        steps = service.load_subscription(tmp_path, sub.token).options["focus"]["steps"]
+        assert steps == [{"text": "Read 4.1", "done": True}, {"text": "Read 4.2", "done": False}]
+        assert web.post(f"/p/{sub.token}/focus/step/7", data={"text": "x"}).status_code == 400
+        running = unescape(web.get(f"/p/{sub.token}/focus").text)
+        assert "1 of 2" in running and 'aria-label="Done: Read 4.1"' in running
+        assert 'name="text" value="Read 4.2"' in running and 'class="aim-edit" data-autosave' in running

@@ -26,6 +26,8 @@
         <button type="submit" name="action" value="self" class="btn btn-sm btn-tinted">{{ _("Skip it and study it on my own") }}</button>
         <button type="submit" name="action" value="skip" class="btn btn-sm">{{ _("Skip this one") }}</button>
         <button type="submit" name="action" value="skip-weekly" class="btn btn-sm btn-ghost">{{ _("Skip it every week") }}</button>
+        {# D275: a class skipped stays busy, unless its time is given to the plan. #}
+        <label class="check check-long"><input type="checkbox" name="free" value="1"> {{ _("Use its time to study") }}</label>
       </details>
       <details class="inline"><summary>{{ _("Is it a test?") }}</summary>
         <button type="submit" name="action" value="quiz" class="btn btn-sm">{{ _("Pop-up quiz") }}</button>

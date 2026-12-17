@@ -21,6 +21,11 @@ the same commit.
   uses stand-in models and the demo's Moodle, so its 8 calls and 1.037 $ (by Opus 5.5, D270) are the pipeline's worst
   case under an assumed two characters a token, not a bill. A class of 6 courses can need more than the month's
   share of the default cap; what the cap stopped waits for the next month.
+- A class's deck (D276): only for a course linked to Moodle; a card's later changes reach the class when shared
+  again; the copies a classmate has stay theirs when it is taken out. Three flags hide a card, whoever they are.
+- Moodle's subsections (AUDIT 197): read from the web service's `component` and `itemid`, else by name; tried on
+  made-up courses of Moodle 4.5's shape only.
+- Busy now (D275): from now to five minutes, today only, past midnight cut at midnight.
 - A week's quiz and curiosities (D271): only weeks summarised since; a model's, checked against the files by no one.
 - Formulas on a phone (AUDIT 188): a formula set apart is made smaller to fit down to two thirds of its size, then
   scrolls; a formula within a line cannot break and can still run past a narrow card. On a touch screen the panes

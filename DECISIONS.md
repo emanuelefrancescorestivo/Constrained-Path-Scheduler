@@ -10274,3 +10274,56 @@ day"; the end of a review leads there too. A choice of ground, lettering or scen
 **Rejected.** Two pages linked to each other: two places for one wish, to share what one did.
 
 **Disclosed.** Checked in Chromium at 393 px and 1280 px.
+
+## D273. A focus step put right, not ticked (2026-12-17)
+
+The owner: "i mistyped something and id like to change it but instead i get it done by clicking on it".
+
+**Chosen.** A step of the focus session is a box that ticks and its words as a field: a change is kept as it is
+made, Enter saves it without the script. Emptied, the step stays as it was. A week's title on the focus page breaks
+anywhere, and a file's underscores read as spaces.
+
+**Rejected.** Emptied to remove the step: the steps after it would move while the page still holds their places.
+
+## D274. A course's page with one list of weeks (2026-12-17)
+
+The owner, of a course's page: "it's very crammed and confusing".
+
+**Chosen.** The study plan from Moodle (D208) was a list of weeks of its own above Week by week. Now each week's part
+(topics with their key points, what to know first, how to study it) opens in its row of Week by week, under the
+heading Study plan when there is one. The weeks taught and reviewed are the list's first line, not a card. The order
+is the weeks, the classmates, then Moodle, whose four pages are one row of chips and which says where the plan came
+from.
+
+**Rejected.** Both lists, folded: two places for one week.
+
+**Disclosed.** Checked in Chromium at 393 px and 1280 px.
+
+## D275. Busy time kept busy (2026-12-17)
+
+The owner, the day of an interview: "I want to remove the sessions from that time"; their yes to the proposal.
+
+**Chosen.**
+- A class skipped stays busy (an interview, a doctor), shown as skipped; "Use its time to study" gives its time to
+  the plan. A skip saved before keeps its time free, as it was chosen.
+- On Today, under the next session: "Busy now?" 1 h, 2 h, the rest of the day, or until a time, in one tap. It is a
+  one-off block like one drawn on the calendar, from now to five minutes, and the plan is made again around it.
+
+**Rejected.** A skipped class free by default, as before: the owner's case was a class skipped for something else.
+
+## D276. A class's deck (2026-12-17)
+
+The owner: "a deck per class with the possibility for a user to add cards to the deck if others allow too"; their
+yes to the proposal.
+
+**Chosen.** On a course's cards, a student shares their own cards with its class: the students linked to the same
+course's page on Moodle. A classmate gets copies once they switch "Cards from classmates" on, each card once, as a
+card of their own, scheduled for them. Who shared a card is never shown. A card three classmates say is wrong is no
+longer given, and it leaves the deck of whoever said so. Taken out, the cards are no longer given and the copies
+stay. A student's shared cards go with their plan and come in its copy.
+
+**Rejected.** A class by course name: two universities' "Analysis 3" are not one class. Cards given without being
+asked for: the owner's "if others allow".
+
+**Disclosed.** Without the course linked to Moodle, no deck. A card's later changes reach the class when it is
+shared again.

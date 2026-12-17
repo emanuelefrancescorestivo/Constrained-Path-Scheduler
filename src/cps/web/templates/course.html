@@ -14,43 +14,102 @@
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {# D240: the course's room, everything about it one tap away. #}
 <nav class="room-bar" aria-label="{{ _('In this course') }}">
-  {% if plan %}<a class="btn btn-sm" href="#study-plan">{{ _("Plan") }}</a>{% endif %}
-  <a class="btn btn-sm" href="#classmates">{{ _("Classmates") }}{% if room.questions %} · {{ room.questions | length }}{% endif %}</a>
   <a class="btn btn-sm" href="#weeks">{{ _("Week by week") }}</a>
+  <a class="btn btn-sm" href="#classmates">{{ _("Classmates") }}{% if room.questions %} · {{ room.questions | length }}{% endif %}</a>
   <a class="btn btn-sm" href="#material">{{ _("Material") }}</a>
   <a class="btn btn-sm" href="#exam">{{ _("Exam") }}</a>
 </nav>
 
 {% from "_art.html" import art %}
 {% from "_moodle_reading.html" import reading %}
-{# D213: the plan first, when there is one: when, what and how to study, week by week. #}
-{# D208: the course's study plan, from its own materials on Moodle: each week's topics in
-   the order to learn them, what to know first, and how to study it. #}
-{% if plan %}
-<section class="section study-plan" id="study-plan" aria-labelledby="study-plan-title">
-  <div class="section-title"><h2 id="study-plan-title">{{ _("Study plan") }}</h2><small>{% if plan.by_names %}{{ _n("from the names of {n} file on Moodle", "from the names of {n} files on Moodle", plan.pending) }}{% else %}{{ _n("from {n} file on Moodle", "from {n} files on Moodle", plan.files) }}{% endif %} · {{ plan.read }}</small></div>
+{# D274 (the owner: "it's very crammed and confusing"): one list of weeks. The study plan from
+   Moodle (D208) was a list of its own above Week by week; each week's part now opens in its row
+   of Week by week, the progress is the list's first line, and what says how the plan was made
+   stays at its foot. Rejected: keeping both lists folded, still two places for one week. #}
+{% if v.weeks or plan %}
+<section class="section course-weeks-all{% if plan %} study-plan{% endif %}"{% if plan %} id="study-plan" aria-labelledby="study-plan-title"{% endif %}>
+  <div class="section-title">{% if plan %}<h2 id="study-plan-title">{{ _("Study plan") }}</h2>{% else %}<h2>{{ _("Week by week") }}</h2>{% endif %}<a href="/p/{{ token }}/topics/{{ v.index }}">{% if v.topics %}{{ _("Change the topics") }}{% else %}{{ _("Add the topics") }}{% endif %}</a></div>
+  {% if v.weeks %}<div class="weeks-progress">
+    <p><b>{{ v.taught }}</b> {{ _("of {n} weeks taught", n=v.weeks | length) }}{% if v.taught %}<small> · {{ _n("{n} week reviewed at least once.", "{n} weeks reviewed at least once.", v.reviewed) }}</small>{% endif %}</p>
+    <div class="meter"><span class="fill w{{ (v.percent // 10) * 10 }}"></span></div>
+  </div>{% endif %}
+  {% if plan %}
   {% if plan.reading and not plan.reading.error and not plan.reading.stopped %}<div data-reading="/p/{{ token }}/moodle/reading">{{ reading(token, v.index, plan.reading) }}</div>{% endif %}
   {% if plan.order %}<p class="plan-order">{{ plan.order }}</p>{% endif %}
-  {# D212: a teacher's Moodle that gives the order of the course and not its weeks. #}
   {% if plan.in_order %}<p class="hint plan-spread">{{ lucide('layers') }}<span>{{ _n("This course's Moodle gives its order, not its weeks: the app spread its {n} part over your {weeks} weeks of lectures.", "This course's Moodle gives its order, not its weeks: the app spread its {n} parts over your {weeks} weeks of lectures.", plan.steps, weeks=plan.teaching) }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>
   {% elif plan.how == "uploaded" %}<p class="hint plan-spread">{{ lucide('calendar-check') }}<span>{{ _("This course's Moodle does not say its weeks: each file is in the week your teacher put it on Moodle.") }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>{% endif %}
-  {# D243 (the owner: "so not engaging to look at, it feels overwhelming"): the weeks done fold
-     into one row that opens; this week open; the weeks to come as rows of one card. #}
-  {% set past = plan.rows | selectattr("past") | list %}
-  {% set rest = plan.rows | rejectattr("past") | list %}
-  {% set current = rest | selectattr("now") | list %}
-  {% if past %}
+  {% endif %}
+  <div id="weeks" data-tour="course-weeks">
+  {% if not v.weeks %}{# a plan, and no lectures in the timetable: the plan's own weeks #}
+  {% set past = plan.rows | selectattr("past") | list %}{% set rest = plan.rows | rejectattr("past") | list %}{% set current = rest | selectattr("now") | list %}
+  {% if past %}<details class="card plan-past"><summary><b>{{ _n("{n} week done", "{n} weeks done", past | length) }}</b><small>{{ past[0].label }} – {{ past[-1].label }}</small></summary><ol class="plan-weeks">{% for w in past %}{% with opened = false %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol></details>{% endif %}
+  {% if rest %}<ol class="card plan-weeks">{% for w in rest %}{% with opened = w.now or (loop.first and not current) %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol>{% endif %}
+  {% else %}
+  {# D243: the weeks done (before this one) fold into one row that opens. #}
+  {% set done_weeks = v.weeks | rejectattr("state", "in", ["now", "ahead"]) | list %}
+  {% set open_weeks = v.weeks | selectattr("state", "in", ["now", "ahead"]) | list %}
+  {% if done_weeks and open_weeks %}
   <details class="card plan-past">
-    <summary><b>{{ _n("{n} week done", "{n} weeks done", past | length) }}</b><small>{{ past[0].label }} – {{ past[-1].label }}</small></summary>
-    <ol class="plan-weeks">{% for w in past %}{% with opened = false %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol>
+    <summary><b>{{ _n("{n} week done", "{n} weeks done", done_weeks | length) }}</b><small>{{ done_weeks[0].label }} – {{ done_weeks[-1].label }}</small></summary>
+    <ol class="list course-weeks">{% for w in done_weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
   </details>
+  <ol class="card list course-weeks">{% for w in open_weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
+  {% else %}
+  <ol class="card list course-weeks">{% for w in v.weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
   {% endif %}
-  {% if rest %}
-  <ol class="card plan-weeks">{% for w in rest %}{% with opened = w.now or (loop.first and not current) %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol>
   {% endif %}
-  <p class="hint">{% if plan.by_names %}{{ _("Made by the app's rules from the course's sections and the files' names, while their text is read.") }}{% elif plan.by_ai %}{{ _("Written by Claude Haiku from the course's files: it may miss or mix things up, so check it against them.") }}{% else %}{{ _("Made by the app's rules from the files' names and headings.") }}{% if plan.ai_offer %} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn on AI for a fuller plan") }}</a>{% endif %}{% endif %}{% if plan.failed %} {{ _n("{n} file could not be read.", "{n} files could not be read.", plan.failed) }}{% endif %}{% if plan.left %} {{ _n("{n} more file was left out: the app reads at most 60.", "{n} more files were left out: the app reads at most 60.", plan.left) }}{% endif %}</p>
+  </div>
+  {% if v.before or v.unplaced %}
+  <div class="card section">
+    {% if v.before %}<p class="tile-label">{{ _("Taught before your plan began") }}</p><ul class="week-topics">{% for t in v.before %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+    {% if v.unplaced %}<p class="tile-label">{{ _("Topics without a week") }}</p><ul class="week-topics">{% for t in v.unplaced %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+  {% endif %}
+  <p class="hint">{% if plan %}{% if plan.by_names %}{{ _("Made by the app's rules from the course's sections and the files' names, while their text is read.") }}{% elif plan.by_ai %}{{ _("Written by Claude Haiku from the course's files: it may miss or mix things up, so check it against them.") }}{% else %}{{ _("Made by the app's rules from the files' names and headings.") }}{% if plan.ai_offer %} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn on AI for a fuller plan") }}</a>{% endif %}{% endif %}{% if plan.failed %} {{ _n("{n} file could not be read.", "{n} files could not be read.", plan.failed) }}{% endif %}{% if plan.left %} {{ _n("{n} more file was left out: the app reads at most 60.", "{n} more files were left out: the app reads at most 60.", plan.left) }}{% endif %} {% endif %}{{ _("A week is reviewed once one of its study sessions is done. Recall today is the memory model's estimate.") }}</p>
+</section>
+{% else %}
+<section class="card section" id="weeks">
+  <p>{{ _("Your timetable has no lectures of this course, so it has no weeks to follow. Its topics can still be kept as a list.") }}</p>
+  <p><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/topics/{{ v.index }}">{% if v.topics %}{{ _("Change the topics") }}{% else %}{{ _("Add the topics") }}{% endif %}</a></p>
 </section>
 {% endif %}
+{# D240 (the owner's A and B): the course's room. Who studies it now among the people the
+   student follows; a question to its classmates, the tutor answering first with AI on; its
+   questions, the student's university's first; and the student's own AI. #}
+{% set r = room %}{% set a = asked or {} %}
+<section class="section course-room" id="classmates" aria-labelledby="room-title">
+  <div class="section-title"><h2 id="room-title">{{ _("Classmates") }}</h2><small>{{ _n("{n} question", "{n} questions", r.questions | length) }}</small></div>
+  {% if r.studying %}
+  <p class="room-now">{{ lucide('users') }}<span>{% for s in r.studying %}<a href="/p/{{ token }}/u/{{ s.person.handle }}">@{{ s.person.handle }}</a>{% if not loop.last %}, {% endif %}{% endfor %} {{ _n("is studying it now", "are studying it now", r.studying | length) }}</span></p>
+  {% endif %}
+  {% if r.can_ask %}
+  <form method="post" action="/p/{{ token }}/courses/{{ v.index }}/ask" class="card ask-form">
+    <label for="ask-q">{{ _("Ask your classmates") }}</label>
+    <textarea id="ask-q" name="question" rows="2" maxlength="600" required placeholder="{{ _('What did you not get? Ask it as you would a classmate.') }}">{{ a.question or '' }}</textarea>
+    <div class="ask-row">
+      <label for="ask-l" class="visually-hidden">{{ _("Lecture or topic") }}</label>
+      <input id="ask-l" name="lecture" maxlength="80" list="ask-lectures" autocomplete="off" placeholder="{{ _('Lecture or topic (optional)') }}" value="{{ a.lecture or '' }}">
+      <label for="ask-who" class="visually-hidden">{{ _("Who sees it") }}</label>
+      <select id="ask-who" name="visibility"><option value="everyone">{{ _("Everyone") }}</option><option value="followers"{% if a.visibility == 'followers' %} selected{% endif %}>{{ _("Followers") }}</option></select>
+      <button type="submit" class="btn btn-primary btn-sm">{{ _("Ask") }}</button>
+    </div>
+    <p class="hint">{% if r.ai %}{{ _("The tutor answers first, by AI, from your course's files; then your classmates.") }}{% else %}{{ _("Your classmates of this course see it and answer.") }}{% endif %}</p>
+  </form>
+  {% if r.lectures %}<datalist id="ask-lectures">{% for l in r.lectures %}<option value="{{ l }}">{% endfor %}</datalist>{% endif %}
+  {% else %}
+  <p class="card muted">{{ _h('To ask your classmates, <a href="{href}">choose a handle</a> first.', href="/p/" ~ token ~ "/profile") }}</p>
+  {% endif %}
+  {% if r.questions %}
+  <ul class="card list room-questions">
+    {% for q in r.questions %}
+    <li><a class="grow" href="/p/{{ token }}/post/{{ q.id }}"><b>{{ q.question | truncate(160) }}</b><br><small>{% if q.lecture %}{{ q.lecture }} · {% endif %}{% if q.author %}@{{ q.author.handle }} · {% endif %}{{ q.when }} · {{ _n("{n} answer", "{n} answers", q.answers) }}{% if q.tutor %} · {{ _("the tutor answered") }}{% endif %}{% if q.helped %} · {{ _("it helped") }}{% endif %}</small></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="hint">{{ _("No question on this course yet: yours can be the first.") }}</p>
+  {% endif %}
+  {% if r.elsewhere %}{% with e = r.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
+</section>
 
 {# D163: the course on Moodle, one tap from here. Linked once by pasting its address;
    Moodle keeps its own sign-in, the app keeps the address only. #}
@@ -61,12 +120,14 @@
     <small>{% if m.linked %}{{ _("{site} · course {n}", site=m.host, n=m.id) }}{% else %}{{ _("Its materials, assignments and grades, one tap from here.") }}{% endif %}</small>
   </div></div>
   {% if m.linked %}
-  <div class="moodle-pages">
-    <a href="{{ m.pages.course }}" rel="noopener noreferrer" target="_blank"><b>{{ _("Course page") }} ↗</b><small>{{ _("Sections and news") }}</small></a>
-    <a href="{{ m.pages.materials }}" rel="noopener noreferrer" target="_blank"><b>{{ _("All materials") }} ↗</b><small>{{ _("Slides, files, pages") }}</small></a>
-    <a href="{{ m.pages.assignments }}" rel="noopener noreferrer" target="_blank"><b>{{ _("Assignments") }} ↗</b><small>{{ _("What to hand in") }}</small></a>
-    <a href="{{ m.pages.grades }}" rel="noopener noreferrer" target="_blank"><b>{{ _("Grades") }} ↗</b><small>{{ _("Your marks") }}</small></a>
-  </div>
+  {# D274: the four pages as one row, not four tiles. #}
+  <p class="moodle-chips">
+    <a class="btn btn-sm btn-tinted" href="{{ m.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a>
+    <a class="btn btn-sm btn-tinted" href="{{ m.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("All materials") }} ↗</a>
+    <a class="btn btn-sm btn-tinted" href="{{ m.pages.assignments }}" rel="noopener noreferrer" target="_blank">{{ _("Assignments") }} ↗</a>
+    <a class="btn btn-sm btn-tinted" href="{{ m.pages.grades }}" rel="noopener noreferrer" target="_blank">{{ _("Grades") }} ↗</a>
+  </p>
+  {% if plan %}<p class="hint moodle-source"><a href="#study-plan">{{ _("Plan") }}</a> · {% if plan.by_names %}{{ _n("from the names of {n} file on Moodle", "from the names of {n} files on Moodle", plan.pending) }}{% else %}{{ _n("from {n} file on Moodle", "from {n} files on Moodle", plan.files) }}{% endif %} · {{ plan.read }}</p>{% endif %}
   <details class="moodle-change"{% if md %} open{% endif %}>
     <summary>{{ _("Change") }}</summary>
     <form method="post" action="/p/{{ token }}/courses/{{ v.index }}/moodle" class="row-input">
@@ -120,82 +181,6 @@
 </section>
 
 
-
-{# D240 (the owner's A and B): the course's room. Who studies it now among the people the
-   student follows; a question to its classmates, the tutor answering first with AI on; its
-   questions, the student's university's first; and the student's own AI. #}
-{% set r = room %}{% set a = asked or {} %}
-<section class="section course-room" id="classmates" aria-labelledby="room-title">
-  <div class="section-title"><h2 id="room-title">{{ _("Classmates") }}</h2><small>{{ _n("{n} question", "{n} questions", r.questions | length) }}</small></div>
-  {% if r.studying %}
-  <p class="room-now">{{ lucide('users') }}<span>{% for s in r.studying %}<a href="/p/{{ token }}/u/{{ s.person.handle }}">@{{ s.person.handle }}</a>{% if not loop.last %}, {% endif %}{% endfor %} {{ _n("is studying it now", "are studying it now", r.studying | length) }}</span></p>
-  {% endif %}
-  {% if r.can_ask %}
-  <form method="post" action="/p/{{ token }}/courses/{{ v.index }}/ask" class="card ask-form">
-    <label for="ask-q">{{ _("Ask your classmates") }}</label>
-    <textarea id="ask-q" name="question" rows="2" maxlength="600" required placeholder="{{ _('What did you not get? Ask it as you would a classmate.') }}">{{ a.question or '' }}</textarea>
-    <div class="ask-row">
-      <label for="ask-l" class="visually-hidden">{{ _("Lecture or topic") }}</label>
-      <input id="ask-l" name="lecture" maxlength="80" list="ask-lectures" autocomplete="off" placeholder="{{ _('Lecture or topic (optional)') }}" value="{{ a.lecture or '' }}">
-      <label for="ask-who" class="visually-hidden">{{ _("Who sees it") }}</label>
-      <select id="ask-who" name="visibility"><option value="everyone">{{ _("Everyone") }}</option><option value="followers"{% if a.visibility == 'followers' %} selected{% endif %}>{{ _("Followers") }}</option></select>
-      <button type="submit" class="btn btn-primary btn-sm">{{ _("Ask") }}</button>
-    </div>
-    <p class="hint">{% if r.ai %}{{ _("The tutor answers first, by AI, from your course's files; then your classmates.") }}{% else %}{{ _("Your classmates of this course see it and answer.") }}{% endif %}</p>
-  </form>
-  {% if r.lectures %}<datalist id="ask-lectures">{% for l in r.lectures %}<option value="{{ l }}">{% endfor %}</datalist>{% endif %}
-  {% else %}
-  <p class="card muted">{{ _h('To ask your classmates, <a href="{href}">choose a handle</a> first.', href="/p/" ~ token ~ "/profile") }}</p>
-  {% endif %}
-  {% if r.questions %}
-  <ul class="card list room-questions">
-    {% for q in r.questions %}
-    <li><a class="grow" href="/p/{{ token }}/post/{{ q.id }}"><b>{{ q.question | truncate(160) }}</b><br><small>{% if q.lecture %}{{ q.lecture }} · {% endif %}{% if q.author %}@{{ q.author.handle }} · {% endif %}{{ q.when }} · {{ _n("{n} answer", "{n} answers", q.answers) }}{% if q.tutor %} · {{ _("the tutor answered") }}{% endif %}{% if q.helped %} · {{ _("it helped") }}{% endif %}</small></a></li>
-    {% endfor %}
-  </ul>
-  {% else %}
-  <p class="hint">{{ _("No question on this course yet: yours can be the first.") }}</p>
-  {% endif %}
-  {% if r.elsewhere %}{% with e = r.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
-</section>
-
-{# Where the course stands: weeks taught, reviewed, and this week #}
-{% if v.weeks %}
-<section class="card course-progress">
-  <p class="tile-label">{{ _("Progress") }}</p>
-  <p class="course-big"><b>{{ v.taught }}</b> <span>{{ _("of {n} weeks taught", n=v.weeks | length) }}</span></p>
-  <div class="meter meter-lg"><span class="fill w{{ (v.percent // 10) * 10 }}"></span></div>
-  <p class="hint">{% if v.taught %}{{ _n("{n} week reviewed at least once.", "{n} weeks reviewed at least once.", v.reviewed) }} {% endif %}{% if v.now %}{{ _("This week: {week}.", week=v.now.label) }}{% endif %}</p>
-</section>
-
-<div class="section" id="weeks" data-tour="course-weeks">
-  <div class="section-title"><h2>{{ _("Week by week") }}</h2><a href="/p/{{ token }}/topics/{{ v.index }}">{% if v.topics %}{{ _("Change the topics") }}{% else %}{{ _("Add the topics") }}{% endif %}</a></div>
-  {# D243: the weeks done (before this one) fold into one row that opens, as the plan's do. #}
-  {% set done_weeks = v.weeks | rejectattr("state", "in", ["now", "ahead"]) | list %}
-  {% set open_weeks = v.weeks | selectattr("state", "in", ["now", "ahead"]) | list %}
-  {% if done_weeks and open_weeks %}
-  <details class="card plan-past">
-    <summary><b>{{ _n("{n} week done", "{n} weeks done", done_weeks | length) }}</b><small>{{ done_weeks[0].label }} – {{ done_weeks[-1].label }}</small></summary>
-    <ol class="list course-weeks">{% for w in done_weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
-  </details>
-  <ol class="card list course-weeks">{% for w in open_weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
-  {% else %}
-  <ol class="card list course-weeks">{% for w in v.weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
-  {% endif %}
-  {% if v.before or v.unplaced %}
-  <div class="card section">
-    {% if v.before %}<p class="tile-label">{{ _("Taught before your plan began") }}</p><ul class="week-topics">{% for t in v.before %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
-    {% if v.unplaced %}<p class="tile-label">{{ _("Topics without a week") }}</p><ul class="week-topics">{% for t in v.unplaced %}<li>{{ t }}</li>{% endfor %}</ul>{% endif %}
-  </div>
-  {% endif %}
-  <p class="hint">{{ _("A week is reviewed once one of its study sessions is done. Recall today is the memory model's estimate.") }}</p>
-</div>
-{% else %}
-<section class="card section">
-  <p>{{ _("Your timetable has no lectures of this course, so it has no weeks to follow. Its topics can still be kept as a list.") }}</p>
-  <p><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/topics/{{ v.index }}">{% if v.topics %}{{ _("Change the topics") }}{% else %}{{ _("Add the topics") }}{% endif %}</a></p>
-</section>
-{% endif %}
 
 {# D202 (proposal 8, the owner's yes): the course's own lines of the to-do page, by kind:
    what there is to do, the notes, the questions for the teacher; a line written here takes

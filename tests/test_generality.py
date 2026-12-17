@@ -848,3 +848,128 @@ def test_a_week_without_classes_is_a_holiday_in_every_shape(shape):
     # Without the break, the semester has none.
     plain = service.analyse_calendar(_ics(lectures, exams, tz, club="Football training"), start=START, tz=tz)
     assert service.holidays_in(plain, ()) == []
+
+
+# AUDIT 197: since Moodle 4.5 a section may hold subsections. The web service gives each as a
+# section of its own at the end, its place a module of the parent; it is read where it sits.
+def _ws_contents(site: str, sections: list) -> list:
+    """`core_course_get_contents` as Moodle 4.5 answers it: sections of (number, name, modules,
+    the subsection's itemid or None), each module ("resource", its name) or ("subsection", its
+    name, its instance)."""
+    out, n = [], 100
+    for number, name, modules, itemid in sections:
+        listed = []
+        for module in modules:
+            n += 1
+            if module[0] == "subsection":
+                listed.append(
+                    {
+                        "id": n,
+                        "name": module[1],
+                        "modname": "subsection",
+                        "instance": module[2],
+                        "url": f"{site}/mod/subsection/view.php?id={n}",
+                    }
+                )
+                continue
+            filename = f"f{n}.pdf"
+            listed.append(
+                {
+                    "id": n,
+                    "name": module[1],
+                    "modname": "resource",
+                    "instance": n,
+                    "url": f"{site}/mod/resource/view.php?id={n}",
+                    "contents": [
+                        {
+                            "type": "file",
+                            "filename": filename,
+                            "filesize": 1000,
+                            "fileurl": f"{site}/webservice/pluginfile.php/{n}/{filename}",
+                        }
+                    ],
+                }
+            )
+        section = {"id": number + 1, "section": number, "name": name, "summary": "", "modules": listed}
+        if itemid is not None:
+            section |= {"component": "mod_subsection", "itemid": itemid}
+        out.append(section)
+    return out
+
+
+WS_SUBSECTIONS = {
+    # The owner's shape (France, a course taught in English): one section of lectures and quizzes,
+    # each tutorial a subsection; the course is in its order, the last lecture last.
+    "Moodle 4.5 subsections in one section, France": (
+        [
+            (0, "Général", [], None),
+            (
+                1,
+                "Lectures and tutorials",
+                [
+                    ("resource", "Lecture: From Idea to Specification to Tests"),
+                    ("subsection", "Tutorial 1", 11),
+                    ("resource", "Lecture: Working Together: Git, Review, Integration, Process"),
+                    ("subsection", "Tutorial 2", 12),
+                    ("resource", "Lecture: Generative AI and Agentic Coding Tools"),
+                ],
+                None,
+            ),
+            (2, "Tutorial 1", [("resource", "From Idea to Specification to Tests")], 11),
+            (3, "Tutorial 2", [("resource", "Working Together: Git, Review, Integration, Process")], 12),
+        ],
+        True,
+        [
+            ("Lecture: From Idea to Specification to Tests", 1, None),
+            ("From Idea to Specification to Tests", 2, None),
+            ("Lecture: Working Together: Git, Review, Integration, Process", 3, None),
+            ("Working Together: Git, Review, Integration, Process", 4, None),
+            ("Lecture: Generative AI and Agentic Coding Tools", 5, None),
+        ],
+    ),
+    # Weekly sections in Italy, each week's exercise class a subsection: it stays in its week, not
+    # taken for a lecture of its own; the second is found by its name, its itemid not matching.
+    "Moodle 4.5 subsections in weekly sections, Italy": (
+        [
+            (0, "Generale", [], None),
+            (
+                1,
+                "Settimana 1",
+                [("resource", "Lezione: insiemi"), ("subsection", "Esercitazione 1", 21)],
+                None,
+            ),
+            (
+                2,
+                "Settimana 2",
+                [("resource", "Lezione: funzioni"), ("subsection", "Esercitazione 2", 22)],
+                None,
+            ),
+            (3, "Esercitazione 1", [("resource", "Esercizi sugli insiemi")], 21),
+            (4, "Esercitazione 2", [("resource", "Esercizi sulle funzioni")], 99),
+        ],
+        False,
+        [
+            ("Lezione: insiemi", None, 1),
+            ("Esercizi sugli insiemi", None, 1),
+            ("Lezione: funzioni", None, 2),
+            ("Esercizi sulle funzioni", None, 2),
+        ],
+    ),
+}
+
+
+@pytest.mark.parametrize("shape", WS_SUBSECTIONS)
+def test_a_moodle_subsection_is_read_where_it_sits(shape):
+    from cps import coursepages, studyplan
+
+    site = "https://moodle.example.edu"
+    sections, in_order, expected = WS_SUBSECTIONS[shape]
+    found = studyplan.sections(_ws_contents(site, sections), site)
+    reading = coursepages.sections(
+        "Course",
+        site,
+        1,
+        [(s.name, s.number, [(a.name, a.page, a.kind, a.uploaded) for a in s.activities]) for s in found],
+    )
+    assert reading.in_order is in_order
+    assert [(m.title, m.step, m.week) for m in reading.items] == expected

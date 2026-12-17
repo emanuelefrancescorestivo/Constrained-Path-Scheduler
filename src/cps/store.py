@@ -375,6 +375,26 @@ CREATE TABLE IF NOT EXISTS file_plans (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- D276: a class's deck, the cards its students chose to share, each kept as its words, not its
+-- memory: a classmate who wants them gets their own copies, scheduled for them. `class` is a digest
+-- of the course's page on Moodle (its site and number), so only its own students meet; `token` who
+-- shared it, never shown ("a classmate"); `flags` the digests of the classmates who said it is
+-- wrong: at `CLASS_FLAGS_HIDE` it is no longer given. It goes with the plan of who shared it.
+CREATE TABLE IF NOT EXISTS class_cards (
+    id      TEXT PRIMARY KEY,
+    class   TEXT NOT NULL,
+    token   TEXT NOT NULL,
+    card    TEXT NOT NULL,
+    course  TEXT NOT NULL,
+    front   TEXT NOT NULL,
+    back    TEXT NOT NULL,
+    week    TEXT,
+    topic   TEXT,
+    created TEXT NOT NULL,
+    flags   TEXT NOT NULL DEFAULT '[]'
+);
+CREATE UNIQUE INDEX IF NOT EXISTS class_cards_by_card ON class_cards (token, card);
+CREATE INDEX IF NOT EXISTS class_cards_by_class ON class_cards (class);
 -- E-mail accounts (D94): one per student, made before the plan, the password kept
 -- only as its scrypt digest. A plan made while signed in belongs to its account
 -- (`token`) and opens only for that account. A session is a device signed in: only
@@ -565,6 +585,7 @@ _FORGET = (
     "DELETE FROM file_cards WHERE token = :t",  # D248
     "DELETE FROM file_summaries WHERE token = :t",  # D260
     "DELETE FROM file_plans WHERE token = :t",  # D263
+    "DELETE FROM class_cards WHERE token = :t",  # D276
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
     "DELETE FROM study_rooms WHERE host = :t",
@@ -645,6 +666,8 @@ _EXPORT = {
     "summaries_made_for_classmates": "SELECT model, summary, created, uses FROM file_summaries "
     "WHERE token = :t ORDER BY created",
     # D263: the courses' plans made from their files, given to classmates whose reading was the same.
+    "cards_shared_with_the_class": "SELECT course, front, back, week, topic, created FROM class_cards "
+    "WHERE token = :t ORDER BY created",  # D276
     "plans_made_for_classmates": "SELECT model, plan, created, uses FROM file_plans "
     "WHERE token = :t ORDER BY created",
     # D208: the text read from each course's files on Moodle.

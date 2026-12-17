@@ -21,5 +21,7 @@
   <p class="hint">{{ _("Changing the words keeps when the card comes back.") }}</p>
   <button type="submit" class="btn btn-primary">{{ _("Save") }}</button>
 </form>
+{# D276: a classmate's card: said wrong in one tap, it leaves this deck and counts for the class. #}
+{% if card.from_class %}<form method="post" action="/p/{{ token }}/cards/{{ card.id }}/wrong" class="section"><p class="hint">{{ _("From your class's deck, shared by a classmate.") }}</p><button type="submit" class="btn btn-sm btn-tinted">{{ _("It's wrong: tell the class") }}</button></form>{% endif %}
 <form method="post" action="/p/{{ token }}/cards/{{ card.id }}/delete" class="section"><button type="submit" class="btn btn-plain destructive">{{ _("Delete this card") }}</button></form>
 {% endblock %}
