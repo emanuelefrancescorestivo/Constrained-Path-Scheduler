@@ -4,9 +4,9 @@ divide them"; "repetita.eu/terms … need to update this".
 
 What must hold: You shows five small groups in their order (D280: Progress, Flashcards with the games, Focus
 first), the tour's three steps still on their groups; Progress's four tabs, each lit on its own page and the
-sidebar's Progress lit on all four; the terms are dated 16 December 2026 and say how Moodle is read and what AI makes
-for a class; the privacy page says that what is made from a course's files is given to classmates without
-a name, and that nothing of a student's is sent for what they are given.
+sidebar's Progress lit on all four; the terms are dated 16 December 2026 and say how Moodle is read and what
+AI makes for a class; the privacy page says that what is made from a course's files is given to classmates
+without a name, and that nothing of a student's is sent for what they are given.
 """
 
 from __future__ import annotations
@@ -70,7 +70,8 @@ def test_progress_is_one_place_with_four_tabs(tmp_path):
             strip = re.search(r'<nav class="segmented seg-links progress-tabs"[^>]*>(.*?)</nav>', page, re.S)
             assert strip, path
             links = re.findall(r'<a href="([^"]+)"( aria-current="page")?>([^<]+)</a>', strip.group(1))
-            assert [(href, name) for href, _on, name in links] == [(f"{base}/{p}", w) for p, w in tabs.items()]
+            expected = [(f"{base}/{p}", w) for p, w in tabs.items()]
+            assert [(href, name) for href, _on, name in links] == expected
             assert [name for _href, on, name in links if on] == [word], path
             side = re.search(r'<aside class="sidebar".*?</aside>', page, re.S).group(0)
             assert f'<a href="{base}/progress" aria-current="page">' in side, path
