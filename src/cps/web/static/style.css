@@ -8379,3 +8379,7 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .class-deck h2 svg { flex: none; width: 20px; height: 20px; }
 .class-deck p { margin: 0; }
 .course-room { margin-bottom: 18px; }
+
+/* D277: a test's new day and hours, in its sheet. */
+.move-test { flex-wrap: wrap; align-items: center; }
+.move-test input { width: auto; min-height: 36px; }

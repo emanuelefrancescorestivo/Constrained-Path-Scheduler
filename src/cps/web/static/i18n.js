@@ -146,6 +146,10 @@ const FR = {
   "Busy then? Block this time": "Pris à ce moment ? Bloque ce créneau",
   "Skipped. Its time stays busy.": "Sauté. Son temps reste occupé.",
   "Use its time to study": "Utiliser ce temps pour étudier",
+  "Starts": "Début",
+  "Ends": "Fin",
+  "Is it at another time?": "C'est à un autre moment ?",
+  "Moved. The plan prepares for it on its new day.": "Déplacé. Le plan le prépare pour son nouveau jour.",
 };
 
 
@@ -293,6 +297,10 @@ const IT = {
   "Busy then? Block this time": "Occupato a quest'ora? Blocca questo tempo",
   "Skipped. Its time stays busy.": "Saltata. Il suo tempo resta occupato.",
   "Use its time to study": "Usa quel tempo per studiare",
+  "Starts": "Inizio",
+  "Ends": "Fine",
+  "Is it at another time?": "È in un altro momento?",
+  "Moved. The plan prepares for it on its new day.": "Spostato. Il piano lo prepara per il nuovo giorno.",
 };
 
 
@@ -432,6 +440,10 @@ const ES = {
   "Busy then? Block this time": "¿Ocupado a esa hora? Bloquea este tiempo",
   "Skipped. Its time stays busy.": "Saltada. Su tiempo sigue ocupado.",
   "Use its time to study": "Usar ese tiempo para estudiar",
+  "Starts": "Empieza",
+  "Ends": "Termina",
+  "Is it at another time?": "¿Es en otro momento?",
+  "Moved. The plan prepares for it on its new day.": "Movido. El plan lo prepara para su nuevo día.",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

@@ -1178,11 +1178,27 @@ export class Calendar {
       }, box.weekly ? t("Restore every week") : t("Restore")))];
     }
     if (tests.includes(box.kind)) {
-      return box.past ? [] : [h("div", { class: "pop-actions" }, h("button", {
-        type: "button",
-        class: "btn btn-sm",
-        onclick: send("restore", false, t("Back to an ordinary class.")),
-      }, t("It's an ordinary class")))];
+      if (box.past) return [];
+      // D277: a test moved to when it really is: its day and hours, the plan made again around it.
+      const field = (type, value, label) => h("input", { type, value, "aria-label": label, required: true });
+      const day = field("date", box.at.slice(0, 10), t("Day"));
+      const from = field("time", toClock(box.start), t("Starts"));
+      const to = field("time", toClock(box.end), t("Ends"));
+      [from, to].forEach((input) => input.setAttribute("data-clock", ""));
+      const move = () => this.change("test/move.json",
+        { at: box.at, ref: box.ref, day: day.value, start: from.value, end: to.value },
+        t("Moved. The plan prepares for it on its new day."));
+      return [
+        h("hr"),
+        h("p", { class: "label" }, t("Is it at another time?")),
+        h("div", { class: "pop-actions move-test" }, day, from, to,
+          h("button", { type: "button", class: "btn btn-sm btn-tinted", onclick: move }, t("Move it"))),
+        h("div", { class: "pop-actions" }, h("button", {
+          type: "button",
+          class: "btn btn-sm",
+          onclick: send("restore", false, t("Back to an ordinary class.")),
+        }, t("It's an ordinary class"))),
+      ];
     }
     if (box.past) return [];
     // A test announced in class (D61): the plan prepares for it.

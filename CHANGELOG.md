@@ -42,6 +42,7 @@
 
 ### Changed
 
+- A test on the calendar can be moved to when it really is, from its sheet (DECISIONS.md D277).
 - A skipped class keeps its time busy, unless "Use its time to study" is ticked (DECISIONS.md D275).
 - A course's page has one list of weeks, the study plan's part in each week's row; Moodle's pages as one row
   (DECISIONS.md D274).

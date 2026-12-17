@@ -2869,6 +2869,71 @@ def add_test(
     return revise_subscription(changed, lecture_changes=changes, now=now, strict=False)
 
 
+def move_test(
+    subscription: Subscription,
+    at: str,
+    which: str,
+    day: str,
+    start: str,
+    end: str,
+    *,
+    now: datetime | None = None,
+) -> Subscription:
+    """A test moved to when it really is (D277; the owner: "i cant move the quiz to when it actually
+    is"). `at` and `which` name it as the calendar shows it: a test the student added (D194) takes
+    the new day and times; a class of the timetable marked as a test (D61) becomes an ordinary class
+    again, and the test is added on the new day, of the same kind, its course the class's. The plan
+    is made again at once."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    try:
+        old = datetime.fromisoformat(at)
+        begin = datetime.combine(date.fromisoformat(day), time.fromisoformat(start), tzinfo=zone)
+        finish = datetime.combine(date.fromisoformat(day), time.fromisoformat(end), tzinfo=zone)
+    except ValueError:
+        raise InvalidInput(_("give the test's day, and when it starts and ends")) from None
+    if old.tzinfo is None:
+        old = old.replace(tzinfo=zone)
+    if finish <= begin:
+        raise InvalidInput(_("a test ends after it begins"))
+    if begin <= now:
+        raise InvalidInput(_("this day is already behind you"))
+    changes = [dict(c) for c in subscription.options.get("lecture_changes", ())]
+
+    def named(c: Mapping) -> bool:
+        return which in (c.get("summary"), lecture_ref(str(c.get("summary") or "")))
+
+    added = next(
+        (c for c in changes if c.get("added") and named(c) and datetime.fromisoformat(c["at"]) == old), None
+    )
+    if added is not None:
+        added.update(at=_iso(begin), end=_iso(finish))
+        return revise_subscription(subscription, lecture_changes=changes, now=now, strict=False)
+    event = None
+    if subscription.ics_text is not None:
+        local = old.astimezone(zone)
+        day_events = _events(subscription.ics_text, (), local.date(), 1, subscription.options["tz"])
+        event = next(
+            (e for e in day_events if e.start == old and which in (e.summary, lecture_ref(e.summary))), None
+        )
+    marked = _lecture_change(changes, event, zone) if event is not None else None
+    if event is None or marked is None or marked.get("action") not in TEST_KINDS:
+        raise InvalidInput(_("this test is not in your plan"))
+    course = course_of(event.summary) or short_title(event.summary)
+    changes = [c for c in changes if c is not marked]
+    changes.append(
+        {
+            "at": _iso(begin),
+            "end": _iso(finish),
+            "summary": course,
+            "action": marked["action"],
+            "exempt": bool(marked.get("exempt")),
+            "added": True,
+        }
+    )
+    return revise_subscription(subscription, lecture_changes=changes, now=now, strict=False)
+
+
 def remove_test(
     subscription: Subscription, course: str, at: str, *, now: datetime | None = None
 ) -> Subscription:
