@@ -11,9 +11,14 @@
 </div>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
-<p class="lede">{{ _("Your own cards, by course. Each comes back when the memory model predicts you are about to forget it: often at first, then less and less.") }}</p>
+{# D280 (the owner's cleanup B5): one line under the title; how the cards come back, and
+   whose memory their intervals follow (a limit the page must still disclose), one tap away. #}
+<p class="lede">{{ _("Your own cards, each back just before you would forget it") }}</p>
+<details class="pop-more cards-how"><summary>{{ _("When each card comes back") }}</summary>
+<p>{{ _("Your own cards, by course. Each comes back when the memory model predicts you are about to forget it: often at first, then less and less.") }}</p>
 {% if view.fitted %}<p class="hint">{{ _n("The intervals are fitted to your own memory, from {n} of your answers.", "The intervals are fitted to your own memory, from {n} of your answers.", view.fitted) }}</p>
 {% elif view.decks and view.to_fit %}<p class="hint">{{ _n("The intervals follow how most people remember. After {n} more answer on a later day, they will be fitted to your own memory.", "The intervals follow how most people remember. After {n} more answers on later days, they will be fitted to your own memory.", view.to_fit) }}</p>{% endif %}
+</details>
 
 {# D162: the decks and a course's cards on the left; on a wide screen, beside them, the
    ways to make cards. On a phone they follow the list. #}

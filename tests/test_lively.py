@@ -66,8 +66,9 @@ def test_each_place_under_you_has_its_own_picture(web):
     you = web.get(f"/p/{token}/you").text
     rows = re.findall(r'<li><a href="(/p/[^"]+)"><span class="art art-([a-z]+)" aria-hidden="true"><svg', you)
     # How it works since D116, Moodle since D163, Connections since D175, Rewards since D206,
-    # Study methods since D225, Your map since D226, the Games since D265.
-    assert len(rows) == 17 and len({name for _, name in rows}) == 17
+    # Study methods since D225, Your map since D226, the Games since D265. D280: the map and the
+    # rewards are Progress's tabs and the games are in Flashcards, so three rows fewer.
+    assert len(rows) == 14 and len({name for _, name in rows}) == 14
     art = (WEB / "templates" / "_art.html").read_text(encoding="utf-8")
     assert "style=" not in art and "<script" not in art  # the Content-Security-Policy allows neither
     # Since D139 each picture is a Lucide icon on a soft tile of the place's colour.

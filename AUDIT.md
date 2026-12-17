@@ -1955,3 +1955,7 @@ and plans it again.
 margine in focus page"): a week's title made of a file's name with underscores has no place to break. Status: fixed:
 it breaks anywhere, and the underscores read as spaces there and on a course's weeks.
 
+**199. The map's list of courses had a giant arrow.** Found on 2026-12-17 in the phone check of the cleanup
+(D280): under the galaxy, each course's row ended in an arrow drawn with no size, so it grew to fill the row and
+squeezed the course's name to a word a line. Status: fixed: the arrow is 20 px; checked in Chromium at 393 px.
+

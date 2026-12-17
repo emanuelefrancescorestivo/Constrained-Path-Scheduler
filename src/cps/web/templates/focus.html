@@ -142,7 +142,7 @@
   {% endif %}
   {% if fm and fm.linked %}
   {# D163: the course's pages on Moodle beside the clock. Another tab is time away (D17). #}
-  <p class="focus-moodle"><a href="{{ fm.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("Materials on Moodle") }} ↗</a> · <a href="{{ fm.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a><br><small>{{ _("They open in another tab; the clock goes on.") }}</small></p>
+  <p class="focus-moodle"><a href="{{ fm.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("Materials on Moodle") }} ↗</a> · <a href="{{ fm.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a></p>{# D280 (B5): that the clock goes on is said once, under Finish. #}
   {% endif %}
   {# What the session means to finish, and its steps (D178, the owner's 1A and 1B). #}
   {% set done_steps = focus.steps_done %}
@@ -197,12 +197,14 @@
   {% endif %}
   </section>
   {# D238: under the steps, as a tool of the session; above, it pushed the clock down. #}
-  {% if focus.elsewhere %}{% with e = focus.elsewhere %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
+  {# D280 (the owner's cleanup B4): the clock, the steps and studying together stay open;
+     the student's own AI and the week's garden are folded under them, a tap away. #}
+  {% if focus.elsewhere %}{% with e = focus.elsewhere, e_fold = true %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
 
   {# The week's garden (D178, the owner's 2B): a plant a day from the sessions timed. #}
   {% if week_garden %}
-  <section class="card focus-garden" aria-labelledby="garden-title">
-    <div class="garden-head"><h2 id="garden-title">{{ _("Your garden") }}</h2><span>{{ _("this week") }}</span></div>
+  <details class="card focus-garden">
+    <summary class="garden-head"><h2>{{ _("Your garden") }}</h2><span>{{ _("this week") }}</span></summary>
     <ol class="garden-week">
       {% for d in week_garden.days %}
       <li class="{{ d.colour }} is-{{ d.state }}{% if d.today %} is-today{% endif %}{% if d.ahead %} is-ahead{% endif %}">
@@ -219,7 +221,7 @@
       {% endfor %}
     </ol>
     <p class="garden-note">{{ _("Each session timed plants its day: in flower when it reaches your length, drooping when it stops before half.") }}</p>
-  </section>
+  </details>
   {% endif %}
   {% set reached = focus.rewards | selectattr("reached") | list %}
   {% if focus.goal %}<p class="focus-goal">{{ _("Your length: {time}", time=focus.goal_words) }}</p>{% endif %}

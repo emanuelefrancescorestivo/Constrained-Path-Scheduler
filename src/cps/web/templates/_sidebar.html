@@ -17,8 +17,9 @@
    the tutor in Courses (the cards due counted on it), the to-do, progress, tips, the map and
    settings in You. #}
 {% set place = {"focus": "today", "cards": "courses", "coach": "courses", "tasks": "you", "tips": "you", "progress": "you", "settings": "you", "connect": "you"}.get(tab, tab) %}
-{% macro sub(path, label, count=0) -%}
-<a href="/p/{{ token }}{{ path }}"{% if full == "/p/" ~ token ~ path %} aria-current="page"{% endif %}><span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
+{# `also`: the other addresses the row stands for (D280: Progress's tabs). #}
+{% macro sub(path, label, count=0, also=()) -%}
+<a href="/p/{{ token }}{{ path }}"{% if full == "/p/" ~ token ~ path or here[3 + token | length:] in also %} aria-current="page"{% endif %}><span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 {% macro group(key, path, label, icon, count=0) -%}
 <details class="side-group" data-side="{{ key }}"{% if place == key %} open{% endif %}>
@@ -55,8 +56,8 @@
       <p class="hint"><a href="/p/{{ token }}/courses">{{ _("Add your courses") }}</a></p>
       {% endif %}
     </div>
-    {{ sub("/cards", _("Flashcards"), sidebar.cards_due) }}
-    {{ sub("/play", _("Games")) }}
+    {# D280 (the owner's cleanup B3): the games live in Flashcards, so one row for both. #}
+    {{ sub("/cards", _("Flashcards"), sidebar.cards_due, also=("/play", "/play/quiz", "/play/match", "/play/truth")) }}
     {{ sub("/coach", _("Ask the tutor")) }}
     {% endcall %}
     {% call group("community", "/community", _("Community"), "users") %}
@@ -65,10 +66,8 @@
       {{ sub("/groups", _("Groups")) }}
     {% endcall %}
     {% call group("you", "/you", _("You"), "circle-user") %}
-      {{ sub("/progress", _("Progress")) }}
+      {{ sub("/progress", _("Progress"), also=("/sky", "/rewards", "/show")) }}
       {{ sub("/todo", _("To-do")) }}
-      {{ sub("/sky", _("Your map")) }}
-      {{ sub("/rewards", _("Rewards")) }}
       {{ sub("/methods", _("Study methods")) }}
       {{ sub("/tips", _("Study tips")) }}
       {{ sub("/settings", _("Settings")) }}

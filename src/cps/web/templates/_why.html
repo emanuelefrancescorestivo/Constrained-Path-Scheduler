@@ -15,20 +15,6 @@
 </div>
 {%- endmacro %}
 
-{% macro why(t) -%}
-<aside class="card why-tip section" aria-label="{{ _('A study tip') }}" data-why="{{ t.key }}">
-  <div class="mascot-tip">
-    {{ mascot(t.mood, "why-" ~ t.key) }}
-    <p class="mascot-words"><span class="tip-reason">{{ t.here }}</span><b>{{ t.advice }}</b></p>
-  </div>
-  <details class="why-more">
-    <summary>{{ _("What the research found") }} <span class="why-strength is-{{ t.strength }}">{{ t.strength_label }}</span></summary>
-    {{ research(t) }}
-  </details>
-</aside>
-{%- endmacro %}
-
-
 {# D169: the same tip as one row, for a page that leads somewhere else (Focus): its
    advice beside the spark; tapped, the research opens in place. #}
 {% macro why_row(t) -%}
@@ -37,4 +23,11 @@
   <p class="why-strength-line"><span class="why-strength is-{{ t.strength }}">{{ t.strength_label }}</span></p>
   {{ research(t) }}
 </details>
+{%- endmacro %}
+
+{# D280 (the owner's cleanup B5: "at most one explanation per screen"): every page's tip is
+   now the row above, the advice in one line and the research a tap away; the card it was,
+   with the reason and the advice spelled out under the spark, made each page explain twice. #}
+{% macro why(t) -%}
+{{ why_row(t) }}
 {%- endmacro %}

@@ -126,7 +126,7 @@ def test_the_sidebar_the_tab_bar_and_the_pictures_are_lucides(web, tmp_path):
     assert str(icons.icon("book-open-text")) in side and str(icons.icon("circle-user")) in side
     pictures = re.findall(r'<span class="art art-([a-z]+)" aria-hidden="true">(<svg[^>]*>)', you)
     # Seventeen rows: D163 added Moodle's, D175 Connections, D206 Rewards, D225 Study methods, D226 Your map,
-    # D265 the Games.
-    assert len(pictures) == 17 and all(svg.startswith(LUCIDE[:-1]) for _, svg in pictures)
+    # D265 the Games; fourteen since D280, the map and the rewards Progress's tabs, the games in Flashcards.
+    assert len(pictures) == 14 and all(svg.startswith(LUCIDE[:-1]) for _, svg in pictures)
     progress = unescape(web.get(f"/p/{token}/progress").text)
     assert "badge-art" not in progress or LUCIDE[:40] in progress[progress.index("badge-art") :]

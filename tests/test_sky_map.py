@@ -154,7 +154,9 @@ def test_the_page_without_its_scripts_and_the_card(tmp_path, lang):
     assert re.search(r'<body[^>]* data-sky="(morning|afternoon|evening|night)"', page)
     assert 'data-zoom-for="galaxy" hidden' in page  # the zoom buttons wait for the script
     assert f'href="/p/{sub.token}/show#sky"' in page
-    assert f'href="/p/{sub.token}/sky"' in client.get(f"/p/{sub.token}/you").text
+    # D280: the map is one of Progress's tabs, reached from there and drawn on the map itself.
+    assert f'href="/p/{sub.token}/sky"' in client.get(f"/p/{sub.token}/progress").text
+    assert re.search(rf'<a href="/p/{sub.token}/sky" aria-current="page">', page)
     week = client.get(f"/p/{sub.token}/sky?week=1").text
     assert 'class="map-svg is-week"' in week
     # A course's system: each week a planet, a link to its numbers, the one asked for picked.

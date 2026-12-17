@@ -5113,4 +5113,10 @@ MESSAGES: dict[str, str] = {
     "Nothing yet from the people you follow. When they study, their sessions show here.": "Ancora niente dalle persone che segui. Quando studiano, le loro sessioni compaiono qui.",
     "People to follow": "Persone da seguire",
     "If you chose to show your sessions to your followers (asked once, changed on your profile): each session you end, its course, its time and how focused you were, in their feed, before you write anything in your diary.": "Se hai scelto di mostrare le tue sessioni ai follower (chiesto una volta, si cambia dal profilo): ogni sessione che finisci, il corso, il tempo e quanto eri concentrato, nel loro feed, prima che tu scriva qualcosa nel diario.",
+    "Overview": "Panoramica",
+    "Map": "Mappa",
+    "Nothing is posted: you choose where it goes.": "Non viene pubblicato nulla: scegli tu dove va.",
+    "Your week, your map, rewards and cards to share": "La tua settimana, la tua mappa, i premi e le immagini da condividere",
+    "Your cards, and games to play with them": "Le tue carte, e giochi per giocarci",
+    "When each card comes back": "Quando torna ogni carta",
 }

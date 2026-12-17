@@ -47,9 +47,19 @@
     {% for value, word in (recall_words if card.self_test else outcome_words).items() %}<button class="btn btn-sm" name="outcome" value="{{ value }}"{% if card.reported == value %} aria-pressed="true"{% endif %}>{{ _(word) }}</button>{% endfor %}
   </form>
   {% endif %}
-  {% if card.what or card.why or card.syllabus or card.steps or card.week or (card.gain and card.reported != "skipped") %}
+  {% if card.stakes or card.what or card.why or card.syllabus or card.steps or card.week or (card.gain and card.reported != "skipped") %}
+  {# D280 (the owner's cleanup B1): the card keeps what to do and the button; the stakes
+     (D128), how far off the exam is and the model's estimate, wait in the fold with the how
+     and the why, so the band says one thing. #}
   <details class="nx-how">
     <summary>{{ _("How, and why now") }}</summary>
+    {% if card.stakes %}
+    <div class="nx-stakes">
+      {% if not card.stakes.to_exam %}<p class="nx-stat"><b>{{ card.stakes.holds }}</b><span>{{ _("above 90 % until then, if you recall it now") }}</span></p>{% endif %}
+      <p class="nx-stat"><b>{% if card.stakes.days %}{{ _n("{n} day", "{n} days", card.stakes.days) }}{% else %}{{ _("Today") }}{% endif %}</b><span>{% if card.stakes.to_exam %}{{ _("to the exam, above 90 % until then if you recall it now") }}{% else %}{{ _("to the exam") }}{% endif %}</span></p>
+    </div>
+    <p class="nx-note">{{ _("The memory model's estimate.") }}</p>
+    {% endif %}
     {% if card.what %}<p class="what">{{ card.what }}</p>{% endif %}
     {% if card.syllabus %}<div class="syllabus"><span class="muted">{{ _("In the syllabus:") }}</span><ul>{% for t in card.syllabus %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
     {% if card.steps %}<p class="steps-line">{# D214: how to study the week, from its course's plan #}<span class="muted">{{ _("How:") }}</span> {% for x in card.steps %}<span class="chip">{{ x }}</span>{% endfor %}</p>{% endif %}
@@ -59,15 +69,6 @@
   </details>
   {% endif %}
 </div>
-{% if card.stakes %}
-{# The stakes (D128), as the two numbers they are: how long a recall now keeps the topic
-   above 90 %, and how far off the exam is. #}
-<div class="nx-side">
-  {% if not card.stakes.to_exam %}<p class="nx-stat"><b>{{ card.stakes.holds }}</b><span>{{ _("above 90 % until then, if you recall it now") }}</span></p>{% endif %}
-  <p class="nx-stat"><b>{% if card.stakes.days %}{{ _n("{n} day", "{n} days", card.stakes.days) }}{% else %}{{ _("Today") }}{% endif %}</b><span>{% if card.stakes.to_exam %}{{ _("to the exam, above 90 % until then if you recall it now") }}{% else %}{{ _("to the exam") }}{% endif %}</span></p>
-  <p class="nx-note">{{ _("The memory model's estimate.") }}</p>
-</div>
-{% endif %}
 {% endmacro %}
 {# The plan's first day (D106, D107): its short session is the one thing, until done or put off. #}
 {% macro nx_first(f) %}

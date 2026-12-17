@@ -1103,6 +1103,9 @@ td.d { display: table-cell; padding: 0; }
 .seg-links a { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 .seg-links .count { min-width: 17px; height: 17px; padding: 0 5px; font-size: 0.75rem; vertical-align: 1px; margin-left: 2px; }
 .seg-links a[aria-current="page"] { background: var(--thumb); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 12%), 0 0 0 0.5px rgb(0 0 0 / 4%); }
+/* D280: Progress's four tabs; a long word (Italian's "Mettiti in mostra") scrolls, never spills. */
+.progress-tabs { overflow-x: auto; scrollbar-width: none; }
+.tab-line { margin: -4px 0 14px; }
 .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; margin: 0 0 14px; align-items: center; }
 .search { display: flex; gap: 8px; align-items: center; margin: 0 0 6px; }
 .join { text-align: center; padding: 26px 22px; margin-bottom: 18px; }
@@ -6313,6 +6316,9 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .pop-more[open] > summary { margin-bottom: 6px; }
 .pop-more p { margin: 0 0 8px; }
 .nx-side { display: grid; gap: 14px; align-content: center; }
+/* D280: the stakes, folded with the how and the why, two numbers side by side */
+.nx-stakes { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 4px 0 6px; }
+.nx-how .nx-note { padding-left: 0; margin-bottom: 10px; }
 .nx-stat { margin: 0; padding-left: 14px; border-left: 3px solid color-mix(in srgb, var(--cc, var(--accent)) 60%, transparent); display: grid; gap: 2px; }
 .nx-stat b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .nx-stat span { color: var(--muted); font-size: 0.88rem; }
@@ -6575,6 +6581,13 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .garden-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .garden-head h2 { margin: 0; font-size: 1.05rem; }
 .garden-head span { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+/* D280: on Focus the garden and the student's own AI are folds; the name is the tap. */
+summary.garden-head { cursor: pointer; align-items: center; }
+summary.garden-head h2 { flex: 1; }
+.focus-garden[open] > summary { margin-bottom: 10px; }
+details.elsewhere > summary { cursor: pointer; margin: 0; }
+details.elsewhere[open] > summary { margin-bottom: 8px; }
+details.elsewhere .hint { margin: 0 0 8px; }
 .garden-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 10px 0 0; padding: 0; list-style: none; border-bottom: 3px solid color-mix(in srgb, #b8946a 60%, transparent); }
 .garden-week li { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
 .garden-week svg { width: 32px; height: 48px; overflow: visible; }
@@ -7793,6 +7806,13 @@ body.is-immersive main.site { padding-top: 0; }
 .sky-systems li a { display: flex; align-items: center; gap: 12px; min-height: 52px; color: inherit; text-decoration: none; }
 .sky-systems .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cc, var(--muted)); }
 .sky-systems small { display: block; color: var(--muted); }
+/* AUDIT 199: the row's arrow had no size, so it grew to fill the row and squeezed the name. */
+.sky-systems li a > svg:last-child { flex: none; width: 20px; height: 20px; color: var(--muted); }
+/* D280: Progress's tabs over the map, in the night's colours, under the head's row. */
+.map-head { flex-wrap: wrap; }
+.map-head .progress-tabs { flex-basis: 100%; max-width: 560px; margin: 2px 0 0; background: color-mix(in srgb, var(--sky-ink) 10%, var(--sky-night)); }
+.map-head .progress-tabs a { color: var(--sky-ink); }
+.map-head .progress-tabs a[aria-current="page"] { background: color-mix(in srgb, var(--sky-ink) 22%, var(--sky-night)); box-shadow: none; }
 .system-stage { grid-template-rows: auto minmax(0, 1fr); height: auto; min-height: 100dvh; }
 .system-body { display: grid; min-height: 0; }
 .system-view { position: relative; }
@@ -8302,6 +8322,14 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .game-tile.is-off { opacity: 0.55; }
 .game-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); }
 .game-icon svg { width: 22px; height: 22px; }
+/* D280 (the owner's cleanup B3): on a phone, Flashcards' games as two by two, a name each. */
+@media (max-width: 599px) {
+  .game-tiles-mini { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .game-tiles-mini .game-tile { flex-direction: row; align-items: center; gap: 10px; }
+  .game-tiles-mini .game-tile .muted { display: none; }
+  .game-tiles-mini .game-tile b { font-size: 1rem; }
+  .game-tiles-mini .game-icon { width: 36px; height: 36px; flex: none; }
+}
 
 /* -- D267: an achievement, announced -------------------------------------------------------------- */
 .cheer { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: rgb(30 30 32 / 92%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: white; opacity: 0; transition: opacity 0.25s; }

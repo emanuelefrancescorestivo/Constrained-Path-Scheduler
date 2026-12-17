@@ -37,6 +37,8 @@ def test_a_tick_names_the_parts_it_changes(tmp_path):
         now=NOW,
     )
     sub = service.finish_first_run(sub)
+    # D280: On your mind is a switch away since four widgets start; this test turns it on.
+    sub = service.set_today_widgets(sub, [*service.TODAY_START, "mind"])
     service.save_subscription(tmp_path, sub)
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:

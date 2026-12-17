@@ -88,8 +88,9 @@ def test_today_is_one_band_one_button_and_the_day_across(tmp_path):
     day = re.search(r'<section class="w w-day w-wide".*?</section>', page, re.S).group(0)
     assert re.search(r'class="dl-item [^"]* dl-x\d+ dl-w\d+ dl-l\d"', day)
     assert 'class="dl-hours"' in day and "style=" not in day
-    # Then exams, tasks and the mind; Focus is no longer among the five to start.
-    assert re.findall(r'<section class="w w-(\w+)', page)[-3:] == ["exams", "tasks", "mind"]
+    # Then the feed, the day and the tasks: D280 starts with four, Exams and On your mind a
+    # switch away; Focus is not among them since D171.
+    assert re.findall(r'<section class="w w-(\w+)', page)[-3:] == ["friends", "day", "tasks"]
 
 
 def test_the_css_places_every_percent():
