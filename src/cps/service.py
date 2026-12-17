@@ -10553,6 +10553,22 @@ def set_avatar(subscription: Subscription, chosen: Mapping[str, str], *, level: 
     return replace(subscription, options={**subscription.options, "avatar": avatar})
 
 
+def surprise_avatar(
+    current: Mapping[str, str] | None, locked: Collection[str] = (), rng: random.Random | None = None
+) -> dict[str, str]:
+    """D283 (the owner: "make the avatar making better"): a whole avatar drawn at random, shown on
+    the maker to keep or change, never saved on its own. An accessory still locked (D206) is not
+    drawn; a part that can be none is none half the time, so a face is not all hat and glasses;
+    the flag stays the student's own."""
+    rng = rng or random.Random()
+    avatar = {}
+    for part, names in AVATAR_PARTS.items():
+        offered = [n for n in names if not (part == "head" and n in locked)]
+        avatar[part] = "none" if "none" in offered and rng.random() < 0.5 else rng.choice(offered)
+    avatar["flag"] = str((current or {}).get("flag") or "")
+    return avatar
+
+
 def share_flag(store: str | os.PathLike, subscription: Subscription) -> None:
     """The avatar's flag on the student's profile, for their initial in Community (D143),
     and since D153 the avatar itself, drawn on their posts in its place (the owner,

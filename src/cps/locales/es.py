@@ -4720,4 +4720,6 @@ MESSAGES: dict[str, str] = {
     "Each session when the timer ends (the course, the time, how focused you were), each badge you earn and the day's flashcards go to their feed. Your diary's words only if you save them. Change it on your profile.": "Cada sesión cuando termina el temporizador (el curso, el tiempo, tu concentración), cada insignia que ganas y las tarjetas del día van a su feed. Las palabras de tu diario solo si las guardas. Lo cambias en tu perfil.",
     "My sessions, badges and the day's flashcards: in my followers' feed, as on Strava": "Mis sesiones, insignias y tarjetas del día: en el feed de mis seguidores, como en Strava",
     "If you chose to show your sessions to your followers (asked once, changed on your profile): each session you end, its course, its time and how focused you were, in their feed, before you write anything in your diary; each badge you earn; and the day's flashcards, how many and how many recalled.": "Si elegiste mostrar tus sesiones a tus seguidores (se pregunta una vez, se cambia en tu perfil): cada sesión que terminas, su curso, su tiempo y tu concentración, en su feed, antes de que escribas nada en tu diario; cada insignia que ganas; y las tarjetas del día, cuántas y cuántas recordadas.",
+    "Surprise me": "Sorpréndeme",
+    "Not saved yet: Save keeps it.": "Aún no guardado: Guardar lo conserva.",
 }

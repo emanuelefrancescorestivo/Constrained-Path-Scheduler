@@ -1350,15 +1350,19 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         mine = service.avatar_of(subscription)
         rewards = service.rewards_view(store, subscription, config.clock())
+        # D206: the accessories still locked, each with the level it needs.
+        locked = {x["key"]: x["level"] for x in rewards["accessories"] if not x["unlocked"]}
+        # D283: "Surprise me" draws a whole avatar, shown to keep with Save or to change; never saved alone.
+        surprise = request.query_params.get("surprise") == "1"
         return page(
             request,
             "avatar.html",
             token=token,
             tab="you",
             my_avatar=mine,
-            # D206: the accessories still locked, each with the level it needs.
-            locked={x["key"]: x["level"] for x in rewards["accessories"] if not x["unlocked"]},
-            chosen=mine or service.AVATAR_START,
+            locked=locked,
+            surprise=surprise,
+            chosen=service.surprise_avatar(mine, locked) if surprise else (mine or service.AVATAR_START),
             parts=service.AVATAR_PARTS,
             saved=request.query_params.get("saved") == "1",
             # D143: the flag, the countries offered first, then every one.

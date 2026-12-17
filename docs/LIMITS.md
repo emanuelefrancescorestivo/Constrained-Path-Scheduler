@@ -240,6 +240,9 @@ the same commit.
   choose (none until then), is a round badge on it and on their initial in Community; the
   countries' names are in English; flag-icons 7.6.0 (MIT) is shipped with its licence.
   Its preview needs CSS `:has` (elsewhere it shows the avatar as saved). Checked in Chromium only.
+  Since D283 its outlines are smooth curves, a point kept where a style has one, checked by the angles
+  where curves meet for eight hair styles and the beard only; "Surprise me" draws at random among the
+  parts, with no taste of its own, and a browser without `:has` shows the surprise only once saved.
 - The front page's story (D188): its scenes follow the scroll where the browser ties animations to it,
   with motion on; elsewhere every part is in place. Its pictures are the demo's made-up class, in
   light and dark as the device asks, taken again by hand (`benchmarks/landing_shots.mjs`) when the
