@@ -10462,3 +10462,29 @@ too, as on Strava, so the feed shows more than sessions ended.
 **Disclosed.** Students who said yes before D282 said it for sessions; from now on their badges and day's cards
 go to the same followers. The pilot is small, and the owner was told; the profile's switch turns all three off.
 
+## D283. A smoother avatar, and a surprise to start from (2026-12-17)
+
+The owner: "can we make the avatar making better? fix the svgs for example as they look very polygonal".
+
+**Found.** Measured where one curve of a path meets the next: the hairlines met at angles (the short cut's at
+35 and 43 degrees, the long cut's parting at 67, the bob's fringe at 55, the curtains' parting at 127), long
+hair and the bob ended in square corners, the locs were bars, the braids slivers, and the shirt's collar, the
+jacket's lapels, the bandana's knot and the neck were straight-sided.
+
+**Chosen.**
+- Every such outline is redrawn as one run of curves whose tangents meet in line. A point is kept where a style
+  has one: at the temple, a curl's bump, a wolf cut's wisps, a V neck, a collar's tip. Long hair and the bob end in
+  rounded curls. The locs are bent strands with round ends. The braids are plaited, link under link.
+  `tests/test_avatar.py` measures the angles of eight hair styles and the beard, so a corner cannot come back
+  unseen.
+- The maker's preview, which follows the page as it scrolls, now has Save beside it, and "Surprise me": a whole
+  avatar at random, shown to keep with Save or to change. It is never saved on its own, never wears an accessory
+  still locked (D206), and keeps the student's flag. A part that can be none is none half the time.
+
+**Rejected.**
+- A new drawing style or a library of avatars: the owner asked for the same faces, less polygonal, and the
+  student's saved choices must keep drawing the same person.
+- Saving each tap as it is made (D165): a student trying parts would spend the edits a plan may make in an hour.
+  Save beside the preview keeps one tap away instead.
+- A floating Save at the page's bottom: the owner found such buttons covered fields on a phone (D141).
+

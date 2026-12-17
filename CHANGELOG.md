@@ -4,6 +4,8 @@
 
 ### Added
 
+- The avatar is drawn in smooth curves (hairlines, long hair, the bob, locs, plaited braids, collars), and the maker
+  has Save and "Surprise me" beside its preview (DECISIONS.md D283).
 - Badges earned and the day's flashcards are activities in the followers' feed, under the same choice as sessions;
   a badge reads in each follower's language (DECISIONS.md D282).
 - A session of today can be moved later in the day even once its time has come, as long as you have not said how

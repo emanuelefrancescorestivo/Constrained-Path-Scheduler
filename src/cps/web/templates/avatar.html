@@ -46,7 +46,16 @@
 ] %}
 <form class="av-maker" method="post" action="/p/{{ token }}/avatar">
   {% set flags_offered = (flags | map(attribute="code") | list) + ([chosen.flag] if chosen.flag and chosen.flag not in (flags | map(attribute="code") | list) else []) %}
-  <div class="card av-stage">{{ face(chosen, "maker", every=true, extra=" av-preview") }}{{ face(chosen, "saved", extra=" av-saved") }}</div>
+  {# D283: beside the preview, always in view as it follows the page, Save and Surprise me (a
+     whole avatar at random, kept only by Save). #}
+  <div class="card av-stage" id="maker">
+    {{ face(chosen, "maker", every=true, extra=" av-preview") }}{{ face(chosen, "saved", extra=" av-saved") }}
+    <div class="av-stage-acts">
+      <button class="btn btn-primary btn-sm" type="submit">{{ _("Save") }}</button>
+      <a class="btn btn-tinted btn-sm" href="/p/{{ token }}/avatar?surprise=1#maker">{{ lucide('sparkles') }}{{ _("Surprise me") }}</a>
+      {% if surprise %}<p class="hint">{{ _("Not saved yet: Save keeps it.") }}</p>{% endif %}
+    </div>
+  </div>
   {% for part, legend, swatch in rows %}
   <fieldset class="card av-part">
     <legend class="tile-label">{{ legend }}</legend>

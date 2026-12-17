@@ -1,6 +1,9 @@
 """The student's own avatar (D115): made from parts on its page, kept as their names,
 and the student who asks in How it works (D116)."""
 
+import itertools
+import math
+import random
 import re
 from datetime import UTC, datetime
 from pathlib import Path
@@ -244,3 +247,82 @@ def test_the_avatar_a_student_made_is_on_their_posts_and_community_is_a_main_sec
     side = web.get(f"/p/{mine}").text.split('class="side-nav side-tree"', 1)[1].split("</nav>", 1)[0]
     heads = re.findall(r'<summary><a href="/p/[^/"]+(/[a-z]*)?"', side)
     assert heads == ["", "/week", "/courses", "/community", "/you"]
+
+
+def _corners(d: str, most: float = 25.0) -> list[tuple[tuple[float, float], int]]:
+    """Where one curve of a path meets the next at an angle over `most` degrees: the joint, and the
+    angle between the incoming and the outgoing tangent (0 is smooth). Absolute M, C, L, H, V, Z."""
+    tokens = re.findall(r"[MCLHVZ]|-?\d*\.?\d+", d)
+    segments, at, start, command, i = [], (0.0, 0.0), (0.0, 0.0), "", 0
+    while i < len(tokens):
+        if tokens[i] in "MCLHVZ":
+            command, i = tokens[i], i + 1
+            if command == "Z":
+                segments.append(("L", at, start))
+                at = start
+            continue
+        if command == "C":
+            points = [(float(tokens[i + k]), float(tokens[i + k + 1])) for k in (0, 2, 4)]
+            segments.append(("C", at, *points))
+            at, i = points[2], i + 6
+            continue
+        if command in "ML":
+            point = (float(tokens[i]), float(tokens[i + 1]))
+            start = point if command == "M" else start
+            segments.append(("L", at, point)) if command == "L" else None
+            at, command, i = point, "L", i + 2
+            continue
+        point = (float(tokens[i]), at[1]) if command == "H" else (at[0], float(tokens[i]))
+        segments.append(("L", at, point))
+        at, i = point, i + 1
+    found = []
+    for a, b in itertools.pairwise(segments):
+        if a[0] != "C" or b[0] != "C":
+            continue
+        joint, before, after = a[4], a[3], b[2]
+        v1, v2 = (joint[0] - before[0], joint[1] - before[1]), (after[0] - joint[0], after[1] - joint[1])
+        if not math.hypot(*v1) or not math.hypot(*v2):
+            continue
+        cos = (v1[0] * v2[0] + v1[1] * v2[1]) / (math.hypot(*v1) * math.hypot(*v2))
+        angle = math.degrees(math.acos(max(-1.0, min(1.0, cos))))
+        if angle > most:
+            found.append((joint, round(angle)))
+    return found
+
+
+def test_the_outlines_are_smooth_where_hair_has_no_point():
+    """D283 (the owner: "fix the svgs as they look very polygonal"): a hairline is one sweep, its
+    curves meeting in line; before, the short cut's met at 35 and 43 degrees, the long one's at 67.
+    A point is left where hair has one: at the temple, where the crown turns into the hairline."""
+    drawing = (STATIC.parent / "templates" / "_avatar.html").read_text(encoding="utf-8")
+    smooth = ("short", "long", "bob", "mullet", "curtains", "locs", "pixie", "crop")
+    for name in smooth:
+        for d in re.findall(rf'class="avo [^"]*\bhs-{name}\b[^"]*"[^>]*\bd="([^"]+)"', drawing):
+            assert [c for c in _corners(d) if c[0][0] < 86] == [], name
+    beard = re.search(r'class="avo fh-beard av-hair" d="([^"]+)"', drawing).group(1)
+    assert [c for c in _corners(beard) if c[0][0] < 86] == []
+    # The locs are strands, no longer bars; the braids are plaited, link under link.
+    assert "hs-locs" in drawing and '<rect x="25" y="44"' not in drawing
+    assert re.search(r'hs-braids av-hair">\{% for y in', drawing)
+
+
+def test_surprise_me_draws_a_whole_avatar_to_keep_and_never_saves_it(web, token):
+    """D283: "Surprise me" shows a whole avatar at random, every part one of its names, an
+    accessory still locked never, the flag the student's own; only Save keeps it."""
+    locked = {"mortarboard", "laurel", "crown"}
+    for seed in range(40):
+        drawn = service.surprise_avatar({"flag": "it"}, locked, random.Random(seed))
+        assert drawn["flag"] == "it" and drawn["head"] not in locked
+        assert all(drawn[part] in names for part, names in service.AVATAR_PARTS.items())
+    nones = sum(service.surprise_avatar(None, (), random.Random(s))["glasses"] == "none" for s in range(200))
+    assert 70 < nones < 130  # none about half the time, not one time in four
+
+    def saved() -> str:
+        """The avatar as saved: the maker's own face of it, drawn from what is kept."""
+        page = web.get(f"/p/{token}/avatar").text
+        return re.search(r'<svg class="av-face av [^"]* av-saved".*?</svg>', page, re.S).group(0)
+
+    before = saved()
+    page = web.get(f"/p/{token}/avatar?surprise=1").text
+    assert "Not saved yet: Save keeps it." in page and "?surprise=1#maker" in page
+    assert saved() == before
