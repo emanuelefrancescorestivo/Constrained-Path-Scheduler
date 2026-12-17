@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ _("What's new") }} · {{ APP }}{% endblock %}
+{% block main %}
+{# D286: the changes worth telling, newest first, each with where to try it; the ones not
+   told yet marked. Opening the page tells them all. #}
+<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+<div class="page-title">
+  <h1>{{ _("What's new") }}</h1>
+  <p>{{ _("What changed in the app lately, newest first.") }}</p>
+</div>
+<ul class="news-list">
+  {% for e in entries %}
+  <li class="card news-entry{% if e.new %} is-new{% endif %}">
+    <p class="news-when">{% if e.new %}<span class="news-chip">{{ _("New to you") }}</span>{% endif %}<span class="muted">{{ e.day }}</span></p>
+    <h2>{{ e.title }}</h2>
+    <p>{{ e.says }}</p>
+    <p><a class="btn btn-tinted btn-sm" href="{{ e.href }}">{{ e.button }}</a></p>
+  </li>
+  {% else %}
+  <li class="card news-entry"><p>{{ _("Nothing new yet.") }}</p></li>
+  {% endfor %}
+</ul>
+<p class="hint">{% if news_push %}{{ _("With reminders on, your phone is told about the newest change once.") }}{% else %}{{ _("Your phone is not told about new changes.") }}{% endif %} <a href="/p/{{ token }}/settings/phone#news">{{ _("Change") }}</a></p>
+{% endblock %}

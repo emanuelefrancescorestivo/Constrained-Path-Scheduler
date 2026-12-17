@@ -252,6 +252,16 @@
 {# One message at a time (D97): which one is service.today_message's choice. #}
 {% set said %}
 {% if new %}{# setting up (D98): no message beside the week #}
+{% elif message == "news" %}{% set nw = news %}
+{# What is new in the app (D286): the newest change not told yet, once; "Got it" or its
+   button tells them all, and What's new lists every one. #}
+<form method="post" action="/p/{{ token }}/news/seen" class="card nudge-card section news-card">
+  <span class="tip-reason">{{ _("What's new") }}</span>
+  <b>{{ nw.title }}</b>
+  <span class="muted">{{ nw.says }}</span>
+  {% if nw.more %}<a class="news-more" href="/p/{{ token }}/news">{{ _n("And {n} more new thing", "And {n} more new things", nw.more) }}</a>{% endif %}
+  <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Got it") }}</button><button type="submit" name="go" value="{{ nw.number }}" class="btn btn-primary btn-sm">{{ nw.button }}</button></div>
+</form>
 {% elif message == "usage" %}
 <form method="post" action="/p/{{ token }}/usage" class="card nudge-card usage-ask">
   <input type="hidden" name="back" value="today">

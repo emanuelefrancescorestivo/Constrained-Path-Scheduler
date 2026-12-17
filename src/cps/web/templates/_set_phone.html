@@ -31,6 +31,12 @@
   {% endfor %}
   <button type="submit" name="lead" value="0" class="btn btn-sm"{% if not reminders.lead %} aria-pressed="true"{% endif %}>{{ _("Never") }}</button>
 </form>
+<form method="post" action="/p/{{ token }}/news/push" class="pills lead-choice" id="news" aria-label="{{ _('What is new') }}">
+  <span class="pills-label">{{ _("Something new in the app") }}</span>
+  <button type="submit" name="on" value="1" class="btn btn-sm"{% if reminders.news %} aria-pressed="true"{% endif %}>{{ _("Tell me") }}</button>
+  <button type="submit" name="on" value="0" class="btn btn-sm"{% if not reminders.news %} aria-pressed="true"{% endif %}>{{ _("Never") }}</button>
+</form>
+<p class="hint">{{ _("One notification for the newest change, in the two days after it comes, never at night.") }} <a href="/p/{{ token }}/news">{{ _("Everything new") }}</a></p>
 {% if demo %}<p class="hint">{{ _("In this demo the server sleeps when nobody uses it: reminders arrive only while it is awake.") }}</p>{% endif %}
 <h2 class="section" id="app">{{ _("On your phone") }}</h2>
 <p>{{ _("Install it as an app: it gets an icon on your home screen, opens full screen, and shows your plan offline.") }}</p>

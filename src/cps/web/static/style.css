@@ -8447,3 +8447,13 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
    last size meanwhile: a feed's posts, Today's widgets, a course's weeks. The page above is ready sooner. */
 .post, .hub > .w:nth-child(n + 3), .course-weeks > li, .plan-weeks > li { content-visibility: auto; contain-intrinsic-size: auto 320px; }
 .course-weeks > li, .plan-weeks > li { contain-intrinsic-size: auto 64px; }
+
+/* -- what's new (D286): Today's message links to the page; the page, entry by entry -- */
+.news-more { font-size: 0.88rem; font-weight: 600; color: var(--accent-ink); }
+.news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.news-entry { margin: 0; }
+.news-entry h2 { font-size: 1.15rem; margin: 2px 0 6px; }
+.news-entry p { margin: 0 0 8px; }
+.news-entry p:last-child { margin: 0; }
+.news-when { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; }
+.news-chip { padding: 1px 8px; border-radius: 999px; font-weight: 700; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }

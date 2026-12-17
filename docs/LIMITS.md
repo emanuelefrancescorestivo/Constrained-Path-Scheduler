@@ -408,6 +408,10 @@ the same commit.
   unless the browser says it is a chat app fetching a preview (WhatsApp, Telegram and a few others,
   by name only); a plan started from a link before D285 is not counted as the link's; Today offers
   the invitation only while the feed is thin.
+- What's new (D286) tells only what the owner writes in `news.py`, on the day written there: an entry
+  merged after its day is told on Today but never notified. Its notification goes to a phone with
+  reminders on unless the student turned it off, once per entry (a sent mark kept three days, the window
+  two); a student without reminders learns it on Today. Checked in Chromium only.
 - The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
   pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the
   demo or before the event log have not. "Saved" is an estimate: what the class's copies cost to make,

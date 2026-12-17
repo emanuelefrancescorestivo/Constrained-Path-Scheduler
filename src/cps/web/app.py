@@ -1583,6 +1583,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             "league_week": service.league_result(subscription, now),
             # Last week's pledge, said in the week after (D227).
             "pledge_week": service.pledge_result(store, subscription, now),
+            # What is new in the app, told once (D286).
+            "news": service.news_today(subscription, now),
             # Today as the app's home (D140): the day at a glance, and classmates.
             "day": service.day_agenda(subscription, now),
             # The day as one strip across Today (D171).
@@ -1620,6 +1622,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             pledge=context["pledge_week"],
             semester=context["semester_over"],
             holiday=context["holiday"],
+            news=context["news"],
             usage=context["usage_ask"],
             fit=context["fit"],
             insight=context["insight"],
@@ -7100,6 +7103,47 @@ def create_app(config: Config | None = None) -> FastAPI:
             return RedirectResponse(f"/p/{token}/settings/phone", 303)
         service.log_event(store, token, "reminders", f"lead {minutes}")
         return RedirectResponse(f"/p/{token}/settings/phone?saved=1", 303)
+
+    # -- what's new (D286) -------------------------------------------------------
+
+    @app.get("/p/{token}/news", response_class=HTMLResponse)
+    def news(request: Request, token: str) -> HTMLResponse:
+        """Every change worth telling, newest first; opening it tells them all."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        service.log_visit(store, token, config.clock())
+        now = config.clock()
+        entries = service.news_view(subscription, now)  # marked new before they are told
+        if any(e["new"] for e in entries):
+            service.update_subscription(store, token, lambda current: service.mark_news_seen(current, now))
+            service.log_event(store, token, "news", "opened")
+        return page(
+            request, "news.html", token=token, entries=entries, news_push=service.news_push_on(subscription)
+        )
+
+    @app.post("/p/{token}/news/seen")
+    async def news_seen(request: Request, token: str) -> Response:
+        """Today's message about what is new: "Got it", or its button, which leads to it."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        now = config.clock()
+        service.update_subscription(store, token, lambda current: service.mark_news_seen(current, now))
+        go = service.news_path(token, str(form.get("go") or "")) if form.get("go") else None
+        service.log_event(store, token, "news", "go" if go else "seen")
+        return RedirectResponse(go or f"/p/{token}", 303)
+
+    @app.post("/p/{token}/news/push")
+    async def news_push(request: Request, token: str) -> Response:
+        """Whether a phone with reminders on is told when something is new."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=1)
+        on = form.get("on") == "1"
+        service.update_subscription(store, token, lambda current: service.set_news_push(current, on))
+        service.log_event(store, token, "news", "push on" if on else "push off")
+        return RedirectResponse(f"/p/{token}/settings/phone?saved=1#news", 303)
 
     @app.post("/p/{token}/push/test")
     def push_test(request: Request, token: str) -> Response:

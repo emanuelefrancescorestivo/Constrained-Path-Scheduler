@@ -1,0 +1,87 @@
+"""What's new (DECISIONS.md D286): the changes worth telling students about, as the owner
+writes them, newest last.
+
+Each entry is told once: on Today, as the day's one message (D97), until the student taps
+"Got it" or opens the What's new page; and, to a student whose phone has reminders on and
+who has not turned it off, as one notification for the newest entry, in the two days after
+it goes live, never at night (`service.send_due_reminders`). A student who joined after an
+entry's day is not told about it: to them it is how the app always was.
+
+Rejected: telling every change (the CHANGELOG is for that; a student wants the few that
+change what they can do); a model writing the entries from the CHANGELOG (an entry must say
+only what is true, in words the owner chose, D229); an e-mail for each (most students gave
+none, D94, and a mail for a feature is the kind people unsubscribe from).
+
+To add one: append an `Entry` with the next number and the day it goes live, then its
+words in `locales/{it,fr,es}.py` (`tests/test_i18n.py` asks for them). The path is under
+the plan's address and must open a page of the plan.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+
+@dataclass(frozen=True)
+class Entry:
+    number: int  # its order: a student has seen every entry up to the number they last saw
+    day: date  # the day it went live; a student who joined after it is not told
+    title: str
+    says: str
+    path: str  # under /p/<token>
+    button: str
+
+
+ENTRIES: tuple[Entry, ...] = (
+    Entry(
+        1,
+        date(2026, 12, 17),
+        "Move today's session",
+        "A session planned for today can be moved later in the day, even once its time has come, "
+        "as long as you have not said how it went.",
+        "/week",
+        "Open the calendar",
+    ),
+    Entry(
+        2,
+        date(2026, 12, 17),
+        "Your friends' feed on Today",
+        "The sessions your friends finished, their records and their badges, with cheers and comments, "
+        "right under your next step.",
+        "/community",
+        "Find people to follow",
+    ),
+    Entry(
+        3,
+        date(2026, 12, 17),
+        "Badges and flashcards in the feed",
+        "A badge you earn and a day of flashcards reviewed go to your followers' feed, if you share your "
+        "sessions with them.",
+        "/rewards",
+        "See your badges",
+    ),
+    Entry(
+        4,
+        date(2026, 12, 17),
+        "A smoother avatar",
+        "Your avatar is drawn in smooth curves now, and Surprise me tries a new look in one tap.",
+        "/avatar",
+        "Try Surprise me",
+    ),
+    Entry(
+        5,
+        date(2026, 12, 17),
+        "Invite your class",
+        "Send your class link to the group chat: a classmate who opens it starts with your courses and "
+        "their topics, without typing them.",
+        "/courses#class",
+        "Invite your class",
+    ),
+)
+
+
+def sentences() -> set[str]:
+    """Every entry's words, for the translation test: they are kept here and translated
+    where they are shown."""
+    return {words for e in ENTRIES for words in (e.title, e.says, e.button)}

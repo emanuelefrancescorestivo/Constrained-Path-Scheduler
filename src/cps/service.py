@@ -77,6 +77,7 @@ from . import inbox as _inbox
 from . import insights as _insights
 from . import learning as _learning
 from . import mail as _mail
+from . import news as _news
 from . import notefiles as _notefiles
 from . import pdftext as _pdftext
 from . import progress as _progress
@@ -3936,6 +3937,8 @@ MESSAGES = (
     "semester",
     # A week without classes ahead (D184): rest or keep studying, asked once.
     "holiday",
+    # What is new in the app (D286): the newest change not told yet, until "Got it".
+    "news",
     "usage",
     # Hours that fit the exams (D147): after the question about counting use, before the
     # questions that make the plan fit, which it waits a week for (`HOURS_AFTER_DAYS`).
@@ -4746,6 +4749,7 @@ def reminders_view(store: str | os.PathLike, subscription: Subscription) -> dict
     return {
         "key": _reminders.public_key(_reminders.vapid_key(where)),
         "lead": reminder_lead(subscription),
+        "news": news_push_on(subscription),  # D286
         "leads": list(_reminders.LEADS),
         "devices": [
             {
@@ -4919,6 +4923,7 @@ def send_due_reminders(
         subscription = load_subscription(store, token)
         if subscription is not None:
             reached += _send_line_reminders(where, subscription, now, key, subject, send)
+            reached += _send_news(where, subscription, now, key, subject, send)
         lead = reminder_lead(subscription) if subscription is not None else 0
         if subscription is None or subscription.plan is None or not lead:
             continue
@@ -5000,6 +5005,121 @@ def send_test_reminder(
     reached = 0
     for device in _reminders.devices(where, subscription.token):
         status = send(device, payload, key, subject=subject, ttl=600)
+        if status in (404, 410):
+            _reminders.remove_device(where, subscription.token, device["endpoint"])
+        reached += 200 <= status < 300
+    return reached
+
+
+# --------------------------------------------------------------------------- #
+# What's new (DECISIONS.md D286)
+# --------------------------------------------------------------------------- #
+
+# The newest entry's notification goes in the two days after it went live: then a student
+# who opens the app sees it on Today anyway. Shorter than `_reminders.SENT_KEPT`, so the
+# claim that sends it once is still there for as long as it could be sent again.
+NEWS_PUSH_DAYS = 2
+
+
+def _news_seen(subscription: Subscription) -> int:
+    """The number of the last entry the student was told about: the one they saw last,
+    else every entry from before the day they joined, which to them is how the app is."""
+    seen = subscription.options.get("news_seen")
+    if isinstance(seen, int) and not isinstance(seen, bool):
+        return seen
+    joined = datetime.fromisoformat(subscription.created).astimezone(_zone(subscription.options["tz"])).date()
+    return max((e.number for e in _news.ENTRIES if e.day <= joined), default=0)
+
+
+def _news_entry(entry: _news.Entry, token: str, seen: int) -> dict:
+    return {
+        "number": entry.number,
+        "title": _(entry.title),
+        "says": _(entry.says),
+        "button": _(entry.button),
+        "href": f"/p/{token}{entry.path}",
+        "day": format_date(entry.day, "day"),
+        "new": entry.number > seen,
+    }
+
+
+def _news_out(subscription: Subscription, now: datetime | None) -> list[_news.Entry]:
+    """The entries live by now: one dated later is not told before its day."""
+    today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date()
+    return [e for e in _news.ENTRIES if e.day <= today]
+
+
+def news_today(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """Today's message about what is new (D286): the newest entry the student was not told
+    about, and how many others they were not; None when there is none."""
+    seen = _news_seen(subscription)
+    unseen = [e for e in _news_out(subscription, now) if e.number > seen]
+    if not unseen:
+        return None
+    newest = max(unseen, key=lambda e: e.number)
+    return {**_news_entry(newest, subscription.token, seen), "more": len(unseen) - 1}
+
+
+def news_view(subscription: Subscription, now: datetime | None = None) -> list[dict]:
+    """The What's new page (D286): every entry live, newest first, the ones not told yet marked."""
+    seen = _news_seen(subscription)
+    out = sorted(_news_out(subscription, now), key=lambda e: -e.number)
+    return [_news_entry(e, subscription.token, seen) for e in out]
+
+
+def news_path(token: str, number: str) -> str | None:
+    """Where an entry's button leads, from its number; None for a number no entry has."""
+    entry = next((e for e in _news.ENTRIES if str(e.number) == number.strip()), None)
+    return f"/p/{token}{entry.path}" if entry else None
+
+
+def mark_news_seen(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """Every entry live told: Today says no more about them, and no notification comes for them."""
+    latest = max((e.number for e in _news_out(subscription, now)), default=0)
+    if _news_seen(subscription) >= latest:
+        return subscription
+    return replace(subscription, options={**subscription.options, "news_seen": latest})
+
+
+def news_push_on(subscription: Subscription) -> bool:
+    """Whether a phone with reminders on is told when something is new (D286): yes until the
+    student says no, since they allowed the app's notifications."""
+    return subscription.options.get("news_push") is not False
+
+
+def set_news_push(subscription: Subscription, on: bool) -> Subscription:
+    return replace(subscription, options={**subscription.options, "news_push": bool(on)})
+
+
+def _send_news(
+    where: Store, subscription: Subscription, now: datetime, key: Any, subject: str, send: _reminders.Sender
+) -> int:
+    """D286: the newest entry, once, to the devices of a student who was not told about it
+    and did not turn this off, in the `NEWS_PUSH_DAYS` after it went live, never between
+    going to bed and getting up; the number of devices reached."""
+    out = _news_out(subscription, now)
+    if not out:
+        return 0
+    newest = max(out, key=lambda e: e.number)
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    if not 0 <= (today - newest.day).days < NEWS_PUSH_DAYS:
+        return 0
+    if not news_push_on(subscription) or _news_seen(subscription) >= newest.number:
+        return 0
+    if not awake(subscription, now):
+        return 0  # never between bed and getting up; still within its days, it waits till then
+    if not _reminders.claim(where, subscription.token, f"news-{newest.number}", now):
+        return 0
+    with use(subscription.options.get("lang") or current_language()):
+        payload = {
+            "title": _("What's new: {title}", title=_(newest.title)),
+            "body": _(newest.says),
+            "url": f"/p/{subscription.token}/news",
+            "tag": f"news-{newest.number}",
+        }
+    reached = 0
+    for device in _reminders.devices(where, subscription.token):
+        status = send(device, payload, key, subject=subject, ttl=12 * 3600)
         if status in (404, 410):
             _reminders.remove_device(where, subscription.token, device["endpoint"])
         reached += 200 <= status < 300
