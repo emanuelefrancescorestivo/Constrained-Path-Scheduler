@@ -21,6 +21,9 @@ the same commit.
   uses stand-in models and the demo's Moodle, so its 8 calls and 1.037 $ (by Opus 5.5, D270) are the pipeline's worst
   case under an assumed two characters a token, not a bill. A class of 6 courses can need more than the month's
   share of the default cap; what the cap stopped waits for the next month.
+- Lighter pages (D279): measured in bytes (`benchmarks/page_weight.py`); the time a phone takes was measured on a
+  slowed Chromium and varied by a third between runs, so no time is claimed. What is below the screen is drawn
+  once scrolled near on browsers with `content-visibility` (Chromium, Safari 18); others draw it at once, as before.
 - Today's feed (D278): four activities; a session shown to followers only, when the student said so; a session ended
   and never saved in the diary stays an activity without effort or progress. Badges and the day's cards are not
   activities of their own yet.
@@ -320,7 +323,7 @@ the same commit.
 - One look (D222): every plan that never chose in Appearance changes look at once. Checked in Chromium only, at phone size
   and 1440 × 900, light and dark.
 - The handwriting (D228): Caveat, one weight, for Spark's lines, Today's date and the pledge's sentence; its Latin file is
-  50 KB of a first visit to Today's 849 KB (260 KB with gzip, `benchmarks/page_weight.py`), cached a year; before it
+  50 KB of a first visit to Today's 741 KB (217 KB with gzip since D279, `benchmarks/page_weight.py`), cached a year; before it
   arrives the device's own script face, or none, shows. Checked in Chromium only, at phone size and 1366 px, light and dark.
 - Records and pictures to share (D221): records are what the app counts at its best, the topic's and the week's the
   model's estimate with average weights; a card's picture takes the device's fonts; the share sheet was not tried

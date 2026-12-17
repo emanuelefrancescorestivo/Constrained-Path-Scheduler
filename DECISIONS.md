@@ -10357,3 +10357,33 @@ default: a session says when and how long one studied.
 
 **Disclosed.** Badges, ranks and the day's cards as activities of their own are not in this round. Checked in
 Chromium at 393 px and 1280 px.
+
+## D279. Lighter pages, measured (2026-12-17)
+
+The owner approved round C of the cleanup: make the app faster, measured before and after.
+
+**Measured.** On this machine the server answers the main pages in a few to about a hundred milliseconds,
+so what a phone waits for is what it downloads and draws. `python benchmarks/page_weight.py` measured a first
+visit to Today at 934 KB, 279 KB with gzip, half of it the stylesheet (600 KB, 133 KB).
+
+**Chosen.**
+- The stylesheet is sent without its comments and spare spaces (`web/assets.py`), made once when the app starts;
+  the file in the repository stays as written, every rule saying its decision. A test checks that what is sent
+  has the same characters in the same order, white space aside.
+- The calendar's script is fetched only where there is a calendar, not on Today.
+- A feed's posts, Today's widgets after the first two and a course's weeks are laid out and drawn only once
+  scrolled near (`content-visibility`), the browser keeping their last size meanwhile.
+
+After: a first visit to Today is 741 KB, 217 KB with gzip (`benchmarks/page_weight.py`), the stylesheet 91 KB.
+
+**Rejected.**
+- Fetching the next page as a link is touched: the pages are personal and never kept by the browser, and
+  Safari (the owner's iPhone) has no speculation rules.
+- The icons as one file of symbols: tried, it saved 1.4 KB of a compressed Today, which compression mostly did
+  already.
+- Removing the stylesheet's dead rules by a script: it found 235 rules (15 KB) no source seemed to write, but
+  some were written by templates in parts (a quarter's class `q{{ i }}z{{ z }}`, the avatar maker's ids) or
+  by a vendored script; a wrong removal would break a page for 3 % of the bytes.
+
+**Disclosed.** Time to first paint on a phone four times slower than this machine was measured, but varied by
+a third between runs of the same build; no time is claimed here.

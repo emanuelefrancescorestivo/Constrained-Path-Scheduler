@@ -8398,3 +8398,8 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .share-ask p { margin: 0; }
 .feed-today .photos { max-height: 200px; overflow: hidden; border-radius: 12px; }
 .feed-today .photos img { width: 100%; max-height: 200px; object-fit: cover; }
+
+/* D279: what is below the screen is laid out and drawn only once scrolled near, the browser keeping its
+   last size meanwhile: a feed's posts, Today's widgets, a course's weeks. The page above is ready sooner. */
+.post, .hub > .w:nth-child(n + 3), .course-weeks > li, .plan-weeks > li { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+.course-weeks > li, .plan-weeks > li { contain-intrinsic-size: auto 64px; }

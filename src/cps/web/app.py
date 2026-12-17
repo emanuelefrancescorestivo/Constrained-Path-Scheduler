@@ -63,7 +63,7 @@ from starlette.datastructures import UploadFile
 
 from cps import service
 
-from . import charts, covers, forms, icon, icons, mathml, recapcards, sharecards, sky
+from . import assets, charts, covers, forms, icon, icons, mathml, recapcards, sharecards, sky
 from .limits import Limiter
 
 HERE = Path(__file__).parent
@@ -527,6 +527,20 @@ def create_app(config: Config | None = None) -> FastAPI:
         stop.set()
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    # D279: the stylesheet sent without its comments and spare spaces, made once when the app
+    # starts; before the folder's mount, so this is what is sent. Rejected: the icons as one
+    # file of symbols, measured to save 1.4 KB of a compressed Today, which compression mostly
+    # did already (the repeated icons), for a reference the browser resolves on every page.
+    style_sent = assets.minify_css((HERE / "static" / "style.css").read_text(encoding="utf-8"))
+    # Its tag, as the folder's files have, so a browser asking again is told it is unchanged (AUDIT 67).
+    style_tag = '"' + hashlib.sha256(style_sent.encode()).hexdigest()[:16] + '"'
+
+    @app.get("/static/style.css", include_in_schema=False)
+    def style_css(request: Request) -> Response:
+        if request.headers.get("if-none-match") == style_tag:
+            return Response(status_code=304, headers={"ETag": style_tag})
+        return Response(style_sent, media_type="text/css; charset=utf-8", headers={"ETag": style_tag})
+
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     version = asset_version(HERE / "static")
     templates.env.globals["asset"] = lambda name: f"/static/v/{version}/{name}"

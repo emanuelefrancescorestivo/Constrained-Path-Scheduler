@@ -3,7 +3,6 @@
 // server renders (/p/<token>/panel); after every change it is fetched again, so there
 // is one place where what it says is decided. Without this script, every form on the
 // page still works, by full page loads.
-import { Calendar } from "./calendar.js";
 import { t } from "./i18n.js";
 import { carryOver, transition } from "./motion.js";
 import { toast } from "./ui.js";
@@ -37,6 +36,8 @@ async function refreshPanel() {
 
 const bar = document.getElementById("calendar-bar");
 const board = document.getElementById("calendar");
+// D279: the calendar's script (66 KB) is fetched only where there is a calendar, not on Today.
+const Calendar = board ? (await import("./calendar.js")).Calendar : null;
 const calendar = board && new Calendar(board, {
   token,
   first: plan.dataset.first,
