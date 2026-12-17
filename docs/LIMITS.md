@@ -6,7 +6,7 @@ the same commit.
 
 ## Limits
 
-- The day's recap (D252): its memory days and chances are the memory model's estimate, a flashcard's recomputed with
+- The day's recap (D252), Show off's first part since D272: its memory days and chances are the memory model's estimate, a flashcard's recomputed with
   today's parameters; a day counts the answers of local midnight to midnight, not one session's. Its cards take the
   phone's fonts. The share sheet was not tried (headless Chromium has none). Checked in Chromium only.
 - A phone's screen (D250): the status bar takes the top bar's colour from `ui.js`, not seen on an iPhone (whether iOS
@@ -18,8 +18,10 @@ the same commit.
   every classmate with the same files (D263); within half the month's AI cap. Tried with fake models only.
 - One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
   as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`
-  uses stand-in models and the demo's Moodle, so its 8 calls and 0.42 $ are the pipeline's worst case under an
-  assumed two characters a token, not a bill.
+  uses stand-in models and the demo's Moodle, so its 8 calls and 1.037 $ (by Opus 5.5, D270) are the pipeline's worst
+  case under an assumed two characters a token, not a bill. A class of 6 courses can need more than the month's
+  share of the default cap; what the cap stopped waits for the next month.
+- A week's quiz and curiosities (D271): only weeks summarised since; a model's, checked against the files by no one.
 - Formulas on a phone (AUDIT 188): a formula set apart is made smaller to fit down to two thirds of its size, then
   scrolls; a formula within a line cannot break and can still run past a narrow card. On a touch screen the panes
   are solid, not frosted; that this ends the blank panes seen on an iPhone is not verified here.

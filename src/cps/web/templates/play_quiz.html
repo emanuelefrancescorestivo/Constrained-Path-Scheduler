@@ -37,6 +37,8 @@
       <button type="button" class="truth-btn truth-yes" data-pick data-right="{{ 1 if r.true else 0 }}">{{ _("True") }}</button>
     </div>
     {% else %}
+    {% if r.ai %}<p class="quiz-label muted">{{ _("From the week's files") }}</p>{% endif %}
+    {% if r.ai and r.back %}<p class="truth-answer" hidden><span class="muted">{{ _("Why") }}:</span> {{ r.back | maths }}</p>{% endif %}
     <div class="quiz-options">
       {% for o in r.options %}<button type="button" class="quiz-option" data-fit-math data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
     </div>

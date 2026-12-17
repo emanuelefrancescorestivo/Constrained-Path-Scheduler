@@ -36,6 +36,8 @@ from cps.console import ensure_utf8_output  # noqa: E402
 from cps.store import Store  # noqa: E402
 
 CLASS = 30  # students of the same two courses (an example; the pilot's classes were 19 and 50)
+COURSES_A_SEMESTER = 6  # a full-time semester of 30 ECTS in 5-ECTS courses (an example, as syllabus_cost.py)
+WEEKS_A_MONTH = 52 / 12
 COURSES = ("Algebra 3", "Analysis 3")
 NOW = datetime(2026, 10, 7, 8, 0, tzinfo=UTC)  # the sample semester's second teaching week
 CHARS_PER_TOKEN = 2.0  # the dense end of syllabus_cost.py's assumed range: the most tokens
@@ -50,6 +52,17 @@ SUMMARY = {
     "overview": "The week's main ideas, in a few lines.",
     "points": ["A first point.", "A second point."],
     "words": [{"term": "Group", "meaning": "A set with an associative operation, an identity and inverses."}],
+    # D271: the week's quiz and curiosities, written in the same call.
+    "quiz": [
+        {
+            "question": f"Question {n} on the week?",
+            "options": ["Right", "Wrong A", "Wrong B", "Wrong C"],
+            "answer": 0,
+            "why": "The files say so.",
+        }
+        for n in range(1, 5)
+    ],
+    "curiosities": ["A memorable point the files make."],
 }
 
 PLAN = {
@@ -104,16 +117,19 @@ def _student(root: Path, says_yes: bool) -> str:
     return sub.token
 
 
-def run(yes: int, size: int = CLASS) -> dict:
+def run(yes: int, size: int = CLASS, class_model: str = ai.CLASS_MODEL) -> dict:
     """A class of `size`, the first `yes` of whom said yes to AI, after the server's look on the first
-    day and a day later: the calls by kind, their worst-case cost, and what each student has."""
+    day and a day later: the calls by kind, their worst-case cost, and what each student has. What is
+    made once for the class (the week's summary, quiz and curiosities, and its cards) is written by
+    `class_model` (D270: Opus 5.5)."""
     from cps.web import Config, create_app
 
-    writers = {m: Model(m) for m in (ai.CARDS_MODEL, ai.PLAN_MODEL, ai.DEFAULT_MODEL)}
-    saved = ai.cards_from_env, ai.plan_from_env, ai.from_env
+    writers = {m: Model(m) for m in (ai.CARDS_MODEL, ai.PLAN_MODEL, ai.DEFAULT_MODEL, class_model)}
+    saved = ai.cards_from_env, ai.plan_from_env, ai.from_env, ai.class_from_env
     ai.cards_from_env = lambda: writers[ai.CARDS_MODEL]  # type: ignore[assignment]
     ai.plan_from_env = lambda: writers[ai.PLAN_MODEL]  # type: ignore[assignment]
     ai.from_env = lambda: writers[ai.DEFAULT_MODEL]  # type: ignore[assignment]
+    ai.class_from_env = lambda: writers[class_model]  # type: ignore[assignment]
     try:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -140,11 +156,12 @@ def run(yes: int, size: int = CLASS) -> dict:
                     "SELECT feature, COUNT(*), COALESCE(SUM(cost), 0) FROM ai_usage GROUP BY feature"
                 ).fetchall()
     finally:
-        ai.cards_from_env, ai.plan_from_env, ai.from_env = saved  # type: ignore[assignment]
+        ai.cards_from_env, ai.plan_from_env, ai.from_env, ai.class_from_env = saved  # type: ignore[assignment]
     by_feature = {feature: (n, cost) for feature, n, cost in rows}
     return {
         "size": size,
         "yes": yes,
+        "class_model": class_model,
         "days": days,
         "calls": by_feature,
         "total_calls": sum(n for n, _ in by_feature.values()),
@@ -174,7 +191,10 @@ def main() -> None:
     print()
     for yes in (1, CLASS):
         result = run(yes)
-        print(f"A class of {result['size']}, {yes} of whom said yes to AI:")
+        print(
+            f"A class of {result['size']}, {yes} of whom said yes to AI,"
+            f" the class's material by {result['class_model']}:"
+        )
         for day, have in enumerate(result["days"], 1):
             shown = ", ".join(f"{what} {n}/{result['size']}" for what, n in sorted(have.items())) or "nothing"
             print(f"  after the server's look on day {day}: {shown}")
@@ -186,6 +206,16 @@ def main() -> None:
             f" ({each:.4f} $ a student)"
         )
         print()
+    # D270: the same class with the middle model writing the class's material, for comparison.
+    for model in (ai.CARDS_MODEL, ai.CLASS_MODEL):
+        result = run(1, class_model=model)
+        week = result["total_cost"] / len(COURSES)
+        month = week * COURSES_A_SEMESTER * WEEKS_A_MONTH
+        print(
+            f"With {model}: at most {result['total_cost']:.3f} $ for the class's two course-weeks,"
+            f" {week:.3f} $ a course-week, whatever the class's size;"
+            f" a month of a class of {COURSES_A_SEMESTER} courses at most {month:.2f} $"
+        )
 
 
 if __name__ == "__main__":

@@ -206,8 +206,8 @@ def test_the_show_off_page_offers_the_scenes_the_photo_and_whatsapp(tmp_path):
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/show?style=receipt").text)
         assert f'<img src="/p/{sub.token}/show/session.svg?style=receipt"' in page
-        for style in service.SHOW_STYLES:
-            assert f"/p/{sub.token}/show?style={style}&bg=sky#session" in page
+        for style in service.SHOW_STYLES:  # D272: each choice keeps the day's recap's too
+            assert f"/p/{sub.token}/show?bg=sky&style={style}&rbg=ink&font=sans#session" in page
         # D233: WhatsApp is a form that makes the session's own page, then opens with its link.
         assert f'action="/p/{sub.token}/show/link"' in page and 'name="send" value="whatsapp"' in page
         card = web.get(f"/p/{sub.token}/show/session.svg?style=numbers")

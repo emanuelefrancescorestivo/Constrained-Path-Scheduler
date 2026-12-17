@@ -70,7 +70,8 @@ def test_the_best_is_kept_per_kind_and_no_card_changes(tmp_path):
     assert service.quiz_view(tmp_path, second, NOW)["best"] == {"right": 8, "time": 20.0, "played": 1}
     assert service.quiz_view(tmp_path, second, NOW, kind="mix")["best"]["right"] == 6
     assert [(c.id, c.due, c.reps) for c in cards.of(service._store(tmp_path), sub.token)] == before
-    for kind, right, rounds in (("truth", 5, 10), ("quiz", 11, 10), ("mix", 5, 9)):
+    # D271: a round of the model's questions alone has four to ten; fewer or more is not a round.
+    for kind, right, rounds in (("truth", 5, 10), ("quiz", 11, 10), ("mix", 2, 3), ("mix", 5, 11)):
         with pytest.raises(service.InvalidInput):
             service.finish_quiz(sub, kind, "Algebra 3", right, rounds, 10.0)
 

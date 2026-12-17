@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from datetime import UTC, date, datetime, timedelta
+from html import unescape
 from pathlib import Path
 
 import pytest
@@ -117,11 +118,21 @@ def test_every_card_is_drawn_on_every_ground_and_lettering_its_words_escaped(day
     where, sub = day
     config = Config(store=where, clock=lambda: DAY2 + timedelta(hours=1), background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
-        page = web.get(f"/p/{sub.token}/day-recap").text
+        # D272: the recap is Show off's first part; its old address leads there, choices kept.
+        old = web.get(f"/p/{sub.token}/day-recap?bg=ember&font=serif", follow_redirects=False)
+        assert old.status_code == 303
+        assert old.headers["location"] == f"/p/{sub.token}/show?rbg=ember&font=serif#day"
+        page = web.get(f"/p/{sub.token}/show").text
+        assert 'id="day"' in page and page.index('id="day"') < page.index('id="session"')
         # D254: a photo of one's own behind the cards, put together on the device by the script.
         assert "data-recap-photo hidden" in page and 'accept="image/*"' in page
         for kind in service.RECAP_KINDS:
             assert f"/p/{sub.token}/day-recap/{kind}.svg?bg=ink&amp;font=sans" in page, kind
+        # A ground chosen for the recap keeps the session's style and the other cards' ground.
+        chosen = unescape(web.get(f"/p/{sub.token}/show?rbg=ember&style=receipt&bg=night").text)
+        assert f"/p/{sub.token}/day-recap/tiles.svg?bg=ember&font=sans" in chosen
+        assert f"/p/{sub.token}/show?bg=night&style=receipt&rbg=ember&font=serif#day" in chosen
+        assert f"/p/{sub.token}/show?bg=sky&style=receipt&rbg=ember&font=sans#more" in chosen
         for kind in service.RECAP_KINDS:
             for ground in service.RECAP_BACKGROUNDS:
                 for font in service.RECAP_FONTS:
@@ -136,8 +147,7 @@ def test_every_card_is_drawn_on_every_ground_and_lettering_its_words_escaped(day
                         assert "Ethics &lt;&amp;&gt; AI" in answer.text, (kind, ground, font)
                     assert ('<rect width="1080" height="1920"' in answer.text) is (ground != "clear")
         assert web.get(f"/p/{sub.token}/day-recap/nothing.svg").status_code == 404
-        # Show off leads to it (and so do the end of a review and of a timed session).
-        assert f'href="/p/{sub.token}/day-recap"' in web.get(f"/p/{sub.token}/show").text
+        # The end of a review leads to it (and so does the end of a timed session: test_log).
 
 
 def test_an_empty_day_offers_no_card(tmp_path):
@@ -149,3 +159,4 @@ def test_an_empty_day_offers_no_card(tmp_path):
         assert "Nothing to recap yet today" in web.get(f"/p/{sub.token}/day-recap").text
         assert web.get(f"/p/{sub.token}/day-recap/tiles.svg").status_code == 404
         assert web.get(f"/p/{sub.token}/day-recap?day=not-a-day").status_code == 200
+        assert web.get(f"/p/{sub.token}/show?day=not-a-day&rbg=nope&font=nope").status_code == 200

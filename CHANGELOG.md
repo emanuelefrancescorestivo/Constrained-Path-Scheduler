@@ -4,6 +4,9 @@
 
 ### Added
 
+- A week's quiz and curiosities from its files: under the summary, "Did you know?" and the week's quiz; Quiz plays a
+  course's questions from its files first, each with why (DECISIONS.md D271).
+- What a class is given from its files is written by Opus 5.5, made once for the whole class (DECISIONS.md D270).
 - A row of emoji under a comment's field, one tap each.
 - An achievement announced: a badge earned is revealed with a tap, its emblem spinning and landing with a ring,
   confetti, a fanfare and a buzz, then "Well done!" (DECISIONS.md D267).
@@ -35,6 +38,8 @@
 
 ### Changed
 
+- Show off and the day's recap are one: a session's end has one wide button, "Show off your day", and Show off opens
+  on the day's recap (DECISIONS.md D272).
 - Point at something is the owner's alone, on the devices they mark from the review page; students keep Send
   feedback (DECISIONS.md D268).
 - The way back is a chip with an arrow on every page, a profile's included (DECISIONS.md D269).
@@ -149,6 +154,7 @@
 
 ### Fixed
 
+- You's group titles have room above and below, off the cards under them (AUDIT 196).
 - The tests read the front end's files as UTF-8, so they pass on Windows whatever characters the files hold
   (AUDIT 195).
 - Blocking time offers the days from today, the right one chosen, and a session's sheet blocks its own time in one
