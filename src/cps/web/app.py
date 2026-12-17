@@ -4901,7 +4901,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        view = service.quiz_view(store, subscription, config.clock(), course=course[:200], kind=kind[:10])
+        now = config.clock()
+        view = service.quiz_view(store, subscription, now, course=course[:200], kind=kind[:10])
+        keys = [r.get("key", "") for r in view["rounds"]]  # AUDIT 201: the next rounds give the others first
+        service.update_subscription(store, token, lambda current: service.games_served(current, keys, now))
         return page(request, "play_quiz.html", token=token, view=view, tab="courses")
 
     @app.post("/p/{token}/play/quiz")

@@ -185,6 +185,9 @@
 
 ### Fixed
 
+- Quiz and Mix no longer give the same ten questions every round: every week's questions and every card, the ones
+  given longest ago first, and in Mix the week's questions also as true or false; on a phone the courses wrap as
+  chips and a question with its four answers fits above the tab bar (AUDIT 201).
 - The calendar's sheet stays on a laptop's screen when a fold is opened, its Move button within reach (AUDIT 200).
 - The map's list of courses no longer ends each row in a giant arrow (AUDIT 199).
 - A Moodle course with subsections is read in its order, the latest material last (AUDIT 197).

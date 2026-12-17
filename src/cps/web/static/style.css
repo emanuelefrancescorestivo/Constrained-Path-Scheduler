@@ -8318,6 +8318,22 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .quiz .is-picked-wrong { border-color: var(--accent); }
 .quiz [data-pick]:disabled { cursor: default; }
 @media (max-width: 520px) { .quiz-options { grid-template-columns: 1fr; } .quiz-option { min-height: 52px; } }
+/* The owner (2026-12-17, "obvious padding problems"): three long course names ran off the screen, and on a
+   phone the title, its sentence and the card's padding pushed the answers under the tab bar. The courses
+   wrap as chips; on a phone the game's sentence goes (its title and tabs say it), the card's inner padding
+   shrinks and the question is smaller, so a question and its four answers fit above the bar. */
+.seg-links.course-chips { flex-wrap: wrap; gap: 6px; }
+.seg-links.course-chips a { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 6px 12px; border-radius: 999px; background: var(--fill-3); }
+.seg-links.course-chips a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+@media (max-width: 520px) {
+  .game-title p { display: none; }
+  .card.truth { padding: 12px; gap: 10px; }
+  .truth-card { padding: 8px 0; gap: 10px; }
+  .truth-card .flash-front { font-size: 1.2rem; }
+  .truth-shown { font-size: 1.1rem; }
+  .quiz-options { gap: 8px; margin-top: 4px; }
+  .quiz-option { min-height: 48px; padding: 8px 12px; }
+}
 
 /* -- D262: revise and play at hand -------------------------------------------------------------------- */
 .play-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }

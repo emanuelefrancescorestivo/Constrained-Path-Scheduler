@@ -1965,3 +1965,12 @@ sheet was placed once, when opened, by its height then; opening a fold ("Move it
 bottom, with the Move button, went past the screen, where nothing could scroll to it. Status: fixed: the sheet
 is placed again whenever its size changes, so it rises to keep its bottom on screen; checked in Chromium.
 
+**201. Quiz and Mix gave the same questions every round.** Found on 2026-12-17 from the owner's screenshot of Mix
+("the cards finish and the same ones come back"). A round took the first ten of the model's questions, the latest
+week's first, and shuffled them: every round was those ten, the older weeks' questions never came, and a course
+with ten of them never used its cards. Status: fixed: a round draws from every week's questions and every card,
+the ones given longest ago first (never given, first of all), the model's before the cards' among equals, one
+question at most once in a round; the plan keeps when each was last given (`games_seen`, the newest 600). Mix also
+plays each of the model's questions as true or false, with its right answer or one of the three it wrote as wrong,
+unless an answer leans on the others ("all of the above"). No call to a model. tests/test_quiz_game.py.
+

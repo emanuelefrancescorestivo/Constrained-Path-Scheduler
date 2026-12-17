@@ -13683,7 +13683,8 @@ def quiz_view(
 ) -> dict:
     """A round of Quiz or Mix (D264): the courses with enough cards, the one chosen, its ten
     rounds (each a question with four answers, or in Mix about half of them a true-or-false
-    statement), and the best so far."""
+    statement, from every week and card, least recently given first: AUDIT 201), and the best so
+    far. Each round has its `key`, for `games_served`."""
     kind = kind if kind in QUIZ_KINDS else "quiz"
     every = flashcards.of(_store(store), subscription.token)
     by_course: dict[str, list[flashcards.Card]] = {}
@@ -13696,28 +13697,14 @@ def quiz_view(
     courses += [name for name, qs in written.items() if len(qs) >= QUIZ_LEAST and name not in courses]
     chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
     chosen = chosen or (courses[0] if courses else "")
-    pool = list(playable.get(chosen, []))
     rng = random.Random(secrets.randbits(64))
-    rng.shuffle(pool)
-    rounds = list(written.get(chosen, []))[:TRUTH_ROUNDS]
-    rng.shuffle(rounds)
-    for written_round in rounds:  # a model tends to put the right answer in the same place: not shown so
-        written_round["options"] = rng.sample(written_round["options"], len(written_round["options"]))
-    for i in range(TRUTH_ROUNDS - len(rounds) if len(pool) >= QUIZ_OPTIONS else 0):
-        card = pool[i % len(pool)]
-        others = [c for c in pool if c.id != card.id]
-        if kind == "mix" and rng.random() < 0.5:
-            true = rng.random() < 0.5
-            shown = card if true else rng.choice(others)
-            rounds.append(
-                {"kind": "truth", "front": card.front, "shown": shown.back, "true": true, "back": card.back}
-            )
-            continue
-        options = [{"text": card.back, "right": True}] + [
-            {"text": c.back, "right": False} for c in rng.sample(others, QUIZ_OPTIONS - 1)
-        ]
-        rng.shuffle(options)
-        rounds.append({"kind": "quiz", "front": card.front, "options": options, "back": card.back})
+    rounds = _quiz_rounds(
+        list(written.get(chosen, [])),
+        list(playable.get(chosen, [])) if len(playable.get(chosen, [])) >= QUIZ_OPTIONS else [],
+        kind,
+        _games_seen(subscription),
+        rng,
+    )
     best = (
         ((subscription.options.get("games") or {}).get(kind) or {}).get(course_key(chosen))
         if chosen
@@ -13736,6 +13723,115 @@ def quiz_view(
 
 
 QUIZ_LEAST = 4  # D271: the model's questions of a course that make a round on their own
+GAMES_SEEN_KEPT = 600  # AUDIT 201: the questions whose last round a plan remembers, every course together
+# An answer that points at the others ("all of the above", "both") means nothing alone: such a question
+# is not played as true or false. The words of the languages the app speaks; another's may slip through.
+_LEANS_ON_OTHERS = re.compile(
+    r"\b(above|below|both|none of|all of|sopra|entramb\w*|nessuna delle|tutte le precedenti|ci-dessus|"
+    r"aucune des|toutes les|les deux|anteriores|ninguna de|todas las|ambas)\b",
+    re.IGNORECASE,
+)
+
+
+def _games_seen(subscription: Subscription) -> dict[str, str]:
+    """AUDIT 201: when each question of Quiz and Mix was last given, by its key."""
+    seen = subscription.options.get("games_seen")
+    return seen if isinstance(seen, dict) else {}
+
+
+def games_served(subscription: Subscription, keys: Iterable[str], now: datetime) -> Subscription:
+    """AUDIT 201: a round's questions given now, so the next rounds give the others first; the
+    oldest forgotten beyond `GAMES_SEEN_KEPT`."""
+    keys = [k for k in keys if k]
+    if not keys:
+        return subscription
+    stamp = now.astimezone(UTC).isoformat(timespec="seconds")
+    seen = {**_games_seen(subscription), **dict.fromkeys(keys, stamp)}
+    if len(seen) > GAMES_SEEN_KEPT:
+        seen = dict(sorted(seen.items(), key=lambda kv: kv[1])[-GAMES_SEEN_KEPT:])
+    return replace(subscription, options={**subscription.options, "games_seen": seen})
+
+
+def _quiz_rounds(
+    written: list[dict], cards: list[flashcards.Card], kind: str, seen: Mapping[str, str], rng: random.Random
+) -> list[dict]:
+    """AUDIT 201: a round of Quiz or Mix from every question a course has, not only the latest week's
+    first ten. What the student was given longest ago comes first (never given, first of all), the
+    model's questions before the cards' among equals; one question at most once in a round. In Mix
+    the model's questions are also played as true or false: the question with one of its four answers,
+    the right one or one the model wrote as plainly wrong by the files, so each gives five rounds. A
+    round of fewer than ten goes round the cards again, as before; the model's alone may be shorter."""
+
+    def key(text: str) -> str:
+        return hashlib.sha256(text.encode()).hexdigest()[:12]
+
+    def written_quiz(q: dict) -> dict:
+        # a model tends to put the right answer in the same place: not shown so
+        return {**q, "options": rng.sample(q["options"], len(q["options"]))}
+
+    def written_truth(q: dict, shown: dict) -> dict:
+        right = next((o["text"] for o in q["options"] if o["right"]), "")
+        return {
+            "kind": "truth",
+            "front": q["front"],
+            "shown": shown["text"],
+            "true": shown["right"],
+            "back": right,
+        }
+
+    def card_quiz(card: flashcards.Card) -> dict:
+        others = [c for c in cards if c.id != card.id]
+        options = [{"text": card.back, "right": True}] + [
+            {"text": c.back, "right": False} for c in rng.sample(others, QUIZ_OPTIONS - 1)
+        ]
+        rng.shuffle(options)
+        return {"kind": "quiz", "front": card.front, "options": options, "back": card.back}
+
+    def card_truth(card: flashcards.Card) -> dict:
+        true = rng.random() < 0.5
+        shown = card if true else rng.choice([c for c in cards if c.id != card.id])
+        return {"kind": "truth", "front": card.front, "shown": shown.back, "true": true, "back": card.back}
+
+    Item = tuple[str, str, int, Callable[[], dict]]  # its key, its question's, 0 the model's, the round
+    asks: list[Item] = []
+    says: list[Item] = []  # true or false
+    for q in written:
+        family = "w" + key(q["front"])
+        asks.append((family + "q", family, 0, functools.partial(written_quiz, q)))
+        if kind == "mix" and not any(_LEANS_ON_OTHERS.search(o["text"]) for o in q["options"]):
+            for i, o in enumerate(q["options"]):
+                says.append((f"{family}t{i}", family, 0, functools.partial(written_truth, q, o)))
+    for card in cards:
+        family = f"c{card.id}"
+        asks.append((family + "q", family, 1, functools.partial(card_quiz, card)))
+        if kind == "mix":
+            says.append((family + "t", family, 1, functools.partial(card_truth, card)))
+
+    def order(items: list) -> list:
+        return sorted(items, key=lambda it: (seen.get(it[0], ""), it[2], rng.random()))
+
+    lists = [order(asks), order(says)] if kind == "mix" else [order(asks)]
+    rng.shuffle(lists)
+    rounds: list[dict] = []
+    used: set[str] = set()
+    turn = 0
+    while len(rounds) < TRUTH_ROUNDS and any(lists):
+        line = lists[turn % len(lists)] or next(x for x in lists if x)
+        turn += 1
+        while line:
+            item, family, _first, make = line.pop(0)
+            if family not in used:
+                used.add(family)
+                rounds.append({**make(), "key": item})
+                break
+    i = 0
+    while cards and len(rounds) < TRUTH_ROUNDS:  # a course of few cards: round them again
+        card = cards[i % len(cards)]
+        i += 1
+        rounds.append(
+            {**(card_truth(card) if kind == "mix" and rng.random() < 0.5 else card_quiz(card)), "key": ""}
+        )
+    return rounds
 
 
 def _week_questions(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:

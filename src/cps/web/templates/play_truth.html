@@ -7,12 +7,12 @@
 {% block footer %}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
-<div class="page-title">
+<div class="page-title game-title">
   <h1>{{ _("True or false") }}</h1>
   <p>{{ _("Is this the answer to the question? {n} in a row, as fast as you can.", n=view.rounds or 10) }}</p>
 </div>
 {% if view.courses | length > 1 %}
-<nav class="seg-links match-courses" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/truth?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
+<nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/truth?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
 {% endif %}
 {% if view.ready %}
 <section class="card truth" data-truth data-post="/p/{{ token }}/play/truth" data-course="{{ view.course }}" data-rounds="{{ view.rounds }}" data-row="{{ _('{n} in a row', n='{n}') }}">
