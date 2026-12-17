@@ -11,7 +11,7 @@ course and per kind; no card's memory changes; the page says it does not replace
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html import unescape
 from pathlib import Path
 
@@ -108,3 +108,84 @@ def test_the_page_marks_one_right_button_a_round_and_keeps_a_round(tmp_path):
         assert "Your best: 7/10" in unescape(web.get(f"/p/{sub.token}/play/quiz?kind=mix").text)
         # Flashcards offers the mix in one tap.
         assert f'href="/p/{sub.token}/play/quiz?kind=mix"' in unescape(web.get(f"/p/{sub.token}/cards").text)
+
+
+# --------------------------------------------------------------------------- #
+# AUDIT 201: every question in turn, not the latest week's ten every round
+# --------------------------------------------------------------------------- #
+
+
+def _written(n: int, lean: bool = False) -> list[dict]:
+    """The model's questions as `_week_questions` gives them: four answers, the first right."""
+    rounds = []
+    for i in range(n):
+        texts = [f"Right {i}", f"Wrong {i}a", f"Wrong {i}b", "All of the above" if lean else f"Wrong {i}c"]
+        options = [{"text": t, "right": k == 0} for k, t in enumerate(texts)]
+        rounds.append(
+            {"kind": "quiz", "front": f"Week question {i}?", "options": options, "back": "Why", "ai": True}
+        )
+    return rounds
+
+
+def _model_only(monkeypatch, written: list[dict]) -> None:
+    monkeypatch.setattr(service, "topic_courses", lambda sub: ["Algebra 3"])
+    monkeypatch.setattr(service, "_week_questions", lambda store, sub, course: [dict(q) for q in written])
+
+
+def test_rounds_give_every_question_before_one_comes_back(tmp_path, monkeypatch):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    _model_only(monkeypatch, _written(18))  # three weeks of six
+    given: list[str] = []
+    for minute in range(2):
+        view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")
+        fronts = [r["front"] for r in view["rounds"]]
+        assert len(fronts) == len(set(fronts)) == service.TRUTH_ROUNDS  # never twice in a round
+        given += fronts
+        sub = service.games_served(sub, [r["key"] for r in view["rounds"]], NOW + timedelta(minutes=minute))
+    assert len(set(given[:18])) == 18  # the eighteen before any again
+    again = {r["front"] for r in service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")["rounds"]}
+    assert set(given[:10]) - set(given[10:]) <= again  # then the ones given longest ago
+
+
+def test_mix_plays_the_models_questions_as_true_or_false_too(tmp_path, monkeypatch):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    _model_only(monkeypatch, _written(12))
+    seen_truth = set()
+    for _ in range(6):
+        view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", kind="mix")
+        fronts = [r["front"] for r in view["rounds"]]
+        assert len(fronts) == len(set(fronts))  # one question at most once a round, either way
+        for r in view["rounds"]:
+            if r["kind"] == "truth":
+                n = r["front"].split()[-1].rstrip("?")
+                assert r["back"] == f"Right {n}" and r["true"] is (r["shown"] == f"Right {n}")
+                seen_truth.add(r["shown"])
+        sub = service.games_served(sub, [r["key"] for r in view["rounds"]], NOW)
+    assert any(s.startswith("Wrong") for s in seen_truth) and any(s.startswith("Right") for s in seen_truth)
+
+
+def test_an_answer_that_leans_on_the_others_is_not_played_alone(tmp_path, monkeypatch):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    _model_only(monkeypatch, _written(8, lean=True))
+    for _ in range(5):
+        view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", kind="mix")
+        assert {r["kind"] for r in view["rounds"]} == {"quiz"}  # "All of the above" means nothing alone
+
+
+def test_the_page_remembers_what_it_gave_and_forgets_the_oldest(tmp_path):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from cps.web import Config, create_app
+
+    sub = _plan(tmp_path)
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as web:
+        assert web.get(f"/p/{sub.token}/play/quiz").status_code == 200
+    seen = service.load_subscription(tmp_path, sub.token).options["games_seen"]
+    assert len(seen) == 6  # Algebra's six cards, then four again: nothing new to remember
+    many = service.games_served(sub, [f"k{i}" for i in range(service.GAMES_SEEN_KEPT + 50)], NOW)
+    assert len(many.options["games_seen"]) == service.GAMES_SEEN_KEPT

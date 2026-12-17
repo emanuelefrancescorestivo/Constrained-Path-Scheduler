@@ -10,13 +10,13 @@
 {% block footer %}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
-<div class="page-title">
+<div class="page-title game-title">
   <h1>{{ title }}</h1>
   <p>{% if view.kind == "mix" %}{{ _("Quiz questions and true or false, mixed: {n} in a row.", n=view.count or 10) }}{% else %}{{ _("Choose the right answer out of four: {n} in a row.", n=view.count or 10) }}{% endif %}</p>
 </div>
 <nav class="seg-links match-courses" aria-label="{{ _('Game') }}"><a href="/p/{{ token }}/play/quiz?kind=quiz&amp;course={{ view.course | urlencode }}"{% if view.kind == "quiz" %} aria-current="page"{% endif %}>{{ _("Quiz") }}</a><a href="/p/{{ token }}/play/quiz?kind=mix&amp;course={{ view.course | urlencode }}"{% if view.kind == "mix" %} aria-current="page"{% endif %}>{{ _("Mix") }}</a></nav>
 {% if view.courses | length > 1 %}
-<nav class="seg-links match-courses" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
+<nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
 {% endif %}
 {% if view.ready %}
 <section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}">

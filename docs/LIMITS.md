@@ -408,6 +408,10 @@ the same commit.
   unless the browser says it is a chat app fetching a preview (WhatsApp, Telegram and a few others,
   by name only); a plan started from a link before D285 is not counted as the link's; Today offers
   the invitation only while the feed is thin.
+- Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as the weeks and
+  cards made: a student who plays a course every day sees them again within days. Mix plays the model's questions
+  as true or false unless an answer leans on the others, told by a few words in the app's four languages; such an
+  answer in another language, or worded otherwise, may still be played alone and read oddly.
 - What's new (D286) tells only what the owner writes in `news.py`, on the day written there: an entry
   merged after its day is told on Today but never notified. Its notification goes to a phone with
   reminders on unless the student turned it off, once per entry (a sent mark kept three days, the window
