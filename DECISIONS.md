@@ -10534,3 +10534,32 @@ show what the owner asked to be assured of: with one student of a class of 30 sa
 classmate has each course's plan, the week's summary, cards and quizzes the same day; the models are called
 8 times for two courses, however many students, and the same 8 when all 30 said yes.
 
+
+## D286. What's new, told once (2026-12-17)
+
+The owner: "notifiche dell'app aggiornamenti inviati agli utenti che mostra le nuove features". Nothing in
+the app said what had changed; a student found a new part only by chance.
+
+**Chosen.**
+- `news.py` holds the changes worth telling, as the owner writes them: a number, the day it goes live, a
+  title, one sentence and the page it opens. Five to start, from the week's changes a student can use.
+- On Today the newest entry not told yet is the day's one message (D97), after the weekly and holiday
+  questions and before the questions that make the plan fit, with "And n more" leading to What's new. "Got
+  it" or its button tells them all.
+- What's new lists every entry, newest first, the ones not told yet marked "New to you"; opening it tells
+  them all. Its link is at the foot of You, beside Privacy and Terms, so You keeps its rows.
+- A phone with reminders on gets one notification for the newest entry, in the two days after its day,
+  never between bed and getting up (D129), never twice. On by default for those phones, since the student
+  allowed the app's notifications; one tap in Settings, under Reminders, turns it off.
+- A student who joined after an entry's day is not told about it: to them it is how the app is. An entry
+  dated later is not told before its day.
+
+**Rejected.** Every change told (the CHANGELOG is for that); entries written by a model from the CHANGELOG
+(an entry says only what the owner chose to say); an e-mail per change (most students gave none, D94, and
+it is the kind of mail people unsubscribe from); off by default for the notification (nobody would turn it
+on, and the student already said yes to notifications); a notification for every entry (one, the newest).
+
+**To add one.** Append an `Entry` with the next number and its day, put its words in the three catalogues
+(tests/test_i18n.py asks), and merge on that day or the day before: the notification goes only in the two
+days after it.
+

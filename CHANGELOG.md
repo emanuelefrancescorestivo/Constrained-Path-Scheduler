@@ -4,6 +4,9 @@
 
 ### Added
 
+- What's new: the newest change not told yet is Today's message until "Got it"; a What's new page lists every
+  change, newest first, from You; a phone with reminders on gets one notification for the newest, in the two days
+  after it comes, never at night, and Settings can stop it (DECISIONS.md D286).
 - The owner's metrics page: activation, returns day by day and week by week, classes, invitations, AI spent and
   what the class's material saved (DECISIONS.md D284).
 - "Invite your class on WhatsApp" on Today's community and in the first run; the class link's preview in chats;
