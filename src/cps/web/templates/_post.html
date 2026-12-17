@@ -38,16 +38,17 @@
   {# D100: effort as bars that rise to it, progress as a plant that grows, rewards as medals. #}
   <dl class="post-stats">
     <div><dt>{{ _("Time") }}</dt><dd>{{ p.duration }}</dd></div>
-    <div><dt>{{ _("Effort") }}</dt><dd><span class="effort-bars" aria-hidden="true">{% for i in range(1, 11) %}<i class="e{{ i }}{% if i <= p.effort | int %} on{% endif %}"></i>{% endfor %}</span>{{ p.effort }}/10 <small>{{ p.effort_word }}</small></dd></div>
-    <div><dt>{{ _("Progress") }}</dt><dd>{{ grow(p.progress | int) }}{{ p.progress_word }}</dd></div>
+    {% if p.effort %}<div><dt>{{ _("Effort") }}</dt><dd><span class="effort-bars" aria-hidden="true">{% for i in range(1, 11) %}<i class="e{{ i }}{% if i <= p.effort | int %} on{% endif %}"></i>{% endfor %}</span>{{ p.effort }}/10 <small>{{ p.effort_word }}</small></dd></div>{% endif %}
+    {% if p.progress %}<div><dt>{{ _("Progress") }}</dt><dd>{{ grow(p.progress | int) }}{{ p.progress_word }}</dd></div>{% endif %}
   </dl>
   <p class="post-focus">{{ p.focus }}{% if p.goal %} · {{ p.goal }}{% endif %}{% if p.rewards %} · <span class="post-rewards"><span class="medals" aria-hidden="true">{% for _i in range([p.rewards, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", p.rewards) }}</span>{% endif %}</p>
   {# D218: what the day's self-tests of this course showed when it was shared. #}
   {% if p.learned %}{% set l = p.learned %}
   <p class="post-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}<span class="rank-chip rank-{{ l.rank.tier }}">{{ _("Up to {rank}", rank=l.rank.name) }}</span>{% endif %}</p>
   {% endif %}
-  {% if p.simple %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p>{{ p.simple }}</p></blockquote>{% endif %}
-  {% if p.note %}<p class="post-note">{{ p.note }}</p>{% endif %}
+  {% if p.steps %}<p class="post-steps">{{ _("{done} of {n} steps done", done=p.steps | selectattr("done") | list | length, n=p.steps | length) }}{% if p.aim %} · {{ p.aim }}{% endif %}</p>{% endif %}
+  {% if p.simple and not compact %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p>{{ p.simple }}</p></blockquote>{% endif %}
+  {% if p.note %}<p class="post-note">{% if compact %}{{ p.note | truncate(160) }}{% else %}{{ p.note }}{% endif %}</p>{% endif %}
   {% elif p.kind == "cards" %}
   {# D249: a day's flashcards, counted by the app, never typed. #}
   <p class="post-learned"><span><b>{{ p.answered }}</b> {{ _n("card reviewed", "cards reviewed", p.answered) }}</span><span><b>{{ p.recalled }}/{{ p.answered }}</b> {{ _("recalled") }}</span><span><b>+{{ p.points }}</b> {{ _("points") }}</span></p>
@@ -86,7 +87,7 @@
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Explained simply") }}</span>{% if p.course %} {{ p.course }}{% endif %}</p>
   <p class="post-note">{{ p.text }}</p>
   {% endif %}
-  {% if p.photos %}<div class="photos n{{ p.photos | length }}">{% for src in p.photos %}<a href="{{ src }}"><img src="{{ src }}" alt="{{ _('Photo {n}', n=loop.index) }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
+  {% if p.photos %}{% set shown_photos = p.photos[:1] if compact else p.photos %}<div class="photos n{{ shown_photos | length }}">{% for src in shown_photos %}<a href="{{ src }}"><img src="{{ src }}" alt="{{ _('Photo {n}', n=loop.index) }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
   {% if p.pdfs %}<ul class="list post-pdfs">{% for f in p.pdfs %}<li><span class="file-icon" aria-hidden="true">PDF</span><span class="grow"><b>{{ f.title }}</b><small class="muted">{{ _n("{n} page", "{n} pages", f.pages) }}</small></span><a class="btn btn-sm" href="{{ f.src }}" download>{{ _("Download") }}</a></li>{% endfor %}</ul>{% endif %}
   {% if p.kudos is defined %}
   <footer class="post-actions" id="acts-{{ p.id }}">

@@ -11795,6 +11795,9 @@ def log_session(
         )
     except social.SocialError as error:
         raise InvalidInput(str(error)) from None
+    auto_post = str((subscription.options.get("focus_draft") or {}).get("post") or "")
+    if auto_post:  # D278: the activity posted when the timer ended, now said in full
+        social.carry_over(_store(store), subscription.token, auto_post, post.id)
     changed = replace(
         subscription, options={k: v for k, v in subscription.options.items() if k != "focus_draft"}
     )
@@ -11810,6 +11813,151 @@ def log_session(
         with contextlib.suppress(InvalidInput):
             changed = report_session(changed, sid, "done", now=now)
     return changed, post
+
+
+# --------------------------------------------------------------------------- #
+# D278 (the owner's pitch: "the community section in Today should become a feed of what people did,
+# like Strava"): a session ends, and it is an activity in the feed of the student's followers, as a
+# run is on Strava, when the student said so once ("followers"); "me" keeps it to their diary. The
+# diary's answers, given after, complete the same post. Today shows the feed: who studies now, the
+# latest activities with their reactions, and, while the people followed have shown little, the
+# activities everyone of the student's university shared and people to follow.
+# --------------------------------------------------------------------------- #
+
+SESSION_SHARING = ("followers", "me")
+TODAY_FEED = 4  # activities on Today; Community has the rest
+
+
+def auto_share(subscription: Subscription) -> str | None:
+    """Whom a finished session is shown to on its own (D278): "followers", "me", or None, not asked yet."""
+    chosen = subscription.options.get("auto_share")
+    return chosen if chosen in SESSION_SHARING else None
+
+
+def set_auto_share(subscription: Subscription, choice: str) -> Subscription:
+    if choice not in SESSION_SHARING:
+        raise InvalidInput(_("choose who sees your sessions: your followers or only you"))
+    return replace(subscription, options={**subscription.options, "auto_share": choice})
+
+
+def post_finished_session(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription:
+    """The session the timer just ended, as an activity for the student's followers (D278), when
+    they chose so and have a handle; once, whatever is asked again. Its post is remembered in the
+    diary's draft, which completes it."""
+    now = now or datetime.now(UTC)
+    draft = dict(subscription.options.get("focus_draft") or {})
+    where = _store(store)
+    if (
+        not draft.get("timed")
+        or draft.get("post")
+        or auto_share(subscription) != "followers"
+        or social.get_profile(where, subscription.token) is None
+        or int(draft.get("minutes") or 0) < 1
+    ):
+        return subscription
+    started = str(draft.get("started") or "")
+    found = next(
+        (
+            p
+            for p in social.posts_of(where, subscription.token, "session", limit=5)
+            if p.data.get("auto") and started and p.data.get("started", "")[:19] == started[:19]
+        ),
+        None,
+    )
+    if found is None:
+        zone = _zone(subscription.options["tz"])
+        day = (
+            datetime.fromisoformat(started).astimezone(zone).date()
+            if started
+            else now.astimezone(zone).date()
+        )
+        data: dict[str, Any] = {
+            "course": draft.get("course") or "",
+            "minutes": int(draft["minutes"]),
+            "timed": True,
+            "checked": bool(draft.get("checked")),
+            "away_minutes": int(draft.get("away_minutes") or 0),
+            "interruptions": int(draft.get("interruptions") or 0),
+            "goal": int(draft.get("goal") or 0),
+            "started": started,
+            "auto": True,
+        }
+        if draft.get("aim"):
+            data.update(
+                aim=draft["aim"], finished=draft.get("finished") or "", steps=draft.get("steps") or []
+            )
+        learned = learned_on(subscription, str(data["course"]), day)
+        if learned:
+            data["learned"] = learned
+        if streak_shown(subscription):
+            today = focus_day(store, subscription, now)
+            if today:
+                data["streak"] = today["streak"] + (0 if today["today_done"] else 1)
+        if not str(data["course"]).strip():
+            return subscription
+        try:
+            found = social.create_post(
+                where,
+                subscription.token,
+                "session",
+                day=day.isoformat(),
+                visibility="followers",
+                data=data,
+                now=now,
+            )
+        except social.SocialError:
+            return subscription
+    return replace(subscription, options={**subscription.options, "focus_draft": {**draft, "post": found.id}})
+
+
+def today_feed(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """Today's feed (D278): who of the people followed studies now, the latest activities of the
+    people followed and the student's own, each with its reactions and comments; while those are
+    fewer than `TODAY_FEED`, what everyone at the student's university shared, marked so, and up
+    to three of them to follow. None without a handle: Today shows the way in instead."""
+    where = _store(store)
+    me = social.get_profile(where, subscription.token)
+    if me is None:
+        return None
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    present = studying_now_view(store, subscription, now)[:4]
+    posts = social.feed_following(where, subscription.token, limit=TODAY_FEED)
+    wide: list[social.Post] = []
+    if len(posts) < TODAY_FEED and me.university:
+        seen = {p.id for p in posts}
+        wide = [
+            p
+            for p in social.feed_explore(
+                where, subscription.token, university=me.university, limit=TODAY_FEED * 2
+            )
+            if p.id not in seen and p.token != subscription.token
+        ][: TODAY_FEED - len(posts)]
+    cards = _cards(where, subscription.token, [*posts, *wide], now, zone)
+    from_class = {p.id for p in wide}
+    for card in cards:
+        card["from_class"] = card["id"] in from_class
+    followed = {p.handle for p in social.relations(where, subscription.token).get("following", [])}
+    suggest = (
+        [
+            p.public()
+            for p in social.classmates(where, subscription.token, limit=8)
+            if p.handle not in followed
+        ][:3]
+        if len(posts) < TODAY_FEED
+        else []
+    )
+    return {
+        "now": present,
+        "posts": cards,
+        "suggest": suggest,
+        "join_minutes": JOIN_MINUTES,
+        "university": me.university,
+    }
 
 
 def logged_sessions(store: str | os.PathLike, subscription: Subscription) -> list[_progress.Session]:

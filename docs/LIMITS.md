@@ -21,6 +21,9 @@ the same commit.
   uses stand-in models and the demo's Moodle, so its 8 calls and 1.037 $ (by Opus 5.5, D270) are the pipeline's worst
   case under an assumed two characters a token, not a bill. A class of 6 courses can need more than the month's
   share of the default cap; what the cap stopped waits for the next month.
+- Today's feed (D278): four activities; a session shown to followers only, when the student said so; a session ended
+  and never saved in the diary stays an activity without effort or progress. Badges and the day's cards are not
+  activities of their own yet.
 - A class's deck (D276): only for a course linked to Moodle; a card's later changes reach the class when shared
   again; the copies a classmate has stay theirs when it is taken out. Three flags hide a card, whoever they are.
 - Moodle's subsections (AUDIT 197): read from the web service's `component` and `itemid`, else by name; tried on

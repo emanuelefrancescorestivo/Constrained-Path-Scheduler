@@ -4697,4 +4697,13 @@ MESSAGES: dict[str, str] = {
     "Only a card from your classmates can be said wrong here.": "Aquí solo se puede marcar como errónea una tarjeta de compañeros.",
     "choose what to do with the class's deck": "elige qué hacer con el mazo de la clase",
     "give the test's day, and when it starts and ends": "indica el día del examen, y cuándo empieza y termina",
+    "Show each session to your followers, as on Strava?": "¿Mostrar cada sesión a tus seguidores, como en Strava?",
+    "When the timer ends, it goes to their feed: the course, the time, how focused you were. Your diary's words only if you save them. Change it on your profile.": "Cuando termina el temporizador, va a su feed: el curso, el tiempo, tu concentración. Las palabras del diario solo si las guardas. Cámbialo en tu perfil.",
+    "Yes, my followers": "Sí, mis seguidores",
+    "choose who sees your sessions: your followers or only you": "elige quién ve tus sesiones: tus seguidores o solo tú",
+    "Each session I end: in my followers' feed, as on Strava (the course, the time, how focused)": "Cada sesión que termino: en el feed de mis seguidores, como en Strava (el curso, el tiempo, la concentración)",
+    "{done} of {n} steps done": "{done} de {n} pasos hechos",
+    "Nothing yet from the people you follow. When they study, their sessions show here.": "Aún nada de las personas que sigues. Cuando estudien, sus sesiones aparecerán aquí.",
+    "People to follow": "Personas a seguir",
+    "If you chose to show your sessions to your followers (asked once, changed on your profile): each session you end, its course, its time and how focused you were, in their feed, before you write anything in your diary.": "Si elegiste mostrar tus sesiones a tus seguidores (preguntado una vez, se cambia en tu perfil): cada sesión que terminas, su curso, su tiempo y tu concentración, en su feed, antes de que escribas en tu diario.",
 }

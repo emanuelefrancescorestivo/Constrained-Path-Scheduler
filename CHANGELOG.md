@@ -4,6 +4,9 @@
 
 ### Added
 
+- Today's Community is a feed, as on Strava: each session ended goes to the student's followers when they said so
+  once; who studies now; the latest activities with their reactions; people of the university to follow
+  (DECISIONS.md D278).
 - A class's deck: share your cards of a course with the students of its Moodle course, never named; get theirs by
   switching "Cards from classmates" on; a card three classmates say is wrong is no longer given (DECISIONS.md D276).
 - "Busy now?" on Today: 1 h, 2 h, the rest of the day or until a time, in one tap; the plan moves around it

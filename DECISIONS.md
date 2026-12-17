@@ -10337,3 +10337,23 @@ the student added (D194) takes them. A class of the timetable marked as a test (
 and the test, of the same kind and with the class's course, goes to the new time. The plan is made again at once.
 
 **Rejected.** Dragging a test: a test's time is told by the teacher, typed once, not tried by hand.
+
+## D278. Today's Community as a feed, as on Strava (2026-12-17)
+
+The owner, of the pitch: "the community section in Today should become a feed of what people did, like Strava".
+
+**Chosen.**
+- A session ends and, as a run on Strava, it is an activity in the student's followers' feed: the course, the
+  time, how focused, the steps of its aim, the streak when shown. Asked once on the session's end ("Show each
+  session to your followers, as on Strava?" Yes, my followers / Only me), changed on the profile. Until asked,
+  nothing is shown to anyone. Effort and progress are not guessed: they appear once the diary says them, and the
+  diary's save completes the same activity, its reactions and comments kept.
+- Today's Community is the feed: who studies now in one row with Join, then the four latest activities as
+  Community draws them (reactions, comments, a first photo); while the people followed have shown fewer, what
+  everyone at the student's university shared, marked so, and up to three people to follow.
+
+**Rejected.** Shown to followers without asking: the owner keeps privacy first, and Strava asks too. Everyone by
+default: a session says when and how long one studied.
+
+**Disclosed.** Badges, ranks and the day's cards as activities of their own are not in this round. Checked in
+Chromium at 393 px and 1280 px.

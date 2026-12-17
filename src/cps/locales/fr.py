@@ -5131,4 +5131,13 @@ MESSAGES: dict[str, str] = {
     "Only a card from your classmates can be said wrong here.": "Ici, seule une carte des camarades peut être dite fausse.",
     "choose what to do with the class's deck": "choisis quoi faire du paquet de la classe",
     "give the test's day, and when it starts and ends": "donne le jour du test, et quand il commence et finit",
+    "Show each session to your followers, as on Strava?": "Montrer chaque session à tes abonnés, comme sur Strava ?",
+    "When the timer ends, it goes to their feed: the course, the time, how focused you were. Your diary's words only if you save them. Change it on your profile.": "Quand le minuteur finit, elle va dans leur fil : le cours, le temps, ta concentration. Les mots de ton journal seulement si tu les enregistres. Modifie-le sur ton profil.",
+    "Yes, my followers": "Oui, mes abonnés",
+    "choose who sees your sessions: your followers or only you": "choisis qui voit tes sessions : tes abonnés ou toi seul",
+    "Each session I end: in my followers' feed, as on Strava (the course, the time, how focused)": "Chaque session que je termine : dans le fil de mes abonnés, comme sur Strava (le cours, le temps, la concentration)",
+    "{done} of {n} steps done": "{done} étapes sur {n} faites",
+    "Nothing yet from the people you follow. When they study, their sessions show here.": "Rien encore des personnes que tu suis. Quand elles étudient, leurs sessions s'affichent ici.",
+    "People to follow": "Personnes à suivre",
+    "If you chose to show your sessions to your followers (asked once, changed on your profile): each session you end, its course, its time and how focused you were, in their feed, before you write anything in your diary.": "Si tu as choisi de montrer tes sessions à tes abonnés (demandé une fois, modifiable sur ton profil) : chaque session que tu termines, son cours, son temps et ta concentration, dans leur fil, avant que tu écrives dans ton journal.",
 }
