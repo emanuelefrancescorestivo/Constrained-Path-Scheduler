@@ -8803,8 +8803,99 @@ def achievement_cheer(
         changed = replace(subscription, options=options)
     if not fresh:
         return None, changed
+    # D282: announced once, and once an activity in the followers' feed, when the student shares.
+    share_badges(store, subscription, [e[0] for e in sorted(fresh, key=lambda e: (e[1], e[2]))], now)
     key, _day, _tier, item = max(fresh, key=lambda e: (e[1], e[2]))
     return {**item, "key": key, "more": len(fresh) - 1}, changed
+
+
+# D282 (the owner approved "badges in the feed"): what a student earns is an activity too, as on
+# Strava, under the same choice as their sessions (D278): a badge, once, when it is announced; the
+# day's flashcards, once enough are answered or the review ends, its counts renewed through the day.
+BADGES_AT_ONCE = 3  # earned together (a first week can bring several): the latest three, not a flood
+CARDS_POST_AFTER = 10  # the day's cards go to the feed after this many answers, or when none is left
+
+
+def badge_words(key: str) -> dict | None:
+    """A badge's name, how it is earned, its icon, metal and tier, from its key ("streak-2",
+    "rare-first") in the reader's language; None for a key the app no longer has."""
+    if key.startswith("rare-"):
+        rare = next((r for r in _crests.RARES if f"rare-{r.key}" == key), None)
+        if rare is None:
+            return None
+        return {"name": _(rare.name), "how": _(rare.how), "icon": rare.icon, "metal": "aurora", "roman": ""}
+    family_key, _sep, tier_text = key.rpartition("-")
+    family = next((f for f in _crests.FAMILIES if f.key == family_key), None)
+    if family is None or not tier_text.isdigit() or not 1 <= int(tier_text) <= len(_crests.TIERS):
+        return None
+    tier = int(tier_text)
+    return {
+        "name": _(family.name),
+        "how": _(family.how),
+        "icon": family.icon,
+        "metal": _crests.TIERS[tier - 1],
+        "roman": _crests.TIER_ROMAN[tier - 1],
+    }
+
+
+def share_badges(
+    store: str | os.PathLike, subscription: Subscription, keys: Sequence[str], now: datetime | None = None
+) -> list[social.Post]:
+    """D282: badges just announced, as activities for the student's followers, when they share
+    their sessions with them (D278) and have a handle: the latest `BADGES_AT_ONCE`, each once."""
+    where = _store(store)
+    if auto_share(subscription) != "followers" or social.get_profile(where, subscription.token) is None:
+        return []
+    now = now or datetime.now(UTC)
+    day = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    posted = {p.data.get("key") for p in social.posts_of(where, subscription.token, "badge", limit=200)}
+    made = []
+    for key in [k for k in keys if k not in posted and badge_words(k)][-BADGES_AT_ONCE:]:
+        with contextlib.suppress(social.SocialError):
+            made.append(
+                social.create_post(
+                    where,
+                    subscription.token,
+                    "badge",
+                    day=day,
+                    visibility="followers",
+                    data={"key": key, "auto": True},
+                    now=now,
+                )
+            )
+    return made
+
+
+def share_cards_on_their_own(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription | None:
+    """D282: the day's flashcards as an activity for the student's followers, when they share
+    their sessions with them (D278): made once `CARDS_POST_AFTER` cards are answered or none is
+    left to review, then renewed with the day's counts at each answer. Made once a day: one the
+    student deleted is not made again (`cards_posted`). The plan with that day kept, or None."""
+    where = _store(store)
+    if auto_share(subscription) != "followers" or social.get_profile(where, subscription.token) is None:
+        return None
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    today = now.astimezone(zone).date()
+    first = datetime.combine(today, time(0, 0), tzinfo=zone)
+    answered = flashcards.answered_by_day(where, subscription.token, zone, since=first).get(today)
+    if not answered:
+        return None
+    kept = _cards_post_of(where, subscription.token, today)
+    posted = subscription.options.get("cards_posted") == today.isoformat()
+    if kept is None and posted:
+        return None  # deleted by the student: left so
+    if kept is None:
+        ended = not flashcards.queue(where, subscription.token, now, zone)
+        if answered[0] < CARDS_POST_AFTER and not ended:
+            return None
+    with contextlib.suppress(ServiceError):
+        share_cards_day(store, subscription, now)
+    if posted or kept is not None:
+        return None
+    return replace(subscription, options={**subscription.options, "cards_posted": today.isoformat()})
 
 
 def _ladder_words(family: _crests.Family) -> str:
@@ -12155,6 +12246,8 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         card["tutor"] = d.get("tutor") or None  # D240: the tutor's first answer, when AI wrote one
     if post.kind == "cards":
         card["courses"] = list(d.get("courses") or [])  # D249
+    if post.kind == "badge":
+        card["badge"] = badge_words(str(d.get("key") or ""))  # D282, in the reader's language
     if post.kind == "session":
         effort = int(d.get("effort", 0))
         card["work"] = work_kind(str(d.get("title", "")))

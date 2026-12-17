@@ -5118,6 +5118,16 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.answer_card(store, subscription, card_id, grade, now=config.clock())
         except service.ServiceError as error:
             return refused(request, token, error)
+        # D282: the day's cards in the followers' feed, when the student shares; never fails the answer.
+        try:
+            posted = service.share_cards_on_their_own(store, subscription, config.clock())
+            if posted is not None:
+                day = posted.options["cards_posted"]
+                service.update_subscription(
+                    store, token, lambda s: replace(s, options={**s.options, "cards_posted": day})
+                )
+        except Exception:
+            LOG.exception("could not share the day's cards")
         # The student's own parameters, when a fit is due (D53): after the answer.
         background.add_task(service.refit_cards, store, subscription, config.clock())
         practice = f"&week={quote(week)}" if week else ""  # a week's own cards (D87)

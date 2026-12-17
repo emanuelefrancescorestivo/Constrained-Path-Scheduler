@@ -4,6 +4,8 @@
 
 ### Added
 
+- Badges earned and the day's flashcards are activities in the followers' feed, under the same choice as sessions;
+  a badge reads in each follower's language (DECISIONS.md D282).
 - A session of today can be moved later in the day even once its time has come, as long as you have not said how
   it went (DECISIONS.md D281).
 - Progress is one page with four tabs: Overview, Map, Rewards and Show off; the games are in Flashcards; Today
