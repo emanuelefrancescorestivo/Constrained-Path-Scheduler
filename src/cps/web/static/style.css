@@ -7564,6 +7564,11 @@ main.site.todo-wide { max-width: none; }
 .post-learned b, .run-learned b { color: var(--text); font-size: 1rem; }
 /* D282: a badge earned, in the feed: its crest beside how it is earned. */
 .post-badge { display: flex; align-items: center; gap: 14px; margin: 8px 0 0; }
+/* D285: inviting the class, a button and the line saying what the link shows. */
+.class-invite { margin: 12px 0 4px; }
+.class-invite .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.class-invite .btn svg { width: 18px; height: 18px; }
+.class-invite-note { margin: 0 0 8px; }
 .post-badge p { margin: 0; color: var(--muted); font-size: 0.9rem; }
 .post-badge p b { color: var(--text); }
 /* D249: the day's points from cards, at the end of a review, and the share in one tap. */

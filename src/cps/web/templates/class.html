@@ -1,6 +1,20 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Your class's program") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('invite.js') }}"></script>{% endblock %}
+{% block head %}<script type="module" src="{{ asset('invite.js') }}"></script>
+{# D285: the preview a chat app reads (Open Graph): the class's courses and where they are taught. #}
+{% set about = view.courses | map(attribute="course") | join(" · ") %}{% if view.university %}{% set about = about ~ " — " ~ view.university %}{% endif %}
+<meta name="description" content="{{ about }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ APP }}">
+<meta property="og:title" content="{{ _("Your class's program") }}">
+<meta property="og:description" content="{{ about }}">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:image" content="{{ picture }}">
+<meta property="og:image:width" content="512">
+<meta property="og:image:height" content="512">
+<meta property="og:image:alt" content="{{ APP }}">
+<meta name="twitter:card" content="summary">
+{% endblock %}
 {% block main %}
 {# A class's link as anyone who opens it sees it (D104): the courses and their topics,
    and the way to take them with one's own plan (this device's, remembered by pwa.js,

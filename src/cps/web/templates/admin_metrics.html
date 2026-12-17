@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Metrics") }}{% endblock %}
+{% block main %}
+{# D284: the owner's measures on one page: whether new students get set up, come back and study,
+   the classes and their invitations (D285), and what AI costs and what the class's material saved
+   (D263). Counts over every plan, never one student's. #}
+{% set m = view %}
+{% macro share(n, of) -%}{{ n }}{% if of %} <small class="muted">/ {{ of }} · {{ (100 * n / of) | round | int }}%</small>{% endif %}{%- endmacro %}
+<div class="page-title">
+  <h1>{{ _("Metrics") }}</h1>
+  <p>{{ _("At {time} UTC", time=m.at[11:16]) }} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/premium">{{ _("Premium codes") }}</a></p>
+</div>
+
+<dl class="recap-sums metrics-tiles">
+  <div><dt>{{ _("Students") }}</dt><dd>{{ m.plans }}</dd></div>
+  <div><dt>{{ _("Active this week") }}</dt><dd>{{ share(m.active_7, m.plans) }}</dd></div>
+  <div><dt>{{ _("Active this month") }}</dt><dd>{{ share(m.active_30, m.plans) }}</dd></div>
+  <div><dt>{{ _("Three sessions this week") }}</dt><dd>{{ share(m.kept_3, m.plans) }}</dd></div>
+</dl>
+
+<h2 class="section">{{ _("Do they come back?") }}</h2>
+<dl class="recap-sums">
+  <div><dt>{{ _("Day 1") }}</dt><dd>{{ share(*m.return_1) }}</dd></div>
+  <div><dt>{{ _("Day 7") }}</dt><dd>{{ share(*m.return_7) }}</dd></div>
+  <div><dt>{{ _("Day 30") }}</dt><dd>{{ share(*m.return_30) }}</dd></div>
+</dl>
+<div class="card table-card">
+<table class="usage-table">
+  <thead><tr><th>{{ _("Joined in the week of") }}</th><th class="n">{{ _("Students") }}</th><th class="n">{{ _("Week 1") }}</th><th class="n">{{ _("Week 2") }}</th><th class="n">{{ _("Week 4") }}</th></tr></thead>
+  <tbody>
+  {% for c in m.cohorts %}<tr><td>{{ c.week }}</td><td class="n">{{ c.n }}</td>{% for w in c.weeks %}<td class="n">{% if w is none %}–{% else %}{{ w }}%{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2 class="section">{{ _("How far new students get") }}</h2>
+<div class="card table-card">
+<table class="usage-table">
+  <tbody>
+  {% for key_, label in (("started", _("Made a plan")), ("courses", _("Added their courses")), ("set_up", _("Finished setting up")), ("studied", _("Studied a session")), ("handle", _("Chose a handle")), ("sharing", _("Share their sessions"))) %}
+  <tr><td>{{ label }}</td><td class="n">{{ share(m.funnel[key_], m.funnel.started) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2 class="section">{{ _("Classes") }}</h2>
+<p class="muted">{{ _n("{n} class: a course's page on Moodle that one student or more linked.", "{n} classes: a course's page on Moodle that one student or more linked.", m.classes.count) }}</p>
+{% if m.classes.rows %}
+<div class="card table-card">
+<table class="usage-table">
+  <thead><tr><th>{{ _("Course") }}</th><th class="n">{{ _("Students") }}</th><th class="n">{{ _("Active this week") }}</th></tr></thead>
+  <tbody>{% for c in m.classes.rows %}<tr><td>{{ c.course }}</td><td class="n">{{ c.students }}</td><td class="n">{{ c.active }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+<h2 class="section">{{ _("Invitations") }}</h2>
+<dl class="recap-sums">
+  <div><dt>{{ _("Class links") }}</dt><dd>{{ m.invites.links }}</dd></div>
+  <div><dt>{{ _("Opened") }}</dt><dd>{{ m.invites.opened }}</dd></div>
+  <div><dt>{{ _("New students from a link") }}</dt><dd>{{ m.invites.joined }}</dd></div>
+  <div><dt>{{ _("Per link") }}</dt><dd>{{ m.invites.per_link }}</dd></div>
+</dl>
+
+<h2 class="section">{{ _("AI this month") }}</h2>
+<dl class="recap-sums">
+  <div><dt>{{ _("Spent") }}</dt><dd>${{ "%.2f" | format(m.ai.dollars) }} <small class="muted">/ ${{ "%.2f" | format(m.ai.cap) }}</small></dd></div>
+  <div><dt>{{ _("Calls") }}</dt><dd>{{ m.ai.calls }}</dd></div>
+  <div><dt>{{ _("Per active student") }}</dt><dd>${{ "%.3f" | format(m.per_active) }}</dd></div>
+  <div><dt>{{ _("Saved by the class's material") }}</dt><dd>${{ "%.2f" | format(m.saved) }}</dd></div>
+</dl>
+{% if m.ai_by_feature %}
+<div class="card table-card">
+<table class="usage-table">
+  <thead><tr><th>{{ _("Feature") }}</th><th class="n">{{ _("Calls") }}</th><th class="n">{{ _("Spent") }}</th></tr></thead>
+  <tbody>{% for f in m.ai_by_feature %}<tr><td>{{ f.feature }}</td><td class="n">{{ f.calls }}</td><td class="n">${{ "%.3f" | format(f.dollars) }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+<div class="card table-card">
+<table class="usage-table">
+  <thead><tr><th>{{ _("The class's material") }}</th><th class="n">{{ _("Made once") }}</th><th class="n">{{ _("Given again, no call") }}</th><th class="n">{{ _("Saved") }}</th></tr></thead>
+  <tbody>{% for x in m.material %}<tr><td>{{ _(x.label) }}</td><td class="n">{{ x.made }}</td><td class="n">{{ x.given }}</td><td class="n">${{ "%.2f" | format(x.saved) }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+<p class="hint">{{ _("Saved: what each copy cost to make, on average, times the classmates given it without a call; an estimate. With a pilot these are counts to read and ask about, not rates to test.") }}</p>
+{% endblock %}

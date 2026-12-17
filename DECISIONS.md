@@ -10488,3 +10488,49 @@ jacket's lapels, the bandana's knot and the neck were straight-sided.
   Save beside the preview keeps one tap away instead.
 - A floating Save at the page's bottom: the owner found such buttons covered fields on a phone (D141).
 
+## D284. The owner's metrics on one page (2026-12-17)
+
+The owner approved the first step of the review of what would make the app scale: "pagina metriche". The
+pilot's measures were in `cps metrics`, run on the server; nothing showed them where the owner reads.
+
+**Chosen.** A review page, `/admin/<key>/metrics`, the owner's alone. It shows:
+- students, active this week and this month, and how many studied three planned sessions in a week (the
+  north star proposed in the review);
+- whether they come back on day 1, 7 and 30, and week by week of joining;
+- how far new students get: made a plan, added courses, finished setting up, studied, chose a handle,
+  share their sessions;
+- the classes (a course's page on Moodle, as the class deck's, D276) with their students;
+- the invitations (D285);
+- AI this month by feature, per active student, against the cap;
+- what the class's material saved: each copy given again without a call, at the average cost of making one
+  (D248, D260, D263).
+`engagement`'s measures are reused, not computed again in another way.
+
+**Rejected.** A chart library for the page: a pilot's counts read better as numbers, and nothing new is
+loaded. Keeping the measures in the terminal only: the owner does not run commands on the server.
+Rates with tests: with a pilot, these are counts to read and ask about (D15).
+
+## D285. A class invited on WhatsApp, and counted (2026-12-17)
+
+The owner approved the second step: "class invite". A class's link existed (D104), made by hand at the
+bottom of Courses, and nothing said whether classes came through it.
+
+**Chosen.**
+- "Invite your class on WhatsApp", one tap where a class is met: on Today's community while the feed is
+  thin, and in the first run's class step for a student who came without a link. It makes the class link
+  if the plan has none and opens WhatsApp with it. The line under it says what the link shows, as making it
+  is the yes to that (D104).
+- The link's page carries a preview for chat apps: the class's courses and its university.
+- Measured: an opening by a person counts for the link's maker, a chat app fetching the preview does not;
+  a plan started from the link keeps it (`joined_class`) after the first run. The metrics page (D284) shows
+  links, openings, new students from a link and how many per link.
+
+**Rejected.** A link per course: the class link already brings every course with topics, and one more link
+to choose is one more step. Showing who invited whom: the measures count, they do not name (D15). Offering
+the invitation on a full feed too: Today stays short (D280).
+
+**The class's material, for the pitch.** `benchmarks/class_pipeline.py` and `tests/test_class_pipeline.py`
+show what the owner asked to be assured of: with one student of a class of 30 saying yes to AI, every
+classmate has each course's plan, the week's summary, cards and quizzes the same day; the models are called
+8 times for two courses, however many students, and the same 8 when all 30 said yes.
+

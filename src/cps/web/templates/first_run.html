@@ -87,6 +87,12 @@
 {% else %}
 <p class="muted run-note">{{ _h('To follow classmates, <a href="{href}">choose a handle</a> first. You can also do it later, in Community.', href="/p/" ~ token ~ "/start/you") }}</p>
 {% endif %}
+{% if view.invite %}
+{# D285: the class brought in one tap: WhatsApp opens with the class link, made now if need be;
+   the line under it says what the link shows, as making it is the yes to that (D104). #}
+<form method="post" action="/p/{{ token }}/class-link" target="_blank" class="class-invite"><input type="hidden" name="action" value="whatsapp"><button type="submit" class="btn btn-tinted btn-block">{{ lucide('users') }} {{ _("Invite your class on WhatsApp") }}</button></form>
+<p class="hint class-invite-note">{{ _("They see your courses and their topics, and the university and programme of your profile; never your handle, your plan or your sessions.") }}</p>
+{% endif %}
 <form method="post" action="/p/{{ token }}/start/class" class="sticky-actions"><button type="submit" class="btn btn-primary btn-block">{{ _("Continue") }}</button></form>
 
 {% elif step == "sharing" %}
