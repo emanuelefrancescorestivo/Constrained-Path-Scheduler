@@ -45,6 +45,9 @@
 
 ### Changed
 
+- Lighter pages: the stylesheet is sent without comments (133 KB to 91 KB with gzip), Today no longer
+  fetches the calendar's script, and what is below the screen is drawn once scrolled near; a first visit
+  to Today is 217 KB with gzip, from 279 (DECISIONS.md D279).
 - A test on the calendar can be moved to when it really is, from its sheet (DECISIONS.md D277).
 - A skipped class keeps its time busy, unless "Use its time to study" is ticked (DECISIONS.md D275).
 - A course's page has one list of weeks, the study plan's part in each week's row; Moodle's pages as one row
