@@ -1937,3 +1937,7 @@ for this batch: the stylesheet's new arrow ("←", UTF-8 bytes E2 86 90) has a b
 without an encoding. Earlier characters had happened to decode, wrongly but silently. Status: fixed: every such read
 says UTF-8, as the project's Windows rules ask; reading the stylesheet as cp1252 fails, as UTF-8 it passes.
 
+**196. You's group titles touched the cards under them.** Found on 2026-12-17 from the owner's screenshot of You
+("bro u really have a problem with padding"). A group's title (D265) took the margin of a section's title, which
+has none below, so it sat on its card. Status: fixed: the title has room above and below; checked in Chromium.
+

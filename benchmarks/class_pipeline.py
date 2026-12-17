@@ -52,7 +52,7 @@ SUMMARY = {
     "overview": "The week's main ideas, in a few lines.",
     "points": ["A first point.", "A second point."],
     "words": [{"term": "Group", "meaning": "A set with an associative operation, an identity and inverses."}],
-    # D273: the week's quiz and curiosities, written in the same call.
+    # D271: the week's quiz and curiosities, written in the same call.
     "quiz": [
         {
             "question": f"Question {n} on the week?",
@@ -121,7 +121,7 @@ def run(yes: int, size: int = CLASS, class_model: str = ai.CLASS_MODEL) -> dict:
     """A class of `size`, the first `yes` of whom said yes to AI, after the server's look on the first
     day and a day later: the calls by kind, their worst-case cost, and what each student has. What is
     made once for the class (the week's summary, quiz and curiosities, and its cards) is written by
-    `class_model` (D272: Opus 5.5)."""
+    `class_model` (D270: Opus 5.5)."""
     from cps.web import Config, create_app
 
     writers = {m: Model(m) for m in (ai.CARDS_MODEL, ai.PLAN_MODEL, ai.DEFAULT_MODEL, class_model)}
@@ -206,7 +206,7 @@ def main() -> None:
             f" ({each:.4f} $ a student)"
         )
         print()
-    # D272: the same class with the middle model writing the class's material, for comparison.
+    # D270: the same class with the middle model writing the class's material, for comparison.
     for model in (ai.CARDS_MODEL, ai.CLASS_MODEL):
         result = run(1, class_model=model)
         week = result["total_cost"] / len(COURSES)

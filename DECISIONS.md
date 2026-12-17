@@ -10229,3 +10229,48 @@ student chose.
 
 **Disclosed.** Checked in Chromium at 393 px and 1280 px.
 
+## D270. What a class is given from its files, written by the strongest model (2026-12-17)
+
+The owner: "se dici che possiamo creare le flashcard etc solo una volta per tutta la classe possiamo usare opus5.5
+perché i costi sarebbero contenuti comunque dal fatto che ne creiamo una volta sola?"
+
+**Chosen.** What is made once for a class from a week's files on Moodle (D260, D263), the week's summary and its
+cards with their check, is written by `ai.CLASS_MODEL` (Opus 5.5), or by the model `CPS_AI_CLASS_MODEL` names. A
+card written for one student from their own notes keeps Sonnet (D248). `python benchmarks/class_pipeline.py` prints,
+under its worst case (two characters a token, every answer at its cap): at most 1.037 $ for a class's two
+course-weeks, 0.519 $ a course-week whatever the class's size, against 0.262 $ with Sonnet; a month of a class of 6
+courses at most 13.48 $, against 6.81 $.
+
+**Rejected.** Opus for every student's own cards: paid once a student, not once a class.
+
+**Disclosed.** The month's AI cap (`CPS_AI_MONTHLY_CAP_USD`, 10 $ by default) gives half to what is made on its own;
+a class of 6 courses can need more in its worst case, and what the cap stopped is made the next month. The owner
+raises the cap on the server. Tried with stand-in models only.
+
+## D271. A week's quiz and curiosities, from its files (2026-12-17)
+
+The owner: "possiamo generare anche quiz e curiosita' sui materiali?"
+
+**Chosen.** The week's summary (D260) asks the model, in the same call, for up to six questions of four answers
+each, the right one's index and why it is right, and up to three curiosities, each from the files. A question is
+kept only whole: four different answers and an index from 0 to 3. The course's page shows "Did you know?" under the
+summary and leads to the week's quiz; Quiz (D264) plays a course's questions from its files first, the latest week's
+first, each saying where it came from and, once answered, why; four of them make a round on their own, shorter than
+ten. The answers are shuffled when shown: a model tends to write the right one in the same place.
+
+**Rejected.** A call of its own for the quiz: the files are sent once already. Points for these rounds: Quiz has none.
+
+**Disclosed.** Only weeks summarised from now on have a quiz and curiosities; written by a model from the files,
+not checked by a teacher, as the summary says.
+
+## D272. Show off and the day's recap, one feature (2026-12-17)
+
+The owner, of a session's end: "why so small the day's recap and showoff, and why 2 different features??"
+
+**Chosen.** The day's recap (D252) is Show off's first part, "Your day", above the last session and the other cards;
+its old address leads there, its choices kept. A session's end has one button as wide as the page, "Show off your
+day"; the end of a review leads there too. A choice of ground, lettering or scene keeps the others.
+
+**Rejected.** Two pages linked to each other: two places for one wish, to share what one did.
+
+**Disclosed.** Checked in Chromium at 393 px and 1280 px.

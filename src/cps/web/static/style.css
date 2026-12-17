@@ -7664,6 +7664,11 @@ main.site.todo-wide { max-width: none; }
 /* D224: the last session's card first, its scenes as chips, the photo put together on the device. */
 .show-session { display: grid; gap: 12px; margin-bottom: 18px; }
 .show-session h2 { margin: 0; font-size: 1.15rem; }
+/* D272: the day's recap as Show off's first card, reached from a session's end at #day, under the top bar. */
+.show-day { scroll-margin-top: calc(var(--topbar) + 8px); }
+.show-day h2 small { font-size: 0.85rem; font-weight: 500; }
+.show-day :is(.recap-sums, .recap-pick, .recap-photo) { margin: 0; }
+.show-day > .hint { margin: 0; }
 .show-styles { display: flex; flex-wrap: wrap; gap: 8px; }
 .show-styles a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 0.92rem; font-weight: 600; text-decoration: none; }
 .show-styles a[aria-current="true"] { background: var(--accent); color: var(--on-accent); }

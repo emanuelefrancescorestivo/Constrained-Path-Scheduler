@@ -349,7 +349,7 @@ CARDS_TIMEOUT = 240.0  # seconds: the strongest model, a course's materials and 
 # which sorts files into weeks (`CPS_AI_PLAN_MODEL`); its text is cut under Haiku 5.5's
 # price step (`studyplan.TEXT_MOST`).
 PLAN_MODEL = "claude-haiku-5-5"
-# D272 (the owner: "if we make the flashcards once for the whole class, can we use Opus 5.5, since making
+# D270 (the owner: "if we make the flashcards once for the whole class, can we use Opus 5.5, since making
 # them once keeps the cost down anyway?"): what is made on its own from a course's files, once for a class
 # and given to every classmate (D260, D263), is written by the strongest model, Opus 5.5, unless the server
 # names another (`CPS_AI_CLASS_MODEL`). benchmarks/class_pipeline.py gives what it costs a class.
@@ -475,7 +475,7 @@ def strength(model: str) -> float:
 
 @functools.lru_cache(maxsize=1)
 def class_from_env() -> Provider | None:
-    """The provider that writes what is made once for a class from its files on Moodle (D272):
+    """The provider that writes what is made once for a class from its files on Moodle (D270):
     the week's summary, quiz and curiosities, and its cards; `CPS_AI_CLASS_MODEL`, else
     `CLASS_MODEL`."""
     return _provider("CPS_AI_CLASS_MODEL", CLASS_MODEL, CARDS_TIMEOUT)
@@ -1162,8 +1162,8 @@ def materials_from_answer(data: dict, topics: Sequence[str]) -> list[tuple[str, 
 # --------------------------------------------------------------------------- #
 SUMMARY_POINTS = 8  # key points one summary may give
 SUMMARY_WORDS = 8  # terms one summary may define
-SUMMARY_QUIZ = 6  # D273: the questions one week's quiz may have
-SUMMARY_CURIOSITIES = 3  # D273: the curiosities one week may give
+SUMMARY_QUIZ = 6  # D271: the questions one week's quiz may have
+SUMMARY_CURIOSITIES = 3  # D271: the curiosities one week may give
 SUMMARY_MAX_TOKENS = (
     5000  # the answer's cap: a summary, a quiz, curiosities and low-effort thinking (a choice)
 )
@@ -1186,7 +1186,8 @@ SUMMARY_SCHEMA = {
     "required": ["overview", "points", "words", "quiz", "curiosities"],
     "additionalProperties": False,
 }
-SUMMARY_SCHEMA["properties"]["quiz"] = {  # D273
+_SUMMARY_PROPERTIES: dict[str, Any] = SUMMARY_SCHEMA["properties"]  # type: ignore[assignment]
+_SUMMARY_PROPERTIES["quiz"] = {  # D271
     "type": "array",
     "items": {
         "type": "object",
@@ -1200,7 +1201,7 @@ SUMMARY_SCHEMA["properties"]["quiz"] = {  # D273
         "additionalProperties": False,
     },
 }
-SUMMARY_SCHEMA["properties"]["curiosities"] = {"type": "array", "items": {"type": "string"}}  # D273
+_SUMMARY_PROPERTIES["curiosities"] = {"type": "array", "items": {"type": "string"}}  # D271
 
 
 def summary_prompt(materials: str, language: str, course: str, week: str) -> tuple[str, str]:
@@ -1243,7 +1244,7 @@ def summary_from_answer(data: dict | None) -> dict | None:
     ][:SUMMARY_WORDS]
     if not overview and not points:
         return None
-    # D273: a question is kept only whole: four different options and the index of the right one.
+    # D271: a question is kept only whole: four different options and the index of the right one.
     quiz = []
     for q in data.get("quiz") or ():
         if not isinstance(q, dict):

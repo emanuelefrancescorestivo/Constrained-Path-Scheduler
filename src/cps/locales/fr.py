@@ -5089,4 +5089,10 @@ MESSAGES: dict[str, str] = {
     "Achievements": "Succès",
     "Your badges, on your profile: seen by you and by the people you accepted as followers, by nobody else.": "Tes succès, sur ton profil : vus par toi et par les personnes que tu as acceptées comme abonnés, par personne d'autre.",
     "Add an emoji": "Ajouter un emoji",
+    "Show off your day": "Montre ta journée",
+    "Your day, your last session, your streak, your memory rank or your week, as cards for your stories. Nothing is posted: you choose where it goes.": "Ta journée, ta dernière session, ta série, ton rang de mémoire ou ta semaine, en cartes pour tes stories. Rien n'est publié : tu choisis où elles vont.",
+    "From the week's files": "Tiré des fichiers de la semaine",
+    "Did you know?": "Le savais-tu ?",
+    "The week's quiz: {n} question": "Le quiz de la semaine : {n} question",
+    "The week's quiz: {n} questions": "Le quiz de la semaine : {n} questions",
 }

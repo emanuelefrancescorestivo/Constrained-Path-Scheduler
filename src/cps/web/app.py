@@ -50,7 +50,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import BackgroundTasks, FastAPI, Query, Request
@@ -1709,11 +1709,35 @@ def create_app(config: Config | None = None) -> FastAPI:
     # D221: show off, the share cards. Their words, in the page's language.
 
     @app.get("/p/{token}/show", response_class=HTMLResponse)
-    def show(request: Request, token: str, bg: str = "sky", style: str = "desk") -> HTMLResponse:
+    def show(
+        request: Request,
+        token: str,
+        bg: str = "sky",
+        style: str = "desk",
+        rbg: str = "ink",
+        font: str = "sans",
+        day: str = "",
+    ) -> HTMLResponse:
+        """D221 Show off; since D272 the day's recap (D252) is its first part, one feature, one page."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         chosen = bg if bg in service.SHOW_BACKGROUNDS else "sky"
+        chosen_style = style if style in service.SHOW_STYLES else "desk"
+        recap = service.day_recap(store, subscription, config.clock(), _recap_day(day))
+        picks = {
+            "bg": chosen,
+            "style": chosen_style,
+            "rbg": rbg if rbg in service.RECAP_BACKGROUNDS else "ink",
+            "font": font if font in service.RECAP_FONTS else "sans",
+        }
+        if day and _recap_day(day):
+            picks["day"] = day[:10]
+
+        def show_link(anchor: str, **change: str) -> str:
+            """The page again with one choice changed and every other kept, back at its part."""
+            return f"/p/{token}/show?{urlencode({**picks, **change})}#{anchor}"
+
         return page(
             request,
             "show.html",
@@ -1721,7 +1745,16 @@ def create_app(config: Config | None = None) -> FastAPI:
             view=service.showoff_view(store, subscription, config.clock()),
             kinds=[k for k in service.SHOW_KINDS if k != "session"],
             bg=chosen,
-            style=style if style in service.SHOW_STYLES else "desk",
+            style=chosen_style,
+            recap=recap,
+            ready=recapcards.kinds_ready(recap, service.RECAP_KINDS),
+            rbg=picks["rbg"],
+            font=picks["font"],
+            recap_query=urlencode({k: picks[k] for k in ("day",) if k in picks}),
+            bgs=service.RECAP_BACKGROUNDS,
+            fonts=service.RECAP_FONTS,
+            WORDS=SHOW_WORDS,
+            show_link=show_link,
             links=service.share_links_view(store, subscription, config.clock()),  # D233
             here=base(request),
             KIND_WORDS=SHOW_WORDS["kinds"],
@@ -1772,27 +1805,15 @@ def create_app(config: Config | None = None) -> FastAPI:
             return None
         return chosen if chosen and chosen <= config.clock().date() else None
 
-    @app.get("/p/{token}/day-recap", response_class=HTMLResponse)
+    @app.get("/p/{token}/day-recap")
     def day_recap(
         request: Request, token: str, bg: str = "ink", font: str = "sans", day: str = ""
-    ) -> HTMLResponse:
-        subscription = load(token)
-        if subscription is None:
+    ) -> Response:
+        """D272: the day's recap is Show off's first part now; its old address leads there."""
+        if load(token) is None:
             return missing(request)
-        view = service.day_recap(store, subscription, config.clock(), _recap_day(day))
-        return page(
-            request,
-            "day_recap.html",
-            token=token,
-            view=view,
-            ready=recapcards.kinds_ready(view, service.RECAP_KINDS),
-            bg=bg if bg in service.RECAP_BACKGROUNDS else "ink",
-            font=font if font in service.RECAP_FONTS else "sans",
-            bgs=service.RECAP_BACKGROUNDS,
-            fonts=service.RECAP_FONTS,
-            WORDS=SHOW_WORDS,
-            tab="progress",
-        )
+        keep = {"rbg": bg, "font": font, **({"day": day[:10]} if day else {})}
+        return RedirectResponse(f"/p/{token}/show?{urlencode(keep)}#day", status_code=303)
 
     @app.get("/p/{token}/day-recap/{kind}.svg")
     def recap_image(

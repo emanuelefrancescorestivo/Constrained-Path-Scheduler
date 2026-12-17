@@ -12,15 +12,64 @@
 <p class="back"><a href="/p/{{ token }}/progress">{{ _("Progress") }}</a></p>
 <div class="page-title">
   <h1>{{ _("Show off") }}</h1>
-  <p>{{ _("A card of your streak, your memory rank or your week, for your stories. Nothing is posted: you choose where it goes.") }}</p>
+  <p>{{ _("Your day, your last session, your streak, your memory rank or your week, as cards for your stories. Nothing is posted: you choose where it goes.") }}</p>
 </div>
-{# D252: the day's recap, effort in what was recalled. #}
-<p><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/day-recap">{{ _("Your day's recap") }} ›</a></p>
+{# D252: the day's recap, effort in what was recalled, as cards of 9:16 on a ground and in a
+   lettering to choose. D272 (the owner: "why 2 different features??"): it was a page of its own,
+   reached by a small button beside Show off; now it is Show off's first part, so a session's end
+   offers one thing to share. Each choice keeps the others (show_link). #}
+<section class="card show-session show-day" id="day" aria-labelledby="show-day-title">
+  <h2 id="show-day-title">{{ _("Your day") }} <small class="muted">{{ recap.day }}</small></h2>
+  {% if recap.empty %}
+  <div class="empty">
+    <b>{{ _("Nothing to recap yet today") }}</b>
+    {{ _("Review your flashcards, answer a self-test or time a session with Focus: the recap fills in as you study.") }}
+    <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/review">{{ _("Review your cards") }}</a></p>
+  </div>
+  {% else %}
+  <dl class="recap-sums">
+    <div><dt>{{ _("answers") }}</dt><dd>{{ recap.answers }}</dd></div>
+    <div><dt>{{ _("recalled") }}</dt><dd>{{ recap.rate }}%</dd></div>
+    <div><dt>{{ _("memory days") }}</dt><dd>+{{ recap.added }}</dd></div>
+    {% if recap.hardest %}<div><dt>{{ _("hardest recall") }}</dt><dd>{{ recap.hardest.chance }}%</dd></div>{% endif %}
+    {% if recap.focus %}<div><dt>{{ _("of focus") }}</dt><dd>{{ recap.focus }}</dd></div>{% endif %}
+  </dl>
+  <div class="recap-pick">
+    <nav class="recap-bgs" aria-label="{{ _('Background') }}">
+      {% for b in bgs %}<a class="show-bg bg-{{ b }}" href="{{ show_link('day', rbg=b) }}"{% if b == rbg %} aria-current="true"{% endif %} title="{{ _(WORDS.recap_bgs[b]) }}"><span class="visually-hidden">{{ _(WORDS.recap_bgs[b]) }}</span></a>{% endfor %}
+    </nav>
+    <nav class="recap-fonts" aria-label="{{ _('Lettering') }}">
+      {% for f in fonts %}<a class="recap-font rf-{{ f }}" href="{{ show_link('day', font=f) }}"{% if f == font %} aria-current="true"{% endif %} title="{{ _(WORDS.fonts[f]) }}">Aa<span class="visually-hidden"> {{ _(WORDS.fonts[f]) }}</span></a>{% endfor %}
+    </nav>
+  </div>
+  {# D254: a photo of the student's behind every card, put together on the device (showoff.js). #}
+  <div class="recap-photo" data-recap-photo hidden>
+    <label class="btn btn-sm show-pick">{{ _("Choose a photo") }}<input type="file" accept="image/*" class="visually-hidden" data-recap-pick></label>
+    <small class="muted">{{ _("Your photo stays on this device: the picture is put together here, never sent.") }}</small>
+    <small class="show-status" data-show-status role="status" aria-live="polite"></small>
+  </div>
+  <div class="recap-grid">
+    {% for kind in ready %}{% set src = "/p/" ~ token ~ "/day-recap/" ~ kind ~ ".svg?bg=" ~ rbg ~ "&font=" ~ font ~ ("&" ~ recap_query if recap_query else "") %}
+    <figure class="recap-card rb-{{ rbg }}">
+      <img src="{{ src }}" width="270" height="480" alt="{{ _(WORDS.recap[kind]) }}" loading="lazy">
+      <figcaption>
+        <span class="show-actions">
+          <button type="button" class="btn btn-primary btn-sm" data-show-src="{{ src }}" data-show-name="recap-{{ kind }}.png" hidden>{{ _("Share the picture") }}</button>
+          <a class="btn btn-sm" href="{{ src }}" target="_blank" rel="noopener">{{ _("Open the image") }}</a>
+        </span>
+        <small class="show-status" data-show-status role="status" aria-live="polite"></small>
+      </figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+  <p class="hint">{{ _("Answers count your flashcards and self-tests; memory days are how much longer they hold after today, and the hardest recall is the lowest chance the memory model gave of an answer you then recalled. The model's estimate; recalled or not is your own answer.") }}</p>
+  {% endif %}
+</section>
 <section class="card show-session" id="session" aria-labelledby="show-session-title">
   <h2 id="show-session-title">{{ _(KIND_WORDS["session"]) }}</h2>
   {% if view.session %}{% set src = "/p/" ~ token ~ "/show/session.svg?style=" ~ style %}
   <nav class="show-styles" aria-label="{{ _('Style') }}">
-    {% for st in view.styles %}<a class="chip" href="/p/{{ token }}/show?style={{ st }}&amp;bg={{ bg }}#session"{% if st == style %} aria-current="true"{% endif %}>{{ _(STYLE_WORDS[st]) }}</a>{% endfor %}
+    {% for st in view.styles %}<a class="chip" href="{{ show_link('session', style=st) }}"{% if st == style %} aria-current="true"{% endif %}>{{ _(STYLE_WORDS[st]) }}</a>{% endfor %}
   </nav>
   <figure class="show-card show-main">
     {% if style == "photo" %}
@@ -66,9 +115,9 @@
   <p class="muted">{{ _(EMPTY_WORDS["session"]) }}</p>
   {% endif %}
 </section>
-<div class="section-title"><h2>{{ _("More cards") }}</h2></div>
+<div class="section-title" id="more"><h2>{{ _("More cards") }}</h2></div>
 <nav class="show-bgs" aria-label="{{ _('Background') }}">
-  {% for b in view.backgrounds %}<a class="show-bg bg-{{ b }}" href="/p/{{ token }}/show?bg={{ b }}&amp;style={{ style }}"{% if b == bg %} aria-current="true"{% endif %}><span class="visually-hidden">{{ _(BG_WORDS[b]) }}</span></a>{% endfor %}
+  {% for b in view.backgrounds %}<a class="show-bg bg-{{ b }}" href="{{ show_link('more', bg=b) }}"{% if b == bg %} aria-current="true"{% endif %}><span class="visually-hidden">{{ _(BG_WORDS[b]) }}</span></a>{% endfor %}
 </nav>
 <div class="show-cards">
   {% for kind in kinds %}{% set ready = view[kind] %}
