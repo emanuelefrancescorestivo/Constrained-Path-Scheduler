@@ -5664,6 +5664,23 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, kind, str(body.get("outcome", body.get("action", ""))))
         return JSONResponse({**view, "sun": _sun_colours(view["sun"])})
 
+    @app.post("/p/{token}/test/move.json")
+    async def test_move(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        """D277: a test moved to when it really is, from its sheet on the calendar."""
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            return service.move_test(
+                current,
+                str(body.get("at") or ""),
+                str(body.get("ref") or ""),
+                str(body.get("day") or ""),
+                str(body.get("start") or ""),
+                str(body.get("end") or ""),
+                now=config.clock(),
+            )
+
+        return await session_change(request, token, "", start, days, change, "test move")
+
     # A class of the timetable skipped, caught up on alone, or kept (D60).
     @app.post("/p/{token}/lecture.json")
     async def lecture_json(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:

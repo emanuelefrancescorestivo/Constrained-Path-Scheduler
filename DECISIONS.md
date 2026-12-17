@@ -10327,3 +10327,13 @@ asked for: the owner's "if others allow".
 
 **Disclosed.** Without the course linked to Moodle, no deck. A card's later changes reach the class when it is
 shared again.
+
+## D277. A test moved to when it really is (2026-12-17)
+
+The owner, of a partial exam on the calendar: "i cant move the quiz to when it actually is".
+
+**Chosen.** A test's sheet on the calendar asks "Is it at another time?" with its day and hours, filled in. A test
+the student added (D194) takes them. A class of the timetable marked as a test (D61) becomes an ordinary class again
+and the test, of the same kind and with the class's course, goes to the new time. The plan is made again at once.
+
+**Rejected.** Dragging a test: a test's time is told by the teacher, typed once, not tried by hand.

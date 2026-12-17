@@ -5130,4 +5130,5 @@ MESSAGES: dict[str, str] = {
     "You have no cards of your own in this course to share.": "Tu n'as pas de cartes à toi dans ce cours à partager.",
     "Only a card from your classmates can be said wrong here.": "Ici, seule une carte des camarades peut être dite fausse.",
     "choose what to do with the class's deck": "choisis quoi faire du paquet de la classe",
+    "give the test's day, and when it starts and ends": "donne le jour du test, et quand il commence et finit",
 }
