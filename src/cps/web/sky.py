@@ -89,6 +89,7 @@ ACCENT_HUES = (
     (4.00, 238.0),
 )
 WHITE = (255, 255, 255)
+ON_DARK = (8, 12, 22)  # D288: the letters on a bright button in the dark, near-black with the night's blue
 
 
 def step_of(position: float) -> int:
@@ -174,16 +175,19 @@ def accent(step: int, mode: str) -> tuple[Colour, Colour, Colour]:
     colour of text in the accent's hue."""
     base = colours(step, mode)[0]
     hue = _hue(step)
+    # D288 (the owner: every theme and colour as readable as amber on the evening sky): a button's
+    # label 7:1 on it, accent text 7:1 on the sky. In the light, a deep button under white letters;
+    # in the dark, a bright one under near-black letters (`ON_DARK`), as the chosen accents are.
     if mode == "light":
-        button = _solve(hue, 0.85, WHITE, 4.8, lighter=False)
+        button = _solve(hue, 0.85, WHITE, 7.0, lighter=False)
         # Text sits on the sky, a little darker than white: solved against its base.
         return (
             button,
-            _solve(hue, 0.85, WHITE, 6.2, lighter=False),
-            _solve(hue, 0.85, base, 4.8, lighter=False),
+            _solve(hue, 0.85, WHITE, 8.0, lighter=False),
+            _solve(hue, 0.85, base, 7.0, lighter=False),
         )
-    button = _solve(hue, 0.95, WHITE, 4.8, lighter=False)
-    hover = _solve(hue, 0.95, WHITE, 4.5, lighter=False)
+    button = _solve(hue, 0.95, ON_DARK, 7.0, lighter=True)
+    hover = _solve(hue, 0.95, ON_DARK, 8.0, lighter=True)
     return button, hover, _solve(hue, 0.95, base, 7.5, lighter=True)
 
 
@@ -193,7 +197,9 @@ def _rules(step: int, mode: str) -> str:
     values += [f"--sky-{i}: {c[0]} {c[1]} {c[2]};" for i, c in enumerate(lights, 1)]
     button, hover, ink = accent(step, mode)
     soft = 12 if mode == "light" else 22
+    label = WHITE if mode == "light" else ON_DARK
     values += [
+        f"--on-accent: rgb({label[0]} {label[1]} {label[2]});",
         f"--accent: rgb({button[0]} {button[1]} {button[2]});",
         f"--accent-hover: rgb({hover[0]} {hover[1]} {hover[2]});",
         f"--accent-soft: rgb({button[0]} {button[1]} {button[2]} / {soft}%);",

@@ -253,12 +253,14 @@ def test_buttons_links_and_grey_text_read_at_4_5_to_1():
     muted = tuple(round(int(c) * a + p * (1 - a)) for c, p in zip((red, green, blue), page, strict=True))
     assert sky.contrast(muted, page) >= 4.5
     assert sky.contrast(hexed(_token("--danger-fill", root)), white) >= 4.5  # red buttons, the "now" label
-    # Dark mode's buttons, in both copies of its tokens. The themes and accents of D156 each
-    # carry their own text on the accent (dark on Dim's amber, say): tests/test_palette.py
-    # checks every one of them against that text.
+    # Dark mode's buttons, in both copies of its tokens: since D288 a bright blue under dark letters,
+    # 7:1. The themes and accents of D156 each carry their own text on the accent (dark on Dim's
+    # amber, say): tests/test_palette.py checks every one of them against that text.
     base = css[: css.index("/* -- D156: themes and accents")]
-    for dark in re.findall(r"--accent:\s*(#[0-9a-f]{6});", base)[1:]:
-        assert sky.contrast(hexed(dark), white) >= 4.5, dark
+    darks = re.findall(r"--accent:\s*(#[0-9a-f]{6});\s*--on-accent:\s*(#[0-9a-f]{6});", base)
+    assert len(darks) == 2
+    for fill, label in darks:
+        assert sky.contrast(hexed(fill), hexed(label)) >= 7.0, fill
 
 
 def test_the_home_pages_glow_stays_inside_the_screen():

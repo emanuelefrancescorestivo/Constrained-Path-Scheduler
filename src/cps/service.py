@@ -12612,6 +12612,7 @@ def _cards(
     their place in the month's top of their course (D26)."""
     kudos = social.kudos_of(store, [p.id for p in posts], viewer)
     reactions = social.reactions_of(store, [p.id for p in posts if p.kind == "session"], viewer)
+    reactors = social.reactors_of(store, [p.id for p in posts], viewer)  # D287
     comments = social.comment_counts(store, [p.id for p in posts])
     checked = [p.id for p in posts if p.kind in social.CHECKED]  # peer checks (D141)
     # A session that says or shows what was done is vouched for (D158), with the same mark.
@@ -12641,6 +12642,15 @@ def _cards(
             count, mine = checks[post.id]
             suggested, accepted = fixes.get(post.id, (0, 0))
             card.update(checks=count, checked=mine, fixes=suggested, fixes_accepted=accepted)
+        # D287: who reacted, as on Strava: three faces and a name on the card, everyone on the post's page.
+        people = []
+        for who, kind in reactors.get(post.id, []):
+            if who not in authors:
+                found = social.get_profile(store, who)
+                authors[who] = found.public() if found else None
+            if authors[who] is not None:
+                people.append({"person": authors[who], **_reactor_mark(post.kind, kind)})
+        card["reactors"] = people
         if post.id in reactions:  # a session's reactions (D108)
             these = reactions[post.id]
             card["reactions"] = [
@@ -12655,6 +12665,21 @@ def _cards(
             ]
         out.append(card)
     return out
+
+
+def _reactor_mark(post_kind: str, kind: str) -> dict:
+    """D287: what a person's reaction was, as the post's page lists it: a session's emoji, or the
+    one mark other posts take (helpful notes and methods, "I got it", "Me too", kudos)."""
+    if post_kind == "session" and kind in REACTION_WORDS:
+        emoji, label = REACTION_WORDS[kind]
+        return {"emoji": emoji, "label": _(label)}
+    emoji, label = {
+        "notes": ("👍", "Helpful"),
+        "method": ("👍", "Helpful"),
+        "explain": ("💡", "I got it"),
+        "question": ("🙋", "Me too"),
+    }.get(post_kind, REACTION_WORDS["kudos"])
+    return {"emoji": emoji, "label": _(label)}
 
 
 def _month_start(now: datetime) -> str:

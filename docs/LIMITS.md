@@ -408,6 +408,9 @@ the same commit.
   unless the browser says it is a chat app fetching a preview (WhatsApp, Telegram and a few others,
   by name only); a plan started from a link before D285 is not counted as the link's; Today offers
   the invitation only while the feed is thin.
+- The top bar's fix for an iPhone (AUDIT 202) was checked in Chromium only, by setting `data-bar="js"` by hand:
+  the defect itself was not reproduced here. Accent contrast (D288) is measured on each theme's flat colours;
+  over the sky of the hour, text on glass depends on the sky behind it.
 - Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as the weeks and
   cards made: a student who plays a course every day sees them again within days. Mix plays the model's questions
   as true or false unless an answer leans on the others, told by a few words in the app's four languages; such an

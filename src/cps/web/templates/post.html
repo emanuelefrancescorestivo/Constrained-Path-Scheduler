@@ -7,6 +7,17 @@
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% set p = post %}{% set full = true %}{% include "_post.html" %}
 
+{% if post.reactors %}
+{# D287: everyone who reacted, the newest first, each with their reaction, as Strava's kudos list. #}
+<div class="section" id="reactions">
+  <div class="section-title"><h2>{{ _n("{n} reaction", "{n} reactions", post.reactors | length) }}</h2></div>
+  <div class="card"><ul class="list reactors">
+    {% for r in post.reactors %}
+    <li><a href="/p/{{ token }}/u/{{ r.person.handle }}">{{ avatar(r.person) }}<span class="grow"><b>@{{ r.person.handle }}</b>{% if r.person.university %}<small class="muted">{{ r.person.university }}</small>{% endif %}</span><span class="reactor-mark" title="{{ r.label }}"><span aria-hidden="true">{{ r.emoji }}</span><span class="visually-hidden">{{ r.label }}</span></span></a></li>
+    {% endfor %}
+  </ul></div>
+</div>
+{% endif %}
 <div class="section" id="comments">
   {% set asked = post.kind == "question" %}
   <div class="section-title"><h2>{% if asked %}{{ _n("{n} answer", "{n} answers", comments | length) }}{% else %}{{ _n("{n} comment", "{n} comments", comments | length) }}{% endif %}</h2></div>

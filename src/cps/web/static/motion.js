@@ -319,3 +319,34 @@ if (!root.dataset.glass) {
     else addEventListener("load", () => setTimeout(measure, 500), { once: true });
   }
 }
+
+// AUDIT 202: the top bar over a sky takes its glass as the page moves under it, by a scroll-linked
+// animation (D255). On an iPhone it stayed at its start, clear, and what scrolled under it was read
+// through "Repetita". Once the page has moved past the bar's range with the bar still clear, the
+// page's own scroll drives it instead (style.css, :root[data-bar="js"]).
+{
+  const bar = document.querySelector("body[data-sky] .topbar");
+  if (bar) {
+    const root = document.documentElement;
+    const range = () => (innerWidth >= 1100 && document.body.classList.contains("has-sidebar") ? 240 : 96);
+    let pending = false;
+    const update = () => {
+      pending = false;
+      const room = root.scrollHeight - innerHeight;
+      root.style.setProperty("--bar", room <= 0 ? "1" : Math.min(1, scrollY / range()).toFixed(3));
+      if (!root.dataset.bar && scrollY > range()) {
+        const colour = getComputedStyle(bar).backgroundColor;
+        if (colour === "transparent" || /[,/]\s*0\)$/.test(colour)) root.dataset.bar = "js";
+      }
+    };
+    const soon = () => {
+      if (!pending) {
+        pending = true;
+        requestAnimationFrame(update);
+      }
+    };
+    addEventListener("scroll", soon, { passive: true });
+    addEventListener("resize", soon, { passive: true });
+    update();
+  }
+}

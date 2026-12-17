@@ -4790,4 +4790,9 @@ MESSAGES: dict[str, str] = {
     "Your friends' feed on Today": "El feed de tus amigos en Hoy",
     "Your phone is not told about new changes.": "Tu teléfono no te avisa de las novedades.",
     "Nothing new yet.": "Nada nuevo por ahora.",
+    "@{handle} reacted": "@{handle} ha reaccionado",
+    "@{handle} and {n} other reacted": "@{handle} y {n} persona más han reaccionado",
+    "@{handle} and {n} others reacted": "@{handle} y {n} personas más han reaccionado",
+    "{n} reaction": "{n} reacción",
+    "{n} reactions": "{n} reacciones",
 }
