@@ -4,6 +4,9 @@
 
 ### Added
 
+- Progress is one page with four tabs: Overview, Map, Rewards and Show off; the games are in Flashcards; Today
+  starts with the next session, the feed, the day and the tasks, the exam's numbers in the session's fold; Focus
+  folds your own AI and the garden; each page explains itself once (DECISIONS.md D280).
 - Today's Community is a feed, as on Strava: each session ended goes to the student's followers when they said so
   once; who studies now; the latest activities with their reactions; people of the university to follow
   (DECISIONS.md D278).
@@ -169,6 +172,7 @@
 
 ### Fixed
 
+- The map's list of courses no longer ends each row in a giant arrow (AUDIT 199).
 - A Moodle course with subsections is read in its order, the latest material last (AUDIT 197).
 - A long file name no longer runs past the focus page's card (AUDIT 198).
 - You's group titles have room above and below, off the cards under them (AUDIT 196).

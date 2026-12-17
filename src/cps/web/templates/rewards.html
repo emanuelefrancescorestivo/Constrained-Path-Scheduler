@@ -6,11 +6,12 @@
    avatar as you level up"): the focus page's rings and backdrops, each unlocked by sessions timed
    with Focus, and the avatar's accessories, each by a level. What is unlocked is chosen here in one
    tap; what is not says how far there is to go. #}
-<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+{# D280: one of Progress's four tabs. #}
 <div class="page-title">
-  <h1>{{ _("Rewards") }}</h1>
-  <p>{{ _n("{n} session timed with Focus", "{n} sessions timed with Focus", view.sessions) }} · {{ _("Level {n}, {name}", n=view.level, name=view.level_name) }}</p>
+  <h1>{{ _("Progress") }}</h1>
 </div>
+{% set pnav = "rewards" %}{% include "_progress_nav.html" %}
+<p class="muted tab-line">{{ _n("{n} session timed with Focus", "{n} sessions timed with Focus", view.sessions) }} · {{ _("Level {n}, {name}", n=view.level, name=view.level_name) }}</p>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 

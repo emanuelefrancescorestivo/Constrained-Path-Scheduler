@@ -32,23 +32,26 @@ def _web(tmp_path) -> TestClient:
     return TestClient(create_app(config))
 
 
-def test_you_shows_six_small_groups_with_the_games(tmp_path):
+def test_you_shows_five_small_groups_the_games_in_flashcards(tmp_path):
+    """D280 (the owner's cleanup B2, B3): Progress holds the map, the rewards and Show off as
+    tabs, and the games live in Flashcards, so You's first group is Progress, Flashcards, Focus."""
     sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
     service.save_subscription(tmp_path, sub)
     with _web(tmp_path) as web:
         page = unescape(web.get(f"/p/{sub.token}/you").text)
     groups = re.findall(r'<section class="you-group">\s*<h2 class="section">([^<]+)</h2>', page)
     assert groups == [
-        "Your progress",
-        "Revise and play",
+        "Your study",
         "Organise",
         "Learning to learn",
         "Behind the app",
         "Your plan",
     ]
     lists = re.findall(r'<ul class="card list you-list"[^>]*>(.*?)</ul>', page, re.S)
-    assert [len(re.findall(r"<li>", items)) for items in lists] == [3, 3, 2, 3, 2, 4]
-    assert f'href="/p/{sub.token}/play"' in lists[1]
+    assert [len(re.findall(r"<li>", items)) for items in lists] == [3, 2, 3, 2, 4]
+    first = re.findall(r'href="/p/[^/]+/(\w+)"', lists[0])
+    assert first == ["progress", "cards", "focus"]
+    assert f'href="/p/{sub.token}/play"' not in page and f'href="/p/{sub.token}/sky"' not in page
     for step in ("you-study", "you-learn", "you-plan"):
         assert page.count(f'data-tour="{step}"') == 1
 

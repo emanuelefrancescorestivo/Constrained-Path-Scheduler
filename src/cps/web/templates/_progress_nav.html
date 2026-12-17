@@ -1,0 +1,11 @@
+{# D280 (the owner's cleanup B2: "Progress, Your map, Rewards and Show off become one Progress
+   page with four tabs"): one place in the menus, four tabs here. Each tab keeps its own
+   address, so a link, a refresh and the back button land on it, and it works without scripts;
+   rejected, one page that draws all four, which would make every visit pay for the map and
+   the share cards. Before including: `pnav`, one of progress, map, rewards, show. #}
+<nav class="segmented seg-links progress-tabs" aria-label="{{ _('Progress') }}">
+  <a href="/p/{{ token }}/progress"{% if pnav == 'progress' %} aria-current="page"{% endif %}>{{ _("Overview") }}</a>
+  <a href="/p/{{ token }}/sky"{% if pnav == 'map' %} aria-current="page"{% endif %}>{{ _("Map") }}</a>
+  <a href="/p/{{ token }}/rewards"{% if pnav == 'rewards' %} aria-current="page"{% endif %}>{{ _("Rewards") }}</a>
+  <a href="/p/{{ token }}/show"{% if pnav == 'show' %} aria-current="page"{% endif %}>{{ _("Show off") }}</a>
+</nav>

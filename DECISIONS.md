@@ -10387,3 +10387,37 @@ After: a first visit to Today is 741 KB, 217 KB with gzip (`benchmarks/page_weig
 
 **Disclosed.** Time to first paint on a phone four times slower than this machine was measured, but varied by
 a third between runs of the same build; no time is claimed here.
+
+## D280. A tidier app: fewer places, one explanation a screen (2026-12-17)
+
+The owner approved round B of the cleanup, as proposed: "Today più corta", progress in one place, the games in
+one place, Focus shorter, and at most one explaining sentence on each screen.
+
+**Chosen.**
+- Today's next session keeps what to do and its button. How far off the exam is and the memory model's estimate
+  (D128) moved into its fold, "How, and why now", with the how and the why. Today starts with four widgets: the
+  next step, the feed, the day and the tasks. Exams and On your mind are a switch away on Edit Today, and a
+  student who already chose keeps their choice.
+- Progress, Your map, Rewards and Show off are one Progress with four tabs: Overview, Map, Rewards, Show off
+  (`_progress_nav.html`). Each tab keeps its own address, so links, a refresh and the back button still land on
+  it, and it works without scripts. On the map, where the menus are hidden, the tabs sit under its title and are
+  the way out. The sidebar and You have one row, Progress, lit on any of the four.
+- The games live in Flashcards, under the decks, two by two on a phone. Today's row (Mix, Quiz, All games) stays
+  their way in from Today. The sidebar's and You's own Games rows are gone, and You is five groups.
+- On Focus, the clock, the steps and Study together stay open. Ask your own AI and the week's garden are folds
+  under them.
+- One explanation a screen: every page's tip (D135) is now the one-row form Focus had (D169), its research a tap
+  away. Flashcards says one line and folds how the cards come back, including whose memory the intervals follow.
+  Show off and Rewards keep one line under the tabs. Focus says once, under Finish, that the clock goes on away
+  from the page.
+
+**Rejected.**
+- One Progress page that draws all four tabs and switches with a script: every visit would pay for the galaxy
+  and the share cards, and a tab would have no address of its own.
+- Removing the stakes from Today altogether: they are the reason to start now (D128); folded, they cost nothing.
+- Hiding the tips: a student can already turn them off (D63); the one-row form keeps them without a second
+  explanation on the page.
+
+**Checked.** Before and after screenshots in Chromium of Today, Progress and its tabs, Flashcards, Games, Focus
+(idle and running), You and Community, at 393 px and 1280 px, from `cps demo`. No page scrolls sideways.
+

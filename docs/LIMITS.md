@@ -511,7 +511,8 @@ the same commit.
 - Lighter pages (D167): a course's page is 4.6 screens at phone size instead of 5.9; Progress's diary is
   tidier, not shorter. The exam's fields are saved as they change, as on Edit Today. Checked in Chromium
   only, at phone size.
-- Edit Today (D155): five widgets to start (six since D177, Community second), the owner's choice from a mock-up that did not list This
+- Edit Today (D155): five widgets to start (six since D177, Community second; four since D280: the next step, the feed,
+  the day, the tasks), the owner's choice from a mock-up that did not list This
   week or Flashcards; both start off, so the streak's strip is on Progress until turned on. Checked in
   Chromium only, at phone size and 1280px.
 - Today as home (D140): its widgets and their order are choices, longer than D97 left Today; the

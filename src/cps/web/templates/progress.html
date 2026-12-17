@@ -7,6 +7,7 @@
   <h1>{{ _("Progress") }}</h1>
   {% if view.planned %}<p>{{ view.streak.line }}</p>{% endif %}
 </div>
+{% set pnav = "progress" %}{% include "_progress_nav.html" %}
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if not view.planned %}
 <div class="card"><h2>{{ _("Nothing to count yet") }}</h2>

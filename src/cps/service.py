@@ -15514,8 +15514,10 @@ TODAY_WIDGETS: tuple[tuple[str, str, str], ...] = (
     # D254: the cards waiting are first on Today whenever there are any, not a widget.
 )
 # D171 (the owner's A): the next step's band starts any session, so Focus gave way to On
-# your mind; a student who chose keeps their choice.
-TODAY_START = ("next", "friends", "day", "tasks", "exams", "mind")
+# your mind; a student who chose keeps their choice. D280 (the owner's cleanup B1): four to
+# start, the next step, the feed, the day and the tasks; Exams and On your mind are a switch
+# away on Edit Today, and a student who chose keeps them.
+TODAY_START = ("next", "friends", "day", "tasks")
 # D165: each widget's picture, the one its head on Today shows (`web/icons.ART`'s names),
 # so a switch on Edit Today and its widget look alike; no two alike, to tell rows apart.
 TODAY_PICTURES = {
@@ -15535,7 +15537,7 @@ TODAY_PICTURES = {
 
 def today_widgets(subscription: Subscription) -> tuple[str, ...]:
     """The widgets a student keeps on Today (D155), in the page's order; the ones to start
-    (`TODAY_START`, six since D177) until they choose."""
+    (`TODAY_START`, four since D280) until they choose."""
     chosen = subscription.options.get("today_widgets")
     keys = [k for k, _name, _line in TODAY_WIDGETS]
     if not isinstance(chosen, list):
