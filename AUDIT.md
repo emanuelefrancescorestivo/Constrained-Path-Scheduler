@@ -1959,3 +1959,9 @@ it breaks anywhere, and the underscores read as spaces there and on a course's w
 (D280): under the galaxy, each course's row ended in an arrow drawn with no size, so it grew to fill the row and
 squeezed the course's name to a word a line. Status: fixed: the arrow is 20 px; checked in Chromium at 393 px.
 
+**200. The calendar's sheet ran off the bottom of a laptop's screen.** Found on 2026-12-17 from the owner's
+screenshot of a self-test's sheet cut under "How, and why now", and reproduced in Chromium at 1280 by 800: the
+sheet was placed once, when opened, by its height then; opening a fold ("Move it") made it taller and its
+bottom, with the Move button, went past the screen, where nothing could scroll to it. Status: fixed: the sheet
+is placed again whenever its size changes, so it rises to keep its bottom on screen; checked in Chromium.
+

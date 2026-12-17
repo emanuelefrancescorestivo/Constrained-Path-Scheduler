@@ -5,6 +5,7 @@ around them at once, and a move that makes no sense is refused with a reason.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -118,17 +119,45 @@ def test_a_move_that_makes_no_sense_is_refused(planned, where, why):
         service.move_session(planned, service.session_id(session), where(session, lecture), now=NOW)
 
 
-def test_work_cannot_be_moved_past_its_deadline_nor_a_started_session(planned):
+def test_work_cannot_be_moved_past_its_deadline(planned):
     work = next(s for s in _plan(planned).sessions if s.kind == "task")
     with pytest.raises(service.InvalidInput, match="after it is due"):
         service.move_session(
             planned, service.session_id(work), _free_evening(planned, date(2026, 10, 12)), now=NOW
         )
-    started = datetime.fromisoformat(work.start).astimezone(UTC) + timedelta(minutes=5)
+
+
+def test_a_session_started_today_and_not_reported_moves_later_that_day(planned):
+    """D281 (the owner, of a self-test at 19:00 seen at 19:44: "i can't move the planned study
+    session to when i prefer in the day?"). Until D281 a started session was refused; now one of
+    today not reported yet moves: it leaves the plan's past and is studied at the new time. One
+    already reported, or of an earlier day, is still refused."""
+    review = next(
+        s
+        for s in _plan(planned).sessions
+        if s.kind in ("review", "first review")
+        and datetime.fromisoformat(s.end).astimezone(TZ).hour < 19
+        and datetime.fromisoformat(s.start).astimezone(TZ).date() > date(2026, 9, 29)
+    )
+    sid = service.session_id(review)
+    start = datetime.fromisoformat(review.start)
+    seen = start.astimezone(UTC) + timedelta(minutes=44)
+    # The plan as the calendar sees it then: the session already in its past.
+    now_plan = service.refresh_subscription(planned, now=seen, reread=False)
+    assert service.find_session(now_plan, sid) is not None
+    target = _free_evening(planned, start.astimezone(TZ).date())
+    moved = service.move_session(now_plan, sid, target, now=seen)
+    plan = _plan(moved)
+    at = [datetime.fromisoformat(s.start) for s in plan.history + plan.sessions if s.title == review.title]
+    assert start not in at and target in at  # not counted as done at its time; studied at the new one
+    assert next(s for s in plan.sessions if datetime.fromisoformat(s.start) == target).pinned
+    # Reported, it stays: what was said of it is kept.
+    said = replace(now_plan, outcomes={**now_plan.outcomes, sid: "most"})
+    with pytest.raises(service.InvalidInput, match="already said how this session went"):
+        service.move_session(said, sid, target, now=seen)
+    # Of an earlier day, it is reported instead (a skip plans it again).
     with pytest.raises(service.InvalidInput, match="already started"):
-        service.move_session(
-            planned, service.session_id(work), _free_evening(planned, date(2026, 10, 3)), now=started
-        )
+        service.move_session(now_plan, sid, target + timedelta(days=1), now=seen + timedelta(days=1))
 
 
 def test_a_pin_survives_a_refresh_and_is_dropped_once_behind(planned):
