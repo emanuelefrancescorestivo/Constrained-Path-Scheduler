@@ -4,6 +4,8 @@
 
 ### Added
 
+- A session of today can be moved later in the day even once its time has come, as long as you have not said how
+  it went (DECISIONS.md D281).
 - Progress is one page with four tabs: Overview, Map, Rewards and Show off; the games are in Flashcards; Today
   starts with the next session, the feed, the day and the tasks, the exam's numbers in the session's fold; Focus
   folds your own AI and the garden; each page explains itself once (DECISIONS.md D280).
@@ -172,6 +174,7 @@
 
 ### Fixed
 
+- The calendar's sheet stays on a laptop's screen when a fold is opened, its Move button within reach (AUDIT 200).
 - The map's list of courses no longer ends each row in a giant arrow (AUDIT 199).
 - A Moodle course with subsections is read in its order, the latest material last (AUDIT 197).
 - A long file name no longer runs past the focus page's card (AUDIT 198).

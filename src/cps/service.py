@@ -2453,11 +2453,18 @@ def _local(value: str | datetime, zone: ZoneInfo) -> datetime:
 def move_session(
     subscription: Subscription, sid: str, start: str | datetime, *, now: datetime | None = None
 ) -> Subscription:
-    """Put a session the student has not started at another time (`start`, local
-    when naive). It stays there, pinned, whatever the rules say; what it studies is
-    not planned again between its old and its new time; the rest of the plan is
-    made again around it at once. Refused, with a sentence saying why, when the new
-    time is taken, past, or after the deadline or exam it prepares."""
+    """Put a session at another time (`start`, local when naive). It stays there,
+    pinned, whatever the rules say; what it studies is not planned again between its
+    old and its new time; the rest of the plan is made again around it at once.
+    Refused, with a sentence saying why, when the new time is taken, past, or after
+    the deadline or exam it prepares.
+
+    D281 (the owner, of a self-test at 19:00 seen at 19:44: "i can't move the planned
+    study session to when i prefer in the day?"): a session of today that has started,
+    or even ended, and whose outcome the student has not given moves too; it did not
+    happen at its time, so it leaves the plan's past and is studied at the new one.
+    Refused for a session already reported, and for one of an earlier day, which is
+    reported instead (a skip plans it again)."""
     now = now or datetime.now(UTC)
     session = find_session(subscription, sid)
     if session is None or subscription.plan is None:
@@ -2465,7 +2472,10 @@ def move_session(
     plan = PlanReport.from_dict(subscription.plan)
     zone = _zone(plan.settings.tz)
     old_start, old_end = _local(session.start, zone), _local(session.end, zone)
-    if session not in plan.sessions or old_start <= now:
+    started = old_start <= now
+    if started and sid in subscription.outcomes:
+        raise InvalidInput(_("you have already said how this session went; it stays where it was"))
+    if started and old_start.date() < now.astimezone(zone).date():
         raise InvalidInput(_("this session has already started; report it instead of moving it"))
     begin = _local(start, zone).replace(second=0, microsecond=0)
     end = begin + (old_end - old_start)
@@ -2527,6 +2537,15 @@ def move_session(
         }
     )
     changed = replace(subscription, options={**subscription.options, "pins": pins})
+    if started:
+        # Not done at its time: out of the plan's past, so the plan does not count it as
+        # done (`_as_reported`) and the memory model does not take it as studied then.
+        left = replace(
+            plan,
+            sessions=tuple(s for s in plan.sessions if session_id(s) != sid),
+            history=tuple(s for s in plan.history if session_id(s) != sid),
+        )
+        changed = replace(changed, plan=left.to_dict())
     fresh = refresh_subscription(changed, now=now, reread=False)
     if fresh.error:
         raise InvalidInput(fresh.error)
@@ -5816,8 +5835,9 @@ def calendar_view(
     moment = (now or datetime.now(UTC)).astimezone(zone)
     legend = course_colours(source, drawn_courses(subscription))
     colours = {name.casefold(): index for name, index in legend}
+    # The sessions a student may move (D281: today's past ones too, while not reported).
     upcoming = (
-        {session_id(x) for x in source.sessions}
+        {session_id(x) for x in source.sessions + source.history}
         if isinstance(source, PlanReport) and source.settings.engine == "assistant"
         else set()
     )
@@ -5844,7 +5864,9 @@ def calendar_view(
             item["started"] = started
             item["done"] = _local(item["until"], zone) <= moment
             item["reported"] = subscription.outcomes.get(item["id"])
-            item["movable"] = not started and item["id"] in upcoming
+            # D281: one of today that started, not reported yet, moves like one to come.
+            today_unsaid = not item["reported"] and _local(item["at"], zone).date() == moment.date()
+            item["movable"] = item["id"] in upcoming and (not started or today_unsaid)
     studies = [item for item in week["items"] if item["kind"] == "study"]
     points = session_points(studies, subscription.outcomes, proofs)
     for item in studies:

@@ -4712,4 +4712,5 @@ MESSAGES: dict[str, str] = {
     "Your week, your map, rewards and cards to share": "Tu semana, tu mapa, las recompensas y tarjetas para compartir",
     "Your cards, and games to play with them": "Tus tarjetas, y juegos para jugar con ellas",
     "When each card comes back": "Cuándo vuelve cada tarjeta",
+    "you have already said how this session went; it stays where it was": "ya dijiste cómo fue esta sesión; se queda donde estaba",
 }

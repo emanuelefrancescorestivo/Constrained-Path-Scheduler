@@ -10421,3 +10421,19 @@ one place, Focus shorter, and at most one explaining sentence on each screen.
 **Checked.** Before and after screenshots in Chromium of Today, Progress and its tabs, Flashcards, Games, Focus
 (idle and running), You and Community, at 393 px and 1280 px, from `cps demo`. No page scrolls sideways.
 
+## D281. A session of today moves even once its time has come (2026-12-17)
+
+The owner, with the calendar's sheet of a self-test planned at 19:00 and opened at 19:44: "i can't move the
+planned study session to when i prefer in the day?". A session that had started could only be reported, so a
+student who had not studied at its time could not put it later that evening.
+
+**Chosen.** A session of today that has started, or even ended, and whose outcome the student has not given
+moves like one to come, by its sheet's "Move it" or by dragging it on the calendar. It did not happen at its
+time, so it leaves the plan's past: the plan does not count it as done there, and the memory model does not
+take it as studied then. It is studied at the new time, which stays where it was put, as any moved session.
+
+**Rejected.**
+- Moving a session already reported: what the student said of it is kept, so it stays.
+- Moving a session of an earlier day: it is reported instead; a skip plans it again, and a day long gone has
+  nothing to move into.
+

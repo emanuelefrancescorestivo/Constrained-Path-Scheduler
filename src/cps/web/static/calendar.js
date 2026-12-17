@@ -1098,16 +1098,27 @@ export class Calendar {
     const backdrop = sheet ? h("div", { class: "backdrop" }) : null;
     if (backdrop) document.body.append(backdrop);
     document.body.append(node);
+    // AUDIT 200: placed again whenever it grows (a fold opened, "Move it"), so its
+    // bottom never leaves the screen; placed once, a fold opened near the bottom ran
+    // past it and its button could not be reached.
+    let watch = null;
     if (!sheet && anchor) {
-      const rect = anchor.getBoundingClientRect();
-      const width = node.offsetWidth;
-      const heightPx = node.offsetHeight;
-      let left = rect.right + 8;
-      if (left + width > window.innerWidth - 8) left = rect.left - width - 8;
-      if (left < 8) left = Math.min(Math.max(rect.left, 8), window.innerWidth - width - 8);
-      const top = Math.min(Math.max(rect.top, 8), window.innerHeight - heightPx - 8);
-      node.style.left = `${left}px`;
-      node.style.top = `${top}px`;
+      const place = () => {
+        const rect = anchor.getBoundingClientRect();
+        const width = node.offsetWidth;
+        const heightPx = node.offsetHeight;
+        let left = rect.right + 8;
+        if (left + width > window.innerWidth - 8) left = rect.left - width - 8;
+        if (left < 8) left = Math.min(Math.max(rect.left, 8), window.innerWidth - width - 8);
+        const top = Math.max(Math.min(Math.max(rect.top, 8), window.innerHeight - heightPx - 8), 8);
+        node.style.left = `${left}px`;
+        node.style.top = `${top}px`;
+      };
+      place();
+      if ("ResizeObserver" in window) {
+        watch = new ResizeObserver(place);
+        watch.observe(node);
+      }
     }
     const keys = (event) => {
       if (event.key === "Escape") {
@@ -1127,6 +1138,7 @@ export class Calendar {
       cleanup: () => {
         document.removeEventListener("keydown", keys);
         document.removeEventListener("pointerdown", outside);
+        if (watch) watch.disconnect();
       },
     };
     const focus = node.querySelector("input, button");

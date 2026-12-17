@@ -853,12 +853,21 @@ def test_a_move_the_plan_cannot_take_is_refused_with_the_reason(web, planned):
 def test_a_session_is_reported_from_the_calendar(web, planned, clock):
     item = _movable(web, planned)
     clock.now = datetime.fromisoformat(item["at"]).astimezone(UTC) + timedelta(minutes=10)
+    # D281: started and not reported yet, it can still be moved later that day.
+    data = web.get(f"/p/{planned}/calendar.json?start=2026-09-29&days=7").json()
+    begun = next(i for i in data["items"] if i.get("id") == item["id"])
+    assert begun["started"] and not begun["reported"] and begun["movable"]
     answer = web.post(f"/p/{planned}/sessions/{item['id']}/report", json={"outcome": "done"})
     assert answer.status_code == 200
     reported = next(i for i in answer.json()["items"] if i.get("id") == item["id"])
     assert reported["reported"] == "done" and reported["started"] and not reported["movable"]
     refused = web.post(f"/p/{planned}/sessions/{item['id']}/move", json={"to": "2026-10-04T10:00"})
-    assert refused.status_code == 400 and "already started" in refused.json()["message"]
+    assert refused.status_code == 400 and "already said how this session went" in refused.json()["message"]
+    # AUDIT 200: the sheet is placed again as it grows ("Move it" opened), its button kept on screen.
+    script = (Path(__file__).resolve().parent.parent / "src/cps/web/static/calendar.js").read_text(
+        encoding="utf-8"
+    )
+    assert "watch = new ResizeObserver(place);" in script and "if (watch) watch.disconnect();" in script
 
 
 def _widgets(web, token: str, *keys: str) -> None:
