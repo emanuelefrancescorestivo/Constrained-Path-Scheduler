@@ -40,5 +40,6 @@ def test_one_reading_gives_the_whole_class_its_plan_summary_cards_and_quizzes(ye
     assert result["days"][0] == everything  # the same day
     two_courses = {"study-plan": 2, "auto-summary": 2, "auto-cards": 2, "auto-cards-check": 2}
     assert {feature: n for feature, (n, _cost) in result["calls"].items()} == two_courses
-    # The worst case of eight calls, whoever made them; D270: the class's material by Opus 5.5.
-    assert 0.9 < result["total_cost"] < 1.1
+    # The worst case of eight calls, whoever made them; D270: the class's material by Opus 5.5; D289: twelve
+    # questions a week, the summary's cap 7000 tokens. DECISIONS.md D270 and docs/LIMITS.md quote it.
+    assert round(result["total_cost"], 3) == 1.118
