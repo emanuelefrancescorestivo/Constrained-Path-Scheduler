@@ -1162,10 +1162,13 @@ def materials_from_answer(data: dict, topics: Sequence[str]) -> list[tuple[str, 
 # --------------------------------------------------------------------------- #
 SUMMARY_POINTS = 8  # key points one summary may give
 SUMMARY_WORDS = 8  # terms one summary may define
-SUMMARY_QUIZ = 6  # D271: the questions one week's quiz may have
+# D289 (the owner, after Quiz and Mix ran out: "make more versions from the start, not a 'make more' that
+# costs more"): twelve, not D271's six. The files are read once for the summary anyway; six more questions
+# are only their words out, about 2,000 tokens more under the cap at most.
+SUMMARY_QUIZ = 12  # the questions one week's quiz may have
 SUMMARY_CURIOSITIES = 3  # D271: the curiosities one week may give
 SUMMARY_MAX_TOKENS = (
-    5000  # the answer's cap: a summary, a quiz, curiosities and low-effort thinking (a choice)
+    7000  # the answer's cap: a summary, a quiz, curiosities and low-effort thinking (a choice; 5000 for six)
 )
 
 SUMMARY_SCHEMA = {
@@ -1214,9 +1217,11 @@ def summary_prompt(materials: str, language: str, course: str, week: str) -> tup
         "sentence of at most 200 characters, in the order the files teach them: definitions, results, "
         f"methods, formulas. 'words': at most {SUMMARY_WORDS} terms the week defines, each with its "
         f"meaning in at most 160 characters. 'quiz': at most {SUMMARY_QUIZ} multiple-choice questions on the "
-        "week's main ideas, each with exactly four 'options' of at most 160 characters, one of them right "
-        "('answer' is its index, from 0) and three that a student who half-learnt the week could pick, "
-        "each plainly wrong by the files; 'why' says in one sentence why the right one is right. "
+        "week's main ideas, each on a point of its own, no two asking the same thing, each with exactly four "
+        "'options' of at most 160 characters that each read on their own (never 'all of the above' or "
+        "'both'), one of them right ('answer' is its index, from 0) and three that a student who half-learnt "
+        "the week could pick, each plainly wrong by the files; 'why' says in one sentence why the right one "
+        "is right. "
         f"'curiosities': at most {SUMMARY_CURIOSITIES} things in the files that make the week memorable (a "
         "striking result, a counter-intuitive example, a piece of history they tell), each one sentence of "
         "at most 200 characters; none if the files have none. Write each formula in LaTeX between $ signs. "

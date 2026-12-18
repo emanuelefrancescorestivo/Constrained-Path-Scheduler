@@ -10237,9 +10237,9 @@ perché i costi sarebbero contenuti comunque dal fatto che ne creiamo una volta 
 **Chosen.** What is made once for a class from a week's files on Moodle (D260, D263), the week's summary and its
 cards with their check, is written by `ai.CLASS_MODEL` (Opus 5.5), or by the model `CPS_AI_CLASS_MODEL` names. A
 card written for one student from their own notes keeps Sonnet (D248). `python benchmarks/class_pipeline.py` prints,
-under its worst case (two characters a token, every answer at its cap): at most 1.037 $ for a class's two
-course-weeks, 0.519 $ a course-week whatever the class's size, against 0.262 $ with Sonnet; a month of a class of 6
-courses at most 13.48 $, against 6.81 $.
+under its worst case (two characters a token, every answer at its cap): since D289's twelve questions a week, at most
+1.118 $ for a class's two course-weeks, 0.559 $ a course-week whatever the class's size, against 0.282 $ with Sonnet;
+a month of a class of 6 courses at most 14.53 $, against 7.33 $.
 
 **Rejected.** Opus for every student's own cards: paid once a student, not once a class.
 
@@ -10596,4 +10596,20 @@ cannot be read. The sky's own accent, which follows the hour, holds the same flo
 and icons on the white page, where a bright yellow, teal or green falls to 2:1 and vanishes. Tinting the page
 to the opposite of each accent (yellow on blue): luminance is what reading needs, and the theme stays the
 student's choice.
+
+
+## D289. Twelve questions a week, made once (2026-12-18)
+
+The owner, after Quiz and Mix ran out: rather than a "make more" a student taps, which would cost more, make
+more versions from the start. AUDIT 201 already gave every question in turn; a week still had at most six.
+
+**Chosen.** The call that reads a week's files for the class's summary (D260, D270) writes up to twelve questions,
+not six, each on a point of its own, no two asking the same thing, each answer reading on its own (so Mix can play
+it as true or false). The answer's cap goes from 5000 tokens to 7000. `benchmarks/class_pipeline.py`'s worst case
+(every answer at its cap): 0.559 $ a course-week for the whole class by Opus 5.5, from 0.519 $; 14.53 $ a month for
+a class of 6 courses, from 13.48 $; with Sonnet 0.282 $ and 7.33 $. Weeks already made keep their six.
+
+**Rejected.** Rewording the questions later with a cheaper model: without the files it cannot check that a
+reworded question keeps its right answer, and a wrong one teaches something false; the files' reading, the costly
+part, is paid once already. Making the weeks already done again: a whole call each, for six questions.
 

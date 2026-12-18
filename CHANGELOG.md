@@ -4,6 +4,8 @@
 
 ### Added
 
+- A week's quiz from its files has up to twelve questions, not six, each on a point of its own, made once for the
+  class (DECISIONS.md D289).
 - Who reacted to a post, as on Strava: three faces and a name under it, everyone with their reaction on its page,
   never someone across a block (DECISIONS.md D287).
 - Every accent keeps 7:1 text and button labels in every light and dark theme, as amber on the evening sky; blue

@@ -18,7 +18,7 @@ the same commit.
   every classmate with the same files (D263); within half the month's AI cap. Tried with fake models only.
 - One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
   as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`
-  uses stand-in models and the demo's Moodle, so its 8 calls and 1.037 $ (by Opus 5.5, D270) are the pipeline's worst
+  uses stand-in models and the demo's Moodle, so its 8 calls and 1.118 $ (by Opus 5.5, D270, D289) are the pipeline's worst
   case under an assumed two characters a token, not a bill. A class of 6 courses can need more than the month's
   share of the default cap; what the cap stopped waits for the next month.
 - Lighter pages (D279): measured in bytes (`benchmarks/page_weight.py`); the time a phone takes was measured on a

@@ -179,7 +179,7 @@ written into cards by Claude and checked card by card, within `CPS_AI_MONTHLY_CA
 (10 files). Since D248 the cards' model is Sonnet 5.5, at most 0.46 USD a file (Opus 5.5 with
 premium, 0.93): on the demo, set `CPS_AI_CARDS_MODEL` and `CPS_AI_CARDS_PREMIUM_MODEL` to
 `claude-haiku-5-5` (at most 0.023 USD a file, `benchmarks/syllabus_cost.py`). Since D270 what is made
-once for a class from its files on Moodle is written by Opus 5.5 (`CPS_AI_CLASS_MODEL`, at most 0.519 USD
+once for a class from its files on Moodle is written by Opus 5.5 (`CPS_AI_CLASS_MODEL`, at most 0.559 USD
 a course-week, `benchmarks/class_pipeline.py`): set it to `claude-haiku-5-5` too on the demo. Without the
 key, the rules read the notes, as before.
 
