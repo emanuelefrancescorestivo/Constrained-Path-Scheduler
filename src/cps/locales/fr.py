@@ -5279,4 +5279,13 @@ MESSAGES: dict[str, str] = {
     "Spark tells you more": "Spark te prévient davantage",
     "When a friend studies, someone reacts or asks to follow you, your streak is about to end, or new material is ready. Each kind can be turned off, and never at night.": "Quand un ami étudie, que quelqu'un réagit ou demande à te suivre, que ta série va s'arrêter, ou qu'un nouveau matériel est prêt. Chaque type peut être coupé, et jamais la nuit.",
     "Choose what you hear": "Choisis ce que tu reçois",
+    "Your path to the exam": "Ton chemin vers l'examen",
+    "Following the plan, you reach the exam on {date} recalling about {planned} % of this course. Stopping today, about {stopped} %.": "En suivant le plan, tu arrives à l'examen du {date} en te souvenant d'environ {planned} % de ce cours. En t'arrêtant aujourd'hui, d'environ {stopped} %.",
+    "Recall at the exam: about {stopped} % stopping today, about {planned} % after the {n} sessions planned.": "Souvenir à l'examen : environ {stopped} % en t'arrêtant aujourd'hui, environ {planned} % après les {n} séances prévues.",
+    "At the exam": "À l'examen",
+    "You'd recall about {n} % as it starts.": "Au début, tu te souviendrais d'environ {n} %.",
+    "And {n} more session before the exam.": "Et encore {n} séance avant l'examen.",
+    "And {n} more sessions before the exam.": "Et encore {n} séances avant l'examen.",
+    "Our forecasts for you so far: we expected you to recall {predicted} % in your self-tests, and you recalled {recalled} % ({n} answers).": "Nos prévisions pour toi jusqu'ici : nous attendions que tu te souviennes de {predicted} % dans tes auto-tests, et tu t'es souvenu de {recalled} % ({n} réponses).",
+    "Estimates of the memory model (FSRS) from what you reported; they move with every answer.": "Estimations du modèle de mémoire (FSRS) à partir de ce que tu as indiqué ; elles bougent à chaque réponse.",
 }
