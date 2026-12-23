@@ -11161,3 +11161,36 @@ island. The picture an installed app opens on has the ground of the plan's look.
 the foot (bugs 313800, 301994, 336512). A picture of the sky in the band: the phone takes one colour. A dark band over the
 maps by day: whether iOS then writes the clock in white is not known here, so in the light the maps' night begins with a
 short dusk under a light band; in the dark it goes on behind the clock.
+
+## D316. A file goes to its own class, however its teacher names it (2026-12-23)
+
+The owner: "tell me what I have to give you here so that you can run a test with my own Moodle materials". Trying the
+reading on made-up courses first showed what it could not do (AUDIT 231, 232): on the commonest French course, a lecture
+and a tutorial a week, "CM1" went to no week and "TD 12" to the sixth.
+
+**Chosen.**
+- **A number wherever it stands in the name**, by the words teachers use in the languages the app reads: "CM1", "Slides
+  séance 4", "2026_CM3_Convexite", "Corrigé TD 3", "Foglio 3", "Blatt 4", "lec07_slides", "HW 5". Not a length, a date,
+  a layout or several at once ("cours 2 h", "TD 12/10", "slides 4 per page", "Revision sheet 1-4").
+- **Each kind counts its own classes.** The timetable says which classes practise and which are labs
+  (`calendar_io.class_kind`): "TD 3" is the third tutorial, "TP 2" the second lab, "Cours 3" the third lecture. Every
+  class counts where the timetable does not say, or where the numbers run past those of their kind ("Séance 24" of twelve
+  lectures and twelve tutorials). A pasted program's "Lecture 5" is counted the same way.
+- **A class or a week, whichever the list is as long as** (`syllabus.paced`): twelve sets of slides over twelve weeks of
+  two classes are one a week. Numbers that reach under 70 % of either are chapters, an order (D213's rule 3 asked for
+  half of every class held, tutorials among them).
+- **Chapters keep their order beside the rest:** "Chapitre 3" is spread over the weeks (D212) while the tutorials go to
+  their days; a tutorial with its chapter's number stays with the chapter. Sections that hold a numbered list are kinds of
+  file, not steps of the course; numbers that start again in every section number nothing.
+- **A topic says what it is about** when its file is only numbered: "Lecture 2 · Linear maps", from the section it is in,
+  else from its first heading or the line that opens it.
+- A course the rules had planned is read again once, on its daily look. One the model planned stays until its files
+  change or the student reads it again: making it again would ask the model again.
+
+**Rejected.** Asking the model where each file goes: a student without AI has the rules only, and the model is given the
+files week by week, as the rules place them. Asking the student how their teacher numbers: the files say it (D213).
+A number before the day a file was put on Moodle: where a teacher uploads as the course goes, D213's order stays.
+
+**Disclosed.** Tried on made-up courses of seven countries (`tests/test_generality.py`), not yet on a real one. 70 %, and
+85 % of the numbers with a class of their kind, are choices. A course whose timetable names no kinds and whose lists are
+half as long as its classes is read by the week.

@@ -316,10 +316,14 @@ the same commit.
   Haiku (`benchmarks/syllabus_cost.py`). The privacy page's lines were approved by the owner on 2026-12-11 (C2). Checked
   in Chromium only, at phone size and 1280 px, light and dark.
 - The backbone (D213): a file goes in the week it was put on Moodle when the course's files went up over three
-  of its weeks or more, a weekend's for the week after; a lecture's number is a class when the numbers keep up
-  with half the classes held. These are choices, tried on a Moodle written for the tests from the owner's
-  screenshots, not on their real course: a teacher who uploads a week ahead puts files a week early. Checked in
-  Chromium only, at 1440 × 900 and phone size, light and dark.
+  of its weeks or more, a weekend's for the week after. These are choices, tried on a Moodle written for the
+  tests from the owner's screenshots, not on their real course: a teacher who uploads a week ahead puts files a
+  week early. Checked in Chromium only, at 1440 × 900 and phone size, light and dark.
+- A file's number (D316): it is counted on the timetable's classes of its kind when the numbers reach 70 % of them, or
+  of the weeks; tried on made-up courses of seven countries, not on a real one. A timetable that names its classes in
+  words the app does not know has them all counted together; a word it does not know leaves a file for the whole
+  course, where the student can move it. A course the model planned before keeps its weeks until its files change or it
+  is read again.
 - Reading Moodle in a queue (D215): the owner's 502 on "Plan all my courses" was on the demo's free host, not
   reproduced here; whether memory or time stopped it is in the host's logs, the owner's. One reader per process
   makes a student wait behind another's courses; the queue is lost on a restart, its courses then said stopped.
@@ -559,7 +563,7 @@ the same commit.
   from Moodle (a computer's step), a teacher's site or a shared document read from its address. Tried on
   the owner's six course pages, one teacher's site and one reading list (not in the repository); Moodle 3's
   markup was not tried on a real page. Moodle is not signed in to: the files open there with the student's
-  own sign-in, and only names and addresses are kept. A tutorial goes with the lecture of its number.
+  own sign-in, and only names and addresses are kept.
   Checked in Chromium only, at 1280 px and phone size, light and dark.
 - Busy times in Settings (D173): the same name and hours on several days are one card; checked in Chromium
   only, at 1280 px and phone size.

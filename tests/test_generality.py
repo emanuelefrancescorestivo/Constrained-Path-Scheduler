@@ -9,7 +9,7 @@ was found this way.
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -997,3 +997,366 @@ def test_a_moodle_subsection_is_read_where_it_sits(shape):
     )
     assert reading.in_order is in_order
     assert [(m.title, m.step, m.week) for m in reading.items] == expected
+
+
+# D316: where each file goes when its name is all there is: how teachers of several countries name them,
+# on timetables that say which classes teach and which practise, and on some that do not. A week is a
+# teaching week, from 1; "course" is the whole course.
+def _files(name: str, last: int, first: int = 1) -> list[str]:
+    return [name.format(n) for n in range(first, last + 1)]
+
+
+IN_DECEMBER, IN_WEEK_TWO = datetime(2026, 12, 18, 9, tzinfo=UTC), datetime(2026, 10, 7, 9, tzinfo=UTC)
+FILE_SHAPES = {
+    # The commonest French course: a CM and a TD a week, their files numbered. The third TD is the third
+    # tutorial, not the third class.
+    "France, a CM and a TD a week": (
+        [("Algèbre linéaire - CM", 0, 1, 1), ("Algèbre linéaire - TD", 2, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("Généralités", ["Syllabus"]),
+            ("Cours magistraux", _files("CM{}", 12)),
+            ("Travaux dirigés", ["TD1", "Corrigé TD1", *_files("TD {}", 12, 2), "Consignes"]),
+        ],
+        {"Syllabus": "course", "CM1": 1, "CM7": 7, "CM12": 12, "TD1": 1, "Corrigé TD1": 1, "TD 12": 12}
+        | {"Consignes": "course"},
+    ),
+    # The same course in its second week, the first three lectures put there: not the first three classes.
+    "France, early in the term": (
+        [
+            ("Algèbre linéaire, Grp: CM ., Salle: 1", 0, 1, 1),
+            ("Algèbre linéaire, Grp: TD ., Salle: 2", 2, 1, 1),
+        ],
+        IN_WEEK_TWO,
+        [("Général", []), ("Cours", _files("Cours {}", 3)), ("TD", _files("Feuille {}", 2))],
+        {"Cours 1": 1, "Cours 2": 2, "Cours 3": 3, "Feuille 1": 1, "Feuille 2": 2},
+    ),
+    # Files dropped on Moodle keep their own names.
+    "France, files as they were named": (
+        [("Convexité - CM", 0, 1, 1), ("Convexité - TD", 2, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("Général", []),
+            (
+                "Documents",
+                ["2026_CM1_Intro", "Slides séance 4", "Convexite-Cours3-v2", "CM11bis", "cours_2h_methode"],
+            ),
+            ("Exercices", ["Feuille d'exercices n°5", "TD3_corrige", "TD10.pdf", "Exercices en 2 pages"]),
+        ],
+        {"2026_CM1_Intro": 1, "Slides séance 4": 4, "Convexite-Cours3-v2": 3, "CM11bis": 11}
+        | {"cours_2h_methode": "course", "Exercices en 2 pages": "course"}
+        | {"Feuille d'exercices n°5": 5, "TD3_corrige": 3, "TD10.pdf": 10},
+    ),
+    # Sessions numbered through lectures and tutorials alike: the fifth is the fifth class.
+    "France, sessions of every kind": (
+        [("Anglais - CM", 0, 1, 1), ("Anglais - TD", 2, 1, 1)],
+        IN_DECEMBER,
+        [("Général", []), ("Séances", _files("Séance {}", 24))],
+        {"Séance 1": 1, "Séance 5": 3, "Séance 24": 12},
+    ),
+    # Six chapters over twelve weeks beside twelve tutorials: the chapters are the course's order.
+    "France, chapters and tutorials": (
+        [("Topologie - CM", 0, 1, 1), ("Topologie - TD", 2, 1, 1)],
+        IN_DECEMBER,
+        [("Général", []), ("Cours", _files("Chapitre {} : un titre", 6)), ("TD", _files("TD {}", 12))],
+        {"Chapitre 1 : un titre": 1, "Chapitre 2 : un titre": 3, "Chapitre 6 : un titre": 11, "TD 5": 5},
+    ),
+    # A section per chapter, its tutorial numbered and its lecture not: the lecture goes where its
+    # tutorial does.
+    "France, a section per chapter": (
+        [("Topologie - CM", 0, 1, 1), ("Topologie - TD", 2, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("Général", ["Bibliographie"]),
+            *((f"Chapitre {n} : un titre", [f"Cours du chapitre {n}", f"TD {n}"]) for n in range(1, 7)),
+        ],
+        {"Cours du chapitre 1": 1, "TD 1": 1, "Cours du chapitre 4": 7, "TD 4": 7, "Bibliographie": "course"},
+    ),
+    # Two lectures a week and an exercise class, in Italy.
+    "Italy, two lectures a week": (
+        [
+            ("Lezione di Fisica 1", 0, 1, 1),
+            ("Lezione di Fisica 1", 1, 1, 1),
+            ("Esercitazione di Fisica 1", 3, 1, 1),
+        ],
+        IN_DECEMBER,
+        [
+            ("Introduzione", ["Programma del corso"]),
+            ("Lezioni", [*_files("Lezione {}", 23), "Slide lezione 24"]),
+            ("Esercitazioni", [*_files("Foglio {}", 11), "Soluzioni foglio 12"]),
+        ],
+        {"Lezione 1": 1, "Lezione 2": 1, "Lezione 9": 5, "Slide lezione 24": 12}
+        | {"Foglio 3": 3, "Soluzioni foglio 12": 12, "Programma del corso": "course"},
+    ),
+    # In Germany the exercise class starts in the second week, and so does its first sheet.
+    "Germany, exercises from the second week": (
+        [("Analysis I (Vorlesung)", 0, 1, 1), ("Analysis I (Übung)", 3, 2, 1)],
+        IN_DECEMBER,
+        [
+            ("Allgemeines", ["Modulhandbuch"]),
+            ("Folien", _files("Vorlesungsfolien {}", 2) + _files("Folien VL {}", 12, 3)),
+            ("Übungen", [*_files("Blatt {}", 10), "Lösung Blatt 11"]),
+        ],
+        {"Folien VL 3": 3, "Folien VL 12": 12, "Blatt 1": 2, "Blatt 10": 11, "Lösung Blatt 11": 12},
+    ),
+    # A timetable that names no kind of class: the numbers run as the weeks do, or as the classes.
+    "United Kingdom, a set of slides a week": (
+        [("Probability", 0, 1, 1), ("Probability", 3, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("General", []),
+            ("Lectures", _files("Lecture slides {}", 12)),
+            ("Problem sheets", _files("Sheet {}", 12)),
+        ],
+        {"Lecture slides 1": 1, "Lecture slides 2": 2, "Lecture slides 12": 12, "Sheet 9": 9},
+    ),
+    "United Kingdom, a set of slides a class": (
+        [("Probability", 0, 1, 1), ("Probability", 3, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("General", []),
+            ("Lectures", _files("Lecture {}", 24)),
+            ("Problem sheets", _files("Problem sheet {}", 11)),
+        ],
+        {"Lecture 1": 1, "Lecture 2": 1, "Lecture 24": 12, "Problem sheet 2": 2, "Problem sheet 11": 11},
+    ),
+    "United States, three lectures a week and homework": (
+        [("CS 101 Lecture", 0, 1, 1), ("CS 101 Lecture", 2, 1, 1), ("CS 101 Lecture", 4, 1, 1)],
+        IN_DECEMBER,
+        [("Overview", []), ("Slides", _files("lec{:02d}_slides", 36)), ("Homework", _files("HW {}", 12))],
+        {"lec01_slides": 1, "lec04_slides": 2, "lec36_slides": 12, "HW 1": 1, "HW 8": 8},
+    ),
+    # A lab every other week, in Spain: the third practical is the third lab, in the sixth week.
+    "Spain, a lab every other week": (
+        [("Química - Clase", 0, 1, 1), ("Química - Laboratorio", 3, 2, 2)],
+        IN_DECEMBER,
+        [
+            ("General", ["Guía docente"]),
+            ("Teoría", _files("Tema {}", 4)),
+            ("Laboratorio", _files("Práctica {}", 6)),
+        ],
+        {"Tema 1": 1, "Tema 2": 4, "Tema 4": 10, "Práctica 1": 2, "Práctica 3": 6, "Práctica 6": 12},
+    ),
+    # Lectures numbered afresh in every module, all in one section: the modules are the order.
+    "United Kingdom, lectures that start again": (
+        [("Ethics Lecture", 0, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("General", []),
+            ("Lectures", [f"Module {m} - Lecture {n}" for m in range(1, 5) for n in (1, 2, 3)]),
+        ],
+        {"Module 1 - Lecture 3": 1, "Module 2 - Lecture 1": 4, "Module 4 - Lecture 2": 10},
+    ),
+    # Slides numbered afresh in every section number nothing of the course: its order stands.
+    "Netherlands, numbers that start again": (
+        [("Statistiek hoorcollege", 0, 1, 1), ("Statistiek werkcollege", 2, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("Algemeen", []),
+            *(
+                (name, ["Slides 1", "Slides 2"])
+                for name in ("Kansrekening", "Schatten", "Toetsen", "Regressie")
+            ),
+        ],
+        {},
+    ),
+}
+
+
+# D316: what a file's name says by itself, in its section: the week, the number of its class and the series
+# that number counts in, the chapter. Nothing where a number is a length, a year, a page or several at once.
+FILE_NAMES = [
+    ("Cours 1 - Introduction à la programmation", "Cours", None, 1, "lecture", None),
+    ("CM5&6", "Documents", None, 5, "lecture", None),
+    ("Poly de cours 2026", "Documents", None, None, None, None),
+    ("Planning 2026-2027", "Documents", None, None, None, None),
+    ("DM1", "Documents", None, None, None, None),
+    ("Groupe 3 - TD 4", "TD", None, 4, "practice", None),
+    ("TD groupe 3", "TD", None, None, None, None),
+    ("TD Gr. 2 - Feuille 5", "TD", None, 5, "practice", None),
+    ("Slides (1/2)", "Cours", None, None, None, None),
+    ("Cours 1/12", "Documents", None, None, None, None),
+    ("Chap. 2 : Séries", "Cours", None, None, None, 2),
+    ("Ch1_Intro", "Cours", None, None, None, 1),
+    ("Semaine 3 : TD", "Documents", 3, None, None, None),
+    ("Lecture 10 and 11", "Lectures", None, 10, "lecture", None),
+    ("Slide 05 - Reti", "Lezioni", None, 5, "lecture", None),
+    ("Esercizi cap. 3", "Esercizi", None, None, None, 3),
+    ("Homework 3 solutions", "Homework", None, 3, "homework", None),
+    ("Assignment 2", "Homework", None, None, None, None),
+    ("Slides week 4", "Slides", 4, None, None, None),
+    ("TD semaine 5", "TD", 5, None, None, None),
+    ("Week4_slides", "Slides", 4, None, None, None),
+    ("Materiale settimana 3", "Materiali", 3, None, None, None),
+    ("Lab 3", "Labs", None, 3, "lab", None),
+    ("TP noté 2", "TP", None, None, None, None),
+    ("Notes 3", "Lectures", None, 3, "lecture", None),
+    ("PC 3 énoncé", "Petites classes", None, 3, "practice", None),
+    ("Amphi 4", "Documents", None, 4, "lecture", None),
+    ("Bloc 2 - Réseaux", "Documents", None, None, None, 2),
+    ("Dispensa 3", "Materiale", None, 3, "lecture", None),
+    ("Scheda 4", "Esercitazioni", None, 4, "practice", None),
+    ("Aufgabenblatt 3", "Übungen", None, 3, "practice", None),
+    ("Arbeitsblatt 7", "Materialien", None, 7, "practice", None),
+    ("Tutorium 3", "Tutorien", None, 3, "practice", None),
+    ("Werkgroep 3", "Werkgroepen", None, 3, "practice", None),
+    ("Sesión 3", "Teoría", None, 3, "lecture", None),
+    ("Seminario 3", "Seminarios", None, 3, "practice", None),
+    ("Problem class 3", "Classes", None, 3, "practice", None),
+    ("Example sheet 3", "Example sheets", None, 3, "practice", None),
+    ("Module 3 slides", "Slides", None, None, None, 3),
+    ("Module 2 - Lecture 1", "Lectures", None, 1, "lecture", 2),
+    ("CM3 partie 2", "Cours", None, 3, "lecture", None),
+    ("Partie 2 : Convexité", "Cours", None, None, None, 2),
+    ("Slides part 2", "Rings", None, None, None, None),
+    ("Chapitre III – Groupes", "Cours", None, None, None, 3),
+    ("Algèbre II", "Cours", None, None, None, None),
+    ("2. TD Logique", "Documents", None, 2, "practice", None),
+    ("01_Introduction", "Slides", None, 1, "lecture", None),
+    ("02-Convexite", "TD", None, 2, "practice", None),
+    ("3 laws of motion", "Slides", None, None, None, None),
+    ("Lecture_notes_3", "Notes", None, 3, "lecture", None),
+    ("Séances 5 et 6", "Cours", None, 5, "lecture", None),
+    ("Cours 2 h de méthode", "Cours", None, None, None, None),
+    ("slides 4 par page", "Cours", None, None, None, None),
+    ("Lecture 3 (2 slides per page)", "Slides", None, 3, "lecture", None),
+    ("Revision sheet 1-4", "Additional material", None, None, None, None),
+    ("TD3bis", "TD", None, 3, "practice", None),
+    ("Econ_AI_03", "Slides", None, 3, "lecture", None),
+    ("tut-03-sol", "Tutorials", None, 3, "practice", None),
+    ("3. Compactness SOLVED", "Tutorials", None, 3, "practice", None),
+    ("L3. Compactness", "Lectures", None, 3, "lecture", None),
+    ("Lecture: Generative AI and Agentic Coding Tools", "Lectures and tutorials", None, None, None, None),
+    ("Lec 7.pdf", "Slides", None, 7, "lecture", None),
+    ("TP2 : Réseaux de neurones", "TP", None, 2, "lab", None),
+    ("Vorlesung 5 Eigenwerte", "Vorlesungen", None, 5, "lecture", None),
+    ("Lezione 5 (12/10/2026)", "Lezioni", None, 5, "lecture", None),
+    ("Corrigé du TD n° 4", "TD", None, 4, "practice", None),
+    ("Feuille d'exercices 3", "Exercices", None, 3, "practice", None),
+    ("HC5", "Colleges", None, 5, "lecture", None),
+    ("2 exemples corrigés", "TD", None, None, None, None),
+    ("10 conseils pour réussir", "Documents", None, None, None, None),
+    ("Cours_TD_Python", "Documents", None, None, None, None),
+    ("ML_Lecture_7_SVM.pdf", "Documents", None, 7, "lecture", None),
+    ("Algebre1_CM3", "Documents", None, 3, "lecture", None),
+    ("L3_Info_CM2", "Documents", None, 2, "lecture", None),
+    ("Statistiques 2 - Cours 4", "Documents", None, 4, "lecture", None),
+    ("Physique 3", "Documents", None, None, None, None),
+]
+
+
+@pytest.mark.parametrize(("name", "section", "week", "lecture", "series", "part"), FILE_NAMES)
+def test_a_file_s_name_says_its_class(name, section, week, lecture, series, part):
+    from cps import coursepages
+
+    item = coursepages._placed(coursepages.Material(name, "https://x.example"), [section], numbered=True)
+    counted = item.series if item.lecture is not None else None
+    assert (item.week, item.lecture, counted, item.part) == (week, lecture, series, part)
+
+
+def _where_files_go(classes, now, sections, course: str) -> list[tuple[str, object]]:
+    """Each file's teaching week or shelf, the course read from a Moodle that names it so."""
+    zone, first = ZoneInfo("Europe/Paris"), date(2026, 9, 28)
+    cal = Calendar()
+    cal.add("prodid", "-//test//files//EN")
+    cal.add("version", "2.0")
+    for i, (title, weekday, begins, every) in enumerate(classes):
+        event = Event()
+        begin = datetime.combine(first + timedelta(weeks=begins - 1, days=weekday), time(10), tzinfo=zone)
+        event.add("summary", title)
+        event.add("dtstart", begin)
+        event.add("dtend", begin + timedelta(hours=2))
+        event.add("rrule", {"freq": "weekly", "interval": every, "count": (12 - begins) // every + 1})
+        event.add("uid", f"class-{i}@test")
+        cal.add_component(event)
+    sub = service.new_subscription(
+        subjects=[service.SubjectSpec(course, date(2027, 1, 20), familiarity=3)],
+        start=now.date(),
+        tz=str(zone),
+        ics=cal.to_ical(),
+        tasks=[],
+        preferences=service.DEFAULT_PREFERENCES,
+        now=now,
+    )
+    from cps import coursepages
+
+    site = "https://moodle.example.edu"
+    found = [
+        (
+            name,
+            n,
+            [(f, f"{site}/mod/resource/view.php?id={100 * n + i}", "resource", 0) for i, f in enumerate(fs)],
+        )
+        for n, (name, fs) in enumerate(sections)
+    ]
+    items = coursepages.sections(course, site, 1, found).items
+    places, _how = service._material_places(sub, course, items, now=now)
+    mondays = [m.isoformat() for m in service._teaching(sub, course)[0]]
+    assert len(mondays) == 12
+    return [
+        (i.title, mondays.index(p) + 1 if p in mondays else p) for i, p in zip(items, places, strict=True)
+    ]
+
+
+@pytest.mark.parametrize("shape", FILE_SHAPES)
+def test_a_file_goes_to_its_class_by_the_way_its_teacher_names_it(shape):
+    classes, now, sections, expected = FILE_SHAPES[shape]
+    found = _where_files_go(classes, now, sections, course_of(classes[0][0]))
+    if expected:
+        placed = dict(found)
+        assert {name: placed[name] for name in expected} == expected
+    else:  # a section after the other, over the course's weeks
+        assert [week for _name, week in found] == [1, 1, 4, 4, 7, 7, 10, 10]
+
+
+# D316: a file whose name only numbers it, and what it is about: of its section, else as it opens.
+TOPIC_NAMES = {
+    "the section's subject": (("Lecture 2", "Week 2 - Linear maps", ""), "Lecture 2 · Linear maps"),
+    "a chapter, France": (("TD 3", "Chapitre II : Groupes finis", ""), "TD 3 · Groupes finis"),
+    "a section of slides, a heading": (
+        ("CM3", "Cours magistraux", "# Séries entières"),
+        "CM3 · Séries entières",
+    ),
+    "the line that opens a PDF": (
+        ("Slides", "Documents", "Deep Learning\nLecture 5: Convolutional networks\nA. Teacher"),
+        "Slides · Convolutional networks",
+    ),
+    "Germany": (("Folien 4", "Woche 4 – Eigenwerte", ""), "Folien 4 · Eigenwerte"),
+    "Spain": (("Tema 6", "Semana 6: Valores propios", ""), "Tema 6 · Valores propios"),
+    "a name that says it": (("CM 3 : Convexité", "Chapitre 2 : Topologie", ""), "CM 3 : Convexité"),
+    "nothing says it": (("Lezione 4", "Slide delle lezioni", "Algebra lineare\n4\n"), "Lezione 4"),
+    "only the course's name": (("Lecture 1", "Lectures", "# Linear Algebra"), "Lecture 1"),
+}
+
+
+@pytest.mark.parametrize("shape", TOPIC_NAMES)
+def test_a_topic_says_what_it_is_about_when_its_file_is_only_numbered(shape):
+    from cps import studyplan
+
+    (title, section, text), expected = TOPIC_NAMES[shape]
+    read = studyplan.Read(title, "2026-10-05", text, "reading", section)
+    week = studyplan.rules_plan([("2026-10-05", 2)], [read], course="Linear Algebra")[0]
+    assert week["topics"][0]["title"] == expected
+
+
+@pytest.mark.parametrize(
+    ("title", "kind"),
+    [
+        ("Algebra 3, Grp: CM ., Salle: Salle 4", ""),
+        ("Algebra 3, Grp: TD ., Salle: Salle 4", "practice"),
+        ("Mathématiques - TD - Salle B204", "practice"),
+        ("Informatique - TP - Salle 2", "lab"),
+        ("Theory of Computation, Grp: TD", "practice"),  # the course's own name says nothing of the class
+        ("Lezione di Fisica 1", ""),
+        ("Esercitazione di Fisica 1", "practice"),
+        ("Analysis I (Übung)", "practice"),
+        ("Statistiek werkcollege", "practice"),
+        ("Física - Laboratorio", "lab"),
+        ("CS 101 Discussion", "practice"),
+        ("Probability", ""),
+    ],
+)
+def test_a_class_says_whether_it_teaches_or_practises(title, kind):
+    from cps.calendar_io import class_kind
+
+    assert class_kind(title) == kind

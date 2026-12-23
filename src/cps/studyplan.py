@@ -31,7 +31,7 @@ from html.parser import HTMLParser
 from urllib.parse import unquote, urlsplit
 
 from . import syllabus
-from .coursepages import folded
+from .coursepages import folded, plain_word, spaced
 
 # What is downloaded and read: notes' kinds (`notefiles`), within the limits below. A
 # course of twelve weeks of slides is usually 20 to 60 files; a video or an archive is
@@ -351,16 +351,70 @@ def headings(text: str, most: int = 3) -> list[str]:
 @dataclass(frozen=True)
 class Read:
     """One file read: what it is called, the week it is on (a Monday, or "" for the whole
-    course, or "exams"), its kind and its text."""
+    course, or "exams"), its kind, its text and the section of the course it stands in."""
 
     title: str
     week: str
     text: str
     kind: str
+    section: str = ""
+
+
+# The small words that only join a name's others, in its languages: they say nothing of its subject.
+_JOINING = frozenset(
+    word
+    for words in (
+        "the and for with from les des une aux sur pour avec dans par dei degli delle della dello del nel",
+        "nella sul sulla sulle sui sugli alla alle agli con per tra fra una uno gli los las para por sobre",
+        "der die das den dem und von zum zur mit het een van voor met",
+    )
+    for word in words.split()
+)
+_WORD = re.compile(r"\d+(?:\.\d+)*|[^\W\d_]+(?:['’][^\W\d_]+)*")
+_ENDING = re.compile(r"\.(?:pdf|pptx?|docx?|od[tp]|md|txt)$", re.IGNORECASE)
+
+
+def subject(name: str) -> str:
+    """D316: what a name is about, once what numbers it is set aside: "Linear maps" of "Week 2 - Linear maps",
+    "Convexité" of "CM 3 : Convexité"; "" when nothing else is left ("Lecture 2", "Slides séance 4")."""
+    name = _ENDING.sub("", spaced(name))
+
+    def says(word: str) -> bool:
+        last = re.split(r"['’]", word)[-1]
+        return len(last) > 2 and folded(last) not in _JOINING and not plain_word(last)
+
+    cut = 0
+    for found in _WORD.finditer(name):
+        word = found.group()
+        if word[0].isdigit() or (not says(word) and re.match(r"\s*[-–—:;·|,.)]", name[found.end() :])):
+            cut = found.end()  # "Week 2", "Slides:": what numbers it, or says only what it is
+        elif says(word):
+            break
+    rest = name[cut:].strip(" -–—:;,.·|()")
+    return rest if any(says(w) for w in _WORD.findall(rest)) else ""
+
+
+def _about(read: Read, course: str) -> str:
+    """What a file is about when its name does not say: the subject of its section, else of its first
+    heading or of the line that opens it ("Lecture 3: Convolutions"), the course's own name aside."""
+    if found := subject(read.section):
+        return found
+    opening = [" ".join(line.split()) for line in read.text[:1500].splitlines() if line.strip()][:12]
+    named = [t.title for line in opening if (t := syllabus.marked(line.lstrip("# "))) is not None]
+    for title in (*named, *headings(read.text)):
+        if (found := subject(title)) and folded(found) != folded(course) and len(found) <= 80:
+            return found
+    return ""
+
+
+def called(read: Read, course: str = "") -> str:
+    """A file as a topic: its name, with what it is about when the name only numbers it (D316)."""
+    about = "" if subject(read.title) else _about(read, course)
+    return clip(f"{read.title} · {about}", syllabus.MAX_TITLE) if about else read.title
 
 
 def rules_plan(
-    weeks: Sequence[tuple[str, int]], read: Sequence[Read], *, continued: bool = False
+    weeks: Sequence[tuple[str, int]], read: Sequence[Read], *, continued: bool = False, course: str = ""
 ) -> list[dict]:
     """A plan without the model: for each teaching week (its Monday, its number) that has
     files, the topics are the reading's titles and its first headings, and the "how" comes
@@ -379,7 +433,7 @@ def rules_plan(
         for r in here:
             if r.kind != "reading":
                 continue
-            topics.append({"title": r.title, "points": headings(r.text)[:POINTS_A_TOPIC]})
+            topics.append({"title": called(r, course), "points": headings(r.text)[:POINTS_A_TOPIC]})
         kinds = {r.kind for r in here}
         how = []
         if "reading" in kinds:
@@ -393,7 +447,7 @@ def rules_plan(
                 "monday": monday,
                 "number": number,
                 "topics": topics[:TOPICS_A_WEEK]
-                or [{"title": r.title, "points": []} for r in here][:TOPICS_A_WEEK],
+                or [{"title": called(r, course), "points": []} for r in here][:TOPICS_A_WEEK],
                 "needs": [],
                 "how": how[:HOW_A_WEEK],
             }

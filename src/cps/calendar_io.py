@@ -786,6 +786,36 @@ _SESSION_WORD = re.compile(
     r"(?<!\w)(" + "|".join(re.escape(w) for w in _SESSION_WORDS) + r")(?!\w)", re.IGNORECASE
 )
 
+# D316: which classes practise what a lecture taught, by the word their title gives, and which are labs:
+# a course's "TD 3" is its third tutorial, not its third class. A lecture says "CM", "Lecture",
+# "Vorlesung"; a title that says neither, or both, is counted with the lectures.
+_PRACTISES = re.compile(
+    r"(?<!\w)(?:t\.?d|travaux dirig[ée]s|tutorials?|tutori(?:um|en|a)|seminars?|seminari[oe]?s?|"
+    r"s[ée]minaires?|(?:ü|ue)bung(?:en)?|esercitazion[ei]|exercises?(?: class(?:es)?)?|exercices|"
+    r"werkcolleges?|discussions?|recitations?|problem class(?:es)?|problemas)(?!\w)",
+    re.IGNORECASE,
+)
+_LAB = re.compile(
+    r"(?<!\w)(?:t\.?p|travaux pratiques|labs?|laborator(?:y|ies|i|io|ios)|praktik(?:um|a)|"
+    r"practic(?:um|a|als?)|pr[áa]cticas?|workshops?)(?!\w)",
+    re.IGNORECASE,
+)
+_TEACHES = re.compile(
+    r"(?<!\w)(?:c\.?m|cours|lectures?|lessons?|lezion[ei]|vorlesung(?:en)?|vl|hoorcolleges?|clases?|"
+    r"teor[ií]a|theory)(?!\w)",
+    re.IGNORECASE,
+)
+
+
+def class_kind(title: str) -> str:
+    """What kind of class a timetable's title says it is, its course's own name set aside: "practice" (a
+    tutorial, exercises), "lab", or "" for a lecture and for a title that does not say."""
+    name = course_of(title)
+    rest = title.replace(name, " ", 1) if name else title
+    kinds = [kind for kind, words in (("practice", _PRACTISES), ("lab", _LAB)) if words.search(rest)]
+    return kinds[0] if len(kinds) == 1 and not _TEACHES.search(rest) else ""
+
+
 # Words that say which assessment it is, not which course: "Examen terminal",
 # "Examen final de Cálculo", "Esame scritto", "Klausur (schriftlich)".
 _QUALIFIERS = frozenset(

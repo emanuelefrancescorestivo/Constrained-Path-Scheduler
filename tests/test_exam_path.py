@@ -47,6 +47,16 @@ def test_the_path_runs_from_stopping_today_to_the_plan_as_the_forecast_says(sub)
     assert checked >= 3
 
 
+def test_a_session_of_the_path_is_said_in_the_student_s_language(sub):
+    """AUDIT 233: exam practice was called "Exam practice: Algebra 3", its id, in every language."""
+    late = datetime(2026, 12, 30, 9, 0, tzinfo=UTC)
+    with service.use("fr"):
+        paths = [service.exam_path(sub, course, late) for course in service.topic_courses(sub)]
+    steps = [step for path in paths if path for step in path["steps"]]
+    practice = [step for step in steps if step["kind"] == "Entraînement à l'examen"]
+    assert practice and not any(step["topic"] for step in practice)
+
+
 def test_no_path_without_a_plan_or_after_the_exam(sub):
     course = service.topic_courses(sub)[0]
     assert service.exam_path(replace(sub, plan=None), course, NOW) is None

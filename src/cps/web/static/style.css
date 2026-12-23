@@ -9320,6 +9320,9 @@ label.check.check-long, .row + .pills { margin-top: 10px; }
 :is(.guide-faq details, .no-exam) > summary::before { text-indent: 0; }
 /* "+ Another one" says it with its plus: no arrow before it. */
 summary.adds::before { content: none; }
+/* The arrow at a row's end: on a touch screen the band a finger needs (D106) is this same ::after, and took
+   the arrow to the row's upper left corner, over its mark. The rows are 44 px high by themselves. */
+:is(.diary-row, .week-fold, .plan-notes) > summary::after { position: static; }
 /* The semester: the courses' names stay while the weeks pass; the page opens on this week, which hid them. */
 .sem-grid tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 @media (max-width: 700px) {

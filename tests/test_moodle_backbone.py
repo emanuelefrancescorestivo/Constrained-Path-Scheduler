@@ -177,9 +177,9 @@ def test_early_in_the_term_numbers_that_keep_up_with_the_classes_are_classes(tmp
     mondays = service._teaching(sub, "Algebra 3")[0]
     read = _read(tmp_path, sub, Moodle([_friday(mondays[0] - timedelta(days=14))] * 4), early)
     weeks = _weeks(read)
-    # Two classes a week: lectures 1 and 2 in the first week, 3 and 4 in the second, as D174.
-    assert weeks[TITLES[0]] == weeks[TITLES[1]] == mondays[0].isoformat()
-    assert weeks[TITLES[2]] == weeks[TITLES[3]] == mondays[1].isoformat()
+    # A lecture and a tutorial a week: the four are the first four lectures, a week each (D316; D174
+    # counted the tutorials too, and had them all in the first two weeks).
+    assert [weeks[t] for t in TITLES] == [m.isoformat() for m in mondays[:4]]
 
 
 def test_courses_waiting_their_turn_say_so(tmp_path):

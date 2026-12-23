@@ -222,6 +222,15 @@ def test_topics_are_placed_and_shown_on_the_sessions_of_their_week(tmp_path):
     assert service.session_card(cleared, service.session_id(plan.sessions[0]), NOW)["syllabus"] == []
 
 
+def test_a_program_s_lectures_are_the_timetable_s_lectures_not_its_tutorials(tmp_path):
+    """D316: the course has a lecture (CM) and a tutorial (TD) a week; "Lecture 5" was the third week's."""
+    text = "\n".join(f"Lecture {n}: part {n} of the course" for n in range(1, 11))
+    sub = _save(tmp_path, _plan(tmp_path, None, "eve"), text, share=False)
+    items = sub.options["topics"][service.course_key("Algebra 3")]["items"]
+    mondays = [m.isoformat() for m in service._teaching(sub, "Algebra 3")[0]]
+    assert [i["monday"] for i in items] == mondays[:10]
+
+
 def test_a_chapter_is_shown_on_each_of_its_weeks_and_their_sessions(tmp_path):
     """D187 through the service: four chapters without weeks on Algebra 3's eleven weeks
     of lectures. Each begins in the week its share begins, the list says the weeks it
