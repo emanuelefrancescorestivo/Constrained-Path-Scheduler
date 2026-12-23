@@ -12617,6 +12617,154 @@ def today_feed(
     }
 
 
+# D290 (the owner: "Spark adesso ha un ruolo marginale ... rilascia post nel feed con consigli di
+# studio e ogni tanto chiede come va"; "i consigli di studio non devono rimanere reclusi nella loro
+# pagina, ma devono entrare nel feed dell'utente, se no non li va a cercare"): Spark writes in the
+# feed as a classmate would, in the app's own words, never a model's, so it costs nothing and says
+# nothing the tips page cannot source. Three kinds: a tip a day with how strong its evidence is and
+# its first source; this week's note until it is read; and, every `SPARK_CHECKIN_EVERY` days, "How
+# is {course} going?", whose answer leads to what helps with that course. They sit among the posts,
+# not above them (the question first, the tip after the second post, the note after the fourth), so
+# the people followed stay the feed. Rejected: Spark posts stored as posts, which would reach
+# followers and need moderation; and a model writing Spark's words, which would cost per student and
+# could not cite. The answers stay in the plan (`spark_checkins`, the last `SPARK_ANSWERS_KEPT`),
+# for the student alone.
+SPARK_CHECKIN_EVERY = 4  # days between two questions, answered or put off
+SPARK_ANSWERS_KEPT = 20
+SPARK_MOODS = ("good", "okay", "hard")
+SPARK_AT = {"checkin": 0, "tip": 2, "note": 4}  # the post each comes before
+
+
+def _spark_answers(subscription: Subscription) -> list[dict]:
+    kept = subscription.options.get("spark_checkins")
+    return (
+        [dict(a) for a in kept if isinstance(a, Mapping) and a.get("day")] if isinstance(kept, list) else []
+    )
+
+
+def _spark_course(subscription: Subscription, today: date, answers: Sequence[Mapping]) -> str | None:
+    """The course Spark asks about: the next exam's first, skipping the courses asked about in the
+    last two rounds; when every course was, the courses in turn."""
+    courses = topic_courses(subscription)
+    if not courses:
+        return None
+    exams: dict[str, date] = {}
+    for subject in subscription.subjects:
+        with contextlib.suppress(TypeError, ValueError):
+            day = datetime.fromisoformat(str(subject.get("exam") or "")).date()
+            if day >= today:
+                exams[str(subject.get("name"))] = day
+    order = sorted(courses, key=lambda c: (c not in exams, exams.get(c, date.max)))
+    asked = {
+        course_key(str(a.get("course", "")))
+        for a in answers
+        if (today - date.fromisoformat(str(a["day"]))).days < 2 * SPARK_CHECKIN_EVERY
+    }
+    fresh = [c for c in order if course_key(c) not in asked]
+    return fresh[0] if fresh else order[len(answers) % len(order)]
+
+
+def _spark_reply(subscription: Subscription, course: str, mood: str) -> dict:
+    """What Spark says to an answer, and where it leads: the path to the exam when it goes well, a
+    quiz of the course when it is so-so, the classmates and the methods when it is hard."""
+    index = _course_index(subscription, course)
+    page = f"/courses/{index}" if index is not None else "/courses"
+    quiz = f"/play/quiz?course={quote(course)}"
+    if mood == "good":
+        return {
+            "mood": "cheer",
+            "says": _("Glad to hear it. Keep the rhythm: the next session keeps it there."),
+            "links": [{"href": f"{page}#path", "label": _("Your path to the exam")}],
+        }
+    if mood == "okay":
+        return {
+            "mood": "think",
+            "says": _(
+                "That is normal halfway. Ten minutes of testing yourself shows what is solid and what is not."
+            ),
+            "links": [{"href": quiz, "label": _("Test yourself on {course}", course=course)}],
+        }
+    return {
+        "mood": "wave",
+        "says": _(
+            "Thanks for telling me. Two things help most: test yourself on the hardest topic, "
+            "and ask your classmates."
+        ),
+        "links": [
+            {"href": f"{page}#classmates", "label": _("Ask your classmates")},
+            {"href": "/methods", "label": _("Study methods")},
+        ],
+    }
+
+
+def spark_checkin(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """Spark's question today (D290): the course, and once answered today, the answer and Spark's
+    reply ("later" when put off); None on a day without one: within `SPARK_CHECKIN_EVERY` days of
+    the last, on the plan's first two days, or with no course."""
+    now = now or datetime.now(UTC)
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    answers = _spark_answers(subscription)
+    last = answers[-1] if answers else None
+    if last is not None and last["day"] == today.isoformat():
+        mood, course = str(last.get("mood", "")), str(last.get("course", ""))
+        if mood not in SPARK_MOODS:  # put off: an empty place, for the answer given in place
+            return {"course": course, "answered": "later"}
+        return {"course": course, "answered": mood, **_spark_reply(subscription, course, mood)}
+    if last is not None and (today - date.fromisoformat(str(last["day"]))).days < SPARK_CHECKIN_EVERY:
+        return None
+    with contextlib.suppress(KeyError, ValueError):
+        if (today - _plan_start(subscription)).days < 2:
+            return None
+    asked = _spark_course(subscription, today, answers)
+    return {"course": asked, "answered": None} if asked else None
+
+
+def answer_spark(
+    subscription: Subscription, course: str, mood: str, now: datetime | None = None
+) -> Subscription:
+    """Keep the answer to Spark's question (D290): one of `SPARK_MOODS`, or "later" to put it off
+    to the next round. Today's answer replaces an earlier one of the same day."""
+    if mood not in (*SPARK_MOODS, "later"):
+        raise InvalidInput(_("Choose one of the answers."))
+    if _course_index(subscription, course) is None:
+        raise InvalidInput(_("There is no such course in your plan."))
+    now = now or datetime.now(UTC)
+    today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    kept = [a for a in _spark_answers(subscription) if a["day"] != today]
+    kept.append({"day": today, "course": course, "mood": mood})
+    return replace(
+        subscription, options={**subscription.options, "spark_checkins": kept[-SPARK_ANSWERS_KEPT:]}
+    )
+
+
+def spark_feed(
+    subscription: Subscription, now: datetime | None = None, *, besides: Iterable[str] = ()
+) -> list[dict]:
+    """What Spark puts in Today's feed (D290), each with `at`, the post it comes before: the
+    question, when one is due; and, when tips are on, a tip, never one of `besides` (those Today
+    shows already), with its evidence and first source, and this week's note while it is unread."""
+    now = now or datetime.now(UTC)
+    items: list[dict] = []
+    question = spark_checkin(subscription, now)
+    if question is not None:
+        items.append({"kind": "checkin", "at": SPARK_AT["checkin"], **question})
+    if tips_on(subscription):
+        day = now.astimezone(_zone(subscription.options["tz"])).date()
+        skip = set(besides)
+        pool = [t for t in _tips.TIPS if t.key not in skip]
+        if pool:
+            # Every tip in turn, a different one from the tips widget's on the same day (D140).
+            tip = pool[(day.toordinal() * 7 + 3) % len(pool)]
+            items.append(
+                {"kind": "tip", "at": SPARK_AT["tip"], **_tip(tip), "topic_name": _(_tips.TOPICS[tip.topic])}
+            )
+        # The week's note too: a student who turned tips off finds it under More, as before.
+        note = note_of_the_week(subscription, now)
+        if note is not None:
+            items.append({"kind": "note", "at": SPARK_AT["note"], **note})
+    return items
+
+
 def logged_sessions(store: str | os.PathLike, subscription: Subscription) -> list[_progress.Session]:
     """The diary's sessions as `progress` counts them: each makes its day studied."""
     zone = _zone(subscription.options["tz"])
@@ -12802,6 +12950,12 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         if d.get("timed") and d.get("checked"):
             goal, minutes = int(d.get("goal", 0)), int(d.get("minutes", 0))
             card["rewards"] = rewards_earned(goal, minutes)
+            # D301: each reward by name, for the list a tap on the post's rewards opens.
+            card["reward_list"] = [
+                {"label": duration_words(m), "goal": m == goal}
+                for m in reward_points(goal, minutes)
+                if m <= minutes
+            ]
             card["goal"] = (
                 (
                     _("goal reached: {time}", time=duration_words(goal))
@@ -13006,6 +13160,27 @@ def year_words(year: str) -> str:
     return _(YEAR_WORDS[year]) if year in YEAR_WORDS else ""
 
 
+# D301 (the owner: "click on rewards and see what rewards they got, so users get motivated to achieve
+# the same goals"): a session post's rewards open, in place, into what was earned: each reward of
+# focus by its length, the goal's marked, and the badges its author earned the same day, among the
+# badge activities the reader may see (D282), so nothing reaches a reader the feed would not show.
+# Rejected: a page of its own, a tap away from the feed for three lines.
+BADGES_SHOWN_A_DAY = 3
+
+
+def _badges_of_day(
+    store: Store, viewer: str, post: social.Post, kept: dict[str, list[social.Post]]
+) -> list[dict]:
+    if post.token not in kept:
+        kept[post.token] = [
+            b
+            for b in social.posts_of(store, post.token, "badge", limit=60)
+            if social.may_see(store, viewer, b)
+        ]
+    words = (badge_words(str(b.data.get("key") or "")) for b in kept[post.token] if b.day == post.day)
+    return [w for w in words if w is not None][:BADGES_SHOWN_A_DAY]
+
+
 def _cards(
     store: Store, viewer: str, posts: Sequence[social.Post], now: datetime, zone: ZoneInfo
 ) -> list[dict]:
@@ -13022,6 +13197,7 @@ def _cards(
     fixes = social.fixes_of(store, checked)
     tops = social.top_notes(store, _month_start(now)) if any(p.kind == "notes" for p in posts) else {}
     authors: dict[str, dict | None] = {}
+    badges_kept: dict[str, list[social.Post]] = {}
     out = []
     for post in posts:
         if post.token not in authors:
@@ -13052,6 +13228,8 @@ def _cards(
             if authors[who] is not None:
                 people.append({"person": authors[who], **_reactor_mark(post.kind, kind)})
         card["reactors"] = people
+        if post.kind == "session":  # D301: the badges its author earned that day, as the reader may see them
+            card["badges_day"] = _badges_of_day(store, viewer, post, badges_kept)
         if post.id in reactions:  # a session's reactions (D108)
             these = reactions[post.id]
             card["reactions"] = [
@@ -13582,7 +13760,28 @@ def group_view(
         where, subscription.token, social.group_notes(where, subscription.token, group_id), now, zone
     )
     card["list"] = group_list_view(store, subscription, group_id, now)  # D204
+    card["suggest"] = _group_suggestions(where, subscription.token, group_id) if card["room"] > 0 else []
     return card
+
+
+# D301 (the owner: "invite existing users to groups"): the people a member follows, each a tap from an
+# invitation, under the group's members, while the group has room: not already in it nor invited, and
+# never across a block. Invited as by handle (D16), so they still choose. Rejected: everyone at the
+# student's university, which would invite strangers; the people they follow are people they chose.
+GROUP_SUGGESTED = 6
+
+
+def _group_suggestions(where: Store, token: str, group_id: str) -> list[dict]:
+    out = []
+    for person in social.relations(where, token).get("following", []):
+        if social.membership(where, person.token, group_id) is not None:
+            continue
+        if social.blocked_between(where, token, person.token):
+            continue
+        out.append(person.public())
+        if len(out) == GROUP_SUGGESTED:
+            break
+    return out
 
 
 def note_groups(store: str | os.PathLike, token: str) -> list[dict]:

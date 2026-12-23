@@ -10811,3 +10811,37 @@ and every accent keeps 7:1 on both. Spark and Evening stay the start.
 **Rejected.** PSL's logo, name or exact colours in the app: they are the university's marks, and the app is not
 PSL's; using them would need PSL's permission (a question for the Pépite programme). A blue sky of the hour, as
 Spark's: the stars are the motif, and a sky that changes with the hour would hide it half the day.
+
+## D290. Spark in the feed (2026-12-23)
+
+The owner: "Spark adesso ha un ruolo marginale ... rilascia post nel feed con consigli di studio e ogni tanto
+chiede come va"; "i consigli di studio non devono rimanere reclusi nella loro pagina, ma devono entrare nel feed
+dell'utente, se no non li va a cercare". The number was given when the batch was planned.
+
+**Chosen.** Spark posts in Today's feed, among the people's posts and in its own look (its face, a teal edge):
+every `SPARK_CHECKIN_EVERY` (4) days it asks "How is {course} going?" about the next exam's course first, then one
+not asked lately, never on a plan's first two days; "Going well" leads to the course's path to the exam (D297),
+"So-so" to a quiz of the course, "It's hard" to the classmates' room and the study methods; "Not now" puts it off
+to the next round. The answer is kept in the plan (the last 20), seen by the student alone, and answered in place
+where scripts run. With tips on, Spark also posts a tip a day with how strong its evidence is and its first
+source, never one Today already shows, and this week's note while it is unread (which then leaves "More"). A
+student without a handle sees them under the way into the community. The words are the app's, the tips the
+tips page's: no model writes them.
+
+**Rejected.** Spark's posts stored as posts: they would reach followers and need moderation. A model writing
+Spark's words: a cost per student, and words it could not source. Spark on top of the feed: the people followed
+are the feed; Spark comes before the first, third and fifth post.
+
+## D301. A post's rewards opened, and the people followed invited into a group (2026-12-23)
+
+The owner: "click on rewards and see what rewards they got, so users get motivated to achieve the same goals";
+"invite existing users to groups".
+
+**Chosen.** A session post's rewards open, in place, into what was earned: each reward of focus by its length,
+the goal's marked, and the badges its author earned that day among the badge activities the reader may see
+(D282), at most three; on a classmate's post, "Aim for the same: study like this" starts the same session
+(D218). A group with room lists, under its invitation link's place, the people its member follows who are not in
+it or invited, never across a block, each invited in one tap; they see the invitation and choose (D16).
+
+**Rejected.** A page of its own for the rewards: three lines a tap away from the feed. Everyone at the student's
+university as people to invite: strangers; the people followed are people the student chose.

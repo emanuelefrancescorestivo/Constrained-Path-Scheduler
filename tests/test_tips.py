@@ -286,7 +286,11 @@ def test_the_spark_on_today_and_focus_and_the_switch(tmp_path):
         today = unescape(web.get(f"/p/{token}").text)
         assert "A lecture later today: Advanced Statistics at 09:00." in today
         assert f"/p/{token}/tips?topic=studying#tip-pretest" in today
-        assert today.count('class="mascot is-think"') == 1  # questions before a lecture: it ponders
+        # Questions before a lecture: the tip's spark ponders. Since D290 Spark also posts in the
+        # feed, with its own moods, so the tip's is found by its gradients' ids.
+        assert re.search(
+            r'class="mascot is-think"[^>]*>\s*<defs>\s*<radialGradient id="mascot-pretest-body"', today
+        )
         assert today.count('id="mascot-pretest-body"') == 1  # its gradients' ids are its own
 
         focus = unescape(web.get(f"/p/{token}/focus").text)
