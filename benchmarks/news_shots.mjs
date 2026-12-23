@@ -4,6 +4,7 @@
 //
 //   node benchmarks/news_shots.mjs              (Node + Playwright, not a dependency; ffmpeg)
 //   LANGS=es SHOTS=week,feed node benchmarks/news_shots.mjs   (only these)
+//   GIFT=1 node benchmarks/news_shots.mjs       (only cover-gift.jpg, the page at Christmas, D313)
 //
 // Like landing_shots.mjs, whose server it starts: an empty store, the app's clock held on a Tuesday
 // morning (2026-11-24, 10:40 in Paris), Spark's tours skipped, motion reduced. The Star look, on a
@@ -26,12 +27,15 @@ const PORT = Number(process.env.PORT || 8766);
 const BASE = `http://127.0.0.1:${PORT}`;
 const PYTHON = process.env.PYTHON || (process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/bin/python");
 const PHONE = { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 };
-const only = (name) => !process.env.SHOTS || process.env.SHOTS.split(",").includes(name);
+const GIFT = Boolean(process.env.GIFT);
+const WANTED = GIFT ? "cover" : process.env.SHOTS;
+const only = (name) => !WANTED || WANTED.split(",").includes(name);
 
 const temp = mkdtempSync(join(tmpdir(), "cps-news-"));
 const server = spawn(PYTHON, [join(ROOT, "benchmarks/landing_server.py"), join(temp, "store"), String(PORT)], {
   cwd: ROOT,
   stdio: ["ignore", "pipe", "inherit"],
+  env: GIFT ? { ...process.env, CPS_SHOTS_AT: "2026-12-24T09:40:00+00:00" } : process.env,
 });
 const plans = await new Promise((done, fail) => {
   server.on("exit", (code) => fail(new Error(`the server stopped (${code})`)));
@@ -156,13 +160,20 @@ async function cover(lang) {
   const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, reducedMotion: "reduce", locale: lang, colorScheme: "light" });
   const page = await context.newPage();
   await page.goto(`${BASE}/new?lang=${lang}`, { waitUntil: "networkidle" });
+  if (GIFT) await page.click("[data-gift]");
+  if (GIFT) await page.waitForTimeout(1200);
   for (let i = 0; i < 4; i++) await page.click("[data-fire-tap]");
   await page.evaluate(() => {
     const door = document.querySelector(".ns-door");
     Object.assign(door.style, { position: "fixed", inset: "0", zIndex: "99", margin: "0", borderRadius: "0", padding: "0 72px" });
+    // A chat shows it small: the drawing and the words fill it, without the line that asks for a tap.
+    door.querySelector(".fire-say").hidden = true;
+    door.querySelector(".ns-neuron").style.scale = "1.5";
+    door.querySelector("h1").style.fontSize = "76px";
+    for (const small of door.querySelectorAll(".ns-words > p:not(.ns-go)")) small.style.fontSize = "24px";
   });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: join(OUT, lang, "cover.jpg"), type: "jpeg", quality: 84 });
+  await page.screenshot({ path: join(OUT, lang, GIFT ? "cover-gift.jpg" : "cover.jpg"), type: "jpeg", quality: 84 });
   await context.close();
 }
 
@@ -170,7 +181,7 @@ try {
   const langs = Object.keys(plans).filter((l) => !process.env.LANGS || process.env.LANGS.split(",").includes(l));
   await Promise.all(langs.map(async (lang) => {
     mkdirSync(join(OUT, lang), { recursive: true });
-    await Promise.all([ofAPlan(lang, plans[lang]["2"]), only("plan") && ofANewStudent(lang), only("cover") && cover(lang)]);
+    await Promise.all([!GIFT && ofAPlan(lang, plans[lang]["2"]), only("plan") && ofANewStudent(lang), only("cover") && cover(lang)]);
     console.log(lang, "done");
   }));
 } finally {

@@ -104,6 +104,15 @@ CHAPTERS: tuple[Chapter, ...] = (
 )
 
 
+# D313 (the owner: "can we make the update page Christmas-themed?"): every year from the first of
+# December to Epiphany the story comes as a gift to open; then the page is itself again.
+GIFT_FROM, GIFT_TO = (12, 1), (1, 6)
+
+
+def is_gift(day: date) -> bool:
+    return (day.month, day.day) >= GIFT_FROM or (day.month, day.day) <= GIFT_TO
+
+
 ENTRIES: tuple[Entry, ...] = (
     Entry(
         1,

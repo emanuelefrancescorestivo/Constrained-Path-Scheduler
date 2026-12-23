@@ -5607,4 +5607,12 @@ MESSAGES: dict[str, str] = {
     "A task typed in one line": "Une tâche écrite en une ligne",
     "The weekly review": "Le bilan de la semaine",
     "Your own tests of the AI": "Tes propres essais de l'IA",
+    "A Christmas gift for you": "Un cadeau de Noël pour toi",
+    "A Christmas gift for your exams": "Un cadeau de Noël pour tes examens",
+    "A Christmas gift from Spark": "Un cadeau de Noël de Spark",
+    "Gift {n} of {total}": "Cadeau {n} sur {total}",
+    "Open the gift": "Ouvrir le cadeau",
+    "Pass the gift on": "Fais passer le cadeau",
+    "There is something inside. Tap to open it.": "Il y a quelque chose dedans. Touche pour l'ouvrir.",
+    "{app} plans your revision around your classes. It is free, and made by a student.": "{app} planifie tes révisions autour de tes cours. C'est gratuit, et né d'un projet étudiant.",
 }

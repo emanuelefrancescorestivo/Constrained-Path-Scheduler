@@ -5742,7 +5742,9 @@ def news_today(subscription: Subscription, now: datetime | None = None) -> dict 
     if not unseen:
         return None
     newest = max(unseen, key=lambda e: e.number)
-    return {**_news_entry(newest, subscription.token, seen), "more": len(unseen) - 1}
+    today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date()
+    gift = _news.is_gift(today)  # D313
+    return {**_news_entry(newest, subscription.token, seen), "more": len(unseen) - 1, "gift": gift}
 
 
 def news_view(subscription: Subscription, now: datetime | None = None) -> list[dict]:
@@ -5752,10 +5754,10 @@ def news_view(subscription: Subscription, now: datetime | None = None) -> list[d
     return [_news_entry(e, subscription.token, seen) for e in out]
 
 
-def news_story(token: str | None = None) -> dict:
+def news_story(token: str | None = None, now: datetime | None = None) -> dict:
     """The season's story, to scroll (D311): its chapters with their words and pictures, and
     where each is tried in the plan; without a plan, every chapter and the way in. A student
-    is spared what only a new one meets."""
+    is spared what only a new one meets. `gift`: over the holidays it comes wrapped (D313)."""
     chapters = [
         {
             "key": c.key,
@@ -5769,7 +5771,11 @@ def news_story(token: str | None = None) -> dict:
         for c in _news.CHAPTERS
         if c.path or not token
     ]
-    return {"month": format_date(_news.CHAPTERS_DAY, "month"), "chapters": chapters}
+    return {
+        "month": format_date(_news.CHAPTERS_DAY, "month"),
+        "chapters": chapters,
+        "gift": _news.is_gift((now or datetime.now(UTC)).date()),
+    }
 
 
 def news_path(token: str, number: str) -> str | None:

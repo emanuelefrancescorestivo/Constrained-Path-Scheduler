@@ -1652,12 +1652,15 @@ def test_every_endless_animation_rests_while_the_page_is_read():
         selector, body = rule[1].strip().splitlines()[-1], rule[2]
         if "@keyframes" in selector:
             continue
-        assert any(part in selector for part in resting) or any(
+        assert any(part in selector for part in (*resting, ".is-gift")) or any(
             part in selector + body for part in loading
         ), selector
     assert "sky-drift" not in css
     pause = re.search(r":root\[data-rest\][^{]+\{ animation-play-state: paused !important; \}", css)
     assert pause and all(part in pause[0] for part in resting)
+    # D313: the snow, the lights and the gift of What's new, over the holidays.
+    gift = ":root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift {"
+    assert gift + " animation-play-state: paused !important; }" in css
     script = (STATIC / "motion.js").read_text(encoding="utf-8")
     assert "const REST_AFTER = 6_000;" in script and '"pointerdown", "keydown"' in script
 

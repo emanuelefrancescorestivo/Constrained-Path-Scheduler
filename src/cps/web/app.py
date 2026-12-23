@@ -7414,7 +7414,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             token=token,
             entries=entries,
             news_push=service.news_push_on(subscription),
-            story=service.news_story(token),
+            story=service.news_story(token, now),
             firing=service.firing_says(),
             share=share,
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
@@ -7424,13 +7424,15 @@ def create_app(config: Config | None = None) -> FastAPI:
     def news_for_anyone(request: Request) -> HTMLResponse:
         """D311: what is new, to scroll, for someone without a plan: the link a student sends."""
         here = base(request)
+        story = service.news_story(now=config.clock())
+        cover = "cover-gift" if story["gift"] else "cover"  # D313
         return page(
             request,
             "news_public.html",
-            story=service.news_story(),
+            story=story,
             firing=service.firing_says(),
             url=f"{here}/new?lang={service.current_language()}",
-            picture=f"{here}/static/news/{service.current_language()}/cover.jpg",
+            picture=f"{here}/static/news/{service.current_language()}/{cover}.jpg",
             **plain,
         )
 

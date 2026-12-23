@@ -11108,3 +11108,21 @@ the day it comes back, on the cards, the coach and the course's page, whose week
 choose with. The price of a weaker model is not its worth, and the page says that too. A warning by e-mail at half the
 cap: the owner wants it to run out. Naming the students who cost the most: the middle one and the highest are enough to
 see whether a few take it all.
+
+## D313. What's new comes as a gift, over the holidays (2026-12-23)
+
+The owner wrote the invitation to the students' chat as "a Christmas gift" and asked: "can we still make the update page
+Christmas-themed in time?"
+
+**Chosen.** From 1 December to 6 January, every year, What's new and `/new` (D311) open on a wrapped box under a string
+of lights, in the snow. A tap takes the lid off and out comes the neuron that was there before, to be tapped as before;
+the chapters are "Gift 1 of 5" and on, one band is red, and Today's message is "a Christmas gift from Spark". The link's
+picture is the box open (`cover-gift.jpg`). The date does it (`news.is_gift`): on 7 January the page is itself again
+with nothing to remember. The words, the screens and the honest part are the same all year.
+
+**Kept light.** Snow and lights are drawn by the style sheet and only move or fade, with no script behind them; six
+seconds after the last touch they rest, as all that loops does (D93); with motion reduced they stand still and there is
+no confetti. Without scripts the box is left out and the neuron shows.
+
+**Rejected.** The whole app dressed up: a student studying for January sees the calendar twenty times a day. A hat on
+Spark: its drawing is not to be touched without the owner's yes. "Free for Christmas": it is free all year.

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% set title = _("Your exam revision, planned around your classes") %}
+{% import "_gift.html" as gift with context %}
+{% set title = _("A Christmas gift for your exams") if story.gift else _("Your exam revision, planned around your classes") %}
 {% set about = _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games.") %}
 {% block title %}{{ _("What's new in {app}", app=APP) }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('fire.js') }}"></script>
@@ -16,20 +17,21 @@
 <meta property="og:image:alt" content="{{ title }}">
 <meta name="twitter:card" content="summary_large_image">
 {% endblock %}
-{% block site_class %} ns{% endblock %}
+{% block site_class %} ns{% if story.gift %} is-gift{% endif %}{% endblock %}
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
 {% block main %}
 {# D311: the season's story for someone without a plan, the link a student sends to a chat. #}
 {% set go = "/?lang=" ~ lang() ~ "#start" %}
-<header class="ns-band night fire ns-top ns-door" data-fire>
+<header class="ns-band night fire ns-top ns-door{% if story.gift %} is-wrapped{% endif %}" data-fire>
+  {% if story.gift %}{{ gift.lights() }}{% endif %}
   <div class="ns-words">
     <h1>{{ title }}</h1>
-    <p>{{ _("{app} is a free study app made by a student. Here is what's new.", app=APP) }}</p>
+    <p>{% if story.gift %}{{ _("{app} plans your revision around your classes. It is free, and made by a student.", app=APP) }}{% else %}{{ _("{app} is a free study app made by a student. Here is what's new.", app=APP) }}{% endif %}</p>
     <p class="ns-go"><a class="ns-start" href="{{ go }}">{{ _("Plan my exams") }}</a></p>
   </div>
   <div class="ns-neuron">
-    <button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button>
-    <p class="fire-say" aria-live="polite"><span data-fire-say="0">{{ _("A memory fades. Tap it before it goes out.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
+    {% if story.gift %}<div class="gift-stage" data-gift-stage>{{ gift.box() }}<button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button></div>{% else %}<button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button>{% endif %}
+    <p class="fire-say" aria-live="polite">{% if story.gift %}{{ gift.inside() }}{% endif %}<span data-fire-say="0"{% if story.gift %} hidden{% endif %}>{{ _("A memory fades. Tap it before it goes out.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
   </div>
 </header>
 {% include "_news_story.html" %}

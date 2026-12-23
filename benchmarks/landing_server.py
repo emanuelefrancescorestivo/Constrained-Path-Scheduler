@@ -14,6 +14,7 @@ starts it and takes the pictures. Everyone in it is made up.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -50,7 +51,10 @@ def main() -> None:
     config.background = False
     config.sweep_every = None
     config.remind_every = None
-    config.clock = lambda: MOMENT
+    # D313: the same students looked at on another day (benchmarks/news_shots.mjs, at Christmas).
+    shown = os.environ.get("CPS_SHOTS_AT")
+    moment = datetime.fromisoformat(shown) if shown else MOMENT
+    config.clock = lambda: moment
     uvicorn.run(create_app(config), host="127.0.0.1", port=port, access_log=False, log_level="warning")
 
 

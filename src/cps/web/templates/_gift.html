@@ -1,0 +1,21 @@
+{# D313: from 1 December to 6 January What's new comes as a gift: a string of lights, a box whose
+   lid comes off at a tap (fire.js), and the neuron that was inside. Our own drawing, its colours in
+   style.css. Without a script the box is left out and the neuron shows. #}
+{% macro lights() %}<div class="ns-lights" aria-hidden="true">{% for _i in range(16) %}<i></i>{% endfor %}</div>{% endmacro %}
+{% macro box() %}<button type="button" class="gift" data-gift aria-label="{{ _('Open the gift') }}">
+<svg viewBox="0 0 200 170" aria-hidden="true" focusable="false">
+  <defs><linearGradient id="gift-glow" x1="0" y1="1" x2="0" y2="0"><stop offset="0" class="gift-glow-in"/><stop offset="1" class="gift-glow-out"/></linearGradient></defs>
+  <path class="gift-glow" d="M26 76 L-14 -52 H214 L174 76 Z" fill="url(#gift-glow)"/>
+  <rect class="gift-side" x="18" y="70" width="164" height="96" rx="8"/>
+  <rect class="gift-shade" x="18" y="70" width="164" height="14"/>
+  <rect class="gift-band" x="86" y="70" width="28" height="96"/>
+  <g class="gift-lid">
+    <rect class="gift-side" x="8" y="42" width="184" height="34" rx="7"/>
+    <rect class="gift-band" x="86" y="42" width="28" height="34"/>
+    <path class="gift-band" d="M100 42 C78 8 42 4 44 24 C46 40 78 42 100 42 Z"/>
+    <path class="gift-band" d="M100 42 C122 8 158 4 156 24 C154 40 122 42 100 42 Z"/>
+    <path class="gift-fold" d="M96 40 C84 24 66 18 60 24 M104 40 C116 24 134 18 140 24"/>
+    <rect class="gift-knot" x="89" y="31" width="22" height="16" rx="6"/>
+  </g>
+</svg></button>{% endmacro %}
+{% macro inside() %}<span data-gift-say>{{ _("There is something inside. Tap to open it.") }}</span>{% endmacro %}

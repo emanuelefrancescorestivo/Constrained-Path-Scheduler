@@ -3552,6 +3552,7 @@ fieldset.bare, body[data-sky] fieldset.bare, :root:not([data-glass="clear"]) bod
    Spark wakes under the pointer. A page left open costs nothing while it is read. */
 :root[data-rest] :is(.mascot, .mascot *, .garden i, .neural, .neural *, .hero h1, .pulse),
 :root[data-rest] :is(.hero-field, .focus-dial)::before { animation-play-state: paused !important; }
+:root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift { animation-play-state: paused !important; }  /* D313 */
 :root[data-rest] :is(.spark-top, .mascot-tip):hover .mascot :is(*, *::before) { animation-play-state: running !important; }
 
 /* -- Today, calmer (D73): the next step large, the rest folded under "More" ---------- */
@@ -8552,6 +8553,52 @@ main.site.ns { max-width: 64rem; }
   main.site.ns:has(> .ns-door:first-child) { padding-top: 0; }
   html:has(main.ns) { overflow-x: clip; }
 }
+
+/* -- D313: What's new as a gift, over the holidays: snow over the night, a string of lights along the
+   top, the box in place of the neuron until its lid comes off, one band in red. ------------------- */
+:root {
+  --gift: #b3262e; --gift-dark: #8a1b22; --gift-green: #35c48b; --gift-paper: #ffffff; --ns-swag: 0 0 50% 50%;
+}
+.is-gift .ns-friends { background: var(--gift); color: var(--night-ink); }
+.ns-gift { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+.ns-gift svg { width: 18px; height: 18px; }
+/* The snow is one tile higher than its band and falls by a tile, so it never ends; only its place
+   changes, which costs the phone little to draw, and it rests while the page is read (D93). */
+.is-gift .ns-band.night::after {
+  content: ""; position: absolute; inset: -190px 0 0; pointer-events: none; opacity: 0.75;
+  background-image: radial-gradient(circle at 28px 36px, var(--night-ink) 0 2px, transparent 2.8px), radial-gradient(circle at 118px 92px, var(--night-ink) 0 1.4px, transparent 2.2px), radial-gradient(circle at 74px 148px, var(--night-soft) 0 2.4px, transparent 3.2px), radial-gradient(circle at 164px 20px, var(--night-soft) 0 1.6px, transparent 2.4px);
+  background-size: 190px 190px; animation: ns-snow 13s linear infinite;
+}
+.is-gift .ns-band.night > * { z-index: 1; } /* the snow falls behind the words */
+@keyframes ns-snow { to { transform: translateY(190px); } }
+.ns-lights { position: absolute !important; inset: 0 -14px auto; display: flex; }
+.ns-lights i { position: relative; flex: 1; height: 18px; border-bottom: 2px solid var(--night-off); border-radius: var(--ns-swag); }
+.is-gift .ns-lights i::after { content: ""; position: absolute; left: calc(50% - 5px); top: 15px; width: 10px; height: 14px; border-radius: 999px; color: var(--night-tip); background: currentColor; filter: drop-shadow(0 0 5px currentColor); animation: ns-light 2.4s ease-in-out infinite alternate; }
+.is-gift .ns-lights i:nth-child(4n + 2)::after { color: var(--night-on); animation-delay: -0.8s; }
+.is-gift .ns-lights i:nth-child(4n + 3)::after { color: var(--gift); filter: brightness(1.6) drop-shadow(0 0 5px currentColor); animation-delay: -1.6s; }
+.is-gift .ns-lights i:nth-child(4n)::after { color: var(--gift-green); animation-delay: -2.2s; }
+@keyframes ns-light { from { opacity: 0.45; } }
+.gift-stage { position: relative; display: grid; justify-items: center; align-content: start; width: 210px; height: 268px; }
+.gift { position: absolute; inset: auto 0 0; width: 176px; margin: 0 auto; padding: 0; border: 0; border-radius: 16px; background: none; transition: transform 0.6s var(--ease-out); }
+.gift svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gift:disabled, .gift-glow { pointer-events: none; } /* once open, the taps are the neuron's */
+.gift-stage .fire-tap { position: relative; z-index: 1; transition: transform 0.9s var(--ease-out) 0.15s, opacity 0.35s 0.15s; }
+.is-gift .is-wrapped .gift { transform: translateY(-26px) scale(1.28); cursor: pointer; animation: gift-shake 2.8s ease-in-out infinite; }
+.is-wrapped .gift-stage .fire-tap { visibility: hidden; opacity: 0; transform: translateY(120px) scale(0.2); }
+.gift-side { fill: var(--gift); } .gift-shade { fill: var(--gift-dark); } .gift-band { fill: var(--night-tip); } .gift-knot { fill: var(--night-core); }
+.gift-fold { fill: none; stroke: var(--gift-dark); stroke-width: 2.5; stroke-linecap: round; opacity: 0.45; }
+.gift-glow { transition: opacity 0.6s; opacity: 0.5; } .is-wrapped .gift-glow { opacity: 0; }
+.gift-glow-in { stop-color: var(--night-tip); stop-opacity: 0.85; } .gift-glow-out { stop-color: var(--night-tip); stop-opacity: 0; }
+.gift-lid { transform-box: fill-box; transform-origin: 90% 100%; transition: transform 0.75s var(--ease-out), opacity 0.4s 0.35s; }
+.fire:not(.is-wrapped) .gift-lid { transform: translate(70px, -96px) rotate(58deg); opacity: 0; }
+.gift-bit { position: absolute; left: 50%; top: 34%; width: 8px; height: 12px; border-radius: 2px; background: var(--night-tip); pointer-events: none; }
+.gift-bit-1 { background: var(--night-on); } .gift-bit-2 { background: var(--gift-paper); } .gift-bit-3 { background: var(--gift-green); }
+@keyframes gift-shake { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -5deg; } 90% { rotate: 5deg; } 94% { rotate: -3deg; } 97% { rotate: 2deg; } }
+@media (scripting: none) {
+  .gift { display: none; }
+  .is-wrapped .gift-stage .fire-tap { visibility: visible; opacity: 1; transform: none; }
+}
+@media (max-width: 700px) { .ns-lights i:nth-child(n + 9) { display: none; } }
 
 /* -- D312: what AI costs, for the owner. On a phone a row's numbers stand under its name, each with
    its column's name, since five columns do not fit. */

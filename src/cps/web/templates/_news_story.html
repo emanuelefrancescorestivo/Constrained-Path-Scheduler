@@ -6,6 +6,7 @@
 {% for c in story.chapters %}
 <section class="ns-band ns-{{ c.key }}{% if c.key == 'memory' %} night{% endif %}" aria-labelledby="ns-{{ c.key }}">
   <div class="ns-words">
+    {% if story.gift %}<p class="ns-gift">{{ lucide('gift') }}{{ _("Gift {n} of {total}", n=loop.index, total=loop.length) }}</p>{% endif %}
     <h2 id="ns-{{ c.key }}">{{ c.title }}</h2>
     <p>{{ c.says }}</p>
     {% if c.small %}<p class="ns-small">{{ c.small }}</p>{% endif %}
