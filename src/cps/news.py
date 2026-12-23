@@ -78,6 +78,33 @@ ENTRIES: tuple[Entry, ...] = (
         "/courses#class",
         "Invite your class",
     ),
+    Entry(
+        6,
+        date(2026, 12, 23),
+        "A calendar that feels like your phone's",
+        "Swipe for the next days, tap an empty hour and tap again to add, hold a session to drag it, "
+        "pinch with two fingers to make the hours taller.",
+        "/week",
+        "Open the calendar",
+    ),
+    Entry(
+        7,
+        date(2026, 12, 23),
+        "Quiz a single week",
+        "Play the whole course or one week of it. A wrong answer waits for you to read why, and what you "
+        "missed comes back first next round.",
+        "/play/quiz",
+        "Play a quiz",
+    ),
+    Entry(
+        8,
+        date(2026, 12, 23),
+        "Spark tells you more",
+        "When a friend studies, someone reacts or asks to follow you, your streak is about to end, or new "
+        "material is ready. Each kind can be turned off, and never at night.",
+        "/settings/phone#nudges",
+        "Choose what you hear",
+    ),
 )
 
 

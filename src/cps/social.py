@@ -888,13 +888,16 @@ def ask_to_follow(store: Store, follower: str, followed: str, now: datetime | No
     return follow_status(store, follower, followed) or "pending"
 
 
-def answer_request(store: Store, followed: str, follower: str, accept: bool) -> None:
+def answer_request(
+    store: Store, followed: str, follower: str, accept: bool, now: datetime | None = None
+) -> None:
+    """D295: an accepted follow is dated when it was accepted, so the one who asked can be told."""
     with store.connection() as db:
         if accept:
             db.execute(
-                "UPDATE follows SET status = 'accepted' "
+                "UPDATE follows SET status = 'accepted', created = ? "
                 "WHERE follower = ? AND followed = ? AND status = 'pending'",
-                (follower, followed),
+                (_now(now), follower, followed),
             )
         else:
             db.execute("DELETE FROM follows WHERE follower = ? AND followed = ?", (follower, followed))
@@ -924,6 +927,96 @@ def relations(store: Store, token: str) -> dict[str, list[Profile]]:
                 for t in tokens
             ]
             out[name] = sorted((Profile(*r) for r in rows if r), key=lambda p: p.handle)
+    return out
+
+
+# D295: what a notification tells, since a moment: requests to follow the student, their requests
+# accepted, reactions and comments on their posts, and newcomers at their university. Never anyone
+# blocked either way.
+_NOT_BLOCKED = """
+    AND {who} NOT IN (SELECT blocked FROM blocks WHERE blocker = :v)
+    AND {who} NOT IN (SELECT blocker FROM blocks WHERE blocked = :v)
+"""
+
+
+def _profiles_by(store: Store, query: str, args: Mapping[str, object]) -> list[Profile]:
+    with store.connection() as db:
+        tokens = [t for (t,) in db.execute(query, args)]
+        rows = [
+            db.execute(f"SELECT {_PROFILE} FROM profiles WHERE token = ?", (t,)).fetchone() for t in tokens
+        ]
+    return [Profile(*r) for r in rows if r]
+
+
+def requests_since(store: Store, token: str, since: datetime) -> list[Profile]:
+    """Who asked to follow the student since `since`, newest first."""
+    query = (
+        "SELECT follower FROM follows WHERE followed = :v AND status = 'pending' AND created >= :s"
+        + _NOT_BLOCKED.format(who="follower")
+        + " ORDER BY created DESC"
+    )
+    return _profiles_by(store, query, {"v": token, "s": _now(since)})
+
+
+def accepted_since(store: Store, token: str, since: datetime) -> list[Profile]:
+    """Whose answer let the student follow them, since `since`, newest first."""
+    query = (
+        "SELECT followed FROM follows WHERE follower = :v AND status = 'accepted' AND created >= :s"
+        + _NOT_BLOCKED.format(who="followed")
+        + " ORDER BY created DESC"
+    )
+    return _profiles_by(store, query, {"v": token, "s": _now(since)})
+
+
+def newcomers_since(store: Store, token: str, since: datetime, limit: int = 20) -> list[Profile]:
+    """Who joined the network at the student's university since `since`, newest first."""
+    me = get_profile(store, token)
+    if me is None or not me.university:
+        return []
+    query = (
+        "SELECT token FROM profiles WHERE token != :v AND LOWER(university) = LOWER(:u) AND created >= :s"
+        + _NOT_BLOCKED.format(who="token")
+        + " ORDER BY created DESC LIMIT :n"
+    )
+    return _profiles_by(store, query, {"v": token, "u": me.university, "s": _now(since), "n": limit})
+
+
+@dataclass(frozen=True)
+class Reply:
+    """A reaction or a comment someone left on one of the student's posts (D295)."""
+
+    key: str  # what it is, once: told about once
+    kind: str  # "reaction" or "comment"
+    who: Profile
+    post: str
+    created: str
+    body: str = ""
+
+
+def replies_since(store: Store, token: str, since: datetime) -> list[Reply]:
+    """Reactions and comments others left on the student's posts since `since`, newest first."""
+    args = {"v": token, "s": _now(since)}
+    with store.connection() as db:
+        rows = db.execute(
+            """
+            SELECT 'reaction', k.post || ':' || k.token, k.token, k.post, k.created, '' FROM kudos k
+            JOIN posts p ON p.id = k.post
+            WHERE p.token = :v AND k.token != :v AND k.created >= :s"""
+            + _NOT_BLOCKED.format(who="k.token")
+            + """
+            UNION ALL
+            SELECT 'comment', c.id, c.token, c.post, c.created, c.body FROM comments c
+            JOIN posts p ON p.id = c.post
+            WHERE p.token = :v AND c.token != :v AND c.hidden = 0 AND c.created >= :s"""
+            + _NOT_BLOCKED.format(who="c.token")
+            + " ORDER BY 5 DESC",
+            args,
+        ).fetchall()
+    out = []
+    for kind, key, who, post, created, body in rows:
+        profile = get_profile(store, who)
+        if profile is not None:
+            out.append(Reply(f"{kind}-{key}", kind, profile, post, created, body))
     return out
 
 

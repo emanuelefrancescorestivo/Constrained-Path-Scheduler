@@ -10679,3 +10679,52 @@ an iPhone: Safari may treat the second finger of a pinch differently (docs/LIMIT
 press already lifts what is under the finger. Turning a day at a time on a phone: a slight sideways drift while
 scrolling moved the days, part of what the owner found "too sensitive". Arrows kept beside the swipe: a row of
 buttons that both apps do without.
+
+## D295. Spark tells you more: notifications for what happens (2026-12-23)
+
+The owner: send notifications for coming back to study, a friend's activity (to send them kudos),
+encouragement, someone new from the university, a follow request or acceptance, new content to revise,
+league results: "anything that can be notified, we notify".
+
+**Chosen.** Besides a session's reminder, a to-do line's hour and what is new (D286), a phone with
+reminders on is told, in the student's language:
+- **replies**: reactions and comments others left on the student's posts, several as one ("@cyril and 1
+  more reacted to your post"); a comment with its first 120 characters. At most one an hour.
+- **follows**: a request to follow the student, and a request of theirs accepted. An accepted follow is
+  now dated when it was accepted, so the one who asked can be told.
+- **streak**: from 8 pm, on a day with sessions planned and none done, a streak of a day or more
+  ("Your 4-day streak ends tonight"); once a day.
+- **league**: on Monday from 9 am, last week's place and the league it led to, as Today says it (D189).
+- **material**: a week's summary, quiz and cards from a course's files, made in the last day.
+- **friends**: the newest post of someone followed saying they studied (a session, the day's cards, a
+  badge), with "Send a reaction"; at most one every three hours.
+- **university**: who joined at the student's university in the last day, as one; once a day.
+- **comeback**: in the late afternoon, after two days without opening the plan; once every three days.
+
+In that order when several are due. At most four a day in all (`NUDGES_A_DAY`), never between going to
+bed and getting up, nothing from or about someone blocked either way, and each kind can be turned off in
+Settings, Phone, in one tap. They read what the store already holds (posts, reactions, comments, follows,
+profiles, the class's weeks, visits), at the minute's look that sends reminders; what was told is claimed
+in `push_sent`, kept three days, and every window is shorter, so nothing is told twice. No new table.
+
+**Rejected.** A queue written when each thing happens: one more table to export and forget, and a hook
+in every place a post, a reaction or a follow is made; the minute's look finds the same things. Telling
+every reaction as it comes: a busy post would ring all evening. A notification for each newcomer, each
+friend's session: the cap would be spent on the least useful.
+
+## D296. Spark celebrates the end of a focus session (2026-12-23)
+
+The owner: Spark "like the Duolingo owl", with an animation at the end of focus, haptic feedback and a
+dopaminergic achievement tune.
+
+**Chosen.** The tap on Finish shows Spark cheering (its "cheer" pose, D66) jumping in over a burst of
+twelve sparks, "Session done!" and the time focused, with a short tune and a buzz; after 2.6 seconds, or
+a tap, the form goes on to the log as before (1.2 seconds, without motion, under reduced motion). The
+tune is the app's own: an E major arpeggio climbing to a bell, three high sparkles over it, made by the
+browser (`jingle.js`), never a recording; it can play because it starts from the tap, which browsers
+require. The buzz is `navigator.vibrate`. Without the page's script, Finish just goes.
+
+**Rejected.** Duolingo's owl, its sounds or its screens: Spark is the app's own mascot, and the moment is
+drawn for it. The celebration on the log page after the form: a page reached by a redirect has no tap,
+so browsers would keep it silent. A switch for the tune: the phone's silent switch silences it where the
+phone silences web pages (an iPhone does); asked for, it is one line.

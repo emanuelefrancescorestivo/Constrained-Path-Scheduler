@@ -4750,6 +4750,7 @@ def reminders_view(store: str | os.PathLike, subscription: Subscription) -> dict
         "key": _reminders.public_key(_reminders.vapid_key(where)),
         "lead": reminder_lead(subscription),
         "news": news_push_on(subscription),  # D286
+        "nudges": nudges_view(subscription),  # D295
         "leads": list(_reminders.LEADS),
         "devices": [
             {
@@ -4924,6 +4925,7 @@ def send_due_reminders(
         if subscription is not None:
             reached += _send_line_reminders(where, subscription, now, key, subject, send)
             reached += _send_news(where, subscription, now, key, subject, send)
+            reached += _send_nudges(store, where, subscription, now, key, subject, send)
         lead = reminder_lead(subscription) if subscription is not None else 0
         if subscription is None or subscription.plan is None or not lead:
             continue
@@ -5123,6 +5125,339 @@ def _send_news(
         if status in (404, 410):
             _reminders.remove_device(where, subscription.token, device["endpoint"])
         reached += 200 <= status < 300
+    return reached
+
+
+# --------------------------------------------------------------------------- #
+# Spark's notifications (DECISIONS.md D295)
+# --------------------------------------------------------------------------- #
+
+# What a phone with reminders on can be told besides its sessions, its to-do lines and what is new:
+# each kind can be turned off in Settings. The owner (2026-12-18): "anything that can be notified, we
+# notify", for coming back, a friend's activity, encouragement, newcomers, follows, new material and
+# leagues. Read from what the store already holds; what was told is claimed in `push_sent`, kept
+# three days, so every window below is shorter than that.
+NUDGE_KINDS = ("streak", "comeback", "friends", "replies", "follows", "university", "material", "league")
+NUDGE_WORDS = {
+    "streak": "Your streak, before it ends",
+    "comeback": "When you have not studied for a few days",
+    "friends": "When someone you follow has studied",
+    "replies": "Reactions and comments on your posts",
+    "follows": "Follow requests, and yours accepted",
+    "university": "Newcomers from your university",
+    "material": "New material from your courses' files",
+    "league": "Your league's result each week",
+}
+NUDGES_A_DAY = 4  # every kind together, in the student's day; sessions, to-do lines and news apart
+NUDGE_WINDOW = timedelta(hours=3)  # what happened longer ago is not told any more
+STREAK_RISK_HOUR = 20  # from 8 pm, a streak not yet kept today is told about (until bed)
+COMEBACK_AFTER = timedelta(days=2)  # no visit for this long
+COMEBACK_HOUR = 17  # told in the late afternoon, once every three days at most
+LEAGUE_HOUR = 9  # Monday from 9 am: last week's league
+# The least time between two notifications of a kind, so that a busy hour is one notification.
+NUDGE_PACE = {
+    "friends": timedelta(hours=3),
+    "replies": timedelta(hours=1),
+    "university": timedelta(days=1),
+    "comeback": timedelta(days=3),
+    "follows": timedelta(minutes=30),
+    "material": timedelta(hours=6),
+}
+# A friend's post that says they studied: a session, the day's cards, a badge.
+_ACTIVITY_KINDS = ("session", "cards", "badge")
+
+
+def nudge_on(subscription: Subscription, kind: str) -> bool:
+    """Whether the student lets Spark tell them this kind (D295): yes until they say no."""
+    return kind not in (subscription.options.get("nudges_off") or ())
+
+
+def set_nudge(subscription: Subscription, kind: str, on: bool) -> Subscription:
+    if kind not in NUDGE_KINDS:
+        raise InvalidInput(_("{value} is not a kind of notification", value=repr(kind)))
+    off = [k for k in (subscription.options.get("nudges_off") or ()) if k in NUDGE_KINDS and k != kind]
+    if not on:
+        off.append(kind)
+    return replace(subscription, options={**subscription.options, "nudges_off": off})
+
+
+def nudges_view(subscription: Subscription) -> dict:
+    """Settings: each kind, in the student's words, on or off, and the day's cap."""
+    return {
+        "cap": NUDGES_A_DAY,
+        "kinds": [
+            {"kind": k, "label": _(NUDGE_WORDS[k]), "on": nudge_on(subscription, k)} for k in NUDGE_KINDS
+        ],
+    }
+
+
+def _nudge_day_start(subscription: Subscription, now: datetime) -> datetime:
+    zone = _zone(subscription.options["tz"])
+    local = now.astimezone(zone)
+    return datetime.combine(local.date(), datetime.min.time(), tzinfo=zone)
+
+
+def _last_visit(where: Store, token: str) -> datetime | None:
+    with where.connection() as db:
+        (at,) = db.execute(
+            "SELECT MAX(at) FROM events WHERE token = ? AND kind = 'visit'", (token,)
+        ).fetchone()
+    return datetime.fromisoformat(at) if at else None
+
+
+def _name(profile: social.Profile) -> str:
+    return f"@{profile.handle}"
+
+
+def _nudge_streak(store: str | os.PathLike, where: Store, sub: Subscription, now: datetime) -> list:
+    """From 8 pm, a streak of a day or more whose day has sessions planned and none done yet."""
+    local = now.astimezone(_zone(sub.options["tz"]))
+    if local.hour < STREAK_RISK_HOUR or sub.plan is None:
+        return []
+    day = focus_day(store, sub, now)
+    if not day or day["today_done"] or day["streak"] < 1 or not day.get("today_planned"):
+        return []
+    payload = {
+        "title": _("Your {n}-day streak ends tonight", n=day["streak"]),
+        "body": _("One session, or a few cards, before bed keeps it going. Spark is cheering for you."),
+        "url": f"/p/{sub.token}",
+        "tag": "streak",
+    }
+    return [(f"push-streak-{local.date().isoformat()}", payload, [])]
+
+
+def _nudge_comeback(where: Store, sub: Subscription, now: datetime) -> list:
+    """In the late afternoon, after two days without opening the plan."""
+    local = now.astimezone(_zone(sub.options["tz"]))
+    last = _last_visit(where, sub.token)
+    if local.hour < COMEBACK_HOUR or last is None or now - last < COMEBACK_AFTER or sub.plan is None:
+        return []
+    days = (now - last).days
+    payload = {
+        "title": _("Spark kept your plan warm"),
+        "body": _("{n} days away. Ten minutes today keeps what you learnt from slipping.", n=days),
+        "url": f"/p/{sub.token}",
+        "tag": "comeback",
+    }
+    return [(f"push-comeback-{local.date().isoformat()}", payload, [])]
+
+
+def _nudge_friends(where: Store, sub: Subscription, now: datetime) -> list:
+    """The newest post of someone followed saying they studied, in the last three hours."""
+    since = (now - NUDGE_WINDOW).astimezone(UTC).isoformat(timespec="seconds")
+    for post in social.feed_following(where, sub.token, limit=20):
+        if post.created < since:
+            break
+        if post.token == sub.token or post.kind not in _ACTIVITY_KINDS:
+            continue
+        seen = f"seen-post-{post.id}"
+        if _reminders.sent_since(where, sub.token, seen, now - timedelta(days=3)):
+            continue
+        who = social.get_profile(where, post.token)
+        if who is None:
+            continue
+        title = {
+            "session": _("{name} just studied", name=_name(who)),
+            "cards": _("{name} just reviewed their cards", name=_name(who)),
+            "badge": _("{name} just earned a badge", name=_name(who)),
+        }[post.kind]
+        payload = {
+            "title": title,
+            "body": _("Send a reaction: it counts for them."),
+            "url": f"/p/{sub.token}/post/{post.id}",
+            "tag": "friends",
+        }
+        return [(f"push-friends-{post.id}", payload, [seen])]
+    return []
+
+
+def _nudge_replies(where: Store, sub: Subscription, now: datetime) -> list:
+    """Reactions and comments others left on the student's posts, not told yet, as one."""
+    fresh = [
+        r
+        for r in social.replies_since(where, sub.token, now - NUDGE_WINDOW)
+        if not _reminders.sent_since(where, sub.token, f"seen-{r.key}", now - timedelta(days=3))
+    ]
+    if not fresh:
+        return []
+    first = fresh[0]
+    others = len({r.who.token for r in fresh}) - 1
+    if first.kind == "comment":
+        title = _("{name} commented on your post", name=_name(first.who))
+        body = first.body[:120]
+    elif others:
+        title = _("{name} and {n} more reacted to your post", name=_name(first.who), n=others)
+        body = _("Open it to see who.")
+    else:
+        title = _("{name} reacted to your post", name=_name(first.who))
+        body = _("Open it to see who.")
+    payload = {"title": title, "body": body, "url": f"/p/{sub.token}/post/{first.post}", "tag": "replies"}
+    return [(f"push-replies-{first.key}", payload, [f"seen-{r.key}" for r in fresh])]
+
+
+def _nudge_follows(where: Store, sub: Subscription, now: datetime) -> list:
+    """A request to follow the student, or theirs accepted, in the last three hours."""
+    out = []
+    for who in social.requests_since(where, sub.token, now - NUDGE_WINDOW):
+        seen = f"seen-asked-{who.token}"
+        if not _reminders.sent_since(where, sub.token, seen, now - timedelta(days=3)):
+            payload = {
+                "title": _("{name} asks to follow you", name=_name(who)),
+                "body": _("Accept, and they see the sessions you share."),
+                "url": f"/p/{sub.token}/people",
+                "tag": "follows",
+            }
+            out.append((f"push-follows-asked-{who.token}", payload, [seen]))
+            break
+    for who in social.accepted_since(where, sub.token, now - NUDGE_WINDOW):
+        seen = f"seen-accepted-{who.token}"
+        if not _reminders.sent_since(where, sub.token, seen, now - timedelta(days=3)):
+            payload = {
+                "title": _("{name} accepted your request", name=_name(who)),
+                "body": _("You now see what they share in your feed."),
+                "url": f"/p/{sub.token}/community",
+                "tag": "follows",
+            }
+            out.append((f"push-follows-accepted-{who.token}", payload, [seen]))
+            break
+    return out
+
+
+def _nudge_university(where: Store, sub: Subscription, now: datetime) -> list:
+    """Who joined at the student's university in the last day, not told yet, as one."""
+    me = social.get_profile(where, sub.token)
+    fresh = [
+        p
+        for p in social.newcomers_since(where, sub.token, now - timedelta(days=1))
+        if not _reminders.sent_since(where, sub.token, f"seen-joined-{p.token}", now - timedelta(days=3))
+    ]
+    if not fresh or me is None:
+        return []
+    if len(fresh) == 1:
+        title = _("{name} from {university} joined", name=_name(fresh[0]), university=me.university)
+    else:
+        title = _("{n} students from {university} joined", n=len(fresh), university=me.university)
+    payload = {
+        "title": title,
+        "body": _("Follow them, and study with your classmates."),
+        "url": f"/p/{sub.token}/people",
+        "tag": "university",
+    }
+    return [(f"push-university-{fresh[0].token}", payload, [f"seen-joined-{p.token}" for p in fresh])]
+
+
+def _nudge_material(where: Store, sub: Subscription, now: datetime) -> list:
+    """A week's summary, quiz or cards from a course's files, made in the last day (D260, D263)."""
+    names = {course_key(n): (i, n) for i, n in enumerate(topic_courses(sub))}
+    since = now - timedelta(days=1)
+    fresh = []
+    for key, weeks in (sub.options.get("auto_study") or {}).items():
+        if key not in names:
+            continue
+        for week, entry in (weeks or {}).items():
+            made = entry.get("at")
+            if not made or not (entry.get("summary") or entry.get("cards")):
+                continue
+            if datetime.fromisoformat(made) < since:
+                continue
+            seen = f"seen-material-{key}-{week}"
+            if not _reminders.sent_since(where, sub.token, seen, now - timedelta(days=3)):
+                fresh.append((names[key], seen))
+    if not fresh:
+        return []
+    (index, course), _seen = fresh[0]
+    courses = {c for (_i, c), _s in fresh}
+    payload = {
+        "title": _("New for {course}", course=course)
+        if len(courses) == 1
+        else _("New material for {n} courses", n=len(courses)),
+        "body": _("This week's summary, quiz and cards from the files, ready to play."),
+        "url": f"/p/{sub.token}/courses/{index}" if len(courses) == 1 else f"/p/{sub.token}/play",
+        "tag": "material",
+    }
+    return [(f"push-material-{fresh[0][1][14:]}", payload, [s for _c, s in fresh])]
+
+
+def _nudge_league(store: str | os.PathLike, sub: Subscription, now: datetime) -> list:
+    """Monday from 9 am: last week's place in the league, as Today will tell it (D189)."""
+    local = now.astimezone(_zone(sub.options["tz"]))
+    if local.weekday() != 0 or local.hour < LEAGUE_HOUR or not league_on(sub):
+        return []
+    week = (_monday_of(sub, now) - timedelta(days=7)).isoformat()
+    # The league is worked out once a Monday (it reads the friends' weeks): a table too small to
+    # move anyone is remembered as nothing to tell, under a claim that is not a notification.
+    checked = f"chk-league-{week}"
+    if _reminders.sent_since(_store(store), sub.token, checked, now - timedelta(days=3)):
+        return []
+    result = league_result(settle_league(store, sub, now), now)
+    if result is None:
+        _reminders.claim(_store(store), sub.token, checked, now)
+        return []
+    if result["up"]:
+        title = _("You moved up: {league}", league=result["league_name"])
+    elif result["down"]:
+        title = _("Last week: {league} next", league=result["league_name"])
+    else:
+        title = _("Last week: number {rank} of {size}", rank=result["rank"], size=result["size"])
+    payload = {
+        "title": title,
+        "body": _("{points} points. A new week has begun.", points=result["points"]),
+        "url": f"/p/{sub.token}/league/week",
+        "tag": "league",
+    }
+    return [(f"push-league-{week}", payload, [])]
+
+
+def _send_nudges(
+    store: str | os.PathLike,
+    where: Store,
+    subscription: Subscription,
+    now: datetime,
+    key: Any,
+    subject: str,
+    send: _reminders.Sender,
+) -> int:
+    """D295: what Spark may tell the student now, the most pressing first: never between bed and
+    getting up, at most `NUDGES_A_DAY` in their day, each kind at its pace and only if they allow
+    it; the number of devices reached."""
+    if not awake(subscription, now):
+        return 0
+    room = NUDGES_A_DAY - _reminders.sent_since(
+        where, subscription.token, "push-", _nudge_day_start(subscription, now)
+    )
+    if room <= 0:
+        return 0
+    makers = {
+        "replies": lambda: _nudge_replies(where, subscription, now),
+        "follows": lambda: _nudge_follows(where, subscription, now),
+        "streak": lambda: _nudge_streak(store, where, subscription, now),
+        "league": lambda: _nudge_league(store, subscription, now),
+        "material": lambda: _nudge_material(where, subscription, now),
+        "friends": lambda: _nudge_friends(where, subscription, now),
+        "university": lambda: _nudge_university(where, subscription, now),
+        "comeback": lambda: _nudge_comeback(where, subscription, now),
+    }
+    reached = 0
+    with use(subscription.options.get("lang") or current_language()):
+        for kind, make in makers.items():
+            if room <= 0:
+                break
+            if not nudge_on(subscription, kind):
+                continue
+            pace = NUDGE_PACE.get(kind)
+            if pace and _reminders.sent_since(where, subscription.token, f"push-{kind}-", now - pace):
+                continue
+            for sid, payload, seen in make():
+                if room <= 0 or not _reminders.claim(where, subscription.token, sid, now):
+                    continue
+                for item in seen:
+                    _reminders.claim(where, subscription.token, item, now)
+                room -= 1
+                for device in _reminders.devices(where, subscription.token):
+                    status = send(device, payload, key, subject=subject, ttl=3 * 3600)
+                    if status in (404, 410):
+                        _reminders.remove_device(where, subscription.token, device["endpoint"])
+                    reached += 200 <= status < 300
     return reached
 
 
@@ -11740,6 +12075,7 @@ def focus_day(
         "streak": run.current,
         "best": run.best,
         "today_done": run.today_done,
+        "today_planned": run.today_planned,  # D295: a day with nothing planned puts no streak at risk
         "week": _streak_week(run, today),  # D220
     }
 

@@ -129,3 +129,21 @@ def test_the_focus_page_fits_full_screen_and_the_clock_follows_the_dial():
     )
     assert re.search(r"\.focus-dial \.focus-timer \{[^}]*font-size: 19cqi", css)
     assert ".focus-timer.is-hours { font-size: 13cqi; }" in css
+
+
+def test_spark_celebrates_a_finished_session_with_a_tune_and_a_buzz(tmp_path):
+    """D296: the running session's page holds Spark's moment, which the tap on Finish shows with the
+    app's own tune and a buzz before the form goes on; without the script, Finish just goes."""
+    sub = _plan(tmp_path)
+    service.save_subscription(tmp_path, service.start_focus(sub, "Algebra 3", now=NOW))
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as web:
+        page = unescape(web.get(f"/p/{sub.token}/focus").text)
+    assert "data-finish" in page and 'id="spark-finish"' in page and "Session done!" in page
+    assert "{time} of focus" in page and page.count("<i></i>") >= 12
+    script = (STATIC / "focus.js").read_text(encoding="utf-8")
+    tune = (STATIC / "jingle.js").read_text(encoding="utf-8")
+    assert 'import { buzz, jingle } from "./jingle.js";' in script and "finishForm.submit()" in script
+    assert (
+        "createOscillator" in tune and "navigator.vibrate" in tune and "fetch(" not in tune
+    )  # made, not fetched

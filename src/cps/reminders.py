@@ -240,6 +240,17 @@ def claim(store: Store, token: str, sid: str, now: datetime) -> bool:
         )
 
 
+def sent_since(store: Store, token: str, prefix: str, since: datetime) -> int:
+    """D295: how many of a plan's claims starting with `prefix` were made since `since`, for a
+    kind's pace and the day's cap of notifications."""
+    with store.connection() as db:
+        (count,) = db.execute(
+            "SELECT COUNT(*) FROM push_sent WHERE token = ? AND substr(sid, 1, ?) = ? AND at >= ?",
+            (token, len(prefix), prefix, _stamp(since)),
+        ).fetchone()
+    return int(count)
+
+
 def prune(store: Store, now: datetime) -> None:
     with store.connection() as db:
         db.execute("DELETE FROM push_sent WHERE at < ?", (_stamp(now - SENT_KEPT),))

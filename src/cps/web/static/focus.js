@@ -3,7 +3,8 @@
 // stop timers on a hidden page, so a gap between beats is time away from it
 // (DECISIONS.md D17). This script measures nothing itself; the server decides.
 import { t } from "./i18n.js";
-import { celebrate } from "./motion.js";
+import { buzz, jingle } from "./jingle.js";
+import { celebrate, still } from "./motion.js";
 import { toast } from "./ui.js";
 
 const section = document.querySelector(".focus");
@@ -214,4 +215,29 @@ const tools = document.querySelector(".focus-tools");
 if (document.fullscreenEnabled) {
   tools.hidden = false;
   document.getElementById("focus-full").addEventListener("click", () => section.requestFullscreen().catch(() => {}));
+}
+
+// D296 (the owner: "Spark like a game's mascot, with an animation at the end of focus, a buzz and a
+// tune of achievement"): the tap on Finish shows Spark cheering over a burst, the time focused, a tune
+// and a buzz, then the form goes on. A tap on the moment goes on at once.
+const finishForm = document.querySelector("form[data-finish]");
+const finish = document.getElementById("spark-finish");
+if (finishForm && finish) {
+  let going = false;
+  const go = () => {
+    if (going) return;
+    going = true;
+    finishForm.submit();
+  };
+  finishForm.addEventListener("submit", (event) => {
+    if (going) return;
+    event.preventDefault();
+    const time = document.getElementById("spark-finish-time");
+    if (time) time.textContent = finish.dataset.words.replace("{time}", clockText(Math.floor(focusedNow())));
+    finish.hidden = false;
+    jingle();
+    buzz();
+    finish.addEventListener("click", go);
+    setTimeout(go, still() ? 1200 : 2600);
+  });
 }

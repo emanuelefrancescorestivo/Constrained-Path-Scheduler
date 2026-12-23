@@ -7154,6 +7154,21 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "news", "push on" if on else "push off")
         return RedirectResponse(f"/p/{token}/settings/phone?saved=1#news", 303)
 
+    @app.post("/p/{token}/nudges")
+    async def nudges_switch(request: Request, token: str) -> Response:
+        """D295: one kind of Spark's notifications turned on or off, in one tap."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        kind = str(form.get("kind") or "")[:20]
+        on = form.get("on") == "1"
+        try:
+            service.update_subscription(store, token, lambda current: service.set_nudge(current, kind, on))
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "nudges", f"{kind} {'on' if on else 'off'}")
+        return RedirectResponse(f"/p/{token}/settings/phone?saved=1#nudges", 303)
+
     @app.post("/p/{token}/push/test")
     def push_test(request: Request, token: str) -> Response:
         subscription = load(token)

@@ -643,3 +643,12 @@ the same commit.
 - FSRS weights are population defaults; a subject's starting stability and
   difficulty are user-supplied guesses. The target and the 40-block failure penalty
   are stated choices.
+- Spark's notifications (D295): read at the minute's look, so what happened while the server slept for more
+  than three hours (friends, replies, follows) is not told; a busy day's later kinds wait for the next day
+  once four have gone. Only phones with reminders on get them, and on an iPhone only the installed app. A
+  league result is worked out once a Monday from the friends who play that day. Checked with tests and a
+  fake push service, not on a phone.
+- Spark's moment at the end of focus (D296): iPhones give web pages no vibration, so the buzz is felt on
+  Android only; the tune follows the phone's silent switch where the phone applies it to web pages. Checked
+  in Chromium, not on a phone.
+
