@@ -273,7 +273,7 @@ small, .muted { color: var(--muted); }
 .front-switch { display: flex; align-items: center; gap: 6px; }
 .front-switch summary, .mode-flip {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-  min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 22px;
+  min-width: 44px; min-height: 36px; padding: 0 10px; border-radius: 18px; /* clear of a 48px bar's edges; 44 to a finger (AUDIT 227) */
   color: var(--text); font-size: 0.82rem; font-weight: 650; letter-spacing: 0.02em;
   text-decoration: none !important; cursor: pointer; list-style: none;
   border: 1px solid var(--line-strong); /* AUDIT 133: a control, not a word in the bar */
@@ -5093,9 +5093,9 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
    links that stand alone get padding that a negative margin takes back, so lines and
    rows keep their height. Links inside a sentence are left as they are. */
 @media (pointer: coarse) {
-  :where(.btn, .act, .segmented > a, .segmented > button, .tick, .icon-link, .spark-top, .back a,
+  :where(.btn, .act, .segmented > a, .segmented > button, .tick, .icon-link, .spark-top, .back a, .mode-flip,
     .topbar .brand, label.pill, label.check, details:not(.more) > summary) { position: relative; }
-  :where(.btn, .act, .segmented > a, .segmented > button, .tick, .icon-link, .spark-top, .back a,
+  :where(.btn, .act, .segmented > a, .segmented > button, .tick, .icon-link, .spark-top, .back a, .mode-flip,
     .topbar .brand, label.pill, label.check, details:not(.more) > summary)::after {
     content: ""; position: absolute; left: 0; right: 0;
     top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px));
@@ -6805,7 +6805,6 @@ main.site.todo-wide { max-width: none; }
 @media (min-width: 960px) { main.site.todo-wide .with-context { grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem); } }
 .todo-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
 .todo-top .page-title { margin: 0; }
-@media (min-width: 960px) { .todo-top { padding-right: 52px; } } /* clear of the garden's sprout */
 .todo-views { display: inline-flex; padding: 3px; border-radius: 8px; background: var(--fill-4); border: 1px solid var(--line); }
 .todo-views a { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 6px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none !important; }
 .todo-views a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 12%); }
@@ -9310,8 +9309,10 @@ label.check.check-long, .row + .pills { margin-top: 10px; }
 }
 /* A long title ends before the header's sprout, as the line under it does (AUDIT 184). */
 @media (max-width: 900px) {
-  body[data-sky] :is(.page-title h1, .site > h1, .site > h1 + .muted, .weekly-note h1) { padding-right: 52px; }
+  .garden ~ .site :is(.page-title h1, .site > h1, .site > h1 + .muted, .weekly-note h1) { padding-right: 52px; }
 }
+/* A page of plain text (Privacy, Terms, the community's rules): a title stands with what it heads, not halfway. */
+.site > :is(p, ul, ol) + h2:not([class]) { margin-top: 28px; }
 /* The week as a list: one column of times, whatever their digits. */
 .agenda-when { flex: none; width: 6.4rem; font-variant-numeric: tabular-nums; }
 /* A question on two lines keeps to its words, not under its arrow. */

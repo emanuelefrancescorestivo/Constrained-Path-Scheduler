@@ -730,7 +730,9 @@ if (plan && document.body.dataset.sun) {
     // The band behind the phone's clock goes on with the sky under it (D315).
     for (const meta of document.querySelectorAll("meta[data-live-top]")) {
       const night = meta.media ? meta.media.includes("dark") : body.iconMode === "dark";
-      meta.setAttribute("content", now.top[night ? 1 : 0]);
+      const colour = now.top[night ? 1 : 0];
+      if (meta.dataset.lit) meta.dataset.lit = colour; // dimmed under a sheet: this once it closes (motion.js)
+      else meta.setAttribute("content", colour);
     }
   }, 5 * 60 * 1000);
 }

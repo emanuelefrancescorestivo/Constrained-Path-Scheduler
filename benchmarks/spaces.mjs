@@ -9,6 +9,7 @@
 // - inside: words nearer than 7 px to the side of the card that holds them, or 5 to its top or foot;
 // - under: a button, a field, a switch or a card less than 4 px under the words over it;
 // - panes: two cards less than 6 px one under the other;
+// - head: a title as near to what stands above it as to what it heads;
 // - over: words written over other words;
 // - title: a title or a back button running into the bar, the header's sprout or each other;
 // - end: a page's last words under the phone's tab bar.
@@ -126,6 +127,15 @@ function measure() {
       if (!a.contains(b) && gap > -3 && gap < 6 && q.left < p.right && p.left < q.right) say("panes", b, `${gap.toFixed(0)} px under ${name(a)}`);
     }),
   );
+  // A title stands nearer to what it heads than to what is above it.
+  for (const h of main.querySelectorAll("h2, h3, .section-title, .w-head")) {
+    if (!vis(h) || h.parentElement.closest(".section-title, .w-head, .post-head")) continue; // a post: who, then what
+    if (cut(h) || h.previousElementSibling?.matches(".code-kicker, .sci-step, .strength")) continue; // the small line that opens it
+    const q = h.getBoundingClientRect(), above = [...words].filter(([r, w]) => !h.contains(w) && r.bottom <= q.top + 2 && r.right > q.left && r.left < q.right).map(([r]) => r.bottom), below = words.filter(([r, w]) => !h.contains(w) && r.top >= q.bottom - 2 && r.right > q.left && r.left < q.right).map(([r]) => r.top);
+    if (!above.length || !below.length) continue;
+    const up = q.top - Math.max(...above), down = Math.min(...below) - q.bottom;
+    if (up < 14 && up < down + 4) say("head", h, `"${h.textContent.trim().replace(/\s+/g, " ").slice(0, 28)}" ${up.toFixed(0)} px under what is above it, ${down.toFixed(0)} over its own`);
+  }
   const box = (s) => [...document.querySelectorAll(s)].filter((e) => e.checkVisibility()).map((e) => e.getBoundingClientRect())[0];
   const back = box("main .back a, [role=main] .back a"), h1 = main.querySelector("h1:not(.visually-hidden)"), sprout = box(".g-sprout"), bar = box("body:not(.has-sidebar) .topbar, .tabbar + .topbar") || (W < 1100 ? box(".topbar") : null);
   if (h1?.checkVisibility() && !h1.closest(skip)) {

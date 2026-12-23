@@ -126,6 +126,9 @@
 
 ### Changed
 
+- The app covers a phone's whole screen: the band behind the clock, the Dynamic Island's included, has the colour of the
+  page's own top at every hour and in every look, and pages, the calendar and the maps run to the screen's end under the
+  floating bar (DECISIONS.md D315).
 - Lighter pages: the stylesheet is sent without comments (133 KB to 91 KB with gzip), Today no longer
   fetches the calendar's script, and what is below the screen is drawn once scrolled near; a first visit
   to Today is 217 KB with gzip, from 279 (DECISIONS.md D279).
@@ -250,6 +253,12 @@
 
 ### Fixed
 
+- Every page's spaces, measured at a phone's and a laptop's size and set right: the back button clear of the bar and of
+  the title, room between a note and the button under it, fields that show on a white card, titles that stop before the
+  header's plant (AUDIT 227).
+- The band behind the phone's clock is no longer white over a coloured header (AUDIT 225); the week's note opens on
+  several devices at once (AUDIT 226); a holiday says "All day" in the week as a list (AUDIT 228); a new student with no
+  exam yet is shown no error (AUDIT 229); every page has its title and its main part for a screen reader (AUDIT 230).
 - When the month's AI, shared by everyone, is used up, the cards, the coach and the course's page say so, with the day it
   comes back, instead of calling it the student's own limit or saying nothing (AUDIT 224).
 - A page opened on several devices at once no longer answers with an error (AUDIT 223); on a phone, the garden's sprout
