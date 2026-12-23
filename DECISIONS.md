@@ -11037,5 +11037,6 @@ first session saved, 15 taps instead of 17.
 **Left out of it.** Exam dates filled in by the app, course names guessed for the student, and percentages with no model
 behind them (88, 95, 97 %): the app shows what it computes or asks. Its look: ours stays.
 
-**Not decided here.** In the friend's version the e-mail address is asked last, "I like it, save it"; ours asks for the
-account first (D94). Asking last means plans kept for a while with no account, so it is the owner's to say.
+**The account stays first (D94).** In the friend's version the e-mail address is asked last, "I like it, save it".
+Asked whether to do the same, the owner chose before ("prima così li acchiappiamo"): whoever stops halfway has an
+account to come back to, and no plan is kept without one.
