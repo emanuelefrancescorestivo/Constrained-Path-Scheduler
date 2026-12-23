@@ -395,6 +395,39 @@ CREATE TABLE IF NOT EXISTS class_cards (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS class_cards_by_card ON class_cards (token, card);
 CREATE INDEX IF NOT EXISTS class_cards_by_class ON class_cards (class);
+-- D308: which files a student's own Moodle key read, for the figures cut from them: `file` is a digest
+-- of the file itself, so classmates whose Moodle has the very same file meet, and nobody else is shown
+-- its figures. It goes with the plan (`_FORGET`), and with the course.
+CREATE TABLE IF NOT EXISTS course_files (
+    token  TEXT NOT NULL,
+    course TEXT NOT NULL,
+    item   TEXT NOT NULL,
+    file   TEXT NOT NULL,
+    title  TEXT NOT NULL,
+    week   TEXT NOT NULL DEFAULT '',
+    PRIMARY KEY (token, course, item)
+);
+CREATE INDEX IF NOT EXISTS course_files_by_file ON course_files (file);
+-- D308: the files whose figures were looked for, once for the class, and how many were found; and the
+-- figures, each a picture in `figures/` beside the database, with its page, what the page calls it and
+-- the words written in it (their places in thousandths). `flags`: digests of who said it is no use. No
+-- student is named here. Both go once no student has the file any more (`_drop_figures`).
+CREATE TABLE IF NOT EXISTS cut_files (
+    file  TEXT PRIMARY KEY,
+    found INTEGER NOT NULL,
+    at    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS file_figures (
+    id      TEXT PRIMARY KEY,
+    file    TEXT NOT NULL,
+    page    INTEGER NOT NULL,
+    caption TEXT NOT NULL,
+    labels  TEXT NOT NULL,
+    width   INTEGER NOT NULL,
+    height  INTEGER NOT NULL,
+    flags   TEXT NOT NULL DEFAULT '[]'
+);
+CREATE INDEX IF NOT EXISTS file_figures_by_file ON file_figures (file);
 -- E-mail accounts (D94): one per student, made before the plan, the password kept
 -- only as its scrypt digest. A plan made while signed in belongs to its account
 -- (`token`) and opens only for that account. A session is a device signed in: only
@@ -589,6 +622,7 @@ _FORGET = (
     "DELETE FROM file_summaries WHERE token = :t",  # D260
     "DELETE FROM file_plans WHERE token = :t",  # D263
     "DELETE FROM class_cards WHERE token = :t",  # D276
+    "DELETE FROM course_files WHERE token = :t",  # D308; the figures nobody has the file of, after
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
     "DELETE FROM study_rooms WHERE host = :t",
@@ -676,6 +710,10 @@ _EXPORT = {
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "
     "ORDER BY course, rowid",
+    # D308: the files whose figures the games may ask about; the figures are the course's own.
+    "files_with_figures": "SELECT c.course, c.title, c.week, count(f.id) AS figures FROM course_files c "
+    "LEFT JOIN file_figures f ON f.file = c.file WHERE c.token = :t GROUP BY c.course, c.item "
+    "ORDER BY c.course, c.rowid",
     # D104: when the class's link was made and how many plans took it; not its code,
     # which is the link itself.
     "class_link": "SELECT created, uses FROM class_links WHERE token = :t",
@@ -764,6 +802,21 @@ class Store:
             db.execute(statement, {"t": token})
         for name in photos:
             (self.photos / name).unlink(missing_ok=True)
+        self.drop_figures(db)
+
+    @property
+    def figures(self) -> Path:
+        """Where the figures cut from lectures are kept, next to the database (DECISIONS.md D308)."""
+        return self.path.parent / "figures"
+
+    def drop_figures(self, db: sqlite3.Connection) -> None:
+        """The figures of files no student has any more: their rows and their pictures (D308)."""
+        orphan = "file NOT IN (SELECT file FROM course_files)"
+        gone = [row[0] for row in db.execute(f"SELECT id FROM file_figures WHERE {orphan}")]
+        db.execute(f"DELETE FROM file_figures WHERE {orphan}")
+        db.execute(f"DELETE FROM cut_files WHERE {orphan}")
+        for name in gone:
+            (self.figures / f"{name}.png").unlink(missing_ok=True)
 
     @staticmethod
     def valid(token: str) -> bool:

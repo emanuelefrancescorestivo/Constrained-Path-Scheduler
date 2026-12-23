@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{# D308: Figures, a game on the graphs and diagrams of the course's own lectures, cut from the PDFs the
+   student's Moodle key reads: a word hidden in a figure to choose among those hidden with it, the figure
+   a title is about, what a figure shows. Made from what the pages say, with no model. The page and the
+   lecture are named once answered, to go back to. As the other games: no points, no card's memory. #}
+{% set title = _("Figures") %}
+{% block title %}{{ title }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
+{% macro drawn(f, masks=()) -%}
+<figure class="fig-shown"><svg viewBox="0 0 {{ f.width }} {{ f.height }}" role="img" aria-label="{{ _('A figure from page {n} of {title}', n=f.page, title=f.title) }}"><image href="/p/{{ token }}/fig/{{ f.id }}.png" width="{{ f.width }}" height="{{ f.height }}"/>
+{%- for m in masks %}<g class="fig-mask{% if m.asked %} is-asked{% endif %}"><rect x="{{ m.x - 5 }}" y="{{ m.y - 5 }}" width="{{ m.w + 10 }}" height="{{ m.h + 10 }}" rx="6"/>{% if m.asked %}<text x="{{ m.x + m.w // 2 }}" y="{{ m.y + m.h // 2 }}" font-size="{{ [[m.h, 34] | max, 60] | min }}" text-anchor="middle" dominant-baseline="central">?</text>{% endif %}</g>{% endfor %}</svg></figure>
+{%- endmacro %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
+<div class="page-title game-title">
+  <h1>{{ title }}</h1>
+  <p>{{ _("The graphs and diagrams of your own lectures: {n} in a row.", n=view.count or 10) }}</p>
+</div>
+{% if view.courses | length > 1 %}
+<nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/figures?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
+{% endif %}
+{% if view.weeks %}
+<nav class="seg-links match-courses course-chips week-chips" aria-label="{{ _('Weeks') }}"><a href="/p/{{ token }}/play/figures?course={{ view.course | urlencode }}"{% if not view.week %} aria-current="page"{% endif %}>{{ _("Everything") }}</a>{% for w in view.weeks %}<a href="/p/{{ token }}/play/figures?course={{ view.course | urlencode }}&amp;week={{ w.value }}"{% if w.value == view.week %} aria-current="page"{% endif %}>{{ w.label }}</a>{% endfor %}</nav>
+{% endif %}
+{% if view.ready %}
+<section class="card truth quiz fig-game" data-quiz data-figures data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-kind="figures" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
+  <div class="truth-top">
+    <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
+    <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
+  </div>
+  <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
+  {% for r in view.rounds %}{% set f = r.figure %}
+  <div class="truth-card quiz-card fig-card" data-round data-key="{{ r.key }}"{% if not loop.first %} hidden{% endif %}>
+    {% if r.kind == "word" %}
+    <p class="flash-front fig-ask">{{ _("What goes in place of the question mark?") }}</p>
+    {{ drawn(f, r.masks) }}
+    {% elif r.kind == "which" %}
+    <p class="flash-front fig-ask">{{ _("Which figure is it?") }} <b>{{ f.caption }}</b></p>
+    {% else %}
+    <p class="flash-front fig-ask">{{ _("What does this figure show?") }}</p>
+    {{ drawn(f) }}
+    {% endif %}
+    <div class="quiz-options{% if r.kind == 'which' %} fig-options{% elif r.kind == 'word' %} fig-words{% endif %}">
+      {% for o in r.options %}<button type="button" class="quiz-option" data-pick data-right="{{ 1 if o.right else 0 }}">{% if o.figure %}<img src="/p/{{ token }}/fig/{{ o.figure }}.png" width="{{ o.w }}" height="{{ o.h }}" alt="{{ _('Figure {n}', n=loop.index) }}">{% else %}{{ o.text }}{% endif %}</button>{% endfor %}
+    </div>
+    <p class="truth-answer fig-from" hidden>{% if f.caption and r.kind == "word" %}{{ f.caption }} · {% endif %}{{ _("Page {n} of {title}", n=f.page, title=f.title) }}</p>
+    <p class="fig-tools"><button type="button" class="btn btn-sm btn-plain" data-fig-flag="{{ f.id }}">{{ _("No use as a question") }}</button></p>
+  </div>
+  {% endfor %}
+  <div class="match-end" data-quiz-end hidden>
+    <p class="match-score"><b data-quiz-score></b>/{{ view.count }}</p>
+    <p class="muted" data-quiz-time></p>
+    <p class="match-new" data-quiz-new hidden>{{ _("A new best!") }}</p>
+    <p class="muted" data-quiz-before hidden>{{ _("Your best") }}: <b data-quiz-best></b></p>
+    <div class="quiz-missed" data-quiz-missed hidden>
+      <h2>{{ _("What you missed") }}</h2>
+      <ol data-quiz-missed-list></ol>
+      <p class="muted">{{ _("They come back first in your next round.") }}</p>
+    </div>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/figures?course={{ view.course | urlencode }}{% if view.week %}&amp;week={{ view.week }}{% endif %}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play">{{ _("All games") }}</a></p>
+  </div>
+  <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
+</section>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("Cut by the app from the PDFs of your course on Moodle; only students with the same file see them.") }}</p>
+{% else %}
+<section class="card empty">
+  <b>{{ _("No figures to play with yet") }}</b>
+  {% if view.linked %}{{ _("They are cut from the PDFs of your courses when the app reads them from Moodle, once a day. Slides whose text is a picture, and photos, are left out.") }}{% else %}{{ _("They come from the PDFs of your courses: link your Moodle, and the app reads them.") }}{% endif %}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>
+</section>
+{% endif %}
+{% endblock %}

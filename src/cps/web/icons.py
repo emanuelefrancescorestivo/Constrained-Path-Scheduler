@@ -91,6 +91,7 @@ PLACES: tuple[str, ...] = (
     "layers",
     "list-checks",
     "sigma",  # Fill the gap (D307)
+    "image",  # Figures (D308)
     "chart-column",
     "book-open",
     "users",

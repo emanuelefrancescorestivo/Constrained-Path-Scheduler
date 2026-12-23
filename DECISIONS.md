@@ -10982,3 +10982,26 @@ card's memory changed, what was missed comes back first (D292).
 **Rejected.** Asking a model to write the gaps: a cost for each class, and a wrong formula now and then, for what rules
 do on the cards there are. A computer algebra library: a large dependency to compare a dozen signs. Grading typed text
 letter by letter: it would call right answers wrong.
+
+## D308. Figures: a game on the graphs of the student's own lectures (2026-12-23)
+
+The owner asked for games made from the content, with "illustrations like graphs from the lectures so no need to
+generate them just to screenshot them"; then saw a prototype and said yes to a new library, pypdfium2, and to keeping
+the pictures cut on the server.
+
+**Chosen.** *Cutting* (`figures.py`). When a student's Moodle key reads a course, each PDF's graphs and diagrams are
+found by rules from what the page draws, drawn again at a phone's width, and kept as small pictures with the words
+written in them, where they stand, and the page's title or the figure's caption. Left out: what is on every page,
+tables, boxed text, photographs, and whatever has neither a title nor three words, since nothing can be asked of it.
+*Asking*, with no model: one of a figure's words is hidden with up to three others and is to be chosen among them;
+which of four figures a title is about; what a figure shows. Once answered, the lecture and its page are named, to go
+back to. A figure that is no use goes with a tap: for the student at once, for all when two say so. *Whose they are.*
+A file's figures are cut once and shown only to students whose own key read the same bytes; they go when the last of
+them leaves the course or deletes their plan. The privacy page says so, and the copy of one's data names the files.
+*Safety.* PDFium runs as a program of its own, one file at a time, held to forty seconds and 1.5 GB: a file that breaks
+it gives no figures, and the server goes on.
+
+**Rejected.** A model to write questions on each figure: the prototype's best questions, but a cost for each course and
+answers nobody has checked; the three kinds above come first. PyMuPDF: its licence, AGPL, would bind the whole app.
+Pictures embedded in the PDF alone: most graphs are drawn, not embedded. Sharing by the file's name or by course: two
+universities' "Lecture 3" are two files. Figures of notes a student uploads: they are the student's, not the class's.

@@ -4984,6 +4984,45 @@ def create_app(config: Config | None = None) -> FastAPI:
             )
         return page(request, "play_gap.html", token=token, view=view, tab="courses")
 
+    @app.get("/p/{token}/play/figures", response_class=HTMLResponse)
+    def play_figures(request: Request, token: str, course: str = "", week: str = "") -> HTMLResponse:
+        """D308: Figures, a game on the graphs and diagrams of the course's own lectures."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        now = config.clock()
+        view = service.figures_view(store, subscription, now, course=course[:200], week=week[:10])
+        keys = [r["key"] for r in view["rounds"]]  # AUDIT 201, as Quiz
+        with contextlib.suppress(service.Conflict):  # AUDIT 216
+            service.update_subscription(
+                store, token, lambda current: service.games_served(current, keys, now)
+            )
+        return page(request, "play_figures.html", token=token, view=view, tab="courses")
+
+    @app.get("/p/{token}/fig/{name}.png")
+    def figure(token: str, name: str) -> Response:
+        """A figure cut from a lecture, for a student whose own Moodle has the file (D308)."""
+        subscription = load(token)
+        found = service.figure_file(store, subscription, name) if subscription else None
+        if found is None:
+            return Response("not found\n", 404, media_type="text/plain")
+        return Response(found, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
+
+    @app.post("/p/{token}/play/figures/flag")
+    async def figure_flag(request: Request, token: str) -> Response:
+        """D308: a figure said to be no use as a question; JSON, for the page's script."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        form = await request.form(max_files=0, max_fields=1)
+        try:
+            service.flag_figure(store, subscription, str(form.get("figure") or ""))
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        return JSONResponse({"flagged": True})
+
     @app.post("/p/{token}/play/gap/check")
     async def play_gap_check(request: Request, token: str) -> Response:
         """D307: whether what was typed is the missing piece, and how it reads typeset; JSON, for the

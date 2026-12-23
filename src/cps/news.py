@@ -186,6 +186,15 @@ ENTRIES: tuple[Entry, ...] = (
         "/play/gap",
         "Fill the gap",
     ),
+    Entry(
+        18,
+        date(2026, 12, 23),
+        "Your lectures' figures, as a game",
+        "Hidden words, titles to match: a game made of the graphs and diagrams in your own courses' PDFs. "
+        "Yours alone, and your classmates' with the same file.",
+        "/play/figures",
+        "Play with figures",
+    ),
 )
 
 
