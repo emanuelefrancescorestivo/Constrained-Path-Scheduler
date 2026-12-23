@@ -198,6 +198,30 @@ def test_a_personal_calendar_without_exams_is_planned_from_deadlines():
     assert [s.title for s in plan.sessions] and all(s.title == "Essay" for s in plan.sessions)
 
 
+def test_a_personal_calendar_s_holidays_do_not_take_the_days_they_name():
+    """AUDIT 209: a personal calendar in Germany holds the public holidays and birthdays it
+    subscribes to as whole days marked free (TRANSP:TRANSPARENT). They are shown, and those days
+    are studied on; a whole day the student is away, not so marked, stays theirs."""
+    cal = Calendar.from_ical(_ics(["Analysis I - Vorlesung"], [], tz="Europe/Berlin"))
+    for title, day, free in (
+        ("Tag der Deutschen Einheit", date(2026, 10, 1), True),
+        ("Geburtstag Oma", date(2026, 10, 6), True),
+        ("Verreist", date(2026, 10, 8), False),
+    ):
+        event = Event()
+        event.add("summary", title)
+        event.add("dtstart", day)
+        event.add("dtend", day + timedelta(days=1))
+        event.add("transp", "TRANSPARENT" if free else "OPAQUE")
+        event.add("uid", f"{day}@test")
+        cal.add_component(event)
+    report = service.analyse_calendar(cal.to_ical(), start=START, tz="Europe/Berlin", days=14)
+    studied = {b.start[:10] for b in report.blocks}
+    assert {"2026-10-01", "2026-10-06"} <= studied and "2026-10-08" not in studied
+    shown = {e.summary: e.free for e in report.events if "Vorlesung" not in e.summary}
+    assert shown == {"Tag der Deutschen Einheit": True, "Geburtstag Oma": True, "Verreist": False}
+
+
 def test_words_that_only_look_like_exams_are_not_exams():
     """A course whose name contains an exam word is not an exam."""
     report = service.analyse_calendar(

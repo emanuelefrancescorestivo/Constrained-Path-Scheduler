@@ -78,7 +78,8 @@
       <button type="button" class="btn btn-sm btn-icon legend-toggle" data-go="legend" aria-pressed="false" aria-label="{{ _('Courses') }}">
         {{ lucide('layers') }}</button>
       {% if setup %}<button type="button" class="btn btn-sm btn-tinted" data-go="busy">+ {{ _("Add a class") }}</button>
-      {% else %}<button type="button" class="btn btn-sm btn-tinted wide-only" data-go="busy" data-tour="block">{{ _("Block time") }}</button>{% endif %}
+      {% else %}<button type="button" class="btn btn-sm wide-only" data-go="day">{{ _("Your day") }}</button>
+      <button type="button" class="btn btn-sm btn-tinted wide-only" data-go="busy" data-tour="block">{{ _("Block time") }}</button>{% endif %}
     </div>
     <div id="calendar">
       <div class="board-fallback">

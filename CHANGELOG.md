@@ -4,6 +4,9 @@
 
 ### Added
 
+- The calendar, second part: a session made longer or shorter by its lower edge or from its sheet, and counted for
+  its length; a row above the hours for whole days, pauses and deadlines, each ticked off there; lunch dragged, the
+  trip and "Your day" changed without leaving the calendar (DECISIONS.md D303).
 - Flashcards from a phone: under each side, "Formula" opens keys that write mathematics where the cursor is, with a
   preview typeset as the review shows it, and each side takes a photo, made smaller on the device (DECISIONS.md D291).
   A card with a photo stays its student's: out of the class deck and the games. "Download my data" has the pictures.
@@ -224,6 +227,8 @@
 
 ### Fixed
 
+- A plan of 45-minute sessions has sessions of 45 minutes, not 30, and the hours of work it says (AUDIT 208).
+- A public holiday or a birthday a calendar marks as free no longer takes the day's study (AUDIT 209).
 - In Automatic, every accent's light colours again: tinted buttons and links had the dark ones, pale on white
   (AUDIT 206).
 - On an iPhone, a pinch over the calendar no longer zooms the page, and the end of focus and a card's answer give the

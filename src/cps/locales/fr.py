@@ -5354,4 +5354,9 @@ MESSAGES: dict[str, str] = {
     "Flashcards from your phone": "Des cartes depuis ton téléphone",
     "Keys that write formulas, a preview of how the card will look, and a photo on the question or the answer: a graph from the lecture, a page of notes.": "Des touches qui écrivent des formules, un aperçu de la carte et une photo sur la question ou la réponse : un graphique du cours, une page de notes.",
     "Make a card": "Créer une carte",
+    "a session lasts at least {n} minutes": "une séance dure au moins {n} minutes",
+    "a session ends by midnight": "une séance se termine avant minuit",
+    "that time is taken by another session: {title}": "ce créneau est pris par une autre séance : {title}",
+    "A calendar that bends": "Un agenda qui s'adapte",
+    "Pull a session's lower edge to make it longer or shorter, see holidays and deadlines in a row above the hours, and change lunch, your trip or your day right there.": "Tire le bord inférieur d'une séance pour l'allonger ou la raccourcir, vois les jours fériés et les échéances dans une ligne au-dessus des heures, et change le déjeuner, ton trajet ou ta journée sur place.",
 }

@@ -95,6 +95,7 @@ class Task:
     blocks: int  # still to do, in study blocks
     course: str = ""
     available_day: float = 0.0
+    part: float = 0.0  # work done beyond its whole blocks, in blocks (D303)
 
 
 @dataclass(frozen=True, slots=True)
@@ -123,6 +124,7 @@ class Exam:
     course: str
     day: float
     practice_blocks: int = 3
+    part: float = 0.0  # practice done beyond its whole blocks, in blocks (D303)
 
 
 @dataclass(frozen=True, slots=True)
@@ -194,6 +196,8 @@ class Pin:
     course: str = ""
     hold_from: float = 0.0
     hold_to: float = 0.0
+    # Its length in study blocks (D303): 1 as planned, 1.5 once made half as long again.
+    blocks: float = 1.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -271,11 +275,16 @@ def schedule(
     # need not find room for.
     due = {t.name: t.due_day for t in tasks}
     exam_day = {e.course: e.day for e in exams}
+    # Counted by its length (D303): a session made twice as long is two blocks of the work.
+    placed_work = {t.name: t.part for t in tasks}
+    placed_practice = {e.course: e.part for e in exams}
     for p in pins:
         if p.kind == "task" and p.title in left and p.block.start_day < due[p.title]:
-            left[p.title] = max(left[p.title] - 1, 0)
+            placed_work[p.title] += p.blocks
         if p.kind == "practice" and p.course in practice and p.block.start_day < exam_day[p.course]:
-            practice[p.course] = max(practice[p.course] - 1, 0)
+            placed_practice[p.course] += p.blocks
+    left = {name: max(n - whole_blocks(placed_work[name]), 0) for name, n in left.items()}
+    practice = {key: max(n - whole_blocks(placed_practice[key]), 0) for key, n in practice.items()}
     state = {t.name: (t.memory, t.last_review_day) for t in topics}
     reviewed: set[str] = set()
     result = Schedule()
@@ -357,7 +366,7 @@ def schedule(
             forced = _pinned_session(pin, topic_by_name, state, reviewed, exam_day, prefs.model)
             if forced.kind == "task":
                 finish[forced.title] = max(finish.get(forced.title, now), now)
-            used[week(block)] = used.get(week(block), 0) + size
+            used[week(block)] = used.get(week(block), 0) + round(pin.blocks * size)
             result.sessions.append(forced)
             prepared(forced)
             continue
@@ -819,6 +828,12 @@ def _review_text(topic: Topic, first: bool) -> str:
 
 def weekday_of(day: int, first_weekday: int) -> int:
     return (first_weekday + day) % 7
+
+
+def whole_blocks(blocks: float) -> int:
+    """The whole study blocks in a length of work measured in blocks, rounded down: half a
+    block done leaves its block still to do."""
+    return math.floor(blocks + 1e-9)
 
 
 def blocks_for_hours(hours: float, block_minutes: int) -> int:

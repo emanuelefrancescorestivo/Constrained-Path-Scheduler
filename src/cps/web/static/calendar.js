@@ -3,13 +3,15 @@
 // calendar the server answers with. What a change means for the plan is decided
 // in Python (cps.service), never here.
 //
-// Mouse: drag on empty time to block it, drag a busy time or a study session to
-// move it, pull a busy time's lower edge to resize it, click anything for details.
+// Mouse: drag on empty time to block it, drag a busy time, a study session or lunch to
+// move it, pull its lower edge to make it longer or shorter (D303), click anything for
+// details. Above the hours, a row for what lasts the whole day, deadlines and pauses.
 // Touch, as Google Calendar does (D294): a tap on empty time puts a placeholder there and
 // a tap on the placeholder opens the form, so a tap that only stops a scroll adds nothing;
 // tap anything for details; a swipe scrolls, on a busy time or a session too; a finger
 // held still for a moment lifts a busy time or a session to move it (AUDIT 175); a swipe
-// across turns a page of days on a phone; two fingers pinch the hours taller or shorter.
+// across turns a page of days on a phone; two fingers pinch the hours taller or shorter;
+// held by its lower edge, a box changes its length.
 
 const SNAP = 15; // minutes
 const narrow = () => window.matchMedia("(max-width: 900px)").matches;
@@ -40,6 +42,7 @@ const HOLD_MS = 400;
 const HOLD_SLOP = 8; // px
 import { t } from "./i18n.js";
 import { still } from "./motion.js";
+import { clockField } from "./ui.js";
 
 const KIND_WORDS = { "first review": "Self-test", review: "Self-test", task: "Deadline work", practice: "Exam practice" };
 const OUTCOMES = [["done", "Done"], ["skipped", "Skipped"], ["struggled", "Hard"]];
@@ -103,6 +106,15 @@ const isoWeek = (iso) => {
 // coming back, a first self-test, deadline work, exam practice; done once reported so.
 const GLYPHS = { review: "↻", "first review": "?", task: "✎", practice: "◆" };
 const DONE = ["done", "most", "all"];
+// D303: the lengths a session's sheet offers, in quarters of an hour to four hours.
+const LENGTHS = Array.from({ length: 16 }, (_, k) => (k + 1) * SNAP);
+const lasts = (minutes) => {
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours} h ${String(rest).padStart(2, "0")}` : `${hours} h`;
+};
+// The rows of the all-day row shown before its button opens the rest.
+const allDayRows = () => (narrow() ? 2 : 3);
 
 function h(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -287,7 +299,13 @@ export class Calendar {
       .filter((l) => has(l.course.toLowerCase()))
       .map((l) => ({ ...l, shown: !this.hidden.has(l.course.toLowerCase()) }));
     this.onLegend(rows);
-    if (!rows.length) return null;
+    // D303: on a phone the bar has no room for "Your day"; it waits with the courses.
+    const day = this.setup ? null : h("button", {
+      type: "button",
+      class: "legend-chip legend-day",
+      onclick: (event) => this.openRoutine(event.currentTarget),
+    }, t("Your day"));
+    if (!rows.length) return narrow() && day ? h("div", { class: "legend" }, day) : null;
     return h("div", { class: "legend", role: "group", "aria-label": t("Courses shown") },
       rows.map((l) => h("button", {
         type: "button",
@@ -300,7 +318,7 @@ export class Calendar {
         class: "legend-chip colour-switch",
         "aria-pressed": this.byCourse ? "true" : "false",
         onclick: () => this.toggleColour(),
-      }, h("span", { class: "dot" }), t("Colour by course")));
+      }, h("span", { class: "dot" }), t("Colour by course")), day);
   }
 
   get count() {
@@ -372,6 +390,7 @@ export class Calendar {
     this.shown = index;
     this.first = days[index].date;
     this.announce(index);
+    this.arrangeWhole(index);
     if (index < 2 || index > days.length - this.count - 2) {
       this.scrolled = scroller.scrollTop;
       this.load();
@@ -464,6 +483,9 @@ export class Calendar {
       );
     });
 
+    const whole = (data.all_day || []).filter((item) => !this.isHidden(item));
+    this.allDay(head, whole);
+
     const body = h("div", { class: "cal-body" });
     body.style.gridTemplateColumns = columns;
     body.style.height = `${height}px`;
@@ -504,17 +526,20 @@ export class Calendar {
         line.style.top = `${(m - this.top) * px()}px`;
         column.append(line);
       }
-      const shade = (from, to) => {
+      const shade = (from, to, more = "") => {
         if (to <= from) return;
-        const block = h("div", { class: "cal-closed" });
+        const block = h("div", { class: `cal-closed${more}` });
         block.style.top = `${(from - this.top) * px()}px`;
         block.style.height = `${(to - from) * px()}px`;
         column.append(block);
       };
       shade(this.top, Math.min(earliest, this.bottom));
-      shade(Math.max(latest, this.top), this.bottom);
+      shade(Math.max(latest, this.top), this.bottom, " end");
+      // A day taken whole (a family visit, an exam's day): nothing is planned on it.
+      const taken = (x) => ["calendar", "exam"].includes(x.kind) && !x.free && x.day <= d && d < x.day + x.days;
+      if (whole.some(taken)) shade(Math.max(earliest, this.top), Math.min(latest, this.bottom));
       // The study window's end, with a moon: no session is planned after it (D157).
-      if (latest < this.bottom) column.lastChild.classList.add("late");
+      if (latest < this.bottom) column.querySelector(".cal-closed.end").classList.add("late");
       if (day.in_horizon) this.wireColumn(column, d);
       body.append(column);
       return column;
@@ -543,6 +568,7 @@ export class Calendar {
     const scroll = h("div", { class: `cal-scroll${this.strip ? " days-strip" : ""}${paged ? " paged" : ""}` }, head, body);
     scroll.addEventListener("scroll", () => (this.scrolledAt = performance.now()), { passive: true });
     this.wireZoom(scroll, body);
+    this.arrangeWhole(firstShown); // before the hours are scrolled to their place, below
     const legend = this.legend(boxes);
     // An empty week to draw on says how, until the first class is in (D32).
     const empty = this.setup && !data.activities.length
@@ -580,6 +606,108 @@ export class Calendar {
     if (before) this.slide(before);
   }
 
+  // -- the all-day row (DECISIONS.md D303) ------------------------------------------
+  // Under the day names, held with them: what lasts whole days (a holiday, a week of
+  // exams, a pause) as a bar over its days, and the tasks due on theirs. Until D303 a
+  // whole-day event filled its column from midnight to midnight, over the day's sessions.
+  allDay(head, items) {
+    this.whole = [];
+    if (!items.length) return;
+    this.wholeMore = h("button", {
+      type: "button",
+      class: "ad-more",
+      hidden: true,
+      onclick: () => {
+        this.allDayOpen = !this.allDayOpen;
+        this.arrangeWhole(this.shown || 0);
+      },
+    });
+    head.append(h("div", { class: "ad-gutter" }, this.wholeMore));
+    for (const item of items) {
+      const colour = item.color === null || item.color === undefined ? "" : ` c${item.color}`;
+      const state = item.done ? " done" : item.late ? " late" : "";
+      const from = this.data.days[item.day].label;
+      const until = this.data.days[item.day + item.days - 1].label;
+      const time = item.kind === "due" && item.time !== "23:59" ? item.time : "";
+      const name = item.kind === "due" ? t("{name}, due {when}", { name: item.label, when: `${from} ${item.time}` }) : item.label;
+      const chip = h("button", {
+        type: "button",
+        class: `ad ev-${item.kind === "partial" ? "exam" : item.kind}${colour}${state}`,
+        title: name,
+        "aria-label": item.days > 1 ? t("{name}, {from} to {until}", { name, from, until }) : item.kind === "due" ? name : `${name}, ${from}`,
+        onclick: () => this.openWhole(item, chip),
+      }, h("span", { class: "l" }, item.kind === "due" ? h("i", { "aria-hidden": "true" }, item.done ? "✓" : "") : null,
+        time ? h("b", {}, time) : null, item.label));
+      chip.style.gridColumn = `${item.day + 2} / span ${item.days}`;
+      head.append(chip);
+      this.whole.push({ item, chip });
+    }
+  }
+
+  // Which rows, for the days in sight from `index`: the days drawn ahead hold no empty rows
+  // open. More rows than fit wait behind the button beside them.
+  arrangeWhole(index) {
+    if (!this.whole || !this.whole.length) return;
+    const head = this.wholeMore.closest(".cal-head");
+    const scroller = head.closest(".cal-scroll");
+    const drawn = scroller && scroller.isConnected;
+    const [before, top] = drawn ? [head.offsetHeight, scroller.scrollTop] : [0, 0];
+    const most = allDayRows();
+    const ends = [];
+    const seen = this.whole.filter(({ item }) => item.day < index + this.count && item.day + item.days > index);
+    for (const one of seen) {
+      let lane = ends.findIndex((end) => end <= one.item.day);
+      if (lane < 0) lane = ends.push(0) - 1;
+      ends[lane] = one.item.day + one.item.days;
+      one.lane = lane;
+    }
+    const rows = this.allDayOpen ? ends.length : Math.min(ends.length, most);
+    for (const one of this.whole) one.chip.hidden = !seen.includes(one) || one.lane >= rows;
+    for (const { chip, lane } of seen) chip.style.gridRow = String(lane + 2);
+    const more = this.wholeMore;
+    more.hidden = ends.length <= most;
+    more.textContent = this.allDayOpen ? "−" : "+";
+    more.setAttribute("aria-expanded", this.allDayOpen ? "true" : "false");
+    more.setAttribute("aria-label", this.allDayOpen ? t("Show fewer all-day events") : t("Show every all-day event"));
+    more.parentElement.style.gridRow = `2 / span ${Math.max(rows, 1)}`;
+    head.classList.toggle("has-whole", rows > 0);
+    // The hours stay where they are on the screen as the row above them opens or closes
+    // (Safari does not keep them by itself; the stylesheet asks the others not to), counted
+    // from where they were: near the last hour the browser moves them as the row closes.
+    if (drawn) scroller.scrollTop = top + head.offsetHeight - before;
+  }
+
+  // Tapped: a task due can be ticked off here; a pause is changed where the streak is; the
+  // timetable's whole day says what any class of it says.
+  openWhole(item, anchor) {
+    if (!["due", "pause"].includes(item.kind)) {
+      this.openInfo(item, item.day, anchor);
+      return;
+    }
+    const day = this.data.days[item.day].label;
+    const until = this.data.days[item.day + item.days - 1].label;
+    const head = (kicker, title) => h("div", { class: `pop-head ${item.color === null || item.color === undefined ? "cn" : `c${item.color}`}` },
+      h("span", { class: "colour-bar" }),
+      h("div", { class: "grow" }, h("p", { class: "kicker" }, kicker), h("h3", {}, title)));
+    if (item.kind === "pause") {
+      this.openPop(anchor, [
+        head(item.days > 1 ? `${day} – ${until}` : day, item.label),
+        h("p", { class: "muted" }, t("Nothing is planned on these days, and your streak waits.")),
+        h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/progress?more=1` }, t("Change the pause"))),
+      ], item.label);
+      return;
+    }
+    const tick = () => this.change("task.json", { name: item.label, done: !item.done },
+      item.done ? t("Reopened. The plan makes room for it.") : t("Done. Its time is free again."));
+    this.openPop(anchor, [
+      head(`${item.late ? t("Past due") : t("Due")} · ${day} · ${item.time}`, item.label),
+      item.course ? h("p", { class: "muted" }, item.course) : null,
+      h("div", { class: "pop-actions" },
+        h("a", { class: "btn btn-sm btn-ghost left", href: `/p/${this.token}/tasks` }, t("Open your tasks")),
+        h("button", { type: "button", class: "btn btn-sm btn-primary", onclick: tick }, item.done ? t("Reopen") : t("Done"))),
+    ], item.label);
+  }
+
   // How much of the day is done (D158), C's bar under the day's name: the points its
   // sessions gave against what they can give; none on a day without sessions.
   dayPoints(points) {
@@ -604,21 +732,28 @@ export class Calendar {
     const room = narrow() ? 4 : 3;
     const byDay = days.map(() => []);
     for (const item of data.items) if (byDay[item.day] && item.kind in MONTH_RANK && !this.isHidden(item)) byDay[item.day].push(item);
+    // D303: whole days and deadlines, without an hour, before the day's hours.
+    const wholes = days.map((_, d) => (data.all_day || []).filter((x) => !this.isHidden(x) && x.day <= d && d < x.day + x.days));
     const name = (item) => item.course || item.title || item.label;
     const head = h("div", { class: "month-head", "aria-hidden": "true" }, days.slice(0, 7).map((day) => h("span", {}, day.label.slice(0, 3))));
     const grid = h("div", { class: "month-grid" });
     days.forEach((day, d) => {
       const list = byDay[d].sort((a, b) => MONTH_RANK[a.kind] - MONTH_RANK[b.kind] || a.start - b.start);
-      const words = list.map((item) => `${toClock(item.start)} ${item.label}`).join(", ");
-      const chips = list.slice(0, room).map((item) => {
-        const colour = item.color === null || item.color === undefined ? " cn" : ` c${item.color}`;
-        return h("span", { class: `m-ev m-${MONTH_LOOK[item.kind]}${colour}` },
-          h("span", { class: "m-time" }, toClock(item.start)), " ", name(item));
-      });
+      const words = [
+        ...wholes[d].map((item) => (item.kind === "due" ? t("{name}, due {when}", { name: item.label, when: item.time }) : item.label)),
+        ...list.map((item) => `${toClock(item.start)} ${item.label}`),
+      ].join(", ");
+      const tint = (item) => (item.color === null || item.color === undefined ? " cn" : ` c${item.color}`);
+      const total = wholes[d].length + list.length;
+      const chips = [
+        ...wholes[d].map((item) => h("span", { class: `m-ev m-${item.kind === "due" ? "due" : MONTH_LOOK[item.kind] || "class"}${tint(item)}${item.done ? " done" : ""}` }, item.label)),
+        ...list.map((item) => h("span", { class: `m-ev m-${MONTH_LOOK[item.kind]}${tint(item)}` },
+          h("span", { class: "m-time" }, toClock(item.start)), " ", name(item))),
+      ].slice(0, room);
       grid.append(h("button", {
         type: "button",
         class: `m-day${day.date.slice(0, 7) === month ? "" : " out"}${day.date === data.now.date ? " today" : ""}`,
-        "aria-label": list.length ? t("{day}: {list}", { day: day.label, list: words }) : t("{day}: nothing on the calendar", { day: day.label }),
+        "aria-label": total ? t("{day}: {list}", { day: day.label, list: words }) : t("{day}: nothing on the calendar", { day: day.label }),
         onclick: () => {
           this.first = day.date;
           this.setView(1);
@@ -626,7 +761,7 @@ export class Calendar {
       },
       h("span", { class: "m-dn" }, day.date.slice(8, 10).replace(/^0/, "")),
       h("span", { class: "m-evs", "aria-hidden": "true" }, chips),
-      list.length > room ? h("span", { class: "m-more", "aria-hidden": "true" }, t("{n} more", { n: list.length - room })) : null));
+      total > room ? h("span", { class: "m-more", "aria-hidden": "true" }, t("{n} more", { n: total - room })) : null));
     });
     const legend = this.legend(data.items);
     this.root.replaceChildren(h("div", { class: "cal cal-month" }, head, grid, legend));
@@ -801,7 +936,8 @@ export class Calendar {
     if (box.pinned) node.append(pinIcon());
     // Done is the ✓ before the title (D157); the other answers keep their mark in the corner.
     if (box.reported && !DONE.includes(box.reported)) node.append(h("span", { class: "mark", "aria-hidden": "true" }, MARKS[box.reported] || ""));
-    if (box.kind === "own") node.append(h("div", { class: "grip", "aria-hidden": "true" }));
+    const draggable = box.kind === "own" || box.kind === "lunch" || (box.kind === "study" && box.movable);
+    if (draggable && !this.setup || box.kind === "own") node.append(h("div", { class: "grip", "aria-hidden": "true" }));
 
     const open = () => {
       if (box.kind === "study") this.openSession(box, node);
@@ -814,7 +950,6 @@ export class Calendar {
         open();
       }
     });
-    const draggable = box.kind === "own" || (box.kind === "study" && box.movable);
     node.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.stopPropagation();
@@ -949,7 +1084,8 @@ export class Calendar {
   autoscroll(clientY, clientX = null, sideways = Infinity) {
     const scroller = this.root.querySelector(".cal-scroll");
     const rect = scroller.getBoundingClientRect();
-    if (clientY < rect.top + 36) scroller.scrollTop -= 12;
+    const head = scroller.querySelector(".cal-head");
+    if (clientY < rect.top + (head ? head.offsetHeight : 36)) scroller.scrollTop -= 12;
     else if (clientY > rect.bottom - 36) scroller.scrollTop += 12;
     // A block dragged to the strip's edge carries it along, a few pixels at a time
     // (snapping is off meanwhile, or the strip would spring back). D294: only once it has
@@ -996,7 +1132,7 @@ export class Calendar {
       if (resizing) {
         end = Math.min(Math.max(snap(this.minuteAt(this.columns[d], e.clientY)), start + SNAP), 1440);
       } else {
-        const over = this.dayAt(e.clientX);
+        const over = box.kind === "lunch" ? null : this.dayAt(e.clientX); // the same every day
         if (over !== null && this.data.days[over].in_horizon) d = over;
         start = Math.min(Math.max(snap(this.minuteAt(this.columns[d], e.clientY) - grab), 0), 1440 - length);
         end = start + length;
@@ -1026,9 +1162,15 @@ export class Calendar {
       if (d === d0 && start === box.start && end === box.end) return;
       node.classList.add("saving");
       const day = this.data.days[d];
-      if (box.kind === "study") {
+      if (box.kind === "study" && resizing) {
+        this.change(`sessions/${box.id}/move`, { to: box.at.slice(0, 16), minutes: end - start },
+          t("It lasts {length} now; the rest of the plan has made room.", { length: lasts(end - start) }));
+      } else if (box.kind === "study") {
         this.change(`sessions/${box.id}/move`, { to: `${day.date}T${toClock(start)}` },
           t("Moved. It stays there; the rest of the plan has made room."));
+      } else if (box.kind === "lunch") {
+        this.change("routine.json", { lunch_start: toClock(start), lunch_end: toClock(end) },
+          t("Lunch is {start}–{end} every day now.", { start: toClock(start), end: toClock(end) }));
       } else {
         const rows = this.data.activities.map((r) => ({ ...r }));
         const row = rows[box.row];
@@ -1241,6 +1383,7 @@ export class Calendar {
     const backdrop = sheet ? h("div", { class: "backdrop" }) : null;
     if (backdrop) document.body.append(backdrop);
     document.body.append(node);
+    node.querySelectorAll("input[data-clock]").forEach(clockField); // the app's clock on a computer (D172)
     // AUDIT 200: placed again whenever it grows (a fold opened, "Move it"), so its
     // bottom never leaves the screen; placed once, a fold opened near the bottom ran
     // past it and its button could not be reached.
@@ -1284,26 +1427,34 @@ export class Calendar {
         if (watch) watch.disconnect();
       },
     };
-    const focus = node.querySelector("input, button");
+    // A sheet of times opens with none of them open: the sheet itself is focused.
+    const times = node.querySelector("input[data-clock]");
+    if (times) node.tabIndex = -1;
+    const focus = times ? node : node.querySelector("input, button");
     if (focus && !sheet) focus.focus();
     return node;
   }
 
   openInfo(box, d, anchor) {
+    if (box.kind === "lunch" || box.kind === "commute") {
+      this.openRoutine(anchor, box.kind);
+      return;
+    }
     const day = this.data.days[d];
+    const until = box.all_day && box.days > 1 ? ` – ${this.data.days[d + box.days - 1].label}` : "";
     const colour = box.color === null || box.color === undefined ? "" : `c${box.color}`;
     this.openPop(anchor, [
       h("div", { class: `pop-head ${colour}` },
         h("span", { class: "colour-bar" }),
         h("div", { class: "grow" },
-          h("p", { class: "kicker" }, `${day.label} · ${toClock(box.start)}–${toClock(box.end)}`),
+          h("p", { class: "kicker" }, box.all_day ? `${day.label}${until} · ${t("All day")}` : `${day.label} · ${toClock(box.start)}–${toClock(box.end)}`),
           h("h3", {}, box.label))),
-      h("p", { class: "muted" }, box.kind === "exam"
+      h("p", { class: "muted" }, box.all_day && box.kind === "calendar"
+        ? (box.free ? t("From your timetable, marked as free: sessions can be planned on it.") : t("From your timetable. Nothing is planned on it."))
+        : box.kind === "exam"
         ? t("An exam from your timetable. Practice sessions are planned in the two weeks before it.")
-        : box.kind === "commute"
-          ? t("Your trip to university, before the day's first class and after its last. Change its length in Settings.")
-          : box.kind === "lunch"
-            ? t("Lunch, kept free every day. Change its time in Settings.")
+          : box.kind === "skipped" && box.all_day
+            ? t("From your timetable. You study on it: its hours are free for the plan.")
           : box.kind === "skipped"
             ? (box.weekly ? t("You skip this class every week: its time is free for the plan.") : t("You skip this class: its time is free for the plan."))
             : box.kind === "quiz"
@@ -1329,16 +1480,25 @@ export class Calendar {
       return [h("div", { class: "pop-actions" }, h("button", {
         type: "button",
         class: "btn btn-sm btn-tinted",
-        onclick: send("restore", false, t("Back in your week.")),
-      }, box.weekly ? t("Restore every week") : t("Restore")))];
+        onclick: send("restore", false, box.all_day ? t("Kept clear again.") : t("Back in your week.")),
+      }, box.all_day ? t("Keep it clear") : box.weekly ? t("Restore every week") : t("Restore")))];
+    }
+    // D303: a whole day is no class to skip nor a test: it is given to the plan, or not.
+    if (box.all_day && box.kind === "calendar") {
+      if (box.past || box.free) return [];
+      return [h("div", { class: "pop-actions" }, h("button", {
+        type: "button",
+        class: "btn btn-sm btn-tinted",
+        onclick: send("skip", false, t("The plan can use it now."), false, true),
+      }, box.days > 1 ? t("Study on these days anyway") : t("Study on this day anyway")))];
     }
     if (tests.includes(box.kind)) {
-      if (box.past) return [];
+      if (box.past || box.all_day) return [];
       // D277: a test moved to when it really is: its day and hours, the plan made again around it.
-      const field = (type, value, label) => h("input", { type, value, "aria-label": label, required: true });
-      const day = field("date", box.at.slice(0, 10), t("Day"));
-      const from = field("time", toClock(box.start), t("Starts"));
-      const to = field("time", toClock(box.end), t("Ends"));
+      const field = (id, type, value, label) => h("input", { id, type, value, "aria-label": label, required: true });
+      const day = field("test-day", "date", box.at.slice(0, 10), t("Day"));
+      const from = field("test-from", "time", toClock(box.start), t("Starts"));
+      const to = field("test-to", "time", toClock(box.end), t("Ends"));
       [from, to].forEach((input) => input.setAttribute("data-clock", ""));
       const move = () => this.change("test/move.json",
         { at: box.at, ref: box.ref, day: day.value, start: from.value, end: to.value },
@@ -1428,9 +1588,12 @@ export class Calendar {
     if (box.movable) {
       const date = h("input", { type: "date", value: box.at.slice(0, 10), "aria-label": t("Date") });
       const time = h("input", { type: "time", step: "900", value: toClock(box.start), "aria-label": t("Start") });
-      parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("Move it")),
-        h("div", { class: "row" }, h("div", {}, date), h("div", {}, time)),
-        h("p", { class: "hint" }, narrow() ? t("It stays where you put it.") : t("Or drag it on the calendar. It stays where you put it.")),
+      const minutes = Math.round((new Date(box.until) - new Date(box.at)) / 60000);
+      const length = h("select", { "aria-label": t("Length") }, [...new Set([...LENGTHS, minutes])].sort((a, b) => a - b)
+        .map((m) => h("option", { value: String(m), selected: m === minutes }, lasts(m))));
+      parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("Move it, or change its length")),
+        h("div", { class: "row two when" }, h("div", {}, date), h("div", {}, time), h("div", {}, length)),
+        h("p", { class: "hint" }, narrow() ? t("Or hold it on the calendar, then drag it, or its lower edge.") : t("Or drag it on the calendar, or its lower edge. It stays where you put it.")),
         h("div", { class: "pop-actions" },
           box.pinned ? h("button", {
             type: "button",
@@ -1440,9 +1603,12 @@ export class Calendar {
           h("button", {
             type: "button",
             class: "btn btn-primary",
-            onclick: () => this.change(`sessions/${box.id}/move`, { to: `${date.value}T${time.value}` },
-              t("Moved. It stays there; the rest of the plan has made room.")),
-          }, t("Move")))));
+            onclick: () => {
+              const body = { to: `${date.value}T${time.value}` };
+              if (Number(length.value) !== minutes) body.minutes = Number(length.value);
+              this.change(`sessions/${box.id}/move`, body, t("Saved. It stays there; the rest of the plan has made room."));
+            },
+          }, t("Save")))));
     }
     // AUDIT 193 (the owner: "I cannot drag and draw a new commitment where a study session is already
     // scheduled"): busy at the session's time (an exam, an interview), one tap blocks that time, on that
@@ -1572,6 +1738,60 @@ export class Calendar {
         h("button", { type: "submit", class: "btn btn-primary" }, isNew ? (this.setup ? t("Add") : t("Block it")) : t("Save"))));
     this.openPop(anchor, form, title.textContent);
     if (this.setup && isNew) name.focus();
+  }
+
+  // The student's day and trip, where they are drawn (D303): lunch or the trip alone when
+  // tapped, all of it from "Your day". Only what the sheet shows is sent.
+  openRoutine(anchor, only = "") {
+    const now = this.data.routine;
+    const time = (id, value, label) => {
+      const input = h("input", { id, type: "time", step: "900", value: value === "24:00" ? "00:00" : value, "aria-label": label, required: true });
+      input.setAttribute("data-clock", "");
+      return input;
+    };
+    const pair = (a, one, b, two) => h("div", { class: "row two" }, h("div", {}, h("label", { for: one.id }, a), one), h("div", {}, h("label", { for: two.id }, b), two));
+    const pick = (id, label, options, value) => [
+      h("label", { for: id }, label),
+      h("select", { id }, options.map(([v, words]) => h("option", { value: String(v), selected: String(v) === String(value) }, words))),
+    ];
+    const read = {};
+    const parts = [];
+    if (!only) {
+      const [wake, bed] = [time("day-wake", now.wake, t("Get up")), time("day-bed", now.bed, t("Go to bed"))];
+      Object.assign(read, { wake: () => wake.value, bed: () => bed.value });
+      parts.push(pair(t("Get up"), wake, t("Go to bed"), bed));
+    }
+    if (only !== "commute") {
+      const [from, to] = [time("day-lunch-from", now.lunch_start, t("Lunch from")), time("day-lunch-to", now.lunch_end, t("Lunch to"))];
+      const free = h("input", { type: "checkbox", checked: now.lunch === "free" });
+      Object.assign(read, { lunch_start: () => from.value, lunch_end: () => to.value, lunch: () => (free.checked ? "free" : "study") });
+      parts.push(pair(t("Lunch from"), from, t("Lunch to"), to), h("label", { class: "check" }, free, ` ${t("Keep it free every day")}`));
+    }
+    if (only !== "lunch") {
+      const trip = pick("day-trip", t("Your trip to university, one way"),
+        now.commutes.map((m) => [m, m ? lasts(m) : t("No trip")]), now.commute);
+      const way = h("input", { type: "checkbox", checked: now.on_the_way });
+      Object.assign(read, { commute: () => Number(trip[1].value), on_the_way: () => way.checked });
+      parts.push(...trip, h("label", { class: "check" }, way, ` ${t("I can study on the way (train, bus)")}`));
+    }
+    if (!only) {
+      const best = pick("day-best", t("When do you study best?"), now.study_times.map((x) => [x.id, x.label]), now.study_time);
+      read.study_time = () => best[1].value;
+      parts.push(...best);
+    }
+    const title = only === "lunch" ? t("Lunch") : only === "commute" ? t("Your trip") : t("Your day");
+    const save = (event) => {
+      event.preventDefault();
+      this.change("routine.json", Object.fromEntries(Object.entries(read).map(([key, value]) => [key, value()])),
+        t("Saved. The plan has moved around it."));
+    };
+    this.openPop(anchor, h("form", { onsubmit: save },
+      h("div", { class: "pop-head" }, h("div", { class: "grow" }, h("h3", {}, title))),
+      ...parts,
+      h("div", { class: "pop-actions" },
+        only ? h("button", { type: "button", class: "btn btn-ghost left", onclick: () => this.openRoutine(anchor) }, t("Your whole day")) : null,
+        h("button", { type: "button", class: "btn", onclick: () => this.closePop() }, t("Cancel")),
+        h("button", { type: "submit", class: "btn btn-primary" }, t("Save")))), title);
   }
 
   // What a new busy time is at first: a class while drawing a week, else training.

@@ -93,7 +93,7 @@ from . import trends as _trends
 from . import universities as _universities
 from . import usage as _usage
 from . import weekly as _weekly
-from .assistant import Exam, Pin, Preferences, Quick, Quiz, Task, Topic, blocks_for_hours
+from .assistant import Exam, Pin, Preferences, Quick, Quiz, Task, Topic, blocks_for_hours, whole_blocks
 from .assistant import schedule as assist
 from .calendar_io import (
     BusyEvent,
@@ -304,9 +304,19 @@ class EventView:
     # the .ics the student will not attend, D60: shown, but not busy), or a class
     # that is a test (D61): "quiz", "mock" or "partial"
     source: str = "calendar"
+    # An all-day event its calendar marks as free time: shown, not busy (AUDIT 209)
+    free: bool = False
 
     def to_dict(self) -> dict:
-        return {"summary": self.summary, "start": self.start, "end": self.end, "source": self.source}
+        out: dict[str, Any] = {
+            "summary": self.summary,
+            "start": self.start,
+            "end": self.end,
+            "source": self.source,
+        }
+        if self.free:
+            out["free"] = True
+        return out
 
 
 @dataclass(frozen=True)
@@ -404,7 +414,7 @@ class CalendarReport:
 
     @property
     def block_slots(self) -> int:
-        return max(1, self.block_minutes // (24 * 60 // self.slots_per_day))
+        return slots_for(self.block_minutes, self.slots_per_day)
 
     def to_dict(self) -> dict:
         return {
@@ -601,6 +611,13 @@ def lunch_events(
     ]
 
 
+def slots_for(minutes: int, slots_per_day: int) -> int:
+    """The slots of the grid a study block of `minutes` takes, rounded up: 45 minutes are two
+    half hours, the second half used. Rounded down, they were one, and every session of a
+    45-minute plan lasted 30 (AUDIT 208)."""
+    return max(1, math.ceil(minutes / (24 * 60 // slots_per_day) - 1e-9))
+
+
 def analyse_calendar(
     ics: bytes | None = None,
     *,
@@ -704,7 +721,13 @@ def analyse_calendar(
         meals = lunch_events(lunch, start, days, _zone(tz), _("Lunch"))
         tagged = sorted(tagged + [(e, "lunch") for e in meals], key=lambda pair: (pair[0].start, pair[0].end))
     held_busy = held if lecture_changes else set()
-    events = [e for e, source in tagged if source != "skipped" or (e.start, e.summary) in held_busy]
+    # An exam on a day marked as free is still an exam: its day stays busy.
+    exam_starts = {d.when for d in found}
+    events = [
+        replace(e, free=False) if e.free and e.start in exam_starts else e
+        for e, source in tagged
+        if source != "skipped" or (e.start, e.summary) in held_busy
+    ]
     # A pause after training or work (D45): busy for the grid, not an event to show.
     pauses = [
         BusyEvent(e.end, e.end + PAUSE_AFTER, "")
@@ -720,7 +743,7 @@ def analyse_calendar(
         pauses += [BusyEvent(when - EXAM_BEFORE, when, ""), BusyEvent(end, end + EXAM_AFTER, "")]
     grid = availability_from_events(events + pauses, start, days, SLOTS_PER_DAY, study_window)
     minutes_per_slot = 24 * 60 // grid.slots_per_day
-    block_slots = max(1, block_minutes // minutes_per_slot)
+    block_slots = slots_for(block_minutes, grid.slots_per_day)
     tiles = tile_free_time(
         grid, block_slots=block_slots, max_blocks_per_day=blocks_per_day, around=STUDY_TIMES[study_time]
     )
@@ -772,9 +795,18 @@ def analyse_calendar(
         slots_per_day=grid.slots_per_day,
         busy_hours=grid.busy_slots() * minutes_per_slot / 60,
         total_hours=grid.total_slots * minutes_per_slot / 60,
-        events=tuple(EventView(e.summary, _iso(e.start), _iso(e.end), source) for e, source in tagged),
+        events=tuple(
+            EventView(e.summary, _iso(e.start), _iso(e.end), source, e.free and e.start not in exam_starts)
+            for e, source in tagged
+        ),
         blocks=tuple(
-            BlockView(b.slot, b.day, b.start_day, _iso(clock(b.slot)), _iso(clock(b.slot + block_slots)))
+            BlockView(
+                b.slot,
+                b.day,
+                b.start_day,
+                _iso(clock(b.slot)),
+                _iso(clock(b.slot) + timedelta(minutes=block_minutes)),
+            )
             for b in tiles
         ),
         assessments=tuple(AssessmentView(d.subject, _iso(d.when), d.summary) for d in found),
@@ -1706,7 +1738,7 @@ def export_ics(
         plan.settings.start,
         plan.settings.tz,
         slots_per_day=plan.settings.slots_per_day,
-        block_slots=max(1, plan.settings.block_minutes // (24 * 60 // plan.settings.slots_per_day)),
+        block_slots=slots_for(plan.settings.block_minutes, plan.settings.slots_per_day),
         uid_prefix=uid_prefix,
         refresh=refresh,
         calendar_name=APP_NAME,
@@ -1831,6 +1863,11 @@ def week_count(plan: PlanReport) -> int:
     return max(1, math.ceil(plan.settings.horizon_days / 7))
 
 
+def _whole_days(begin: datetime, end: datetime) -> bool:
+    """From a midnight to a later one, on the clock: a day of 23 or 25 hours is whole too."""
+    return begin.time() == end.time() == time(0, 0) and begin.date() < end.date()
+
+
 def calendar_week(
     source: CalendarReport | PlanReport,
     week: int,
@@ -1910,7 +1947,12 @@ def calendar_week(
         course = None if kind in ("commute", "lunch") else exams.get(event.start) or course_of(event.summary)
         lo, hi = datetime.fromisoformat(event.start), datetime.fromisoformat(event.end)
         changeable = ("calendar", "skipped", *TEST_KINDS)
-        named = {"at": event.start, "ref": lecture_ref(event.summary)} if kind in changeable else {}
+        named: dict[str, Any] = {}
+        if kind in changeable:
+            named = {"at": event.start, "ref": lecture_ref(event.summary)}
+        # Whole days, from midnight to midnight (D303): a holiday, a week of exams.
+        if kind != "typed" and _whole_days(lo.astimezone(zone), hi.astimezone(zone)):
+            named |= {"all_day": True, "free": event.free}
         place(lo, hi, label, kind, course=course, **named)
     for when, name in exams.items():
         if when not in shown_exams:
@@ -2451,10 +2493,20 @@ def _local(value: str | datetime, zone: ZoneInfo) -> datetime:
     return moment.replace(tzinfo=zone) if moment.tzinfo is None else moment.astimezone(zone)
 
 
+# A session the student makes shorter (D303) keeps at least this many minutes: the grid's step.
+SESSION_SHORTEST = 15
+
+
 def move_session(
-    subscription: Subscription, sid: str, start: str | datetime, *, now: datetime | None = None
+    subscription: Subscription,
+    sid: str,
+    start: str | datetime,
+    *,
+    minutes: int | None = None,
+    now: datetime | None = None,
 ) -> Subscription:
-    """Put a session at another time (`start`, local when naive). It stays there,
+    """Put a session at another time (`start`, local when naive), or give it another
+    length (`minutes`, D303; its own when left out), or both. It stays there,
     pinned, whatever the rules say; what it studies is not planned again between its
     old and its new time; the rest of the plan is made again around it at once.
     Refused, with a sentence saying why, when the new time is taken, past, or after
@@ -2465,7 +2517,12 @@ def move_session(
     or even ended, and whose outcome the student has not given moves too; it did not
     happen at its time, so it leaves the plan's past and is studied at the new one.
     Refused for a session already reported, and for one of an earlier day, which is
-    reported instead (a skip plans it again)."""
+    reported instead (a skip plans it again).
+
+    A longer session is more of the work: a task or an exam's practice needs that much
+    less elsewhere, and the week's hours count it whole. A session already begun keeps
+    its place in the plan's past and changes its end (half an hour more, when it goes
+    well)."""
     now = now or datetime.now(UTC)
     session = find_session(subscription, sid)
     if session is None or subscription.plan is None:
@@ -2479,13 +2536,18 @@ def move_session(
     if started and old_start.date() < now.astimezone(zone).date():
         raise InvalidInput(_("this session has already started; report it instead of moving it"))
     begin = _local(start, zone).replace(second=0, microsecond=0)
-    end = begin + (old_end - old_start)
-    if begin <= now:
+    end = begin + (old_end - old_start if minutes is None else timedelta(minutes=minutes))
+    if minutes is not None and minutes < SESSION_SHORTEST:
+        raise InvalidInput(_("a session lasts at least {n} minutes", n=SESSION_SHORTEST))
+    if minutes is not None and end > datetime.combine(begin.date() + timedelta(days=1), time(0, 0), zone):
+        raise InvalidInput(_("a session ends by midnight"))
+    going_on = started and begin == old_start and minutes is not None
+    if begin <= now and not going_on:
         raise InvalidInput(_("that time is already past"))
     if _days_after(plan.settings.start, begin) >= plan.settings.horizon_days:
         raise InvalidInput(_("that is after the end of your plan"))
     for event in plan.events:
-        if event.source == "skipped":
+        if event.source == "skipped" or event.free:
             continue
         lo, hi = _local(event.start, zone), _local(event.end, zone)
         if lo < end and begin < hi:
@@ -2496,6 +2558,13 @@ def move_session(
                     start=f"{lo:%H:%M}",
                     end=f"{hi:%H:%M}",
                 )
+            )
+    # A session under way, or done today, keeps its time too.
+    for other in plan.history + plan.sessions:
+        lo, hi = _local(other.start, zone), _local(other.end, zone)
+        if session_id(other) != sid and other.outcome != "skipped" and lo <= now and lo < end and begin < hi:
+            raise InvalidInput(
+                _("that time is taken by another session: {title}", title=session_label(other))
             )
     limit = None
     if session.kind == "task":
@@ -2527,6 +2596,23 @@ def move_session(
             raise InvalidInput(
                 _("that time is taken by another session you placed: {title}", title=p["title"])
             )
+    if going_on:
+
+        def longer(sessions: Sequence[SessionView]) -> tuple[SessionView, ...]:
+            return tuple(replace(s, end=_iso(end)) if session_id(s) == sid else s for s in sessions)
+
+        stretched = replace(plan, sessions=longer(plan.sessions), history=longer(plan.history))
+        changed = replace(
+            subscription,
+            plan=stretched.to_dict(),
+            options={**subscription.options, "pins": pins}
+            if "pins" in subscription.options
+            else subscription.options,
+        )
+        fresh = refresh_subscription(changed, now=now, reread=False)
+        if fresh.error:
+            raise InvalidInput(fresh.error)
+        return fresh
     pins.append(
         {
             "kind": session.kind,
@@ -3414,6 +3500,33 @@ def answer_routine(
         study_time=study_time,
         study_on_the_way=study_on_the_way,
         day=day,
+        now=now,
+        strict=False,
+    )
+
+
+def change_routine(
+    subscription: Subscription, changes: Mapping, *, now: datetime | None = None
+) -> Subscription:
+    """The student's day and trip changed from the calendar (D303), only what `changes`
+    names of `calendar_view`'s "routine": getting up and going to bed ("wake", "bed"),
+    lunch ("lunch", "lunch_start", "lunch_end"), the trip ("commute", "on_the_way") and
+    the part of the day that suits studying ("study_time"). Planned around at once."""
+    named = ("wake", "bed", "lunch", "lunch_start", "lunch_end")
+    day = {k: changes[k] for k in named if changes.get(k) is not None}
+    kept = {k: v for k, v in day_view(subscription).items() if k in named}
+    try:
+        commute = None if changes.get("commute") is None else int(changes["commute"])
+    except (TypeError, ValueError):
+        raise InvalidInput(
+            _("the trip to university must be 0 to {most} minutes", most=MAX_COMMUTE_MINUTES)
+        ) from None
+    return revise_subscription(
+        subscription,
+        day={**kept, **day} if day else None,
+        commute_minutes=commute,
+        study_time=None if changes.get("study_time") is None else str(changes["study_time"]),
+        study_on_the_way=None if changes.get("on_the_way") is None else bool(changes["on_the_way"]),
         now=now,
         strict=False,
     )
@@ -6370,6 +6483,12 @@ def calendar_view(
             # D281: one of today that started, not reported yet, moves like one to come.
             today_unsaid = not item["reported"] and _local(item["at"], zone).date() == moment.date()
             item["movable"] = item["id"] in upcoming and (not started or today_unsaid)
+    # D303: whole days leave the hours for a row of their own above them, as Google Calendar's,
+    # with the deadlines of the day and the student's pauses.
+    whole = [item for item in week["items"] if item.get("all_day")]
+    week["items"] = [item for item in week["items"] if not item.get("all_day")]
+    dates = [date.fromisoformat(d["date"]) for d in week["days"]]
+    all_day = _all_day_row(subscription, source, whole, dates, moment, colours)
     studies = [item for item in week["items"] if item["kind"] == "study"]
     points = session_points(studies, subscription.outcomes, proofs)
     for item in studies:
@@ -6398,6 +6517,18 @@ def calendar_view(
             }
             for r in subscription.busy_rows
         ],
+        "all_day": all_day,
+        # The student's day and trip, to change where they are drawn (D303).
+        "routine": {
+            **{k: v for k, v in day_view(subscription).items() if k != "lunch_choices"},
+            # As it is, not as the first questions propose it: kept free only once asked for.
+            "lunch": "free" if lunch_hours(options) else "study",
+            "commute": int(options.get("commute_minutes", 0)),
+            "commutes": sorted({*COMMUTE_CHOICES, int(options.get("commute_minutes", 0))}),
+            "study_time": str(options.get("study_time", "any")),
+            "study_times": [{"id": k, "label": _(words)} for k, words in STUDY_TIME_WORDS],
+            "on_the_way": bool(options.get("study_on_the_way", False)),
+        },
         "drawn": subscription.ics_text is None and subscription.source_url is None,
         "kinds": [{"id": k, "label": _(label)} for k, label in ACTIVITY_KINDS],
         "hours": [0, 24],  # the grid's first and last hour: the whole day (D59)
@@ -6408,6 +6539,51 @@ def calendar_view(
         # Where the sun is at each hour of today (D157), for the ribbon beside the hours.
         "sun": sun_hours(options["tz"], moment.date()),
     }
+
+
+def _all_day_row(
+    subscription: Subscription,
+    source: CalendarReport | PlanReport,
+    whole: Sequence[dict],
+    dates: Sequence[date],
+    now: datetime,
+    colours: Mapping[str, int],
+) -> list[dict]:
+    """What the calendar shows above the hours (D303), each on `days` days from its first
+    shown one, `day`: the timetable's whole-day events (`whole`, a box for each day), the
+    pauses the student set or chose, and the tasks due, at their time."""
+    out: list[dict] = []
+    for item in sorted(whole, key=lambda x: (x["kind"], x["label"], x["day"])):
+        last = out[-1] if out else None
+        same = last is not None and all(last.get(k) == item.get(k) for k in ("kind", "label", "at"))
+        if last is not None and same and last["day"] + last["days"] == item["day"]:
+            last["days"] += 1
+        else:
+            out.append({**item, "days": 1})
+    for first, until in pauses_of(subscription.options.get("preferences", {})):
+        shown = [i for i, d in enumerate(dates) if first <= d <= until]
+        if shown:
+            out.append({"kind": "pause", "label": _("Pause"), "day": shown[0], "days": len(shown)})
+    if isinstance(source, PlanReport):
+        zone = _zone(source.settings.tz)
+        for t in source.tasks:
+            due = _local(t.due, zone)
+            if due.date() in dates:
+                out.append(
+                    {
+                        "kind": "due",
+                        "label": t.name,
+                        "course": t.course,
+                        "color": colours.get(t.course.casefold()),
+                        "day": dates.index(due.date()),
+                        "days": 1,
+                        "time": f"{due:%H:%M}",
+                        "done": t.done,
+                        "late": not t.done and due < now,
+                    }
+                )
+    order = {"exam": 0, "due": 1, "pause": 2}
+    return sorted(out, key=lambda x: (x["day"], order.get(x["kind"], 3), -x["days"], x["label"]))
 
 
 def sun_hours(tz: str, day: date) -> list[float]:
@@ -7769,16 +7945,28 @@ def todo_card(
     return _with_mind(subscription, items)
 
 
+def session_minutes(session: SessionView) -> int:
+    return round(
+        (datetime.fromisoformat(session.end) - datetime.fromisoformat(session.start)) / timedelta(minutes=1)
+    )
+
+
+def _worked_blocks(plan: PlanReport) -> dict[str, int]:
+    """The whole blocks of each task done so far, by the length of its sessions (D303)."""
+    minutes: dict[str, int] = {}
+    for x in plan.history:
+        if x.kind == "task" and x.outcome != "skipped":
+            minutes[x.title] = minutes.get(x.title, 0) + session_minutes(x)
+    return {title: whole_blocks(n / plan.settings.block_minutes) for title, n in minutes.items()}
+
+
 def _todo_remaining(subscription: Subscription) -> dict[str, float]:
     """Each task's hours still to do: its hours less the share of its blocks done."""
     hours = {t["name"]: float(t["hours"]) for t in subscription.options.get("tasks", ())}
     if subscription.plan is None:
         return hours
     plan = PlanReport.from_dict(subscription.plan)
-    worked: dict[str, int] = {}
-    for x in plan.history:
-        if x.kind == "task" and x.outcome != "skipped":
-            worked[x.title] = worked.get(x.title, 0) + 1
+    worked = _worked_blocks(plan)
     out = {}
     for t in plan.tasks:
         whole = hours.get(t.name, 0.0)
@@ -8704,10 +8892,7 @@ def _task_rows(
     local = now.astimezone(zone)
     hours = {t["name"]: t["hours"] for t in subscription.options.get("tasks", ())}
     imported = set(subscription.options.get("imported", {}).values())
-    worked: dict[str, int] = {}
-    for x in plan.history:
-        if x.kind == "task" and x.outcome != "skipped":
-            worked[x.title] = worked.get(x.title, 0) + 1
+    worked = _worked_blocks(plan)
     coming: dict[str, list[SessionView]] = {}
     for x in plan.sessions:
         if x.kind == "task":
@@ -19119,13 +19304,20 @@ def _assist(
         view = BlockView(slot=-1 - i, day=math.floor(day), start_day=day, start=_iso(start), end=_iso(end))
         pinned_views.append(view)
         hold = (min(origin, day), max(origin, day))
-        forced.append(Pin(view.as_block(), p["kind"], p["title"], p["course"], *hold))
+        length = (end - start) / timedelta(minutes=minutes)
+        forced.append(Pin(view.as_block(), p["kind"], p["title"], p["course"], *hold, blocks=length))
+    # A session under way keeps its time to its end, made longer or not (D303).
+    taken = [(datetime.fromisoformat(v.start), datetime.fromisoformat(v.end)) for v in pinned_views]
+    taken += [
+        (datetime.fromisoformat(h.start), datetime.fromisoformat(h.end))
+        for h in history
+        if h.outcome != "skipped"
+        and h.start_day <= after_day < _days_after(settings.start, _local(h.end, zone))
+    ]
 
     def overlaps(b: BlockView) -> bool:
         lo, hi = datetime.fromisoformat(b.start), datetime.fromisoformat(b.end)
-        return any(
-            lo < datetime.fromisoformat(v.end) and datetime.fromisoformat(v.start) < hi for v in pinned_views
-        )
+        return any(lo < end and start < hi for start, end in taken)
 
     blocks = tuple(b for b in blocks if not overlaps(b))
     # A pause the student set (D126) leaves its days free: nothing is planned on
@@ -19136,13 +19328,19 @@ def _assist(
     model = model_of(settings)
     states = _replay(specs, history, model)
     counted = [h for h in history if h.outcome != "skipped"]
-    done_task: dict[str, int] = {}
-    done_practice: dict[str, int] = {}
+    # In blocks, by each session's length (D303): one made longer is more of the work.
+    done_task: dict[str, float] = {}
+    done_practice: dict[str, float] = {}
     for h in counted:
         if h.kind == "task":
-            done_task[h.title] = done_task.get(h.title, 0) + 1
+            done_task[h.title] = done_task.get(h.title, 0) + session_minutes(h) / minutes
         elif h.kind == "practice":
-            done_practice[h.subject] = done_practice.get(h.subject, 0) + 1
+            done_practice[h.subject] = done_practice.get(h.subject, 0) + session_minutes(h) / minutes
+
+    def still(blocks: int, done: float) -> tuple[int, float]:
+        """The blocks left once `done` are, and the part of a block done beyond them."""
+        return max(blocks - whole_blocks(done), 0), max(done - whole_blocks(done), 0.0)
+
     weights = {k.casefold(): float(v) for k, v in (prefs.get("weights") or {}).items()}
     # Topics whose last self-test went poorly (forgotten, or some recalled): their
     # next self-test takes a full block (D50).
@@ -19192,7 +19390,7 @@ def _assist(
     keyed = {s.get("exam_key") or s.get("subject", s["name"]): s["exam_day"] for s in specs}
     keyed |= {p["key"]: p["exam_day"] for p in prefs.get("partials") or ()}
     exams = {
-        key: Exam(key, day, max(practice_blocks(key) - done_practice.get(key, 0), 0))
+        key: Exam(key, day, *still(practice_blocks(key), done_practice.get(key, 0.0)))
         for key, day in keyed.items()
     }
     # A quiz in class (D253): the self-tests of its course already done in the days
@@ -19211,10 +19409,10 @@ def _assist(
             if ours and left > 0 and h.day != prepared_on and 0 < q["day"] - h.start_day <= turn:
                 left, prepared_on = left - 1, h.day
         quizzes.append(Quiz(q["key"], q["course"], q["day"], left, prepared_on))
-    work = [
-        Task(t.name, t.due_day, 0 if t.done else max(t.blocks - done_task.get(t.name, 0), 0), t.course)
-        for t in tasks
-    ]
+    work = []
+    for t in tasks:
+        blocks_left, part = (0, 0.0) if t.done else still(t.blocks, done_task.get(t.name, 0.0))
+        work.append(Task(t.name, t.due_day, blocks_left, t.course, part=part))
     first_weekday = settings.start.weekday()
     # The week's budget in minutes (D48): a quick self-test spends its own length.
     week_used: dict[int, int] = {}

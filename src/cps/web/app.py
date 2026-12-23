@@ -6089,9 +6089,34 @@ def create_app(config: Config | None = None) -> FastAPI:
         request: Request, token: str, sid: str, start: str | None = None, days: int = 7
     ) -> Response:
         def change(current: service.Subscription, body: dict) -> service.Subscription:
-            return service.move_session(current, sid, str(body.get("to") or ""), now=config.clock())
+            # D303: `minutes` gives it another length too, from its edge or its sheet.
+            minutes = None if body.get("minutes") is None else int(body["minutes"])
+            return service.move_session(
+                current, sid, str(body.get("to") or ""), minutes=minutes, now=config.clock()
+            )
 
         return await session_change(request, token, sid, start, days, change, "move")
+
+    @app.post("/p/{token}/task.json")
+    async def task_tick(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        """D303: a task due ticked off, or reopened, from the calendar's all-day row."""
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            name, done = str(body.get("name") or ""), bool(body.get("done", True))
+            return service.set_task_done(current, name, done, now=config.clock())
+
+        return await session_change(request, token, "", start, days, change, "finished")
+
+    @app.post("/p/{token}/routine.json")
+    async def routine_change(
+        request: Request, token: str, start: str | None = None, days: int = 7
+    ) -> Response:
+        """D303: the student's day, lunch or trip changed on the calendar, only what is sent."""
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            return service.change_routine(current, body, now=config.clock())
+
+        return await session_change(request, token, "", start, days, change, "routine")
 
     @app.post("/p/{token}/sessions/{sid}/unpin")
     async def unpin(

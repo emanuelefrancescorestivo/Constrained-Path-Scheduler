@@ -18,6 +18,11 @@ the same commit.
   AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
   Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
   are a switch's tick, which Safari 18 and later give, not checked on a device.
+- A session's length (D303): the memory model knows a review's grade, not its minutes, so a self-test made longer
+  counts more of the week's hours and gives its topic no more memory. A session cannot run past midnight. The edge
+  held by touch was checked in Chromium with touch events, not on a phone.
+- Whole days marked as free (AUDIT 209): only whole-day events are read so; a timed event its calendar marks as
+  free is still busy, because a university's export may mark its classes that way.
 - Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
   checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
   every classmate with the same files (D263); within half the month's AI cap. Tried with fake models only.
