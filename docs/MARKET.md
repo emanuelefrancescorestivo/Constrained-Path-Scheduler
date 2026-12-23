@@ -186,3 +186,37 @@ year. The pilot's willingness-to-pay question sets the number.
   summarising a paper); they are marked as such above.
 - No French data on students' use of AI or of study apps was found.
 - Competitors' retention figures are not public, except Duolingo's.
+
+## 7. The next best alternative (2026-12-23)
+
+The owner's question: from a student's side, what is the next best thing if this app did not exist, and what would
+make leaving it cost something? Pages were read where the link is to the maker's own page; the rest is reported by
+the article linked. "Not found" means not found in these pages, not proved absent.
+
+**It is not another planner.** It is a free assistant with the lecture's PDF, Moodle, the class's WhatsApp chat, and
+the last ten days before the exam. In a survey of 400 students by Docsity, which sells such a tool, more than nine in
+ten use AI regularly to prepare for exams, 66 % study alone and 41 % name concentration as their main obstacle
+([Il Sole 24 Ore, June 2026](https://en.ilsole24ore.com/art/for-university-students-studying-is-becoming-increasingly-home-based-individual-and-digital-AIAEpmpD));
+in the UK 95 % of 1,054 undergraduates use AI in some way
+([HEPI, March 2026](https://www.hepi.ac.uk/?p=36234)).
+
+| | what it now does | not found in it |
+|---|---|---|
+| **Gemini's student hub** (August 2026) | a notebook per course from the student's files, a learning plan, quizzes that find the gaps, flashcards, a progress page ([Google](https://gemini.google/students/), [Learning Success](https://learningsuccess.blog/news/assistivetechnology/googles-student-study-hub-quizzes-kids-and-thats-the-smart-part/)); a syllabus's dates to Google Calendar, announced as coming | bringing things back at growing gaps; the timetable; Moodle; a class |
+| **ChatGPT** | study mode, quizzes, flashcards, iCloud and Google calendars ([release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes)); new group chats ended in July 2026 | a review schedule; Moodle; a class |
+| **Cinch** | reads Moodle, Canvas, Blackboard and Brightspace, puts study blocks on Google Calendar, moves the ones not done overnight; free ([site](https://www.cinchplanner.com/)); its store page limits it to the US and Canada | a model of memory; cards; a class |
+| **StudyBuddy** (Italy) | finds students of the same university preparing the same exam; a timer that can block apps; $4.99 or $49.99 a year ([App Store](https://apps.apple.com/hn/app/studybuddy-universit%C3%A0/id6670455793)) | a plan; Moodle; cards |
+| **Anki** | free cards with FSRS; run by AnkiHub since February 2026, which some users distrust ([forum](https://forums.ankiweb.net/t/ankis-growing-up/68610)) | when to study; the course's files |
+
+**What a student would leave behind here, and how easily another could give it.**
+
+1. *The plan and the dates*: copied soon; Google and Cinch are close.
+2. *The memory of what they know*: another tool starts from zero, and it is worth more each week. Ours starts from
+   zero too: a student's Anki deck comes in as text only, without its history.
+3. *The class*: thirty people, their questions, a deck, one set of material made once (D263). No assistant has it, and
+   it cannot be copied one student at a time. It is also our weakest today: whoever opens a class's link gets its
+   topics (D104), while its cards, quizzes and summaries need each student's own Moodle key.
+4. *Streaks, levels, looks*: pleasant, easy to copy, hold no one alone.
+
+**What this does not say.** Whether students come back at all: that is in the pilot's measures (D284), and comes before
+any cost of leaving. Nor should leaving be made hard: a student's data is theirs to take (the plan's copy).
