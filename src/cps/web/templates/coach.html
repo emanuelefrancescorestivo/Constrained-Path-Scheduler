@@ -21,6 +21,7 @@
 
 {% if answer %}
 <section class="section coach-answer" aria-live="polite">
+  {% if answer.stopped %}<p class="notice" role="status">{{ answer.stopped }}</p>{% endif %}
   <div class="card mascot-tip">
     {{ mascot(answer.mood, "mascot-coach") }}
     <div class="mascot-words">

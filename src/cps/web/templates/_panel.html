@@ -258,14 +258,24 @@
 {% if new %}{# setting up (D98): no message beside the week #}
 {% elif message == "news" %}{% set nw = news %}
 {# What is new in the app (D286): the newest change not told yet, once; "Got it" or its
-   button tells them all, and What's new lists every one. #}
+   button tells them all, and What's new lists every one. D311: when there are several, the
+   screen that tells their story, one tap away, with a picture from it. #}
+{% if nw.more %}
+<form method="post" action="/p/{{ token }}/news/seen" class="card nudge-card section news-card news-many">
+  <a class="news-cover" href="/p/{{ token }}/news" tabindex="-1" aria-hidden="true"><img src="{{ asset('news/' ~ lang() ~ '/figures.webp') }}" width="585" height="1266" alt="" loading="lazy" decoding="async"></a>
+  <span class="tip-reason">{{ _("What's new") }}</span>
+  <b>{{ _n("{n} new thing since you last looked", "{n} new things since you last looked", nw.more + 1) }}</b>
+  <span class="muted">{{ _("The latest: {title}.", title=nw.title) }}</span>
+  <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Got it") }}</button><a class="btn btn-primary btn-sm" href="/p/{{ token }}/news">{{ _("See what's new") }}</a></div>
+</form>
+{% else %}
 <form method="post" action="/p/{{ token }}/news/seen" class="card nudge-card section news-card">
   <span class="tip-reason">{{ _("What's new") }}</span>
   <b>{{ nw.title }}</b>
   <span class="muted">{{ nw.says }}</span>
-  {% if nw.more %}<a class="news-more" href="/p/{{ token }}/news">{{ _n("And {n} more new thing", "And {n} more new things", nw.more) }}</a>{% endif %}
   <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Got it") }}</button><button type="submit" name="go" value="{{ nw.number }}" class="btn btn-primary btn-sm">{{ nw.button }}</button></div>
 </form>
+{% endif %}
 {% elif message == "usage" %}
 <form method="post" action="/p/{{ token }}/usage" class="card nudge-card usage-ask">
   <input type="hidden" name="back" value="today">

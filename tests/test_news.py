@@ -1,12 +1,16 @@
 """
 What's new (DECISIONS.md D286).
 
-What must hold. A change worth telling is told once: on Today, the newest not told yet with how many
-others there are, until "Got it", its button or the What's new page; a student who joined after its day
-is not told, and an entry dated later is not told before its day. A phone with reminders on gets one
-notification for the newest entry, in the two days after it went live, never at night, never twice,
-and not at all for a student who turned it off or was already told. Each entry's button opens a page
-of the plan, and its words are translated (tests/test_i18n.py).
+What must hold. A change worth telling is told once: on Today, the newest not told yet, or how many
+there are and the way to their page (D311), until "Got it", its button or the What's new page; a student
+who joined after its day is not told, and an entry dated later is not told before its day. A phone with
+reminders on gets one notification for the newest entry, in the two days after it went live, never at
+night, never twice, and not at all for a student who turned it off or was already told. Each entry's
+button opens a page of the plan, and its words are translated (tests/test_i18n.py).
+
+D311: the season's story is one, told on What's new and on /new, which anyone opens without a plan or an
+account, in four languages, with the preview a chat app shows; each chapter's pictures are there in each
+language, and in a plan each chapter opens what it tells of.
 """
 
 from __future__ import annotations
@@ -75,7 +79,8 @@ def test_the_newest_change_is_told_once_and_the_page_lists_them_all(tmp_path):
     web = _web(tmp_path)
     today = unescape(web.get(f"/p/{sub.token}").text)
     assert "news-card" in today and NEWEST.title in today
-    assert f"And {len(news.ENTRIES) - 1} more new things" in today
+    assert f"{len(news.ENTRIES)} new things since you last looked" in today
+    assert f'href="/p/{sub.token}/news"' in today and "/figures.webp" in today
 
     page = unescape(web.get(f"/p/{sub.token}/news").text)
     assert page.count("New to you") == len(news.ENTRIES)  # marked as they were, then told
@@ -171,3 +176,40 @@ def test_an_entry_is_told_in_the_students_language(tmp_path):
         told = service.news_today(sub, MORNING)
         assert told is not None and told["title"] == i18n._(NEWEST.title) != NEWEST.title
     assert sub.options.get("news_seen") is None  # telling is not marking it told
+
+
+def test_one_new_thing_is_told_with_its_own_button(tmp_path, monkeypatch):
+    monkeypatch.setattr(news, "ENTRIES", (NEWEST,))
+    sub = _plan(tmp_path)
+    today = unescape(_web(tmp_path).get(f"/p/{sub.token}").text)
+    assert (
+        NEWEST.says in today and f'value="{NEWEST.number}"' in today and "since you last looked" not in today
+    )
+
+
+def test_the_story_is_on_whats_new_each_chapter_opening_what_it_tells(tmp_path):
+    sub = _plan(tmp_path)
+    web = _web(tmp_path)
+    page = unescape(web.get(f"/p/{sub.token}/news").text)
+    for chapter in news.CHAPTERS:
+        assert (chapter.title in page) == bool(chapter.path), chapter.key  # one is for new students alone
+        if chapter.path:
+            assert f'href="/p/{sub.token}{chapter.path}"' in page
+            assert web.get(f"/p/{sub.token}{chapter.path}").status_code == 200, chapter.path
+    assert "https://wa.me/?text=" in page and "%2Fnew%3Flang%3Den" in page  # sent to a friend, in one tap
+
+
+@pytest.mark.parametrize("lang", sorted(i18n.LANGUAGES))
+def test_anyone_opens_the_story_and_a_chat_shows_its_preview(tmp_path, lang):
+    web = _web(tmp_path)
+    page = unescape(web.get(f"/new?lang={lang}").text)
+    assert f'<html lang="{lang}"' in page and f'href="/?lang={lang}#start"' in page
+    with i18n.use(lang):
+        assert all(i18n._(c.title) in page for c in news.CHAPTERS)
+    assert f'property="og:image" content="http://testserver/static/news/{lang}/cover.jpg"' in page
+    # Every picture is there, in this language, and light enough for a phone on the move.
+    names = [f"{name}.webp" for c in news.CHAPTERS for name, _shows in c.pictures] + ["cover.jpg"]
+    for name in names:
+        got = web.get(f"/static/news/{lang}/{name}")
+        assert got.status_code == 200 and 5_000 < len(got.content) < 150_000, name
+    assert "/p/" not in page.split("<main", 1)[1].split("</main>")[0]  # no plan's address anywhere

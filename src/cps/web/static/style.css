@@ -8492,7 +8492,6 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .course-weeks > li, .plan-weeks > li { contain-intrinsic-size: auto 64px; }
 
 /* -- what's new (D286): Today's message links to the page; the page, entry by entry -- */
-.news-more { font-size: 0.88rem; font-weight: 600; color: var(--accent-ink); }
 .news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .news-entry { margin: 0; }
 .news-entry h2 { font-size: 1.15rem; margin: 2px 0 6px; }
@@ -8500,6 +8499,76 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .news-entry p:last-child { margin: 0; }
 .news-when { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; }
 .news-chip { padding: 1px 8px; border-radius: 999px; font-weight: 700; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.news-many { position: relative; min-height: 128px; padding-right: 128px; overflow: hidden; }
+.news-cover { position: absolute; top: 14px; right: 16px; width: 92px; }
+.news-cover img { display: block; width: 100%; height: auto; border: 3px solid var(--night); border-radius: 14px; box-shadow: var(--shadow-sm); rotate: 5deg; }
+
+/* -- D311: what's new as a story to scroll, on a plan's What's new page and on /new. Each chapter is a
+   band of one colour, from edge to edge on a phone, a rounded panel on a wide screen, its words beside
+   one or two phones with real screens. The colours are the page's own, the same in light and dark but
+   for the plain bands, which are the theme's. */
+:root { --ns-teal: #0b5f56; }
+main.site.ns { max-width: 64rem; }
+.ns-band { display: grid; gap: 30px; margin: 0 0 14px; padding: 46px clamp(20px, 5vw, 56px); border-radius: 26px; background: var(--surface); color: var(--text); }
+.ns-band.night { padding: 46px clamp(20px, 5vw, 56px); border-radius: 26px; background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); color: var(--night-ink); }
+.ns-games { background: var(--ns-teal); color: var(--night-ink); }
+.ns-friends { background: var(--night-tip); color: var(--night); }
+.ns-words { display: grid; align-content: center; gap: 12px; }
+.ns-words p { margin: 0; max-width: 46ch; line-height: 1.5; }
+.ns-band h1 { margin: 0; font-size: clamp(2.3rem, 6vw, 3.6rem); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.ns-band h2 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 2.8rem); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
+.ns-band .ns-small { font-size: 0.9rem; opacity: 0.82; }
+.ns-try { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 999px; color: inherit; font-weight: 700; text-decoration: none !important; }
+.ns-start { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--night-tip); color: var(--night); font-size: 1.1rem; font-weight: 800; text-decoration: none !important; }
+.ns-go { display: flex; flex-wrap: wrap; gap: 10px; }
+.ns-phones { display: flex; justify-content: center; align-items: flex-start; gap: 14px; }
+.ns-phones figure { flex: 0 1 270px; min-width: 0; margin: 0; }
+.ns-phones figure + figure { margin-top: 44px; }
+.ns-phones img { display: block; width: 100%; height: auto; border: 6px solid var(--night); border-radius: 30px; background: var(--night); box-shadow: var(--shadow-sm); }
+.ns-phones figcaption { margin-top: 10px; font-size: 0.875rem; line-height: 1.35; text-align: center; text-wrap: balance; opacity: 0.86; }
+.ns-band.ns-top { justify-items: center; gap: 10px; max-width: none; margin: 0 0 14px; text-align: center; }
+.ns-top .fire-tap .nrn { width: min(52vw, 210px); height: auto; aspect-ratio: 1; }
+.ns-month { margin: 0; color: var(--night-soft); font-weight: 600; }
+.ns-door .ns-words { justify-items: center; }
+.ns-door .ns-words > p { color: var(--night-soft); }
+.ns-neuron { display: grid; justify-items: center; gap: 10px; }
+.ns-end { justify-items: center; gap: 14px; text-align: center; }
+.ns-end p { margin: 0; color: var(--night-soft); }
+.ns-fair { margin: 6px 0 0; padding: 0; list-style: none; }
+.ns-fair li { padding: 13px 0; border-top: 1px solid var(--line); line-height: 1.45; }
+.ns-all > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; font-weight: 650; cursor: pointer; }
+.ns-all .news-list { margin-top: 6px; }
+@media (min-width: 860px) {
+  .ns-band:has(.ns-phones), .ns-band.ns-door { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; }
+  .ns-calendar .ns-words, .ns-games .ns-words { order: 2; }
+  .ns-band.ns-door { text-align: left; }
+  .ns-door .ns-words { justify-items: start; }
+  .ns-door .ns-neuron { text-align: center; }
+}
+@media (max-width: 700px) {
+  .ns-band, .ns-band.night, .ns-band.ns-top { margin: 0 calc(50% - 50vw); border-radius: 0; }
+  .ns-phones figure:not(:only-child) img { border-width: 5px; border-radius: 24px; }
+  .ns-all { margin-top: 18px; }
+  main.site.ns:has(> .ns-door:first-child) { padding-top: 0; }
+  html:has(main.ns) { overflow-x: clip; }
+}
+
+/* -- D312: what AI costs, for the owner. On a phone a row's numbers stand under its name, each with
+   its column's name, since five columns do not fit. */
+.costs-spent h2 { margin: 0 0 8px; }
+.costs-spent .review-progress { display: block; width: 100%; margin: 0 0 12px; }
+.costs-spent p { margin: 6px 0 0; }
+.costs-look { display: grid; gap: 8px; padding-left: 34px; }
+.costs-part { display: block; font-weight: 400; }
+@media (max-width: 700px) {
+  .costs-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .costs-table tr { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .costs-table tr:last-child { border-bottom: 0; }
+  .costs-table td { padding: 0; border: 0; }
+  .costs-table td:first-child { grid-column: 1 / -1; }
+  .costs-table td.n { text-align: left; }
+  .costs-table td.n::before { content: attr(data-l); display: block; color: var(--muted); font-size: 0.75rem; white-space: normal; }
+}
 
 /* -- D287: who reacted, as on Strava: faces and a name on a post, everyone on its page ------------ */
 .post-reactors { flex: 1 0 100%; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 2px 8px 4px; color: var(--muted); font-size: 0.88rem; text-decoration: none !important; }

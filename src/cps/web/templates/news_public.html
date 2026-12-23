@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set title = _("Your exam revision, planned around your classes") %}
+{% set about = _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games.") %}
+{% block title %}{{ _("What's new in {app}", app=APP) }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script>
+{# The preview a chat app reads (Open Graph), as a class's link has (D285). #}
+<meta name="description" content="{{ about }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ APP }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ about }}">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:image" content="{{ picture }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ title }}">
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block site_class %} ns{% endblock %}
+{% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
+{% block main %}
+{# D311: the season's story for someone without a plan, the link a student sends to a chat. #}
+{% set go = "/?lang=" ~ lang() ~ "#start" %}
+<header class="ns-band night fire ns-top ns-door" data-fire>
+  <div class="ns-words">
+    <h1>{{ title }}</h1>
+    <p>{{ _("{app} is a free study app made by a student. Here is what's new.", app=APP) }}</p>
+    <p class="ns-go"><a class="ns-start" href="{{ go }}">{{ _("Plan my exams") }}</a></p>
+  </div>
+  <div class="ns-neuron">
+    <button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button>
+    <p class="fire-say" aria-live="polite"><span data-fire-say="0">{{ _("A memory fades. Tap it before it goes out.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
+  </div>
+</header>
+{% include "_news_story.html" %}
+<section class="ns-band ns-plain">
+  <div class="ns-words">
+    <h2>{{ _("The honest part") }}</h2>
+    <ul class="ns-fair">
+      <li><b>{{ _("It is free.") }}</b> {{ _("No ads, no trackers.") }}</li>
+      <li><b>{{ _("It is a student's project,") }}</b> {{ _("not a service of your university.") }}</li>
+      <li><b>{{ _("It is a pilot.") }}</b> {{ _("Something may break. If it does, say so from inside the app.") }}</li>
+      <li><b>{{ _("Your data is yours.") }}</b> {{ _("Download it or delete it whenever you like.") }}</li>
+    </ul>
+  </div>
+</section>
+<section class="ns-band night ns-end">
+  <h2>{{ _("A few minutes to your first plan") }}</h2>
+  <p class="ns-go"><a class="ns-start" href="{{ go }}">{{ _("Plan my exams") }}</a></p>
+  <p>{{ _("On iPhone: Share, then Add to Home Screen.") }}</p>
+  <p class="ns-small">{{ _("Real screens, made-up students.") }}</p>
+</section>
+{% endblock %}

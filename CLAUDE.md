@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 2202 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2219 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 2215 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2232 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -50,6 +50,7 @@ more than an impressive number.
     TOKEN=<alex> node benchmarks/focus_loudness.mjs   # each focus sound's loudness at the page's output, from binaural's (D210; Node + Playwright, ffmpeg)
     python benchmarks/figures.py             # the README's figures (docs/figures/*.svg), from the runs above
     node benchmarks/landing_shots.mjs        # the front page's pictures of the app, in en, fr, it, from the demo with its clock held (D188; Node + Playwright)
+    node benchmarks/news_shots.mjs           # What's new's screens and /new's link picture, in four languages (D311; Node + Playwright, ffmpeg); run when CHAPTERS or a screen in it changes
     python benchmarks/landing_week.py        # the front page's week, planned by the app's own rules, kept as data (D191); run when the planner changes
     python benchmarks/syllabus_cost.py       # what reading a syllabus with a model would cost, per model (docs/CURRICULUM.md §3a); cards from notes by the model, at most (D84)
     python benchmarks/reviews.py             # competitors' App Store reviews by theme (docs/MARKET.md §4)

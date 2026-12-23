@@ -4,6 +4,12 @@
 
 ### Added
 
+- What's new is a screen to scroll, its chapters in colour with real screens and a neuron to tap, and the same story is
+  at /new for anyone, with a picture and words when the link is sent to a chat; Today's message leads to it
+  (DECISIONS.md D311).
+- What AI costs, a page for the owner: the month against the cap and the day it ends, where the money goes, what was
+  asked after a limit and what it would have cost, the same calls on another model, what was never studied, and the
+  calls as a file without names (DECISIONS.md D312).
 - Spark's tip in the feed has its picture from the study tips, and whole sentences (DECISIONS.md D310).
 - The first run, lighter: tap the half-days you are in class, tick your exams, and see the plan at a gentle, normal or
   intense pace before anything else is asked; Moodle is one question, and the questions about the people come after the
@@ -241,6 +247,8 @@
 
 ### Fixed
 
+- When the month's AI, shared by everyone, is used up, the cards, the coach and the course's page say so, with the day it
+  comes back, instead of calling it the student's own limit or saying nothing (AUDIT 224).
 - A page opened on several devices at once no longer answers with an error (AUDIT 223); on a phone, the garden's sprout
   goes with the header (AUDIT 221); the study tips' last card has its gap (AUDIT 222).
 - The week typed in Settings before any exam is kept (AUDIT 219); a class drawn without a name is no course (AUDIT 220);

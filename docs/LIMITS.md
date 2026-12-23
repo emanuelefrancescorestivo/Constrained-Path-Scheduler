@@ -446,6 +446,15 @@ the same commit.
   merged after its day is told on Today but never notified. Its notification goes to a phone with
   reminders on unless the student turned it off, once per entry (a sent mark kept three days, the window
   two); a student without reminders learns it on Today. Checked in Chromium only.
+- What's new's story (D311) is written by hand, as its pictures are taken by hand (`benchmarks/news_shots.mjs`): neither
+  follows a change of the app by itself. The screens are in the Star look, in light, whatever the reader's look is.
+  How many people open `/new` is not counted. That a chat app shows the preview was not seen on a real WhatsApp.
+- What AI costs (D312): what a stopped call would have cost is that part's average so far, unknown for a part never
+  answered; the price of the same calls on another model takes the same number of tokens, which another model would not
+  write exactly, and says nothing of quality. "Never studied" matches a class's flashcards to the decks by their
+  question, so one a student reworded is not counted. The cap is checked against a call's longest possible answer, so a
+  large call stops while small ones still go through, a little under the cap. Calls stopped before this version are not
+  known. The page was seen with made-up numbers only.
 - The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
   pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the
   demo or before the event log have not. "Saved" is an estimate: what the class's copies cost to make,

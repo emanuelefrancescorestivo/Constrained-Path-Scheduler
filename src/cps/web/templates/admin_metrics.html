@@ -2,13 +2,12 @@
 {% block title %}{{ _("Metrics") }}{% endblock %}
 {% block main %}
 {# D284: the owner's measures on one page: whether new students get set up, come back and study,
-   the classes and their invitations (D285), and what AI costs and what the class's material saved
-   (D263). Counts over every plan, never one student's. #}
+   the classes and their invitations (D285), and what AI costs in one line (D312's page has the rest). Counts over every plan, never one student's. #}
 {% set m = view %}
 {% macro share(n, of) -%}{{ n }}{% if of %} <small class="muted">/ {{ of }} · {{ (100 * n / of) | round | int }}%</small>{% endif %}{%- endmacro %}
 <div class="page-title">
   <h1>{{ _("Metrics") }}</h1>
-  <p>{{ _("At {time} UTC", time=m.at[11:16]) }} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/premium">{{ _("Premium codes") }}</a></p>
+  <p>{{ _("At {time} UTC", time=m.at[11:16]) }} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/ai">{{ _("What AI costs") }}</a> · <a href="/admin/{{ key }}/premium">{{ _("Premium codes") }}</a></p>
 </div>
 
 <dl class="recap-sums metrics-tiles">
@@ -69,19 +68,6 @@
   <div><dt>{{ _("Per active student") }}</dt><dd>${{ "%.3f" | format(m.per_active) }}</dd></div>
   <div><dt>{{ _("Saved by the class's material") }}</dt><dd>${{ "%.2f" | format(m.saved) }}</dd></div>
 </dl>
-{% if m.ai_by_feature %}
-<div class="card table-card">
-<table class="usage-table">
-  <thead><tr><th>{{ _("Feature") }}</th><th class="n">{{ _("Calls") }}</th><th class="n">{{ _("Spent") }}</th></tr></thead>
-  <tbody>{% for f in m.ai_by_feature %}<tr><td>{{ f.feature }}</td><td class="n">{{ f.calls }}</td><td class="n">${{ "%.3f" | format(f.dollars) }}</td></tr>{% endfor %}</tbody>
-</table>
-</div>
-{% endif %}
-<div class="card table-card">
-<table class="usage-table">
-  <thead><tr><th>{{ _("The class's material") }}</th><th class="n">{{ _("Made once") }}</th><th class="n">{{ _("Given again, no call") }}</th><th class="n">{{ _("Saved") }}</th></tr></thead>
-  <tbody>{% for x in m.material %}<tr><td>{{ _(x.label) }}</td><td class="n">{{ x.made }}</td><td class="n">{{ x.given }}</td><td class="n">${{ "%.2f" | format(x.saved) }}</td></tr>{% endfor %}</tbody>
-</table>
-</div>
+<p><a class="btn btn-tinted btn-sm" href="/admin/{{ key }}/ai">{{ _("What AI costs, part by part") }}</a></p>
 <p class="hint">{{ _("Saved: what each copy cost to make, on average, times the classmates given it without a call; an estimate. With a pilot these are counts to read and ask about, not rates to test.") }}</p>
 {% endblock %}

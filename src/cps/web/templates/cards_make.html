@@ -16,7 +16,8 @@
 </div>
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
-{% if view.ai_failed %}<p class="notice" role="status">{{ _("Claude could not write cards this time (or your AI limit for today is reached): these come from the rules.") }}</p>{% endif %}
+{% if view.ai_stopped %}<p class="notice" role="status">{{ view.ai_stopped }} {{ _("These cards come from the rules.") }}</p>
+{% elif view.ai_failed %}<p class="notice" role="status">{{ _("Claude could not write cards this time (or your AI limit for today is reached): these come from the rules.") }}</p>{% endif %}
 {% if view.read_note %}<p class="notice" role="status">{{ view.read_note }}</p>{% endif %}
 {% if view.note %}<p class="notice" role="status">{{ _("From the notes «{title}».", title=view.note.title) }}</p>{% endif %}
 

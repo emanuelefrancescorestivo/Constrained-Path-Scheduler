@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% import "_charts.html" as chart with context %}
+{% block title %}{{ _("What AI costs") }}{% endblock %}
+{% block main %}
+{# D312: the owner's page on the month's AI: how fast it goes, where to, what was asked after it
+   ended, and what to look at to make it cost less. Counts over every plan, never one student's. #}
+{% set m = view %}
+<div class="page-title">
+  <h1>{{ _("What AI costs") }}</h1>
+  <p>{% if m.before %}<a href="/admin/{{ key }}/ai?month={{ m.before }}" rel="prev">‹ {{ _("Month before") }}</a> · {% endif %}<b>{{ m.month | capitalize }}</b>{% if m.after %} · <a href="/admin/{{ key }}/ai?month={{ m.after }}" rel="next">{{ _("Month after") }} ›</a>{% endif %}</p>
+  <p><a href="/admin/{{ key }}/metrics">{{ _("Metrics") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/inbox">{{ _("Messages and errors") }}</a> · <a href="/admin/{{ key }}/checks">{{ _("E-mail and AI") }}</a></p>
+</div>
+
+<section class="card costs-spent" aria-labelledby="costs-spent">
+  <h2 id="costs-spent"><b>{{ usd(m.spent) }}</b> <small class="muted">{{ _("of {cap} this month", cap=usd(m.cap)) }}</small></h2>
+  <progress class="review-progress" value="{{ [m.spent, m.cap] | min }}" max="{{ m.cap or 1 }}" aria-label="{{ _('Spent of the cap') }}"></progress>
+  {% for line in m.say %}<p>{{ line }}</p>{% endfor %}
+  {% if not m.available %}<p class="hint">{{ _("AI is off on this server.") }}</p>{% endif %}
+</section>
+
+{% if m.look %}
+<h2 class="section">{{ _("Where to look first") }}</h2>
+<ul class="card costs-look">{% for line in m.look %}<li>{{ line }}</li>{% endfor %}</ul>
+{% endif %}
+
+{% if m.calls %}
+<h2 class="section">{{ _("Day by day") }}</h2>
+<div class="card">
+  {% set c = charts.columns(m["values"], m.labels) %}
+  {{ chart.columns(c, m.values_text, _("Dollars spent on AI each day"), [usd(c.top), usd(c.top / 2)], "") }}
+</div>
+{% endif %}
+
+{% if m.more %}
+<h2 class="section">{{ _("Asked after the limit") }}</h2>
+<p class="muted">{{ _n("{n} student asked for something the month's AI could no longer pay for. They got the version made by rules, or are waiting for next month.", "{n} students asked for something the month's AI could no longer pay for. They got the version made by rules, or are waiting for next month.", m.more_students) }}</p>
+<div class="card table-card">
+<table class="usage-table costs-table">
+  <thead><tr><th>{{ _("Part of the app") }}</th><th class="n">{{ _("Students") }}</th><th class="n">{{ _("Calls") }}</th><th class="n">{{ _("Would have cost") }}</th></tr></thead>
+  <tbody>{% for x in m.more %}<tr><td>{{ _(x.label) }}</td><td class="n" data-l="{{ _('Students') }}">{{ x.students }}</td><td class="n" data-l="{{ _('Calls') }}">{{ x.calls }}</td><td class="n" data-l="{{ _('Would have cost') }}">{% if x.dollars is none %}–{% else %}{{ usd(x.dollars) }}{% endif %}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+<p class="hint">{{ _("At what a call of that part has cost on average. Class material is counted once for the same files, however many classmates waited for it.") }}</p>
+{% endif %}
+
+{% if m.parts %}
+<h2 class="section">{{ _("Where it goes") }}</h2>
+<div class="card table-card">
+<table class="usage-table costs-table">
+  <thead><tr><th>{{ _("Part of the app") }}</th><th class="n">{{ _("Spent") }}</th><th class="n">{{ _("Calls") }}</th><th class="n">{{ _("A call") }}</th><th class="n">{{ _("Usable") }}</th></tr></thead>
+  <tbody>
+  {% for p in m.parts if p.calls %}
+  <tr><td>{{ _(p.label) }}<small class="muted costs-part">{% for x in p.models %}{{ m.model_names.get(x, x) }}{% if not loop.last %}, {% endif %}{% endfor %} · {{ _("{tokens_in} tokens read, {tokens_out} written, on average", tokens_in=p.in, tokens_out=p.out) }}{% if p.students %} · {{ _n("{n} student", "{n} students", p.students) }}{% endif %}</small></td><td class="n" data-l="{{ _('Spent') }}">{{ usd(p.dollars) }}<small class="muted costs-part">{{ (100 * p.share) | round | int }} %</small></td><td class="n" data-l="{{ _('Calls') }}">{{ p.calls }}</td><td class="n" data-l="{{ _('A call') }}">{{ usd(p.each) }}</td><td class="n" data-l="{{ _('Usable') }}">{{ (100 * p.ok / p.calls) | round | int }} %</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+
+<h2 class="section">{{ _("The same calls on another model") }}</h2>
+<div class="card table-card">
+<table class="usage-table costs-table">
+  <thead><tr><th>{{ _("Part of the app") }}</th>{% for x in m.models %}<th class="n">{{ m.model_names.get(x, x) }}</th>{% endfor %}</tr></thead>
+  <tbody>
+  {% for p in m.parts if p.calls %}<tr><td>{{ _(p.label) }}</td>{% for x in m.models %}<td class="n" data-l="{{ m.model_names.get(x, x) }}">{% if p.models == [x] %}<b>{{ usd(p.other[x]) }}</b>{% else %}{{ usd(p.other[x]) }}{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  <tr><td><b>{{ _("The month") }}</b></td>{% for x in m.models %}<td class="n" data-l="{{ m.model_names.get(x, x) }}">{{ usd(m.on_one_model[x]) }}</td>{% endfor %}</tr>
+  </tbody>
+</table>
+</div>
+<p class="hint">{{ _("In bold, the model used now. The same number of tokens at each model's price: what a weaker model loses in quality is not in here.") }}</p>
+{% endif %}
+
+<h2 class="section">{{ _("Made once for a class") }}</h2>
+<div class="card table-card">
+<table class="usage-table costs-table">
+  <thead><tr><th>{{ _("The class's material") }}</th><th class="n">{{ _("Made once") }}</th><th class="n">{{ _("For one student only") }}</th><th class="n">{{ _("Given again, no call") }}</th><th class="n">{{ _("Saved") }}</th></tr></thead>
+  <tbody>{% for x in m.material %}<tr><td>{{ _(x.label) }}<small class="muted costs-part">{{ _("{cost} each", cost=usd(x.each)) }}</small></td><td class="n" data-l="{{ _('Made once') }}">{{ x.made }}</td><td class="n" data-l="{{ _('For one student only') }}">{{ x.alone }}</td><td class="n" data-l="{{ _('Given again, no call') }}">{{ x.given }}</td><td class="n" data-l="{{ _('Saved') }}">{{ usd(x.saved) }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+<p class="hint">{{ _("Since the start, not this month. Saved: what each copy cost to make, on average, times the classmates given it without a call; an estimate.") }}{% if m.cards.copies %} {{ _("Of the {copies} copies of these flashcards in students' decks, {studied} were reviewed at least once.", copies=m.cards.copies, studied=m.cards.studied) }}{% endif %}</p>
+
+{% if m.students.count %}
+<h2 class="section">{{ _("Students") }}</h2>
+<dl class="recap-sums">
+  <div><dt>{{ _("Used AI") }}</dt><dd>{{ m.students.count }}</dd></div>
+  <div><dt>{{ _("The one in the middle") }}</dt><dd>{{ usd(m.students.median) }}</dd></div>
+  <div><dt>{{ _("The one who cost the most") }}</dt><dd>{{ usd(m.students.most) }}</dd></div>
+  <div><dt>{{ _("Reached their own daily limit") }}</dt><dd>{{ m.own_limit.students }}</dd></div>
+</dl>
+<p class="hint">{{ _("Class material is counted for the student whose Moodle was read first, though the whole class is given it.") }}</p>
+{% endif %}
+{% if m.calls or m.more %}
+<p><a class="btn btn-tinted" href="/admin/{{ key }}/ai.csv?month={{ m.slug }}" download>{{ _("Download the calls (CSV)") }}</a></p>
+<p class="hint">{{ _("One line a call: when, which part, the model, its length and its cost. Students are numbers drawn for the file; nothing they wrote is in it, so it can be given to an analyst or to an AI.") }}</p>
+{% endif %}
+{% endblock %}

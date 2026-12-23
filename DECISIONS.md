@@ -11054,3 +11054,57 @@ gave a meaning: it now names it.
 
 **Rejected.** A picture on Spark's question or on the week's note: neither has one of its own, and one picture among
 the posts is what stops the eye.
+
+## D311. What's new as a screen to scroll, and to send (2026-12-23)
+
+The owner wanted "a message with the last updates in scrollable format" for a group chat of students, saw the page made
+for it and asked: "how does it work if you put it on repetita? can you make it appear as the latest updates screen?"
+
+**One story, two doors.** `news.CHAPTERS` holds a season's story in five chapters, each a colour, a few words, what
+keeps them honest, and one or two real screens. What's new (D286) opens on it: the neuron to tap (D309), then each
+chapter with a button to where it is tried; the full list of changes is folded under it, open while something in it is
+new to the student. `/new` is the same story for someone with no plan and no account: the link to send to a chat, which
+shows its picture and its words (Open Graph, as D285's class link), and leads to the front page's first question. One
+chapter, the first plan, is told only there: a student with a plan has passed it.
+
+**On Today** the message about what is new says how many things there are, with a picture from the story, and opens the
+screen; a single new thing keeps its own words and its own button. The screen never opens by itself: whoever opens the
+app has come to study, and D97 allows one message at a time.
+
+**What it does not say.** No university is named, since none has given its leave; "a student's project, not a service of
+your university" is written on it, with "a pilot" and "a memory model's estimate, not a promise". No number of users, no
+testimonial. The screens are the demo's made-up class, and the page says so. `benchmarks/news_shots.mjs` takes them in
+the four languages with the clock held, as D188's, the link's picture included.
+
+**Rejected.** The page on another site: a link of our own is what a friend trusts, and it changes with the app. A pop-up
+at the first opening after an update: a tap more between a student and their session. A count of who opened `/new`: the
+app has no trackers, and the metrics page already says how many students join each week.
+
+## D312. What AI costs, on a page of its own, and the cap left to run out (2026-12-23)
+
+Asked whether to raise the month's cap (10 dollars for everyone together) before inviting a large group, the owner chose
+not to: "the cap stays as it is, but we must have a dashboard of our own to see how they are used and understand how to
+optimise, so let's let them run out on purpose, so that we can improve this too."
+
+**What was missing.** The ledger (D12) says what was paid. Past the cap nothing was written: the call was not made, the
+rules answered, and nobody could tell whether one student had asked for one more thing or a class for its whole week. A
+cap run out on purpose teaches nothing unless what it stops is counted. So each call a limit stops is noted
+(`ai_refused`): the day, the part of the app, the model, and which limit, the month's cap, the half of it kept for what
+is made on its own (`AUTO_SHARE`), or the student's own day. For a class's files a digest of them is kept, so that
+thirty classmates waiting for the same week count as the one call it would take; of what a student wrote, nothing.
+
+**The page** (`/admin/<key>/ai`, a month at a time). The money against the cap, with the day it ran out or will at this
+week's pace; "Where to look first", at most a few sentences the numbers justify; each day; what was asked after the
+limit, and about what it would have cost; each part, what a call costs, how much of it was usable; the same calls at the
+other models' prices; what was made once for a class, how much of it went to one student only, and how many of its
+flashcards were ever studied. The month's calls download as a file, to be worked on elsewhere: students are numbers
+drawn for that file, and nothing they wrote is in it. The metrics page (D284) keeps one line and the link.
+
+**What a student reads.** Before, "Claude could not write cards this time (or your AI limit for today is reached)",
+which was false once the cap was everyone's (AUDIT 224). Now the month's AI "shared by everyone here, is used up" and
+the day it comes back, on the cards, the coach and the course's page, whose week says why it has no summary yet.
+
+**Rejected.** Lowering each student's allowance now, or moving everything to the smallest model: the page is there to
+choose with. The price of a weaker model is not its worth, and the page says that too. A warning by e-mail at half the
+cap: the owner wants it to run out. Naming the students who cost the most: the middle one and the highest are enough to
+see whether a few take it all.

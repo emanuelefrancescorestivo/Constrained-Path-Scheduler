@@ -35,6 +35,8 @@ where = ["src"]
     "static/sounds/*",
     # The Star look's skies over the header (D300, AUDIT 205).
     "static/themes/*",
+    # The What's new story's screens, by language (D311).
+    "static/news/*/*",
 ]
 # The list of universities and its licence (D39).
 "cps" = ["data/*"]

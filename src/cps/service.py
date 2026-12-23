@@ -67,6 +67,7 @@ import numpy as np
 from . import APP_NAME, fitting
 from . import accounts as _accounts
 from . import ai as _ai
+from . import ai_costs as _ai_costs
 from . import cardmaker as _cardmaker
 from . import cards as flashcards
 from . import coursepages as _coursepages
@@ -5749,6 +5750,26 @@ def news_view(subscription: Subscription, now: datetime | None = None) -> list[d
     seen = _news_seen(subscription)
     out = sorted(_news_out(subscription, now), key=lambda e: -e.number)
     return [_news_entry(e, subscription.token, seen) for e in out]
+
+
+def news_story(token: str | None = None) -> dict:
+    """The season's story, to scroll (D311): its chapters with their words and pictures, and
+    where each is tried in the plan; without a plan, every chapter and the way in. A student
+    is spared what only a new one meets."""
+    chapters = [
+        {
+            "key": c.key,
+            "title": _(c.title),
+            "says": _(c.says),
+            "small": _(c.small) if c.small else "",
+            "pictures": [{"name": name, "shows": _(shows)} for name, shows in c.pictures],
+            "href": f"/p/{token}{c.path}" if token else "",
+            "button": _(c.button) if c.button else "",
+        }
+        for c in _news.CHAPTERS
+        if c.path or not token
+    ]
+    return {"month": format_date(_news.CHAPTERS_DAY, "month"), "chapters": chapters}
 
 
 def news_path(token: str, number: str) -> str | None:
@@ -16371,6 +16392,7 @@ def card_maker_view(
         found = _cardmaker.both_ways(found)[: _cardmaker.MAX_CARDS]
     candidates = [{"front": c.front, "back": c.back, "kind": c.kind, "week": "", "topic": ""} for c in found]
     used_ai = checked = ai_failed = shared = False
+    stopped: str | None = None  # D312: the month's AI is over, and when it comes back
     titled = ""  # D239: the notes' subject, as the model named it
     source = materials["text"] if materials is not None else text
     model = (
@@ -16479,6 +16501,7 @@ def card_maker_view(
             ][: _cardmaker.MAX_CARDS]
         else:
             ai_failed = True
+            stopped = ai_stopped_note(store, subscription, (feature, f"{feature}-check"), now)
         log_event(
             store, subscription.token, "cardmaker", "shared" if shared else "ai" if used_ai else "rules"
         )
@@ -16504,6 +16527,7 @@ def card_maker_view(
         # (off, over the cap, or no usable answer) and the rules' cards are offered.
         "ai_checked": checked,
         "ai_failed": ai_failed,
+        "ai_stopped": stopped,
         # D248: made for a classmate from the same files, given again without a call.
         "ai_shared": shared,
         "most": _cardmaker.MAX_CARDS,
@@ -18428,6 +18452,9 @@ def coach(
     by_key = {t.key: t for t in _tips.TIPS}
     model = (provider or _ai.coach_from_env()) if ai_on(subscription) else None
     spent = model is not None and coach_allowance(store, subscription, now)["left"] <= 0
+    if model is not None and spent:
+        _ai.refused(_store(store), subscription.token, "coach", model.model, "day", now)  # D312
+    stopped = None
     if model is not None and not spent:
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         library = [{"key": t.key, "advice": t.advice, "why": t.why, "limits": t.limits} for t in _tips.TIPS]
@@ -18466,6 +18493,7 @@ def coach(
                 "sources": answer["sources"],
                 "elsewhere": ask_elsewhere(question),
             }
+        stopped = ai_stopped_note(store, subscription, ("coach",), now)
     matched = _coach_rules(question)
     log_event(store, subscription.token, "coach", "rules")
     return {
@@ -18478,6 +18506,7 @@ def coach(
         "tips": [_tip(by_key[k]) for k in matched],
         "mood": "think" if matched else "idle",
         "spent": spent,
+        "stopped": stopped,
         "tutor": False,
         "points": [],
         "check": [],
@@ -19231,12 +19260,6 @@ def engagement(store: str | os.PathLike, now: datetime | None = None) -> dict:
 METRICS_COHORTS = 8  # weeks of joining shown, the latest first
 METRICS_CLASSES = 10  # classes listed, the most students first
 NORTH_STAR_SESSIONS = 3  # planned sessions confirmed in 7 days that make a week "kept" (D284)
-# The class's material (D248, D260, D263): where each copy is kept, and the AI features that made it.
-CLASS_MATERIAL = (
-    ("file_cards", ("auto-cards", "auto-cards-check"), "Flashcards from the files"),
-    ("file_summaries", ("auto-summary",), "Week summaries"),
-    ("file_plans", ("study-plan",), "Course plans"),
-)
 
 
 def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
@@ -19326,17 +19349,8 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
                 (month.isoformat(),),
             )
         ]
-        material = []
-        for table, features, label in CLASS_MATERIAL:
-            made, given = db.execute(f"SELECT COUNT(*), COALESCE(SUM(uses), 0) FROM {table}").fetchone()
-            marks = ",".join("?" * len(features))
-            spent = db.execute(
-                f"SELECT COALESCE(SUM(cost), 0) FROM ai_usage WHERE ok = 1 AND feature IN ({marks})", features
-            ).fetchone()[0]
-            each = float(spent) / made if made else 0.0
-            row = {"label": label, "made": int(made), "given": int(given), "each": each}
-            material.append({**row, "saved": each * int(given)})
         links, takes = db.execute("SELECT COUNT(*), COALESCE(SUM(uses), 0) FROM class_links").fetchone()
+    material = _ai_costs.material(where)  # D312: the page on what AI costs has the rest
     ai_month = base["ai"]
     active_30 = base["active_30"]
     listed = sorted(classes.values(), key=lambda c: (-c["students"], c["course"]))
@@ -19361,6 +19375,192 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
         "material": material,
         "saved": sum(m["saved"] for m in material),
     }
+
+
+# --------------------------------------------------------------------------- #
+# D312 (the owner: "the cap stays as it is, but we must have a dashboard of our own to see how it is
+# used and how to optimise it, so let it run out on purpose"): what AI costs, for the owner, and what
+# a student reads when a limit stops it.
+# --------------------------------------------------------------------------- #
+
+COSTS_LOST = 0.05  # calls with nothing usable, as a share of the month's, worth a line
+COSTS_CARDS = 20  # copies of a class's cards in decks before the share never studied is worth a line
+MODEL_NAMES = {
+    "claude-opus-5-5": "Opus 5.5",
+    "claude-sonnet-5-5": "Sonnet 5.5",
+    "claude-haiku-5-5": "Haiku 5.5",
+}
+
+
+def usd(value: float) -> str:
+    """Dollars as the owner's pages write them: cents, or a tenth of a cent under ten cents."""
+    return f"${value:.2f}" if value >= 0.1 or value == 0 else f"${value:.3f}"
+
+
+def ai_costs_view(store: str | os.PathLike, month: str = "", now: datetime | None = None) -> dict:
+    """The owner's page on what AI costs (D312): a month of the ledger (`ai_costs.report`), in
+    words where a number alone says little, and what to look at first."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    first = _ai_costs.month_of(month, now)
+    r = _ai_costs.report(where, first, now, _ai.monthly_cap())
+    material = _ai_costs.material(where)
+    cards = _ai_costs.cards_studied(where)
+    before = (first - timedelta(days=1)).replace(day=1)
+    after = _ai_costs.next_month(first)
+    say: list[str] = []
+    if r["ended"]:
+        say.append(_("The cap first stopped a request on {day}.", day=format_date(r["ended"], "day")))
+    elif r["ends"]:
+        say.append(
+            _(
+                "At this week's pace, {pace} a day, the month's AI ends on {day}.",
+                pace=usd(r["pace"]),
+                day=format_date(r["ends"], "day"),
+            )
+        )
+    elif r["whole"] is not None:
+        say.append(_("At this week's pace the month ends at {total}, under the cap.", total=usd(r["whole"])))
+    if r["paused"]:
+        say.append(
+            _(
+                "What is made on its own from Moodle stopped on {day}: it may use {share} of the cap, so "
+                "that something is left for what students ask.",
+                day=format_date(r["paused"], "day"),
+                share=f"{round(100 * AUTO_SHARE)} %",
+            )
+        )
+    look: list[str] = []
+    if r["more_calls"]:
+        look.append(
+            _n(
+                "{n} request was not answered after a limit was reached; answering would have cost about "
+                "{cost}, so the whole month about {total}.",
+                "{n} requests were not answered after a limit was reached; answering would have cost about "
+                "{cost}, so the whole month about {total}.",
+                r["more_calls"],
+                cost=usd(r["more_dollars"]),
+                total=usd(r["spent"] + r["more_dollars"]),
+            )
+        )
+    if r["parts"] and r["spent"] > 0:
+        top = r["parts"][0]
+        look.append(
+            _(
+                "Most of the money goes here: {part}, {share} % of it, {each} a call.",
+                part=_(top["label"]),
+                share=round(100 * top["share"]),
+                each=usd(top["each"]),
+            )
+        )
+        rest = {m: d for m, d in r["on_one_model"].items() if d < r["spent"] * 0.8}
+        if rest:
+            other = max(rest, key=lambda m: rest[m])
+            look.append(
+                _(
+                    "The same calls on {model} alone would have cost {cost}. Read a few of its answers "
+                    "before choosing it: this counts the length, not the quality.",
+                    model=MODEL_NAMES.get(other, other),
+                    cost=usd(rest[other]),
+                )
+            )
+    lost = r["calls"] - r["ok"]
+    if r["calls"] and lost / r["calls"] >= COSTS_LOST:
+        look.append(
+            _n(
+                "{n} call gave nothing usable, {cost} paid for nothing. Messages and errors says why.",
+                "{n} calls gave nothing usable, {cost} paid for nothing. Messages and errors says why.",
+                lost,
+                cost=usd(r["lost"]),
+            )
+        )
+    alone, made = sum(m["alone"] for m in material), sum(m["made"] for m in material)
+    if alone:
+        look.append(
+            _(
+                "{alone} of the {made} things made from Moodle's files went to one student only, {cost} in "
+                "all: a class that joins together pays once.",
+                alone=alone,
+                made=made,
+                cost=usd(sum(m["alone"] * m["each"] for m in material)),
+            )
+        )
+    if cards["copies"] >= COSTS_CARDS:
+        never = cards["copies"] - cards["studied"]
+        look.append(
+            _(
+                "{share} % of the flashcards made from Moodle's files were never reviewed: {never} of the "
+                "{copies} in students' decks.",
+                share=round(100 * never / cards["copies"]),
+                never=never,
+                copies=cards["copies"],
+            )
+        )
+    return {
+        **r,
+        "say": say,
+        "look": look,
+        "material": material,
+        "cards": cards,
+        "month": format_date(first, "month"),
+        "slug": first.strftime("%Y-%m"),
+        "before": before.strftime("%Y-%m") if r["oldest"] and before >= r["oldest"] else None,
+        "after": after.strftime("%Y-%m") if after <= now.astimezone(UTC).date() else None,
+        "labels": [str(d["day"].day) for d in r["days"]],
+        "values": [d["dollars"] for d in r["days"]],
+        "values_text": [f"{format_date(d['day'], 'day')}: {usd(d['dollars'])}" for d in r["days"]],
+        "model_names": MODEL_NAMES,
+        "available": ai_available(),
+    }
+
+
+def ai_costs_file(store: str | os.PathLike, month: str = "", now: datetime | None = None) -> tuple[str, str]:
+    """The month's calls as a CSV file, and its name: students as numbers, nothing they wrote."""
+    first = _ai_costs.month_of(month, now or datetime.now(UTC))
+    return f"ai-{first:%Y-%m}.csv", _ai_costs.calls_csv(_store(store), first)
+
+
+# The parts made on their own after Moodle is read (D260), as the ledger names them.
+_ON_ITS_OWN = ("auto-cards", "auto-cards-check", "auto-summary")
+AI_PAUSED_FOR = timedelta(days=2)  # Moodle's files are looked at once a day: older, the pause is over
+
+
+def ai_stopped_note(
+    store: str | os.PathLike, subscription: Subscription, features: Sequence[str], since: datetime
+) -> str | None:
+    """What a student reads when a limit for everyone stopped what they asked since then (D312): that
+    the month's AI is over, and the day it comes back. None for any other failure."""
+    why = _ai.refused_since(_store(store), subscription.token, features, since)
+    back = format_date(_ai_costs.next_month(since.astimezone(UTC).date().replace(day=1)), "day")
+    if why == "month":
+        return _("This month's AI, shared by everyone here, is used up. It comes back on {day}.", day=back)
+    return None
+
+
+def ai_paused_note(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> str | None:
+    """On a course's page, why this week has no summary nor cards yet when a limit is the reason
+    (D312); None when it is not, or the student did not say yes to AI."""
+    now = now or datetime.now(UTC)
+    if not ai_on(subscription):
+        return None
+    month = now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    why = _ai.refused_since(_store(store), subscription.token, _ON_ITS_OWN, max(now - AI_PAUSED_FOR, month))
+    if why not in ("month", "share"):
+        return None
+    back = format_date(_ai_costs.next_month(month.date()), "day")
+    if why == "month":
+        return _(
+            "This week's summary and cards wait: this month's AI, shared by everyone here, is used up. It "
+            "comes back on {day}.",
+            day=back,
+        )
+    return _(
+        "This week's summary and cards wait until {day}: what is made on its own has used its share of the "
+        "month's AI. You can still ask for cards yourself.",
+        day=back,
+    )
 
 
 # --------------------------------------------------------------------------- #

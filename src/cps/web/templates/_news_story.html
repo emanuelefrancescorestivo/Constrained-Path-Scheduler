@@ -1,0 +1,18 @@
+{# D311: the season's story, to scroll: each chapter a colour across the screen, a few words and one
+   or two real screens in the page's language (benchmarks/news_shots.mjs takes them from the demo's
+   made-up class). In a plan each chapter leads to where it is tried; on /new, to the front page.
+   `story` is service.news_story's. #}
+{% set shots = "news/" ~ (lang() if lang() in ("en", "fr", "it", "es") else "en") ~ "/" %}
+{% for c in story.chapters %}
+<section class="ns-band ns-{{ c.key }}{% if c.key == 'memory' %} night{% endif %}" aria-labelledby="ns-{{ c.key }}">
+  <div class="ns-words">
+    <h2 id="ns-{{ c.key }}">{{ c.title }}</h2>
+    <p>{{ c.says }}</p>
+    {% if c.small %}<p class="ns-small">{{ c.small }}</p>{% endif %}
+    {% if c.href and c.button %}<p><a class="ns-try" href="{{ c.href }}">{{ c.button }}</a></p>{% endif %}
+  </div>
+  <div class="ns-phones">
+    {% for x in c.pictures %}<figure><img src="{{ asset(shots ~ x.name ~ '.webp') }}" width="585" height="1266" alt="" loading="lazy" decoding="async"><figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}
+  </div>
+</section>
+{% endfor %}

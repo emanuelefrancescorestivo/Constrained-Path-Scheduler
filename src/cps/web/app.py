@@ -435,6 +435,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["outcome_words"] = OUTCOME_WORDS
     templates.env.globals["recall_words"] = RECALL_WORDS
     templates.env.globals["charts"] = charts
+    templates.env.globals["usd"] = service.usd  # D312
     templates.env.globals["familiarity"] = FAMILIARITY
     # Lucide's icons, drawn inline (D139): `lucide(name)`, and each picture's icon.
     templates.env.globals["lucide"] = icons.icon
@@ -627,7 +628,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # The front page and the account's pages (D193): Spanish among their languages,
             # and light or dark as the top bar's switch asked, carried in the address.
             path = request.url.path
-            context.setdefault("front", path == "/" or path.startswith("/account/"))
+            context.setdefault("front", path in ("/", "/new") or path.startswith("/account/"))
             if context["front"]:
                 mode = request.query_params.get("theme")
                 context.setdefault("theme", mode if mode in ("light", "dark") else "auto")
@@ -4053,6 +4054,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             room=service.course_room(store, subscription, view["course"], config.clock()),
             documents=service.course_documents(store, subscription, view["course"]),  # D256
             summaries=service.week_summaries(store, subscription, view["course"]),  # D260
+            ai_paused=service.ai_paused_note(store, subscription, config.clock()),  # D312
             tab="courses",
             exam_row=exam,
             values=values,
@@ -5552,6 +5554,23 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not admin_key(key):
             return missing(request)
         return page(request, "admin_metrics.html", key=key, view=service.metrics_view(store, config.clock()))
+
+    @app.get("/admin/{key}/ai", response_class=HTMLResponse)
+    def admin_ai(request: Request, key: str, month: str = "") -> HTMLResponse:
+        """D312: what AI costs, a month at a time, and what to look at to make it cost less."""
+        if not admin_key(key):
+            return missing(request)
+        view = service.ai_costs_view(store, month[:7], config.clock())
+        return page(request, "admin_ai.html", key=key, view=view)
+
+    @app.get("/admin/{key}/ai.csv")
+    def admin_ai_file(request: Request, key: str, month: str = "") -> Response:
+        """The month's calls to work on elsewhere: students as numbers, nothing they wrote."""
+        if not admin_key(key):
+            return missing(request)
+        name, text = service.ai_costs_file(store, month[:7], config.clock())
+        held = {"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"}
+        return Response(text, media_type="text/csv; charset=utf-8", headers=held)
 
     # D234: before the launch, what the server is set to send and to ask, each tried in one tap.
 
@@ -7384,8 +7403,35 @@ def create_app(config: Config | None = None) -> FastAPI:
         if any(e["new"] for e in entries):
             noted(subscription, lambda current: service.mark_news_seen(current, now))
             service.log_event(store, token, "news", "opened")
+        share = service.translate(
+            "What's new in {app}, the app I plan my exams with: {link}",
+            app=service.APP_NAME,
+            link=f"{base(request)}/new?lang={service.current_language()}",
+        )
         return page(
-            request, "news.html", token=token, entries=entries, news_push=service.news_push_on(subscription)
+            request,
+            "news.html",
+            token=token,
+            entries=entries,
+            news_push=service.news_push_on(subscription),
+            story=service.news_story(token),
+            firing=service.firing_says(),
+            share=share,
+            whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
+        )
+
+    @app.get("/new", response_class=HTMLResponse)
+    def news_for_anyone(request: Request) -> HTMLResponse:
+        """D311: what is new, to scroll, for someone without a plan: the link a student sends."""
+        here = base(request)
+        return page(
+            request,
+            "news_public.html",
+            story=service.news_story(),
+            firing=service.firing_says(),
+            url=f"{here}/new?lang={service.current_language()}",
+            picture=f"{here}/static/news/{service.current_language()}/cover.jpg",
+            **plain,
         )
 
     @app.post("/p/{token}/news/seen")
