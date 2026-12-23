@@ -11037,5 +11037,20 @@ first session saved, 15 taps instead of 17.
 **Left out of it.** Exam dates filled in by the app, course names guessed for the student, and percentages with no model
 behind them (88, 95, 97 %): the app shows what it computes or asks. Its look: ours stays.
 
-**Not decided here.** In the friend's version the e-mail address is asked last, "I like it, save it"; ours asks for the
-account first (D94). Asking last means plans kept for a while with no account, so it is the owner's to say.
+**The account stays first (D94).** In the friend's version the e-mail address is asked last, "I like it, save it".
+Asked whether to do the same, the owner chose before ("prima così li acchiappiamo"): whoever stops halfway has an
+account to come back to, and no plan is kept without one.
+
+## D310. Spark's tip in the feed, with its picture (2026-12-23)
+
+The owner, with the tips page and the feed side by side: "should spark share thought with the image directly from the
+study tips page?"
+
+**Chosen.** The tip Spark posts (D290) has the tip's own cover (D164), and the study's number on it where there is
+one, under the advice; the label of its evidence has the tips page's colour. The picture and the title lead to the tip.
+With a picture, fewer words: the evidence's first whole sentences, as many as say what was found (`SPARK_SAYS`),
+where 240 characters were cut in the middle of one. The tip on spacing said "that review", which only the tips page
+gave a meaning: it now names it.
+
+**Rejected.** A picture on Spark's question or on the week's note: neither has one of its own, and one picture among
+the posts is what stops the eye.

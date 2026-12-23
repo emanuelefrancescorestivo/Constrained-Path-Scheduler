@@ -13585,6 +13585,23 @@ def answer_spark(
     )
 
 
+# D310: a tip in the feed says its first whole sentences, as many as this many characters need:
+# some open with who was studied and find something only in the next.
+SPARK_SAYS = 110
+_SENTENCE_END = re.compile(r"(?<!\bal)(?<!\bvs)(?<=[.!?])\s+(?=[«“\"(]?[A-ZÀ-Ý0-9¿¡])")
+
+
+def _opening(text: str) -> str:
+    """The first sentences of a tip's evidence, whole (D310): never cut in the middle of one, as
+    the feed did, "than a low..."."""
+    said = ""
+    for sentence in _SENTENCE_END.split(text):
+        said = f"{said} {sentence}".strip()
+        if len(said) >= SPARK_SAYS:
+            break
+    return said
+
+
 def spark_feed(
     subscription: Subscription, now: datetime | None = None, *, besides: Iterable[str] = ()
 ) -> list[dict]:
@@ -13604,7 +13621,13 @@ def spark_feed(
             # Every tip in turn, a different one from the tips widget's on the same day (D140).
             tip = pool[(day.toordinal() * 7 + 3) % len(pool)]
             items.append(
-                {"kind": "tip", "at": SPARK_AT["tip"], **_tip(tip), "topic_name": _(_tips.TOPICS[tip.topic])}
+                {
+                    "kind": "tip",
+                    "at": SPARK_AT["tip"],
+                    **_tip(tip),
+                    "says": _opening(_(tip.why)),
+                    "topic_name": _(_tips.TOPICS[tip.topic]),
+                }
             )
         # The week's note too: a student who turned tips off finds it under More, as before.
         note = note_of_the_week(subscription, now)

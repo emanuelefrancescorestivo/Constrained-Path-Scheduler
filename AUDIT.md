@@ -2090,3 +2090,17 @@ fixed: kept, and planned around once there is an exam (tests/test_start.py).
 course's name (D309): a block of the kind Class left unnamed takes the word every unnamed block has, and that word was
 taken for a course. Status: fixed: the words an unnamed class has, in each language, are no course
 (tests/test_first_plan.py).
+
+**221. The garden's sprout between the cards.** Severity: low. Found on 2026-12-23 in the owner's own screenshot of the
+study tips on an iPhone: the sprout of the page's header (D73) stood still while the page moved, so it showed in the gap
+between two cards, as if one had it on its edge. Status: fixed on phones: it goes with the header it grows in.
+
+**222. "What the labels mean" touched the last tip.** Severity: low. Found in the same screenshot. Status: fixed: the
+gap the cards have between them.
+
+**223. A page opened on several devices at once could answer with an error.** Severity: medium. Found opening Today on
+three screens together to look at D310: Today settles the friends' league when a week has ended (D189), that note lost
+the race with the other two three times over, and the page with it. The badges' points on Progress, the news as told,
+Moodle's way to sign in and the class's new cards were kept the same way; AUDIT 216 had mended the games only. Status:
+fixed: the page opens without its note, which the other device has just written or the next page will
+(tests/test_pages_open.py). A change the student makes that loses the race three times still answers with the error page.
