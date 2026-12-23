@@ -4,6 +4,9 @@
 
 ### Added
 
+- The first run, lighter: tap the half-days you are in class, tick your exams, and see the plan at a gentle, normal or
+  intense pace before anything else is asked; Moodle is one question, and the questions about the people come after the
+  first session (DECISIONS.md D309). Moodle's address can be your university's name.
 - Figures, a game on the graphs and diagrams of the student's own lectures, cut from the PDFs their Moodle key reads:
   a hidden word, the figure of a title, what a figure shows (DECISIONS.md D308).
 - How a self-test went is a neuron that fires as much as was recalled, on a night sky on the session's page; answered
@@ -237,6 +240,8 @@
 
 ### Fixed
 
+- The week typed in Settings before any exam is kept (AUDIT 219); a class drawn without a name is no course (AUDIT 220);
+  the garden no longer stands over the steps of setting up (AUDIT 218).
 - A topic's days are never rounded up to a rank it has not reached (AUDIT 213); brackets beside a fraction keep their
   size (AUDIT 214); a long formula is measured again once its font has come (AUDIT 215); a game opens even when another
   device changes the plan meanwhile (AUDIT 216); a best round says out of how many (AUDIT 217).

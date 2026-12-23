@@ -217,10 +217,15 @@ the same commit.
   than Apple's blue (D78 kept 3.3).
 - The first run (D107) was checked in Chromium only, at phone size with touch emulated and at
   1280px, not on a real phone; Strava's flow is described from teardowns, not tried. It costs
-  taps: 11 from the home page to Today since D216's Moodle step and D227's pledge, each skipped (9 after
-  D188 took the welcome cards away, 10 with them, 7 before D107), 17 to a first session saved (15 before)
+  taps: 8 from the home page to Today since D309 (11 before it), 15 to a first session saved (17 before)
   (`benchmarks/screen_load.mjs`, AUDIT 155); every step after the account can be skipped. Whether it
   brings students back on day 7 is for the pilot.
+- The lighter first run (D309): a half-day is 8:30 to 12:30 or 14:00 to 18:00 for everyone, until moved on the
+  calendar. An exam typed with no timetable is planned as one topic, a few long self-tests far apart, until its weeks
+  come from Moodle, a program or by hand: its first plan looks almost empty, and is. The recall shown counts every
+  planned self-test as recalled, is rounded to 5 and never says more than 95 %. An exam with no day at all is not kept.
+  The questions about the people come later, so fewer students may choose a handle: for the pilot to say. Checked in
+  Chromium only, at 360, 393 and 1280px, light and dark, not on a real phone.
 - How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
   evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
   themselves only where the browser ties animations to scrolling (Chrome, Edge, Safari 26);
@@ -314,8 +319,7 @@ the same commit.
   reproduced here; whether memory or time stopped it is in the host's logs, the owner's. One reader per process
   makes a student wait behind another's courses; the queue is lost on a restart, its courses then said stopped.
 - The pledge (D227): the source tested plans that say when and where, not a signature held on a screen; 1.5 s, three
-  days, an hour after a class and 25 minutes are choices; the first run is one step longer, 11 taps to Today with
-  Moodle's step and the pledge skipped (`benchmarks/screen_load.mjs`). Checked in Chromium only,
+  days, an hour after a class and 25 minutes are choices. Checked in Chromium only,
   at phone size and 1366 px, light and dark, held with a pointer and without the script.
 - The constellations map (D226): a star is the model's estimate with average weights from answers the student grades;
   three answers and 80 % are choices; the shapes are drawn, not meaningful; flashcards do not move a star. Checked in

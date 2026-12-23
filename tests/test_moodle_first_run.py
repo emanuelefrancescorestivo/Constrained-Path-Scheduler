@@ -9,8 +9,9 @@ and its Security keys page built on the site, never on the page pasted (AUDIT 14
 before is read again the same way; the Moodle itself is asked where it is (its wwwroot, on the
 host asked only), how it signs in and whether it is open to apps, the host's `/moodle` tried when
 the host alone does not answer; a university's usual addresses are guessed from its domains. The
-first run asks for Moodle after the courses, on one page: the address, the key, and the courses
-then found, linked by name and planned without another tap, or skipped. A key refused is said on
+first run asks for Moodle in one question since D309, after the plan: the address, or the
+university's name, the key, and the courses then found, linked by name and planned without
+another tap, or skipped. A key refused is said on
 the page it was given on, with what was typed. The demo reads Moodle in its queue (AUDIT 147).
 """
 
@@ -192,7 +193,30 @@ def test_the_key_keeps_the_site_as_moodle_names_it(tmp_path):
         service.connect_moodle_key(sub, KEY, call=call, now=NOW, site_text="not an address")
 
 
-def test_the_first_run_asks_for_moodle_after_the_courses_and_plans_them_at_once(tmp_path):
+def test_a_university_s_name_finds_its_moodle_where_the_address_is_asked(tmp_path):
+    """D309: who is studying is asked after the first session, so the university is not known yet
+    when the first run asks for Moodle: its name, chosen from the list, is an answer."""
+    probe = Probe({"https://elearning.polito.it": {**OPEN, "sitename": "eLearning"}})
+    name = "Polytechnic Institute of Turin"
+    found = service.moodle_of_university(name, "Europe/Rome", probe)
+    assert found["site"] == "https://elearning.polito.it" and found["page"].endswith("managetoken.php")
+    silent = service.moodle_of_university(name, "Europe/Rome", Probe({}))
+    assert not silent["found"] and silent["site"] is None and name in silent["says"]
+    # An address, or a name the list does not have, is read as before.
+    assert service.moodle_of_university("elearning.polito.it", "Europe/Rome", probe) is None
+    assert service.moodle_of_university("my university", "Europe/Rome", probe) is None
+    with _web(tmp_path, Clock(EVENING), moodle_probe=probe) as web:
+        token = _start(web).split("/")[2]
+        page = unescape(web.get(f"/p/{token}/start/moodle").text)
+        assert "Your university, or your Moodle's address" in page and 'list="moodle-universities"' in page
+        assert web.get(f"/p/{token}/moodle/where", params={"site": name}).json()["found"]
+        # Without the script, "Find my Moodle" takes it too.
+        web.post(f"/p/{token}/moodle/site", data={"site": name, "back": "start"})
+        kept = service.load_subscription(web.root, token)
+        assert service.moodle_site(kept) == "https://elearning.polito.it"
+
+
+def test_the_first_run_asks_for_moodle_after_the_plan_and_plans_the_courses_at_once(tmp_path):
     with _web(
         tmp_path,
         Clock(EVENING),
@@ -203,13 +227,13 @@ def test_the_first_run_asks_for_moodle_after_the_courses_and_plans_them_at_once(
     ) as web:
         where = _start(web)
         token = where.split("/")[2]
-        web.post(where, data=ALEX)
-        assert _courses(web, token) == f"/p/{token}/start/moodle"
+        _courses(web, token)
         page = unescape(web.get(f"/p/{token}/start/moodle").text)
-        assert "Plan from your Moodle" in page and "Setting up, step 4 of 7" in page
+        assert "Are your courses on Moodle?" in page and "Setting up, step 4 of 5" in page
+        assert '<details class="run-moodle">' in page  # the form opens on a yes
         assert f'data-moodle-where="/p/{token}/moodle/where" data-moodle-guess' in page
         assert 'name="back" value="start"' in page and "Save and plan my courses" in page
-        assert "Not on Moodle? Skip" in page and f"with the key {KEY}" in page  # the demo's own
+        assert "No, or later" in page and f"with the key {KEY}" in page  # the demo's own
         # The server's check, as the script asks it while the address is typed.
         found = web.get(f"/p/{token}/moodle/where", params={"site": "https://moodle.example.edu/my/"}).json()
         assert found["found"] and found["page"] == f"{SITE}/user/managetoken.php"
@@ -221,8 +245,8 @@ def test_the_first_run_asks_for_moodle_after_the_courses_and_plans_them_at_once(
         assert refused.status_code == 400
         shown = unescape(refused.text)
         assert "A Moodle key is 32 letters" in shown and 'value="moodle.example.edu/my/"' in shown
-        assert "Plan from your Moodle" in shown
-        # The key: the courses found, linked by their names and planned, then the class.
+        assert '<details class="run-moodle" open>' in shown
+        # The key: the courses found, linked by their names and planned, then the first session.
         answer = web.post(
             f"/p/{token}/moodle/key",
             data={
@@ -237,10 +261,10 @@ def test_the_first_run_asks_for_moodle_after_the_courses_and_plans_them_at_once(
         planned = set(kept.options.get("study_plans") or {})
         linked = set(kept.options.get("moodle_courses") or {})
         assert linked and planned == linked  # every course linked was planned, no tap more
-        assert answer.headers["location"] == f"/p/{token}/start/class?moodle={len(linked)}"
-        mates = unescape(web.get(answer.headers["location"]).text)
-        assert "Setting up, step 5 of 7" in mates and "Moodle connected:" in mates
-        assert service.first_run(kept)["step"] == "class"
+        assert answer.headers["location"] == f"/p/{token}/start/pledge?moodle={len(linked)}"
+        after = unescape(web.get(answer.headers["location"]).text)
+        assert "Setting up, step 5 of 5" in after and "Moodle connected:" in after
+        assert service.first_run(service.load_subscription(tmp_path, token))["step"] == "pledge"
 
 
 def test_the_moodle_step_can_be_skipped_and_works_without_a_script(tmp_path):
@@ -248,7 +272,6 @@ def test_the_moodle_step_can_be_skipped_and_works_without_a_script(tmp_path):
     with _web(tmp_path, Clock(EVENING), moodle_probe=probe) as web:
         where = _start(web)
         token = where.split("/")[2]
-        web.post(where, data=ALEX)
         _courses(web, token)
         # Without the script: "Find my Moodle" keeps the address, and the page has the link.
         kept = web.post(
@@ -262,8 +285,8 @@ def test_the_moodle_step_can_be_skipped_and_works_without_a_script(tmp_path):
         bad = web.post(f"/p/{token}/moodle/site", data={"site": "nowhere", "back": "start"})
         assert bad.status_code == 400 and "Type your Moodle's address" in unescape(bad.text)
         skipped = web.post(f"/p/{token}/start/moodle", data={"skip": "1"}, follow_redirects=False)
-        assert skipped.headers["location"] == f"/p/{token}/start/class"
-        assert "Moodle connected" not in unescape(web.get(f"/p/{token}/start/class").text)
+        assert skipped.headers["location"] == f"/p/{token}/start/pledge"
+        assert "Moodle connected" not in unescape(web.get(f"/p/{token}/start/pledge").text)
 
 
 def test_the_guide_says_a_refused_key_on_its_own_page_and_plans_after_the_key(tmp_path):

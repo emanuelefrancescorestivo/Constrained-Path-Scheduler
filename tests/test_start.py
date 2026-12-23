@@ -116,7 +116,9 @@ def _inputs(html: str) -> dict[str, str]:
 def test_the_home_page_offers_a_file_a_link_or_a_week_to_draw(web):
     home = unescape(web.get("/").text)
     assert home.count('action="/start"') == 2
-    assert 'name="draw" value="1"' in home and "No file? Draw your week" in home
+    # D309: with no file, the half-days in class are tapped; drawing each class is a link away.
+    assert home.count('name="half"') == 14 and 'name="tap" value="1"' in home
+    assert 'name="draw" value="1"' in home and "Or draw each class at its hour" in home
     assert 'class="drop"' in home and 'type="file"' in home and 'name="link"' in home
     assert 'action="/demo"' not in home  # the demo's card is the public demo's only
 
@@ -130,19 +132,15 @@ def test_drawing_a_week_from_the_start_to_a_plan(web):
     assert 'id="panel"' not in page and "topbar-add" not in page  # the calendar alone
     # No month to draw classes on (D79).
     assert 'id="calendar-view"' in page and '<option value="30">' not in page
-    # A new plan's first run (D107): who is studying, then the courses.
-    assert f'href="/p/{token}/start/you"' in page
-    assert (
-        web.post(f"/p/{token}/start/you", data={"skip": "1"}, follow_redirects=False).headers["location"]
-        == f"/p/{token}/settings?new=1"
-    )
+    # On to the exams (D309; before, who is studying came first).
+    assert f'href="/p/{token}/settings?new=1"' in page
 
     drawn = web.post(f"/p/{token}/activities?days=7", json=CLASSES)
     assert drawn.status_code == 200, drawn.text
     assert [a["color"] is not None for a in drawn.json()["activities"]] == [True, True, True, False]
 
     exams = web.get(f"/p/{token}/settings?new=1").text
-    assert "The courses you drew." in unescape(exams)
+    assert "A name and a day." in unescape(exams)
     form = _inputs(exams)
     offered = {
         form[k]: k.split("_")[0]
@@ -150,11 +148,11 @@ def test_drawing_a_week_from_the_start_to_a_plan(web):
         if k.endswith("_name") and form.get(k.replace("name", "suggested")) == "1"
     }
     assert set(offered) == {"Algebra", "Physics"}
-    form[f"{offered['Algebra']}_exam"] = "2026-12-14T09:00"
+    form[f"{offered['Algebra']}_exam"] = "2026-12-14"  # the day alone is enough (D309)
     form["new"] = "1"
     saved = web.post(f"/p/{token}/settings", data=form, follow_redirects=False)
-    # On to Moodle, then the class (D216, D107; a new semester goes on to the week with its plan, D98).
-    assert saved.status_code == 303 and saved.headers["location"].endswith("/start/moodle")
+    # On to the plan itself (D309; a new semester goes on to the week with its plan, D98).
+    assert saved.status_code == 303 and saved.headers["location"].endswith("/start/plan")
     stored = service.load_subscription(web.path, token)
     assert stored is not None and [s["name"] for s in stored.subjects] == ["Algebra"]
     assert stored.plan is not None and service.PlanReport.from_dict(stored.plan).sessions
@@ -179,12 +177,18 @@ def test_classes_can_be_typed_without_scripts(web):
     token = web.post("/start", data={"draw": "1"}, follow_redirects=False).headers["location"].split("/")[2]
     page = web.get(f"/p/{token}/timetable").text
     assert "Type your classes instead" in unescape(page)
-    form = _inputs(web.get(f"/p/{token}/settings?new=1").text)
+    # In Settings, whose page has them all (D103), then the exams of the first run (D309).
+    assert f'href="/p/{token}/settings/week#busy"' in page and f'href="/p/{token}/settings?new=1"' in page
+    form = _inputs(web.get(f"/p/{token}/settings/week").text)
     # A drawn week's typed class is one card, its days as boxes (D173): a class at first.
     assert form["b0_kind"] == "class"
     form.update({"b0_label": "Chemistry", "b0_days": ["Tue", "Fri"], "b0_start": "08:00", "b0_end": "10:00"})
-    form.update({"s0_name": "Chemistry", "s0_exam": "2026-12-18T09:00"})
-    answer = web.post(f"/p/{token}/settings", data={**form, "new": "1"}, follow_redirects=False)
+    answer = web.post(f"/p/{token}/settings", data=form, follow_redirects=False)
+    assert answer.status_code == 303, re.findall(r'role="alert">([^<]*)', answer.text)
+    exams = _inputs(web.get(f"/p/{token}/settings?new=1").text)
+    assert exams["s0_name"] == "Chemistry" and exams["s0_suggested"] == "1"
+    exams["s0_exam"] = "2026-12-18"
+    answer = web.post(f"/p/{token}/settings", data={**exams, "new": "1"}, follow_redirects=False)
     assert answer.status_code == 303, re.findall(r'role="alert">([^<]*)', answer.text)
     page = web.get(f"/p/{token}/settings/week").text
     values = _inputs(page)

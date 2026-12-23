@@ -545,6 +545,16 @@ for (const field of document.querySelectorAll("input[data-moodle-site]")) {
       return null; // offline: the host's own page stays
     }
   };
+  const take = (found) => {
+    if (!found) return;
+    if (found.found) {
+      field.value = found.site;
+      asked = found.site;
+      open.href = `${found.site}${page}`;
+      open.hidden = false;
+    }
+    say(found.says, found.found);
+  };
   const look = async () => {
     const typed = field.value.trim();
     const host = typed.replace(/^https?:\/\//i, "").split(/[/?#]/)[0];
@@ -552,6 +562,12 @@ for (const field of document.querySelectorAll("input[data-moodle-site]")) {
     open.hidden = !fine;
     if (!fine) {
       say("", null);
+      // D309: a university of the list, chosen by its name: its Moodle is looked for.
+      const named = [...(field.list?.options || [])].some((o) => o.value === typed);
+      if (where && named && typed !== asked) {
+        asked = typed;
+        take(await answer(`site=${encodeURIComponent(typed)}`, typed));
+      }
       return;
     }
     const scheme = /^http:\/\//i.test(typed) ? "http" : "https";
@@ -576,12 +592,7 @@ for (const field of document.querySelectorAll("input[data-moodle-site]")) {
   if (field.value.trim()) look();
   else if (where && "moodleGuess" in field.dataset) {
     answer("guess=1", "").then((found) => {
-      if (!found || !found.found || field.value.trim()) return;
-      field.value = found.site;
-      asked = found.site;
-      open.href = `${found.site}${page}`;
-      open.hidden = false;
-      say(found.says, true);
+      if (found && found.found && !field.value.trim()) take(found);
     });
   }
 }
@@ -852,6 +863,32 @@ const semesterScroll = semesterNow && semesterNow.closest(".sem-scroll");
 if (semesterNow && semesterScroll && semesterScroll.scrollWidth > semesterScroll.clientWidth) {
   semesterScroll.scrollLeft = Math.max(0, semesterNow.offsetLeft - semesterScroll.clientWidth / 2 + semesterNow.offsetWidth / 2);
 }
+
+// D309: the button of the first run's exams says how many go into the plan: those ticked, and
+// those with a name and a day. Without this script it says "Go on".
+document.querySelectorAll("[data-count-in]").forEach((button) => {
+  const form = button.closest("form");
+  const plain = button.textContent;
+  const taken = (field) => {
+    if (field.type === "checkbox") return field.checked;
+    const name = form.elements[field.name.replace(/_exam$/, "_name")];
+    return Boolean(field.value && name && name.value.trim());
+  };
+  const say = () => {
+    const n = [...form.querySelectorAll("[data-count]")].filter(taken).length;
+    button.textContent = n > 1 ? t("Go on with {n} exams", { n }) : n ? t("Go on with one exam") : plain;
+  };
+  form.addEventListener("input", say);
+  say();
+});
+
+// D309: the pace chosen on the first plan is the sentence's sessions a day too, under it, so that
+// planning again from there keeps it.
+document.addEventListener("change", (event) => {
+  const blocks = event.target.name === "pace" && event.target.dataset.blocks;
+  const same = blocks && document.querySelector(`.fp-adjust input[name="blocks_per_day"][value="${blocks}"]`);
+  if (same) same.checked = true;
+});
 
 // D227: the pledge is signed by holding its circle (data-hold, in milliseconds), after
 // Symmetry's. Without this script the button is a plain "Sign". A press shorter than the hold

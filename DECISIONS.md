@@ -11005,3 +11005,37 @@ it gives no figures, and the server goes on.
 answers nobody has checked; the three kinds above come first. PyMuPDF: its licence, AGPL, would bind the whole app.
 Pictures embedded in the PDF alone: most graphs are drawn, not embedded. Sharing by the file's name or by course: two
 universities' "Lecture 3" are two files. Figures of notes a student uploads: they are the student's, not the class's.
+
+## D309. The first run, lighter: the plan before the questions (2026-12-23)
+
+A friend of the owner drew an onboarding, and the owner found that "the concept is really good because it feels
+frictionless"; "the graphics, I don't care, but let's see if there's anything that we can take from it and incorporate
+into our onboarding to make it more streamlined". Ours asked seven things, three of them about other people, and never
+showed the plan they were for.
+
+**Taken from it.** *Something to touch first.* A ball that falls, and stays up longer at each tap, became our own neuron
+(D306): it fades, a tap makes it fire, and it lasts 2, 11, 46, then 163 days. Those are the memory model's days
+(`service.firing_days`), not made up. *Half-days.* With no timetable at hand, a student taps the half-days they are in
+class; drawing each class (D32) is a link under it. A half-day is a class with no course's name until the student gives
+it one on the calendar. *Exams first, and light.* Those found in the timetable are ticked; the rest is a name and a day,
+and the button says how many go in. Familiarity, weight and practice keep their defaults, on each course's page.
+*The plan before their eyes.* A step of its own: the first seven days drawn, at a pace, gentle, normal or intense, that
+changes it at once, since the planner makes all three as the page is made; the recall the model expects on exam day,
+beside what stopping today would leave (`exam_path`, D297). A pace that adds nothing says so. *One question at a time.*
+Moodle (D216) is a yes or a later, its form opened by the yes.
+
+**So the order changed.** Week, exams, plan, Moodle, first session with its promise (D227). D154's sentence, the owner's
+choice, is kept: it is under the plan, where what it changes shows. Who is studying, the classmates and who sees the
+sessions come after the first session, when there is one to share, and are passed once for good; whoever came by a class
+link still meets the class before it. As the university is not known yet at Moodle's step, that field now takes the
+university's name, where it took an address only.
+
+**Measured** (`benchmarks/screen_load.mjs`, the same script on the version before and on this one, a timetable's file):
+from the account to Today, 5 pages instead of 7, 518 words instead of 921, 5 taps instead of 8; from the front page to a
+first session saved, 15 taps instead of 17.
+
+**Left out of it.** Exam dates filled in by the app, course names guessed for the student, and percentages with no model
+behind them (88, 95, 97 %): the app shows what it computes or asks. Its look: ours stays.
+
+**Not decided here.** In the friend's version the e-mail address is asked last, "I like it, save it"; ours asks for the
+account first (D94). Asking last means plans kept for a while with no account, so it is the owner's to say.

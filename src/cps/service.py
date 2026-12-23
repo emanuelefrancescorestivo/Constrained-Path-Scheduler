@@ -4405,21 +4405,15 @@ def first_day_later(subscription: Subscription, now: datetime | None = None) -> 
 
 # -- the first run (D107) ----------------------------------------------------------
 
-# A new student's first run, after Strava's (D107): the timetable, who is studying,
-# the courses, the class, who sees the sessions; then Today with one session, the
-# session's summary, and the question about reminders once it is done. Each step
-# after the account can be skipped. A plan made before D107 has no first run. D216 (the owner:
-# "it should be proposed in the very first tutorial"): Moodle after the courses, the address and
-# the key on one page, the courses then found, linked by name and planned without another tap.
-FIRST_RUN_STEPS = (
-    "Timetable",
-    "You",
-    "Your courses",
-    "Moodle",
-    "Your class",
-    "Sharing",
-    "Your pledge",
-)  # Moodle: D216; pledge: D227
+# A new student's first run, after Strava's (D107). Since D309, after an onboarding a friend of
+# the owner drew ("it feels frictionless"): when they are in class, their exams, the plan before
+# their eyes with a pace to choose, one question about Moodle (D216: "it should be proposed in the
+# very first tutorial"), and the first session, with its promise (D227). Whoever came by a class
+# link meets the class before that. Who is studying, the classmates and who sees the sessions come
+# once a session is done, when there is something to share; before D309 they came before any plan.
+# Each step can be skipped. A plan made before D107 has no first run.
+FIRST_RUN_STEPS = ("exams", "plan", "moodle", "class", "pledge", "today")
+FIRST_RUN_PEOPLE = ("you", "class", "sharing")  # asked after the first session (D309)
 FIRST_RUN_CLASSMATES = 5  # the classmates the class step offers to follow
 SHARE_DEFAULT = "followers"  # who sees a shared session unless the student chose (D107)
 _CLASS_CODE = re.compile(r"[A-Za-z0-9_-]{12}")
@@ -4434,7 +4428,7 @@ def class_code(value: object) -> str:
 def begin_first_run(subscription: Subscription, code: object = "") -> Subscription:
     """A plan a new student just made starts its first run (D107); the class link
     they came with, if any, is what the class step offers."""
-    state = {"step": "you", "class": class_code(code)}
+    state = {"step": "exams", "class": class_code(code)}
     options = {**subscription.options, "first_run": state}
     if state["class"]:
         options["joined_class"] = state["class"]  # D285: the class link that brought them, for the measures
@@ -4456,6 +4450,59 @@ def first_run_at(subscription: Subscription, step: str) -> Subscription:
     return replace(subscription, options={**subscription.options, "first_run": {**state, "step": step}})
 
 
+def first_run_exams(store: str | os.PathLike, subscription: Subscription) -> dict:
+    """What the first run's page of exams shows (D309): setting up's values, and, for whoever came
+    by a class link with no timetable, the class's courses, each waiting for its day alone."""
+    values = setup_view(subscription)
+    code = class_code((first_run(subscription) or {}).get("class"))
+    shared = class_page_view(store, code) if code and values["drawn"] else None
+    known = {str(x["name"]).casefold() for x in values["subjects"]}
+    known |= {c.casefold() for c in values["suggested"]}
+    offered = [c["course"] for c in shared["courses"]] if shared else []
+    values["suggested"] += [c for c in offered if c.casefold() not in known]
+    return values
+
+
+def first_run_next(subscription: Subscription, step: str, now: datetime | None = None) -> str:
+    """The step after `step` in a first run (D309): the class only for whoever came by its link, the
+    plan and the first session only when there is a plan with a session to show and to promise."""
+    state = first_run(subscription) or {}
+    for after in FIRST_RUN_STEPS[FIRST_RUN_STEPS.index(step) + 1 :]:
+        if after == "plan" and first_plan_view(subscription, now) is None:
+            continue
+        if after == "class" and not class_code(state.get("class")):
+            continue
+        if after == "pledge" and pledge_view(subscription, now) is None:
+            continue
+        return after
+    return "today"
+
+
+def first_run_people(subscription: Subscription) -> bool:
+    """Whether the questions about the people are open (D309): the first run is over, and they
+    were neither answered nor passed. A plan with no first run is never asked."""
+    state = subscription.options.get("first_run")
+    return isinstance(state, dict) and bool(state.get("finished")) and not state.get("people")
+
+
+def close_first_run_people(subscription: Subscription) -> Subscription:
+    """The questions about the people answered, or passed (D309): they do not come again."""
+    if not first_run_people(subscription):
+        return subscription
+    state = {**subscription.options["first_run"], "people": True}
+    return replace(subscription, options={**subscription.options, "first_run": state})
+
+
+def first_run_people_next(store: str | os.PathLike, subscription: Subscription) -> str:
+    """The first of the questions about the people still to ask (D309): who is studying, then who
+    sees the sessions; "" when both are known already, or the questions are closed."""
+    if not first_run_people(subscription):
+        return ""
+    if social.get_profile(_store(store), subscription.token) is None:
+        return "you"
+    return "" if "share" in subscription.options else "sharing"
+
+
 def finish_first_run(subscription: Subscription) -> Subscription:
     """The question about reminders answered (D107): the first run is over. Today's
     tour is left as it was: it shows once the first run reaches Today (D170)."""
@@ -4463,6 +4510,179 @@ def finish_first_run(subscription: Subscription) -> Subscription:
     if state is None:
         return subscription
     return replace(subscription, options={**subscription.options, "first_run": {**state, "finished": True}})
+
+
+# D309: a week told by its half-days, two taps instead of a drawing: the hours a half-day of
+# classes takes, the same for everyone until the student moves them on the calendar.
+HALF_DAYS = {"am": ("08:30", "12:30"), "pm": ("14:00", "18:00")}
+
+
+def half_day_rows(halves: Iterable[str]) -> list[dict]:
+    """The half-days in class as busy times (D309), each "0am" to "6pm", Monday first: classes with
+    no course's name, which the student can give them on the calendar."""
+    rows = []
+    for value in dict.fromkeys(str(h) for h in halves):
+        day, half = value[:1], value[1:]
+        if day not in "0123456" or not day or half not in HALF_DAYS:
+            raise InvalidInput(_("choose the half-days you are in class"))
+        start, end = HALF_DAYS[half]
+        rows.append(
+            {
+                "label": _("Class"),
+                "kind": "class",
+                "weekday": WEEKDAY_NAMES[int(day)],
+                "date": None,
+                "start": start,
+                "end": end,
+            }
+        )
+    return rows
+
+
+def half_days_view() -> dict:
+    """The half-days to tap (D309): the days' names, Monday first, and each half's hours."""
+    days = [date(2024, 1, 1) + timedelta(days=d) for d in range(7)]
+    return {
+        "days": [{"short": _i18n.weekday_name(d, short=True), "long": _i18n.weekday_name(d)} for d in days],
+        **{half: f"{start.removeprefix('0')}–{end}" for half, (start, end) in HALF_DAYS.items()},
+    }
+
+
+def firing_says() -> list[str]:
+    """What each tap of the front page's neuron says (D309), its days from `firing_days`."""
+    days = firing_days()
+    return [
+        _("It fires. Now it lasts {n} days.", n=days[0]),
+        _("Again, as it fades: now {n} days.", n=days[1]),
+        _("Again: now {n} days.", n=days[2]),
+        _("Four taps in all, and it lasts {n} days: a semester.", n=days[3]),
+    ]
+
+
+def firing_days(times: int = 4) -> list[int]:
+    """How long a memory lasts after each recall in time (D309, for the neuron the front page lets
+    a visitor tap): the days until FSRS-6, with its average weights, puts its recall at 90 %, each
+    self-test answered on that day and recalled."""
+    state = FSRS_6.initial_state(Grade.GOOD)
+    out = []
+    for _again in range(times):
+        out.append(max(1, round(FSRS_6.interval(state.stability))))
+        state = FSRS_6.review(state, out[-1], Grade.GOOD)
+    return out
+
+
+# D309: the paces the first plan is shown at: the most sessions a day, the length as it is.
+PACES = (("light", "Gentle", 1), ("normal", "Normal", 2), ("intense", "Intense", 3))
+PACE_DAYS = 7  # the days of the plan shown
+RECALL_SAID = 95  # the most the first plan says: rounded to 5, the model's 98 % would read "100 %"
+
+
+def _pace_week(subscription: Subscription, plan: PlanReport, first: date) -> dict:
+    """A pace's week as the page draws it, `PACE_DAYS` from `first`: each class, busy time and
+    session as a box, its day and its minutes; the hours the boxes span; and whether no session
+    lies over one of the others."""
+    week = calendar_week(plan, 0, first=first, count=PACE_DAYS)
+    colours = {name.casefold(): index for name, index in course_colours(plan, drawn_courses(subscription))}
+    # Lunch is kept free too, and left out of the drawing: the same bar every day says nothing.
+    items = [i for i in week["items"] if not i.get("all_day") and i["kind"] not in ("skipped", "lunch")]
+    boxes = [
+        {
+            "day": i["day"],
+            "start": i["start"],
+            "end": i["end"],
+            "study": i["kind"] == "study",
+            "label": i["label"],
+            "color": colours.get(str(i.get("course") or "").casefold(), 0),
+        }
+        for i in items
+    ]
+    studies = [b for b in boxes if b["study"]]
+    rest = [b for b in boxes if not b["study"]]
+    over = any(
+        a["day"] == b["day"] and a["start"] < b["end"] and b["start"] < a["end"]
+        for a in studies
+        for b in rest
+    )
+    hours = (
+        min([b["start"] // 60 for b in boxes], default=8),
+        max([-(-b["end"] // 60) for b in boxes], default=20),
+    )
+    return {"boxes": boxes, "sessions": len(studies), "clear": not over, "hours": hours}
+
+
+def first_plan_view(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The plan as a new student first sees it (D309): its first days with sessions, at each of
+    `PACES`, made by the planner itself, and for each the recall the model expects on exam day if
+    the plan is followed, beside what stopping today would leave (`exam_path`, D297). The pace is
+    the student's to choose there; the one in use is marked. None while there is no session to
+    show."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    today = now.astimezone(zone).date()
+    coming = [
+        datetime.fromisoformat(s.start).astimezone(zone).date()
+        for s in PlanReport.from_dict(subscription.plan).sessions
+        if datetime.fromisoformat(s.start) > now
+    ]
+    if not coming:
+        return None
+    # The seven days from today; from the first session when the plan starts later than that.
+    first = today if min(coming) < today + timedelta(days=PACE_DAYS) else min(coming)
+    current = int(subscription.options["blocks_per_day"])
+    paces: list[dict] = []
+    for key, name, blocks in PACES:
+        if key == "intense":
+            blocks = max(blocks, current)  # four a day, chosen in the sentence, is the busiest
+        made = subscription
+        if blocks != current:
+            try:
+                made = revise_subscription(subscription, blocks_per_day=blocks, now=now)
+            except ServiceError:
+                continue
+        plan = PlanReport.from_dict(made.plan or subscription.plan)
+        paths = [p for p in (exam_path(made, x.name, now) for x in plan.subjects) if p]
+        kept = sorted(min(p["planned"], RECALL_SAID) for p in paths)
+        stopped = sorted(p["stopped"] for p in paths)
+        week = _pace_week(made, plan, first)
+        paces.append(
+            {
+                "key": key,
+                "name": _(name),
+                "blocks": blocks,
+                "chosen": blocks == current,
+                "total": len(plan.sessions),
+                "recall": (kept[0], kept[-1]) if kept else None,
+                "stopped": (stopped[0], stopped[-1]) if stopped else None,
+                # More sessions a day that the plan has no use for: said, not hidden.
+                "same": bool(paces)
+                and (week["sessions"], kept) == (paces[-1]["sessions"], paces[-1]["kept"]),
+                "kept": kept,
+                **week,
+            }
+        )
+    hours = (min(p["hours"][0] for p in paces), max(p["hours"][1] for p in paces))
+    days = [first + timedelta(days=d) for d in range(PACE_DAYS)]
+    return {
+        "paces": paces,
+        "hours": hours,
+        "days": [{"name": _i18n.weekday_name(d, short=True), "date": d.day} for d in days],
+        "today": first == today,
+        "from": format_date(first, "long"),
+        "exams": len(PlanReport.from_dict(subscription.plan).subjects),
+    }
+
+
+def set_pace(subscription: Subscription, pace: str, now: datetime | None = None) -> Subscription:
+    """The pace chosen on the first plan (D309): the most sessions a day, planned again."""
+    view = first_plan_view(subscription, now)
+    found = next((p for p in view["paces"] if p["key"] == pace), None) if view else None
+    if found is None:
+        raise InvalidInput(_("choose a pace"))
+    if found["chosen"]:
+        return subscription
+    return revise_subscription(subscription, blocks_per_day=found["blocks"], now=now)
 
 
 # D227: the pledge that ends the first run, after Symmetry's ("make a promise to yourself": hold
@@ -6005,12 +6225,14 @@ def start_subscription(
     fetch: Callable[[str], bytes] = fetch_calendar,
     lang: str | None = None,
     draw: bool = False,
+    halves: Sequence[str] = (),
 ) -> Subscription:
     """The hosted product's first step: a timetable and nothing else. The link is
     read once; every exam found in it becomes a subject; the week starts from the
     stated defaults; and the plan is made if there is anything to plan for yet.
     With `draw` and neither a link nor a file, the timetable starts empty: the
-    student draws their classes on the calendar, then gives the exams (D32)."""
+    student draws their classes on the calendar, then gives the exams (D32); `halves`
+    are the half-days they said they are in class (D309, `half_day_rows`)."""
     now = now or datetime.now(UTC)
     if source_url:
         ics = fetch(source_url.strip())
@@ -6018,8 +6240,9 @@ def start_subscription(
         raise InvalidInput(_("give your timetable's link or its file"))
     today = now.astimezone(_zone(tz)).date()
     found = analyse_calendar(ics, start=today, tz=tz).assessments if ics is not None else ()
-    return new_subscription(
+    made = new_subscription(
         subjects=[SubjectSpec(a.subject, None, familiarity=DEFAULT_FAMILIARITY) for a in found],
+        busy_rows=(rows := half_day_rows(halves)),
         start=today,
         tz=tz,
         source_url=source_url,
@@ -6032,6 +6255,7 @@ def start_subscription(
         blank=ics is None,
         quick_tests=True,  # new plans use the gaps between classes (D48)
     )
+    return replace(made, busy_rows=_rows(rows)) if rows else made  # with their kind: classes
 
 
 # What a new semester puts away (D36). Everything else in the options stays: the
@@ -6659,13 +6883,22 @@ def course_colours(source: CalendarReport | PlanReport, drawn: Sequence[str] = (
     return ordered
 
 
+@functools.cache
+def _nameless_classes() -> frozenset[str]:
+    """What a class is called while no course's name was given (D309): "Class", as a half-day
+    tapped at the start is, or "Busy", a block with no name, in each of the app's languages."""
+    words = ("Class", "Busy")
+    said = {_i18n.catalogue(lang).get(word, word) for lang in _i18n.LANGUAGES for word in words}
+    return frozenset(word.casefold() for word in said)
+
+
 def drawn_courses(subscription: Subscription) -> list[str]:
     """The courses of the classes the student drew on the calendar (D32), each
-    once, in the order first drawn."""
+    once, in the order first drawn. A class with no name yet is no course (D309)."""
     seen: dict[str, str] = {}
     for row in subscription.busy_rows:
         label = str(row.get("label") or "").strip()
-        if row.get("kind") == "class" and label:
+        if row.get("kind") == "class" and label and label.casefold() not in _nameless_classes():
             seen.setdefault(label.casefold(), label)
     return list(seen.values())
 
@@ -22910,9 +23143,28 @@ def moodle_guesses(store: str | os.PathLike, token: str, tz: str) -> list[str]:
     of universities (D39), as many universities name it: `moodle.`, `elearning.`, `e-learning.`
     before the domain, or `/moodle` after it. Empty without a profile or a known university."""
     profile = profile_of(store, token)
-    if not profile or not profile.get("university"):
-        return []
-    found = _universities.canonical(str(profile["university"]), _universities.country_of_zone(tz))
+    return _university_moodles(str((profile or {}).get("university") or ""), tz)
+
+
+def moodle_of_university(name: str, tz: str, probe: Callable[[str], Mapping]) -> dict | None:
+    """D309: the Moodle of a university given by its name, where its address is asked: found at
+    the usual addresses of its domains (`moodle_guess`), or said not to be there. None when the
+    text names no university of the list, so that it is read as an address."""
+    sites = _university_moodles(name, tz) if moodle_site_of(name) is None else []
+    if not sites:
+        return None
+    return moodle_guess(sites, probe) or {
+        "found": False,
+        "site": None,
+        "page": None,
+        "says": _(
+            "I did not find the Moodle of {name} at its usual addresses: paste its address here.", name=name
+        ),
+    }
+
+
+def _university_moodles(name: str, tz: str) -> list[str]:
+    found = _universities.canonical(name, _universities.country_of_zone(tz)) if name.strip() else None
     if found is None:
         return []
     return [

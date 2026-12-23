@@ -3,12 +3,12 @@
 {% block title %}{{ _("Settings") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% if new %}
-{% set step = 3 if run else 2 %}{% include "_steps.html" %}
+{% set step = 2 %}{% set at = "exams" %}{% include "_steps.html" %}
 {% if run %}
-{# The first run's courses (D107): what Strava asks as your sports, the timetable
-   already knows; the student checks it. #}
-<h1>{{ _("What do you study?") }}</h1>
-<p class="muted">{% if values.drawn %}{{ _("The courses you drew. Give each exam its date; Skip, under Adjust, leaves a course out.") }}{% else %}{{ _("Found in your timetable. Check each exam's date; Skip, under Adjust, leaves a course out.") }}{% endif %}</p>
+{# The first run's exams (D107, lighter since D309): what the timetable already knows is ticked;
+   the rest is a name and a day. #}
+<h1>{{ _("Which exams do you have?") }}</h1>
+<p class="muted">{% if values.subjects %}{{ _("Found in your timetable. Tap one to leave it out.") }}{% else %}{{ _("A name and a day. Not sure of the day yet? Put the likely one and change it later.") }}{% endif %}</p>
 {% elif values.drawn %}
 <h1>{{ _("Your exams and deadlines") }}</h1>
 <p class="muted">{{ _("When is each exam? Add your deadlines, and say how much you want to study. Next, you will see your week with the plan in it.") }}</p>
@@ -22,6 +22,12 @@
 <form method="post" action="/p/{{ token }}/settings">
 {% if new %}<input type="hidden" name="new" value="1">{% endif %}
 
+{% if new and run %}
+{% include "_run_exams.html" %}
+<div class="sticky-actions run-go"><button type="submit" class="btn btn-primary btn-block" data-count-in>{{ _("Go on") }}</button></div>
+{% if not values.subjects %}<p class="run-later"><button type="submit" name="skip" value="1" class="btn btn-plain btn-block" formnovalidate>{{ _("I don’t know them yet") }}</button></p>{% endif %}
+</form>
+{% else %}
 {% include "_set_exams.html" %}
 
 {% if new %}
@@ -37,8 +43,9 @@
 {% include "_set_busy.html" %}
 {% endif %}
 
-<div class="sticky-actions"><button type="submit" class="btn btn-primary btn-block">{% if new and run %}{{ _("Looks right") }}{% elif new %}{{ _("Next: your week") }}{% else %}{{ _("Save and plan") }}{% endif %}</button></div>
+<div class="sticky-actions"><button type="submit" class="btn btn-primary btn-block">{% if new %}{{ _("Next: your week") }}{% else %}{{ _("Save and plan") }}{% endif %}</button></div>
 </form>
+{% endif %}
 {% else %}
 {# D103 (package C of the 2026-10-23 review): six rows, each its own page, as a phone's
    settings; each exam is changed on its course's page. The old addresses' anchors

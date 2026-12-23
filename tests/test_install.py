@@ -105,12 +105,12 @@ def test_a_deleted_plan_tells_this_device_to_forget_its_copies(web):
 
 def test_a_plan_in_italian(web):
     home = unescape(web.get("/?lang=it").text)
-    assert '<html lang="it"' in home and "Come vuoi cominciare?" in home
-    assert "Disegna la mia settimana" in home
+    assert '<html lang="it"' in home and "Quando sei in aula?" in home
+    assert "Tocca le tue mezze giornate" in home
     assert "Français" in home and "English" in home  # the other languages, offered
     token = _plan(web, lang="it")
     drawing = unescape(web.get(f"/p/{token}/timetable").text)
-    # A new plan's way forward during its first run (D107): who is studying, then the courses.
+    # A new plan's way forward during its first run (D107): the exams, since D309.
     assert "Disegna la tua settimana" in drawing and ">Avanti</a>" in drawing
     settings = unescape(web.get(f"/p/{token}/settings").text)
     assert "Impostazioni" in settings and "Promemoria e l'app" in settings  # its rows (D103)

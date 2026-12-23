@@ -226,7 +226,9 @@ def _nice_date(value: str) -> str:
         moment = datetime.fromisoformat(str(value).replace(" ", "T"))
     except ValueError:
         return str(value)
-    return f"{service.format_day(moment.date(), 'short')} {moment.year}, {moment:%H:%M}"
+    day = f"{service.format_day(moment.date(), 'short')} {moment.year}"
+    # An exam given its day alone is kept at midnight (D309): no hour is made up for it.
+    return day if moment.hour == moment.minute == 0 else f"{day}, {moment:%H:%M}"
 
 
 # What a task change says once it is done, by the `saved` query parameter.
@@ -697,7 +699,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         if token and "run" not in context:
             # A new student's first run (D107): its steps' bar, Spark's line on Today.
             subscription = subscription or service.load_subscription(store, token)
-            context["run"] = subscription is not None and service.first_run(subscription) is not None
+            state = service.first_run(subscription) if subscription is not None else None
+            context["run"] = state is not None
+            context["with_class"] = bool(state and state.get("class"))
         if token and "hint" not in context and not (context.get("setup") or context.get("new")):
             # A section's first visit (D97): remembered as the page goes out, so its
             # tour (D141) shows once. Its line is no longer drawn (D152).
@@ -961,11 +965,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             made=made,
             class_code=code,
             landing=service.landing_view(),
+            **start_choices(),
         )
+
+    def start_choices() -> dict[str, Any]:
+        """D309: the half-days to tap, and what the front page's neuron says at each tap."""
+        return {"halves": service.half_days_view(), "firing": service.firing_says()}
 
     # -- e-mail accounts (D94) ---------------------------------------------------
 
     def home_with(request: Request, status: int = 200, **context: Any) -> HTMLResponse:
+        context = {**start_choices(), **context}
         context.setdefault("tz", "Europe/Paris")
         context.setdefault("landing", service.landing_view())
         return page(
@@ -1467,11 +1477,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 return RedirectResponse(f"/p/{account.token}/open", 303)
         if not starts.allow(client(request)):
             return too_many(request)
-        form = await request.form(max_files=1, max_fields=12)
+        form = await request.form(max_files=1, max_fields=26)
         link = str(form.get("link") or "").strip() or None
         tz = str(form.get("tz") or "Europe/Paris").strip()
         code = service.class_code(form.get("class"))
-        draw = form.get("draw") == "1"  # no file: the week is drawn by hand (D32)
+        # No file: the half-days in class, tapped (D309), or the week drawn by hand (D32).
+        draw, tapped = form.get("draw") == "1", form.get("tap") == "1"
+        halves = [str(h) for h in form.getlist("half")][:14] if draw or tapped else []
         upload = form.get("file")
         ics = None
         if isinstance(upload, UploadFile) and upload.filename:
@@ -1481,7 +1493,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     request, 413, error=service.translate("That file is too large for a timetable.")
                 )
         try:
-            if link is None and ics is None and not draw:
+            if link is None and ics is None and not (draw or tapped):
                 raise service.InvalidInput(
                     service.translate("paste your timetable's link, or choose its file")
                 )
@@ -1493,21 +1505,23 @@ def create_app(config: Config | None = None) -> FastAPI:
                 now=config.clock(),
                 fetch=config.fetch,
                 lang=str(form.get("lang") or "") or None,
-                draw=draw,
+                draw=draw or tapped,
+                halves=halves,
             )
         except service.ServiceError as error:
             return home_with(request, 400, error=str(error), link=link or "", tz=tz, class_code=code)
-        # A new student's plan goes through the first run (D107): who is studying
-        # once the timetable is in (a drawn week is drawn first), then the courses.
+        # A new student's plan goes through the first run (D107): the exams once the timetable
+        # is in (a drawn week is drawn first), then the plan itself (D309).
         subscription = service.begin_first_run(subscription, code)
         service.save_subscription(store, subscription)
         if account is not None:
             service.give_plan(store, account, subscription.token)
         drawn = link is None and ics is None
-        service.log_event(store, subscription.token, "start", "link" if link else "draw" if drawn else "file")
-        if drawn:
+        how = "link" if link else "file" if not drawn else "draw" if draw else "tapped"
+        service.log_event(store, subscription.token, "start", how)
+        if drawn and draw:
             return RedirectResponse(f"/p/{subscription.token}/timetable", 303)
-        return RedirectResponse(f"/p/{subscription.token}/start/you", 303)
+        return RedirectResponse(f"/p/{subscription.token}/settings?new=1", 303)
 
     def plan_page(
         request: Request,
@@ -4286,13 +4300,16 @@ def create_app(config: Config | None = None) -> FastAPI:
     def moodle_probe(site: str) -> Any:
         return (config.moodle_probe or service.moodle_public_config)(site)
 
-    def where_is(text: str) -> dict:
+    def where_is(text: str, tz: str) -> dict:
         now = config.clock()
-        key = f"{service.current_language()} {text.strip().lower()}"
+        key = f"{service.current_language()} {tz} {text.strip().lower()}"
         kept = where_answers.get(key)
         if kept and now - kept[0] < timedelta(minutes=10):
             return kept[1]
-        found = service.moodle_where(text, moodle_probe)
+        # D309: a university's name is an answer too.
+        found = service.moodle_of_university(text, tz, moodle_probe) or service.moodle_where(
+            text, moodle_probe
+        )
         if len(where_answers) > 2_000:
             where_answers.clear()
         where_answers[key] = (now, found)
@@ -4313,20 +4330,21 @@ def create_app(config: Config | None = None) -> FastAPI:
                 guessed[token] = service.moodle_guess(sites, moodle_probe)
             found = guessed[token] or {"found": False}
         else:
-            found = where_is(site[:500])
+            found = where_is(site[:500], subscription.options["tz"])
         return JSONResponse(found, headers={"Cache-Control": "no-store"})
 
     @app.post("/p/{token}/moodle/site")
     async def moodle_site_kept(request: Request, token: str) -> Response:
         """D216: the Moodle's address kept before its key, for a page without its script: the
         page comes back with the link to its Security keys, checked with the Moodle."""
-        if load(token) is None:
+        subscription = load(token)
+        if subscription is None:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         text = str(form.get("site") or "")[:500]
-        found = where_is(text)
+        found = await run_in_threadpool(where_is, text, subscription.options["tz"])
         if not found.get("site"):
             return key_refused(request, token, str(form.get("back") or ""), found["says"], text)
         service.update_subscription(
@@ -4397,10 +4415,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         current = load(token)
         guide = service.moodle_guide_view(current, store=store, now=config.clock()) if current else None
         queued = plan_from_moodle(token, [c["index"] for c in guide["to_plan"]]) if guide else []
-        if back == "start":  # D216: the first run goes on to the class, saying what was found
-            service.update_subscription(store, token, lambda s: service.first_run_at(s, "class"))
+        if back == "start":  # D216: the first run goes on, saying what was found
             service.log_event(store, token, "first run", f"moodle {len(queued)}")
-            return RedirectResponse(f"/p/{token}/start/class?moodle={len(queued)}", 303)
+            return RedirectResponse(f"{run_on(token, 'moodle')}?moodle={len(queued)}", 303)
         if re.fullmatch(r"\d{1,2}", back):
             return RedirectResponse(f"/p/{token}/courses/{back}#moodle", 303)
         if back == "guide":  # D209: the guide's own step; D211: on to the courses it found
@@ -6216,7 +6233,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         if subscription is None:
             return missing(request)
         if new:
-            values = service.setup_view(subscription)
+            running = service.first_run(subscription) is not None
+            values = (
+                service.first_run_exams(store, subscription) if running else service.setup_view(subscription)
+            )
             return page(
                 request,
                 "settings.html",
@@ -6224,8 +6244,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 values=values,
                 sentence=service.setup_sentence(values),
                 new=True,
-                run=service.first_run(subscription) is not None,
                 empty_rows=forms.EMPTY_ROWS,
+                typed_rows=forms.TYPED_EXAMS,
                 tab="settings",
                 saved=_notice(saved),
             )
@@ -6355,6 +6375,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         raw = {k: str(v) for k, v in form.items()}
         values = forms.settings_values(raw, [str(d) for d in form.getlist("rest")])
         new = raw.get("new") == "1"
+        running = new and service.first_run(subscription) is not None
+        from_plan = running and raw.get("back") == "plan"  # D309: the sentence, under the plan
         # D103: a page of Settings saves its part alone; setting up saves it all.
         part = raw.get("part", "")
         try:
@@ -6374,12 +6396,18 @@ def create_app(config: Config | None = None) -> FastAPI:
                     )
 
             else:
+                # The week told before any exam is kept, as on the calendar (AUDIT 219).
+                planned = bool(subscription.subjects or subscription.options.get("tasks"))
                 change = (
-                    forms.week_revision(values)
+                    {**forms.week_revision(values), "strict": planned}
                     if part == "week"
                     else forms.deadlines_revision(values)
                     if part == "deadlines"
-                    else forms.revision(values)
+                    # D309: "I don't know them yet": the week as it is, the exams as they were.
+                    else {**forms.week_revision(values), "strict": False}
+                    if running and raw.get("skip") == "1"
+                    # None ticked is an answer too: no exam yet.
+                    else {**forms.revision(values), "strict": bool(values["subjects"]) or not running}
                 )
 
                 def revise(current: service.Subscription) -> service.Subscription:
@@ -6449,6 +6477,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                     ),
                     error=str(error),
                 )
+            if from_plan:
+                return first_run_page(request, subscription, "plan", 400, error=str(error), values=shown)
             return page(
                 request,
                 "settings.html",
@@ -6457,8 +6487,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 values=shown,
                 sentence=service.setup_sentence({**stored, **shown}),
                 new=True,
-                run=service.first_run(subscription) is not None,
                 empty_rows=forms.EMPTY_ROWS,
+                typed_rows=forms.TYPED_EXAMS,
                 error=str(error),
                 tab="settings",
             )
@@ -6468,22 +6498,40 @@ def create_app(config: Config | None = None) -> FastAPI:
             anchor = "#deadlines" if part == "deadlines" else ""
             return RedirectResponse(f"/p/{token}/settings/{where}?saved=1{anchor}", 303)
         # Setting up goes on to the week with its plan (D98): the questions about the
-        # week come later, one a day on Today. A first run goes on to the class (D107),
-        # by Moodle since D216.
-        if new and service.first_run(load(token) or subscription) is not None:
-            service.update_subscription(store, token, lambda current: service.first_run_at(current, "moodle"))
-            return RedirectResponse(f"/p/{token}/start/moodle", 303)
+        # week come later, one a day on Today. A first run goes on to the plan itself (D309).
+        if running:
+            if raw.get("skip") == "1":
+                service.log_event(store, token, "first run", "exams, skipped")
+            return RedirectResponse(run_on(token, "exams"), 303)
         return RedirectResponse(f"/p/{token}/week?new=1" if new else f"/p/{token}?saved=1", 303)
 
     # -- the first run (D107) ----------------------------------------------------
 
-    FIRST_RUN_PAGES = ("you", "moodle", "class", "sharing", "pledge", "remind")
+    FIRST_RUN_PAGES = ("plan", "moodle", "class", "pledge", "remind", "you", "sharing")
+
+    def run_on(token: str, step: str) -> str:
+        """The first run moved past `step` (D309): the address of what comes next."""
+        now = config.clock()
+
+        def onward(current: service.Subscription) -> service.Subscription:
+            return service.first_run_at(current, service.first_run_next(current, step, now))
+
+        moved = service.update_subscription(store, token, onward)
+        after = ((service.first_run(moved) if moved else None) or {}).get("step", "today")
+        return f"/p/{token}" if after == "today" else f"/p/{token}/start/{after}"
+
+    def people_next(token: str) -> str:
+        """After the first session and its reminders (D309): the questions about the people still
+        to ask, else Today."""
+        subscription = load(token)
+        step = service.first_run_people_next(store, subscription) if subscription else ""
+        return f"/p/{token}/start/{step}" if step else ""
 
     def first_run_page(
         request: Request, subscription: service.Subscription, step: str, status: int = 200, **extra: Any
     ) -> HTMLResponse:
-        """One step of a new student's first run: who is studying, the class, who
-        sees the sessions, and, after the first session, reminders."""
+        """One step of a new student's first run: the plan with its pace, Moodle, the class, the
+        pledge; and, after the first session, reminders and the questions about the people."""
         token = subscription.token
         state = service.first_run(subscription) or {}
         context: dict[str, Any] = {"token": token, "step": step}
@@ -6494,6 +6542,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             offered = {"university": shown["university"], "programme": shown["programme"]} if shown else {}
             context.update(profile=current, years=service.YEAR_WORDS)
             context["values"] = extra.pop("values", None) or current or offered
+        elif step == "plan":
+            # D309: the plan before their eyes, its pace, and the week it was made from.
+            values = extra.pop("values", None) or service.setup_view(subscription)
+            context.update(
+                view=service.first_plan_view(subscription, config.clock()),
+                values=values,
+                sentence=service.setup_sentence(values),
+            )
         elif step == "moodle":
             # D216: the key's form as Connections and the guide have it, its address first.
             context.update(
@@ -6574,6 +6630,13 @@ def create_app(config: Config | None = None) -> FastAPI:
             return page(request, "pledge.html", 400, token=token, pledge=view, error=str(done), tab="today")
         return done
 
+    def in_first_run(subscription: service.Subscription, step: str) -> bool:
+        """Whether a step's page is open: the run's while it lasts; the people's (D309) once it is
+        over, until they are answered or passed."""
+        if service.first_run(subscription) is not None:
+            return True
+        return step in service.FIRST_RUN_PEOPLE and service.first_run_people(subscription)
+
     @app.get("/p/{token}/start/{step}", response_class=HTMLResponse)
     def first_run_step(
         request: Request, token: str, step: str, imported: int = -1, moodle: int = -1
@@ -6581,8 +6644,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None or step not in FIRST_RUN_PAGES:
             return missing(request)
-        if service.first_run(subscription) is None:
+        if not in_first_run(subscription, step):
             return RedirectResponse(f"/p/{token}", 303)  # over, or a plan made before it
+        if step == "plan" and service.first_plan_view(subscription, config.clock()) is None:
+            return RedirectResponse(run_on(token, "plan"), 303)  # nothing planned to show yet
         return first_run_page(request, subscription, step, imported=imported, moodle=moodle)
 
     @app.post("/p/{token}/start/{step}", response_class=HTMLResponse)
@@ -6590,13 +6655,25 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None or step not in FIRST_RUN_PAGES:
             return missing(request)
-        if service.first_run(subscription) is None:
+        if not in_first_run(subscription, step):
             return RedirectResponse(f"/p/{token}", 303)
         if not changes.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=12)
         fields = {k: str(v) for k, v in form.items()}
         skipped = fields.get("skip") == "1"
+        running = service.first_run(subscription) is not None
+        if step == "plan":  # D309: the pace, saved as the student goes on
+            pace = fields.get("pace", "")
+            if pace:
+                try:
+                    service.update_subscription(
+                        store, token, lambda current: service.set_pace(current, pace, config.clock())
+                    )
+                except service.ServiceError as error:
+                    return first_run_page(request, subscription, "plan", 400, error=str(error))
+            service.log_event(store, token, "first run", f"plan, {pace}")
+            return RedirectResponse(run_on(token, "plan"), 303)
         if step == "you":
             if not skipped:
                 before = service.profile_of(store, token)
@@ -6606,39 +6683,32 @@ def create_app(config: Config | None = None) -> FastAPI:
                     return first_run_page(request, subscription, "you", 400, values=fields, error=str(error))
                 service.log_event(store, token, "profile", "new" if before is None else "changed")
             service.log_event(store, token, "first run", "you, skipped" if skipped else "you")
-            if (service.first_run(subscription) or {}).get("step") not in ("you", "courses"):
-                # Back from the class step for a handle: on to the class again.
-                return RedirectResponse(f"/p/{token}/start/class", 303)
-            service.update_subscription(
-                store, token, lambda current: service.first_run_at(current, "courses")
-            )
-            return RedirectResponse(f"/p/{token}/settings?new=1", 303)
-        if step == "moodle":  # D216: skipped; given, the key's own form goes on to the class
-            service.update_subscription(store, token, lambda current: service.first_run_at(current, "class"))
-            service.log_event(store, token, "first run", "moodle, skipped")
+            if skipped and not running:  # D309: passed once, the people's questions do not come again
+                service.update_subscription(store, token, service.close_first_run_people)
+                return RedirectResponse(f"/p/{token}", 303)
             return RedirectResponse(f"/p/{token}/start/class", 303)
+        if step == "moodle":  # D216: skipped; given, the key's own form goes on
+            service.log_event(store, token, "first run", "moodle, skipped")
+            return RedirectResponse(run_on(token, "moodle"), 303)
         if step == "class":
-            service.update_subscription(
-                store, token, lambda current: service.first_run_at(current, "sharing")
-            )
             service.log_event(store, token, "first run", "class")
-            return RedirectResponse(f"/p/{token}/start/sharing", 303)
+            return RedirectResponse(run_on(token, "class") if running else f"/p/{token}/start/sharing", 303)
         if step == "sharing":
             chosen = fields.get("visibility", "")
-            # D227: the pledge last, when the plan has a session to promise; else Today.
-            then = "pledge" if service.pledge_view(subscription, config.clock()) else "today"
             try:
                 service.update_subscription(
                     store,
                     token,
-                    lambda current: service.first_run_at(service.set_share_default(current, chosen), then),
+                    lambda current: service.close_first_run_people(
+                        service.set_share_default(current, chosen)
+                    ),
                 )
             except service.ServiceError as error:
                 return first_run_page(request, subscription, "sharing", 400, error=str(error))
             if service.profile_of(store, token) is not None:
                 service.set_studying_now(store, token, fields.get("studying_now") == "1")
             service.log_event(store, token, "first run", f"sharing {chosen}")
-            return RedirectResponse(f"/p/{token}/start/pledge" if then == "pledge" else f"/p/{token}", 303)
+            return RedirectResponse(f"/p/{token}", 303)
         if step == "pledge":
             answer: Response = RedirectResponse(f"/p/{token}", 303)
             if not skipped:
@@ -6650,11 +6720,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             said = "skipped" if skipped else fields.get("start", "")
             service.log_event(store, token, "first run", f"pledge, {said}")
             return answer
-        # Reminders: on (the page's script asked the browser), or not now. Either way
-        # the first run is over.
+        # Reminders: on (the page's script asked the browser), or not now. Either way the first run
+        # is over, and the questions about the people come (D309): there is a session to share now.
         service.update_subscription(store, token, service.finish_first_run)
         service.log_event(store, token, "first run", "reminders" if fields.get("answer") == "on" else "later")
-        return RedirectResponse(f"/p/{token}", 303)
+        return RedirectResponse(people_next(token) or f"/p/{token}", 303)
 
     # -- the questions about the week (D42) --------------------------------------
 
@@ -7261,7 +7331,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # Turned on from the question after the first session (D107): that ends it.
             service.update_subscription(store, token, service.finish_first_run)
             service.log_event(store, token, "first run", "reminders")
-            return JSONResponse({"go": f"/p/{token}?saved=reminders"})
+            return JSONResponse({"go": people_next(token) or f"/p/{token}?saved=reminders"})
         return JSONResponse({"go": f"/p/{token}/settings/phone?saved=reminders"})
 
     @app.post("/p/{token}/push/remove")

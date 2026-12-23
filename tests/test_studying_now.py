@@ -232,7 +232,8 @@ def test_the_yes_is_asked_on_the_profile_and_in_the_first_run(web):
     assert 'name="studying_now" value="1" checked' in web.get(f"/p/{ada.token}/profile").text
     web.post(f"/p/{ada.token}/profile", data=form)
     assert not service.studying_now_on(root, ada.token)
-    # A new plan's first run asks it with who sees the sessions, once there is a handle.
+    # A first run asks it with who sees the sessions, once there is a handle (D309: both once the
+    # first session is done).
     files = {"file": ("t.ics", (EXAMPLES / "sample-semester.ics").read_bytes(), "text/calendar")}
     token = (
         web.post("/start", data={"tz": "Europe/Paris"}, files=files, follow_redirects=False)

@@ -65,8 +65,8 @@ def _start(client, **data) -> str:
     files = {"file": ("timetable.ics", SEMESTER.read_bytes(), "text/calendar")}
     answer = client.post("/start", data={"tz": "Europe/Paris", **data}, files=files, follow_redirects=False)
     assert answer.status_code == 303, answer.text
-    # A new plan begins its first run, who is studying first (D107; test_first_run).
-    assert answer.headers["location"].endswith("/start/you")
+    # A new plan begins its first run (D107; test_first_run), its exams first since D309.
+    assert answer.headers["location"].endswith("/settings?new=1")
     return answer.headers["location"].split("/")[2]
 
 
@@ -186,14 +186,13 @@ def test_starting_from_a_file_finds_the_exams(web):
     assert subscription.options["start"] == "2026-09-29"
     assert subscription.options["preferences"] == service.DEFAULT_PREFERENCES
     page = web.get(f"/p/{token}/settings?new=1").text
-    # A new plan's first run titles it as Strava asks for sports (D107).
-    assert (
-        "<h1>What do you study?</h1>" in page and "Exam Mon 25 Jan 2027, 13:45 · from your timetable<" in page
-    )
-    # While setting up, the rest has its defaults (D98), shown as one sentence (D154), and
+    # A new plan's first run asks for its exams alone, each found one ticked (D309).
+    assert "<h1>Which exams do you have?</h1>" in page and "<small>Mon 25 Jan 2027, 13:45</small>" in page
+    assert page.count('_keep" value="1" checked') == len(subscription.subjects)
+    # The rest has its defaults (D98), shown as one sentence under the plan (D154, D309), and
     # one way forward.
-    assert page.count('<details class="adjust">') == len(subscription.subjects)
-    assert '<section class="card sentence"' in page
+    assert '<section class="card sentence"' not in page
+    assert '<section class="card sentence"' in web.get(f"/p/{token}/start/plan").text
     assert 'class="tabbar"' not in page and "spark-top" not in page
 
 
@@ -257,9 +256,9 @@ def test_setup_makes_the_plan_and_shows_both_addresses(web):
     )
     # Setup went on to the week with its plan, and from there to Today (D98): the
     # questions about the week (D42) and the calendar's links come later, one a day.
-    # A new plan's first run goes on to the class instead (D107), by Moodle since D216;
-    # the week's page, which a new semester still shows, is the same.
-    assert answer.headers["location"] == f"/p/{token}/start/moodle"
+    # A new plan's first run goes on to the plan itself instead (D309); the week's page, which a
+    # new semester still shows, is the same.
+    assert answer.headers["location"] == f"/p/{token}/start/plan"
     week = web.get(f"/p/{token}/week?new=1").text
     assert "Your week." in week and f'href="/p/{token}" data-tour="setup-next">Looks good</a>' in week
     assert "How long is your trip to university?" in web.get(f"/p/{token}/routine").text

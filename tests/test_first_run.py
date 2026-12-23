@@ -1,12 +1,13 @@
 """
-A new student's first run (DECISIONS.md D107), after Strava's: three welcome cards on a
-phone, then the account and the timetable; who is studying, the courses, the class, who
-sees the sessions; Today with Spark's one line and, since D170, the tour; the first session's
-summary; the question about reminders once a session is done. What must hold: every
-step can be skipped and leads to the next; a class link opened before the plan existed
-is offered at the class step; the default chosen for sessions is the diary's; a plan
-made before D107, and a new semester, go as they went; and the first day's short
-session is not offered again once a session is logged that day (AUDIT 90).
+A new student's first run (DECISIONS.md D107), lighter since D309: the account and the week;
+the exams, the plan itself, Moodle, the first session with its promise; Today with Spark's one
+line and, since D170, the tour; the first session's summary; then the question about reminders
+and, now that there is a session to share, who is studying, the classmates and who sees the
+sessions. What must hold: every step can be skipped and leads to the next; a class link opened
+before the plan existed is offered at the class step, which only then comes before the first
+session; the default chosen for sessions is the diary's; a plan made before D107, and a new
+semester, go as they went; and the first day's short session is not offered again once a
+session is logged that day (AUDIT 90). The plan's page is in tests/test_first_plan.py.
 """
 
 from __future__ import annotations
@@ -92,7 +93,7 @@ def test_a_plan_made_on_the_home_page_begins_its_first_run():
     made = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=MORNING)
     assert service.first_run(made) is None  # a plan made before D107 has none
     begun = service.begin_first_run(made, "Ab3_dE-fG9hK")
-    assert service.first_run(begun) == {"step": "you", "class": "Ab3_dE-fG9hK"}
+    assert service.first_run(begun) == {"step": "exams", "class": "Ab3_dE-fG9hK"}
     assert service.first_run(service.begin_first_run(made, "../../etc"))["class"] == ""  # not a code
     assert service.share_default(begun) == "followers"
     with pytest.raises(service.InvalidInput):
@@ -108,37 +109,24 @@ def test_the_first_run_goes_step_by_step_to_today(tmp_path):
     with _web(tmp_path, clock) as web:
         where = _start(web)
         token = where.split("/")[2]
-        assert where == f"/p/{token}/start/you"
-        you = unescape(web.get(where).text)
-        # Seven steps: Moodle after the courses since D216, the pledge last since D227.
-        assert "Who’s studying?" in you and "Setting up, step 2 of 7" in you and "formnovalidate" in you
-        answer = web.post(where, data=ALEX, follow_redirects=False)
-        assert answer.headers["location"] == f"/p/{token}/settings?new=1"
-        assert service.profile_of(web.root, token)["handle"] == "alex"
-        courses = unescape(web.get(f"/p/{token}/settings?new=1").text)
-        assert (
-            "What do you study?" in courses
-            and "Setting up, step 3 of 7" in courses
-            and "Looks right" in courses
-        )
-        assert _courses(web, token) == f"/p/{token}/start/moodle"  # D216: Moodle, then the class
+        # D309: five steps, the week done; the exams are ticked, nothing else is asked with them.
+        assert where == f"/p/{token}/settings?new=1"
+        exams = unescape(web.get(where).text)
+        assert "Which exams do you have?" in exams and "Setting up, step 2 of 5" in exams
+        assert "Go on" in exams and "Your week, as the plan sees it" not in exams
+        assert _courses(web, token) == f"/p/{token}/start/plan"
+        plan = unescape(web.get(f"/p/{token}/start/plan").text)
+        assert "Here is your plan" in plan and "Setting up, step 3 of 5" in plan
+        answer = web.post(f"/p/{token}/start/plan", data={"pace": "normal"}, follow_redirects=False)
+        assert answer.headers["location"] == f"/p/{token}/start/moodle"  # D216
         moodle = unescape(web.get(f"/p/{token}/start/moodle").text)
-        assert "Plan from your Moodle" in moodle and "Setting up, step 4 of 7" in moodle
+        assert "Are your courses on Moodle?" in moodle and "Setting up, step 4 of 5" in moodle
         answer = web.post(f"/p/{token}/start/moodle", data={"skip": "1"}, follow_redirects=False)
-        assert answer.headers["location"] == f"/p/{token}/start/class"
-        mates = unescape(web.get(f"/p/{token}/start/class").text)
-        assert "Study with your class" in mates and "Setting up, step 5 of 7" in mates
-        answer = web.post(f"/p/{token}/start/class", follow_redirects=False)
-        assert answer.headers["location"] == f"/p/{token}/start/sharing"
-        sharing = unescape(web.get(f"/p/{token}/start/sharing").text)
-        assert "Who sees your sessions?" in sharing and 'value="followers" checked' in sharing
-        answer = web.post(
-            f"/p/{token}/start/sharing", data={"visibility": "everyone"}, follow_redirects=False
-        )
         # D227: the pledge last, the plan's sessions this week and when to start; "Not now" skips it.
+        # Without a class link, no page about the class before it (D309).
         assert answer.headers["location"] == f"/p/{token}/start/pledge"
         pledge = unescape(web.get(f"/p/{token}/start/pledge").text)
-        assert "A promise to yourself" in pledge and "Setting up, step 7 of 7" in pledge
+        assert "A promise to yourself" in pledge and "Setting up, step 5 of 5" in pledge
         answer = web.post(f"/p/{token}/start/pledge", data={"skip": "1"}, follow_redirects=False)
         assert answer.headers["location"] == f"/p/{token}"
         today = unescape(web.get(f"/p/{token}").text)
@@ -153,16 +141,10 @@ def test_the_first_run_goes_step_by_step_to_today(tmp_path):
             == f"/p/{token}/log"
         )
         log = unescape(web.get(f"/p/{token}/log").text)
-        assert "First session done!" in log and "Day 1" in log and 'value="everyone" checked' in log
+        assert "First session done!" in log and "Day 1" in log
         saved = web.post(
             f"/p/{token}/log",
-            data={
-                "course": "Algebra 3",
-                "minutes": "26",
-                "effort": "5",
-                "progress": "3",
-                "visibility": "everyone",
-            },
+            data={"course": "Algebra 3", "minutes": "26", "effort": "5", "progress": "3", "visibility": "me"},
             follow_redirects=False,
         )
         assert saved.headers["location"] == f"/p/{token}/start/remind"
@@ -172,30 +154,59 @@ def test_the_first_run_goes_step_by_step_to_today(tmp_path):
         today = unescape(web.get(f"/p/{token}").text)
         assert "Your first session is done" in today and 'class="nx-main first-day"' not in today
         answer = web.post(f"/p/{token}/start/remind", data={"answer": "later"}, follow_redirects=False)
+        # D309: now that there is a session to share, the people: who is studying, then the
+        # classmates, then who sees the sessions; the bar of steps is over.
+        assert answer.headers["location"] == f"/p/{token}/start/you"
+        you = unescape(web.get(f"/p/{token}/start/you").text)
+        assert "Who’s studying?" in you and "formnovalidate" in you and "Setting up, step" not in you
+        answer = web.post(f"/p/{token}/start/you", data=ALEX, follow_redirects=False)
+        assert answer.headers["location"] == f"/p/{token}/start/class"
+        assert service.profile_of(web.root, token)["handle"] == "alex"
+        assert "Study with your class" in unescape(web.get(f"/p/{token}/start/class").text)
+        answer = web.post(f"/p/{token}/start/class", follow_redirects=False)
+        assert answer.headers["location"] == f"/p/{token}/start/sharing"
+        sharing = unescape(web.get(f"/p/{token}/start/sharing").text)
+        assert "Who sees your sessions?" in sharing and 'value="followers" checked' in sharing
+        answer = web.post(
+            f"/p/{token}/start/sharing", data={"visibility": "everyone"}, follow_redirects=False
+        )
         assert answer.headers["location"] == f"/p/{token}"
         after = unescape(web.get(f"/p/{token}").text)
         assert "Your first session is done" not in after and "Your plan is ready" not in after
-        assert web.get(f"/p/{token}/start/class", follow_redirects=False).headers["location"] == f"/p/{token}"
+        assert 'value="everyone" checked' in unescape(web.get(f"/p/{token}/log").text)
+        # Answered, none of it comes back.
+        for step in ("you", "class", "sharing", "moodle"):
+            there = web.get(f"/p/{token}/start/{step}", follow_redirects=False)
+            assert there.headers["location"] == f"/p/{token}", step
 
 
 def test_every_step_can_be_skipped(tmp_path):
     with _web(tmp_path, Clock(MORNING)) as web:
         token = _start(web).split("/")[2]
-        answer = web.post(f"/p/{token}/start/you", data={"skip": "1"}, follow_redirects=False)
-        assert answer.headers["location"] == f"/p/{token}/settings?new=1"
-        assert service.profile_of(web.root, token) is None
         _courses(web, token)
-        mates = unescape(web.get(f"/p/{token}/start/class").text)
-        assert "choose a handle</a> first" in mates and f'href="/p/{token}/start/you"' in mates
-        web.post(f"/p/{token}/start/class")
-        sharing = unescape(web.get(f"/p/{token}/start/sharing").text)
-        assert "Until you choose a handle, your sessions stay in your diary" in sharing
-        web.post(f"/p/{token}/start/sharing", data={"visibility": "followers"})
+        web.post(f"/p/{token}/start/plan")  # no pace said: the one it has
+        web.post(f"/p/{token}/start/moodle", data={"skip": "1"})
         assert service.first_run(service.load_subscription(web.root, token))["step"] == "pledge"
         web.post(f"/p/{token}/start/pledge", data={"skip": "1"})
         state = service.first_run(service.load_subscription(web.root, token))
         assert state is not None and state["step"] == "today"
         assert "pledge" not in service.load_subscription(web.root, token).options
+        # The people's questions, passed once, are passed for good (D309).
+        answer = web.post(f"/p/{token}/start/remind", data={"answer": "later"}, follow_redirects=False)
+        assert answer.headers["location"] == f"/p/{token}/start/you"
+        answer = web.post(f"/p/{token}/start/you", data={"skip": "1"}, follow_redirects=False)
+        assert answer.headers["location"] == f"/p/{token}" and service.profile_of(web.root, token) is None
+        again = web.get(f"/p/{token}/start/you", follow_redirects=False)
+        assert again.headers["location"] == f"/p/{token}"
+
+
+def test_the_class_page_without_a_handle_says_where_to_choose_one(tmp_path):
+    with _web(tmp_path, Clock(MORNING)) as web:
+        token = _start(web).split("/")[2]
+        mates = unescape(web.get(f"/p/{token}/start/class").text)
+        assert "choose a handle</a> first" in mates and f'href="/p/{token}/start/you"' in mates
+        sharing = unescape(web.get(f"/p/{token}/start/sharing").text)
+        assert "Until you choose a handle, your sessions stay in your diary" in sharing
 
 
 def test_a_handle_chosen_from_the_class_step_comes_back_to_it(tmp_path):
@@ -248,8 +259,15 @@ def test_a_class_link_opened_before_the_plan_is_offered_at_the_class_step(tmp_pa
         token = _start(web, **{"class": code}).split("/")[2]
         web.post(f"/p/{token}/start/you", data={"skip": "1"})
         _courses(web, token)
+        # D309: the class comes in the first run for whoever came by its link, before the pledge.
+        web.post(f"/p/{token}/start/plan")
+        answer = web.post(f"/p/{token}/start/moodle", data={"skip": "1"}, follow_redirects=False)
+        assert answer.headers["location"] == f"/p/{token}/start/class"
         page = unescape(web.get(f"/p/{token}/start/class").text)
+        assert "Setting up, step 5 of 6" in page
         assert "Your class" in page and f'href="/p/{token}/class/{code}?next=/p/{token}/start/class"' in page
+        after = web.post(f"/p/{token}/start/class", follow_redirects=False)
+        assert after.headers["location"] == f"/p/{token}/start/pledge"
         take = unescape(web.get(f"/p/{token}/class/{code}?next=/p/{token}/start/class").text)
         assert f'name="next" value="/p/{token}/start/class"' in take
         # Somewhere else than the plan's own pages is never followed.
@@ -286,7 +304,7 @@ def test_the_story_is_the_first_visit_of_every_screen(tmp_path):
     assert ".welcome-card" not in css
 
 
-@pytest.mark.parametrize("step", ["you", "class", "sharing", "pledge", "remind"])
+@pytest.mark.parametrize("step", ["plan", "moodle", "you", "class", "sharing", "pledge", "remind"])
 def test_each_step_has_one_main_heading_and_no_id_twice(tmp_path, step):
     with _web(tmp_path, Clock(MORNING)) as web:
         token = _start(web).split("/")[2]
@@ -311,7 +329,9 @@ def test_a_plan_made_before_d107_and_a_new_semester_go_as_they_went(tmp_path):
             )
 
         service.update_subscription(web.root, token, old)
-        assert web.get(f"/p/{token}/start/you", follow_redirects=False).headers["location"] == f"/p/{token}"
+        for step in ("you", "plan", "sharing"):
+            there = web.get(f"/p/{token}/start/{step}", follow_redirects=False)
+            assert there.headers["location"] == f"/p/{token}"
         assert _courses(web, token) == f"/p/{token}/week?new=1"
         page = unescape(web.get(f"/p/{token}/settings?new=1").text)
         assert "Your exams" in page and "Setting up, step 2 of 3" in page
@@ -328,7 +348,7 @@ def test_reminders_turned_on_from_the_first_run_end_it(tmp_path):
         }
         answer = web.post(f"/p/{token}/push?then=first-run", json=device)
         assert answer.status_code == 200, answer.text
-        assert answer.json()["go"] == f"/p/{token}?saved=reminders"
+        assert answer.json()["go"] == f"/p/{token}/start/you"  # the people come after (D309)
         assert service.first_run(service.load_subscription(web.root, token)) is None
 
 

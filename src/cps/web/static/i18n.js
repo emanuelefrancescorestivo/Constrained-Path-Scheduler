@@ -189,6 +189,8 @@ const FR = {
   "From your timetable. You study on it: its hours are free for the plan.": "De ton emploi du temps. Tu y étudies : ses heures sont libres pour le planning.",
   "You are busy in your own calendar. What it is stays there: only the time is read.": "Tu es occupé dans ton propre calendrier. Ce que c'est reste là-bas : seule l'heure est lue.",
   "Connections": "Connexions",
+  "Go on with {n} exams": "Continuer avec {n} examens",
+  "Go on with one exam": "Continuer avec un examen",
 };
 
 
@@ -379,6 +381,8 @@ const IT = {
   "From your timetable. You study on it: its hours are free for the plan.": "Dal tuo orario. Ci studi lo stesso: le sue ore sono libere per il piano.",
   "You are busy in your own calendar. What it is stays there: only the time is read.": "Sei occupato nel tuo calendario. Cosa sia resta lì: si legge solo l'orario.",
   "Connections": "Collegamenti",
+  "Go on with {n} exams": "Avanti con {n} esami",
+  "Go on with one exam": "Avanti con un esame",
 };
 
 
@@ -561,6 +565,8 @@ const ES = {
   "From your timetable. You study on it: its hours are free for the plan.": "De tu horario. Estudias ese día: sus horas están libres para el plan.",
   "You are busy in your own calendar. What it is stays there: only the time is read.": "Estás ocupado en tu propio calendario. Lo que es se queda allí: solo se lee la hora.",
   "Connections": "Conexiones",
+  "Go on with {n} exams": "Seguir con {n} exámenes",
+  "Go on with one exam": "Seguir con un examen",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };
