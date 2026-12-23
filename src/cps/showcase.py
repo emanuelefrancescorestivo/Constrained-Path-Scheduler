@@ -25,12 +25,14 @@ from __future__ import annotations
 import contextlib
 import functools
 import json
+import math
 import random
 import re
 import secrets
 import struct
 import threading
 import zlib
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -708,7 +710,7 @@ class Student:
 DEMO_MOODLE = "https://moodle.example.edu"
 DEMO_KEY = "feedfacecafebeefdeadbeef00c0ffee"  # made up; the demo's students already gave it
 DEMO_COURSES = {"2": 4021, "1": 1011}  # the algebra course's number, by year
-_DEMO_FILE = re.compile(r"/webservice/pluginfile\.php/(\d+)/mod_resource/content/0/([a-z0-9-]+\.md)")
+_DEMO_FILE = re.compile(r"/webservice/pluginfile\.php/(\d+)/mod_resource/content/0/([a-z0-9-]+\.(?:md|pdf))")
 
 
 # D211: the made-up Moodle's other courses, so a key finds a student's whole list and "Plan all
@@ -805,6 +807,12 @@ def _demo_contents(number: int) -> list[dict]:
             ],
         }
 
+    # D308: the algebra courses' drawings, a PDF whose figures the games ask about.
+    drawings = (
+        [resource(number * 100 + 2, "The lectures' drawings", "drawings.pdf", len(demo_drawings()))]
+        if number in DEMO_COURSES.values()
+        else []
+    )
     general = {
         "id": 0,
         "name": "General",
@@ -822,6 +830,7 @@ def _demo_contents(number: int) -> list[dict]:
                 "modname": "page",
                 "url": f"{DEMO_MOODLE}/mod/page/view.php?id={number * 100 + 1}",
             },
+            *drawings,
         ],
     }
     out = [general]
@@ -846,6 +855,106 @@ def _demo_contents(number: int) -> list[dict]:
         }
     )
     return out
+
+
+def slides_pdf(slides: Sequence[tuple[str, Sequence[tuple]]]) -> bytes:
+    """A small PDF of slides, each a title and what is drawn on it, for the demo and the tests of the
+    figures (D308): ("line", x0, y0, x1, y1), ("arrow", …), ("oval", x, y, half width, half height) and
+    ("text", x, y, size, words), on a page 960 wide and 540 high, from its lower left corner."""
+
+    def draw(step: tuple) -> str:
+        kind, *v = step
+        if kind == "text":
+            x, y, size, words = v
+            said = str(words).replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+            return f"BT /F {size} Tf {x} {y} Td ({said}) Tj ET"
+        if kind == "oval":
+            x, y, a, b = v
+            points = [
+                (x + a * math.cos(k * math.pi / 24), y + b * math.sin(k * math.pi / 24)) for k in range(48)
+            ]
+            path = " ".join(f"{px:.1f} {py:.1f} {'l' if k else 'm'}" for k, (px, py) in enumerate(points))
+            return f"{path} s"
+        x0, y0, x1, y1 = v
+        line = f"{x0} {y0} m {x1} {y1} l S"
+        if kind == "arrow":
+            turn = math.atan2(y1 - y0, x1 - x0)
+            for side in (2.6, -2.6):
+                px, py = x1 + 16 * math.cos(turn + side), y1 + 16 * math.sin(turn + side)
+                line += f" {x1} {y1} m {px:.1f} {py:.1f} l S"
+        return line
+
+    bodies: list[bytes] = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"",  # the pages' list, once they are numbered
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+    ]
+    pages = []
+    for title, steps in slides:
+        drawn = "\n".join(["3 w", *(draw(step) for step in [("text", 50, 480, 30, title), *steps])])
+        content = drawn.encode("cp1252")
+        bodies.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(content), content))
+        pages.append(len(bodies) + 1)
+        bodies.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 540] /Contents %d 0 R "
+            b"/Resources << /Font << /F 3 0 R >> >> >>" % len(bodies)
+        )
+    kids = " ".join(f"{n} 0 R" for n in pages)
+    bodies[1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode()
+    out = b"%PDF-1.4\n"
+    places = []
+    for n, body in enumerate(bodies, 1):
+        places.append(len(out))
+        out += b"%d 0 obj\n%s\nendobj\n" % (n, body)
+    table = "".join(f"{at:010d} 00000 n \n" for at in places)
+    start = len(out)
+    out += f"xref\n0 {len(bodies) + 1}\n0000000000 65535 f \n{table}".encode()
+    return out + f"trailer << /Size {len(bodies) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
+
+
+DRAWINGS = """
+# Adding two vectors
+arrow 300 100 560 160 | arrow 300 100 400 330 | arrow 300 100 660 390
+line 560 160 660 390 | line 400 330 660 390
+text 575 135 20 first vector | text 255 340 20 second vector | text 675 385 20 their sum
+# Projection onto a line
+line 240 80 760 260 | arrow 300 101 480 400 | arrow 300 101 590 201 | line 480 400 590 201
+line 575 228 552 215 | line 552 215 566 193
+text 330 410 20 the vector | text 600 170 20 its projection | text 560 310 20 the error
+# Kernel and image of a linear map
+oval 330 250 130 170 | oval 330 200 60 70 | oval 670 250 130 170 | oval 670 270 80 100
+arrow 400 340 600 320 | arrow 385 200 655 170
+text 290 385 20 domain | text 302 195 20 kernel | text 625 385 20 codomain | text 642 275 20 image
+# An eigenvector keeps its direction
+arrow 260 100 720 100 | arrow 300 60 300 420
+arrow 300 100 440 190 | arrow 300 100 620 306 | arrow 300 100 350 300 | arrow 300 100 520 380
+text 450 165 20 eigenvector | text 635 300 20 its image, longer
+text 310 315 20 another vector | text 535 385 20 its image, turned
+# One, none or infinitely many solutions
+line 90 120 310 360 | line 90 340 310 140 | line 380 120 560 320 | line 420 100 600 300
+line 670 120 880 350 | line 672 118 882 348 | line 330 230 350 230
+text 130 85 20 lines that cross | text 420 70 20 parallel lines | text 700 85 20 the same line
+# The determinant as an area
+arrow 260 100 720 100 | arrow 300 60 300 420
+line 300 100 520 150 | line 300 100 380 300 | line 520 150 600 350 | line 380 300 600 350
+text 530 130 20 first column | text 310 325 20 second column | text 400 215 20 area
+"""
+
+
+@functools.lru_cache(maxsize=1)
+def demo_drawings() -> bytes:
+    """The demo's lecture drawings: six usual pictures of a first course in linear algebra."""
+    slides: list[tuple[str, list[tuple]]] = []
+    for row in DRAWINGS.strip().splitlines():
+        if row.startswith("# "):
+            slides.append((row[2:], []))
+            continue
+        for step in row.split("|"):
+            kind, *rest = step.split()
+            numbers = 3 if kind == "text" else 4
+            words = [" ".join(rest[3:])] if kind == "text" else []
+            slides[-1][1].append((kind, *map(int, rest[:numbers]), *words))
+    return slides_pdf(slides)
 
 
 def _demo_text(number: int, filename: str) -> str:
@@ -908,6 +1017,8 @@ def demo_fetch_file(url: str, *, limit: int) -> bytes:
     found = _DEMO_FILE.search(url)
     if not url.startswith(DEMO_MOODLE + "/") or found is None:
         return service.fetch_file(url, limit=limit)
+    if found.group(2) == "drawings.pdf":
+        return demo_drawings()
     return _demo_text(int(found.group(1)), found.group(2)).encode()
 
 

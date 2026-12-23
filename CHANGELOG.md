@@ -4,6 +4,8 @@
 
 ### Added
 
+- Figures, a game on the graphs and diagrams of the student's own lectures, cut from the PDFs their Moodle key reads:
+  a hidden word, the figure of a title, what a figure shows (DECISIONS.md D308).
 - How a self-test went is a neuron that fires as much as was recalled, on a night sky on the session's page; answered
   there, its spark travels to the day the memory reaches (DECISIONS.md D306).
 - Fill the gap, a game: a formula of your cards with a piece missing, chosen among four or typed with the formula keys,

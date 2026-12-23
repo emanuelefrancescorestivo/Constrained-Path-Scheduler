@@ -406,6 +406,21 @@ if (quiz) {
     if (n >= 1 && n <= buttons.length) pick(buttons[n - 1]);
   });
 
+  // D308: a figure that asks nothing (a logo, half a table) is left out: the round goes on as if it
+  // had not been asked, and it does not come back.
+  quiz.addEventListener("click", async (event) => {
+    const flag = event.target.closest("[data-fig-flag]");
+    if (!flag) return;
+    flag.disabled = true;
+    const card = flag.closest("[data-round]");
+    try {
+      await fetch(quiz.dataset.flag, { method: "POST", body: new URLSearchParams({ figure: flag.dataset.figFlag }) });
+    } catch {
+      // Not sent: it may come back another day.
+    }
+    if (card === rounds[at] && !waiting) advance();
+  });
+
   // D307: Fill the gap, typed. The keys write LaTeX where the cursor is; what is typed shows typeset in
   // the gap a moment later; "Check" (or Enter) asks the server whether it is the missing piece.
   if ("gap" in quiz.dataset) wireGap();

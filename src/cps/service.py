@@ -72,6 +72,7 @@ from . import cards as flashcards
 from . import coursepages as _coursepages
 from . import crests as _crests
 from . import daylight as _daylight
+from . import figures as _figures
 from . import focussounds as _focussounds
 from . import formulas as _formulas
 from . import i18n as _i18n
@@ -15283,12 +15284,140 @@ def gap_answer(piece: str, text: str) -> dict:
     return {"right": bool(said) and _formulas.same(said, piece[:400]), "latex": said}
 
 
+# D308: Figures, a game on the graphs and diagrams of the course's own lectures: a word hidden in one, to
+# choose among the words hidden with it; the figure a title is about; what a figure is about. Made from
+# what the page itself says (`cps.figures`), with no model.
+FIGURE_HIDDEN = 4  # words hidden at once, one asked: seeing the others would give it away
+FIGURE_LABELS_LEAST = _figures.LABELS_LEAST
+
+
+def _hidden_words(figure: Mapping, rng: random.Random) -> list[tuple[str, int, int, int, int]]:
+    """Up to `FIGURE_HIDDEN` of a figure's words whose places do not touch."""
+    words = list(figure["labels"])
+    rng.shuffle(words)
+    out: list[tuple[str, int, int, int, int]] = []
+    for word in words:
+        _text, x, y, w, h = word
+        if all(x > a + c or a > x + w or y > b + d or b > y + h for _t, a, b, c, d in out):
+            out.append(word)
+        if len(out) == FIGURE_HIDDEN:
+            break
+    return out
+
+
+def _figure_round(kind: str, figure: Mapping, named: Sequence[Mapping], rng: random.Random) -> dict | None:
+    """A question on a figure: "word" (which word goes here), "which" (tap the figure of this title) or
+    "what" (what this figure shows). None when it cannot be asked."""
+    shown = {k: figure[k] for k in ("id", "width", "height", "page", "title", "caption")}
+    if kind == "word":
+        hidden = _hidden_words(figure, rng)
+        if len(hidden) < FIGURE_LABELS_LEAST:
+            return None
+        asked = hidden[0]
+        size = [figure["width"], figure["height"], figure["width"], figure["height"]]
+        masks = [
+            {
+                "asked": word is asked,
+                **dict(
+                    zip(
+                        "xywh",
+                        (round(v * s / 1000) for v, s in zip(word[1:], size, strict=True)),
+                        strict=True,
+                    )
+                ),
+            }
+            for word in hidden
+        ]
+        options = [{"text": word[0], "right": word is asked} for word in hidden]
+        rng.shuffle(options)
+        return {"kind": kind, "figure": shown, "masks": masks, "options": options}
+    others = [f for f in named if f["caption"].casefold() != figure["caption"].casefold()]
+    others = list({f["caption"].casefold(): f for f in rng.sample(others, len(others))}.values())
+    if not figure["caption"] or len(others) < 2:
+        return None
+    picked = [figure, *others[: QUIZ_OPTIONS - 1]]
+    rng.shuffle(picked)
+    if kind == "which":
+        options = [
+            {"figure": f["id"], "w": f["width"], "h": f["height"], "right": f is figure} for f in picked
+        ]
+    else:
+        options = [{"text": f["caption"], "right": f is figure} for f in picked]
+    return {"kind": kind, "figure": shown, "masks": [], "options": options}
+
+
+def figures_view(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    now: datetime | None = None,
+    course: str = "",
+    week: str = "",
+) -> dict:
+    """A round of Figures (D308): the courses with enough of them, the one chosen, its rounds (what was
+    asked longest ago first, AUDIT 201; a figure once a round while there are others), the best so far."""
+    rng = random.Random(secrets.randbits(64))
+    names = {course_key(c): c for c in topic_courses(subscription)}
+    by_course: dict[str, list[dict]] = {}
+    for figure in _figure_rows(store, subscription):
+        if figure["course"] in names:
+            by_course.setdefault(names[figure["course"]], []).append(figure)
+    questions = {name: _figure_questions(found) for name, found in by_course.items()}
+    courses = [name for name, asks in questions.items() if len(asks) >= QUIZ_LEAST]
+    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
+    chosen = chosen or (courses[0] if courses else "")
+    asks = questions.get(chosen, []) if chosen else []
+    weeks = _game_weeks(subscription, chosen, Counter(f["week"] for _kind, f in asks), now)
+    week = week if week in {w["value"] for w in weeks} else ""
+    seen = _games_seen(subscription)
+    line = sorted(
+        ((f"f{kind[2]}{f['id']}", kind, f) for kind, f in asks if not week or f["week"] == week),
+        key=lambda item: (seen.get(item[0]) != "", seen.get(item[0], ""), rng.random()),
+    )
+    named = [f for f in by_course.get(chosen, []) if f["caption"]]
+    rounds: list[dict] = []
+    times: Counter[str] = Counter()
+    for again in (False, True):  # each figure once, then what is left to ask of them
+        for key, kind, figure in line:
+            if len(rounds) == TRUTH_ROUNDS or any(r["key"] == key for r in rounds):
+                continue
+            if bool(times[figure["id"]]) != again:
+                continue
+            made = _figure_round(kind, figure, named, rng)
+            if made:
+                times[figure["id"]] += 1
+                rounds.append({**made, "key": key})
+    best = ((subscription.options.get("games") or {}).get("figures") or {}).get(course_key(chosen or "-"))
+    return {
+        "course": chosen,
+        "courses": courses,
+        "weeks": weeks,
+        "week": week,
+        "rounds": rounds,
+        "count": len(rounds),
+        "ready": len(rounds) >= QUIZ_LEAST,
+        "best": best if best and "right" in best else None,
+        "linked": bool(subscription.options.get("moodle_courses")),
+    }
+
+
+def _figure_questions(found: Sequence[dict]) -> list[tuple[str, dict]]:
+    """What can be asked of a course's figures: (kind, figure)."""
+    titles = {f["caption"].casefold() for f in found if f["caption"]}
+    out: list[tuple[str, dict]] = []
+    for f in found:
+        if len(f["labels"]) >= FIGURE_LABELS_LEAST:
+            out.append(("word", f))
+        if f["caption"] and len(titles) >= 3:
+            out += [("which", f), ("what", f)]
+    return out
+
+
 def finish_quiz(
     subscription: Subscription, kind: str, course: str, right: int, rounds: int, seconds: float
 ) -> tuple[Subscription, dict]:
     """A round of Quiz or Mix played (D264), kept as the course's best when it has more right, or as
     many in less time. D271: a round of the model's questions alone may be shorter than ten."""
-    if kind not in (*QUIZ_KINDS, "gap"):
+    if kind not in (*QUIZ_KINDS, "gap", "figures"):
         raise InvalidInput(_("this round could not be counted"))
     return _finish_scored(subscription, kind, course, right, rounds, seconds, least=QUIZ_LEAST)
 
@@ -15321,13 +15450,25 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
         for name, cs in sorted(by_course.items(), key=lambda kv: kv[0].casefold())
         if len(list(itertools.islice((c for c in cs if _gap_of(c, rng)), QUIZ_LEAST))) == QUIZ_LEAST
     ]
+    # D308: the courses whose lectures gave enough figures.
+    names = {course_key(c): c for c in topic_courses(subscription)}
+    found: dict[str, list[dict]] = {}
+    for figure in _figure_rows(store, subscription):
+        found.setdefault(figure["course"], []).append(figure)
+    kept_figures = kept.get("figures") or {}
+    figures = [
+        {"course": names[key], **(kept_figures.get(key) or {})}
+        for key, rows in sorted(found.items())
+        if key in names and len(_figure_questions(rows)) >= QUIZ_LEAST
+    ]
     return {
         "match": match,
         "truth": truth,
         "quiz": quiz,
         "mix": mix,
         "gap": gap,
-        "any": bool(match or truth or quiz or gap),
+        "figures": figures,
+        "any": bool(match or truth or quiz or gap or figures),
     }
 
 
@@ -15779,7 +15920,7 @@ def flag_class_card(store: str | os.PathLike, subscription: Subscription, card_i
     shared = next((k for k, v in got.items() if v == card_id), None)
     if shared is None:
         raise InvalidInput(_("Only a card from your classmates can be said wrong here."))
-    who = hashlib.sha256(f"flag\x1f{subscription.token}".encode()).hexdigest()[:16]
+    who = _flagger(subscription.token)
     with where.connection() as db:
         row = db.execute("SELECT flags FROM class_cards WHERE id = ?", (shared,)).fetchone()
         if row is not None:
@@ -22967,6 +23108,161 @@ def _keep_texts(
         )
 
 
+# D308: the figures of a course's lectures, for the games. Cut once for the class: classmates whose
+# Moodle has the same file (the same bytes) are shown the same figures, and nobody else is.
+FIGURE_FLAGS_HIDE = 2  # students who said a figure is no use, for it to be asked to nobody
+
+
+def _cut_figures(
+    store: str | os.PathLike,
+    token: str,
+    course: str,
+    file: _studyplan.File,
+    body: bytes,
+    title: str,
+    weeks: Mapping[str, str],
+    now: datetime,
+) -> None:
+    """A file just read with the student's key: noted as theirs, and its figures cut if nobody's
+    reading did before. Never a reason for the reading to fail."""
+    if b"%PDF-" not in body[:1024]:
+        return
+    digest = hashlib.sha256(body).hexdigest()
+    where = _store(store)
+    with where.connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO course_files (token, course, item, file, title, week) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (token, course, file.address, digest, title, weeks.get(file.page, "")),
+        )
+        done = db.execute("SELECT 1 FROM cut_files WHERE file = ?", (digest,)).fetchone()
+        kept = [r[0] for r in db.execute("SELECT id FROM file_figures WHERE file = ?", (digest,))]
+    if done and all((where.figures / f"{name}.png").exists() for name in kept):
+        return  # cut before; again only if a picture is missing (a database put back without them)
+    found = _figures.cut(body)
+    names = [f"{digest[:24]}-{n:02d}" for n in range(len(found))]  # the same file, the same names
+    if found:
+        where.figures.mkdir(parents=True, exist_ok=True)
+    for name, figure in zip(names, found, strict=True):
+        (where.figures / f"{name}.png").write_bytes(figure.png)
+    at = now.astimezone(UTC).isoformat(timespec="seconds")
+    with where.connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO cut_files (file, found, at) VALUES (?, ?, ?)", (digest, len(found), at)
+        )
+        db.executemany(
+            "INSERT OR IGNORE INTO file_figures (id, file, page, caption, labels, width, height) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            [
+                (name, digest, f.page, f.caption, json.dumps(f.labels, ensure_ascii=False), f.width, f.height)
+                for name, f in zip(names, found, strict=True)
+            ],
+        )
+
+
+def _files_of(store: str | os.PathLike, token: str, course: str) -> list[str]:
+    with _store(store).connection() as db:
+        rows = db.execute("SELECT item FROM course_files WHERE token = ? AND course = ?", (token, course))
+        return [r[0] for r in rows]
+
+
+def _forget_files(store: str | os.PathLike, token: str, course: str, keep: Sequence[str] = ()) -> None:
+    """The files a course no longer has (all of them without `keep`), and the figures nobody has the
+    file of any more."""
+    where = _store(store)
+    gone = [item for item in _files_of(store, token, course) if item not in set(keep)]
+    if not gone:
+        return
+    with where.connection() as db:
+        db.executemany(
+            "DELETE FROM course_files WHERE token = ? AND course = ? AND item = ?",
+            [(token, course, item) for item in gone],
+        )
+        where.drop_figures(db)
+
+
+def tidy_figures(store: str | os.PathLike, subscription: Subscription) -> None:
+    """The figures of courses the plan no longer has, or no longer links to Moodle, go (D308): looked
+    at on the server's own round, so within a day."""
+    linked = set(subscription.options.get("moodle_courses") or {})
+    there = {course_key(c) for c in topic_courses(subscription)} & linked
+    with _store(store).connection() as db:
+        rows = db.execute("SELECT DISTINCT course FROM course_files WHERE token = ?", (subscription.token,))
+        kept = [r[0] for r in rows]
+    for course in kept:
+        if course not in there:
+            _forget_files(store, subscription.token, course)
+
+
+def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: str = "") -> list[dict]:
+    """The figures the student may be asked about: of files their own key read, not said to be no use
+    by them or by `FIGURE_FLAGS_HIDE` students."""
+    query = (
+        "SELECT f.id, f.page, f.caption, f.labels, f.width, f.height, f.flags, c.course, c.title, c.week "
+        "FROM course_files c JOIN file_figures f ON f.file = c.file WHERE c.token = ?"
+    )
+    values: tuple = (subscription.token,)
+    if course:
+        query, values = query + " AND c.course = ?", (*values, course_key(course))
+    with _store(store).connection() as db:
+        rows = db.execute(query + " ORDER BY c.rowid, f.page, f.id", values).fetchall()
+    me = _flagger(subscription.token)
+    out: dict[str, dict] = {}
+    for row in rows:
+        flags = _flags(row[6])
+        if me in flags or len(flags) >= FIGURE_FLAGS_HIDE:
+            continue
+        # The same file put on Moodle twice: its figures once.
+        out.setdefault(
+            f"{row[7]}\x1f{row[0]}",
+            {
+                "id": row[0],
+                "page": row[1],
+                "caption": row[2],
+                "labels": [tuple(x) for x in json.loads(row[3])],
+                "width": row[4],
+                "height": row[5],
+                "course": row[7],
+                "title": row[8],
+                "week": row[9] if re.fullmatch(r"\d{4}-\d\d-\d\d", row[9] or "") else "",
+            },
+        )
+    return list(out.values())
+
+
+def _flagger(token: str) -> str:
+    return hashlib.sha256(f"flag\x1f{token}".encode()).hexdigest()[:16]
+
+
+def figure_file(store: str | os.PathLike, subscription: Subscription, name: str) -> bytes | None:
+    """A figure's picture, for a student whose Moodle has its file; None for anybody else."""
+    if not re.fullmatch(r"[0-9a-f]{24}-\d\d", name):
+        return None
+    where = _store(store)
+    with where.connection() as db:
+        theirs = db.execute(
+            "SELECT 1 FROM file_figures f JOIN course_files c ON c.file = f.file "
+            "WHERE f.id = ? AND c.token = ?",
+            (name, subscription.token),
+        ).fetchone()
+    try:
+        return (where.figures / f"{name}.png").read_bytes() if theirs else None
+    except OSError:
+        return None
+
+
+def flag_figure(store: str | os.PathLike, subscription: Subscription, name: str) -> None:
+    """ "No use": the figure is no longer asked to this student, nor to anybody once
+    `FIGURE_FLAGS_HIDE` students said it. Who said so is kept as a digest."""
+    if figure_file(store, subscription, name) is None:
+        raise InvalidInput(_("Not found"))
+    who = _flagger(subscription.token)
+    with _store(store).connection() as db:
+        flags = _flags(db.execute("SELECT flags FROM file_figures WHERE id = ?", (name,)).fetchone()[0])
+        if who not in flags:
+            db.execute("UPDATE file_figures SET flags = ? WHERE id = ?", (json.dumps([*flags, who]), name))
+
+
 # D256 (the owner, 2026-12-12: "where there is no syllabus, as for Ethics and Philosophy of AI, one
 # should be able to upload a document with the course's structure and materials"): a document of a
 # course uploaded on its page, its text kept with the course's files (`course_texts`, item
@@ -23201,6 +23497,8 @@ def moodle_round(
     out = []
     for token in _store(store).tokens():
         subscription = load_subscription(store, token)
+        if subscription is not None:
+            tidy_figures(store, subscription)  # D308
         if subscription is None or not moodle_key_view(subscription)["linked"]:
             continue
         listed = (subscription.options.get("moodle_list") or {}).get("at")
@@ -23413,6 +23711,15 @@ def read_moodle_course(
     if again and earlier.get("sign") == sign and not earlier.get("pending"):
         options = dict(subscription.options)
         options["study_plans"] = {**plans_before, key: {**earlier, "checked": stamp}}
+        if earlier.get("files") and not _files_of(store, subscription.token, key):
+            # D308: a course read before its figures were looked for: its PDFs, once, for them alone.
+            for file in _studyplan.to_read(found)[0]:
+                if file.filename.lower().endswith(".pdf"):
+                    with contextlib.suppress(_sources.SourceError):
+                        body = (fetch or _sources.fetch_file)(
+                            _studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST
+                        )
+                        _cut_figures(store, subscription.token, key, file, body, file.activity, {}, now)
         unchanged = {
             "unchanged": True,
             "pending": 0,
@@ -23452,6 +23759,7 @@ def read_moodle_course(
     def one(file: _studyplan.File) -> str | None:
         try:
             body = getter(_studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST)
+            _cut_figures(store, subscription.token, key, file, body, titled(file), where_of, now)  # D308
             return _notefiles.text(file.filename, body, quick=True).text[: _studyplan.TEXT_PER_FILE]
         except (_sources.SourceError, _notefiles.NotesError):
             return None
@@ -23477,6 +23785,7 @@ def read_moodle_course(
             read.append(_studyplan.Read(titled(file), where_of.get(file.page, "course"), text, kind))
             items.append(file.address)
         _keep_texts(store, subscription.token, key, read, items, now)
+        _forget_files(store, subscription.token, key, keep=[f.address for f in to_read])
     else:
         # The sections' activities by their names: every activity that holds material once.
         seen: set[str] = set()

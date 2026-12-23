@@ -18,6 +18,10 @@ the same commit.
   AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
   Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
   are a switch's tick, which Safari 18 and later give, not checked on a device.
+- Figures (D308) needs PDFs whose text can be read: slides printed on some Macs give shapes without their letters, and
+  their figures have neither title nor words, so none is kept (of seven public PDFs tried, four had figures one sees and
+  two gave some). PowerPoint files are not cut. A table may pass for a figure, and a title may say little of the figure
+  under it: the tap that drops one is for that. Tried on public lectures and made-up plots, not on a PSL course.
 - Fill the gap (D307) reads formulas written as LaTeX: one written in words, or in a photo, is not played. Its check
   knows algebra, not mathematics: sin²x + cos²x is not 1 to it, nor is a series its sum; the student can say theirs is
   the same. A formula wrong on a card is wrong in the game.

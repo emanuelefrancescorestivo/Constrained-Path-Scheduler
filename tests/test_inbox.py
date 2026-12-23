@@ -252,6 +252,9 @@ TABLES = {
     "file_cards": "cards_made_for_classmates",  # D248: cards of a course's files, given to classmates
     "file_summaries": "summaries_made_for_classmates",  # D260: a week's summary, given to classmates
     "file_plans": "plans_made_for_classmates",  # D263: a course's plan from its files, given to classmates
+    "course_files": "files_with_figures",  # D308: the lectures whose figures the games ask about
+    "file_figures": "",  # D308: the course's own figures, no student named
+    "cut_files": "",  # D308: which files were looked at for figures, no student named
     "class_cards": "cards_shared_with_the_class",  # D276: a student's cards in their class's deck
     "accounts": "account",
     "sessions": "signed_in",

@@ -60,9 +60,12 @@ app = ["streamlit>=1.64"]
 # 50 and pywebpush 2.5.0 (which brings requests, aiohttp, http-ece and py-vapid).
 # pypdf (BSD-3-Clause, pure Python) reads the text of a program's PDF (D90); the owner
 # approved it on 2026-10-22. Tested with pypdf 6.21.1.
+# pypdfium2 (Apache-2.0 or BSD-3-Clause, with PDFium inside, BSD-3-Clause) cuts the figures out
+# of a course's lectures (D308); the owner approved it on 2026-12-23. Tested with 5.16.0.
 web = [
     "fastapi>=0.141", "uvicorn>=0.54", "jinja2>=3.1", "python-multipart>=0.0.20", "cryptography>=43",
     "pywebpush>=2.5,<3", "pypdf>=6.0,<7",
+    "pypdfium2>=5.0,<6",
 ]
 # AI in the hosted app (DECISIONS.md D12, the owner's answer of 2026-10-08: AI on a
 # small budget with the owner's key): Anthropic's official SDK, imported only when
@@ -113,6 +116,6 @@ warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
 # python-dateutil ships no type information and its stubs are a separate
-# package; declaring it untyped is cheaper than a new dependency.
-module = ["dateutil", "dateutil.*"]
+# package; declaring it untyped is cheaper than a new dependency. pypdfium2 has none (D308).
+module = ["dateutil", "dateutil.*", "pypdfium2", "pypdfium2.*"]
 ignore_missing_imports = true
