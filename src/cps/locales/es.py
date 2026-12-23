@@ -4795,4 +4795,6 @@ MESSAGES: dict[str, str] = {
     "@{handle} and {n} others reacted": "@{handle} y {n} personas más han reaccionado",
     "{n} reaction": "{n} reacción",
     "{n} reactions": "{n} reacciones",
+    "What you missed": "Lo que fallaste",
+    "They come back first in your next round.": "Vuelven primero en tu próxima ronda.",
 }

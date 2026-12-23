@@ -8339,6 +8339,16 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .seg-links.course-chips { flex-wrap: wrap; gap: 6px; }
 .seg-links.course-chips a { flex: 0 1 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding: 6px 12px; border-radius: 999px; background: var(--fill-3); }
 .seg-links.course-chips a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+/* D292: a wrong answer waits for Next under its correction; the end lists what was missed, each with the
+   right answer and why, left-aligned so a long answer reads as text. */
+.quiz-next { margin-top: 4px; }
+.week-chips { margin-top: -4px; }
+.quiz-missed { width: 100%; margin: 6px 0 4px; text-align: left; }
+.quiz-missed h2 { margin: 0 0 8px; font-size: 1.05rem; }
+.quiz-missed ol { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.quiz-missed li { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border-radius: var(--radius); background: var(--fill-3); overflow-wrap: anywhere; }
+.quiz-missed-right { font-weight: 650; color: var(--text); }
+.quiz-missed-right::before { content: "✓ "; color: var(--ok); }
 @media (max-width: 520px) {
   .game-title p { display: none; }
   .card.truth { padding: 12px; gap: 10px; }

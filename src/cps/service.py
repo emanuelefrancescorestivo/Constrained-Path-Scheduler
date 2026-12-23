@@ -10249,6 +10249,13 @@ LANGUAGES = _i18n.LANGUAGES
 FRONT_LANGUAGES = _i18n.FRONT_LANGUAGES  # the front page's, the app's since D201
 # The model is told the plan's language by its English name (D12, D201).
 _LANGUAGE_NAMES = {"fr": "French", "it": "Italian", "es": "Spanish"}
+# D293 (the owner: "the program is in English, so content must be in English regardless of the language
+# setting"): what the class's files give everyone (a week's summary and quiz, cards from the files, the
+# course's plan) is written in the files' own language, English when they do not say, never in the
+# student's. The prompts read "in English unless the files are in another language, then in theirs", so
+# their instructions are the same for every student and what one reading made is given to all: a
+# copy per language would cost a call per language for the same files.
+CLASS_LANGUAGE = "English"
 activate_language = _i18n.activate
 deactivate_language = _i18n.deactivate
 pick_language = _i18n.pick
@@ -13705,6 +13712,7 @@ def quiz_view(
     now: datetime | None = None,
     course: str = "",
     kind: str = "quiz",
+    week: str = "",
 ) -> dict:
     """A round of Quiz or Mix (D264): the courses with enough cards, the one chosen, its ten
     rounds (each a question with four answers, or in Mix about half of them a true-or-false
@@ -13723,12 +13731,38 @@ def quiz_view(
     chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
     chosen = chosen or (courses[0] if courses else "")
     rng = random.Random(secrets.randbits(64))
+    every_written = list(written.get(chosen, []))
+    every_card = list(playable.get(chosen, [])) if len(playable.get(chosen, [])) >= QUIZ_OPTIONS else []
+    # D292 (the owner: "choose to train on everything or the subtopics only"): a week of the course, among
+    # those with QUIZ_LEAST questions or cards at least; the wrong answers still come from the whole course.
+    # A week is offered only when it narrows the round: one week holding everything offers nothing.
+    count: Counter[str] = Counter(str(q.get("week") or "") for q in every_written)
+    count.update(c.week or "" for c in every_card)
+    total = sum(count.values())
+    narrow = sorted(w for w in count if w and QUIZ_LEAST <= count[w] < total)
+    names = (
+        {
+            o["value"]: o["label"]
+            for o in _week_choice(subscription, chosen, now or datetime.now(UTC), "")["weeks"]
+        }
+        if narrow
+        else {}
+    )
+    weeks = [
+        {
+            "value": w,
+            "label": names.get(w) or _("Week of {day}", day=format_date(date.fromisoformat(w), "day_short")),
+        }
+        for w in narrow
+    ]
+    week = week if week in narrow else ""
     rounds = _quiz_rounds(
-        list(written.get(chosen, [])),
-        list(playable.get(chosen, [])) if len(playable.get(chosen, [])) >= QUIZ_OPTIONS else [],
+        [q for q in every_written if not week or q.get("week") == week],
+        [c for c in every_card if not week or c.week == week],
         kind,
         _games_seen(subscription),
         rng,
+        distractors=every_card,
     )
     best = (
         ((subscription.options.get("games") or {}).get(kind) or {}).get(course_key(chosen))
@@ -13739,6 +13773,8 @@ def quiz_view(
         "kind": kind,
         "course": chosen,
         "courses": courses,
+        "weeks": weeks,
+        "week": week,
         "rounds": rounds,
         "count": len(rounds),
         "ready": bool(rounds),
@@ -13777,8 +13813,24 @@ def games_served(subscription: Subscription, keys: Iterable[str], now: datetime)
     return replace(subscription, options={**subscription.options, "games_seen": seen})
 
 
+def games_missed(subscription: Subscription, keys: Iterable[str]) -> Subscription:
+    """D292: the questions a round got wrong come back first in the next round: their last round is
+    forgotten, as if never given."""
+    known = _games_seen(subscription)
+    wrong = [k for k in keys if k in known]
+    if not wrong:
+        return subscription
+    seen = {**known, **dict.fromkeys(wrong, "")}
+    return replace(subscription, options={**subscription.options, "games_seen": seen})
+
+
 def _quiz_rounds(
-    written: list[dict], cards: list[flashcards.Card], kind: str, seen: Mapping[str, str], rng: random.Random
+    written: list[dict],
+    cards: list[flashcards.Card],
+    kind: str,
+    seen: Mapping[str, str],
+    rng: random.Random,
+    distractors: list[flashcards.Card] | None = None,
 ) -> list[dict]:
     """AUDIT 201: a round of Quiz or Mix from every question a course has, not only the latest week's
     first ten. What the student was given longest ago comes first (never given, first of all), the
@@ -13804,8 +13856,10 @@ def _quiz_rounds(
             "back": right,
         }
 
+    pool = distractors if distractors and len(distractors) >= QUIZ_OPTIONS else cards
+
     def card_quiz(card: flashcards.Card) -> dict:
-        others = [c for c in cards if c.id != card.id]
+        others = [c for c in pool if c.id != card.id]
         options = [{"text": card.back, "right": True}] + [
             {"text": c.back, "right": False} for c in rng.sample(others, QUIZ_OPTIONS - 1)
         ]
@@ -13814,7 +13868,7 @@ def _quiz_rounds(
 
     def card_truth(card: flashcards.Card) -> dict:
         true = rng.random() < 0.5
-        shown = card if true else rng.choice([c for c in cards if c.id != card.id])
+        shown = card if true else rng.choice([c for c in pool if c.id != card.id])
         return {"kind": "truth", "front": card.front, "shown": shown.back, "true": true, "back": card.back}
 
     Item = tuple[str, str, int, Callable[[], dict]]  # its key, its question's, 0 the model's, the round
@@ -13833,7 +13887,8 @@ def _quiz_rounds(
             says.append((family + "t", family, 1, functools.partial(card_truth, card)))
 
     def order(items: list) -> list:
-        return sorted(items, key=lambda it: (seen.get(it[0], ""), it[2], rng.random()))
+        # D292: a question missed last time ("" kept) first, then those never given, then the oldest given.
+        return sorted(items, key=lambda it: (seen.get(it[0]) != "", seen.get(it[0], ""), it[2], rng.random()))
 
     lists = [order(asks), order(says)] if kind == "mix" else [order(asks)]
     rng.shuffle(lists)
@@ -13867,7 +13922,14 @@ def _week_questions(store: str | os.PathLike, subscription: Subscription, course
         for q in summary.get("quiz") or ():
             options = [{"text": text, "right": i == q["answer"]} for i, text in enumerate(q["options"])]
             out.append(
-                {"kind": "quiz", "front": q["question"], "options": options, "back": q["why"], "ai": True}
+                {
+                    "kind": "quiz",
+                    "front": q["question"],
+                    "options": options,
+                    "back": q["why"],
+                    "ai": True,
+                    "week": _week,  # D292: a round of one week
+                }
             )
     return out
 
@@ -14517,7 +14579,11 @@ def card_maker_view(
             topics = materials["topics"]
             only = bool(of_week and topics)
             system, prompt = _ai.materials_prompt(
-                materials["text"], language, course, [(t["id"], t["title"]) for t in topics], only_topics=only
+                materials["text"],
+                CLASS_LANGUAGE,
+                course,
+                [(t["id"], t["title"]) for t in topics],
+                only_topics=only,
             )
             # D248: the same files' cards, made for a classmate by a model as strong, are given
             # again without a call; their topics are this student's of the same title.
@@ -14896,13 +14962,12 @@ def study_on_its_own(
     if made_today >= AUTO_WEEKS_A_DAY:
         return {}
     cap = _ai.monthly_cap() * AUTO_SHARE
-    language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
-    label = _("week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
+    label = f"week of {week}"  # D293: no word of the student's language in what the class is given
     # The week's summary: a classmate's of the same files, or one call (for a student who said yes).
     summary_key = str(before.get("summary") or "")
     writer = (summary_model or _ai.class_from_env()) if consents else None  # D270: the strongest
     summarised = False
-    system, prompt = _ai.summary_prompt(materials["text"], language, course, label)
+    system, prompt = _ai.summary_prompt(materials["text"], CLASS_LANGUAGE, course, label)  # D293
     key = _summary_key(system, sign)
     if _kept_summary(where, key) is not None:
         with where.connection() as db:
@@ -14993,13 +15058,12 @@ def study_on_its_own(
 def _class_cards(
     where: Store, subscription: Subscription, course: str, week: str, materials: dict
 ) -> list[dict]:
-    """D263: the cards a classmate's reading made from the same week's files, in this plan's
-    language, with this plan's topics of the same title (D248's key); none when none were made."""
-    language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
+    """D263: the cards a classmate's reading made from the same week's files, in the files' language
+    (D293), with this plan's topics of the same title (D248's key); none when none were made."""
     topics = materials["topics"]
     only = bool(week and topics)
     system, _prompt = _ai.materials_prompt(
-        materials["text"], language, course, [(t["id"], t["title"]) for t in topics], only_topics=only
+        materials["text"], CLASS_LANGUAGE, course, [(t["id"], t["title"]) for t in topics], only_topics=only
     )
     key = _file_cards_key(system, materials, only)
     made = flashcards.made_from_files(where, key) if key else None
@@ -22004,9 +22068,8 @@ def read_moodle_course(
         # D263: a student who did not say yes is given the plan a classmate's reading of the same
         # files made, if there is one, with no call; so the class's week topics, and the cards made
         # once on them (D248), are the same for everyone.
-        language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         by_week, whole = _plan_input(read, weeks, every=spread)
-        system, prompt = _ai.plan_prompt(course, language, by_week, whole, how=how)
+        system, prompt = _ai.plan_prompt(course, CLASS_LANGUAGE, by_week, whole, how=how)  # D293
         data = _class_plan(store, subscription.token, model, system, prompt, now)
         plan = _studyplan.checked_plan(data, weeks)
         if plan is not None:

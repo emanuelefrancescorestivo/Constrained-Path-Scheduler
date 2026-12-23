@@ -18,15 +18,19 @@
 {% if view.courses | length > 1 %}
 <nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
 {% endif %}
+{% if view.weeks %}
+{# D292: the whole course, or one of its weeks with enough questions. #}
+<nav class="seg-links match-courses course-chips week-chips" aria-label="{{ _('Weeks') }}"><a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}"{% if not view.week %} aria-current="page"{% endif %}>{{ _("Everything") }}</a>{% for w in view.weeks %}<a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}&amp;week={{ w.value }}"{% if w.value == view.week %} aria-current="page"{% endif %}>{{ w.label }}</a>{% endfor %}</nav>
+{% endif %}
 {% if view.ready %}
-<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}">
+<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
     <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
   </div>
   <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for r in view.rounds %}
-  <div class="truth-card quiz-card" data-round{% if not loop.first %} hidden{% endif %}>
+  <div class="truth-card quiz-card" data-round data-key="{{ r.key }}"{% if not loop.first %} hidden{% endif %}>
     <p class="flash-front">{{ r.front | maths }}</p>
     {% if r.kind == "truth" %}
     <p class="quiz-label muted">{{ _("True or false") }}</p>
@@ -50,7 +54,13 @@
     <p class="muted" data-quiz-time></p>
     <p class="match-new" data-quiz-new hidden>{{ _("A new best!") }}</p>
     <p class="muted" data-quiz-before hidden>{{ _("Your best") }}: <b data-quiz-best></b></p>
-    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play">{{ _("All games") }}</a></p>
+    {# D292: what the round got wrong, with the right answer and why; they come back first next round. #}
+    <div class="quiz-missed" data-quiz-missed hidden>
+      <h2>{{ _("What you missed") }}</h2>
+      <ol data-quiz-missed-list></ol>
+      <p class="muted">{{ _("They come back first in your next round.") }}</p>
+    </div>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}{% if view.week %}&amp;week={{ view.week }}{% endif %}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play">{{ _("All games") }}</a></p>
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
