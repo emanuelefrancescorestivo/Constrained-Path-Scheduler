@@ -60,6 +60,11 @@ async function send(form, submitter, data = new FormData(form, submitter)) {
     const there = page.querySelector(selector);
     if (here && there) {
       there.querySelectorAll(".notice-ok").forEach((n) => n.remove()); // said by the toast
+      // A menu whose choices are saved as they are made stays open for the next one (D304).
+      here.querySelectorAll("details[data-keep][open]").forEach((d) => {
+        const again = there.querySelector(`details[data-keep="${CSS.escape(d.dataset.keep)}"]`);
+        if (again && d.contains(form)) again.open = true;
+      });
       swaps.push([here, document.adoptNode(there)]);
     }
   }
@@ -83,6 +88,24 @@ async function send(form, submitter, data = new FormData(form, submitter)) {
   const notice = page.querySelector(".notice-ok");
   return { ok: response.ok, message: response.ok ? notice && notice.textContent.trim() : alert && alert.textContent.trim() };
 }
+
+// A card's menu opened low on a phone's screen comes up over the tab bar (D304).
+document.addEventListener("toggle", (event) => {
+  if (!(event.target instanceof HTMLElement) || !event.target.matches("details.menu[open]")) return;
+  event.target.querySelector(".menu-items")?.scrollIntoView({ block: "nearest" });
+}, true);
+
+// A form of menus sent as one is changed (D304), its part of the page put in place.
+document.addEventListener("change", async (event) => {
+  const form = event.target.closest("form[data-on-change]");
+  if (!form) return;
+  const [keep, name] = [form.closest("[data-keep]")?.dataset.keep, event.target.name];
+  form.addEventListener("cps:done", () => {
+    const menu = keep && document.querySelector(`details[data-keep="${CSS.escape(keep)}"]`);
+    menu?.querySelector(`[name="${name}"]`)?.focus({ preventScroll: true });
+  }, { once: true });
+  form.requestSubmit();
+});
 
 const saving = new WeakMap();
 document.addEventListener("change", (event) => {
@@ -149,6 +172,7 @@ document.addEventListener("submit", async (event) => {
       toast(answer.message || t("Saved."));
     }
     document.dispatchEvent(new CustomEvent("cps:changed"));
+    form.dispatchEvent(new CustomEvent("cps:done"));
   } catch {
     toast(t("No connection to the server. Try again."), { bad: true });
     if (task) task.classList.remove("ticking");
@@ -190,6 +214,10 @@ async function understand(form, button) {
       form.elements.hours_other.value = pill ? "" : String(read.hours);
     }
     if (read.course) pickCourse(form, read.course);
+    if (read.every && form.elements.every) {
+      form.elements.every.value = read.every; // "every Monday" (D304), shown for a look before adding
+      form.querySelector(".sheet-extra")?.setAttribute("open", "");
+    }
     const note = form.querySelector(".typed-note");
     note.textContent = read.note;
     note.hidden = false;

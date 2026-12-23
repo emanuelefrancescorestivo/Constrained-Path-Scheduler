@@ -10906,3 +10906,24 @@ one too many. Counting a longer self-test as more memory: the model knows a revi
 to-dos of a day in the row: ten small lines would push the hours down, and Today and To-do have them. Dragging the
 hours the student gets up and goes to bed on the grid: an edge across every day, met while scrolling, would change
 the whole plan by accident.
+
+## D304. Tasks that come back, a reminder before one is due, its steps written with it (2026-12-23)
+
+The owner chose it from the list of what was left: recurring tasks, subtasks, a reminder for each. Steps on a task
+(D145), and lines of the to-do list that come back or remind at an hour (D202), were there already; what was
+missing was the same for a task with hours and a deadline.
+
+**Chosen.** *It comes back* every week, every two weeks or every month. Its next time is written once this one is
+finished, or its deadline passes: a task of its own, named by its day ("Problem sheet (12 Oct)"), with the same
+hours, course, reminder and steps, none ticked. One ahead, never more; of those missed, only the last stays, so a
+month away leaves two, not five. Its work is planned from when the one before was due, since a sheet not yet given
+out cannot be done. A tick taken back takes the next one away too, if nothing of it was done. "every Monday" typed in the new
+task's line sets it. *It reminds* an hour, three hours, a day, two days or a week before: hours to the minute, days
+on that morning at nine, or at getting up if later; once, whatever the sessions' reminders say, never for a
+finished one. The card says when it comes. *Steps* can be written with the task, one on each line. The three wait
+in a fold of the new task's sheet; on a card, repetition and reminder are in its menu, saved as they are chosen.
+
+**Rejected.** All the semester's repetitions at once: fifteen tasks on the list for one, and the plan full of work
+not given out. A reminder on by default: a phone that rings unasked is turned off, with what the student did ask
+for. Every day: a line of the to-do list does it, without hours to plan. Steps planned one by one: the plan's
+sessions count the hours, the steps are the student's words (D145).

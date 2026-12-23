@@ -1031,6 +1031,12 @@ class TaskSpec:
     hours: float
     course: str = ""
     done: bool = False  # finished: nothing more is planned for it
+    # D304: when it comes back once finished or past due (`TASK_EVERY`), and how many minutes
+    # before it is due the phone says so (`TASK_REMIND`).
+    every: str = ""
+    remind: int = 0
+    opens: str = ""  # a repetition's work starts when the one before it was due
+    series: str = ""  # the name its repetitions share
 
     def due_datetime(self, zone: ZoneInfo) -> datetime:
         return SubjectSpec(self.name, self.due).exam_datetime(zone)
@@ -1043,6 +1049,7 @@ class TaskView:
     due: str
     due_day: float
     blocks: int  # the work, in study blocks
+    open_day: float = 0.0  # a repetition's work starts then (D304)
     scheduled: int = 0  # blocks done or planned before the due date
     finish: str | None = None  # start of the last block planned for it
     at_risk: bool = False  # some of the work does not fit before the due date
@@ -2209,6 +2216,8 @@ def _task_dict(task: TaskSpec) -> dict:
     out: dict[str, Any] = {"name": task.name, "due": due, "hours": task.hours, "course": task.course}
     if task.done:
         out["done"] = True
+    # Only what is set, so that a plan without them reads as it did (D304).
+    out |= {k: v for k in ("every", "remind", "opens", "series") if (v := getattr(task, k))}
     return out
 
 
@@ -2326,6 +2335,7 @@ def _refresh(
     if reread:
         subscription = sync_deadlines(subscription, now=now, fetch=fetch)
     subscription = _without_quiz_tasks(subscription)
+    subscription = _with_repeated_tasks(subscription, now)
     options = subscription.options
     cached = subscription.ics_text
     try:
@@ -2665,11 +2675,171 @@ def _find_task(subscription: Subscription, name: str) -> int:
     raise InvalidInput(_("there is no task called {name} any more", name=repr(name)))
 
 
-def add_task(subscription: Subscription, task: TaskSpec, *, now: datetime | None = None) -> Subscription:
-    """A new deadline, planned at once (`revise_subscription`)."""
+def add_task(
+    subscription: Subscription, task: TaskSpec, *, steps: Iterable[str] = (), now: datetime | None = None
+) -> Subscription:
+    """A new deadline, planned at once (`revise_subscription`), with its steps if it was
+    written with some (D304)."""
     if not task.name.strip():
         raise InvalidInput(_("give the task a name"))
-    return revise_subscription(subscription, tasks=[*_task_specs(subscription), task], now=now)
+    _check_task_choices(task.every, task.remind)
+    added = revise_subscription(subscription, tasks=[*_task_specs(subscription), task], now=now)
+    for text in [x for x in (str(s).strip() for s in steps) if x][:TASK_STEPS]:
+        added = add_step(added, task.name, text)
+    return added
+
+
+# A task that comes back, and one that says when it is nearly due (DECISIONS.md D304; the
+# owner chose them from the list of what was left). Its next time is written once this one
+# is finished or its deadline passes, never more than one ahead; its work starts when the
+# one before was due, so a problem sheet not yet given out is not planned.
+TASK_EVERY = (
+    ("", "Does not repeat"),
+    ("weekly", "Every week"),
+    ("fortnight", "Every two weeks"),
+    ("monthly", "Every month"),
+)
+# Minutes before the deadline; from a day on, the reminder comes that morning.
+TASK_REMIND = (
+    (0, "No reminder"),
+    (60, "An hour before"),
+    (180, "Three hours before"),
+    (1440, "The day before"),
+    (2880, "Two days before"),
+    (10080, "A week before"),
+)
+TASK_REMIND_MORNING = 9  # o'clock, or getting up if later
+TASK_REMIND_LATE = timedelta(minutes=30)  # a server asleep still sends it this long after...
+TASK_REMIND_DAY_LATE = timedelta(hours=3)  # ... and one of a morning, this long
+
+
+def _check_task_choices(every: str, remind: int) -> None:
+    if every not in dict(TASK_EVERY):
+        raise InvalidInput(_("choose how often the task comes back"))
+    if remind not in dict(TASK_REMIND):
+        raise InvalidInput(_("choose when to be reminded"))
+
+
+def _next_due(due: datetime, every: str) -> datetime:
+    """The same hour a week, two weeks or a month later; the month's last day when it has
+    no such day."""
+    if every != "monthly":
+        return due + timedelta(weeks=2 if every == "fortnight" else 1)
+    year, month = due.year + due.month // 12, due.month % 12 + 1
+    last = (date(year + month // 12, month % 12 + 1, 1) - timedelta(days=1)).day
+    return due.replace(year=year, month=month, day=min(due.day, last))
+
+
+def _with_repeated_tasks(subscription: Subscription, now: datetime) -> Subscription:
+    """Each task that comes back and is finished, or past due, passes its turn on: its next
+    time is a task of its own, with the same work, course, reminder and steps, none ticked.
+    Of the times missed, only the last stays on the list."""
+    options = subscription.options
+    if not any(t.get("every") for t in options.get("tasks", ())):
+        return subscription
+    zone = _zone(options["tz"])
+    local = now.astimezone(zone)
+    tasks = [dict(t) for t in options["tasks"]]
+    steps = _steps(subscription)
+
+    def due_of(t: Mapping) -> datetime:
+        return TaskSpec(**t).due_datetime(zone)
+
+    changed = False
+    for t in list(tasks):
+        due = due_of(t) if t.get("every") else local
+        if not t.get("every") or (not t.get("done") and due > local):
+            continue
+        changed = True
+        every, base = t.pop("every"), t.get("series") or t["name"]
+        t["series"] = base
+        before, coming = due, _next_due(due, every)
+        while coming <= local:
+            before, coming = coming, _next_due(coming, every)
+        missed = [
+            x
+            for x in tasks
+            if x is not t and x.get("series") == base and not x.get("done") and due_of(x) <= local
+        ]
+        tasks = [x for x in tasks if not any(x is m for m in missed)]
+        for m in missed:
+            steps.pop(m["name"].casefold(), None)
+        taken = {x["name"].casefold() for x in tasks}
+        name = wanted = f"{base} ({format_date(coming.date(), 'day_short')})"
+        n = 2
+        while name.casefold() in taken:
+            name, n = f"{wanted} ({n})", n + 1
+        fresh = {k: v for k, v in t.items() if k not in ("done", "opens")}
+        opens = f"{before:%Y-%m-%d %H:%M}"
+        tasks.append(
+            {**fresh, "name": name, "due": f"{coming:%Y-%m-%d %H:%M}", "every": every, "opens": opens}
+        )
+        if steps.get(t["name"].casefold()):
+            steps[name.casefold()] = [{**s, "done": False} for s in steps[t["name"].casefold()]]
+    if not changed:
+        return subscription
+    return replace(subscription, options={**options, "tasks": tasks, "steps": steps})
+
+
+def _take_turn_back(subscription: Subscription, i: int) -> Subscription:
+    """A repeated task reopened (a tick by mistake): its next time, if nothing of it is done,
+    goes, and it repeats again itself."""
+    tasks = [dict(t) for t in subscription.options.get("tasks", ())]
+    mine = tasks[i]
+    if not mine.get("series") or mine.get("every"):
+        return subscription
+    steps = _steps(subscription)
+    done = {x.title for x in PlanReport.from_dict(subscription.plan).history} if subscription.plan else set()
+    for t in tasks:
+        begun = t["name"] in done or any(s["done"] for s in steps.get(t["name"].casefold(), ()))
+        if t.get("series") == mine["series"] and t.get("every") and not t.get("done") and not begun:
+            mine["every"] = t["every"]
+            steps.pop(t["name"].casefold(), None)
+            tasks = [x for x in tasks if x is not t]
+            return replace(subscription, options={**subscription.options, "tasks": tasks, "steps": steps})
+    return subscription
+
+
+def change_task(
+    subscription: Subscription,
+    name: str,
+    *,
+    every: str | None = None,
+    remind: int | None = None,
+    now: datetime | None = None,
+) -> Subscription:
+    """How often a task comes back and when the phone says it is nearly due (D304)."""
+    i = _find_task(subscription, name)
+    tasks = [dict(t) for t in subscription.options["tasks"]]
+    spec = TaskSpec(**tasks[i])
+    spec = replace(
+        spec,
+        every=spec.every if every is None else every,
+        remind=spec.remind if remind is None else remind,
+    )
+    _check_task_choices(spec.every, spec.remind)
+    tasks[i] = _task_dict(spec)
+    changed = replace(subscription, options={**subscription.options, "tasks": tasks})
+    late = spec.due_datetime(_zone(subscription.options["tz"])) <= (now or datetime.now(UTC))
+    # Its next time is due at once when this one is over; otherwise nothing in the plan moves.
+    return (
+        refresh_subscription(changed, now=now, reread=False)
+        if spec.every and (spec.done or late)
+        else changed
+    )
+
+
+def with_task_marks(subscription: Subscription, tasks: Iterable[TaskSpec]) -> list[TaskSpec]:
+    """Tasks as a form of names, dates and hours gives them, with what it does not ask kept
+    from the plan: finished or not (AUDIT 211), its repetition and its reminder (D304)."""
+    known = {t.name.casefold(): t for t in _task_specs(subscription)}
+    kept = ("done", "every", "remind", "opens", "series")
+    return [
+        replace(t, **{k: getattr(known[t.name.strip().casefold()], k) for k in kept})
+        if t.name.strip().casefold() in known
+        else t
+        for t in tasks
+    ]
 
 
 def set_task_done(
@@ -2678,6 +2848,8 @@ def set_task_done(
     """Mark a task finished, or not. A finished task keeps its history but nothing
     more is planned for it, and the time it would have taken goes back to the rest
     of the plan; reopening it plans what is left again."""
+    if not done:
+        subscription = _take_turn_back(subscription, _find_task(subscription, name))
     tasks = _task_specs(subscription)
     i = _find_task(subscription, name)
     tasks[i] = replace(tasks[i], done=done)
@@ -5039,6 +5211,7 @@ def send_due_reminders(
         subscription = load_subscription(store, token)
         if subscription is not None:
             reached += _send_line_reminders(where, subscription, now, key, subject, send)
+            reached += _send_task_reminders(where, subscription, now, key, subject, send)
             reached += _send_news(where, subscription, now, key, subject, send)
             reached += _send_nudges(store, where, subscription, now, key, subject, send)
         lead = reminder_lead(subscription) if subscription is not None else 0
@@ -5063,6 +5236,61 @@ def send_due_reminders(
                 reached += 200 <= status < 300
     _reminders.prune(where, now)
     return reached
+
+
+def task_reminder_at(subscription: Subscription, task: TaskSpec) -> datetime | None:
+    """When a task's reminder comes (D304): hours before it is due, to the minute; days
+    before, that morning, once the student is up."""
+    if not task.remind:
+        return None
+    zone = _zone(subscription.options["tz"])
+    due = task.due_datetime(zone)
+    if task.remind < 1440:
+        return due - timedelta(minutes=task.remind)
+    up = _hours_of(day_view(subscription)["wake"], _("Get up"))
+    minutes = round(max(up, TASK_REMIND_MORNING) * 60)
+    day = due.date() - timedelta(days=task.remind // 1440)
+    return datetime.combine(day, time(minutes // 60 % 24, minutes % 60), zone)
+
+
+def _send_task_reminders(
+    where: Store, subscription: Subscription, now: datetime, key: Any, subject: str, send: _reminders.Sender
+) -> int:
+    """D304: a task that asked for it says it is nearly due, once, whatever the sessions'
+    reminders are set to; a finished one says nothing."""
+    reached = 0
+    for task in _task_specs(subscription):
+        at = None if task.done else task_reminder_at(subscription, task)
+        late = TASK_REMIND_LATE if task.remind < 1440 else TASK_REMIND_DAY_LATE
+        if at is None or not at <= now < at + late:
+            continue
+        due = task.due_datetime(_zone(subscription.options["tz"]))
+        name = hashlib.sha256(task.name.encode()).hexdigest()[:12]
+        if due <= now or not _reminders.claim(
+            where, subscription.token, f"task-{name}-{due:%Y%m%d%H%M}-{task.remind}", now
+        ):
+            continue
+        with use(subscription.options.get("lang") or current_language()):
+            steps = _step_rows(subscription, task.name)
+            payload = {
+                "title": _("{name}: due {when}", name=task.name, when=_when(due, now.astimezone(due.tzinfo))),
+                "body": _("{done} of {n} steps done.", done=steps["done"], n=steps["count"])
+                if steps["count"]
+                else _("Tick it off when it is finished: its time is free again."),
+                "url": f"/p/{subscription.token}/tasks",
+                "tag": f"task-{name}",
+            }
+        for device in _reminders.devices(where, subscription.token):
+            status = send(device, payload, key, subject=subject, ttl=3600)
+            if status in (404, 410):
+                _reminders.remove_device(where, subscription.token, device["endpoint"])
+            reached += 200 <= status < 300
+    return reached
+
+
+def reminders_on(store: str | os.PathLike, token: str) -> bool:
+    """Whether a phone or a computer of the student's takes reminders."""
+    return bool(_reminders.devices(_store(store), token))
 
 
 TODO_REMIND_LATE = timedelta(minutes=5)  # D202: a line's reminder still goes this long after its hour
@@ -7828,7 +8056,8 @@ def tick_todo(
     day = _next_time(x, today)
     again = {**x, "id": secrets.token_hex(4), "done": False, "day": day.isoformat(), "task": ""}
     again.pop("next", None)
-    again.pop("at", None)
+    if again.pop("at", None):  # its hour comes back with it (AUDIT 210)
+        again["at"] = f"{day.isoformat()}T{x['at'][11:16]}"
     planned = [t for t in subscription.options.get("tasks", ()) if x.get("task") and t["name"] == x["task"]]
     hours = planned[0]["hours"] if planned else None
     items = _mind(changed)
@@ -8883,6 +9112,29 @@ def _exam_rows(plan: PlanReport, now: datetime, colours: Mapping[str, int]) -> l
     ]
 
 
+def _task_choices(subscription: Subscription, task: TaskSpec, local: datetime) -> dict:
+    """A task's repetition and reminder as its card shows them (D304): the choice, and in
+    words when the reminder comes, "" once its moment has passed."""
+    at = task_reminder_at(subscription, task)
+    return {
+        "every": task.every,
+        "every_words": _(dict(TASK_EVERY)[task.every]) if task.every else "",
+        "remind": task.remind,
+        "remind_when": _when(at.astimezone(local.tzinfo), local) if at is not None and at > local else "",
+        "opens": _when(_local(task.opens, _zone(subscription.options["tz"])), local)
+        if task.opens and _local(task.opens, _zone(subscription.options["tz"])) > local
+        else "",
+    }
+
+
+def task_choices() -> dict[str, list[tuple[Any, str]]]:
+    """What a task's repetition and reminder can be, in the student's language (D304)."""
+    return {
+        "every": [(k, _(words)) for k, words in TASK_EVERY],
+        "remind": [(k, _(words)) for k, words in TASK_REMIND],
+    }
+
+
 def _task_rows(
     subscription: Subscription, plan: PlanReport, now: datetime, colours: Mapping[str, int]
 ) -> list[dict]:
@@ -8891,6 +9143,7 @@ def _task_rows(
     zone = _zone(plan.settings.tz)
     local = now.astimezone(zone)
     hours = {t["name"]: t["hours"] for t in subscription.options.get("tasks", ())}
+    asked = {t.name: _task_choices(subscription, t, local) for t in _task_specs(subscription)}
     imported = set(subscription.options.get("imported", {}).values())
     worked = _worked_blocks(plan)
     coming: dict[str, list[SessionView]] = {}
@@ -8933,6 +9186,7 @@ def _task_rows(
                 "status": status,
                 "imported": t.name in imported,
                 "steps": _step_rows(subscription, t.name),
+                **asked.get(t.name, {}),
             }
         )
     rows.sort(key=lambda r: (r["finished"], -r["days"] if r["finished"] else r["days"]))
@@ -8970,6 +9224,9 @@ def tasks_view(subscription: Subscription, now: datetime | None = None) -> dict:
                 "status": "done" if t.get("done") else "not planned",
                 "imported": False,
                 "steps": _step_rows(subscription, t["name"]),
+                **_task_choices(
+                    subscription, TaskSpec(**t), now.astimezone(_zone(subscription.options["tz"]))
+                ),
             }
             for t in subscription.options.get("tasks", ())
         ]
@@ -18006,7 +18263,10 @@ def understand_task(
     )
     if not guess.due:
         note += " " + _("No date found: choose one.")
-    return {**guess.as_dict(), "by": by, "note": note}
+    # D304: "every Monday" is a task that comes back each week.
+    rules = _ai.read_task(words, today=local.date(), courses=courses)
+    every = "weekly" if rules.every is not None and rules.every < 7 else ""
+    return {**guess.as_dict(), "every": every, "by": by, "note": note}
 
 
 def review_with_ai(
@@ -19251,6 +19511,7 @@ def make_schedule(
             course=t.course.strip(),
             due=_iso(due),
             due_day=day,
+            open_day=max(_days_after(report.start, _local(t.opens, zone)), 0.0) if t.opens else 0.0,
             blocks=blocks_for_hours(t.hours, report.block_minutes),
             done=t.done,
         )
@@ -19412,7 +19673,7 @@ def _assist(
     work = []
     for t in tasks:
         blocks_left, part = (0, 0.0) if t.done else still(t.blocks, done_task.get(t.name, 0.0))
-        work.append(Task(t.name, t.due_day, blocks_left, t.course, part=part))
+        work.append(Task(t.name, t.due_day, blocks_left, t.course, t.open_day, part))
     first_weekday = settings.start.weekday()
     # The week's budget in minutes (D48): a quick self-test spends its own length.
     week_used: dict[int, int] = {}
