@@ -40,6 +40,7 @@ def test_today_and_the_end_of_a_review_offer_the_games_once_there_are_cards(tmp_
             "truth": [],
             "quiz": [],
             "mix": [],
+            "gap": [],  # D307
             "any": False,
         }
         cards.add(

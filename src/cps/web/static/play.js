@@ -132,7 +132,7 @@ if (truth) {
         end.querySelector("[data-truth-new]").hidden = false;
       } else {
         end.querySelector("[data-truth-best]").textContent =
-          `${result.best.right}/${cards.length} · ${Number(result.best.time).toFixed(1)} s`;
+          `${result.best.right}/${result.best.of || 10} · ${Number(result.best.time).toFixed(1)} s`;
         end.querySelector("[data-truth-before]").hidden = false;
       }
     } catch {
@@ -225,8 +225,20 @@ if (quiz) {
     card.hidden = true;
     at += 1;
     waiting = false;
-    if (at < rounds.length) rounds[at].hidden = false;
-    else finish();
+    if (at < rounds.length) {
+      rounds[at].hidden = false;
+      refit(rounds[at]);
+      const input = quiz.dataset.mode === "type" && rounds[at].querySelector(".gap-type input");
+      if (input) input.focus({ preventScroll: true });
+    } else finish();
+  }
+
+  // A copy of what a card shows, without the size it was made to fit there.
+  function copyOf(node) {
+    const copy = document.createDocumentFragment();
+    copy.append(...[...node.childNodes].map((n) => n.cloneNode(true)));
+    copy.querySelectorAll("[style]").forEach((n) => n.removeAttribute("style"));
+    return copy;
   }
 
   function showMissed() {
@@ -236,33 +248,33 @@ if (quiz) {
     const listed = new Set();
     for (const card of missed) {
       const front = card.querySelector(".flash-front");
-      const said = card.querySelector(".truth-shown");
+      const said = card.querySelector(".truth-shown, .gap-formula");
       const once = (front ? front.textContent : "") + "|" + (said ? said.textContent : "");
       if (listed.has(once)) continue; // a short deck asks one twice: listed once
       listed.add(once);
       const item = document.createElement("li");
-      const shown = card.querySelector(".truth-shown");
-      const good = [...card.querySelectorAll('[data-pick][data-right="1"]')];
+      const shown = card.querySelector(".truth-shown, .gap-formula");
+      const good = card.querySelector(".gap") ? [] : [...card.querySelectorAll('[data-pick][data-right="1"]')];
       const why = card.querySelector(".truth-answer");
       const q = document.createElement("b");
-      q.innerHTML = front ? front.innerHTML : "";
+      if (front) q.append(copyOf(front));
       item.append(q);
       if (shown) {
         const said = document.createElement("span");
         said.className = "muted";
-        said.innerHTML = shown.innerHTML;
+        said.append(copyOf(shown));
         item.append(said);
       }
       for (const g of good) {
         const a = document.createElement("span");
         a.className = "quiz-missed-right";
-        a.innerHTML = g.innerHTML;
+        a.append(copyOf(g));
         item.append(a);
       }
       if (why) {
         const w = document.createElement("span");
         w.className = "muted";
-        w.innerHTML = why.innerHTML;
+        w.append(copyOf(why));
         item.append(w);
       }
       list.append(item);
@@ -296,7 +308,7 @@ if (quiz) {
         end.querySelector("[data-quiz-new]").hidden = false;
       } else {
         end.querySelector("[data-quiz-best]").textContent =
-          `${result.best.right}/${rounds.length} · ${Number(result.best.time).toFixed(1)} s`;
+          `${result.best.right}/${result.best.of || 10} · ${Number(result.best.time).toFixed(1)} s`;
         end.querySelector("[data-quiz-before]").hidden = false;
       }
     } catch {
@@ -308,20 +320,39 @@ if (quiz) {
     if (waiting || at >= rounds.length) return;
     const card = rounds[at];
     if (!card.contains(button)) return;
-    const good = button.dataset.right === "1";
+    fill(card, button);
+    settle(card, button.dataset.right === "1", button);
+  }
+
+  // D307: what was chosen or typed, in the formula's gap.
+  function fill(card, from) {
+    const gap = card.querySelector(".gap");
+    const drawn = from.querySelector("math");
+    if (!gap || !drawn) return;
+    gap.replaceChildren(...[...drawn.childNodes].map((n) => n.cloneNode(true)));
+    gap.classList.add("is-filled");
+    refit(card);
+  }
+  const refit = (card) => card.dispatchEvent(new CustomEvent("cps:refit", { bubbles: true }));
+
+  // An answer given, by a button or typed (`button` absent): counted, shown, and the round goes on.
+  function settle(card, good, button) {
     waiting = true;
-    card.querySelectorAll("[data-pick]").forEach((b) => (b.disabled = true));
+    card.querySelectorAll("[data-pick], .gap-type :is(input, button)").forEach((b) => (b.disabled = true));
     if (good) {
       right += 1;
       run += 1;
       card.classList.add("is-right");
-      button.classList.add("is-picked-right");
+      if (button) button.classList.add("is-picked-right");
     } else {
       run = 0;
       card.classList.add("is-wrong");
-      button.classList.add("is-picked-wrong");
-      card.querySelectorAll('[data-right="1"]').forEach((b) => b.classList.add("is-picked-right"));
-      const shown = card.querySelector(".truth-answer");
+      if (button) button.classList.add("is-picked-wrong");
+      card.querySelectorAll('[data-right="1"]').forEach((b) => {
+        b.classList.add("is-picked-right");
+        fill(card, b); // the formula as it is, to be read before Next
+      });
+      const shown = card.querySelector(button ? ".truth-answer" : "[data-gap-verdict]");
       if (shown) shown.hidden = false;
     }
     rightBox.textContent = String(right);
@@ -335,10 +366,22 @@ if (quiz) {
       // No buzz; the game goes on.
     }
     if (good) {
-      setTimeout(advance, 400);
+      setTimeout(advance, card.querySelector(".gap") ? 900 : 400); // the whole formula, seen once
       return;
     }
     missed.push(card);
+    const mine = card.querySelector("[data-gap-mine]");
+    if (mine && !button) {
+      // D307: the check knows the usual ways to write a piece, not every one: the student has the last word.
+      mine.hidden = false;
+      mine.onclick = () => {
+        missed.splice(missed.indexOf(card), 1);
+        right += 1;
+        rightBox.textContent = String(right);
+        card.classList.replace("is-wrong", "is-right");
+        next.click();
+      };
+    }
     const halted = performance.now();
     next.onclick = () => {
       stopped += performance.now() - halted;
@@ -356,9 +399,94 @@ if (quiz) {
   });
   document.addEventListener("keydown", (event) => {
     const card = rounds[at];
-    if (!card || waiting) return;
+    if (!card || waiting || event.target.closest("input")) return;
+    if (quiz.dataset.mode === "type") return;
     const n = Number(event.key);
     const buttons = [...card.querySelectorAll("[data-pick]")];
     if (n >= 1 && n <= buttons.length) pick(buttons[n - 1]);
   });
+
+  // D307: Fill the gap, typed. The keys write LaTeX where the cursor is; what is typed shows typeset in
+  // the gap a moment later; "Check" (or Enter) asks the server whether it is the missing piece.
+  if ("gap" in quiz.dataset) wireGap();
+
+  async function wireGap() {
+    const { write } = await import("./cardedit.js");
+    const modes = document.querySelector("[data-gap-modes]");
+    const kept = "cps.gap-mode"; // this browser's habit, nothing more
+    const show = (mode, focus) => {
+      quiz.dataset.mode = mode;
+      modes.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+      const input = rounds[at] && rounds[at].querySelector(".gap-type input");
+      if (focus && mode === "type" && input) input.focus({ preventScroll: true });
+    };
+    modes.hidden = false;
+    refit(rounds[0]);
+    modes.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-mode]");
+      if (!button) return;
+      show(button.dataset.mode, true);
+      try {
+        localStorage.setItem(kept, button.dataset.mode);
+      } catch {
+        // Not kept; the choice holds for this round.
+      }
+    });
+    try {
+      if (localStorage.getItem(kept) === "type") show("type", false);
+    } catch {
+      // Nothing kept.
+    }
+    for (const card of rounds) {
+      const form = card.querySelector("[data-gap-type]");
+      const input = form.querySelector("input");
+      const empty = card.querySelector(".gap").innerHTML;
+      const ask = async (text) => {
+        const answer = await fetch(quiz.dataset.check, {
+          method: "POST",
+          body: new URLSearchParams({ piece: card.dataset.piece, text }),
+        });
+        return answer.ok ? answer.json() : null;
+      };
+      const put = (html) => {
+        const drawn = document.createElement("span");
+        drawn.innerHTML = html; // the server's own markup: MathML, the words escaped
+        if (drawn.querySelector("math")) fill(card, drawn);
+      };
+      let timer = 0;
+      let asked = 0;
+      input.addEventListener("input", () => {
+        clearTimeout(timer);
+        const mine = ++asked;
+        timer = setTimeout(async () => {
+          if (!input.value.trim()) {
+            card.querySelector(".gap").innerHTML = empty;
+            card.querySelector(".gap").classList.remove("is-filled");
+            refit(card);
+            return;
+          }
+          const said = await ask(input.value).catch(() => null);
+          if (said && mine === asked && !input.disabled) put(said.html);
+        }, 300);
+      });
+      const keys = form.querySelector("[data-math-keys]");
+      keys.addEventListener("pointerdown", (event) => {
+        if (event.target.closest(".math-key")) event.preventDefault(); // the phone's keyboard stays up
+      });
+      keys.addEventListener("click", (event) => {
+        const key = event.target.closest(".math-key");
+        if (key && !input.disabled) write(input, key.dataset.insert, true);
+      });
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (waiting || !input.value.trim()) return;
+        clearTimeout(timer);
+        asked += 1;
+        const said = await ask(input.value).catch(() => null);
+        if (!said || waiting) return; // offline: the answer can be given again
+        put(said.html);
+        settle(card, said.right, null);
+      });
+    }
+  }
 }

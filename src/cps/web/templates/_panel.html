@@ -7,6 +7,7 @@
    nothing to say is not drawn. One column on a phone, in this order; a grid on a wider
    screen (style.css, "Today as home"). The page redraws this after every change. #}
 {# A session that ended, with its report buttons (D44). #}
+{% from "_outcomes.html" import outcomes %}
 {% macro asked_row(card) %}
       <li class="{% if card.color is not none %}c{{ card.color }}{% else %}cn{% endif %}" data-vt="a{{ card.id }}">
         <span class="dot"></span>
@@ -14,9 +15,7 @@
           <div class="title">{{ card.label }}</div>
           <div class="meta">{{ card.when }}–{{ card.until }}</div>
           {% if card.self_test %}<div class="meta">{{ _("How much could you recall?") }}</div>{% endif %}
-          <form method="post" action="/s/{{ token }}/{{ card.id }}" class="mini-outcomes" data-report{% if card.self_test %} data-recall{% endif %}>
-            {% for value, word in (recall_words if card.self_test else outcome_words).items() %}<button class="btn btn-sm" name="outcome" value="{{ value }}">{{ _(word) }}</button>{% endfor %}
-          </form>
+          {{ outcomes(token, card, "mini-outcomes") }}
         </div>
       </li>
 {% endmacro %}
@@ -43,9 +42,7 @@
   {% endif %}
   {% if card.started %}
   {% if card.self_test %}<p class="label recall-ask">{{ _("How much could you recall, without your notes?") }}</p>{% endif %}
-  <form method="post" action="/s/{{ token }}/{{ card.id }}" class="outcomes{% if card.self_test %} recall{% endif %}" data-report{% if card.self_test %} data-recall{% endif %}>
-    {% for value, word in (recall_words if card.self_test else outcome_words).items() %}<button class="btn btn-sm" name="outcome" value="{{ value }}"{% if card.reported == value %} aria-pressed="true"{% endif %}>{{ _(word) }}</button>{% endfor %}
-  </form>
+  {{ outcomes(token, card) }}
   {% endif %}
   {% if card.stakes or card.what or card.why or card.syllabus or card.steps or card.week or (card.gain and card.reported != "skipped") %}
   {# D280 (the owner's cleanup B1): the card keeps what to do and the button; the stakes
@@ -123,6 +120,7 @@
   {# D264: the round that mixes the kinds first, then the quiz; every game, and the records, one tap on. #}
   {% if games.mix %}<a href="/p/{{ token }}/play/quiz?kind=mix">{{ lucide('repeat') }}<span>{{ _("Mix") }}</span></a>{% endif %}
   {% if games.quiz %}<a href="/p/{{ token }}/play/quiz">{{ lucide('list-checks') }}<span>{{ _("Quiz") }}</span></a>{% endif %}
+  {% if games.gap %}<a href="/p/{{ token }}/play/gap">{{ lucide('sigma') }}<span>{{ _("Fill the gap") }}</span></a>{% endif %}
   <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("All games") }}</span></a>
 </nav>
 {% endif %}

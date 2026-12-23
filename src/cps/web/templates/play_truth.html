@@ -41,7 +41,7 @@
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
-<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.rounds }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough cards to play yet") }}</b>

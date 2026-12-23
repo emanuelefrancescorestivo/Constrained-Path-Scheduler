@@ -18,6 +18,9 @@ the same commit.
   AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
   Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
   are a switch's tick, which Safari 18 and later give, not checked on a device.
+- Fill the gap (D307) reads formulas written as LaTeX: one written in words, or in a photo, is not played. Its check
+  knows algebra, not mathematics: sin²x + cos²x is not 1 to it, nor is a series its sum; the student can say theirs is
+  the same. A formula wrong on a card is wrong in the game.
 - The student's own calendar (D305) is read every few hours, not at once: a meeting added now is planned around after
   the next read, or after "Read now". The other way, a calendar app reads the plan's feed when it chooses. Tried with
   files written as Google writes them, not with a live account.

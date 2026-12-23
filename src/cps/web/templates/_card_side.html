@@ -5,8 +5,8 @@
    photo for the side, taken or chosen, made smaller on the device before it is sent. Without
    scripts the field, the photo and LaTeX typed by hand all still work. `side` is "front" or
    "back"; `photo` the side's photo's name when the card has one. #}
-{% macro math_keys(target) -%}
-<div class="math-keys" id="{{ target }}-keys" data-math-keys="{{ target }}" hidden>
+{% macro math_keys(target, shown=false) -%}
+<div class="math-keys" id="{{ target }}-keys" data-math-keys="{{ target }}"{% if not shown %} hidden{% endif %}>
   {%- for label, snippet in [("$ $", "$|$"), ("x²", "^{|}"), ("xₙ", "_{|}"), ("a⁄b", "\\frac{|}{}"), ("√", "\\sqrt{|}"), ("∑", "\\sum_{i=1}^{n} |"), ("∫", "\\int_{|}^{} "), ("lim", "\\lim_{x \\to |} "), ("∞", "\\infty "), ("→", "\\to "), ("≤", "\\le "), ("≥", "\\ge "), ("≠", "\\neq "), ("≈", "\\approx "), ("±", "\\pm "), ("·", "\\cdot "), ("×", "\\times "), ("α", "\\alpha "), ("β", "\\beta "), ("λ", "\\lambda "), ("μ", "\\mu "), ("π", "\\pi "), ("σ", "\\sigma "), ("θ", "\\theta "), ("Δ", "\\Delta "), ("∂", "\\partial "), ("∈", "\\in "), ("ℝ", "\\mathbb{R} "), ("v⃗", "\\vec{|}")] %}
   <button type="button" class="math-key" data-insert="{{ snippet }}" aria-label="{{ _('Insert {what}', what=snippet.replace('|', '').strip()) }}">{{ label }}</button>
   {%- endfor %}

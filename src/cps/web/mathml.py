@@ -24,6 +24,10 @@ from __future__ import annotations
 import re
 from html import escape
 
+from cps import service
+
+segments = service.formula_segments  # where the mathematics is in a text (`cps.formulas`)
+
 # Letters as LaTeX's fonts set them: blackboard bold, script.
 _DOUBLE = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ", strict=True))
 _SCRIPT = dict(zip("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵", strict=True))
@@ -117,6 +121,9 @@ _TOKEN = re.compile(
 )
 # Characters set as identifiers rather than operators when met bare.
 _LETTERISH = re.compile(r"[A-Za-zα-ωΑ-Ωϵϑϕϖϱς∞∂∇ℏℓℵ∅ℝℕℤℚℂℙℍ𝔼]")
+
+# What makes a row taller than its letters.
+_TALL = frozenset(f"\\{n}" for n in (*_BIG, *_INTEGRALS, "frac", "dfrac", "tfrac", "cfrac", "binom", "begin"))
 
 
 class Unreadable(ValueError):
@@ -249,7 +256,45 @@ class _Reader:
             return "<mo>−</mo>", ""
         if token == "&":
             raise Unreadable("a column outside a table")
+        if token == "|":
+            # As LaTeX has it: a letter's size, no room of its own. MathML gave the second bar of |q| the
+            # room of an infix sign (AUDIT 214).
+            return '<mo stretchy="false" lspace="0" rspace="0">|</mo>', ""
+        if token in ("(", "[", ")", "]"):
+            # LaTeX's bare brackets keep a letter's size. MathML's grow to the row's height, so f(x)
+            # beside an integral or a fraction had brackets as tall as they are (AUDIT 214).
+            still = self._keeps_size(token)
+            return f'<mo stretchy="false">{token}</mo>' if still else f"<mo>{token}</mo>", ""
         return f"<mo>{escape(token)}</mo>", ""
+
+    def _keeps_size(self, bracket: str) -> bool:
+        """Whether a bare bracket, just taken, is to keep its size: something tall stands beside it in
+        its row, and nothing tall is inside it (a fraction typed between bare brackets still has them
+        as tall as itself, unless the closing one carries an exponent, which would not grow)."""
+        opens = bracket in "(["
+        step, mate = (1, {"(": ")", "[": "]"}[bracket]) if opens else (-1, {")": "(", "]": "["}[bracket])
+        here = self.at - 1
+        depth, end = 0, here
+        for i in range(here, len(self.tokens) if opens else -1, step):
+            depth += {bracket: 1, mate: -1}.get(self.tokens[i], 0)
+            if depth == 0:
+                end = i
+                break
+        first, last = min(here, end), max(here, end)
+        after = next((t for t in self.tokens[last + 1 :] if not t.isspace()), "")
+        inside = any(t in _TALL for t in self.tokens[first:last])
+        if inside and after not in ("^", "_"):
+            return False
+        # Its row: the group around it.
+        left, depth = first, 0
+        while left > 0 and depth >= 0:
+            left -= 1
+            depth += {"}": 1, "{": -1}.get(self.tokens[left], 0)
+        right, depth = last, 0
+        while right < len(self.tokens) - 1 and depth >= 0:
+            right += 1
+            depth += {"{": 1, "}": -1}.get(self.tokens[right], 0)
+        return any(t in _TALL for t in self.tokens[left : right + 1])
 
     def command(self, token: str) -> tuple[str, str]:
         name = token[1:]
@@ -305,6 +350,8 @@ class _Reader:
             return (f'<mo stretchy="false">{escape(sign)}</mo>' if sign else ""), ""
         if name == "begin":
             return self.environment(self.raw_group().strip()), ""
+        if token == service.FORMULA_GAP:  # the gap a game leaves in a formula, to be filled (D307)
+            return '<mrow class="gap"><mo>?</mo></mrow>', ""
         if name in _SPACES:
             return f'<mspace width="{_SPACES[name]}"></mspace>', ""
         if name in ("!", "displaystyle", "textstyle", "limits", "nolimits", "\\", "label", "nonumber"):
@@ -367,90 +414,3 @@ def to_mathml(latex: str, display: bool = False) -> str:
         raise Unreadable("left over")
     mode = ' display="block"' if display else ""
     return f"<math{mode}>{body}</math>"
-
-
-# What is mathematics in a card's text.
-_DELIMITED = re.compile(r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|\\\((.+?)\\\)|\$([^$\n]{1,400}?)\$", re.S)
-_MARK = re.compile(r"[\\^_]")
-# A run of signs around marks: commands with their groups, scripts, letters alone, digits, signs.
-_RUN_TOKEN = re.compile(
-    r"\\begin\{(\w+\*?)\}.*?\\end\{\1\}"  # an environment, whole
-    # a command and its groups
-    r"|\\[A-Za-z]+\*?(?:\[[^\]\n]{0,20}\])?(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*"
-    r"|[\^_](?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|\\[A-Za-z]+|.)"  # a script
-    r"|\\[^A-Za-z]"  # \, \{ and the like
-    r"|\{(?:[^{}]|\{[^{}]*\})*\}"  # a group
-    r"|(?<![A-Za-z])(?:d[xyzt]|[A-Za-z])(?![A-Za-z])"  # a letter alone, or an integral's dx
-    r"|[0-9]+(?:[.,][0-9]+)?"
-    r"|[ \t]+"
-    r"|[=+\-−*/<>|()\[\]:,.'′″!≤≥≠≈≡∈∉⊂⊆⊃⊇∪∩→←↦⇒⇔×·∘∑∏∫∞∂∇±∓αβγδεϵζηθϑικλμνξπρσςτυφϕχψωΓΔΘΛΞΠΣΦΨΩℝℕℤℚℂ]",
-    re.S,
-)
-
-
-def _runs(text: str) -> list[tuple[str, bool]]:
-    """The text cut into prose and runs of mathematics (each holding a mark of LaTeX)."""
-    out: list[tuple[str, bool]] = []
-    at, n = 0, len(text)
-    prose_from = 0
-    while at < n:
-        m = _RUN_TOKEN.match(text, at)
-        # A run never begins inside a word: "snake_case" is not a subscript.
-        if not m or (at > 0 and text[at - 1].isalnum() and m.group(0)[:1] in "^_{"):
-            at += 1
-            continue
-        # Extend a run over consecutive tokens.
-        start, end, marked = at, at, False
-        while True:
-            m = _RUN_TOKEN.match(text, end)
-            if not m or m.end() == end:
-                break
-            if _MARK.search(m.group(0)):
-                marked = True
-            end = m.end()
-        if marked:
-            # Trim spaces and a sentence's punctuation off the run's ends.
-            s, e = start, end
-            while s < e and text[s] in " \t,.;:":
-                s += 1
-            while e > s and text[e - 1] in " \t,.;:" and text[e - 2 : e - 1] != "\\":
-                e -= 1
-            if s > prose_from:
-                out.append((text[prose_from:s], False))
-            out.append((text[s:e], True))
-            prose_from = e
-        at = max(end, at + 1)
-    if prose_from < n:
-        out.append((text[prose_from:], False))
-    return out
-
-
-def segments(text: str) -> list[tuple[str, str]]:
-    """The text as ("prose", words), ("inline", latex) and ("block", latex) parts."""
-    parts: list[tuple[str, str]] = []
-    at = 0
-    for m in _DELIMITED.finditer(text):
-        body = next(g for g in m.groups() if g is not None)
-        dollar = m.group(4) is not None
-        if (
-            dollar
-            and not _MARK.search(body)
-            and not re.search(r"[=+<>]", body)
-            and (body[:1].isspace() or body[-1:].isspace())
-        ):
-            continue  # "$5 and $10" is money
-        if m.start() > at:
-            parts.extend(_undelimited(text[at : m.start()]))
-        parts.append(("block" if m.group(1) is not None or m.group(2) is not None else "inline", body))
-        at = m.end()
-    if at < len(text):
-        parts.extend(_undelimited(text[at:]))
-    # A formula alone on a card is set apart.
-    content = [p for p in parts if not (p[0] == "prose" and not p[1].strip())]
-    if len(content) == 1 and content[0][0] == "inline":
-        parts = [("block", content[0][1])]
-    return parts
-
-
-def _undelimited(text: str) -> list[tuple[str, str]]:
-    return [("inline" if maths else "prose", part) for part, maths in _runs(text)]

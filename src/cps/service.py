@@ -42,6 +42,7 @@ import contextlib
 import functools
 import hashlib
 import html as _html
+import itertools
 import json
 import math
 import os
@@ -72,6 +73,7 @@ from . import coursepages as _coursepages
 from . import crests as _crests
 from . import daylight as _daylight
 from . import focussounds as _focussounds
+from . import formulas as _formulas
 from . import i18n as _i18n
 from . import inbox as _inbox
 from . import insights as _insights
@@ -6423,6 +6425,8 @@ def _session_card(
         "why": s.rationale,
         "reported": outcomes.get(sid),
         "started": start <= now,
+        "ended": end <= now,
+        "task": s.kind == "task",
         "pinned": s.pinned,
         "color": (colours or {}).get(s.subject.casefold()),
         # What the syllabus says the week's lectures were about (D81), and where the
@@ -6521,7 +6525,8 @@ def _rank_change(gain: Mapping, after: float) -> dict | None:
     # A new metal is the one moment celebrated (D30): a division or a first rank is said
     # without confetti, so the one D125 keeps for a recall against the odds stays rare.
     new_tier = change == "up" and before is not None and before.tier != now_rank.tier
-    return {**(rank_words(now_rank) or {}), "change": change, "days": round(after), "new_tier": new_tier}
+    # Whole days it holds, never rounded up: 9.6 days read "holds 10 days. Silver I at 10 days" (AUDIT 213).
+    return {**(rank_words(now_rank) or {}), "change": change, "days": int(after), "new_tier": new_tier}
 
 
 def _stakes(gain: Mapping | None, answer: str | None, day: date) -> dict | None:
@@ -14903,6 +14908,9 @@ def _finish_scored(
     new_best = before is None or right > before[0] or (right == before[0] and seconds < before[1])
     if new_best:
         entry["right"], entry["time"] = right, round(seconds, 1)
+        entry.pop("of", None)
+        if rounds != TRUTH_ROUNDS:
+            entry["of"] = rounds  # a round of few questions is shorter than ten (AUDIT 217)
     entry["played"] = int(entry.get("played", 0)) + 1
     truth[key] = entry
     games[game] = truth
@@ -14911,7 +14919,7 @@ def _finish_scored(
         "right": right,
         "rounds": rounds,
         "time": round(seconds, 1),
-        "best": {"right": entry["right"], "time": entry["time"]},
+        "best": {k: entry[k] for k in ("right", "time", "of") if k in entry},
         "new_best": new_best,
         "played": entry["played"],
     }
@@ -14951,29 +14959,10 @@ def quiz_view(
     rng = random.Random(secrets.randbits(64))
     every_written = list(written.get(chosen, []))
     every_card = list(playable.get(chosen, [])) if len(playable.get(chosen, [])) >= QUIZ_OPTIONS else []
-    # D292 (the owner: "choose to train on everything or the subtopics only"): a week of the course, among
-    # those with QUIZ_LEAST questions or cards at least; the wrong answers still come from the whole course.
-    # A week is offered only when it narrows the round: one week holding everything offers nothing.
     count: Counter[str] = Counter(str(q.get("week") or "") for q in every_written)
     count.update(c.week or "" for c in every_card)
-    total = sum(count.values())
-    narrow = sorted(w for w in count if w and QUIZ_LEAST <= count[w] < total)
-    names = (
-        {
-            o["value"]: o["label"]
-            for o in _week_choice(subscription, chosen, now or datetime.now(UTC), "")["weeks"]
-        }
-        if narrow
-        else {}
-    )
-    weeks = [
-        {
-            "value": w,
-            "label": names.get(w) or _("Week of {day}", day=format_date(date.fromisoformat(w), "day_short")),
-        }
-        for w in narrow
-    ]
-    week = week if week in narrow else ""
+    weeks = _game_weeks(subscription, chosen, count, now)
+    week = week if week in {w["value"] for w in weeks} else ""
     rounds = _quiz_rounds(
         [q for q in every_written if not week or q.get("week") == week],
         [c for c in every_card if not week or c.week == week],
@@ -14999,6 +14988,28 @@ def quiz_view(
         "best": best if best and "right" in best else None,
         "least": QUIZ_OPTIONS,
     }
+
+
+def _game_weeks(
+    subscription: Subscription, course: str, count: Mapping[str, int], now: datetime | None
+) -> list[dict]:
+    """D292 (the owner: "choose to train on everything or the subtopics only"): the weeks of a course a
+    round can be of, those with QUIZ_LEAST questions or cards at least; the wrong answers still come from
+    the whole course. A week is offered only when it narrows the round: one week holding everything
+    offers nothing. `count` is how many each week has, "" for those of none."""
+    total = sum(count.values())
+    narrow = sorted(w for w in count if w and QUIZ_LEAST <= count[w] < total)
+    if not narrow:
+        return []
+    choice = _week_choice(subscription, course, now or datetime.now(UTC), "")["weeks"]
+    names = {o["value"]: o["label"] for o in choice}
+    return [
+        {
+            "value": w,
+            "label": names.get(w) or _("Week of {day}", day=format_date(date.fromisoformat(w), "day_short")),
+        }
+        for w in narrow
+    ]
 
 
 QUIZ_LEAST = 4  # D271: the model's questions of a course that make a round on their own
@@ -15152,12 +15163,132 @@ def _week_questions(store: str | os.PathLike, subscription: Subscription, course
     return out
 
 
+# What the pages draw a card's formulas from (`web/mathml.py`, which imports the service alone).
+formula_segments = _formulas.segments
+FORMULA_GAP = _formulas.GAP
+
+# D307, the owner's idea: a formula with a gap, to fill by choosing among four pieces or by typing the
+# one that is missing with the flashcards' keys (D291). Made from the cards that hold a formula, their
+# own or the class's, by rules (`cps.formulas`): no call, and nothing asked that no card says.
+GAP_TEXT_MOST = 240  # characters of the side shown, so that a round fits a phone
+_MATHS_MARK = re.compile(r"[\\^_$]")  # what every formula of a card has
+GAP_WHOLE_MOST = 12  # signs of a formula that a sentence can lose whole
+
+
+def _gap_of(card: flashcards.Card, rng: random.Random) -> dict | None:
+    """One gap in a card's formula: the side that holds it with a piece left out, the other side as the
+    question. None for a card without a formula that can be read and still says something without a piece."""
+    if card.has_photo or not _MATHS_MARK.search(card.front + card.back):
+        return None
+    for text, prompt in ((card.back, card.front), (card.front, card.back)):
+        if not text.strip() or len(text) > GAP_TEXT_MOST:
+            continue
+        parts = _formulas.segments(text)
+        places = [i for i, (kind, _body) in enumerate(parts) if kind != "prose"]
+        # The longest formula of the card most often: it has the most to ask.
+        places.sort(key=lambda i: -len(parts[i][1]) * rng.uniform(0.5, 1))
+        for i in places:
+            formula = parts[i][1].strip()
+            if formula and formula in prompt:
+                continue  # the question already says it
+            found = _formulas.gaps(formula)
+            words = sum(len(re.findall(r"[^\W\d_]{2,}", body)) for kind, body in parts if kind == "prose")
+            gap = _formulas.pick(found, rng)
+            if gap and words >= 3 and len(formula) <= 60 and rng.random() < 0.35:
+                size = len(re.sub(r"\\[A-Za-z]+", "x", re.sub(r"[\s{}]", "", formula)))
+                if size <= GAP_WHOLE_MOST:
+                    gap = _formulas.Gap("whole", formula, _formulas.GAP)
+            if gap is None:
+                continue
+            return {"prompt": prompt, "gap": gap, "formula": formula, "parts": parts, "place": i}
+    return None
+
+
+def _gap_round(made: dict, others: list[str], rng: random.Random) -> dict | None:
+    """The round of a card's gap: the side with the piece left out, and four pieces to choose from.
+    Should too few wrong ones come for a piece, another piece of the formula is asked."""
+    best: tuple[_formulas.Gap, list[str]] | None = None
+    rest = list(_formulas.gaps(made["formula"]))
+    rng.shuffle(rest)
+    for gap in [made["gap"], *rest]:
+        wrong = _formulas.near_misses(gap, made["formula"], others, rng, QUIZ_OPTIONS - 1)
+        if best is None or len(wrong) > len(best[1]):
+            best = (gap, wrong)
+        if len(wrong) == QUIZ_OPTIONS - 1:
+            break
+    if best is None or len(best[1]) < 2:
+        return None  # no choice worth the name
+    gap, wrong = best
+    options = [{"text": f"${gap.piece}$", "right": True}]
+    options += [{"text": f"${text}$", "right": False} for text in wrong]
+    rng.shuffle(options)
+    shown = "".join(
+        body if kind == "prose" else f"${gap.shown if i == made['place'] else body}$"
+        for i, (kind, body) in enumerate(made["parts"])
+    )
+    return {"prompt": made["prompt"], "shown": shown, "piece": gap.piece, "options": options}
+
+
+def gap_view(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    now: datetime | None = None,
+    course: str = "",
+    week: str = "",
+) -> dict:
+    """A round of Fill the gap (D307): the courses with enough formulas, the one chosen, its rounds
+    (those given longest ago first, AUDIT 201), and the best so far."""
+    rng = random.Random(secrets.randbits(64))
+    by_course: dict[str, list[tuple[flashcards.Card, dict]]] = {}
+    for card in flashcards.of(_store(store), subscription.token):
+        made = _gap_of(card, rng)
+        if made:
+            by_course.setdefault(card.course, []).append((card, made))
+    courses = [name for name, found in by_course.items() if len(found) >= QUIZ_LEAST]
+    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
+    chosen = chosen or (courses[0] if courses else "")
+    every = by_course.get(chosen, []) if chosen else []
+    weeks = _game_weeks(subscription, chosen, Counter(card.week or "" for card, _made in every), now)
+    week = week if week in {w["value"] for w in weeks} else ""
+    seen = _games_seen(subscription)
+    line = sorted(
+        ((f"g{card.id}", made) for card, made in every if not week or card.week == week),
+        key=lambda item: (seen.get(item[0]) != "", seen.get(item[0], ""), rng.random()),
+    )
+    rounds: list[dict] = []
+    for key, made in line:
+        if len(rounds) == TRUTH_ROUNDS:
+            break
+        kind = made["gap"].kind
+        others = [m["gap"].piece for _card, m in every if m is not made and m["gap"].kind == kind]
+        if (found := _gap_round(made, others, rng)) is not None:
+            rounds.append({**found, "key": key})
+    best = ((subscription.options.get("games") or {}).get("gap") or {}).get(course_key(chosen or "-"))
+    return {
+        "course": chosen,
+        "courses": courses,
+        "weeks": weeks,
+        "week": week,
+        "rounds": rounds,
+        "count": len(rounds),
+        "ready": len(rounds) >= QUIZ_LEAST,
+        "best": best if best and "right" in best else None,
+        "least": QUIZ_LEAST,
+    }
+
+
+def gap_answer(piece: str, text: str) -> dict:
+    """Whether what was typed fills the gap (D307): the same piece, however it is written."""
+    said = _formulas.typed(text[:200])
+    return {"right": bool(said) and _formulas.same(said, piece[:400]), "latex": said}
+
+
 def finish_quiz(
     subscription: Subscription, kind: str, course: str, right: int, rounds: int, seconds: float
 ) -> tuple[Subscription, dict]:
     """A round of Quiz or Mix played (D264), kept as the course's best when it has more right, or as
     many in less time. D271: a round of the model's questions alone may be shorter than ten."""
-    if kind not in QUIZ_KINDS:
+    if kind not in (*QUIZ_KINDS, "gap"):
         raise InvalidInput(_("this round could not be counted"))
     return _finish_scored(subscription, kind, course, right, rounds, seconds, least=QUIZ_LEAST)
 
@@ -15182,7 +15313,22 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
 
     match, truth = bests("match", MATCH_LEAST), bests("truth", TRUTH_LEAST)
     quiz, mix = bests("quiz", QUIZ_OPTIONS), bests("mix", QUIZ_OPTIONS)
-    return {"match": match, "truth": truth, "quiz": quiz, "mix": mix, "any": bool(match or truth or quiz)}
+    # D307: the courses whose cards hold enough formulas; counted no further, as Today asks this too.
+    rng = random.Random(0)
+    scores = kept.get("gap") or {}
+    gap = [
+        {"course": name, **(scores.get(course_key(name)) or {})}
+        for name, cs in sorted(by_course.items(), key=lambda kv: kv[0].casefold())
+        if len(list(itertools.islice((c for c in cs if _gap_of(c, rng)), QUIZ_LEAST))) == QUIZ_LEAST
+    ]
+    return {
+        "match": match,
+        "truth": truth,
+        "quiz": quiz,
+        "mix": mix,
+        "gap": gap,
+        "any": bool(match or truth or quiz or gap),
+    }
 
 
 def cards_view(

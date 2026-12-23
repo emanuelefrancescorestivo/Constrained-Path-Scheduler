@@ -31,6 +31,8 @@
   {% endif %}
   {% if tab != 'today' %}
   <section class="board" aria-label="{{ _('Calendar') }}" data-tour="calendar">
+    {# D306: the answers' neurons, for the session's sheet (calendar.js). #}
+    <template id="nrn-art">{% for value in ("forgot", "some", "most", "all", "struggled", "done") %}<i data-value="{{ value }}">{{ neuron(value) }}</i>{% endfor %}</template>
     {% if setup %}
     {# Drawing a week by hand, when there is no timetable file (D32) #}
     <div class="setup-head">

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_banked.html" import banked %}
+{% from "_outcomes.html" import outcomes, fired %}
 {% from "_mascot.html" import mascot %}
 {% block title %}{{ card.title }} · {{ APP }}{% endblock %}
 {% block main %}
@@ -19,26 +20,34 @@
     {% if not c.reported %}
     <form method="post" action="/p/{{ token }}/focus/start" class="sess-start">
       <input type="hidden" name="sid" value="{{ c.id }}">
-      <button class="btn btn-primary btn-lg btn-block">{{ lucide('play') }} {{ _("Start focus") }}</button>
+      <button class="btn {% if c.ended %}btn-sm{% else %}btn-primary btn-lg btn-block{% endif %}">{{ lucide('play') }} {{ _("Start focus") }}</button>
     </form>
     {% endif %}
   </header>
 
+  {# D306: the question on the night sky, each answer a neuron lit as much as was recalled;
+     answered, the neuron sends its spark to the day the memory reaches. #}
+  {% macro ask() %}
+    <p class="nrn-ask">{% if c.self_test %}{{ _("How much could you recall, without your notes?") }}{% else %}{{ _("How did it go?") }}{% endif %}</p>
+    {{ outcomes(token, c, stay=true) }}
+  {% endmacro %}
   {% macro report() %}
   <section class="card sess-card sess-report" id="report">
-    <h2>{{ _("How did it go?") }}</h2>
-    {% if c.self_test %}<p class="label recall-ask">{{ _("How much could you recall, without your notes?") }}</p>{% if not c.reported %}<p class="hint recall-hint">{{ _("Answer first: the model's forecast shows after.") }}</p>{% endif %}{% endif %}
-    <form method="post" action="/s/{{ token }}/{{ c.id }}" class="outcomes{% if c.self_test %} recall{% endif %}" data-report{% if c.self_test %} data-recall{% endif %}>
-      {% for value, word in (recall_words if c.self_test else outcome_words).items() %}
-      <button class="btn" name="outcome" value="{{ value }}"{% if c.reported == value %} aria-pressed="true"{% endif %}>{{ _(word) }}</button>
-      {% endfor %}
-    </form>
-    <p class="hint">{{ _h("<strong>Hard</strong> on a self-test means you could not recall much: it comes back sooner. On deadline work, it means it needs more time: one more session is planned.") }}</p>
+    <h2 class="visually-hidden">{{ _("How did it go?") }}</h2>
+    {% if not c.reported %}
+    <div class="night">
+      {{ ask() }}
+    </div>
+    {% if c.self_test %}<p class="hint">{{ _("Answer first: the model's forecast shows after.") }}</p>{% elif c.task %}<p class="hint">{{ _h("<strong>Hard</strong> means it needs more time: one more session is planned.") }}</p>{% endif %}
+    {% else %}
+    {% if c.memory %}{{ fired(c.memory, c, just) }}{{ banked(c.memory, c) }}
+    {% else %}<p class="nrn-kept">{{ neuron(c.reported if c.reported != "skipped" else 0) }}<span><b>{{ _(recall_words.get(c.reported) or outcome_words[c.reported]) }}</b><small>{% if c.reported == "struggled" and c.task %}{{ _("One more session is planned for it.") }}{% else %}{{ _("The plan has adjusted.") }}{% endif %}</small></span></p>{% endif %}
+    <details class="nrn-again"><summary>{{ _("Change the answer") }}</summary><div class="night">{{ ask() }}</div></details>
+    {% endif %}
   </section>
   {% endmacro %}
 
-  {% if c.started and not c.reported %}{{ report() }}{% endif %}
-  {% if c.memory %}<section class="card sess-card">{{ banked(c.memory, c) }}</section>{% endif %}
+  {% if c.started %}{{ report() }}{% endif %}
 
   {% if c.gain and c.reported != "skipped" %}{% set g = c.gain %}
   <section class="card sess-card sess-why">
@@ -89,7 +98,6 @@
   </section>
   {% endif %}
 
-  {% if c.started and c.reported %}{{ report() }}{% endif %}
   {% if not c.started %}<p class="hint">{{ _("You can report this session once it has started.") }}</p>{% endif %}
 </article>
 <p><a href="/p/{{ token }}">{{ _("Back to your plan") }}</a></p>

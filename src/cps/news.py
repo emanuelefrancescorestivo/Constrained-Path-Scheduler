@@ -168,6 +168,24 @@ ENTRIES: tuple[Entry, ...] = (
         "/connections#cx-calendar",
         "Link your calendar",
     ),
+    Entry(
+        16,
+        date(2026, 12, 23),
+        "Answers that light up",
+        "Say how a self-test went and a neuron fires as much as you recalled, then sends its spark to the "
+        "day your memory reaches.",
+        "/week",
+        "Open the calendar",
+    ),
+    Entry(
+        17,
+        date(2026, 12, 23),
+        "A game for formulas",
+        "A formula from your cards with a piece missing: choose it among four, or type it with the formula "
+        "keys, written your way.",
+        "/play/gap",
+        "Fill the gap",
+    ),
 )
 
 

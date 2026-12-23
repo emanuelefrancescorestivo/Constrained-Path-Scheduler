@@ -63,7 +63,7 @@ from starlette.datastructures import UploadFile
 
 from cps import service
 
-from . import assets, charts, covers, forms, icon, icons, mathml, recapcards, sharecards, sky
+from . import assets, charts, covers, firing, forms, icon, icons, mathml, recapcards, sharecards, sky
 from .limits import Limiter
 
 HERE = Path(__file__).parent
@@ -436,6 +436,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["familiarity"] = FAMILIARITY
     # Lucide's icons, drawn inline (D139): `lucide(name)`, and each picture's icon.
     templates.env.globals["lucide"] = icons.icon
+    templates.env.globals["neuron"] = firing.neuron  # an answer lit as much as was recalled (D306)
     templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
     templates.env.globals["other_course"] = forms.OTHER_COURSE  # the sheet's "Other…" (D159)
     templates.env.globals["task_choices"] = service.task_choices  # a task's repetition and reminder (D304)
@@ -4958,8 +4959,40 @@ def create_app(config: Config | None = None) -> FastAPI:
             store, subscription, now, course=course[:200], kind=kind[:10], week=week[:10]
         )
         keys = [r.get("key", "") for r in view["rounds"]]  # AUDIT 201: the next rounds give the others first
-        service.update_subscription(store, token, lambda current: service.games_served(current, keys, now))
+        # Which ones were given is a convenience: a plan changing meanwhile (another device on the same
+        # page) must not cost the round (AUDIT 216).
+        with contextlib.suppress(service.Conflict):
+            service.update_subscription(
+                store, token, lambda current: service.games_served(current, keys, now)
+            )
         return page(request, "play_quiz.html", token=token, view=view, tab="courses")
+
+    @app.get("/p/{token}/play/gap", response_class=HTMLResponse)
+    def play_gap(request: Request, token: str, course: str = "", week: str = "") -> HTMLResponse:
+        """D307: Fill the gap, a formula of the course's cards with a piece left out."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        now = config.clock()
+        view = service.gap_view(store, subscription, now, course=course[:200], week=week[:10])
+        keys = [r["key"] for r in view["rounds"]]  # AUDIT 201, as Quiz
+        # Which ones were given is a convenience: a plan changing meanwhile (another device on the same
+        # page) must not cost the round (AUDIT 216).
+        with contextlib.suppress(service.Conflict):
+            service.update_subscription(
+                store, token, lambda current: service.games_served(current, keys, now)
+            )
+        return page(request, "play_gap.html", token=token, view=view, tab="courses")
+
+    @app.post("/p/{token}/play/gap/check")
+    async def play_gap_check(request: Request, token: str) -> Response:
+        """D307: whether what was typed is the missing piece, and how it reads typeset; JSON, for the
+        page's script. Nothing is kept."""
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        form = await request.form(max_files=0, max_fields=2)
+        said = service.gap_answer(str(form.get("piece") or ""), str(form.get("text") or ""))
+        return JSONResponse({"right": said["right"], "html": str(_maths_inline(f"${said['latex']}$"))})
 
     @app.post("/p/{token}/play/quiz")
     async def play_quiz_done(request: Request, token: str) -> Response:
@@ -7743,7 +7776,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 ),
                 token=token,
             )
-        return page(request, "session.html", token=token, card=card)
+        return page(request, "session.html", token=token, card=card, just="fired" in request.query_params)
 
     @app.post("/s/{token}/{sid}", response_class=HTMLResponse)
     async def report(request: Request, token: str, sid: str) -> Response:
@@ -7771,6 +7804,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         if done is None:
             return missing(request)
         service.log_event(store, token, "report", outcome)
+        if form.get("stay"):  # answered on the session's page: what it did shows there (D306)
+            return RedirectResponse(f"/s/{token}/{quote(sid, safe='')}?fired=1#report", 303)
         return RedirectResponse(f"/p/{token}?reported={outcome}", 303)
 
     @app.get("/p/{token}/delete", response_class=HTMLResponse)

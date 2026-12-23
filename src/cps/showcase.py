@@ -261,6 +261,13 @@ CARDS_ANALYSIS = (
     ("ε-δ definition of a limit", "For every ε > 0 there is δ > 0 with 0 < |x − a| < δ ⇒ |f(x) − L| < ε."),
     ("When does Σ 1/n^α converge?", "When α > 1."),
     ("Ratio test", "If |u(n+1)/u(n)| → ℓ < 1 the series converges; if ℓ > 1 it diverges."),
+    # D307: formulas, for the game that leaves a piece of one out.
+    ("Taylor's formula at 0, to order two", r"$f(x) = f(0) + f'(0)x + \frac{f''(0)}{2}x^2 + o(x^2)$"),
+    ("Integration by parts", r"$\int_a^b u'v\,dx = [uv]_a^b - \int_a^b uv'\,dx$"),
+    ("Derivative of a quotient", r"$\left(\frac{u}{v}\right)' = \frac{u'v - uv'}{v^2}$"),
+    ("Sum of a geometric series", r"When $|q| < 1$, $\sum_{n=0}^{\infty} q^n = \frac{1}{1-q}$"),
+    ("Length of a graph", r"$L = \int_a^b \sqrt{1 + f'(x)^2}\,dx$"),
+    ("Cauchy-Schwarz inequality", r"$|\langle x, y\rangle| \le \|x\|\,\|y\|$"),
 )
 
 

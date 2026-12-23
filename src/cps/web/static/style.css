@@ -484,7 +484,6 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
 .card.list a.grow small { color: var(--muted); }
 @media (hover: hover) { .card.list a.grow:hover b { color: var(--accent-ink); } }
 .card > .list { margin: -4px 0; }
-.mini-outcomes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 6px; }
 .stat { background: var(--surface); border-radius: var(--radius); padding: 11px 14px; }
 .stat b { display: block; font-size: 1.45rem; letter-spacing: -0.03em; font-weight: 700; }
@@ -574,13 +573,6 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
 .session-card .what { margin-top: 8px; line-height: 1.45; }
 .session-card .why { font-size: 0.85rem; color: var(--muted); }
 .session-card .badge { margin-top: 6px; }
-.outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-/* A self-test's answer: how much was recalled, then Skipped on its own line (D25) */
-.outcomes.recall { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-/* AUDIT 135: four answers did not fit a phone in Italian ("La maggior parte"); the row was wider than
-   the screen and pushed the tab bar below it. Two by two on a narrow screen, never wider than the card. */
-@media (max-width: 520px) { .outcomes.recall { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.outcomes.recall button[value="skipped"] { grid-column: 1 / -1; background: transparent; }
 .recall-ask { margin: 14px 0 -4px; }
 
 /* -- popovers, sheets, the toast ------------------------------------------------- */
@@ -5097,7 +5089,6 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
   /* Where controls are stacked closer than 44px, more room between the rows, so one
      band does not cover the next: pills, a session's answers, a menu, ticks. */
   .pills { row-gap: 10px; }
-  .mini-outcomes, .outcomes { row-gap: 14px; }
   .scale { row-gap: 10px; }
   .menu-items a, .menu-items button { min-height: 44px; }
   label.check { min-height: 44px; margin-top: 0; }
@@ -6352,7 +6343,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
    under the band, so the widgets below keep their rows of three. */
 @media (min-width: 720px) { .hub > .w-ask { grid-column: 1 / -1; } }
 @media (min-width: 900px) {
-  .w-ask .list .grow { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; align-items: center; }
+  .w-ask .list .grow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, auto); grid-template-rows: auto auto 1fr; column-gap: 24px; align-items: start; }
   .w-ask .list .grow > :not(form) { grid-column: 1; }
   .w-ask .list .grow > form { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
 }
@@ -8194,16 +8185,12 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
    "g" touched the pills. */
 .card > h2.section { margin-bottom: 10px; }
 .you-me > .grow { flex: 1; }
-/* The answers to a session's report fill their columns: on Today they sat at each column's start, "Skipped"
-   alone in the middle under them. */
-.outcomes { width: 100%; box-sizing: border-box; }
 /* The calendar's list: a class's "Can't go?" and "Is it a test?" on one line, the one opened below
    them; the weeks' bar on one line, "Earlier" and "Later" either side of its range. */
 .lecture-form { display: flex; flex-wrap: wrap; column-gap: 16px; align-items: baseline; }
 .lecture-form > details.inline[open] { flex-basis: 100%; order: 1; }
 .site > .board-bar { flex-wrap: nowrap; }
 .site > .board-bar .range { flex: 1 1 0; min-width: 0; text-align: center; }
-.outcomes > .btn { width: 100%; justify-content: center; }
 .plan-past > summary { margin: 0; }
 @media (max-width: 520px) {
   /* Today on a phone at the same 10 px from the screen's edge as every other page (D250), its
@@ -8648,13 +8635,112 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .sess-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--cc) 24%, var(--surface)); font-size: 0.875rem; font-weight: 750; }
 .sess-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .sess-links:empty { display: none; }
-.sess-report .outcomes { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; }
-.sess-report .outcomes .btn { min-height: 48px; }
 @keyframes sess-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes gauge-in { from { stroke-dashoffset: 100; } }
 @keyframes curve-draw { from { stroke-dashoffset: 1; } }
 @media (prefers-reduced-motion: reduce) { .sess-hero, .sess-card, .gauge-fill, .curve-with { animation: none; } }
 :root[data-motion="reduce"] :is(.sess-hero, .sess-card, .gauge-fill, .curve-with) { animation: none; }
+
+/* -- D306: how it went, as a neuron that fires as much as was recalled (web/firing.py, _outcomes.html).
+   On a card its branches are the theme's; on the session's page the question stands on the night sky,
+   where they glow. The answered one sends its spark along the axon to the day the memory reaches. */
+:root {
+  --nrn-off: #bcc6d6; --nrn-on: #0b8f7f; --nrn-tip: #e89a12; --nrn-core: #ffe39a;
+  --night: #0b1230; --night-1: #2a3f8f; --night-2: #5a2f86; --night-ink: #ffffff; --night-soft: #c3cdf0;
+  --night-off: #6675b3; --night-cell: #38457f; --night-on: #6ff0dc; --night-lit: #1fae9a; --night-tip: #ffd35c; --night-core: #fff6d8;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nrn-off: #566176; --nrn-on: #35c4ae; --nrn-tip: #ffd35c; } }
+:root[data-theme="dark"] { --nrn-off: #566176; --nrn-on: #35c4ae; --nrn-tip: #ffd35c; }
+.nrn { display: block; overflow: visible; --off: var(--nrn-off); --cell: var(--nrn-off); --on: var(--nrn-on); --lit: var(--nrn-on); --tip: var(--nrn-tip); --core: var(--nrn-core); }
+.nrn-arm path { fill: none; stroke: var(--off); stroke-width: 2.7; stroke-linecap: round; }
+.nrn-arm .nrn-twig { stroke-width: 1.7; }
+.nrn-arm circle { fill: var(--off); }
+.nrn-arm.on path { stroke: var(--on); }
+.nrn-arm.on circle { fill: var(--tip); }
+.nrn-cell { fill: var(--lit); stroke: var(--lit); stroke-width: 0.8; stroke-linejoin: round; }
+.nrn-0 .nrn-cell { fill: var(--cell); stroke: var(--cell); }
+.nrn-core { fill: var(--core); }
+.nrn-0 .nrn-core { fill: var(--off); }
+
+:is(.outcomes, .mini-outcomes) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; box-sizing: border-box; margin: 10px 0 0; }
+:is(.outcomes, .mini-outcomes)[data-recall] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mini-outcomes { max-width: 420px; }
+.nrn-answer { display: grid; justify-items: center; align-content: start; gap: 4px; margin: 0; padding: 8px 2px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; font-size: 0.875rem; font-weight: 650; line-height: 1.2; text-align: center; cursor: pointer; }
+.nrn-answer .nrn { width: 52px; height: 52px; transition: transform 0.25s var(--ease-out); }
+.mini-outcomes .nrn-answer { font-size: 0.8rem; }
+.mini-outcomes .nrn { width: 38px; height: 38px; }
+@media (hover: hover) { .nrn-answer:hover { background: var(--fill-3); } .nrn-answer:hover .nrn { transform: scale(1.1) rotate(6deg); } }
+.nrn-answer:active .nrn { transform: scale(0.9); }
+.nrn-answer[aria-pressed="true"] { background: var(--accent-soft); }
+.nrn-skip { grid-column: 1 / -1; justify-self: center; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.nrn-skip:hover, .nrn-skip[aria-pressed="true"] { color: var(--text); text-decoration: underline; }
+.mini-outcomes .nrn-skip { padding: 0 2px; }
+.nrn-kept { display: flex; align-items: center; gap: 14px; margin: 0; }
+.nrn-kept .nrn { flex: none; width: 52px; height: 52px; }
+.nrn-kept b, .nrn-kept small { display: block; }
+.nrn-kept small { color: var(--muted); }
+.nrn-again { margin-top: 10px; }
+.nrn-again > summary { color: var(--muted); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.nrn-again .night { margin-top: 10px; }
+
+.night { position: relative; overflow: hidden; border-radius: 16px; padding: 18px 10px 6px; color: var(--night-ink); background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); }
+/* The stars: small discs repeated over the sky, two sizes, still. */
+.night::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.55; background-image: radial-gradient(circle at 22px 30px, var(--night-ink) 0 0.8px, transparent 1.4px), radial-gradient(circle at 96px 74px, var(--night-soft) 0 1px, transparent 1.7px), radial-gradient(circle at 61px 118px, var(--night-ink) 0 0.6px, transparent 1.2px), radial-gradient(circle at 134px 20px, var(--night-tip) 0 0.9px, transparent 1.6px); background-size: 152px 138px; }
+.night > * { position: relative; }
+.night .nrn { --off: var(--night-off); --cell: var(--night-cell); --on: var(--night-on); --lit: var(--night-lit); --tip: var(--night-tip); --core: var(--night-core); }
+.night .nrn-arm.on { filter: drop-shadow(0 0 2.5px var(--night-on)); }
+.night .nrn:not(.nrn-0) .nrn-core { filter: drop-shadow(0 0 3px var(--night-tip)); }
+.night .nrn-6 .nrn-core { filter: drop-shadow(0 0 2px var(--night-tip)) drop-shadow(0 0 7px var(--night-tip)); }
+.sess-report { scroll-margin-top: 72px; }
+.nrn-ask { margin: 0 8px 2px; font-size: 1.1rem; font-weight: 750; line-height: 1.25; }
+.night .nrn-answer { font-size: 0.9rem; }
+.night .nrn-answer .nrn { width: 72px; height: 72px; max-width: 100%; }
+.night .nrn-skip { color: var(--night-soft); }
+.night .nrn-skip:hover, .night .nrn-skip[aria-pressed="true"] { color: var(--night-ink); }
+.night .nrn-answer[aria-pressed="true"] { background: rgb(from var(--night-ink) r g b / 14%); }
+@media (hover: hover) { .night .nrn-answer:hover { background: rgb(from var(--night-ink) r g b / 9%); } }
+.night :focus-visible { outline-color: var(--night-tip); }
+
+.nrn-fired { display: grid; grid-template-columns: 84px minmax(40px, 1fr) 84px; align-items: center; margin: 0 0 14px; padding: 18px 16px 14px; }
+.nrn-fired .nrn { width: 84px; height: 84px; }
+.nrn-fired figcaption { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 16px; margin-top: 6px; }
+.nrn-fired figcaption :is(small, b) { display: block; }
+.nrn-fired figcaption small { color: var(--night-soft); }
+.nrn-fired figcaption b { font-size: 1.25rem; line-height: 1.2; }
+.nrn-until { text-align: right; }
+.nrn-axon { width: calc(100% + 12px); height: 44px; margin: 0 -6px; overflow: visible; }
+.nrn-axon path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.axon-line { stroke: var(--night-on); stroke-width: 2; }
+.axon-sheath { stroke: var(--night-lit); stroke-width: 7; stroke-dasharray: 11 9; stroke-dashoffset: -6; opacity: 0.8; }
+.axon-spark { stroke: var(--night-tip); stroke-width: 5; stroke-dasharray: 5 200; stroke-dashoffset: 6; opacity: 0; filter: drop-shadow(0 0 5px var(--night-tip)); }
+.is-forgot .axon-line { stroke: var(--night-off); }
+.is-forgot .axon-sheath { stroke: var(--night-cell); }
+.is-just .nrn-from .nrn { animation: nrn-fire 0.9s var(--ease-out) both; }
+.is-just .axon-spark { animation: nrn-travel 1s cubic-bezier(0.5, 0, 0.3, 1) 0.55s both; }
+.is-just .nrn-to .nrn { animation: nrn-reach 0.8s var(--ease-out) 1.35s both; }
+.is-just .nrn-until { animation: sess-rise 0.5s var(--ease-out) 1.5s both; }
+.nrn-rain { position: absolute; inset: 0; pointer-events: none; }
+.nrn-rain i { position: absolute; top: -30px; width: 2px; height: 22px; border-radius: 2px; background: linear-gradient(transparent, var(--night-tip)); opacity: 0; animation: nrn-rain 0.9s ease-in both; }
+@keyframes nrn-fire { 0% { transform: scale(0.82); filter: brightness(0.5); } 45% { transform: scale(1.14); filter: brightness(1.7); } 100% { transform: none; filter: none; } }
+@keyframes nrn-travel { 0% { stroke-dashoffset: 6; opacity: 0; } 12%, 85% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes nrn-reach { 0% { transform: scale(0.8); filter: grayscale(1) brightness(0.55); } 50% { transform: scale(1.16); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+@keyframes nrn-rain { 0% { opacity: 0; transform: rotate(14deg) translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(14deg) translateY(240px); } }
+.nrn-rain i:nth-child(1) { left: 6%; animation-delay: 1.5s; }
+.nrn-rain i:nth-child(2) { left: 14%; animation-delay: 1.85s; }
+.nrn-rain i:nth-child(3) { left: 21%; animation-delay: 1.6s; }
+.nrn-rain i:nth-child(4) { left: 29%; animation-delay: 2.1s; }
+.nrn-rain i:nth-child(5) { left: 36%; animation-delay: 1.7s; }
+.nrn-rain i:nth-child(6) { left: 43%; animation-delay: 2.3s; }
+.nrn-rain i:nth-child(7) { left: 50%; animation-delay: 1.55s; }
+.nrn-rain i:nth-child(8) { left: 57%; animation-delay: 1.95s; }
+.nrn-rain i:nth-child(9) { left: 64%; animation-delay: 1.65s; }
+.nrn-rain i:nth-child(10) { left: 71%; animation-delay: 2.2s; }
+.nrn-rain i:nth-child(11) { left: 78%; animation-delay: 1.75s; }
+.nrn-rain i:nth-child(12) { left: 85%; animation-delay: 2.05s; }
+.nrn-rain i:nth-child(13) { left: 92%; animation-delay: 1.6s; }
+.nrn-rain i:nth-child(14) { left: 98%; animation-delay: 1.9s; }
+@media (prefers-reduced-motion: reduce) { .is-just :is(.nrn, .axon-spark, .nrn-until), .nrn-rain i, .nrn-answer .nrn { animation: none; transition: none; } }
+:root[data-motion="reduce"] :is(.is-just .nrn, .is-just .axon-spark, .is-just .nrn-until, .nrn-rain i, .nrn-answer .nrn) { animation: none; transition: none; }
 
 /* -- D299: the study methods' drawings: the notebook's ink over the theme's soft fills and the course
    colours, on a tinted panel at the top of each method's card and page. ----------------------------- */
@@ -8882,3 +8968,22 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .cx-how { margin-top: 8px; }
 .cx-how > summary { color: var(--accent-ink); font-weight: 600; font-size: 0.9rem; cursor: pointer; padding: 6px 0; }
 .cx-how ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem; }
+
+/* -- D307: Fill the gap: the formula large, its gap a box in the accent; what is chosen or typed shows in it. -- */
+.gap-modes:not([hidden]) { display: flex; align-self: start; width: fit-content; gap: 4px; margin: 0 0 10px; padding: 4px; border-radius: 999px; background: var(--fill-3); }
+.gap-modes button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
+.gap-modes [aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow-sm); }
+.gap-card .gap-prompt { font-size: 1.1rem; font-weight: 600; color: var(--muted); }
+.gap-formula { padding: 10px 2px; font-size: clamp(1.45rem, 3.2vw, 1.9rem); line-height: 1.6; overflow-x: auto; }
+.gap { padding: 0.12em 0.34em; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); }
+.is-right .gap { background: var(--ok-soft); color: var(--ok); }
+.is-wrong .gap { background: var(--ok-soft); color: var(--ok); }
+.gap-options .quiz-option { text-align: center; font-size: 1.25rem; }
+.gap-game[data-mode="choose"] .gap-type, .gap-game[data-mode="type"] .gap-options { display: none; }
+.gap-type { display: grid; gap: 8px; margin-top: 8px; }
+.gap-line { display: flex; gap: 8px; }
+.gap-line input { flex: 1; min-width: 0; min-height: 48px; font-size: 1.1rem; }
+.gap-type .math-keys { flex-wrap: wrap; justify-content: center; overflow: visible; }
+.gap-type .math-key:first-child { display: none; } /* "$ $": here everything is mathematics */
+.gap-verdict { margin: 0; font-size: 1.1rem; }
+@media (max-width: 520px) { .gap-options { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .gap-type .math-keys { flex-wrap: nowrap; justify-content: start; overflow-x: auto; } }
