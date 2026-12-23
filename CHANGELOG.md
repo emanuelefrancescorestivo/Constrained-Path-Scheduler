@@ -4,6 +4,13 @@
 
 ### Added
 
+- Spark tells you more: reactions and comments on your posts, follow requests and acceptances, a streak
+  about to end, last week's league, new material from your courses' files, a friend who studied, newcomers
+  from your university, coming back after two days; at most four a day, never at night, each kind a switch
+  in Settings (DECISIONS.md D295).
+- Spark celebrates the end of a focus session: an animation, a buzz and the app's own short tune
+  (DECISIONS.md D296).
+- What's new tells students about the calendar's gestures, the quiz of one week and Spark's notifications.
 - The calendar on a phone works as Google and Apple Calendar do: one bar, a swipe turns a page of days, a tap
   leaves a placeholder and a second tap adds, a held session is dragged, two fingers pinch the hours
   (DECISIONS.md D294).

@@ -235,7 +235,18 @@
   </div>
   </div>
 
-  <form method="post" action="/p/{{ token }}/focus/finish"><button class="btn btn-primary btn-lg focus-finish">{{ _("Finish") }}</button></form>
+  <form method="post" action="/p/{{ token }}/focus/finish" data-finish><button class="btn btn-primary btn-lg focus-finish">{{ _("Finish") }}</button></form>
+  {# D296: Spark's moment when a session ends, shown by the page's script from the tap on Finish
+     (with a tune and a buzz), then the form goes on as before. Without the script, Finish just goes. #}
+  <div class="spark-finish" id="spark-finish" data-words="{{ _('{time} of focus', time='{time}') }}" hidden>
+    <div class="spark-finish-card" role="status">
+      <span class="spark-burst" aria-hidden="true">{% for k in range(12) %}<i></i>{% endfor %}</span>
+      {{ mascot("cheer", "mascot-finish") }}
+      <p class="spark-finish-title">{{ _("Session done!") }}</p>
+      <p class="spark-finish-time" id="spark-finish-time"></p>
+      <p class="spark-finish-say">{{ _("Spark is proud of you: what you studied now is yours.") }}</p>
+    </div>
+  </div>
   <p class="focus-tools" hidden>
     <button type="button" class="btn btn-sm" id="focus-full">{{ _("Full screen") }}</button>
   </p>

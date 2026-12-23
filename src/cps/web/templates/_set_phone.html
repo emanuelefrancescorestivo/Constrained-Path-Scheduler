@@ -37,6 +37,14 @@
   <button type="submit" name="on" value="0" class="btn btn-sm"{% if not reminders.news %} aria-pressed="true"{% endif %}>{{ _("Never") }}</button>
 </form>
 <p class="hint">{{ _("One notification for the newest change, in the two days after it comes, never at night.") }} <a href="/p/{{ token }}/news">{{ _("Everything new") }}</a></p>
+{# D295: what else Spark may tell a phone with reminders on, each kind a switch saved by its tap. #}
+<h3 class="nudge-head" id="nudges">{{ _("Spark also tells you") }}</h3>
+<ul class="list nudge-list">
+  {% for k in reminders.nudges.kinds %}
+  <li><form method="post" action="/p/{{ token }}/nudges"><input type="hidden" name="kind" value="{{ k.kind }}"><input type="hidden" name="on" value="{{ '0' if k.on else '1' }}"><button type="submit" class="nudge-toggle" aria-pressed="{{ 'true' if k.on else 'false' }}"><span class="grow">{{ k.label }}</span><span class="nudge-state">{% if k.on %}{{ _("On") }}{% else %}{{ _("Off") }}{% endif %}</span></button></form></li>
+  {% endfor %}
+</ul>
+<p class="hint">{{ _("At most {n} a day, never between going to bed and getting up. Tap one to turn it on or off.", n=reminders.nudges.cap) }}</p>
 {% if demo %}<p class="hint">{{ _("In this demo the server sleeps when nobody uses it: reminders arrive only while it is awake.") }}</p>{% endif %}
 <h2 class="section" id="app">{{ _("On your phone") }}</h2>
 <p>{{ _("Install it as an app: it gets an icon on your home screen, opens full screen, and shows your plan offline.") }}</p>
