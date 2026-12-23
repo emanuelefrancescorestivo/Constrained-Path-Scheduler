@@ -8786,3 +8786,16 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 /* D301: the people followed, each a tap from an invitation to the group. */
 .group-suggest h2 { margin-top: 0; }
 .group-suggest .glance .grow { flex: 1; }
+
+/* D302: Today's next step in the look's colour, its course's kept on its dot; its icon the student's. */
+.nx.nx-look {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--accent) 12%, var(--glass-solid, var(--surface))) 0%, var(--glass-solid, var(--surface)) 62%);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+}
+.nx-icon { --hue: var(--cc, var(--accent)); }
+.nx-look .nx-icon { --hue: var(--accent); }
+.nx-look .nx-stat { border-left-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.icon-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 4px; }
+.icon-btn { display: inline-grid; padding: 2px; border: 2px solid transparent; border-radius: 12px; background: none; cursor: pointer; }
+.icon-btn[aria-pressed="true"] { border-color: var(--accent); }
+.icon-btn .art { --hue: var(--accent); }

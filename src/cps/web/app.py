@@ -1546,6 +1546,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         shown = service.today_widgets(subscription)
         context: dict[str, Any] = {
             "shown": shown,
+            "next_look": service.next_look(subscription),  # D302: the next step's colour and icon
             "view": service.today_view(subscription, now),
             "progress": service.progress_view(subscription, now, logged=logged),
             "review": service.review_with_ai(
@@ -5594,6 +5595,21 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "palette", f"{part}:{value}")
         return RedirectResponse(f"/p/{token}/settings/look?saved=theme#themes", 303)
 
+    @app.post("/p/{token}/look/next")
+    async def look_next(request: Request, token: str) -> Response:
+        """D302: Today's next step in the look's colour or its course's, and its icon, one tap each."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=3)
+        colour, icon = str(form.get("colour") or "")[:10], str(form.get("icon") or "")[:20]
+        try:
+            service.update_subscription(
+                store, token, lambda current: service.set_next_look(current, colour=colour, icon=icon)
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        return RedirectResponse(f"/p/{token}/settings/look?saved=theme#next-step", 303)
+
     @app.post("/p/{token}/palette/preset")
     async def palette_preset(request: Request, token: str) -> Response:
         """D300: a whole look in one tap."""
@@ -6142,6 +6158,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             tips_on=service.tips_on(subscription),
             why_tip=service.tip_here(subscription, "week", config.clock()) if part == "week" else None,
             palette_choices=service.palette_view(subscription) if part == "look" else None,
+            next_look=service.next_look(subscription) if part == "look" else None,  # D302
             usage=service.usage_answer(store, token),
             **extra,
         )

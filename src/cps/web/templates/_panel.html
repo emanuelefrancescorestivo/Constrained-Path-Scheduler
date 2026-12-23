@@ -30,7 +30,7 @@
    why now fold under it; what is at stake stands beside it. #}
 {% macro nx_session(card, is_now) %}
 <div class="nx-main">
-  <p class="nx-kicker">{{ art("target", "sm") }}<span>{% if is_now %}{{ _("Now") }} · {% endif %}{{ card.kind }} · {{ card.when }}–{{ card.until }}</span></p>
+  <p class="nx-kicker"><span class="art art-sm nx-icon" aria-hidden="true">{{ lucide(next_look.icon) }}</span><span>{% if is_now %}{{ _("Now") }} · {% endif %}{{ card.kind }} · {{ card.when }}–{{ card.until }}</span></p>
   <h2 class="nx-title"><span class="dot" aria-hidden="true"></span>{{ card.title }}</h2>
   {% if card.topic or card.pinned %}<p class="nx-sub">{{ card.topic }}{% if card.pinned %} <span class="badge badge-accent">{{ _("Placed by you") }}</span>{% endif %}</p>{% endif %}
   {% if card.memory %}{% from "_banked.html" import banked %}{{ banked(card.memory, card) }}{% endif %}
@@ -147,17 +147,17 @@
    keeps it on Today (D155: `shown`); what asks for an answer is always drawn. #}
 {% set first = first_day if message == "first" else none %}
 {% if first %}
-<section class="w w-next w-wide nx section next-step {% if first.color is not none %}c{{ first.color }}{% else %}cn{% endif %}" data-tour="next">{{ nx_first(first) }}{{ busy_row() }}</section>
+<section class="w w-next w-wide nx section next-step{% if next_look.colour == 'look' %} nx-look{% endif %} {% if first.color is not none %}c{{ first.color }}{% else %}cn{% endif %}" data-tour="next">{{ nx_first(first) }}{{ busy_row() }}</section>
 {% elif "next" in shown %}
 {% set nx_card = view.now or (view.next[0] if view.next and not view.done else none) %}
-<section class="w w-next w-wide nx section next-step {% if nx_card and nx_card.color is not none %}c{{ nx_card.color }}{% else %}cn{% endif %}" data-tour="next"{% if nx_card %} data-vt="s{{ nx_card.id }}"{% endif %}>
+<section class="w w-next w-wide nx section next-step{% if next_look.colour == 'look' %} nx-look{% endif %} {% if nx_card and nx_card.color is not none %}c{{ nx_card.color }}{% else %}cn{% endif %}" data-tour="next"{% if nx_card %} data-vt="s{{ nx_card.id }}"{% endif %}>
 {% if view.now %}
 {{ nx_session(view.now, true) }}
 {% elif view.done %}
 {# Done for today (D125): every session planned today reported, at least one kept.
    The win is stopping; the next session is named, and nothing asks for more. #}
 <div class="nx-main done-today">
-  <p class="nx-kicker">{{ art("target", "sm") }}<span>{{ _("Done for today") }}</span></p>
+  <p class="nx-kicker"><span class="art art-sm nx-icon" aria-hidden="true">{{ lucide(next_look.icon) }}</span><span>{{ _("Done for today") }}</span></p>
   <p class="nx-title done-line">{{ _n("{n} session kept", "{n} sessions kept", view.done.kept) }}{% if view.done.added %} · {{ _n("+{n} memory day", "+{n} memory days", view.done.added) }}{% endif %}</p>
   <p class="nx-sub">{{ _("That is today's plan. The next session adds more than a second pass tonight would.") }}</p>
   {% if view.next %}<p class="done-next">{{ _("Next: {when}, {what}.", when=view.next[0].when, what=view.next[0].label) }}</p>{% endif %}
@@ -165,7 +165,7 @@
 {% elif view.next %}
 {{ nx_session(view.next[0], false) }}
 {% else %}
-<div class="nx-main"><p class="nx-kicker">{{ art("target", "sm") }}<span>{{ _("Up next") }}</span></p><h2 class="nx-title">{{ _("Nothing planned after now") }}</h2><p class="nx-sub">{{ _("Add a task or an exam to plan for.") }}</p></div>
+<div class="nx-main"><p class="nx-kicker"><span class="art art-sm nx-icon" aria-hidden="true">{{ lucide(next_look.icon) }}</span><span>{{ _("Up next") }}</span></p><h2 class="nx-title">{{ _("Nothing planned after now") }}</h2><p class="nx-sub">{{ _("Add a task or an exam to plan for.") }}</p></div>
 {% endif %}
 {{ busy_row() }}
 </section>

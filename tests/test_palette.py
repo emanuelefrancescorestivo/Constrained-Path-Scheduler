@@ -10,7 +10,7 @@ the page carries it; a flat theme needs no sky.
 from __future__ import annotations
 
 import re
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
 
@@ -214,3 +214,30 @@ def test_the_star_look_is_one_tap_and_draws_its_own_stars(web, tmp_path):
         art = (ROOT / "src" / "cps" / "web" / "static" / "themes" / name).read_text(encoding="utf-8")
         assert art.startswith("<svg") and "<script" not in art and "href" not in art
         assert f'url("themes/{name}")' in CSS
+
+
+def test_today_s_next_step_takes_the_look_s_colour_and_an_icon_of_the_student_s(tmp_path):
+    """D302: the next step in the look's accent by default, its course's colour a choice away and kept on
+    its dot either way; its icon one of `NEXT_ICONS`, chosen in Appearance."""
+    sub = _plan(tmp_path)
+    later = NOW + timedelta(days=3)  # past the first day's band, which has Spark's picture (D106)
+    web = TestClient(
+        create_app(
+            Config(store=tmp_path, clock=lambda: later, background=False, sweep_every=None, remind_every=None)
+        )
+    )
+    assert service.next_look(sub)["colour"] == "look" and service.next_look(sub)["icon"] == "target"
+    today = web.get(f"/p/{sub.token}").text
+    assert "next-step nx-look" in today and today.count('class="art art-sm nx-icon"') == 1
+    assert ".nx.nx-look" in CSS and "var(--accent) 12%" in CSS
+
+    look = unescape(web.get(f"/p/{sub.token}/settings/look").text)
+    assert 'id="next-step"' in look and look.count('class="icon-btn"') == len(service.NEXT_ICONS)
+    web.post(f"/p/{sub.token}/look/next", data={"icon": "flame"})
+    web.post(f"/p/{sub.token}/look/next", data={"colour": "course"})
+    kept = service.next_look(service.load_subscription(tmp_path, sub.token))
+    assert (kept["colour"], kept["icon"]) == ("course", "flame")
+    today = web.get(f"/p/{sub.token}").text
+    assert "nx-look" not in today and "next-step c" in today  # its course's colour, as before D302
+    assert web.post(f"/p/{sub.token}/look/next", data={"icon": "rocket"}).status_code == 400
+    assert web.post(f"/p/{sub.token}/look/next", data={"colour": "pink"}).status_code == 400

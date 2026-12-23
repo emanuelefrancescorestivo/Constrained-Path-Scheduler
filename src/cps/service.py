@@ -10769,6 +10769,49 @@ def set_palette_preset(subscription: Subscription, name: str) -> Subscription:
     return subscription
 
 
+# D302 (the owner, on the Star look: "why is the focus in a green shade though? can we customise the
+# icon too and make this less of a pugno nell'occhio?"): Today's next step took its course's colour and
+# a red target (D171), which a look of the student's own could clash with. It now takes the look's
+# accent, the course's colour kept on its dot, and Appearance lets the student choose the course's
+# colour again and the step's icon among `NEXT_ICONS`. Rejected: dropping the course's colour
+# altogether, which tells the courses apart at a glance for whoever likes it.
+NEXT_COLOURS = ("look", "course")
+NEXT_ICONS: tuple[tuple[str, str], ...] = (
+    ("target", "A target"),
+    ("sparkles", "Sparkles"),
+    ("flame", "A flame"),
+    ("brain", "A brain"),
+    ("book-open", "An open book"),
+    ("graduation-cap", "A graduation cap"),
+    ("lightbulb", "A light bulb"),
+    ("trophy", "A trophy"),
+)
+
+
+def next_look(subscription: Subscription) -> dict:
+    """How Today's next step looks (D302): in the look's colour or its course's, and its icon."""
+    colour, icon = subscription.options.get("next_colour"), subscription.options.get("next_icon")
+    return {
+        "colour": colour if colour in NEXT_COLOURS else "look",
+        "icon": icon if icon in dict(NEXT_ICONS) else "target",
+        "icons": [{"key": key, "name": _(name)} for key, name in NEXT_ICONS],
+    }
+
+
+def set_next_look(subscription: Subscription, *, colour: str = "", icon: str = "") -> Subscription:
+    """Keep the next step's colour or icon (D302); an empty one is left as it was."""
+    options = dict(subscription.options)
+    if colour:
+        if colour not in NEXT_COLOURS:
+            raise InvalidInput(_("choose one of the themes or colours shown"))
+        options["next_colour"] = colour
+    if icon:
+        if icon not in dict(NEXT_ICONS):
+            raise InvalidInput(_("Choose one of the icons shown."))
+        options["next_icon"] = icon
+    return replace(subscription, options=options)
+
+
 def palette_view(subscription: Subscription) -> dict:
     """Appearance's three rows of swatches (D156), each choice with its name and line."""
     now = palette_of(subscription)

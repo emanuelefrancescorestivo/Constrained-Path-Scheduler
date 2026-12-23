@@ -117,14 +117,16 @@ def test_each_switch_shows_its_widgets_picture_and_saves_itself(web, tmp_path):
     assert dict(rows) == pictures
     assert re.search(r'<form method="post" action="/p/[^"]+/today/edit" data-autosave>', page)
     assert 'data-saved role="status" hidden' in page
-    # Today's heads show the same pictures: the next step's band a target (D171), On your
-    # mind the notebook.
+    # Today's heads show the same pictures: the next step's band a target (D171), since D302 the
+    # icon the student chose in Appearance, the target until they do; On your mind the notebook.
     panel = (Path(__file__).resolve().parent.parent / "src/cps/web/templates/_panel.html").read_text(
         encoding="utf-8"
     )
-    assert '<p class="nx-kicker">{{ art("target", "sm") }}' in panel
+    kicker = '<p class="nx-kicker"><span class="art art-sm nx-icon" aria-hidden="true">'
+    assert kicker + "{{ lucide(next_look.icon) }}" in panel
+    assert service.next_look(sub)["icon"] == pictures["next"] == "target"
     assert 'art("summary", "xs") }}<h2 id="mind-title">' in panel
-    for picture in pictures.values():
-        assert f'"{picture}"' in panel, picture
+    for widget, picture in pictures.items():
+        assert widget == "next" or f'"{picture}"' in panel, picture
     ui = (Path(__file__).resolve().parent.parent / "src/cps/web/static/ui.js").read_text(encoding="utf-8")
     assert 'closest("form[data-autosave]")' in ui and 'redirect: "manual"' in ui
