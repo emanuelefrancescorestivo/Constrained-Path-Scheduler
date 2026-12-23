@@ -4,6 +4,9 @@
 
 ### Added
 
+- The calendar on a phone works as Google and Apple Calendar do: one bar, a swipe turns a page of days, a tap
+  leaves a placeholder and a second tap adds, a held session is dragged, two fingers pinch the hours
+  (DECISIONS.md D294).
 - The class's material (a week's summary and quiz, cards from the files, the course's plan) is written in the files'
   language, English when they do not say, whatever the student's language, and made once for every language
   (DECISIONS.md D293).
@@ -196,6 +199,7 @@
 
 ### Fixed
 
+- A session dragged by the calendar's first column is no longer carried into the day before (AUDIT 204).
 - After a wrong answer in Quiz, Mix or True or false, the correction stays until Next, the clock stopped
   meanwhile; it used to go on after a second and a half (AUDIT 203).
 - Over a sky, the top bar no longer stays clear over the text scrolled under it on an iPhone (AUDIT 202).

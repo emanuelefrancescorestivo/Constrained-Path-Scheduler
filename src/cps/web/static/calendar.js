@@ -5,15 +5,33 @@
 //
 // Mouse: drag on empty time to block it, drag a busy time or a study session to
 // move it, pull a busy time's lower edge to resize it, click anything for details.
-// Touch: tap empty time to block it, tap anything for details (moving a session
-// is done there, with a date and a time); a swipe scrolls, on a busy time too:
-// a busy time is moved only once a finger has held it still for a moment (AUDIT 175).
+// Touch, as Google Calendar does (D294): a tap on empty time puts a placeholder there and
+// a tap on the placeholder opens the form, so a tap that only stops a scroll adds nothing;
+// tap anything for details; a swipe scrolls, on a busy time or a session too; a finger
+// held still for a moment lifts a busy time or a session to move it (AUDIT 175); a swipe
+// across turns a page of days on a phone; two fingers pinch the hours taller or shorter.
 
 const SNAP = 15; // minutes
 const narrow = () => window.matchMedia("(max-width: 900px)").matches;
 // Pixels per minute: 54 px an hour; 42 on a phone, where the owner found the day too tall to
-// see (2026-12-11, D250), so that most of a day's classes are on one screen.
-const px = () => (narrow() ? 0.7 : 0.9);
+// see (2026-12-11, D250), so that most of a day's classes are on one screen. D294: times the
+// zoom the viewer pinched (or ctrl+wheel on a laptop), kept on this device.
+const ZOOM_KEY = "cps-cal-zoom";
+const ZOOM_MIN = 0.6;
+const ZOOM_MAX = 2.4;
+const clampZoom = (z) => Math.min(Math.max(z, ZOOM_MIN), ZOOM_MAX);
+function savedZoom() {
+  try {
+    const kept = Number(window.localStorage.getItem(`${ZOOM_KEY}-${narrow() ? "narrow" : "wide"}`));
+    return kept ? clampZoom(kept) : 1;
+  } catch {
+    return 1;
+  }
+}
+let zoom = savedZoom();
+const px = () => (narrow() ? 0.7 : 0.9) * zoom;
+// D294: a tap this soon after the calendar scrolled only stopped the scroll.
+const SCROLL_CALM_MS = 250;
 // The hours' column; narrower on a phone (D250), where its width is taken from the days.
 const gutterWidth = () => (narrow() ? 44 : 52);
 // AUDIT 175: a finger held this long, and this still, on a busy time lifts it; sooner or
@@ -171,8 +189,10 @@ export class Calendar {
     this.view = this.savedView();
     window.matchMedia("(max-width: 900px)").addEventListener("change", () => {
       this.view = this.savedView();
+      zoom = savedZoom();
       this.load();
     });
+    this.scrolledAt = 0;
     let resized = null;
     window.addEventListener("resize", () => {
       clearTimeout(resized);
@@ -468,11 +488,16 @@ export class Calendar {
     body.append(gutter);
 
     const [earliest, latest] = data.window.map((x) => x * 60);
+    // D294: on a phone a swipe turns a page of the days shown, as Google Calendar's does, and
+    // one swipe never runs past more than one; on a laptop the strip still rests on any day (D68).
+    const firstShown = Math.max(days.findIndex((day) => day.date === this.first), 0);
+    const paged = this.strip && narrow();
     this.columns = days.map((day, d) => {
       const column = h("div", {
         class: `cal-col${day.date === data.now.date ? " today" : ""}${day.in_horizon ? " can-add" : ""}`,
         "data-day": String(d),
       });
+      if (paged) column.classList.add((d - firstShown) % this.count === 0 ? "page-start" : "page-in");
       // An hour's line; the half hours' were drawn and never shown (AUDIT.md item 169).
       for (let m = this.top; m < this.bottom; m += 60) {
         const line = h("div", { class: "cal-line" });
@@ -515,7 +540,9 @@ export class Calendar {
 
     // The day names ride along with the columns, held at the top; the hours, at the
     // left (CSS: sticky).
-    const scroll = h("div", { class: `cal-scroll${this.strip ? " days-strip" : ""}` }, head, body);
+    const scroll = h("div", { class: `cal-scroll${this.strip ? " days-strip" : ""}${paged ? " paged" : ""}` }, head, body);
+    scroll.addEventListener("scroll", () => (this.scrolledAt = performance.now()), { passive: true });
+    this.wireZoom(scroll, body);
     const legend = this.legend(boxes);
     // An empty week to draw on says how, until the first class is in (D32).
     const empty = this.setup && !data.activities.length
@@ -526,7 +553,7 @@ export class Calendar {
       : null;
     // D250: a week on a phone is dense: its day names stacked, its titles wrapped, not cut.
     const dense = narrow() && this.count >= 5;
-    this.root.replaceChildren(h("div", { class: `cal${dense ? " dense" : ""}` }, scroll, empty, legend));
+    this.root.replaceChildren(h("div", { class: `cal${dense ? " dense" : ""}${this.legendShown ? " show-legend" : ""}` }, scroll, empty, legend));
     this.placeNow();
     this.fitLabels();
 
@@ -791,9 +818,10 @@ export class Calendar {
     node.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
       event.stopPropagation();
-      // A finger on a study session or the timetable scrolls; a busy time is moved by
-      // touch once held still (AUDIT 175: a swipe over one moved it).
-      const touchDrag = box.kind === "own";
+      // A finger on the timetable scrolls; a busy time, or a session the student may move
+      // (D294: the owner could not move one by touch), is lifted once held still (AUDIT 175:
+      // a swipe over one moved it).
+      const touchDrag = draggable;
       if (draggable && touchDrag && event.pointerType === "touch") {
         this.holdOrSwipe(event, node, () => open(), () => {
           node.classList.add("lifted");
@@ -918,17 +946,24 @@ export class Calendar {
     return null;
   }
 
-  autoscroll(clientY, clientX = null) {
+  autoscroll(clientY, clientX = null, sideways = Infinity) {
     const scroller = this.root.querySelector(".cal-scroll");
     const rect = scroller.getBoundingClientRect();
     if (clientY < rect.top + 36) scroller.scrollTop -= 12;
     else if (clientY > rect.bottom - 36) scroller.scrollTop += 12;
     // A block dragged to the strip's edge carries it along, a few pixels at a time
-    // (snapping is off meanwhile, or the strip would spring back).
-    if (!this.strip || clientX === null) return;
-    scroller.classList.add("dragging");
-    if (clientX < rect.left + gutterWidth() + 28) scroller.scrollLeft -= 10;
-    else if (clientX > rect.right - 28) scroller.scrollLeft += 10;
+    // (snapping is off meanwhile, or the strip would spring back). D294: only once it has
+    // been carried sideways, and on a phone only over the hours or the right edge: a session
+    // grabbed in the first column, by its left side, was carried into the day before.
+    if (!this.strip || clientX === null || sideways < 24) return;
+    const edge = narrow() ? 4 : 28;
+    if (clientX < rect.left + gutterWidth() + edge) {
+      scroller.classList.add("dragging");
+      scroller.scrollLeft -= 10;
+    } else if (clientX > rect.right - edge - 12) {
+      scroller.classList.add("dragging");
+      scroller.scrollLeft += 10;
+    }
   }
 
   endDrag() {
@@ -957,7 +992,7 @@ export class Calendar {
       moved = true;
       this.closePop();
       node.classList.add("dragging");
-      this.autoscroll(e.clientY, resizing ? null : e.clientX);
+      this.autoscroll(e.clientY, resizing ? null : e.clientX, Math.abs(e.clientX - x0));
       if (resizing) {
         end = Math.min(Math.max(snap(this.minuteAt(this.columns[d], e.clientY)), start + SNAP), 1440);
       } else {
@@ -1019,14 +1054,16 @@ export class Calendar {
       if (event.button !== 0 || event.target !== column) return;
       const origin = snap(this.minuteAt(column, event.clientY));
       if (event.pointerType === "touch") {
-        // A tap adds; a swipe scrolls, up and down or across the days, and the
-        // browser then cancels the pointer.
+        // D294, as Google Calendar does: a tap puts a placeholder of an hour there, and a tap on
+        // the placeholder opens the form; a tap that only stopped a scroll, or a swipe (up and
+        // down or across the days, which the browser then cancels), adds nothing.
         const x0 = event.clientX;
         const y0 = event.clientY;
+        const calm = performance.now() - this.scrolledAt > SCROLL_CALM_MS;
         const up = (e) => {
           column.removeEventListener("pointerup", up);
           column.removeEventListener("pointercancel", off);
-          if (Math.abs(e.clientY - y0) < 10 && Math.abs(e.clientX - x0) < 10) this.openCreate(d, origin, Math.min(origin + 60, 1440));
+          if (calm && Math.abs(e.clientY - y0) < 10 && Math.abs(e.clientX - x0) < 10) this.placeholder(d, origin);
         };
         const off = () => {
           column.removeEventListener("pointerup", up);
@@ -1077,6 +1114,106 @@ export class Calendar {
         ghost.remove();
       });
     });
+  }
+
+  // D294: the placeholder a tap leaves on empty time, an hour from the quarter tapped; a tap on
+  // it opens the form for that hour, a tap elsewhere moves it there.
+  placeholder(d, origin) {
+    this.root.querySelectorAll(".ev.ghost").forEach((g) => g.remove());
+    const from = Math.min(origin, 1440 - 60);
+    const to = from + 60;
+    const ghost = h("div", { class: "ev ghost placeholder", role: "button", tabindex: "0", "aria-label": t("Block this time") },
+      h("span", { class: "t" }, `${toClock(from)}–${toClock(to)}`));
+    ghost.style.top = `${(from - this.top) * px()}px`;
+    ghost.style.height = `${(to - from) * px()}px`;
+    ghost.style.left = "2px";
+    ghost.style.width = "calc(100% - 4px)";
+    // The tap that placed it ends in a click on it, under the same finger: only a later tap opens.
+    const born = performance.now();
+    const open = (event) => {
+      event.stopPropagation();
+      if (event.type === "click" && performance.now() - born < 400) return;
+      this.openCreate(d, from, to, ghost);
+    };
+    ghost.addEventListener("click", open);
+    ghost.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") open(event);
+    });
+    this.columns[d].append(ghost);
+    if (navigator.vibrate) navigator.vibrate(8);
+  }
+
+  // D294: the hours taller or shorter, as a pinch does in Google and Apple Calendar: two fingers
+  // on a phone, ctrl and the wheel (a laptop's pinch) elsewhere. While the fingers move the grid is
+  // stretched; when they lift it is drawn again at the new size, the hour between them kept where
+  // it was. The size is kept on this device.
+  wireZoom(scroll, body) {
+    let pinch = null;
+    const distance = (a, b) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+    const anchorAt = (clientY) => {
+      const top = body.getBoundingClientRect().top;
+      return { clientY, minute: (clientY - top) / px() };
+    };
+    const settle = (factor, anchor) => {
+      const next = clampZoom(zoom * factor);
+      if (Math.abs(next - zoom) < 0.01) return;
+      zoom = next;
+      try {
+        window.localStorage.setItem(`${ZOOM_KEY}-${narrow() ? "narrow" : "wide"}`, String(zoom));
+      } catch {
+        /* not kept; the size still applies now */
+      }
+      const offset = anchor.clientY - scroll.getBoundingClientRect().top - (body.offsetTop || 0);
+      this.draw(this.data);
+      const again = this.root.querySelector(".cal-scroll");
+      if (again) again.scrollTop = Math.max(anchor.minute * px() - offset, 0);
+    };
+    scroll.addEventListener("touchstart", (event) => {
+      if (event.touches.length !== 2) return;
+      const [a, b] = event.touches;
+      pinch = { d0: distance(a, b), anchor: anchorAt((a.clientY + b.clientY) / 2), factor: 1 };
+      body.style.transformOrigin = `0 ${pinch.anchor.minute * px()}px`;
+    }, { passive: true });
+    scroll.addEventListener("touchmove", (event) => {
+      if (!pinch || event.touches.length !== 2) return;
+      event.preventDefault(); // the fingers zoom the hours, not the page
+      const [a, b] = event.touches;
+      const factor = clampZoom(zoom * (distance(a, b) / pinch.d0)) / zoom;
+      pinch.factor = factor;
+      body.style.transform = `scaleY(${factor})`;
+    }, { passive: false });
+    const end = (event) => {
+      if (!pinch || event.touches.length >= 2) return;
+      const { factor, anchor } = pinch;
+      pinch = null;
+      body.style.transform = "";
+      settle(factor, anchor);
+    };
+    scroll.addEventListener("touchend", end);
+    scroll.addEventListener("touchcancel", end);
+    let wheel = null;
+    let gathered = 1; // the wheel's steps since the last drawing, multiplied
+    scroll.addEventListener("wheel", (event) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const anchor = anchorAt(event.clientY);
+      gathered *= Math.exp(-event.deltaY * 0.01);
+      clearTimeout(wheel);
+      wheel = setTimeout(() => {
+        const factor = gathered;
+        gathered = 1;
+        settle(factor, anchor);
+      }, 60);
+    }, { passive: false });
+  }
+
+  // D294: the courses' switches under the grid, shown on a phone only when asked for (the
+  // button in the bar), so the grid has the screen.
+  toggleLegend() {
+    this.legendShown = !this.legendShown;
+    const cal = this.root.querySelector(".cal");
+    if (cal) cal.classList.toggle("show-legend", this.legendShown);
+    return this.legendShown;
   }
 
   // -- popovers ----------------------------------------------------------------

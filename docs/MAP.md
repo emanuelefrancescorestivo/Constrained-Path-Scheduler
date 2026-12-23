@@ -63,8 +63,8 @@ with its licence, and Lucide's icons drawn inline by `web/icons.py` from `vendor
 `garden/` that grows with the streak), with grouped lists, translucent bars, sheets, switches, the "+"
 in the bar, continuous corners where the browser draws them, D37): `style.css`
 (tokens, light and dark, seven course colours checked for colour-blind separation;
-red is for exams and today), `calendar.js` (the calendar: Day / 3 Days / Week over the whole day (D59), and a Month of six weeks (D79), a strip that scrolls sideways a day at a time (D68), draw,
-drag (on a phone a busy time is held to be moved, a swipe over it scrolls, AUDIT 175), popovers (a session's how, why and move folded, D245), titles that fit, AUDIT 39; with no timetable file, a week drawn by
+red is for exams and today), `calendar.js` (the calendar: Day / 3 Days / Week over the whole day (D59), and a Month of six weeks (D79), a strip that scrolls sideways a day at a time (D68; a page at a time on a phone, D294), draw,
+drag (on a phone a busy time or a session is held to be moved, a swipe over it scrolls, AUDIT 175, D294; a tap leaves a placeholder, a pinch zooms the hours, D294), popovers (a session's how, why and move folded, D245), titles that fit, AUDIT 39; with no timetable file, a week drawn by
 hand, classes first, D32; since D157 cleaner, after Notion Calendar: the month and the week over one menu, each title first in its course's colour with its kind's mark, what is over faded, the courses as switches (the sidebar's "On the calendar" on a laptop), the day's sky beside the hours and the line of now in the hour's colour), `app.js` (the plan screen: the panel is
 server-rendered HTML, fetched again after each change) and `ui.js` (every page:
 forms sent in the background with the page's own HTML as the answer, the new-task

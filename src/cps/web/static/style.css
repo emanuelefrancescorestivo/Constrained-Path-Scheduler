@@ -765,6 +765,9 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
 .ev-own.lifted { transform: scale(1.03); box-shadow: var(--shadow); z-index: 5; }
+/* D294: a session the student may move is held and lifted by touch as a busy time is (above). */
+.ev-study.movable { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ev-study.lifted { transform: scale(1.03); box-shadow: var(--shadow); z-index: 5; }
 .ev-own::before { background: var(--busy); }
 /* The trip to campus, made from the answer about it (D42): busy like the student's
    own time, but not theirs to drag; Settings changes its length */
@@ -8509,3 +8512,26 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .reactors small { display: block; }
 .reactors .grow { flex: 1; min-width: 0; }
 .reactor-mark { font-size: 1.35rem; line-height: 1; }
+
+/* -- D294: the calendar on a phone, as Google and Apple Calendar draw it ----------------------------
+   The owner (2026-12-18): "very sensitive on the phone, not intuitive, very small on screen; copy Google
+   Calendar or Apple Calendar". The bar is one row (the arrows go: a swipe turns the days); the courses'
+   switches wait behind a button; a swipe turns one page of days and never more; a tap leaves a
+   placeholder, a second tap on it opens the form; the line of now passes under the day names. */
+.legend-toggle { display: none; }
+.cal-scroll > .cal-head { z-index: 8; }
+.cal-scroll.paged .cal-col { scroll-snap-align: none; }
+.cal-scroll.paged .cal-col.page-start { scroll-snap-align: start; scroll-snap-stop: always; }
+.ev.ghost.placeholder { pointer-events: auto; opacity: 1; cursor: pointer; box-shadow: var(--shadow); }
+.ev.ghost.placeholder .t::before { content: "+ "; font-weight: 750; }
+@media (max-width: 900px) {
+  .board-bar { flex-wrap: nowrap; padding: 6px 8px 6px 12px; gap: 4px; }
+  .board-bar .range { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 1.05rem; }
+  .board-bar .range-week { display: none; }
+  .board-bar :is([data-go="back"], [data-go="forward"]) { display: none; }
+  .board-bar .view-pick select { padding: 4px 8px; }
+  .legend-toggle { display: inline-flex; }
+  .legend-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+  .cal .legend { display: none; }
+  .cal.show-legend .legend { display: flex; }
+}

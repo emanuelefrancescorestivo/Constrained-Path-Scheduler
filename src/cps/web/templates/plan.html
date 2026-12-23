@@ -74,6 +74,9 @@
       <button type="button" class="btn btn-sm" data-go="today">{{ _("Today") }}</button>
       <button type="button" class="btn btn-sm btn-icon" data-go="forward" aria-label="{{ _('Later days') }}">
         {{ lucide('chevron-right') }}</button>
+      {# D294: on a phone the courses' switches wait behind this button, so the grid has the screen. #}
+      <button type="button" class="btn btn-sm btn-icon legend-toggle" data-go="legend" aria-pressed="false" aria-label="{{ _('Courses') }}">
+        {{ lucide('layers') }}</button>
       {% if setup %}<button type="button" class="btn btn-sm btn-tinted" data-go="busy">+ {{ _("Add a class") }}</button>
       {% else %}<button type="button" class="btn btn-sm btn-tinted wide-only" data-go="busy" data-tour="block">{{ _("Block time") }}</button>{% endif %}
     </div>
