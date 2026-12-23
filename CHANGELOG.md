@@ -215,6 +215,7 @@
 
 ### Fixed
 
+- The Star look's header skies ship with the package, so the server draws them (AUDIT 205).
 - A session dragged by the calendar's first column is no longer carried into the day before (AUDIT 204).
 - After a wrong answer in Quiz, Mix or True or false, the correction stays until Next, the clock stopped
   meanwhile; it used to go on after a second and a half (AUDIT 203).
