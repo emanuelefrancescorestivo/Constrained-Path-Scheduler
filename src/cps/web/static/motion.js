@@ -323,7 +323,8 @@ if (!root.dataset.glass) {
 // AUDIT 202: the top bar over a sky takes its glass as the page moves under it, by a scroll-linked
 // animation (D255). On an iPhone it stayed at its start, clear, and what scrolled under it was read
 // through "Repetita". Once the page has moved past the bar's range with the bar still clear, the
-// page's own scroll drives it instead (style.css, :root[data-bar="js"]).
+// page's own scroll drives it instead (style.css, :root[data-bar="js"]). On wide screens only: a narrow
+// one's bar wears its page's top colour and never clears (D315).
 {
   const bar = document.querySelector("body[data-sky] .topbar");
   if (bar) {
@@ -332,6 +333,7 @@ if (!root.dataset.glass) {
     let pending = false;
     const update = () => {
       pending = false;
+      if (innerWidth < 1100) return;
       const room = root.scrollHeight - innerHeight;
       root.style.setProperty("--bar", room <= 0 ? "1" : Math.min(1, scrollY / range()).toFixed(3));
       if (!root.dataset.bar && scrollY > range()) {
@@ -349,4 +351,39 @@ if (!root.dataset.glass) {
     addEventListener("resize", soon, { passive: true });
     update();
   }
+}
+
+// D315: what dims the page, a sheet or Spark's tour, dims the band behind the phone's clock by as much, or it
+// would stay lit above a dark page. `share` is the shade's own (style.css), 0 once it is gone.
+export function dimTop(share) {
+  for (const meta of document.querySelectorAll('meta[name="theme-color"]')) {
+    if (share) meta.dataset.lit ??= meta.content;
+    const lit = meta.dataset.lit;
+    if (!lit) continue;
+    const dim = (pair) => Math.round(parseInt(pair, 16) * (1 - share)).toString(16).padStart(2, "0");
+    meta.setAttribute("content", share ? lit.replace(/[0-9a-f]{2}/gi, dim) : lit);
+    if (!share) delete meta.dataset.lit;
+  }
+}
+document.addEventListener(
+  "beforetoggle",
+  (event) => {
+    if (event.target.matches?.(".sheet[popover]")) dimTop(event.newState === "open" ? 0.35 : 0);
+  },
+  true,
+);
+
+// D315: behind the page is the colour of its top (style.css, --top), so that a page pulled down shows the
+// sky it starts with; near the page's end it is the page's own, so that one pulled up does not.
+{
+  const root = document.documentElement;
+  let low = false;
+  addEventListener(
+    "scroll",
+    () => {
+      const now = scrollY > 0 && scrollY + innerHeight * 1.5 > root.scrollHeight;
+      if (now !== low) root.toggleAttribute("data-low", (low = now));
+    },
+    { passive: true },
+  );
 }

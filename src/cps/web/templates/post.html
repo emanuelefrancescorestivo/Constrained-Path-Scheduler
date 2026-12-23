@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
-{% block title %}{% if post.kind == "explain" %}{{ post.concept }}{% elif post.kind == "notes" %}{{ post.title }}{% elif post.kind == "question" %}{{ post.question | truncate(60) }}{% elif post.kind == "cards" %}{{ _("Flashcards") }}{% else %}{{ post.course }}{% endif %} · {{ APP }}{% endblock %}
+{# What the post is about: the tab's title, and the page's for a screen reader (AUDIT 230). #}
+{% set about %}{% if post.kind == "explain" %}{{ post.concept }}{% elif post.kind == "notes" %}{{ post.title }}{% elif post.kind == "question" %}{{ post.question | truncate(60) }}{% elif post.kind == "cards" %}{{ _("Flashcards") }}{% elif post.kind == "method" %}{{ post.method.name }}{% elif post.kind == "badge" and post.badge %}{{ post.badge.name }}{% else %}{{ post.course or _("Community") }}{% endif %}{% endset %}
+{% block title %}{{ about }} · {{ APP }}{% endblock %}
 {% block main %}
+<h1 class="visually-hidden">{{ about }}</h1>
 {% set here = request.url.path %}
 <p class="back">{% if course_index is not none %}<a href="/p/{{ token }}/courses/{{ course_index }}#classmates">{{ post.course }}</a>{% else %}<a href="/p/{{ token }}/community">{{ _("Community") }}</a>{% endif %}</p>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}

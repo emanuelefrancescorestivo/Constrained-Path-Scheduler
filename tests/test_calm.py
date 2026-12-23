@@ -83,7 +83,8 @@ def test_a_plans_pages_carry_the_sky_and_the_garden_and_the_home_page_does_not(w
             assert "<h1>Good morning</h1>" in page
             continue
         assert 'data-sky="morning" data-garden="1"' in page, path
-        assert '<div class="garden" aria-hidden="true">' in page, path
+        # Not where the page's first row ends under the sprout, a button of its own there (AUDIT 227).
+        assert ('<div class="garden" aria-hidden="true">' in page) == (path != "/community"), path
     home = web.get("/").text
     assert "data-sky" not in home and 'class="garden"' not in home
 

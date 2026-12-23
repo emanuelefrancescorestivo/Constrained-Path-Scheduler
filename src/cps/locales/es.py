@@ -5187,4 +5187,5 @@ MESSAGES: dict[str, str] = {
     "Four short reviews, and it stays with you for {n} days: a whole semester.": "Cuatro repasos cortos, y se queda contigo {n} días: todo un semestre.",
     "Your revision plan, made around your classes.": "Tu plan de repaso, hecho en torno a tus clases.",
     "Your lectures have become a game.": "Tus clases se han vuelto un juego.",
+    "All day": "Todo el día",
 }

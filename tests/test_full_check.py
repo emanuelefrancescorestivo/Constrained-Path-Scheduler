@@ -199,6 +199,7 @@ def test_community_shows_ten_posts_then_more(tmp_path):
     "path",
     [
         "",
+        "/week",
         "/progress",
         "/progress?more=1",
         "/log",
@@ -218,6 +219,8 @@ def test_one_main_heading_no_level_skipped_and_no_id_twice(tmp_path, path):
         token = _start(web)
         html = web.get(f"/p/{token}{path}").text
     assert html.count("<h1") == 1, path
+    # Where a screen reader jumps to (AUDIT 230).
+    assert html.count("<main") + html.count('role="main"') == 1, path
     levels = [int(n) for n in re.findall(r"<h([1-6])\b", html)]
     assert all(b <= a + 1 for a, b in itertools.pairwise(levels)), (path, levels)
     ids = re.findall(r'\sid="([^"]+)"', html)

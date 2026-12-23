@@ -9,9 +9,14 @@ the same commit.
 - The day's recap (D252), Show off's first part since D272: its memory days and chances are the memory model's estimate, a flashcard's recomputed with
   today's parameters; a day counts the answers of local midnight to midnight, not one session's. Its cards take the
   phone's fonts. The share sheet was not tried (headless Chromium has none). Checked in Chromium only.
-- A phone's screen (D250): the status bar takes the top bar's colour from `ui.js`, not seen on an iPhone (whether iOS
-  repaints it when the page changes it is unknown here), and a page without scripts keeps the grey. A week's titles
-  break inside a word where the browser cannot hyphenate. Checked in Chromium at 393 px and 1280 px only.
+- A phone's whole screen (D315): the band behind the clock has the colour the page asks for, one colour, never a
+  picture. It was checked in Chromium with an iPhone's insets drawn over the page, not on an iPhone: which of the three
+  places iOS 26 reads comes from others' reports, and whether it repaints an open page's band as the sky moves is
+  unknown here. By day the maps keep a light band over their night, as whether iOS turns the clock white over a dark one
+  is not known; pulled up past its end, a page shows the look's own ground only once it is near its foot. A week's
+  titles break inside a word where the browser cannot hyphenate (D250).
+- The spaces of the pages (AUDIT 227): `benchmarks/spaces.mjs` measures words, buttons and cards in Chromium with the
+  demo's texts; a longer course name, a larger text size on the device or another browser's font can still crowd a line.
 - The calendar's gestures on a phone (D294): tap and tap again, hold and drag, a page per swipe and the pinch were
   checked in Chromium with touch events at an iPhone 13's size, not on an iPhone. If Safari starts scrolling before the
   second finger lands, that pinch scrolls instead of zooming; lifting both fingers and pinching again works. Since

@@ -91,6 +91,19 @@ ACCENT_HUES = (
 WHITE = (255, 255, 255)
 ON_DARK = (8, 12, 22)  # D288: the letters on a bright button in the dark, near-black with the night's blue
 
+# D315: the colour at a page's very top, behind a phone's clock, for a look without the sky of the
+# hour: its page's own, or, in the Star looks, their header's. style.css has the same ones (`--top`,
+# where a flat theme says its `--bg`); tests/test_whole_screen.py holds the two together. Spark and
+# Evening are here for a page with no sky, as a shared session's.
+LIGHT_TOPS = {
+    "sky": "#f2f2f7", "spark": "#ffffff", "paper": "#f2f2f7", "softday": "#ebe8e3", "star": "#b9c7fa",
+}  # fmt: skip
+DARK_TOPS = {
+    "night": "#0e1015", "evening": "#0e1013", "calm": "#10151e", "graphite": "#161618",
+    "dim": "#1c1b19", "contrast": "#000000", "starnight": "#283c8a",
+}  # fmt: skip
+OF_THE_HOUR = {"sky", "spark", "night", "evening"}  # they draw the sky of the hour, whole or in a header
+
 
 def step_of(position: float) -> int:
     """The step of the day a position falls in (0 .. STEPS - 1)."""
@@ -125,6 +138,26 @@ def colours(step: int, mode: str) -> Sky:
                 _mix(a[4], b[4], u),
             )
     raise AssertionError("the moments cover the whole day")
+
+
+def top(step: int, mode: str) -> Colour:
+    """The one colour of a page's top edge at a step (D315): the sky's base under its two upper lights,
+    each by the share it has along that edge, so that a band of it above the page goes on into the sky."""
+    base, left, right, *_ = colours(step, mode)
+    return _mix(_mix(base, right, 0.28), left, 0.36)
+
+
+def tops(step: int | None, palette: dict[str, str] | None = None) -> tuple[str, str]:
+    """What a page asks a phone to paint behind the clock, in light and in dark mode (D315): the hour's
+    own top for a theme that draws the sky, when the page has one (`step`); the theme's flat one otherwise."""
+    light, dark = (palette or {}).get("light", "sky"), (palette or {}).get("dark", "night")
+
+    def of(theme: str, mode: str, flat: dict[str, str]) -> str:
+        if step is not None and theme in OF_THE_HOUR:
+            return "#{:02x}{:02x}{:02x}".format(*top(step, mode))
+        return flat.get(theme, flat["sky" if mode == "light" else "night"])
+
+    return of(light, "light", LIGHT_TOPS), of(dark, "dark", DARK_TOPS)
 
 
 def luminance(colour: Colour) -> float:
@@ -212,10 +245,16 @@ def stylesheet(step: int) -> str:
     """The sky at a step, for both modes, in the same selectors as the app's own
     light and dark rules (the device's mode, or the plan's own setting)."""
     light, dark = _rules(step, "light"), _rules(step, "dark")
-    device = ':root:not([data-theme="light"]) body[data-sky]'
+    device = ':root:not([data-theme="light"])'
+    # The page's top (D315) is said on the root, whose colour shows behind the clock and above a
+    # page pulled down.
+    above, night = ("--top: rgb({} {} {});".format(*top(step, mode)) for mode in ("light", "dark"))
     return (
         f"/* the sky at step {step} of {STEPS} (cps.web.sky, D76) */\n"
+        f":root {{ {above} }}\n"
         f"body[data-sky] {{ {light} }}\n"
-        f"@media (prefers-color-scheme: dark) {{ {device} {{ {dark} }} }}\n"
+        f"@media (prefers-color-scheme: dark) {{ {device} body[data-sky] {{ {dark} }} "
+        f"{device} {{ {night} }} }}\n"
+        f':root[data-theme="dark"] {{ {night} }}\n'
         f':root[data-theme="dark"] body[data-sky] {{ {dark} }}\n'
     )

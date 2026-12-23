@@ -221,4 +221,5 @@ def test_the_manifest_lists_the_icons_of_its_look_and_they_exist(web, look):
         assert all(s.endswith("-dark.png") == (look == "dark") for s in pictures), sources
         for source in sources:
             assert web.get(source).status_code == 200, source
-        assert body["background_color"] == ("#0e1015" if look == "dark" else "#f2f2f7")
+        # The ground of the look a plan starts in, under the icon while the app opens (D315).
+        assert body["background_color"] == ("#0e1013" if look == "dark" else "#ffffff")

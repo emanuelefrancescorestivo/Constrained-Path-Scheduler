@@ -36,7 +36,7 @@
   {% set n = values.tasks | length %}
   {# The empty rows folded once there is a deadline (D103): one tap to add another. #}
   <details class="add-rows"{% if not values.tasks %} open{% endif %}>
-  <summary>+ {{ _("Add a deadline") }}</summary>
+  <summary class="adds">+ {{ _("Add a deadline") }}</summary>
   {% for k in range(empty_rows) %}
   {% set i = n + k %}
   <div class="item new">

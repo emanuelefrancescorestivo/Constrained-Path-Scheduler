@@ -57,7 +57,7 @@
   {% for k in range(view.answers) %}
   {% set i = counter.i %}{% set counter.i = counter.i + 1 %}
   {% set a = typed[i] if i < typed | length else {} %}
-  {% if k > 0 %}<details class="answer"{% if a.label or a.days %} open{% endif %}><summary>+ {{ _("Another one") }}</summary>{% else %}<div class="answer">{% endif %}
+  {% if k > 0 %}<details class="answer"{% if a.label or a.days %} open{% endif %}><summary class="adds">+ {{ _("Another one") }}</summary>{% else %}<div class="answer">{% endif %}
     <input type="hidden" name="x{{ i }}_kind" value="{{ q.kind }}">
     <label for="x{{ i }}_label">{{ _("What") }}</label>
     <input id="x{{ i }}_label" name="x{{ i }}_label" value="{{ a.label or '' }}" maxlength="60" placeholder="{{ _(q.example) }}" autocomplete="off">

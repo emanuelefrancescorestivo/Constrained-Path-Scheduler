@@ -91,7 +91,7 @@
 </div>
 {% if view.error %}<p class="alert" role="alert">{{ view.error }}{% if view.planned %} {{ _("The plan shown is the last one that could be made.") }}{% endif %}</p>{% endif %}
 
-{% if spark_line %}
+{% if spark_line and view.planned %}
 {# A first run's Today (D107): Spark's one line, until the first session is done; the
    tour shows beside it since D170. #}
 {% from "_mascot.html" import mascot %}

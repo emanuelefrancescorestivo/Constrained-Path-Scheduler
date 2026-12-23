@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
 {% block title %}{{ _("Community") }} · {{ APP }}{% endblock %}
+{# This page's first row ends where the header's sprout would grow (AUDIT 227). #}
+{% block garden %}{% endblock %}
 {% block main %}
 {% set here = request.url.path ~ ("?" ~ request.url.query if request.url.query else "") %}
 <div class="page-title title-row">

@@ -101,7 +101,7 @@
   {% set n = n + (values.no_exam | length) %}
   {% endif %}
   <details{% if not values.subjects and not offered %} open{% endif %}>
-  <summary>+ {% if values.drawn %}{{ _("Add another exam") }}{% else %}{{ _("Add an exam that is not in your timetable") }}{% endif %}</summary>
+  <summary class="adds">+ {% if values.drawn %}{{ _("Add another exam") }}{% else %}{{ _("Add an exam that is not in your timetable") }}{% endif %}</summary>
   {% for k in range(empty_rows) %}
   {% set i = n + k %}
   <div class="item new">

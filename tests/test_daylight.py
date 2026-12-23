@@ -170,7 +170,8 @@ def test_an_open_page_asks_where_the_sun_is_now(web):
     page = web.get(f"/p/{token}").text
     look = web.get(f"/look/{token}")
     assert look.status_code == 200 and look.headers["cache-control"] == "no-store"
-    assert look.json() == {"sky": "morning", "weekday": 2, "sun": 104}
+    # With the colour of the page's top for the phone's own band, in light and in dark (D315).
+    assert look.json() == {"sky": "morning", "weekday": 2, "sun": 104, "top": list(sky.tops(104))}
     assert '<link rel="stylesheet" href="/sky/104.css" data-sky-sheet>' in page
     assert web.get("/look/nothing-here").status_code == 404
 

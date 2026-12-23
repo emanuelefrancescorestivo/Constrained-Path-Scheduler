@@ -11140,3 +11140,24 @@ under it empties as it fades and fills at each tap, and each tap is called what 
 
 **Rejected.** Taking it out: tapped with its meaning, it shows in four taps why reviewing at the right day is worth it,
 which no sentence did. A percentage on the bar: it empties in seconds for show, and no number would be true of it.
+
+## D315. The app covers the whole phone screen (2026-12-23)
+
+The owner, with the app opened from an iPhone's home screen: "check all the paddings again, make the app cover the
+phone's screen entirely, the smart drop at the top included". The band behind the clock was white over a coloured
+header (AUDIT 225).
+
+**Chosen.** The band is the page's own top. Each page says one colour, that of its very edge: the sky of the hour there,
+in light and in dark (`web/sky.py`, `tops`), or the look's own where no sky is drawn. It is said in the three places an
+iPhone reads, as they differ: `theme-color` (iOS before 26, and Android), the bar held at the page's top, now opaque on a
+phone, and the root's background (iOS 26, which leaves `theme-color` aside). The header begins in that same colour and
+turns into its sky under the bar, so no edge shows; the colour moves on with the sky while a page is open, and dims with
+the page under a sheet or the tour. At the foot, pages, the calendar and the maps run to the screen's end under the
+floating bar, which stands clear of the home bar. On its side the screen is the page's too, with the words clear of the
+island. The picture an installed app opens on has the ground of the plan's look.
+
+**Rejected.** `black-translucent`, with which a page draws behind the clock itself: an Apple engineer calls it deprecated
+(WebKit bug 317153), it writes a white clock on a pale morning, and on iOS 26 it leaves the page about 60 points short at
+the foot (bugs 313800, 301994, 336512). A picture of the sky in the band: the phone takes one colour. A dark band over the
+maps by day: whether iOS then writes the clock in white is not known here, so in the light the maps' night begins with a
+short dusk under a light band; in the dark it goes on behind the clock.

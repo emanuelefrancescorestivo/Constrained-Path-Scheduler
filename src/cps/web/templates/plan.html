@@ -2,7 +2,7 @@
 {% block title %}{% if tab == 'calendar' %}{{ _("Calendar") }}{% else %}{{ _("Today") }}{% endif %} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('app.js') }}"></script>{% endblock %}
 {% block body %}
-<div class="plan{% if setup %} setup{% endif %}" data-tab="{{ tab }}" data-token="{{ token }}" data-first="{{ first }}" data-today="{{ today_iso }}"{% if setup %} data-setup="classes"{% endif %}>
+<div class="plan{% if setup %} setup{% endif %}" role="main" data-tab="{{ tab }}" data-token="{{ token }}" data-first="{{ first }}" data-today="{{ today_iso }}"{% if setup %} data-setup="classes"{% endif %}>
   {# D140: Today is the app's home, its widgets without the calendar; Calendar is the
      calendar alone, full width. D73 to D139 drew the day's panel beside the calendar
      on both, so on a laptop the two were one page. #}
@@ -31,6 +31,8 @@
   {% endif %}
   {% if tab != 'today' %}
   <section class="board" aria-label="{{ _('Calendar') }}" data-tour="calendar">
+    {# The page's title, for a screen reader's list of them (AUDIT 230): the bar's month is what one sees. #}
+    {% if not setup %}<h1 class="visually-hidden">{{ _("Calendar") }}</h1>{% endif %}
     {# D306: the answers' neurons, for the session's sheet (calendar.js). #}
     <template id="nrn-art">{% for value in ("forgot", "some", "most", "all", "struggled", "done") %}<i data-value="{{ value }}">{{ neuron(value) }}</i>{% endfor %}</template>
     {% if setup %}

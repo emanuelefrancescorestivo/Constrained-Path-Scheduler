@@ -1,19 +1,19 @@
 <!doctype html>
 {% from "_mascot.html" import mascot %}
-<html lang="{{ lang() }}"{% if theme in ("light", "dark") %} data-theme="{{ theme }}"{% endif %}{% if motion == "reduce" %} data-motion="reduce"{% endif %}{% if glass in ("clear", "solid") %} data-glass="{{ glass }}"{% endif %}{% if palette %}{% if palette.light != "sky" %} data-light="{{ palette.light }}"{% endif %}{% if palette.dark != "night" %} data-dark="{{ palette.dark }}"{% endif %}{% if palette.accent != "auto" %} data-accent="{{ palette.accent }}"{% endif %}{% endif %}>
+<html lang="{{ lang() }}"{% if theme in ("light", "dark") %} data-theme="{{ theme }}"{% endif %}{% if motion == "reduce" %} data-motion="reduce"{% endif %}{% if glass in ("clear", "solid") %} data-glass="{{ glass }}"{% endif %}{% if palette %}{% if palette.light != "sky" %} data-light="{{ palette.light }}"{% endif %}{% if palette.dark != "night" %} data-dark="{{ palette.dark }}"{% endif %}{% if palette.accent != "auto" %} data-accent="{{ palette.accent }}"{% endif %}{% endif %}{% block night_top %}{% endblock %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
-{% if theme in ("light", "dark") %}
-<meta name="color-scheme" content="{{ theme }}">
-<meta name="theme-color" content="{{ '#0e1015' if theme == 'dark' else '#f2f2f7' }}">
-{% else %}
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1015" media="(prefers-color-scheme: dark)">
-{% endif %}
+<meta name="color-scheme" content="{{ theme if theme in ("light", "dark") else "light dark" }}">
+{# D315: the band behind the phone's clock in the colour at this page's very top (web/sky.py `tops`),
+   from the first paint on; ui.js moves it on with the sky. A page that starts on the maps' night says so
+   on the root (`night_top`), and in the dark asks for it: style.css's --sky-night. #}
+{% set night = self.night_top() %}
+{% if theme != "dark" %}<meta name="theme-color" content="{{ tops[0] }}"{% if theme != "light" %} media="(prefers-color-scheme: light)"{% endif %} data-live-top>{% endif %}
+{% if theme != "light" %}<meta name="theme-color" content="{{ "#0d0f1f" if night else tops[1] }}"{% if theme != "dark" %} media="(prefers-color-scheme: dark)"{% endif %}{% if not night %} data-live-top{% endif %}>{% endif %}
+
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -42,7 +42,7 @@
 </head>
 <body class="{% if token and not (setup or new) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
 {# The garden in the margins, grown as far as the streak (D73): drawn by the style sheet. #}
-{% if sky and not new %}<div class="garden" aria-hidden="true"><i class="g-sprout"></i><i class="g-vine"></i><i class="g-flower"></i></div>{% endif %}
+{% block garden %}{% if sky and not new %}<div class="garden" aria-hidden="true"><i class="g-sprout"></i><i class="g-vine"></i><i class="g-flower"></i></div>{% endif %}{% endblock %}
 {# Five sections (D97), the feed first where the app opens (D102): Community, Today,
    Calendar, Courses, You; every other page
    lives in one of them, and the tab bar shows which. While setting up there is one way

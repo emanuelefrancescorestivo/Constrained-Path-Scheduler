@@ -41,7 +41,7 @@ const gutterWidth = () => (narrow() ? 44 : 52);
 const HOLD_MS = 400;
 const HOLD_SLOP = 8; // px
 import { t } from "./i18n.js";
-import { still } from "./motion.js";
+import { dimTop, still } from "./motion.js";
 import { clockField } from "./ui.js";
 
 const KIND_WORDS = { "first review": "Self-test", review: "Self-test", task: "Deadline work", practice: "Exam practice" };
@@ -1086,7 +1086,7 @@ export class Calendar {
     const rect = scroller.getBoundingClientRect();
     const head = scroller.querySelector(".cal-head");
     if (clientY < rect.top + (head ? head.offsetHeight : 36)) scroller.scrollTop -= 12;
-    else if (clientY > rect.bottom - 36) scroller.scrollTop += 12;
+    else if (clientY > rect.bottom - 36 - parseFloat(getComputedStyle(scroller).paddingBottom)) scroller.scrollTop += 12; // over the tab bar (D315)
     // A block dragged to the strip's edge carries it along, a few pixels at a time
     // (snapping is off meanwhile, or the strip would spring back). D294: only once it has
     // been carried sideways, and on a phone only over the hours or the right edge: a session
@@ -1372,7 +1372,10 @@ export class Calendar {
     this.pop = null;
     cleanup();
     node.remove();
-    if (backdrop) backdrop.remove();
+    if (backdrop) {
+      backdrop.remove();
+      dimTop(0);
+    }
     this.root.querySelectorAll(".ev.ghost").forEach((g) => g.remove());
   }
 
@@ -1381,7 +1384,10 @@ export class Calendar {
     const sheet = narrow();
     const node = h("div", { class: `pop${sheet ? " sheet" : ""}`, role: "dialog", "aria-label": label }, content);
     const backdrop = sheet ? h("div", { class: "backdrop" }) : null;
-    if (backdrop) document.body.append(backdrop);
+    if (backdrop) {
+      document.body.append(backdrop);
+      dimTop(0.3);
+    }
     document.body.append(node);
     node.querySelectorAll("input[data-clock]").forEach(clockField); // the app's clock on a computer (D172)
     // AUDIT 200: placed again whenever it grows (a fold opened, "Move it"), so its

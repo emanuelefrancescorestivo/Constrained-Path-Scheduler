@@ -2111,3 +2111,35 @@ today is reached", the coach answered from the tips without a word, and a course
 Status: fixed: the page says that the month's AI, shared by everyone, is used up, and the day it comes back
 (tests/test_ai_costs.py). The one-line task, the weekly review and the tutor's first answer to classmates still fall
 back to the rules, or to classmates, without saying so.
+
+**225. A white band behind the phone's clock.** Severity: low. Reported by the owner on 2026-12-23. `ui.js` painted that
+band in the top bar's colour (D250), but since D255 the bar is see-through until the page scrolls, so it asked for the
+white of the page behind a header in colour. Status: fixed by D315: the server says the colour of the page's top, from
+the first paint and without a script (tests/test_whole_screen.py). Seen in Chromium with a phone's insets, not yet on an
+iPhone.
+
+**226. A page that shows the week's note could answer with an error.** Severity: medium. Found opening every page on
+several devices at once, after AUDIT 223: noting that the week's note was shown lost its race, as the badges' points had.
+Status: fixed as they were; a test now reads every page's code for a write that could lose one (tests/test_pages_open.py).
+
+**227. Words and buttons too near to each other, or to an edge.** Severity: low. The owner: "check all the paddings
+again". Every kind of page the demo links to was measured at a phone's and a laptop's size (`benchmarks/spaces.mjs`), then
+looked at one by one, and the first run walked in English and French. Found: the back button touching the bar and the
+title on every inner page; a notice under the bar while setting up; a button or a field 2 px under the note over it;
+menus, dates and text boxes white on a white card; notes under a card out of line with its words; titles running into the
+header's sprout, and the sprout over a page's own button; three-line switches touching the next; the language and theme
+buttons of the public pages filling their bar; in Privacy, Terms and the community's rules, titles halfway between two
+paragraphs; the semester's course names scrolling away. Status: fixed; the benchmark now finds one thing, a laptop's
+"Done" that stays over the list it saves, as meant. No test: it needs a browser.
+
+**228. A holiday read "00:00–00:00" in the week as a list.** Severity: low. Found looking at that page. Status: fixed: an
+event of whole days says "All day", and is not asked whether one can go (tests/test_whole_screen.py).
+
+**229. A new student was shown an error for having no exam yet.** Severity: medium. Found walking the first run: with a
+timetable and no exam, Today said "Your plan is ready" and beside it, in red, that there was nothing to plan. Status:
+fixed: no exam yet is not an error, and the plan is said to be ready once there is one (tests/test_whole_screen.py).
+
+**230. Today, the Calendar and a post had nothing to jump to with a screen reader.** Severity: low. Found measuring the
+pages: Today and the Calendar had no main landmark, the Calendar and a post's page no title, and a study method's post
+was named after no course in the browser's tab. Status: fixed: one landmark and one title on every page
+(tests/test_full_check.py, tests/test_community_methods.py).

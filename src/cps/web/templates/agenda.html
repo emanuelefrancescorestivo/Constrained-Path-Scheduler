@@ -1,5 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Week") }} · {{ APP }}{% endblock %}
+{# This page's first row ends where the header's sprout would grow (AUDIT 227). #}
+{% block garden %}{% endblock %}
 {% block main %}
 <h1 class="visually-hidden">{{ _("Week") }}</h1>
 <nav class="board-bar" aria-label="{{ _('Weeks') }}">
@@ -14,7 +16,7 @@
   {% if day.entries %}
   <ul class="list">
   {% for e in day.entries %}
-    <li><span class="meta">{{ e.start }}–{{ e.end }}</span>
+    <li><span class="meta agenda-when">{% if e.all_day %}{{ _("All day") }}{% else %}{{ e.start }}–{{ e.end }}{% endif %}</span>
     <div class="grow">{% if e.id %}<a href="/s/{{ token }}/{{ e.id }}">{{ e.label }}</a>{% elif e.kind == "skipped" %}<s>{{ e.label }}</s> <span class="muted">· {% if e.weekly %}{{ _("Skipped every week") }}{% else %}{{ _("Skipped") }}{% endif %}</span>{% else %}{{ e.label }}{% endif %}
     {# A class of the timetable: skipped, caught up on alone, or kept (D60); or a test (D61) #}
     {% if e.kind in ("skipped", "quiz", "mock", "partial") or (e.kind == "calendar" and e.upcoming) %}

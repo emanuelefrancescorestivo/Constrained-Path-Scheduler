@@ -6,6 +6,8 @@
 // report) is passed over. Layout and input only: the server decides which tour, and
 // what it says.
 
+import { dimTop } from "./motion.js";
+
 const root = document.getElementById("tour");
 const PAD = 6; // px of light around the part shown
 const GAP = 14; // px between it and the bubble
@@ -57,6 +59,7 @@ function start(root) {
       }
     }
     root.hidden = false;
+    dimTop(0.55); // between the shade in the light and in the dark (style.css, .tour-hole)
     document.addEventListener("keydown", keys);
     go(0);
     frame = requestAnimationFrame(follow);
@@ -104,7 +107,7 @@ function start(root) {
 
   const place = (box) => {
     const width = innerWidth;
-    const height = innerHeight;
+    const height = innerHeight - (parseFloat(getComputedStyle(root).paddingBottom) || 0); // above the home bar
     const left = Math.max(box.left - PAD, 4);
     const top = Math.max(box.top - PAD, 4);
     const right = Math.min(box.right + PAD, width - 4);
@@ -132,6 +135,7 @@ function start(root) {
     cancelAnimationFrame(frame);
     document.removeEventListener("keydown", keys);
     root.hidden = true;
+    dimTop(0);
     for (const node of quieted) node.inert = false;
     if (before && before.focus) before.focus({ preventScroll: true });
     const body = new FormData();
