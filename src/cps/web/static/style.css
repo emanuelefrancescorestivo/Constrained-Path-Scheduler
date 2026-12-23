@@ -9022,7 +9022,7 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .halves-days { display: flex; gap: 6px; }
 .halves-day { flex: 1; min-width: 0; display: grid; gap: 6px; text-align: center; font-size: 0.85rem; font-weight: 600; }
 .half { position: relative; margin: 0; }
-.half input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.half input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .half > span { display: grid; place-items: center; min-height: 64px; border-radius: 12px; background: var(--fill-4); color: var(--muted); font-size: 0.8rem; font-weight: 600; transition: background 0.15s, transform 0.14s var(--ease-out); }
 .half input:checked + span { background: var(--accent); color: var(--on-accent); }
 .half input:active + span { transform: scale(0.95); }
