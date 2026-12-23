@@ -23,6 +23,7 @@ token, its timetable, or anything from the network.
 from __future__ import annotations
 
 import functools
+import hashlib
 import json
 import os
 import re
@@ -585,6 +586,39 @@ def _record(store: Store, token: str, feature: str, answer: Answer | None, model
         )
 
 
+# D312: made once from a class's files, with nothing a student wrote in the prompt; its digest tells
+# whether two classmates asked for the same thing.
+OF_A_CLASS = frozenset({"auto-cards", "auto-cards-check", "auto-summary", "study-plan"})
+
+
+def refused(
+    store: Store, token: str, feature: str, model: str, reason: str, now: datetime, prompt: str = ""
+) -> None:
+    """D312: a call a limit stopped, for the owner to see what the limit costs: "month" (the
+    cap), "share" (the part of it for what is made on its own) or "day" (the student's own)."""
+    at = now.astimezone(UTC).isoformat(timespec="seconds")
+    what = hashlib.sha256(prompt.encode()).hexdigest()[:16] if feature in OF_A_CLASS and prompt else ""
+    with store.connection() as db:
+        db.execute(
+            "INSERT INTO ai_refused (day, token, feature, model, reason, what, times, first, last) "
+            "VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?) ON CONFLICT (day, token, feature, reason, what) "
+            "DO UPDATE SET times = times + 1, last = excluded.last, model = excluded.model",
+            (at[:10], token, feature, model, reason, what, at, at),
+        )
+
+
+def refused_since(store: Store, token: str, features: Sequence[str], since: datetime) -> str | None:
+    """The reason of the last call of these parts a limit stopped for this plan since then, or None."""
+    marks = ",".join("?" * len(features))
+    with store.connection() as db:
+        row = db.execute(
+            f"SELECT reason FROM ai_refused WHERE token = ? AND feature IN ({marks}) AND last >= ? "
+            "ORDER BY last DESC, rowid DESC LIMIT 1",
+            (token, *features, since.astimezone(UTC).isoformat(timespec="seconds")),
+        ).fetchone()
+    return str(row[0]) if row else None
+
+
 def ask(
     store: Store,
     token: str,
@@ -607,9 +641,16 @@ def ask(
     if provider.model not in PRICES:
         return None
     worst = cost(provider.model, len((system + prompt).encode()), max_tokens)
-    if spent_this_month(store, now) + worst > (monthly_cap() if cap is None else cap):
-        return None
-    if feature not in OWN_ALLOWANCE and calls_today(store, token, now) >= daily:
+    spent = spent_this_month(store, now)
+    why = ""
+    if spent + worst > monthly_cap():
+        why = "month"
+    elif cap is not None and spent + worst > cap:
+        why = "share"
+    elif feature not in OWN_ALLOWANCE and calls_today(store, token, now) >= daily:
+        why = "day"
+    if why:
+        refused(store, token, feature, provider.model, why, now, system + prompt)
         return None
     answer: Answer | None = None
     try:

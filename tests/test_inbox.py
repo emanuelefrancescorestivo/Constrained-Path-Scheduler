@@ -234,6 +234,7 @@ TABLES = {
     "checks": "checks",  # D141: the explanations and notes the student said were right
     "reports": "reports",
     "ai_usage": "ai_usage",
+    "ai_refused": "ai_refused",  # D312: asked of a model past a limit, so not answered
     "blocks": "blocks",
     "study_groups": "groups",
     "group_members": "groups",

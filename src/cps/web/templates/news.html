@@ -1,24 +1,39 @@
 {% extends "base.html" %}
 {% block title %}{{ _("What's new") }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script>{% endblock %}
+{% block site_class %} ns{% endblock %}
 {% block main %}
-{# D286: the changes worth telling, newest first, each with where to try it; the ones not
-   told yet marked. Opening the page tells them all. #}
+{# D286: the changes worth telling, newest first, each with where to try it; the ones not told yet
+   marked. Opening the page tells them all. D311: the season's story first, to scroll and to send to
+   a friend, and the whole list folded under it, open while something in it is new to the student. #}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
-<div class="page-title">
+<header class="ns-band night fire ns-top" data-fire>
+  <p class="ns-month">{{ story.month | capitalize }}</p>
   <h1>{{ _("What's new") }}</h1>
-  <p>{{ _("What changed in the app lately, newest first.") }}</p>
-</div>
-<ul class="news-list">
-  {% for e in entries %}
-  <li class="card news-entry{% if e.new %} is-new{% endif %}">
-    <p class="news-when">{% if e.new %}<span class="news-chip">{{ _("New to you") }}</span>{% endif %}<span class="muted">{{ e.day }}</span></p>
-    <h2>{{ e.title }}</h2>
-    <p>{{ e.says }}</p>
-    <p><a class="btn btn-tinted btn-sm" href="{{ e.href }}">{{ e.button }}</a></p>
-  </li>
-  {% else %}
-  <li class="card news-entry"><p>{{ _("Nothing new yet.") }}</p></li>
-  {% endfor %}
-</ul>
+  <button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button>
+  <p class="fire-say" aria-live="polite"><span data-fire-say="0">{{ _("A memory fades. Tap it before it goes out.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
+</header>
+{% include "_news_story.html" %}
+<section class="ns-band ns-send">
+  <div class="ns-words">
+    <h2>{{ _("Someone you know has exams too") }}</h2>
+    <p>{{ _("Send them this page. It opens without an account.") }}</p>
+    <p class="ns-go"><a class="btn btn-primary" href="{{ whatsapp }}" rel="noopener noreferrer" target="_blank">{{ _("Send on WhatsApp") }}</a> <button type="button" class="btn" data-share data-share-text="{{ share }}" hidden>{{ _("Share") }}</button></p>
+  </div>
+</section>
+{% set fresh = entries | selectattr("new") | list | length %}
+<details class="ns-all"{% if fresh %} open{% endif %}>
+  <summary>{{ _n("{n} change, one by one", "All {n} changes, one by one", entries | length) }}{% if fresh %} <span class="news-chip">{{ _n("{n} new to you", "{n} new to you", fresh) }}</span>{% endif %}</summary>
+  <ul class="news-list">
+    {% for e in entries %}
+    <li class="card news-entry{% if e.new %} is-new{% endif %}">
+      <p class="news-when">{% if e.new %}<span class="news-chip">{{ _("New to you") }}</span>{% endif %}<span class="muted">{{ e.day }}</span></p>
+      <h2>{{ e.title }}</h2>
+      <p>{{ e.says }}</p>
+      <p><a class="btn btn-tinted btn-sm" href="{{ e.href }}">{{ e.button }}</a></p>
+    </li>
+    {% endfor %}
+  </ul>
+</details>
 <p class="hint">{% if news_push %}{{ _("With reminders on, your phone is told about the newest change once.") }}{% else %}{{ _("Your phone is not told about new changes.") }}{% endif %} <a href="/p/{{ token }}/settings/phone#news">{{ _("Change") }}</a></p>
 {% endblock %}

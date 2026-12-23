@@ -126,6 +126,23 @@ CREATE TABLE IF NOT EXISTS ai_usage (
     ok            INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS ai_usage_by_time ON ai_usage (created);
+-- D312: what was asked of a model and not answered, since a limit was reached: the month's cap for
+-- everyone ("month"), the share of it kept for what is made on its own ("share"), or a student's own
+-- day ("day"). One row per plan, day, part and reason, with how many times it was asked. `what` is a
+-- digest of the class's files for what a class is given once, so classmates asking for the same thing
+-- count as one call; "" for anything a student wrote. It goes with the plan (`_FORGET`).
+CREATE TABLE IF NOT EXISTS ai_refused (
+    day     TEXT NOT NULL,
+    token   TEXT NOT NULL,
+    feature TEXT NOT NULL,
+    model   TEXT NOT NULL,
+    reason  TEXT NOT NULL,
+    what    TEXT NOT NULL,
+    times   INTEGER NOT NULL,
+    first   TEXT NOT NULL,
+    last    TEXT NOT NULL,
+    PRIMARY KEY (day, token, feature, reason, what)
+);
 CREATE TABLE IF NOT EXISTS blocks (
     blocker TEXT NOT NULL,
     blocked TEXT NOT NULL,
@@ -635,6 +652,7 @@ _FORGET = (
     # The AI ledger keeps what each call cost, for the month's cap, and forgets whose
     # plan it was (D12).
     "UPDATE ai_usage SET token = '' WHERE token = :t",
+    "DELETE FROM ai_refused WHERE token = :t",  # D312
 )
 
 
@@ -687,6 +705,9 @@ _EXPORT = {
     "reminder_devices": "SELECT device, created FROM push_devices WHERE token = :t ORDER BY created",
     "ai_usage": "SELECT created, feature, model, input_tokens, output_tokens, cost, ok FROM ai_usage "
     "WHERE token = :t ORDER BY created",
+    # D312: asked of a model after a limit was reached, so not answered.
+    "ai_refused": "SELECT day, feature, model, reason, times, first, last FROM ai_refused "
+    "WHERE token = :t ORDER BY first",
     "feedback": "SELECT created, kind, page, body, target FROM feedback WHERE token = :t ORDER BY id",
     "shared_topics": "SELECT university, name, topics, created, updated, uses FROM course_topics "
     "WHERE token = :t ORDER BY created",

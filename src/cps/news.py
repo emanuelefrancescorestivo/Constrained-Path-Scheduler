@@ -15,6 +15,11 @@ none, D94, and a mail for a feature is the kind people unsubscribe from).
 To add one: append an `Entry` with the next number and the day it goes live, then its
 words in `locales/{it,fr,es}.py` (`tests/test_i18n.py` asks for them). The path is under
 the plan's address and must open a page of the plan.
+
+D311: `CHAPTERS` are the changes that make a season's story, each a colour, a few words and
+one or two real screens, to scroll on the What's new page and on /new, the same page for
+someone without a plan, which a student sends to a chat. They are rewritten when there is a
+new story to tell, with their pictures (`benchmarks/news_shots.mjs`); the entries stay.
 """
 
 from __future__ import annotations
@@ -31,6 +36,72 @@ class Entry:
     says: str
     path: str  # under /p/<token>
     button: str
+
+
+@dataclass(frozen=True)
+class Chapter:
+    key: str  # its colour in style.css (`.ns-<key>`)
+    title: str
+    says: str
+    small: str  # what keeps it honest: a limit, or who sees what
+    pictures: tuple[tuple[str, str], ...]  # static/news/<language>/<name>.webp, and what it shows
+    path: str = ""  # under /p/<token>, where to try it; "" for what only a new student meets
+    button: str = ""
+
+
+CHAPTERS_DAY = date(2026, 12, 23)  # the day the story was last written, its month on the page
+CHAPTERS: tuple[Chapter, ...] = (
+    Chapter(
+        "plan",
+        "Tick your exams, see your plan",
+        "Drop in your timetable, or tap the half-days you are in class. Short study sessions fit into the "
+        "gaps, never on top of a class. Gentle, normal or intense: you choose, and the week changes in "
+        "front of you.",
+        "",
+        (("plan", "Your first plan, before you connect anything"),),
+    ),
+    Chapter(
+        "games",
+        "Your slides, as a game",
+        "Connect Moodle once. The graphs in your lecture PDFs become a game, and with AI on you get "
+        "flashcards, quizzes and formulas with a missing piece.",
+        "AI is off until you turn it on. It can get things wrong: check its cards against the slides.",
+        (("figures", "A graph from the lecture"), ("gap", "A formula with a gap")),
+        "/play",
+        "Play a game",
+    ),
+    Chapter(
+        "memory",
+        "Review it just before you forget",
+        "After each self-test, tap how much came back. A neuron fires that much, and you see the day your "
+        "memory holds until. The next review is planned from there, and each course shows where you would "
+        "be on exam day.",
+        "A memory model's estimate, not a promise.",
+        (("session", "How long it holds now"), ("path", "Your path to the exam")),
+        "/courses",
+        "See your path to an exam",
+    ),
+    Chapter(
+        "calendar",
+        "It bends when your week does",
+        "Drag a session, stretch it, take a day off: the plan moves the rest. Link Google, Apple or Outlook "
+        "Calendar and nothing lands on your real life. Only the times are kept, never what they are.",
+        "",
+        (("week", "Classes, sessions and deadlines together"),),
+        "/week",
+        "Open the calendar",
+    ),
+    Chapter(
+        "friends",
+        "Revise alone, not lonely",
+        "See what your friends studied and cheer them on. Play a weekly league, start a study group, or "
+        "drop a focus room's link in the chat and study together live.",
+        "You choose what you share, and who sees it.",
+        (("league", "The week's league"), ("feed", "Friends and Spark in your feed")),
+        "/community",
+        "Find people to follow",
+    ),
+)
 
 
 ENTRIES: tuple[Entry, ...] = (
@@ -199,6 +270,8 @@ ENTRIES: tuple[Entry, ...] = (
 
 
 def sentences() -> set[str]:
-    """Every entry's words, for the translation test: they are kept here and translated
-    where they are shown."""
-    return {words for e in ENTRIES for words in (e.title, e.says, e.button)}
+    """Every entry's and chapter's words, for the translation test: they are kept here and
+    translated where they are shown."""
+    entries = {words for e in ENTRIES for words in (e.title, e.says, e.button)}
+    story = {words for c in CHAPTERS for words in (c.title, c.says, c.small, c.button) if words}
+    return entries | story | {shows for c in CHAPTERS for _name, shows in c.pictures}

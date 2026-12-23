@@ -206,7 +206,8 @@ Once the app runs (step 7), try both on **your review page's E-mail and AI**
 (`/admin/<CPS_ADMIN_TOKEN>/checks`): *Send a test e-mail* hands one to your SMTP service at
 once and shows what it answered; *Ask the model a test question* asks the coach's model one
 sentence, counted against the cap like any call, and shows its words or the error's kind
-(`AuthenticationError` is a key typed wrong). To change anything later:
+(`AuthenticationError` is a key typed wrong). *What AI costs* (`/admin/<CPS_ADMIN_TOKEN>/ai`)
+shows where the month's money goes and what was asked once it was over (D312). To change anything later:
 `nano deploy/hetzner/.env`, then `docker compose -f deploy/hetzner/compose.yaml up -d`.
 
 ## 7. The first start

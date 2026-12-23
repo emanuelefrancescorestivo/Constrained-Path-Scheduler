@@ -29,6 +29,8 @@
     </section>
     {% elif s and s.cards %}<p class="hint">{{ _n("{n} card made from this week's files on Moodle is in your deck.", "{n} cards made from this week's files on Moodle are in your deck.", s.cards) }}</p>
     {% endif %}
+    {# D312: a limit for everyone is why this week has none yet, and until when. #}
+    {% if not s and w.state == "now" and ai_paused %}<p class="hint week-paused">{{ ai_paused }}</p>{% endif %}
     {# D274: the study plan's part of this week (D208), in its row: its topics with their key points,
        what to know first and how to study it; one list of weeks on the page, not two. #}
     {% set pw = plan.by_monday.get(w.monday) if plan and plan.by_monday else none %}

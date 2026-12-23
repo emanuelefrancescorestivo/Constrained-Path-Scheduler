@@ -2104,3 +2104,10 @@ the race with the other two three times over, and the page with it. The badges' 
 Moodle's way to sign in and the class's new cards were kept the same way; AUDIT 216 had mended the games only. Status:
 fixed: the page opens without its note, which the other device has just written or the next page will
 (tests/test_pages_open.py). A change the student makes that loses the race three times still answers with the error page.
+
+**224. When the month's AI was over, a student read that it was their own limit.** Severity: medium. Found preparing for
+a large group with the cap left as it is (D312): past the cap for everyone, the cards' page said "or your AI limit for
+today is reached", the coach answered from the tips without a word, and a course's week had no summary and no reason.
+Status: fixed: the page says that the month's AI, shared by everyone, is used up, and the day it comes back
+(tests/test_ai_costs.py). The one-line task, the weekly review and the tutor's first answer to classmates still fall
+back to the rules, or to classmates, without saying so.
