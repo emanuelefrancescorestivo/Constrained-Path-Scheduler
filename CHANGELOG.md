@@ -4,6 +4,8 @@
 
 ### Added
 
+- Flashcards from a phone: under each side, "Formula" opens keys that write mathematics where the cursor is, with a
+  preview typeset as the review shows it, and each side takes a photo, made smaller on the device (DECISIONS.md D291).
 - Today's next step takes the look's colour, its course's kept on the dot; Appearance can bring back the course's
   colour and choose its icon among eight (DECISIONS.md D302).
 - Spark posts in Today's feed: every few days "How is {course} going?", whose answer leads to what helps and
@@ -221,6 +223,10 @@
 
 ### Fixed
 
+- In Automatic, every accent's light colours again: tinted buttons and links had the dark ones, pale on white
+  (AUDIT 206).
+- On an iPhone, a pinch over the calendar no longer zooms the page, and the end of focus and a card's answer give the
+  switch's tick Safari allows (AUDIT 207, unverified on a device).
 - The Star look's header skies ship with the package, so the server draws them (AUDIT 205).
 - A session dragged by the calendar's first column is no longer carried into the day before (AUDIT 204).
 - After a wrong answer in Quiz, Mix or True or false, the correction stays until Next, the clock stopped

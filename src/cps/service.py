@@ -13116,10 +13116,18 @@ def set_post_visibility(store: str | os.PathLike, token: str, post_id: str, visi
 
 
 def photo_for(store: str | os.PathLike, viewer: str | None, name: str) -> tuple[bytes, str] | None:
-    """A post's photo, for someone allowed to see the post (D18)."""
+    """A post's photo, for someone allowed to see the post (D18); a card's, for the card's own
+    student alone (D291)."""
     where = _store(store)
     post = social.photo_post(where, name)
-    if post is None or not social.may_see(where, viewer, post):
+    if post is None:
+        if (
+            not social.PHOTO_NAME.fullmatch(name)
+            or viewer is None
+            or flashcards.photo_owner(where, name) != viewer
+        ):
+            return None
+    elif not social.may_see(where, viewer, post):
         return None
     path = where.photos / name
     if not path.is_file():
@@ -14110,6 +14118,9 @@ def _card_dict(card: flashcards.Card, now: datetime) -> dict:
         if card.week
         else "",
         "topic": card.topic or "",
+        # D291: the photos on its sides, by their files' names, fetched from the student's own page.
+        "front_photo": card.front_photo or "",
+        "back_photo": card.back_photo or "",
     }
 
 
@@ -14768,22 +14779,47 @@ def cards_due(store: str | os.PathLike, subscription: Subscription, now: datetim
 
 
 def add_cards(
-    store: str | os.PathLike, subscription: Subscription, form: Mapping[str, str], now: datetime | None = None
+    store: str | os.PathLike,
+    subscription: Subscription,
+    form: Mapping[str, str],
+    now: datetime | None = None,
+    photos: Mapping[str, bytes] | None = None,
 ) -> int:
-    """One card (question and answer), or several pasted one per line."""
+    """One card (question and answer), or several pasted one per line. D291: a photo on either
+    side of the one card, `photos` by side ("front", "back"), each checked before the card is kept."""
     now = now or datetime.now(UTC)
     where = _store(store)
+    pasted = bool(form.get("paste", "").strip())
+    cleaned = {} if pasted else _card_photos(photos)
 
     def make() -> int:
-        if form.get("paste", "").strip():
+        if pasted:
             pairs = flashcards.parse_paste(form["paste"])
         else:
             pairs = [(form.get("front", ""), form.get("back", ""))]
         week = form.get("week") or None
         topic = form.get("topic")  # D239
-        return len(flashcards.add(where, subscription.token, form.get("course", ""), pairs, now, week, topic))
+        made = flashcards.add(where, subscription.token, form.get("course", ""), pairs, now, week, topic)
+        for side, (data, ext) in cleaned.items():
+            flashcards.set_photo(
+                where, subscription.token, made[0].id, side, social.keep_clean_photo(where, data, ext)
+            )
+        return len(made)
 
     return int(_flash(make))
+
+
+def _card_photos(photos: Mapping[str, bytes] | None) -> dict[str, tuple[bytes, str]]:
+    """D291: each side's photo checked and cleaned of its metadata, as a post's (D18); an empty
+    file is no photo."""
+    out: dict[str, tuple[bytes, str]] = {}
+    for side, data in (photos or {}).items():
+        if side in flashcards.SIDES and data:
+            try:
+                out[side] = social.clean_photo(data)
+            except social.SocialError as error:
+                raise InvalidInput(str(error)) from None
+    return out
 
 
 def answer_card(
@@ -15041,9 +15077,16 @@ def flag_class_card(store: str | os.PathLike, subscription: Subscription, card_i
 
 
 def edit_card(
-    store: str | os.PathLike, subscription: Subscription, card_id: str, form: Mapping[str, str]
+    store: str | os.PathLike,
+    subscription: Subscription,
+    card_id: str,
+    form: Mapping[str, str],
+    photos: Mapping[str, bytes] | None = None,
 ) -> None:
+    """Change a card. D291: a side's new photo replaces its old one; `remove_<side>_photo` in the
+    form takes it off. The files replaced or taken off are removed."""
     where = _store(store)
+    cleaned = _card_photos(photos)
     _flash(
         lambda: flashcards.edit(
             where,
@@ -15057,6 +15100,20 @@ def edit_card(
             **({"topic": form.get("topic") or None} if "topic" in form else {}),
         )
     )
+    for side in flashcards.SIDES:
+        if side in cleaned:
+            data, ext = cleaned[side]
+            name: str | None = social.keep_clean_photo(where, data, ext)
+        elif form.get(f"remove_{side}_photo"):
+            name = None
+        else:
+            continue
+        try:
+            old = flashcards.set_photo(where, subscription.token, card_id, side, name)
+        except flashcards.CardError as error:
+            raise InvalidInput(str(error)) from None
+        if old:
+            (where.photos / old).unlink(missing_ok=True)
 
 
 def delete_card(store: str | os.PathLike, subscription: Subscription, card_id: str) -> bool:

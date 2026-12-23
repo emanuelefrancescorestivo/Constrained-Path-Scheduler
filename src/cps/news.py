@@ -132,6 +132,15 @@ ENTRIES: tuple[Entry, ...] = (
         "/groups",
         "Your groups",
     ),
+    Entry(
+        12,
+        date(2026, 12, 23),
+        "Flashcards from your phone",
+        "Keys that write formulas, a preview of how the card will look, and a photo on the question or the "
+        "answer: a graph from the lecture, a page of notes.",
+        "/cards#c-front",
+        "Make a card",
+    ),
 )
 
 

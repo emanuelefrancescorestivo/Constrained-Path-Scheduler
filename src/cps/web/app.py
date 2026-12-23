@@ -4812,10 +4812,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=7)
-        fields = {k: str(v) for k, v in form.items()}
+        form = await request.form(max_files=2, max_fields=9)
+        fields = {k: str(v) for k, v in form.items() if not isinstance(v, UploadFile)}
         try:
-            added = service.add_cards(store, subscription, fields, now=config.clock())
+            added = service.add_cards(
+                store, subscription, fields, now=config.clock(), photos=await card_photos(form)
+            )
         except service.ServiceError as error:
             return cards_page(
                 request, subscription, fields.get("course", ""), 400, error=str(error), draft=fields
@@ -4823,6 +4825,26 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "cards", str(added))
         course = quote(fields.get("course", "").strip())
         return RedirectResponse(f"/p/{token}/cards?course={course}&added={added}", 303)
+
+    async def card_photos(form: Any) -> dict[str, bytes]:
+        """D291: the photos a card's form sends, by side; one past the limit is read up to it and
+        refused by the service, as a post's."""
+        out = {}
+        for side in ("front", "back"):
+            upload = form.get(f"{side}_photo")
+            if isinstance(upload, UploadFile) and upload.filename:
+                out[side] = await upload.read(service.social.MAX_PHOTO_BYTES + 1)
+        return out
+
+    @app.post("/p/{token}/cards/preview", response_class=HTMLResponse)
+    async def card_preview(request: Request, token: str) -> Response:
+        """D291: a card's side as the review draws it, its mathematics typeset, for the preview
+        under the field while it is typed. Only the plan's own page asks; nothing is kept."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=1)
+        text = str(form.get("text") or "")[:600]
+        return HTMLResponse(str(_maths(text)), headers={"Cache-Control": "no-store"})
 
     @app.post("/p/{token}/cards/manage", response_class=HTMLResponse)
     async def cards_manage(request: Request, token: str) -> Response:
@@ -5284,11 +5306,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        form = await request.form(max_files=0, max_fields=6)
-        fields = {k: str(v) for k, v in form.items()}
+        form = await request.form(max_files=2, max_fields=10)
+        fields = {k: str(v) for k, v in form.items() if not isinstance(v, UploadFile)}
         card = service.card_view(store, subscription, card_id)
         try:
-            service.edit_card(store, subscription, card_id, fields)
+            service.edit_card(store, subscription, card_id, fields, photos=await card_photos(form))
         except service.ServiceError as error:
             if card is None:
                 return refused(request, token, error)

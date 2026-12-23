@@ -77,6 +77,9 @@ class Card:
     week: str | None = None
     # The topic it is on (D239): a lecture, a chapter, a subject; None for none.
     topic: str | None = None
+    # D291: a photo on the question's side and one on the answer's, the files' names; None for none.
+    front_photo: str | None = None
+    back_photo: str | None = None
 
     @property
     def new(self) -> bool:
@@ -89,8 +92,10 @@ class Card:
 
 
 _COLUMNS = (
-    "id, token, course, front, back, created, stability, difficulty, last, due, reps, lapses, week, topic"
+    "id, token, course, front, back, created, stability, difficulty, last, due, reps, lapses, week, topic, "
+    "front_photo, back_photo"
 )
+SIDES = ("front", "back")  # D291: the sides a photo can be on
 
 
 def _stamp(at: datetime) -> str:
@@ -198,9 +203,23 @@ def add(
     ]
     with store.connection() as db:
         db.executemany(
-            f"INSERT INTO cards ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            f"INSERT INTO cards ({_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
-                (c.id, token, c.course, c.front, c.back, c.created, *(None,) * 4, 0, 0, c.week, c.topic)
+                (
+                    c.id,
+                    token,
+                    c.course,
+                    c.front,
+                    c.back,
+                    c.created,
+                    *(None,) * 4,
+                    0,
+                    0,
+                    c.week,
+                    c.topic,
+                    None,
+                    None,
+                )
                 for c in made
             ],
         )
@@ -276,14 +295,50 @@ def delete(store: Store, token: str, card_id: str) -> bool:
 
 
 def delete_many(store: Store, token: str, card_ids: Sequence[str]) -> int:
-    """The student's own cards among `card_ids` gone, with their answers (D239): how many."""
+    """The student's own cards among `card_ids` gone, with their answers (D239) and their
+    photos (D291): how many."""
     ids = list(dict.fromkeys(str(i) for i in card_ids))[:MAX_CARDS]
     if not ids:
         return 0
     marks = ", ".join("?" * len(ids))
     with store.connection() as db:
+        photos = [
+            name
+            for row in db.execute(
+                f"SELECT front_photo, back_photo FROM cards WHERE token = ? AND id IN ({marks})",
+                (token, *ids),
+            )
+            for name in row
+            if name
+        ]
         db.execute(f"DELETE FROM card_reviews WHERE token = ? AND card IN ({marks})", (token, *ids))
-        return db.execute(f"DELETE FROM cards WHERE token = ? AND id IN ({marks})", (token, *ids)).rowcount
+        gone = db.execute(f"DELETE FROM cards WHERE token = ? AND id IN ({marks})", (token, *ids)).rowcount
+    for name in photos:
+        (store.photos / name).unlink(missing_ok=True)
+    return int(gone)
+
+
+def set_photo(store: Store, token: str, card_id: str, side: str, name: str | None) -> str | None:
+    """D291: `name` (a photo already kept in `photos/`) on the card's `side`, or none; the name of
+    the photo it replaces, whose file the caller removes."""
+    if side not in SIDES:
+        raise CardError(_("this card is not, or no longer, there"))
+    card = get(store, token, card_id)
+    if card is None:
+        raise CardError(_("this card is not, or no longer, there"))
+    with store.connection() as db:
+        db.execute(f"UPDATE cards SET {side}_photo = ? WHERE id = ? AND token = ?", (name, card_id, token))
+    old: str | None = getattr(card, f"{side}_photo")
+    return old if old != name else None
+
+
+def photo_owner(store: Store, name: str) -> str | None:
+    """D291: whose card a photo is on, or None when it is on none."""
+    with store.connection() as db:
+        row = db.execute(
+            "SELECT token FROM cards WHERE front_photo = ? OR back_photo = ? LIMIT 1", (name, name)
+        ).fetchone()
+    return str(row[0]) if row else None
 
 
 def move_many(store: Store, token: str, card_ids: Sequence[str], topic: object) -> int:

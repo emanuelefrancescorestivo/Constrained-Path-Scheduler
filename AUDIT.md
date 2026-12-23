@@ -2004,3 +2004,19 @@ before the merge (tests/test_install.py, AUDIT 51): the header's two skies of D3
 `static/themes/`, that no pattern of the package's data named. An editable install has every file, so the pages
 drew them here; the server installs the package, which would have left the Star themes with a plain header and a
 missing image. Status: fixed before release: `static/themes/*` is in pyproject.toml's package data.
+
+**206. In Automatic, every accent drew light text on light pages.** Found on 2026-12-23 from the owner ("the buttons
+are too pale") and confirmed by measuring the page: with the orange accent on a light phone set to Automatic, a
+tinted button's words were #ffaf8c on white, about 1.8:1. The rule for a device's own light (`prefers-color-scheme:
+light`) of each of the seven accents carried its dark colours since the accents were made readable in every theme
+the day before; the rule for light chosen by hand had the right ones, and the contrast tests read only that one.
+Status: fixed: each Automatic rule now says what its twin says, and tests/test_palette.py checks every twin, theme
+and accent, so a contrast test passing means Automatic passes too.
+
+**207. On an iPhone, a pinch over the calendar could zoom the page, and the buzzes did nothing.** Found on 2026-12-23
+reading the calendar's and the buzzes' code for Safari, at the owner's request to check what an iPhone does: Safari
+starts its own page zoom from gesture events before the second finger's touchmove, which is all the calendar
+refused; and the buzz at the end of focus and on a card's answer used only `navigator.vibrate`, which Safari does
+not have. Status: fixed, unverified on an iPhone: the calendar refuses Safari's gesture events, and those buzzes fall
+back to the switch's tick Safari 18 and later give (already used by cheer.js for a badge). docs/LIMITS.md says
+what waits for a device.

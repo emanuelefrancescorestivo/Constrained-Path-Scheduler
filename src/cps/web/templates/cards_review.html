@@ -19,10 +19,12 @@
 <section class="card flashcard flashcard-full" aria-label="{{ _('Card') }}">
   <p class="flash-course">{{ c.course }}{% if view.week %} · {{ view.week_label }}{% elif view.topic %} · {{ view.topic }}{% endif %}{% if c.new %} · <span class="badge badge-accent">{{ _("new") }}</span>{% endif %}</p>
   <p class="flash-front">{{ c.front | maths }}</p>
+  {% if c.front_photo %}<img class="flash-photo" src="/p/{{ token }}/m/{{ c.front_photo }}" alt="{{ _('The photo on the question') }}">{% endif %}
   {% if view.hint %}<details class="flash-hint"><summary>{{ lucide('lightbulb') }} {{ _("Hint") }}</summary><p class="flash-hint-text">{{ view.hint }}</p></details>{% endif %}
   <details class="flash-answer" id="flash-answer">
     <summary class="btn btn-primary btn-lg btn-block flash-show">{{ _("Show the answer") }}</summary>
     <p class="flash-back">{{ c.back | maths }}</p>
+    {% if c.back_photo %}<img class="flash-photo" src="/p/{{ token }}/m/{{ c.back_photo }}" alt="{{ _('The photo on the answer') }}" loading="lazy">{% endif %}
     <form method="post" action="/p/{{ token }}/cards/{{ c.id }}/answer" class="flash-grades">
       <input type="hidden" name="course" value="{{ view.course }}">
       <input type="hidden" name="combo" value="{{ combo }}">

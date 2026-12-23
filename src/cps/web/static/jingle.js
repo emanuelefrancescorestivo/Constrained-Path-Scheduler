@@ -2,7 +2,7 @@
 // achieved. The tune is the app's own (an E major arpeggio climbing to a bell, a sparkle of high notes
 // over it), made by the browser, never a recording of anyone's. It plays only from a tap (browsers allow
 // sound after one), quietly, and is silent under the phone's silent switch where the phone silences web
-// pages (an iPhone does). The buzz is a phone's vibration; iPhones give web pages none.
+// pages (an iPhone does). The buzz is a phone's vibration, or on an iPhone the tick of a switch (buzz below).
 
 let ctx = null;
 
@@ -47,9 +47,26 @@ export function jingle() {
   }
 }
 
+// A buzz where the browser can: Android's vibration; an iPhone gives web pages none, but Safari 18
+// and later make a switch toggled by a tap felt as a tick (as cheer.js does for a badge). Called from
+// the tap itself; neither, and the moment goes on without it (AUDIT 207: unverified on an iPhone here).
 export function buzz(pattern = [18, 50, 18, 50, 70]) {
   try {
-    if (navigator.vibrate) navigator.vibrate(pattern);
+    if (navigator.vibrate) {
+      navigator.vibrate(pattern);
+      return;
+    }
+    const label = document.createElement("label");
+    label.className = "visually-hidden";
+    label.setAttribute("aria-hidden", "true");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.setAttribute("switch", "");
+    input.tabIndex = -1;
+    label.append(input);
+    document.body.append(label);
+    label.click();
+    setTimeout(() => label.remove(), 400);
   } catch {
     // No buzz.
   }
