@@ -4,6 +4,9 @@
 
 ### Added
 
+- Your path to the exam, on each course's page: the recall on exam day following the plan and stopping today,
+  a line rising at each session between now and the exam, the next sessions with what each adds, and how
+  right the forecasts have been for you once ten self-tests are answered (DECISIONS.md D297).
 - Spark tells you more: reactions and comments on your posts, follow requests and acceptances, a streak
   about to end, last week's league, new material from your courses' files, a friend who studied, newcomers
   from your university, coming back after two days; at most four a day, never at night, each kind a switch

@@ -10728,3 +10728,32 @@ require. The buzz is `navigator.vibrate`. Without the page's script, Finish just
 drawn for it. The celebration on the log page after the form: a page reached by a redirect has no tap,
 so browsers would keep it silent. A switch for the tune: the phone's silent switch silences it where the
 phone silences web pages (an iPhone does); asked for, it is one line.
+
+## D297. The path to the exam (2026-12-23)
+
+The owner: show students, simply, that the plan works: "if you study this today, then this next time, then
+review this, you arrive at the exam knowing things". Trust in the planning engine is what sets the app apart
+"else everyone can just create an agent to process their materials". A placebo would do, they said; it is not
+needed, because the numbers exist.
+
+**Chosen.** At the top of a course's page, "Your path to the exam":
+- one sentence with the two numbers that matter: following the plan, the course's recall on exam day; stopping
+  today, what it keeps. They are Progress's forecast (`service.forecast`), the same two numbers;
+- a step line from the second to the first, rising at each of the course's sessions between now and the exam:
+  after each, the recall on exam day if the student stopped there. FSRS's exact transitions over the sessions
+  as reported, then as planned (a planned self-test counted as recalled, as the planner counts it): the model's
+  estimates, never the search's optimistic bounds (invariant 1). The line starts from a floor a little under
+  "stopping today", so its rise shows; both ends carry their numbers in words;
+- the next four sessions, each with its day, kind and topic, the exam's recall after it, and for a self-test the
+  recall it would find as it starts; the rest counted;
+- once ten self-tests are answered, how right the forecasts were for this student: the recall predicted as
+  each self-test began, on average, beside the share they recalled. On the demo plan it says 80 % and 70 %:
+  the model has been optimistic for that student, and the page says so;
+- a line saying these are the memory model's estimates, which move with every answer, and a link to how it works.
+
+No call to a model: it costs nothing per student.
+
+**Rejected.** A placebo, or numbers rounded up to encourage: the app's rule is that no number is made up
+(invariant 12), and the real ones already show the plan working. A chart from 0 to 100 %: the line sat in the
+top third with its rise flattened. A curve of recall day by day: it would show forgetting between sessions,
+true but not the question the student asks, which is "where do I end up".

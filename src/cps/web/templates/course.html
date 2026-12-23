@@ -20,6 +20,34 @@
   <a class="btn btn-sm" href="#exam">{{ _("Exam") }}</a>
 </nav>
 
+{# D297 (the owner: "show that if you study this today, then this, then review this, you arrive at the
+   exam knowing things"): the course's sessions to its exam, and after each what its topics would hold
+   on exam day if the student stopped there. The memory model's estimates, as Progress's forecast. #}
+{% if v.path %}{% set p = v.path %}
+<section class="section exam-path" id="path" aria-labelledby="path-title">
+  <div class="section-title"><h2 id="path-title">{{ _("Your path to the exam") }}</h2></div>
+  <div class="card path-card">
+    <p class="path-lead">{{ _("Following the plan, you reach the exam on {date} recalling about {planned} % of this course. Stopping today, about {stopped} %.", date=p.exam, planned=p.planned, stopped=p.stopped) }}</p>
+    <figure class="path-figure">
+      <svg class="path-chart" viewBox="0 0 300 100" preserveAspectRatio="none" role="img" aria-label="{{ _('Recall at the exam: about {stopped} % stopping today, about {planned} % after the {n} sessions planned.', stopped=p.stopped, planned=p.planned, n=p.sessions) }}">
+        <line class="path-stop" x1="0" x2="300" y1="{{ p.stop_y }}" y2="{{ p.stop_y }}"/>
+        <polyline class="path-line" points="{{ p.line }}"/>
+      </svg>
+      <figcaption class="path-ends"><span>{{ _("Today") }} · {{ p.stopped }} %</span><span>{{ _("Exam") }} · <b>{{ p.planned }} %</b></span></figcaption>
+    </figure>
+    {% if p.steps %}
+    <p class="path-head"><span>{{ _("Next") }}</span><span>{{ _("At the exam") }}</span></p>
+    <ol class="path-steps">
+      {% for st in p.steps %}<li><span class="path-when">{{ st.when }}</span><span class="grow"><b>{{ st.kind }}</b> {{ st.topic }}{% if st.now is not none %}<small>{{ _("You'd recall about {n} % as it starts.", n=st.now) }}</small>{% endif %}</span><span class="path-after">{{ st.after }} %</span></li>{% endfor %}
+    </ol>
+    {% if p.more %}<p class="hint">{{ _n("And {n} more session before the exam.", "And {n} more sessions before the exam.", p.more) }}</p>{% endif %}
+    {% endif %}
+    {% if v.check %}<p class="path-check">{{ _("Our forecasts for you so far: we expected you to recall {predicted} % in your self-tests, and you recalled {recalled} % ({n} answers).", predicted=v.check.predicted, recalled=v.check.recalled, n=v.check.n) }}</p>{% endif %}
+    <p class="hint">{{ _("Estimates of the memory model (FSRS) from what you reported; they move with every answer.") }} <a href="/p/{{ token }}/science">{{ _("How it works") }}</a></p>
+  </div>
+</section>
+{% endif %}
+
 {% from "_art.html" import art %}
 {% from "_moodle_reading.html" import reading %}
 {# D274 (the owner: "it's very crammed and confusing"): one list of weeks. The study plan from

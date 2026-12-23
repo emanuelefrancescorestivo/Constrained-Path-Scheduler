@@ -5252,4 +5252,13 @@ MESSAGES: dict[str, str] = {
     "Spark tells you more": "Spark ti avvisa di più",
     "When a friend studies, someone reacts or asks to follow you, your streak is about to end, or new material is ready. Each kind can be turned off, and never at night.": "Quando un amico studia, qualcuno reagisce o chiede di seguirti, la tua serie sta per finire, o c'è materiale nuovo. Ogni tipo si può spegnere, e mai di notte.",
     "Choose what you hear": "Scegli cosa ricevere",
+    "Your path to the exam": "Il tuo percorso verso l'esame",
+    "Following the plan, you reach the exam on {date} recalling about {planned} % of this course. Stopping today, about {stopped} %.": "Seguendo il piano, arrivi all'esame del {date} ricordando circa il {planned} % di questo corso. Fermandoti oggi, circa il {stopped} %.",
+    "Recall at the exam: about {stopped} % stopping today, about {planned} % after the {n} sessions planned.": "Ricordo all'esame: circa il {stopped} % fermandoti oggi, circa il {planned} % dopo le {n} sessioni del piano.",
+    "At the exam": "All'esame",
+    "You'd recall about {n} % as it starts.": "All'inizio ricorderesti circa il {n} %.",
+    "And {n} more session before the exam.": "E ancora {n} sessione prima dell'esame.",
+    "And {n} more sessions before the exam.": "E ancora {n} sessioni prima dell'esame.",
+    "Our forecasts for you so far: we expected you to recall {predicted} % in your self-tests, and you recalled {recalled} % ({n} answers).": "Le nostre previsioni per te finora: ci aspettavamo che ricordassi il {predicted} % nei tuoi autotest, e hai ricordato il {recalled} % ({n} risposte).",
+    "Estimates of the memory model (FSRS) from what you reported; they move with every answer.": "Stime del modello della memoria (FSRS) da quello che hai riportato; cambiano a ogni risposta.",
 }

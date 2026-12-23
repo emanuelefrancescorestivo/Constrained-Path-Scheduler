@@ -651,4 +651,8 @@ the same commit.
 - Spark's moment at the end of focus (D296): iPhones give web pages no vibration, so the buzz is felt on
   Android only; the tune follows the phone's silent switch where the phone applies it to web pages. Checked
   in Chromium, not on a phone.
+- The path to the exam (D297): a planned self-test is counted as recalled, as the planner counts it, so the line is
+  the plan's promise if each self-test goes well; a forgotten one lowers it at the next look. The forecast check
+  counts self-tests only (not flashcards) and "recalled" is anything but "nothing"; it needs ten answers. Exam
+  practice and deadline work are on the list but do not move the line (the memory model has no topic for them).
 

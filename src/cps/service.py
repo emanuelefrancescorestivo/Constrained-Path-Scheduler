@@ -23531,7 +23531,115 @@ def course_view(
         },
         "links_most": LINKS_MOST,
         "week_options": _week_choice(subscription, course, now)["weeks"],
+        "path": exam_path(subscription, course, now),  # D297
+        "check": forecast_check(subscription),  # D297
     }
+
+
+# --------------------------------------------------------------------------- #
+# The path to the exam (DECISIONS.md D297)
+# --------------------------------------------------------------------------- #
+
+PATH_STEPS_SHOWN = 4  # the next sessions named on the course's page; the rest counted
+CHECK_LEAST = 10  # self-tests answered before the forecasts are checked against them
+
+
+def exam_path(subscription: Subscription, course: str, now: datetime | None = None) -> dict | None:
+    """The owner: show that the plan works, "if you study this today, then this, then review this, you
+    arrive at the exam knowing things". The course's sessions from now to its exam, and after each the
+    recall its topics would have on exam day if the student stopped there: from what they would keep if
+    they stopped today to what the whole plan gives. FSRS's exact transitions over the sessions as
+    reported and then as planned (a planned self-test counted as recalled, as the planner counts it),
+    the model's estimates and never the search's optimistic bounds (invariant 1). None without a plan,
+    without the course among its subjects, or once its exam is over."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    key = course_key(course)
+    subject = next((x for x in plan.subjects if course_key(x.name) == key), None)
+    if subject is None or datetime.fromisoformat(subject.exam) <= now:
+        return None
+    members = [m for m in plan.specs if course_key(m.get("subject", m["name"])) == key]
+    if not members:
+        return None
+    zone = _zone(plan.settings.tz)
+    model = model_of(plan.settings)
+    exam = datetime.fromisoformat(subject.exam).astimezone(zone)
+    names = {m["name"] for m in members}
+    states = _replay(plan.specs, plan.history, model)
+    stopped = _recall_at_exam(members, states, model)
+    coming = sorted(
+        (
+            x
+            for x in plan.sessions
+            if (x.title in names or course_key(x.subject) == key)
+            and now < datetime.fromisoformat(x.end)
+            and datetime.fromisoformat(x.start) < exam
+        ),
+        key=lambda x: x.start_day,
+    )
+    days = max((exam - now).total_seconds() / 86400, 1.0)
+    points = [(0.0, stopped)]
+    steps = []
+    level = stopped
+    for x in coming:
+        if x.title in states and x.outcome not in _NO_MEMORY:
+            memory, last = states[x.title]
+            states = {**states, x.title: (model.review(memory, x.start_day - last, _grade(x)), x.start_day)}
+            level = _recall_at_exam(members, states, model)
+        at = datetime.fromisoformat(x.start).astimezone(zone)
+        offset = max((at - now).total_seconds() / 86400, 0.0)
+        points += [(offset, points[-1][1]), (offset, level)]
+        steps.append(
+            {
+                "id": session_id(x),
+                "when": f"{format_date(at.date(), 'day_short')} {at:%H:%M}",
+                "kind": _(KIND_LABELS.get(x.kind, "Self-test")),
+                "topic": topic_words(x.title) if x.title in names else x.title,
+                # what it would recall as it starts (a self-test only), and the exam's recall after it
+                "now": _five(x.recall) if x.kind in _REVIEW_KINDS else None,
+                "after": _five(level),
+            }
+        )
+    points.append((days, level))
+    # The line from a floor a little under what stopping today keeps, so its rise shows; both ends say
+    # their numbers in words beside it, so the floor misleads no one.
+    floor = max(0.0, math.floor((min(stopped, level) - 0.1) * 10) / 10)
+
+    def lift(share: float) -> float:
+        return (share - floor) / (1.0 - floor) if floor < 1.0 else 0.0
+
+    return {
+        "exam": format_date(exam.date(), "long"),
+        "days": (exam.date() - now.astimezone(zone).date()).days,
+        "stopped": _five(stopped),
+        "planned": _five(level),
+        "steps": steps[:PATH_STEPS_SHOWN],
+        "more": max(len(steps) - PATH_STEPS_SHOWN, 0),
+        "sessions": len(steps),
+        "line": _curve([(x, lift(y)) for x, y in points], days, 1.0),
+        "stop_y": round(100 - 100 * lift(stopped), 1),
+        "floor": round(100 * floor),
+    }
+
+
+def forecast_check(subscription: Subscription) -> dict | None:
+    """How right the forecasts have been for this student (D297, after D55 for the owner): over the
+    self-tests they answered, the recall the plan predicted as each began, on average, beside the share
+    they recalled (anything but "nothing"). None before `CHECK_LEAST` answers."""
+    if subscription.plan is None:
+        return None
+    answered = [
+        x
+        for x in PlanReport.from_dict(subscription.plan).history
+        if x.kind in _REVIEW_KINDS and x.grade in _GRADES
+    ]
+    if len(answered) < CHECK_LEAST:
+        return None
+    predicted = sum(x.recall for x in answered) / len(answered)
+    recalled = sum(1 for x in answered if x.grade != "again") / len(answered)
+    return {"n": len(answered), "predicted": _five(predicted), "recalled": _five(recalled)}
 
 
 # --------------------------------------------------------------------------- #
