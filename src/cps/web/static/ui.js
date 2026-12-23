@@ -658,6 +658,8 @@ for (const button of document.querySelectorAll("[data-copy]")) button.hidden = !
 for (const button of document.querySelectorAll("[data-share]")) button.hidden = typeof navigator.share !== "function";
 
 document.addEventListener("click", async (event) => {
+  // An answer to "How did it go?" is felt too, where the phone can (D306).
+  if (event.target.closest(".nrn-answer") && navigator.vibrate) navigator.vibrate(12);
   const copy = event.target.closest("[data-copy]");
   if (copy) {
     const source = document.querySelector(copy.dataset.copy);
@@ -986,7 +988,8 @@ function fitFormula(strip) {
   const over = strip.scrollWidth / strip.clientWidth;
   if (over > 1.01) {
     const size = parseFloat(getComputedStyle(math).fontSize);
-    math.style.fontSize = `${(size * Math.max(2 / 3, 1 / over)).toFixed(2)}px`;
+    const least = strip.closest(".gap-formula") ? 0.5 : 2 / 3; // a gap scrolled out of sight asks nothing (D307)
+    math.style.fontSize = `${(size * Math.max(least, 1 / over)).toFixed(2)}px`;
   }
   strip.classList.toggle("is-wide", strip.scrollWidth > strip.clientWidth + 1);
 }
@@ -1015,7 +1018,24 @@ if ((strips.length || boxes.length) && "ResizeObserver" in window) {
   );
   strips.forEach((strip) => watch.observe(strip));
   boxes.forEach((box) => { if (box.querySelector("math")) watch.observe(box); });
+  // Measured again once the mathematics font is there: a strip measured in another, before it came,
+  // was thought to fit and then cut its formula (AUDIT 215).
+  if (document.fonts && document.fonts.status !== "loaded") {
+    document.fonts.ready.then(() => {
+      strips.forEach((strip) => { widths.delete(strip); fitFormula(strip); });
+      boxes.forEach((box) => { widths.delete(box); fitInline(box); });
+    });
+  }
 }
+// D307: a formula whose gap was filled is measured again (play.js says when).
+document.addEventListener("cps:refit", (event) => {
+  const box = event.target.querySelector(".gap-formula");
+  if (!box) return;
+  const strip = box.querySelector(".math-wide");
+  widths.delete(strip || box);
+  if (strip) fitFormula(strip);
+  else fitInline(box);
+});
 
 // A row of emoji under a comment's field (the owner: "I cannot comment with an emoji!"): a tap puts one
 // where the cursor is, and the field keeps the focus.

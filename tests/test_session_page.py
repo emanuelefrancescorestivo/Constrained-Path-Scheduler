@@ -68,3 +68,49 @@ def test_steps_come_from_the_sentences_and_one_sentence_is_no_list():
     ]
     assert service._todo_steps("Solve the past paper in the exam's time.") == []
     assert service._todo_steps("") == []
+
+
+def test_each_answer_is_a_neuron_lit_as_much_as_was_recalled():
+    """D306 (the owner: Spark is what neurons fire, and it should not look like a drop of water)."""
+    from cps.web import firing
+
+    lit = [firing.neuron(answer).count('class="nrn-arm on"') for answer in ("forgot", "some", "most", "all")]
+    assert lit == [0, 2, 4, firing.FULL]
+    assert set(firing.LEVELS) | {"skipped"} == set(service.REPORTS)
+    assert "style=" not in firing.neuron("all")
+
+
+def test_the_answer_fires_on_the_sessions_own_page(tmp_path):
+    """D306: answered there, the student stays there, and sees the day the memory reaches."""
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    plan = service.PlanReport.from_dict(sub.plan)
+    test = next(s for s in plan.sessions if s.kind in ("review", "first review"))
+    sid = service.session_id(test)
+    later = datetime.fromisoformat(test.end).astimezone(UTC) + timedelta(minutes=5)
+    config = Config(
+        store=tmp_path, clock=lambda: later, background=False, sweep_every=None, remind_every=None
+    )
+    with TestClient(create_app(config)) as web:
+        asked = unescape(web.get(f"/s/{sub.token}/{sid}").text)
+        assert asked.count('class="nrn-answer"') == 4 and 'name="stay" value="1"' in asked
+        # The session is over: the question is the page's one thing, not "Start focus".
+        assert 'class="btn btn-sm"' in asked.split("Start focus")[0][-400:]
+        assert "Hard" not in asked.split('id="report"')[1].split("</section>")[0]
+        told = web.post(f"/s/{sub.token}/{sid}", data={"outcome": "all", "stay": "1"}, follow_redirects=False)
+        assert told.headers["location"] == f"/s/{sub.token}/{sid}?fired=1#report"
+        just = unescape(web.get(told.headers["location"]).text)
+        assert "nrn-fired is-just" in just and 'class="nrn-rain"' in just and "It holds until" in just
+        after = unescape(web.get(f"/s/{sub.token}/{sid}").text)
+        assert "nrn-fired" in after and "is-just" not in after and "nrn-rain" not in after
+        assert 'value="all" aria-pressed="true"' in after and "Change the answer" in after
+        # From Today, as before, back to Today.
+        again = web.post(f"/s/{sub.token}/{sid}", data={"outcome": "forgot"}, follow_redirects=False)
+        assert again.headers["location"] == f"/p/{sub.token}?reported=forgot"
+        assert "is-forgot" in web.get(f"/s/{sub.token}/{sid}").text
+
+
+def test_a_rank_never_says_the_days_it_has_not_reached():
+    """AUDIT 213: 9.6 days read "holds 10 days. Silver I at 10 days"."""
+    said = service._rank_change({"added": 9.0, "ranked_before": False}, 9.6)
+    assert said is not None and said["days"] == 9 < said["next_days"]

@@ -4,6 +4,10 @@
 
 ### Added
 
+- How a self-test went is a neuron that fires as much as was recalled, on a night sky on the session's page; answered
+  there, its spark travels to the day the memory reaches (DECISIONS.md D306).
+- Fill the gap, a game: a formula of your cards with a piece missing, chosen among four or typed with the formula keys,
+  right however it is written (DECISIONS.md D307).
 - Your own calendar counts: Google, Apple or Outlook Calendar linked by its address, nothing planned while you are
   busy there, only the times kept (DECISIONS.md D305).
 - A task that comes back every week, two weeks or month, planned once its turn comes; a reminder an hour to a week
@@ -231,6 +235,9 @@
 
 ### Fixed
 
+- A topic's days are never rounded up to a rank it has not reached (AUDIT 213); brackets beside a fraction keep their
+  size (AUDIT 214); a long formula is measured again once its font has come (AUDIT 215); a game opens even when another
+  device changes the plan meanwhile (AUDIT 216); a best round says out of how many (AUDIT 217).
 - One time of a weekly event moved or cancelled alone is no longer busy at its old hour (AUDIT 212).
 - A to-do line that comes back keeps the hour it reminds at (AUDIT 210).
 - Saving the deadlines in Settings no longer opens finished tasks again (AUDIT 211).

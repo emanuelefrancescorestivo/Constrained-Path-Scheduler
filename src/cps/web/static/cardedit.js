@@ -104,12 +104,13 @@ function wire(form) {
   });
 }
 
-// The key's LaTeX where the cursor is, inside `$…$`; the cursor where the key's `|` was.
-function write(field, snippet) {
+// The key's LaTeX where the cursor is, inside `$…$`; the cursor where the key's `|` was. `all`: the
+// field holds mathematics alone (a gap's piece, D307), so no `$` is written.
+export function write(field, snippet, all = false) {
   const start = field.selectionStart ?? field.value.length;
   const end = field.selectionEnd ?? start;
   const before = field.value.slice(0, start);
-  const inside = (before.replace(/\\\$/g, "").match(/\$/g) || []).length % 2 === 1;
+  const inside = all || (before.replace(/\\\$/g, "").match(/\$/g) || []).length % 2 === 1;
   let text = snippet;
   if (!inside && !snippet.startsWith("$")) text = `$${snippet.trimEnd()}$`;
   const at = text.indexOf("|");

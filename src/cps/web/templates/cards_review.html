@@ -70,6 +70,7 @@
 <nav class="play-strip" aria-label="{{ _('Games') }}">
   {% if games.mix %}<a href="/p/{{ token }}/play/quiz?kind=mix{% if view.course %}&amp;course={{ view.course | urlencode }}{% endif %}">{{ lucide('repeat') }}<span>{{ _("Mix") }}</span></a>{% endif %}
   {% if games.quiz %}<a href="/p/{{ token }}/play/quiz{% if view.course %}?course={{ view.course | urlencode }}{% endif %}">{{ lucide('list-checks') }}<span>{{ _("Quiz") }}</span></a>{% endif %}
+  {% if games.gap %}<a href="/p/{{ token }}/play/gap{% if view.course %}?course={{ view.course | urlencode }}{% endif %}">{{ lucide('sigma') }}<span>{{ _("Fill the gap") }}</span></a>{% endif %}
   <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("All games") }}</span></a>
 </nav>
 {% endif %}

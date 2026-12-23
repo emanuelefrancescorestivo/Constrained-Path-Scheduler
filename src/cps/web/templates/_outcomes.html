@@ -1,0 +1,31 @@
+{# How a session went, in one tap (D25, D306): each answer is a neuron, lit as much as
+   was recalled (`web/firing.py`), its word under it; not done waits below as words.
+   `kind` is the form's class: "outcomes" on a card, "mini-outcomes" in a row of Today.
+   `stay` brings the student back to the session's page, where the answer fires. #}
+{% macro outcomes(token, card, kind="outcomes", stay=false) -%}
+<form method="post" action="/s/{{ token }}/{{ card.id }}" class="{{ kind }}" data-report{% if card.self_test %} data-recall{% endif %}>
+  {% if stay %}<input type="hidden" name="stay" value="1">{% endif %}
+  {% for value in (("forgot", "some", "most", "all") if card.self_test else ("struggled", "done")) %}
+  <button class="nrn-answer" name="outcome" value="{{ value }}"{% if card.reported == value %} aria-pressed="true"{% endif %}>{{ neuron(value) }}<span>{{ _((recall_words if card.self_test else outcome_words)[value]) }}</span></button>
+  {% endfor %}
+  <button class="nrn-skip" name="outcome" value="skipped"{% if card.reported == "skipped" %} aria-pressed="true"{% endif %}>{{ _("Skipped") }}</button>
+</form>
+{%- endmacro %}
+
+{# What the answer did, drawn (D306): this topic's neuron, lit as much as was recalled,
+   sends its spark along to the day the memory reaches. `m` is card.memory. Right after
+   the answer (`just`) the spark travels, and a rain of sparks falls when it all came
+   back; later the picture stands still. The words under it say the same (`banked`). #}
+{% macro fired(m, card, just=false) -%}
+{% set forgot = m.verdict == "forgot" %}
+<figure class="night nrn-fired{% if just %} is-just{% endif %}{% if forgot %} is-forgot{% endif %}">
+  {% if just and card.reported == "all" %}<div class="nrn-rain" aria-hidden="true">{% for _drop in range(14) %}<i></i>{% endfor %}</div>{% endif %}
+  <div class="nrn-from">{{ neuron(card.reported) }}</div>
+  <svg class="nrn-axon" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path class="axon-line" d="M0 20C30 4 60 36 120 20"/><path class="axon-sheath" d="M0 20C30 4 60 36 120 20" pathLength="100"/><path class="axon-spark" d="M0 20C30 4 60 36 120 20" pathLength="100"/></svg>
+  <div class="nrn-to">{{ neuron(6 if not forgot else 2) }}</div>
+  <figcaption>
+    <span class="nrn-said"><small>{{ _("You recalled") }}</small><b>{{ _(recall_words[card.reported]) }}</b></span>
+    <span class="nrn-until">{% if m.next and m.verdict in ("forgot", "same_day") %}<small>{{ _("It comes back") }}</small><b>{{ m.next }}</b>{% elif forgot %}<small>{{ _("It comes back") }}</small><b>{{ _("soon") }}</b>{% else %}<small>{{ _("It holds until") }}</small><b>{{ m.holds }}</b>{% endif %}</span>
+  </figcaption>
+</figure>
+{%- endmacro %}

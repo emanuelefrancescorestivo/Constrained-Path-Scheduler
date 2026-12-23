@@ -10945,3 +10945,40 @@ and learn of a change at once, but Google asks for an account of the owner's and
 an app password from each student; the addresses need neither. Showing the titles: useful on the grid, but the server
 would hold a student's private life to draw what their own calendar already shows. Reading only the free and busy
 view Google can share: it is a page of its own for each account, not an address an app can read.
+
+## D306. How it went, as a neuron that fires (2026-12-23)
+
+Of four styles drawn for the question at the end of a session, the owner chose the first, answers that fill as much
+as one recalled, with one condition: Spark is the spark that neurons fire, so it "shouldn't look like a drop of water",
+and the app has its stars, universe and rain to draw on.
+
+**Chosen.** Each answer is a nerve cell whose nucleus is a star: asleep for "Nothing", two of its six branches lit for
+"Some", four for "Most", all of them for "All" (`web/firing.py`: one geometry, every size). On the session's page the
+question stands on a night sky; answered there, the student stays there: the cell sends its spark along to the one of
+the day the memory now reaches ("It holds until 1 Jan"), or comes back, and when everything was recalled a rain of
+sparks falls, once. The same cells, small, on Today and in the calendar's sheet. "Skipped" is words under them, no
+picture. A session that is over asks first, "Start focus" is small beside it, and the line about "Hard" shows only
+where there is a "Hard". Still under reduced motion.
+
+**Rejected.** Water drops (the first drawing). A picture for each answer: four drawings drift apart. The forecast in
+the picture before the answer: it would tell the student what to say (D125). Redrawing Spark, whose own body is a
+drop: it is the app's face, on its icon and everywhere, and that is asked on its own.
+
+## D307. Fill the gap: a formula with a piece missing, chosen or typed (2026-12-23)
+
+The owner's idea: a gap in a text where a formula, or a piece of one, was; one chooses the right one, or types it with
+the flashcards' keys (D291).
+
+**Chosen.** Made from the cards that hold a formula, their own or the class's, by rules (`formulas.py`), so a round
+costs no call and asks nothing that no card says. A formula is read into its parts, and one is left out: a numerator, an
+exponent, a term, a side, a sum's limits, or, in a sentence, a short formula whole. The wrong answers are the mistakes
+one makes: a sign turned, an exponent one off, a fraction upside down, P(A | B) for P(B | A), X Xᵀ for Xᵀ X; each is
+checked to be different from the right one. "Type it" is one tap away at any moment and remembered on the device: what
+is typed shows typeset in the gap, and is right however it is written: 2(a+b) and 2a + 2b, x/2 and ½x. The check gives
+the letters numbers and compares, with order kept once a transpose says they are matrices. Where it does not know a way
+to write a piece, "Mine is the same: count it" leaves the last word to the student. Like the other games: no points, no
+card's memory changed, what was missed comes back first (D292).
+
+**Rejected.** Asking a model to write the gaps: a cost for each class, and a wrong formula now and then, for what rules
+do on the cards there are. A computer algebra library: a large dependency to compare a dozen signs. Grading typed text
+letter by letter: it would call right answers wrong.

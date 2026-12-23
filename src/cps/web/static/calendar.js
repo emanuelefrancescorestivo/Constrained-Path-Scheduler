@@ -45,7 +45,7 @@ import { still } from "./motion.js";
 import { clockField } from "./ui.js";
 
 const KIND_WORDS = { "first review": "Self-test", review: "Self-test", task: "Deadline work", practice: "Exam practice" };
-const OUTCOMES = [["done", "Done"], ["skipped", "Skipped"], ["struggled", "Hard"]];
+const OUTCOMES = [["struggled", "Hard"], ["done", "Done"], ["skipped", "Skipped"]];
 // A self-test asks how much was recalled instead (DECISIONS.md D25).
 const RECALL = [["forgot", "Nothing"], ["some", "Some"], ["most", "Most"], ["all", "All"], ["skipped", "Skipped"]];
 const SELF_TESTS = ["review", "first review"];
@@ -1430,7 +1430,10 @@ export class Calendar {
     // A sheet of times opens with none of them open: the sheet itself is focused.
     const times = node.querySelector("input[data-clock]");
     if (times) node.tabIndex = -1;
-    const focus = times ? node : node.querySelector("input, button");
+    // Nor does a session's sheet with one of its answers ringed, as if it were chosen (D306).
+    const answers = node.querySelector(".nrn-answer");
+    if (answers) node.tabIndex = -1;
+    const focus = times || answers ? node : node.querySelector("input, button");
     if (focus && !sheet) focus.focus();
     return node;
   }
@@ -1572,15 +1575,19 @@ export class Calendar {
     if (box.started) {
       const recall = SELF_TESTS.includes(box.session_kind);
       parts.push(h("hr"), h("p", { class: "label" }, recall ? t("How much could you recall, without your notes?") : t("How did it go?")),
-        h("div", { class: `outcomes${recall ? " recall" : ""}` }, (recall ? RECALL : OUTCOMES).map(([value, word]) => h("button", {
-          type: "button",
-          class: "btn btn-sm",
-          "aria-pressed": box.reported === value ? "true" : "false",
-          onclick: () => this.change(`sessions/${box.id}/report`, { outcome: value },
-            recall && value !== "skipped"
-              ? t("Recorded. Your exam forecast now uses what you recalled.")
-              : t("Recorded: {word}. The plan has adjusted.", { word: t(word).toLowerCase() })),
-        }, t(word)))));
+        h("div", { class: "outcomes", ...(recall ? { "data-recall": "" } : {}) }, (recall ? RECALL : OUTCOMES).map(([value, word]) => {
+          // D306: the same neurons as the session's page, drawn by the server in a template.
+          const art = document.getElementById("nrn-art")?.content.querySelector(`[data-value="${value}"] svg`);
+          return h("button", {
+            type: "button",
+            class: value === "skipped" ? "nrn-skip" : "nrn-answer",
+            "aria-pressed": box.reported === value ? "true" : "false",
+            onclick: () => this.change(`sessions/${box.id}/report`, { outcome: value },
+              recall && value !== "skipped"
+                ? t("Recorded. Your exam forecast now uses what you recalled.")
+                : t("Recorded: {word}. The plan has adjusted.", { word: t(word).toLowerCase() })),
+          }, art && value !== "skipped" ? art.cloneNode(true) : null, h("span", {}, t(word)));
+        })));
     }
     if (box.detail || box.why || box.points) {
       parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("How, and why now")),

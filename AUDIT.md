@@ -2052,3 +2052,27 @@ beside it, an event of its own for that time (RFC 5545, RECURRENCE-ID); the rule
 cancelled alone stayed. A timetable kept in Google Calendar had the same. Status: fixed: a time replaced or
 cancelled alone is taken out of its series (tests/test_own_calendar.py). Moving "this and the following" as one entry
 (RANGE=THISANDFUTURE) is not read as such.
+
+**213. "This topic holds 10 days. Silver I at 10 days."** Severity: low. Found drawing the answer on the session's
+page (D306): a topic's days were rounded to the nearest, so 9.6 read as the 10 of the rank it had not reached. Status:
+fixed: whole days, never rounded up (tests/test_session_page.py).
+
+**214. Brackets as tall as the fraction beside them.** Severity: low. Found drawing formulas large for a game (D307):
+MathML's brackets and bars grow to the height of their row, LaTeX's bare ones do not, so `f(x)` next to an integral
+stood between brackets as tall as it, `[uv]_a^b` opened with a tall bracket and closed with a small one, and `|q|` had
+the room of a sign after it. On every card with such a formula. Status: fixed: a bare bracket keeps a letter's size
+when something tall is beside it and not inside it (tests/test_formula_gap.py).
+
+**215. A long formula cut at the card's edge, sometimes.** Severity: low. Found the same way, on a phone: a formula is
+made smaller to fit once its width is known (AUDIT 188), and it was measured before the mathematics font had come, in
+a narrower one. Status: fixed: measured again when the fonts are there. Seen fixed in Chromium only; no test, as it
+depends on how fast a font comes.
+
+**216. Opening Quiz on two devices at once could answer with an error.** Severity: low. Found opening the new game on
+three screens together: the page remembers which questions it gave (AUDIT 201), and that note lost the race with
+another change to the plan, and the page with it. Status: fixed: the round is played, the note is left out
+(tests/test_formula_gap.py).
+
+**217. A best round of 5 out of 6 shown as 5/10.** Severity: low. Found by a test of the new game: the games' page
+wrote every best as out of ten, though a round of the model's questions alone may be shorter (D271). Status: fixed for
+the rounds played from now on; one kept before still says ten (tests/test_formula_gap.py).

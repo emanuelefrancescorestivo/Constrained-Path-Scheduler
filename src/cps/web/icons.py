@@ -90,6 +90,7 @@ PLACES: tuple[str, ...] = (
     "timer",
     "layers",
     "list-checks",
+    "sigma",  # Fill the gap (D307)
     "chart-column",
     "book-open",
     "users",

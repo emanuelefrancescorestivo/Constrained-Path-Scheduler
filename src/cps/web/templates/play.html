@@ -15,13 +15,19 @@
     <span class="game-icon">{{ lucide('repeat') }}</span>
     <b>{{ _("Mix") }}</b>
     <span class="muted">{{ _("Quiz questions and true or false in one round.") }}</span>
-    {% for g in games.mix if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/10 · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
+    {% for g in games.mix if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
   <a class="card game-tile{% if not games.quiz %} is-off{% endif %}" href="/p/{{ token }}/play/quiz">
     <span class="game-icon">{{ lucide('list-checks') }}</span>
     <b>{{ _("Quiz") }}</b>
     <span class="muted">{{ _("A question, four answers: choose the right one.") }}</span>
-    {% for g in games.quiz if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/10 · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
+    {% for g in games.quiz if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
+  </a>
+  <a class="card game-tile{% if not games.gap %} is-off{% endif %}" href="/p/{{ token }}/play/gap">
+    <span class="game-icon">{{ lucide('sigma') }}</span>
+    <b>{{ _("Fill the gap") }}</b>
+    <span class="muted">{{ _("A formula with a piece missing: choose it, or type it.") }}</span>
+    {% for g in games.gap if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
   <a class="card game-tile{% if not games.match %} is-off{% endif %}" href="/p/{{ token }}/play/match">
     <span class="game-icon">{{ lucide('layers') }}</span>
@@ -33,7 +39,7 @@
     <span class="game-icon">{{ lucide('circle-check') }}</span>
     <b>{{ _("True or false") }}</b>
     <span class="muted">{{ _("Is this the answer? Ten in a row, as fast as you can.") }}</span>
-    {% for g in games.truth if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/10 · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
+    {% for g in games.truth if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
 </div>
 {% if not games.any %}<p class="hint">{{ _("A game needs a few cards with a short question and answer.") }} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
