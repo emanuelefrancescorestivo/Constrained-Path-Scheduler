@@ -5188,4 +5188,10 @@ MESSAGES: dict[str, str] = {
     "Your revision plan, made around your classes.": "Tu plan de repaso, hecho en torno a tus clases.",
     "Your lectures have become a game.": "Tus clases se han vuelto un juego.",
     "All day": "Todo el día",
+    "Dashboard": "Panel",
+    "For you alone": "Solo para ti",
+    "How many students, what they use, what AI costs": "Cuántos estudiantes, qué usan, cuánto cuesta la IA",
+    "Confirm your e-mail address to open it": "Confirma tu correo electrónico para abrirlo",
+    "Usage": "Uso",
+    "Class groups": "Grupos de clase",
 }

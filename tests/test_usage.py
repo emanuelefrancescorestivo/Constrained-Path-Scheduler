@@ -84,6 +84,8 @@ def _rows(client, token):
         ("GET", "/usage", None),
         ("POST", "/usage", None),
         ("GET", "/calendar.json", None),
+        ("GET", "/dashboard", None),  # the owner's own (D317)
+        ("GET", "/dashboard/usage", None),
         ("DELETE", "", None),
     ],
 )

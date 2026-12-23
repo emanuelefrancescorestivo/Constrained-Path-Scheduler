@@ -45,6 +45,7 @@ ART: dict[str, str] = {
     "rewards": "gift",  # D206
     "methods": "layout-template",  # D225: the study methods
     "sky": "sparkles",  # D226: the map of what is known
+    "dashboard": "gauge",  # D317: the owner's own
     # Settings' rows (D103).
     "week": "calendar-days",
     "key": "key-round",

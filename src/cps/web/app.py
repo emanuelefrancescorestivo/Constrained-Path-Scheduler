@@ -357,6 +357,7 @@ class Config:
     store: Path = field(default_factory=lambda: Path(service.FEED_STORE))
     base_url: str | None = None  # the public address, e.g. https://example.onrender.com
     contact: str | None = None  # who to write to, shown on the privacy page
+    owner: str | None = None  # D317: whose account opens the dashboard in the app; None: the contact's
     controller: str | None = None  # who runs the service and answers for its data (GDPR), named there too
     host: str | None = None  # who hosts the server, and where, named there too
     sweep_every: timedelta | None = SWEEP_EVERY
@@ -412,6 +413,7 @@ class Config:
             # Render sets RENDER_EXTERNAL_URL to the service's public address.
             base_url=os.environ.get("CPS_BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL") or None,
             contact=os.environ.get("CPS_CONTACT") or None,
+            owner=os.environ.get("CPS_OWNER") or None,
             controller=os.environ.get("CPS_CONTROLLER") or None,
             host=os.environ.get("CPS_HOST") or None,
             backup_dir=Path(os.environ["CPS_BACKUP_DIR"]) if os.environ.get("CPS_BACKUP_DIR") else None,
@@ -623,6 +625,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     def page(request: Request, name: str, status: int = 200, **context: Any) -> HTMLResponse:
         token = context.get("token")
         context.setdefault("can_point", can_point(request))  # D268
+        if token:
+            context.setdefault("dashboard", dashboard_for(request, token))  # D317: the way in, the owner's
         subscription = None
         if not token:
             # The front page and the account's pages (D193): Spanish among their languages,
@@ -5576,9 +5580,54 @@ def create_app(config: Config | None = None) -> FastAPI:
         """The month's calls to work on elsewhere: students as numbers, nothing they wrote."""
         if not admin_key(key):
             return missing(request)
+        return ai_file(month)
+
+    def ai_file(month: str) -> Response:
         name, text = service.ai_costs_file(store, month[:7], config.clock())
         held = {"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"}
         return Response(text, media_type="text/csv; charset=utf-8", headers=held)
+
+    # D317 (the owner: "sì", to opening it from inside the app, from their own account alone): the three
+    # pages above that only read, under You. What acts on a student (messages, reset links, reports,
+    # codes) stays behind the key.
+    def dashboard_for(request: Request, token: str) -> str:
+        """What `service.owner_access` says of this browser on this plan: "yes", "confirm" or "". An
+        e-mail shown on the screen (`cps demo`) proves nothing about who reads that address."""
+        if not config.accounts or config.show_mail:
+            return ""
+        account = owner_here(request, token)
+        return service.owner_access(account, config.owner or config.contact, mails=config.mailer is not None)
+
+    def dashboard_page(request: Request, token: str, name: str, **context: Any) -> HTMLResponse:
+        # Not a visit (the owner would count themselves by looking), and no tour of You over it.
+        return page(request, name, token=token, tab="you", tour=None, hint=None, **context)
+
+    @app.get("/p/{token}/dashboard", response_class=HTMLResponse)
+    def dashboard(request: Request, token: str) -> HTMLResponse:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        view = service.metrics_view(store, config.clock())
+        return dashboard_page(request, token, "admin_metrics.html", view=view)
+
+    @app.get("/p/{token}/dashboard/usage", response_class=HTMLResponse)
+    def dashboard_usage(request: Request, token: str) -> HTMLResponse:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        report = service.usage_report(store, config.clock())
+        return dashboard_page(request, token, "admin_usage.html", report=report)
+
+    @app.get("/p/{token}/dashboard/ai", response_class=HTMLResponse)
+    def dashboard_ai(request: Request, token: str, month: str = "") -> HTMLResponse:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        view = service.ai_costs_view(store, month[:7], config.clock())
+        return dashboard_page(request, token, "admin_ai.html", view=view)
+
+    @app.get("/p/{token}/dashboard/ai.csv")
+    def dashboard_ai_file(request: Request, token: str, month: str = "") -> Response:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        return ai_file(month)
 
     # D234: before the launch, what the server is set to send and to ask, each tried in one tap.
 

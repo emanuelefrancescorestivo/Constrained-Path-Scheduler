@@ -11194,3 +11194,26 @@ A number before the day a file was put on Moodle: where a teacher uploads as the
 **Disclosed.** Tried on made-up courses of seven countries (`tests/test_generality.py`), not yet on a real one. 70 %, and
 85 % of the numbers with a class of their kind, are choices. A course whose timetable names no kinds and whose lists are
 half as long as its classes is read by the week.
+
+## D317. The owner's dashboard, inside the app (2026-12-23)
+
+The owner had asked which key opened the pages on what students use and what AI costs. Asked whether these should open from
+inside the app, from their own account alone: "sì".
+
+**Chosen.** The three pages that only read, how many students there are and whether they come back (D284), what they use
+(D96) and what AI costs (D312), also open under You as three tabs (`/p/<plan>/dashboard`), for one account: the one whose
+address is the server's, `CPS_OWNER` or else the contact the privacy page shows, once a link sent to that address was opened.
+Nothing to type, and nothing to set on a server that names its contact already. While the address is not confirmed, the
+owner's row says so and leads to where the link is sent. For everyone else the pages do not exist, and nothing speaks of them.
+- What acts on a student (messages, reset links, reported posts, premium codes) stays behind the review key: a phone left
+  open on a table shows counts, and no more.
+- A device keeps no copy of these pages, as it does of a plan's (D33), and opening them is not a visit: the owner would
+  count themselves by looking.
+
+**Rejected.** Typing the review key in the app, or a link that carries it: it would stay in a phone's history. Marking each
+device from the review page, as for pointing (D268): it takes the key first, on every device. A role written by hand in the
+database: a step on the server, once more for each move. The address without its confirmation: anyone can sign up with an
+address they do not read.
+
+**Disclosed.** Whoever reads that address's mail can open it. The demo, which shows its e-mails on the screen, and a server
+that sends none have the review key only: there an address proves nothing.

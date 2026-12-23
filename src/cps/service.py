@@ -5363,6 +5363,19 @@ def email_account_view(store: str | os.PathLike, account: Account) -> dict:
     }
 
 
+def owner_access(account: Account | None, named: str | None, *, mails: bool = True) -> str:
+    """Whether an account opens the owner's dashboard inside the app (DECISIONS.md D317), `named` being
+    the address this server says is its owner's: "yes" when the account has that address and a link sent
+    to it was opened; "confirm" when only the link is missing and this server can send it (anyone can
+    sign up with an address they do not read); "" for everyone else, who is told nothing."""
+    address = _accounts.normal_email(named or "")
+    if account is None or address is None or account.email != address:
+        return ""
+    if account.confirmed is not None:
+        return "yes"
+    return "confirm" if mails else ""
+
+
 # --------------------------------------------------------------------------- #
 # Reminders on the phone (DECISIONS.md D38)
 # --------------------------------------------------------------------------- #

@@ -2,15 +2,19 @@
 {% block title %}{{ _("Metrics") }}{% endblock %}
 {% block main %}
 {# D284: the owner's measures on one page: whether new students get set up, come back and study,
-   the classes and their invitations (D285), and what AI costs in one line (D312's page has the rest). Counts over every plan, never one student's. #}
+   the classes and their invitations (D285), and what AI costs in one line (D312's page has the rest). Counts over every plan, never one student's.
+   Behind the review key (`key`), or inside the app for the owner's account (`token`, D317). #}
 {% set m = view %}
+{% set root = "/p/" ~ token ~ "/dashboard" if token else "/admin/" ~ key %}
 {% macro share(n, of) -%}{{ n }}{% if of %} <small class="muted">/ {{ of }} · {{ (100 * n / of) | round | int }}%</small>{% endif %}{%- endmacro %}
-<div class="page-title">
+{% if token %}<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+{% endif %}<div class="page-title">
   <h1>{{ _("Metrics") }}</h1>
-  <p>{{ _("At {time} UTC", time=m.at[11:16]) }} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/ai">{{ _("What AI costs") }}</a> · <a href="/admin/{{ key }}/premium">{{ _("Premium codes") }}</a></p>
+  <p>{{ _("At {time} UTC", time=m.at[11:16]) }}{% if not token %} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/ai">{{ _("What AI costs") }}</a> · <a href="/admin/{{ key }}/premium">{{ _("Premium codes") }}</a>{% endif %}</p>
 </div>
+{% if token %}{% set dash = "students" %}{% include "_dash_nav.html" %}{% endif %}
 
-<dl class="recap-sums metrics-tiles">
+<dl class="recap-sums">
   <div><dt>{{ _("Students") }}</dt><dd>{{ m.plans }}</dd></div>
   <div><dt>{{ _("Active this week") }}</dt><dd>{{ share(m.active_7, m.plans) }}</dd></div>
   <div><dt>{{ _("Active this month") }}</dt><dd>{{ share(m.active_30, m.plans) }}</dd></div>
@@ -27,7 +31,7 @@
 <table class="usage-table">
   <thead><tr><th>{{ _("Joined in the week of") }}</th><th class="n">{{ _("Students") }}</th><th class="n">{{ _("Week 1") }}</th><th class="n">{{ _("Week 2") }}</th><th class="n">{{ _("Week 4") }}</th></tr></thead>
   <tbody>
-  {% for c in m.cohorts %}<tr><td>{{ c.week }}</td><td class="n">{{ c.n }}</td>{% for w in c.weeks %}<td class="n">{% if w is none %}–{% else %}{{ w }}%{% endif %}</td>{% endfor %}</tr>{% endfor %}
+  {% for c in m.cohorts %}<tr><td>{{ c.week.split() | join("&nbsp;" | safe) }}</td><td class="n">{{ c.n }}</td>{% for w in c.weeks %}<td class="n">{% if w is none %}–{% else %}{{ w }}%{% endif %}</td>{% endfor %}</tr>{% endfor %}
   </tbody>
 </table>
 </div>
@@ -43,7 +47,7 @@
 </table>
 </div>
 
-<h2 class="section">{{ _("Classes") }}</h2>
+<h2 class="section">{{ _("Class groups") }}</h2>
 <p class="muted">{{ _n("{n} class: a course's page on Moodle that one student or more linked.", "{n} classes: a course's page on Moodle that one student or more linked.", m.classes.count) }}</p>
 {% if m.classes.rows %}
 <div class="card table-card">
@@ -68,6 +72,6 @@
   <div><dt>{{ _("Per active student") }}</dt><dd>${{ "%.3f" | format(m.per_active) }}</dd></div>
   <div><dt>{{ _("Saved by the class's material") }}</dt><dd>${{ "%.2f" | format(m.saved) }}</dd></div>
 </dl>
-<p><a class="btn btn-tinted btn-sm" href="/admin/{{ key }}/ai">{{ _("What AI costs, part by part") }}</a></p>
+<p><a class="btn btn-tinted btn-sm" href="{{ root }}/ai">{{ _("What AI costs, part by part") }}</a></p>
 <p class="hint">{{ _("Saved: what each copy cost to make, on average, times the classmates given it without a call; an estimate. With a pilot these are counts to read and ask about, not rates to test.") }}</p>
 {% endblock %}

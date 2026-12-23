@@ -2164,3 +2164,9 @@ path to the exam (D297) named exam practice by its id, in English, after its kin
 widens what a finger can touch (D106) is drawn with the same element as the arrow at the end of a week's row, of the
 diary's weeks and of a session's notes, and took it to the row's upper left corner. Status: fixed
 (tests/test_whole_screen.py). AUDIT 227's measure missed it, as it reads words and not what the style sheet draws.
+
+**235. The owner's pages did not fit a phone.** Severity: low. Found opening them inside the app (D317): three tables ran off
+the right side, the tiles of numbers had no edge, white on a white page, and more room above than below, and the words under
+a title stood further out than the title. In Italian and French "Classes", the students of a course, read as lectures, and
+four Italian sentences said "AI" where the rest say "IA", one of them in the terms. Status: fixed; the words are held by
+tests/test_i18n.py and tests/test_owner_dashboard.py, the layout was checked in Chromium at 393 and 1280 px.
