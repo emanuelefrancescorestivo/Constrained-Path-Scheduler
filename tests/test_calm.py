@@ -145,12 +145,12 @@ def test_today_puts_the_next_step_first_and_folds_the_rest(web, clock):
     asked = page[page.index('id="reports"') : page.index("data-more")]
     assert asked.count('class="mini-outcomes"') == 1 and "more-asked" not in page
     # The summary says what is folded, and no widget is in it; the session's own page
-    # keeps its reasons open.
+    # keeps its reasons open (since D298 its own layout, why now a section of its own).
     folded = re.search(r'<span class="more-what">([^<]+)</span>', page)
     assert folded and "Tasks" not in folded.group(1)
     session = re.search(r'action="(/s/[\w-]+/\w+)"', page).group(1)
     shown = unescape(web.get(session).text)
-    assert "session-card" in shown and "why-now" not in shown
+    assert 'class="sess ' in shown and "sess-why" in shown and '<details class="why-now">' not in shown
 
 
 def test_the_greeting_speaks_the_plans_language(web):
