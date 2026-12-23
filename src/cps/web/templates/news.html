@@ -1,22 +1,25 @@
 {% extends "base.html" %}
+{% import "_gift.html" as gift with context %}
 {% block title %}{{ _("What's new") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script>{% endblock %}
-{% block site_class %} ns{% endblock %}
+{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}{% endblock %}
+{% block site_class %} ns{% if story.gift %} is-gift{% endif %}{% endblock %}
 {% block main %}
 {# D286: the changes worth telling, newest first, each with where to try it; the ones not told yet
    marked. Opening the page tells them all. D311: the season's story first, to scroll and to send to
    a friend, and the whole list folded under it, open while something in it is new to the student. #}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
-<header class="ns-band night fire ns-top" data-fire>
-  <p class="ns-month">{{ story.month | capitalize }}</p>
-  <h1>{{ _("What's new") }}</h1>
-  <button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button>
-  <p class="fire-say" aria-live="polite"><span data-fire-say="0">{{ _("A memory fades. Tap it before it goes out.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
+<header class="ns-band night ns-top{% if story.gift %} is-wrapped{% endif %}">
+  {% if story.gift %}{{ gift.lights() }}
+  <p class="ns-month">{{ _("What's new") }} · {{ story.month | capitalize }}</p>
+  <h1>{{ _("A Christmas gift for you") }}</h1>
+  {% else %}<p class="ns-month">{{ story.month | capitalize }}</p>
+  <h1>{{ _("What's new") }}</h1>{% endif %}
+  {{ gift.show(story.gift, "news/" ~ lang() ~ "/figures.webp", "/p/" ~ token ~ "/play/figures", _("Your lectures have become a game.")) }}
 </header>
 {% include "_news_story.html" %}
 <section class="ns-band ns-send">
   <div class="ns-words">
-    <h2>{{ _("Someone you know has exams too") }}</h2>
+    <h2>{% if story.gift %}{{ _("Pass the gift on") }}{% else %}{{ _("Someone you know has exams too") }}{% endif %}</h2>
     <p>{{ _("Send them this page. It opens without an account.") }}</p>
     <p class="ns-go"><a class="btn btn-primary" href="{{ whatsapp }}" rel="noopener noreferrer" target="_blank">{{ _("Send on WhatsApp") }}</a> <button type="button" class="btn" data-share data-share-text="{{ share }}" hidden>{{ _("Share") }}</button></p>
   </div>

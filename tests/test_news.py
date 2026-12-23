@@ -16,7 +16,7 @@ language, and in a plan each chapter opens what it tells of.
 from __future__ import annotations
 
 import base64
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
 
@@ -35,6 +35,7 @@ LIVE = max(e.day for e in news.ENTRIES)
 # The day after the newest went live, at 9:00 in Paris.
 MORNING = datetime.combine(LIVE + timedelta(days=1), datetime.min.time(), UTC) + timedelta(hours=8)
 NEWEST = max(news.ENTRIES, key=lambda e: e.number)
+AFTER = datetime(LIVE.year + 1, 1, 20, 8, tzinfo=UTC)  # the holidays over (D313)
 
 
 def _plan(root: Path, made: datetime = datetime(2026, 9, 29, 6, 0, tzinfo=UTC)) -> service.Subscription:
@@ -199,16 +200,40 @@ def test_the_story_is_on_whats_new_each_chapter_opening_what_it_tells(tmp_path):
     assert "https://wa.me/?text=" in page and "%2Fnew%3Flang%3Den" in page  # sent to a friend, in one tap
 
 
+def test_over_the_holidays_the_story_comes_as_a_gift_and_then_is_itself_again(tmp_path):
+    """D313: from 1 December to 6 January, whatever the year, and nothing to undo after."""
+    days = {(11, 30): False, (12, 1): True, (12, 25): True, (1, 1): True, (1, 6): True, (1, 7): False}
+    for (month, day), gift in days.items():
+        assert news.is_gift(date(2027, month, day)) is gift, (month, day)
+    sub = _plan(tmp_path)
+    for at, gift in ((MORNING, True), (AFTER, False)):
+        web = _web(tmp_path, at)
+        today = unescape(web.get(f"/p/{sub.token}").text)
+        assert ("A Christmas gift from Spark" in today) is gift
+        for path, title in (("/new", "for your exams"), (f"/p/{sub.token}/news", "for you")):
+            page = unescape(web.get(path).text)
+            assert (f"A Christmas gift {title}</h1>" in page) is gift
+            assert ("data-gift aria-label" in page) is gift and ("ns-lights" in page) is gift
+            assert ("is-wrapped" in page) is gift and ("/gift.js" in page) is gift
+            # D314: what comes out is the app's own screen; the neuron is told with the memory's chapter.
+            assert ("gift-phone" in page) is gift and ("ns-peek" in page) is not gift
+            told = page.split('id="ns-memory"', 1)[1].split("</section>", 1)[0]
+            assert "data-fire-tap" in told and "Monday's lecture" in told and page.count("data-fire-tap") == 1
+            assert (f"Gift 1 of {5 if path == '/new' else 4}" in page) is gift
+        sub = _plan(tmp_path)  # the page told this one everything
+
+
+@pytest.mark.parametrize("cover, now", [("cover", None), ("cover-gift", MORNING)])
 @pytest.mark.parametrize("lang", sorted(i18n.LANGUAGES))
-def test_anyone_opens_the_story_and_a_chat_shows_its_preview(tmp_path, lang):
-    web = _web(tmp_path)
+def test_anyone_opens_the_story_and_a_chat_shows_its_preview(tmp_path, lang, cover, now):
+    web = _web(tmp_path, now or AFTER)
     page = unescape(web.get(f"/new?lang={lang}").text)
     assert f'<html lang="{lang}"' in page and f'href="/?lang={lang}#start"' in page
     with i18n.use(lang):
         assert all(i18n._(c.title) in page for c in news.CHAPTERS)
-    assert f'property="og:image" content="http://testserver/static/news/{lang}/cover.jpg"' in page
+    assert f'property="og:image" content="http://testserver/static/news/{lang}/{cover}.jpg"' in page
     # Every picture is there, in this language, and light enough for a phone on the move.
-    names = [f"{name}.webp" for c in news.CHAPTERS for name, _shows in c.pictures] + ["cover.jpg"]
+    names = [f"{name}.webp" for c in news.CHAPTERS for name, _shows in c.pictures] + [f"{cover}.jpg"]
     for name in names:
         got = web.get(f"/static/news/{lang}/{name}")
         assert got.status_code == 200 and 5_000 < len(got.content) < 150_000, name

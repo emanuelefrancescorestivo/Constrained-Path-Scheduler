@@ -4,6 +4,9 @@
 
 ### Added
 
+- From 1 December to 6 January What's new comes as a gift to open, in the snow, and so does its link (DECISIONS.md D313).
+- The neuron to tap says what it is, Monday's lecture being forgotten, with a bar of how much is left, and each tap is a
+  review (DECISIONS.md D314).
 - What's new is a screen to scroll, its chapters in colour with real screens and a neuron to tap, and the same story is
   at /new for anyone, with a picture and words when the link is sent to a chat; Today's message leads to it
   (DECISIONS.md D311).

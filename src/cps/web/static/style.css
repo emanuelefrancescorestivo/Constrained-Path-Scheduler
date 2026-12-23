@@ -3552,6 +3552,7 @@ fieldset.bare, body[data-sky] fieldset.bare, :root:not([data-glass="clear"]) bod
    Spark wakes under the pointer. A page left open costs nothing while it is read. */
 :root[data-rest] :is(.mascot, .mascot *, .garden i, .neural, .neural *, .hero h1, .pulse),
 :root[data-rest] :is(.hero-field, .focus-dial)::before { animation-play-state: paused !important; }
+:root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift { animation-play-state: paused !important; }  /* D313 */
 :root[data-rest] :is(.spark-top, .mascot-tip):hover .mascot :is(*, *::before) { animation-play-state: running !important; }
 
 /* -- Today, calmer (D73): the next step large, the rest folded under "More" ---------- */
@@ -8527,11 +8528,13 @@ main.site.ns { max-width: 64rem; }
 .ns-phones img { display: block; width: 100%; height: auto; border: 6px solid var(--night); border-radius: 30px; background: var(--night); box-shadow: var(--shadow-sm); }
 .ns-phones figcaption { margin-top: 10px; font-size: 0.875rem; line-height: 1.35; text-align: center; text-wrap: balance; opacity: 0.86; }
 .ns-band.ns-top { justify-items: center; gap: 10px; max-width: none; margin: 0 0 14px; text-align: center; }
-.ns-top .fire-tap .nrn { width: min(52vw, 210px); height: auto; aspect-ratio: 1; }
 .ns-month { margin: 0; color: var(--night-soft); font-weight: 600; }
 .ns-door .ns-words { justify-items: center; }
 .ns-door .ns-words > p { color: var(--night-soft); }
-.ns-neuron { display: grid; justify-items: center; gap: 10px; }
+.ns-show { display: grid; justify-items: center; gap: 10px; }
+.ns-band .fire { justify-self: start; width: 100%; max-width: 26rem; margin: 6px 0 0; padding: 8px 0 0; }
+.ns-peek { display: block; width: min(56vw, 230px); height: 268px; margin-bottom: -46px; overflow: hidden; }
+.ns-peek img { display: block; width: 100%; height: auto; border: 6px solid var(--night-cell); border-radius: 30px; }
 .ns-end { justify-items: center; gap: 14px; text-align: center; }
 .ns-end p { margin: 0; color: var(--night-soft); }
 .ns-fair { margin: 6px 0 0; padding: 0; list-style: none; }
@@ -8543,7 +8546,8 @@ main.site.ns { max-width: 64rem; }
   .ns-calendar .ns-words, .ns-games .ns-words { order: 2; }
   .ns-band.ns-door { text-align: left; }
   .ns-door .ns-words { justify-items: start; }
-  .ns-door .ns-neuron { text-align: center; }
+  .ns-door .ns-show { text-align: center; }
+  .ns-door .ns-peek { width: 260px; height: 380px; }
 }
 @media (max-width: 700px) {
   .ns-band, .ns-band.night, .ns-band.ns-top { margin: 0 calc(50% - 50vw); border-radius: 0; }
@@ -8552,6 +8556,53 @@ main.site.ns { max-width: 64rem; }
   main.site.ns:has(> .ns-door:first-child) { padding-top: 0; }
   html:has(main.ns) { overflow-x: clip; }
 }
+
+/* -- D313: What's new as a gift, over the holidays: snow over the night, a string of lights along the
+   top, the box with the app's own screen in it (D314), one band in red. ------------------- */
+:root {
+  --gift: #b3262e; --gift-dark: #8a1b22; --gift-green: #35c48b; --gift-paper: #ffffff; --ns-swag: 0 0 50% 50%;
+}
+.is-gift .ns-friends { background: var(--gift); color: var(--night-ink); }
+.ns-gift { display: flex; align-items: center; gap: 7px; font-weight: 700; }
+.ns-gift svg { width: 18px; height: 18px; }
+/* The snow is one tile higher than its band and falls by a tile, so it never ends; only its place
+   changes, which costs the phone little to draw, and it rests while the page is read (D93). */
+.is-gift .ns-band.night::after {
+  content: ""; position: absolute; inset: -190px 0 0; pointer-events: none; opacity: 0.75;
+  background-image: radial-gradient(circle at 28px 36px, var(--night-ink) 0 2px, transparent 2.8px), radial-gradient(circle at 118px 92px, var(--night-ink) 0 1.4px, transparent 2.2px), radial-gradient(circle at 74px 148px, var(--night-soft) 0 2.4px, transparent 3.2px), radial-gradient(circle at 164px 20px, var(--night-soft) 0 1.6px, transparent 2.4px);
+  background-size: 190px 190px; animation: ns-snow 13s linear infinite;
+}
+.is-gift .ns-band.night > * { z-index: 1; } /* the snow falls behind the words */
+@keyframes ns-snow { to { transform: translateY(190px); } }
+.ns-lights { position: absolute !important; inset: 0 -14px auto; display: flex; }
+.ns-lights i { position: relative; flex: 1; height: 18px; border-bottom: 2px solid var(--night-off); border-radius: var(--ns-swag); }
+.is-gift .ns-lights i::after { content: ""; position: absolute; left: calc(50% - 5px); top: 15px; width: 10px; height: 14px; border-radius: 999px; color: var(--night-tip); background: currentColor; filter: drop-shadow(0 0 5px currentColor); animation: ns-light 2.4s ease-in-out infinite alternate; }
+.is-gift .ns-lights i:nth-child(4n + 2)::after { color: var(--night-on); animation-delay: -0.8s; }
+.is-gift .ns-lights i:nth-child(4n + 3)::after { color: var(--gift); filter: brightness(1.6) drop-shadow(0 0 5px currentColor); animation-delay: -1.6s; }
+.is-gift .ns-lights i:nth-child(4n)::after { color: var(--gift-green); animation-delay: -2.2s; }
+@keyframes ns-light { from { opacity: 0.45; } }
+.gift-stage { position: relative; width: 240px; height: 330px; }
+.gift { position: absolute; z-index: 2; inset: auto 0 0; width: 212px; margin: 0 auto; padding: 0; border: 0; border-radius: 16px; background: none; transition: transform 0.6s var(--ease-out); }
+.gift svg { display: block; width: 100%; height: auto; overflow: visible; }
+.gift:disabled { pointer-events: none; }
+.gift-phone { position: absolute; z-index: 1; inset: 0 0 auto; width: 154px; height: 300px; overflow: hidden; border-radius: 24px; margin: 0 auto; rotate: -4deg; transition: transform 0.9s var(--ease-out) 0.15s; }
+.gift-phone img { display: block; width: 100%; height: auto; border: 5px solid var(--night); border-radius: 24px; outline: 1px solid var(--night-off); outline-offset: -1px; }
+.gift-glow { position: absolute; inset: 24px -8px 96px; clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%); background: linear-gradient(to top, var(--night-tip), transparent); opacity: 0.5; transition: opacity 0.6s; }
+.is-gift .is-wrapped .gift { transform: translateY(-52px) scale(1.12); cursor: pointer; animation: gift-shake 2.8s ease-in-out infinite; }
+.is-wrapped .gift-phone { visibility: hidden; transform: translateY(34px) scale(0.5); }
+.is-wrapped .gift-glow { opacity: 0; }
+.gift-side { fill: var(--gift); } .gift-shade { fill: var(--gift-dark); } .gift-band { fill: var(--night-tip); } .gift-knot { fill: var(--night-core); }
+.gift-fold { fill: none; stroke: var(--gift-dark); stroke-width: 2.5; stroke-linecap: round; opacity: 0.45; }
+.gift-lid { transform-box: fill-box; transform-origin: 90% 100%; transition: transform 0.75s var(--ease-out), opacity 0.4s 0.35s; }
+.ns-band:not(.is-wrapped) .gift-lid { transform: translate(70px, -96px) rotate(58deg); opacity: 0; }
+.gift-bit { position: absolute; left: 50%; top: 34%; width: 8px; height: 12px; border-radius: 2px; background: var(--night-tip); pointer-events: none; }
+.gift-bit-1 { background: var(--night-on); } .gift-bit-2 { background: var(--gift-paper); } .gift-bit-3 { background: var(--gift-green); }
+@keyframes gift-shake { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -5deg; } 90% { rotate: 5deg; } 94% { rotate: -3deg; } 97% { rotate: 2deg; } }
+@media (scripting: none) {
+  .gift { display: none; }
+  .is-wrapped .gift-phone { visibility: visible; transform: none; }
+}
+@media (max-width: 700px) { .ns-lights i:nth-child(n + 9) { display: none; } }
 
 /* -- D312: what AI costs, for the owner. On a phone a row's numbers stand under its name, each with
    its column's name, since five columns do not fit. */
@@ -9091,6 +9142,11 @@ main.site.ns { max-width: 64rem; }
 .fire-tap:active .nrn { transform: scale(0.94); }
 .is-firing .fire-tap { animation: nrn-fire 0.7s var(--ease-out) both; }
 .fire-end { margin: 0; color: var(--night-soft); }
+/* D314: what the neuron is, on it, and how much of it is left. */
+.fire-mem { display: grid; justify-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.9rem; font-weight: 650; }
+.fire-mem span { padding: 3px 12px; border-radius: 999px; background: var(--night-cell); }
+.fire-mem b { display: block; width: 150px; height: 8px; border-radius: 999px; background: var(--night-cell); overflow: hidden; }
+.fire-mem i { display: block; height: 100%; border-radius: 999px; background: var(--night-on); transform-origin: left; }
 
 .start-first { padding-top: 0; }
 .start-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; }

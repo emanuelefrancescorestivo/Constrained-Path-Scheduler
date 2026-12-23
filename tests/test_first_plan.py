@@ -261,6 +261,7 @@ def test_the_neuron_tells_the_model_s_own_days(tmp_path):
         for n in days:
             assert f"{n} days" in home
         assert "data-fire-tap" in home and home.count("data-fire-say=") == 5
+        assert "Monday's lecture" in unescape(home) and "data-fire-bar" in home  # it says what it is (D314)
         # Signed in, the first question alone: no pitch, no neuron, one heading.
         web.post("/account/signup", data={"email": "alex@example.org", "password": "a long walk in the park"})
         start = unescape(web.get("/").text)

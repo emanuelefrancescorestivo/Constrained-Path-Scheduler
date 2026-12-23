@@ -448,7 +448,9 @@ the same commit.
   two); a student without reminders learns it on Today. Checked in Chromium only.
 - What's new's story (D311) is written by hand, as its pictures are taken by hand (`benchmarks/news_shots.mjs`): neither
   follows a change of the app by itself. The screens are in the Star look, in light, whatever the reader's look is.
-  How many people open `/new` is not counted. That a chat app shows the preview was not seen on a real WhatsApp.
+  Over the holidays (D313) the day is the server's, in UTC, so the gift comes and goes at that midnight; a chat keeps
+  the picture it fetched when the link was sent. How many people open `/new` is not counted. That a chat app shows the
+  preview was not seen on a real WhatsApp.
 - What AI costs (D312): what a stopped call would have cost is that part's average so far, unknown for a part never
   answered; the price of the same calls on another model takes the same number of tokens, which another model would not
   write exactly, and says nothing of quality. "Never studied" matches a class's flashcards to the decks by their

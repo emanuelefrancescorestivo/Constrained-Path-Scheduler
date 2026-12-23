@@ -6,17 +6,22 @@ for (const fire of document.querySelectorAll("[data-fire]")) {
   const button = fire.querySelector("[data-fire-tap]");
   const arms = fire.querySelectorAll(".nrn-arm");
   const says = [...fire.querySelectorAll("[data-fire-say]")];
+  const bar = fire.querySelector("[data-fire-bar]"); // how much of it is left (D314)
   const last = says.length - 1;
   let at = 0;
-  let fading = null;
+  let fading = [];
   const fade = () => {
-    fading?.cancel();
+    for (const going of fading) going.cancel();
+    fading = [];
     const still = document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (still || !FADES[at] || !button.animate) return;
-    fading = button.firstElementChild.animate(
-      [{ opacity: 1, filter: "none" }, { opacity: 0.28, filter: "grayscale(0.9)" }],
-      { duration: FADES[at], easing: "ease-in", fill: "forwards" },
+    fading.push(
+      button.firstElementChild.animate(
+        [{ opacity: 1, filter: "none" }, { opacity: 0.28, filter: "grayscale(0.9)" }],
+        { duration: FADES[at], easing: "ease-in", fill: "forwards" },
+      ),
     );
+    if (bar) fading.push(bar.animate([{ transform: "none" }, { transform: "scaleX(0.12)" }], { duration: FADES[at], easing: "ease-in", fill: "forwards" }));
   };
   button.addEventListener("click", () => {
     if (at === last) return;

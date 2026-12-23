@@ -1,0 +1,29 @@
+{# D313: from 1 December to 6 January What's new comes as a gift: a string of lights and a box whose
+   lid comes off at a tap (gift.js). D314: what comes out is the app itself, a phone with a real
+   screen, which a stranger to it understands; the rest of the year the phone is there on its own.
+   Our own drawing, its colours in style.css. Without a script the box is left out. #}
+{% macro lights() %}<div class="ns-lights" aria-hidden="true">{% for _i in range(16) %}<i></i>{% endfor %}</div>{% endmacro %}
+{% macro show(gift, picture, href, says) %}
+{% if gift %}
+<div class="gift-stage">
+  <span class="gift-glow" aria-hidden="true"></span>
+  <a class="gift-phone" href="{{ href }}" tabindex="-1" aria-hidden="true"><img src="{{ asset(picture) }}" width="585" height="1266" alt="" decoding="async"></a>
+  <button type="button" class="gift" data-gift aria-label="{{ _('Open the gift') }}"><svg viewBox="0 0 200 170" aria-hidden="true" focusable="false">
+    <rect class="gift-side" x="18" y="70" width="164" height="96" rx="8"/>
+    <rect class="gift-shade" x="18" y="70" width="164" height="14"/>
+    <rect class="gift-band" x="86" y="70" width="28" height="96"/>
+    <g class="gift-lid">
+      <rect class="gift-side" x="8" y="42" width="184" height="34" rx="7"/>
+      <rect class="gift-band" x="86" y="42" width="28" height="34"/>
+      <path class="gift-band" d="M100 42 C78 8 42 4 44 24 C46 40 78 42 100 42 Z"/>
+      <path class="gift-band" d="M100 42 C122 8 158 4 156 24 C154 40 122 42 100 42 Z"/>
+      <path class="gift-fold" d="M96 40 C84 24 66 18 60 24 M104 40 C116 24 134 18 140 24"/>
+      <rect class="gift-knot" x="89" y="31" width="22" height="16" rx="6"/>
+    </g>
+  </svg></button>
+</div>
+<p class="fire-say" aria-live="polite"><span data-gift-say>{{ _("There is something inside. Tap to open it.") }}</span><span data-gift-open hidden>{{ says }}</span></p>
+{% else %}
+<a class="ns-peek" href="{{ href }}" tabindex="-1" aria-hidden="true"><img src="{{ asset(picture) }}" width="585" height="1266" alt="" decoding="async"></a>
+{% endif %}
+{% endmacro %}

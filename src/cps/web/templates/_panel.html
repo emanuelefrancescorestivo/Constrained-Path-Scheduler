@@ -263,7 +263,7 @@
 {% if nw.more %}
 <form method="post" action="/p/{{ token }}/news/seen" class="card nudge-card section news-card news-many">
   <a class="news-cover" href="/p/{{ token }}/news" tabindex="-1" aria-hidden="true"><img src="{{ asset('news/' ~ lang() ~ '/figures.webp') }}" width="585" height="1266" alt="" loading="lazy" decoding="async"></a>
-  <span class="tip-reason">{{ _("What's new") }}</span>
+  <span class="tip-reason">{% if nw.gift %}{{ _("A Christmas gift from Spark") }}{% else %}{{ _("What's new") }}{% endif %}</span>
   <b>{{ _n("{n} new thing since you last looked", "{n} new things since you last looked", nw.more + 1) }}</b>
   <span class="muted">{{ _("The latest: {title}.", title=nw.title) }}</span>
   <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Got it") }}</button><a class="btn btn-primary btn-sm" href="/p/{{ token }}/news">{{ _("See what's new") }}</a></div>
