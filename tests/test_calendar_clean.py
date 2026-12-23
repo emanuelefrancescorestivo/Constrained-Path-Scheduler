@@ -168,3 +168,23 @@ def web(tmp_path):
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as client:
         yield client
+
+
+def test_the_phone_calendar_works_as_google_and_apple_calendar(web, tmp_path):
+    """D294: one row in the bar with the courses behind a button; a tap leaves a placeholder and only a
+    second tap opens the form; a held session is lifted by touch; a swipe turns one page of days; two
+    fingers pinch the hours; and the edge carries a block only once it has been carried sideways
+    (AUDIT 204). The gestures themselves were checked in Chromium with touch events, not here."""
+    sub = _plan(tmp_path)
+    page = web.get(f"/p/{sub.token}/week").text
+    assert 'data-go="legend"' in page and 'aria-pressed="false"' in page.split('data-go="legend"')[1][:40]
+    script = (ROOT / "src" / "cps" / "web" / "static" / "calendar.js").read_text(encoding="utf-8")
+    assert "this.placeholder(d, origin)" in script and "performance.now() - born < 400" in script
+    assert "const touchDrag = draggable;" in script
+    assert '"page-start"' in script and "wireZoom(scroll, body)" in script and "ZOOM_MAX" in script
+    assert "sideways < 24" in script
+    css = (ROOT / "src" / "cps" / "web" / "static" / "style.css").read_text(encoding="utf-8")
+    assert (
+        ".cal-scroll.paged .cal-col.page-start { scroll-snap-align: start; scroll-snap-stop: always; }" in css
+    )
+    assert ".ev-study.movable { touch-action: none;" in css

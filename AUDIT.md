@@ -1990,3 +1990,11 @@ came; a long answer or a reason could not be read in that time. Status: fixed: a
 under a Next button, the clock stopped until it is tapped; a right answer still goes on by itself. Quiz and Mix
 also list at the end what was missed, each with its right answer and why (D292). Checked in Chromium at phone
 size; tests/test_quiz_game.py holds the page's keys and the missed questions' return.
+
+**204. A session grabbed in the calendar's first column was carried into the day before.** Found on 2026-12-23
+while making the phone's calendar move sessions by touch (D294): a block dragged within 28 px of the hours'
+column scrolled the strip of days back, and on a phone the first column begins right there, so a session held
+by its left side and moved down landed on the day before ("that time is already past"). On a laptop the same
+zone carried a block grabbed at the first column's left edge. Status: fixed: the edge carries a block only once
+it has been moved 24 px sideways, and on a phone only over the hours' column or at the right edge. Checked in
+Chromium with touch events; tests/test_calendar_clean.py holds the rule.

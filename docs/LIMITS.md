@@ -11,8 +11,10 @@ the same commit.
   phone's fonts. The share sheet was not tried (headless Chromium has none). Checked in Chromium only.
 - A phone's screen (D250): the status bar takes the top bar's colour from `ui.js`, not seen on an iPhone (whether iOS
   repaints it when the page changes it is unknown here), and a page without scripts keeps the grey. A week's titles
-  break inside a word where the browser cannot hyphenate. The calendar has one zoom on a phone, no pinch. Checked in
-  Chromium at 393 px and 1280 px only.
+  break inside a word where the browser cannot hyphenate. Checked in Chromium at 393 px and 1280 px only.
+- The calendar's gestures on a phone (D294): tap and tap again, hold and drag, a page per swipe and the pinch were
+  checked in Chromium with touch events at an iPhone 13's size, not on an iPhone. If Safari starts scrolling before the
+  second finger lands, that pinch scrolls instead of zooming; lifting both fingers and pinching again works.
 - Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
   checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
   every classmate with the same files (D263); within half the month's AI cap. Tried with fake models only.

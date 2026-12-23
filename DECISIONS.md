@@ -10651,3 +10651,31 @@ costs its eight calls. A student's own notes keep their own language, and the ap
 a different text. Translating on the fly when the language changes: a call per student and per language for a
 text everyone can read in the course's own language; kept for later if students ask. Weeks already made in another
 language are not made again: their files' next change makes them again, in the files' language.
+
+## D294. The calendar on a phone, as Google and Apple Calendar work (2026-12-23)
+
+The owner: the calendar is "very sensitive on the phone, not intuitive, very small on screen; literally copy
+Google Calendar or Apple Calendar's mechanisms" (the principle of familiarity), "integrated with the background".
+
+**Chosen.** On a phone (up to 900 px wide):
+- The bar is one row: the month, the days shown, Today, and a button behind which the courses' switches wait.
+  The arrows go: a swipe turns the days, as in both apps. The grid gains 74 px of a 664 px screen (from 348 px to
+  422 px on an iPhone 13's), and the bar, the day names and the grid share one surface, light or dark.
+- A swipe across turns one page of the days shown (three in 3 Days), and one swipe never runs past more than one
+  page (`scroll-snap-stop: always`). On a laptop the strip still rests on any day (D68).
+- A tap on empty time leaves a placeholder of an hour, as Google Calendar does; a tap on the placeholder opens the
+  form, a tap elsewhere moves it. A tap within a quarter of a second of a scroll only stopped the scroll and adds
+  nothing. Before, one tap opened the form, also the tap that stopped a scroll.
+- A finger held still on a session the student may move lifts it, as a busy time already was (AUDIT 175); it is
+  dropped where the finger lifts. Before, a session moved by touch only through its form.
+- Two fingers pinch the hours taller or shorter (ctrl and the wheel on a laptop), from 0.6 to 2.4 times, the hour
+  between the fingers kept in place; the size is kept on the device.
+- The line of now passes under the day names, not over them.
+
+Checked in Chromium with touch events at an iPhone 13's size (tap, second tap, hold and drag, swipe, pinch), not on
+an iPhone: Safari may treat the second finger of a pinch differently (docs/LIMITS.md).
+
+**Rejected.** Long-press to create, as Apple Calendar does: Google's tap and tap again is found faster, and a long
+press already lifts what is under the finger. Turning a day at a time on a phone: a slight sideways drift while
+scrolling moved the days, part of what the owner found "too sensitive". Arrows kept beside the swipe: a row of
+buttons that both apps do without.
