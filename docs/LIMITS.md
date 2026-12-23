@@ -18,6 +18,9 @@ the same commit.
   AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
   Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
   are a switch's tick, which Safari 18 and later give, not checked on a device.
+- A task that comes back (D304) every month keeps the day it came to: one due on the 31st comes back on the 28th of
+  February, then on the 28th. Its reminder reaches the phones and computers with reminders on; none, and it is only
+  on its card. A task renamed in Settings is a new one: its steps, repetition and reminder stay with the old name.
 - A session's length (D303): the memory model knows a review's grade, not its minutes, so a self-test made longer
   counts more of the week's hours and gives its topic no more memory. A session cannot run past midnight. The edge
   held by touch was checked in Chromium with touch events, not on a phone.

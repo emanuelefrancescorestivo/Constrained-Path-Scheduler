@@ -2035,3 +2035,13 @@ free time (RFC 5545, TRANSP:TRANSPARENT), as calendar apps write holidays and bi
 Status: fixed: such a day is shown and stays open to study; a whole day not so marked, or with an exam, is still
 taken. Only whole days are read this way: a class an export marks as free is still a class (docs/LIMITS.md).
 Cases in tests/test_generality.py and tests/test_calendar_days.py.
+
+**210. A line that comes back lost the hour it reminds at.** Found on 2026-12-23 while giving tasks a reminder
+(D304), reading how a to-do line comes back (D202) and trying one: "Call grandma every Monday at 18:00" was written
+again for the next Monday without its hour, so the phone reminded the first Monday only. Status: fixed: its hour
+comes back with it (tests/test_task_repeats.py).
+
+**211. Saving the deadlines in Settings opened finished tasks again.** Found on 2026-12-23 while adding to a task
+what that form does not ask (D304): the form has a task's name, date, hours and course, and the tasks were rebuilt
+from it alone, so one marked done came back open and was planned again. Status: fixed: what the form does not ask
+is kept from the plan, by the task's name (tests/test_task_repeats.py). A task renamed there is a new one, as before.

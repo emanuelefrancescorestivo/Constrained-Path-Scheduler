@@ -50,6 +50,12 @@ def _number(value: str, name: str) -> float:
         ) from None
 
 
+def whole(value: Any) -> int:
+    """A whole number a menu sent; 0 for anything else, which no menu offers as a choice."""
+    text = str(value or "").strip()
+    return int(text) if text.isascii() and text.isdigit() else 0
+
+
 def settings_values(form: Mapping[str, str], rest_days: list[str]) -> dict[str, Any]:
     """The submitted form as the same plain values `service.setup_view` gives, so
     that a form with a mistake is shown again as it was typed."""

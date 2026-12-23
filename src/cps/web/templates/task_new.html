@@ -20,6 +20,11 @@
   <label for="tn-course">{{ _("Course") }}</label>
   <input id="tn-course" name="course" value="{{ read.course }}" list="qa-courses" autocomplete="off" placeholder="{{ _('Optional') }}">
   {% if courses %}<datalist id="qa-courses">{% for c in courses %}<option value="{{ c }}">{% endfor %}</datalist>{% endif %}
+  {% set tc = task_choices() %}
+  <label for="tn-every">{{ _("Repeat") }}</label>
+  <select id="tn-every" name="every">{% for k, words in tc.every %}<option value="{{ k }}"{% if k == read.every %} selected{% endif %}>{{ words }}</option>{% endfor %}</select>
+  <label for="tn-remind">{{ _("Remind me") }}</label>
+  <select id="tn-remind" name="remind">{% for k, words in tc.remind %}<option value="{{ k }}">{{ words }}</option>{% endfor %}</select>
   <div class="row-end"><a class="btn" href="/p/{{ token }}/tasks">{{ _("Cancel") }}</a><button type="submit" class="btn btn-primary">{{ _("Add") }}</button></div>
 </form>
 {% endblock %}

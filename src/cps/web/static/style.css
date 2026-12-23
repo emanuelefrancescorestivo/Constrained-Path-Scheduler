@@ -8859,3 +8859,15 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
   /* A phone's week: a deadline is its name, in an outline; its hour is in its sheet. */
   .cal.dense .ad.ev-due { outline: 1px solid color-mix(in srgb, var(--cc, var(--busy)) 60%, transparent); outline-offset: -1px; }
   .cal.dense .ad.ev-due .l :is(b, i) { display: none; } }
+
+/* -- D304: a task that comes back, its reminder, its steps written with it ------------------------ */
+.sheet-extra { margin-top: 12px; }
+.sheet-extra > summary { padding: 8px 2px; color: var(--accent-ink); font-weight: 600; font-size: 0.9rem; cursor: pointer; }
+.sheet-extra .sheet-group { margin-top: 4px; }
+.sheet-extra .sheet-row > .grow { min-width: 120px; }
+.menu-items { scroll-margin: 72px 0 104px; } /* clear of the top bar and the tab bar */
+.task-choices { display: grid; gap: 8px; padding: 8px 10px 10px; border-bottom: 0.5px solid var(--line); }
+.task-choices label { margin: 0; font-size: 0.85rem; font-weight: 600; }
+.task-choices select { width: 100%; margin-top: 4px; }
+.task-choices .hint { margin: 0; max-width: 230px; }
+.menu-items .task-choices .hint a { display: inline; min-height: 0; padding: 0; font-size: inherit; color: var(--accent-ink); text-decoration: underline; }

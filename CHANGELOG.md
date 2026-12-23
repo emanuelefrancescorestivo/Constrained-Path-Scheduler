@@ -4,6 +4,8 @@
 
 ### Added
 
+- A task that comes back every week, two weeks or month, planned once its turn comes; a reminder an hour to a week
+  before it is due; its steps written with it (DECISIONS.md D304).
 - The calendar, second part: a session made longer or shorter by its lower edge or from its sheet, and counted for
   its length; a row above the hours for whole days, pauses and deadlines, each ticked off there; lunch dragged, the
   trip and "Your day" changed without leaving the calendar (DECISIONS.md D303).
@@ -227,6 +229,8 @@
 
 ### Fixed
 
+- A to-do line that comes back keeps the hour it reminds at (AUDIT 210).
+- Saving the deadlines in Settings no longer opens finished tasks again (AUDIT 211).
 - A plan of 45-minute sessions has sessions of 45 minutes, not 30, and the hours of work it says (AUDIT 208).
 - A public holiday or a birthday a calendar marks as free no longer takes the day's study (AUDIT 209).
 - In Automatic, every accent's light colours again: tinted buttons and links had the dark ones, pale on white

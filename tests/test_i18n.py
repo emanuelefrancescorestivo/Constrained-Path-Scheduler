@@ -92,6 +92,7 @@ def indirect_sentences() -> set[str]:
         *weekly.sentences(),  # the weekly notes (D64)
         *studymethods.sentences(),  # the study methods (D225)
         *news.sentences(),  # what is new in the app (D286)
+        *(words for _, words in service.TASK_EVERY + service.TASK_REMIND),  # a task's choices (D304)
         *service.NUDGE_WORDS.values(),  # the kinds of Spark's notifications (D295)
         service.PLEDGE_WHY,  # the pledge's one claim (D227)
         *service.ROUTINE_SAYS.values(),  # what Spark says about the week (D70)

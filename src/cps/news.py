@@ -150,6 +150,15 @@ ENTRIES: tuple[Entry, ...] = (
         "/week",
         "Open the calendar",
     ),
+    Entry(
+        14,
+        date(2026, 12, 23),
+        "Tasks that come back",
+        "A problem sheet every week, planned again by itself; a reminder before anything is due; its steps "
+        "written with it.",
+        "/tasks",
+        "Your tasks",
+    ),
 )
 
 

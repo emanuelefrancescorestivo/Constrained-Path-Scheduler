@@ -79,6 +79,29 @@
           {% endif %}
         </div>
       </div>
+      {# D304: what most tasks do without, folded. #}
+      <details class="sheet-extra">
+        <summary>{{ _("Repeat, reminder, steps") }}</summary>
+        {% set tc = task_choices() %}
+        <div class="sheet-group">
+          <div class="sheet-row">
+            <span class="label" id="qa-every-label">{{ _("Repeat") }}</span>
+            <div class="grow pills" role="radiogroup" aria-labelledby="qa-every-label">
+              {% for k, words in tc.every %}<label class="pill"><input type="radio" name="every" value="{{ k }}"{% if not k %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}
+            </div>
+          </div>
+          <div class="sheet-row">
+            <span class="label" id="qa-remind-label">{{ _("Remind me") }}</span>
+            <div class="grow pills" role="radiogroup" aria-labelledby="qa-remind-label">
+              {% for k, words in tc.remind %}<label class="pill"><input type="radio" name="remind" value="{{ k }}"{% if not k %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}
+            </div>
+          </div>
+          <div class="sheet-row">
+            <label class="label" for="qa-steps">{{ _("Steps") }}</label>
+            <div class="grow"><textarea id="qa-steps" name="steps" rows="3" maxlength="1500" placeholder="{{ _('One on each line') }}"></textarea></div>
+          </div>
+        </div>
+      </details>
       <p class="hint">{{ _("It is planned at once, earliest deadline first, within your hours; if it cannot fit before it is due, you are told now, not the night before.") }}</p>
       <div class="row-end"><button type="submit" class="btn btn-primary btn-sm">{{ _("Add") }}</button></div>
     </div>

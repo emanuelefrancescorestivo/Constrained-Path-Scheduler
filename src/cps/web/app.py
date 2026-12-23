@@ -438,6 +438,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["lucide"] = icons.icon
     templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
     templates.env.globals["other_course"] = forms.OTHER_COURSE  # the sheet's "Other…" (D159)
+    templates.env.globals["task_choices"] = service.task_choices  # a task's repetition and reminder (D304)
     templates.env.globals["busy_groups"] = service.busy_groups  # Settings' busy times (D173)
     templates.env.globals["busy_quick"] = service.quick_busy_view()
     templates.env.globals["tip_cover"] = covers.cover  # each tip's cover (D164)
@@ -6310,8 +6311,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 )
 
                 def revise(current: service.Subscription) -> service.Subscription:
+                    kept = (
+                        {"tasks": service.with_task_marks(current, change["tasks"])}
+                        if "tasks" in change
+                        else {}
+                    )
                     return service.revise_subscription(
-                        current, now=config.clock(), fetch=config.fetch, **change
+                        current, now=config.clock(), fetch=config.fetch, **{**change, **kept}
                     )
 
             service.update_subscription(store, token, revise)
@@ -7303,6 +7309,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             token=subscription.token,
             view=service.tasks_view(subscription, config.clock()),
             why_tip=service.tip_here(subscription, "tasks", config.clock()),  # D135
+            reminders_on=service.reminders_on(store, subscription.token),
             tab="tasks",
             **context,
         )
@@ -7321,9 +7328,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=12)
+        form = await request.form(max_files=0, max_fields=16)
         name = str(form.get("name") or "").strip()
         where = str(form.get("back") or "")
+        steps = str(form.get("steps") or "")[:4000].splitlines()
         try:
             other = str(form.get("hours_other") or "").strip()
             hours = forms._number(other or str(form.get("hours") or "2"), name or "the task")
@@ -7332,9 +7340,11 @@ def create_app(config: Config | None = None) -> FastAPI:
                 str(form.get("due") or "").replace("T", " ").strip(),
                 hours,
                 forms.chosen_course(form),
+                every=str(form.get("every") or ""),
+                remind=forms.whole(form.get("remind")),
             )
             service.update_subscription(
-                store, token, lambda current: service.add_task(current, task, now=config.clock())
+                store, token, lambda current: service.add_task(current, task, steps=steps, now=config.clock())
             )
         except service.ServiceError as error:
             if where == "tasks":
@@ -7416,6 +7426,22 @@ def create_app(config: Config | None = None) -> FastAPI:
             return service.plan_mind_item(current, item, day, now=config.clock())
 
         return await small_change(request, token, change, "mind_when")
+
+    @app.post("/p/{token}/tasks/change", response_class=HTMLResponse)
+    async def task_repeat(request: Request, token: str) -> Response:
+        """D304: how often a task comes back and when it reminds, from its card."""
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            every = form.get("every")
+            return service.change_task(
+                current,
+                str(form.get("name") or ""),
+                every=None if every is None else str(every),
+                remind=None if form.get("remind") is None else forms.whole(form.get("remind")),
+                now=config.clock(),
+            )
+
+        return await small_change(request, token, change, "task_choices", "tasks")
 
     # A task's steps (D145), from its card on Today or on Tasks.
     @app.post("/p/{token}/tasks/steps", response_class=HTMLResponse)
