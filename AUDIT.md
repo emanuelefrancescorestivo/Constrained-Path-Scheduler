@@ -2148,7 +2148,7 @@ was named after no course in the browser's tab. Status: fixed: one landmark and 
 on made-up ones before the owner's own files: "CM1", the commonest name of a French lecture, "Slides séance 4", "Foglio
 3", "Blatt 2", "HW 5" or a file dropped on Moodle as "2026_CM3_Convexite" were left for the whole course, and with a
 section of lectures beside one of tutorials the course could be planned as all of the first, then all of the second.
-Status: fixed by D316 (tests/test_generality.py, thirteen shapes of course).
+Status: fixed by D316 (tests/test_generality.py, fourteen shapes of course and seventy-six names).
 
 **232. Lectures and tutorials were counted together.** Severity: medium. Found the same way: "TD 12" of a course with a
 lecture and a tutorial a week was the twelfth class, in the sixth week, and so was "Lecture 12" of a pasted program; half

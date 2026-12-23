@@ -1137,6 +1137,16 @@ FILE_SHAPES = {
         ],
         {"Tema 1": 1, "Tema 2": 4, "Tema 4": 10, "Práctica 1": 2, "Práctica 3": 6, "Práctica 6": 12},
     ),
+    # Lectures numbered afresh in every module, all in one section: the modules are the order.
+    "United Kingdom, lectures that start again": (
+        [("Ethics Lecture", 0, 1, 1)],
+        IN_DECEMBER,
+        [
+            ("General", []),
+            ("Lectures", [f"Module {m} - Lecture {n}" for m in range(1, 5) for n in (1, 2, 3)]),
+        ],
+        {"Module 1 - Lecture 3": 1, "Module 2 - Lecture 1": 4, "Module 4 - Lecture 2": 10},
+    ),
     # Slides numbered afresh in every section number nothing of the course: its order stands.
     "Netherlands, numbers that start again": (
         [("Statistiek hoorcollege", 0, 1, 1), ("Statistiek werkcollege", 2, 1, 1)],
@@ -1151,6 +1161,97 @@ FILE_SHAPES = {
         {},
     ),
 }
+
+
+# D316: what a file's name says by itself, in its section: the week, the number of its class and the series
+# that number counts in, the chapter. Nothing where a number is a length, a year, a page or several at once.
+FILE_NAMES = [
+    ("Cours 1 - Introduction à la programmation", "Cours", None, 1, "lecture", None),
+    ("CM5&6", "Documents", None, 5, "lecture", None),
+    ("Poly de cours 2026", "Documents", None, None, None, None),
+    ("Planning 2026-2027", "Documents", None, None, None, None),
+    ("DM1", "Documents", None, None, None, None),
+    ("Groupe 3 - TD 4", "TD", None, 4, "practice", None),
+    ("TD groupe 3", "TD", None, None, None, None),
+    ("TD Gr. 2 - Feuille 5", "TD", None, 5, "practice", None),
+    ("Slides (1/2)", "Cours", None, None, None, None),
+    ("Cours 1/12", "Documents", None, None, None, None),
+    ("Chap. 2 : Séries", "Cours", None, None, None, 2),
+    ("Ch1_Intro", "Cours", None, None, None, 1),
+    ("Semaine 3 : TD", "Documents", 3, None, None, None),
+    ("Lecture 10 and 11", "Lectures", None, 10, "lecture", None),
+    ("Slide 05 - Reti", "Lezioni", None, 5, "lecture", None),
+    ("Esercizi cap. 3", "Esercizi", None, None, None, 3),
+    ("Homework 3 solutions", "Homework", None, 3, "homework", None),
+    ("Assignment 2", "Homework", None, None, None, None),
+    ("Slides week 4", "Slides", 4, None, None, None),
+    ("TD semaine 5", "TD", 5, None, None, None),
+    ("Week4_slides", "Slides", 4, None, None, None),
+    ("Materiale settimana 3", "Materiali", 3, None, None, None),
+    ("Lab 3", "Labs", None, 3, "lab", None),
+    ("TP noté 2", "TP", None, None, None, None),
+    ("Notes 3", "Lectures", None, 3, "lecture", None),
+    ("PC 3 énoncé", "Petites classes", None, 3, "practice", None),
+    ("Amphi 4", "Documents", None, 4, "lecture", None),
+    ("Bloc 2 - Réseaux", "Documents", None, None, None, 2),
+    ("Dispensa 3", "Materiale", None, 3, "lecture", None),
+    ("Scheda 4", "Esercitazioni", None, 4, "practice", None),
+    ("Aufgabenblatt 3", "Übungen", None, 3, "practice", None),
+    ("Arbeitsblatt 7", "Materialien", None, 7, "practice", None),
+    ("Tutorium 3", "Tutorien", None, 3, "practice", None),
+    ("Werkgroep 3", "Werkgroepen", None, 3, "practice", None),
+    ("Sesión 3", "Teoría", None, 3, "lecture", None),
+    ("Seminario 3", "Seminarios", None, 3, "practice", None),
+    ("Problem class 3", "Classes", None, 3, "practice", None),
+    ("Example sheet 3", "Example sheets", None, 3, "practice", None),
+    ("Module 3 slides", "Slides", None, None, None, 3),
+    ("Module 2 - Lecture 1", "Lectures", None, 1, "lecture", 2),
+    ("CM3 partie 2", "Cours", None, 3, "lecture", None),
+    ("Partie 2 : Convexité", "Cours", None, None, None, 2),
+    ("Slides part 2", "Rings", None, None, None, None),
+    ("Chapitre III – Groupes", "Cours", None, None, None, 3),
+    ("Algèbre II", "Cours", None, None, None, None),
+    ("2. TD Logique", "Documents", None, 2, "practice", None),
+    ("01_Introduction", "Slides", None, 1, "lecture", None),
+    ("02-Convexite", "TD", None, 2, "practice", None),
+    ("3 laws of motion", "Slides", None, None, None, None),
+    ("Lecture_notes_3", "Notes", None, 3, "lecture", None),
+    ("Séances 5 et 6", "Cours", None, 5, "lecture", None),
+    ("Cours 2 h de méthode", "Cours", None, None, None, None),
+    ("slides 4 par page", "Cours", None, None, None, None),
+    ("Lecture 3 (2 slides per page)", "Slides", None, 3, "lecture", None),
+    ("Revision sheet 1-4", "Additional material", None, None, None, None),
+    ("TD3bis", "TD", None, 3, "practice", None),
+    ("Econ_AI_03", "Slides", None, 3, "lecture", None),
+    ("tut-03-sol", "Tutorials", None, 3, "practice", None),
+    ("3. Compactness SOLVED", "Tutorials", None, 3, "practice", None),
+    ("L3. Compactness", "Lectures", None, 3, "lecture", None),
+    ("Lecture: Generative AI and Agentic Coding Tools", "Lectures and tutorials", None, None, None, None),
+    ("Lec 7.pdf", "Slides", None, 7, "lecture", None),
+    ("TP2 : Réseaux de neurones", "TP", None, 2, "lab", None),
+    ("Vorlesung 5 Eigenwerte", "Vorlesungen", None, 5, "lecture", None),
+    ("Lezione 5 (12/10/2026)", "Lezioni", None, 5, "lecture", None),
+    ("Corrigé du TD n° 4", "TD", None, 4, "practice", None),
+    ("Feuille d'exercices 3", "Exercices", None, 3, "practice", None),
+    ("HC5", "Colleges", None, 5, "lecture", None),
+    ("2 exemples corrigés", "TD", None, None, None, None),
+    ("10 conseils pour réussir", "Documents", None, None, None, None),
+    ("Cours_TD_Python", "Documents", None, None, None, None),
+    ("ML_Lecture_7_SVM.pdf", "Documents", None, 7, "lecture", None),
+    ("Algebre1_CM3", "Documents", None, 3, "lecture", None),
+    ("L3_Info_CM2", "Documents", None, 2, "lecture", None),
+    ("Statistiques 2 - Cours 4", "Documents", None, 4, "lecture", None),
+    ("Physique 3", "Documents", None, None, None, None),
+]
+
+
+@pytest.mark.parametrize(("name", "section", "week", "lecture", "series", "part"), FILE_NAMES)
+def test_a_file_s_name_says_its_class(name, section, week, lecture, series, part):
+    from cps import coursepages
+
+    item = coursepages._placed(coursepages.Material(name, "https://x.example"), [section], numbered=True)
+    counted = item.series if item.lecture is not None else None
+    assert (item.week, item.lecture, counted, item.part) == (week, lecture, series, part)
 
 
 def _where_files_go(classes, now, sections, course: str) -> list[tuple[str, object]]:

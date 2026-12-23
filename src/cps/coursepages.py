@@ -173,35 +173,48 @@ _SERIES = {
     "lab": r"tp|labs?|labo|laborator(?:y|io)|practicals?|practicas?|praktik(?:um|a)|practicum",
     "homework": r"homeworks?|hw|problem sets?|psets?|ps",
     "practice": (
-        r"tutorials?|tutorats?|tut|tds?|exercises?|exercices|exos|(?:exercise |problem |work)?sheets?|"
-        r"esercitazion[ei]|esercizi|fogli[oi]?|ejercicios|hojas?|(?:ue?bungs?)?blatt|ue?bung(?:en)?|aufgaben|"
-        r"werkcollege|opgaven|feuilles?|fiches?|serie|seminars?|recitation"
+        r"tutorials?|tutorats?|tutori(?:um|en)|tut|tds?|pc|exercises?|exercices|exos|"
+        r"(?:exercise |problem |work)?sheets?|problem class(?:es)?|recitations?|discussions?|workshops?|"
+        r"seminars?|seminaires?|seminari[oe]?s?|esercitazion[ei]|esercizi|fogli[oi]?|sched[ae]|ejercicios|hojas?|"
+        r"[a-z]*blatt(?:er)?|ue?bung(?:en)?|aufgaben|werkcolleges?|werkgroep(?:en)?|wc|opgaven|feuilles?|fiches?|"
+        r"serie"
     ),
     "lecture": (
-        r"lectures?|lect?|lecons?|cours|cm|lezion[ei]|lez|clases?|vorlesung(?:en)?|vl|hoorcollege|college|aulas?"
+        r"lectures?|lect?|lecons?|cours|cm|amphis?|lezion[ei]|lez|clases?|vorlesung(?:en)?|vl|"
+        r"hoorcolleges?|hc|colleges?|aulas?"
     ),
     "any": (
-        r"seances?|sessions?|class|sitzung|slides?|diapos?|diapositives?|diapositivas|transparents|lucidi|"
-        r"(?:vorlesungs)?folien|notes?|notas|apuntes|appunti"
+        r"seances?|sessions?|sesion(?:es)?|class|sitzung|slides?|diapos?|diapositives?|diapositivas|"
+        r"transparents|lucidi|dispens[ae]|(?:vorlesungs)?folien|notes|notas|apuntes|appunti"
     ),
 }
 _NUMBER = r"\.?\s*(?:n(?:[o°º]|r)?\.?\s*|#\s*)?"
+# A length, a mark or a layout, not the number of a class: "cours 2 h", "slides 4 per page".
+_MEASURE = r"%|(?:h|heures?|hours?|ore|min|minutes?|pts?|points?|ects|cfu|pages?|per|par|pro|por|x)\b"
 _INSIDE = re.compile(
     r"(?<![a-z0-9])(?:"
     + "|".join(f"(?P<{series}>{words})" for series, words in _SERIES.items())
     + rf"){_NUMBER}(?P<n>\d{{1,2}})(?:bis|ter|[a-d])?(?![a-z0-9])"
-    # not a length, a date, a layout nor several at once: "cours 2 h", "TD 12/10", "slides 4 per page",
-    # "Revision sheet 1-4"
-    r"(?!\s*[/–-]\s*\d|\s*(?:%|(?:h|heures?|hours?|ore|min|minutes?|pts?|points?|ects|cfu|pages?|per|par|pro|por|x)\b))"
+    rf"(?!\s*[/–-]\s*\d|\s*(?:{_MEASURE}))"  # nor a date nor several at once: "TD 12/10", "sheet 1-4"
 )
+_WEEK_INSIDE = re.compile(
+    rf"(?<![a-z0-9])(?:weeks?|wk|semaines?|settiman[ae]|semanas?|wochen?){_NUMBER}(\d{{1,2}})(?![a-z0-9])"
+)
+# The number a file dropped on Moodle opens with: "01_Introduction", "02-Convexité", "10-Séries"; not
+# "3 laws of motion", "2-SAT" nor "10-fold".
+_FILE_LEADING = re.compile(r"^(?:(\d{1,2})_|(0\d)\s*-?\s*|(\d{2})-(?=[A-ZÀ-Ý]))(?=[^\W\d_])")
 _OF_SERIES = {k: re.compile(rf"(?<![a-z0-9])(?:{w})(?![a-z0-9])") for k, w in _SERIES.items()}
-# A chapter, a unit, a topic: numbered parts of a course, in its order and not on its days.
+# A chapter, a unit, a topic: numbered parts of a course, in its order and not on its days. A "part" is one
+# only as a name opens: "CM3 partie 2" is the third lecture still.
 _PARTS = (
-    r"chapters?|chapitres?|chap|ch|cap|capitol[oi]|capitulos?|kapitel|kap|hoofdstuk|units?|"
-    r"unite|unita|unidade?|modules?|modul[oe]?|topics?|themes?|temas?|thema|argomento|parts?|partie|parte|"
-    r"teil|deel"
+    r"chapters?|chapitres?|chap|ch|cap|capitol[oi]|capitulos?|kapitel|kap|hoofdstuk|units?|unite|unita|"
+    r"unidade?|modules?|modul[oe]?|topics?|themes?|temas?|thema|argomento|sequences?|blocs?|blocks?|"
+    r"parts?|partie|parte|teil|deel"
 )
-_PART = re.compile(rf"(?<![a-z0-9])(?:{_PARTS}){_NUMBER}(?P<n>\d{{1,2}}|[ivx]{{1,5}})(?![a-z0-9])")
+_PART = re.compile(
+    rf"(?:^(?:parts?|partie|parte|teil|deel)|(?<![a-z0-9])(?!parts?|partie|parte|teil|deel)(?:{_PARTS}))"
+    rf"{_NUMBER}(?P<n>\d{{1,2}}|[ivx]{{1,5}})(?![a-z0-9])"
+)
 _PART_WORD = re.compile(_PARTS)
 _ROMAN = {"i": 1, "v": 5, "x": 10}
 # A part of a page that is about the page, not the course.
@@ -488,9 +501,13 @@ def _mark(text: str, *, numbered: bool = True) -> _Mark | None:
     if not text:
         return None
     topic = syllabus.marked(text)
+    if topic is not None and topic.lecture and re.match(_MEASURE, folded(topic.title)):
+        topic = None  # "Cours 2 h"
     day = syllabus.day_in(text)
     inside = _INSIDE.search(_words(text))
     said = next(k for k in _SERIES if inside[k]) if inside is not None else "any"
+    if (topic is None or topic.week is None) and (week := _WEEK_INSIDE.search(_words(text))) is not None:
+        return _Mark(int(week[1]) or None, None, day)  # "Slides week 4", "TD semaine 5"
     if topic is not None:
         counted = inside is not None and int(inside["n"]) == topic.lecture
         return _Mark(topic.week, topic.lecture, topic.day or day, said if counted else "any")
@@ -499,10 +516,11 @@ def _mark(text: str, *, numbered: bool = True) -> _Mark | None:
         said = said if said in ("lab", "homework") else "practice"
         return _Mark(None, int(exercises.group(1)) or None, day, said)
     if numbered:
-        for pattern in (_LEADING, _TRAILING):
+        for pattern in (_LEADING, _TRAILING, _FILE_LEADING):
             found = pattern.match(text)
-            if found is not None and int(found.group(1)) > 0:
-                return _Mark(None, int(found.group(1)), day, series_of(text))
+            number = int(next(filter(None, found.groups()), 0)) if found is not None else 0
+            if number > 0:
+                return _Mark(None, number, day, series_of(text))
     if inside is not None and int(inside["n"]) > 0:
         return _Mark(None, int(inside["n"]), day, said)
     if day is not None:
@@ -511,9 +529,11 @@ def _mark(text: str, *, numbered: bool = True) -> _Mark | None:
 
 
 def _part(text: str) -> int | None:
-    """The chapter, unit or topic a name numbers ("Chapitre 3", "Cap. IV"), None when it names none."""
-    found = _PART.search(_words(text))
-    if found is None:
+    """The chapter, unit or topic a name numbers ("Chapitre 3", "Cap. IV"), None when it names none or
+    numbers a class first ("CM 3 chapitre 2")."""
+    words = _words(text)
+    found, inside = _PART.search(words), _INSIDE.search(words)
+    if found is None or (inside is not None and inside.start() < found.start()):
         return None
     if found["n"].isdigit():
         return int(found["n"]) or None
@@ -672,7 +692,12 @@ def _by_chapter(items: list[Material]) -> list[Material]:
     the course): what goes with a chapter stays with it (D316)."""
     both = [i for i in items if i.lecture is not None and i.part is not None and i.week is None and not i.day]
     same = [i for i in both if i.lecture == i.part]
-    if len({i.part for i in same}) < LIST_LEAST or 3 * len(same) < 2 * len(both):
+    parts: dict[tuple[str, int | None], set[int | None]] = {}
+    for i in both:
+        parts.setdefault((i.series, i.lecture), set()).add(i.part)
+    # Or the numbers start again in each chapter: "Module 1 - Lecture 1", "Module 2 - Lecture 1".
+    again = 2 * sum(len(found) > 1 for found in parts.values()) >= len(parts) > 0
+    if not again and (len({i.part for i in same}) < LIST_LEAST or 3 * len(same) < 2 * len(both)):
         return items
     return [
         replace(i, lecture=None) if i.part is not None and i.week is None and not i.day else i for i in items
