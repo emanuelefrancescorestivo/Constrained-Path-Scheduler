@@ -396,7 +396,7 @@ def _worth_it(pixels: np.ndarray) -> bool:
     codes = (small[:, 0] // 16) * 256 + (small[:, 1] // 16) * 16 + small[:, 2] // 16
     _used, counts = np.unique(codes, return_counts=True)
     ground = counts.max() / len(codes)
-    return len(counts) >= 3 and 0.15 < ground < 0.985
+    return bool(len(counts) >= 3 and 0.15 < ground < 0.985)
 
 
 def _look(pixels: np.ndarray) -> np.ndarray:

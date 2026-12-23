@@ -165,8 +165,9 @@ def test_cps_demo_makes_a_store_to_look_around_and_serves_it(tmp_path, capsys):
     assert sam is not None and len(sam.outcomes) > 20
     assert service.topic_courses(sam) == ["Algebra 1", "Analysis 1", "Probability Theory"]
     assert service.cards_due(store, sam, found.clock()) > 0
-    # D209: each year's algebra course read from the made-up Moodle and planned by the rules.
-    assert service.study_plan_view(sam, 0, found.clock())["files"] == 24
+    # D209: each year's algebra course read from the made-up Moodle and planned by the rules,
+    # its slides with drawings (D308) among the files.
+    assert service.study_plan_view(sam, 0, found.clock())["files"] == 25
 
     you = service.load_subscription(store, found.you)
     assert you is not None and you.outcomes  # the semester so far, reported
