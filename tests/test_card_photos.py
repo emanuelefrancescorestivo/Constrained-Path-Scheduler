@@ -12,6 +12,7 @@ does, its words escaped.
 
 from __future__ import annotations
 
+import base64
 from html import unescape
 
 import pytest
@@ -127,3 +128,19 @@ def test_the_form_has_the_keys_and_the_preview_typesets_a_side(tmp_path):
     drawn = web.post(f"/p/{sub.token}/cards/preview", data={"text": "Half: $\\frac{1}{2}$ <b>"}).text
     assert "<math" in drawn and "<mfrac>" in drawn and "&lt;b&gt;" in drawn
     assert web.post("/p/not-a-plan/cards/preview", data={"text": "x"}).status_code == 404
+
+
+def test_the_games_and_the_class_leave_a_card_with_a_photo_out_and_the_copy_of_the_data_has_it(tmp_path):
+    """Both show words alone, and "What does this graph show?" asks nothing without its graph; the
+    student's copy of their data has the picture itself, not only its name (D43)."""
+    sub = _plan(tmp_path)
+    words = {"course": COURSE, "front": "What does this graph show?", "back": "Recall falling with time."}
+    service.add_cards(tmp_path, sub, words, NOW, photos={"front": _png()})
+    service.add_cards(tmp_path, sub, {"course": COURSE, "front": "A group?", "back": "A set and a law."}, NOW)
+    every = cards.of(Store(tmp_path), sub.token)
+    assert [c.front for c in service._match_usable(every)] == ["A group?"]
+    assert [c.has_photo for c in every] == [True, False]
+
+    copy = service.export_data(tmp_path, sub.token, NOW)
+    name = _card(tmp_path, sub).front_photo
+    assert base64.b64decode(copy["photos"][name]) == (Store(tmp_path).photos / name).read_bytes()

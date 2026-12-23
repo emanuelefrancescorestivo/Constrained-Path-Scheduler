@@ -85,6 +85,10 @@ class Card:
     def new(self) -> bool:
         return self.stability is None
 
+    @property
+    def has_photo(self) -> bool:
+        return bool(self.front_photo or self.back_photo)
+
     def state(self) -> memory.MemoryState | None:
         if self.stability is None or self.difficulty is None:
             return None

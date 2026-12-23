@@ -910,7 +910,7 @@ MESSAGES: dict[str, str] = {
     "{n} due": "{n} da ripassare",
     "{n} new card": "{n} carta nuova",
     "{n} new cards": "{n} carte nuove",
-    "Your flashcards and each answer you gave them, to schedule the next review. Only you see them.": "Le tue flashcard e ogni risposta che hai dato, per programmare il ripasso successivo. Le vedi solo tu.",
+    "Your flashcards, the photos you put on them and each answer you gave them, to schedule the next review. Only you see them.": "Le tue flashcard, le foto che ci metti e ogni risposta che hai dato, per programmare il ripasso successivo. Le vedi solo tu.",
     "Automatic animates pages, charts and milestones, unless your device asks for reduced motion. Reduced keeps everything still.": "Automatico anima pagine, grafici e traguardi, a meno che il tuo dispositivo non chieda movimenti ridotti. Ridotto tiene tutto fermo.",
     "Motion": "Animazioni",
     "Reduced": "Ridotto",

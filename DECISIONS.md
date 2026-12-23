@@ -10835,7 +10835,7 @@ are the feed; Spark comes before the first, third and fifth post.
 ## D301. A post's rewards opened, and the people followed invited into a group (2026-12-23)
 
 The owner: "click on rewards and see what rewards they got, so users get motivated to achieve the same goals";
-"invite existing users to groups".
+"we need to add the possibility to invite people already on the app into your study group".
 
 **Chosen.** A session post's rewards open, in place, into what was earned: each reward of focus by its length,
 the goal's marked, and the badges its author earned that day among the badge activities the reader may see
@@ -10863,8 +10863,9 @@ it. Any icon: eight that read at 18 px and say "study" are enough, and each is o
 
 ## D291. Flashcards made on a phone: keys for mathematics, a photo per side (2026-12-23)
 
-The owner: "students must be able to make flashcards, especially from a phone: a keyboard that writes mathematics
-as well as words, and photos on the cards". The number was given when the batch was planned.
+The owner asked (in Italian) that students be able to make flashcards, above all from a phone, with a keyboard that
+writes mathematics as well as words, and perhaps photos on the cards. The number was given when the batch was
+planned.
 
 **Chosen.** Under each side of a card's form (new card, and a card changed), "Formula" opens a row of 29 keys that
 write LaTeX where the cursor is (a fraction, a power, an index, a root, a sum, an integral, a limit, signs, Greek
@@ -10879,4 +10880,5 @@ off, deleting the card or the plan removes it too.
 **Rejected.** A full keyboard of our own in place of the phone's: slower for words, and the phone's keyboard already
 writes digits and letters; the keys add what it lacks. Typesetting in the page with a library (MathJax, KaTeX): a
 download and a script for what the server already draws. Photos on pasted cards: a paste is text, one card at a time
-takes a photo. Card photos in the class's deck (D276): a classmate's photo is theirs; a card shared goes as words.
+takes a photo. Cards with a photo in the class's deck (D276) and in the games: a photo stays its student's, both show
+words alone, and "What does this graph show?" asks nothing without its graph, so such a card is left out of both.

@@ -18,7 +18,7 @@ const MAX_SIDE = 1600;
 const THUMB = 160;
 const MATHS = /[$\\^_]/;
 
-for (const form of document.querySelectorAll("form.card-edit")) {
+for (const form of document.querySelectorAll("form[data-preview]")) {
   wire(form);
 }
 

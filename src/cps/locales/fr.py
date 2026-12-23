@@ -934,7 +934,7 @@ MESSAGES: dict[str, str] = {
     "{n} due": "{n} à revoir",
     "{n} new card": "{n} nouvelle carte",
     "{n} new cards": "{n} nouvelles cartes",
-    "Your flashcards and each answer you gave them, to schedule the next review. Only you see them.": "Tes cartes mémoire et chaque réponse que tu leur as donnée, pour prévoir la révision suivante. Toi seul les vois.",
+    "Your flashcards, the photos you put on them and each answer you gave them, to schedule the next review. Only you see them.": "Tes cartes mémoire, les photos que tu y mets et chaque réponse que tu leur as donnée, pour prévoir la révision suivante. Toi seul les vois.",
     "Automatic animates pages, charts and milestones, unless your device asks for reduced motion. Reduced keeps everything still.": "Automatique anime les pages, les graphiques et les étapes franchies, sauf si ton appareil demande moins de mouvement. Réduit garde tout immobile.",
     "Motion": "Animations",
     "Reduced": "Réduit",

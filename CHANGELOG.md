@@ -6,6 +6,7 @@
 
 - Flashcards from a phone: under each side, "Formula" opens keys that write mathematics where the cursor is, with a
   preview typeset as the review shows it, and each side takes a photo, made smaller on the device (DECISIONS.md D291).
+  A card with a photo stays its student's: out of the class deck and the games. "Download my data" has the pictures.
 - Today's next step takes the look's colour, its course's kept on the dot; Appearance can bring back the course's
   colour and choose its icon among eight (DECISIONS.md D302).
 - Spark posts in Today's feed: every few days "How is {course} going?", whose answer leads to what helps and

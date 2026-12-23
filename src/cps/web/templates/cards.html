@@ -139,7 +139,7 @@
 {% if why_tip %}{{ why(why_tip) }}{% endif %}
 
 {% from "_card_side.html" import card_side with context %}
-<form method="post" action="/p/{{ token }}/cards" class="card card-new card-edit" enctype="multipart/form-data" data-preview="/p/{{ token }}/cards/preview">
+<form method="post" action="/p/{{ token }}/cards" class="card card-new" enctype="multipart/form-data" data-preview="/p/{{ token }}/cards/preview">
   <h2>{{ _("New card") }}</h2>
   <label for="c-course">{{ _("Course") }}</label>
   <input id="c-course" name="course" required maxlength="80" list="c-courses" autocomplete="off" value="{{ d.course or view.course or '' }}">

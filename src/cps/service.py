@@ -3679,7 +3679,7 @@ def export_data(store: str | os.PathLike, token: str, now: datetime | None = Non
     """Everything kept under a plan's address, in one document a student can save
     (D43; the right to a copy of one's data, D6): the plan itself (the timetable as
     read, the settings, the exams, the busy times, every report), its log, and each
-    table's rows that are the plan's (`Store.export`), with the photos of its posts.
+    table's rows that are the plan's (`Store.export`), with the photos of its posts and its cards.
     Nothing here is someone else's: another student appears by their handle only."""
     where = _store(store)
     document = where.get(token)
@@ -3691,6 +3691,8 @@ def export_data(store: str | os.PathLike, token: str, now: datetime | None = Non
         post["data"] = json.loads(post["data"])
         names += [str(n) for n in post["data"].get("photos", [])]
         names += [str(f["name"]) for f in post["data"].get("pdfs", [])]  # D95
+    for card in tables["cards"]:  # D291
+        names += [str(card[f"{side}_photo"]) for side in flashcards.SIDES if card[f"{side}_photo"]]
     photos = {}
     for name in names:
         path = where.photos / name
@@ -3699,7 +3701,7 @@ def export_data(store: str | os.PathLike, token: str, now: datetime | None = Non
     return {
         "exported": (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds"),
         "about": "Everything this study planner keeps under your plan's address. "
-        "The photos and PDFs are in base64, by the names your posts give.",
+        "The photos and PDFs are in base64, by the names your posts and cards give.",
         "plan": document,
         **tables,
         "photos": photos,
@@ -13815,10 +13817,11 @@ def group_view(
     return card
 
 
-# D301 (the owner: "invite existing users to groups"): the people a member follows, each a tap from an
-# invitation, under the group's members, while the group has room: not already in it nor invited, and
-# never across a block. Invited as by handle (D16), so they still choose. Rejected: everyone at the
-# student's university, which would invite strangers; the people they follow are people they chose.
+# D301 (the owner: "invite people already on the app into your study group"): the people a member
+# follows, each a tap from an invitation, under the group's members, while the group has room: not
+# already in it nor invited, and never across a block. Invited as by handle (D16), so they still
+# choose. Rejected: everyone at the student's university, which would invite strangers; the people
+# they follow are people they chose.
 GROUP_SUGGESTED = 6
 
 
@@ -14174,9 +14177,13 @@ MATCH_PENALTY = 5.0
 
 
 def _match_usable(cards: Sequence[flashcards.Card]) -> list[flashcards.Card]:
-    """The cards a round of Match can show: both sides short enough for a tile, each answer once."""
+    """The cards a round of a game can show: both sides short enough for a tile, each answer once.
+    D291: a card with a photo is left out, as the games show words alone and "What does this graph
+    show?" asks nothing without its graph."""
     out, backs, fronts = [], set(), set()
     for c in cards:
+        if c.has_photo:
+            continue
         front, back = " ".join(c.front.split()), " ".join(c.back.split())
         if not front or not back or len(front) > MATCH_SIDE_MOST or len(back) > MATCH_SIDE_MOST:
             continue
@@ -14928,7 +14935,7 @@ def class_deck_view(store: str | os.PathLike, subscription: Subscription, course
     mine = [
         c
         for c in flashcards.of(where, subscription.token)
-        if course_key(c.course) == course_key(course) and c.id not in received
+        if course_key(c.course) == course_key(course) and c.id not in received and not c.has_photo
     ]
     with where.connection() as db:
         shared = db.execute(
@@ -14960,8 +14967,8 @@ def share_with_class(
     mine = [
         c
         for c in flashcards.of(where, subscription.token)
-        if course_key(c.course) == course_key(course) and c.id not in received
-    ][:CLASS_SHARE_MOST]
+        if course_key(c.course) == course_key(course) and c.id not in received and not c.has_photo
+    ][:CLASS_SHARE_MOST]  # D291: a card with a photo stays its student's, the photo and the words
     if not mine:
         raise InvalidInput(_("You have no cards of your own in this course to share."))
     stamp = now.astimezone(UTC).isoformat(timespec="seconds")

@@ -2005,13 +2005,14 @@ before the merge (tests/test_install.py, AUDIT 51): the header's two skies of D3
 drew them here; the server installs the package, which would have left the Star themes with a plain header and a
 missing image. Status: fixed before release: `static/themes/*` is in pyproject.toml's package data.
 
-**206. In Automatic, every accent drew light text on light pages.** Found on 2026-12-23 from the owner ("the buttons
-are too pale") and confirmed by measuring the page: with the orange accent on a light phone set to Automatic, a
-tinted button's words were #ffaf8c on white, about 1.8:1. The rule for a device's own light (`prefers-color-scheme:
-light`) of each of the seven accents carried its dark colours since the accents were made readable in every theme
-the day before; the rule for light chosen by hand had the right ones, and the contrast tests read only that one.
-Status: fixed: each Automatic rule now says what its twin says, and tests/test_palette.py checks every twin, theme
-and accent, so a contrast test passing means Automatic passes too.
+**206. In Automatic, every accent drew light text on light pages.** Found on 2026-12-23: the "Busy now?" buttons
+looked washed out in a screenshot of Today, and measuring the page showed why. With the orange accent, the one a
+new plan starts with, on a light device set to Automatic, a tinted button's words were #ffaf8c, 1.79:1 on white
+and 1.43:1 on the button's own tint. The rule for a device's own light (`prefers-color-scheme: light`) of each of
+the seven accents had carried its dark colours since the accents were made readable in every theme (#165, merged
+2026-12-18); the rule for light chosen by hand had the right ones, and the contrast tests read only that one.
+Status: fixed: each Automatic rule now says what its twin says (8.62:1 and 7.09:1), and tests/test_palette.py checks
+every twin, theme and accent, so a contrast test passing means Automatic passes too.
 
 **207. On an iPhone, a pinch over the calendar could zoom the page, and the buzzes did nothing.** Found on 2026-12-23
 reading the calendar's and the buzzes' code for Safari, at the owner's request to check what an iPhone does: Safari

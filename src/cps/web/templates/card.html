@@ -6,7 +6,7 @@
 <div class="page-title"><h1>{{ _("Card") }}</h1><p>{% if card.new %}{{ _("new") }}{% else %}{{ _n("answered {n} time", "answered {n} times", card.reps) }}{% if card.due %} · {{ _("next review {when}", when=card.due) }}{% endif %}{% endif %}</p></div>
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {% from "_card_side.html" import card_side with context %}
-<form method="post" action="/p/{{ token }}/cards/{{ card.id }}" class="card section card-edit" enctype="multipart/form-data" data-preview="/p/{{ token }}/cards/preview">
+<form method="post" action="/p/{{ token }}/cards/{{ card.id }}" class="card section" enctype="multipart/form-data" data-preview="/p/{{ token }}/cards/preview">
   <label for="e-course">{{ _("Course") }}</label>
   <input id="e-course" name="course" required maxlength="80" value="{{ draft.course }}">
   <label for="e-topic">{{ _("Topic") }} <small class="muted">{{ _("optional") }}</small></label>

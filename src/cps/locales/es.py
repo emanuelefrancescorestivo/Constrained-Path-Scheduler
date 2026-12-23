@@ -3169,7 +3169,7 @@ MESSAGES: dict[str, str] = {
     "Your first session done.": "Tu primera sesión hecha.",
     "Your first session is done": "Tu primera sesión está hecha",
     "Your flag": "Tu bandera",
-    "Your flashcards and each answer you gave them, to schedule the next review. Only you see them.": "Tus tarjetas y cada respuesta que les diste, para programar el próximo repaso. Solo las ves tú.",
+    "Your flashcards, the photos you put on them and each answer you gave them, to schedule the next review. Only you see them.": "Tus tarjetas, las fotos que les pones y cada respuesta que les diste, para programar el próximo repaso. Solo las ves tú.",
     "Your flashcards and self-tests make you recall, not reread.": "Tus tarjetas y autoevaluaciones te hacen recordar, no releer.",
     "Your flashcards follow the average memory until you have given {n} answers on later days; then the model's weights are fitted to your own answers.": "Tus tarjetas siguen la memoria media hasta que hayas dado {n} respuestas en otros días; luego los pesos del modelo se ajustan a tus propias respuestas.",
     "Your followers": "Tus seguidores",

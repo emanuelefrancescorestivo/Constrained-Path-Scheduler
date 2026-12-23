@@ -8803,6 +8803,7 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 /* D291: a card's form on a phone: the formula keys, the preview, a photo per side. */
 .side-tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 2px; }
 .side-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.side-tools .side-chip { margin: 0; } /* the photo's is a label: a form's label margin made its neighbour taller */
 .side-chip:hover, .side-chip:focus-visible { background: var(--fill); }
 .side-chip[aria-expanded="true"] { border-color: var(--accent); color: var(--accent-ink); }
 .side-chip svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
