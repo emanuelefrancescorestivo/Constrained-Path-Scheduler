@@ -10,6 +10,16 @@
 </div>
 {# The student's avatar (D115): made here, it is the student in How it works (D116). #}
 <a class="card you-me" href="/p/{{ token }}/avatar">{{ face(my_avatar, "you-me") }}<span class="grow"><b>{% if my_avatar %}{{ _("Your avatar") }}{% else %}{{ _("Make your avatar") }}{% endif %}</b><small>{{ _("It is you in How it works") }}</small></span><span class="chev" aria-hidden="true">›</span></a>
+{# D317: the owner's own row, on their account alone; before their address is confirmed it says so, and
+   leads to where the link is sent. Rejected, among the groups below: the last thing a scroll reaches. #}
+{% if dashboard %}
+<section class="you-group">
+<h2 class="section">{{ _("For you alone") }}</h2>
+<ul class="card list you-list">
+  <li><a href="/p/{{ token }}/{{ "dashboard" if dashboard == "yes" else "settings/account" }}">{{ art("dashboard") }}<span class="grow"><b>{{ _("Dashboard") }}</b><small>{% if dashboard == "yes" %}{{ _("How many students, what they use, what AI costs") }}{% else %}{{ _("Confirm your e-mail address to open it") }}{% endif %}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
+</ul>
+</section>
+{% endif %}
 {# The owner: "too blocky, divide them": small groups of two to four, side by side on a laptop. #}
 <div class="you-groups">
 {# D280 (the owner's cleanup B2, B3): Progress holds the map, the rewards and Show off as tabs,

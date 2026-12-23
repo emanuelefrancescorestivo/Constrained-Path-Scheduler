@@ -4,6 +4,8 @@
 
 ### Added
 
+- The owner's dashboard opens inside the app, under You, from their own account alone: how many students and whether they
+  come back, what they use, what AI costs (DECISIONS.md D317).
 - From 1 December to 6 January What's new comes as a gift to open, in the snow, and so does its link (DECISIONS.md D313).
 - The neuron to tap says what it is, Monday's lecture being forgotten, with a bar of how much is left, and each tap is a
   review (DECISIONS.md D314).
@@ -256,6 +258,7 @@
 
 ### Fixed
 
+- The owner's pages fit a phone, their tables within the screen and each number on its tile (AUDIT 235).
 - "TD 12" is the twelfth tutorial, not the twelfth class (AUDIT 232), and files with usual names have a week (AUDIT 231);
   exam practice is named in the student's language on the path to the exam (AUDIT 233); on a phone the arrows of the
   weeks' rows are back at their end (AUDIT 234).

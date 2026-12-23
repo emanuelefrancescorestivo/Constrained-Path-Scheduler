@@ -10,7 +10,8 @@
 //   sky's colours (/sky/..., D76) of each moment once they have been shown.
 // - A plan's pages (/p/...) and the calendar's data are always asked of the server
 //   first; a copy of the last answer is kept, on this device only, and shown when
-//   there is no network. The page then says it is offline (pwa.js).
+//   there is no network. The page then says it is offline (pwa.js). The owner's
+//   dashboard (D317) is not a plan's page to study from, and no copy of it is kept.
 // - Anything else (the home page, forms sent, the review page) goes to the network
 //   as if this worker were not here; a page that cannot be reached and has no copy
 //   is the offline page.
@@ -25,6 +26,7 @@ const OFFLINE = `/offline?lang=${encodeURIComponent(LANG)}`;
 const SHELL = `shell-${VERSION}-${LANG}`;
 const PAGES = "pages";
 const KEEP_PAGES = 60; // a plan's pages kept for offline, the oldest dropped first
+const UNKEPT = /^\/p\/[^/]+\/dashboard(\/|$)/;
 const PATIENCE = 3000; // ms to wait for the server's copy of a file before the kept one
 const SHELL_FILES = [
   OFFLINE,
@@ -121,7 +123,7 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (["/static/", "/icon/", "/sky/"].some((part) => url.pathname.startsWith(part))) {
     event.respondWith(freshFirst(request));
-  } else if (url.pathname.startsWith("/p/")) {
+  } else if (url.pathname.startsWith("/p/") && !UNKEPT.test(url.pathname)) {
     event.respondWith(networkFirst(request, request.mode === "navigate"));
   } else if (request.mode === "navigate") {
     event.respondWith(fetch(request).catch(async () => (await caches.match(OFFLINE)) || Response.error()));

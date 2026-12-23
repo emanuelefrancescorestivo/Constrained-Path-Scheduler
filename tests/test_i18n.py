@@ -217,6 +217,12 @@ def test_french_speaks_to_one_student_as_tu():
     assert found == []
 
 
+def test_italian_calls_it_ia_everywhere():
+    # AUDIT 235: four sentences said "AI", among them a title on the owner's page and one of the terms.
+    said = [text for value in ITALIAN.values() for text in ([value] if isinstance(value, str) else value)]
+    assert [text for text in said if re.search(r"\bAI\b", text)] == []
+
+
 def test_italian_elides_the_article_before_a_number_said_with_a_vowel():
     # AUDIT 160: "il 8 gennaio" read wrong on the shared page; Italian says "l'8 gennaio".
     from cps.i18n import _, use

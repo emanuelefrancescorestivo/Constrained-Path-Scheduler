@@ -1,0 +1,8 @@
+{# D317: the owner's three pages inside the app, as Progress's tabs are (D280): each its own address.
+   Before including: `dash`, one of students, usage, ai. Behind the review key the same pages lead to
+   each other, and to the rest of the review, from their first lines instead. #}
+<nav class="segmented seg-links progress-tabs" aria-label="{{ _('Dashboard') }}">
+  <a href="/p/{{ token }}/dashboard"{% if dash == 'students' %} aria-current="page"{% endif %}>{{ _("Students") }}</a>
+  <a href="/p/{{ token }}/dashboard/usage"{% if dash == 'usage' %} aria-current="page"{% endif %}>{{ _("Usage") }}</a>
+  <a href="/p/{{ token }}/dashboard/ai"{% if dash == 'ai' %} aria-current="page"{% endif %}>{{ _("AI") }}</a>
+</nav>

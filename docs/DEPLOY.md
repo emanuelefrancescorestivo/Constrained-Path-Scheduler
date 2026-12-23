@@ -73,7 +73,8 @@ with its made-up classmates, runs in the same 512 MB.
      reported posts stay hidden after three reports until you set it (DECISIONS.md
      D20). Students' messages from "Send feedback" and the error log are at
      `/admin/<that string>/inbox` (D43): read it with the reports, once a day during
-     the pilot.
+     the pilot. The numbers alone also open in the app, under You, for the account whose
+     confirmed address is `CPS_CONTACT`, or `CPS_OWNER` if you add it (D317).
    - `CPS_BASE_URL`: leave empty, unless a custom domain is added later. The app then
      uses the address Render gives it (`RENDER_EXTERNAL_URL`).
      Passkeys (D35) belong to that address: after a move to another domain,

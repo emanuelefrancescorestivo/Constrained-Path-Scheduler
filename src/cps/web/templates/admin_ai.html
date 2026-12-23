@@ -3,13 +3,17 @@
 {% block title %}{{ _("What AI costs") }}{% endblock %}
 {% block main %}
 {# D312: the owner's page on the month's AI: how fast it goes, where to, what was asked after it
-   ended, and what to look at to make it cost less. Counts over every plan, never one student's. #}
+   ended, and what to look at to make it cost less. Counts over every plan, never one student's.
+   Behind the review key (`key`), or inside the app for the owner's account (`token`, D317). #}
 {% set m = view %}
-<div class="page-title">
+{% set root = "/p/" ~ token ~ "/dashboard" if token else "/admin/" ~ key %}
+{% if token %}<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+{% endif %}<div class="page-title">
   <h1>{{ _("What AI costs") }}</h1>
-  <p>{% if m.before %}<a href="/admin/{{ key }}/ai?month={{ m.before }}" rel="prev">‹ {{ _("Month before") }}</a> · {% endif %}<b>{{ m.month | capitalize }}</b>{% if m.after %} · <a href="/admin/{{ key }}/ai?month={{ m.after }}" rel="next">{{ _("Month after") }} ›</a>{% endif %}</p>
-  <p><a href="/admin/{{ key }}/metrics">{{ _("Metrics") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/inbox">{{ _("Messages and errors") }}</a> · <a href="/admin/{{ key }}/checks">{{ _("E-mail and AI") }}</a></p>
+  <p>{% if m.before %}<a href="{{ root }}/ai?month={{ m.before }}" rel="prev">‹ {{ _("Month before") }}</a> · {% endif %}<b>{{ m.month | capitalize }}</b>{% if m.after %} · <a href="{{ root }}/ai?month={{ m.after }}" rel="next">{{ _("Month after") }} ›</a>{% endif %}</p>
+  {% if not token %}<p><a href="/admin/{{ key }}/metrics">{{ _("Metrics") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/inbox">{{ _("Messages and errors") }}</a> · <a href="/admin/{{ key }}/checks">{{ _("E-mail and AI") }}</a></p>{% endif %}
 </div>
+{% if token %}{% set dash = "ai" %}{% include "_dash_nav.html" %}{% endif %}
 
 <section class="card costs-spent" aria-labelledby="costs-spent">
   <h2 id="costs-spent"><b>{{ usd(m.spent) }}</b> <small class="muted">{{ _("of {cap} this month", cap=usd(m.cap)) }}</small></h2>
@@ -89,7 +93,7 @@
 <p class="hint">{{ _("Class material is counted for the student whose Moodle was read first, though the whole class is given it.") }}</p>
 {% endif %}
 {% if m.calls or m.more %}
-<p><a class="btn btn-tinted" href="/admin/{{ key }}/ai.csv?month={{ m.slug }}" download>{{ _("Download the calls (CSV)") }}</a></p>
+<p><a class="btn btn-tinted" href="{{ root }}/ai.csv?month={{ m.slug }}" download>{{ _("Download the calls (CSV)") }}</a></p>
 <p class="hint">{{ _("One line a call: when, which part, the model, its length and its cost. Students are numbers drawn for the file; nothing they wrote is in it, so it can be given to an analyst or to an AI.") }}</p>
 {% endif %}
 {% endblock %}

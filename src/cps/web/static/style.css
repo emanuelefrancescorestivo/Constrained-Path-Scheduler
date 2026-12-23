@@ -1342,6 +1342,7 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .art-rewards { --hue: var(--t-pink); }
 .art-methods { --hue: var(--t-teal); }  /* D225 */
 .art-sky { --hue: var(--t-indigo); }  /* D226 */
+.art-dashboard { --hue: var(--t-blue); }  /* D317 */
 .art-repeat { --hue: var(--t-green); }
 .art-hourglass { --hue: var(--t-teal); }
 .art-moon { --hue: var(--t-indigo); }
@@ -8134,8 +8135,8 @@ html:not(.can-point) [data-point-start] { display: none; }
    lettering to pick, then the cards two by two as on a phone's gallery. */
 .recap-sums { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
 .recap-sums > div { flex: 1 1 96px; padding: 10px 12px; border-radius: var(--radius); background: var(--surface); }
-.recap-sums dt { color: var(--muted); font-size: 0.85rem; }
-.recap-sums dd { margin: 2px 0 0; font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.recap-sums dt { margin: 0; color: var(--muted); font-size: 0.85rem; }
+.recap-sums dd { margin: 2px 0 0; color: var(--text); font-size: 1.2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .recap-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
 .recap-bgs, .recap-fonts { display: flex; gap: 10px; }
 .bg-ink { background: #1a1c23; }
@@ -8637,6 +8638,17 @@ main.site.ns { max-width: 64rem; }
   .costs-table td:first-child { grid-column: 1 / -1; }
   .costs-table td.n { text-align: left; }
   .costs-table td.n::before { content: attr(data-l); display: block; color: var(--muted); font-size: 0.75rem; white-space: normal; }
+}
+/* D317, AUDIT 235: the owner's pages, read on a phone too. Each number's tile has the edge every card has
+   (white on white, they had none), four of them stand two by two, and a table of numbers keeps its columns,
+   to compare down, its headings taking the lines they need: it ran off the side. */
+.site > .recap-sums > div { border: 1px solid var(--line); }
+.site > .recap-sums:has(> :nth-child(4)) > div { flex-basis: 150px; }
+.site > h2.section + p.muted { margin-inline: 16px; }
+@media (max-width: 520px) {
+  .site > h2.section + p.muted { margin-inline: 14px; }
+  .usage-table:not(.costs-table) :is(th, td) { padding-inline: 4px; }
+  .usage-table:not(.costs-table) th { text-transform: none; letter-spacing: 0; white-space: normal; vertical-align: bottom; }
 }
 
 /* -- D287: who reacted, as on Strava: faces and a name on a post, everyone on its page ------------ */

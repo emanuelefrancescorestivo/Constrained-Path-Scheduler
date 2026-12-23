@@ -466,6 +466,9 @@ the same commit.
   question, so one a student reworded is not counted. The cap is checked against a call's longest possible answer, so a
   large call stops while small ones still go through, a little under the cap. Calls stopped before this version are not
   known. The page was seen with made-up numbers only.
+- The owner's dashboard inside the app (D317) opens for whoever reads the mail of the address the server names. It needs
+  a server that sends e-mail, to confirm that address; without one, and in the demo, there is the review key only. Not
+  tried on a real iPhone.
 - The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
   pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the
   demo or before the event log have not. "Saved" is an estimate: what the class's copies cost to make,

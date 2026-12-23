@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ _("What students use") }}{% endblock %}
 {% block main %}
-{# The owner's totals (D96): over the students who said yes, never one student's. #}
-<div class="page-title">
+{# The owner's totals (D96): over the students who said yes, never one student's. Behind the review
+   key (`key`), or inside the app for the owner's account (`token`, D317). #}
+{% if token %}<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+{% endif %}<div class="page-title">
   <h1>{{ _("What students use") }}</h1>
-  <p>{{ _("{yes} said yes to counting, {no} said no.", yes=report.yes, no=report.no) }} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/metrics">{{ _("Metrics") }}</a> · <a href="/admin/{{ key }}/inbox">{{ _("Messages and errors") }}</a></p>
+  <p>{{ _("{yes} said yes to counting, {no} said no.", yes=report.yes, no=report.no) }}{% if not token %} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/metrics">{{ _("Metrics") }}</a> · <a href="/admin/{{ key }}/inbox">{{ _("Messages and errors") }}</a>{% endif %}</p>
 </div>
+{% if token %}{% set dash = "usage" %}{% include "_dash_nav.html" %}{% endif %}
 {% if report.parts %}
 <div class="card table-card">
 <table class="usage-table">

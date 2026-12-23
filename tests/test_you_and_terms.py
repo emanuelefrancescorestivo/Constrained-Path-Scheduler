@@ -94,4 +94,4 @@ def test_the_terms_and_the_privacy_page_say_what_the_app_does_today(tmp_path):
     assert "What AI makes for your class" in terms and "their AI on or off" in terms
     assert "given, without your name, to classmates whose Moodle has the same files" in privacy
     assert "nothing of yours is sent for it" in privacy
-    assert "Una bozza del 16 dicembre 2026" in italian and "Cosa crea l'AI per la tua classe" in italian
+    assert "Una bozza del 16 dicembre 2026" in italian and "Cosa crea l'IA per la tua classe" in italian
