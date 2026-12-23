@@ -4896,13 +4896,18 @@ def create_app(config: Config | None = None) -> FastAPI:
         return JSONResponse(found)
 
     @app.get("/p/{token}/play/quiz", response_class=HTMLResponse)
-    def play_quiz(request: Request, token: str, course: str = "", kind: str = "quiz") -> HTMLResponse:
-        """D264: Quiz (four answers to choose from) or Mix (quiz and true or false in one round)."""
+    def play_quiz(
+        request: Request, token: str, course: str = "", kind: str = "quiz", week: str = ""
+    ) -> HTMLResponse:
+        """D264: Quiz (four answers to choose from) or Mix (quiz and true or false in one round);
+        D292: of the whole course or one of its weeks."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         now = config.clock()
-        view = service.quiz_view(store, subscription, now, course=course[:200], kind=kind[:10])
+        view = service.quiz_view(
+            store, subscription, now, course=course[:200], kind=kind[:10], week=week[:10]
+        )
         keys = [r.get("key", "") for r in view["rounds"]]  # AUDIT 201: the next rounds give the others first
         service.update_subscription(store, token, lambda current: service.games_served(current, keys, now))
         return page(request, "play_quiz.html", token=token, view=view, tab="courses")
@@ -4915,7 +4920,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse({"message": "no such plan"}, 404)
         if not changes.allow(token):
             return JSONResponse({"message": "too many"}, 429)
-        form = await request.form(max_files=0, max_fields=6)
+        form = await request.form(max_files=0, max_fields=7)
+        missed = [k for k in str(form.get("missed") or "")[:2000].split(",") if k]  # D292
         try:
             kind = str(form.get("kind") or "")[:10]
             course = str(form.get("course") or "")[:200]
@@ -4929,7 +4935,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         def done(current: service.Subscription) -> service.Subscription:
             changed, result = service.finish_quiz(current, kind, course, right, rounds, seconds)
             found.update(result)
-            return changed
+            return service.games_missed(changed, missed)
 
         try:
             saved = service.update_subscription(store, token, done)

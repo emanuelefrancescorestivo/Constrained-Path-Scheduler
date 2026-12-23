@@ -87,8 +87,9 @@ if (board) {
 }
 
 // D261: True or false. One statement at a time; a right answer turns the card green and counts the
-// run, a wrong one shakes it and shows the true answer a moment before the next. The clock runs from
-// the first statement shown to the last answer; the round goes to the server, which keeps the best.
+// run, a wrong one shakes it and shows the true answer until Next (D292: it went on before it was
+// read), the clock stopped meanwhile. The clock runs from the first statement shown to the last answer;
+// the round goes to the server, which keeps the best.
 const truth = document.querySelector("[data-truth]");
 if (truth) {
   const cards = [...truth.querySelectorAll("[data-statement]")];
@@ -101,9 +102,14 @@ if (truth) {
   let right = 0;
   let run = 0;
   let waiting = false;
+  let stopped = 0;
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "btn btn-primary btn-block quiz-next";
+  next.textContent = truth.dataset.next || "Next";
 
   async function finish() {
-    const seconds = (performance.now() - start) / 1000;
+    const seconds = (performance.now() - start - stopped) / 1000;
     buttons.hidden = true;
     cards.forEach((c) => (c.hidden = true));
     const end = truth.querySelector("[data-truth-end]");
@@ -158,16 +164,27 @@ if (truth) {
     } catch {
       // No buzz; the game goes on.
     }
-    setTimeout(
-      () => {
-        card.hidden = true;
-        at += 1;
-        waiting = false;
-        if (at < cards.length) cards[at].hidden = false;
-        else finish();
-      },
-      good ? 350 : 1400,
-    );
+    const advance = () => {
+      card.hidden = true;
+      at += 1;
+      waiting = false;
+      if (at < cards.length) cards[at].hidden = false;
+      else finish();
+    };
+    if (good) {
+      setTimeout(advance, 350);
+      return;
+    }
+    const halted = performance.now();
+    next.onclick = () => {
+      stopped += performance.now() - halted;
+      next.remove();
+      buttons.hidden = false;
+      advance();
+    };
+    buttons.hidden = true; // True and False wait under the Next that takes their place
+    card.append(next);
+    next.focus({ preventScroll: true });
   }
 
   buttons.addEventListener("click", (event) => {
@@ -182,8 +199,9 @@ if (truth) {
 
 // D264: Quiz and Mix. Each round is a card whose buttons know whether they are right (data-right): a
 // quiz question's four answers, or a statement's True and False. A right pick turns the card green; a
-// wrong one marks the pick, shows the right answer and waits a moment longer. Same clock and the same
-// best per course as True or false.
+// wrong one marks the pick and shows the right answer and why. D292 (the owner: "after you answer wrong
+// you don't have time to see the correction"): a wrong one waits for Next, the clock stopped meanwhile;
+// at the end, what was missed, with its answer, and those questions come first in the next round.
 const quiz = document.querySelector("[data-quiz]");
 if (quiz) {
   const rounds = [...quiz.querySelectorAll("[data-round]")];
@@ -195,10 +213,67 @@ if (quiz) {
   let right = 0;
   let run = 0;
   let waiting = false;
+  let stopped = 0; // ms the clock stood while a correction was read
+  const missed = [];
+  const next = document.createElement("button");
+  next.type = "button";
+  next.className = "btn btn-primary btn-block quiz-next";
+  next.textContent = quiz.dataset.next || "Next";
+
+  function advance() {
+    const card = rounds[at];
+    card.hidden = true;
+    at += 1;
+    waiting = false;
+    if (at < rounds.length) rounds[at].hidden = false;
+    else finish();
+  }
+
+  function showMissed() {
+    const box = quiz.querySelector("[data-quiz-missed]");
+    if (!box || !missed.length) return;
+    const list = box.querySelector("[data-quiz-missed-list]");
+    const listed = new Set();
+    for (const card of missed) {
+      const front = card.querySelector(".flash-front");
+      const said = card.querySelector(".truth-shown");
+      const once = (front ? front.textContent : "") + "|" + (said ? said.textContent : "");
+      if (listed.has(once)) continue; // a short deck asks one twice: listed once
+      listed.add(once);
+      const item = document.createElement("li");
+      const shown = card.querySelector(".truth-shown");
+      const good = [...card.querySelectorAll('[data-pick][data-right="1"]')];
+      const why = card.querySelector(".truth-answer");
+      const q = document.createElement("b");
+      q.innerHTML = front ? front.innerHTML : "";
+      item.append(q);
+      if (shown) {
+        const said = document.createElement("span");
+        said.className = "muted";
+        said.innerHTML = shown.innerHTML;
+        item.append(said);
+      }
+      for (const g of good) {
+        const a = document.createElement("span");
+        a.className = "quiz-missed-right";
+        a.innerHTML = g.innerHTML;
+        item.append(a);
+      }
+      if (why) {
+        const w = document.createElement("span");
+        w.className = "muted";
+        w.innerHTML = why.innerHTML;
+        item.append(w);
+      }
+      list.append(item);
+    }
+    box.hidden = false;
+  }
 
   async function finish() {
-    const seconds = (performance.now() - start) / 1000;
+    const seconds = (performance.now() - start - stopped) / 1000;
     const end = quiz.querySelector("[data-quiz-end]");
+    showMissed();
     end.querySelector("[data-quiz-score]").textContent = String(right);
     end.querySelector("[data-quiz-time]").textContent = `${seconds.toFixed(1)} s`;
     end.hidden = false;
@@ -212,6 +287,7 @@ if (quiz) {
           right: String(right),
           rounds: String(rounds.length),
           seconds: seconds.toFixed(2),
+          missed: missed.map((card) => card.dataset.key || "").filter(Boolean).join(","),
         }),
       });
       if (!answer.ok) return;
@@ -258,16 +334,20 @@ if (quiz) {
     } catch {
       // No buzz; the game goes on.
     }
-    setTimeout(
-      () => {
-        card.hidden = true;
-        at += 1;
-        waiting = false;
-        if (at < rounds.length) rounds[at].hidden = false;
-        else finish();
-      },
-      good ? 400 : 1600,
-    );
+    if (good) {
+      setTimeout(advance, 400);
+      return;
+    }
+    missed.push(card);
+    const halted = performance.now();
+    next.onclick = () => {
+      stopped += performance.now() - halted;
+      next.remove();
+      advance();
+    };
+    card.append(next);
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }
 
   quiz.addEventListener("click", (event) => {

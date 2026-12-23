@@ -11,6 +11,7 @@ course and per kind; no card's memory changes; the page says it does not replace
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -87,7 +88,11 @@ def test_the_page_marks_one_right_button_a_round_and_keeps_a_round(tmp_path):
     with TestClient(create_app(config)) as web:
         for kind in ("quiz", "mix"):
             page = unescape(web.get(f"/p/{sub.token}/play/quiz?kind={kind}").text)
-            assert page.count("data-round") == 10 and page.count("data-round hidden") == 9
+            # D292: each round carries its key, for what was missed.
+            assert (
+                page.count("data-round") == 10
+                and len(re.findall(r'data-round data-key="[^"]*" hidden', page)) == 9
+            )
             rounds = page.split("data-round")[1:]
             for r in rounds:
                 body = r.split("data-quiz-end")[0]
@@ -189,3 +194,80 @@ def test_the_page_remembers_what_it_gave_and_forgets_the_oldest(tmp_path):
     assert len(seen) == 6  # Algebra's six cards, then four again: nothing new to remember
     many = service.games_served(sub, [f"k{i}" for i in range(service.GAMES_SEEN_KEPT + 50)], NOW)
     assert len(many.options["games_seen"]) == service.GAMES_SEEN_KEPT
+
+
+# --------------------------------------------------------------------------- #
+# D292: a week of the course, what was missed first, a wrong answer waits
+# --------------------------------------------------------------------------- #
+
+
+def _weeks_of(monkeypatch, weeks: dict[str, int]) -> None:
+    """The model's questions over several weeks, `weeks` giving each Monday its number of questions."""
+    written = []
+    for monday, n in weeks.items():
+        for q in _written(n):
+            written.append({**q, "front": f"{monday} {q['front']}", "week": monday})
+    _model_only(monkeypatch, written)
+
+
+def test_a_round_can_be_one_week_and_a_week_too_small_is_not_offered(tmp_path, monkeypatch):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    _weeks_of(monkeypatch, {"2026-09-14": 6, "2026-09-21": 8, "2026-09-28": 2})
+    view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")
+    assert [w["value"] for w in view["weeks"]] == ["2026-09-14", "2026-09-21"]  # two questions are no round
+    assert all(w["label"] for w in view["weeks"]) and view["week"] == ""
+    assert {r["front"][:10] for r in view["rounds"]} >= {"2026-09-14", "2026-09-21"}
+    one = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", week="2026-09-21")
+    assert one["week"] == "2026-09-21" and one["count"] == 8
+    assert {r["front"][:10] for r in one["rounds"]} == {"2026-09-21"}
+    assert service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", week="2026-09-28")["week"] == ""
+    # One week holding everything offers no choice.
+    _weeks_of(monkeypatch, {"2026-09-14": 12})
+    assert service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")["weeks"] == []
+
+
+def test_what_a_round_missed_comes_back_first(tmp_path, monkeypatch):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    _model_only(monkeypatch, _written(30))
+    first = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")
+    sub = service.games_served(sub, [r["key"] for r in first["rounds"]], NOW)
+    wrong = [r["key"] for r in first["rounds"][:3]]
+    sub = service.games_missed(sub, [*wrong, "never-given"])
+    assert "never-given" not in sub.options["games_seen"]
+    second = {r["key"] for r in service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")["rounds"]}
+    assert set(wrong) <= second  # ahead of the twenty never given; the seven right ones wait
+
+
+def test_the_page_offers_the_weeks_and_takes_what_was_missed(tmp_path, monkeypatch):
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+
+    from cps.web import Config, create_app
+
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    _weeks_of(monkeypatch, {"2026-09-14": 6, "2026-09-21": 8})
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as web:
+        page = unescape(web.get(f"/p/{sub.token}/play/quiz?course=Algebra 3&week=2026-09-14").text)
+        assert "week-chips" in page and "Everything" in page and 'week=2026-09-21"' in page
+        assert 'aria-current="page">' + "Week" in page or "2026-09-14" in page
+        assert page.count("data-round") == 6 and page.count('data-key="') == 6
+        assert "data-quiz-missed" in page and 'data-next="Next"' in page
+        assert '&week=2026-09-14">Play again' in page  # the same week again
+        key = page.split('data-key="')[1].split('"')[0]
+        kept = web.post(
+            f"/p/{sub.token}/play/quiz",
+            data={
+                "kind": "quiz",
+                "course": "Algebra 3",
+                "right": "5",
+                "rounds": "6",
+                "seconds": "20",
+                "missed": key,
+            },
+        )
+        assert kept.status_code == 200
+    assert service.load_subscription(tmp_path, sub.token).options["games_seen"][key] == ""

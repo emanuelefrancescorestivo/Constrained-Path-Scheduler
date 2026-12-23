@@ -15,7 +15,7 @@
 <nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/truth?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
 {% endif %}
 {% if view.ready %}
-<section class="card truth" data-truth data-post="/p/{{ token }}/play/truth" data-course="{{ view.course }}" data-rounds="{{ view.rounds }}" data-row="{{ _('{n} in a row', n='{n}') }}">
+<section class="card truth" data-truth data-post="/p/{{ token }}/play/truth" data-course="{{ view.course }}" data-rounds="{{ view.rounds }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.rounds }}" data-truth-progress>0/{{ view.rounds }}</progress>
     <span class="truth-count"><b data-truth-right>0</b>/{{ view.rounds }}</span>

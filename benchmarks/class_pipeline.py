@@ -95,7 +95,11 @@ class Model:
         return ai.Answer(data, self.model, round(len(text) / CHARS_PER_TOKEN), max_tokens)
 
 
-def _student(root: Path, says_yes: bool) -> str:
+# D293: a class in Paris speaks several languages; what the class's files give is made once for all of them.
+LANGUAGES = ("en", "it", "fr", "es")
+
+
+def _student(root: Path, says_yes: bool, lang: str = "en") -> str:
     sub = service.new_subscription(
         subjects=[service.SubjectSpec(c, None, familiarity=3) for c in COURSES],
         start=date(2026, 9, 29),
@@ -105,6 +109,7 @@ def _student(root: Path, says_yes: bool) -> str:
         preferences=service.DEFAULT_PREFERENCES,
         now=NOW - timedelta(hours=2),
     )
+    sub = service.set_language(sub, lang, now=NOW - timedelta(hours=2))
     sub = service.set_ai(service.finish_first_run(sub), says_yes)
     service.save_subscription(root, sub)
     service.update_subscription(
@@ -134,7 +139,10 @@ def run(yes: int, size: int = CLASS, class_model: str = ai.CLASS_MODEL) -> dict:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             # Those who said no first: the class's reading must reach them even so.
-            tokens = [_student(root, i >= size - yes) for i in range(size)]
+            # The last student, the one who says yes when one does, writes in Italian; the others in turn.
+            tokens = [
+                _student(root, i >= size - yes, LANGUAGES[(i + 1) % len(LANGUAGES)]) for i in range(size)
+            ]
             clock = {"now": NOW}
             config = Config(
                 store=root,

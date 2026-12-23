@@ -10613,3 +10613,41 @@ a class of 6 courses, from 13.48 $; with Sonnet 0.282 $ and 7.33 $. Weeks alread
 reworded question keeps its right answer, and a wrong one teaches something false; the files' reading, the costly
 part, is paid once already. Making the weeks already done again: a whole call each, for six questions.
 
+
+## D292. A quiz of one week, and what was missed again first (2026-12-18)
+
+The owner: from Quiz, "choose to train on everything or the subtopics only"; "what you missed, to be re-explained";
+and every useful thing made "for all, once" per update of the material, to keep costs down.
+
+**Chosen.** Under the course chips, "Everything" and each week of the course with enough questions (QUIZ_LEAST,
+four) to make a round; a week is offered only when it narrows the round (one week holding everything offers
+nothing). A week's round takes its questions and cards; the wrong answers of a card's question still come from the
+whole course's cards, so a small week has four answers to choose from. At the end of a round, "What you missed":
+each question got wrong, with the right answer and the model's reason why, already in the page. The missed
+questions come first in the next round, ahead of those never given (`games_missed` forgets when they were last
+given). After a wrong answer the game waits for Next (AUDIT 203).
+
+**Rejected.** Explaining a missed question again with a model, per student: it costs a call each time, and the
+week's files have already given the reason, made once for the class (D270, D289). Weeks named by their topics:
+a week's summary keeps no title; the week's number and its Monday is what the course page shows too. Topics of
+the student's own cards (D239) as a second filter: two rows of chips over a quiz on a phone is too much; the week
+covers the class material, which is most of the questions.
+
+## D293. The class's material in the files' language, made once for every language (2026-12-18)
+
+The owner, on Deep Learning's quiz written in Italian: "the program is in English, so content must be in English
+regardless of the language setting of the user. At most it can be translated, but it should not cost more to
+create language-personalised cards."
+
+**Chosen.** What the class's files give (a week's summary, quiz and curiosities, the cards from the files, the
+course's plan) is asked "in English unless the files are in another language, then in theirs", whatever the
+language of the student whose reading makes it; no word of that student's language goes into the input either
+(the week is its date). The instructions are then the same for every student, so what one reading made is given
+to every classmate, in any language: `benchmarks/class_pipeline.py`'s class now speaks four languages and still
+costs its eight calls. A student's own notes keep their own language, and the app's words around the material
+(buttons, "From the week's files") stay in the student's.
+
+**Rejected.** A copy per language: a call per language for the same files, and a class where each student reads
+a different text. Translating on the fly when the language changes: a call per student and per language for a
+text everyone can read in the course's own language; kept for later if students ask. Weeks already made in another
+language are not made again: their files' next change makes them again, in the files' language.

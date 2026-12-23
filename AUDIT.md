@@ -1982,3 +1982,11 @@ fixed where seen, unverified on an iPhone: once the page has moved past the bar'
 motion.js drives the same glass from the page's scroll itself (`data-bar="js"`); where the animation works,
 nothing changes.
 
+
+**203. A wrong answer in Quiz, Mix or True or false went on before its correction could be read.** Found on
+2026-12-18 from the owner ("after you answer a question wrong, you don't have enough time to see the correction").
+The right answer, and the model's reason why, showed for 1.6 s (1.4 s in True or false), then the next question
+came; a long answer or a reason could not be read in that time. Status: fixed: after a wrong answer the card waits
+under a Next button, the clock stopped until it is tapped; a right answer still goes on by itself. Quiz and Mix
+also list at the end what was missed, each with its right answer and why (D292). Checked in Chromium at phone
+size; tests/test_quiz_game.py holds the page's keys and the missed questions' return.

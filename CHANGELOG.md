@@ -4,6 +4,11 @@
 
 ### Added
 
+- The class's material (a week's summary and quiz, cards from the files, the course's plan) is written in the files'
+  language, English when they do not say, whatever the student's language, and made once for every language
+  (DECISIONS.md D293).
+- Quiz: "Everything" or one week of the course; at the end, what you missed with the right answer and why, and
+  those questions come first next round (DECISIONS.md D292).
 - A week's quiz from its files has up to twelve questions, not six, each on a point of its own, made once for the
   class (DECISIONS.md D289).
 - Who reacted to a post, as on Strava: three faces and a name under it, everyone with their reaction on its page,
@@ -191,6 +196,8 @@
 
 ### Fixed
 
+- After a wrong answer in Quiz, Mix or True or false, the correction stays until Next, the clock stopped
+  meanwhile; it used to go on after a second and a half (AUDIT 203).
 - Over a sky, the top bar no longer stays clear over the text scrolled under it on an iPhone (AUDIT 202).
 - Quiz and Mix no longer give the same ten questions every round: every week's questions and every card, the ones
   given longest ago first, and in Mix the week's questions also as true or false; on a phone the courses wrap as
