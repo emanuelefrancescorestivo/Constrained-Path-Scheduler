@@ -41,7 +41,23 @@
     {% if p.effort %}<div><dt>{{ _("Effort") }}</dt><dd><span class="effort-bars" aria-hidden="true">{% for i in range(1, 11) %}<i class="e{{ i }}{% if i <= p.effort | int %} on{% endif %}"></i>{% endfor %}</span>{{ p.effort }}/10 <small>{{ p.effort_word }}</small></dd></div>{% endif %}
     {% if p.progress %}<div><dt>{{ _("Progress") }}</dt><dd>{{ grow(p.progress | int) }}{{ p.progress_word }}</dd></div>{% endif %}
   </dl>
-  <p class="post-focus">{{ p.focus }}{% if p.goal %} · {{ p.goal }}{% endif %}{% if p.rewards %} · <span class="post-rewards"><span class="medals" aria-hidden="true">{% for _i in range([p.rewards, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", p.rewards) }}</span>{% endif %}</p>
+  <p class="post-focus">{{ p.focus }}{% if p.goal %} · {{ p.goal }}{% endif %}</p>
+  {# D301: the rewards open, in place, into what was earned: each reward of focus, and the badges
+     of that day the reader may see; a classmate's, with the way to aim for the same. #}
+  {% set won = (p.rewards or 0) + (p.badges_day | default([]) | length) %}
+  {% if won %}
+  <details class="post-prizes">
+    <summary><span class="medals" aria-hidden="true">{% for _i in range([won, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", won) }}</summary>
+    <div class="prizes">
+      <p class="kicker">{% if p.mine or not p.author %}{{ _("What you earned that day") }}{% else %}{{ _("What @{handle} earned that day", handle=p.author.handle) }}{% endif %}</p>
+      <ul class="prize-list">
+        {% for r in p.reward_list | default([]) %}<li><svg class="prize-medal" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg><span>{% if r.goal %}{{ _("Goal reached: {time} of focus.", time=r.label) }}{% else %}{{ _("{time} of focus!", time=r.label) }}{% endif %}</span></li>{% endfor %}
+        {% if p.badges_day %}{% from "_crest.html" import badge_crest %}{% for b in p.badges_day %}<li class="prize-badge">{{ badge_crest(b.icon, b.metal, b.roman, "sm") }}<span><b>{{ b.name }}{% if b.roman %} {{ b.roman }}{% endif %}</b><small>{{ b.how }}</small></span></li>{% endfor %}{% endif %}
+      </ul>
+      {% if p.like and p.kudos is defined %}<form method="post" action="/p/{{ token }}/post/{{ p.id }}/study-like"><button type="submit" class="btn btn-sm btn-primary">{{ lucide('repeat') }}{{ _("Aim for the same: study like this") }}</button></form>{% endif %}
+    </div>
+  </details>
+  {% endif %}
   {# D218: what the day's self-tests of this course showed when it was shared. #}
   {% if p.learned %}{% set l = p.learned %}
   <p class="post-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}<span class="rank-chip rank-{{ l.rank.tier }}">{{ _("Up to {rank}", rank=l.rank.name) }}</span>{% endif %}</p>

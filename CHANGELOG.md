@@ -4,6 +4,10 @@
 
 ### Added
 
+- Spark posts in Today's feed: every few days "How is {course} going?", whose answer leads to what helps and
+  stays private; a tip a day with its evidence and source; this week's note (DECISIONS.md D290).
+- A session post's rewards open into each reward of focus and that day's badges, with "Aim for the same"; a group
+  lists the people its member follows, each invited in one tap (DECISIONS.md D301).
 - The Star look: two themes, Star and Star night, blue gradients and stars in the header, set together with their
   royal blue in one tap from Appearance (DECISIONS.md D300).
 - Each study method has its own drawing, on its card and its page, in light and dark (DECISIONS.md D299).

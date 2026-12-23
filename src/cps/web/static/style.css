@@ -1040,7 +1040,6 @@ td.d { display: table-cell; padding: 0; }
 .effort-bars .e4 { height: 46%; } .effort-bars .e5 { height: 54%; } .effort-bars .e6 { height: 62%; }
 .effort-bars .e7 { height: 70%; } .effort-bars .e8 { height: 80%; } .effort-bars .e9 { height: 90%; }
 .effort-bars .e10 { height: 100%; }
-.post-rewards { display: inline-flex; align-items: center; gap: 4px; }
 .medals { display: inline-flex; }
 .medals svg { width: 15px; height: 15px; margin-right: -3px; }
 .medals svg:last-child { margin-right: 1px; }
@@ -8757,3 +8756,33 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .look-preset .swatch::after { right: 6px; bottom: 6px; width: 8px; height: 8px; }
 .look-preset .grow { flex: 1; min-width: 0; }
 .look-preset small { display: block; color: var(--muted); }
+
+/* D290: Spark in the feed, a classmate's post with its own face and a teal edge. */
+.spark-post { border-inline-start: 3px solid var(--t-teal); }
+.spark-face { flex: none; width: 44px; height: 44px; }
+.spark-face .mascot { width: 44px; height: 44px; }
+.spark-post .kicker b { color: var(--text); }
+.spark-answers { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; }
+.spark-mood { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.spark-mood:hover { background: var(--fill); }
+.spark-emoji { font-size: 1.1rem; line-height: 1; }
+.spark-later { margin-left: auto; }
+.spark-private { margin: 6px 0 0; }
+.spark-says { margin: 8px 0 0; }
+.spark-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.spark-evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; color: var(--muted); font-size: 0.85rem; }
+/* D301: a post's rewards open, in place, into what was earned. */
+.post-prizes { margin: 6px 0 0; }
+.post-prizes > summary { display: inline-flex; align-items: center; gap: 4px; margin: 0; font-size: 0.875rem; }
+.prizes { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--fill); }
+.prizes .kicker { margin: 0 0 6px; }
+.prize-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.prize-list li { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+.prize-medal { width: 22px; height: 22px; flex: none; }
+.prize-badge span { display: flex; flex-direction: column; }
+.prize-badge small { color: var(--muted); }
+.prizes form { margin: 10px 0 0; }
+.prizes .btn svg { width: 16px; height: 16px; }
+/* D301: the people followed, each a tap from an invitation to the group. */
+.group-suggest h2 { margin-top: 0; }
+.group-suggest .glance .grow { flex: 1; }

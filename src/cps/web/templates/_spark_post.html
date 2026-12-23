@@ -1,0 +1,54 @@
+{# D290: Spark in the feed, as a classmate who posts: `s` from service.spark_feed, `token`. Its
+   words are the app's own, a tip's evidence and source the tips page's; its question is answered
+   in place where scripts run, and leads to what helps with that course. #}
+{% from "_mascot.html" import mascot %}
+{% if s.kind == "checkin" and s.answered == "later" %}
+<article id="spark-checkin" hidden></article>
+{% elif s.kind == "checkin" %}
+<article class="card post spark-post" id="spark-checkin">
+  <header class="post-head">
+    <span class="spark-face">{{ mascot(s.mood if s.answered else "think", "spark-q") }}</span>
+    <div class="grow">
+      <p class="kicker"><b>Spark</b> · {{ _("your study buddy") }}</p>
+      <h3>{{ _("How is {course} going?", course=s.course) }}</h3>
+    </div>
+  </header>
+  {% if s.answered %}
+  <p class="spark-says">{{ s.says }}</p>
+  <p class="spark-links">{% for l in s.links %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}{{ l.href }}">{{ l.label }}</a>{% endfor %}</p>
+  {% else %}
+  <form method="post" action="/p/{{ token }}/spark" class="spark-answers" data-async data-quiet data-region="#spark-checkin">
+    <input type="hidden" name="course" value="{{ s.course }}">
+    <button type="submit" name="mood" value="good" class="spark-mood"><span class="spark-emoji" aria-hidden="true">😊</span>{{ _("Going well") }}</button>
+    <button type="submit" name="mood" value="okay" class="spark-mood"><span class="spark-emoji" aria-hidden="true">😐</span>{{ _("So-so") }}</button>
+    <button type="submit" name="mood" value="hard" class="spark-mood"><span class="spark-emoji" aria-hidden="true">😟</span>{{ _("It's hard") }}</button>
+    <button type="submit" name="mood" value="later" class="btn btn-plain btn-sm spark-later">{{ _("Not now") }}</button>
+  </form>
+  <p class="hint spark-private">{{ _("Only you see your answer.") }}</p>
+  {% endif %}
+</article>
+{% elif s.kind == "tip" %}
+<article class="card post spark-post spark-tip">
+  <header class="post-head">
+    <span class="spark-face">{{ mascot("idle", "spark-tip") }}</span>
+    <div class="grow">
+      <p class="kicker"><b>Spark</b> · {{ _("A tip") }} · {{ s.topic_name }}</p>
+      <h3>{{ s.advice }}</h3>
+    </div>
+  </header>
+  {% if s.why %}<p class="post-note">{{ s.why | truncate(240) }}</p>{% endif %}
+  <p class="spark-evidence"><span class="badge">{{ s.strength_label }}</span>{% if s.sources %}<span>{{ s.sources[0].cite }}, <i>{{ s.sources[0].venue }}</i></span>{% endif %}</p>
+  <p class="spark-links"><a href="/p/{{ token }}/tips?topic={{ s.topic }}#tip-{{ s.key }}">{{ _("Why, and the evidence") }} ›</a></p>
+</article>
+{% elif s.kind == "note" %}
+<article class="card post spark-post spark-note">
+  <header class="post-head">
+    <span class="spark-face">{{ mascot("think", "spark-note") }}</span>
+    <div class="grow">
+      <p class="kicker"><b>Spark</b> · {{ _("This week's note") }}</p>
+      <h3><a class="post-link" href="/p/{{ token }}/weekly/{{ s.key }}">{{ s.title }}</a></h3>
+    </div>
+  </header>
+  <p class="spark-links"><a href="/p/{{ token }}/weekly/{{ s.key }}">{{ _("Read it") }} ›</a></p>
+</article>
+{% endif %}

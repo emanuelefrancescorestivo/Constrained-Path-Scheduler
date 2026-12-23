@@ -190,12 +190,16 @@
   </ul>
   {% endif %}
   {% set here = "/p/" ~ token %}{% set compact = true %}
+  {# D290: Spark's posts among the people's, each before the post its `at` names; after them all
+     when the feed is shorter. #}
   {% for p in classmates.posts %}
+  {% set at = loop.index0 %}{% for s in spark if s.at == at %}{% include "_spark_post.html" %}{% endfor %}
   {% if p.from_class and (loop.first or not loop.previtem.from_class) %}<p class="feed-from">{{ _("At {university}", university=classmates.university) }}</p>{% endif %}
   {% include "_post.html" %}
   {% else %}
   <p class="card muted feed-empty">{{ _("Nothing yet from the people you follow. When they study, their sessions show here.") }}</p>
   {% endfor %}
+  {% for s in spark if s.at >= classmates.posts | length %}{% include "_spark_post.html" %}{% endfor %}
   {% if classmates.invite %}
   {# D285: the class brought in one tap: WhatsApp opens with the class link, made now if need be;
      the line under it says what the link shows, as making it is the yes to that (D104). #}
@@ -221,6 +225,7 @@
     <b>{% if community_way == "handle" %}{{ _("Study alongside your classmates") }}{% else %}{{ _("Nobody you follow is studying right now") }}{% endif %}</b>
     <span>{% if community_way == "handle" %}{{ _("Choose a handle, follow them, and see who is studying now.") }}{% else %}{{ _("Find classmates to follow: what they study and share shows here.") }}{% endif %} ›</span>
   </a>
+  {% for s in spark %}{% include "_spark_post.html" %}{% endfor %}
 </section>
 {% endif %}
 

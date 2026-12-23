@@ -1636,6 +1636,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             if "tips" in shown
             else []
         )
+        # D290: Spark's posts among the feed's, never a tip Today already gives; its note there
+        # takes the place of the note's link under More.
+        given = [t["key"] for t in context["day_tips"]] + (
+            [tip["key"]] if tip and context["message"] == "tip" else []
+        )
+        context["spark"] = service.spark_feed(subscription, now, besides=given) if "friends" in shown else []
+        if any(s["kind"] == "note" for s in context["spark"]):
+            context["weekly_note"] = None
         return context
 
     @app.get("/p/{token}", response_class=HTMLResponse)
@@ -3606,6 +3614,23 @@ def create_app(config: Config | None = None) -> FastAPI:
             ),
             f"/p/{token}/groups/{group_id}?saved=invited",
         )
+
+    @app.post("/p/{token}/spark")
+    async def spark_answer(request: Request, token: str) -> Response:
+        """D290: the answer to Spark's question, kept in the plan; Today again, at the question,
+        which now shows Spark's reply. In place where scripts run."""
+        form = await request.form()
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        course, mood = str(form.get("course", ""))[:200], str(form.get("mood", ""))[:10]
+        try:
+            service.update_subscription(
+                store, token, lambda current: service.answer_spark(current, course, mood, config.clock())
+            )
+        except service.InvalidInput:
+            return RedirectResponse(f"/p/{token}", status_code=303)
+        return RedirectResponse(f"/p/{token}#spark-checkin", status_code=303)
 
     @app.post("/p/{token}/groups/{group_id}/settings", response_class=HTMLResponse)
     async def group_settings(request: Request, token: str, group_id: str) -> Response:

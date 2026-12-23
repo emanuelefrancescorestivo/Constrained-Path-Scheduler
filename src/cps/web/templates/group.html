@@ -121,6 +121,19 @@
 </div>
 
 {% if view.room > 0 %}
+{# D301: the people the student follows, each invited in one tap; they still choose (D16). #}
+{% if view.suggest %}
+<section class="card section group-suggest" id="suggest" aria-labelledby="suggest-title">
+  <h2 id="suggest-title">{{ _("People you follow") }}</h2>
+  <ul class="glance">
+    {% for person in view.suggest %}
+    <li>{{ avatar(person) }}<a class="grow" href="/p/{{ token }}/u/{{ person.handle }}"><b>@{{ person.handle }}</b>{% if person.programme %}<small>{{ person.programme }}</small>{% endif %}</a>
+      <form method="post" action="/p/{{ token }}/groups/{{ view.id }}/invite" data-async data-region="#suggest,.group-members"><input type="hidden" name="handle" value="{{ person.handle }}"><button type="submit" class="btn btn-sm btn-primary" aria-label="{{ _('Invite @{handle}', handle=person.handle) }}">{{ _("Invite") }}</button></form></li>
+    {% endfor %}
+  </ul>
+  <p class="hint">{{ _("They see the invitation and choose.") }}</p>
+</section>
+{% else %}<section id="suggest" hidden></section>{% endif %}
 <section class="card section invite-link" id="invite">
   <h2>{{ _("Invite with a link") }}</h2>
   {% if view.invite %}

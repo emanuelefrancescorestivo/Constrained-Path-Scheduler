@@ -114,6 +114,24 @@ ENTRIES: tuple[Entry, ...] = (
         "/settings/look#themes",
         "Try the Star look",
     ),
+    Entry(
+        10,
+        date(2026, 12, 23),
+        "Spark in your feed",
+        "A tip with its evidence, this week's note, and now and then: how is a course going? Your answer "
+        "leads to what helps, and only you see it.",
+        "/tips",
+        "All the tips",
+    ),
+    Entry(
+        11,
+        date(2026, 12, 23),
+        "See what friends earned",
+        "Tap a session's rewards to see each one and that day's badges, then aim for the same. And invite "
+        "the people you follow into your groups in one tap.",
+        "/groups",
+        "Your groups",
+    ),
 )
 
 
