@@ -8528,11 +8528,13 @@ main.site.ns { max-width: 64rem; }
 .ns-phones img { display: block; width: 100%; height: auto; border: 6px solid var(--night); border-radius: 30px; background: var(--night); box-shadow: var(--shadow-sm); }
 .ns-phones figcaption { margin-top: 10px; font-size: 0.875rem; line-height: 1.35; text-align: center; text-wrap: balance; opacity: 0.86; }
 .ns-band.ns-top { justify-items: center; gap: 10px; max-width: none; margin: 0 0 14px; text-align: center; }
-.ns-top .fire-tap .nrn { width: min(52vw, 210px); height: auto; aspect-ratio: 1; }
 .ns-month { margin: 0; color: var(--night-soft); font-weight: 600; }
 .ns-door .ns-words { justify-items: center; }
 .ns-door .ns-words > p { color: var(--night-soft); }
-.ns-neuron { display: grid; justify-items: center; gap: 10px; }
+.ns-show { display: grid; justify-items: center; gap: 10px; }
+.ns-band .fire { justify-self: start; width: 100%; max-width: 26rem; margin: 6px 0 0; padding: 8px 0 0; }
+.ns-peek { display: block; width: min(56vw, 230px); height: 268px; margin-bottom: -46px; overflow: hidden; }
+.ns-peek img { display: block; width: 100%; height: auto; border: 6px solid var(--night-cell); border-radius: 30px; }
 .ns-end { justify-items: center; gap: 14px; text-align: center; }
 .ns-end p { margin: 0; color: var(--night-soft); }
 .ns-fair { margin: 6px 0 0; padding: 0; list-style: none; }
@@ -8544,7 +8546,8 @@ main.site.ns { max-width: 64rem; }
   .ns-calendar .ns-words, .ns-games .ns-words { order: 2; }
   .ns-band.ns-door { text-align: left; }
   .ns-door .ns-words { justify-items: start; }
-  .ns-door .ns-neuron { text-align: center; }
+  .ns-door .ns-show { text-align: center; }
+  .ns-door .ns-peek { width: 260px; height: 380px; }
 }
 @media (max-width: 700px) {
   .ns-band, .ns-band.night, .ns-band.ns-top { margin: 0 calc(50% - 50vw); border-radius: 0; }
@@ -8555,7 +8558,7 @@ main.site.ns { max-width: 64rem; }
 }
 
 /* -- D313: What's new as a gift, over the holidays: snow over the night, a string of lights along the
-   top, the box in place of the neuron until its lid comes off, one band in red. ------------------- */
+   top, the box with the app's own screen in it (D314), one band in red. ------------------- */
 :root {
   --gift: #b3262e; --gift-dark: #8a1b22; --gift-green: #35c48b; --gift-paper: #ffffff; --ns-swag: 0 0 50% 50%;
 }
@@ -8578,25 +8581,26 @@ main.site.ns { max-width: 64rem; }
 .is-gift .ns-lights i:nth-child(4n + 3)::after { color: var(--gift); filter: brightness(1.6) drop-shadow(0 0 5px currentColor); animation-delay: -1.6s; }
 .is-gift .ns-lights i:nth-child(4n)::after { color: var(--gift-green); animation-delay: -2.2s; }
 @keyframes ns-light { from { opacity: 0.45; } }
-.gift-stage { position: relative; display: grid; justify-items: center; align-content: start; width: 210px; height: 268px; }
-.gift { position: absolute; inset: auto 0 0; width: 176px; margin: 0 auto; padding: 0; border: 0; border-radius: 16px; background: none; transition: transform 0.6s var(--ease-out); }
+.gift-stage { position: relative; width: 240px; height: 330px; }
+.gift { position: absolute; z-index: 2; inset: auto 0 0; width: 212px; margin: 0 auto; padding: 0; border: 0; border-radius: 16px; background: none; transition: transform 0.6s var(--ease-out); }
 .gift svg { display: block; width: 100%; height: auto; overflow: visible; }
-.gift:disabled, .gift-glow { pointer-events: none; } /* once open, the taps are the neuron's */
-.gift-stage .fire-tap { position: relative; z-index: 1; transition: transform 0.9s var(--ease-out) 0.15s, opacity 0.35s 0.15s; }
-.is-gift .is-wrapped .gift { transform: translateY(-26px) scale(1.28); cursor: pointer; animation: gift-shake 2.8s ease-in-out infinite; }
-.is-wrapped .gift-stage .fire-tap { visibility: hidden; opacity: 0; transform: translateY(120px) scale(0.2); }
+.gift:disabled { pointer-events: none; }
+.gift-phone { position: absolute; z-index: 1; inset: 0 0 auto; width: 154px; height: 300px; overflow: hidden; border-radius: 24px; margin: 0 auto; rotate: -4deg; transition: transform 0.9s var(--ease-out) 0.15s; }
+.gift-phone img { display: block; width: 100%; height: auto; border: 5px solid var(--night); border-radius: 24px; outline: 1px solid var(--night-off); outline-offset: -1px; }
+.gift-glow { position: absolute; inset: 24px -8px 96px; clip-path: polygon(0 0, 100% 0, 84% 100%, 16% 100%); background: linear-gradient(to top, var(--night-tip), transparent); opacity: 0.5; transition: opacity 0.6s; }
+.is-gift .is-wrapped .gift { transform: translateY(-52px) scale(1.12); cursor: pointer; animation: gift-shake 2.8s ease-in-out infinite; }
+.is-wrapped .gift-phone { visibility: hidden; transform: translateY(34px) scale(0.5); }
+.is-wrapped .gift-glow { opacity: 0; }
 .gift-side { fill: var(--gift); } .gift-shade { fill: var(--gift-dark); } .gift-band { fill: var(--night-tip); } .gift-knot { fill: var(--night-core); }
 .gift-fold { fill: none; stroke: var(--gift-dark); stroke-width: 2.5; stroke-linecap: round; opacity: 0.45; }
-.gift-glow { transition: opacity 0.6s; opacity: 0.5; } .is-wrapped .gift-glow { opacity: 0; }
-.gift-glow-in { stop-color: var(--night-tip); stop-opacity: 0.85; } .gift-glow-out { stop-color: var(--night-tip); stop-opacity: 0; }
 .gift-lid { transform-box: fill-box; transform-origin: 90% 100%; transition: transform 0.75s var(--ease-out), opacity 0.4s 0.35s; }
-.fire:not(.is-wrapped) .gift-lid { transform: translate(70px, -96px) rotate(58deg); opacity: 0; }
+.ns-band:not(.is-wrapped) .gift-lid { transform: translate(70px, -96px) rotate(58deg); opacity: 0; }
 .gift-bit { position: absolute; left: 50%; top: 34%; width: 8px; height: 12px; border-radius: 2px; background: var(--night-tip); pointer-events: none; }
 .gift-bit-1 { background: var(--night-on); } .gift-bit-2 { background: var(--gift-paper); } .gift-bit-3 { background: var(--gift-green); }
 @keyframes gift-shake { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -5deg; } 90% { rotate: 5deg; } 94% { rotate: -3deg; } 97% { rotate: 2deg; } }
 @media (scripting: none) {
   .gift { display: none; }
-  .is-wrapped .gift-stage .fire-tap { visibility: visible; opacity: 1; transform: none; }
+  .is-wrapped .gift-phone { visibility: visible; transform: none; }
 }
 @media (max-width: 700px) { .ns-lights i:nth-child(n + 9) { display: none; } }
 
@@ -9138,6 +9142,11 @@ main.site.ns { max-width: 64rem; }
 .fire-tap:active .nrn { transform: scale(0.94); }
 .is-firing .fire-tap { animation: nrn-fire 0.7s var(--ease-out) both; }
 .fire-end { margin: 0; color: var(--night-soft); }
+/* D314: what the neuron is, on it, and how much of it is left. */
+.fire-mem { display: grid; justify-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.9rem; font-weight: 650; }
+.fire-mem span { padding: 3px 12px; border-radius: 999px; background: var(--night-cell); }
+.fire-mem b { display: block; width: 150px; height: 8px; border-radius: 999px; background: var(--night-cell); overflow: hidden; }
+.fire-mem i { display: block; height: 100%; border-radius: 999px; background: var(--night-on); transform-origin: left; }
 
 .start-first { padding-top: 0; }
 .start-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; }

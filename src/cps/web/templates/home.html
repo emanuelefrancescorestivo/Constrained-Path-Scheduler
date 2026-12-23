@@ -7,6 +7,7 @@
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
 {% block main %}
 {% import "_landing_scenes.html" as scenes with context %}
+{% import "_fire.html" as fire with context %}
 {% from "_half_days.html" import half_days %}
 {# D188: the front page tells the app's story as it is scrolled: what it changes for a
    student, how it was made and why, and how to use it, in eight questions, each
@@ -249,13 +250,9 @@
 
 <section class="start{% if account %} start-first{% endif %}" id="start">
 {% if story %}
-{# D309, after the ball a friend of the owner drew, that falls and stays up longer at each tap:
-   our own neuron (D306) fades, and a tap makes it fire for longer. The days are the memory
-   model's (service.firing_days), not made up. Without the script it says them. #}
 <div class="night fire" data-fire>
-  <p class="fire-say" aria-live="polite"><span data-fire-say="0">{{ _("A memory fades. Tap it before it goes out.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
-  <button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button>
-  <p class="fire-end">{{ _("I tell you when to tap. You bring your exams.") }}</p>
+  {{ fire.memory() }}
+  <p class="fire-end">{{ _("I tell you when to review. You bring your exams.") }}</p>
 </div>
 {% endif %}
 {% if accounts and not account %}

@@ -4553,10 +4553,10 @@ def firing_says() -> list[str]:
     """What each tap of the front page's neuron says (D309), its days from `firing_days`."""
     days = firing_days()
     return [
-        _("It fires. Now it lasts {n} days.", n=days[0]),
-        _("Again, as it fades: now {n} days.", n=days[1]),
-        _("Again: now {n} days.", n=days[2]),
-        _("Four taps in all, and it lasts {n} days: a semester.", n=days[3]),
+        _("Reviewed: now it holds for about {n} days.", n=days[0]),
+        _("Reviewed again, just before you forgot it: {n} days.", n=days[1]),
+        _("Once more: {n} days.", n=days[2]),
+        _("Four short reviews, and it stays with you for {n} days: a whole semester.", n=days[3]),
     ]
 
 

@@ -3,6 +3,7 @@
    made-up class). In a plan each chapter leads to where it is tried; on /new, to the front page.
    `story` is service.news_story's. #}
 {% set shots = "news/" ~ (lang() if lang() in ("en", "fr", "it", "es") else "en") ~ "/" %}
+{% import "_fire.html" as fire with context %}
 {% for c in story.chapters %}
 <section class="ns-band ns-{{ c.key }}{% if c.key == 'memory' %} night{% endif %}" aria-labelledby="ns-{{ c.key }}">
   <div class="ns-words">
@@ -10,6 +11,8 @@
     <h2 id="ns-{{ c.key }}">{{ c.title }}</h2>
     <p>{{ c.says }}</p>
     {% if c.small %}<p class="ns-small">{{ c.small }}</p>{% endif %}
+    {# D314: the neuron is here, where forgetting is what is being told. #}
+    {% if c.key == "memory" %}<div class="fire" data-fire>{{ fire.memory() }}</div>{% endif %}
     {% if c.href and c.button %}<p><a class="ns-try" href="{{ c.href }}">{{ c.button }}</a></p>{% endif %}
   </div>
   <div class="ns-phones">

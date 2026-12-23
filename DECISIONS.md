@@ -11115,14 +11115,28 @@ The owner wrote the invitation to the students' chat as "a Christmas gift" and a
 Christmas-themed in time?"
 
 **Chosen.** From 1 December to 6 January, every year, What's new and `/new` (D311) open on a wrapped box under a string
-of lights, in the snow. A tap takes the lid off and out comes the neuron that was there before, to be tapped as before;
+of lights, in the snow. A tap takes the lid off and out comes the app itself, a phone with a real screen (D314);
 the chapters are "Gift 1 of 5" and on, one band is red, and Today's message is "a Christmas gift from Spark". The link's
 picture is the box open (`cover-gift.jpg`). The date does it (`news.is_gift`): on 7 January the page is itself again
 with nothing to remember. The words, the screens and the honest part are the same all year.
 
 **Kept light.** Snow and lights are drawn by the style sheet and only move or fade, with no script behind them; six
 seconds after the last touch they rest, as all that loops does (D93); with motion reduced they stand still and there is
-no confetti. Without scripts the box is left out and the neuron shows.
+no confetti. Without scripts the box is left out and the phone shows.
 
 **Rejected.** The whole app dressed up: a student studying for January sees the calendar twenty times a day. A hat on
 Spark: its drawing is not to be touched without the owner's yes. "Free for Christmas": it is free all year.
+
+## D314. The neuron says what it is, and stands where forgetting is told (2026-12-23)
+
+The owner, of the page that opened on it: "the neuron by itself, a bit out of context, is hard to understand, don't you
+think?" It was: a stranger met a green creature that faded, and "a memory fades, tap it" explained neither.
+
+**Chosen.** What's new and `/new` open on the thing being given: a phone with the first plan on it (in a plan, with the
+newest game), out of the box over the holidays and on its own after. The neuron moves to the chapter on memory, and says
+what it is: "This is Monday's lecture, in your memory. It is already fading: tap to review it." Its name is on it, a bar
+under it empties as it fades and fills at each tap, and each tap is called what it stands for, a review: 2, 11, 46, then
+163 days, the memory model's as before (D309). The front page's neuron says the same.
+
+**Rejected.** Taking it out: tapped with its meaning, it shows in four taps why reviewing at the right day is worth it,
+which no sentence did. A percentage on the bar: it empties in seconds for show, and no number would be true of it.

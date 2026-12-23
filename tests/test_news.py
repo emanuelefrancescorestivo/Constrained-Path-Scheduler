@@ -214,7 +214,11 @@ def test_over_the_holidays_the_story_comes_as_a_gift_and_then_is_itself_again(tm
             page = unescape(web.get(path).text)
             assert (f"A Christmas gift {title}</h1>" in page) is gift
             assert ("data-gift aria-label" in page) is gift and ("ns-lights" in page) is gift
-            assert ("is-wrapped" in page) is gift and "data-fire-tap" in page  # the neuron is in it
+            assert ("is-wrapped" in page) is gift and ("/gift.js" in page) is gift
+            # D314: what comes out is the app's own screen; the neuron is told with the memory's chapter.
+            assert ("gift-phone" in page) is gift and ("ns-peek" in page) is not gift
+            told = page.split('id="ns-memory"', 1)[1].split("</section>", 1)[0]
+            assert "data-fire-tap" in told and "Monday's lecture" in told and page.count("data-fire-tap") == 1
             assert (f"Gift 1 of {5 if path == '/new' else 4}" in page) is gift
         sub = _plan(tmp_path)  # the page told this one everything
 

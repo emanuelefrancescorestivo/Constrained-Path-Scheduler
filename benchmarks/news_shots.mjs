@@ -162,13 +162,12 @@ async function cover(lang) {
   await page.goto(`${BASE}/new?lang=${lang}`, { waitUntil: "networkidle" });
   if (GIFT) await page.click("[data-gift]");
   if (GIFT) await page.waitForTimeout(1200);
-  for (let i = 0; i < 4; i++) await page.click("[data-fire-tap]");
   await page.evaluate(() => {
     const door = document.querySelector(".ns-door");
     Object.assign(door.style, { position: "fixed", inset: "0", zIndex: "99", margin: "0", borderRadius: "0", padding: "0 72px" });
     // A chat shows it small: the drawing and the words fill it, without the line that asks for a tap.
-    door.querySelector(".fire-say").hidden = true;
-    door.querySelector(".ns-neuron").style.scale = "1.5";
+    door.querySelector(".fire-say")?.setAttribute("hidden", "");
+    if (door.querySelector(".gift-stage")) door.querySelector(".ns-show").style.scale = "1.55";
     door.querySelector("h1").style.fontSize = "76px";
     for (const small of door.querySelectorAll(".ns-words > p:not(.ns-go)")) small.style.fontSize = "24px";
   });
