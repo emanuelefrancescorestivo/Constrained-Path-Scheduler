@@ -298,20 +298,22 @@ def test_a_saved_moodle_page_lands_on_the_course_weeks(web):
     answer = _upload(web, token, index, BY_KIND)
     assert answer.status_code == 200
     page = unescape(answer.text)
-    assert "13 items read" in page and "on 2 weeks" in page and "1 for exam practice" in page
+    assert "13 items read" in page and "on 4 weeks" in page and "1 for exam practice" in page
     assert "The course is linked to its page on Moodle too." in page
     sub = service.load_subscription(web.root, token)
     assert sub.options["moodle_courses"][service.course_key("Analysis 3")] == {"site": SITE, "id": 501}
     weeks = {x["title"]: x["week"] for x in sub.options["materials"][service.course_key("Analysis 3")]}
-    # Two lectures a week: lectures 1 and 2 in the first teaching week, 3 and 4 in the second.
-    assert weeks["L1. Norms and inner products"] == weeks["L2. Open sets"] == "2026-09-28"
-    assert weeks["L3. Sequences"] == weeks["3. Sequences"] == "2026-10-05"
+    # The timetable has a lecture (CM) and a tutorial (TD) a week: lecture 3 is the third week's, and so is
+    # tutorial 3 (D316; until then both were the third class, in the second week).
+    assert weeks["L1. Norms and inner products"] == weeks["1. Norms SOLVED"] == "2026-09-28"
+    assert weeks["L2. Open sets"] == "2026-10-05" and weeks["L4. Compact sets"] == "2026-10-19"
+    assert weeks["L3. Sequences"] == weeks["3. Sequences"] == "2026-10-12"
     assert weeks["Syllabus"] == "" and weeks["Mock exam 1 SOLVED"] == ""
     # The course page lists each week's materials; the focus screen this week's.
     course = unescape(web.get(f"/p/{token}/courses/{index}").text)
     assert "L3. Sequences" in course and f"{SITE}/mod/resource/view.php?id=13" in course
     view = service.focus_view(service.start_focus(sub, "Analysis 3", now=NOW), now=NOW)
-    assert [m["title"] for m in view["materials"]] == ["L3. Sequences", "L4. Compact sets", "3. Sequences"]
+    assert [m["title"] for m in view["materials"]] == ["L2. Open sets"]
 
 
 def test_an_item_moved_stays_where_the_student_put_it_when_the_page_is_read_again(web):
@@ -396,7 +398,7 @@ def test_materials_read_from_pages_do_not_use_up_the_links_added_by_hand(web):
     # Today's links: this week's materials and the links added by hand, not every shelf.
     view = service.workspace_view(service.load_subscription(web.root, token), NOW)
     row = next(r for r in view["courses"] if r["name"] == "Analysis 3")
-    assert row["links"][0]["title"] == "L3. Sequences" and not any(
+    assert row["links"][0]["title"] == "L2. Open sets" and not any(
         x["title"] == "Syllabus" for x in row["links"]
     )
 

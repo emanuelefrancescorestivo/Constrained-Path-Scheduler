@@ -43,6 +43,7 @@ import unicodedata
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from html.parser import HTMLParser
+from typing import NamedTuple
 from urllib.parse import parse_qs, urljoin, urlsplit
 
 from . import syllabus
@@ -164,6 +165,45 @@ _EXAM = re.compile(
     r"past papers?|klausur(?:en)?|tentamens?|examenes|parcial(?:es)?|esoneri|esonero)\b"
 )
 _GRADES = re.compile(r"^(?:grades?|marks|voti|valutazioni|calificaciones|cijfers|bewertung(?:en)?|noten)\b")
+# D316: the number a teacher gives a file, wherever it stands in its name: "Slides séance 4", "Corrigé TD
+# 3", "2026_CM3_Convexite", "lec07_slides", "HW 5", "Foglio n. 3". Each series is counted on its own by
+# `service`: tutorials with the timetable's tutorials, labs with its labs, the rest with its lectures. A
+# word that says neither ("séance", "slides") takes the series of its section. Accents are removed first.
+_SERIES = {
+    "lab": r"tp|labs?|labo|laborator(?:y|io)|practicals?|practicas?|praktik(?:um|a)|practicum",
+    "homework": r"homeworks?|hw|problem sets?|psets?|ps",
+    "practice": (
+        r"tutorials?|tutorats?|tut|tds?|exercises?|exercices|exos|(?:exercise |problem |work)?sheets?|"
+        r"esercitazion[ei]|esercizi|fogli[oi]?|ejercicios|hojas?|(?:ue?bungs?)?blatt|ue?bung(?:en)?|aufgaben|"
+        r"werkcollege|opgaven|feuilles?|fiches?|serie|seminars?|recitation"
+    ),
+    "lecture": (
+        r"lectures?|lect?|lecons?|cours|cm|lezion[ei]|lez|clases?|vorlesung(?:en)?|vl|hoorcollege|college|aulas?"
+    ),
+    "any": (
+        r"seances?|sessions?|class|sitzung|slides?|diapos?|diapositives?|diapositivas|transparents|lucidi|"
+        r"(?:vorlesungs)?folien|notes?|notas|apuntes|appunti"
+    ),
+}
+_NUMBER = r"\.?\s*(?:n(?:[o°º]|r)?\.?\s*|#\s*)?"
+_INSIDE = re.compile(
+    r"(?<![a-z0-9])(?:"
+    + "|".join(f"(?P<{series}>{words})" for series, words in _SERIES.items())
+    + rf"){_NUMBER}(?P<n>\d{{1,2}})(?:bis|ter|[a-d])?(?![a-z0-9])"
+    # not a length, a date, a layout nor several at once: "cours 2 h", "TD 12/10", "slides 4 per page",
+    # "Revision sheet 1-4"
+    r"(?!\s*[/–-]\s*\d|\s*(?:%|(?:h|heures?|hours?|ore|min|minutes?|pts?|points?|ects|cfu|pages?|per|par|pro|por|x)\b))"
+)
+_OF_SERIES = {k: re.compile(rf"(?<![a-z0-9])(?:{w})(?![a-z0-9])") for k, w in _SERIES.items()}
+# A chapter, a unit, a topic: numbered parts of a course, in its order and not on its days.
+_PARTS = (
+    r"chapters?|chapitres?|chap|ch|cap|capitol[oi]|capitulos?|kapitel|kap|hoofdstuk|units?|"
+    r"unite|unita|unidade?|modules?|modul[oe]?|topics?|themes?|temas?|thema|argomento|parts?|partie|parte|"
+    r"teil|deel"
+)
+_PART = re.compile(rf"(?<![a-z0-9])(?:{_PARTS}){_NUMBER}(?P<n>\d{{1,2}}|[ivx]{{1,5}})(?![a-z0-9])")
+_PART_WORD = re.compile(_PARTS)
+_ROMAN = {"i": 1, "v": 5, "x": 10}
 # A part of a page that is about the page, not the course.
 _NOISE = re.compile(
     r"^(?:acknowledg|credits|contacts?$|about|thanks|remerciements|ringraziamenti|impressum|legal|privacy|"
@@ -198,6 +238,9 @@ class Material:
     # D213: when the teacher put it on Moodle (seconds since 1970), kept for the items whose
     # names give no day nor week, which `service` may place by it; None otherwise.
     uploaded: int | None = None
+    # D316: what `lecture` counts ("lecture", "practice", "homework", "lab"), and the chapter it is of.
+    series: str = "lecture"
+    part: int | None = None
 
     @property
     def placed(self) -> bool:
@@ -370,7 +413,74 @@ def _spelled(text: str) -> str:
     return found.group(1) + str(_SPELLED[folded(found.group(2))]) + text[found.end() :]
 
 
-def _mark(text: str, *, numbered: bool = True) -> tuple[int | None, int | None, str | None] | None:
+class _Mark(NamedTuple):
+    """What a name gives: a week, a class's number and the series it counts in ("any" when the name does
+    not say), a day."""
+
+    week: int | None = None
+    lecture: int | None = None
+    day: str | None = None
+    series: str = "any"
+
+
+def spaced(text: str) -> str:
+    """A file's name with its words apart: "TD3Corrige" and "2026_CM3" are written with spaces."""
+    text = re.sub(r"(?<=\d)(?=[A-Z][a-z])|(?<=[a-z])(?=[A-Z])", " ", text)
+    return " ".join(text.replace("_", " ").split())
+
+
+def _words(text: str) -> str:
+    return folded(spaced(text))
+
+
+# D316: the words of a name that say what it is ("Slides", "corrigé", "final version") and not what it is
+# about, beside those that number it; a month or a day of the week says when.
+_PLAIN = frozenset(
+    word
+    for words in (
+        "week weeks wk semaine semaines settimana settimane semana semanas woche wochen travaux diriges",
+        "pratiques magistral magistraux exercice exercise esercizio ejercicio aufgabe homework problem",
+        "problems probleme solution solutions solved sol corrige corriges corrigee correction corrections",
+        "soluzione soluzioni svolti solucion soluciones resueltos losung losungen enonce enonces sujet",
+        "sujets answers slide deck presentation presentations polycopie poly handout handouts support",
+        "supports script skript dispensa dispense resume resumen riassunto summary synthese zusammenfassung",
+        "material materials materiel materiale materiali didattico document documents doc docs docx file",
+        "files fichier fichiers pdf ppt pptx resource resources ressource ressources risorse recursos",
+        "additional complementary complementaire complementaires extra supplementary optional optionnel",
+        "bonus link links lien liens video videos recording recordings enregistrement enregistrements",
+        "reading readings bibliography bibliographie final version new nouveau nouvelle updated complete",
+        "complet full annotated annote annotee annotes print printable student students etudiant etudiants",
+        "studenti teacher prof draft brouillon copy copie general generale generalites allgemeines overview",
+        "plan outline contents content table sommaire indice index agenda introduction introduzione",
+        "introduccion einfuhrung intro welcome bienvenue information informations info infos course corso",
+        "curso kurs college tutorial theory theorie teoria pratique pratica revision revisions ripasso",
+        "repaso wiederholung page pages pagina pagine paginas seiten",
+    )
+    for word in words.split()
+)
+
+
+def plain_word(word: str) -> bool:
+    """Whether a word of a name says what a file is or when, and nothing of its subject."""
+    word = folded(word)
+    return (
+        word in _PLAIN
+        or re.fullmatch(r"[ivx]+", word) is not None
+        or any(p.fullmatch(word) for p in _OF_SERIES.values())
+        or _PART_WORD.fullmatch(word) is not None
+        or word in syllabus.CALENDAR_WORDS
+        or _EXAM.fullmatch(word) is not None
+    )
+
+
+def series_of(text: str) -> str:
+    """The one series a name's words belong to ("Travaux dirigés", "Corrigé du TD"), else "any"."""
+    words = _words(text).replace("travaux diriges", "td").replace("travaux pratiques", "tp")
+    found = [k for k, pattern in _OF_SERIES.items() if k != "any" and pattern.search(words)]
+    return found[0] if len(found) == 1 else "any"
+
+
+def _mark(text: str, *, numbered: bool = True) -> _Mark | None:
     """The week, lecture and day a name gives, or None. `numbered` reads a bare number
     that orders a section's items ("3. Compactness") and a file's trailing number
     ("Econ_AI_03") as a lecture's; a section's own name is not read so."""
@@ -379,19 +489,36 @@ def _mark(text: str, *, numbered: bool = True) -> tuple[int | None, int | None, 
         return None
     topic = syllabus.marked(text)
     day = syllabus.day_in(text)
+    inside = _INSIDE.search(_words(text))
+    said = next(k for k in _SERIES if inside[k]) if inside is not None else "any"
     if topic is not None:
-        return topic.week, topic.lecture, topic.day or day
+        counted = inside is not None and int(inside["n"]) == topic.lecture
+        return _Mark(topic.week, topic.lecture, topic.day or day, said if counted else "any")
     exercises = _EXERCISES.match(folded(text))
     if exercises is not None:
-        return None, int(exercises.group(1)) or None, day
+        said = said if said in ("lab", "homework") else "practice"
+        return _Mark(None, int(exercises.group(1)) or None, day, said)
     if numbered:
         for pattern in (_LEADING, _TRAILING):
             found = pattern.match(text)
             if found is not None and int(found.group(1)) > 0:
-                return None, int(found.group(1)), day
+                return _Mark(None, int(found.group(1)), day, series_of(text))
+    if inside is not None and int(inside["n"]) > 0:
+        return _Mark(None, int(inside["n"]), day, said)
     if day is not None:
-        return None, None, day
+        return _Mark(day=day)
     return None
+
+
+def _part(text: str) -> int | None:
+    """The chapter, unit or topic a name numbers ("Chapitre 3", "Cap. IV"), None when it names none."""
+    found = _PART.search(_words(text))
+    if found is None:
+        return None
+    if found["n"].isdigit():
+        return int(found["n"]) or None
+    values = [_ROMAN[c] for c in found["n"]]
+    return sum(-v if v < after else v for v, after in zip(values, [*values[1:], 0], strict=True))
 
 
 def _exam(text: str) -> bool:
@@ -413,16 +540,20 @@ def _placed(item: Material, names: list[str], *, numbered: bool) -> Material:
     is the course's calendar ("28 settembre - 4 ottobre", "Week 3"), and outranks the
     item's own number ("Esercitazione 2" in the week of 5 October is that week's);
     else the item's own name ("L3.", "Econ_AI_03"); else a section's number ("Session
-    3"). Exam practice stays on its shelf."""
+    3"). Exam practice stays on its shelf. A chapter's number, the item's own or its section's, is kept
+    apart (`part`, D316): it orders what nothing else places."""
     if _exam(item.title) or any(_exam(n) for n in names):
         return replace(item, shelf="exams")
     above = [m for m in (_mark(n, numbered=False) for n in names) if m is not None]
-    dated = next((m for m in above if m[0] is not None or m[2] is not None), None)
+    dated = next((m for m in above if m.week is not None or m.day is not None), None)
     mark = dated or _mark(item.title, numbered=numbered) or (above[0] if above else None)
+    item = replace(item, part=_part(item.title) or next((p for n in names if (p := _part(n))), None))
     if mark is None:
         return item
-    week, lecture, day = mark
-    return replace(item, week=week, lecture=lecture, day=day)
+    series = mark.series
+    if series == "any":  # "3. Norms" under Tutorials, "Séance 4" under TD
+        series = next((s for n in names if (s := series_of(n)) != "any"), "lecture")
+    return replace(item, week=mark.week, lecture=mark.lecture, day=mark.day, series=series)
 
 
 # --------------------------------------------------------------------------- #
@@ -498,6 +629,56 @@ _COURSE_WIDE = re.compile(
 )
 
 
+LIST_LEAST = 3  # numbers that make a section a list ("Chapitre 1" to "Chapitre 6"), not a step
+
+
+def _numbers(items: list[Material], steps: list[object]) -> dict[object, set[tuple[str, int]]]:
+    """D316: the numbers each section's files give, of classes and, where none, of chapters."""
+    out: dict[object, set[tuple[str, int]]] = {}
+    for item, k in zip(items, steps, strict=True):
+        if k is None or item.shelf == "exams" or item.week is not None or item.day:
+            continue
+        if item.lecture is not None:
+            out.setdefault(k, set()).add((item.series, item.lecture))
+        elif item.part is not None:
+            out.setdefault(k, set()).add(("part", item.part))
+    return out
+
+
+def _listed(items: list[Material], steps: list[object]) -> bool:
+    """Whether half of the files or more stand in sections that hold a numbered list, chapters or classes:
+    such sections are kinds of file ("Cours", "TD"), not the course's steps (D316)."""
+    lists = {k for k, found in _numbers(items, steps).items() if len(found) >= LIST_LEAST}
+    held = [k for item, k in zip(items, steps, strict=True) if k is not None and item.shelf != "exams"]
+    return bool(lists) and 2 * sum(k in lists for k in held) >= len(held)
+
+
+def _start_again(items: list[Material], steps: list[object]) -> bool:
+    """Whether the numbers start again in each section ("Slides 1", "Slides 2" under every topic): then they
+    number nothing of the course, whose order is its sections' (D316). Of three short lists at least."""
+    lists = list(_numbers(items, steps).values())
+    if len(lists) < 3 or any(len(found) > 5 for found in lists):
+        return False
+    seen: set[tuple[str, int]] = set()
+    again = 0
+    for found in lists:
+        again += len(found & seen)
+        seen |= found
+    return 2 * again >= sum(map(len, lists))
+
+
+def _by_chapter(items: list[Material]) -> list[Material]:
+    """The items without their class's number where it is their chapter's ("TD 3" in "Chapitre 3", all along
+    the course): what goes with a chapter stays with it (D316)."""
+    both = [i for i in items if i.lecture is not None and i.part is not None and i.week is None and not i.day]
+    same = [i for i in both if i.lecture == i.part]
+    if len({i.part for i in same}) < LIST_LEAST or 3 * len(same) < 2 * len(both):
+        return items
+    return [
+        replace(i, lecture=None) if i.part is not None and i.week is None and not i.day else i for i in items
+    ]
+
+
 def _in_order(items: list[Material], steps: list[object]) -> tuple[list[Material], bool]:
     """The items, each given its section's place in the course when its sections give an
     order and not the weeks (D212), and whether they do. `steps` names each item's section,
@@ -508,16 +689,18 @@ def _in_order(items: list[Material], steps: list[object]) -> tuple[list[Material
         )
     )
     marked = {k for item, k in zip(items, steps, strict=True) if k is not None and item.placed}
-    if len(holding) >= 2 and 2 * len(marked) < len(holding):
+    if len(holding) >= 2 and (
+        (2 * len(marked) < len(holding) and not _listed(items, steps)) or _start_again(items, steps)
+    ):
         rank = {k: n for n, k in enumerate(holding, start=1)}
         return [
-            replace(item, week=None, lecture=None, day=None, step=rank[k])
+            replace(item, week=None, lecture=None, day=None, part=None, step=rank[k])
             if k in rank and item.shelf != "exams"
             else item
             for item, k in zip(items, steps, strict=True)
         ], True
     if holding or any(item.placed for item in items):
-        return items, False
+        return _by_chapter(items), False
     # Every file in the first section, nothing naming a week: the files in their order.
     flat = [
         n

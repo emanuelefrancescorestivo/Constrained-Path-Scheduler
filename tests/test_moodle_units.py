@@ -16,6 +16,7 @@ when, how the plan was made a tap away, and the whole semester as a grid.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 from html import unescape
 from pathlib import Path
@@ -281,6 +282,14 @@ def test_a_course_planned_from_moodle_is_looked_at_again_once_a_day(tmp_path):
     kept = service.load_subscription(tmp_path, read.token)
     assert summary["unchanged"] and kept.options["study_plans"]["algebra 3"]["by"] == "rules"
     assert service.moodle_due(kept, tomorrow) == []
+    # D316: a plan the rules made when they read names less well is made again, once; the model's stays.
+    for by, again in (("rules", True), ("ai", False)):
+        older = {k: v for k, v in kept.options["study_plans"]["algebra 3"].items() if k != "reader"}
+        old = replace(kept, options={**kept.options, "study_plans": {"algebra 3": {**older, "by": by}}})
+        _sub, summary = service.read_moodle_course(
+            tmp_path, old, algebra, call=moodle.call, now=tomorrow, files=False, again=True
+        )
+        assert bool(summary.get("unchanged")) is not again, by
     # A teacher put the next lecture there: the course is planned again, its files to read.
     moodle.stamps.append(_friday(mondays[6]))
     later = tomorrow + timedelta(days=1)

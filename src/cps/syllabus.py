@@ -36,7 +36,7 @@ KINDS = ("topic", "assessment")
 # colon, a dash or a stop: "L1 norm" is a topic.
 _WEEK = r"weeks?|wk|semaines?|settimana|settimane|sett|semanas?|wochen?|w"
 _LECTURE = (
-    r"lectures?|lect?|lessons?|class|sessions?|le[cç]ons?|cours|s[eé]ances?|lezioni|lezione|lez|"
+    r"lectures?|lect?|lessons?|class|sessions?|le[cç]ons?|cours|cm|s[eé]ances?|lezioni|lezione|lez|"
     r"clases?|aulas?|vorlesung(?:en)?|vl|sitzung|hoorcollege|college|l"
 )
 _MARKER = re.compile(
@@ -368,6 +368,10 @@ def _month_words() -> dict[str, int]:
 
 
 _MONTHS = _month_words()
+# The months and the days of the week written out, for a name that says when and not what (D316).
+CALENDAR_WORDS = frozenset(
+    word for names in (*_MONTH_NAMES, *_WEEKDAYS) for word in names.split() if len(word) >= 5
+) | {"mars", "mai", "juin", "aout", "juni", "juli"}
 _NUMERIC = r"(?P<a>\d{1,4})[./-](?P<b>\d{1,2})(?:[./-](?P<c>\d{2,4}))?\.?"
 _NAMED = (
     r"(?P<d1>\d{1,2})(?:st|nd|rd|th|er|º|°)?\.?\s+(?P<m1>[^\W\d_]{3,10})\.?(?:,?\s+(?P<y1>\d{4}))?"
@@ -796,6 +800,31 @@ def place(
                 out.append(k)
                 break
     return out
+
+
+KEEPS_UP = 0.7  # a list that numbers the classes runs at least this far along those held
+
+
+def paced(most: int, weeks: Sequence[int], held: int | None = None) -> list[int] | None:
+    """D316: the teaching week of each number of a list that runs to `most` ("CM 12", "TD 9"), given the
+    week of each class it may count, in order, the first `held` of them held so far (None: the list is the
+    whole course's, a program). The class of that number; or the week of that number, when the numbers are
+    as many as the weeks and not as the classes (one set of slides a week, two classes a week). None when
+    they keep up with neither: chapters, an order and not days."""
+    every = sorted(set(weeks))
+    if not every or most < 1:
+        return None
+    classes, spans = len(weeks), len(every)
+    now = (classes, spans) if held is None else (held, len(set(weeks[:held])))
+    by_class, by_week = most >= KEEPS_UP * now[0], most >= KEEPS_UP * now[1]
+    if most > spans:
+        return list(weeks) if by_class else None
+    if not by_week:
+        return None
+    # Files put there ahead of the classes are measured on the whole course, the others on what was held.
+    against = now if held is not None and most <= 1.5 * held else (classes, spans)
+    nearer = abs(most - against[0]) <= abs(most - against[1])
+    return list(weeks) if by_class and nearer else every
 
 
 def covers(topics: Sequence[Topic], places: Sequence[int | None], weeks: int) -> list[int | None]:

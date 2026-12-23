@@ -104,6 +104,7 @@ from .calendar_io import (
     BusyRow,
     availability_from_events,
     busy_from_table,
+    class_kind,
     course_of,
     decode_ics,
     expand_events,
@@ -380,6 +381,7 @@ class LectureView:
     course: str
     start: str
     end: str
+    kind: str = ""  # D316: "practice" or "lab" when its title says so (`calendar_io.class_kind`)
 
     def to_dict(self) -> dict:
         return {"course": self.course, "start": self.start, "end": self.end}
@@ -871,7 +873,7 @@ def _lectures(
             f"the calendar file could not be read ({exc}); export it again as .ics"
         ) from exc
     return tuple(
-        LectureView(course, _iso(e.start), _iso(e.end))
+        LectureView(course, _iso(e.start), _iso(e.end), class_kind(e.summary))
         for course, e in find_lectures(events)
         if (_lecture_change(changes, e, zone) or {}).get("action") not in TEST_KINDS
     )
@@ -20744,20 +20746,55 @@ def _topic_course(subscription: Subscription, index: int) -> str:
     return courses[index]
 
 
-def _lecture_spans(subscription: Subscription, course: str) -> list[tuple[str, str]]:
-    """The course's lectures in the timetable, as (start, end) in ISO, in order; none
-    without a timetable file."""
+def _classes(subscription: Subscription, course: str) -> list[tuple[str, str, str]]:
+    """The course's classes in the timetable, as (start, end) in ISO and the kind their title says
+    (D316), in order; none without a timetable file."""
     if subscription.plan is None or subscription.ics_text is None:
         return []
     settings = PlanReport.from_dict(subscription.plan).settings
     changes = tuple(subscription.options.get("lecture_changes", ()))
-    return sorted(
-        {
-            (x.start, x.end)
-            for x in _lectures(subscription.ics_text, settings.start, settings.tz, changes)
-            if x.course.casefold() == course.casefold()
-        }
-    )
+    found: dict[tuple[str, str], str] = {}
+    for x in _lectures(subscription.ics_text, settings.start, settings.tz, changes):
+        if x.course.casefold() == course.casefold():
+            span = (x.start, x.end)
+            found[span] = x.kind if found.get(span, x.kind) == x.kind else ""
+    return sorted((start, end, kind) for (start, end), kind in found.items())
+
+
+def _lecture_spans(subscription: Subscription, course: str) -> list[tuple[str, str]]:
+    """The course's lectures in the timetable, as (start, end) in ISO, in order; none
+    without a timetable file."""
+    return [(start, end) for start, end, _kind in _classes(subscription, course)]
+
+
+# D316: the classes each series of a course's files counts, the first kind the timetable has: a "TD 3" is
+# the third tutorial, a "TP 3" the third lab, a "Lecture 3" the third lecture. Where the timetable has no
+# such kind (or tells no kinds), its lectures; where it has none of those, every class.
+_COUNTS = {"practice": ("practice",), "homework": ("practice",), "lab": ("lab", "practice"), "lecture": ()}
+
+
+def _numbered_classes(
+    subscription: Subscription, course: str, series: str, now: datetime | None = None
+) -> tuple[list[int], int | None]:
+    """The teaching week (from 1) of each class a series of files counts, in order, and how many of them
+    have been held by `now` (None without it)."""
+    rows = _classes(subscription, course)
+    if not rows:
+        return [], None
+    zone = _zone(PlanReport.from_dict(subscription.plan or {}).settings.tz)
+    weeks: dict[date, int] = {}
+    placed = []
+    for _start, end, kind in rows:
+        last = datetime.fromisoformat(end).astimezone(zone)
+        week = weeks.setdefault(last.date() - timedelta(days=last.weekday()), len(weeks) + 1)
+        placed.append((week, kind, last))
+    for wanted in (*_COUNTS.get(series, ()), ""):
+        if chosen := [(week, last) for week, kind, last in placed if kind == wanted]:
+            break
+    else:
+        chosen = [(week, last) for week, _kind, last in placed]
+    held = None if now is None else sum(1 for _week, last in chosen if last <= now)
+    return [week for week, _last in chosen], held
 
 
 def _teaching(subscription: Subscription, course: str) -> tuple[list[date], list[float], list[int]]:
@@ -20786,8 +20823,10 @@ def _placed(subscription: Subscription, course: str, topics: Sequence[_syllabus.
     """The topics with the Monday of the teaching week each falls in (or None) and,
     for a topic that runs over more weeks (a chapter of a list without weeks, D187),
     the Monday of the last as "until"."""
-    mondays, hours, weeks = _teaching(subscription, course)
-    places = _syllabus.place(topics, hours, weeks, mondays)
+    mondays, hours, _weeks = _teaching(subscription, course)
+    most = max((t.lecture for t in topics if t.lecture is not None and t.week is None), default=0)
+    lectures = _numbered_classes(subscription, course, "lecture")[0]  # D316: not its tutorials
+    places = _syllabus.place(topics, hours, _syllabus.paced(most, lectures) or lectures, mondays)
     ends = _syllabus.covers(topics, places, len(mondays))
     out = []
     for t, w, end in zip(topics, places, ends, strict=True):
@@ -22916,7 +22955,7 @@ def _material_places(
     (the whole course) or "exams" (exam practice); and how they were placed: "weeks" (by
     the days, weeks or classes the names give), "uploaded" (by when each was put on Moodle,
     D213) or "order" (in the course's order, spread over its weeks, D212)."""
-    mondays, hours, weeks = _teaching(subscription, course)
+    mondays, hours, _weeks = _teaching(subscription, course)
     zone = _zone(subscription.options["tz"])
 
     def uploaded_week(stamp: int) -> int:
@@ -22927,30 +22966,49 @@ def _material_places(
 
     uploads = {n: uploaded_week(i.uploaded) for n, i in enumerate(items) if i.uploaded and mondays}
     by_upload = len(set(uploads.values())) >= UPLOAD_WEEKS_LEAST
-    numbered = [i.lecture for i in items if i.placed and i.week is None and not i.day and i.lecture]
-    # A lecture's number is the timetable's class of that number only when the numbers keep up
-    # with the classes held so far, at least half of them: "L1" to "L4" in a course's second week
-    # are its classes; four "lectures" after forty classes are chapters, an order.
+    # A file's number is the timetable's class of that number only when the numbers keep up with the
+    # classes held so far (`syllabus.paced`): "L1" to "L4" in a course's second week are its classes;
+    # four "lectures" after forty classes are chapters, an order. D316: each series is counted on the
+    # classes of its own kind, "TD 3" on the tutorials.
     moment = now or datetime.now(UTC)
-    held = sum(
-        1 for _start, end in _lecture_spans(subscription, course) if datetime.fromisoformat(end) <= moment
-    )
-    sessions = not numbered or 2 * max(numbered) >= held
+    most: dict[str, int] = {}
+    for i in items:
+        if i.placed and i.week is None and i.lecture:
+            most[i.series] = max(most.get(i.series, 0), i.lecture)
+    pace = {
+        series: _syllabus.paced(number, *_numbered_classes(subscription, course, series, moment))
+        for series, number in most.items()
+    }
 
     def by_names(i: _coursepages.Material) -> bool:
-        return i.placed and (i.week is not None or bool(i.day) or sessions)
+        return i.placed and (i.week is not None or bool(i.day) or pace.get(i.series) is not None)
 
-    def ordered(n: int, i: _coursepages.Material) -> int | None:
+    def topic(i: _coursepages.Material) -> _syllabus.Topic:
+        """The item with its number told as the teaching week of its class."""
+        found = pace.get(i.series) or []
+        week = (
+            i.week if i.week is not None or not i.lecture or i.lecture > len(found) else found[i.lecture - 1]
+        )
+        return _syllabus.Topic(i.title, week, i.lecture if week is None else None, i.day)
+
+    def ordered(n: int, i: _coursepages.Material) -> tuple[str, int] | None:
+        """The list the item has a place in, and its place: its section's, its series' or a chapter's."""
         if i.shelf == "exams" or (n in uploads and by_upload) or by_names(i):
             return None
-        return i.step if i.step is not None else (i.lecture if i.placed else None)
+        if i.step is not None:
+            return "step", i.step
+        if i.placed and i.lecture:
+            return i.series, i.lecture
+        return ("part", i.part) if i.part is not None else None
 
     named = [i for n, i in enumerate(items) if by_names(i) and not (by_upload and n in uploads)]
-    weeks_of = iter(_syllabus.place([i.topic() for i in named], hours, weeks, mondays) if named else [])
+    weeks_of = iter(_syllabus.place([topic(i) for i in named], hours, [], mondays) if named else [])
     keys = {n: k for n, i in enumerate(items) if (k := ordered(n, i)) is not None}
-    steps = sorted(set(keys.values()))
-    spread = _syllabus.place([_syllabus.Topic(str(k)) for k in steps], hours, weeks, mondays) if steps else []
-    step_week = dict(zip(steps, spread, strict=True))
+    step_week: dict[tuple[str, int], int | None] = {}
+    for name in {name for name, _k in keys.values()}:
+        last = max(k for of, k in keys.values() if of == name)
+        spread = _syllabus.place([_syllabus.Topic(str(k)) for k in range(1, last + 1)], hours, [], mondays)
+        step_week |= {(name, k): week for k, week in enumerate(spread, start=1)}
     out = []
     for n, item in enumerate(items):
         if by_upload and n in uploads:
@@ -24148,6 +24206,9 @@ def _moodle_nothing(kinds: Mapping[str, int]) -> str:
     )
 
 
+MOODLE_READER = 2  # D316: how the rules read a course's names; raised, their plans are made again once
+
+
 def read_moodle_course(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -24203,7 +24264,10 @@ def read_moodle_course(
     stamp = now.astimezone(UTC).isoformat(timespec="seconds")
     plans_before = subscription.options.get("study_plans") or {}
     earlier = plans_before.get(key) or {}
-    if again and earlier.get("sign") == sign and not earlier.get("pending"):
+    # D316: a plan the rules made when they read names less well is made again, once; one the model wrote
+    # stays, as making it again would ask the model again.
+    current = earlier.get("by") == "ai" or earlier.get("reader") == MOODLE_READER
+    if again and earlier.get("sign") == sign and not earlier.get("pending") and current:
         options = dict(subscription.options)
         options["study_plans"] = {**plans_before, key: {**earlier, "checked": stamp}}
         if earlier.get("files") and not _files_of(store, subscription.token, key):
@@ -24277,7 +24341,8 @@ def read_moodle_course(
                 failed += 1
                 continue
             kind = _studyplan.kind_of(f"{file.activity} {file.filename}")
-            read.append(_studyplan.Read(titled(file), where_of.get(file.page, "course"), text, kind))
+            where = where_of.get(file.page, "course")
+            read.append(_studyplan.Read(titled(file), where, text, kind, file.section))
             items.append(file.address)
         _keep_texts(store, subscription.token, key, read, items, now)
         _forget_files(store, subscription.token, key, keep=[f.address for f in to_read])
@@ -24291,7 +24356,8 @@ def read_moodle_course(
                 seen.add(activity.page)
                 names = " ".join(f.filename for f in activity.files)
                 kind = _studyplan.kind_of(f"{activity.name} {names}")
-                read.append(_studyplan.Read(activity.name, where_of.get(activity.page, "course"), "", kind))
+                where = where_of.get(activity.page, "course")
+                read.append(_studyplan.Read(activity.name, where, "", kind, sec.name))
     mondays = _teaching(subscription, course)[0]
     weeks = [(m.isoformat(), n) for n, m in enumerate(mondays, start=1)]
     how = kept["how"]  # D213: by the weeks named, by when each file was put on Moodle, or in order
@@ -24311,7 +24377,7 @@ def read_moodle_course(
         if plan is not None:
             by, order = "ai", _studyplan.clip((data or {}).get("order") or "", 400)
     if plan is None:
-        plan = _studyplan.rules_plan(weeks, read, continued=spread)
+        plan = _studyplan.rules_plan(weeks, read, continued=spread, course=course)
     options = dict(subscription.options)
     options["study_plans"] = {
         **(options.get("study_plans") or {}),
@@ -24332,6 +24398,7 @@ def read_moodle_course(
             # D214: what it was made from, to see on the daily look whether it changed; when it
             # was last looked at; the files of other kinds (videos, archives), never read.
             "sign": sign,
+            "reader": MOODLE_READER,
             "checked": stamp,
             "skipped": sum(1 for sec in found for a in sec.activities for f in a.files if not f.readable),
         },
