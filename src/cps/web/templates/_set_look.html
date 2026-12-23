@@ -15,6 +15,13 @@
 <p class="hint">{{ _("Automatic follows your device's light or dark setting.") }}</p>
 {# D156: a theme for light, one for dark, and an accent for both; one tap each, as the rows
    above. Each swatch shows its page, a card and its accent. #}
+{# D300: the Star look, both themes and their blue, in one tap. #}
+<form method="post" action="/p/{{ token }}/palette/preset" class="card look-preset">
+  <input type="hidden" name="preset" value="star">
+  <span class="swatch sw-star" aria-hidden="true"></span><span class="swatch sw-starnight" aria-hidden="true"></span>
+  <span class="grow"><b>{{ _("The Star look") }}</b><small>{{ _("Blue gradients and stars, by day and by night, with their royal blue.") }}</small></span>
+  <button type="submit" class="btn btn-sm btn-tinted">{{ _("Use it") }}</button>
+</form>
 <h3 class="look-sub" id="themes">{{ _("Light theme") }}</h3>
 <form method="post" action="/p/{{ token }}/palette" class="swatches" aria-label="{{ _('Light theme') }}">
   <input type="hidden" name="part" value="light">

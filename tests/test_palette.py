@@ -71,7 +71,8 @@ def _pairs() -> list[tuple[float, str]]:
     out = []
     themes = [("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]
     themes += [("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]
-    assert len(themes) == 8  # since D222 Spark and Evening, flat pages that keep the sky in the header
+    # Since D222 Spark and Evening, flat pages that keep the sky in the header; D300 Star and Star night.
+    assert len(themes) == 10
     for kind, name in themes:
         t = _theme(kind, name)
         for ground in (t["bg"], t["surface"]):
@@ -100,8 +101,8 @@ def _pairs() -> list[tuple[float, str]]:
 
 def test_every_text_is_readable_in_every_theme_with_every_accent():
     pairs = _pairs()
-    # Eight themes, eight pairs each; seven accents, on four light grounds and six dark ones (D222).
-    assert len(pairs) == 8 * 8 + 7 * ((1 + 4 * 3) + (1 + 6 * 3))
+    # Ten themes, eight pairs each; seven accents, on five light grounds and seven dark ones (D222, D300).
+    assert len(pairs) == 10 * 8 + 7 * ((1 + 5 * 3) + (1 + 7 * 3))
     assert all(ratio >= 4.5 for ratio, _label in pairs), [p for p in pairs if p[0] < 4.5]
     # D156 quotes the lowest: Soft day's secondary text on its page.
     lowest = min(pairs)
@@ -169,7 +170,7 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     # D222: a plan starts on Spark, Evening and orange, the sky of the hour kept for the header.
     assert service.palette_of(sub) == {"light": "spark", "dark": "evening", "accent": "orange"}
     page = unescape(web.get(f"/p/{sub.token}/settings/look").text)
-    assert page.count('class="swatch-btn"') == 10 and page.count('class="accent-btn"') == 8
+    assert page.count('class="swatch-btn"') == 12 and page.count('class="accent-btn"') == 8  # D300: two more
     assert re.search(r'value="spark" class="swatch-btn" aria-pressed="true"', page)
     today = web.get(f"/p/{sub.token}").text
     assert 'data-light="spark" data-dark="evening" data-accent="orange"' in today
@@ -194,3 +195,22 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     for part, value in (("light", "neon"), ("accent", "red"), ("font", "paper")):
         assert web.post(f"/p/{sub.token}/palette", data={"part": part, "value": value}).status_code == 400
     assert service.palette_of(service.load_subscription(tmp_path, sub.token))["accent"] == "teal"
+
+
+def test_the_star_look_is_one_tap_and_draws_its_own_stars(web, tmp_path):
+    """D300: Star and Star night with their own blue, in one tap; their header a drawing of the app's own."""
+    sub = _plan(tmp_path)
+    answer = web.post(f"/p/{sub.token}/palette/preset", data={"preset": "star"}, follow_redirects=False)
+    assert answer.status_code == 303
+    assert service.palette_of(service.load_subscription(tmp_path, sub.token)) == {
+        "light": "star",
+        "dark": "starnight",
+        "accent": "auto",
+    }
+    page = web.get(f"/p/{sub.token}").text
+    assert 'data-light="star"' in page and 'data-dark="starnight"' in page
+    assert web.post(f"/p/{sub.token}/palette/preset", data={"preset": "nonsense"}).status_code == 400
+    for name in ("star-sky-light.svg", "star-sky-dark.svg"):
+        art = (ROOT / "src" / "cps" / "web" / "static" / "themes" / name).read_text(encoding="utf-8")
+        assert art.startswith("<svg") and "<script" not in art and "href" not in art
+        assert f'url("themes/{name}")' in CSS

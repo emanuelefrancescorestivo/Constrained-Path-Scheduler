@@ -1998,3 +1998,9 @@ by its left side and moved down landed on the day before ("that time is already 
 zone carried a block grabbed at the first column's left edge. Status: fixed: the edge carries a block only once
 it has been moved 24 px sideways, and on a phone only over the hours' column or at the right edge. Checked in
 Chromium with touch events; tests/test_calendar_clean.py holds the rule.
+
+**205. The Star look's skies would not have shipped with the package.** Found on 2026-12-23 by the full suite
+before the merge (tests/test_install.py, AUDIT 51): the header's two skies of D300 sit in a new folder,
+`static/themes/`, that no pattern of the package's data named. An editable install has every file, so the pages
+drew them here; the server installs the package, which would have left the Star themes with a plain header and a
+missing image. Status: fixed before release: `static/themes/*` is in pyproject.toml's package data.

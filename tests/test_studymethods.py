@@ -154,6 +154,10 @@ def test_the_pages_without_their_scripts(tmp_path, lang):
         sure = service.translate("Strong evidence")
     library = client.get(f"/p/{sub.token}/methods").text
     assert library.count('class="card method-card"') == len(studymethods.METHODS)
+    # D299: each method its own drawing, on its card and its page.
+    assert library.count('class="m-art"') == len(studymethods.METHODS)
+    for m in studymethods.METHODS:
+        assert 'class="m-art"' in client.get(f"/p/{sub.token}/methods/{m.key}").text, m.key
     assert name in unescape(library) and sure in unescape(library)
     page = client.get(f"/p/{sub.token}/methods/recall-first").text
     assert f'href="/p/{sub.token}/focus?method=recall-first"' in page

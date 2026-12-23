@@ -6106,22 +6106,63 @@ def _topic_monday(topic: str, before: date) -> str | None:
 
 
 def session_card(subscription: Subscription, sid: str, now: datetime | None = None) -> dict | None:
-    """One session of the plan, done or to come, as the pages show it."""
+    """One session of the plan, done or to come, as the pages show it. D298: its own page also has
+    the course's colour, its instructions as steps, and for a self-test the topic's forgetting to exam
+    day with it and without it."""
     session = find_session(subscription, sid)
     if session is None or subscription.plan is None:
         return None
     plan = PlanReport.from_dict(subscription.plan)
     zone = _zone(plan.settings.tz)
     local = (now or datetime.now(UTC)).astimezone(zone)
-    return _session_card(
+    card = _session_card(
         session,
         zone,
         local,
         subscription.outcomes,
+        colours={name.casefold(): i for name, i in course_colours(plan)},
         gains=session_gains(plan),
         syllabus=_syllabus_index(subscription),
         courses=topic_courses(subscription),
     )
+    start = datetime.fromisoformat(session.start)
+    minutes = round((datetime.fromisoformat(session.end) - start).total_seconds() / 60)
+    return {
+        **card,
+        "length": duration_words(minutes),
+        "todo": _todo_steps(session.detail),
+        "curve": _gain_curve(card["gain"], model_of(plan.settings)) if card["self_test"] else None,
+    }
+
+
+def _todo_steps(detail: str) -> list[str]:
+    """D298: a session's instructions as the steps they are: its sentences, and the parts of a sentence
+    joined by a semicolon, each starting with a capital. One step is no list: none then."""
+    parts = [p.strip(" .;") for p in re.split(r"(?<=[.!?;])\s+", detail or "") if p.strip(" .;")]
+    steps = [p[:1].upper() + p[1:] for p in parts]
+    return steps if len(steps) > 1 else []
+
+
+CURVE_POINTS = 36  # the forgetting curves' points on a session's page
+
+
+def _gain_curve(gain: Mapping | None, model: Model) -> dict | None:
+    """D298: a self-test's topic, from the session to exam day: its recall with the session (a review
+    then, recalled) and without it, if no other review followed, as the gain's sentence says; FSRS's
+    curves on an axis from 0 to 100 %. The ends are the gain's two numbers."""
+    if not gain or "before" not in gain:
+        return None
+    span = max(float(gain["to_exam"]), 1.0)
+    ticks = [span * k / (CURVE_POINTS - 1) for k in range(CURVE_POINTS)]
+    without = [(t, model.retrievability(gain["elapsed"] + t, gain["before"])) for t in ticks]
+    with_it = [(t, model.retrievability(t, gain["stability"])) for t in ticks]
+    return {
+        "without": _curve(without, span, 1.0),
+        "with": _curve(with_it, span, 1.0),
+        "without_y": round(100 - 100 * without[-1][1], 1),
+        "with_y": round(100 - 100 * with_it[-1][1], 1),
+        "days": round(span),
+    }
 
 
 # How many course colours the pages have (CSS classes c0 to c6): enough to tell a
@@ -10661,6 +10702,8 @@ LIGHT_THEMES: tuple[tuple[str, str, str], ...] = (
     ("sky", "Sky", "The sky of the hour behind glass cards."),
     ("paper", "Paper", "A flat grey page and white cards, no sky."),
     ("softday", "Soft day", "Less glare: warm grey and off-white."),
+    # D300 (the owner: "design like PSL"): blue gradients and stars of the app's own, no university's mark.
+    ("star", "Star", "Blue gradients and stars in its header, navy ink."),
 )
 DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("evening", "Evening", "Near-black, the evening sky in its header."),  # D222
@@ -10669,6 +10712,7 @@ DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("graphite", "Graphite", "Neutral greys, as a phone's own dark mode."),
     ("dim", "Dim", "Warm and dim, for late evenings."),
     ("contrast", "High contrast", "Black, white and outlined edges."),
+    ("starnight", "Star night", "Deep blue, a night of stars in its header."),  # D300
 )
 ACCENTS: tuple[tuple[str, str], ...] = (
     ("orange", "Orange"),  # D222: one colour to act, as Strava's
@@ -10709,6 +10753,20 @@ def set_palette(subscription: Subscription, part: str, value: str) -> Subscripti
     return replace(
         subscription, options={**subscription.options, "palette": {**palette_of(subscription), part: value}}
     )
+
+
+# D300: the Star look in one tap: Star by day, Star night by night, and the themes' own royal blue.
+PALETTE_PRESETS = {"star": {"light": "star", "dark": "starnight", "accent": "auto"}}
+
+
+def set_palette_preset(subscription: Subscription, name: str) -> Subscription:
+    """A whole look at once (D300), each part as `set_palette` keeps it."""
+    preset = PALETTE_PRESETS.get(name)
+    if preset is None:
+        raise InvalidInput(_("choose one of the themes or colours shown"))
+    for part, value in preset.items():
+        subscription = set_palette(subscription, part, value)
+    return subscription
 
 
 def palette_view(subscription: Subscription) -> dict:
@@ -17958,6 +18016,11 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
                 # D217: whether the topic had a rank before this session (a self-test
                 # answered earlier), for the rank this answer gives or changes.
                 "ranked_before": session.title in answered,
+                # D298: the session's page draws the topic's forgetting to exam day, with and
+                # without it: the days since its last review, its memory before, the days left.
+                "elapsed": elapsed,
+                "before": memory.stability,
+                "to_exam": exam - session.start_day,
             }
         if session.kind in _REVIEW_KINDS and session.grade in _GRADES:
             answered.add(session.title)

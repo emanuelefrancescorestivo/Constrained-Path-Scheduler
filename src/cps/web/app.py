@@ -5569,6 +5569,22 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "palette", f"{part}:{value}")
         return RedirectResponse(f"/p/{token}/settings/look?saved=theme#themes", 303)
 
+    @app.post("/p/{token}/palette/preset")
+    async def palette_preset(request: Request, token: str) -> Response:
+        """D300: a whole look in one tap."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        name = str(form.get("preset") or "")[:20]
+        try:
+            service.update_subscription(
+                store, token, lambda current: service.set_palette_preset(current, name)
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "palette", f"preset:{name}")
+        return RedirectResponse(f"/p/{token}/settings/look?saved=theme#themes", 303)
+
     @app.post("/p/{token}/motion")
     async def motion(request: Request, token: str) -> Response:
         if load(token) is None:

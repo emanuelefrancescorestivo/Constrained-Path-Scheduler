@@ -4,6 +4,12 @@
 
 ### Added
 
+- The Star look: two themes, Star and Star night, blue gradients and stars in the header, set together with their
+  royal blue in one tap from Appearance (DECISIONS.md D300).
+- Each study method has its own drawing, on its card and its page, in light and dark (DECISIONS.md D299).
+- A session's page in its course's colour, with Spark and one Start focus button; why now drawn as the model sees
+  it (recall now, the topic's forgetting to exam day with the session and without it); the instructions as
+  numbered steps; how it went first once it has begun (DECISIONS.md D298).
 - Your path to the exam, on each course's page: the recall on exam day following the plan and stopping today,
   a line rising at each session between now and the exam, the next sessions with what each adds, and how
   right the forecasts have been for you once ten self-tests are answered (DECISIONS.md D297).
@@ -209,6 +215,7 @@
 
 ### Fixed
 
+- The Star look's header skies ship with the package, so the server draws them (AUDIT 205).
 - A session dragged by the calendar's first column is no longer carried into the day before (AUDIT 204).
 - After a wrong answer in Quiz, Mix or True or false, the correction stays until Next, the clock stopped
   meanwhile; it used to go on after a second and a half (AUDIT 203).
