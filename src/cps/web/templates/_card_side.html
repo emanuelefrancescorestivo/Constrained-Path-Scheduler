@@ -1,0 +1,33 @@
+{# D291 (the owner asked for flashcards made on a phone, with a keyboard that writes mathematics
+   as well as words, and photos on the cards): one side of a card's form.
+   Under the field, "Formula" opens a row of keys that write LaTeX where the cursor is, inside `$…$`
+   (cardedit.js), and a preview typesets the side as the review will, once it holds mathematics; a
+   photo for the side, taken or chosen, made smaller on the device before it is sent. Without
+   scripts the field, the photo and LaTeX typed by hand all still work. `side` is "front" or
+   "back"; `photo` the side's photo's name when the card has one. #}
+{% macro math_keys(target) -%}
+<div class="math-keys" id="{{ target }}-keys" data-math-keys="{{ target }}" hidden>
+  {%- for label, snippet in [("$ $", "$|$"), ("x²", "^{|}"), ("xₙ", "_{|}"), ("a⁄b", "\\frac{|}{}"), ("√", "\\sqrt{|}"), ("∑", "\\sum_{i=1}^{n} |"), ("∫", "\\int_{|}^{} "), ("lim", "\\lim_{x \\to |} "), ("∞", "\\infty "), ("→", "\\to "), ("≤", "\\le "), ("≥", "\\ge "), ("≠", "\\neq "), ("≈", "\\approx "), ("±", "\\pm "), ("·", "\\cdot "), ("×", "\\times "), ("α", "\\alpha "), ("β", "\\beta "), ("λ", "\\lambda "), ("μ", "\\mu "), ("π", "\\pi "), ("σ", "\\sigma "), ("θ", "\\theta "), ("Δ", "\\Delta "), ("∂", "\\partial "), ("∈", "\\in "), ("ℝ", "\\mathbb{R} "), ("v⃗", "\\vec{|}")] %}
+  <button type="button" class="math-key" data-insert="{{ snippet }}" aria-label="{{ _('Insert {what}', what=snippet.replace('|', '').strip()) }}">{{ label }}</button>
+  {%- endfor %}
+</div>
+{%- endmacro %}
+
+{% macro card_side(id, side, label, value, rows, maxlength, placeholder="", required=false, photo="") -%}
+<label for="{{ id }}">{{ label }}</label>
+<textarea id="{{ id }}" name="{{ side }}" rows="{{ rows }}" maxlength="{{ maxlength }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %} data-card-side>{{ value }}</textarea>
+<div class="side-tools">
+  <button type="button" class="side-chip math-open" aria-expanded="false" aria-controls="{{ id }}-keys" data-math-open="{{ id }}" hidden><span aria-hidden="true">∑</span> {{ _("Formula") }}</button>
+  <label class="side-chip photo-pick" for="{{ id }}-photo"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="photo-pick-words">{% if photo %}{{ _("Change the photo") }}{% else %}{{ _("Add a photo") }}{% endif %}</span></label>
+  <input id="{{ id }}-photo" class="visually-hidden photo-input" type="file" name="{{ side }}_photo" accept="image/jpeg,image/png,image/*" data-photo-for="{{ id }}">
+</div>
+{{ math_keys(id) }}
+<div class="math-preview" id="{{ id }}-preview" aria-live="polite" hidden></div>
+<canvas class="photo-thumb" id="{{ id }}-thumb" width="0" height="0" hidden></canvas>
+{% if photo %}
+<div class="photo-now">
+  <img src="/p/{{ token }}/m/{{ photo }}" alt="{{ _('The photo on this side') }}" loading="lazy">
+  <label class="photo-remove"><input type="checkbox" name="remove_{{ side }}_photo" value="1"> {{ _("Remove the photo") }}</label>
+</div>
+{% endif %}
+{%- endmacro %}

@@ -10835,7 +10835,7 @@ are the feed; Spark comes before the first, third and fifth post.
 ## D301. A post's rewards opened, and the people followed invited into a group (2026-12-23)
 
 The owner: "click on rewards and see what rewards they got, so users get motivated to achieve the same goals";
-"invite existing users to groups".
+"we need to add the possibility to invite people already on the app into your study group".
 
 **Chosen.** A session post's rewards open, in place, into what was earned: each reward of focus by its length,
 the goal's marked, and the badges its author earned that day among the badge activities the reader may see
@@ -10860,3 +10860,25 @@ trophy), one tap each.
 
 **Rejected.** Dropping the course's colour altogether: it tells the courses apart at a glance for whoever likes
 it. Any icon: eight that read at 18 px and say "study" are enough, and each is one more file to ship.
+
+## D291. Flashcards made on a phone: keys for mathematics, a photo per side (2026-12-23)
+
+The owner asked (in Italian) that students be able to make flashcards, above all from a phone, with a keyboard that
+writes mathematics as well as words, and perhaps photos on the cards. The number was given when the batch was
+planned.
+
+**Chosen.** Under each side of a card's form (new card, and a card changed), "Formula" opens a row of 29 keys that
+write LaTeX where the cursor is (a fraction, a power, an index, a root, a sum, an integral, a limit, signs, Greek
+letters, ℝ, a vector), inside `$…$`, opened for them when the cursor is outside one; the cursor lands where the next
+thing goes, and a selected word goes inside (√ on "x" gives √x). The keys never take the focus, so the phone's
+keyboard stays up. Once a side holds mathematics, a preview under it shows it typeset as the review will, drawn by
+the server's own MathML (D199). Each side takes a photo, taken or chosen: shown as a small picture, sent redrawn as a
+JPEG of at most 1600 px without its metadata, kept cleaned as a post's photos (D18), shown with its side in the
+review, fetched only by the card's own student. A new photo replaces the old one and removes its file; taking it
+off, deleting the card or the plan removes it too.
+
+**Rejected.** A full keyboard of our own in place of the phone's: slower for words, and the phone's keyboard already
+writes digits and letters; the keys add what it lacks. Typesetting in the page with a library (MathJax, KaTeX): a
+download and a script for what the server already draws. Photos on pasted cards: a paste is text, one card at a time
+takes a photo. Cards with a photo in the class's deck (D276) and in the games: a photo stays its student's, both show
+words alone, and "What does this graph show?" asks nothing without its graph, so such a card is left out of both.

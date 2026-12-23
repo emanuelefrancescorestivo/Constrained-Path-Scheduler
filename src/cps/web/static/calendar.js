@@ -1191,6 +1191,12 @@ export class Calendar {
     };
     scroll.addEventListener("touchend", end);
     scroll.addEventListener("touchcancel", end);
+    // AUDIT 207: Safari zooms the whole page on a pinch through its own gesture events, which
+    // come before the second finger's touchmove; refused here, the pinch is the hours' alone.
+    // Only Safari sends them; elsewhere these do nothing.
+    for (const kind of ["gesturestart", "gesturechange"]) {
+      scroll.addEventListener(kind, (event) => event.preventDefault(), { passive: false });
+    }
     let wheel = null;
     let gathered = 1; // the wheel's steps since the last drawing, multiplied
     scroll.addEventListener("wheel", (event) => {

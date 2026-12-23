@@ -14,7 +14,10 @@ the same commit.
   break inside a word where the browser cannot hyphenate. Checked in Chromium at 393 px and 1280 px only.
 - The calendar's gestures on a phone (D294): tap and tap again, hold and drag, a page per swipe and the pinch were
   checked in Chromium with touch events at an iPhone 13's size, not on an iPhone. If Safari starts scrolling before the
-  second finger lands, that pinch scrolls instead of zooming; lifting both fingers and pinching again works.
+  second finger lands, that pinch scrolls instead of zooming; lifting both fingers and pinching again works. Since
+  AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
+  Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
+  are a switch's tick, which Safari 18 and later give, not checked on a device.
 - Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
   checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
   every classmate with the same files (D263); within half the month's AI cap. Tried with fake models only.

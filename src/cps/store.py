@@ -525,6 +525,9 @@ _ADDED_COLUMNS = (
     ("profiles", "flag", "TEXT NOT NULL DEFAULT ''"),
     # D153: the avatar a student made, its parts' names as JSON, shown on their posts; "" for none.
     ("profiles", "avatar", "TEXT NOT NULL DEFAULT ''"),
+    # D291: a photo on a card's question or answer side, the file's name in `photos/`; None for none.
+    ("cards", "front_photo", "TEXT"),
+    ("cards", "back_photo", "TEXT"),
 )
 _AFTER_COLUMNS = "CREATE UNIQUE INDEX IF NOT EXISTS study_groups_by_invite ON study_groups (invite);"
 
@@ -642,7 +645,7 @@ _EXPORT = {
     "ON p.token = CASE WHEN b.asker = :t THEN b.asked ELSE b.asker END "
     "WHERE b.asker = :t OR b.asked = :t ORDER BY b.created, b.rowid",
     "cards": "SELECT id, course, front, back, created, stability, difficulty, last, due, reps, lapses, "
-    "week, topic FROM cards WHERE token = :t ORDER BY created",
+    "week, topic, front_photo, back_photo FROM cards WHERE token = :t ORDER BY created",
     "card_reviews": "SELECT card, at, grade, elapsed FROM card_reviews WHERE token = :t ORDER BY at",
     "card_fit": "SELECT weights, reviews, at, loss, default_loss FROM card_fits WHERE token = :t",
     "passkeys": "SELECT device, created, used FROM passkeys WHERE token = :t ORDER BY created",
@@ -749,6 +752,13 @@ class Store:
             for (data,) in db.execute("SELECT data FROM posts WHERE token = ?", (token,))
             for name in json.loads(data).get("photos", [])
             + [f["name"] for f in json.loads(data).get("pdfs", [])]  # a set of notes' PDFs (D95)
+        ]
+        # D291: the photos on the student's cards.
+        photos += [
+            name
+            for row in db.execute("SELECT front_photo, back_photo FROM cards WHERE token = ?", (token,))
+            for name in row
+            if name
         ]
         for statement in _FORGET:
             db.execute(statement, {"t": token})

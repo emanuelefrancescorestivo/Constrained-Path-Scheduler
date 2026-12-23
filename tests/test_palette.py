@@ -241,3 +241,29 @@ def test_today_s_next_step_takes_the_look_s_colour_and_an_icon_of_the_student_s(
     assert "nx-look" not in today and "next-step c" in today  # its course's colour, as before D302
     assert web.post(f"/p/{sub.token}/look/next", data={"icon": "rocket"}).status_code == 400
     assert web.post(f"/p/{sub.token}/look/next", data={"colour": "pink"}).status_code == 400
+
+
+def test_automatic_light_and_dark_draw_what_the_chosen_light_and_dark_draw():
+    """AUDIT 206: a device's own light or dark (Automatic) takes each theme's and accent's tokens from a
+    rule under `prefers-color-scheme`, a twin of the rule for light or dark chosen by hand. The twins
+    once differed: every accent's automatic light carried its dark colours, light peach on white. The
+    contrast tests read the rules chosen by hand, so each twin must say the same."""
+    twins = 0
+    for kind, name, mode, decls in re.findall(
+        r'^:root\[data-(light|dark|accent)="([\w-]+)"\]\[data-theme="(light|dark)"\], '
+        r"[^{]*body\[data-sky\] \{([^}]*)\}",
+        BLOCK,
+        re.M,
+    ):
+        other = "dark" if mode == "light" else "light"
+        auto = re.search(
+            rf"@media \(prefers-color-scheme: {mode}\) \{{ "
+            rf':root\[data-{kind}="{name}"\]:not\(\[data-theme="{other}"\]\), '
+            rf"[^{{]*body\[data-sky\] \{{([^}}]*)\}} \}}",
+            BLOCK,
+        )
+        assert auto, (kind, name, mode)
+        assert auto.group(1).strip() == decls.strip(), (kind, name, mode)
+        twins += 1
+    # Every theme of D156 and D222 and Star's two (D300), and seven accents in two modes.
+    assert twins == len(service.LIGHT_THEMES) + len(service.DARK_THEMES) - 2 + 7 * 2

@@ -1,6 +1,8 @@
 // The review screen's keys (DECISIONS.md D29): space or Enter shows the answer, 1 to 4
 // answer. Without this script the page works with taps: the answer is a <details>
 // and each answer a submit button.
+import { buzz } from "./jingle.js";
+
 const answer = document.getElementById("flash-answer");
 
 document.addEventListener("keydown", (event) => {
@@ -56,11 +58,6 @@ if (manage && bar && count) {
 if (answer) {
   answer.addEventListener("click", (event) => {
     const grade = event.target.closest(".grade");
-    if (!grade || !navigator.vibrate) return;
-    try {
-      navigator.vibrate(grade.value === "again" ? [18, 40, 18] : 12);
-    } catch {
-      // Some browsers refuse a buzz without a gesture they count; the answer goes on.
-    }
+    if (grade) buzz(grade.value === "again" ? [18, 40, 18] : 12); // an iPhone's tick too (jingle.js)
   });
 }

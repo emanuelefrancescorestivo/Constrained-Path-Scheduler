@@ -131,3 +131,20 @@ def test_the_cards_page_shares_and_gives_in_one_tap_never_naming_who(tmp_path):
         own = _algebra(tmp_path, first)[0]
         assert "It's wrong" not in unescape(web.get(f"/p/{first.token}/cards/{own.id}").text)
         assert web.post(f"/p/{first.token}/cards/{own.id}/wrong").status_code == 400
+
+
+def test_a_card_with_a_photo_stays_its_student_s(tmp_path):
+    """D291: the class's deck gives words; a card that needs its picture is not in it."""
+    from tests.test_focus import _png
+
+    first, _ = _student(tmp_path, ai_on=False)
+    second, _ = _student(tmp_path, ai_on=False)
+    card = {"course": "Algebra 3", "front": "What does this graph show?", "back": "A cyclic group."}
+    service.add_cards(tmp_path, first, card, now=NOW, photos={"front": _png()})
+    assert service.class_deck_view(tmp_path, first, "Algebra 3")["mine"] == 0
+    with pytest.raises(service.InvalidInput):
+        service.share_with_class(tmp_path, first, "Algebra 3", NOW)
+    words = {"course": "Algebra 3", "front": "What is a group?", "back": "A set and a law."}
+    service.add_cards(tmp_path, first, words, now=NOW)
+    assert service.share_with_class(tmp_path, first, "Algebra 3", NOW) == 1
+    assert service.class_deck_view(tmp_path, second, "Algebra 3")["others"] == 1

@@ -148,6 +148,11 @@ def save_photo(store: Store, data: bytes) -> str:
     return _keep_photo(store, *clean_photo(data))
 
 
+def keep_clean_photo(store: Store, cleaned: bytes, ext: str) -> str:
+    """A photo `clean_photo` already checked, kept under a new name (D291: a card's)."""
+    return _keep_photo(store, cleaned, ext)
+
+
 def _keep_photo(store: Store, cleaned: bytes, ext: str) -> str:
     store.photos.mkdir(parents=True, exist_ok=True)
     name = f"{_new_id()}.{ext}"
