@@ -8871,3 +8871,14 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .task-choices select { width: 100%; margin-top: 4px; }
 .task-choices .hint { margin: 0; max-width: 230px; }
 .menu-items .task-choices .hint a { display: inline; min-height: 0; padding: 0; font-size: inherit; color: var(--accent-ink); text-decoration: underline; }
+
+/* -- D305: the student's own calendar, read as busy times ---------------------------------------- */
+.ev-personal { background: repeating-linear-gradient(135deg, var(--fill-3) 0 6px, var(--fill-4) 6px 12px), var(--surface); color: var(--muted); cursor: pointer; }
+.ev-personal::before { background: var(--busy); width: 2px; }
+.cx-acts { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.cx-own label { margin-top: 0; }
+.cx-row { display: flex; gap: 8px; }
+.cx-row input { flex: 1; min-width: 0; }
+.cx-how { margin-top: 8px; }
+.cx-how > summary { color: var(--accent-ink); font-weight: 600; font-size: 0.9rem; cursor: pointer; padding: 6px 0; }
+.cx-how ul { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem; }

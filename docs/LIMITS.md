@@ -18,6 +18,9 @@ the same commit.
   AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
   Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
   are a switch's tick, which Safari 18 and later give, not checked on a device.
+- The student's own calendar (D305) is read every few hours, not at once: a meeting added now is planned around after
+  the next read, or after "Read now". The other way, a calendar app reads the plan's feed when it chooses. Tried with
+  files written as Google writes them, not with a live account.
 - A task that comes back (D304) every month keeps the day it came to: one due on the 31st comes back on the 28th of
   February, then on the 28th. Its reminder reaches the phones and computers with reminders on; none, and it is only
   on its card. A task renamed in Settings is a new one: its steps, repetition and reminder stay with the old name.

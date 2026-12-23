@@ -187,6 +187,8 @@ const FR = {
   "Study on these days anyway": "Étudier quand même ces jours-là",
   "Study on this day anyway": "Étudier quand même ce jour-là",
   "From your timetable. You study on it: its hours are free for the plan.": "De ton emploi du temps. Tu y étudies : ses heures sont libres pour le planning.",
+  "You are busy in your own calendar. What it is stays there: only the time is read.": "Tu es occupé dans ton propre calendrier. Ce que c'est reste là-bas : seule l'heure est lue.",
+  "Connections": "Connexions",
 };
 
 
@@ -375,6 +377,8 @@ const IT = {
   "Study on these days anyway": "Studia lo stesso in questi giorni",
   "Study on this day anyway": "Studia lo stesso quel giorno",
   "From your timetable. You study on it: its hours are free for the plan.": "Dal tuo orario. Ci studi lo stesso: le sue ore sono libere per il piano.",
+  "You are busy in your own calendar. What it is stays there: only the time is read.": "Sei occupato nel tuo calendario. Cosa sia resta lì: si legge solo l'orario.",
+  "Connections": "Collegamenti",
 };
 
 
@@ -555,6 +559,8 @@ const ES = {
   "Study on these days anyway": "Estudiar esos días de todos modos",
   "Study on this day anyway": "Estudiar ese día de todos modos",
   "From your timetable. You study on it: its hours are free for the plan.": "De tu horario. Estudias ese día: sus horas están libres para el plan.",
+  "You are busy in your own calendar. What it is stays there: only the time is read.": "Estás ocupado en tu propio calendario. Lo que es se queda allí: solo se lee la hora.",
+  "Connections": "Conexiones",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

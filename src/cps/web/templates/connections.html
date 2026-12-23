@@ -55,9 +55,26 @@
 </section>
 
 <section class="section" aria-labelledby="cx-calendar">
-  <div class="section-title"><h2 id="cx-calendar">{{ _("Your plan in your calendar") }}</h2></div>
+  <div class="section-title"><h2 id="cx-calendar">{{ _("Google, Apple and other calendars") }}</h2></div>
   <ul class="card list cx-list">
-    <li>{{ dot("off") }}<span class="grow"><b>{{ _("Google Calendar, your phone's calendar") }}</b><small>{{ _("Your sessions as a calendar that updates itself. The app cannot see whether a calendar reads it.") }}</small></span><a class="btn btn-sm btn-plain" href="/p/{{ token }}/feed">{{ _("Open") }}</a></li>
+    {# D305: the student's own calendar, read: when they are busy, not what they do. #}
+    {% set o = view.own_calendar %}
+    <li>{{ dot("warn" if o.error else ("ok" if o.linked else "off")) }}<span class="grow"><b>{{ _("Your calendar in your plan") }}</b>
+      <small>{% if o.error %}{{ _("The last read failed: {error}", error=o.error) }}{% elif o.linked %}{{ o.host }}{% if o.read %} · {{ _("read {when}", when=o.read) }}{% endif %} · {{ _n("busy {n} time in the next 7 days", "busy {n} times in the next 7 days", o.week) }}{% else %}{{ _("When you are busy there, nothing is planned here. Read every few hours; only the times are kept, not what they are.") }}{% endif %}</small></span>
+      {% if o.linked %}<form method="post" action="/p/{{ token }}/own-calendar" class="cx-acts"><button class="btn btn-sm btn-plain" name="action" value="read">{{ _("Read now") }}</button><button class="btn btn-sm btn-plain" name="action" value="forget">{{ _("Unlink") }}</button></form>{% endif %}</li>
+    {% if not o.linked or o.error %}
+    <li class="cx-key"><form method="post" action="/p/{{ token }}/own-calendar" class="cx-own">
+      {% if own_error %}<p class="alert" role="alert">{{ own_error }}</p>{% endif %}
+      <label for="own-url">{{ _("Your calendar's address") }}</label>
+      <div class="cx-row"><input id="own-url" name="url" type="url" required maxlength="2048" autocomplete="off" inputmode="url" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics"><button class="btn btn-tinted" name="action" value="link">{{ _("Link it") }}</button></div>
+      <details class="cx-how"><summary>{{ _("Where to find it") }}</summary><ul>
+        <li>{{ _h("<b>Google Calendar</b>, on a computer: Settings, your calendar's name on the left, Integrate calendar, then copy the secret address in iCal format.") }}</li>
+        <li>{{ _h("<b>Apple Calendar</b> (iCloud): share the calendar, turn on Public Calendar, then copy the link. Whoever has that link can read the calendar.") }}</li>
+        <li>{{ _h("<b>Outlook</b> on the web: Settings, Calendar, Shared calendars, Publish a calendar, then copy the ICS link.") }}</li>
+      </ul></details>
+    </form></li>
+    {% endif %}
+    <li>{{ dot("off") }}<span class="grow"><b>{{ _("Your plan in your calendar") }}</b><small>{{ _("Your sessions as a calendar that updates itself. The app cannot see whether a calendar reads it.") }}</small></span><a class="btn btn-sm btn-plain" href="/p/{{ token }}/feed">{{ _("Open") }}</a></li>
   </ul>
 </section>
 

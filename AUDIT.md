@@ -2045,3 +2045,10 @@ comes back with it (tests/test_task_repeats.py).
 what that form does not ask (D304): the form has a task's name, date, hours and course, and the tasks were rebuilt
 from it alone, so one marked done came back open and was planned again. Status: fixed: what the form does not ask
 is kept from the plan, by the task's name (tests/test_task_repeats.py). A task renamed there is a new one, as before.
+
+**212. One time of a weekly event moved alone was busy at both its hours.** Found on 2026-12-23 while reading a
+student's own calendar (D305), by trying what Google Calendar writes: a series with one time moved has its rule and,
+beside it, an event of its own for that time (RFC 5545, RECURRENCE-ID); the rule still gave the old hour, and a time
+cancelled alone stayed. A timetable kept in Google Calendar had the same. Status: fixed: a time replaced or
+cancelled alone is taken out of its series (tests/test_own_calendar.py). Moving "this and the following" as one entry
+(RANGE=THISANDFUTURE) is not read as such.

@@ -57,7 +57,7 @@ import re
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
-from typing import Any
+from typing import Any, cast
 from zoneinfo import ZoneInfo
 
 from dateutil.rrule import rrulestr
@@ -199,6 +199,13 @@ def _expanded(
 ) -> tuple[BusyEvent, ...]:
     calendar = Calendar.from_ical(ics_text.lstrip("\ufeff"))
     out: list[BusyEvent] = []
+    # One time of a series moved or cancelled alone (RFC 5545 RECURRENCE-ID) is an event of
+    # its own; the series no longer has it at its old hour (AUDIT.md item 212).
+    replaced: set[tuple[str, datetime]] = set()
+    for each in calendar.walk("VEVENT"):
+        if "RECURRENCE-ID" in each:
+            moment = cast(Any, each["RECURRENCE-ID"]).dt
+            replaced.add((str(each.get("UID", "")), _as_datetime(moment, zone)[0]))
 
     # icalendar types a property value as a union of some thirty classes; which one
     # a property holds is only known at run time, and every access below is guarded
@@ -243,6 +250,8 @@ def _expanded(
             occurrence = occurrence.astimezone(zone)
             if occurrence in excluded:
                 continue
+            if "RRULE" in component and (str(component.get("UID", "")), occurrence) in replaced:
+                continue
             finish = occurrence + length
             if finish <= window_start or occurrence >= window_end:
                 continue
@@ -257,6 +266,32 @@ def _expanded(
 
     out.sort(key=lambda e: (e.start, e.end))
     return tuple(out)
+
+
+def own_busy_times(
+    ics_text: str, window_start: datetime, window_end: datetime, zone: tzinfo, ours: str = "cps-"
+) -> list[tuple[datetime, datetime]]:
+    """When a person is busy in their own calendar (DECISIONS.md D305): each stretch once,
+    overlapping events as one, no title kept. Events the calendar marks as free time are
+    left out, timed ones too, since the mark is the person's own here; so are this app's
+    sessions (UIDs starting with `ours`), should the calendar hold a copy of them."""
+    calendar = Calendar.from_ical(ics_text.lstrip("\ufeff"))
+    kept = Calendar()
+    for component in calendar.subcomponents:
+        if component.name == "VEVENT":
+            busy = str(component.get("TRANSP", "")).strip().upper() != "TRANSPARENT"
+            if not busy or str(component.get("UID", "")).startswith(ours):
+                continue
+        kept.add_component(component)
+    out: list[tuple[datetime, datetime]] = []
+    for event in expand_events(kept.to_ical().decode("utf-8"), window_start, window_end, zone):
+        if event.end <= event.start:
+            continue
+        if out and event.start <= out[-1][1]:
+            out[-1] = (out[-1][0], max(out[-1][1], event.end))
+        else:
+            out.append((event.start, event.end))
+    return out
 
 
 # --------------------------------------------------------------------------- #

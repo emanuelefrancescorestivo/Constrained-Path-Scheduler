@@ -536,7 +536,7 @@ export class Calendar {
       shade(this.top, Math.min(earliest, this.bottom));
       shade(Math.max(latest, this.top), this.bottom, " end");
       // A day taken whole (a family visit, an exam's day): nothing is planned on it.
-      const taken = (x) => ["calendar", "exam"].includes(x.kind) && !x.free && x.day <= d && d < x.day + x.days;
+      const taken = (x) => ["calendar", "exam", "personal"].includes(x.kind) && !x.free && x.day <= d && d < x.day + x.days;
       if (whole.some(taken)) shade(Math.max(earliest, this.top), Math.min(latest, this.bottom));
       // The study window's end, with a moon: no session is planned after it (D157).
       if (latest < this.bottom) column.querySelector(".cal-closed.end").classList.add("late");
@@ -1449,7 +1449,9 @@ export class Calendar {
         h("div", { class: "grow" },
           h("p", { class: "kicker" }, box.all_day ? `${day.label}${until} · ${t("All day")}` : `${day.label} · ${toClock(box.start)}–${toClock(box.end)}`),
           h("h3", {}, box.label))),
-      h("p", { class: "muted" }, box.all_day && box.kind === "calendar"
+      h("p", { class: "muted" }, box.kind === "personal"
+        ? t("You are busy in your own calendar. What it is stays there: only the time is read.")
+        : box.all_day && box.kind === "calendar"
         ? (box.free ? t("From your timetable, marked as free: sessions can be planned on it.") : t("From your timetable. Nothing is planned on it."))
         : box.kind === "exam"
         ? t("An exam from your timetable. Practice sessions are planned in the two weeks before it.")
@@ -1466,6 +1468,7 @@ export class Calendar {
                   : t("From your timetable. Nothing is planned at the same time.")),
       box.catch_up && box.kind === "skipped" ? h("p", { class: "hint" }, t("Its catch-up is in your tasks: {name}.", { name: box.catch_up })) : null,
       ...this.lectureActions(box),
+      box.kind === "personal" ? h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/connections#cx-calendar` }, t("Connections"))) : null,
     ], box.label);
   }
 
