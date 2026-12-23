@@ -9006,3 +9006,78 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 :is(.is-right, .is-wrong) .fig-tools { display: none; }
 .quiz-missed-right img { display: block; max-width: 220px; height: auto; border-radius: 8px; background: #fff; }
 @media (max-width: 520px) { :is(.fig-options, .fig-words) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fig-card .quiz-option { min-height: 48px; } }
+
+/* -- D309: the first run, lighter: the neuron to tap, the half-days, the exams, the plan with its pace. ---------- */
+.fire { display: grid; justify-items: center; gap: 6px; max-width: 34rem; margin: 0 auto 36px; padding: 26px 18px 20px; text-align: center; }
+.fire-say { min-height: 2.5em; margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
+.fire-tap { padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.fire-tap .nrn { width: 148px; height: 148px; }
+.fire-tap:disabled { cursor: default; }
+.fire-tap:active .nrn { transform: scale(0.94); }
+.is-firing .fire-tap { animation: nrn-fire 0.7s var(--ease-out) both; }
+.fire-end { margin: 0; color: var(--night-soft); }
+
+.start-first { padding-top: 0; }
+.start-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; }
+.halves-days { display: flex; gap: 6px; }
+.halves-day { flex: 1; min-width: 0; display: grid; gap: 6px; text-align: center; font-size: 0.85rem; font-weight: 600; }
+.half { position: relative; margin: 0; }
+.half input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.half > span { display: grid; place-items: center; min-height: 64px; border-radius: 12px; background: var(--fill-4); color: var(--muted); font-size: 0.8rem; font-weight: 600; transition: background 0.15s, transform 0.14s var(--ease-out); }
+.half input:checked + span { background: var(--accent); color: var(--on-accent); }
+.half input:active + span { transform: scale(0.95); }
+.half input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.halves-weekend { margin: 6px 0 0; }
+.halves-weekend > summary { padding: 8px 2px; color: var(--accent-ink); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.halves-weekend .halves-days { max-width: 40%; }
+.way-tap .halves { margin-top: 10px; }
+.way-else { margin: 2px 0 0; text-align: center; }
+
+.run-exams { margin: 0; padding-block: 4px; list-style: none; }
+.run-exam { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 0; }
+.run-exam + .run-exam { border-top: 1px solid var(--line); }
+.run-pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; margin: 0; padding: 6px 0; font-weight: 400; cursor: pointer; }
+.run-pick b, .run-pick small { display: block; }
+.run-pick small { color: var(--muted); }
+.run-pick:has(input:not(:checked)) > span { opacity: 0.55; }
+.run-date > summary { padding: 8px 4px; color: var(--accent-ink); font-size: 0.875rem; font-weight: 600; cursor: pointer; }
+.run-exam:has(.run-date[open]) { flex-wrap: wrap; }
+.run-date[open] { flex-basis: 100%; }
+.run-typed { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; align-items: center; gap: 8px; }
+.run-typed input { margin: 0; min-width: 0; }
+.run-typed small { color: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.run-new:has(input:placeholder-shown) ~ .run-new { display: none; }
+.run-go { margin-top: 14px; }
+
+.fp { margin: 0; }
+.fp-view { display: none; }
+.fp-most { margin: 0 0 8px; }
+.fp-view:only-of-type { display: block; }
+.fp:has(#pace-light:checked) .fp-light, .fp:has(#pace-normal:checked) .fp-normal, .fp:has(#pace-intense:checked) .fp-intense { display: block; }
+.fp-view { max-width: 34rem; }
+.fp-says { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+.fp-says b { font-family: var(--font-display); font-size: 1.6rem; line-height: 1; }
+.fp-week { display: block; width: 100%; height: auto; }
+.fp-day, .fp-hour { fill: var(--muted); font-size: 0.8rem; font-weight: 600; }
+.fp-day.is-today { fill: var(--accent-ink); }
+.fp-col { fill: var(--fill-4); }
+.fp-busy { fill: var(--line-strong); }
+.fp-study { fill: var(--cc, var(--accent)); animation: fp-in 0.45s var(--ease-out) both; }
+.fp-study.d1 { animation-delay: 0.08s; } .fp-study.d2 { animation-delay: 0.16s; } .fp-study.d3 { animation-delay: 0.24s; }
+.fp-study.d4 { animation-delay: 0.32s; } .fp-study.d5 { animation-delay: 0.4s; } .fp-study.d6 { animation-delay: 0.48s; }
+@keyframes fp-in { from { opacity: 0; transform: translateY(-10px); } }
+.fp-key { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--muted); font-size: 0.8rem; }
+.fp-dot { width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(90deg, var(--c0) 0 34%, var(--c1) 34% 67%, var(--c2) 67%); }
+.fp-dot.is-busy { margin-left: 8px; background: var(--line-strong); }
+.fp-recall { margin: 12px 0 0; }
+.fp-paces { margin: 0 0 12px; }
+.fp-paces .pill { flex: 1; }
+.fp-paces .pill span { display: block; text-align: center; }
+.fp-adjust { margin: 4px 0 0; text-align: left; }
+.fp-adjust > summary { padding: 12px 4px; color: var(--accent-ink); font-weight: 600; text-align: center; cursor: pointer; }
+.run-moodle > summary { list-style: none; }
+.run-moodle > summary::before { display: none; }
+.run-moodle[open] > summary { margin-bottom: 14px; }
+.run-moodle > summary::-webkit-details-marker { display: none; }
+@media (prefers-reduced-motion: reduce) { .fp-study, .is-firing .fire-tap { animation: none; } }
+:root[data-motion="reduce"] :is(.fp-study, .is-firing .fire-tap) { animation: none; }

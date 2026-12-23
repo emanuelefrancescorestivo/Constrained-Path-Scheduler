@@ -1,0 +1,16 @@
+{# D309: the week's own values as they are, for a form of the first run that does not show them:
+   setting up saves the whole form, so what is left out would go back to its default. #}
+{% set day = values.day %}
+{% for f in ("wake", "bed", "lunch", "lunch_start", "lunch_end") %}<input type="hidden" name="{{ f }}" value="{{ day[f] }}">{% endfor %}
+<input type="hidden" name="blocks_per_day" value="{{ values.blocks_per_day }}">
+<input type="hidden" name="block_minutes" value="{{ values.block_minutes }}">
+<input type="hidden" name="weekly_hours" value="{{ values.weekly_hours or '' }}">
+<input type="hidden" name="practice_hours" value="{{ values.practice_hours }}">
+<input type="hidden" name="commute" value="{{ values.commute }}">
+{% if values.study_on_the_way %}<input type="hidden" name="study_on_the_way" value="1">{% endif %}
+{% for d in values.rest_days %}<input type="hidden" name="rest" value="{{ d }}">{% endfor %}
+<input type="hidden" name="quick_shown" value="1">
+{% if values.quick_tests %}<input type="hidden" name="quick_tests" value="1">{% endif %}
+{% if values.warm_up %}<input type="hidden" name="warm_up" value="1">{% endif %}
+{% for a in values.activities %}{% set i = loop.index0 %}{% for f in ("label", "kind", "weekday", "date", "start", "end") %}<input type="hidden" name="a{{ i }}_{{ f }}" value="{{ a[f] or '' }}">{% endfor %}{% endfor %}
+{% for t in values.tasks %}{% set i = loop.index0 %}{% for f in ("name", "due", "hours", "course") %}<input type="hidden" name="t{{ i }}_{{ f }}" value="{{ t[f] | replace(' ', 'T') if f == 'due' else t[f] }}">{% endfor %}{% endfor %}

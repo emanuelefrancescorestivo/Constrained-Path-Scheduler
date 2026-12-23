@@ -270,8 +270,8 @@ def test_a_half_answer_is_shown_again_as_typed(web):
 def test_settings_change_the_trip_and_setting_up_offers_it_in_its_sentence(web):
     token = _start(web)
     # D154 (the owner's 1-B): the trip is one of the sentence's additions, at no trip
-    # unless chosen; D98 had left it to the questions about the week.
-    setup = web.get(f"/p/{token}/settings?new=1").text
+    # unless chosen; D98 had left it to the questions about the week. Under the plan since D309.
+    setup = web.get(f"/p/{token}/start/plan").text
     trip = setup.split("+ Trip to university", 1)[1].split("</details>", 1)[0]
     assert 'name="commute" value="0" checked' in trip and 'name="commute" value="30"' in trip
     service.update_subscription(

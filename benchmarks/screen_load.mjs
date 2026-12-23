@@ -24,6 +24,7 @@
 //     ICS=<demo folder>/sample-semester.ics node benchmarks/screen_load.mjs [shots folder]
 //
 // ICS is a timetable whose weeks include today: the demo's copy of the sample semester.
+// Without TOKEN, only the new student is walked, and only as far as their first session.
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
 const WEB = process.env.WEB || "http://localhost:8831";
@@ -31,7 +32,7 @@ const DEMO = process.env.DEMO || "http://localhost:8830";
 const TOKEN = process.env.TOKEN;
 const ICS = process.env.ICS;
 const SHOTS = process.argv[2];
-if (!TOKEN || !ICS) throw new Error("TOKEN (@alex's plan in the demo) and ICS (a timetable) are required");
+if (!ICS) throw new Error("ICS (a timetable) is required; TOKEN (@alex's plan in the demo) for the second walk");
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const context = await browser.newContext({
@@ -120,7 +121,8 @@ const rows = [];
 // D107 to D188, a phone first saw three welcome cards ("Get started" is tapped if they
 // are there); since D107 a new plan's first run goes: who is
 // studying, the courses, Moodle (D216), the class, who sees the sessions, the pledge (D227),
-// Today.
+// Today. Since D309: the exams, the plan itself, Moodle, the pledge, Today; who is studying,
+// the class and who sees the sessions come once a session is done.
 let taps = 0;
 await page.goto(`${WEB}/?lang=en`);
 await measure("new", "home");
@@ -136,9 +138,14 @@ if (await page.locator("form.signup").count()) {
   await Promise.all([page.waitForURL(/made=/, { timeout: 60_000 }), page.click("form.signup button[type=submit]")]);
 }
 taps += account;
-await page.setInputFiles("#file", ICS);
-taps += 2; // the file chooser, then the button
-await Promise.all([page.waitForURL(/\/p\//, { timeout: 120_000 }), page.click("form.way:not(.way-draw) button[type=submit]")]);
+await measure("new", "0-the-start");
+// Since D309 the file chosen is sent by itself; before, a button sent it.
+const sends = (await page.locator("#file[data-send]").count()) > 0;
+taps += sends ? 1 : 2; // the file chooser, then the button if there is one to tap
+await Promise.all([
+  page.waitForURL(/\/p\//, { timeout: 120_000 }),
+  page.setInputFiles("#file", ICS).then(() => sends || page.click("form.way:not(.way-draw) button[type=submit]")),
+]);
 const plan = new URL(page.url()).pathname.split("/")[2];
 // D107's first run: who is studying (skipped, as accepting every default does), then the courses.
 if (/\/start\/you/.test(page.url())) {
@@ -148,13 +155,19 @@ if (/\/start\/you/.test(page.url())) {
 }
 await measure("new", "1-your-exams");
 taps += 1;
-await Promise.all([page.waitForURL(/\/(week|routine)\?new=1|\/start\/(moodle|class)/, { timeout: 120_000 }), page.click("main .btn-primary:visible")]);
+await Promise.all([page.waitForURL(/\/(week|routine)\?new=1|\/start\/(plan|moodle|class)/, { timeout: 120_000 }), page.click("main .btn-primary:visible")]);
+// D309: the plan itself, at the pace it has.
+if (/\/start\/plan/.test(page.url())) {
+  await measure("new", "1-your-plan");
+  taps += 1;
+  await Promise.all([page.waitForURL(/\/start\/(moodle|class|pledge)/, { timeout: 120_000 }), page.click("main .run-go .btn-primary")]);
+}
 // D216: Moodle after the courses; skipped, as the student without one would (its default is a
 // key from a Moodle, which a walk has not got).
 if (/\/start\/moodle/.test(page.url())) {
   await measure("new", "2-plan-from-your-moodle");
   taps += 1;
-  await Promise.all([page.waitForURL(/\/start\/class/, { timeout: 120_000 }), page.click("form.run-later button[name=skip]")]);
+  await Promise.all([page.waitForURL(/\/start\/(class|pledge)/, { timeout: 120_000 }), page.click("form.run-later button[name=skip]")]);
 }
 if (/\/start\/class/.test(page.url())) {
   await measure("new", "2-your-class");
@@ -217,11 +230,17 @@ if (await go.count()) {
   if (/\/start\/remind/.test(page.url())) {
     await measure("new", "4-same-time-tomorrow");
     taps += 1;
-    await Promise.all([page.waitForURL(new RegExp(`/p/${plan}$`), { timeout: 120_000 }), page.click(".run-later button")]);
+    await Promise.all([page.waitForURL(new RegExp(`/p/${plan}(/start/you)?$`), { timeout: 120_000 }), page.click(".run-later button")]);
+  }
+  // D309: who is studying is asked now, once; passed, as a student who accepts nothing more does.
+  if (/\/start\/you/.test(page.url())) {
+    await measure("new", "4-who-is-studying");
+    taps += 1;
+    await Promise.all([page.waitForURL(new RegExp(`/p/${plan}$`), { timeout: 120_000 }), page.click(".run-actions button[name=skip]")]);
   }
   toSession = taps;
 }
-for (const [name, path] of [["calendar", "/week"], ["courses", "/courses"], ["community", "/community"], ["you", "/you"], ["focus", "/focus"], ["progress", "/progress"], ["settings", "/settings"]]) {
+for (const [name, path] of !TOKEN ? [] : [["calendar", "/week"], ["courses", "/courses"], ["community", "/community"], ["you", "/you"], ["focus", "/focus"], ["progress", "/progress"], ["settings", "/settings"]]) {
   await page.goto(`${WEB}/p/${plan}${path}`);
   await measure("new", name);
 }
@@ -236,7 +255,7 @@ const PAGES = {
   "settings-week": "/settings/week", "settings-exams": "/settings/exams", "settings-account": "/settings/account",
   "settings-phone": "/settings/phone", "settings-look": "/settings/look", "settings-data": "/settings/data",
 };
-for (const [name, path] of Object.entries(PAGES)) {
+for (const [name, path] of TOKEN ? Object.entries(PAGES) : []) {
   await page.goto(`${DEMO}/p/${TOKEN}${path}`);
   await measure("alex", name);
 }

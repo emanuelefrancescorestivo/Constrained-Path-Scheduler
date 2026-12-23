@@ -7,6 +7,7 @@
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
 {% block main %}
 {% import "_landing_scenes.html" as scenes with context %}
+{% from "_half_days.html" import half_days %}
 {# D188: the front page tells the app's story as it is scrolled: what it changes for a
    student, how it was made and why, and how to use it, in eight questions, each
    beside a picture of the real app in the page's language (benchmarks/landing_shots.mjs
@@ -20,6 +21,8 @@
 {# Each picture in light and in dark: the page shows the one the reader's device asks for,
    or the one the top bar's switch chose (D193), which home.js can change in place. #}
 {% set dark_media = {"dark": "all", "light": "not all"}.get(theme, "(prefers-color-scheme: dark)") %}
+{# Signed in, the pitch is over (D309): the page is the first question alone. #}
+{% if not account %}
 <section class="hero{% if not story %} hero-short{% endif %}">
   <div class="hero-field" aria-hidden="true">{% include "_neural.html" %}</div>
   {% if story %}<p class="landing-kicker">{{ _("Study habits that last, with your class beside you") }}</p>{% endif %}
@@ -52,6 +55,7 @@
   <p class="hero-note hint">{% if accounts %}{{ _("The made-up student needs no account. To start from zero, make one with made-up details: the demo starts again from scratch whenever it restarts, and it sleeps when nobody uses it, so the first visit can take about a minute.") }}{% else %}{{ _("Nothing to sign up for. Please use made-up details: the demo starts again from scratch whenever it restarts, and it sleeps when nobody uses it, so the first visit can take about a minute.") }}{% endif %}</p>
   {% endif %}
 </section>
+{% endif %}
 
 {% if story %}
 {% set questions = [
@@ -215,7 +219,7 @@
       <p class="landing-num">8 · {{ questions[7] }}</p>
       <h3>{{ _("Three steps, about two minutes, and your data stays yours.") }}</h3>
       <ol class="landing-steps">
-        <li><b>{{ _("Bring your timetable") }}</b>{{ _("Its file or its link, or draw your week by hand.") }}</li>
+        <li><b>{{ _("Bring your timetable") }}</b>{{ _("Its file or its link, or tap the half-days you are in class.") }}</li>
         <li><b>{{ _("Check your exams") }}</b>{{ _("They are found for you; add one the timetable does not have.") }}</li>
         <li><b>{{ _("Follow Today") }}</b>{{ _("The sessions land in the calendar you already use.") }}</li>
       </ol>
@@ -243,7 +247,17 @@
 </section>
 {% endif %}
 
-<section class="start" id="start">
+<section class="start{% if account %} start-first{% endif %}" id="start">
+{% if story %}
+{# D309, after the ball a friend of the owner drew, that falls and stays up longer at each tap:
+   our own neuron (D306) fades, and a tap makes it fire for longer. The days are the memory
+   model's (service.firing_days), not made up. Without the script it says them. #}
+<div class="night fire" data-fire>
+  <p class="fire-say" aria-live="polite"><span data-fire-say="0">{{ _("A memory fades. Tap it before it goes out.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
+  <button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Recall it') }}">{{ neuron(1) }}</button>
+  <p class="fire-end">{{ _("I tell you when to tap. You bring your exams.") }}</p>
+</div>
+{% endif %}
 {% if accounts and not account %}
 {# D94: the account first; its plan is made right after, and belongs to it. #}
 <div class="start-head">
@@ -270,50 +284,48 @@
   <form method="post" action="/account/signout" class="signed-as-row"><span>{{ _("Signed in as {address}", address=account.email) }}</span> <button type="submit" class="btn btn-plain btn-sm">{{ _("Sign out") }}</button></form>
 </div>
 {% endif %}
-{# Two ways in, side by side: a timetable that exists somewhere, or none (D32) #}
+{# Two ways in, side by side: a timetable that exists somewhere, or none (D32); none is told by
+   its half-days since D309, ten taps at most, the drawn week a link away. #}
 <div class="start-head">
-  {% set step = 1 %}{% include "_steps.html" %}
-  <h2>{% if demo %}{{ _("Or start from zero, with your own week") }}{% else %}{{ _("How do you want to start?") }}{% endif %}</h2>
+  {% with run = true, at = "week", with_class = class_code %}{% include "_steps.html" %}{% endwith %}
+  <{{ "h1" if account else "h2" }} class="start-title">{% if demo %}{{ _("Or start from zero, with your own week") }}{% else %}{{ _("When are you in class?") }}{% endif %}</{{ "h1" if account else "h2" }}>
   {% if demo %}<p class="hint">{{ _("kept on this demo server until it restarts") }}</p>{% endif %}
 </div>
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 <div class="ways">
-<form method="post" action="/start" enctype="multipart/form-data" class="card way">
+<form method="post" action="/start" class="card way way-draw way-tap">
   <input type="hidden" name="lang" value="{{ lang() }}">
   {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
-  <span class="way-icon" aria-hidden="true">{{ lucide('upload') }}</span>
-  <h3>{{ _("Import your timetable") }}</h3>
+  <input type="hidden" name="tz" value="{{ tz or 'Europe/Paris' }}" data-tz>
+  <h{{ 2 if account else 3 }}>{{ _("Tap your half-days") }}</h{{ 2 if account else 3 }}>
+  {{ half_days(halves) }}
+  <p><button type="submit" name="tap" value="1" class="btn btn-primary btn-block">{{ _("Go on") }}</button></p>
+  <p class="way-else"><button type="submit" name="draw" value="1" class="btn btn-plain btn-sm">{{ _("Or draw each class at its hour") }}</button></p>
+</form>
+
+<form method="post" action="/start" enctype="multipart/form-data" class="card way way-file">
+  <input type="hidden" name="lang" value="{{ lang() }}">
+  {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
+  <h{{ 2 if account else 3 }}>{{ _("Your timetable is ready? Even better") }}</h{{ 2 if account else 3 }}>
   <p class="hint">{{ _("Your exams are found in it, and every class stays where it is.") }}</p>
-  <label for="file">{{ _("A calendar file (.ics)") }}</label>
   <label class="drop" for="file">
-    <input id="file" name="file" type="file" accept=".ics,text/calendar" class="drop-input">
+    <input id="file" name="file" type="file" accept=".ics,text/calendar" class="drop-input" aria-label="{{ _('A calendar file (.ics)') }}" data-send>
     <span class="drop-text"><b>{{ _("Choose a file") }}</b> {{ _("or drop it here") }}</span>
     <span class="drop-name" aria-live="polite"></span>
   </label>
-  <p class="hint">{{ _("Export it from your university's timetable, Google Calendar, Outlook or Apple Calendar.") }}</p>
   <label for="link">{{ _("Or its link") }}</label>
   <input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="{{ _('https://… or webcal://…') }}" value="{{ link or '' }}">
-  <p class="hint">{{ _("From ADE, Hyperplanning or your university's timetable (the export or subscription address), or Google Calendar's secret address in iCal format.") }}</p>
+  <details class="way-where">
+    <summary>{{ _("Where do I find it?") }}</summary>
+    <p class="hint">{{ _("Export it from your university's timetable, Google Calendar, Outlook or Apple Calendar.") }}</p>
+    <p class="hint">{{ _("From ADE, Hyperplanning or your university's timetable (the export or subscription address), or Google Calendar's secret address in iCal format.") }}</p>
+  </details>
   <details>
     <summary>{{ _("Time zone: {zone}", zone=tz or 'Europe/Paris') }}</summary>
     <label for="tz">{{ _("Time zone") }}</label>
     <input id="tz" name="tz" value="{{ tz or 'Europe/Paris' }}" autocomplete="off" data-tz{% if error %} data-chosen="1"{% endif %}>
   </details>
-  <p><button type="submit" class="btn btn-primary btn-block">{{ _("Plan my semester") }}</button></p>
-</form>
-
-<form method="post" action="/start" class="card way way-draw">
-  <input type="hidden" name="lang" value="{{ lang() }}">
-  {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
-  <input type="hidden" name="draw" value="1">
-  <input type="hidden" name="tz" value="{{ tz or 'Europe/Paris' }}" data-tz>
-  <span class="way-icon" aria-hidden="true">{{ lucide('calendar-range') }}</span>
-  <h3>{{ _("No file? Draw your week") }}</h3>
-  <p class="hint">{{ _("Drag your classes onto a week, as in a calendar app; each one comes back every week. Then give the exams' dates. About two minutes.") }}</p>
-  <div class="mini-week" aria-hidden="true">
-    {% for d in range(5) %}<div class="mini-day">{% for b in ((1, 3, 0), (5, 2, 1)) if (d + b[0]) % 3 != 2 %}<span class="mini-class c{{ (b[2] + d) % 4 }} at{{ (b[0] + d) % 6 }} h{{ b[1] }}"></span>{% endfor %}</div>{% endfor %}
-  </div>
-  <p><button type="submit" class="btn btn-block btn-tinted">{{ _("Draw my week") }}</button></p>
+  <p><button type="submit" class="btn btn-block btn-tinted">{{ _("Read my timetable") }}</button></p>
 </form>
 </div>
 <p class="hint ways-note">{% if accounts %}{{ _("Your plan belongs to your account. In Settings, add a passkey to sign in with your face or fingerprint.") }}{% else %}{{ _("No e-mail, no password: your plan lives at a private address, like a calendar subscription link. Add a passkey to open it on any device.") }}{% endif %} <a href="/privacy?lang={{ lang() }}">{{ _("What is stored, and for how long.") }}</a></p>

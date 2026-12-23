@@ -36,19 +36,19 @@
     {% if setup %}
     {# Drawing a week by hand, when there is no timetable file (D32) #}
     <div class="setup-head">
-      {% set step = 1 %}{% include "_steps.html" %}
+      {% set step = 1 %}{% set at = "week" %}{% include "_steps.html" %}
       <div class="setup-intro">
         <div class="grow">
           <h1>{{ _("Draw your week") }}</h1>
           <p class="wide-only">{{ _("Drag on the calendar where each class is, then give it its course's name. It comes back every week, in its course's colour. Training, a job or a commute can go in too.") }}</p>
           <p class="phone-only">{{ _("Tap the hour a class starts and name it: it comes back every week.") }}</p>
         </div>
-        <a class="btn btn-primary setup-next" href="/p/{{ token }}/{% if run %}start/you{% else %}settings?new=1{% endif %}">{% if run %}{{ _("Next") }}{% else %}{{ _("Next: exams and deadlines") }}{% endif %}</a>
+        <a class="btn btn-primary setup-next" href="/p/{{ token }}/settings?new=1">{% if run %}{{ _("Next") }}{% else %}{{ _("Next: exams and deadlines") }}{% endif %}</a>
       </div>
     </div>
     {% elif new %}
     <div class="notice" role="note">
-      {% set step = 3 %}{% include "_steps.html" %}
+      {% set step = 3 %}{% set at = "plan" %}{% include "_steps.html" %}
       <p>{{ _h("<strong>Your week.</strong> Your timetable is here, and the plan with it. Drag a study session to move it; drag across empty time, or tap it on a phone, to keep it free.") }}</p>
       <p><a class="btn btn-primary" href="/p/{{ token }}" data-tour="setup-next">{{ _("Looks good") }}</a></p>
     </div>
@@ -85,7 +85,7 @@
     </div>
     <div id="calendar">
       <div class="board-fallback">
-        {% if setup %}<p>{{ _h("Drawing needs JavaScript. <a href=\"{settings}\">Type your classes instead</a>, with Class as their kind.", settings="/p/" ~ token ~ "/settings?new=1#busy") }}</p>
+        {% if setup %}<p>{{ _h("Drawing needs JavaScript. <a href=\"{settings}\">Type your classes instead</a>, with Class as their kind, then <a href=\"{exams}\">give your exams</a>.", settings="/p/" ~ token ~ "/settings/week#busy", exams="/p/" ~ token ~ "/settings?new=1") }}</p>
         {% else %}<p>{{ _h("The calendar needs JavaScript. <a href=\"{agenda}\">See the week as a list</a>, and add busy times in <a href=\"{settings}\">Settings</a>.", agenda="/p/" ~ token ~ "/agenda", settings="/p/" ~ token ~ "/settings/week#busy") }}</p>{% endif %}
       </div>
     </div>

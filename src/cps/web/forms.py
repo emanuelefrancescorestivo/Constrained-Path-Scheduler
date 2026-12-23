@@ -9,6 +9,7 @@ each. A row without a name is ignored.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from datetime import time
 from typing import Any
@@ -16,6 +17,8 @@ from typing import Any
 from cps import service
 
 EMPTY_ROWS = 2
+# The exams a first run can type (D309): one line shows, the next once it has a name.
+TYPED_EXAMS = 6
 # The value of "Other…" in the new-task sheet's list of courses (D159), chosen so that it
 # does not read as a course's name.
 OTHER_COURSE = "*other"
@@ -35,10 +38,20 @@ def _rows(form: Mapping[str, str], prefix: str, fields: tuple[str, ...]) -> list
     index = 0
     while any(f"{prefix}{index}_{f}" in form for f in fields):
         row = {f: str(form.get(f"{prefix}{index}_{f}", "")).strip() for f in fields}
-        if not form.get(f"{prefix}{index}_remove"):
+        # The first run's list of exams (D309) ticks what to plan for: a row whose tick was
+        # shown and taken off is left out, as "Skip" does elsewhere.
+        unticked = form.get(f"{prefix}{index}_keep_shown") and not form.get(f"{prefix}{index}_keep")
+        if not form.get(f"{prefix}{index}_remove") and not unticked:
             rows.append(row)
         index += 1
     return rows
+
+
+def _moment(text: str) -> str:
+    """An exam's date as a form sends it: with its hour, or the day alone (D309), kept at the
+    day's start, so that nothing is planned on it (`service.SubjectSpec`)."""
+    text = text.replace("T", " ")
+    return f"{text} 00:00" if re.fullmatch(r"\d{4}-\d{2}-\d{2}", text) else text
 
 
 def _number(value: str, name: str) -> float:
@@ -63,7 +76,7 @@ def settings_values(form: Mapping[str, str], rest_days: list[str]) -> dict[str, 
         "subjects": [
             {
                 "name": r["name"],
-                "exam": r["exam"].replace("T", " "),
+                "exam": _moment(r["exam"]),
                 "found": r["found"] == "1",
                 "found_when": r["found_when"],
                 "familiarity": r["familiarity"] or service.DEFAULT_FAMILIARITY,

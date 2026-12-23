@@ -1,0 +1,59 @@
+{# D309: the plan as it is first seen, after the friend's "Il piano si forma davanti agli occhi":
+   its first days drawn, classes behind and sessions in front, at each pace; choosing one shows its
+   own week at once (style.css, :has), since the server drew all three with the planner itself.
+   The recall is the model's estimate for exam day (exam_path, D297), beside stopping today. The
+   week it was made from (D154's sentence) is under it: what is not right is changed where its
+   effect shows. #}
+{% set top = 22 %}{% set hour = 15 %}{% set left = 24 %}{% set wide = 42 %}
+{% macro percent(pair) %}{% if pair[0] == pair[1] %}{{ pair[0] }} %{% else %}{{ pair[0] }}–{{ pair[1] }} %{% endif %}{% endmacro %}
+{% macro week(p) %}
+{% set h0 = view.hours[0] %}{% set h1 = view.hours[1] %}{% set high = (h1 - h0) * hour %}
+<svg class="fp-week" viewBox="0 0 {{ left + wide * 7 }} {{ top + high + 6 }}" role="img" aria-label="{{ _n('{n} session in 7 days', '{n} sessions in 7 days', p.sessions) }}">
+  {% for d in view.days %}{% set x = left + wide * loop.index0 %}
+  <text class="fp-day{% if loop.first and view.today %} is-today{% endif %}" x="{{ x + wide / 2 }}" y="13" text-anchor="middle">{{ d.name[:1] | upper }} {{ d.date }}</text>
+  <rect class="fp-col" x="{{ x + 1.5 }}" y="{{ top }}" width="{{ wide - 3 }}" height="{{ high }}" rx="6"></rect>
+  {% endfor %}
+  {% for h in range(h0, h1 + 1) if h % 4 == 0 and h > h0 %}<text class="fp-hour" x="{{ left - 5 }}" y="{{ top + (h - h0) * hour + 4 }}" text-anchor="end">{{ h }}</text>{% endfor %}
+  {% for b in p.boxes | sort(attribute="study") %}{% set y = top + (b.start / 60 - h0) * hour %}
+  <rect class="{% if b.study %}fp-study d{{ b.day }} c{{ b.color % 7 }}{% else %}fp-busy{% endif %}" x="{{ left + wide * b.day + 3 }}" y="{{ y | round(1) }}" width="{{ wide - 6 }}" height="{{ [((b.end - b.start) / 60 * hour) | round(1), 5] | max }}" rx="4"><title>{{ b.label }}</title></rect>
+  {% endfor %}
+</svg>
+{% endmacro %}
+<div class="run-say">{{ mascot("cheer", uid="run") }}<p>{% if view.paces[0].clear %}{{ _("Made around your week: not one session over a class.") }}{% else %}{{ _("Made around your week.") }}{% endif %}</p></div>
+<h1>{{ _("Here is your plan") }}</h1>
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{% set moot = view.paces | rejectattr("same") | list | length == 1 %}
+<form method="post" action="/p/{{ token }}/start/plan" class="fp">
+  {% if not moot %}
+  <fieldset class="fp-paces bare">
+    <legend class="visually-hidden">{{ _("Your pace") }}</legend>
+    <div class="pills" role="radiogroup" aria-label="{{ _('Your pace') }}">
+      {% for p in view.paces %}<label class="pill"><input type="radio" name="pace" value="{{ p.key }}" id="pace-{{ p.key }}" data-blocks="{{ p.blocks }}"{% if p.chosen %} checked{% endif %}><span>{{ p.name }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  {% endif %}
+  {% for p in view.paces %}
+  {% if not moot or p.chosen %}
+  <section class="card fp-view fp-{{ p.key }}">
+    <p class="fp-says"><b>{{ p.sessions }}</b> <span>{% if view.today %}{{ _n("session in the next 7 days", "sessions in the next 7 days", p.sessions) }}{% else %}{{ _n("session in the first 7 days, from {day}", "sessions in the first 7 days, from {day}", p.sessions, day=view["from"]) }}{% endif %}</span></p>
+    {% if not moot %}<p class="hint fp-most">{{ _n("At most {n} session a day.", "At most {n} sessions a day.", p.blocks) }}{% if p.same %} {{ _("The same plan: for now it needs no more than this a day.") }}{% endif %}</p>{% endif %}
+    {{ week(p) }}
+    <p class="fp-key"><span class="fp-dot"></span>{{ _("Study") }} <span class="fp-dot is-busy"></span>{{ _("Classes and busy times") }}</p>
+    {% if p.recall %}<p class="fp-recall">{{ _h("On exam day you would remember about <b>{planned}</b>. Stopping today: {stopped}.", planned=percent(p.recall), stopped=percent(p.stopped)) }}</p>
+    <p class="hint">{{ _("An estimate by the memory model, if every planned self-test is done and recalled: not a promise.") }}</p>{% endif %}
+  </section>
+  {% endif %}
+  {% endfor %}
+  <div class="sticky-actions run-go"><button type="submit" class="btn btn-primary btn-block">{{ _("I like it") }}</button></div>
+</form>
+<details class="fp-adjust"{% if error %} open{% endif %}>
+  <summary>{{ _("Something is not right?") }}</summary>
+  <form method="post" action="/p/{{ token }}/settings">
+    <input type="hidden" name="new" value="1"><input type="hidden" name="back" value="plan">
+    {% for s in values.subjects %}{% set i = loop.index0 %}{% for f in ("name", "found_when", "familiarity", "weight", "practice") %}<input type="hidden" name="s{{ i }}_{{ f }}" value="{{ s[f] or '' }}">{% endfor %}<input type="hidden" name="s{{ i }}_found" value="{{ '1' if s.found else '' }}"><input type="hidden" name="s{{ i }}_exam" value="{{ (s.exam or '') | replace(' ', 'T') }}">{% endfor %}
+    {% include "_setup_sentence.html" %}
+    {% if values.drawn %}{% include "_set_busy.html" %}{% endif %}
+    <p><button type="submit" class="btn btn-tinted btn-block">{{ _("Plan it again") }}</button></p>
+  </form>
+  <p class="hint">{{ _h('An exam is missing or wrong? <a href="{href}">Back to your exams</a>.', href="/p/" ~ token ~ "/settings?new=1") }}</p>
+</details>

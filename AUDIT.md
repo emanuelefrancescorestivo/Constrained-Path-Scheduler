@@ -2076,3 +2076,17 @@ another change to the plan, and the page with it. Status: fixed: the round is pl
 **217. A best round of 5 out of 6 shown as 5/10.** Severity: low. Found by a test of the new game: the games' page
 wrote every best as out of ten, though a round of the model's questions alone may be shorter (D271). Status: fixed for
 the rounds played from now on; one kept before still says ten (tests/test_formula_gap.py).
+
+**218. The garden's sprout stood over the last step's name while setting up.** Severity: low. Found on 2026-12-23
+looking at the first run on a phone (D309): the drawing in the header's corner (D73) covered "Your pledge" in the bar of
+steps. Status: fixed: no garden on the pages of setting up, which have one way forward and nothing grown yet.
+
+**219. The week told in Settings before any exam was refused.** Severity: medium. Found by a test of the first run
+without scripts (D309): a student with no timetable who typed their classes in Settings, Your week, was told "add a
+subject with an exam", and what they typed was lost, though the same busy times drawn on the calendar are kept. Status:
+fixed: kept, and planned around once there is an exam (tests/test_start.py).
+
+**220. A class drawn without a name was offered as an exam called "Busy".** Severity: low. Found giving half-days no
+course's name (D309): a block of the kind Class left unnamed takes the word every unnamed block has, and that word was
+taken for a course. Status: fixed: the words an unnamed class has, in each language, are no course
+(tests/test_first_plan.py).

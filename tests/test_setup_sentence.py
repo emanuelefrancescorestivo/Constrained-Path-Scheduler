@@ -80,8 +80,9 @@ def _form(html: str) -> dict:
     return form
 
 
+# Since D309 the sentence is under the plan it changes, on the first run's own page for it.
 def _save(web, token: str, **changes) -> service.Subscription:
-    form = {**_form(web.get(f"/p/{token}/settings?new=1").text), **changes}
+    form = {**_form(web.get(f"/p/{token}/start/plan").text), **changes}
     answer = web.post(f"/p/{token}/settings", data=form, follow_redirects=False)
     assert answer.status_code == 303, re.findall(r'class="(?:error|alert)[^"]*"[^>]*>([^<]*)', answer.text)
     stored = service.load_subscription(web.root, token)
@@ -91,7 +92,7 @@ def _save(web, token: str, **changes) -> service.Subscription:
 
 def test_the_defaults_are_one_sentence_each_value_a_choice(web):
     token = _start(web)
-    page = web.get(f"/p/{token}/settings?new=1").text
+    page = web.get(f"/p/{token}/start/plan").text
     sentence = page.split('<section class="card sentence"', 1)[1].split("</section>", 1)[0]
     text = " ".join(re.sub(r"<[^>]+>", " ", unescape(sentence)).split())
     assert "You get up at" in text and "go to bed at" in text and "and have lunch at" in text
@@ -132,13 +133,13 @@ def test_going_on_untouched_keeps_the_defaults_and_each_choice_says_what_it_chan
     studying = _save(web, token, lunch_pick="study")
     assert studying.options["lunch"]["free"] is False
     # Shown again, the sentence says what was chosen.
-    page = web.get(f"/p/{token}/settings?new=1").text
+    page = web.get(f"/p/{token}/start/plan").text
     assert 'name="wake" value="08:00" checked' in page and 'name="lunch_pick" value="study" checked' in page
 
 
 def test_a_busy_time_added_in_a_tap_is_planned_around(web):
     token = _start(web)
-    page = web.get(f"/p/{token}/settings?new=1").text
+    page = web.get(f"/p/{token}/start/plan").text
     assert 'name="q0_kind" value="training"' in page
     assert 'name="q0_start" type="time" step="900" value="18:00"' in page
     # Its hours come filled in: with no day chosen it is no answer.
@@ -149,11 +150,11 @@ def test_a_busy_time_added_in_a_tap_is_planned_around(web):
     assert ("Football", "training", 3, "18:00", "20:00") in rows
     assert ("Work", "work", 5, "09:00", "13:00") in rows and len(rows) == 3
     # Shown again: the busy times kept, the sentence names them; going on keeps them once.
-    page = unescape(web.get(f"/p/{token}/settings?new=1").text)
+    page = unescape(web.get(f"/p/{token}/start/plan").text)
     assert "Outside your classes, you are busy:" in page and "Football · Tue, Thu · 18:00–20:00" in page
     assert len(_save(web, token).busy_rows) == 3
     # Days without hours say what is missing, and nothing is saved.
-    form = {**_form(web.get(f"/p/{token}/settings?new=1").text), "q2_days": ["Mon"], "q2_start": ""}
+    form = {**_form(web.get(f"/p/{token}/start/plan").text), "q2_days": ["Mon"], "q2_start": ""}
     answer = web.post(f"/p/{token}/settings", data=form)
     assert answer.status_code == 400 and "Busy: give the hours" in unescape(answer.text)
     assert len(service.load_subscription(web.root, token).busy_rows) == 3
@@ -163,26 +164,26 @@ def test_the_trip_is_a_choice(web):
     token = _start(web)
     saved = _save(web, token, commute="30", study_on_the_way="1")
     assert saved.options["commute_minutes"] == 30 and saved.options["study_on_the_way"] is True
-    assert "And 30 minutes to get to university." in unescape(web.get(f"/p/{token}/settings?new=1").text)
+    assert "And 30 minutes to get to university." in unescape(web.get(f"/p/{token}/start/plan").text)
 
 
 def test_moodle_in_three_steps_in_its_own_words(web):
-    english = web.get(f"/p/{_start(web)}/settings?new=1").text
+    english = web.get(f"/p/{_start(web)}/start/plan").text
     steps = unescape(english.split('class="add-panel moodle-steps"', 1)[1].split("</ol>", 1)[0])
     for words in ("Calendar", "Import or export calendars", "Export calendar", "All events"):
         assert f"<b>{words}</b>" in steps, words
     assert "<b>Recent and next 60 days</b>" in steps and "<b>Get calendar URL</b>" in steps
-    french = unescape(web.get(f"/p/{_start(web, 'fr')}/settings?new=1").text)
+    french = unescape(web.get(f"/p/{_start(web, 'fr')}/start/plan").text)
     assert "<b>Tous les événements</b>" in french and "<b>URL du calendrier</b>" in french
     assert "<b>Importer ou exporter des calendriers</b>" in french
-    italian = unescape(web.get(f"/p/{_start(web, 'it')}/settings?new=1").text)
+    italian = unescape(web.get(f"/p/{_start(web, 'it')}/start/plan").text)
     assert "<b>Recenti e dei prossimi 60 giorni</b>" in italian and "<b>Esporta calendario</b>" in italian
     # Once the link is known, its export page is a tap away.
     token = _start(web)
     saved = _save(web, token, deadlines_url=LINK)
     names = [t["name"] for t in saved.options["tasks"]]
     assert names == ["Week 4 quiz", "Problem sheet 3", "Essay on fairness"]
-    page = web.get(f"/p/{token}/settings?new=1").text
+    page = web.get(f"/p/{token}/start/plan").text
     assert 'href="https://moodle.example.org/calendar/export.php" target="_blank"' in page
 
 
@@ -206,7 +207,7 @@ def test_a_busy_time_holds_shifts_another_job_and_a_night(web):
     job; one that ends earlier than it starts ends the next morning; one that ends when it
     starts is a mistake, said."""
     token = _start(web)
-    page = web.get(f"/p/{token}/settings?new=1").text
+    page = web.get(f"/p/{token}/start/plan").text
     kinds = len(service.QUICK_BUSY)
     assert page.count('<details class="more-shift">') == kinds * (service.QUICK_SHIFTS - 1)
     assert 'name="q1_3_days"' in page and 'name="q1_4_days"' not in page
@@ -243,10 +244,10 @@ def test_a_busy_time_holds_shifts_another_job_and_a_night(web):
         ("Fri 22:00", "Sat 06:00")
     ]
     assert events[0].end.time() == time(6, 0)
-    page = unescape(web.get(f"/p/{token}/settings?new=1").text)
+    page = unescape(web.get(f"/p/{token}/start/plan").text)
     assert "Bar · Mon, Wed · 18:00–22:00" in page and "Bar · Fri · 22:00–06:00 (the next day)" in page
     # Ending when it starts would be a whole day taken: said, and nothing saved.
-    form = {**_form(web.get(f"/p/{token}/settings?new=1").text), "q0_days": ["Mon"], "q0_end": "18:00"}
+    form = {**_form(web.get(f"/p/{token}/start/plan").text), "q0_days": ["Mon"], "q0_end": "18:00"}
     answer = web.post(f"/p/{token}/settings", data=form)
     assert answer.status_code == 400 and "Training: it ends when it starts" in unescape(answer.text)
     assert len(service.load_subscription(web.root, token).busy_rows) == 4

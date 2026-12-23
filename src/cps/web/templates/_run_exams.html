@@ -1,0 +1,78 @@
+{# D309: the exams of a first run, after "Che esami hai? Toccali. La data puoi metterla dopo": those
+   found in the timetable are ticked, one tap leaves one out; the rest is a name and a day. How well
+   a course is known, its weight and its practice keep their defaults: they are on the course's
+   page. The week's own values go along as they are, so that the plan is made from them; they are
+   changed under the plan, where their effect shows (_setup_sentence.html). #}
+<ul class="card run-exams">
+  {% for s in values.subjects %}{% set i = loop.index0 %}
+  <li class="run-exam">
+    {% if s.found and s.found_when and not s.exam %}
+    <input type="hidden" name="s{{ i }}_name" value="{{ s.name }}">
+    <input type="hidden" name="s{{ i }}_found" value="1">
+    <input type="hidden" name="s{{ i }}_found_when" value="{{ s.found_when }}">
+    <input type="hidden" name="s{{ i }}_keep_shown" value="1">
+    <label class="run-pick"><input type="checkbox" name="s{{ i }}_keep" value="1" checked data-count><span><b>{{ s.name }}</b><small>{{ s.found_when | nice_date }}</small></span></label>
+    <details class="run-date"><summary>{{ _("Change") }}<span class="visually-hidden"> {{ _("Exam date") }}: {{ s.name }}</span></summary>
+      <input name="s{{ i }}_exam" type="datetime-local" aria-label="{{ _('Exam date') }}: {{ s.name }}"></details>
+    {% else %}
+    <div class="run-typed">
+      <input name="s{{ i }}_name" value="{{ s.name }}" aria-label="{{ _('Course') }}">
+      {# An hour given before is kept; a day alone is all it asks (it is kept at midnight). #}
+      {% set timed = s.exam and s.exam | length > 10 and not s.exam.endswith("00:00") %}<input name="s{{ i }}_exam" type="{{ 'datetime-local' if timed else 'date' }}" value="{{ s.exam | replace(' ', 'T') if timed else (s.exam or '')[:10] }}" aria-label="{{ _('Exam date') }}: {{ s.name }}" data-count>
+      {% if s.suggested %}<input type="hidden" name="s{{ i }}_suggested" value="1">{% endif %}
+    </div>
+    {% endif %}
+    <input type="hidden" name="s{{ i }}_familiarity" value="{{ s.familiarity }}">
+    <input type="hidden" name="s{{ i }}_weight" value="{{ s.weight or 1.0 }}">
+    <input type="hidden" name="s{{ i }}_practice" value="{{ s.practice }}">
+  </li>
+  {% endfor %}
+  {% set n = values.subjects | length %}
+  {# Found in the timetable and not planned: offered, not ticked. #}
+  {% for f in values.unplanned_exams %}{% set i = n + loop.index0 %}
+  <li class="run-exam">
+    <input type="hidden" name="s{{ i }}_name" value="{{ f.subject }}">
+    <input type="hidden" name="s{{ i }}_found" value="1">
+    <input type="hidden" name="s{{ i }}_keep_shown" value="1">
+    <label class="run-pick"><input type="checkbox" name="s{{ i }}_keep" value="1" data-count><span><b>{{ f.subject }}</b><small>{{ f.when | nice_date }}</small></span></label>
+  </li>
+  {% endfor %}
+  {% set n = n + (values.unplanned_exams | length) %}
+  {# The courses drawn, or of the class whose link was opened: their day is all that is missing. #}
+  {% for c in values.suggested or [] %}{% set i = n + loop.index0 %}
+  <li class="run-exam">
+    <input type="hidden" name="s{{ i }}_name" value="{{ c }}">
+    <input type="hidden" name="s{{ i }}_suggested" value="1">
+    <div class="run-typed"><b>{{ c }}</b><input name="s{{ i }}_exam" type="date" aria-label="{{ _('Exam date') }}: {{ c }}" data-count></div>
+  </li>
+  {% endfor %}
+  {% set n = n + (values.suggested or []) | length %}
+  {# A course and its day; the next line opens once this one has a name (style.css, :has). #}
+  {% for k in range(typed_rows) %}{% set i = n + k %}
+  <li class="run-exam run-new">
+    <div class="run-typed">
+      {% if not k %}<small aria-hidden="true">{{ _("Exam") }}</small><small aria-hidden="true">{{ _("Day") }}</small>{% endif %}
+      <input name="s{{ i }}_name" maxlength="80" list="courses" placeholder="{% if n or k %}{{ _('Another exam') }}{% else %}{{ _('Statistics') }}{% endif %}" aria-label="{{ _('Add an exam: course') }}">
+      <input name="s{{ i }}_exam" type="date" aria-label="{{ _('Exam date') }}" data-count>
+    </div>
+  </li>
+  {% endfor %}
+  {% set n = n + typed_rows %}
+</ul>
+{% if values.no_exam %}
+<details class="card run-more">
+  <summary>{{ _("No exam in your timetable for: {courses}", courses=values.no_exam | join(", ")) }}</summary>
+  <p class="hint">{{ _("To plan for one, give its exam's date, or its last test's. Left empty, it stays out of the plan.") }}</p>
+  <ul class="run-exams">
+  {% for c in values.no_exam %}{% set i = n + loop.index0 %}
+  <li class="run-exam">
+    <input type="hidden" name="s{{ i }}_name" value="{{ c }}">
+    <input type="hidden" name="s{{ i }}_suggested" value="1">
+    <div class="run-typed"><b>{{ c }}</b><input name="s{{ i }}_exam" type="date" aria-label="{{ _('Exam date') }}: {{ c }}" data-count></div>
+  </li>
+  {% endfor %}
+  </ul>
+</details>
+{% endif %}
+<datalist id="courses">{% for c in values.courses %}<option value="{{ c }}">{% endfor %}</datalist>
+{% include "_week_kept.html" %}
