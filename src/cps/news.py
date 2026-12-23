@@ -105,6 +105,15 @@ ENTRIES: tuple[Entry, ...] = (
         "/settings/phone#nudges",
         "Choose what you hear",
     ),
+    Entry(
+        9,
+        date(2026, 12, 23),
+        "The Star look",
+        "Blue gradients and stars, by day and by night, and a session's page that shows why now, as the "
+        "memory model sees it.",
+        "/settings/look#themes",
+        "Try the Star look",
+    ),
 )
 
 

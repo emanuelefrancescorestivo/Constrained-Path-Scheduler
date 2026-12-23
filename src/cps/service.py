@@ -10702,6 +10702,8 @@ LIGHT_THEMES: tuple[tuple[str, str, str], ...] = (
     ("sky", "Sky", "The sky of the hour behind glass cards."),
     ("paper", "Paper", "A flat grey page and white cards, no sky."),
     ("softday", "Soft day", "Less glare: warm grey and off-white."),
+    # D300 (the owner: "design like PSL"): blue gradients and stars of the app's own, no university's mark.
+    ("star", "Star", "Blue gradients and stars in its header, navy ink."),
 )
 DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("evening", "Evening", "Near-black, the evening sky in its header."),  # D222
@@ -10710,6 +10712,7 @@ DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("graphite", "Graphite", "Neutral greys, as a phone's own dark mode."),
     ("dim", "Dim", "Warm and dim, for late evenings."),
     ("contrast", "High contrast", "Black, white and outlined edges."),
+    ("starnight", "Star night", "Deep blue, a night of stars in its header."),  # D300
 )
 ACCENTS: tuple[tuple[str, str], ...] = (
     ("orange", "Orange"),  # D222: one colour to act, as Strava's
@@ -10750,6 +10753,20 @@ def set_palette(subscription: Subscription, part: str, value: str) -> Subscripti
     return replace(
         subscription, options={**subscription.options, "palette": {**palette_of(subscription), part: value}}
     )
+
+
+# D300: the Star look in one tap: Star by day, Star night by night, and the themes' own royal blue.
+PALETTE_PRESETS = {"star": {"light": "star", "dark": "starnight", "accent": "auto"}}
+
+
+def set_palette_preset(subscription: Subscription, name: str) -> Subscription:
+    """A whole look at once (D300), each part as `set_palette` keeps it."""
+    preset = PALETTE_PRESETS.get(name)
+    if preset is None:
+        raise InvalidInput(_("choose one of the themes or colours shown"))
+    for part, value in preset.items():
+        subscription = set_palette(subscription, part, value)
+    return subscription
 
 
 def palette_view(subscription: Subscription) -> dict:

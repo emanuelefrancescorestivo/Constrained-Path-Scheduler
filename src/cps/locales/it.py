@@ -5268,4 +5268,12 @@ MESSAGES: dict[str, str] = {
     "Without it": "Senza",
     "From now to the exam, in {n} days": "Da ora all'esame, tra {n} giorni",
     "How the forecast works": "Come funziona la previsione",
+    "Star": "Stella",
+    "Blue gradients and stars in its header, navy ink.": "Sfumature blu e stelle nell'intestazione, inchiostro blu notte.",
+    "Star night": "Notte stellata",
+    "Deep blue, a night of stars in its header.": "Blu profondo, una notte di stelle nell'intestazione.",
+    "The Star look": "Lo stile Stella",
+    "Blue gradients and stars, by day and by night, with their royal blue.": "Sfumature blu e stelle, di giorno e di notte, con il loro blu reale.",
+    "Blue gradients and stars, by day and by night, and a session's page that shows why now, as the memory model sees it.": "Sfumature blu e stelle, di giorno e di notte, e una pagina della sessione che mostra perché adesso, come lo vede il modello della memoria.",
+    "Try the Star look": "Prova lo stile Stella",
 }

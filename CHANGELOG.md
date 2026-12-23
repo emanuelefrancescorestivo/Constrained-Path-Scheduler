@@ -4,6 +4,8 @@
 
 ### Added
 
+- The Star look: two themes, Star and Star night, blue gradients and stars in the header, set together with their
+  royal blue in one tap from Appearance (DECISIONS.md D300).
 - Each study method has its own drawing, on its card and its page, in light and dark (DECISIONS.md D299).
 - A session's page in its course's colour, with Spark and one Start focus button; why now drawn as the model sees
   it (recall now, the topic's forgetting to exam day with the session and without it); the instructions as

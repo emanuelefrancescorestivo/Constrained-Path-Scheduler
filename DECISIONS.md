@@ -10794,3 +10794,20 @@ dark, and hidden from screen readers, since the name and the steps say it. A stu
 **Rejected.** Pictures from a stock library or a model: the app's look is its own, and a picture file per
 method and theme weighs more than five small drawings. Photographs of students: nobody's face in the app's
 own pages.
+
+## D300. The Star look, after the blue of Paris's universities (2026-12-23)
+
+The owner: a design like psl.eu's, blue gradients and its star and curve, since "this app starts as a project
+from a PSL student to PSL students".
+
+**Chosen.** Two new themes, Star (light) and Star night (dark), and "The Star look" in Appearance, which sets
+both and their own royal blue in one tap. Star: a pale blue page, white cards, navy ink, a royal blue
+(#1d3f9e) for buttons and links. Star night: a deep blue page, blue-grey cards, a bright blue (#7fa8ff) under
+near-black labels. Both draw their header as a sky of blue gradients with scattered four-point stars and two
+sweeping curves, an SVG made for the app (`static/themes/`), and keep Spark's solid cards and bars. Every text,
+accent and button passes the palette's rules (tests/test_palette.py), Star's secondary text at 6.9:1 its lowest,
+and every accent keeps 7:1 on both. Spark and Evening stay the start.
+
+**Rejected.** PSL's logo, name or exact colours in the app: they are the university's marks, and the app is not
+PSL's; using them would need PSL's permission (a question for the Pépite programme). A blue sky of the hour, as
+Spark's: the stars are the motif, and a sky that changes with the hour would hide it half the day.
