@@ -10882,3 +10882,27 @@ writes digits and letters; the keys add what it lacks. Typesetting in the page w
 download and a script for what the server already draws. Photos on pasted cards: a paste is text, one card at a time
 takes a photo. Cards with a photo in the class's deck (D276) and in the games: a photo stays its student's, both show
 words alone, and "What does this graph show?" asks nothing without its graph, so such a card is left out of both.
+
+## D303. The calendar, second part: a session's length, a row for whole days, the day changed where it is drawn (2026-12-23)
+
+The owner chose it from the list of what was left to improve: lengthening a session by its edge, an all-day row,
+the routine editable from the calendar.
+
+**Chosen.** *Length.* A session's lower edge is pulled, as a busy time's was: with the mouse, or on a phone by
+holding the edge until it lifts; its sheet has the length too, from 15 minutes to four hours, for the keyboard and
+for who prefers a list. It is placed there by the student, as a session moved is, and counts for what it is: a
+session twice as long is two blocks of its task or of the exam's practice, so one less is planned elsewhere; half a
+block leaves its block to do; the week's hours count it whole. One already begun can be made longer while it goes
+well, and what came right after makes room. *Whole days.* Under the day names, held with them, a row for what lasts
+the whole day (a bar over its days), the student's pauses and the tasks due, each ticked off from its sheet; only
+the days in sight open rows, two on a phone and three on a laptop, the rest behind a "+". Until now a whole-day
+event filled its column from midnight to midnight, over the day's sessions. A day it takes is shaded. *The day.*
+Lunch is dragged and pulled like any box, for every day at once; a tap on lunch or on the trip changes it there;
+"Your day" has all of it: getting up, going to bed, lunch, the trip, when studying goes best. Only what the sheet
+shows is sent, and the plan is made again at once.
+
+**Rejected.** Handles on both edges: the start is moved by moving the session, and two targets on a phone's box are
+one too many. Counting a longer self-test as more memory: the model knows a review's grade, not its minutes. The
+to-dos of a day in the row: ten small lines would push the hours down, and Today and To-do have them. Dragging the
+hours the student gets up and goes to bed on the grid: an edge across every day, met while scrolling, would change
+the whole plan by accident.

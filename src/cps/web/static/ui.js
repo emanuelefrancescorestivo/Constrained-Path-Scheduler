@@ -710,7 +710,7 @@ if (anchored) {
 // server reads "HH:MM" either way. A phone keeps its own wheel. Layout and input only.
 const CLOCK_TIME = /^([01]?\d|2[0-3]):?([0-5]\d)$/;
 
-function clockField(input) {
+export function clockField(input) {
   if (input.dataset.clockReady || !window.matchMedia("(pointer: fine)").matches) return;
   input.dataset.clockReady = "1";
   input.type = "text";

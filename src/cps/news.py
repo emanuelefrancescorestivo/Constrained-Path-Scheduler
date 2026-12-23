@@ -141,6 +141,15 @@ ENTRIES: tuple[Entry, ...] = (
         "/cards#c-front",
         "Make a card",
     ),
+    Entry(
+        13,
+        date(2026, 12, 23),
+        "A calendar that bends",
+        "Pull a session's lower edge to make it longer or shorter, see holidays and deadlines in a row above "
+        "the hours, and change lunch, your trip or your day right there.",
+        "/week",
+        "Open the calendar",
+    ),
 )
 
 

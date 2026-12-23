@@ -206,6 +206,7 @@ bar?.addEventListener("click", (event) => {
   const button = event.target.closest("[data-go]");
   if (!button) return;
   if (button.dataset.go === "busy") calendar.addBusy(button);
+  else if (button.dataset.go === "day") calendar.openRoutine(button);
   else if (button.dataset.go === "legend") button.setAttribute("aria-pressed", String(calendar.toggleLegend()));
   else calendar.go(button.dataset.go);
 });

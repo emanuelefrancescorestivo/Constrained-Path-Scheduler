@@ -2021,3 +2021,17 @@ refused; and the buzz at the end of focus and on a card's answer used only `navi
 not have. Status: fixed, unverified on an iPhone: the calendar refuses Safari's gesture events, and those buzzes fall
 back to the switch's tick Safari 18 and later give (already used by cheer.js for a badge). docs/LIMITS.md says
 what waits for a device.
+
+**208. A plan of 45-minute sessions had sessions of 30.** Found on 2026-12-23 while giving sessions a length of
+their own (D303), by measuring each choice of the settings on the sample semester: 60, 90 and 120 minutes gave what
+they say; 45 gave blocks of 30, since the grid counts half hours and the block was rounded down to one. The work was
+still counted at 45: three hours became four sessions, two hours in all, and the task was said to fit. Status:
+fixed: a block takes the half hours it needs, rounded up, and lasts the minutes chosen, the rest of its last half
+hour a pause; tests/test_calendar_days.py checks every choice, its hours and the calendar file.
+
+**209. A public holiday took the whole day's study.** Found on 2026-12-23 while giving whole days a row of their
+own (D303): every whole-day event of a calendar was busy from midnight to midnight, also one the calendar marks as
+free time (RFC 5545, TRANSP:TRANSPARENT), as calendar apps write holidays and birthdays they do not want to block.
+Status: fixed: such a day is shown and stays open to study; a whole day not so marked, or with an exam, is still
+taken. Only whole days are read this way: a class an export marks as free is still a class (docs/LIMITS.md).
+Cases in tests/test_generality.py and tests/test_calendar_days.py.

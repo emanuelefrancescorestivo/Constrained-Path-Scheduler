@@ -99,6 +99,9 @@ class BusyEvent:
     start: datetime
     end: datetime
     summary: str
+    # An all-day event its calendar marks as free time (RFC 5545 TRANSP:TRANSPARENT: a
+    # birthday, a public holiday): shown, not busy (AUDIT.md item 209).
+    free: bool = False
 
     @property
     def duration(self) -> timedelta:
@@ -216,6 +219,8 @@ def _expanded(
         end = _event_end(component, start, was_date, zone)
         length = max(end - start, timedelta(0))
         summary = str(component.get("SUMMARY", "")).strip()
+        # Only for whole days: a class a university export marks as free is still a class.
+        free = was_date and str(component.get("TRANSP", "")).strip().upper() == "TRANSPARENT"
 
         excluded: set[datetime] = set()
         if "EXDATE" in component:
@@ -246,6 +251,7 @@ def _expanded(
                     start=max(occurrence, window_start),
                     end=min(finish, window_end),
                     summary=summary,
+                    free=free,
                 )
             )
 
@@ -273,6 +279,8 @@ def busy_grid(
     grid = TimeGrid(days=days, slots_per_day=slots_per_day)
 
     for event in events:
+        if event.free:
+            continue
         first = _slot_index(event.start, start_date, minutes_per_slot, slots_per_day, math.floor)
         last = _slot_index(event.end, start_date, minutes_per_slot, slots_per_day, math.ceil)
         if last <= first:
