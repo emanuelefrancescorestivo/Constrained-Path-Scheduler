@@ -365,10 +365,10 @@ TIPS = (
         "studying",
         "strong",
         "Spread your study over days instead of cramming.",
-        "Spreading study out is the other technique that review rated most useful. A meta-analysis of "
-        "317 experiments found that the best gap between sessions grows with how long you need to "
-        "remember: in a study of over 1,350 people, it was about 20 to 40\u00a0% of the time until a test a "
-        "week away, and 5 to 10\u00a0% for a test a year away.",
+        "A review of ten common study techniques rated spreading study out among the two most useful. A "
+        "meta-analysis of 317 experiments found that the best gap between sessions grows with how long "
+        "you need to remember: in a study of over 1,350 people, it was about 20 to 40\u00a0% of the time "
+        "until a test a week away, and 5 to 10\u00a0% for a test a year away.",
         "Most of these experiments taught facts or words to remember.",
         ("dunlosky2013", "cepeda2006", "cepeda2008"),
         "Your plan comes back to each topic at gaps that grow, timed to its exam.",

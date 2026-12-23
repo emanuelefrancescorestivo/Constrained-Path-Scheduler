@@ -6131,6 +6131,7 @@ body[data-sky] :is(.cal-head, .cal-scroll.days-strip .cal-gutter, .cal-scroll.da
   .tip-topic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .tip-topic > .tip { margin: 0; }
+.tip-topic + .strengths-card { margin-top: 12px; } /* AUDIT 222: it touched the last tip */
 .tip-more { margin-top: 2px; }
 .tip-more > summary {
   cursor: pointer; list-style: none; font-size: 0.9rem; font-weight: 600; color: var(--accent-ink);
@@ -7957,6 +7958,9 @@ body.is-immersive main.site { padding-top: 0; }
 .cc-steps label, .run-choice, .widget-row, .check-row, .focus-rhythm { margin: 0; }
 @media (max-width: 700px) {
   body[data-sky][data-garden] .garden .g-vine, body[data-sky][data-garden] .garden .g-flower { display: none; }
+  /* AUDIT 221: the sprout goes with the header it grows in; standing still, it showed between the
+     cards as they went by, as if one of them had it on its edge. */
+  body[data-sky] .garden { position: absolute; }
 }
 
 /* D238: the tutor's sheet on the coach's page, and the student's own AI (coach and focus). */
@@ -8856,6 +8860,8 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .spark-private { margin: 6px 0 0; }
 .spark-says { margin: 8px 0 0; }
 .spark-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.spark-cover { margin: 12px 0 0; } /* D310: a tip's cover (D164) under its advice */
+.spark-tip .post-note { max-width: none; }
 .spark-evidence { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; color: var(--muted); font-size: 0.85rem; }
 /* D301: a post's rewards open, in place, into what was earned. */
 .post-prizes { margin: 6px 0 0; }

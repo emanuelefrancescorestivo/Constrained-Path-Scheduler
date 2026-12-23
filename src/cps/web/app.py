@@ -760,15 +760,23 @@ def create_app(config: Config | None = None) -> FastAPI:
     def load(token: str) -> service.Subscription | None:
         return service.load_subscription(store, token)
 
+    def noted(
+        subscription: service.Subscription, change: Callable[[service.Subscription], service.Subscription]
+    ) -> service.Subscription:
+        """The plan with something written as a page opens. When other changes keep winning the race
+        (the same page on two devices, AUDIT 223), the page opens without it: the next one writes it,
+        or the other device just has."""
+        try:
+            return service.update_subscription(store, subscription.token, change) or subscription
+        except service.Conflict:
+            return load(subscription.token) or subscription
+
     def settle_league(subscription: service.Subscription, now: datetime) -> service.Subscription:
         """The league's weeks ended since the student last looked, settled (D189): written
         only when one has ended, so most visits write nothing."""
         if not service.league_due(subscription, now):
             return subscription
-        settled = service.update_subscription(
-            store, subscription.token, lambda s: service.settle_league(store, s, now)
-        )
-        return settled or subscription
+        return noted(subscription, lambda s: service.settle_league(store, s, now))
 
     # -- what a student uses, counted with their yes (D96) -----------------------
 
@@ -1728,10 +1736,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             badges = service.crests_view(store, subscription, now, logged=logged, together=together)
             # The badges' points, kept for the level friends see in the league (D189).
             if not service.crest_kept(subscription, badges):
-                subscription = (
-                    service.update_subscription(store, token, lambda s: service.keep_crest(s, badges))
-                    or subscription
-                )
+                subscription = noted(subscription, lambda s: service.keep_crest(s, badges))
         return page(
             request,
             "progress.html",
@@ -3738,9 +3743,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         course = course[:80]
         if course and service.class_cards_waiting(store, subscription, course):
             # D276: the class's new cards, given as the course's cards are opened.
-            fresh = service.update_subscription(
-                store,
-                subscription.token,
+            fresh = noted(
+                subscription,
                 lambda current: service.take_class_cards(store, current, course, config.clock())[0],
             )
             subscription = fresh or subscription
@@ -7378,7 +7382,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         now = config.clock()
         entries = service.news_view(subscription, now)  # marked new before they are told
         if any(e["new"] for e in entries):
-            service.update_subscription(store, token, lambda current: service.mark_news_seen(current, now))
+            noted(subscription, lambda current: service.mark_news_seen(current, now))
             service.log_event(store, token, "news", "opened")
         return page(
             request, "news.html", token=token, entries=entries, news_push=service.news_push_on(subscription)
@@ -7826,10 +7830,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         site = service.moodle_access_due(subscription, now)
         if site:
             found = service.ask_moodle_access(site, config.moodle_probe or service.moodle_public_config, now)
-            saved = service.update_subscription(
-                store, token, lambda current: service.keep_moodle_access(current, found)
-            )
-            subscription = saved or subscription
+            subscription = noted(subscription, lambda current: service.keep_moodle_access(current, found))
         return connections_page(request, subscription)
 
     @app.get("/p/{token}/feed", response_class=HTMLResponse)

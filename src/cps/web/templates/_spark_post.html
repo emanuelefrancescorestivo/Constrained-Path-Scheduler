@@ -28,17 +28,22 @@
   {% endif %}
 </article>
 {% elif s.kind == "tip" %}
+{% set there = "/p/" ~ token ~ "/tips?topic=" ~ s.topic ~ "#tip-" ~ s.key %}
 <article class="card post spark-post spark-tip">
   <header class="post-head">
     <span class="spark-face">{{ mascot("idle", "spark-tip") }}</span>
     <div class="grow">
       <p class="kicker"><b>Spark</b> · {{ _("A tip") }} · {{ s.topic_name }}</p>
-      <h3>{{ s.advice }}</h3>
+      <h3><a class="post-link" href="{{ there }}">{{ s.advice }}</a></h3>
     </div>
   </header>
-  {% if s.why %}<p class="post-note">{{ s.why | truncate(240) }}</p>{% endif %}
-  <p class="spark-evidence"><span class="badge">{{ s.strength_label }}</span>{% if s.sources %}<span>{{ s.sources[0].cite }}, <i>{{ s.sources[0].venue }}</i></span>{% endif %}</p>
-  <p class="spark-links"><a href="/p/{{ token }}/tips?topic={{ s.topic }}#tip-{{ s.key }}">{{ _("Why, and the evidence") }} ›</a></p>
+  {# The tip's own cover from the tips page (D164), and the study's number on it: the picture
+     stops the eye in the feed, so the words under it are fewer (D310). It leads to the tip, as
+     the title does, so it is no stop of its own for a keyboard or a screen reader. #}
+  <figure class="tip-cover-wrap spark-cover"><a href="{{ there }}" tabindex="-1" aria-hidden="true">{{ tip_cover(s.key) }}</a>{% if s.figure %}<figcaption>{{ s.figure }}</figcaption>{% endif %}</figure>
+  {% if s.says %}<p class="post-note">{{ s.says }}</p>{% endif %}
+  <p class="spark-evidence"><span class="strength strength-{{ s.strength }}">{{ s.strength_label }}</span>{% if s.sources %}<span>{{ s.sources[0].cite }}, <i>{{ s.sources[0].venue }}</i></span>{% endif %}</p>
+  <p class="spark-links"><a href="{{ there }}">{{ _("Why, and the evidence") }} ›</a></p>
 </article>
 {% elif s.kind == "note" %}
 <article class="card post spark-post spark-note">

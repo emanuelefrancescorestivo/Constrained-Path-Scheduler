@@ -4,6 +4,7 @@
 
 ### Added
 
+- Spark's tip in the feed has its picture from the study tips, and whole sentences (DECISIONS.md D310).
 - The first run, lighter: tap the half-days you are in class, tick your exams, and see the plan at a gentle, normal or
   intense pace before anything else is asked; Moodle is one question, and the questions about the people come after the
   first session (DECISIONS.md D309). Moodle's address can be your university's name.
@@ -240,6 +241,8 @@
 
 ### Fixed
 
+- A page opened on several devices at once no longer answers with an error (AUDIT 223); on a phone, the garden's sprout
+  goes with the header (AUDIT 221); the study tips' last card has its gap (AUDIT 222).
 - The week typed in Settings before any exam is kept (AUDIT 219); a class drawn without a name is no course (AUDIT 220);
   the garden no longer stands over the steps of setting up (AUDIT 218).
 - A topic's days are never rounded up to a rank it has not reached (AUDIT 213); brackets beside a fraction keep their

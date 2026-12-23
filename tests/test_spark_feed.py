@@ -15,6 +15,7 @@ invited.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -23,7 +24,8 @@ import pytest
 
 pytest.importorskip("fastapi")
 
-from cps import service, social
+from cps import i18n, service, social, tips
+from cps.web import covers
 from tests.test_news import EXAMPLES, _web
 
 MADE = datetime(2026, 10, 5, 6, 0, tzinfo=UTC)  # a Monday
@@ -109,6 +111,36 @@ def test_spark_s_tip_is_never_one_today_shows_and_none_comes_with_tips_off(tmp_p
     assert other["key"] != first["key"]
     off = service.set_tips(sub, "off")
     assert [s["kind"] for s in service.spark_feed(off, day)] == ["checkin"]  # the note under More, as before
+
+
+@pytest.mark.parametrize("lang", sorted(i18n.LANGUAGES))
+def test_a_tip_in_the_feed_says_whole_sentences_that_stand_alone(lang):
+    """D310: whole sentences, as many as it takes to say what was found, never "than a low..."; and
+    none that leans on another tip of the tips page ("that review")."""
+    with i18n.use(lang):
+        for tip in tips.TIPS:
+            why, says = i18n._(tip.why), service._opening(i18n._(tip.why))
+            assert why.startswith(says) and says[-1] in ".!?", tip.key
+            assert says == why or (len(says) >= service.SPARK_SAYS and why[len(says)] == " "), tip.key
+    assert not [t.key for t in tips.TIPS if "that review" in t.why]
+
+
+def test_spark_s_tip_has_the_picture_of_the_tips_page(tmp_path):
+    """D310 (the owner: "should spark share thought with the image directly from the study tips page?")"""
+    sub = _person(tmp_path, "ada")
+    day = MADE + timedelta(days=2, hours=3)
+    web = _web(tmp_path, day)
+    today = unescape(web.get(f"/p/{sub.token}").text)
+    post = today[today.index("spark-tip") :]
+    post = post[: post.index("</article>")]
+    key = re.search(r"#tip-([a-z-]+)", post).group(1)
+    page = unescape(
+        web.get(f"/p/{sub.token}/tips?topic={next(t.topic for t in tips.TIPS if t.key == key)}").text
+    )
+    assert str(covers.cover(key)) in post and str(covers.cover(key)) in page
+    # The picture and the title lead to the tip; only the title is a stop for a keyboard.
+    assert post.count(f"#tip-{key}") == 3 and post.count('tabindex="-1" aria-hidden="true"') == 1
+    assert 'class="strength strength-' in post and " style=" not in post
 
 
 def test_today_shows_spark_in_the_feed_and_takes_the_answer_in_place(tmp_path):
