@@ -10845,3 +10845,18 @@ it or invited, never across a block, each invited in one tap; they see the invit
 
 **Rejected.** A page of its own for the rewards: three lines a tap away from the feed. Everyone at the student's
 university as people to invite: strangers; the people followed are people the student chose.
+
+## D302. Today's next step in the look's colour, with an icon of the student's (2026-12-23)
+
+The owner, on the Star look: "why is the focus in a green shade though? can we customise the icon too and make
+this less of a pugno nell'occhio?". The band took its course's colour and a red target (D171): Analysis 3's green
+and the target's red beside the Star look's blue.
+
+**Chosen.** The next step's band takes the look's accent, a lighter tint than before (12 % in place of 20 %), and
+its icon the same colour; the course's colour stays on the dot before its name. In Appearance, "Today's next step"
+lets the student take the course's colour again (D171's band, unchanged) and choose the icon among eight of
+Lucide's (a target, the default, sparkles, a flame, a brain, an open book, a graduation cap, a light bulb, a
+trophy), one tap each.
+
+**Rejected.** Dropping the course's colour altogether: it tells the courses apart at a glance for whoever likes
+it. Any icon: eight that read at 18 px and say "study" are enough, and each is one more file to ship.

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Today's next step takes the look's colour, its course's kept on the dot; Appearance can bring back the course's
+  colour and choose its icon among eight (DECISIONS.md D302).
 - Spark posts in Today's feed: every few days "How is {course} going?", whose answer leads to what helps and
   stays private; a tip a day with its evidence and source; this week's note (DECISIONS.md D290).
 - A session post's rewards open into each reward of focus and that day's badges, with "Aim for the same"; a group
