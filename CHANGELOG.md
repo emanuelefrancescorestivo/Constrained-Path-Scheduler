@@ -4,6 +4,8 @@
 
 ### Added
 
+- Your own calendar counts: Google, Apple or Outlook Calendar linked by its address, nothing planned while you are
+  busy there, only the times kept (DECISIONS.md D305).
 - A task that comes back every week, two weeks or month, planned once its turn comes; a reminder an hour to a week
   before it is due; its steps written with it (DECISIONS.md D304).
 - The calendar, second part: a session made longer or shorter by its lower edge or from its sheet, and counted for
@@ -229,6 +231,7 @@
 
 ### Fixed
 
+- One time of a weekly event moved or cancelled alone is no longer busy at its old hour (AUDIT 212).
 - A to-do line that comes back keeps the hour it reminds at (AUDIT 210).
 - Saving the deadlines in Settings no longer opens finished tasks again (AUDIT 211).
 - A plan of 45-minute sessions has sessions of 45 minutes, not 30, and the hours of work it says (AUDIT 208).

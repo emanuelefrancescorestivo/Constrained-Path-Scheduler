@@ -106,6 +106,7 @@ from .calendar_io import (
     find_assignments,
     find_deadlines,
     find_lectures,
+    own_busy_times,
     plan_to_ics,
 )
 from .i18n import _, _n, format_date, pick, use
@@ -411,6 +412,8 @@ class CalendarReport:
     lecture_changes: tuple[Mapping, ...] = ()
     # Lunch, kept free every day (D69): its start and end, "12:30" and "13:30".
     lunch: tuple[str, str] | None = None
+    # When the student is busy in their own calendar (D305), as (start, end), ISO.
+    own_busy: tuple[tuple[str, str], ...] = ()
 
     @property
     def block_slots(self) -> int:
@@ -634,6 +637,7 @@ def analyse_calendar(
     study_on_the_way: bool = False,
     lecture_changes: Sequence[Mapping] = (),
     lunch: tuple[str, str] | None = None,
+    own_busy: Sequence[Sequence[str]] = (),
 ) -> CalendarReport:
     """Read a calendar (an `.ics`, typed rows, or both) and find the free blocks.
     With `quick_tests`, also the gaps too short for a block, for quick self-tests;
@@ -642,7 +646,8 @@ def analyse_calendar(
     day's events of the timetable and classes drawn by hand (`commute_events`).
     `lecture_changes` names classes of the timetable the student will not attend
     (D60): they stay in `events` as "skipped", and their time is free. `lunch`,
-    a start and an end, is busy every day (D69).
+    a start and an end, is busy every day (D69). `own_busy` is when the student is
+    busy in their own calendar (D305), busy here too, as "personal".
 
     Without `days` the horizon runs to the latest assessment found in the next year,
     including its day, or 21 days if there is none. Assessments are looked for over
@@ -720,6 +725,17 @@ def analyse_calendar(
     if lunch:
         meals = lunch_events(lunch, start, days, _zone(tz), _("Lunch"))
         tagged = sorted(tagged + [(e, "lunch") for e in meals], key=lambda pair: (pair[0].start, pair[0].end))
+    if own_busy:
+        zone_ = _zone(tz)
+        opens = datetime.combine(start, time(0, 0), tzinfo=zone_)
+        closes = opens + timedelta(days=days)
+        known = {(e.start, e.end) for e, _source in tagged}  # a class kept in both is drawn once
+        mine = []
+        for a, b in own_busy:
+            lo, hi = max(_local(a, zone_), opens), min(_local(b, zone_), closes)
+            if lo < hi and (lo, hi) not in known:
+                mine.append((BusyEvent(lo, hi, _("Busy")), "personal"))
+        tagged = sorted(tagged + mine, key=lambda pair: (pair[0].start, pair[0].end))
     held_busy = held if lecture_changes else set()
     # An exam on a day marked as free is still an exam: its day stays busy.
     exam_starts = {d.when for d in found}
@@ -820,6 +836,7 @@ def analyse_calendar(
         study_on_the_way=study_on_the_way,
         lecture_changes=tuple(dict(c) for c in lecture_changes),
         lunch=(str(lunch[0]), str(lunch[1])) if lunch else None,
+        own_busy=tuple((str(a), str(b)) for a, b in own_busy),
     )
 
 
@@ -1322,6 +1339,7 @@ def _extend(report: CalendarReport, days: int) -> CalendarReport:
         study_on_the_way=report.study_on_the_way,
         lecture_changes=report.lecture_changes,
         lunch=report.lunch,
+        own_busy=report.own_busy,
     )
 
 
@@ -1938,10 +1956,10 @@ def calendar_week(
             continue
         kind = (
             event.source
-            if event.source in ("typed", "commute", "lunch", "skipped", *TEST_KINDS)
+            if event.source in ("typed", "commute", "lunch", "skipped", "personal", *TEST_KINDS)
             else "calendar"
         )
-        if event.start in exams and event.source not in ("commute", "lunch", "skipped"):
+        if event.start in exams and event.source not in ("commute", "lunch", "skipped", "personal"):
             kind = "exam"
             shown_exams.add(event.start)
         label = (
@@ -1951,7 +1969,8 @@ def calendar_week(
             if kind in TEST_KINDS
             else short_title(event.summary)
         )
-        course = None if kind in ("commute", "lunch") else exams.get(event.start) or course_of(event.summary)
+        plain = kind in ("commute", "lunch", "personal")
+        course = None if plain else exams.get(event.start) or course_of(event.summary)
         lo, hi = datetime.fromisoformat(event.start), datetime.fromisoformat(event.end)
         changeable = ("calendar", "skipped", *TEST_KINDS)
         named: dict[str, Any] = {}
@@ -2334,6 +2353,7 @@ def _refresh(
     now = now or datetime.now(UTC)
     if reread:
         subscription = sync_deadlines(subscription, now=now, fetch=fetch)
+        subscription = sync_own_calendar(subscription, now=now, fetch=fetch)
     subscription = _without_quiz_tasks(subscription)
     subscription = _with_repeated_tasks(subscription, now)
     options = subscription.options
@@ -2356,6 +2376,7 @@ def _refresh(
             study_on_the_way=bool(options.get("study_on_the_way", False)),
             lecture_changes=tuple(options.get("lecture_changes", ())),
             lunch=lunch_hours(options),
+            own_busy=own_busy_of(options),
         )
         done: tuple[SessionView, ...] = ()
         if subscription.plan is not None:
@@ -3483,6 +3504,101 @@ def _deadlines_site(options: Mapping) -> str | None:
         return str(options["deadlines_site"])
     found = _MOODLE_EXPORT.match(str(_deadlines_link(options) or "").strip())
     return found.group(1) if found else None
+
+
+# The student's own calendar, read (DECISIONS.md D305; the owner chose syncing with Google and
+# Apple Calendar from the list of what was left). The app reads an address the calendar gives
+# out (Google's secret iCal address, iCloud's public link, Outlook's published one), every few
+# hours with the timetable, and keeps when the student is busy, never what they do then. The
+# other way, the plan's sessions reach any calendar through its feed.
+OWN_CALENDAR_AHEAD = timedelta(days=200)  # as far as a semester's exams
+OWN_CALENDAR_MOST = 2000  # stretches kept
+
+
+def own_busy_of(options: Mapping) -> tuple[tuple[str, str], ...]:
+    """When the student is busy in the calendar they linked, as (start, end), ISO."""
+    return tuple((str(a), str(b)) for a, b in (options.get("own_calendar") or {}).get("busy", ()))
+
+
+def _with_own_calendar(subscription: Subscription, **changes: Any) -> Subscription:
+    kept = {**(subscription.options.get("own_calendar") or {}), **changes}
+    return replace(subscription, options={**subscription.options, "own_calendar": kept})
+
+
+def sync_own_calendar(
+    subscription: Subscription,
+    *,
+    now: datetime | None = None,
+    fetch: Callable[[str], bytes] = fetch_calendar,
+) -> Subscription:
+    """Read the student's own calendar again (D305). One that cannot be read leaves the busy
+    times as they were, and says why."""
+    linked = subscription.options.get("own_calendar")
+    if not linked:
+        return subscription
+    now = now or datetime.now(UTC)
+    url = _sealed.unseal(linked.get("url"))
+    if not url:
+        return _with_own_calendar(subscription, error=_("the link was lost on the server: paste it again"))
+    zone = _zone(subscription.options["tz"])
+    first = datetime.combine(now.astimezone(zone).date(), time(0, 0), zone) - timedelta(days=1)
+    try:
+        busy = own_busy_times(decode_ics(fetch(url)), first, first + OWN_CALENDAR_AHEAD, zone)
+    except ServiceError as error:
+        return _with_own_calendar(subscription, error=str(error))
+    except (ValueError, TypeError, KeyError):
+        return _with_own_calendar(subscription, error=_("this address does not give a calendar"))
+    return _with_own_calendar(
+        subscription,
+        busy=[[_iso(a), _iso(b)] for a, b in busy[:OWN_CALENDAR_MOST]],
+        read=now.astimezone(UTC).isoformat(timespec="seconds"),
+        error=None,
+    )
+
+
+def link_own_calendar(
+    subscription: Subscription,
+    url: str,
+    *,
+    now: datetime | None = None,
+    fetch: Callable[[str], bytes] = fetch_calendar,
+) -> Subscription:
+    """Link the student's own calendar by an address that gives it (D305), read at once and
+    planned around; refused with its reason when it gives none."""
+    url = str(url or "").strip()
+    if not url:
+        raise InvalidInput(_("paste your calendar's address"))
+    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    fresh: dict[str, Any] = {"url": _sealed.seal(url), "host": host, "busy": [], "read": None, "error": None}
+    linked = replace(subscription, options={**subscription.options, "own_calendar": fresh})
+    linked = sync_own_calendar(linked, now=now, fetch=fetch)
+    if linked.options["own_calendar"]["error"]:
+        raise InvalidInput(linked.options["own_calendar"]["error"])
+    return refresh_subscription(linked, now=now, reread=False)
+
+
+def forget_own_calendar(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
+    """Unlink it: its address and its busy times go, and the plan uses that time again."""
+    options = {k: v for k, v in subscription.options.items() if k != "own_calendar"}
+    return refresh_subscription(replace(subscription, options=options), now=now, reread=False)
+
+
+def own_calendar_view(subscription: Subscription, now: datetime | None = None) -> dict:
+    """The linked calendar as Connections shows it (D305)."""
+    linked = subscription.options.get("own_calendar") or {}
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    week = now + timedelta(days=7)
+    soon = [
+        a for a, b in own_busy_of(subscription.options) if _local(b, zone) > now and _local(a, zone) < week
+    ]
+    return {
+        "linked": bool(linked),
+        "host": linked.get("host", ""),
+        "read": _when_read(linked.get("read"), zone, now),
+        "error": linked.get("error"),
+        "week": len(soon),
+    }
 
 
 def _deadlines_host(options: Mapping) -> str:
@@ -6674,6 +6790,7 @@ def calendar_view(
             commute_minutes=int(options.get("commute_minutes", 0)),
             lecture_changes=tuple(options.get("lecture_changes", ())),
             lunch=lunch_hours(options),
+            own_busy=own_busy_of(options),
         )
     week = calendar_week(source, 0, typed=False, first=first, count=count, history=True)
     moment = (now or datetime.now(UTC)).astimezone(zone)
@@ -7355,11 +7472,16 @@ def day_agenda(subscription: Subscription, now: datetime | None = None) -> list[
         end = datetime.fromisoformat(e.end).astimezone(zone)
         kind = (
             "exam"
-            if e.start in exams and e.source != "skipped"
+            if e.start in exams and e.source not in ("skipped", "personal")
+            else "typed"  # their own calendar's (D305) is a busy time like the others here
+            if e.source == "personal"
             else e.source
             if e.source in ("typed", "skipped", *TEST_KINDS)
             else "class"
         )
+        # A whole day (a holiday) has no hour: the calendar's own row has it (D303).
+        if kind in ("class", "typed", "skipped") and e.source != "typed" and _whole_days(start, end):
+            continue
         items.append(
             {
                 "start": f"{start:%H:%M}",
@@ -19276,9 +19398,9 @@ def agenda(subscription: Subscription, week: int, now: datetime | None = None) -
     for e in plan.events:
         kind = (
             "exam"
-            if e.start in exams and e.source not in ("commute", "lunch", "skipped")
+            if e.start in exams and e.source not in ("commute", "lunch", "skipped", "personal")
             else e.source
-            if e.source in ("typed", "commute", "lunch", "skipped", *TEST_KINDS)
+            if e.source in ("typed", "commute", "lunch", "skipped", "personal", *TEST_KINDS)
             else "calendar"
         )
         label = (
@@ -24107,7 +24229,9 @@ def connections_view(
     }
     account = account_view(store, subscription, now)
     reminders = reminders_view(store, subscription)
+    own = own_calendar_view(subscription, now)
     return {
+        "own_calendar": own,
         "moodle": {
             "site": site or "",
             "host": _host(site),
@@ -24122,7 +24246,7 @@ def connections_view(
         "recovery": bool(account.get("recovery")),
         "devices": len(reminders.get("devices") or []),
         # What needs the student now: a link that failed to read.
-        "attention": int(bool(calendar["error"])) + int(bool(timetable["error"])),
+        "attention": int(bool(calendar["error"])) + int(bool(timetable["error"])) + int(bool(own["error"])),
     }
 
 

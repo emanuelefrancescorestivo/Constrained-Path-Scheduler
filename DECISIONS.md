@@ -10927,3 +10927,21 @@ in a fold of the new task's sheet; on a card, repetition and reminder are in its
 not given out. A reminder on by default: a phone that rings unasked is turned off, with what the student did ask
 for. Every day: a line of the to-do list does it, without hours to plan. Steps planned one by one: the plan's
 sessions count the hours, the steps are the student's words (D145).
+
+## D305. The student's own calendar counts: read by its address, its times kept, not its words (2026-12-23)
+
+The owner chose, from the list of what was left, syncing both ways with Google and Apple Calendar. One way was there:
+the plan's feed, which any calendar app reads. This is the other.
+
+**Chosen.** The student pastes the address their calendar gives out (Google's secret iCal address, iCloud's public
+link, Outlook's published one) in Connections, with where to find it. It is read at once, then every few hours with
+the timetable, and nothing is planned while they are busy there. Only when is kept: each stretch once, no title, no
+place, no person, on the calendar as "Busy"; the address is sealed as Moodle's is (D175). An event marked as free is
+left out, and so are this app's own sessions, should they be copied there; a class kept in both is drawn once. A
+calendar that cannot be read leaves the last times, and Connections says so.
+
+**Rejected.** Google's and Apple's own interfaces, for now: they would let the app write in the student's calendar
+and learn of a change at once, but Google asks for an account of the owner's and a review of the app, and Apple for
+an app password from each student; the addresses need neither. Showing the titles: useful on the grid, but the server
+would hold a student's private life to draw what their own calendar already shows. Reading only the free and busy
+view Google can share: it is a page of its own for each account, not an address an app can read.

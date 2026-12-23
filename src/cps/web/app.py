@@ -7624,6 +7624,54 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, notice)
         return RedirectResponse(back_to(token, where, saved=notice), 303)
 
+    def connections_page(
+        request: Request, subscription: service.Subscription, status: int = 200, own_error: str = ""
+    ) -> HTMLResponse:
+        key_saved = {
+            "linked": "Your Moodle key is kept, sealed.",
+            "forgotten": "Your Moodle key is forgotten.",
+        }
+        said = request.query_params.get("key", "")
+        return page(
+            request,
+            "connections.html",
+            status,
+            token=subscription.token,
+            view=service.connections_view(store, subscription, config.clock()),
+            tab="you",
+            moodle_key=service.moodle_key_view(subscription),  # D208
+            key_saved=service.translate(key_saved[said]) if said in key_saved else "",
+            own_error=own_error,
+        )
+
+    @app.post("/p/{token}/own-calendar", response_class=HTMLResponse)
+    async def own_calendar(request: Request, token: str) -> Response:
+        """D305: the student's own calendar linked by its address, read again, or unlinked."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        action, url = str(form.get("action") or "link"), str(form.get("url") or "")[:2048]
+        now = config.clock()
+
+        def change(current: service.Subscription) -> service.Subscription:
+            if action == "forget":
+                return service.forget_own_calendar(current, now=now)
+            if action == "read":
+                read = service.sync_own_calendar(current, now=now, fetch=config.fetch)
+                return service.refresh_subscription(read, now=now, reread=False)
+            return service.link_own_calendar(current, url, now=now, fetch=config.fetch)
+
+        try:
+            # Reading the address waits on another server: not on the page's own thread.
+            await run_in_threadpool(service.update_subscription, store, token, change)
+        except service.ServiceError as error:
+            return connections_page(request, subscription, 400, own_error=str(error))
+        service.log_event(store, token, "own calendar", action)
+        return RedirectResponse(f"/p/{token}/connections#cx-calendar", 303)
+
     @app.get("/p/{token}/connections", response_class=HTMLResponse)
     def connections(request: Request, token: str) -> HTMLResponse:
         """Every link the plan keeps with the outside, and its state (D175). The student's
@@ -7640,21 +7688,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 store, token, lambda current: service.keep_moodle_access(current, found)
             )
             subscription = saved or subscription
-        view = service.connections_view(store, subscription, now)
-        key_saved = {
-            "linked": "Your Moodle key is kept, sealed.",
-            "forgotten": "Your Moodle key is forgotten.",
-        }
-        said = request.query_params.get("key", "")
-        return page(
-            request,
-            "connections.html",
-            token=token,
-            view=view,
-            tab="you",
-            moodle_key=service.moodle_key_view(subscription),  # D208
-            key_saved=service.translate(key_saved[said]) if said in key_saved else "",
-        )
+        return connections_page(request, subscription)
 
     @app.get("/p/{token}/feed", response_class=HTMLResponse)
     def feed_page(request: Request, token: str, new: int = 0) -> HTMLResponse:

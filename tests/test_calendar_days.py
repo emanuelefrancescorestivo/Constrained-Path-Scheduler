@@ -255,6 +255,10 @@ def test_whole_days_deadlines_and_pauses_have_a_row_of_their_own():
         False,
         False,
     )
+    # Nor Today's strip, which would run from midnight to midnight; an exam's day still does.
+    assert "Project week" in {e.summary for e in _plan(sub).events}
+    tuesday = service.day_agenda(sub, NOW + timedelta(days=1))
+    assert tuesday and "Project week" not in {i["label"] for i in tuesday}
     # They no longer fill the hours of their days.
     assert not [i for i in view["items"] if i["end"] - i["start"] == 1440]
     # Seen from the middle, a bar starts at the first day shown.

@@ -159,6 +159,15 @@ ENTRIES: tuple[Entry, ...] = (
         "/tasks",
         "Your tasks",
     ),
+    Entry(
+        15,
+        date(2026, 12, 23),
+        "Your own calendar counts",
+        "Link Google, Apple or Outlook Calendar: when you are busy there, nothing is planned here. Only the "
+        "times are read, never what they are.",
+        "/connections#cx-calendar",
+        "Link your calendar",
+    ),
 )
 
 
