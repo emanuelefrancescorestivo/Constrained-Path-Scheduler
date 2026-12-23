@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_method_art.html" import method_art %}
 {% block title %}{{ _("Study methods") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# D225 (the owner: "templates with study frameworks to try ... with a solid anecdotal or
@@ -22,6 +23,7 @@
 <ul class="method-list">
   {% for m in view.methods %}
   <li><a class="card method-card" href="/p/{{ token }}/methods/{{ m.key }}">
+    <span class="method-art">{{ method_art(m.key) }}</span>
     <span class="method-head"><b>{{ m.name }}</b><span class="method-time">{{ m.duration }}</span></span>
     <span class="method-steps">{% for st in m.steps %}<span class="method-step">{{ st.name }} <small>{{ st.duration }}</small></span>{% endfor %}</span>
     <span class="method-foot"><span class="strength strength-{{ m.strength }}"><span class="dots" aria-hidden="true">{% for i in range(3) %}<i{% if i < m.dots %} class="on"{% endif %}></i>{% endfor %}</span>{{ m.strength_label }}</span>

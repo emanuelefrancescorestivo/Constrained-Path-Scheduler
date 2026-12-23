@@ -10757,3 +10757,40 @@ No call to a model: it costs nothing per student.
 (invariant 12), and the real ones already show the plan working. A chart from 0 to 100 %: the line sat in the
 top third with its rise flattened. A curve of recall day by day: it would show forgetting between sessions,
 true but not the question the student asks, which is "where do I end up".
+
+## D298. The session's page, pleasant to open and saying why now (2026-12-23)
+
+The owner: "a more visibly pleasurable interface when opening the session page", and trust in the planning
+engine. The page was a heading ("How did it go?", even before the session), a grey-edged card and a block of
+sentences.
+
+**Chosen.** The session in its course's colour, with Spark (waving before, thinking once begun, cheering once
+answered), its kind, day, time and length, and one button: Start focus. Then, for a self-test, "Why now" drawn
+as the model sees it: a gauge of the recall it gives the topic now, and the topic's forgetting from now to exam
+day, with this session (solid, in the course's colour) and without it (dashed), on an axis from 0 to 100 %,
+ending at the same two numbers as the sentence kept under it; then the engine's reason and the stakes in words,
+and a link to how the forecast works. Then "What to do": the session's instructions as numbered steps (its
+sentences, and the parts joined by semicolons), its cards and topics as buttons. Once the session has begun,
+"How did it go?" comes first, with larger buttons. The cards rise in one after another (none under reduced
+motion). Today's card is as it was.
+
+**Rejected.** A chart starting above 0 % here: the two curves are compared with each other and with the gauge,
+and the true scale is what makes "65 % against 85 %" readable. Hiding the sentences behind the drawings: they
+are what a screen reader reads, and what the tests pin.
+
+## D299. A drawing for each study method (2026-12-23)
+
+The owner asked for illustrations on the study methods page (D225).
+
+**Chosen.** Each of the five methods has its own drawing, made for the app in the notebook's hand (D228): ink
+lines over the theme's soft fills and the course colours, a spark here and there. From memory: a closed
+book, a question in a thought, a page being written. Theory, practice, reflection: an open book, an arrow,
+a sheet of ticks. Try first: a pencil's dashed attempt rising to a light bulb. Mixing the exercises: three
+cards A, B, C fanned under a shuffle. Explaining it simply: a speech bubble with a small diagram and a
+listener who gets it. They sit on a tinted panel at the top of each method's card and, larger, of its page;
+inline SVG with CSS classes only (nothing the style policy blocks), drawn in each theme's colours, light or
+dark, and hidden from screen readers, since the name and the steps say it. A student's own method has none.
+
+**Rejected.** Pictures from a stock library or a model: the app's look is its own, and a picture file per
+method and theme weighs more than five small drawings. Photographs of students: nobody's face in the app's
+own pages.

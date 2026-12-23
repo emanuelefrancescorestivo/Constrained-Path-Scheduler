@@ -63,7 +63,11 @@ def test_a_self_test_carries_the_chance_the_days_added_and_when_it_comes_back(pl
         "exam",
         "stability",
         "ranked_before",  # D217: whether the topic had a rank before this session
+        "elapsed",  # D298: the session page's forgetting curves, with it and without
+        "before",
+        "to_exam",
     }
+    assert gain["before"] + gain["added"] == pytest.approx(gain["stability"]) and gain["to_exam"] > 0
     assert gain["chance"] % 5 == 0 and 0 <= gain["chance"] <= 100  # rounded to 5, as D24 rounds
     assert gain["added"] > 0 and not gain["same_day"]
     # It then holds 90 % until the day the plan brings it back: the planner's own rule.

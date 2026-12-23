@@ -5288,4 +5288,11 @@ MESSAGES: dict[str, str] = {
     "And {n} more sessions before the exam.": "Et encore {n} séances avant l'examen.",
     "Our forecasts for you so far: we expected you to recall {predicted} % in your self-tests, and you recalled {recalled} % ({n} answers).": "Nos prévisions pour toi jusqu'ici : nous attendions que tu te souviennes de {predicted} % dans tes auto-tests, et tu t'es souvenu de {recalled} % ({n} réponses).",
     "Estimates of the memory model (FSRS) from what you reported; they move with every answer.": "Estimations du modèle de mémoire (FSRS) à partir de ce que tu as indiqué ; elles bougent à chaque réponse.",
+    "What to do": "Ce qu'il faut faire",
+    "what you would recall of it now, without notes: a good moment to test yourself": "ce dont tu te souviendrais maintenant, sans notes : un bon moment pour te tester",
+    "On exam day, this topic: {without} % without this session, {with_it} % with it, if no other review followed.": "Le jour de l'examen, ce sujet : {without} % sans cette séance, {with_it} % avec, si aucune autre révision ne suivait.",
+    "With this session": "Avec cette séance",
+    "Without it": "Sans",
+    "From now to the exam, in {n} days": "D'ici à l'examen, dans {n} jours",
+    "How the forecast works": "Comment marche la prévision",
 }

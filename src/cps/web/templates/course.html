@@ -33,12 +33,12 @@
         <line class="path-stop" x1="0" x2="300" y1="{{ p.stop_y }}" y2="{{ p.stop_y }}"/>
         <polyline class="path-line" points="{{ p.line }}"/>
       </svg>
-      <figcaption class="path-ends"><span>{{ _("Today") }} · {{ p.stopped }} %</span><span>{{ _("Exam") }} · <b>{{ p.planned }} %</b></span></figcaption>
+      <figcaption class="path-ends"><span>{{ _("Today") }} · {{ p.stopped }}&nbsp;%</span><span>{{ _("Exam") }} · <b>{{ p.planned }}&nbsp;%</b></span></figcaption>
     </figure>
     {% if p.steps %}
     <p class="path-head"><span>{{ _("Next") }}</span><span>{{ _("At the exam") }}</span></p>
     <ol class="path-steps">
-      {% for st in p.steps %}<li><span class="path-when">{{ st.when }}</span><span class="grow"><b>{{ st.kind }}</b> {{ st.topic }}{% if st.now is not none %}<small>{{ _("You'd recall about {n} % as it starts.", n=st.now) }}</small>{% endif %}</span><span class="path-after">{{ st.after }} %</span></li>{% endfor %}
+      {% for st in p.steps %}<li><span class="path-when">{{ st.when }}</span><span class="grow"><b>{{ st.kind }}</b> {{ st.topic }}{% if st.now is not none %}<small>{{ _("You'd recall about {n} % as it starts.", n=st.now) }}</small>{% endif %}</span><span class="path-after">{{ st.after }}&nbsp;%</span></li>{% endfor %}
     </ol>
     {% if p.more %}<p class="hint">{{ _n("And {n} more session before the exam.", "And {n} more sessions before the exam.", p.more) }}</p>{% endif %}
     {% endif %}

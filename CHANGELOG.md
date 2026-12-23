@@ -4,6 +4,10 @@
 
 ### Added
 
+- Each study method has its own drawing, on its card and its page, in light and dark (DECISIONS.md D299).
+- A session's page in its course's colour, with Spark and one Start focus button; why now drawn as the model sees
+  it (recall now, the topic's forgetting to exam day with the session and without it); the instructions as
+  numbered steps; how it went first once it has begun (DECISIONS.md D298).
 - Your path to the exam, on each course's page: the recall on exam day following the plan and stopping today,
   a line rising at each session between now and the exam, the next sessions with what each adds, and how
   right the forecasts have been for you once ten self-tests are answered (DECISIONS.md D297).
