@@ -58,7 +58,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -20769,32 +20769,42 @@ def _lecture_spans(subscription: Subscription, course: str) -> list[tuple[str, s
 
 # D316: the classes each series of a course's files counts, the first kind the timetable has: a "TD 3" is
 # the third tutorial, a "TP 3" the third lab, a "Lecture 3" the third lecture. Where the timetable has no
-# such kind (or tells no kinds), its lectures; where it has none of those, every class.
+# such kind (or tells no kinds), its lectures; where it has none of those, or fewer than the numbers run to
+# ("Séance 24" of twelve lectures and twelve tutorials), every class.
 _COUNTS = {"practice": ("practice",), "homework": ("practice",), "lab": ("lab", "practice"), "lecture": ()}
+_COUNTED_LEAST = 0.85  # so many of the numbers have a class of that kind: one cancelled is no matter
 
 
-def _numbered_classes(
-    subscription: Subscription, course: str, series: str, now: datetime | None = None
-) -> tuple[list[int], int | None]:
-    """The teaching week (from 1) of each class a series of files counts, in order, and how many of them
-    have been held by `now` (None without it)."""
+class _Class(NamedTuple):
+    """A class of the timetable: its teaching week (from 1), the kind its title says, when it ends."""
+
+    week: int
+    kind: str
+    end: datetime
+
+
+def _classes_by_week(subscription: Subscription, course: str) -> list[_Class]:
+    """The course's classes, in order, each with its teaching week, as `_teaching` counts the weeks."""
     rows = _classes(subscription, course)
     if not rows:
-        return [], None
+        return []
     zone = _zone(PlanReport.from_dict(subscription.plan or {}).settings.tz)
     weeks: dict[date, int] = {}
-    placed = []
+    out = []
     for _start, end, kind in rows:
         last = datetime.fromisoformat(end).astimezone(zone)
         week = weeks.setdefault(last.date() - timedelta(days=last.weekday()), len(weeks) + 1)
-        placed.append((week, kind, last))
+        out.append(_Class(week, kind, last))
+    return out
+
+
+def _counted(classes: Sequence[_Class], series: str, most: int) -> list[_Class]:
+    """The classes a series of files that runs to `most` counts (D316)."""
     for wanted in (*_COUNTS.get(series, ()), ""):
-        if chosen := [(week, last) for week, kind, last in placed if kind == wanted]:
-            break
-    else:
-        chosen = [(week, last) for week, _kind, last in placed]
-    held = None if now is None else sum(1 for _week, last in chosen if last <= now)
-    return [week for week, _last in chosen], held
+        own = [c for c in classes if c.kind == wanted]
+        if own and len(own) >= _COUNTED_LEAST * most:
+            return own
+    return list(classes)
 
 
 def _teaching(subscription: Subscription, course: str) -> tuple[list[date], list[float], list[int]]:
@@ -20825,7 +20835,8 @@ def _placed(subscription: Subscription, course: str, topics: Sequence[_syllabus.
     the Monday of the last as "until"."""
     mondays, hours, _weeks = _teaching(subscription, course)
     most = max((t.lecture for t in topics if t.lecture is not None and t.week is None), default=0)
-    lectures = _numbered_classes(subscription, course, "lecture")[0]  # D316: not its tutorials
+    # D316: its lectures, not its tutorials.
+    lectures = [c.week for c in _counted(_classes_by_week(subscription, course), "lecture", most)]
     places = _syllabus.place(topics, hours, _syllabus.paced(most, lectures) or lectures, mondays)
     ends = _syllabus.covers(topics, places, len(mondays))
     out = []
@@ -22975,10 +22986,12 @@ def _material_places(
     for i in items:
         if i.placed and i.week is None and i.lecture:
             most[i.series] = max(most.get(i.series, 0), i.lecture)
-    pace = {
-        series: _syllabus.paced(number, *_numbered_classes(subscription, course, series, moment))
-        for series, number in most.items()
-    }
+    classes = _classes_by_week(subscription, course) if most else []
+    pace = {}
+    for series, number in most.items():
+        counted = _counted(classes, series, number)
+        held = sum(1 for c in counted if c.end <= moment)
+        pace[series] = _syllabus.paced(number, [c.week for c in counted], held)
 
     def by_names(i: _coursepages.Material) -> bool:
         return i.placed and (i.week is not None or bool(i.day) or pace.get(i.series) is not None)
@@ -25565,7 +25578,12 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
                 "id": session_id(x),
                 "when": f"{format_date(at.date(), 'day_short')} {at:%H:%M}",
                 "kind": _(KIND_LABELS.get(x.kind, "Self-test")),
-                "topic": topic_words(x.title) if x.title in names else x.title,
+                # exam practice's title is its id, in English, and its kind has said it (AUDIT 233)
+                "topic": topic_words(x.title)
+                if x.title in names
+                else ""
+                if x.kind == "practice"
+                else x.title,
                 # what it would recall as it starts (a self-test only), and the exam's recall after it
                 "now": _five(x.recall) if x.kind in _REVIEW_KINDS else None,
                 "after": _five(level),

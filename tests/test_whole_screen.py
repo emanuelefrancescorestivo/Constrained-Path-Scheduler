@@ -199,6 +199,17 @@ def test_the_back_button_answers_over_44_px_without_growing():
     assert "min-height: 36px" in re.search(r"\.back a \{([^}]*)\}", PLAIN).group(1)
 
 
+def test_an_arrow_at_a_row_s_end_stays_there_under_a_finger_s_band():
+    drawn = {
+        sel.strip().removesuffix(" > summary::after")
+        for sel in re.findall(r"([^{}]+)\{\s*content: \"›\"", PLAIN)
+        if sel.strip().endswith("> summary::after")
+    }
+    kept = re.search(r":is\(([^)]*)\) > summary::after \{ position: static; \}", PLAIN).group(1).split(", ")
+    # Today's "More" is left out of the band itself: `details:not(.more) > summary`.
+    assert drawn - {".more"} == set(kept)
+
+
 def test_every_kind_of_field_has_the_same_ground_in_a_card():
     rule = re.search(
         r":is\(\.card, fieldset\) :is\((.*?)\) \{\s*background-color: var\(--surface-2\);", PLAIN

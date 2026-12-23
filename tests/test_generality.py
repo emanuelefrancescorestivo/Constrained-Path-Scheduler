@@ -1047,6 +1047,13 @@ FILE_SHAPES = {
         | {"cours_2h_methode": "course", "Exercices en 2 pages": "course"}
         | {"Feuille d'exercices n°5": 5, "TD3_corrige": 3, "TD10.pdf": 10},
     ),
+    # Sessions numbered through lectures and tutorials alike: the fifth is the fifth class.
+    "France, sessions of every kind": (
+        [("Anglais - CM", 0, 1, 1), ("Anglais - TD", 2, 1, 1)],
+        IN_DECEMBER,
+        [("Général", []), ("Séances", _files("Séance {}", 24))],
+        {"Séance 1": 1, "Séance 5": 3, "Séance 24": 12},
+    ),
     # Six chapters over twelve weeks beside twelve tutorials: the chapters are the course's order.
     "France, chapters and tutorials": (
         [("Topologie - CM", 0, 1, 1), ("Topologie - TD", 2, 1, 1)],

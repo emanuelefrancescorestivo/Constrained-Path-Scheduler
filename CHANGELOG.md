@@ -126,6 +126,9 @@
 
 ### Changed
 
+- A course's files go to their own class however its teacher names them ("CM1", "Slides séance 4", "Foglio 3", "HW 5"):
+  tutorials count the timetable's tutorials and labs its labs, chapters keep their order beside them, and a topic whose
+  file is only numbered says what it is about (DECISIONS.md D316).
 - The app covers a phone's whole screen: the band behind the clock, the Dynamic Island's included, has the colour of the
   page's own top at every hour and in every look, and pages, the calendar and the maps run to the screen's end under the
   floating bar (DECISIONS.md D315).
@@ -253,6 +256,9 @@
 
 ### Fixed
 
+- "TD 12" is the twelfth tutorial, not the twelfth class (AUDIT 232), and files with usual names have a week (AUDIT 231);
+  exam practice is named in the student's language on the path to the exam (AUDIT 233); on a phone the arrows of the
+  weeks' rows are back at their end (AUDIT 234).
 - Every page's spaces, measured at a phone's and a laptop's size and set right: the back button clear of the bar and of
   the title, room between a note and the button under it, fields that show on a white card, titles that stop before the
   header's plant (AUDIT 227).

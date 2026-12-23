@@ -2143,3 +2143,24 @@ fixed: no exam yet is not an error, and the plan is said to be ready once there 
 pages: Today and the Calendar had no main landmark, the Calendar and a post's page no title, and a study method's post
 was named after no course in the browser's tab. Status: fixed: one landmark and one title on every page
 (tests/test_full_check.py, tests/test_community_methods.py).
+
+**231. Files named in usual ways went to no week.** Severity: medium. Found on 2026-12-23 trying the reading of a course
+on made-up ones before the owner's own files: "CM1", the commonest name of a French lecture, "Slides séance 4", "Foglio
+3", "Blatt 2", "HW 5" or a file dropped on Moodle as "2026_CM3_Convexite" were left for the whole course, and with a
+section of lectures beside one of tutorials the course could be planned as all of the first, then all of the second.
+Status: fixed by D316 (tests/test_generality.py, thirteen shapes of course).
+
+**232. Lectures and tutorials were counted together.** Severity: medium. Found the same way: "TD 12" of a course with a
+lecture and a tutorial a week was the twelfth class, in the sixth week, and so was "Lecture 12" of a pasted program; half
+of the semester's files crowded its first half. Where a teacher puts the files on Moodle as the course goes, their days
+hid it (D213). Status: fixed by D316: each kind counts the timetable's classes of its kind (tests/test_generality.py,
+tests/test_topics.py). Three older tests that expected the third class now expect the third lecture.
+
+**233. "Exam practice: Algebra 3" in every language.** Severity: low. Found looking at a French student's course: the
+path to the exam (D297) named exam practice by its id, in English, after its kind. Status: fixed: the kind alone
+(tests/test_exam_path.py).
+
+**234. On a phone, the arrow of a week's row stood over its mark.** Severity: low. Found on the same page: the band that
+widens what a finger can touch (D106) is drawn with the same element as the arrow at the end of a week's row, of the
+diary's weeks and of a session's notes, and took it to the row's upper left corner. Status: fixed
+(tests/test_whole_screen.py). AUDIT 227's measure missed it, as it reads words and not what the style sheet draws.
