@@ -727,6 +727,11 @@ if (plan && document.body.dataset.sun) {
       if (element instanceof HTMLLinkElement) element.href = icon;
       else element.src = icon;
     }
+    // The band behind the phone's clock goes on with the sky under it (D315).
+    for (const meta of document.querySelectorAll("meta[data-live-top]")) {
+      const night = meta.media ? meta.media.includes("dark") : body.iconMode === "dark";
+      meta.setAttribute("content", now.top[night ? 1 : 0]);
+    }
   }, 5 * 60 * 1000);
 }
 
@@ -937,31 +942,6 @@ document.querySelectorAll("[data-hold]").forEach((button) => {
     if (event.key === " " || event.key === "Enter") stop();
   });
 });
-
-// D250: the phone's status bar in the colour of the top bar under it, so that the app reads as
-// the whole screen (the owner, 2026-12-11: "why does it not take the whole screen?"); the page
-// said one grey (#f2f2f7) for every theme. The bar's colour over the page's, drawn once on a
-// canvas, gives one opaque colour every browser reads; a change of light or dark draws it again.
-function matchStatusBar() {
-  const bar = document.querySelector(".topbar");
-  const metas = document.querySelectorAll('meta[name="theme-color"]');
-  if (!bar || !metas.length) return;
-  const paint = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  if (!paint) return;
-  paint.canvas.width = paint.canvas.height = 1;
-  const clear = (colour) => !colour || colour === "transparent" || /^rgba\(.*,\s*0\)$/.test(colour);
-  const under = [document.body, document.documentElement]
-    .map((node) => getComputedStyle(node).backgroundColor)
-    .find((colour) => !clear(colour));
-  paint.fillStyle = under || "white";
-  paint.fillRect(0, 0, 1, 1);
-  paint.fillStyle = getComputedStyle(bar).backgroundColor;
-  paint.fillRect(0, 0, 1, 1);
-  const [r, g, b] = paint.getImageData(0, 0, 1, 1).data;
-  metas.forEach((meta) => meta.setAttribute("content", `rgb(${r}, ${g}, ${b})`));
-}
-matchStatusBar();
-window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => matchStatusBar());
 
 // D251: the sidebar's folds as the student left them, on this device: the place a page is in
 // opens by itself (the server marks it), and a fold opened or closed by hand stays so.

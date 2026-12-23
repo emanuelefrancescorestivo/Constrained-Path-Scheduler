@@ -6,8 +6,8 @@
    partial exam (D61), practised for and kept free around (D183). With the script the
    switch saves itself as it is flipped (data-autosave); without it, its button sends it. #}
 <p class="back"><a href="/p/{{ token }}/courses">{{ _("Courses") }}</a></p>
-<div class="page-title"><h1>{{ _("Tests your timetable doesn't show") }}</h1></div>
-<p class="muted">{{ _("A quiz in class, announced or not, or a midterm the timetable leaves out: tell the plan, and it gets you ready for them.") }}</p>
+<div class="page-title"><h1>{{ _("Tests your timetable doesn't show") }}</h1>
+<p>{{ _("A quiz in class, announced or not, or a midterm the timetable leaves out: tell the plan, and it gets you ready for them.") }}</p></div>
 {% if error %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
 {% for c in view.courses %}{% set ci = loop.index %}
 <section class="card tests-course" id="t-{{ ci }}" aria-labelledby="t-{{ ci }}-name">

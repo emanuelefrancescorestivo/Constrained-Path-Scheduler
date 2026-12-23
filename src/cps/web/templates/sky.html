@@ -2,6 +2,7 @@
 {% from "_rank.html" import rank_chip %}
 {% from "_decor.html" import decor_shape, decor_icon %}
 {% block title %}{{ _("Your map") }} · {{ APP }}{% endblock %}
+{% block night_top %}{% if universe %} data-top="night"{% endif %}{% endblock %}
 {% block body_class %}{% if universe %} is-immersive{% endif %}{% endblock %}
 {% block head %}{% if universe %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endif %}{% endblock %}
 {% block spark %}{% endblock %}

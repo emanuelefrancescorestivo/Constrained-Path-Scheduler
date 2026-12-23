@@ -714,6 +714,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 seen = str(context.get("tab"))
                 with contextlib.suppress(service.Conflict):
                     service.update_subscription(store, token, lambda current: service.see_tour(current, seen))
+        # What the phone paints behind the clock (D315): the top of the sky the page has, or its theme's.
+        context.setdefault(
+            "tops", sky.tops(context["sun"] if context.get("sky") else None, context.get("palette"))
+        )
         return templates.TemplateResponse(request, name, context, status_code=status)
 
     def base(request: Request) -> str:
@@ -752,6 +756,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 ),
                 "token": token,
                 "theme": "auto",
+                "tops": sky.tops(None),
                 "motion": "full",
                 "courses": [],
             },
@@ -1175,7 +1180,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- the app on a home screen (D33) ----------------------------------------
 
-    def manifest(start: str, look: str, opens: str | None = None) -> Response:
+    def manifest(start: str, look: str, palette: dict[str, str], opens: str | None = None) -> Response:
         """The web app manifest: what a phone needs to install the site as an app.
         A plan's own (`start` its address) opens that plan from the home screen. Its
         icons are the white ones, or the graphite ones for `look` "dark" (D74): the
@@ -1183,7 +1188,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         `opens`, the plan's front door (D102), its `id` staying the plan's address so
         that an app installed before stays the same app."""
         dark = "-dark" if look == "dark" else ""
-        background = "#0e1015" if look == "dark" else "#f2f2f7"
+        # The look's own ground as the app opens, before a page says its top's colour (D315).
+        background = sky.tops(None, palette)[1 if look == "dark" else 0]
         body = {
             "id": start,
             "name": service.APP_NAME,
@@ -1212,7 +1218,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/manifest.webmanifest")
     def site_manifest(look: str = "light") -> Response:
-        return manifest("/", look)
+        return manifest("/", look, dict(service.PALETTE_START))
 
     @app.get("/p/{token}/open")
     def front_door(request: Request, token: str, saved: str = "") -> Response:
@@ -1227,9 +1233,10 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/manifest.webmanifest")
     def plan_manifest(request: Request, token: str, look: str = "light") -> Response:
-        if load(token) is None:
+        subscription = load(token)
+        if subscription is None:
             return missing(request)
-        return manifest(f"/p/{token}", look, f"/p/{token}/open")
+        return manifest(f"/p/{token}", look, service.palette_of(subscription), f"/p/{token}/open")
 
     day_long = {"Cache-Control": "public, max-age=86400"}
 
@@ -1260,8 +1267,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         if subscription is None:
             return Response(status_code=404)
         now = service.look_of(store, subscription, config.clock())
+        sun = sky.step_of(now["daylight"])
+        top = sky.tops(sun, service.palette_of(subscription))
         return Response(
-            json.dumps({"sky": now["sky"], "weekday": now["weekday"], "sun": sky.step_of(now["daylight"])}),
+            json.dumps({"sky": now["sky"], "weekday": now["weekday"], "sun": sun, "top": top}),
             media_type="application/json",
         )
 
@@ -2341,8 +2350,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         service.log_visit(store, token, config.clock())
         if note["unread"]:
-            with contextlib.suppress(service.ServiceError):
-                service.update_subscription(store, token, lambda now: service.mark_note_read(now, key))
+            noted(subscription, lambda current: service.mark_note_read(current, key))
         service.log_event(store, token, "weekly", key)
         return page(request, "weekly_note.html", token=token, note=note, tab="tips")
 

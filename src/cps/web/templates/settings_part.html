@@ -72,7 +72,7 @@
   {% endif %}
   {% set a = added or {} %}
   <details class="card section add-exam"{% if not values.subjects or added %} open{% endif %}>
-    <summary>+ {% if values.drawn %}{{ _("Add another exam") }}{% else %}{{ _("Add an exam that is not in your timetable") }}{% endif %}</summary>
+    <summary class="adds">+ {% if values.drawn %}{{ _("Add another exam") }}{% else %}{{ _("Add an exam that is not in your timetable") }}{% endif %}</summary>
     <form method="post" action="/p/{{ token }}/settings">
       <input type="hidden" name="part" value="add">
       <input type="hidden" name="s0_found" value="">

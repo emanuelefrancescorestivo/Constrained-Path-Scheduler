@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "_why.html" import why with context %}
 {% block title %}{{ _("Review") }} · {{ _("Flashcards") }} · {{ APP }}{% endblock %}
+{# This page's first row ends where the header's sprout would grow (AUDIT 227). #}
+{% block garden %}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('cards.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
 {% block main %}

@@ -166,6 +166,12 @@ class InvalidInput(ServiceError):
     code = "invalid_input"
 
 
+class NothingToPlan(InvalidInput):
+    """No exam and no deadline yet: a plan cannot be made, and nothing is wrong."""
+
+    code = "nothing_to_plan"
+
+
 class MoodleNothing(InvalidInput):
     """A course on Moodle with nothing to read (D214), with what it held by kind (`kinds`), so
     that its sentence is written in the language of whoever reads it later (AUDIT 180)."""
@@ -2415,6 +2421,10 @@ def _refresh(
                 window=options["window"],
                 lectures_as_topics=options["lectures_as_topics"],
             )
+    except NothingToPlan as error:
+        # A student whose exams are not out yet is told by Today what to add, not that something went
+        # wrong (AUDIT 229). With a plan from before, why it stays as it was is still said.
+        return replace(subscription, error=str(error) if subscription.plan is not None else None)
     except ServiceError as error:
         return replace(subscription, error=str(error))
     # A pin behind now has done its work: its session is in the history.
@@ -20136,10 +20146,14 @@ def agenda(subscription: Subscription, week: int, now: datetime | None = None) -
         start: datetime, end: datetime, label: str, kind: str, sid: str | None = None, **extra: Any
     ) -> None:
         start, end = start.astimezone(zone), end.astimezone(zone)
+        # A holiday, a birthday: from midnight to midnight is no hour of a day (AUDIT 228).
+        whole = start.time() == end.time() == time(0, 0) and end > start
         if start.date() in entries:
             entries[start.date()].append(
                 {"start": f"{start:%H:%M}", "end": f"{end:%H:%M}", "label": label, "kind": kind, "id": sid}
+                | {"all_day": whole}
                 | extra
+                | ({"upcoming": False} if whole and kind == "calendar" else {})  # nor a class to miss
             )
 
     exams = {x.exam for x in plan.subjects}
@@ -20263,7 +20277,7 @@ def make_schedule(
     exam.
     """
     if not subjects and not tasks:
-        raise InvalidInput(_("add a subject with an exam, or a task with a deadline"))
+        raise NothingToPlan(_("add a subject with an exam, or a task with a deadline"))
     if weekly_hours is not None and weekly_hours <= 0:
         raise InvalidInput(_("the weekly hours must be positive, or left out for no limit"))
     unknown = [d for d in rest_days if d not in WEEKDAY_NAMES]
