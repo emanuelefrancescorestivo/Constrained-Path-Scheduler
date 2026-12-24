@@ -1,10 +1,12 @@
 {# How a session went, in one tap (D25, D306): each answer is a neuron, lit as much as
    was recalled (`web/firing.py`), its word under it; not done waits below as words.
    `kind` is the form's class: "outcomes" on a card, "mini-outcomes" in a row of Today.
-   `stay` brings the student back to the session's page, where the answer fires. #}
-{% macro outcomes(token, card, kind="outcomes", stay=false) -%}
+   `stay` brings the student back to the session's page, where the answer fires; `next` to
+   the page a session just ended on (D318), where it fires too. #}
+{% macro outcomes(token, card, kind="outcomes", stay=false, next="") -%}
 <form method="post" action="/s/{{ token }}/{{ card.id }}" class="{{ kind }}" data-report{% if card.self_test %} data-recall{% endif %}>
   {% if stay %}<input type="hidden" name="stay" value="1">{% endif %}
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {% for value in (("forgot", "some", "most", "all") if card.self_test else ("struggled", "done")) %}
   <button class="nrn-answer" name="outcome" value="{{ value }}"{% if card.reported == value %} aria-pressed="true"{% endif %}>{{ neuron(value) }}<span>{{ _((recall_words if card.self_test else outcome_words)[value]) }}</span></button>
   {% endfor %}

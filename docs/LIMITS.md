@@ -53,7 +53,7 @@ the same commit.
   slowed Chromium and varied by a third between runs, so no time is claimed. What is below the screen is drawn
   once scrolled near on browsers with `content-visibility` (Chromium, Safari 18); others draw it at once, as before.
 - Today's feed (D278): four activities; a session shown to followers only, when the student said so; a session ended
-  and never saved in the diary stays an activity without effort or progress. Badges and the day's cards are
+  whose page was never saved stays an activity without effort, progress or the words of its aim (D318). Badges and the day's cards are
   activities since D282, under the same choice: a badge once, when it is announced (one earned while the student
   does not open Today, Progress or a review waits for that page), at most three at once; the day's cards after ten
   answers or once none is left, so a short review left half done is not shown.
@@ -403,11 +403,19 @@ the same commit.
 - Planning from Moodle step by step (D209): the guide's pictures are drawn, not Moodle's own; Moodle's menu
   words are Moodle 4.5's in the app's language. The demo's made-up Moodle leads nowhere when its links are
   opened. Checked in Chromium only, at 1280 px and phone size, light and dark.
+- A finished session (D318) is in the diary from the tap on Finish: from 5 minutes, and up to four hours to be shown to
+  followers on its own, both choices. A timer left on is kept at its length until its student changes the minutes.
+  Without a network Finish waits: the clock goes on until it goes through. An effort not said is in no average and
+  adds no study load. Checked in Chromium only, at phone size and 1280 px, light and dark.
 - Sounds to focus (D207, D210): since D210 every sound but binaural is a recording under CC0 (Freesound, the
-  Internet Archive), chosen by its kind, downloads and steadiest minute, not by ear, here; 7.9 MB in all, each
+  Internet Archive), chosen by its kind, downloads and steadiest minute, not by ear, here; 8.9 MB in all, each
   fetched only when played. D207's sounds made by the browser play instead before a first fetch offline.
   Whether any sound helps focus was not measured, and the page claims nothing. Their loudness was matched
   in Chromium only (LUFS, then at the output); not tried on a phone's speaker nor in Safari.
+- The sounds on an iPhone or an iPad (D319): not tried on one. That an `<audio>` element is heard with the ring
+  switch on silent and goes on with the screen dark is WebKit's bug reports' word (237322, 276016, 198277, 173332,
+  read on 2026-12-24). The file starts again every twenty minutes (binaural ten), which may be heard; it takes 9 to
+  23 MB of memory; the volume is the phone's. A sound first asked for offline is made live, and stops with the screen.
 - The blocking extension (D198) is not published; its content script runs on the demo and localhost only until
   the owner adds the hosted domain. Checked by loading it in Chromium; Firefox and Safari not tried. Phones need
   native apps (Apple's Screen Time API, Android's usage access): the owner's decision.

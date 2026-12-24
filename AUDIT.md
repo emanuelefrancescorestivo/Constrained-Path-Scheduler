@@ -2170,3 +2170,23 @@ the right side, the tiles of numbers had no edge, white on a white page, and mor
 a title stood further out than the title. In Italian and French "Classes", the students of a course, read as lectures, and
 four Italian sentences said "AI" where the rest say "IA", one of them in the terms. Status: fixed; the words are held by
 tests/test_i18n.py and tests/test_owner_dashboard.py, the layout was checked in Chromium at 393 and 1280 px.
+
+**236. A session ended with Finish was lost if its page was closed.** Severity: high. Found on 2026-12-24 reading Focus
+before its next look, then shown by a script: fifty minutes timed, Finish, the app closed; the diary had nothing, the day
+had no minutes towards the streak, and starting another session threw the first away. The page asked for effort and
+progress before it would save. Beside it: Finish was sent to the server only after Spark's two seconds and a half, so a
+phone locked at that moment left the timer running; for whoever shares sessions on their own (D278) the end had lost the
+streak's new day and the record, counted against the session itself, the day's minutes were counted twice on Show off,
+and an effort not said yet weighed as a zero in the averages; and a look to unlock (D206) was promised by a session
+without the page's check, which does not count towards it. Status: fixed by D318 (tests/test_focus_saved.py).
+
+**237. On an iPhone the sounds to focus were silent with the ring switch off, and stopped with the screen.** Severity:
+medium. Found the same day, reading how the sounds are played against WebKit's bug reports (237322, 276016): both hold for
+everything a page plays with Web Audio, which the sounds were. Status: fixed by D319 as far as can be told without an
+iPhone (tests/test_focus_sound.py); to be tried on one.
+
+**238. An activity shown on its own carried its student's words.** Severity: medium. Found writing D318: the question
+asked once says that followers see "the course, the time, how focused you were", and the privacy page that what a student
+meant to finish is shown to them alone, while the activity posted at the end of a session (D278) showed its aim as soon as
+it had steps, and "Study like this" copied both. Status: fixed: others read them only once the diary's page is saved for
+them, and the privacy page says what is kept and who sees it (tests/test_focus_saved.py).

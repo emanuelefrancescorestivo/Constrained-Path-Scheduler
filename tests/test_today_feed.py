@@ -1,14 +1,14 @@
 """
 Today's feed, as on Strava (DECISIONS.md D278). The owner's pitch: "the community section in Today should
 become a feed of what people did, like Strava". What must hold: a session ends and nothing is shown to
-anyone until the student says once whom (followers or only them); with followers, the session just ended
-and each one after is an activity in their followers' feed, without effort or progress until the diary
-says them; saving the diary completes the same activity, its reactions kept; Today shows who studies now,
-the activities with their reactions, and, while the people followed have shown little, people of the
-student's university to follow; a post shown to followers reaches no one else. D282 (the owner: "badges in
-the feed"): under the same choice, a badge earned is an activity once, drawn in each reader's language, and
-the day's flashcards are one, made after ten answers or when none is left and renewed after, never made
-again once the student deleted it.
+anyone until the student says once whom (followers or only them); it is in their own diary meanwhile
+(D318); with followers, the session just ended and each one after is an activity in their followers' feed,
+without effort or progress until the diary says them; saving the diary completes the same activity, its
+reactions kept; Today shows who studies now, the activities with their reactions, and, while the people
+followed have shown little, people of the student's university to follow; a post shown to followers reaches
+no one else. D282 (the owner: "badges in the feed"): under the same choice, a badge earned is an activity
+once, drawn in each reader's language, and the day's flashcards are one, made after ten answers or when none
+is left and renewed after, never made again once the student deleted it.
 """
 
 from __future__ import annotations
@@ -68,12 +68,14 @@ def test_a_finished_session_is_an_activity_once_the_student_said_so(tmp_path):
         )
         clock[0] = NOW + timedelta(minutes=30)
         web.post(f"/p/{sam.token}/focus/finish")
-        assert _sessions(tmp_path, sam.token) == []  # not asked yet: nothing shown to anyone
+        (kept,) = _sessions(tmp_path, sam.token)
+        assert kept.visibility == "me"  # not asked yet: nothing shown to anyone
         log = unescape(web.get(f"/p/{sam.token}/log").text)
         assert "Show your sessions, badges and flashcards to your followers, as on Strava?" in log
         web.post(f"/p/{sam.token}/share-sessions", data={"share": "followers"})
         (auto,) = _sessions(tmp_path, sam.token)
-        assert auto.visibility == "followers" and auto.data["auto"] and auto.data["minutes"] == 25
+        assert auto.id == kept.id and auto.visibility == "followers"
+        assert auto.data["auto"] and auto.data["minutes"] == 25
         assert auto.data["effort"] == 0 and auto.data["progress"] == 0  # not guessed
         assert "Show your sessions, badges and flashcards" not in unescape(
             web.get(f"/p/{sam.token}/log").text
@@ -121,7 +123,9 @@ def test_only_me_keeps_a_finished_session_off_every_feed(tmp_path):
         clock[0] = NOW + timedelta(minutes=30)
         web.post(f"/p/{sam.token}/focus/finish")
         web.post(f"/p/{sam.token}/share-sessions", data={"share": "me"})
-        assert _sessions(tmp_path, sam.token) == []
+        (kept,) = _sessions(tmp_path, sam.token)
+        assert kept.visibility == "me"  # in the diary alone (D318)
+        assert not social.may_see(Store(tmp_path), _plan(tmp_path, "lea_m").token, kept)
         assert web.post(f"/p/{sam.token}/share-sessions", data={"share": "everyone"}).status_code == 400
     assert service.auto_share(service.load_subscription(tmp_path, sam.token)) == "me"
 

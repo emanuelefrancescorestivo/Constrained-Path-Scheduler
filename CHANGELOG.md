@@ -128,6 +128,8 @@
 
 ### Changed
 
+- The end of a session asks and owes nothing: effort and progress can be left unsaid, a self-test asks there how much came
+  back and its answer fires, and "Don't keep this session" takes it all back (DECISIONS.md D318).
 - A course's files go to their own class however its teacher names them ("CM1", "Slides séance 4", "Foglio 3", "HW 5"):
   tutorials count the timetable's tutorials and labs its labs, chapters keep their order beside them, and a topic whose
   file is only numbered says what it is about (DECISIONS.md D316).
@@ -258,6 +260,11 @@
 
 ### Fixed
 
+- Finish is enough: a session timed with Focus is in the diary from the tap, its page saved or not, and another session
+  no longer takes its place (DECISIONS.md D318, AUDIT 236).
+- On an iPhone the sounds to focus are played as music is, so that the ring switch on silent and a dark screen leave them
+  alone (DECISIONS.md D319, AUDIT 237); not yet tried on an iPhone.
+- What a student meant to finish, and its steps, no longer show to followers in an activity posted on its own (AUDIT 238).
 - The owner's pages fit a phone, their tables within the screen and each number on its tile (AUDIT 235).
 - "TD 12" is the twelfth tutorial, not the twelfth class (AUDIT 232), and files with usual names have a week (AUDIT 231);
   exam practice is named in the student's language on the path to the exam (AUDIT 233); on a phone the arrows of the

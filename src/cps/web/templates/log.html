@@ -2,6 +2,9 @@
 {% block title %}{{ _("Log a session") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('log.js') }}"></script>{% endblock %}
 {% block main %}
+{# D318 (AUDIT 236): Finish has already kept the session; this page only adds to it. A session too
+   short to be kept on its own, or written by hand, waits for Save, as before. #}
+{% set kept = draft.post %}
 {% if first or done %}
 {# The first session of a first run (D107): its summary before the diary's
    questions, as Strava shows a saved activity. Since D177 every timed session ends
@@ -12,6 +15,7 @@
   <div class="run-hero">{{ mascot("cheer", uid="done") }}</div>
   <h1 class="run-big">{% if first %}{{ _("First session done!") }}{% else %}{{ _("Session complete!") }}{% endif %}</h1>
   {% if done and not first and (done.goal or done.whole) %}<p class="run-cheer">{% if done.goal %}{{ _("You reached your length: {time}.", time=done.goal) }}{% else %}{{ _("You stayed with it the whole time.") }}{% endif %}</p>{% endif %}
+  {% if kept %}<p class="run-kept">{{ lucide("circle-check") }}{{ _("In your diary") }}</p>{% endif %}
   <div class="run-stats">
     <p><b>{{ draft.minutes }}</b><small>{{ _n("minute", "minutes", draft.minutes | int) }}</small></p>
     {% if first %}<p><b>{{ _("Day 1") }}</b><small>{{ _("of your streak") }}</small></p>
@@ -28,9 +32,19 @@
   {% if done and done.learned %}{% set l = done.learned %}
   <p class="run-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled today") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}{% from "_rank.html" import rank_chip %}<span>{{ rank_chip(l.rank) }}</span>{% endif %}</p>
   {% endif %}
+  {# D318: a self-test of the plan: Finish does not say how much came back, the student does, here,
+     in one tap; the answer fires as on the session's own page (D306) and brings its points. #}
+  {% if done and done.test %}{% set c = done.test %}{% from "_outcomes.html" import outcomes, fired %}{% from "_banked.html" import banked %}
+  <section class="run-test" id="report">
+    {% if not c.reported %}
+    <div class="night"><p class="nrn-ask">{{ _("How much could you recall, without your notes?") }}</p>{{ outcomes(token, c, next="/p/" ~ token ~ "/log") }}</div>
+    <p class="hint">{{ _("Your answer tells the plan when to bring it back, and gives the session its {n} points.", n=done.worth) }}</p>
+    {% elif c.memory %}{{ fired(c.memory, c, just) }}{{ banked(c.memory, c) }}{% endif %}
+  </section>
+  {% endif %}
   {% if done and done.points and not first %}<p class="hint">{{ _("Share what you did: once a classmate vouches for it, {n} more.", n=done.proof) }}</p>{% endif %}
-  {# D206: what saving this session unlocks for the focus page. #}
-  {% if done and done.unlocks %}<p class="run-unlocks"><a href="/p/{{ token }}/rewards">{{ lucide("gift") }}{{ _("Saving this session unlocks: {names}", names=done.unlocks | join(", ")) }}</a></p>{% endif %}
+  {# D206: what this session unlocks for the focus page. #}
+  {% if done and done.unlocks %}<p class="run-unlocks"><a href="/p/{{ token }}/rewards">{{ lucide("gift") }}{{ _("This session unlocks: {names}", names=done.unlocks | join(", ")) }}</a></p>{% endif %}
   {# D252 and D272: one thing to share, as wide as the page: Show off, opening on the day's recap
      (the owner: "why so small the day's recap and showoff, and why 2 different features??"). #}
   {% if done and not first %}<p class="run-show"><a class="btn btn-tinted btn-block btn-lg" href="/p/{{ token }}/show#day">{{ lucide("sparkles") }}{{ _("Show off your day") }}</a></p>{% endif %}
@@ -47,7 +61,7 @@
   </form>
   {% endif %}
   {% if lock and lock.link %}<p class="lock-toggle"><a href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Turn your phone's Focus off") }}</a></p>{% endif %}
-  <p class="muted">{{ _("Two taps say how it went, then save it.") }}</p>
+  <p class="muted">{% if kept %}{{ _("Two taps say how it went, if you like.") }}{% if done and done.long %} {{ _("It was long: if the timer was left on, change the minutes.") }}{% endif %}{% else %}{{ _("Two taps say how it went, then save it.") }}{% endif %}</p>
 </div>
 {% endif %}
 <div class="page-title">
@@ -65,8 +79,10 @@
 {% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 <form method="post" action="/p/{{ token }}/log" enctype="multipart/form-data" class="log-form with-photos" id="log-form">
-  {# D158: a session of the plan, shared from the calendar to prove it. #}
+  {# D158: a session of the plan, shared from the calendar to prove it. D318: one done without the
+     timer says so, for the one just timed may still be open to its answers. #}
   {% if draft.sid %}<input type="hidden" name="sid" value="{{ draft.sid }}">{% endif %}
+  {% if by_hand %}<input type="hidden" name="new" value="1">{% endif %}
   {% if draft.day %}<p class="notice" role="note">{{ _("Say or show what you did, and share it with your followers or everyone: once a classmate vouches for it, this session earns {n} more points.", n=proof_points) }}</p>{% endif %}
   <div class="card">
     <label for="log-course">{{ _("Course") }}</label>
@@ -93,7 +109,7 @@
   <fieldset class="card section">
     <legend>{{ _("Perceived effort") }}</legend>
     <div class="scale" role="radiogroup" aria-label="{{ _('Perceived effort, 1 to 10') }}">
-      {% for n in range(1, 11) %}<label class="pill"><input type="radio" name="effort" value="{{ n }}" required{% if (draft.effort | string) == (n | string) %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}
+      {% for n in range(1, 11) %}<label class="pill"><input type="radio" name="effort" value="{{ n }}"{% if not kept %} required{% endif %}{% if (draft.effort | string) == (n | string) %} checked{% endif %}><span>{{ n }}</span></label>{% endfor %}
     </div>
     <p class="scale-ends"><span>{{ _("very easy") }}</span><span>{{ _("all out") }}</span></p>
   </fieldset>
@@ -101,7 +117,7 @@
   <fieldset class="card section">
     <legend>{{ _("Progress") }}</legend>
     <div class="pills" role="radiogroup" aria-label="{{ _('How far you got') }}">
-      {% for n, word in ((1, "stuck"), (2, "a little"), (3, "steady"), (4, "good"), (5, "a breakthrough")) %}<label class="pill"><input type="radio" name="progress" value="{{ n }}" required{% if (draft.progress | string) == (n | string) %} checked{% endif %}><span>{{ _(word) }}</span></label>{% endfor %}
+      {% for n, word in ((1, "stuck"), (2, "a little"), (3, "steady"), (4, "good"), (5, "a breakthrough")) %}<label class="pill"><input type="radio" name="progress" value="{{ n }}"{% if not kept %} required{% endif %}{% if (draft.progress | string) == (n | string) %} checked{% endif %}><span>{{ _(word) }}</span></label>{% endfor %}
     </div>
   </fieldset>
 
@@ -129,5 +145,6 @@
   </fieldset>
   <div class="sticky-actions"><button type="submit" class="btn btn-primary btn-block">{{ _("Save") }}</button></div>
 </form>
+{% if kept and not error %}<form method="post" action="/p/{{ token }}/focus/cancel" class="log-drop"><input type="hidden" name="post" value="{{ kept }}"><button type="submit" class="btn btn-sm btn-plain">{{ _("Don't keep this session") }}</button></form>{% endif %}
 {% if courses %}<datalist id="qa-courses">{% for c in courses %}<option value="{{ c }}">{% endfor %}</datalist>{% endif %}
 {% endblock %}

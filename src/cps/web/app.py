@@ -130,6 +130,12 @@ MAP_HEADERS = {
     ),
 }
 
+# A running focus session (D319): on an iPhone its sounds are files the page draws in its own memory
+# and plays with an <audio> element; everywhere else no page plays any media.
+FOCUS_HEADERS = {
+    "Content-Security-Policy": SECURITY_HEADERS["Content-Security-Policy"] + "; media-src blob:",
+}
+
 OUTCOME_WORDS = {
     "done": "Done",
     "skipped": "Skipped",
@@ -2235,7 +2241,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_visit(store, token, config.clock())
         running = subscription.options.get("focus") or {}
         focus_now = service.focus_view(subscription, config.clock())
-        return page(
+        answer = page(
             request,
             "focus.html",
             token=token,
@@ -2279,6 +2285,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             else None,
             tab="focus",
         )
+        if running:
+            answer.headers.update(FOCUS_HEADERS)
+        return answer
 
     @app.get("/p/{token}/tips", response_class=HTMLResponse)
     def tips(request: Request, token: str, topic: str = "") -> HTMLResponse:
@@ -2397,8 +2406,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             if pick and pick != "plan":
                 sid = None  # another course than the plan's session is a session of its own
                 course = str(form.get("course_other") or "") if pick == "__other__" else pick
+            # D318: a session that ended and was not kept (one from before Finish kept them) is kept now.
             return service.start_focus(
-                current,
+                service.keep_finished_session(store, current, config.clock()),
                 course,
                 sid=sid,
                 goal=goal,
@@ -2571,24 +2581,28 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/focus/finish")
     async def focus_finish(request: Request, token: str) -> Response:
+        """D318: the session ends and is in the diary, before anything is asked about it; an activity
+        for the student's followers too, when they said so once (D278)."""
+        subscription = load(token)
+        options = subscription.options if subscription is not None else {}
+        if options.get("focus_draft") and not options.get("focus"):
+            # Asked twice, by a second tap or on another device: it ended already, its page is there.
+            return RedirectResponse(f"/p/{token}/log", 303)
+        now = config.clock()
         done = await focus_change(
             request,
             token,
-            lambda current, form: service.finish_focus(current, now=config.clock()),
+            lambda current, form: service.keep_finished_session(
+                store, service.finish_focus(current, now=now), now
+            ),
             "focus done",
         )
-        if isinstance(done, Response):
-            return done
-        # D278: the session as an activity for the student's followers, when they said so once.
-        service.update_subscription(
-            store, token, lambda current: service.post_finished_session(store, current, config.clock())
-        )
-        return RedirectResponse(f"/p/{token}/log", 303)
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log", 303)
 
     @app.post("/p/{token}/share-sessions")
     async def share_sessions(request: Request, token: str) -> Response:
-        """D278: whom finished sessions are shown to on their own, asked once; "followers" posts the
-        session just ended at once."""
+        """D278: whom finished sessions are shown to on their own, asked once; "followers" shows them
+        the session just ended at once."""
         if load(token) is None:
             return missing(request)
         form = await request.form(max_files=0, max_fields=3)
@@ -2597,9 +2611,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.update_subscription(
                 store,
                 token,
-                lambda current: service.post_finished_session(
-                    store, service.set_auto_share(current, choice), config.clock()
-                ),
+                lambda current: service.share_finished_session(store, current, choice, config.clock()),
             )
         except service.ServiceError as error:
             return refused(request, token, error)
@@ -2682,9 +2694,16 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/focus/cancel")
     async def focus_cancel(request: Request, token: str) -> Response:
-        done = await focus_change(
-            request, token, lambda current, form: service.cancel_focus(current), "focus off"
-        )
+        """The session running stopped without saving; or, named by its entry in the diary, the one
+        just ended not kept (D318), whatever runs since."""
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            ended = str(form.get("post") or "")[:32]
+            if ended:
+                return service.discard_finished_session(store, current, ended, config.clock())
+            return service.cancel_focus(current)
+
+        done = await focus_change(request, token, change, "focus off")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
 
     @app.post("/p/{token}/focus/lock")
@@ -2725,26 +2744,35 @@ def create_app(config: Config | None = None) -> FastAPI:
         return Response(status_code=204)
 
     @app.get("/p/{token}/log", response_class=HTMLResponse)
-    def log_form(request: Request, token: str, sid: str = "") -> HTMLResponse:
-        """The diary's form: the session just timed, or (D158) a session of the plan,
-        shared from the calendar to prove it."""
+    def log_form(request: Request, token: str, sid: str = "", new: int = 0) -> HTMLResponse:
+        """The diary's form: the session just timed, already kept (D318); or a session of the
+        plan (D158), shared from the calendar to prove it; or, with `new`, one done without
+        the timer."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
+        draft = service.log_draft(subscription, config.clock(), sid=sid[:32], new=bool(new))
+        timed = bool(draft["timed"])
         return page(
             request,
             "log.html",
             token=token,
-            draft=service.log_draft(subscription, config.clock(), sid=sid[:32]),
+            draft=draft,
+            by_hand=bool(new),
             proof_points=service.POINTS_PROOF,
-            lock=service.lock_view(subscription, service.device_of(request.headers.get("user-agent", ""))),
+            lock=service.lock_view(subscription, service.device_of(request.headers.get("user-agent", "")))
+            if timed
+            else None,
             # The session's opening question, answered now (D128).
-            question=service.opener_view(store, subscription, service.log_draft(subscription).get("opener")),
+            question=service.opener_view(store, subscription, draft.get("opener")),
             profile=service.profile_of(store, token),
-            share=service.share_default(subscription),
+            share=service.session_shown_to(store, subscription)
+            if timed
+            else service.share_default(subscription),
             first=service.first_session(store, subscription),
             # D177: every timed session ends celebrated, as a lesson does in Duolingo.
-            done=service.session_done_view(store, subscription, config.clock()),
+            done=service.session_done_view(store, subscription, config.clock()) if timed else None,
+            just="fired" in request.query_params,  # D318: the self-test just answered on this page
             auto_share=service.auto_share(subscription),  # D278: asked once, None until then
             tab="focus",
         )
@@ -2786,7 +2814,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.update_subscription(store, token, change)
         except service.ServiceError as error:
             draft = {
-                **service.log_draft(subscription, config.clock(), sid=fields.get("sid", "")[:32]),
+                **service.log_draft(
+                    subscription, config.clock(), sid=fields.get("sid", "")[:32], new=bool(fields.get("new"))
+                ),
                 **fields,
             }
             return page(
@@ -2795,6 +2825,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 400,
                 token=token,
                 draft=draft,
+                by_hand=bool(fields.get("new")),
                 proof_points=service.POINTS_PROOF,
                 question=service.opener_view(store, subscription, draft.get("opener")),
                 profile=service.profile_of(store, token),
@@ -2814,6 +2845,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         if load(token) is None:
             return missing(request)
         service.delete_post(store, token, post_id)
+        service.update_subscription(
+            store, token, lambda current: service.forget_finished_session(current, post_id)
+        )
         return RedirectResponse(f"/p/{token}/progress?saved=deleted#diary", 303)
 
     @app.post("/p/{token}/posts/{post_id}/visibility")
@@ -8021,6 +8055,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "report", outcome)
         if form.get("stay"):  # answered on the session's page: what it did shows there (D306)
             return RedirectResponse(f"/s/{token}/{quote(sid, safe='')}?fired=1#report", 303)
+        if back(form, token, "") == f"/p/{token}/log":  # or on the page a session ends on (D318)
+            return RedirectResponse(f"/p/{token}/log?fired=1", 303)
         return RedirectResponse(f"/p/{token}?reported={outcome}", 303)
 
     @app.get("/p/{token}/delete", response_class=HTMLResponse)

@@ -191,6 +191,7 @@ const FR = {
   "Connections": "Connexions",
   "Go on with {n} exams": "Continuer avec {n} examens",
   "Go on with one exam": "Continuer avec un examen",
+  "No connection: the session is still running. Tap Finish again once you are online.": "Pas de connexion : la séance continue. Touche encore Terminer quand tu es de nouveau en ligne.",
 };
 
 
@@ -383,6 +384,7 @@ const IT = {
   "Connections": "Collegamenti",
   "Go on with {n} exams": "Avanti con {n} esami",
   "Go on with one exam": "Avanti con un esame",
+  "No connection: the session is still running. Tap Finish again once you are online.": "Senza connessione: la sessione va avanti. Tocca di nuovo Fine quando torni online.",
 };
 
 
@@ -567,6 +569,7 @@ const ES = {
   "Connections": "Conexiones",
   "Go on with {n} exams": "Seguir con {n} exámenes",
   "Go on with one exam": "Seguir con un examen",
+  "No connection: the session is still running. Tap Finish again once you are online.": "Sin conexión: la sesión sigue. Toca Terminar otra vez cuando vuelvas a estar en línea.",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

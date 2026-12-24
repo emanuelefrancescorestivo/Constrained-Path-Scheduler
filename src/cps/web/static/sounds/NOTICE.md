@@ -1,7 +1,8 @@
 # The focus page's sounds
 
 Recordings in the public domain, cut into loops and brought to one loudness by
-`benchmarks/focus_sounds.py` (DECISIONS.md D210). Nothing else of them is changed.
+`benchmarks/focus_sounds.py` (DECISIONS.md D210), their speed changed by less than 0.02 % so
+that a loop is a whole number of MP3 frames (D319). Nothing else of them is changed.
 
 ## nature.mp3
 

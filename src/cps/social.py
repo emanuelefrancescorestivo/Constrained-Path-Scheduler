@@ -292,14 +292,14 @@ def create_post(
         # What was done, said so a student of another subject would follow it: the
         # owner's notebook asks for it as part of logging, not as a second post.
         clean["simple"] = _text(data.get("simple", ""), "simple")
-        # D278: a session posted on its own when the timer ends says no effort or progress until
-        # the diary does (0, not shown); a guess would put words in the student's mouth.
+        # D278, D318: a session kept on its own when the timer ends (`auto`) says no effort or
+        # progress until its student does (0, not shown), and its page saved with neither
+        # (`kept`) leaves them unsaid; a guess would put words in the student's mouth.
         auto = bool(data.get("auto"))
-        clean["effort"] = (
-            0 if auto and not data.get("effort") else _scale(data.get("effort"), 1, 10, _("Effort"))
-        )
+        owed = not (auto or data.get("kept"))
+        clean["effort"] = _scale(data.get("effort"), 1, 10, _("Effort")) if owed or data.get("effort") else 0
         clean["progress"] = (
-            0 if auto and not data.get("progress") else _scale(data.get("progress"), 1, 5, _("Progress"))
+            _scale(data.get("progress"), 1, 5, _("Progress")) if owed or data.get("progress") else 0
         )
         if auto:
             clean["auto"] = True
@@ -528,12 +528,12 @@ def _tutor_answer(given: object) -> dict | None:
 
 def carry_over(store: Store, token: str, old_id: str, new_id: str) -> bool:
     """D278: what an activity posted on its own received (kudos and reactions, comments, checks,
-    reports) moved to the full post the diary made of it, and the first post gone. False when the
-    first is not the student's own."""
+    reports, and the link it was sent with, D233) moved to the full post the diary made of it, and
+    the first post gone. False when the first is not the student's own."""
     with store.connection() as db:
         if db.execute("SELECT 1 FROM posts WHERE id = ? AND token = ?", (old_id, token)).fetchone() is None:
             return False
-        for table in ("kudos", "comments", "checks"):
+        for table in ("kudos", "comments", "checks", "shared_cards"):
             db.execute(f"UPDATE {table} SET post = ? WHERE post = ?", (new_id, old_id))
         db.execute("UPDATE reports SET target = ? WHERE target = ?", (new_id, old_id))
     return delete_post(store, token, old_id)
@@ -558,7 +558,8 @@ def posts_of(store: Store, token: str, kind: str | None = None, limit: int = 200
 
 
 def delete_post(store: Store, token: str, post_id: str) -> bool:
-    """Delete one's own post, with what others left on it and its photos."""
+    """Delete one's own post, with what others left on it, its photos and the link it was sent
+    with (D318: a session taken back is taken back from there too)."""
     post = get_post(store, post_id)
     if post is None or post.token != token:
         return False
@@ -569,6 +570,7 @@ def delete_post(store: Store, token: str, post_id: str) -> bool:
         db.execute("DELETE FROM checks WHERE post = ?", (post_id,))
         db.execute("DELETE FROM reports WHERE target = ?", (post_id,))
         db.execute("DELETE FROM photos WHERE post = ?", (post_id,))
+        db.execute("DELETE FROM shared_cards WHERE post = ?", (post_id,))
         db.execute("DELETE FROM posts WHERE id = ?", (post_id,))
     for name in [*post.data.get("photos", []), *(f["name"] for f in post.data.get("pdfs", []))]:
         (store.photos / name).unlink(missing_ok=True)

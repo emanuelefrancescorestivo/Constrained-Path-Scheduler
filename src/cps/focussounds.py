@@ -14,6 +14,10 @@ Rejected: recordings under a licence that asks for credit or forbids changes (CC
 Pixabay's): CC0 asks nothing, so the files can be cut, mixed and shipped with the app without a
 condition to keep. Recordings longer than the loops: a minute or more of an ambience does not
 show its seam, and each file stays under about a megabyte, fetched only when its sound is played.
+
+D319: an iPhone plays a sound with its screen off only as one file that goes on by itself, so there
+the page puts the loop's MP3 frames one turn after another into a file of twenty minutes
+(`sound.js`). For that a loop is a whole number of frames, and each frame is whole in itself.
 """
 
 from __future__ import annotations
@@ -21,6 +25,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 PAD = 0.25  # seconds of the loop's other end kept on each side of it in the file
+RATE = 44_100  # samples a second
+FRAME = 1152  # samples in an MP3 frame
 
 
 @dataclass(frozen=True)
@@ -36,13 +42,19 @@ class Source:
     fade: float  # the crossfade at the loop's seam; 0 for a piece that ends and starts again
     rest: float = 0.0  # seconds of silence after a piece that ends
     mono: bool = False
-    level: float = -24.0  # LUFS: every sound alike, but a fire's crackles, held lower than its peaks ask
+    # LUFS: every sound alike, but a fire's crackles, held lower than its peaks ask. As loud as a
+    # phone's own volume needs (D319); where the page sets the volume, `sound.js` brings it down.
+    level: float = -20.0
+
+    @property
+    def frames(self) -> int:
+        """The loop's length in the file, its rest included, in whole MP3 frames (D319)."""
+        return round((self.length + self.rest) * RATE / FRAME)
 
     @property
     def loop(self) -> float:
-        """The loop's length in the file, its rest included: the page loops from `PAD` to
-        `PAD + loop`."""
-        return round(self.length + self.rest, 3)
+        """The same in seconds: the page loops from `PAD` to `PAD + loop`."""
+        return round(self.frames * FRAME / RATE, 6)
 
 
 CC0 = "CC0 1.0 Universal (public domain)"
@@ -144,7 +156,7 @@ SOURCES: tuple[Source, ...] = (
         start=40,
         length=70,
         fade=5,
-        level=-27,
+        level=-23,
     ),
 )
 RECORDED = {s.key: s for s in SOURCES}

@@ -249,7 +249,7 @@
     {% for p in wk.posts %}{% include "_post.html" %}{% endfor %}
   </details>
   {% else %}{% if not diary.weeks %}
-  <div class="card empty"><b>{{ _("Nothing logged yet") }}</b>{{ _("Time a session, then say how it went: it lands here, with your notes and photos.") }}</div>
+  <div class="card empty"><b>{{ _("Nothing logged yet") }}</b>{{ _("Time a session and it lands here; say how it went, with notes and photos, if you like.") }}</div>
   {% endif %}{% endfor %}
   {% set earlier = diary.weeks | rejectattr("open") | list %}
   {% if earlier %}
