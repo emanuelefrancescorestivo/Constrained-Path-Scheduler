@@ -11696,7 +11696,8 @@ since D97, and Progress, with its four tabs (D280), a page under it. Shown as so
   exam is, the level and the league; then Map, Rewards, Badges and Flashcards, a tile each; studying together, the memory
   ranks, the records, how the exams went. What else Progress held is one tap further, under "More detail".
 - *Activities is the other tab*: the diary (D16, D100), which was in a fold at the foot of Progress. Newest first, each week
-  with its sum, a dozen at a time, one course or all of them in a tap.
+  with its sum, a dozen at a time, one course or all of them in a tap. Each of the two is asked for ahead from the other, as
+  the bar's places are (D325), so the tap shows it from the phone's copy.
 - *Settings is the gear at the top*, in the same place on both, the arrow to share beside it. What the plan is linked to
   (Connections, the phone's calendar, Moodle) were rows of You and are now at the foot of Settings.
 - *The rest is where it is used*: the to-do and Focus are on Today and in the bar (D331), the climb (D100) is in Trends, the

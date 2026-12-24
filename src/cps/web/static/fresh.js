@@ -95,11 +95,13 @@ addEventListener("pageshow", (event) => event.persisted && backTo());
 // -- the tabs --------------------------------------------------------------------------
 
 const tabs = [...document.querySelectorAll(".tabbar a, .topbar-courses")]; // and the courses, in the top bar (D331)
+const beside = [...document.querySelectorAll(".you-tabs a:not([aria-current])")]; // You's other page (D332)
 
-for (const tab of tabs) {
+for (const tab of [...tabs, ...beside])
   tab.addEventListener("pointerdown", (event) => {
     if (event.isPrimary && event.button === 0) worker?.controller?.postMessage({ tap: tab.href });
   }, { passive: true });
+for (const tab of tabs) {
   tab.addEventListener("click", (event) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
     for (const other of tabs) other.removeAttribute("aria-current");
@@ -116,7 +118,7 @@ addEventListener("pageshow", (event) => {
 // This one's too, last: the first page of all was shown before there was a worker to keep it.
 function askForThem() {
   if (document.hidden || navigator.connection?.saveData || !tabs.length) return;
-  const all = tabs.map((tab) => tab.href);
+  const all = [...new Set([...beside, ...tabs].map((tab) => tab.href))];
   worker?.controller?.postMessage({ ahead: [...all.filter((href) => href !== address), ...all.filter((href) => href === address)] });
 }
 const rested = () => setTimeout(askForThem, AT_REST);
