@@ -2441,8 +2441,9 @@ to bring it or change it, which keeps the rest.
 **269. What was studied for an exam taken out of the plan stopped counting.** Severity: high. Found on 2026-12-24 by the test
 of D333's change of timetable: the plan's history holds the sessions of its own topics, so when an exam was taken out, or a
 course's topics were cut anew by a timetable, the sessions reported for them left the week's count, the hours and the
-streak. The reports themselves were kept. Status: fixed: those sessions are kept beside the plan and counted once; the
-next semester takes them along with the others. What had left before this does not come back.
+streak. The reports themselves were kept. Status: fixed: what was studied is kept beside the plan and counted once; the
+next semester takes it along with the rest. A session never reported still goes with its exam, which may not have been the
+student's. What had left before this does not come back.
 
 **270. In French, lines that began with ":" or "?".** Severity: low. Found on 2026-12-24 reading the steps on a phone of 360
 points: French puts a space before : ; ? ! and inside « », and the catalogue types it as a plain one, where a line may break.

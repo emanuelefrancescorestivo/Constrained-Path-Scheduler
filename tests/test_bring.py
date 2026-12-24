@@ -307,6 +307,22 @@ def test_what_was_studied_for_an_exam_taken_out_still_counts():
     assert [p["sid"] for p in next_one.options["past"]].count(service.session_id(first)) == 1
 
 
+def test_an_exam_that_was_not_the_student_s_leaves_nothing_behind():
+    """Found in the timetable and taken out some days later: what was planned for it and never
+    studied waits for no word, and its days are not missed ones."""
+    plan = service.start_subscription(tz="Europe/Paris", ics=SEMESTER, now=NOW)
+    first = service.PlanReport.from_dict(plan.plan).sessions[0]
+    later = datetime.fromisoformat(first.end) - timedelta(minutes=1)  # before the next one begins
+    assert service.progress_view(plan, later)["week"]["waiting"] == 1
+    others = [
+        SubjectSpec(s["name"], s["exam"], familiarity=s["familiarity"])
+        for s in plan.subjects
+        if s["name"] != first.subject
+    ]
+    out = service.revise_subscription(plan, subjects=others, now=later)
+    assert service.progress_view(out, later)["week"]["waiting"] == 0 and "apart" not in out.options
+
+
 def test_a_better_timetable_keeps_the_days_the_student_typed_and_the_exams_it_lost():
     plan = service.start_subscription(tz="Europe/Paris", ics=SEMESTER, now=NOW)
     typed = service.revise_subscription(

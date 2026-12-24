@@ -2455,12 +2455,15 @@ def _studied_apart(subscription: Subscription, plan: PlanReport, now: datetime) 
     """What was studied for a topic the plan no longer has: an exam taken out, a course whose weeks
     came with its timetable (D333). The plan's history is of its own topics, so these sessions left
     it, and the streak, the hours and the week's count forgot them (AUDIT 269). They are kept here,
-    beside it, for `progress_sessions`; nothing is planned from them."""
+    beside it, for `progress_sessions`; nothing is planned from them. Only what was studied: a session
+    never reported goes with its exam, which may not have been the student's, and neither waits for a
+    word nor makes a day missed."""
     apart = list(subscription.options.get("apart", ()))
     if subscription.plan is None:
         return apart
     there = {session_id(s) for s in plan.history} | {p["sid"] for p in apart}
-    return apart + [p for p in _sessions_so_far(subscription, now) if p["sid"] not in there]
+    studied = [p for p in _sessions_so_far(subscription, now) if p["report"] in _progress.CONFIRMED]
+    return apart + [p for p in studied if p["sid"] not in there]
 
 
 def _without_quiz_tasks(subscription: Subscription) -> Subscription:
