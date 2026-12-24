@@ -126,7 +126,6 @@ PASSING = tuple(
         r'"now":\{[^}]*\}',
         r"pa\d+-round",
         r"<span data-passing[^>]*>[^<]*</span>",
-        r"/static/v/[0-9a-f]{10}",
         r"dl-now dl-x\d+",
         r'class="path-line" points="[^"]*"',
     )
@@ -136,8 +135,8 @@ FOLLOWING = ("data-reading=", "data-looking=", "data-waiting=")
 
 
 def page_name(text: str) -> str:
-    """What a page says, in sixteen characters: another when it says something else (D325). Not when a
-    release only named its files anew: the phone has the last one's, and takes the next with its worker."""
+    """What a page says, in sixteen characters: another when it says something else (D325), or shows it with
+    another release's files: a phone told that nothing had changed kept the app as it was (AUDIT 258)."""
     for moving in PASSING:
         text = moving.sub("", text)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
@@ -855,7 +854,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         if request.headers.get("x-renew") == name:
             return HTMLResponse(status_code=204, headers={"X-Page": name})
         named = text.replace("<html ", f'<html data-page="{name}" ', 1)
-        return HTMLResponse(named, headers={"X-Page": name})
+        # Of which release: its first answer drops the phone's copies of the last one, all together (sw.js).
+        return HTMLResponse(named, headers={"X-Page": name, "X-Release": version})
 
     def base(request: Request) -> str:
         return (config.base_url or str(request.base_url)).rstrip("/")

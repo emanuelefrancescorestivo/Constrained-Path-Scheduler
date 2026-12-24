@@ -84,7 +84,7 @@ def test_a_screen_has_the_same_name_until_it_says_something_else(web, tmp_path, 
     assert changed.status_code == 200 and changed.headers["x-page"] != today and "Buy paper" in changed.text
 
 
-def test_what_moves_by_itself_or_only_names_a_file_is_no_change():
+def test_what_moves_by_itself_is_no_change_and_a_new_release_is_one():
     page = (
         '<html data-hour="96" lang="en"><meta name="theme-color" content="#f5d2e0"><body data-sky="morning" '
         'data-sun="97"><img src="/icon/week-4-96-auto.svg"><link href="/static/v/0123456789/style.css">'
@@ -94,12 +94,26 @@ def test_what_moves_by_itself_or_only_names_a_file_is_no_change():
     later = page
     for was, now in {
         '"96"': '"100"', "f5d2e0": "fad4d7", "morning": "afternoon", '"97"': '"101"', "4-96": "4-100",
-        "0123456789": "abcdef0123", "dl-x13": "dl-x14", "500": "505", "pa563": "pa999", "12 min": "17 min",
+        "dl-x13": "dl-x14", "500": "505", "pa563": "pa999", "12 min": "17 min",
     }.items():  # fmt: skip
         assert was in later
         later = later.replace(was, now)
     assert web_app.page_name(page) == web_app.page_name(later)
     assert web_app.page_name(page) != web_app.page_name(page.replace("{more}", "a new post"))
+    # AUDIT 258: told that nothing had changed, a phone went on showing the last release's look and scripts.
+    assert web_app.page_name(page) != web_app.page_name(page.replace("0123456789", "abcdef0123"))
+
+
+def test_a_screen_says_which_release_it_is_of(web, tmp_path):
+    sub = _person(tmp_path, "ada")
+    web.get(f"/p/{sub.token}/you")  # its first visit is not kept
+    you = web.get(f"/p/{sub.token}/you")
+    release = you.headers["x-release"]
+    assert f"/static/v/{release}/style.css" in you.text
+    assert f'const VERSION = "v7-{release}";' in web.get("/sw.js").text  # what the worker compares it with
+    # In a phone's words: this screen under another release's name is not this one.
+    before = you.text.replace(release, "0123456789")
+    assert web.get(f"/p/{sub.token}/you", headers={"X-Renew": web_app.page_name(before)}).status_code == 200
 
 
 def test_what_is_shown_once_waits_for_someone_to_see_it(web, tmp_path):

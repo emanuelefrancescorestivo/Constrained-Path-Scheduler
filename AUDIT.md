@@ -2356,3 +2356,14 @@ one of its faint stars on the words under each game. Status: fixed: the button w
 a phone a month of this year says its name alone; the Dipper stays away from those two pages, and the star is past a phone's
 side. `benchmarks/spaces.mjs` takes a size of text and a language (`SIZE=large SPEAK=fr`): 125 pages in each of the four,
 nothing on a phone. Its rule on words over words no longer takes a hat for one.
+
+**258. After an update the phone went on showing the app as it was.** Severity: medium. Found on 2026-12-24 in three pictures
+the owner sent of their iPhone at 16:53, half an hour after a release and an hour and twenty minutes after another: the
+header without its new stars, the calendar's month with its year. Since D325 a phone shows a screen from its own copy and
+asks the server whether it still says the same; the server named a screen by its words and left out the names of its files,
+so a release that changed the look or a script was no change, and the copies, each with the last release's files, stayed
+until the new worker took over, some screens later. An update told to the owner as live was not there when they looked.
+Status: fixed: another release is another name, so the screen opened first is loaded again at once with the new files; the
+first answer of a new release drops all the copies of the last one together, so the other tabs open as they are now, and asks
+for its worker. A focus session that runs is not kept (D325) and so is never loaded again under its sound. Played in
+tests/worker_scenes.mjs and in Chromium, with a server replaced under an open app; not on an iPhone.
