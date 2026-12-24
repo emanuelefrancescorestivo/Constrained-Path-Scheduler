@@ -153,6 +153,25 @@ def web(tmp_path):
         yield client
 
 
+def test_every_sky_a_page_may_wear_is_in_one_file_as_it_was_in_its_own(web):
+    # D325: a page asked for its sky's own sheet, a new one every few minutes, and waited for it.
+    sheet = (Path(sky.__file__).parent / "static" / "skies.css").read_text(encoding="utf-8")
+    assert sheet == sky.sheet(), 'python -c "from cps.web import sky; sky.write()"'
+    named = dict(re.findall(r'^:root\[data-hour="(\d+)"\] \{ (.*) \}$', sheet, re.M))
+    assert [int(step) for step in named] == list(range(0, sky.STEPS, sky.PAINTED))
+    assert {sky.painted(step) for step in range(sky.STEPS)} == {int(step) for step in named}
+    used = re.search(r"^:where\(:root\[data-hour\]\) body\[data-sky\] \{ (.*) \}$", sheet, re.M)[1]
+    dark = re.search(r'^:root\[data-theme="dark"\]\S+ body\[data-sky\] \{ (.*) \}$', sheet, re.M)[1]
+    for step, values in named.items():
+        colours = dict(value.split(":") for value in values.split(";"))
+        own = sky.stylesheet(int(step))
+        for rules, theirs in ((used, "body[data-sky]"), (dark, ':root[data-theme="dark"] body[data-sky]')):
+            worn = re.sub(r"var\((--\w+)\)", lambda m, colours=colours: colours[m[1]], rules)
+            assert f"\n{theirs} {{ {worn} }}\n" in own, step
+        assert f"--top: rgb({colours['--lt']});" in own and f"--top: rgb({colours['--dt']});" in own
+    assert "/sky/" not in web.get("/sw.js").text.split("SHELL_FILES", 1)[1].split("]", 1)[0]
+
+
 def test_the_sky_is_served_as_a_style_sheet_kept_a_day(web):
     answer = web.get("/sky/236.css")
     assert answer.status_code == 200
@@ -171,8 +190,9 @@ def test_an_open_page_asks_where_the_sun_is_now(web):
     look = web.get(f"/look/{token}")
     assert look.status_code == 200 and look.headers["cache-control"] == "no-store"
     # With the colour of the page's top for the phone's own band, in light and in dark (D315).
-    assert look.json() == {"sky": "morning", "weekday": 2, "sun": 104, "top": list(sky.tops(104))}
-    assert '<link rel="stylesheet" href="/sky/104.css" data-sky-sheet>' in page
+    told = {"sky": "morning", "weekday": 2, "sun": 104, "hour": 104, "top": list(sky.tops(104))}
+    assert look.json() == told
+    assert '<html data-page="' in page and ' data-hour="104" lang="en"' in page and "/skies.css" in page
     assert web.get("/look/nothing-here").status_code == 404
 
 

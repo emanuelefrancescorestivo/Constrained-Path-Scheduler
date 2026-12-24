@@ -1,0 +1,4 @@
+/* A review's cards follow one another (D30, D325): the answered one leaves as the next page's comes in. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; types: page; }
+}

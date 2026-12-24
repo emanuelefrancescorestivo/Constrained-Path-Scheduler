@@ -4,6 +4,9 @@
 
 ### Added
 
+- The app's screens show at once: a tap on a tab, or the app opened again, shows what the phone has from earlier that day
+  while the server is asked whether it has changed; the calendar comes with its days, and the app left open overnight
+  no longer starts from yesterday (DECISIONS.md D325, AUDIT 251).
 - A focus session pauses when you want it to, goes on for ten minutes more, and has a rhythm to choose, 25 + 5, 50 + 10 or
   none; a bell rings at the pauses and at the end, and a notification says them when the page is not in front. A pause
   gives one way to rest at a time with what a study found, slow breaths led by the circle among them; before starting you

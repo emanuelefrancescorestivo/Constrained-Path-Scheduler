@@ -77,8 +77,10 @@ def test_an_update_reaches_a_browser_that_came_before_it(web):
         etag = answer.headers["etag"]
         assert web.get(path, headers={"If-None-Match": etag}).status_code == 304, path  # cheap when unchanged
     worker = web.get("/sw.js").text
-    assert 'new Request(url, { cache: "reload" })' in worker  # the install skips the browser's copies
-    assert "respondWith(freshFirst(request))" in worker and "staleWhileRevalidate" not in worker
+    # What the worker keeps is named under this version (D106), so an old copy cannot be taken for it; a
+    # file under its plain name is asked of the server first.
+    assert re.search(r'"/static/v/[0-9a-f]{10}/style\.css"', worker) and '"/static/style.css"' not in worker
+    assert "respondWith(freshFirst(request))" in worker
 
 
 def test_the_service_worker_keeps_only_files_that_exist(web):

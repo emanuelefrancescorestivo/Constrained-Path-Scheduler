@@ -1,5 +1,6 @@
 """
-What a first visit to Today downloads, before and after compression (DECISIONS.md D106).
+What a first visit to Today downloads, before and after compression (DECISIONS.md D106), and how long the
+server takes over the pages a student opens most (D325).
 
 The demo's @alex (cps.showcase, made through `service`) opens Today in the app itself:
 the page, then every file it names (stylesheets, scripts, the two fonts it preloads),
@@ -12,16 +13,18 @@ must ask about again, which is the round trips D106's versioned names remove.
 
     python benchmarks/page_weight.py
 
-A local measure of bytes, not of time: no network, no browser. A browser also
-fetches the calendar's data and an icon or two, which are not counted here.
+No network, no browser: bytes, and the time from a request to the whole answer in this process, the median
+of nine once the page is warm. A browser also fetches an icon or two, which are not counted here.
 """
 
 from __future__ import annotations
 
 import gzip
 import re
+import statistics
 import sys
 import tempfile
+import time
 from pathlib import Path
 from urllib.parse import urljoin
 
@@ -37,6 +40,18 @@ NAMED = re.compile(r'<(?:script[^>]*\bsrc|link[^>]*\bhref)="(/static/[^"]+)"')
 IMPORTS = re.compile(r'^\s*import\b[^"\']*["\'](\.{1,2}/[^"\']+)["\']', re.M)
 FONTS = re.compile(r'url\("?([^")]+\.woff2)"?\)')
 MATHS_ONLY = {"fonts/latinmodern-math.woff2"}  # Today draws no mathematics
+OPENED = {"Today": "", "Calendar": "/week", "Courses": "/courses", "Community": "/community", "You": "/you",
+          "a course": "/courses/0", "Focus": "/focus"}  # fmt: skip
+
+
+def time_of(web: TestClient, path: str) -> float:
+    """The milliseconds a page takes, the median of nine after three."""
+    times = []
+    for _ in range(12):
+        began = time.perf_counter()
+        assert web.get(path).status_code == 200, path
+        times.append((time.perf_counter() - began) * 1000)
+    return statistics.median(times[3:])
 
 
 def files_of(web: TestClient, html: str, base: str) -> dict[str, bytes]:
@@ -97,6 +112,9 @@ def main() -> int:
                 f"Progress next: {len(again)} files, {len(kept)} already kept, "
                 f"{len(asked)} of them asked about again ({len(progress.content) / 1024:.0f} KB of page)"
             )
+            times = {name: time_of(web, f"/p/{alex}{place}") for name, place in OPENED.items()}
+            told = ", ".join(f"{name} {ms:.0f}" for name, ms in times.items())
+            print(f"The server's time, in ms: {told}; {sum(times.values()):.0f} in all")
     return 0
 
 

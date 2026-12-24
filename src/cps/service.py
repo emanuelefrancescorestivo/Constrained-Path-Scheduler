@@ -134,6 +134,7 @@ from .rolling import DEFAULT_FAILURE_PENALTY, Subject, run_rolling, solve_deadli
 from .sources import SourceError
 from .sources import fetch_calendar as _fetch
 from .store import Conflict, Store
+from .store import connections_kept as connections_kept
 from .timegrid import SLOTS_PER_DAY
 
 OUTCOMES = ("recalled", "lapsed", "skipped")
@@ -972,6 +973,7 @@ class PlanSettings:
 # AUDIT.md item 170: the reports last built from a plan's saved form, by its identity (`from_dict`).
 _REPORTS: dict[int, tuple[Mapping, PlanReport]] = {}
 _REPORTS_KEPT = 32
+_PLANNED: dict[int, tuple[Mapping, dict, tuple[_progress.Session, ...]]] = {}  # `_plan_sessions`
 _REPORTS_LOCK = threading.Lock()
 
 
@@ -2462,7 +2464,12 @@ def session_id(session: SessionView) -> str:
     """A short, stable name for a session: the same block and the same title give
     the same id from one plan to the next, so a link in a calendar event still
     finds its session after a refresh."""
-    return hashlib.sha256(f"{session.start}|{session.title}".encode()).hexdigest()[:12]
+    return _session_name(session.start, session.title)
+
+
+@functools.lru_cache(maxsize=8192)  # D325: a page asks for the same few hundred names thousands of times
+def _session_name(start: str, title: str) -> str:
+    return hashlib.sha256(f"{start}|{title}".encode()).hexdigest()[:12]
 
 
 # A self-test not reported this long after it ended counts as unknown: it stays on
@@ -9816,9 +9823,15 @@ def progress_sessions(subscription: Subscription) -> list[_progress.Session]:
 
 
 def _plan_sessions(subscription: Subscription) -> list[_progress.Session]:
-    """The current plan's sessions, done and to come, as `progress` counts them."""
+    """The current plan's sessions, done and to come, as `progress` counts them. Kept for the last
+    plans asked about, as their reports are (`PlanReport.from_dict`), while what the student reported
+    is the same: Today asks for them a dozen times (D325)."""
     if subscription.plan is None:
         return []
+    with _REPORTS_LOCK:
+        kept = _PLANNED.get(id(subscription.plan))
+    if kept is not None and kept[0] is subscription.plan and kept[1] == subscription.outcomes:
+        return list(kept[2])
     plan = PlanReport.from_dict(subscription.plan)
     zone = _zone(plan.settings.tz)
     out = []
@@ -9835,6 +9848,10 @@ def _plan_sessions(subscription: Subscription) -> list[_progress.Session]:
                 sid=session_id(s),
             )
         )
+    with _REPORTS_LOCK:
+        _PLANNED[id(subscription.plan)] = (subscription.plan, dict(subscription.outcomes), tuple(out))
+        while len(_PLANNED) > _REPORTS_KEPT:
+            _PLANNED.pop(next(iter(_PLANNED)))
     return out
 
 

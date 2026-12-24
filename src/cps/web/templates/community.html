@@ -73,7 +73,7 @@
     {% for s in view.studying %}
     <li>
       {{ avatar(s) }}
-      <a class="grow person-link" href="/p/{{ token }}/u/{{ s.handle }}"><span class="title">@{{ s.handle }}</span><span class="meta">{{ _n("{course} · for {n} minute", "{course} · for {n} minutes", s.minutes, course=s.course) }}</span></a>
+      <a class="grow person-link" href="/p/{{ token }}/u/{{ s.handle }}"><span class="title">@{{ s.handle }}</span><span class="meta"><span data-passing>{{ _n("{course} · for {n} minute", "{course} · for {n} minutes", s.minutes, course=s.course) }}</span></span></a>
       {% if view.focusing %}<a class="btn btn-sm" href="/p/{{ token }}/focus">{{ _("Your session") }}</a>
       {% else %}<form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ s.join }}"><input type="hidden" name="goal" value="{{ view.join_minutes }}"><button type="submit" class="btn btn-sm btn-primary" aria-label="{{ _('Join @{handle}: {n} minutes on {course}', handle=s.handle, n=view.join_minutes, course=s.join) }}">{{ _("Join") }}</button></form>{% endif %}
     </li>

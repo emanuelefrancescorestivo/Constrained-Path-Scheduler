@@ -2274,3 +2274,11 @@ minute, was never tried again, and who has no Moodle key could not play at all. 
 at once, the page says how many courses are done and becomes the game by itself; the server does the same within the hour for
 who does not open it; a failed file is tried three times; a PDF can be added by hand on the page (tests/test_lecture_figures.py).
 All six games were then played to the end at an iPhone's size in WebKitGTK 2.52, the engine of Safari.
+
+**251. Every page waited for the colours of its minute, and an app left open overnight showed yesterday.** Severity: medium.
+Found on 2026-12-24 measuring why the owner finds the app slow (D325). The sky's sheet (D76) had an address of its own for
+each of the day's 400 steps, and as a stylesheet it holds the first paint back: any page opened in a new minute asked the
+server twice before anything was drawn. Beside it, the installed app come back to in the morning kept the Today of the evening
+before until a tap. Status: fixed: every sky is in one file kept with the app's (tests/test_daylight.py), and a page come back
+to after five minutes, or on another day, is asked for again (`fresh.js`).
+

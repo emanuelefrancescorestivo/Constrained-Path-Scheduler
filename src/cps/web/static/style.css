@@ -1714,11 +1714,11 @@ label.check.check-long input { margin-top: 3px; flex: none; }
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* Pages: the bars stay, the content rises in; the current tab's pill slides to its
-   new place (cross-document view transitions; browsers without them just load). */
-@media (prefers-reduced-motion: no-preference) {
-  @view-transition { navigation: auto; types: page; }
-}
+/* Pages: a tap shows the next one as soon as it is drawn. From D30 to D325 it faded in under bars that
+   stayed (cross-document view transitions), which was half of what a tap waited for; the cards of a
+   review still do, one after the other (cards.css). Within a page, what moves slides to its new place
+   (motion.js), and nothing waits for it to arrive: a tap goes through. */
+::view-transition { pointer-events: none; }
 .topbar { view-transition-name: topbar; }
 .tabbar { view-transition-name: tabbar; }
 .nav a[aria-current="page"] { view-transition-name: nav-pill; }

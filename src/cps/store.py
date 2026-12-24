@@ -25,8 +25,10 @@ import json
 import os
 import re
 import sqlite3
+import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -767,6 +769,57 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+class _Kept:
+    """The connections one request has opened and is done with for now, to be used again (D325)."""
+
+    def __init__(self) -> None:
+        self._idle: dict[Path, list[sqlite3.Connection]] = {}
+        self._lock = threading.Lock()
+        self._ended = False
+        # The plans read so far, each with the version it was read at (`Store.get`).
+        self.documents: dict[tuple[Path, str], tuple[int, dict]] = {}
+
+    def take(self, path: Path) -> sqlite3.Connection | None:
+        with self._lock:
+            idle = self._idle.get(path)
+            return idle.pop() if idle else None
+
+    def give(self, path: Path, db: sqlite3.Connection) -> None:
+        db.row_factory = None  # as a new one has it
+        with self._lock:
+            if not self._ended:
+                self._idle.setdefault(path, []).append(db)
+                return
+        db.close()
+
+    def end(self) -> None:
+        with self._lock:
+            self._ended = True
+            idle, self._idle = self._idle, {}
+        for connections in idle.values():
+            for db in connections:
+                db.close()
+
+
+_KEPT: ContextVar[_Kept | None] = ContextVar("cps_connections_kept", default=None)
+
+
+@contextmanager
+def connections_kept() -> Iterator[None]:
+    """While a request is answered, a connection it is done with waits for its next need (D325): Today
+    opened more than a hundred, and each reads the whole schema again before its first answer. Every use
+    is still a transaction of its own, a use inside another still gets a connection of its own, and all
+    are closed as the request ends, so nothing is open between two requests (a file put back from a copy,
+    a folder deleted on Windows). Work a request leaves for after its answer opens its own."""
+    kept = _Kept()
+    mark = _KEPT.set(kept)
+    try:
+        yield
+    finally:
+        _KEPT.reset(mark)
+        kept.end()
+
+
 class Store:
     """One SQLite file. `path` may be the file, or a directory to keep it in."""
 
@@ -786,14 +839,20 @@ class Store:
 
     @contextmanager
     def _connect(self) -> Iterator[sqlite3.Connection]:
-        # A connection per operation: safe across the server's threads, and SQLite
-        # opens a local file in microseconds.
-        db = sqlite3.connect(self.path, timeout=10)
+        # A connection per operation: safe across the server's threads. Within a request those it
+        # is done with are used again (`connections_kept`), perhaps from another of its threads.
+        kept = _KEPT.get()
+        db = kept.take(self.path) if kept else None
+        if db is None:
+            db = sqlite3.connect(self.path, timeout=10, check_same_thread=kept is None)
         try:
             with db:
                 yield db
         finally:
-            db.close()
+            if kept is None:
+                db.close()
+            else:
+                kept.give(self.path, db)
 
     def healthy(self) -> bool:
         """Whether the database answers a read: what `/health` reports, so Docker and an
@@ -854,11 +913,24 @@ class Store:
         return bool(TOKEN.fullmatch(token))
 
     def get(self, token: str) -> dict | None:
+        """A plan's document. Within one request, asked for again while nobody has written it, the same
+        one is given, not read anew (D325): nothing changes a saved form in place (AUDIT 170)."""
         if not self.valid(token):
             return None
+        kept = _KEPT.get()
+        known = kept.documents.get((self.path, token)) if kept else None
         with self._connect() as db:
-            row = db.execute("SELECT data FROM subscriptions WHERE token = ?", (token,)).fetchone()
-        return json.loads(row[0]) if row else None
+            if known is not None:
+                row = db.execute("SELECT version FROM subscriptions WHERE token = ?", (token,)).fetchone()
+                if row is not None and row[0] == known[0]:
+                    return known[1]
+            row = db.execute("SELECT data, version FROM subscriptions WHERE token = ?", (token,)).fetchone()
+        if row is None:
+            return None
+        data = json.loads(row[0])
+        if kept is not None:
+            kept.documents[self.path, token] = (row[1], data)
+        return data
 
     def _get_versioned(self, token: str) -> tuple[dict, int] | None:
         with self._connect() as db:

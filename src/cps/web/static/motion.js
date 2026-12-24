@@ -211,8 +211,9 @@ function celebrateIn(scope) {
 // ------------------------------------------------------------------ the page
 
 // Numbers count up when they first come into view (a tile further down the page
-// counts when it is scrolled to, not unseen at load).
-if (!still() && "IntersectionObserver" in window) {
+// counts when it is scrolled to, not unseen at load); not on a screen shown at once
+// from the phone's copy (D325), which is there to be read.
+if (!still() && !("kept" in root.dataset) && "IntersectionObserver" in window) {
   const watcher = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;

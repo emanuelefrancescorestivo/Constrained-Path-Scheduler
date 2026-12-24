@@ -103,6 +103,50 @@ def asset_version(folder: Path) -> str:
     return digest.hexdigest()[:10]
 
 
+# D325: a plan's screens that say the same when asked twice while nothing changes, which a phone may show at
+# once from its copy while it asks for them again (sw.js, fresh.js): the five places and the pages one goes in
+# and out of. Not those that are new at every opening (a game's round, a card), that open once (What's new, a
+# weekly note) or that look somewhere else as they open (Connections).
+KEPT_PAGES = frozenset(
+    f"{name}.html"
+    for name in (
+        *("plan", "courses", "community", "you"),
+        *("course", "cards", "play", "progress", "trends", "show", "garden", "recap", "sky", "focus", "log"),
+        *("tasks", "todo", "tests", "tips", "methods", "method", "profile", "people", "groups", "settings"),
+    )
+)
+# What moves on by itself on an open page, or is only a name in it: no reason to say a screen has changed.
+# One at a time, each from words it begins with: a tenth of the time of all of them in one.
+PASSING = tuple(
+    re.compile(moving)
+    for moving in (
+        r'<meta name="theme-color"[^>]*>',
+        r' data-(?:hour|sun|sky)="[^"]*"',
+        r"/icon/week-\d+-\d+-\w+\.svg",
+        r'"now":\{[^}]*\}',
+        r"pa\d+-round",
+        r"<span data-passing[^>]*>[^<]*</span>",
+        r"/static/v/[0-9a-f]{10}",
+        r"dl-now dl-x\d+",
+        r'class="path-line" points="[^"]*"',
+    )
+)
+# A page that follows something being done asks for itself again when it is; nothing to keep meanwhile.
+FOLLOWING = ("data-reading=", "data-looking=", "data-waiting=")
+
+
+def page_name(text: str) -> str:
+    """What a page says, in sixteen characters: another when it says something else (D325). Not when a
+    release only named its files anew: the phone has the last one's, and takes the next with its worker."""
+    for moving in PASSING:
+        text = moving.sub("", text)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+AHEAD_ROOM = (
+    3  # requests answered at once, itself among them, over which a screen asked for ahead is not made
+)
+
 VERSIONED = re.compile(r"^/static/v/([0-9a-f]{10})/(.+)$")
 YEAR_LONG = "public, max-age=31536000, immutable"
 
@@ -201,6 +245,12 @@ FAMILIARITY = (
     (4, "Know it well"),
     (5, "Know it very well"),
 )
+
+
+def _script_json(data: object) -> Markup:
+    """Data for a page's own script, in the page: nothing in it can end the element it sits in."""
+    text = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    return Markup(text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e"))
 
 
 def _sun_colours(positions: list[float]) -> list[dict]:
@@ -476,6 +526,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["day_word"] = service.day_word
     templates.env.globals["year_words"] = service.year_words
     templates.env.globals["_h"] = _html
+    templates.env.globals["painted"] = sky.painted  # the sky a page wears (D325)
     templates.env.globals["lang"] = service.current_language
     templates.env.globals["languages"] = service.LANGUAGES
     templates.env.globals["front_languages"] = service.FRONT_LANGUAGES  # D193
@@ -567,8 +618,14 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["asset"] = lambda name: f"/static/v/{version}/{name}"
     templates.env.globals["moodle_words"] = service.moodle_export_words  # AUDIT 138
 
+    answering = 0  # requests being answered now
+
     @app.middleware("http")
     async def guard(request: Request, call_next: Callable) -> Response:
+        with service.connections_kept():  # D325
+            return await answered(request, call_next)
+
+    async def answered(request: Request, call_next: Callable) -> Response:
         began = time.perf_counter()
         # A file named under a version (D106) is the file itself; under this release's
         # version it may be kept for a year, under an older one (a page kept offline)
@@ -596,9 +653,16 @@ def create_app(config: Config | None = None) -> FastAPI:
                 front=front,
             )
         )
+        nonlocal answering
+        ahead = request.headers.get("x-ahead")
+        answering += 1
         try:
             if request.method == "POST" and not _same_origin(request):
                 response: Response = HTMLResponse("Refused: this form was sent from another site.", 403)
+            elif ahead == "1" and answering > AHEAD_ROOM:
+                response = Response(
+                    status_code=503
+                )  # D325: a screen nobody waits for gives way to those one does
             elif (refused := gate(request)) is not None:
                 response = refused
             else:
@@ -606,8 +670,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         except Exception as error:  # a defect: counted in the owner's log (D43), a page for the student
             response = server_error(request, error)
         finally:
+            answering -= 1
             service.deactivate_language(chosen)
-        counted(request, response)
+        if ahead != "1":  # not opened by anyone yet
+            counted(request, response)
         cookie = request.cookies.get(SESSION_COOKIE)
         if cookie and getattr(request.state, "renew", False) and "set-cookie" not in response.headers:
             keep_signed_in(response, request, cookie)  # used today: kept for SESSION_LIFE more
@@ -702,7 +768,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 subscription = subscription or service.load_subscription(store, token)
                 if subscription is not None:
                     cheer, changed = service.achievement_cheer(store, subscription, config.clock())
-                    if changed is not None:
+                    if changed is not None and not (cheer and unseen(request)):
                         service.update_subscription(
                             store,
                             token,
@@ -728,7 +794,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab = context.get("tab")
             joined = tab == "community" and service.profile_of(store, token) is not None
             context["hint"] = service.section_hint(subscription, tab, joined=joined)
-            if context["hint"]:
+            if context["hint"] and not unseen(request):
                 seen = str(context.get("tab"))
                 with contextlib.suppress(service.Conflict):
                     service.update_subscription(store, token, lambda current: service.see_tour(current, seen))
@@ -736,7 +802,29 @@ def create_app(config: Config | None = None) -> FastAPI:
         context.setdefault(
             "tops", sky.tops(context["sun"] if context.get("sky") else None, context.get("palette"))
         )
-        return templates.TemplateResponse(request, name, context, status_code=status)
+        response = templates.TemplateResponse(request, name, context, status_code=status)
+        once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live"))
+        if token and name in KEPT_PAGES and status == 200 and not request.url.query and not once:
+            return kept(request, response)
+        return response
+
+    def unseen(request: Request) -> bool:
+        """Whether the page asked for goes to the phone's copies and not before anyone's eyes (D325): asked
+        ahead of a tap, or again behind the copy shown. What is shown once is then not counted as shown, and
+        the page is not kept, so that opening it asks for it for good."""
+        return "x-ahead" in request.headers or "x-renew" in request.headers
+
+    def kept(request: Request, response: HTMLResponse) -> HTMLResponse:
+        """A screen the phone may keep, under its name (`X-Page`); nothing at all to a phone that asks again
+        and has the same (`X-Renew`)."""
+        text = bytes(response.body).decode()
+        if any(mark in text for mark in FOLLOWING):
+            return response
+        name = page_name(text)
+        if request.headers.get("x-renew") == name:
+            return HTMLResponse(status_code=204, headers={"X-Page": name})
+        named = text.replace("<html ", f'<html data-page="{name}" ', 1)
+        return HTMLResponse(named, headers={"X-Page": name})
 
     def base(request: Request) -> str:
         return (config.base_url or str(request.base_url)).rstrip("/")
@@ -1271,7 +1359,8 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/sky/{step:int}.css")
     def sky_sheet(step: int) -> Response:
-        """The sky's colours at a moment of the day, light and dark (D76)."""
+        """The sky's colours at a moment of the day, light and dark (D76), for a page kept from before
+        D325; the pages since have every sky in skies.css."""
         if not 0 <= step < sky.STEPS:
             return Response(status_code=404)
         return Response(sky.stylesheet(step), media_type="text/css", headers=day_long)
@@ -1288,7 +1377,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         sun = sky.step_of(now["daylight"])
         top = sky.tops(sun, service.palette_of(subscription))
         return Response(
-            json.dumps({"sky": now["sky"], "weekday": now["weekday"], "sun": sun, "top": top}),
+            json.dumps(
+                {
+                    "sky": now["sky"],
+                    "weekday": now["weekday"],
+                    "sun": sun,
+                    "hour": sky.painted(sun),
+                    "top": top,
+                }
+            ),
             media_type="application/json",
         )
 
@@ -1585,9 +1682,31 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab=tab,
             # D135: planning's tip, on the calendar.
             why_tip=None,  # the calendar has no tip line (the owner, 2026-11-19)
-            **panel_context(subscription),
+            # D325: Today's widgets are worked out for Today alone; the calendar comes with the days it
+            # opens on, which its script drew only after asking for them.
+            **(
+                panel_context(subscription)
+                if tab == "today"
+                else {"calendar": first_days(subscription, first)}
+            ),
             **context,
         )
+
+    def first_days(subscription: service.Subscription, first: str) -> str | None:
+        """The calendar's first answer, written in its page (D325): the three weeks around the day it opens
+        on, which hold what any width of screen asks for first (calendar.js, `given`). None, and the script
+        asks as before, if they cannot be made."""
+        try:
+            view = service.calendar_view(
+                subscription,
+                date.fromisoformat(first) - timedelta(days=7),
+                21,
+                config.clock(),
+                service.proof_posts(store, subscription.token),
+            )
+        except (service.ServiceError, ValueError):
+            return None
+        return _script_json({**view, "sun": _sun_colours(view["sun"])})
 
     def panel_context(subscription: service.Subscription) -> dict[str, Any]:
         now = config.clock()
