@@ -826,6 +826,7 @@ input.bare { background: transparent !important; padding-left: 0 !important; min
 input.bare:focus { padding-left: 0.6rem !important; background: var(--surface-2) !important; }
 details.inline > summary { display: inline-block; font-size: 0.85rem; margin: 4px 0; }
 details.inline > summary::before { content: none; }
+details.inline .btn { max-width: 100%; white-space: normal; }
 /* While setting up (D98): each exam's choices under "Adjust", and the week's numbers,
    deadlines and busy times in one closed fold, their defaults kept. */
 .exam-row > details.adjust { flex: 0 0 auto; align-self: center; }
@@ -1452,7 +1453,7 @@ html:not(.settled) .cal-empty-card { animation: rise 0.5s var(--ease-out) 0.2s b
 .studied { flex: none; font-size: 0.8rem; font-weight: 600; color: var(--muted); padding: 3px 8px; border-radius: 980px; background: var(--fill-3); }
 .studied.yes { color: var(--ok); background: var(--ok-soft); }
 .studied.yes::before { content: "✓ "; content: "✓ " / ""; }
-.row-input { display: flex; gap: 8px; align-items: center; }
+.row-input { display: flex; gap: 8px; align-items: center; min-width: 0; } /* AUDIT 252: in a grid too, no wider than the page */
 .row-input input { flex: 1; min-width: 0; }
 .inline-form label { margin-top: 0; }
 
@@ -8356,7 +8357,7 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .move-test input { width: auto; min-height: 36px; }
 
 /* D278: Today's feed, as on Strava: who studies now in one row, then the activities. */
-.feed-today { display: grid; gap: 12px; }
+.feed-today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .feed-today .post { margin: 0; }
 .feed-now { display: flex; gap: 8px; overflow-x: auto; margin: 0; padding: 2px 0 4px; list-style: none; scrollbar-width: none; }
 .feed-now li { flex: none; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 999px; background: var(--surface); }
@@ -9061,7 +9062,7 @@ main.site.ns { max-width: 64rem; }
 .fig-options img { display: block; width: 100%; height: auto; max-height: 24dvh; object-fit: contain; }
 .fig-tools { margin: 0; }
 .fig-looking .mascot { display: block; margin: 0 auto 6px; }
-.fig-add form { display: grid; gap: 12px; padding-top: 4px; }
+.fig-add form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 4px; }
 .fig-add form > p { margin: 0; }
 .fig-add select { width: 100%; }
 .fig-tools .btn { color: var(--muted); }

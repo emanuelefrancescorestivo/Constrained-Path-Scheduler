@@ -2282,3 +2282,10 @@ server twice before anything was drawn. Beside it, the installed app come back t
 before until a tap. Status: fixed: every sky is in one file kept with the app's (tests/test_daylight.py), and a page come back
 to after five minutes, or on another day, is asked for again (`fresh.js`).
 
+**252. The Figures game's page was wider than an iPhone, and asked for a PDF the student does not have.** Severity: high.
+Reported by the owner on 2026-12-24 with a screenshot: the page drawn small, its form past the edge of the card. In Safari a
+file field is as wide as its words, and in a grid whose column may grow it took the page to 539 px on a phone of 393; Chromium,
+where the page was looked at, lets it shrink. And the form was there for who has Moodle linked too: "I don't have the PDF,
+that's the whole point". Status: fixed: a row with a file field never widens what it is in, and the form is only for a plan
+without Moodle. Then every page two made-up students can reach was measured in WebKitGTK, the engine of Safari, at 393 and
+320 px (249 pages): Today's feed and the agenda's folds were wider than 320 px, and no longer are.

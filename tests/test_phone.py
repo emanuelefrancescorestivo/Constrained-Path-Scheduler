@@ -38,3 +38,11 @@ def test_the_study_maps_card_is_a_block():
 def test_today_scrolls_with_the_page():
     assert "height: auto" in _rule('.plan[data-tab="today"]')
     assert "overflow: visible" in _rule('.plan[data-tab="today"] .panel')
+
+
+def test_a_file_field_and_a_feed_never_widen_the_page():
+    """AUDIT 252: in Safari a file field is as wide as its words, and a grid's own column grows with it."""
+    assert "min-width: 0" in _rule(".row-input")
+    for grid in (".fig-add form", ".feed-today"):
+        assert "grid-template-columns: minmax(0, 1fr)" in _rule(grid)
+    assert "white-space: normal" in _rule("details.inline .btn")
