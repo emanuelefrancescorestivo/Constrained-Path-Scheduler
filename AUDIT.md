@@ -2221,3 +2221,26 @@ header's sprout stood behind the last letters of "Sessione completata!", and fou
 app says "séance". Status: fixed: on a screen taller than wide the moon keeps beside the clock, on a wide one the sun and
 the moon keep to the other half; the sheets are opaque, and the page of a session's end has no sprout (looked at in
 Chromium at 393 and 1280 px, the end in four languages).
+
+**244. A 25-minute session ended under a pause, half a minute before its last moment.** Severity: high, being the first
+session everyone starts. Found on 2026-12-24 walking the path of a new student, from the class chat's link to the first
+session's postcard: at the end the page said "Pause" and "The clock starts again by itself", never that the time was done,
+and the postcard had two moments of three. Two causes. The rhythm (D178) put a pause after every 25 minutes, the last
+included. And it added its minutes up from one heartbeat to the next while a heartbeat's instant is kept to the second: about
+half a second was lost at each, so the pause came 18 to 32 seconds early (200 sessions simulated on the code before), and
+the third moment, at 25:00, never. Beside it, a page left open kept over its second pause the words of its first ("Round 1
+of 3", "Pause" also past the length chosen), and a session gone on past its length counted a "Round 3 of 2". Status: fixed:
+the rhythm is worked out from the session's start, no pause covers the end of the length chosen, the rounds are counted
+within it only, and each heartbeat says which it is (tests/test_focus_rhythm.py; followed in Chromium minute by minute at
+25 and 45 minutes with both clocks moved on together).
+
+**245. A first session was not seen in the week.** Severity: low. Found on the same walk: after "First session done!",
+Progress said "0/1 sessions done this week", as that ring counts the plan's sessions; and in French twenty-four sentences
+said "session" where the rest, and the catalogue's own list of words, say "séance". Status: fixed: the ring's card says the
+sessions outside the plan too, with the words of the weekly review (tests/test_focus_saved.py), and a test holds the word
+(tests/test_i18n.py).
+
+**246. In Italian, French and Spanish the app took its reader for a man.** Severity: medium. Found on the same walk: "Una
+promessa a te stesso", "Bentornato", "Occupé maintenant ?", "¿Ocupado ahora?", in 122 sentences, one of them the title of a
+step of the first run. Status: fixed: they are said without a gender, "Una promessa a te", "Pas dispo maintenant ?", and a
+test holds the usual forms (tests/test_i18n.py). "Uno studente", "un camarade" and the like, which speak of anyone, stay.

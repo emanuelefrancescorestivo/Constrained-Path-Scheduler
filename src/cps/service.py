@@ -12402,7 +12402,7 @@ def focus_until(subscription: Subscription | None, now: datetime | None = None) 
     if goal:
         length = timedelta(minutes=int(goal))
         if focus.get("rhythm"):
-            length += timedelta(seconds=RHYTHM_PAUSE) * int(length.total_seconds() // RHYTHM_WORK)
+            length += timedelta(seconds=RHYTHM_PAUSE) * (_rounds_of(int(goal)) - 1)
         end = started + length + FOCUS_BLOCK_SLACK
     else:
         end = started + FOCUS_BLOCK_OPEN
@@ -12845,34 +12845,40 @@ RHYTHM_WORK = 25 * 60  # seconds of work before a pause
 RHYTHM_PAUSE = 5 * 60  # seconds of a pause
 
 
-def _rhythm(focus: dict, now: datetime, away: int = 0) -> dict:
-    """A session's rhythm brought from its last heartbeat to `now` (D178): the work block so
-    far (`block`, seconds), the pauses ended (`rest`, seconds), the pause going on
-    (`pause_from`, an instant, or ""), and the work blocks done (`rounds`). `away` is the
-    time away measured since the last heartbeat, which is not work. Pure: a heartbeat keeps
-    what it returns; a page only shows it."""
+def _rounds_of(goal: int) -> int:
+    """The rounds a length of `goal` minutes makes with the rhythm, the last one shorter if need be;
+    between two of them, a pause."""
+    return -(-goal * 60 // RHYTHM_WORK)
+
+
+def _rhythm(focus: dict, now: datetime) -> dict:
+    """A session's rhythm brought to `now` (D178): the work block so far (`block`, seconds), the
+    pauses ended (`rest`, seconds), the pause going on (`pause_from`, an instant, or ""), and the
+    work blocks done (`rounds`). Worked out from the session's start each time, never added up from
+    one heartbeat to the next: a heartbeat's instant is kept to the second, and the half seconds
+    lost brought each pause half a minute early (AUDIT 244). A pause comes after each block but the
+    one the length chosen ends with: there is nothing to pause from there, so its last moment comes,
+    the page says that the time is done, and who stays has a round more. Pure: a heartbeat keeps what
+    it returns; a page only shows it."""
     if not focus.get("rhythm"):
         return focus
-    moment = datetime.fromisoformat(focus["last"])
-    block, rest, rounds = int(focus.get("block", 0)), int(focus.get("rest", 0)), int(focus.get("rounds", 0))
+    started = datetime.fromisoformat(focus["started"])
+    goal = 60 * int(focus.get("goal") or 0)
+    rest, rounds = int(focus.get("rest", 0)), int(focus.get("rounds", 0))
     pause = str(focus.get("pause_from") or "")
-    left_away = max(0, int(away))
+    block = 0
     while True:
         if pause:
-            ends = datetime.fromisoformat(pause) + timedelta(seconds=RHYTHM_PAUSE)
-            if now < ends:
+            if now < datetime.fromisoformat(pause) + timedelta(seconds=RHYTHM_PAUSE):
                 break
-            rest += RHYTHM_PAUSE
-            moment, pause = max(moment, ends), ""
-            continue
-        available = (now - moment).total_seconds() - left_away
-        room = RHYTHM_WORK - block
-        if available < room:
-            block += max(0, round(available))
+            rest, pause = rest + RHYTHM_PAUSE, ""
+        block = round((now - started).total_seconds()) - rest - rounds * RHYTHM_WORK
+        if block < RHYTHM_WORK:
             break
-        moment += timedelta(seconds=room + left_away)
-        left_away, block, rounds, pause = 0, 0, rounds + 1, _instant(moment)
-    return {**focus, "block": block, "rest": rest, "rounds": rounds, "pause_from": pause}
+        block, rounds = 0, rounds + 1
+        if rounds * RHYTHM_WORK != goal:
+            pause = _instant(started + timedelta(seconds=rest + rounds * RHYTHM_WORK))
+    return {**focus, "block": max(0, block), "rest": rest, "rounds": rounds, "pause_from": pause}
 
 
 def _paused_now(focus: dict, now: datetime) -> int:
@@ -13098,6 +13104,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
         # D178: the rhythm brought to now; its pauses stop the clock.
         rhythm = _rhythm(focus, now)
         pausing = _paused_now(rhythm, now)
+        at_round = int(rhythm.get("rounds", 0)) + (0 if rhythm.get("pause_from") else 1)
         elapsed = round((now - started).total_seconds()) - int(rhythm.get("rest", 0)) - pausing
         focused = max(0, elapsed)  # D236: time away is studied time
         steps = [dict(x) for x in focus.get("steps") or []]
@@ -13143,8 +13150,9 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             block=int(rhythm.get("block", 0)),
             work=RHYTHM_WORK,
             pause=RHYTHM_PAUSE,
-            round=int(rhythm.get("rounds", 0)) + (0 if rhythm.get("pause_from") else 1),
-            rounds=-(-goal * 60 // RHYTHM_WORK) if goal else 0,
+            round=at_round,
+            # The rounds of the length chosen, while in it and if it has more than one (AUDIT 244).
+            rounds=_rounds_of(goal) if 1 < _rounds_of(goal) >= at_round else 0,
             goal_reached=bool(goal) and focused >= goal * 60,
         )
         if focus.get("sid") and not brief:
