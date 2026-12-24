@@ -245,18 +245,16 @@ def test_the_rewards_of_a_session_come_at_its_ladder_and_its_length():
         service.focus_goal("17")
 
 
-def test_rewards_count_the_time_on_the_page_only(sub):
+def test_the_moments_count_the_clock_s_time(sub):
+    """D67's rewards, at each third of the length since D320, on the clock (D236: time away too)."""
     running = service.start_focus(sub, "Algebra 3", goal=90, now=NOW)
-    # 20 min on the page, 15 away, 20 more on the page: 55 on the clock, 40 focused.
+    # 20 min on the page, 15 away, 20 more on the page: 55 on the clock.
     beats = [*range(0, 1200, 30), *range(2100, 3300, 30)]
     running = _beats(running, NOW, beats)
     view = service.focus_view(running, NOW + timedelta(seconds=3300))
     assert view["goal"] == 90 and view["goal_words"] == "1 h 30"
-    rewards = {r["label"]: r for r in view["rewards"]}
-    assert rewards["30 min"]["reached"] and not rewards["1 h"]["reached"]
-    assert rewards["1 h"]["shown"] and not rewards["1 h 30"]["shown"]  # the next only
-    assert rewards["1 h 30"]["goal"] and rewards["1 h 30"]["cheer"] == "Goal reached: 1 h 30 of focus."
-    assert rewards["30 min"]["next"] == "Next: 1 h."
+    assert view["scene"]["at"] == [1800, 3600, 5400] and view["scene"]["seen"] == 1
+    assert view["scene"]["say"] == "In 5 min a whale comes up"
     with pytest.raises(service.InvalidInput):
         service.start_focus(sub, "Algebra 3", goal=17, now=NOW)
 
@@ -269,7 +267,7 @@ def test_a_length_reached_is_in_the_diary_and_earns_deep_focus(sub, tmp_path):
     logged, post = service.log_session(tmp_path, finished, form, now=NOW + timedelta(minutes=65))
     assert post.data["goal"] == 60 and post.data["minutes"] == 65
     card = service.diary_view(tmp_path, logged, NOW + timedelta(minutes=65))["posts"][0]
-    assert card["goal"] == "goal reached: 1 h" and card["rewards"] == 2
+    assert card["goal"] == "goal reached: 1 h" and card["rewards"] == 3  # D320: its three moments
 
     def deep(subscription, now):
         """Deep focus's crest (D189, which took over D67's four length badges)."""

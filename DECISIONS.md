@@ -11287,3 +11287,49 @@ stopped by a dark screen. A native app: the owner's decision.
 and on Chromium given an iPhone's identity, where each sound started and went from one turn to the next at the same level.
 A sound takes 9 to 23 MB of the phone's memory while it plays. Offline before a sound's first fetch, D207's own version plays, made live:
 it asks iOS to be heard with the ring off (Safari 17), and stops with the screen. The files are 8.9 MB in all, from 7.9.
+
+## D320. A focus session is spent in a place (2026-12-24)
+
+The owner asked for Focus to be perfected: "blocco app, traguardi, sottofondi, tips". The prototype of seven places was
+theirs to try (https://claude.ai/artifact/Rr8WsxnTFgCErFKZyPX58G), and their yes was to begin with it. The page it replaces
+had everything one under the other, two screens of a phone, and three looks behind the clock that opened after 10, 25 and
+50 sessions, so a student who starts never saw them. What staying earned came at 30 minutes and at an hour whatever the
+length chosen: a session of 25 minutes, the one offered first, earned nothing but its own end.
+
+**Chosen.**
+- **Seven places, each with its own sound**: the sea, the rain, a fireplace, a forest, the stars, a café, a library
+  (`focusplaces.py`), drawn on a canvas from nothing but shapes (`places.js`), so they fit any screen and weigh 14 KB
+  sent. Open to everyone from the first session; the rings round the clock (D206) are still earned.
+- **At each third of the length chosen something happens there**: a sail goes by, a whale comes up, the sea lights up. The
+  page says what and when, and a flower opens on the ring. It takes no longer to earn in 25 minutes than in three hours:
+  what counts is finishing what one set out to do. Drawn so that it happens in the half minute round the time given,
+  however long the session. The sessions of before keep the rewards they had.
+- **One screen.** The place fills it, with none of the app's bars; on it the clock in its vine, what comes next, the step to
+  do, and four keys: the sound, where, the tools, Finish. The steps, the week's materials, one's own AI, the garden are
+  under Tools; the classmates studying too and the room behind their faces. On a laptop the clock keeps to the left and the
+  place opens beside it.
+- **"Let's go" turns the page into the place, sound and all.** A phone starts a sound only from a tap and stops it when the
+  page is left, so the tap starts it and the page never changes: no form of a running session opens it again (AUDIT 240).
+  Opened from elsewhere, the sound waits for the first tap.
+- **What is heard is one choice, said before the tap**: the place alone, with lo-fi, jazz, classical or binaural under it,
+  or silence, for a library that is a real one. Two sounds together are as loud as one, within 2.5 LU of binaural
+  (`benchmarks/focus_loudness.mjs`). A place whose own sound is music
+  gives way to the music chosen. The sound picked before the places is the place or the music it became.
+- **The postcard**: the place as it was left, with what happened in it, and "45 minutes of Algebra 3, by the sea". It opens
+  the session's end, is sent as a picture (made on the device, nothing uploaded), and stays with the session in the diary.
+  Under Rewards an album holds the seven at their best: 21 moments, what is still to see unnamed.
+- **The day's goal is the plan's**: "45 min of 1 h 30 today", what the plan holds for the day, never a number of ours.
+
+**Rejected.** Films or photographs: megabytes each, nothing in them can wait for a third of the session, and their licences
+are not ours. Places earned by sessions: the ones a beginner needs most would be the ones they lack. A reward for more
+hours: it pays for a timer left running. The switch "sound on" beside a list of sounds: two choices where one will do.
+Confetti at each moment: the place is what one looks at. A floating clock, pauses with a bell and a guided rest, the
+library lit by one's own university: next, in the order the owner agreed.
+
+**Disclosed.** The places, their words and the thirds are choices; whether a place makes anyone stay is for the pilot, and
+the page claims nothing. Drawn 30 times a second for a minute after a tap, then 10 and less sharply, and not at all when
+out of sight. At phone size in a browser without a graphics chip that is 41 to 57 % of one core, then 20 % for the place
+that costs most (`benchmarks/place_cost.mjs`): a phone, which has one, should pay less, but what it takes from its battery
+is not measured. Nothing here was tried on an iPhone, nor that two sounds play there at once: if the phone allows one, the
+last one started is heard. Checked in Chromium, at 393 by 852 and 1280 by 800, and at 320, 375, 820 and 1920 px, a phone
+lying down, without the script and with reduced motion, in four languages.

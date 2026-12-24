@@ -3,9 +3,10 @@
 {% block title %}{{ _("Rewards") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# D206 (the owner: "unlock different backgrounds and focus rings as rewards; accessories for the
-   avatar as you level up"): the focus page's rings and backdrops, each unlocked by sessions timed
-   with Focus, and the avatar's accessories, each by a level. What is unlocked is chosen here in one
-   tap; what is not says how far there is to go. #}
+   avatar as you level up"): the focus page's rings, each unlocked by sessions timed with Focus, and
+   the avatar's accessories, each by a level. What is unlocked is chosen here in one tap; what is not
+   says how far there is to go. D320: first the album, the places open to everyone, each as it was at
+   its best, with what happens there named once it has been seen. #}
 {# D280: one of Progress's four tabs. #}
 <div class="page-title">
   <h1>{{ _("Progress") }}</h1>
@@ -19,6 +20,20 @@
 <p class="rw-lock">{{ lucide('lock') }}{{ _n("{n} more session", "{n} more sessions", x.left) }}</p>
 <span class="rw-bar"><i class="w{{ (x.percent // 10) * 10 }}"></i></span>
 {%- endmacro %}
+
+<section class="section" id="album">
+  <div class="section-title"><h2>{{ _("Your postcards") }}</h2><small>{{ _("{done} of {n} moments seen", done=view.album.seen, n=view.album.of) }}</small></div>
+  <ul class="album">
+    {% for x in view.album.places %}
+    <li class="card{% if not x.sessions %} is-new{% endif %}">
+      <img src="{{ asset(x.picture) }}" alt="" width="624" height="467" loading="lazy">
+      <b>{{ x.name }}<span class="album-dots" role="img" aria-label="{{ _('{done} of {n}', done=x.seen, n=x.of) }}">{% for m in x.moments %}<i{% if m.seen %} class="is-on"{% endif %}></i>{% endfor %}</span></b>
+      <small>{% if x.sessions %}{{ _n("{n} session", "{n} sessions", x.sessions) }} · {{ x.time }}{% if x.words %}<br>{{ x.words }}{% endif %}{% else %}{{ _("not yet") }}{% endif %}</small>
+    </li>
+    {% endfor %}
+  </ul>
+  <p class="hint">{{ _("Something happens in a place at each third of the length you choose. Its postcard stays in your diary.") }} <a href="/p/{{ token }}/focus">{{ _("Start a session") }}</a></p>
+</section>
 
 <section class="section" id="rings">
   <div class="section-title"><h2>{{ _("Focus rings") }}</h2><small>{{ _("round the clock while you focus") }}</small></div>
@@ -41,21 +56,6 @@
   </ul>
 </section>
 
-<section class="section" id="backdrops">
-  <div class="section-title"><h2>{{ _("Focus backdrops") }}</h2><small>{{ _("behind the clock") }}</small></div>
-  <ul class="rw-grid">
-    {% for x in view.backdrops %}
-    <li class="card rw-item{% if not x.unlocked %} is-locked{% endif %}{% if x.chosen %} is-chosen{% endif %}">
-      <span class="rw-swatch bd-{{ x.key }}" aria-hidden="true"></span>
-      <p class="rw-name">{{ x.name }}</p>
-      {% if x.chosen %}<p class="rw-on">{{ lucide('circle-check') }}{{ _("In use") }}</p>
-      {% elif x.unlocked %}<form method="post" action="/p/{{ token }}/rewards/backdrop"><input type="hidden" name="key" value="{{ x.key }}"><button class="btn btn-sm btn-tinted" type="submit">{{ _("Use it") }}</button></form>
-      {% else %}{{ lock(x) }}{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-</section>
-
 <section class="section" id="accessories">
   <div class="section-title"><h2>{{ _("Avatar accessories") }}</h2><small>{{ _("one more with each step of your level") }}</small></div>
   <ul class="rw-grid">
@@ -70,5 +70,5 @@
     {% endfor %}
   </ul>
 </section>
-<p class="hint">{{ _("Rings and backdrops come with the sessions you time with Focus and save in your diary; accessories with your level, which never goes down. Nothing here is sold.") }}</p>
+<p class="hint">{{ _("Rings come with the sessions you time with Focus; accessories with your level, which never goes down. Every place is open to everyone, and nothing here is sold.") }}</p>
 {% endblock %}

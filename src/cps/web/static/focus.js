@@ -1,17 +1,20 @@
-// The focus page: the clock, a heartbeat, the screen kept awake, full screen.
+// A focus session running (DECISIONS.md D320): the place it is spent in, its sound, the clock, a
+// heartbeat, the screen kept awake, full screen. It is the page's script when the page is opened, and is
+// brought in by focusstart.js when "Let's go" turns the page before into this one.
 // The heartbeat is how the server knows the page is open and visible: browsers
 // stop timers on a hidden page, so a gap between beats is time away from it
 // (DECISIONS.md D17). This script measures nothing itself; the server decides.
 import { t } from "./i18n.js";
 import { buzz, jingle } from "./jingle.js";
-import { celebrate, still } from "./motion.js";
+import { still } from "./motion.js";
+import { along, centre, stage } from "./places.js";
+import { able, greet, hear, heard, hush, louder, mix, onHeard, settable } from "./sound.js";
 import { toast } from "./ui.js";
 
-const section = document.querySelector(".focus");
+const section = document.querySelector("main.live");
 const token = section.dataset.token;
 const beatEvery = Number(section.dataset.beat || 30) * 1000;
 const clock = document.getElementById("focus-timer");
-const away = document.getElementById("focus-away");
 let elapsed = Number(section.dataset.elapsed || 0);
 let since = performance.now();
 let beatTimer = null;
@@ -20,11 +23,6 @@ let lock = null;
 // The break nudge (D63): the server says after how long; it is in the page,
 // hidden, and shown when the clock gets there.
 const nudge = document.querySelector(".focus-break[data-break-at]");
-// The rewards (D67): each at a second of the clock's time (since D236 time away counts:
-// a student studies with other tools too); the server marks those already reached,
-// this script marks the rest as they come, and shows the next.
-const rewards = [...document.querySelectorAll(".focus-rewards [data-at]")];
-const rewardCard = document.querySelector(".focus-reward");
 const pad = (n) => String(n).padStart(2, "0");
 // D236 (after D179): the clock goes on while the page is hidden, since a student leaves it
 // to study with other tools; back on it, it shows the time since the start, less the pauses.
@@ -52,6 +50,16 @@ function setPausing(on) {
   if (pausePanel) pausePanel.hidden = !on;
 }
 
+// Back to work before the pause ends: the page stays, or its sound would stop.
+document.getElementById("pause-go")?.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    const answer = await fetch(event.target.action, { method: "POST", redirect: "manual" });
+    if (answer.ok || answer.type === "opaqueredirect") return beat();
+  } catch { /* said below */ }
+  toast(t("No connection to the server. Try again."), { bad: true });
+});
+
 function rhythmStep() {
   if (!rhythm) return;
   const at = performance.now();
@@ -76,31 +84,118 @@ function rhythmStep() {
   }
 }
 
-// The vine round the clock (D179, the owner's B; D178's stem before it): it grows with the
-// minutes on the page; leaves come out and buds open as it passes them.
+// The vine round the clock (D179, the owner's B; D178's stem before it): it grows with the minutes on
+// the page; leaves come out and buds open as it passes them. A bud is a moment (D320): something happens
+// in the place then, and the line under the clock says what comes next and when, or what has just come.
 const horizon = Number(section.dataset.horizon || 3600);
 const stemGrow = document.getElementById("vine-grow");
-const stemNext = document.getElementById("stem-next");
+const next = document.getElementById("stem-next");
+const moments = next.dataset.at.split(" ").map(Number);
 const buds = [...document.querySelectorAll(".vine-bud[data-at]")];
 const leaves = [...document.querySelectorAll(".vine-leaf[data-share]")];
-function growStem(focused) {
-  if (!stemGrow) return;
-  const share = Math.min(1, Math.max(0, focused / horizon));
+const placeForm = document.getElementById("place-form");
+const picked = (name) => placeForm.querySelector(`input[name="${name}"]:checked`);
+let seen = moments.filter((at) => focusedNow() >= at).length;
+
+function grow(focused) {
+  const share = Math.min(1, focused / horizon);
   stemGrow.setAttribute("stroke-dasharray", `${(share * 100).toFixed(1)} 100`);
   leaves.forEach((leaf) => leaf.classList.toggle("is-out", share >= Number(leaf.dataset.share)));
-  let ahead = null;
-  buds.forEach((bud) => {
-    const open = focused >= Number(bud.dataset.at);
-    bud.classList.toggle("is-open", open);
-    if (!open && ahead === null) ahead = Number(bud.dataset.at);
-  });
-  if (stemNext) {
-    if (ahead === null) stemNext.textContent = stemNext.dataset.all;
-    else {
-      stemNext.textContent = stemNext.dataset.many.replace("{n}", Math.ceil((ahead - focused) / 60));
+  buds.forEach((bud) => bud.classList.toggle("is-open", focused >= Number(bud.dataset.at)));
+  const what = JSON.parse(picked("scene").dataset.moments);
+  const reached = moments.filter((at) => focused >= at).length;
+  const { here, ahead, done, said } = next.dataset;
+  let words;
+  if (reached && focused - moments[reached - 1] < Number(said)) words = here.replace("{what}", what[reached - 1]);
+  else if (reached === moments.length) words = done;
+  else words = ahead.replace("{n}", Math.ceil((moments[reached] - focused) / 60)).replace("{what}", what[reached]);
+  if (next.textContent !== words) next.textContent = words;
+  if (reached > seen) {
+    place.wake(); // it is drawn at its best while it happens
+    document.getElementById("live-say").textContent = words;
+  }
+  seen = reached;
+}
+
+// The place: how far through it is, is how far through the session.
+const canvas = document.getElementById("live-scene");
+const place = stage(canvas, () => ({ p: along(focusedNow(), horizon), still: still() }));
+const bands = [...document.querySelectorAll('meta[name="theme-color"]')];
+function band() {
+  // The band behind the phone's clock goes on with the place as it changes (D315).
+  const colour = place.top();
+  if (colour) bands.forEach((meta) => meta.setAttribute("content", colour));
+}
+setTimeout(band, 600);
+setInterval(() => !document.hidden && band(), 20_000);
+
+// What is heard: the place's own sound, with music or without, or nothing, as last chosen. A phone starts
+// a sound only from a tap: a page opened while the session runs waits for the first one, wherever it is.
+const soundKey = document.getElementById("live-sound");
+let music = placeForm.dataset.music || "";
+const wanted = () => mix(picked("scene").dataset.sound, picked("sound").value);
+let kept = Promise.resolve();
+let unsaved = {};
+const keep = (change) => {
+  // Saved as it is chosen, one after another (D165); what a lost connection kept back goes with the next.
+  Object.assign(unsaved, change);
+  kept = kept.then(async () => {
+    const sending = unsaved;
+    if (!Object.keys(sending).length) return;
+    unsaved = {};
+    try {
+      const answer = await fetch(placeForm.action, { method: "POST", body: new URLSearchParams(sending), redirect: "manual", keepalive: true });
+      if (!answer.ok && answer.type !== "opaqueredirect") throw new Error(String(answer.status));
+    } catch {
+      unsaved = { ...sending, ...unsaved };
     }
+  });
+};
+function sound(value) {
+  placeForm.querySelector(`input[name="sound"][value="${value}"]`).checked = true;
+  if (value === "off") hush();
+  else {
+    music = value;
+    hear(wanted());
   }
 }
+if (able) {
+  soundKey.hidden = false;
+  const show = () => soundKey.setAttribute("aria-pressed", String(heard()));
+  onHeard(show);
+  show();
+  soundKey.addEventListener("click", () => {
+    const value = heard() ? "off" : music;
+    sound(value);
+    keep({ sound: value });
+  });
+  if (picked("sound").value !== "off" && !heard()) {
+    greet(wanted()).then((started) => {
+      if (started) return;
+      const first = (event) => {
+        for (const kind of ["click", "keydown"]) document.removeEventListener(kind, first, true);
+        if (heard() || picked("sound").value === "off" || event.target.closest?.("#live-sound, [data-finish]")) return;
+        hear(wanted());
+      };
+      for (const kind of ["click", "keydown"]) document.addEventListener(kind, first, true);
+    });
+  }
+}
+placeForm.addEventListener("change", ({ target }) => {
+  if (target.name === "scene") {
+    place.show(target.value);
+    document.getElementById("live-where-now").src = target.closest("label").querySelector("img").src;
+    if (heard()) hear(wanted());
+    grow(focusedNow());
+    setTimeout(band, 100);
+  }
+  if (target.name === "sound") sound(target.value);
+  keep({ [target.name]: target.value });
+});
+document.getElementById("live-where").addEventListener("toggle", () => centre(placeForm.querySelector(".place-tiles")));
+const volume = document.getElementById("sound-volume");
+volume.addEventListener("input", () => louder(volume.value));
+if (!settable) volume.closest("label").hidden = true;
 
 // Cheers (D178, the owner's 4C): who cheered the student on, said once each as it comes.
 const cheersLine = document.getElementById("focus-cheers");
@@ -119,6 +214,21 @@ function sayCheers(handles) {
       : cheersLine.dataset.many.replace("{names}", names);
   cheersLine.hidden = false;
 }
+// Before 2024 a browser may not know popovers: its sheets open by their class instead (style.css).
+if (!("popover" in HTMLElement.prototype)) {
+  document.addEventListener("click", ({ target }) => {
+    const button = target.closest("[popovertarget]");
+    const sheet = button && document.getElementById(button.getAttribute("popovertarget"));
+    sheet?.classList.toggle("is-open", button.getAttribute("popovertargetaction") !== "hide");
+  });
+}
+// Come back to from the page after it, as a phone keeps pages: the session may be over by now.
+addEventListener("pageshow", (event) => event.persisted && location.reload());
+// Without a network, said once: the line the app's other pages keep at the top (pwa.js) has no room here.
+const alone = () => toast(t("You are offline: the clock goes on, and Finish waits for the network."));
+if (navigator.onLine) addEventListener("offline", alone, { once: true });
+else alone();
+
 // The digits turn on the second itself, not up to a second late.
 function tick() {
   draw();
@@ -130,28 +240,14 @@ function draw() {
   clock.textContent = clockText(focused);
   clock.classList.toggle("is-hours", focused >= 3600);  // D207: longer digits, a smaller size
   if (nudge && nudge.hidden && Math.floor(now()) >= Number(nudge.dataset.breakAt)) nudge.hidden = false;
-  reward(focused);
-  growStem(focused);
-}
-
-function reward(focused) {
-  rewards.forEach((item, i) => {
-    if (item.classList.contains("is-reached") || focused < Number(item.dataset.at)) return;
-    item.classList.add("is-reached");
-    item.hidden = false;
-    if (rewards[i + 1]) rewards[i + 1].hidden = false;
-    if (!rewardCard) return;
-    document.getElementById("focus-reward-words").textContent = item.dataset.cheer;
-    document.getElementById("focus-reward-next").textContent = item.dataset.next;
-    rewardCard.hidden = false;
-    celebrate(rewardCard);
-  });
+  grow(focused);
 }
 
 // D241: who is in the study room now, and its minutes left, as the heartbeat says.
-const roomWho = document.getElementById("room-who");
-const roomLeft = document.getElementById("room-left");
+const round = document.getElementById("live-round");
 function sayRoom(room) {
+  const roomWho = document.getElementById("room-who"); // opened or left meanwhile: looked for each time
+  const roomLeft = document.getElementById("room-left");
   if (!room || !roomWho) return;
   roomWho.textContent = room.people.map((h) => (h ? `@${h}` : roomWho.dataset.someone)).join(", ");
   if (roomLeft) roomLeft.textContent = roomLeft.dataset.words.replace("{n}", String(room.left));
@@ -173,8 +269,9 @@ async function beat() {
     sayCheers(state.cheers);
     sayRoom(state.room);
     draw();
+    if (round && state.round) round.textContent = round.dataset.words.replace("{n}", state.round);
     if (state.interruptions) {
-      away.textContent = ` · ${t(state.interruptions === 1 ? "left the app {n} time ({minutes} min)" : "left the app {n} times ({minutes} min)", { n: state.interruptions, minutes: state.away_minutes })}`;
+      document.getElementById("focus-away").textContent = ` · ${t(state.interruptions === 1 ? "left the app {n} time ({minutes} min)" : "left the app {n} times ({minutes} min)", { n: state.interruptions, minutes: state.away_minutes })}`;
     }
   } catch {
     /* offline: the gap is counted when the connection comes back */
@@ -211,10 +308,14 @@ document.addEventListener("visibilitychange", () => {
 tick();
 start();
 
-const tools = document.querySelector(".focus-tools");
+const full = document.getElementById("focus-full");
 if (document.fullscreenEnabled) {
-  tools.hidden = false;
-  document.getElementById("focus-full").addEventListener("click", () => section.requestFullscreen().catch(() => {}));
+  full.hidden = false;
+  // The whole page, so that its sheets and what it says are seen there too.
+  full.addEventListener("click", () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen().catch(() => {});
+  });
 }
 
 // D296 (the owner: "Spark like a game's mascot, with an animation at the end of focus, a buzz and a
@@ -223,9 +324,10 @@ if (document.fullscreenEnabled) {
 // D318 (AUDIT 236): Finish is sent at the tap, before the moment, and goes through even if the page
 // is left: a phone locked while Spark cheered had left the session running. Refused, the form itself
 // goes and the server's page says why; without a network the page stays, and says to finish again.
-const finishForm = document.querySelector("form[data-finish]");
 const finish = document.getElementById("spark-finish");
-if (finishForm && finish) {
+const finishForms = document.querySelectorAll("form[data-finish]"); // the page's, and the pause's own
+if (finishForms.length && finish) {
+  const finishForm = finishForms[0];
   let going = false;
   let sent = null;
   const go = async () => {
@@ -240,20 +342,24 @@ if (finishForm && finish) {
     start();
     toast(t("No connection: the session is still running. Tap Finish again once you are online."), { bad: true });
   };
-  finishForm.addEventListener("submit", (event) => {
-    if (going || sent) return event.preventDefault();
+  const ended = (event) => {
     event.preventDefault();
+    if (going || sent) return;
     stop(); // no more beats: the session is over
-    sent = fetch(finishForm.action, { method: "POST", keepalive: true, redirect: "manual" }).then(
+    // After a place chosen just now, if it is still on its way: the postcard is of the last one.
+    keep({});
+    sent = kept.then(() => fetch(finishForm.action, { method: "POST", keepalive: true, redirect: "manual" })).then(
       (answer) => (answer.ok || answer.type === "opaqueredirect" ? "kept" : "refused"),
       () => "offline",
     );
     const time = document.getElementById("spark-finish-time");
     if (time) time.textContent = finish.dataset.words.replace("{time}", clockText(Math.floor(focusedNow())));
     finish.hidden = false;
+    hush(1.2);
     jingle();
     buzz();
     finish.addEventListener("click", go);
     setTimeout(go, still() ? 1200 : 2600);
-  });
+  };
+  finishForms.forEach((form) => form.addEventListener("submit", ended));
 }

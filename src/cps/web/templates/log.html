@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Log a session") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('log.js') }}"></script>{% endblock %}
+{% block head %}<script type="module" src="{{ asset('log.js') }}"></script>{% if done and done.postcard %}<script type="module" src="{{ asset('postcard.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 {# D318 (AUDIT 236): Finish has already kept the session; this page only adds to it. A session too
    short to be kept on its own, or written by hand, waits for Save, as before. #}
@@ -11,17 +11,22 @@
    so, as a lesson ends in Duolingo: "Session complete!", the minutes, the streak with
    today counted, the points of a session of the plan (D158), and confetti once. #}
 {% from "_mascot.html" import mascot %}
+{% from "_places.html" import postcard with context %}
+{% set card = done.postcard if done else none %}
 <div class="run-done"{% if done %} data-celebrate="{{ done.key }}"{% endif %}>
-  <div class="run-hero">{{ mascot("cheer", uid="done") }}</div>
+  {% if not card %}<div class="run-hero">{{ mascot("cheer", uid="done") }}</div>{% endif %}
   <h1 class="run-big">{% if first %}{{ _("First session done!") }}{% else %}{{ _("Session complete!") }}{% endif %}</h1>
   {% if done and not first and (done.goal or done.whole) %}<p class="run-cheer">{% if done.goal %}{{ _("You reached your length: {time}.", time=done.goal) }}{% else %}{{ _("You stayed with it the whole time.") }}{% endif %}</p>{% endif %}
   {% if kept %}<p class="run-kept">{{ lucide("circle-check") }}{{ _("In your diary") }}</p>{% endif %}
+  {# D320: the place the session was spent in, as it was left; what it says is the session's minutes. #}
+  {% if card %}{{ postcard(card, today, "postcard") }}{% endif %}
   <div class="run-stats">
-    <p><b>{{ draft.minutes }}</b><small>{{ _n("minute", "minutes", draft.minutes | int) }}</small></p>
+    {% if card %}<p><b>{{ _("{done} of {n}", done=card.seen, n=card.of) }}</b><small>{{ _("moments seen") }}</small></p>
+    {% else %}<p><b>{{ draft.minutes }}</b><small>{{ _n("minute", "minutes", draft.minutes | int) }}</small></p>{% endif %}
     {% if first %}<p><b>{{ _("Day 1") }}</b><small>{{ _("of your streak") }}</small></p>
     {% elif done.streak %}<p class="run-streak{% if done.streak_new %} is-new{% endif %}"><b>{{ lucide("flame", "run-flame") }}{{ done.streak }}</b><small>{{ _n("day in a row", "days in a row", done.streak) }}</small></p>{% endif %}
     {% if done and done.points and not first %}<p class="run-points"><b>+{{ done.points }}</b><small>{{ _("points") }}</small></p>
-    {% elif draft.course %}<p><b class="run-course">{{ draft.course }}</b><small>{{ _("studied") }}</small></p>{% endif %}
+    {% elif draft.course and not card %}<p><b class="run-course">{{ draft.course }}</b><small>{{ _("studied") }}</small></p>{% endif %}
   </div>
   {# D220: the streak's moment on the day's first session: the week, each day as Progress judges it. #}
   {% if done and done.week and done.streak_new and not first %}
@@ -47,6 +52,7 @@
   {% if done and done.unlocks %}<p class="run-unlocks"><a href="/p/{{ token }}/rewards">{{ lucide("gift") }}{{ _("This session unlocks: {names}", names=done.unlocks | join(", ")) }}</a></p>{% endif %}
   {# D252 and D272: one thing to share, as wide as the page: Show off, opening on the day's recap
      (the owner: "why so small the day's recap and showoff, and why 2 different features??"). #}
+  {% if card %}<p class="run-show"><button type="button" class="btn btn-primary btn-block btn-lg" id="send-postcard" data-scene="{{ card.key }}" data-seen="{{ card.seen }}" data-name="repetita-{{ card.key }}.png" hidden>{{ lucide("mail") }}{{ _("Send the postcard") }}</button></p>{% endif %}
   {% if done and not first %}<p class="run-show"><a class="btn btn-tinted btn-block btn-lg" href="/p/{{ token }}/show#day">{{ lucide("sparkles") }}{{ _("Show off your day") }}</a></p>{% endif %}
   {# D278: asked once, as Strava does: each session ended goes to the student's followers' feed. #}
   {% if done and not first and profile and auto_share is none %}

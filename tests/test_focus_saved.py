@@ -470,6 +470,6 @@ def test_finish_is_sent_at_the_tap_not_after_the_moment():
     """The page showed Spark for two seconds and a half before it told the server: a phone locked
     in that time left the session running."""
     script = (STATIC / "focus.js").read_text(encoding="utf-8")
-    finish = script[script.index('document.querySelector("form[data-finish]")') :]
+    finish = script[script.index('document.querySelectorAll("form[data-finish]")') :]
     sent, moment = finish.index("fetch(finishForm.action"), finish.index("finish.hidden = false")
     assert sent < moment and "keepalive: true" in finish and "finishForm.submit()" in finish

@@ -99,8 +99,10 @@ def test_the_lengths_on_focus_are_no_pane_of_their_own(web):
     # AUDIT 80: the glass gave the lengths' fieldset a pane with nothing padded inside.
     token = _start(web)
     focus = web.get(f"/p/{token}/focus").text
-    # D169: the length is a word of the sentence now, and no fieldset is left to frame.
-    assert focus.count('<fieldset class="focus-lengths bare">') == focus.count("<fieldset") == 0
+    # D169: the length is a word of the sentence now. The two choices beside it (D320), where and
+    # with what sound, are bare ones too.
+    assert "focus-lengths" not in focus
+    assert focus.count('<fieldset class="places bare">') == focus.count("<fieldset") == 2
     assert '<details class="pick" name="focus">' in focus
     css = (WEB / "static" / "style.css").read_text(encoding="utf-8")
     rule = re.search(r"\nfieldset\.bare, (.*?) \{(.*?)\}", css, re.S)

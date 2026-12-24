@@ -25,7 +25,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from . import pdftext, universities
+from . import focusplaces, pdftext, universities
 from .i18n import _
 from .store import LEAVE_GROUPS, Store
 
@@ -342,6 +342,10 @@ def create_post(
             # D225: the study method the session followed, by its key (`studymethods`), or a
             # student's own, by its post (D229).
             clean["method"] = str(data["method"])[:40]
+        spent = focusplaces.of(data)
+        if spent is not None:
+            # D320: the place the session was spent in and the moments seen there, its postcard.
+            clean.update(scene=spent[0].key, moments=spent[1])
         if str(data.get("streak", "")).isdigit():
             # D220: the author's streak, kept when they show it beside their name.
             clean["streak"] = min(int(data["streak"]), 10_000)

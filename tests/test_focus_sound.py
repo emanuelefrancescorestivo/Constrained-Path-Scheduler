@@ -49,31 +49,17 @@ def _plan(root: Path) -> service.Subscription:
     return sub
 
 
-def test_the_eight_sounds_are_offered_and_the_choice_is_kept(tmp_path):
-    sub = _plan(tmp_path)
-    first = service.focus_sound(sub)
-    assert first["key"] == "" and first["volume"] == service.FOCUS_VOLUME
-    keys = [s["key"] for s in first["sounds"]]
+def test_every_sound_is_a_place_s_own_or_music_to_study_with(tmp_path):
+    """D320: the nine sounds of D207 are the places' own and the music under them, none lost; which
+    is chosen and how it is kept is tests/test_focus_places.py's."""
+    scene = service.focus_scene(_plan(tmp_path))
+    keys = [s["key"] for s in scene["sounds"]]
     assert keys == ["nature", "rain", "binaural", "sea", "cafe", "lofi", "jazz", "classical", "fireplace"]
-    chosen = service.set_focus_sound(sub, "rain", "35")
-    assert service.focus_sound(chosen) | {"sounds": None} == {
-        "key": "rain",
-        "name": "Rain",
-        "volume": 35,
-        "pad": focussounds.PAD,  # D210: the file's margin around each recording's loop
-        "sounds": None,
-    }
-    # The volume alone keeps the sound; out of range is held to 0..100.
-    assert service.focus_sound(service.set_focus_sound(chosen, "rain", 140))["volume"] == 100
-    with pytest.raises(service.InvalidInput):
-        service.set_focus_sound(sub, "techno")
-    with pytest.raises(service.InvalidInput):
-        service.set_focus_sound(sub, "rain", "loud")
-    # A sound saved under a name this version does not make is none.
-    odd = service.replace(sub, options={**sub.options, "focus_sound": {"key": "whale", "volume": "x"}})
-    assert (
-        service.focus_sound(odd)["key"] == "" and service.focus_sound(odd)["volume"] == service.FOCUS_VOLUME
-    )
+    own = {p["sound"] for p in scene["places"]}
+    music = {m["key"] for m in scene["musics"]} - {"", "off"}
+    assert own | music == set(keys) and own & music == {"lofi", "classical"}
+    assert scene["volume"] == service.FOCUS_VOLUME
+    assert scene["pad"] == focussounds.PAD  # D210: the file's margin around each recording's loop
 
 
 def test_each_sound_is_a_recording_in_the_public_domain_or_made_by_the_script():
@@ -81,7 +67,7 @@ def test_each_sound_is_a_recording_in_the_public_domain_or_made_by_the_script():
     and in the notice; the browser's own version of each stays for a device offline, lo-fi
     playing the jazz's; nothing is fetched from anywhere but the app."""
     script = (STATIC / "sound.js").read_text(encoding="utf-8")
-    made = set(re.findall(r"^    (\w+)\(out\) \{", script, re.M))
+    made = set(re.findall(r"^  (\w+)\(out\) \{", script, re.M))
     keys = {key for key, _name, _icon in service.FOCUS_SOUNDS}
     recorded = set(focussounds.RECORDED)
     assert recorded == keys - {"binaural"}
@@ -135,57 +121,62 @@ def test_an_iphone_plays_a_sound_with_the_ring_off_and_the_screen_dark(tmp_path)
     assert 'document.createElement("audio")' in phone and "deck.loop = true" in phone
     assert "navigator.maxTouchPoints > 1" in phone and "mediaSession" in phone
     assert 'navigator.audioSession.type = "playback"' in phone  # for what is still made live there
-    # Nothing new starts while the screen is dark: the one element, no timer that must run on time.
+    # Nothing new starts while the screen is dark: an element each for the place and the music, both
+    # begun in the tap, and no timer that must run on time.
     assert "setInterval" not in phone and "timeupdate" not in phone
     sub = _plan(tmp_path)
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
+        other = web.get(f"/p/{sub.token}").headers["content-security-policy"]
+        assert "media-src" not in other and "default-src 'none'" in other
+        # D320: before a session too, for the tap that starts one starts its sound.
         idle = web.get(f"/p/{sub.token}/focus").headers["content-security-policy"]
-        assert "media-src" not in idle and "default-src 'none'" in idle
+        assert idle == f"{other}; media-src blob:"  # its own memory, no address
         service.save_subscription(tmp_path, service.start_focus(sub, "Algebra 3", now=NOW))
         running = web.get(f"/p/{sub.token}/focus")
-        policy = running.headers["content-security-policy"]
-        assert policy == f"{idle}; media-src blob:"  # its own memory, no address
+        assert running.headers["content-security-policy"] == idle
         assert 'data-from="Repetita · Focus"' in unescape(running.text)  # what the lock screen says
-        assert "media-src" not in web.get(f"/p/{sub.token}").headers["content-security-policy"]
 
 
-def test_the_page_offers_the_sounds_and_saves_the_choice(tmp_path):
+def test_the_page_carries_the_sounds_and_saves_the_choice(tmp_path):
     sub = _plan(tmp_path)
     service.save_subscription(tmp_path, service.start_focus(sub, "Algebra 3", goal=60, now=NOW))
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/focus").text)
-        assert 'id="focus-sound"' in page and "/static/" in page and "sound.js" in page
-        box = page[
-            page.index('id="focus-sound"') - 30 : page.index("</details>", page.index('id="focus-sound"'))
-        ]
-        assert " hidden>" in box  # shown by its script only: without it there is no sound
-        assert box.count("data-sound-key=") == 9 and 'id="sound-toggle" aria-pressed="false" hidden' in box
+        box = page[page.index('<div id="sounds"') : page.index("</div>", page.index('<div id="sounds"'))]
+        assert " hidden>" in box and box.count("data-sound-key=") == 9 and 'data-pad="0.25"' in box
         # D210: each recording from the app's own files, with its loop; binaural made by the script.
         assert box.count('data-src="/static/v/') == 8 and "/sounds/cafe.mp3" in box
-        assert re.search(r'data-sound-key="binaural"[^>]*aria-pressed', box) and 'data-pad="0.25"' in page
-        assert "Where the recordings come from" in box and "freesound.org" in box
-        assert web.post(f"/p/{sub.token}/focus/sound", data={"key": "sea", "volume": "60"}).status_code == 204
+        assert re.search(r'data-sound-key="binaural" data-name="Binaural"></i>', box)
+        assert "Where the recordings come from" in page and "freesound.org" in page
+        # The key is shown by the script only: without it there is no sound.
+        assert 'id="live-sound" aria-pressed="false" hidden' in page
+        said = {"scene": "cafe", "sound": "jazz", "volume": "60"}
+        answer = web.post(f"/p/{sub.token}/focus/scene", data=said, follow_redirects=False)
+        assert answer.status_code == 303
         page = unescape(web.get(f"/p/{sub.token}/focus").text)
-        assert (
-            'data-sound="sea"' in page and '<span id="sound-name">Sea</span>' in page and 'value="60"' in page
-        )
-        assert web.post(f"/p/{sub.token}/focus/sound", data={"key": "techno"}).status_code == 400
+        assert 'name="scene" value="cafe" checked' in page and 'name="sound" value="jazz" checked' in page
+        assert 'id="sound-volume" min="0" max="100" step="5" value="60"' in page
+        assert web.post(f"/p/{sub.token}/focus/scene", data={"sound": "techno"}).status_code == 400
 
 
-def test_the_focus_page_fits_full_screen_and_the_clock_follows_the_dial():
+def test_the_running_page_is_one_screen_and_the_clock_follows_the_dial():
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    focus = css[css.index("\n.focus {") : css.index("}", css.index("\n.focus {"))]
-    assert "justify-content: safe center" in focus  # AUDIT 137: never spilling above the top
-    full = css[css.index(".focus:fullscreen {") : css.index("}", css.index(".focus:fullscreen {"))]
-    assert "overflow-y: auto" in full
-    assert (
-        "container-type: inline-size"
-        in css[css.index(".focus-dial {") : css.index("}", css.index(".focus-dial {"))]
-    )
-    assert re.search(r"\.focus-dial \.focus-timer \{[^}]*font-size: 19cqi", css)
-    assert ".focus-timer.is-hours { font-size: 13cqi; }" in css
+
+    def rule(selector: str) -> str:
+        start = css.index(f"\n{selector} {{")
+        return css[start : css.index("}", start)]
+
+    # AUDIT 137: never spilling above the top, where no scroll reaches: a column that starts there,
+    # and grows past the screen only where the screen is too short for it.
+    assert "min-height: 100dvh" in rule(".live") and "flex-direction: column" in rule(".live")
+    assert "position: fixed" in rule(".live-scene")
+    # Full screen is the whole document's, so its sheets and what it says are seen there too.
+    assert "document.documentElement.requestFullscreen()" in (STATIC / "focus.js").read_text(encoding="utf-8")
+    assert "container-type: inline-size" in rule(".focus-dial")
+    assert "font-size: 25cqi" in rule(".focus-timer")
+    assert ".focus-timer.is-hours { font-size: 18cqi; }" in css
 
 
 def test_spark_celebrates_a_finished_session_with_a_tune_and_a_buzz(tmp_path):

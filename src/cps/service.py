@@ -74,6 +74,7 @@ from . import coursepages as _coursepages
 from . import crests as _crests
 from . import daylight as _daylight
 from . import figures as _figures
+from . import focusplaces as _focusplaces
 from . import focussounds as _focussounds
 from . import formulas as _formulas
 from . import i18n as _i18n
@@ -12010,9 +12011,10 @@ def share_flag(store: str | os.PathLike, subscription: Subscription) -> None:
 # --------------------------------------------------------------------------- #
 # D206: rewards to unlock (the owner: "unlock different backgrounds and focus rings as
 # rewards of the app; accessories for the avatar as you level up"). The focus page's ring
-# and backdrop come with the sessions timed with Focus, the avatar's accessories with the
-# level (D189), which never goes down. Each key is drawn by a class (`ring-*`, `bd-*`,
-# `hd-*`); the thresholds are choices, not measured.
+# comes with the sessions timed with Focus, the avatar's accessories with the level (D189),
+# which never goes down. Each key is drawn by a class (`ring-*`, `hd-*`); the thresholds are
+# choices, not measured. D320: the backdrops are the places now, open to everyone from the
+# first session (they had asked for 10, 25 and 50: a student who starts never saw them).
 # --------------------------------------------------------------------------- #
 
 REWARD_RINGS: tuple[tuple[str, str, int], ...] = (
@@ -12020,12 +12022,6 @@ REWARD_RINGS: tuple[tuple[str, str, int], ...] = (
     ("gold", "Gold", 5),
     ("aurora", "Aurora", 15),
     ("sakura", "Sakura", 40),
-)
-REWARD_BACKDROPS: tuple[tuple[str, str, int], ...] = (
-    ("plain", "Plain", 0),
-    ("dawn", "Dawn", 10),
-    ("forest", "Forest", 25),
-    ("night", "Starry night", 50),
 )
 REWARD_ACCESSORIES: tuple[tuple[str, str, int], ...] = (  # things on the head, by level
     ("mortarboard", "Graduation cap", 2),
@@ -12043,29 +12039,26 @@ def _timed_sessions(store: str | os.PathLike, subscription: Subscription, now: d
 
 
 def focus_look(subscription: Subscription) -> dict[str, str]:
-    """The ring and backdrop the student chose for the focus page (D206), else the first."""
-    look = subscription.options.get("look") or {}
-    rings = {key for key, _n, _s in REWARD_RINGS}
-    backdrops = {key for key, _n, _s in REWARD_BACKDROPS}
-    ring = str(look.get("ring") or "")
-    backdrop = str(look.get("backdrop") or "")
-    return {
-        "ring": ring if ring in rings else REWARD_RINGS[0][0],
-        "backdrop": backdrop if backdrop in backdrops else REWARD_BACKDROPS[0][0],
-    }
+    """The ring the student chose for the focus page (D206), else the first."""
+    ring = str((subscription.options.get("look") or {}).get("ring") or "")
+    return {"ring": ring if ring in {key for key, _n, _s in REWARD_RINGS} else REWARD_RINGS[0][0]}
 
 
 def rewards_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
-    """What there is to unlock (D206): each ring and backdrop with the sessions it needs and
-    how far the student is, each accessory with its level; which are unlocked and in use."""
+    """What there is to unlock (D206): each ring with the sessions it needs and how far the
+    student is, each accessory with its level; which are unlocked and in use. And the album of
+    the places (D320), with what the student has seen in each."""
     now = now or datetime.now(UTC)
     sessions = _timed_sessions(store, subscription, now)
     level = crest_of(store, subscription)
     look = focus_look(subscription)
     avatar = avatar_of(subscription) or {}
 
-    def by_sessions(kind: str, table: tuple[tuple[str, str, int], ...]) -> list[dict]:
-        return [
+    return {
+        "sessions": sessions,
+        "level": level["n"],
+        "level_name": level["name"],
+        "rings": [
             {
                 "key": key,
                 "name": _(name),
@@ -12073,17 +12066,11 @@ def rewards_view(store: str | os.PathLike, subscription: Subscription, now: date
                 "unlocked": sessions >= needs,
                 "left": max(0, needs - sessions),
                 "percent": 100 if not needs else min(100, round(100 * sessions / needs)),
-                "chosen": look[kind] == key,
+                "chosen": look["ring"] == key,
             }
-            for key, name, needs in table
-        ]
-
-    return {
-        "sessions": sessions,
-        "level": level["n"],
-        "level_name": level["name"],
-        "rings": by_sessions("ring", REWARD_RINGS),
-        "backdrops": by_sessions("backdrop", REWARD_BACKDROPS),
+            for key, name, needs in REWARD_RINGS
+        ],
+        "album": focus_album(store, subscription),
         "accessories": [
             {
                 "key": key,
@@ -12101,10 +12088,9 @@ def rewards_view(store: str | os.PathLike, subscription: Subscription, now: date
 def choose_look(
     store: str | os.PathLike, subscription: Subscription, kind: str, key: str, now: datetime | None = None
 ) -> Subscription:
-    """The focus page's ring or backdrop, among those unlocked (D206)."""
-    view = rewards_view(store, subscription, now)
-    pool = {"ring": view["rings"], "backdrop": view["backdrops"]}.get(kind)
-    item = next((x for x in pool or () if x["key"] == key), None)
+    """The focus page's ring, among those unlocked (D206)."""
+    rings = rewards_view(store, subscription, now)["rings"] if kind == "ring" else ()
+    item = next((x for x in rings if x["key"] == key), None)
     if item is None:
         raise InvalidInput(_("choose one of the options shown"))
     if not item["unlocked"]:
@@ -12122,15 +12108,15 @@ def choose_look(
 def unlocks_next(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> list[str]:
-    """The rings and backdrops the session just ended unlocks (D206), for its end (D177): those
-    needing as many sessions as the student has timed with it. It counts already once it is kept
-    (D318), and only with the page's check, as every session of theirs (`_timed_sessions`)."""
+    """The rings the session just ended unlocks (D206), for its end (D177): those needing as many
+    sessions as the student has timed with it. It counts already once it is kept (D318), and only
+    with the page's check, as every session of theirs (`_timed_sessions`)."""
     view = rewards_view(store, subscription, now)
     draft = subscription.options.get("focus_draft") or {}
     if draft and not draft.get("checked"):
         return []
     reached = view["sessions"] + (0 if draft.get("post") else 1)
-    return [x["name"] for x in (*view["rings"], *view["backdrops"]) if x["needs"] == reached]
+    return [x["name"] for x in view["rings"] if x["needs"] == reached]
 
 
 def language_of(subscription: Subscription) -> str:
@@ -12184,13 +12170,12 @@ def _instant(moment: datetime) -> str:
 
 
 # How long a focus session is meant to last, chosen before starting (D67), in
-# minutes; 0 is no length. Its rewards come at 30 minutes, at an hour, then every
-# 45 minutes, and when the length chosen is reached; all on the clock's time, less the
-# rhythm's pauses (since D236 time away counts, as the student studies elsewhere too).
+# minutes; 0 is no length. What staying earns comes at each third of it (D320,
+# `focusplaces`), on the clock's time, less the rhythm's pauses (since D236 time away
+# counts, as the student studies elsewhere too). Until 2026-12-24 it was a ladder, at 30
+# minutes, at an hour, then every 45 minutes: the sessions of then keep their rewards.
 FOCUS_GOALS = (25, 45, 60, 90, 120, 180)
 FOCUS_LADDER = (30, 60, *range(105, 12 * 60 + 1, 45))
-# How far ahead the page lists rewards: the length chosen, or six hours.
-FOCUS_HORIZON = 6 * 60
 _MINUTE = timedelta(minutes=1)
 
 
@@ -12272,6 +12257,7 @@ def start_focus(
         "repair": repair or "",
         "opener": opener or "",
         "place": place or "",
+        "scene": focus_scene(subscription)["key"],  # D320: where it is spent, as last chosen
         "aim": aim,
         "steps": [],
         "rhythm": bool(rhythm),
@@ -12455,52 +12441,216 @@ FOCUS_SOUNDS: tuple[tuple[str, str, str], ...] = (
 FOCUS_PAD = _focussounds.PAD
 FOCUS_VOLUME = 50  # out of 100, the first time
 
+# D320 (the owner's yes to the prototype, 2026-12-24): a session is spent in a place that moves,
+# with the sound that goes with it and, if the student likes, music (`focusplaces`). The place, the
+# music, whether it is heard and how loud are the student's last choice, kept as they change (D165).
 
-def focus_sound(subscription: Subscription) -> dict:
-    """The sound the student last chose on the focus page (D207), its name and volume, and the
-    whole list: none chosen until one is tapped; a name this version does not make, none."""
-    chosen = subscription.options.get("focus_sound") or {}
-    key = str(chosen.get("key") or "")
-    names = {k: _(name) for k, name, _icon in FOCUS_SOUNDS}
+
+def focus_scene(subscription: Subscription) -> dict:
+    """The place the student last studied in (D320), its music, whether it is heard and how
+    loud; every place, every music and the recordings behind them, for the page. The first time
+    the sea, heard, at the middle volume; a sound chosen before the places (D207) is the place or
+    the music it became."""
+    chosen = subscription.options.get("focus_scene")
+    if not isinstance(chosen, Mapping):
+        was = subscription.options.get("focus_sound") or {}
+        key = str(was.get("key") or "")
+        chosen = {
+            "scene": _focusplaces.WAS_SOUND.get(key, ""),
+            "music": "" if key in _focusplaces.WAS_SOUND else key,
+            "volume": was.get("volume", FOCUS_VOLUME),
+        }
+    scene = _focusplaces.BY_KEY.get(str(chosen.get("scene") or ""), _focusplaces.SCENES[0])
+    music = str(chosen.get("music") or "")
+    if music not in _focusplaces.MUSIC:
+        music = ""
     try:
         volume = max(0, min(100, int(chosen.get("volume", FOCUS_VOLUME))))
     except (TypeError, ValueError):
         volume = FOCUS_VOLUME
+    on = bool(chosen.get("on", True))
+    names = {key: _(name) for key, name, _icon in FOCUS_SOUNDS}
     return {
-        "key": key if key in names else "",
-        "name": names.get(key, ""),
+        "key": scene.key,
+        "name": _(scene.name),
+        "top": scene.top,
+        "picture": _focusplaces.picture(scene.key, 0),
+        "music": music,
+        "on": on,
+        "sound": music if on else "off",  # the one choice the page asks: the place, with music, silence
         "volume": volume,
         "pad": FOCUS_PAD,
+        "places": [
+            {
+                "key": s.key,
+                "name": _(s.name),
+                "sound": s.sound,
+                "moments": [_(what) for what in s.moments],
+            }
+            for s in _focusplaces.SCENES
+        ],
+        "musics": [
+            *({"key": key, "name": names[key] if key else _("Just the place")} for key in _focusplaces.MUSIC),
+            {"key": "off", "name": _("Silence")},
+        ],
         "sounds": [
             {
-                "key": k,
-                "name": names[k],
-                "icon": icon,
+                "key": key,
+                "name": names[key],
                 # D210: the recording's loop and where it comes from; None for binaural.
-                "loop": _focussounds.RECORDED[k].loop if k in _focussounds.RECORDED else None,
-                "credit": _focussounds.RECORDED.get(k),
+                "loop": _focussounds.RECORDED[key].loop if key in _focussounds.RECORDED else None,
+                "credit": _focussounds.RECORDED.get(key),
             }
-            for k, _name, icon in FOCUS_SOUNDS
+            for key, _name, _icon in FOCUS_SOUNDS
         ],
     }
 
 
-def set_focus_sound(subscription: Subscription, key: str, volume: object = None) -> Subscription:
-    """Keep the sound tapped and its volume (D207), saved as they change (D165); an empty key
-    keeps the volume and forgets the sound."""
-    if key and key not in {k for k, _name, _icon in FOCUS_SOUNDS}:
+def set_focus_scene(
+    subscription: Subscription,
+    *,
+    scene: str | None = None,
+    sound: str | None = None,
+    volume: object = None,
+) -> Subscription:
+    """The place, what is heard there and its volume, kept as they are chosen (D320); what is not
+    said stays. `sound` is a music of `focusplaces.MUSIC` ("" the place alone), or "off" for
+    silence, which keeps the music for when it is heard again. A session running moves to the
+    place too."""
+    now = focus_scene(subscription)
+    if scene is not None and scene not in _focusplaces.BY_KEY:
         raise InvalidInput(_("choose one of the options shown"))
-    kept = focus_sound(subscription)["volume"]
+    if sound is not None and sound not in (*_focusplaces.MUSIC, "off"):
+        raise InvalidInput(_("choose one of the options shown"))
+    loud = now["volume"]
     if volume not in (None, ""):
         try:
-            kept = max(0, min(100, int(str(volume))))
+            loud = max(0, min(100, int(str(volume))))
         except ValueError:
             raise InvalidInput(
                 _("{what} is a number from {low} to {high}", what=_("Volume"), low=0, high=100)
             ) from None
-    return replace(
-        subscription, options={**subscription.options, "focus_sound": {"key": key, "volume": kept}}
+    kept = {
+        "scene": now["key"] if scene is None else scene,
+        "music": now["music"] if sound in (None, "off") else sound,
+        "on": now["on"] if sound is None else sound != "off",
+        "volume": loud,
+    }
+    options = {k: v for k, v in subscription.options.items() if k != "focus_sound"}
+    if options.get("focus") and scene is not None:
+        options["focus"] = {**options["focus"], "scene": scene}
+    return replace(subscription, options={**options, "focus_scene": kept})
+
+
+MOMENT_SAID = 40  # seconds a moment is said for before the next one is announced: a choice
+
+
+def _scene_now(subscription: Subscription, focus: Mapping, goal: int, focused: int) -> dict:
+    """The place of a running session (D320): the moments it has seen, and what the page says of
+    them: the next one and when, one that has just come, or that the length is reached."""
+    scene = (
+        _focusplaces.BY_KEY.get(str(focus.get("scene") or ""))
+        or _focusplaces.BY_KEY[focus_scene(subscription)["key"]]
     )
+    at = _focusplaces.moments_at(goal)
+    seen = _focusplaces.moments_seen(goal, focused)
+    if seen and focused - at[seen - 1] < MOMENT_SAID:
+        say = _("Here it is: {what}", what=_(scene.moments[seen - 1]))
+    elif seen == len(at):
+        say = _("{time} done: finish whenever you like", time=duration_words(goal or _focusplaces.OPEN))
+    else:
+        say = _("In {n} min {what}", n=-(-(at[seen] - focused) // 60), what=_(scene.moments[seen]))
+    return {
+        "key": scene.key,
+        "name": _(scene.name),
+        "top": scene.top,
+        "picture": _focusplaces.picture(scene.key, seen),
+        "seen": seen,
+        "say": say,
+        "at": list(at),
+        "length": at[-1],
+        "length_words": duration_words(goal or _focusplaces.OPEN),
+        "said": MOMENT_SAID,
+    }
+
+
+def _capital(words: str) -> str:
+    return words[:1].upper() + words[1:]
+
+
+def _postcard(data: Mapping) -> dict | None:
+    """A session's postcard (D320): the place it was spent in as it was left, with the moments
+    seen, and what was studied there, in the reader's language. None for a session without one."""
+    found = _focusplaces.of(data)
+    if found is None:
+        return None
+    scene, seen = found
+    minutes = int(data.get("minutes") or 0)
+    goal = int(data.get("goal") or 0)
+    return {
+        "key": scene.key,
+        "name": _(scene.name),
+        "picture": _focusplaces.picture(scene.key, seen),
+        "words": _(
+            "{time} of {course}, {where}",
+            time=duration_words(minutes) if minutes >= 60 else _n("{n} minute", "{n} minutes", minutes),
+            course=str(data.get("course") or ""),
+            where=_(scene.where),
+        ),
+        "seen": seen,
+        "of": _focusplaces.MOMENTS,
+        "moments": [
+            {
+                "label": _capital(_(what)),
+                "at": duration_words(max(1, round(second / 60))),
+                "goal": bool(goal) and second == goal * 60,
+            }
+            for what, second in zip(scene.moments, _focusplaces.moments_at(goal), strict=True)
+        ][:seen],
+    }
+
+
+def session_day(subscription: Subscription, draft: Mapping) -> str:
+    """The day the session just timed began, as its postcard dates it (D320)."""
+    started = str(draft.get("started") or "")
+    if not started:
+        return ""
+    day = datetime.fromisoformat(started).astimezone(_zone(subscription.options["tz"])).date()
+    return format_date(day, "long")
+
+
+def focus_album(store: str | os.PathLike, subscription: Subscription) -> dict:
+    """The album (D320): for each place its postcard at its best, what was seen there and what is
+    still to see, and the time spent; from the sessions in the diary, so one deleted leaves it."""
+    spent: dict[str, list[tuple[int, int]]] = {s.key: [] for s in _focusplaces.SCENES}
+    for post in social.posts_of(_store(store), subscription.token, "session", limit=2000):
+        found = _focusplaces.of(post.data)
+        if found is not None:
+            spent[found[0].key].append((found[1], int(post.data.get("minutes") or 0)))
+    places = []
+    for scene in _focusplaces.SCENES:
+        here = spent[scene.key]
+        seen = max((moments for moments, _m in here), default=0)
+        minutes = sum(m for _s, m in here)
+        places.append(
+            {
+                "key": scene.key,
+                "name": _(scene.name),
+                "picture": _focusplaces.picture(scene.key, seen),
+                "seen": seen,
+                "of": _focusplaces.MOMENTS,
+                "sessions": len(here),
+                "time": duration_words(minutes) if minutes else "",
+                "moments": [{"seen": k < seen} for k in range(_focusplaces.MOMENTS)],
+                # What was seen, named; what is still to see is not: the page says it as it comes.
+                "words": _capital(", ".join(_(what) for what in scene.moments[:seen])),
+            }
+        )
+    return {
+        "places": places,
+        "seen": sum(max((moments for moments, _m in here), default=0) for here in spent.values()),
+        "of": _focusplaces.MOMENTS * len(places),
+    }
 
 
 def focus_rhythm_default(subscription: Subscription) -> bool:
@@ -12705,6 +12855,9 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
         "finished": _finished_guess(steps),
         "rounds": int(focus.get("rounds", 0)),
         "method": str(focus.get("method") or ""),  # D225
+        # D320: the place it was spent in, and the moments seen there.
+        "scene": str(focus.get("scene") or ""),
+        "moments": _focusplaces.moments_seen(int(focus.get("goal", 0)), focused.total_seconds()),
     }
     options = {k: v for k, v in subscription.options.items() if k != "focus"}
     if focus.get("place"):
@@ -12817,9 +12970,9 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             beat=round(FOCUS_BEAT.total_seconds()),
             goal=goal,
             goal_words=duration_words(goal) if goal else "",
-            rewards=_focus_rewards(goal, focused),
+            scene=_scene_now(subscription, focus, goal, focused),  # D320
             opener=str(focus.get("opener") or ""),
-            # D178: what the session means to finish, its steps, the stem of its rewards,
+            # D178: what the session means to finish, its steps, the stem of its moments,
             # and its rhythm: at work or pausing, the seconds left of a pause, the work
             # block so far, the blocks done and those its length makes.
             aim=str(focus.get("aim") or ""),
@@ -12845,6 +12998,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
         if focus.get("sid") and not brief:
             card = session_card(subscription, focus["sid"], now)
             view["stakes"] = card["stakes"] if card else None
+            view["what"] = card["kind"] if card else ""  # D320: what the plan's session is, over the clock
     elif subscription.plan is not None:
         today = today_view(subscription, now)
         card = today.get("now") or (today.get("next") or [None])[0]
@@ -12870,12 +13024,10 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
                 else card["title"],
             }
     if not focus:
-        # D169: the sentence's choices (the plan's session first), and for each length the
-        # rewards staying earns, as the page shows them before the timer starts.
+        # D169: the sentence's choices, the plan's session first.
         view["goal"] = view["suggested"]["goal"] if view["suggested"] else view["goal"]
         kind = view["suggested"]["kind"] if view["suggested"] else ""
         view["verb"] = _FOCUS_VERBS.get(kind, _FOCUS_VERBS[""])
-        view["ahead"] = {g["minutes"]: focus_ahead(g["minutes"]) for g in view["goals"]}
     return view
 
 
@@ -12888,7 +13040,6 @@ _FOCUS_VERBS = {
     "task": "I work on {course} for {length}.",
     "": "I study {course} for {length}.",
 }
-FOCUS_AHEAD_MOST = 3  # rewards shown ahead of a session: the first two and the last
 # D178: a few aims to tap, by the kind of the plan's session, the field always the student's.
 _AIM_IDEAS = {
     "review": ("10 flashcards", "the week's summary", "the exercises I got wrong"),
@@ -12975,55 +13126,38 @@ def focus_garden(
     return {"days": days, "flowers": sum(1 for d in days if d["state"] == "bloom")}
 
 
-# D178 (the owner's 2C): the running session's rewards as a stem whose buds open as they are
-# reached, drawn to the length chosen or an hour, whichever is longer; its leaves come out as
-# the stem grows, at these shares of it.
-# D179: round the clock, a leaf every twelfth of the ring.
+# D178 (the owner's 2C): what the running session earns as a stem whose buds open as it is
+# reached; its leaves come out as the stem grows, at these shares of it. D179: round the clock,
+# a leaf every twelfth of the ring. D320: the stem is the length chosen (an hour when none was),
+# a bud at each third of it, where something happens in the place.
 FOCUS_STEM_LEAVES = tuple(round((k + 0.5) / 12, 3) for k in range(12))
 
 
 def _focus_stem(goal: int, focused: int) -> dict:
-    """The stem of a running session (D178): how far it has grown (`share`, 0 to 1), each
-    reward's bud by its share of the stem, open once reached, and the minutes to the next."""
-    horizon = max(goal, 60) * 60
+    """The stem of a running session (D178, D320): how far it has grown (`share`, 0 to 1) and
+    each moment's bud by its share of the stem, open once it has come."""
+    at = _focusplaces.moments_at(goal)
+    horizon = at[-1]
     share = min(1.0, focused / horizon)
-    buds = [
-        {
-            "at": m * 60,
-            "share": m * 60 / horizon,
-            "label": duration_words(m),
-            "goal": bool(goal) and m == goal,
-            "open": focused >= m * 60,
-        }
-        for m in reward_points(goal, horizon // 60)
-    ]
-    ahead = next((int(str(b["at"])) for b in buds if not b["open"]), None)
     return {
         "share": share,
-        "percent": round(100 * share),
-        "buds": buds,
+        "percent": round(100 * share, 1),
+        "buds": [
+            {"at": second, "share": second / horizon, "last": second == horizon, "open": focused >= second}
+            for second in at
+        ],
         "leaves": [{"share": f, "out": share >= f, "side": i % 2} for i, f in enumerate(FOCUS_STEM_LEAVES)],
-        "next": -(-(ahead - focused) // 60) if ahead is not None else 0,
         "horizon": horizon,
     }
-
-
-def focus_ahead(goal: int) -> list[dict]:
-    """The rewards a session of `goal` minutes earns if the student stays (D67), as the
-    focus page shows them before it starts (D169): at most three, the first two and the
-    goal (or, with no length, the ladder's first three)."""
-    points = reward_points(goal, goal or FOCUS_LADDER[2])
-    if len(points) > FOCUS_AHEAD_MOST:
-        points = [*points[: FOCUS_AHEAD_MOST - 1], points[-1]]
-    return [{"minutes": m, "label": duration_words(m), "goal": bool(goal) and m == goal} for m in points]
 
 
 def focus_day(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, *, without: str = ""
 ) -> dict | None:
     """What the student has done today, for the focus page (D169): the minutes studied
-    (sessions reported done and sessions logged, but the post `without`) and the streak, as
-    Progress counts it (D8, D126). None without a plan."""
+    (sessions reported done and sessions logged, but the post `without`), those the plan holds
+    for today, its goal (D320), and the streak, as Progress counts it (D8, D126). None without a
+    plan."""
     if subscription.plan is None:
         return None
     now = now or datetime.now(UTC)
@@ -13035,9 +13169,14 @@ def focus_day(
     repaired = {date.fromisoformat(d) for d in subscription.options.get("repairs", {})}
     run = _progress.streak(sessions, first, today, paused, repaired)
     minutes = sum(x.minutes for x in sessions if x.confirmed and x.start.date() == today)
+    planned = sum(
+        x.minutes for x in _plan_sessions(subscription) if x.start.date() == today and x.report != "skipped"
+    )
     return {
         "minutes": minutes,
         "words": duration_words(minutes) if minutes else "",
+        "planned": planned,
+        "planned_words": duration_words(planned) if planned else "",
         "streak": run.current,
         "best": run.best,
         "today_done": run.today_done,
@@ -13137,6 +13276,7 @@ def session_done_view(
     waiting = bool(kept and draft.get("sid")) and draft["sid"] not in subscription.outcomes
     return {
         "test": test,
+        "postcard": _postcard(draft),  # D320
         "long": minutes > PRESENCE_LONGEST / timedelta(minutes=1),  # was the timer left on?
         # D221: a new record, the longest session timed with Focus so far.
         "record": bool(draft.get("checked") or draft.get("timed"))
@@ -13213,32 +13353,6 @@ def study_like(
         if isinstance(step, Mapping) and step.get("text"):
             changed = add_focus_step(changed, str(step["text"]))
     return changed
-
-
-def _focus_rewards(goal: int, focused: int) -> list[dict]:
-    """The rewards a running session lists (D67): each at its focused second, with
-    what the spark says when it comes; those reached, and the next, are shown."""
-    rewards = []
-    shown_next = False
-    for minutes in reward_points(goal, max(goal, FOCUS_HORIZON)):
-        reached = focused >= minutes * 60
-        words = duration_words(minutes)
-        rewards.append(
-            {
-                "at": minutes * 60,
-                "label": words,
-                "goal": minutes == goal,
-                "reached": reached,
-                "shown": reached or not shown_next,
-                "cheer": _("Goal reached: {time} of focus.", time=words)
-                if minutes == goal
-                else _("{time} of focus!", time=words),
-            }
-        )
-        shown_next = shown_next or not reached
-    for reward, following in zip(rewards, [*rewards[1:], None], strict=True):
-        reward["next"] = _("Next: {time}.", time=following["label"]) if following else ""
-    return rewards
 
 
 def learned_on(subscription: Subscription, course: str, day: date) -> dict | None:
@@ -13368,6 +13482,12 @@ def log_session(
         or str(draft.get("method") or "").startswith(SHARED_METHOD_PREFIX)
     ):
         data["method"] = draft["method"]  # D225: which method the session followed; D229 a student's
+    if draft["timed"] and draft.get("scene"):
+        # D320: the postcard. Minutes changed by hand never add a moment, and fewer see fewer.
+        with contextlib.suppress(ValueError):
+            by_hand = _focusplaces.moments_seen(int(draft.get("goal") or 0), 60 * int(minutes))
+            data["scene"] = draft["scene"]
+            data["moments"] = draft["moments"] if timed else min(int(draft.get("moments") or 0), by_hand)
     shown = session_shown_to(store, subscription) if kept else "followers"
     visibility = _sharing(store, subscription.token, form.get("visibility"), shown)
     day = (
@@ -13508,6 +13628,8 @@ def keep_finished_session(
             )
         if draft.get("method"):
             data["method"] = draft["method"]  # D225, D229
+        if draft.get("scene"):
+            data.update(scene=draft["scene"], moments=draft.get("moments") or 0)  # D320
         learned = learned_on(subscription, course, day)
         if learned:
             data["learned"] = learned
@@ -14012,15 +14134,23 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         card["progress_word"] = _(PROGRESS_WORDS.get(int(d.get("progress", 0)), ""))
         card["hours"] = format_number(int(d.get("minutes", 0)) / 60)
         card["duration"] = duration_words(int(d.get("minutes", 0)))
+        postcard = _postcard(d)
+        if postcard is not None:
+            card["postcard"] = postcard  # D320
         if d.get("timed") and d.get("checked"):
             goal, minutes = int(d.get("goal", 0)), int(d.get("minutes", 0))
-            card["rewards"] = rewards_earned(goal, minutes)
-            # D301: each reward by name, for the list a tap on the post's rewards opens.
-            card["reward_list"] = [
-                {"label": duration_words(m), "goal": m == goal}
-                for m in reward_points(goal, minutes)
-                if m <= minutes
-            ]
+            # D301: each reward by name, for the list a tap on the post's rewards opens: the
+            # moments seen (D320), or, before there were places, the ladder's.
+            card["rewards"] = postcard["seen"] if postcard else rewards_earned(goal, minutes)
+            card["reward_list"] = (
+                postcard["moments"]
+                if postcard
+                else [
+                    {"label": duration_words(m), "goal": m == goal}
+                    for m in reward_points(goal, minutes)
+                    if m <= minutes
+                ]
+            )
             card["goal"] = (
                 (
                     _("goal reached: {time}", time=duration_words(goal))

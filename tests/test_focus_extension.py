@@ -47,6 +47,8 @@ def test_the_extension_asks_for_the_sites_it_pauses_and_nothing_more():
     assert all(m.endswith("/p/*") for m in matches)
     content = (EXT / "content.js").read_text(encoding="utf-8")
     assert "dataset.focusUntil" in content and "innerText" not in content and "fetch(" not in content
+    # D320: a session starts without leaving the focus page, so it is read again when it changes there.
+    assert "MutationObserver" in content and '"data-focus-until"' in content
     background = (EXT / "background.js").read_text(encoding="utf-8")
     sites = json.loads(re.search(r"const SITES = (\[.*?\]);", background).group(1))
     assert tuple(sites) == service.LOCK_SITES

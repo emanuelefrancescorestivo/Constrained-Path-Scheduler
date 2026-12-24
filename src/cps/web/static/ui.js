@@ -38,6 +38,15 @@ export function toast(text, { bad = false, action = null } = {}) {
     node.append(button);
   }
   document.body.append(node);
+  // An open sheet is in the browser's top layer, above whatever a page holds: the toast goes there too. And a
+  // phone's keyboard covers the page's bottom without moving it: the toast keeps above it (AUDIT 242).
+  if (node.showPopover) {
+    node.popover = "manual";
+    node.showPopover();
+  }
+  const view = window.visualViewport;
+  const covered = view ? innerHeight - view.offsetTop - view.height : 0;
+  if (covered > 80) node.style.bottom = `${Math.round(covered + 14)}px`;
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => leave(node), bad ? 6000 : action ? 6000 : 3500);
 }
@@ -80,6 +89,7 @@ async function send(form, submitter, data = new FormData(form, submitter)) {
     if (quiet) swap();
     else await transition(swap);
     swaps.forEach(([, there], i) => {
+      offer(there);
       if (!quiet) carryOver(before[i], there);
       if (form.dataset.region) there.classList.add("just");
     });
@@ -455,6 +465,7 @@ if (sheet && !("popover" in HTMLElement.prototype)) {
     if (event.newState === "open" && first) setTimeout(() => first.focus(), 30);
   });
   document.addEventListener("keydown", (event) => {
+    if (!sheet.isConnected) return; // the page has turned into a running session's (D320)
     if (event.key !== "n" || event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target;
     if (target.closest("input, textarea, select, [contenteditable], [popover]:popover-open")) return;
@@ -664,9 +675,12 @@ for (const field of document.querySelectorAll("input[data-preview]")) {
   });
 }
 
-// Copy and Share buttons appear only where they work.
-for (const button of document.querySelectorAll("[data-copy]")) button.hidden = !(navigator.clipboard && window.isSecureContext);
-for (const button of document.querySelectorAll("[data-share]")) button.hidden = typeof navigator.share !== "function";
+// Copy and Share buttons appear only where they work, those of a part put in place later too.
+export function offer(part) {
+  for (const button of part.querySelectorAll("[data-copy]")) button.hidden = !(navigator.clipboard && window.isSecureContext);
+  for (const button of part.querySelectorAll("[data-share]")) button.hidden = typeof navigator.share !== "function";
+}
+offer(document);
 
 document.addEventListener("click", async (event) => {
   // An answer to "How did it go?" is felt too, where the phone can (D306).

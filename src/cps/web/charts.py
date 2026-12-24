@@ -180,30 +180,25 @@ def climb(totals: Sequence[float], passed: Sequence[tuple[int, float]], next_fla
 
 # D179 (the owner's B, "l'anello è il rampicante"): the focus clock's ring is the vine. It
 # starts at the top and grows clockwise with the minutes on the page; a full turn is the
-# session's stem (its length or an hour, whichever is longer, `service._focus_stem`). The
-# drawing is a square of 260 units round a ring of radius 92 centred at (100, 100), room
-# for the labels outside it.
+# session's stem (its length, or an hour when none was chosen, `service._focus_stem`). The
+# drawing is a square of 200 units, the ring's radius 92 round (100, 100).
 VINE_R = 92.0
-VINE_LABEL = 20.0  # how far outside the ring a bud's label sits
 VINE_CLEAR = 0.035  # no leaf this close (a share of the ring) to a bud
 
 
-def _on_ring(share: float, radius: float = VINE_R) -> tuple[float, float]:
+def _on_ring(share: float) -> tuple[float, float]:
     turn = 2 * math.pi * share
-    return 100 + radius * math.sin(turn), 100 - radius * math.cos(turn)
+    return 100 + VINE_R * math.sin(turn), 100 - VINE_R * math.cos(turn)
 
 
 def vine(stem: dict) -> dict:
-    """Where the vine's buds, their labels and its leaves sit on the ring (D179), from a
-    running session's stem: each bud at its reward's share of the turn (the last just short
-    of the top, where the vine starts), its label outside it; each leaf at its share, turned
-    along the ring, out and in by turns, none on a bud."""
+    """Where the vine's buds and its leaves sit on the ring (D179), from a running session's
+    stem: each bud at its moment's share of the turn (the last at the top, where the vine
+    starts); each leaf at its share, turned along the ring, out and in by turns, none on a bud."""
     buds = []
     for bud in stem["buds"]:
-        share = min(float(bud["share"]), 0.993)
-        x, y = _on_ring(share)
-        lx, ly = _on_ring(share, VINE_R + VINE_LABEL)
-        buds.append({**bud, "x": round(x, 1), "y": round(y, 1), "lx": round(lx, 1), "ly": round(ly + 4, 1)})
+        x, y = _on_ring(float(bud["share"]))
+        buds.append({**bud, "x": round(x, 1), "y": round(y, 1)})
     leaves = []
     for leaf in stem["leaves"]:
         share = float(leaf["share"])

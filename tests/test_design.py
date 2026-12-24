@@ -18,9 +18,9 @@ STYLE = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static" /
 
 # Counted on D222's style.css; lower them as values become tokens, never raise them.
 CEILINGS = {
-    "hex colours": 131,
+    "hex colours": 123,
     "rgb colours": 51,
-    "font sizes": 91,
+    "font sizes": 90,
     "corner radii": 36,
     "shadows": 30,
 }

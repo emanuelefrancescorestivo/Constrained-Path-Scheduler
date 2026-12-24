@@ -258,8 +258,12 @@ def test_the_skys_sheet_carries_the_accent_and_text_uses_its_ink():
     )
     # Text in the accent's hue reads the ink, so a sky can lighten it in dark mode.
     assert not re.search(r"(?<![-\w])color: var\(--accent\)", css)
-    # Full screen shows the focus timer alone: it carries the sky with it (AUDIT 71).
-    assert re.search(r"body\[data-sky\] \.focus:fullscreen \{[^}]*var\(--sky-base\)", css)
+    # Full screen shows what is behind the focus timer too (AUDIT 71): since D320 it is the whole
+    # document that fills the screen, the place the session is spent in with it.
+    script = (Path(__file__).resolve().parent.parent / "src/cps/web/static/focus.js").read_text(
+        encoding="utf-8"
+    )
+    assert "document.documentElement.requestFullscreen()" in script and ":fullscreen" not in css
 
 
 def test_apples_blues_as_decisions_d78_quotes_them():
