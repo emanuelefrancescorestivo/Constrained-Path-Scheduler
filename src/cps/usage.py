@@ -57,7 +57,7 @@ PARTS: tuple[tuple[str, str], ...] = (
     ("coach", "The coach"),
     ("garden", "How it works"),  # D116
     ("science", "The science behind it"),
-    ("you", "You"),
+    ("you", "Your avatar"),
     ("settings", "Settings"),
     ("connect", "Connect calendar"),
     ("routine", "The questions about your week"),
@@ -90,7 +90,7 @@ _RULES: tuple[tuple[str, str, str], ...] = (
     ("GET", r"/(people|profile|u/[^/]+|post/[^/]+)", "people"),
     ("GET", r"/notes(/new)?", "notes"),
     ("GET", r"/(groups(/[^/]+)?|join/[^/]+)", "groups"),
-    ("GET", r"/progress", "progress"),
+    ("GET", r"/you(/activities)?", "progress"),  # what Progress was (D332)
     ("GET", r"/trends", "trends"),
     ("GET", r"/cards/make", "cards_make"),
     ("GET", r"/cards(/review|/[^/]+)?", "cards"),
@@ -99,7 +99,7 @@ _RULES: tuple[tuple[str, str, str], ...] = (
     ("GET", r"/coach", "coach"),
     ("GET", r"/garden", "garden"),
     ("GET", r"/science", "science"),
-    ("GET", r"/(you|avatar)", "you"),  # the avatar is made from You (D115)
+    ("GET", r"/avatar", "you"),  # the avatar is made from You (D115)
     ("GET", r"/settings(/[a-z]+)?", "settings"),
     ("GET", r"/feed", "connect"),
     ("GET", r"/routine", "routine"),

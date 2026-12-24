@@ -2395,3 +2395,30 @@ engine of Safari, where the button that stood under it had gone to the bar (D331
 and method". A fold whose inside is a grid keeps there, closed, the gaps between its rows; a course's Moodle panel had 8.
 Status: fixed: the inside is a grid only once open, and a test asks it of every fold. On 36 pages looked at in WebKitGTK no
 other closed fold is taller than its words.
+
+**263. One word for two times.** Severity: low. Found on 2026-12-24 writing You's "Time", how long one studied this week
+(D332). In English the hour a test starts at was "Time" too, and a sentence has one translation: a Spanish student read
+"Hora", the hour of the clock, over how long a session had lasted, a French or an Italian one "Temps" and "Tempo" over the
+hour of a midterm. Status: fixed: the hour is "Start time", and each language says the two apart.
+
+**264. A link to a point of a page landed behind the bar.** Severity: medium. Found on 2026-12-24 following You's tile
+"Badges" on a phone's screen (D332): the page opened there, with its title behind the bar at the top. A browser puts what a
+link leads to at the very top of the screen, under that bar, and only the pages that had thought of it left it room.
+`benchmarks/spaces.mjs` now looks at every such link of the demo's pages: twenty kinds of things landed there, the league, a
+course's weeks and its Moodle, the deadlines in Settings, a line of the to-do, the next posts under "Show more". Status:
+fixed for whatever has a name on a plan's pages; the script finds none.
+
+**265. Past the side of a narrow phone.** Severity: low. Found on 2026-12-24 measuring D332's pages at 360 and at 320 points,
+about what the largest size of text (D329) leaves of a phone of 360. The map's last button was half off the screen in
+French, beside a hint set in six short lines; Community's tabs and a week's head in Activities were wider than the screen; a
+long button or a note went past its card, and so did a chart's last date once it had nine weeks or more; and in the sessions
+of Activities the label of who sees one, beside the course, broke its name in two. Status: fixed: the hint, the label and the
+note take a line of their own where the row is short, a narrow chart says four dates at most, buttons break on two lines.
+`benchmarks/spaces.mjs` takes the phone's width (`PHONE=320`) and sees a button past the side of the screen; at 320 points in
+French, Spanish and Italian it finds none, and no page wider than its screen.
+
+**266. After two hundred sessions the oldest were forgotten.** Severity: medium; nobody had that many yet. Found on
+2026-12-24 timing Activities (D332) with six hundred sessions made up for it: it said 200. The posts of a student were read
+two hundred at a time wherever no number was asked for, so whoever logs two or three sessions a day would have seen, within a
+semester, the hours of the climb stop rising, the best streak shrink and the records go. Status: fixed: all of them are
+read.

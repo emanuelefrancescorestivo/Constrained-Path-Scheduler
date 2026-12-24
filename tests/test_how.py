@@ -459,5 +459,5 @@ def test_how_the_code_works_is_under_you_beside_the_science(web):
     you = web.get(f"/p/{token}/you").text
     science = you.index(f'href="/p/{token}/science"')
     how = you.index(f'href="/p/{token}/how"')
-    assert science < how and 'class="art art-code"' in you[how:]
+    assert science < how
     assert web.get(f"/p/{token}/how").status_code == 200

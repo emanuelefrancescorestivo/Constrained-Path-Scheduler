@@ -37,15 +37,10 @@ ART: dict[str, str] = {
     "spark": "sparkles",  # the first day on Today (D171)  # D169: the study map's row on Focus
     "science": "flask-conical",
     "garden": "sprout",
-    "code": "code",
-    "settings": "settings",
     "calendar": "calendar",
     "feedback": "message-square-heart",
     "connections": "link",  # D175
     "rewards": "gift",  # D206
-    "methods": "layout-template",  # D225: the study methods
-    "sky": "sparkles",  # D226: the map of what is known
-    "dashboard": "gauge",  # D317: the owner's own
     # Settings' rows (D103).
     "week": "calendar-days",
     "key": "key-round",
@@ -100,6 +95,7 @@ PLACES: tuple[str, ...] = (
     "lightbulb",
     "circle-user",
     "settings",
+    "share",  # at the head of You (D332)
     "plus",
     "pause",
     "chevron-left",

@@ -715,7 +715,7 @@ export class Calendar {
       this.openPop(anchor, [
         head(item.days > 1 ? `${day} – ${until}` : day, item.label),
         h("p", { class: "muted" }, t("Nothing is planned on these days, and your streak waits.")),
-        h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/progress?more=1` }, t("Change the pause"))),
+        h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/you` }, t("Change the pause"))),
       ], item.label);
       return;
     }

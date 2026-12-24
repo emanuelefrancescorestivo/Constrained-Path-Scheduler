@@ -994,21 +994,22 @@ def _first_week(web, token):
     return [s for s in plan.sessions if datetime.fromisoformat(s.start) < MONDAY]
 
 
-def test_progress_counts_reported_sessions_and_never_scolds(web, planned, clock):
+def test_you_counts_reported_sessions_and_never_scolds(web, planned, clock):
     clock.now = MONDAY
     sessions = _first_week(web, planned)
     assert len(sessions) >= 3
-    empty = web.get(f"/p/{planned}/progress")
-    assert empty.status_code == 200 and '<b class="big" data-count>0</b>' in empty.text
+    empty = web.get(f"/p/{planned}/you")
+    assert empty.status_code == 200 and "<dd><span data-count>0</span><small> days</small></dd>" in empty.text
     for s in sessions:
         answer = web.post(
             f"/s/{planned}/{service.session_id(s)}", data={"outcome": "done"}, follow_redirects=False
         )
         assert answer.status_code == 303
-    page = web.get(f"/p/{planned}/progress?more=1")  # the days are inside "More detail" (D106)
+    page = web.get(f"/p/{planned}/you?more=1")  # twelve weeks of days are inside "More detail" (D106)
     text = unescape(page.text)
     days = len({datetime.fromisoformat(s.start).date() for s in sessions})
-    assert f'<b class="big" data-count>{days}</b>' in text and f"{days} days studied" in text
+    assert f"<dd><span data-count>{days}</span><small> days</small></dd>" in text
+    assert f'<h2 id="you-days">{days} days in a row</h2>' in text and f"{days} days studied" in text
     # The first milestone is the rare crest First step (D189, D41's first badge), celebrated
     # under its old key.
     assert 'class="crest-tile earned" data-celebrate="milestone-first"' in text
@@ -1017,16 +1018,22 @@ def test_progress_counts_reported_sessions_and_never_scolds(web, planned, clock)
     assert "Week of 28 September" in text and "Every session done." in text
     for word in ("lost", "broke", "missed your"):  # D9: a lost streak is never announced
         assert word not in text.lower()
-    # This week's ring has no arc until a session of this week is done; then the arc
-    # is an SVG attribute, which the Content-Security-Policy allows, not a style.
-    assert 'class="ring-arc"' not in page.text
+    # The day a session was done is filled on the five weeks of You (D332), the ones ahead are not.
+    assert len(re.findall(r'<span class="yd yd-studied', page.text)) == days
+    assert "yd-future" in page.text
     plan = service.PlanReport.from_dict(_subscription(web, planned).plan)
     this_week = next(s for s in plan.sessions if datetime.fromisoformat(s.start) >= MONDAY)
     clock.now = datetime.fromisoformat(this_week.end).astimezone(UTC)
     web.post(f"/s/{planned}/{service.session_id(this_week)}", data={"outcome": "done"})
-    page = web.get(f"/p/{planned}/progress")
-    assert 'class="ring-arc"' in page.text and "stroke-dasharray=" in page.text
-    assert " style=" not in page.text
+    page = web.get(f"/p/{planned}/you")
+    done = re.search(r"<dd><span data-count>(\d+)</span><small>/(\d+)</small></dd>", page.text)
+    assert done.group(1) == "1" and int(done.group(2)) >= 1
+    # The week's ring on Today has its arc then, an SVG attribute, which the Content-Security-Policy
+    # allows, not a style.
+    _widgets(web, planned, "week")
+    today = web.get(f"/p/{planned}").text
+    assert 'class="ring-arc"' in today and "stroke-dasharray=" in today
+    assert " style=" not in page.text and " style=" not in today
 
 
 def test_today_shows_the_streak_and_on_monday_last_week_s_review_until_hidden(web, planned, clock):
@@ -1051,7 +1058,7 @@ def test_today_shows_the_streak_and_on_monday_last_week_s_review_until_hidden(we
 def test_a_visit_is_counted_once_a_day(web, planned, clock):
     for _ in range(3):
         web.get(f"/p/{planned}")
-    web.get(f"/p/{planned}/progress")
+    web.get(f"/p/{planned}/you")
     visits = [e for e in web.store.events(planned) if e["kind"] == "visit"]
     assert len(visits) == 1 and visits[0]["detail"] == ""
 
@@ -1073,7 +1080,7 @@ def test_a_plan_started_in_french_is_french_and_can_switch(web, clock):
     assert _subscription(web, token).options["lang"] == "fr"
     _setup(web, token, t0_name="Rapport de stats", t0_due="2026-10-10T18:00", t0_hours="6")
     # Every page of the plan speaks French, whatever the browser says.
-    for path in ("", "/tasks", "/progress", "/settings", "/feed"):
+    for path in ("", "/tasks", "/you", "/settings", "/feed"):
         page = unescape(web.get(f"/p/{token}{path}", headers={"Accept-Language": "en"}).text)
         assert f'lang="fr"{LOOK}>' in page, path
         for english in (">Settings<", ">Tasks<", ">Today<", "New task<"):
@@ -1189,7 +1196,7 @@ def test_a_focus_session_is_timed_logged_and_kept_in_the_diary(web, planned, clo
         files=[("photos", ("notes.jpg", TINY_JPEG, "image/jpeg"))],
         follow_redirects=False,
     )
-    assert saved.status_code == 303 and saved.headers["location"].endswith("?saved=logged#diary")
+    assert saved.status_code == 303 and saved.headers["location"].endswith("/you/activities?saved=logged")
     diary = unescape(web.get(saved.headers["location"]).text)
     assert "Saved in your diary." in diary and "Sheet 2" in diary and "6/10" in diary
     assert "In simple words" in diary and "A matrix stretches some directions\nwithout turning them." in diary
@@ -1208,9 +1215,7 @@ def test_a_focus_session_is_timed_logged_and_kept_in_the_diary(web, planned, clo
     assert web.get(f"/m/{name}").status_code == 200
     web.post(f"/p/{planned}/posts/{post}/delete")
     assert web.get(f"/m/{name}").status_code == 404
-    assert "Nothing logged yet" in unescape(
-        web.get(f"/p/{planned}/progress?more=1").text
-    )  # the diary, folded
+    assert "Nothing logged yet" in unescape(web.get(f"/p/{planned}/you/activities").text)
 
 
 def test_a_log_with_a_mistake_is_shown_again_as_typed(web, planned):
@@ -1320,7 +1325,7 @@ def test_explain_it_simply_and_leaving_the_network(web, planned):
     assert "Eigenvalues" in explore and 'value="lyon"' in explore
     assert "Eigenvalues" not in unescape(web.get(f"/p/{other}/community?tab=explore&kind=session").text)
     left = web.post(f"/p/{planned}/profile/leave", follow_redirects=False)
-    assert left.headers["location"].endswith("saved=left#diary")
+    assert left.headers["location"].endswith("/you/activities?saved=left")
     diary = unescape(web.get(left.headers["location"]).text)
     assert "You have left the network" in diary and "Eigenvalues" in diary
     assert "Eigenvalues" not in unescape(web.get(f"/p/{other}/community?tab=explore").text)
@@ -1414,7 +1419,7 @@ def test_a_study_group_from_starting_it_to_leaving(web, planned, clock):
     page = unescape(web.get(f"/p/{planned}/groups/{group}").text)
     assert "1.5 h" in page and "0.5 h to go together." in page
     assert page.count('class="studied yes"') == 1 and "never your plan" in page
-    progress = unescape(web.get(f"/p/{planned}/progress?more=1").text)
+    progress = unescape(web.get(f"/p/{planned}/you?more=1").text)
     assert "Your group" in progress and "0.5 h to go together." in progress
     saved = web.post(
         f"/p/{planned}/groups/{group}/settings", data={"name": "Library", "goal": "1"}, follow_redirects=False
@@ -1529,7 +1534,7 @@ def test_report_block_and_the_owners_review(tmp_path, clock):
         for token in authors[2:]:
             web.post(f"/p/{token}/report/post/{post}", data={"reason": "exam"})
         assert "Past paper" not in unescape(web.get(f"/p/{authors[2]}/community?tab=explore").text)
-        assert "Hidden while it is reviewed" in unescape(web.get(f"/p/{ada}/progress?more=1").text)
+        assert "Hidden while it is reviewed" in unescape(web.get(f"/p/{ada}/you/activities").text)
         # The review page exists only at the owner's key.
         assert web.get("/admin/" + "x" * 30).status_code == 404
         queue = unescape(web.get(f"/admin/{key}").text)
@@ -1612,7 +1617,7 @@ def test_motion_is_automatic_or_reduced_per_plan(web, planned):
     assert 'name="motion" value="auto" class="btn btn-sm" aria-pressed="true"' in page
     reduced = web.post(f"/p/{planned}/motion", data={"motion": "reduce"}, follow_redirects=False)
     assert reduced.headers["location"].endswith("#appearance")
-    for path in ("", "/progress", "/community", "/cards"):
+    for path in ("", "/you", "/community", "/cards"):
         assert f'lang="en" data-motion="reduce"{LOOK}>' in web.get(f"/p/{planned}{path}").text
     assert web.post(f"/p/{planned}/motion", data={"motion": "wild"}).status_code == 400
     web.post(f"/p/{planned}/motion", data={"motion": "auto"})
@@ -1668,8 +1673,8 @@ def test_every_endless_animation_rests_while_the_page_is_read():
 
 
 def test_pages_carry_what_moves_and_the_stylesheet_keeps_it_still_on_request(web, planned):
-    progress = web.get(f"/p/{planned}/progress").text
-    assert 'class="big" data-count>' in progress and "data-celebrate" not in progress  # nothing reached yet
+    you = web.get(f"/p/{planned}/you").text
+    assert "<dd><span data-count>" in you and "data-celebrate" not in you  # nothing reached yet
     css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(
         encoding="utf-8"
     )
@@ -1704,7 +1709,7 @@ def test_appearance_is_automatic_light_or_dark_per_plan(web, planned):
     assert "data-theme" not in page.split("<head>")[0] and 'content="light dark"' in page
     assert 'name="theme" value="auto" class="btn btn-sm" aria-pressed="true"' in page
     web.post(f"/p/{planned}/appearance", data={"theme": "dark"})
-    for path in ("", "/settings", "/progress", "/community", "/tasks"):
+    for path in ("", "/settings", "/you", "/community", "/tasks"):
         html = web.get(f"/p/{planned}{path}").text
         assert (
             f'lang="en" data-theme="dark"{LOOK}>' in html
@@ -1719,13 +1724,14 @@ def test_appearance_is_automatic_light_or_dark_per_plan(web, planned):
     assert "data-theme" not in web.get("/").text  # without a plan, the device decides
 
 
-def test_the_trends_page_and_the_trajectory_card(web, planned):
-    progress = unescape(web.get(f"/p/{planned}/progress").text)
-    # D100: the card on Progress is the climb, the hours added up; Trends keeps the weeks.
-    assert "Your climb" in progress and f"/p/{planned}/trends" in progress
+def test_the_trends_page_and_the_weeks_on_you(web, planned):
+    you = unescape(web.get(f"/p/{planned}/you").text)
+    # D332: You shows the last weeks' hours, as Strava's; Trends has the rest, and the climb (D100).
+    assert "Hours studied per week" in you and f'href="/p/{planned}/trends"' in you
     page = unescape(web.get(f"/p/{planned}/trends").text)
     for words in (
         "Trends",
+        "Your climb",
         "Studied this week",
         "Exam forecast",
         "With your plan",

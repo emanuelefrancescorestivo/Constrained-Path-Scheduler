@@ -192,15 +192,15 @@ def test_ask_on_the_person_page_answer_on_progress_and_the_line_on_today(web, pe
     )
     assert asked.status_code == 303 and asked.headers["location"] == f"/p/{ada.token}/u/bob"
     assert "Asked to study together · withdraw" in unescape(web.get(f"/p/{ada.token}/u/bob").text)
-    progress = unescape(web.get(f"/p/{bob.token}/progress").text)
+    progress = unescape(web.get(f"/p/{bob.token}/you").text)
     assert (
         "Asks to study together" in progress
         and "/u/ada" in progress
         and 'name="answer" value="accept"' in progress
     )
     accepted = web.post(f"/p/{bob.token}/together/ada", data={"answer": "accept"}, follow_redirects=False)
-    assert accepted.status_code == 303 and accepted.headers["location"].endswith("/progress#together")
-    progress = unescape(web.get(f"/p/{bob.token}/progress").text)
+    assert accepted.status_code == 303 and accepted.headers["location"].endswith("/you#together")
+    progress = unescape(web.get(f"/p/{bob.token}/you").text)
     assert "Studying together" in progress and "0 days together" in progress
     assert "@ada: not yet today" in progress
     # The line is in the week's widget, on as a student turns it on (D155 starts with five).

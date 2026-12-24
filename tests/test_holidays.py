@@ -173,10 +173,10 @@ def test_today_s_card_rests_the_holiday_in_one_tap_and_progress_undoes_it(web, s
     after = unescape(web.get(f"/p/{token}?saved=holiday-rest").text)
     assert "Rest well: nothing is planned on those days" in after
     assert "Rest, or keep studying?" not in after
-    progress = unescape(web.get(f"/p/{token}/progress").text)
+    progress = unescape(web.get(f"/p/{token}/you").text)
     assert "Holidays from" in progress and "Study then" in progress
     assert "Pause the streak" in progress  # a pause can still be set before it
     answer = {"from": "2026-12-19", "answer": "study", "back": "progress"}
     assert web.post(f"/p/{token}/holiday", data=answer, follow_redirects=False).status_code == 303
-    assert "Holidays from" not in unescape(web.get(f"/p/{token}/progress").text)
+    assert "Holidays from" not in unescape(web.get(f"/p/{token}/you").text)
     assert web.post(f"/p/{token}/holiday", data={"from": "2026-01-01", "answer": "rest"}).status_code == 400

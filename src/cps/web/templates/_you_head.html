@@ -1,0 +1,20 @@
+{# You, as Strava's (D332; the owner: "instead of having progress as a sub page it should be like strava with
+   immediately your activities stats progress", "settings more easily accessible"): who the student is, with
+   sharing and Settings a tap away, then two tabs, each its own address, so that a link, a refresh and Back
+   land on it. Before including: `yat`, progress or activities. #}
+{% from "_avatar.html" import face %}
+<div class="you-head">
+  <a class="you-face" href="/p/{{ token }}/avatar" aria-label="{% if my_avatar %}{{ _('Your avatar') }}{% else %}{{ _('Make your avatar') }}{% endif %}">{{ face(my_avatar, "you-me") }}</a>
+  <div class="grow">
+    <h1>{% if me %}<a href="/p/{{ token }}/profile">@{{ me.handle }}</a>{% else %}{{ _("You") }}{% endif %}</h1>
+    {% if not me %}<p><a href="/p/{{ token }}/profile">{{ _("Make my profile") }} ›</a></p>{% elif me.university %}<p>{{ me.university }}</p>{% endif %}
+  </div>
+  {# D317: the owner's own way in, on their account alone; before their address is confirmed it leads to where the link is sent. #}
+  {% if dashboard %}<a class="you-do" href="/p/{{ token }}/{{ "dashboard" if dashboard == "yes" else "settings/account" }}" aria-label="{{ _('Dashboard') }}" title="{% if dashboard == "yes" %}{{ _("How many students, what they use, what AI costs") }}{% else %}{{ _("Confirm your e-mail address to open it") }}{% endif %}">{{ lucide('gauge') }}</a>{% endif %}
+  <a class="you-do" href="/p/{{ token }}/show" aria-label="{{ _('Show off') }}" title="{{ _('Show off') }}">{{ lucide('share') }}</a>
+  <a class="you-do" href="/p/{{ token }}/settings" aria-label="{{ _('Settings') }}" title="{{ _('Settings') }}" data-tour="you-settings">{{ lucide('settings') }}</a>
+</div>
+<nav class="segmented seg-links you-tabs" aria-label="{{ _('You') }}" data-tour="you-tabs">
+  <a href="/p/{{ token }}/you"{% if yat == "progress" %} aria-current="page"{% endif %}>{{ _("Progress") }}</a>
+  <a href="/p/{{ token }}/you/activities"{% if yat == "activities" %} aria-current="page"{% endif %}>{{ _("Activities") }}</a>
+</nav>

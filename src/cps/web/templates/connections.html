@@ -6,7 +6,7 @@
 {% block main %}
 {% macro dot(state) %}<span class="cx-dot is-{{ state }}" aria-hidden="true"></span>{% endmacro %}
 {% set m = view.moodle %}
-<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+<p class="back"><a href="/p/{{ token }}/settings">{{ _("Settings") }}</a></p>
 <h1>{{ _("Connections") }}</h1>
 {% if key_saved %}<p class="notice notice-ok" role="status">{{ key_saved }}</p>{% endif %}
 <p class="lede">{% if view.attention %}{{ _n("{n} link needs you.", "{n} links need you.", view.attention) }}{% else %}{{ _("What the app is linked to, and whether each link works.") }}{% endif %}</p>

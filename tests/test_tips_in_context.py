@@ -122,7 +122,7 @@ PAGES = (
     "/settings/week",
     "/courses/0",
     "/tasks",
-    "/progress",
+    "/you",
 )
 
 

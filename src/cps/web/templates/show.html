@@ -9,11 +9,9 @@
 {% block title %}{{ _("Show off") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('showoff.js') }}"></script>{% endblock %}
 {% block main %}
-{# D280: one of Progress's four tabs; its one line says what matters, that nothing is posted. #}
-<div class="page-title">
-  <h1>{{ _("Progress") }}</h1>
-</div>
-{% set pnav = "show" %}{% include "_progress_nav.html" %}
+{# D332: from the arrow at the head of You; its one line says what matters, that nothing is posted. #}
+<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+<div class="page-title"><h1>{{ _("Show off") }}</h1></div>
 <p class="muted tab-line">{{ _("Nothing is posted: you choose where it goes.") }}</p>
 {# D252: the day's recap, effort in what was recalled, as cards of 9:16 on a ground and in a
    lettering to choose. D272 (the owner: "why 2 different features??"): it was a page of its own,

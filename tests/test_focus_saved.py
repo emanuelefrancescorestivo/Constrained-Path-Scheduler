@@ -95,11 +95,11 @@ def test_finish_is_enough_the_page_closed_right_after(tmp_path):
         kept = service.load_subscription(tmp_path, sub.token)
         today = service.focus_day(tmp_path, kept, web.clock["now"])
         assert today["minutes"] == 50 and today["streak"] == 1 and today["today_done"]
-        diary = unescape(web.get(f"/p/{sub.token}/progress?more=1").text)
+        diary = unescape(web.get(f"/p/{sub.token}/you/activities").text)
         assert f'id="post-{post.id}"' in diary and "50 min" in diary and "Effort" not in diary
         # AUDIT 245: outside the plan's own sessions it is still said, beside how many of those are done.
-        week = unescape(web.get(f"/p/{sub.token}/progress").text)
-        assert "You also logged 1 focus session (0.8 h)." in week
+        week = unescape(web.get(f"/p/{sub.token}/you").text)
+        assert "You also logged 1 focus session (0.8\u00a0h)." in week
 
 
 def test_another_session_never_takes_the_first_one_s_place(tmp_path):
@@ -128,7 +128,7 @@ def test_the_page_adds_to_the_session_and_owes_nothing(tmp_path):
             data={"course": "Algebra 3", "minutes": "50", "visibility": "me"},
             follow_redirects=False,
         )
-        assert saved.status_code == 303 and saved.headers["location"].endswith("?saved=logged#diary")
+        assert saved.status_code == 303 and saved.headers["location"].endswith("/you/activities?saved=logged")
         (post,) = _sessions(tmp_path, sub.token)
         assert post.data["effort"] == 0 and post.data["progress"] == 0 and not post.data.get("auto")
         assert post.data["timed"] and "focus_draft" not in _options(tmp_path, sub)
@@ -234,7 +234,7 @@ def test_nobody_else_reads_the_aim_before_the_page_is_saved(tmp_path):
         web.post(f"/p/{sam.token}/focus/finish")
         (post,) = _sessions(tmp_path, sam.token)
         assert post.data["aim"] and post.data["steps"]  # in the student's own diary
-        assert "catch up on what I failed" in unescape(web.get(f"/p/{sam.token}/progress?more=1").text)
+        assert "catch up on what I failed" in unescape(web.get(f"/p/{sam.token}/you/activities").text)
         theirs = unescape(web.get(f"/p/{lea.token}/post/{post.id}").text)
         assert "@sam_c" in theirs and "catch up on what I failed" not in theirs
         web.post(f"/p/{lea.token}/post/{post.id}/study-like")
@@ -434,7 +434,6 @@ def test_an_effort_not_said_is_in_no_average(tmp_path):
         web.clock["now"] += timedelta(hours=1)
         _timed(web, sub.token, 30)
         now, kept = web.clock["now"], service.load_subscription(tmp_path, sub.token)
-        assert service.diary_view(tmp_path, kept, now)["week"]["effort"] == "8"
         view = service.trends_view(tmp_path, kept, now=now, span="4")
         assert view["weeks"][-1]["effort"] == 8 and view["weeks"][-1]["progress"] == 4
         assert view["weeks"][-1]["load"] == 400 and view["focus"]["effort"] == 8

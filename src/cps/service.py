@@ -11485,6 +11485,7 @@ def progress_view(
                 [
                     {
                         "date": d.day.isoformat(),
+                        "n": d.day.day,
                         "label": format_date(d.day, "short"),
                         "state": d.state,
                         "level": d.level,
@@ -11899,9 +11900,8 @@ SECTION_HINTS = {
     "courses": "Each course week by week: what was taught, what you reviewed, what comes next.",
     "community": "Choose a handle to join your classmates. Each post says who sees it; your plan "
     "stays private.",
-    "you": "Your progress, flashcards, tasks, tips and settings, all in one place.",
+    "you": "Your week, your streak and how ready each exam is, then the detail.",
     "focus": "Choose how long, then start. Studied without the timer? Write it in the diary below.",
-    "progress": "Your week, your streak and how ready each exam is, then the detail.",
     "tasks": "Everything that is due, soonest first. Tick a task when it is done.",
     "cards": "Your own cards, each one back shortly before you would forget it.",
     "tips": "What helps you learn, how sure the research is, and where it comes from.",
@@ -11920,7 +11920,7 @@ def tours_seen(subscription: Subscription) -> list[str]:
 
 # The sections with a tour of their own (D141): Settings has none (it is a list of six
 # rows, each its own page), nor the pages reached from a section (a post, a group).
-SECTION_TOURS = ("calendar", "courses", "community", "you", "focus", "progress", "tasks", "cards", "tips")
+SECTION_TOURS = ("calendar", "courses", "community", "you", "focus", "tasks", "cards", "tips")
 
 
 def tour_for(
@@ -14667,42 +14667,66 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
     return card
 
 
-def diary_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
-    """The diary: one's own sessions and explanations, newest first, with this
-    week's focus time."""
+# How many activities You's list shows at first, and more each time (D332).
+ACTIVITIES_SHOWN = 12
+
+
+def activities_view(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    now: datetime | None = None,
+    course: str = "",
+    shown: int = ACTIVITIES_SHOWN,
+) -> dict:
+    """You's Activities (D332), the diary (D16): one's own sessions, explanations and the rest, newest first,
+    each week with its sum; of one course when it is named (`course`, whatever its case), the courses to
+    choose from being those with an activity. `shown` of them, and how many "Show more" would show then
+    (`more`, 0 when they are all there) from which one on (`next`); a week's sum counts them all."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
-    # A study method (D229) is not something done on a day: it lives on the methods page.
-    # D240: a question to classmates lives on its course's page, not in the diary.
-    posts = [
-        p for p in social.posts_of(_store(store), subscription.token) if p.kind not in ("method", "question")
-    ]
-    monday = _progress.monday(now.astimezone(zone).date())
-    week = [p for p in posts if p.kind == "session" and date.fromisoformat(p.day) >= monday]
-    efforts = [int(p.data["effort"]) for p in week if p.data.get("effort")]  # said, or not counted
-    cards = [post_card(p, viewer=subscription.token, now=now, zone=zone) for p in posts]
     unsaid = str((subscription.options.get("focus_draft") or {}).get("post") or "")
     plan = PlanReport.from_dict(subscription.plan) if subscription.plan else None
     colours = {name.casefold(): index for name, index in course_colours(plan)} if plan else {}
-    for card in cards:  # D100: a session in its course's colour
-        card["color"] = colours.get(str(card.get("course", "")).strip().casefold())
+    cards: list[dict] = []
+    courses: dict[str, dict] = {}
+    for post in social.posts_of(_store(store), subscription.token):
+        # A study method (D229) is not something done on a day: it lives on the methods page.
+        # D240: a question to classmates lives on its course's page, not here.
+        if post.kind in ("method", "question"):
+            continue
+        card = post_card(post, viewer=subscription.token, now=now, zone=zone)
+        name = str(card.get("course") or "").strip()
+        card["color"] = colours.get(name.casefold())  # D100: a session in its course's colour
         card["unsaid"] = bool(unsaid) and card["id"] == unsaid  # D318: how it went can still be said
+        cards.append(card)
+        if name:
+            courses.setdefault(name.casefold(), {"name": name, "color": card["color"]})
+    chosen = courses.get(course.strip().casefold())
+    if chosen:
+        wanted = chosen["name"].casefold()
+        cards = [c for c in cards if str(c.get("course") or "").strip().casefold() == wanted]
+    weeks, left = [], max(1, shown)
+    for week in _activity_weeks(cards, _progress.monday(now.astimezone(zone).date())):
+        if left <= 0:
+            break
+        weeks.append({**week, "posts": week["posts"][:left]})
+        left -= len(week["posts"])
+    sessions = [c for c in cards if c["kind"] == "session"]
     return {
-        "posts": cards,
-        "weeks": _diary_weeks(cards, monday),
-        "week": {
-            "sessions": len(week),
-            "hours": format_number(sum(int(p.data["minutes"]) for p in week) / 60),
-            "effort": format_number(sum(efforts) / len(efforts)) if efforts else "",
-        },
+        "weeks": weeks,
+        "courses": list(courses.values()),
+        "course": chosen["name"] if chosen else "",
+        "sessions": len(sessions),
+        "hours": format_number(sum(int(c.get("minutes", 0)) for c in sessions) / 60),
+        "more": shown + ACTIVITIES_SHOWN if len(cards) > shown else 0,
+        "next": cards[shown]["id"] if len(cards) > shown else "",
     }
 
 
-def _diary_weeks(cards: Sequence[dict], monday: date) -> list[dict]:
-    """D100: the diary week by week, newest first, to look back on: each week's
-    sessions and hours, the best of how its sessions went (1 to 5, 0 without one),
-    and the week with the most hours marked once there are two weeks. This week and
-    the last are open; so is the latest, if older."""
+def _activity_weeks(cards: Sequence[dict], monday: date) -> list[dict]:
+    """D100: the activities week by week, newest first, to look back on: each week's
+    sessions and hours, how many entries in all, the best of how its sessions went (1 to 5,
+    0 without one), and the week with the most hours marked once there are two weeks."""
     by_week: dict[date, dict] = {}
     for card in cards:
         first = _progress.monday(date.fromisoformat(card["day"]))
@@ -14716,7 +14740,7 @@ def _diary_weeks(cards: Sequence[dict], monday: date) -> list[dict]:
             week["best"] = max(week["best"], int(card.get("progress", 0)))
     weeks = sorted(by_week.values(), key=lambda w: w["first"], reverse=True)
     most = max(weeks, key=lambda w: w["minutes"], default=None) if len(weeks) > 1 else None
-    for i, week in enumerate(weeks):
+    for week in weeks:
         first = week.pop("first")
         week["name"] = (
             _("This week")
@@ -14725,7 +14749,7 @@ def _diary_weeks(cards: Sequence[dict], monday: date) -> list[dict]:
             if first == monday - timedelta(days=7)
             else _("Week of {day}", day=format_date(first, "short"))
         )
-        week["open"] = i == 0 or first >= monday - timedelta(days=7)
+        week["entries"] = len(week["posts"])
         week["hours"] = format_number(week["minutes"] / 60)
         week["biggest"] = week is most and week["minutes"] > 0
     return weeks
@@ -20828,7 +20852,7 @@ def trends_view(
 
 
 def climb_view(trend: dict) -> dict | None:
-    """D100: the climb on Progress, from the Trends page's weeks over the whole
+    """D100: the climb on Trends (D332), from the page's weeks over the whole
     semester (`trends_view(..., "all")`): the hours added up week by week, which only
     ever rise, so a short week reads as a step up, never as a drop; the flags passed
     on the way (`trends.MILESTONES`), the next one, and the biggest week. A flag passed

@@ -4,7 +4,7 @@
 {% block head %}<script type="module" src="{{ asset('cards.js') }}"></script><script type="module" src="{{ asset('cardedit.js') }}"></script>{% endblock %}
 {% block main %}
 {% set d = draft or {} %}
-<p class="back"><a href="/p/{{ token }}/focus">{{ _("Focus") }}</a></p>
+<p class="back"><a href="/p/{{ token }}/courses">{{ _("Courses") }}</a></p>
 <div class="page-title title-row">
   <h1>{{ _("Flashcards") }}</h1>
   <div class="title-actions">{% if view.waiting %}<a class="btn btn-primary btn-sm" href="/p/{{ token }}/cards/review" data-tour="cards-review">{{ _n("Review {n} card", "Review {n} cards", view.waiting) }}</a>{% endif %}<a class="btn btn-tinted btn-sm" href="/p/{{ token }}/play/quiz?kind=mix">{{ _("Play a mix") }}</a><a class="btn btn-plain btn-sm" href="/p/{{ token }}/play">{{ _("Games") }}</a></div>

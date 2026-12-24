@@ -1,69 +1,249 @@
 {% extends "base.html" %}
+{% from "_why.html" import why with context %}
 {% from "_art.html" import art %}
-{% from "_avatar.html" import face %}
+{% from "_charts.html" import columns %}
 {% block title %}{{ _("You") }} · {{ APP }}{% endblock %}
+{% block garden %}{% endblock %}{# its sprout would stand behind the head's buttons #}
 {% block main %}
-{# Everything that is not Today, the calendar, a course or the community (D97): one
-   short list in three groups, each row a place, its picture and a line about it (D99). #}
-<div class="page-title">
-  <h1>{{ _("You") }}</h1>
+{# You is the student's numbers, at once (D332): this week and the weeks before it, the days, the exams, the
+   level, as on Strava's You. It was a list of places (D97) with Progress a page under it (D30, D280); what
+   that page held is here, but for the diary, which is the second tab, and the climb, which is in Trends.
+   The ways that are not about numbers are the last card, but for the to-do and Focus, on Today and in the
+   bar (D331), and the plan's links, in Settings. #}
+{% set yat = "progress" %}{% include "_you_head.html" %}
+{% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
+{% if not view.planned %}
+<div class="card"><h2>{{ _("Nothing to count yet") }}</h2>
+<p class="muted">{{ _("Your progress appears here once there is a plan: add an exam or a deadline.") }}</p>
+<p><a class="btn btn-primary" href="/p/{{ token }}/settings/exams">{{ _("Add exams") }}</a></p></div>
+{% else %}
+{% set w = view.week %}{% set st = view.streak %}
+<div class="you-cols">
+<section class="card you-week" aria-labelledby="you-week" data-tour="you-week"{% if w.planned and w.percent >= 100 %} data-celebrate="week-{{ w.first }}"{% endif %}>
+  <div class="you-cap"><h2 id="you-week">{{ _("This week") }}</h2><a href="/p/{{ token }}/trends">{{ _("See trends") }} ›</a></div>
+  <dl class="you-three">
+    <div><dt>{{ _("Time") }}</dt><dd>{{ trend.tiles.hours.value | hours }}<small> h</small></dd></div>
+    <div><dt>{{ _("Sessions") }}</dt><dd><span data-count>{{ w.done }}</span><small>/{{ w.planned }}</small></dd></div>
+    <div><dt>{{ _("Streak") }}</dt><dd><span data-count>{{ st.current }}</span><small> {{ _n("day", "days", st.current) }}</small></dd></div>
+  </dl>
+  {% set ws = trend.weeks %}
+  {% set c = charts.columns(ws | map(attribute="hours") | list, ws | map(attribute="label") | list, current=ws | map(attribute="current") | list) %}
+  {% set texts = [] %}{% for x in ws %}{% set _x = texts.append(_("Week of {day}: {hours} h", day=x.first, hours=x.hours | hours)) %}{% endfor %}
+  {{ columns(c, texts, _("Hours studied per week"), [(c.top | hours) ~ " h", ((c.top / 2) | hours) ~ " h"], None) }}
+  {# AUDIT 245: a session outside the plan counts in the time and the streak, not among those planned: said, or a first session read as none. #}
+  {% if w.logged or w.waiting %}<p class="you-line">{% if w.logged %}{{ _n("You also logged {n} focus session ({hours} h).", "You also logged {n} focus sessions ({hours} h).", w.logged, hours=w.hours_logged | hours) | tie }}{% endif %}{% if w.waiting %} <a href="/p/{{ token }}#reports">{{ _n("{n} waiting for a tap", "{n} waiting for a tap", w.waiting) }} ›</a>{% endif %}</p>{% endif %}
+</section>
+
+<section class="card you-days" aria-labelledby="you-days">
+  <div class="you-cap"><h2 id="you-days">{{ _n("{n} day in a row", "{n} days in a row", st.current) }}</h2><span>{{ _("Best: {n}", n=st.best) }}</span></div>
+  <table class="you-month" aria-label="{{ _('Days studied, week by week') }}">
+    <thead><tr>{% for x in sidebar.weekdays %}<th scope="col"><abbr title="{{ x.name }}">{{ x.letter }}</abbr></th>{% endfor %}</tr></thead>
+    <tbody>{% for row in view.grid[-5:] %}
+      <tr>{% for d in row %}<td title="{{ d.label }}: {{ day_word(d.state) }}"><span class="yd yd-{{ d.state }} l{{ d.level }}{% if d.today %} is-today{% endif %}" aria-hidden="true">{{ d.n }}</span><span class="visually-hidden">{{ d.label }}: {{ day_word(d.state) }}</span></td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table>
+  <p class="you-line">{{ st.line }} {{ _n("{n} day to a {goal}-day streak", "{n} days to a {goal}-day streak", st.to_go, goal=st.goal) }}.</p>
+{# A pause (D126): ill, an exam week, a holiday. Its days keep the streak as it is,
+   and the plan leaves them free. One at a time; Resume ends it. A holiday chosen for
+   rest (D184) shows here too, and does not stop a pause being set before it. #}
+<div class="pause-row">
+{% if st.pause or (st.ahead and not st.ahead.holiday) %}{% set p = st.pause or st.ahead %}
+<form method="post" action="/p/{{ token }}/pause" class="pause-form">
+  <span>{% if st.pause and p.holiday %}{{ _("Holidays until {day}", day=p.until) }}{% elif st.pause %}{% if st.pause.to == st.pause.from %}{{ _("Paused today") }}{% else %}{{ _("Paused until {day}", day=p.until) }}{% endif %}{% else %}{{ _("A pause is set, until {day}.", day=p.until) }}{% endif %}</span>
+  <button type="submit" name="end" value="1" class="btn btn-sm btn-tinted">{{ _("Resume") }}</button>
+</form>
+{% else %}
+{% if st.ahead %}{% set p = st.ahead %}
+<form method="post" action="/p/{{ token }}/holiday" class="pause-form">
+  <input type="hidden" name="from" value="{{ p.from }}">
+  <input type="hidden" name="back" value="progress">
+  <span>{{ _("Holidays from {first} to {last}: nothing planned.", first=p.since, last=p.until) }}</span>
+  <button type="submit" name="answer" value="study" class="btn btn-sm btn-tinted">{{ _("Study then") }}</button>
+</form>
+{% endif %}
+<details class="pause-details">
+  <summary>{{ _("Pause the streak") }}</summary>
+  <form method="post" action="/p/{{ token }}/pause" class="pause-form">
+    <span class="muted">{{ _("Ill, an exam week, a holiday: nothing is planned, and your streak waits.") }}</span>
+    <div class="pause-choices">
+      <button type="submit" name="until" value="today" class="btn btn-sm">{{ _("Today") }}</button>
+      <button type="submit" name="until" value="monday" class="btn btn-sm">{{ _("Until Monday") }}</button>
+      <button type="submit" name="until" value="week" class="btn btn-sm">{{ _("A week") }}</button>
+      <label class="pause-date"><span class="visually-hidden">{{ _("Until a day") }}</span><input type="date" name="until" min="{{ today }}" aria-label="{{ _('Until a day') }}"></label>
+      <button type="submit" class="btn btn-sm btn-tinted">{{ _("Pause until that day") }}</button>
+    </div>
+  </form>
+</details>
+{% endif %}
 </div>
-{# The student's avatar (D115): made here, it is the student in How it works (D116). #}
-<a class="card you-me" href="/p/{{ token }}/avatar">{{ face(my_avatar, "you-me") }}<span class="grow"><b>{% if my_avatar %}{{ _("Your avatar") }}{% else %}{{ _("Make your avatar") }}{% endif %}</b><small>{{ _("It is you in How it works") }}</small></span><span class="chev" aria-hidden="true">›</span></a>
-{# D317: the owner's own row, on their account alone; before their address is confirmed it says so, and
-   leads to where the link is sent. Rejected, among the groups below: the last thing a scroll reaches. #}
-{% if dashboard %}
-<section class="you-group">
-<h2 class="section">{{ _("For you alone") }}</h2>
-<ul class="card list you-list">
-  <li><a href="/p/{{ token }}/{{ "dashboard" if dashboard == "yes" else "settings/account" }}">{{ art("dashboard") }}<span class="grow"><b>{{ _("Dashboard") }}</b><small>{% if dashboard == "yes" %}{{ _("How many students, what they use, what AI costs") }}{% else %}{{ _("Confirm your e-mail address to open it") }}{% endif %}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-</ul>
+</section>
+
+{% if view.exams %}
+<section class="card you-exams" id="exams" aria-labelledby="you-exams">
+  <div class="you-cap"><h2 id="you-exams">{{ _("Exams") }}</h2><span>{{ _("how ready each one is") }}</span></div>
+    <ul class="list">
+    {% for e in view.exams %}
+      <li class="{% if e.color is not none %}c{{ e.color }}{% else %}cn{% endif %}">
+        <span class="dot"></span>
+        <div class="grow">
+          <div class="title">{{ e.name }} <span class="badge">{{ _n("in {n} day", "in {n} days", e.days | round | int) }}</span></div>
+          <div class="meta">{{ _("{ready} of {n} topics on track", ready=e.topics_ready, n=e.topics) }}</div>
+          <div class="progress"><span class="w{{ (e.percent // 10) * 10 }}"></span></div>
+        </div>
+      </li>
+    {% endfor %}
+    </ul>
 </section>
 {% endif %}
-{# The owner: "too blocky, divide them": small groups of two to four, side by side on a laptop. #}
-<div class="you-groups">
-{# D280 (the owner's cleanup B2, B3): Progress holds the map, the rewards and Show off as tabs,
-   and the games live in Flashcards, so one group of three is the way in to all of them. #}
-<section class="you-group">
-<h2 class="section">{{ _("Your study") }}</h2>
-<ul class="card list you-list" data-tour="you-study">
-  <li><a href="/p/{{ token }}/progress">{{ art("progress") }}<span class="grow"><b>{{ _("Progress") }}</b><small>{{ _("Your week, your map, rewards and cards to share") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/cards">{{ art("cards") }}<span class="grow"><b>{{ _("Flashcards") }}</b><small>{% if cards_due %}{{ _n("{n} card to review", "{n} cards to review", cards_due) }}{% else %}{{ _("Your cards, and games to play with them") }}{% endif %}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/focus">{{ art("focus") }}<span class="grow"><b>{{ _("Focus and diary") }}</b><small>{{ _("Time a session, or write down one you did") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-</ul>
-</section>
-<section class="you-group">
-<h2 class="section">{{ _("Organise") }}</h2>
-<ul class="card list you-list">
-  <li><a href="/p/{{ token }}/todo">{{ art("tasks") }}<span class="grow"><b>{{ _("To-do") }}</b><small>{{ _("Your list, and what is due: homework, reports, readings") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  {% if moodle %}<li><a href="{{ moodle.courses }}" rel="noopener noreferrer" target="_blank">{{ art("cap") }}<span class="grow"><b>{{ _("Moodle") }} ↗</b><small>{{ _("Your courses on {site}: materials, assignments, grades", site=moodle.host) }}</small></span></a></li>
-  {% else %}<li><a href="/p/{{ token }}/settings/exams#deadlines">{{ art("cap") }}<span class="grow"><b>{{ _("Moodle") }}</b><small>{{ _("Link your university's Moodle: its deadlines here, its courses one tap away") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>{% endif %}
-</ul>
-</section>
-<section class="you-group">
-<h2 class="section">{{ _("Learning to learn") }}</h2>
-<ul class="card list you-list" data-tour="you-learn">
-  <li><a href="/p/{{ token }}/garden">{{ art("garden") }}<span class="grow"><b>{{ _("How it works") }}</b><small>{{ _("Your study plan as a garden, in two minutes") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/methods">{{ art("methods") }}<span class="grow"><b>{{ _("Study methods") }}</b><small>{{ _("A session's shape to try, with how sure the research is") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/tips">{{ art("tips") }}<span class="grow"><b>{{ _("Study tips") }}</b><small>{{ _("What works, how sure we are, and the weekly note") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-</ul>
-</section>
-<section class="you-group">
-<h2 class="section">{{ _("Behind the app") }}</h2>
-<ul class="card list you-list">
-  <li><a href="/p/{{ token }}/science">{{ art("science") }}<span class="grow"><b>{{ _("The science behind it") }}</b><small>{{ _("How the plan is made, and the research it rests on") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/how">{{ art("code") }}<span class="grow"><b>{{ _("How the code works") }}</b><small>{{ _("The search behind the plan, step by step") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-</ul>
-</section>
-<section class="you-group">
-<h2 class="section">{{ _("Your plan") }}</h2>
-<ul class="card list you-list" data-tour="you-plan">
-  <li><a href="/p/{{ token }}/settings">{{ art("settings") }}<span class="grow"><b>{{ _("Settings") }}</b><small>{{ _("Exams, your week, your account, reminders, appearance") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/connections">{{ art("connections") }}<span class="grow"><b>{{ _("Connections") }}</b><small>{{ _("Moodle, your timetable, your calendar, your devices: what is linked, and whether it works") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/feed">{{ art("calendar") }}<span class="grow"><b>{{ _("Connect calendar") }}</b><small>{{ _("Your sessions in your phone's calendar") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/feedback?from=/p/{{ token }}/you">{{ art("feedback") }}<span class="grow"><b>{{ _("Send feedback") }}</b><small>{{ _("Something broken, confusing or missing") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-</ul>
-</section>
+
+<div class="you-side">
+  {# The level and the league (D189): every point earned, the league of the week. #}
+  {% if crest %}{% from "_crest.html" import level_card %}{{ level_card(crest, "/p/" ~ token ~ "/community#league") }}{% endif %}
+  <nav class="you-tiles" aria-label="{{ _('More about you') }}">
+    <a href="/p/{{ token }}/sky">{{ lucide('sparkles') }}<span>{{ _("Map") }}</span></a>
+    <a href="/p/{{ token }}/rewards">{{ lucide('gift') }}<span>{{ _("Rewards") }}</span></a>
+    <a href="/p/{{ token }}/you?more=1#badges">{{ lucide('trophy') }}<span>{{ _("Badges") }}</span></a>
+    <a href="/p/{{ token }}/cards">{{ lucide('layers') }}<span>{{ _("Flashcards") }}</span>{% if cards_due %}<i aria-label="{{ _n('{n} card to review', '{n} cards to review', cards_due) }}">{{ cards_due if cards_due < 100 else "99+" }}</i>{% endif %}</a>
+  </nav>
 </div>
-<p class="hint you-legal"><a href="/p/{{ token }}/news">{{ _("What's new") }}</a> · <a href="/privacy">{{ _("Privacy") }}</a> · <a href="/terms">{{ _("Terms") }}</a> · {% if accounts %}{{ _("one cookie to keep you signed in, no trackers") }}{% else %}{{ _("no e-mail, no password, no cookies, no trackers") }}{% endif %}</p>
+</div>
+{# Studying together (D127), beside the streak it shares. #}
+{% if together %}{% include "_together.html" %}{% endif %}
+{# D217: the memory ranks: the level counts what was done, the ranks what is held. #}
+{% if memory and memory.ranks %}{% set ranks = memory.ranks %}{% include "_ranks.html" %}{% endif %}
+{# D221: the records, each what the app already counts at its best, and the share cards. #}
+{% if records and (records.focus or records.streak or records.week or records.topic) %}
+<div class="section" id="records">
+  <div class="section-title"><h2>{{ _("Your records") }}</h2><a href="/p/{{ token }}/show">{{ _("Show off") }}</a></div>
+  <ul class="card records">
+    {% if records.focus %}<li><span class="grow">{{ _("Longest focus session") }}</span><b>{{ records.focus.words }}</b><small class="muted">{{ records.focus.day }}</small></li>{% endif %}
+    {% if records.streak %}<li><span class="grow">{{ _("Longest streak") }}</span><b>{{ _n("{n} day", "{n} days", records.streak) }}</b></li>{% endif %}
+    {% if records.week %}<li><span class="grow">{{ _("Most memory days in a week") }}</span><b>+{{ records.week.days }}</b><small class="muted">{{ _("week of {day}", day=records.week.monday) }}</small></li>{% endif %}
+    {% if records.topic %}<li><span class="grow">{{ _("The topic that holds longest") }}<small class="muted">{{ records.topic.label }}</small></span><b>{{ _n("{n} day", "{n} days", records.topic.days) }}</b></li>{% endif %}
+  </ul>
+</div>
+{% endif %}
+
+{% set taken = view.taken %}
+{% if taken and taken.exams %}
+{# D105: each exam answered about, beside the recall the plan forecast for it, the
+   highest forecast first, so the results can be read down the list. #}
+<div class="section" id="taken">
+  <div class="section-title"><h2>{{ _("How your exams went") }}</h2><small>{{ _("highest forecast first") }}</small></div>
+  <div class="card">
+    <ul class="list">
+    {% for e in taken.exams %}
+      <li class="{% if e.color is not none %}c{{ e.color }}{% else %}cn{% endif %}">
+        <span class="dot"></span>
+        <div class="grow">
+          <div class="title">{{ e.course }} <span class="badge">{{ e.says }}</span></div>
+          <div class="meta">{% if e.when %}{{ e.when }} · {% endif %}{% if e.mark %}{{ e.mark }} · {% endif %}{% if e.predicted is not none %}{{ _("Forecast: {n} %", n=e.predicted) }}{% else %}{{ _("No forecast for this exam.") }}{% endif %}</div>
+          {% if e.predicted is not none %}<div class="progress"><span class="w{{ (e.predicted // 10) * 10 }}"></span></div>{% endif %}
+        </div>
+      </li>
+    {% endfor %}
+    </ul>
+  </div>
+  {% if taken.pairs %}<p class="hint">{{ _n("Compared two by two: in {k} of {n} pair, the higher forecast went with the better result.", "Compared two by two: in {k} of {n} pairs, the higher forecast went with the better result.", taken.pairs, k=taken.agree) }}</p>{% endif %}
+  <p class="hint">{{ _("The forecast is how much of a course's topics an average memory would recall on exam day, from the sessions you reported. A result also depends on the exam, and a few exams make a hint, not a verdict.") }}</p>
+</div>
+{% endif %}
+
+{% if why_tip %}{{ why(why_tip) }}{% endif %}
+
+{# D103 (package C of the 2026-10-23 review): everything else one tap away, folded, so the page is short.
+   The fold opens by itself when a link leads into it (`more`). #}
+{% set inside = [] %}
+{% if memory %}{% set _x = inside.append(_("Your memory")) %}{% endif %}
+{% if insights %}{% set _x = inside.append(_("Your insights")) %}{% endif %}
+{% set _x = inside.append(_("Badges")) %}
+{% if more %}
+<details class="more section progress-more" id="more" open>
+  <summary><span class="more-title">{{ _("More detail") }}</span><span class="more-what">{{ inside | join(" · ") }}</span></summary>
+  <div class="more-body">
+{% else %}
+{# D106: closed, the fold is a link, and the page comes without what it holds (79 % of
+   its HTML before); the link asks for the page with it open, as `more` always did. #}
+<a class="more more-closed section progress-more" id="more" href="/p/{{ token }}/you?more=1#more"><span class="more-title">{{ _("More detail") }}</span><span class="more-what">{{ inside | join(" · ") }}</span></a>
+{% endif %}
+{% if more %}
+
+{% if memory %}{% include "_memory.html" %}{% endif %}
+
+{% if insights %}
+{% from "_insights.html" import insight %}
+<div class="section" id="insights">
+  <div class="section-title"><h2>{{ _("Your insights") }}</h2></div>
+  <div class="insights">{% for c in insights.cards %}{{ insight(c) }}{% endfor %}</div>
+</div>
+{% endif %}
+{% if memory or insights %}
+{# One "How we measure these" for every number above, instead of one on each card (D103). #}
+<details class="section how-all" id="how">
+  <summary>{{ _("How we measure these") }}</summary>
+  <dl>
+    {% if memory %}<dt>{{ _("Memory strength") }}</dt><dd>{{ _("The memory model's stability: the days until a topic's predicted recall falls to 90 % without a review, at the median of the topics taught so far. It grows when you recall a topic after a gap, and the later the review that still succeeds, the more it adds. A model with average weights: an estimate, not a measurement of you.") }}</dd>{% endif %}
+    {% if insights %}{% for c in insights.cards %}<dt>{{ c.title }}</dt><dd>{{ c.how }}</dd>{% endfor %}{% endif %}
+  </dl>
+</details>
+{% endif %}
+
+{% if groups %}
+<div class="section">
+  <div class="section-title"><h2>{{ _n("Your group", "Your groups", groups | length) }}</h2><a href="/p/{{ token }}/groups">{{ _("Groups") }}</a></div>
+  {% for g in groups %}{% include "_group_card.html" %}{% endfor %}
+</div>
+{% endif %}
+
+<div class="section">
+  <div class="section-title"><h2>{% if view.grid | length < 12 %}{{ _("Since {day}", day=view.since) }}{% else %}{{ _("The last twelve weeks") }}{% endif %}</h2><small>{{ _n("{n} day studied", "{n} days studied", view.totals.days) }}</small></div>
+  <div class="card days-card">
+    <table class="days" aria-label="{{ _('Days studied, week by week') }}">
+      <tbody>
+      {% for weekday in range(7) %}
+      <tr>
+        <th scope="row">{{ view.grid[0][weekday].label.split(' ')[0] if weekday in (0, 2, 4) else '' }}</th>
+        {% for row in view.grid %}{% set d = row[weekday] %}
+        <td class="d d-{{ d.state }} l{{ d.level }}{% if d.today %} is-today{% endif %}" title="{{ d.label }}"><span class="visually-hidden">{{ d.label }}: {{ day_word(d.state) }}</span></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="day-legend">
+      <span><i class="d d-studied l2"></i>{{ _("studied") }}</span>
+      <span><i class="d d-forgiven"></i>{{ _("forgiven") }}</span>
+      <span><i class="d d-repaired"></i>{{ _("repaired") }}</span>
+      <span><i class="d d-paused"></i>{{ _("paused") }}</span>
+      <span><i class="d d-missed"></i>{{ _("not reported") }}</span>
+      <span><i class="d d-rest"></i>{{ _("rest") }}</span>
+    </p>
+    <p class="hint">{{ _("One day a week without a report is forgiven, and a day off in your plan never counts against you. Reporting a session late still counts on its day.") }} {{ _("A missed day repaired with 25 minutes of focus the next day or the one after, and a day of a pause, never count against you either.") }}</p>
+  </div>
+</div>
+
+{# D167: last week's review before the diary, named apart from the diary's own "Last week". #}
+{% if review and review.planned %}
+<div class="section" id="review">
+  <div class="section-title"><h2>{{ _("Last week, in review") }}</h2></div>
+  {% include "_review.html" %}
+</div>
+{% endif %}
+
+<div class="section" id="badges">
+  <div class="section-title"><h2>{{ _("Badges") }}</h2><small>{{ _("{n} of {total}", n=badges.earned, total=badges.total) }}</small></div>
+  {% from "_crest.html" import collection %}{{ collection(badges) }}
+  <p class="hint crests-note">{{ _("For habits that make study stick, never for hours: each tier adds {n} points to your level.", n=badges.tier_points) }} {{ view.totals.sessions }} {{ _n("session", "sessions", view.totals.sessions) }} · {{ view.totals.hours | hours }} h {{ _("so far") }}.</p>
+</div>
+  </div>
+</details>
+{% endif %}
+{% endif %}
+
+{# What is not a number: to study better, and how the app works; two lines of places (the proposal's). #}
+<section class="card you-foot">
+  <div>{{ art("tips") }}<div class="grow"><h2>{{ _("Learning to learn") }}</h2><p class="you-ways"><a href="/p/{{ token }}/methods">{{ _("Study methods") }}</a><a href="/p/{{ token }}/tips">{{ _("Study tips") }}</a><a href="/p/{{ token }}/garden">{{ _("How it works") }}</a></p></div></div>
+  <div>{{ art("science") }}<div class="grow"><h2>{{ _("Behind the app") }}</h2><p class="you-ways"><a href="/p/{{ token }}/science">{{ _("The science behind it") }}</a><a href="/p/{{ token }}/how">{{ _("How the code works") }}</a><a href="/p/{{ token }}/news">{{ _("What's new") }}</a></p></div></div>
+</section>
+<p class="hint you-legal"><a href="/privacy">{{ _("Privacy") }}</a> · <a href="/terms">{{ _("Terms") }}</a> · {% if accounts %}{{ _("one cookie to keep you signed in, no trackers") }}{% else %}{{ _("no e-mail, no password, no cookies, no trackers") }}{% endif %}</p>
 {% endblock %}

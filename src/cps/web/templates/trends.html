@@ -3,7 +3,7 @@
 {% block title %}{{ _("Trends") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set t = view.tiles %}
-<p class="back"><a href="/p/{{ token }}/progress">{{ _("Progress") }}</a></p>
+<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
 <div class="page-title title-row">
   <div><h1>{{ _("Trends") }}</h1><p>{{ _("Since {day}", day=view.since) }}</p></div>
   <nav class="segmented seg-links trend-range" aria-label="{{ _('Period') }}">
@@ -20,6 +20,25 @@
   <div class="tile"><span class="tile-label">{{ _("Streak") }}</span><b class="tile-value" data-count>{{ _n("{n} day", "{n} days", t.streak.value) }}</b><span class="tile-sub">{{ _("Best: {n}", n=t.streak.best) }}</span></div>
 </section>
 {% if t.direction %}<p class="trend-words">{% if t.direction == "up" %}{{ _("Your study time is rising: the last 4 weeks are above the 4 before.") }}{% elif t.direction == "down" %}{{ _("Your study time is lower than in the 4 weeks before. A lighter week is fine; the plan adapts.") }}{% else %}{{ _("Your study time is steady: the last 4 weeks match the 4 before.") }}{% endif %}</p>{% endif %}
+
+{% if climb %}
+{# D100: the hours added up, which only rise, with a flag at each milestone passed. #}
+{% from "_charts.html" import climb as climb_chart %}
+<div class="section" id="climb">
+  <div class="section-title"><h2>{{ _("Your climb") }}</h2></div>
+  <div class="card climb"{% if climb.new %} data-celebrate="flag-{{ climb.new }}"{% endif %}>
+    <div class="climb-head">
+      <p class="climb-total"><b><span data-count>{{ climb.total | hours }}</span> h</b><span>{{ _("studied since {day}", day=climb.since) }}</span></p>
+      {% if climb.this_week %}<span class="badge badge-accent">{{ _("+{hours} h this week", hours=climb.this_week | hours) }}</span>{% endif %}
+    </div>
+    {{ climb_chart(charts.climb(climb.totals, climb.passed, climb.next), climb.texts, _("Hours studied, added up week by week: {hours} h since {day}", hours=climb.total | hours, day=climb.since), _("Next flag: {n} h", n=climb.next) if climb.next else "") }}
+    <div class="climb-foot">
+      {% if climb.new %}<span class="climb-new">{{ _("Flag passed this week: {n} h", n=climb.new) }}</span>{% elif climb.flags %}<span>{{ _n("{n} flag passed", "{n} flags passed", climb.flags) }}</span>{% endif %}
+      {% if climb.biggest %}<span>{% if climb.biggest.now %}{{ _("Your biggest week yet") }}{% else %}{{ _("Biggest week: {hours} h, week of {day}", hours=climb.biggest.hours | hours, day=climb.biggest.first) }}{% endif %}</span>{% endif %}
+    </div>
+  </div>
+</div>
+{% endif %}
 
 {% if view.forecast %}
 <div class="section">

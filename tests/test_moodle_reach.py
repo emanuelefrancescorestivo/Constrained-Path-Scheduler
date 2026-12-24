@@ -134,8 +134,9 @@ def test_the_course_page_links_it_and_the_rest_of_the_app_follows(web, tmp_path)
     page = unescape(web.get(f"{base}/courses/0").text)
     assert 'id="moodle"' in page and "Find it on Moodle" not in page  # no site known yet
     assert "Or paste your Moodle's address alone" in page
-    you = unescape(web.get(f"{base}/you").text)
-    assert f'href="{base}/settings/exams#deadlines"' in you and "Link your university's Moodle" in you
+    settings = unescape(web.get(f"{base}/settings").text)  # among what the plan is linked to (D332)
+    linked = settings[settings.index("What your plan is linked to") :]
+    assert f'href="{base}/settings/exams#deadlines"' in linked and "Link your university's Moodle" in linked
 
     # A wrong address: refused, said, and kept in the field.
     bad = web.post(f"{base}/courses/0/moodle", data={"address": "https://drive.google.com/x?y=1"})
@@ -168,11 +169,11 @@ def test_the_course_page_links_it_and_the_rest_of_the_app_follows(web, tmp_path)
             path
         )
 
-    # The sidebar and You lead to the student's Moodle.
+    # The sidebar and Settings lead to the student's Moodle.
     today = web.get(base).text
     assert 'href="https://moodle.example.edu/my/" rel="noopener noreferrer" target="_blank"' in today
-    you = web.get(f"{base}/you").text
-    assert 'href="https://moodle.example.edu/my/courses.php"' in you
+    settings = web.get(f"{base}/settings").text
+    assert 'href="https://moodle.example.edu/my/courses.php"' in settings
 
     # The focus screen, for the session's course.
     web.post(f"{base}/focus/start", data={"course": course, "goal": "25"})

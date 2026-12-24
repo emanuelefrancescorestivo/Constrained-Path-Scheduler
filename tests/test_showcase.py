@@ -135,7 +135,7 @@ def _app(store, admin, demo=None):
 
 
 def _student_pages(web, token):
-    for path in ("", "/progress", "/trends", "/community", "/notes", "/groups", "/cards/review", "/focus"):
+    for path in ("", "/you", "/trends", "/community", "/notes", "/groups", "/cards/review", "/focus"):
         assert web.get(f"/p/{token}{path}").status_code == 200, path
     # D209: the algebra course read from the made-up Moodle and planned, the guide all done.
     guide = unescape(web.get(f"/p/{token}/guide/moodle").text)
@@ -252,7 +252,7 @@ def test_the_public_demo_gives_each_visitor_a_student_of_their_own(tmp_path, cap
         page = unescape(web.get(door.headers["location"]).text)
         assert "This student is yours" in page and 'id="panel"' in page
         assert 'class="feed"' in web.get(f"/p/{token}/community").text
-        assert "everything starts again when it restarts" in web.get(f"/p/{token}/progress").text
+        assert "everything starts again when it restarts" in web.get(f"/p/{token}/you").text
         _student_pages(web, token)
         # After a restart, an old link says what happened instead of a bare 404.
         gone = web.get("/p/" + "x" * 32)

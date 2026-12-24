@@ -226,7 +226,7 @@ if (await go.count()) {
   taps += 3; // how hard, how far, Save
   await page.click(".scale label.pill >> nth=4");
   await page.click("fieldset:has(legend:has-text('Progress')) label.pill >> nth=2");
-  await Promise.all([page.waitForURL(/\/start\/remind|\/progress/, { timeout: 120_000 }), page.click("#log-form .sticky-actions button")]);
+  await Promise.all([page.waitForURL(/\/start\/remind|\/you\/activities/, { timeout: 120_000 }), page.click("#log-form .sticky-actions button")]);
   if (/\/start\/remind/.test(page.url())) {
     await measure("new", "4-same-time-tomorrow");
     taps += 1;
@@ -240,7 +240,7 @@ if (await go.count()) {
   }
   toSession = taps;
 }
-for (const [name, path] of !TOKEN ? [] : [["calendar", "/week"], ["courses", "/courses"], ["community", "/community"], ["you", "/you"], ["focus", "/focus"], ["progress", "/progress"], ["settings", "/settings"]]) {
+for (const [name, path] of !TOKEN ? [] : [["calendar", "/week"], ["courses", "/courses"], ["community", "/community"], ["you", "/you"], ["activities", "/you/activities"], ["focus", "/focus"], ["settings", "/settings"]]) {
   await page.goto(`${WEB}/p/${plan}${path}`);
   await measure("new", name);
 }
@@ -249,7 +249,7 @@ for (const [name, path] of !TOKEN ? [] : [["calendar", "/week"], ["courses", "/c
 const PAGES = {
   today: "", calendar: "/week", tasks: "/tasks", courses: "/courses", course: "/courses/0",
   focus: "/focus", community: "/community", notes: "/notes", groups: "/groups",
-  progress: "/progress", trends: "/trends", cards: "/cards", tips: "/tips", coach: "/coach",
+  activities: "/you/activities", trends: "/trends", cards: "/cards", tips: "/tips", coach: "/coach",
   weekly: "/weekly", settings: "/settings", science: "/science", import: "/courses/import", you: "/you",
   // Settings' own pages (D103); before them, these addresses were not pages.
   "settings-week": "/settings/week", "settings-exams": "/settings/exams", "settings-account": "/settings/account",

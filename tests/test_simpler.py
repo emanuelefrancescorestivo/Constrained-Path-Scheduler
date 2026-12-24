@@ -90,12 +90,30 @@ def test_each_page_is_in_one_section(web, path, current):
     assert lit == [current]
 
 
-def test_you_holds_everything_else(web):
+def test_you_and_its_settings_hold_everything_else(web):
     token = _start(web)
     you = web.get(f"/p/{token}/you").text
-    # D195: Tasks became the to-do list, which leads to each task planned.
-    for place in ("progress", "cards", "todo", "focus", "tips", "science", "settings", "feed", "feedback"):
-        assert f'href="/p/{token}/{place}' in you, place
+    main = you[you.index("<main") : you.index("</main>")]
+    # D332: the student's numbers, and from them the rest; Settings a tap away in the same place on both tabs.
+    ways = (
+        "you/activities",
+        "trends",
+        "sky",
+        "rewards",
+        "you?more=1#badges",
+        "cards",
+        "show",
+        "avatar",
+        "profile",
+    )
+    for place in (*ways, "methods", "tips", "garden", "science", "how", "news", "settings"):
+        assert f'href="/p/{token}/{place}"' in main, place
+    assert f'href="/p/{token}/settings"' in web.get(f"/p/{token}/you/activities").text.split("<main")[1]
+    settings = web.get(f"/p/{token}/settings").text.split("<main")[1]
+    for place in ("connections", "feed"):
+        assert f'href="/p/{token}/{place}"' in settings, place
+    # D195: Tasks became the to-do list, always on Today since D331.
+    assert f'href="/p/{token}/todo"' in web.get(f"/p/{token}").text
 
 
 @pytest.mark.parametrize("path", ["/settings?new=1", "/week?new=1", "/timetable"])

@@ -136,7 +136,7 @@ def test_progress_and_courses_show_the_ranks(tmp_path):
         store=tmp_path, clock=lambda: after, background=False, sweep_every=None, remind_every=None
     )
     with TestClient(create_app(config)) as web:
-        progress = unescape(web.get(f"/p/{sub.token}/progress").text)
+        progress = unescape(web.get(f"/p/{sub.token}/you").text)
         assert "Memory ranks" in progress and "Your rank comes after 10 topics" in progress
         assert "1 of 10 so far" in progress and 'class="rank-chip rank-bronze">Bronze II' in progress
         assert progress.index('id="ranks"') < progress.index('id="more"')  # above the fold

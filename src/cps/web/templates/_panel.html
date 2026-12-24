@@ -361,7 +361,7 @@
 {% elif message == "insight" %}
 {# An insight, when it matters today (D80): a day off due or a pace above the limit,
    else an insight just unlocked or a record just set. #}
-<a class="card link-card insight-today{% if insight.state %} pace-{{ insight.state }}{% endif %}" href="{{ insight.link.href if insight.link else '/p/' ~ token ~ '/progress?more=1#insights' }}">
+<a class="card link-card insight-today{% if insight.state %} pace-{{ insight.state }}{% endif %}" href="{{ insight.link.href if insight.link else '/p/' ~ token ~ '/you?more=1#insights' }}">
   <span class="tip-reason">{% if insight.record %}{{ _("New record") }}{% elif insight.new %}{{ _("New insight") }}{% else %}{{ insight.title }}{% endif %}</span>
   <b>{% if insight.record %}{{ insight.record }}{% elif insight.new %}{{ insight.title }}: {{ insight.value }}{% else %}{{ insight.says }}{% endif %}</b>
 </a>
@@ -404,14 +404,14 @@
 </a>
 {% elif message == "outcome" %}{% set o = exam_outcome %}
 {# The answer just given, beside the recall the plan forecast for that exam (D105) #}
-<a class="card nudge-card section exam-outcome" href="/p/{{ token }}/progress#taken">
+<a class="card nudge-card section exam-outcome" href="/p/{{ token }}/you#taken">
   <span class="tip-reason">{{ _("Your exam against the forecast") }}</span>
   <b>{{ _("{course}: {result}", course=o.course, result=o.says) }}{% if o.mark %} ({{ o.mark }}){% endif %}</b>
   <span class="muted">{% if o.predicted is not none %}{{ _("The plan forecast {n} % of its topics recalled on exam day.", n=o.predicted) }}{% else %}{{ _("No forecast for this exam.") }}{% endif %}</span>
 </a>
 {% elif message == "recalled" %}
 {# An unannounced moment (D130): the first week every self-test answered was recalled. #}
-<a class="card link-card nudge-card section recall-week" href="/p/{{ token }}/progress?more=1#memory">
+<a class="card link-card nudge-card section recall-week" href="/p/{{ token }}/you?more=1#memory">
   <span class="tip-reason">{{ _("A first") }}</span>
   <b>{{ _("Last week, you recalled every self-test you answered.") }}</b>
   <span class="muted">{{ _n("{n} self-test, the week of {day}: none forgotten.", "{n} self-tests, the week of {day}: none forgotten.", recalled.answered, day=recalled.monday) }}</span>
@@ -626,9 +626,9 @@
 {# The week and the streak (D8, D9), and the people studying together (D127). #}
 {% if progress and progress.planned and "week" in shown %}
 <section class="w w-week">
-  {{ head(_("This week"), "progress", "/p/" ~ token ~ "/progress", _("Progress")) }}
+  {{ head(_("This week"), "progress", "/p/" ~ token ~ "/you", _("Progress")) }}
   {% include "_streak_strip.html" %}
-  {% if together %}<p class="together-line">{% for p in together %}<a href="/p/{{ token }}/progress#together"><b>@{{ p.handle }}</b> · {{ _n("{n} day together", "{n} days together", p.days) }}{% if p.them_today %} · {{ _("studied today") }}{% endif %}</a>{% if not loop.last %} <span aria-hidden="true">·</span> {% endif %}{% endfor %}</p>{% endif %}
+  {% if together %}<p class="together-line">{% for p in together %}<a href="/p/{{ token }}/you#together"><b>@{{ p.handle }}</b> · {{ _n("{n} day together", "{n} days together", p.days) }}{% if p.them_today %} · {{ _("studied today") }}{% endif %}</a>{% if not loop.last %} <span aria-hidden="true">·</span> {% endif %}{% endfor %}</p>{% endif %}
 </section>
 {% endif %}
 

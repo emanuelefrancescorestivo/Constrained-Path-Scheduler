@@ -77,14 +77,17 @@ def _start(web, **data) -> str:
 
 def test_a_plans_pages_carry_the_sky_and_the_garden_and_the_home_page_does_not(web):
     token = _start(web)
-    for path in ("", "/panel", "/progress", "/focus", "/settings", "/community"):
+    for path in ("", "/panel", "/you", "/focus", "/settings", "/community"):
         page = web.get(f"/p/{token}{path}").text
         if path == "/panel":  # a fragment: the greeting of the hour, no <body>
             assert "<h1>Good morning</h1>" in page
             continue
         assert 'data-sky="morning" data-garden="1"' in page, path
         # Not where the page's first row ends under the sprout, a button of its own there (AUDIT 227).
-        assert ('<div class="garden" aria-hidden="true">' in page) == (path != "/community"), path
+        # Not in Community, whose head is a photograph's, nor in You, whose gear stood on it (D332).
+        assert ('<div class="garden" aria-hidden="true">' in page) == (path not in ("/community", "/you")), (
+            path
+        )
     home = web.get("/").text
     assert "data-sky" not in home and 'class="garden"' not in home
 

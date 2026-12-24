@@ -113,7 +113,7 @@ def test_the_show_off_page_and_its_cards(tmp_path):
         )
         assert web.get(f"/p/{sub.token}/show/rank.svg").status_code == 404  # no rank yet
         assert web.get(f"/p/{sub.token}/show/nothing.svg").status_code == 404
-        progress = unescape(web.get(f"/p/{sub.token}/progress").text)
+        progress = unescape(web.get(f"/p/{sub.token}/you").text)
         assert "Your records" in progress and "Longest streak" in progress
         assert f'href="/p/{sub.token}/show"' in progress
 

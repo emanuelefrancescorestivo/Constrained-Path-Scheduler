@@ -160,7 +160,7 @@ def test_connections_links_it_and_says_what_is_wrong(plan, tmp_path):
         assert "calendar.google.com" in shown and "busy 2 times in the next 7 days" in shown
         assert "private-0123456789abcdef" not in shown and 'value="forget"' in shown
         # Every page that draws the day has it, and none its words.
-        for path in ("", "/week", "/agenda", "/todo", "/progress", "/focus", "/recap", "/settings/week"):
+        for path in ("", "/week", "/agenda", "/todo", "/you", "/focus", "/recap", "/settings/week"):
             drawn = web.get(f"/p/{plan.token}{path}")
             assert drawn.status_code == 200 and "Zoe" not in drawn.text, path
         assert "20:00" in web.get(f"/p/{plan.token}").text

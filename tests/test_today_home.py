@@ -151,7 +151,7 @@ def test_today_is_the_widgets_and_calendar_the_calendar(web, tmp_path):
     order = [today.index(f'class="w w-{name}') for name in widgets]
     assert order == sorted(order)  # the most urgent first, as a phone reads it
     assert f'class="w-link" id="today-todo-all" href="/p/{ben.token}/todo"' in today
-    for section in ("/week", "/progress", "/community", "/focus"):
+    for section in ("/week", "/you", "/community", "/focus"):
         assert f'class="w-link" href="/p/{ben.token}{section}"' in today, section
     day = today[today.index('class="w w-day w-wide"') :]
     day = day[: day.index("</section>")]

@@ -13,7 +13,9 @@
 // - over: words written over other words;
 // - title: a title or a back button running into the bar, the header's sprout or each other;
 // - end: a page's last words under the phone's tab bar;
-// - below: something to tap that stays under that bar, however far the page, or what scrolls in it, goes.
+// - below: something to tap that stays under that bar, however far the page, or what scrolls in it, goes;
+// - lands: a point of the page that a link of the app leads to, its head behind the bar at the top (AUDIT 264);
+// - off: something to tap that goes past the side of the screen, where nothing scrolls to it (AUDIT 265).
 // The calendar is measured in each of its four views, with the row of courses its button shows (AUDIT 255).
 // A finding is something to look at, not always a defect: the chapters of What's new touch on purpose.
 //
@@ -25,7 +27,7 @@
 //
 // ONLY=<a pattern> measures the pages whose address matches; LOCALE=fr-FR says the language of the front's.
 // SIZE=large (or smallest) first gives the plan that size of text and icons (D329), SPEAK=fr that language; the
-// demo's student keeps both.
+// demo's student keeps both. PHONE=360 measures a narrower phone than the usual 393 points.
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
 const DEMO = process.env.DEMO || "http://localhost:8830";
@@ -46,6 +48,7 @@ const kind = (u) =>
 const queue = ["/", `/p/${TOKEN}`, `/p/${TOKEN}/week`, `/p/${TOKEN}/you`, `/p/${TOKEN}/settings`, "/new", "/account/signin"];
 const seen = new Set(queue.map(kind));
 const pages = [];
+const points = new Map(); // what the links with a "#" lead to, by kind of page
 while (queue.length) {
   await Promise.all(
     queue.splice(0, 12).map(async (u) => {
@@ -54,6 +57,10 @@ while (queue.length) {
       const html = (answer.headers.get("content-type") || "").includes("text/html") ? await answer.text() : "";
       if (html && answer.status < 300) pages.push([kind(u), u]);
       if (answer.status >= 500) console.log("ERROR", answer.status, kind(u));
+      for (const [, there, id] of html.matchAll(/href="([^"#]*)#([A-Za-z][\w-]*)"/g)) {
+        const k = kind((there || u).replaceAll("&amp;", "&"));
+        points.set(k, (points.get(k) || new Set()).add(id));
+      }
       for (const href of [next, ...[...html.matchAll(/href="([^"#]+)/g)].map((m) => m[1].replaceAll("&amp;", "&"))]) {
         if (!href?.startsWith("/") || /^\/(static|\/)|\?lang|signout|\.(css|js|svg|png|webp|jpg|woff2|ics|csv|json|webmanifest)(\?|$)/.test(href)) continue;
         const k = kind(href);
@@ -67,7 +74,7 @@ while (queue.length) {
 }
 
 // ---------------------------------------------------------------- one page, in the browser
-function measure() {
+function measure(points) {
   const out = [];
   const W = document.documentElement.clientWidth;
   const main = document.querySelector("main, [role=main]") || document.body;
@@ -153,9 +160,22 @@ function measure() {
     if (back && back.bottom > q.top && back.top < q.bottom) say("title", h1, "into the back button");
   }
   if (back && bar && back.top < bar.bottom + 4) say("title", h1 || main, "the back button at the bar");
+  if (bar)
+    for (const e of points.map((id) => document.getElementById(id))) {
+      if (!e || !vis(e)) continue;
+      e.scrollIntoView({ block: "start", behavior: "instant" }); // as a link to it does, margins and all
+      const top = e.getBoundingClientRect().top;
+      if (top < bar.height - 1) say("lands", e, `#${e.id} ${(bar.height - top).toFixed(0)} px behind the bar at the top`);
+    }
   window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
   const tab = box(".tabbar"), last = Math.max(0, ...[...document.querySelectorAll("main *, [role=main] *, footer *")].filter((e) => vis(e) && !e.children.length && e.textContent.trim()).map((e) => e.getBoundingClientRect().bottom));
   if (tab && last > tab.top - 4) say("end", main, `${(last - tab.top).toFixed(0)} px under the tab bar`);
+  const scrolls = (e) => /auto|scroll/.test(getComputedStyle(e).overflowX) || (e.parentElement ? scrolls(e.parentElement) : false);
+  for (const e of document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary")) {
+    if (e.closest(".tour, [popover], svg, .visually-hidden") || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) || scrolls(e)) continue;
+    const q = e.getBoundingClientRect(), past = Math.max(q.right - W, -q.left);
+    if (q.height > 3 && q.width > 3 && past > 1 && past < q.width) say("off", e, `"${(e.textContent.trim() || e.getAttribute("aria-label") || e.name || "").slice(0, 28)}" ${past.toFixed(0)} px past the side`);
+  }
   if (tab)
     for (const e of document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary, label")) {
       if (e.closest(".tabbar, .tour, [popover]") || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
@@ -171,7 +191,7 @@ const steps = pages.flatMap(([k, u]) => (k === "/p/T/week" ? ["1", "3", "7", "30
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 for (const [size, options] of [
-  ["phone", { viewport: { width: 393, height: 793 }, isMobile: true, hasTouch: true }],
+  ["phone", { viewport: { width: Number(process.env.PHONE || 393), height: 793 }, isMobile: true, hasTouch: true }],
   ["laptop", { viewport: { width: 1280, height: 800 } }],
 ]) {
   const context = await browser.newContext({ ...options, locale: process.env.LOCALE || "en-GB", serviceWorkers: "block" });
@@ -202,7 +222,7 @@ for (const [size, options] of [
               if (courses?.checkVisibility() && courses.getAttribute("aria-pressed") === "false") courses.click();
             });
           }
-          for (const [rule, who, more] of await page.evaluate(measure)) {
+          for (const [rule, who, more] of await page.evaluate(measure, [...(points.get(kind(u)) || [])])) {
             const key = `${rule} | ${who}`;
             if (!found.has(key)) found.set(key, { pages: new Set(), more });
             found.get(key).pages.add(k);
