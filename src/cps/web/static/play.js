@@ -1,3 +1,25 @@
+// D308, AUDIT 250: the figures being cut out of the lectures: the page says how far, and becomes the game
+// once there is a round to play.
+const looking = document.querySelector("[data-looking]");
+if (looking) {
+  const timer = setInterval(async () => {
+    if (document.hidden) return;
+    let now;
+    try {
+      const answer = await fetch(looking.dataset.looking, { cache: "no-store" });
+      if (!answer.ok) return;
+      now = await answer.json();
+    } catch {
+      return; // offline for a moment: asked again
+    }
+    looking.querySelector("[data-looking-said]").textContent = now.said;
+    if (now.ready || !now.going) {
+      clearInterval(timer);
+      location.reload();
+    }
+  }, 3000);
+}
+
 // D257: Match, the first mini-game. Tap a question, then its answer (or the other way round); a right
 // pair leaves the board, a wrong one shakes and adds the penalty to the score. The clock starts at
 // the first tap. At the end the round is sent to the server, which keeps the best score; the words

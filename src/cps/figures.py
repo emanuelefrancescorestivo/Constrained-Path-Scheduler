@@ -61,8 +61,9 @@ class Figure:
 _ONE_AT_A_TIME = threading.Lock()
 
 
-def cut(data: bytes, *, seconds: float = SECONDS) -> list[Figure]:
-    """The figures of a PDF; none when it has none, cannot be read, or takes too long."""
+def cut(data: bytes, *, seconds: float = SECONDS) -> list[Figure] | None:
+    """The figures of a PDF, perhaps none; None when it could not be read or took too long, which
+    another time may go better (AUDIT 250)."""
     if b"%PDF-" not in data[:1024]:
         return []
     with _ONE_AT_A_TIME:
@@ -71,13 +72,13 @@ def cut(data: bytes, *, seconds: float = SECONDS) -> list[Figure]:
                 [sys.executable, "-m", "cps.figures"], input=data, capture_output=True, timeout=seconds
             )
         except (OSError, subprocess.TimeoutExpired):
-            return []
+            return None
     if done.returncode != 0:
-        return []
+        return None
     try:
         found = json.loads(done.stdout)
     except ValueError:
-        return []
+        return None
     return [
         Figure(
             f["page"],

@@ -44,6 +44,7 @@ import secrets
 import threading
 import time
 import traceback
+from collections import Counter
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
@@ -4248,7 +4249,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         try:
             try:
                 summary = service.plan_moodle_course(
-                    store, token, index, call=config.moodle_call, now=config.clock(), again=again
+                    store,
+                    token,
+                    index,
+                    call=config.moodle_call,
+                    fetch=config.fetch_file,
+                    now=config.clock(),
+                    again=again,
                 )
             except service.ServiceError as error:
                 if not again:
@@ -4351,6 +4358,31 @@ def create_app(config: Config | None = None) -> FastAPI:
             looked_at.clear()
         looked_at[token] = day
         plan_from_moodle(token, due, again=True)
+
+    # D308, AUDIT 250: the Figures game opened with courses whose PDFs were never looked at for figures
+    # starts that look itself, once in ten minutes; and a PDF added by hand is cut after the answer, so
+    # that no request waits on it. Both are followed by the page (`play_figures_looking`).
+    figures_asked: dict[str, datetime] = {}
+    cutting: Counter[str] = Counter()
+
+    def look_for_figures(subscription: service.Subscription) -> None:
+        due, token, now = service.figures_due(store, subscription), subscription.token, config.clock()
+        if not due or now - figures_asked.get(token, datetime.min.replace(tzinfo=UTC)) < timedelta(
+            minutes=10
+        ):
+            return
+        if len(figures_asked) > 10_000:
+            figures_asked.clear()
+        figures_asked[token] = now
+        plan_from_moodle(token, due, again=True)
+
+    def cut_added(subscription: service.Subscription, course: str, name: str, body: bytes) -> None:
+        try:
+            service.add_figures_file(store, subscription, course, name, body, config.clock())
+        except Exception as error:
+            LOG.warning("a PDF added for the figures was not cut: %s", type(error).__name__)
+        finally:
+            cutting.subtract([subscription.token])
 
     @app.post("/p/{token}/courses/{index}/moodle/read")
     async def course_moodle_read(request: Request, token: str, index: int) -> Response:
@@ -5165,13 +5197,51 @@ def create_app(config: Config | None = None) -> FastAPI:
         if subscription is None:
             return missing(request)
         now = config.clock()
+        look_for_figures(subscription)
+        subscription = load(token) or subscription  # tests read inline
         view = service.figures_view(store, subscription, now, course=course[:200], week=week[:10])
+        look = service.figures_looking(store, subscription)
+        look.update(cutting=cutting[token] > 0, said=service.figures_looking_said(look))
         keys = [r["key"] for r in view["rounds"]]  # AUDIT 201, as Quiz
         with contextlib.suppress(service.Conflict):  # AUDIT 216
             service.update_subscription(
                 store, token, lambda current: service.games_served(current, keys, now)
             )
-        return page(request, "play_figures.html", token=token, view=view, tab="courses")
+        return page(request, "play_figures.html", token=token, view=view, look=look, tab="courses")
+
+    @app.get("/p/{token}/play/figures/looking")
+    def play_figures_looking(token: str) -> Response:
+        """How far the look for figures is, for the page to follow; whether there is a round to play."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        look = service.figures_looking(store, subscription)
+        ready = service.figures_view(store, subscription, config.clock())["ready"]
+        going = bool(look["waiting"]) or cutting[token] > 0
+        return JSONResponse({"going": going, "ready": ready, "said": service.figures_looking_said(look)})
+
+    @app.post("/p/{token}/play/figures/add")
+    async def play_figures_add(request: Request, token: str, background: BackgroundTasks) -> Response:
+        """A lecture's PDF added by hand, its figures cut after the answer."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=1, max_fields=2)
+        upload = form.get("file")
+        if not isinstance(upload, UploadFile) or not upload.filename:
+            return refused(request, token, service.InvalidInput(service.translate("Choose the PDF.")))
+        body = await upload.read(service.FIGURE_FILE_MOST + 1)
+        await upload.close()
+        course = str(form.get("course") or "")
+        try:
+            service.check_figures_file(store, subscription, course, body)
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        cutting.update([token])
+        background.add_task(cut_added, subscription, course, upload.filename, body)
+        return RedirectResponse(f"/p/{token}/play/figures?course={quote(course)}", 303)
 
     @app.get("/p/{token}/fig/{name}.png")
     def figure(token: str, name: str) -> Response:

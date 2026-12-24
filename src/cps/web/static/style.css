@@ -9022,6 +9022,10 @@ main.site.ns { max-width: 64rem; }
 .fig-options .quiz-option { padding: 8px; background: #fff; border-color: var(--line); }
 .fig-options img { display: block; width: 100%; height: auto; max-height: 24dvh; object-fit: contain; }
 .fig-tools { margin: 0; }
+.fig-looking .mascot { display: block; margin: 0 auto 6px; }
+.fig-add form { display: grid; gap: 12px; padding-top: 4px; }
+.fig-add form > p { margin: 0; }
+.fig-add select { width: 100%; }
 .fig-tools .btn { color: var(--muted); }
 :is(.is-right, .is-wrong) .fig-tools { display: none; }
 .quiz-missed-right img { display: block; max-width: 220px; height: auto; border-radius: 8px; background: #fff; }
