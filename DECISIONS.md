@@ -11620,3 +11620,28 @@ jump to the other. The phone's own text size: iOS gives it to a web page for a f
 **Disclosed.** Tried in Chromium as a phone, not on an iPhone: there it rests on what Safari is documented to do with a page
 that gives a scale and no width. Its own enlarging of a page when a small field is touched, which it leaves enlarged, is kept
 from going past the size chosen; two fingers still can.
+
+## D330. The neuron drawn with a pen (2026-12-24)
+
+The owner, of the neuron that answers "How much could you recall?" (D306) and fades on What's new: "it looks a bit like
+it's basically just geometric shapes nested and stacked with each other to build up a neuron, you know? I want something
+that feels more organic, less of a paint result", and asked for "some 3-5 designs so I can pick". Of the five drawn
+(alive in light, under a microscope, with a pen, a tree, threads of light) they chose the pen's.
+
+**Chosen.**
+- *A cell as Santiago Ramón y Cajal drew his*: in pencil while it is asleep, in ink and gold once it is recalled, an arm
+  more in ink the more came back, as before (D306). It is grown, not composed: arms that wander, thin out and fork from
+  one body, inked with a hand's wobble, the ink darker where it pools, the small thorns along the branches
+  (`benchmarks/neuron_ink.py`; the same seed gives the same cell).
+- *Pictures, not shapes*: three strips of the same cell with 0, 1, 2, 3, 4 and 6 arms in ink, teal by day and gold by
+  night, 42, 37 and 100 KB; a page asks only for the one it shows. The small sizes are drawn again with a broader nib and
+  no thorns, as a typeface is cut for small sizes: made smaller, the pen's line was too thin to see on Today.
+- *The ink runs*: after an answer, and at each tap on What's new and the front page, it spreads from the body along the
+  arms, over the pencil. Still under reduced motion.
+- On the cards of Today and in the calendar's sheet it is 56 and 64 points instead of 38 and 52, as finer lines need.
+
+**Rejected.** The same drawing as vector shapes: lighter, but the ink's wash and the wobble, which are what makes it
+look drawn, would be lost. One picture made smaller everywhere (above). A drawing in the browser at each visit: seconds
+of work on a phone for a picture that never changes.
+
+**Disclosed.** Looked at in Chromium, light and dark, phone and laptop, and its ink frame by frame; not on an iPhone.

@@ -37,6 +37,8 @@ where = ["src"]
     "static/places/*",
     # The Star look's skies over the header (D300, AUDIT 205).
     "static/themes/*",
+    # The neuron drawn with a pen, a strip of how much of it is lit (D330).
+    "static/neuron/*",
     # The What's new story's screens, by language (D311).
     "static/news/*/*",
 ]

@@ -4,6 +4,9 @@
 
 ### Added
 
+- The neuron that says how much you recalled is drawn with a pen, as the first drawings of nerve cells were: in pencil while
+  it is asleep, then the ink and the gold run along its arms, on Today, in the calendar, after a session and on What's new
+  (DECISIONS.md D330).
 - The size of text and icons on a phone, four to choose from: in Settings, or from the "Aa" of a game or a flashcard, where
   it changes at once and the round goes on (DECISIONS.md D329).
 - The Star look is a starry sky: a Milky Way and hundreds of stars in the header and in the phone's bar, the Big Dipper

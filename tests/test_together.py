@@ -7,6 +7,7 @@ badge shelf (D41).
 from __future__ import annotations
 
 import contextlib
+import re
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -286,12 +287,9 @@ def test_an_invitation_link_opens_joins_and_needs_a_handle_first(web):
     code = service.group_invite_code(web.store_path, owner, group)
     assert f"http://testserver/g/{code}" in page and "https://wa.me/?text=" in page
     public = web.get(f"/g/{code}").text
-    assert (
-        "Thursday library" in public
-        and "data-join-mine" in public
-        and owner not in public
-        and "ada" not in public
-    )
+    assert "Thursday library" in public and "data-join-mine" in public and owner not in public
+    # Their handle, as a word: a release's name holds any three letters ("d7ada95f03", AUDIT 259).
+    assert not re.search(r"\bada\b", public)
     assert web.get("/g/AAAAAAAAAAAA").status_code == 404
     asked = web.get(f"/p/{friend}/join/{code}").text
     assert "Choose a handle" in asked and f"next=/p/{friend}/join/{code}" in asked

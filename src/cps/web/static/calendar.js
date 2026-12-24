@@ -1615,7 +1615,7 @@ export class Calendar {
       parts.push(h("hr"), h("p", { class: "label" }, recall ? t("How much could you recall, without your notes?") : t("How did it go?")),
         h("div", { class: "outcomes", ...(recall ? { "data-recall": "" } : {}) }, (recall ? RECALL : OUTCOMES).map(([value, word]) => {
           // D306: the same neurons as the session's page, drawn by the server in a template.
-          const art = document.getElementById("nrn-art")?.content.querySelector(`[data-value="${value}"] svg`);
+          const art = document.getElementById("nrn-art")?.content.querySelector(`[data-value="${value}"] .nrn`);
           return h("button", {
             type: "button",
             class: value === "skipped" ? "nrn-skip" : "nrn-answer",

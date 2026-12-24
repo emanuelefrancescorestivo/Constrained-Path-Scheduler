@@ -2367,3 +2367,9 @@ Status: fixed: another release is another name, so the screen opened first is lo
 first answer of a new release drops all the copies of the last one together, so the other tabs open as they are now, and asks
 for its worker. A focus session that runs is not kept (D325) and so is never loaded again under its sound. Played in
 tests/worker_scenes.mjs and in Chromium, with a server replaced under an open app; not on an iPhone.
+
+**259. A test failed on Windows by the letters in a release's name.** Severity: low; the app was right. Found on 2026-12-24 by
+CI: a group's invitation must not say who made it, and the test looked for the handle "ada" anywhere in the page, where the
+files' addresses hold ten figures and letters of the release's own ("d7ada95f03" on Windows, whose files end their lines
+otherwise and so have another name). About one release in five hundred holds those three letters. Status: fixed: the handle
+is looked for as a word.

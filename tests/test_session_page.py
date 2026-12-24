@@ -10,6 +10,7 @@ style policy would block.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -21,8 +22,10 @@ from cps import service
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
-from cps.web import Config, create_app
+from cps.web import Config, create_app, firing
+from cps.web import app as web_app
 
+STATIC = Path(web_app.__file__).parent / "static"
 SEMESTER = Path(__file__).resolve().parent.parent / "examples" / "sample-semester.ics"
 NOW = datetime(2026, 9, 29, 6, 0, tzinfo=UTC)
 
@@ -72,12 +75,29 @@ def test_steps_come_from_the_sentences_and_one_sentence_is_no_list():
 
 def test_each_answer_is_a_neuron_lit_as_much_as_was_recalled():
     """D306 (the owner: Spark is what neurons fire, and it should not look like a drop of water)."""
-    from cps.web import firing
-
-    lit = [firing.neuron(answer).count('class="nrn-arm on"') for answer in ("forgot", "some", "most", "all")]
-    assert lit == [0, 2, 4, firing.FULL]
+    shown = [re.search(r'class="nrn nrn-(\d)"', firing.neuron(x)) for x in ("forgot", "some", "most", "all")]
+    assert [int(n[1]) for n in shown if n] == [0, 2, 4, firing.FULL]
     assert set(firing.LEVELS) | {"skipped"} == set(service.REPORTS)
     assert "style=" not in firing.neuron("all")
+
+
+def test_the_neurons_strips_hold_every_picture_the_app_asks_for():
+    """D330: a strip is as many squares as `STRIP` says, and the class of each shows its own."""
+    assert set(firing.LEVELS.values()) <= set(firing.STRIP)
+    assert [firing.neuron(n) for n in (5, 1)] == [firing.neuron(4), firing.neuron(1)]
+    css = (STATIC / "style.css").read_text(encoding="utf-8")
+    at = {int(n): int(i) for n, i in re.findall(r"\.nrn-(\d) \{ --at: (\d); \}", css)}
+    assert at == {n: i for i, n in enumerate(firing.STRIP) if n}  # the one asleep is the first
+    assert f"--at) * {100 // (len(firing.STRIP) - 1)}%) 0 / {len(firing.STRIP)}00% 100%" in css
+    strips = set(re.findall(r'url\("/static/neuron/([a-z-]+\.webp)"\)', css))
+    assert strips == {path.name for path in (STATIC / "neuron").iterdir()}
+    for name in strips:
+        head = (STATIC / "neuron" / name).read_bytes()[:30]
+        assert head[12:16] == b"VP8X", name
+        wide, high = (int.from_bytes(head[i : i + 3], "little") + 1 for i in (24, 27))
+        assert wide == high * len(firing.STRIP), name
+    pictures = ", ".join(map(str, firing.STRIP))
+    assert f"const STRIP = [{pictures}];" in (STATIC / "fire.js").read_text(encoding="utf-8")
 
 
 def test_the_answer_fires_on_the_sessions_own_page(tmp_path):
