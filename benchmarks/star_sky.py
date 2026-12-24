@@ -162,7 +162,7 @@ def dust(look: dict, day: bool) -> str:
             (560, 330, 5),
             (214, 420, 4),
             (72, 640, 5),
-            (398, 706, 4.5),
+            (528, 706, 4.5),  # past a phone's side: nearer, it stood on the words under each game
         )
     )
     return picture(wide, high, dots(stars) + small)

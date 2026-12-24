@@ -418,9 +418,12 @@ export class Calendar {
 
   // The range in the bar: the days shown, not all those drawn.
   announce(index) {
+    // On a phone a month of this year says its name alone: "Novembre 2026" was cut at "20" beside the view and
+    // Today (AUDIT 257).
+    const year = (iso) => (window.innerWidth <= 640 && iso.slice(0, 4) === this.today.slice(0, 4) ? {} : { year: "numeric" });
     if (this.month) {
       const title = new Intl.DateTimeFormat(document.documentElement.lang || undefined, {
-        month: "long", year: "numeric", timeZone: "UTC",
+        month: "long", ...year(this.first), timeZone: "UTC",
       }).format(new Date(`${this.first.slice(0, 7)}-01T12:00:00Z`));
       this.onRange(title.charAt(0).toUpperCase() + title.slice(1), this.view);
       return;
@@ -432,10 +435,10 @@ export class Calendar {
     const last = days[Math.min(index + this.count, days.length) - 1].date;
     const lang = document.documentElement.lang || undefined;
     const name = (iso, options) => new Intl.DateTimeFormat(lang, { ...options, timeZone: "UTC" }).format(new Date(`${iso}T12:00:00Z`));
-    let title = name(first, { month: "long", year: "numeric" });
+    let title = name(first, { month: "long", ...year(first) });
     if (first.slice(0, 7) !== last.slice(0, 7)) {
       title = first.slice(0, 4) === last.slice(0, 4)
-        ? `${name(first, { month: "short" })} – ${name(last, { month: "short", year: "numeric" })}`
+        ? `${name(first, { month: "short" })} – ${name(last, { month: "short", ...year(last) })}`
         : `${name(first, { month: "short", year: "numeric" })} – ${name(last, { month: "short", year: "numeric" })}`;
     }
     this.onRange(title.charAt(0).toUpperCase() + title.slice(1), this.view, t("Week {n}", { n: isoWeek(first) }));

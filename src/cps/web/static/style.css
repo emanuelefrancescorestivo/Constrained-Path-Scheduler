@@ -7198,8 +7198,12 @@ main.site.todo-wide { max-width: none; }
 .moodle-read .btn svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
 .moodle-read .hint { margin: 8px 0 0; }
 .moodle-key-ask > summary { margin: 4px 0 0; }
-.moodle-key-form { display: grid; gap: 8px; margin: 8px 0 0; }
+.moodle-key-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0 0; }
 .moodle-key-steps { margin: 0; padding-left: 20px; line-height: 1.6; }
+/* AUDIT 257: the button's words made the page wider than a phone of 360 px, and the key's field had room for nine letters. */
+.moodle-key-steps .btn { max-width: 100%; white-space: normal; text-align: left; }
+.moodle-key-form .row-input { flex-wrap: wrap; }
+.moodle-key-form .row-input input { flex: 1 1 200px; }
 .moodle-key-form .row-input input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .moodle-key-form .hint { margin: 0; }
 .cx-key { display: block; }
@@ -8938,7 +8942,7 @@ main.site.ns { max-width: 64rem; }
    the whole line, not at all. */
 @media (min-width: 600px) { :root { --dipper-at: left 64%; } }
 @media (max-width: 359.98px) { :root { --dipper-at: left -120px; } }
-:root:has(.review-bar) { --dipper-at: left -120px; } /* the review's own row is up there (AUDIT 256) */
+:root:has(.review-bar, .steps) { --dipper-at: left -120px; } /* a review's row and a first run's steps are up there (AUDIT 257) */
 /* D300: the Star look in one tap, above the themes. */
 .look-preset { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
 .look-preset .swatch { flex: none; width: 44px; height: 34px; }

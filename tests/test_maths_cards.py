@@ -254,6 +254,16 @@ def test_a_formula_is_set_as_latex_sets_it():
     for name in ("m-bar", "m-over", "m-under", "m-dot", "m-ddot"):
         assert f"math .{name} {{" in css
     assert "math :is(.m-bar, .m-over, .m-under, .m-dot, .m-ddot) > :last-child { font-size: 0; }" in css
+    # A prime stands on the line, where the font has it as high as LaTeX does; raised by an index or by a
+    # bracket as tall as a fraction.
+    prime = '<mo lspace="0" rspace="0">′</mo>'
+    assert to_mathml("f'(x)").startswith(f"<math><mrow><mi>f</mi>{prime}</mrow><mo")
+    assert to_mathml("f'^2") == f"<math><msup><mrow><mi>f</mi>{prime}</mrow><mn>2</mn></msup></math>"
+    raised = f'<mpadded voffset="-0.35em" height="0.45em">{prime}</mpadded>'
+    assert f"<msubsup><mi>f</mi><mi>n</mi>{raised}</msubsup>" in to_mathml("f'_n(x)")
+    assert to_mathml(r"\left(\frac{u}{v}\right)'").endswith(f"</mrow>{raised}</msup></math>")
+    # Paired brackets round letters alone are a letter's size too.
+    assert '<mo fence="true" stretchy="false">(</mo><mi>x</mi>' in to_mathml(r"\left(x\right)")
     # A minus with nothing to take from is a sign of its number; a slash takes no room.
     assert '<mo>=</mo><mo form="prefix">−</mo><mn>3</mn>' in to_mathml("x = -3")
     assert "<mi>a</mi><mo>−</mo><mn>3</mn>" in to_mathml("a - 3")

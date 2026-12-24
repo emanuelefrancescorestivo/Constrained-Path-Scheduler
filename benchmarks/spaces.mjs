@@ -24,12 +24,16 @@
 //   TOKEN=<alex> DEMO=http://localhost:8830 node benchmarks/spaces.mjs
 //
 // ONLY=<a pattern> measures the pages whose address matches; LOCALE=fr-FR says the language of the front's.
+// SIZE=large (or smallest) first gives the plan that size of text and icons (D329), SPEAK=fr that language; the
+// demo's student keeps both.
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
 const DEMO = process.env.DEMO || "http://localhost:8830";
 const TOKEN = process.env.TOKEN;
 if (!TOKEN) throw new Error("TOKEN (@alex's plan in the demo) is required");
 const ONLY = new RegExp(process.env.ONLY || "");
+for (const [path, field, value] of [["size", "size", process.env.SIZE], ["language", "lang", process.env.SPEAK]])
+  if (value) await fetch(`${DEMO}/p/${TOKEN}/${path}`, { method: "POST", body: new URLSearchParams({ [field]: value }), redirect: "manual" });
 
 // ---------------------------------------------------------------- every kind of page, one address each
 const kind = (u) =>
@@ -113,6 +117,7 @@ function measure() {
     for (let j = i + 1; j < Math.min(words.length, i + 40); j++) {
       const [a, ea, ta] = words[i], [b, eb, tb] = words[j];
       if (ea === eb || ea.contains(eb) || eb.contains(ea)) continue;
+      if (ea.closest("math") && ea.closest("math") === eb.closest("math")) continue; // a hat stands over its letter
       if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 4 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 8) say("over", eb, `"${tb}" over "${ta}"`);
     }
   const things = [...main.querySelectorAll(".btn, textarea, select, label.check, .pills, input:not([type=checkbox], [type=radio], [type=hidden]), .card, fieldset:not(.bare)")].filter(vis);

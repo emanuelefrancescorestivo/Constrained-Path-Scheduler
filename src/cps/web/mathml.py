@@ -134,6 +134,8 @@ _OPENING = frozenset(("(", "[", "\\{", "\\langle", "\\lfloor", "\\lceil", "\\lve
 _CLOSING = frozenset((")", "]", "\\}", "\\rangle", "\\rfloor", "\\rceil", "\\rvert", "\\rVert", "!"))
 _SIGNED = {"-": "−", "+": "+", "\\pm": "±", "\\mp": "∓"}
 _LIMITS_WHERE = frozenset(("\\limits", "\\nolimits"))
+# In what is drawn, the same.
+_HIGH = ("<mfrac", "<mtable", "<munder", "<msqrt", "<mroot")
 # What makes a row taller than its letters.
 _TALL = frozenset(f"\\{n}" for n in (*_BIG, *_INTEGRALS, "frac", "dfrac", "tfrac", "cfrac", "binom", "begin"))
 
@@ -268,7 +270,14 @@ class _Reader:
                 while self.peek() == "'":
                     self.take()
                     primes += "′"
-                sup = f"<mo>{primes}</mo>"
+                sign = f'<mo lspace="0" rspace="0">{primes}</mo>'
+                if kind or sub is not None or self.peek() == "_" or any(t in base for t in _HIGH):
+                    # Beside an index, or by a bracket as tall as a fraction: raised, less than a number is.
+                    sup = f'<mpadded voffset="-0.35em" height="0.45em">{sign}</mpadded>'
+                else:
+                    # On the line: the font's own sign already stands where LaTeX raises it, and raised once
+                    # more it floated over the letter, away from it (AUDIT 256).
+                    base = f"<mrow>{base}{sign}</mrow>"
             else:
                 break
         if sub is None and sup is None:
@@ -382,13 +391,17 @@ class _Reader:
             delim = self.take()
             sign = _DELIMS.get(delim, delim.lstrip("\\"))
             if name == "left":
+                start = self.at
                 inner = self.row(("\\right",))
+                # Round letters alone they are a letter's size: Chromium gives a bracket that may grow the
+                # room of its largest, "( x )".
+                grows = "true" if any(t in _TALL for t in self.tokens[start : self.at]) else "false"
                 if self.peek() != "\\right":
                     raise Unreadable("\\left without \\right")
                 self.take()
                 closing = _DELIMS.get(self.take(), "")
-                left = f'<mo fence="true" stretchy="true">{escape(sign)}</mo>' if sign else ""
-                right = f'<mo fence="true" stretchy="true">{escape(closing)}</mo>' if closing else ""
+                left = f'<mo fence="true" stretchy="{grows}">{escape(sign)}</mo>' if sign else ""
+                right = f'<mo fence="true" stretchy="{grows}">{escape(closing)}</mo>' if closing else ""
                 return f"<mrow>{left}{inner}{right}</mrow>", ""
             if name == "right":
                 raise Unreadable("\\right without \\left")
