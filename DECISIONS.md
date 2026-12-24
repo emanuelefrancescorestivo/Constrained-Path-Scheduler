@@ -11593,3 +11593,30 @@ and a page's title. The cards stay plain.
 **Rejected.** Stars that twinkle on every page: a page is there to be read (D93); they breathe in What's new alone, and rest
 while it is read. A dark header by day: a title in white over a page in ink, for one look. A photograph of the sky: heavier,
 and someone's.
+
+## D329. The size of text and icons on a phone (2026-12-24)
+
+The owner, with three pictures of the games: "I will give the user the chance to select the size of text and icons on the
+phones, because this is pretty big and it's okay, but sometimes you want to read the mathematical lines in one single line,
+and when it goes on to the next line because there's not enough room, that can become annoying".
+
+**Chosen.**
+- *Four sizes*: smallest, small, standard, large. Each is the scale at which a phone shows the whole page (0.88, 0.94, 1,
+  1.1): the text, the icons, the bars and the room around them change together, and the page is laid out as on a phone that is
+  wider or narrower by as much. A phone 393 points wide shows what one of 446, 418, 393 or 357 would, widths the pages are
+  already checked at, so nothing runs off the screen.
+- *In You, Settings, Language and appearance*, and from an "Aa" beside the count of each game and of the flashcards' review,
+  where a line breaks and one wants it whole: it changes at once, the round goes on, and it is kept with the plan for every
+  phone the student opens it on. The "Aa" stands only there; the other pages are changed from Appearance.
+- *What is read is one size* in the games and on the cards, question, statement and formula (AUDIT 256); a formula a little
+  wider than its line is still made smaller to stay on it.
+- Not offered where a mouse points: a computer's browser has its own zoom, kept by site, and does not heed this one.
+
+**Rejected.** A larger or smaller letter alone, with the icons and the bars as they are: every row would have to be looked at
+again at each size, and the owner asked for both. Two fingers' zoom, which is there already: it enlarges a page without laying
+it out again. The size kept in the browser: the server could not write it in the page, which would be drawn at one size and
+jump to the other. The phone's own text size: iOS gives it to a web page for a few fonts of its own only.
+
+**Disclosed.** Tried in Chromium as a phone, not on an iPhone: there it rests on what Safari is documented to do with a page
+that gives a scale and no width. Its own enlarging of a page when a small field is touched, which it leaves enlarged, is kept
+from going past the size chosen; two fingers still can.

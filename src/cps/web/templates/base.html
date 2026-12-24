@@ -5,7 +5,8 @@
 <html {% if hour is not none %}data-hour="{{ hour }}" {% endif %}lang="{{ lang() }}"{% if theme in ("light", "dark") %} data-theme="{{ theme }}"{% endif %}{% if motion == "reduce" %} data-motion="reduce"{% endif %}{% if glass in ("clear", "solid") %} data-glass="{{ glass }}"{% endif %}{% if palette %}{% if palette.light != "sky" %} data-light="{{ palette.light }}"{% endif %}{% if palette.dark != "night" %} data-dark="{{ palette.dark }}"{% endif %}{% if palette.accent != "auto" %} data-accent="{{ palette.accent }}"{% endif %}{% endif %}{% block night_top %}{% endblock %}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+{# D329: the student's size of text and icons, by the scale a phone shows the page at. #}
+<meta name="viewport" content="{{ viewport(size) }}">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="{{ theme if theme in ("light", "dark") else "light dark" }}">

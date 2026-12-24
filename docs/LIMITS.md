@@ -39,6 +39,9 @@ the same commit.
 - Fill the gap (D307) reads formulas written as LaTeX: one written in words, or in a photo, is not played. Its check
   knows algebra, not mathematics: sin²x + cos²x is not 1 to it, nor is a series its sum; the student can say theirs is
   the same. A formula wrong on a card is wrong in the game.
+- The size of text and icons (D329) is a phone's: a computer has its browser's zoom. It is one for all the phones a plan is
+  opened on. Tried in Chromium as a phone, not on an iPhone. A formula too long for its box breaks after its equals sign or
+  another relation; one without any is made smaller, to about half its size, and past that it is cut (AUDIT 256).
 - The student's own calendar (D305) is read every few hours, not at once: a meeting added now is planned around after
   the next read, or after "Read now". The other way, a calendar app reads the plan's feed when it chooses. Tried with
   files written as Google writes them, not with a live account.

@@ -5,6 +5,7 @@
 {% block title %}{{ _("True or false") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
+{% from "_size.html" import size_key %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
@@ -19,11 +20,12 @@
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.rounds }}" data-truth-progress>0/{{ view.rounds }}</progress>
     <span class="truth-count"><b data-truth-right>0</b>/{{ view.rounds }}</span>
+    {{ size_key(token, size) }}
   </div>
   <p class="review-combo" data-truth-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for st in view.statements %}
   <div class="truth-card" data-statement data-true="{{ 1 if st.true else 0 }}"{% if not loop.first %} hidden{% endif %}>
-    <p class="flash-front">{{ st.front | maths }}</p>
+    <p class="flash-front" data-fit-math>{{ st.front | maths }}</p>
     <p class="truth-shown" data-fit-math>{{ st.shown | maths }}</p>
     <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ st.back | maths }}</p>
   </div>

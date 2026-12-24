@@ -158,7 +158,7 @@ def test_on_a_phone_the_bar_wears_the_top_and_the_sky_begins_under_it():
     )
 
 
-def test_the_scripts_keep_the_band_with_the_page():
+def test_the_scripts_keep_the_band_with_the_page(web):
     ui, motion, tour, calendar = (
         (STATIC / f"{name}.js").read_text(encoding="utf-8") for name in ("ui", "motion", "tour", "calendar")
     )
@@ -167,7 +167,9 @@ def test_the_scripts_keep_the_band_with_the_page():
     assert tour.count("dimTop(") == 2 and calendar.count("dimTop(") == 2
     # Never drawn behind the clock: iOS writes it white there, and shortens the page (D315).
     base = (ROOT / "src/cps/web/templates/base.html").read_text(encoding="utf-8")
-    assert 'status-bar-style" content="default"' in base and "viewport-fit=cover" in base
+    assert 'status-bar-style" content="default"' in base
+    meta = re.search(r'<meta name="viewport" content="([^"]*)">', web.get("/").text)
+    assert "viewport-fit=cover" in meta[1]
 
 
 def test_the_app_opens_on_its_look_s_own_ground(web, tmp_path):

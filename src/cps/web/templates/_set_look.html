@@ -13,6 +13,12 @@
   {% endfor %}
 </form>
 <p class="hint">{{ _("Automatic follows your device's light or dark setting.") }}</p>
+{% from "_size.html" import sizes_row %}
+<div class="size-choice" id="size">
+  <h3 class="look-sub">{{ _("Size of text and icons") }}</h3>
+  {{ sizes_row(token, size) }}
+  <p class="hint">{{ _("On your phones and tablets. The Aa beside a game or a flashcard changes it there.") }}</p>
+</div>
 {# D156: a theme for light, one for dark, and an accent for both; one tap each, as the rows
    above. Each swatch shows its page, a card and its accent. #}
 {# D300: the Star look, both themes and their blue, in one tap. #}

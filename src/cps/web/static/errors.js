@@ -26,8 +26,12 @@ function report(kind, message, file, line, column, stack) {
   }
 }
 
+// AUDIT 256: a formula made smaller as its box is measured is measured again in the next frame, and the browser
+// announces the wait as an error. Nothing failed: a round of Match wrote it in the log each time.
+const measuredLater = (event) => /^ResizeObserver loop/.test(event.message);
+
 addEventListener("error", (event) => {
-  if (!event.message && !event.error) return;
+  if ((!event.message && !event.error) || measuredLater(event)) return;
   report(event.error?.name, event.message, event.filename, event.lineno, event.colno, event.error?.stack);
 });
 
