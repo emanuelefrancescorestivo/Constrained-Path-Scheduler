@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Repetita: your timetable, your deadlines, your week") }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('scenes.js') }}"></script>
+{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script><script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('scenes.js') }}"></script>
 <script type="module" src="{{ asset('passkeys.js') }}"></script>{% endblock %}
 {% block site_class %} home{% endblock %}
 {% block body_class %} home{% endblock %}
@@ -9,6 +9,7 @@
 {% import "_landing_scenes.html" as scenes with context %}
 {% import "_fire.html" as fire with context %}
 {% from "_half_days.html" import half_days %}
+{% from "_bring.html" import ways with context %}
 {# D188: the front page tells the app's story as it is scrolled: what it changes for a
    student, how it was made and why, and how to use it, in eight questions, each
    beside a picture of the real app in the page's language (benchmarks/landing_shots.mjs
@@ -281,48 +282,30 @@
   <form method="post" action="/account/signout" class="signed-as-row"><span>{{ _("Signed in as {address}", address=account.email) }}</span> <button type="submit" class="btn btn-plain btn-sm">{{ _("Sign out") }}</button></form>
 </div>
 {% endif %}
-{# Two ways in, side by side: a timetable that exists somewhere, or none (D32); none is told by
-   its half-days since D309, ten taps at most, the drawn week a link away. #}
+{# Two ways in: a timetable that exists somewhere, or none (D32). Since D333 the timetable comes first, as one
+   question whose answer opens the taps that bring it; for who has no address, or only a PDF, the week is told by
+   its half-days (D309), ten taps at most, the drawn week a link away. #}
 <div class="start-head">
   {% with run = true, at = "week", with_class = class_code %}{% include "_steps.html" %}{% endwith %}
   <{{ "h1" if account else "h2" }} class="start-title">{% if demo %}{{ _("Or start from zero, with your own week") }}{% else %}{{ _("When are you in class?") }}{% endif %}</{{ "h1" if account else "h2" }}>
   {% if demo %}<p class="hint">{{ _("kept on this demo server until it restarts") }}</p>{% endif %}
 </div>
-{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+{% if error and not way %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 <div class="ways">
-<form method="post" action="/start" class="card way way-draw way-tap">
+<section class="way-bring" aria-labelledby="bring-title">
+  <h{{ 2 if account else 3 }} id="bring-title">{{ _("Where is your timetable?") }}</h{{ 2 if account else 3 }}>
+  <p class="hint">{{ _("Your exams are found in it, and nothing is planned over a class.") }}</p>
+  {{ ways("/start", way or "", error if way else "", link or "", tz=tz or "Europe/Paris", tz_chosen=error, class_code=class_code or "") }}
+</section>
+
+<form method="post" action="/start" class="card way way-tap">
   <input type="hidden" name="lang" value="{{ lang() }}">
   {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
   <input type="hidden" name="tz" value="{{ tz or 'Europe/Paris' }}" data-tz>
-  <h{{ 2 if account else 3 }}>{{ _("Tap your half-days") }}</h{{ 2 if account else 3 }}>
+  <h{{ 2 if account else 3 }}>{{ _("No address, or only a PDF? Tap your half-days") }}</h{{ 2 if account else 3 }}>
   {{ half_days(halves) }}
-  <p><button type="submit" name="tap" value="1" class="btn btn-primary btn-block">{{ _("Go on") }}</button></p>
+  <p><button type="submit" name="tap" value="1" class="btn btn-block">{{ _("Go on") }}</button></p>
   <p class="way-else"><button type="submit" name="draw" value="1" class="btn btn-plain btn-sm">{{ _("Or draw each class at its hour") }}</button></p>
-</form>
-
-<form method="post" action="/start" enctype="multipart/form-data" class="card way way-file">
-  <input type="hidden" name="lang" value="{{ lang() }}">
-  {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
-  <h{{ 2 if account else 3 }}>{{ _("Your timetable is ready? Even better") }}</h{{ 2 if account else 3 }}>
-  <p class="hint">{{ _("Your exams are found in it, and every class stays where it is.") }}</p>
-  <label class="drop" for="file">
-    <input id="file" name="file" type="file" accept=".ics,text/calendar" class="drop-input" aria-label="{{ _('A calendar file (.ics)') }}" data-send>
-    <span class="drop-text"><b>{{ _("Choose a file") }}</b> {{ _("or drop it here") }}</span>
-    <span class="drop-name" aria-live="polite"></span>
-  </label>
-  <label for="link">{{ _("Or its link") }}</label>
-  <input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="{{ _('https://… or webcal://…') }}" value="{{ link or '' }}">
-  <details class="way-where">
-    <summary>{{ _("Where do I find it?") }}</summary>
-    <p class="hint">{{ _("Export it from your university's timetable, Google Calendar, Outlook or Apple Calendar.") }}</p>
-    <p class="hint">{{ _("From ADE, Hyperplanning or your university's timetable (the export or subscription address), or Google Calendar's secret address in iCal format.") }}</p>
-  </details>
-  <details>
-    <summary>{{ _("Time zone: {zone}", zone=tz or 'Europe/Paris') }}</summary>
-    <label for="tz">{{ _("Time zone") }}</label>
-    <input id="tz" name="tz" value="{{ tz or 'Europe/Paris' }}" autocomplete="off" data-tz{% if error %} data-chosen="1"{% endif %}>
-  </details>
-  <p><button type="submit" class="btn btn-block btn-tinted">{{ _("Read my timetable") }}</button></p>
 </form>
 </div>
 <p class="hint ways-note">{% if accounts %}{{ _("Your plan belongs to your account. In Settings, add a passkey to sign in with your face or fingerprint.") }}{% else %}{{ _("No e-mail, no password: your plan lives at a private address, like a calendar subscription link. Add a passkey to open it on any device.") }}{% endif %} <a href="/privacy?lang={{ lang() }}">{{ _("What is stored, and for how long.") }}</a></p>

@@ -109,7 +109,7 @@ def test_a_friend_who_studied_and_newcomers_at_the_university(tmp_path):
         p["title"] for e, p in phone.sent if e in {d["endpoint"] for d in _devices(tmp_path, ada.token)}
     ]
     assert "@boris just earned a badge" in ada_saw
-    assert "@dee from PSL joined" in ada_saw
+    assert "@dee from Université PSL joined" in ada_saw
     assert not any("eve" in t for t in ada_saw)
 
 

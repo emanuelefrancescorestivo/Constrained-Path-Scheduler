@@ -53,7 +53,7 @@ import sqlite3
 import threading
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
@@ -2436,14 +2436,31 @@ def _refresh(
         return replace(subscription, error=str(error))
     # A pin behind now has done its work: its session is in the history.
     pins = [p for p in options.get("pins", ()) if datetime.fromisoformat(p["end"]) > now]
+    apart = _studied_apart(subscription, plan, now)
     return replace(
         subscription,
-        options={**options, "pins": pins} if "pins" in options else options,
+        options={
+            **options,
+            **({"pins": pins} if "pins" in options else {}),
+            **({"apart": apart} if apart else {}),
+        },
         ics_text=cached,
         plan=plan.to_dict(),
         refreshed=now.astimezone(UTC).isoformat(timespec="seconds"),
         error=None,
     )
+
+
+def _studied_apart(subscription: Subscription, plan: PlanReport, now: datetime) -> list[dict]:
+    """What was studied for a topic the plan no longer has: an exam taken out, a course whose weeks
+    came with its timetable (D333). The plan's history is of its own topics, so these sessions left
+    it, and the streak, the hours and the week's count forgot them (AUDIT 269). They are kept here,
+    beside it, for `progress_sessions`; nothing is planned from them."""
+    apart = list(subscription.options.get("apart", ()))
+    if subscription.plan is None:
+        return apart
+    there = {session_id(s) for s in plan.history} | {p["sid"] for p in apart}
+    return apart + [p for p in _sessions_so_far(subscription, now) if p["sid"] not in there]
 
 
 def _without_quiz_tasks(subscription: Subscription) -> Subscription:
@@ -4167,6 +4184,7 @@ def sweep_subscriptions(store: str | os.PathLike, now: datetime | None = None) -
     gone = _store(store).sweep(now, expiry=_expiry_of)
     _accounts.sweep_accounts(_store(store), now or datetime.now(UTC))
     _usage.sweep(_store(store), now or datetime.now(UTC))  # counts past six months (D96)
+    social.settle_universities(_store(store))  # "PSL" under the list's name (AUDIT 267)
     return gone
 
 
@@ -4991,6 +5009,22 @@ def today_message(**candidates: object) -> str | None:
 # "Not now". Its key, its title, what it says, where it leads (under the plan's
 # address) and its button.
 FIT_QUESTIONS = (
+    # D333: whoever started from their half-days, or put Moodle off, is shown the way again, first.
+    (
+        "timetable",
+        "Bring your timetable",
+        "You started from your half-days. With your timetable each class is at its hour, and the exams in it "
+        "join your plan.",
+        "/bring",
+        "Show me how",
+    ),
+    (
+        "moodle",
+        "Connect your Moodle",
+        "Once, with a key: the app reads your courses' files and plans what to study each week.",
+        "/guide/moodle",
+        "Show me how",
+    ),
     (
         "week",
         "Make the plan fit your week",
@@ -5038,6 +5072,10 @@ def fit_question(subscription: Subscription, now: datetime | None = None) -> dic
     if today <= made or state.get("on") == today.isoformat():
         return None
     settled = set(state.get("done") or ()) | set(state.get("later") or ())
+    if subscription.ics_text is not None:
+        settled.add("timetable")
+    if subscription.options.get("moodle_key"):
+        settled.add("moodle")
     if subscription.options.get("deadlines_url"):
         settled.add("deadlines")
     # D194: asked once there is a course with an exam, and not once one was answered.
@@ -6425,7 +6463,7 @@ def start_subscription(
     student draws their classes on the calendar, then gives the exams (D32); `halves`
     are the half-days they said they are in class (D309, `half_day_rows`)."""
     now = now or datetime.now(UTC)
-    if source_url:
+    if source_url and ics is None:
         ics = fetch(source_url.strip())
     if ics is None and not draw:
         raise InvalidInput(_("give your timetable's link or its file"))
@@ -6449,29 +6487,171 @@ def start_subscription(
     return replace(made, busy_rows=_rows(rows)) if rows else made  # with their kind: classes
 
 
+# D333 (the owner: "let them import the calendar and Moodle themselves, with a tutorial done well"):
+# where a student's timetable is, as the first question asks it; each opens the taps that bring its
+# address, as its maker's own help gives them (_bring.html). "have" is whoever has the address or the
+# file already.
+TIMETABLE_WAYS = ("ade", "hyperplanning", "google", "iphone", "outlook", "site", "have")
+
+_WAY_HOSTS = (
+    ("google", re.compile(r"(^|\.)calendar\.google\.com$|^calendar\.app\.google$")),
+    ("outlook", re.compile(r"(^|\.)outlook\.(live|office|office365)\.com$|^outlook\.cloud\.microsoft$")),
+    ("iphone", re.compile(r"(^|\.)icloud\.com$")),
+    ("hyperplanning", re.compile(r"hyperplanning|hplanning|pronote")),
+    ("ade", re.compile(r"(^|[.-])ade(web|lb|\d*)([.-]|$)")),  # not adelaide.edu.au
+)
+_WAY_PATHS = (("ade", "/jsp/"), ("ade", "/direct/"), ("hyperplanning", "/hp/"))
+
+
+def timetable_way(link: str) -> str:
+    """Whose address a link pasted for a timetable is, among `TIMETABLE_WAYS`; "" when it does not
+    say. A link that is not a calendar's opens the steps of the system it came from (D333)."""
+    try:
+        parts = urlsplit(link.strip())
+        host, path = (parts.hostname or "").lower(), parts.path.lower()
+    except ValueError:
+        return ""
+    for way, pattern in _WAY_HOSTS:
+        if pattern.search(host):
+            return way
+    return next((way for way, folder in _WAY_PATHS if path.startswith(folder)), "")
+
+
+def timetable_way_shown(link: str | None, asked: object) -> str:
+    """The answer to open again when a timetable could not be read: the system its address is from,
+    else the one the student had open."""
+    asked = str(asked or "")
+    return timetable_way(link or "") or (asked if asked in TIMETABLE_WAYS else "have")
+
+
+def read_timetable(link: str, fetch: Callable[[str], bytes] = fetch_calendar) -> tuple[bytes, str]:
+    """The calendar behind a timetable's link, and the address to read it from again. Outlook gives
+    two for a calendar it publishes, a page (`calendar.html`) and the calendar (`calendar.ics`):
+    the first is taken for the second (D333)."""
+    link = link.strip()
+    if timetable_way(link) == "outlook" and link.lower().endswith("/calendar.html"):
+        link = link[: -len("html")] + "ics"
+    return fetch(link), link
+
+
+SHORT_TIMETABLE_DAYS = 21  # a timetable that stops sooner may stop before the exams
+
+
+def timetable_found(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """What is in the timetable just brought (D333), said at once so that the student sees whether
+    it is theirs: how many courses, up to which day. Its `state` is "none" (no class in it), "over"
+    (the last one is past: last semester's file), "short" (it stops soon, maybe before the exams)
+    or "fine". None for a week tapped or drawn."""
+    if subscription.ics_text is None:
+        return None
+    zone = _zone(subscription.options["tz"])
+    today = (now or datetime.now(UTC)).astimezone(zone).date()
+    try:
+        report = analyse_calendar(
+            subscription.ics_text.encode("utf-8"), start=today, tz=subscription.options["tz"]
+        )
+    except ServiceError:
+        return None
+    courses = len({x.course.casefold() for x in report.lectures if x.course})
+    ends = [x.end for x in report.lectures] + [a.when for a in report.assessments]
+    if not ends:
+        return {"state": "none", "courses": 0, "says": _("No class was found in it.")}
+    last = max(datetime.fromisoformat(end).astimezone(zone).date() for end in ends)
+    when = format_date(last)
+    if last < today:
+        says = _("Its last class was on {day}: it may be last semester's.", day=when)
+        return {"state": "over", "courses": courses, "says": says}
+    return {
+        "state": "short" if (last - today).days < SHORT_TIMETABLE_DAYS else "fine",
+        "courses": courses,
+        "says": _n("{n} course found, up to {day}.", "{n} courses found, up to {day}.", courses, day=when),
+    }
+
+
+def bring_timetable(
+    subscription: Subscription,
+    *,
+    ics: bytes,
+    source_url: str | None = None,
+    now: datetime | None = None,
+) -> Subscription:
+    """The timetable brought, or changed, in the middle of a semester (D333): until then only a new
+    semester took one, which puts the plan away (AUDIT 268). The half-days tapped and the classes
+    drawn give way to the timetable's own; training, a job, the reports, the topics, the cards and
+    Moodle stay. Its exams join the plan's; one the student had typed for the same course takes the
+    timetable's day if there was no timetable before, and keeps the one typed over an old one."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    found = analyse_calendar(ics, start=now.astimezone(zone).date(), tz=str(zone)).assessments
+    drawn = subscription.ics_text is None and subscription.source_url is None
+    names = {a.subject.casefold() for a in found}
+    before = (
+        {s.name.casefold(): s.exam for s in PlanReport.from_dict(subscription.plan).subjects}
+        if subscription.plan is not None
+        else {}
+    )
+    subjects = []
+    for s in subscription.subjects:
+        key = s["name"].casefold()
+        if key in names and drawn:
+            s = {**s, "exam": None}  # None: the timetable's day, read again with it
+        elif key not in names and s.get("exam") is None and before.get(key):
+            s = {**s, "exam": before[key]}  # the new one does not have it: its day is kept
+        subjects.append(s)
+    known = {s["name"].casefold() for s in subjects}
+    subjects += [
+        _spec_dict(SubjectSpec(a.subject, None, familiarity=DEFAULT_FAMILIARITY))
+        for a in found
+        if a.subject.casefold() not in known
+    ]
+    changed = replace(
+        subscription,
+        source_url=source_url.strip() if source_url else None,
+        ics_text=decode_ics(ics),
+        busy_rows=tuple(r for r in subscription.busy_rows if not (drawn and r.get("kind") == "class")),
+        subjects=tuple(subjects),
+        error=None,
+    )
+    return refresh_subscription(changed, now=now, reread=False)
+
+
 # What a new semester puts away (D36). Everything else in the options stays: the
 # week's hours and days off, the study window, the language, the appearance, AI,
 # the Moodle link and what was imported from it.
-_SEMESTER_ONLY = ("start", "tasks", "steps", "pins", "deadlines_error", "focus", "focus_draft", "topics")
+_SEMESTER_ONLY = (
+    "start",
+    "tasks",
+    "steps",
+    "pins",
+    "deadlines_error",
+    "focus",
+    "focus_draft",
+    "topics",
+    "apart",  # with the semester's other sessions, in "past"
+)
 
 
 def _archive(subscription: Subscription, now: datetime) -> list[dict]:
     """The sessions so far, of every semester, as progress counts them, to keep
-    when the plan they belong to is put away: what has started, or was reported."""
-    out = list(subscription.options.get("past", ()))
-    for s in _plan_sessions(subscription):
-        if s.start <= now or s.report:
-            out.append(
-                {
-                    "start": s.start.isoformat(),
-                    "minutes": s.minutes,
-                    "kind": s.kind,
-                    "course": s.course,
-                    "report": s.report,
-                    "sid": s.sid,
-                }
-            )
-    return out
+    when the plan they belong to is put away."""
+    options = subscription.options
+    return [*options.get("past", ()), *options.get("apart", ()), *_sessions_so_far(subscription, now)]
+
+
+def _sessions_so_far(subscription: Subscription, now: datetime) -> list[dict]:
+    """The current plan's sessions that have started, or were reported."""
+    return [
+        {
+            "start": s.start.isoformat(),
+            "minutes": s.minutes,
+            "kind": s.kind,
+            "course": s.course,
+            "report": s.report,
+            "sid": s.sid,
+        }
+        for s in _plan_sessions(subscription)
+        if s.start <= now or s.report
+    ]
 
 
 def start_next_semester(
@@ -6496,7 +6676,7 @@ def start_next_semester(
     already done or past, and the classes drawn by hand. Other activities drawn
     (work, training) stay, except one-off ones in the past."""
     now = now or datetime.now(UTC)
-    if source_url:
+    if source_url and ics is None:
         ics = fetch(source_url.strip())
     if ics is None and not draw:
         raise InvalidInput(_("give your timetable's link or its file"))
@@ -9867,7 +10047,8 @@ def task_week(subscription: Subscription, now: datetime | None = None) -> dict |
 def progress_sessions(subscription: Subscription) -> list[_progress.Session]:
     """Every session, past and to come, as `progress` counts them: local start,
     length, kind, course, and what the student reported. Past semesters' come
-    first (`start_next_semester`, D36), then the current plan's."""
+    first (`start_next_semester`, D36), then those of what the plan no longer holds
+    (`_studied_apart`), then the current plan's."""
     zone = _zone(subscription.options["tz"])
     past = [
         _progress.Session(
@@ -9878,7 +10059,7 @@ def progress_sessions(subscription: Subscription) -> list[_progress.Session]:
             report=p.get("report"),
             sid=str(p.get("sid", "")),
         )
-        for p in subscription.options.get("past", ())
+        for p in (*subscription.options.get("past", ()), *subscription.options.get("apart", ()))
     ]
     return past + _plan_sessions(subscription)
 
@@ -24489,20 +24670,38 @@ def moodle_of_university(name: str, tz: str, probe: Callable[[str], Mapping]) ->
     }
 
 
+MOODLE_NAMESAKES = 2  # of a name many share ("Sorbonne"), how many universities' Moodles are asked
+
+
 def _university_moodles(name: str, tz: str) -> list[str]:
-    found = _universities.canonical(name, _universities.country_of_zone(tz)) if name.strip() else None
-    if found is None:
+    """Where the Moodle of a university may be: the one meant ("PSL"), else the first that the
+    words find in the list ("Sorbonne", AUDIT 267), in the student's country first."""
+    country = _universities.country_of_zone(tz)
+    words = _universities.fold(name).split()
+    if not words:
         return []
+    meant = _universities.called(name, country)
+    if meant is not None:
+        near = [meant]
+    elif min(map(len, words)) > 2:  # "my university" is no university's name
+        near = _universities.search(name, country, MOODLE_NAMESAKES)
+    else:
+        near = []
     return [
         f"https://{shape.format(d=domain.lower())}"
-        for domain in found.domains[:2]
+        for u in near
+        for domain in u.domains[:2]
         for shape in MOODLE_GUESSES
     ]
 
 
+GUESS_GRACE = 1.0  # seconds given to an address asked before the one that has already answered
+
+
 def moodle_guess(sites: Sequence[str], probe: Callable[[str], Mapping]) -> dict | None:
-    """D216: the first of `sites` that answers as a Moodle open to apps, asked at once (each
-    answers in its own time); None when none does. Its `says` names where it came from."""
+    """D216: the first of `sites` that answers as a Moodle open to apps, asked at once; None when
+    none does. Its `says` names where it came from. AUDIT 267: an address that hangs is not waited
+    for once another has answered: "Dauphine" took eight seconds."""
     if not sites:
         return None
 
@@ -24511,26 +24710,46 @@ def moodle_guess(sites: Sequence[str], probe: Callable[[str], Mapping]) -> dict 
             found = probe(site)
         except (SourceError, ValueError, TypeError, AttributeError):
             return None
-        return dict(found) if isinstance(found, Mapping) else None
+        apps = isinstance(found, Mapping) and found.get("enablewebservices")
+        return dict(found) if apps and found.get("enablemobilewebservice") else None
 
-    with ThreadPoolExecutor(max_workers=min(len(sites), 8)) as pool:
-        answers = list(pool.map(ask, sites))
-    for site, found in zip(sites, answers, strict=True):
-        if found and found.get("enablewebservices") and found.get("enablemobilewebservice"):
-            root = _wwwroot(found, site)
-            name = _site_name(found) or _host(root)
-            return {
-                "found": True,
-                "guessed": True,
-                "site": root,
-                "page": root + MOODLE_KEY_PAGE,
-                "name": name,
-                "host": _host(root),
-                "sso": int(found.get("typeoflogin") or 1) in (2, 3),
-                "apps": True,
-                "says": _("Found from your university: «{name}». Not yours? Type its address.", name=name),
-            }
-    return None
+    pool = ThreadPoolExecutor(max_workers=min(len(sites), 8))
+    try:
+        asked = [pool.submit(ask, site) for site in sites]
+        waiting, first, grace = set(asked), None, None
+        while waiting:
+            done, waiting = wait(waiting, timeout=grace, return_when=FIRST_COMPLETED)
+            first = next((n for n, answer in enumerate(asked) if answer.done() and answer.result()), None)
+            if first is not None and (not done or not waiting & set(asked[:first])):
+                break
+            grace = None if first is None else GUESS_GRACE
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    if first is None:
+        return None
+    found = asked[first].result() or {}
+    root = _wwwroot(found, sites[first])
+    name = _site_name(found) or _host(root)
+    return {
+        "found": True,
+        "guessed": True,
+        "site": root,
+        "page": root + MOODLE_KEY_PAGE,
+        "name": name,
+        "host": _host(root),
+        "sso": int(found.get("typeoflogin") or 1) in (2, 3),
+        "apps": True,
+        "says": _(
+            "Found from your university: «{name}». Not yours? Type its address.",
+            name=_named_at(name, root),
+        ),
+    }
+
+
+def _named_at(name: str, root: str) -> str:
+    """A Moodle's name with its address: many call themselves just "Moodle"."""
+    host = _host(root)
+    return name if host in name else f"{name}, {host}"
 
 
 def keep_moodle_site(subscription: Subscription, site: str) -> Subscription:

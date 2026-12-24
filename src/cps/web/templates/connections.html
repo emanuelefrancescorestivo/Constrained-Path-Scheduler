@@ -28,10 +28,10 @@
     {# D208: the student's own Moodle key, so the app reads the linked courses' files. #}
     {% set k = moodle_key %}
     <li id="moodle-key">{{ dot("ok" if k.linked else "off") }}<span class="grow"><b>{{ _("Key to read your courses") }}</b>
-      <small>{% if k.linked %}{{ _("Kept sealed since {day}, read-only: the app reads your linked courses' files with it.", day=k.since) }} {{ _("It looks at your courses on Moodle on its own once a day, the app open or not: a new course or new files go into your plan.") }}{% if k.last %} {{ _("Last looked at: {when}.", when=k.last) }}{% endif %}{% else %}{{ _("With your Moodle key the app reads your linked courses' files and plans how to study them.") }}{% endif %} <a href="/p/{{ token }}/guide/moodle">{{ _("Step by step") }}</a></small></span>
+      <small>{% if k.linked %}{{ _("Kept sealed since {day}, read-only: the app reads your linked courses' files with it.", day=k.since) }} {{ _("It looks at your courses on Moodle on its own once a day, the app open or not: a new course or new files go into your plan.") }}{% if k.last %} {{ _("Last looked at: {when}.", when=k.last) }}{% endif %}{% else %}{{ _("With your Moodle key the app reads your linked courses' files and plans how to study them.") }}{% endif %}{% if k.linked %} <a href="/p/{{ token }}/guide/moodle">{{ _("Step by step") }}</a>{% endif %}</small></span>
       {% if k.linked %}<form method="post" action="/p/{{ token }}/moodle/key"><input type="hidden" name="action" value="forget"><button type="submit" class="btn btn-sm btn-plain">{{ _("Forget it") }}</button></form>{% endif %}</li>
     {% if not k.linked %}{# D211: the key first, its Moodle's address with it when not known #}
-    <li class="cx-key">{% include "_moodle_key.html" %}</li>
+    <li class="cx-key"><details{% if key_error %} open{% endif %}><summary>{{ _("Connect it, step by step") }}</summary>{% include "_moodle_key.html" %}</details></li>
     {% endif %}
     {% if m.courses %}
     <li class="cx-courses"><details>
@@ -49,8 +49,8 @@
   {% set t = view.timetable %}
   <ul class="card list cx-list">
     <li>{{ dot("warn" if t.error else "ok") }}<span class="grow"><b>{% if t.kind == "link" %}{{ _("From a link") }}{% elif t.kind == "file" %}{{ _("From a file") }}{% else %}{{ _("Drawn by hand") }}{% endif %}</b>
-      <small>{% if t.error %}{{ _("The last read failed: {error}", error=t.error) }}{% elif t.kind == "link" %}{{ t.host }}{% if t.read %} · {{ _("read {when}", when=t.read) }}{% endif %}{% elif t.kind == "file" %}{{ _("A file does not change by itself: a link follows your timetable.") }}{% else %}{{ _("Your classes, drawn on the calendar.") }}{% endif %}</small></span>
-      <a class="btn btn-sm btn-plain" href="/p/{{ token }}/settings/exams#timetable">{{ _("Change") }}</a></li>
+      <small>{% if t.error %}{{ _("The last read failed: {error}", error=t.error) }}{% elif t.kind == "link" %}{{ t.host }}{% if t.read %} · {{ _("read {when}", when=t.read) }}{% endif %}{% elif t.kind == "file" %}{{ _("A file does not change by itself: a link follows your timetable.") }}{% else %}{{ _("Your half-days, or the classes you drew. With your timetable each is at its hour, and its exams come by themselves.") }}{% endif %}</small></span>
+      <a class="btn btn-sm btn-{{ 'tinted' if t.error or t.kind == 'drawn' else 'plain' }}" href="/p/{{ token }}/bring">{% if t.kind == "drawn" %}{{ _("Bring it") }}{% else %}{{ _("Change") }}{% endif %}</a></li>
   </ul>
 </section>
 

@@ -701,7 +701,7 @@ def test_settings_change_when_the_student_studies_best(web):
 
 def test_the_question_is_asked_in_the_student_s_language(web):
     for lang, question, choice in (
-        ("fr", "Quand travailles-tu le mieux ?", "Le soir"),
+        ("fr", "Quand travailles-tu le mieux\xa0?", "Le soir"),  # the space that keeps its mark (AUDIT 270)
         ("it", "Quando studi meglio?", "Di sera"),
     ):
         token = _web_start(web, lang)

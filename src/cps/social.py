@@ -740,6 +740,27 @@ def _face(saved: str) -> dict[str, str] | None:
 _PROFILE = "token, handle, university, programme, bio, created, year, country, flag, avatar"
 
 
+def settle_universities(store: Store) -> int:
+    """AUDIT 267: a university written its short way before the list knew it ("PSL") takes the
+    list's name, so that its students and those who join now are at the same one; so do the
+    topics they shared. How many profiles changed: none, once done."""
+    changed = 0
+    with store.connection() as db:
+        written = db.execute("SELECT DISTINCT university FROM profiles WHERE country = ''").fetchall()
+        for (name,) in written:
+            listed = universities.called(name)
+            if listed is None:
+                continue
+            changed += db.execute(
+                "UPDATE profiles SET university = ?, country = ? WHERE university = ? AND country = ''",
+                (listed.name, listed.country, name),
+            ).rowcount
+            db.execute(
+                "UPDATE OR IGNORE course_topics SET university = ? WHERE university = ?", (listed.name, name)
+            )
+    return changed
+
+
 def get_profile(store: Store, token: str) -> Profile | None:
     with store.connection() as db:
         row = db.execute(f"SELECT {_PROFILE} FROM profiles WHERE token = ?", (token,)).fetchone()
@@ -798,7 +819,7 @@ def set_profile(
         raise SocialError(_("say which university you are at"))
     if year not in ("", *YEARS):
         raise SocialError(_("choose a year from the list"))
-    listed = universities.canonical(values["university"], country)
+    listed = universities.called(values["university"], country)  # "PSL" too (AUDIT 267)
     if listed is not None:
         values["university"] = listed.name
     values["year"] = year

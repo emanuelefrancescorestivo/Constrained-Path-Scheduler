@@ -234,8 +234,8 @@ the same commit.
   than Apple's blue (D78 kept 3.3).
 - The first run (D107) was checked in Chromium only, at phone size with touch emulated and at
   1280px, not on a real phone; Strava's flow is described from teardowns, not tried. It costs
-  taps: 8 from the home page to Today since D309 (11 before it), 15 to a first session saved (17 before)
-  (`benchmarks/screen_load.mjs`, AUDIT 155); every step after the account can be skipped. Whether it
+  taps: 9 from the home page to Today since D333 (8 since D309, 11 before it), 16 to a first session saved
+  (15, and 17) (`benchmarks/screen_load.mjs`, AUDIT 155); every step after the account can be skipped. Whether it
   brings students back on day 7 is for the pilot.
 - The lighter first run (D309): a half-day is 8:30 to 12:30 or 14:00 to 18:00 for everyone, until moved on the
   calendar. An exam typed with no timetable is planned as one topic, a few long self-tests far apart, until its weeks
@@ -243,6 +243,12 @@ the same commit.
   planned self-test as recalled, is rounded to 5 and never says more than 95 %. An exam with no day at all is not kept.
   The questions about the people come later, so fewer students may choose a handle: for the pilot to say. Checked in
   Chromium only, at 360, 393 and 1280px, light and dark, not on a real phone.
+- The timetable and Moodle step by step (D333): the taps are from each maker's help, read on 2026-12-24, not tried on
+  each system; a university may show them otherwise or have turned the export off. CELCAT, TimeEdit, the Italian
+  universities' sites and others have no steps of their own, only what to look for. Which system an address is from is read
+  from its host and folder. Brought in the middle of a semester, an exam the student had typed under another name than the
+  timetable's is there twice until one is taken out. A date typed by hand gives way to the timetable's when there was no
+  timetable. Pasting in one tap was tried in Chromium, not on an iPhone, which asks once more.
 - How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
   evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
   themselves only where the browser ties animations to scrolling (Chrome, Edge, Safari 26);

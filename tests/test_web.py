@@ -157,7 +157,9 @@ def test_the_home_page_pitches_first_and_keeps_an_error_beside_the_forms(web):
     assert 'href="#start"' in home  # the hero's button leads to the ways in
     failed = web.post("/start", data={"tz": "Europe/Paris"}).text
     assert 'class="hero hero-short"' in failed
-    assert failed.index('id="start"') < failed.index('role="alert"') < failed.index('action="/start"')
+    # Since D333 beside the field it is about, the answer that holds it open.
+    assert failed.index('id="start"') < failed.index('id="way-have" open') < failed.index('role="alert"')
+    assert failed.index('role="alert"') < failed.index('id="link"')
 
 
 def test_every_answer_carries_the_security_headers(web):

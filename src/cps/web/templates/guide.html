@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{# D333: the timetable and Moodle, step by step, for anyone: the page a student sends to their class's chat. The
+   steps are the first run's own (_bring.html), without its fields; the last of each says where in the app it ends. #}
+{% from "_bring.html" import ways, moodle_reset, moodle_new_key with context %}
+{% set title = _("Your timetable and your Moodle, step by step") %}
+{% set about = _("Where to tap in ADE, Hyperplanning, Google, iPhone, Outlook and Moodle, with a picture of each.") %}
+{% set go = "/?lang=" ~ lang() ~ "#start" %}
+{% block title %}{{ title }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script>
+{# The preview a chat app reads (Open Graph), as /new has (D311). #}
+<meta name="description" content="{{ about }}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ APP }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ about }}">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:image" content="{{ picture }}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{{ title }}">
+<meta name="twitter:card" content="summary_large_image">
+{% endblock %}
+{% block site_class %} guide-page{% endblock %}
+{% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
+{% block main %}
+<div class="page-title">
+  <h1>{{ title }}</h1>
+  <p>{{ _("Once, with an address and a key. Then the app follows both by itself.") }}</p>
+</div>
+
+<section class="section" id="timetable" aria-labelledby="timetable-title">
+  <h2 id="timetable-title">1. {{ _("Your timetable") }}</h2>
+  <p>{{ _("Your exams are found in it, and nothing is planned over a class.") }} {{ _("Where is it?") }}</p>
+  {{ ways(app=go) }}
+  <p class="hint">{{ _("No address, or only a PDF? The app lets you tap your half-days instead, and bring the timetable later.") }}</p>
+</section>
+
+<section class="section" id="moodle" aria-labelledby="moodle-title">
+  <h2 id="moodle-title">2. {{ _("Your Moodle") }}</h2>
+  <p>{{ _("The app reads your courses' files and plans what to study each week. It needs a key, never your password.") }}</p>
+  <div class="card">
+    <ol class="how">
+      <li><p>{{ _("On your Moodle, tap your picture at the top right, then «{preferences}», then «{keys}».", preferences=words.preferences, keys=words["keys"]) }}</p>
+        <p class="hint">{{ _("The app opens that page for you once you write your university, PSL for example.") }}</p></li>
+      <li><p>{{ _("On the row «Moodle mobile web service», tap «{reset}» and confirm.", reset=words.reset) }}</p>{{ moodle_reset(words) }}
+        <p class="hint">{{ _("No such row? Sign in once to the Moodle app on your phone: Moodle makes it then.") }}</p></li>
+      <li><p>{{ _("Moodle then shows the new key at the top of the page, once: copy it.") }}</p>{{ moodle_new_key() }}
+        <p class="hint">{{ _("It signs your phone's Moodle app out: sign in there again.") }}</p></li>
+      <li><p>{{ _("Paste it in the app, at the question “Are your courses on Moodle?”, or in Courses if your plan is already there.") }}</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="section" id="phone" aria-labelledby="phone-title">
+  <h2 id="phone-title">3. {{ _("On your phone") }}</h2>
+  <div class="card">
+    <p>{{ _("On iPhone: Share, then Add to Home Screen.") }}</p>
+    <p>{{ _("On Android: Chrome's menu, then Add to Home screen.") }}</p>
+  </div>
+</section>
+
+<section class="section" aria-labelledby="kept-title">
+  <h2 id="kept-title">{{ _("What the app keeps") }}</h2>
+  <p>{{ _("Your timetable's address and what is in it, and your Moodle key, sealed, to read with and nothing else. Never a password of your university.") }} <a href="/privacy?lang={{ lang() }}">{{ _("What is stored, and for how long.") }}</a></p>
+</section>
+
+<p class="guide-go"><a class="btn btn-primary btn-lg" href="{{ go }}">{{ _("Plan my exams") }}</a> <a class="btn btn-lg" href="{{ whatsapp }}" target="_blank" rel="noopener noreferrer">{{ lucide('share') }} {{ _("Send it to your class") }}</a></p>
+{% endblock %}

@@ -114,6 +114,11 @@ PLACES: tuple[str, ...] = (
     "kanban",
     "layout-template",  # the to-do page's templates
     "lock",  # a reward still locked (D206)
+    "smartphone",  # where a timetable is, and what to tap in its pictures (D333)
+    "monitor",
+    "clipboard-paste",
+    "copy",
+    "mouse-pointer-click",
     "pause",  # the focus page's sound, playing or not (D207)
     "music",
     "volume-2",

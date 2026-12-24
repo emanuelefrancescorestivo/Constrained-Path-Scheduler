@@ -1,6 +1,7 @@
 {% extends "base.html" %}
+{% from "_bring.html" import ways with context %}
 {% block title %}{{ _("Next semester") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('home.js') }}"></script>{% endblock %}
+{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script>{% endblock %}
 {% block main %}
 <h1>{{ _("Next semester") }}</h1>
 <p class="lede">{{ _("Bring the new timetable, or draw the new week. Then give the new exams.") }}</p>
@@ -8,21 +9,13 @@
   <p><b>{{ _("Comes with you") }}</b> {{ _("your streak and progress, your diary, your flashcards, your profile, your people and your groups, your week's hours and days off, your settings, and the deadlines still ahead.") }}</p>
   <p><b>{{ _("Put away") }}</b> {{ _("last semester's timetable, exams and plan (what you studied still counts in your progress), the classes you drew, and finished deadlines.") }}</p>
 </div>
-{% if error %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
+{% if error and not way %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
 <div class="ways section">
-<form method="post" action="/p/{{ token }}/semester" enctype="multipart/form-data" class="card way">
-  <span class="way-icon" aria-hidden="true">{{ lucide('upload') }}</span>
-  <h2>{{ _("Import your timetable") }}</h2>
-  <label for="file">{{ _("A calendar file (.ics)") }}</label>
-  <label class="drop" for="file">
-    <input id="file" name="file" type="file" accept=".ics,text/calendar" class="drop-input">
-    <span class="drop-text"><b>{{ _("Choose a file") }}</b> {{ _("or drop it here") }}</span>
-    <span class="drop-name" aria-live="polite"></span>
-  </label>
-  <label for="link">{{ _("Or its link") }}</label>
-  <input id="link" name="link" type="url" inputmode="url" autocomplete="off" placeholder="{{ _('https://… or webcal://…') }}" value="{{ link or '' }}">
-  <p><button type="submit" class="btn btn-primary btn-block">{{ _("Start next semester") }}</button></p>
-</form>
+{# D333: the same question as a new student's. #}
+<section class="way-bring" aria-labelledby="bring-title">
+  <h2 id="bring-title">{{ _("Where is your new timetable?") }}</h2>
+  {{ ways("/p/" ~ token ~ "/semester", way or "", error if way else "", link or "", go=_("Start next semester")) }}
+</section>
 <form method="post" action="/p/{{ token }}/semester" class="card way way-draw">
   <input type="hidden" name="draw" value="1">
   <span class="way-icon" aria-hidden="true">{{ lucide('calendar-range') }}</span>

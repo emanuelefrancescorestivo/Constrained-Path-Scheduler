@@ -2422,3 +2422,28 @@ French, Spanish and Italian it finds none, and no page wider than its screen.
 two hundred at a time wherever no number was asked for, so whoever logs two or three sessions a day would have seen, within a
 semester, the hours of the climb stop rising, the best streak shrink and the records go. Status: fixed: all of them are
 read.
+
+**267. PSL was not among the universities.** Severity: high for the pilot, whose students are PSL's. Found on 2026-12-24
+writing the steps for Moodle (D333): the list of universities (D39) has many of France's under the names from before they
+merged. A student of PSL found no name to choose, so classmates wrote theirs each their own way and did not find one another, and
+"PSL" in Moodle's first step found nothing, while `moodle.psl.eu` answers, open to apps, and lists the Paris School of AI, Dauphine,
+the ENS and Mines among its courses. A name typed and not picked from the suggestions, easy to miss on a phone, was not
+looked for at all. Status: fixed: thirteen universities added, each under the name and the domain of its own site; a short
+name is enough ("PSL", "unibo") when it can only be one; five schools of PSL are looked for on its Moodle too; and what is
+typed is looked for when the student leaves the field or taps "Find my Moodle". An address that hangs is no longer waited for
+once another has answered: "Dauphine" went from eight seconds to one.
+
+**268. "Change" did not change the timetable.** Severity: medium. Found on 2026-12-24 (D333): Connections' "Change", beside the
+timetable, led to a part of Settings with one button, "Start next semester", which puts the plan, its exams and its reports
+away. Whoever had started from their half-days could not bring their timetable without losing the plan. Status: fixed: a page
+to bring it or change it, which keeps the rest.
+
+**269. What was studied for an exam taken out of the plan stopped counting.** Severity: high. Found on 2026-12-24 by the test
+of D333's change of timetable: the plan's history holds the sessions of its own topics, so when an exam was taken out, or a
+course's topics were cut anew by a timetable, the sessions reported for them left the week's count, the hours and the
+streak. The reports themselves were kept. Status: fixed: those sessions are kept beside the plan and counted once; the
+next semester takes them along with the others. What had left before this does not come back.
+
+**270. In French, lines that began with ":" or "?".** Severity: low. Found on 2026-12-24 reading the steps on a phone of 360
+points: French puts a space before : ; ? ! and inside « », and the catalogue types it as a plain one, where a line may break.
+Status: fixed on every page: the space keeps the mark to its word.

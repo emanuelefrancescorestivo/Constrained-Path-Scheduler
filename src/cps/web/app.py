@@ -324,7 +324,10 @@ NETWORK_NOTICES = {
 # anchors that lead to it now, and the setting up form's values its page shows again
 # after a mistake.
 SETTINGS_PARTS = ("week", "exams", "account", "phone", "look", "data")
-SETTINGS_NOTICES = {"removed": "Removed from your plan."}
+SETTINGS_NOTICES = {
+    "removed": "Removed from your plan.",
+    "timetable": "Your timetable is in. Check the exams found in it.",  # D333
+}
 WEEK_VALUES = (
     "activities",
     "weekly_hours",
@@ -495,6 +498,15 @@ class Config:
         )
 
 
+class TimetableTooLarge(service.InvalidInput):
+    """A timetable's file over `MAX_UPLOAD`."""
+
+
+def refusal(error: service.ServiceError) -> int:
+    """The answer's status when a timetable could not be taken."""
+    return 413 if isinstance(error, TimetableTooLarge) else 400
+
+
 def _viewport(size: str | None) -> str:
     """How a phone is to show a page at a size of text and icons (D329). At any but the standard one there
     is no `width`: the page is then as wide as the screen divided by the scale, so nothing runs off it,
@@ -543,8 +555,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.filters["translate_day"] = lambda day: service.translate(str(day))  # "Mon" (D173)
     templates.env.filters["hours"] = service.format_number
     templates.env.filters["tie"] = _tie
-    templates.env.globals["_"] = service.translate
-    templates.env.globals["_n"] = service.translate_plural
+    templates.env.globals["_"] = _said
+    templates.env.globals["_n"] = _said_of
     templates.env.globals["day_word"] = service.day_word
     templates.env.globals["year_words"] = service.year_words
     templates.env.globals["_h"] = _html
@@ -738,7 +750,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # The front page and the account's pages (D193): Spanish among their languages,
             # and light or dark as the top bar's switch asked, carried in the address.
             path = request.url.path
-            context.setdefault("front", path in ("/", "/new") or path.startswith("/account/"))
+            context.setdefault("front", path in ("/", "/new", "/guide") or path.startswith("/account/"))
             if context["front"]:
                 mode = request.query_params.get("theme")
                 context.setdefault("theme", mode if mode in ("light", "dark") else "auto")
@@ -1660,30 +1672,18 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not starts.allow(client(request)):
             return too_many(request)
         form = await request.form(max_files=1, max_fields=26)
-        link = str(form.get("link") or "").strip() or None
         tz = str(form.get("tz") or "Europe/Paris").strip()
         code = service.class_code(form.get("class"))
         # No file: the half-days in class, tapped (D309), or the week drawn by hand (D32).
         draw, tapped = form.get("draw") == "1", form.get("tap") == "1"
         halves = [str(h) for h in form.getlist("half")][:14] if draw or tapped else []
-        upload = form.get("file")
-        ics = None
-        if isinstance(upload, UploadFile) and upload.filename:
-            ics = await upload.read(MAX_UPLOAD + 1)
-            if len(ics) > MAX_UPLOAD:
-                return home_with(
-                    request, 413, error=service.translate("That file is too large for a timetable.")
-                )
         try:
-            if link is None and ics is None and not (draw or tapped):
-                raise service.InvalidInput(
-                    service.translate("paste your timetable's link, or choose its file")
-                )
+            ics, link = (None, None) if draw or tapped else await timetable_given(form)
             subscription = await run_in_threadpool(
                 service.start_subscription,
                 tz=tz,
                 source_url=link,
-                ics=None if link else ics,
+                ics=ics,
                 now=config.clock(),
                 fetch=config.fetch,
                 lang=str(form.get("lang") or "") or None,
@@ -1691,7 +1691,12 @@ def create_app(config: Config | None = None) -> FastAPI:
                 halves=halves,
             )
         except service.ServiceError as error:
-            return home_with(request, 400, error=str(error), link=link or "", tz=tz, class_code=code)
+            # D333: the answer whose address was refused opens again, with its taps and why.
+            given = str(form.get("link") or "").strip()
+            way = "" if draw or tapped else service.timetable_way_shown(given, form.get("way"))
+            return home_with(
+                request, refusal(error), error=str(error), way=way, link=given, tz=tz, class_code=code
+            )
         # A new student's plan goes through the first run (D107): the exams once the timetable
         # is in (a drawn week is drawn first), then the plan itself (D309).
         subscription = service.begin_first_run(subscription, code)
@@ -6707,6 +6712,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 typed_rows=forms.TYPED_EXAMS,
                 tab="settings",
                 saved=_notice(saved),
+                found=service.timetable_found(subscription, config.clock()),  # D333
             )
         owner = owner_here(request, token)
         return page(
@@ -7703,10 +7709,80 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         return page(request, "semester.html", token=token, tab="settings", link="")
 
+    async def timetable_given(form: Any) -> tuple[bytes, str | None]:
+        """The timetable of a form that asks for it (_bring.html), read: its calendar, and the address
+        it is read again from, None for a file. Read here, before the plan is changed, which may be
+        tried more than once (`Store.update`)."""
+        link, upload = str(form.get("link") or "").strip(), form.get("file")
+        if link:
+            return await run_in_threadpool(service.read_timetable, link, config.fetch)
+        if not (isinstance(upload, UploadFile) and upload.filename):
+            raise service.InvalidInput(service.translate("paste your timetable's link, or choose its file"))
+        ics = await upload.read(MAX_UPLOAD + 1)
+        if len(ics) > MAX_UPLOAD:
+            raise TimetableTooLarge(service.translate("That file is too large for a timetable."))
+        return ics, None
+
+    def bring_page(
+        request: Request, subscription: service.Subscription, status: int = 200, **extra: Any
+    ) -> HTMLResponse:
+        return page(
+            request,
+            "bring.html",
+            status,
+            token=subscription.token,
+            tab="settings",
+            drawn=subscription.ics_text is None and subscription.source_url is None,
+            running=service.first_run(subscription) is not None,
+            found=service.timetable_found(subscription, config.clock()),
+            **extra,
+        )
+
+    @app.get("/p/{token}/bring", response_class=HTMLResponse)
+    def bring(request: Request, token: str) -> HTMLResponse:
+        """D333: the timetable brought, or changed, once the plan is there: the same question as a new
+        student's, whose half-days (or whose first timetable) it takes the place of."""
+        subscription = load(token)
+        return missing(request) if subscription is None else bring_page(request, subscription)
+
+    @app.post("/p/{token}/bring", response_class=HTMLResponse)
+    async def bring_given(request: Request, token: str) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if int(request.headers.get("content-length") or 0) > MAX_UPLOAD + 64 * 1024:
+            big = service.translate("That file is too large for a timetable.")
+            return bring_page(request, subscription, 413, error=big)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=1, max_fields=6)
+        try:
+            ics, link = await timetable_given(form)
+            kept = await run_in_threadpool(
+                service.update_subscription,
+                store,
+                token,
+                lambda current: service.bring_timetable(
+                    current, ics=ics, source_url=link, now=config.clock()
+                ),
+            )
+        except service.ServiceError as error:
+            given = str(form.get("link") or "").strip()
+            way = service.timetable_way_shown(given, form.get("way"))
+            return bring_page(request, subscription, refusal(error), error=str(error), link=given, way=way)
+        if kept is None:
+            return missing(request)
+        service.log_event(store, token, "timetable", "link" if link else "file")
+        running = service.first_run(kept) is not None
+        return RedirectResponse(
+            f"/p/{token}/settings{'?new=1' if running else '/exams?saved=timetable'}", 303
+        )
+
     @app.post("/p/{token}/semester", response_class=HTMLResponse)
     async def semester_start(request: Request, token: str) -> Response:
         """The next semester (D36): the same address, a new timetable."""
-        if load(token) is None:
+        subscription = load(token)
+        if subscription is None:
             return missing(request)
         if int(request.headers.get("content-length") or 0) > MAX_UPLOAD + 64 * 1024:
             return page(
@@ -7720,26 +7796,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=1, max_fields=6)
-        link = str(form.get("link") or "").strip() or None
         draw = form.get("draw") == "1"
-        upload = form.get("file")
-        ics = None
-        if isinstance(upload, UploadFile) and upload.filename:
-            ics = await upload.read(MAX_UPLOAD + 1)
-            if len(ics) > MAX_UPLOAD:
-                return page(
-                    request,
-                    "semester.html",
-                    413,
-                    token=token,
-                    tab="settings",
-                    error=service.translate("That file is too large for a timetable."),
-                )
         try:
-            if link is None and ics is None and not draw:
-                raise service.InvalidInput(
-                    service.translate("paste your timetable's link, or choose its file")
-                )
+            ics, link = (None, None) if draw else await timetable_given(form)
             fresh = await run_in_threadpool(
                 service.update_subscription,
                 store,
@@ -7747,7 +7806,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 lambda current: service.start_next_semester(
                     current,
                     source_url=link,
-                    ics=None if link else ics,
+                    ics=ics,
                     draw=draw,
                     now=config.clock(),
                     fetch=config.fetch,
@@ -7756,8 +7815,17 @@ def create_app(config: Config | None = None) -> FastAPI:
                 ),
             )
         except service.ServiceError as error:
+            link = str(form.get("link") or "").strip()
+            way = "" if draw else service.timetable_way_shown(link, form.get("way"))
             return page(
-                request, "semester.html", 400, token=token, tab="settings", error=str(error), link=link or ""
+                request,
+                "semester.html",
+                400,
+                token=token,
+                tab="settings",
+                error=str(error),
+                link=link,
+                way=way,
             )
         if fresh is None:
             return missing(request)
@@ -7857,6 +7925,26 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
         answer.headers.update(SOUND_HEADERS)
         return answer
+
+    @app.get("/guide", response_class=HTMLResponse)
+    def guide_for_anyone(request: Request) -> HTMLResponse:
+        """D333: how to bring the timetable and Moodle, step by step, for whoever is sent the link:
+        the first run's own steps, without its fields."""
+        here = f"{base(request)}/guide?lang={service.current_language()}"
+        share = service.translate(
+            "How to bring your timetable and your Moodle into {app}, step by step: {link}",
+            app=service.APP_NAME,
+            link=here,
+        )
+        return page(
+            request,
+            "guide.html",
+            url=here,
+            picture=f"{base(request)}/static/news/{service.current_language()}/cover.jpg",
+            words=service.moodle_key_words(),
+            whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
+            **plain,
+        )
 
     @app.get("/new", response_class=HTMLResponse)
     def news_for_anyone(request: Request) -> HTMLResponse:
@@ -8474,10 +8562,28 @@ def create_app(config: Config | None = None) -> FastAPI:
     return app
 
 
+# AUDIT 270: French puts a space before : ; ? ! and inside « », where a line may not break. The
+# catalogue types it as a plain one, and on a phone lines began with ":" or "?" and ended with "«".
+_FRENCH_MARKS = re.compile(r"(?<=\S) (?=[:;?!»])|(?<=«) ")
+
+
+def _typeset(text: str) -> str:
+    return _FRENCH_MARKS.sub("\u00a0", text) if service.current_language() == "fr" else text
+
+
+def _said(text: str, /, **values: object) -> str:
+    """A page's sentence in its language (`service.translate`), its marks kept to their words."""
+    return _typeset(service.translate(text, **values))
+
+
+def _said_of(one: str, many: str, n: int | float, /, **values: object) -> str:
+    return _typeset(service.translate_plural(one, many, n, **values))
+
+
 def _html(text: str, /, **values: Any) -> Markup:
     """A translated sentence that holds markup (a link, a key in bold): the
     sentence is the catalogue's, trusted; the values are escaped."""
-    return Markup(service.translate(text)).format(**values)
+    return Markup(_typeset(service.translate(text))).format(**values)
 
 
 def _posted(post: Any) -> str:

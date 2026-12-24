@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{# D333: the timetable brought once the plan is there, by who had tapped their half-days, or changed for a better
+   one: the first run's question (_bring.html), and what stays as it is. Until then only a new semester took a
+   timetable, which puts the plan away (AUDIT 268). #}
+{% from "_bring.html" import ways with context %}
+{% block title %}{{ _("Bring your timetable") }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/settings{% if running %}?new=1{% else %}/exams#timetable{% endif %}">{% if running %}{{ _("Your exams") }}{% else %}{{ _("Settings") }}{% endif %}</a></p>
+<div class="page-title">
+  <h1>{{ _("Bring your timetable") }}</h1>
+  <p>{% if drawn %}{{ _("Your real classes take the place of the ones you tapped or drew, and the exams in it join your plan. Everything else stays.") }}{% else %}{{ _("It takes the place of the one you have, and the exams in it join your plan. Everything else stays.") }}{% endif %}</p>
+</div>
+{% if found %}<p class="notice{% if found.state == 'fine' %} notice-ok{% endif %}">{{ _("The one you have:") }} {{ found.says }}</p>{% endif %}
+{% if error and not way %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<h2>{{ _("Where is your timetable?") }}</h2>
+{{ ways("/p/" ~ token ~ "/bring", way or "", error if way else "", link or "") }}
+{% endblock %}
