@@ -50,6 +50,7 @@
 {# D103 (package C of the 2026-10-23 review): six rows, each its own page, as a phone's
    settings; each exam is changed on its course's page. The old addresses' anchors
    (#ai, #reminders…) lead to their page: `data-anchors` for ui.js. #}
+<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
 <div class="page-title"><h1>{{ _("Settings") }}</h1></div>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if error %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
@@ -67,5 +68,13 @@
   </section>
   {% endfor %}
 </div>
+{# D332: what the plan is linked to, rows of You until You became the student's numbers. #}
+<h2 class="section settings-links">{{ _("What your plan is linked to") }}</h2>
+<ul class="card list you-list">
+  <li><a href="/p/{{ token }}/connections">{{ art("connections") }}<span class="grow"><b>{{ _("Connections") }}</b><small>{{ _("Moodle, your timetable, your calendar, your devices: what is linked, and whether it works") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
+  <li><a href="/p/{{ token }}/feed">{{ art("calendar") }}<span class="grow"><b>{{ _("Connect calendar") }}</b><small>{{ _("Your sessions in your phone's calendar") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
+  {% if sidebar and sidebar.moodle %}<li><a href="{{ sidebar.moodle.courses }}" rel="noopener noreferrer" target="_blank">{{ art("cap") }}<span class="grow"><b>{{ _("Moodle") }} ↗</b><small>{{ _("Your courses on {site}: materials, assignments, grades", site=sidebar.moodle.host) }}</small></span></a></li>
+  {% else %}<li><a href="/p/{{ token }}/settings/exams#deadlines">{{ art("cap") }}<span class="grow"><b>{{ _("Moodle") }}</b><small>{{ _("Link your university's Moodle: its deadlines here, its courses one tap away") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>{% endif %}
+</ul>
 {% endif %}
 {% endblock %}

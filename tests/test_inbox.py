@@ -180,8 +180,8 @@ def test_feedback_from_any_page_reaches_the_owner_without_the_address(web):
     token = _start(web)
     today = web.get(f"/p/{token}").text
     assert f'href="/p/{token}/feedback?from=/p/{token}"' in today  # the Today panel
-    progress = web.get(f"/p/{token}/progress").text  # and the footer of every other page
-    assert f'href="/p/{token}/feedback?from=/p/{token}/progress"' in progress.replace("%2F", "/")
+    trends = web.get(f"/p/{token}/trends").text  # and the footer of every other page
+    assert f'href="/p/{token}/feedback?from=/p/{token}/trends"' in trends.replace("%2F", "/")
     form = web.get(f"/p/{token}/feedback?from=/p/{token}/week").text
     assert f'name="from" value="/p/{token}/week"' in form
     sent = web.post(

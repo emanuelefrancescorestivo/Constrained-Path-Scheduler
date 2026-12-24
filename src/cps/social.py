@@ -552,8 +552,9 @@ def get_post(store: Store, post_id: str) -> Post | None:
     return _row(row) if row else None
 
 
-def posts_of(store: Store, token: str, kind: str | None = None, limit: int = 200) -> list[Post]:
-    """A student's own posts, newest first: the diary."""
+def posts_of(store: Store, token: str, kind: str | None = None, limit: int = -1) -> list[Post]:
+    """A student's own posts, newest first: the diary. All of them unless told how many: read two hundred at a
+    time, it let the oldest out of the hours, the streak and the records of who logs most (AUDIT 266)."""
     query = f"SELECT {_COLUMNS} FROM posts WHERE token = ?"
     args: list = [token]
     if kind:

@@ -23,7 +23,7 @@ MADE = datetime(2026, 10, 5, 6, 0, tzinfo=UTC)  # a Monday
 
 @pytest.mark.parametrize(
     "page",
-    ["", "/panel", "/progress?more=1", "/community", "/news", "/connections", "/cards", "/weekly/rereading"],
+    ["", "/panel", "/you?more=1", "/community", "/news", "/connections", "/cards", "/weekly/rereading"],
 )
 def test_a_page_opens_when_its_note_loses_the_race(tmp_path, monkeypatch, page):
     sub = _person(tmp_path, "ada")
@@ -38,7 +38,7 @@ def test_a_page_opens_when_its_note_loses_the_race(tmp_path, monkeypatch, page):
     monkeypatch.setattr(service, "update_subscription", loses)
     answer = web.get(f"/p/{sub.token}{page}")
     assert answer.status_code == 200, page
-    if page in ("", "/panel", "/progress?more=1", "/community", "/news", "/weekly/rereading"):
+    if page in ("", "/panel", "/you?more=1", "/community", "/news", "/weekly/rereading"):
         assert lost, page  # it did try to write
 
 

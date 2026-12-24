@@ -12,7 +12,7 @@
       {% if c.limit is not none %}<line class="limit" x1="0" x2="{{ c.w }}" y1="{{ c.limit }}" y2="{{ c.limit }}"/>{% endif %}
     </svg>
   </div>
-  {% if not mini %}<div class="xaxis" aria-hidden="true">{% for l in c.labels %}<span>{{ l }}</span>{% endfor %}</div>{% endif %}
+  {% if not mini %}<div class="xaxis" aria-hidden="true">{% for l in c.labels %}<span{% if c.spare[loop.index0] %} class="spare"{% endif %}>{{ l }}</span>{% endfor %}</div>{% endif %}
   {% if legend %}<figcaption class="chart-legend">{{ legend }}</figcaption>{% endif %}
 </figure>
 {% endmacro %}
@@ -28,7 +28,7 @@
       {% for s in c.slots %}<rect class="hit" x="{{ s.x }}" y="0" width="{{ s.w }}" height="{{ c.h }}"><title>{{ values_text[loop.index0] }}</title></rect>{% endfor %}
     </svg>
   </div>
-  <div class="xaxis" aria-hidden="true">{% for l in c.labels %}<span>{{ l }}</span>{% endfor %}</div>
+  <div class="xaxis" aria-hidden="true">{% for l in c.labels %}<span{% if c.spare[loop.index0] %} class="spare"{% endif %}>{{ l }}</span>{% endfor %}</div>
   {% if legend %}<figcaption class="chart-legend">{{ legend }}</figcaption>{% endif %}
 </figure>
 {% endmacro %}

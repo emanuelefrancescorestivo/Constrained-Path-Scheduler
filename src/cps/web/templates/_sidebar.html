@@ -70,7 +70,10 @@
     {% endcall %}
     {% call group("you", "/you", _("You"), "circle-user") %}
       {% if dashboard == "yes" %}{{ sub("/dashboard", _("Dashboard"), also=("/dashboard/usage", "/dashboard/ai")) }}{% endif %}
-      {{ sub("/progress", _("Progress"), also=("/sky", "/rewards", "/show")) }}
+      {{ sub("/you/activities", _("Activities")) }}
+      {{ sub("/trends", _("Trends")) }}
+      {{ sub("/sky", _("Map")) }}
+      {{ sub("/rewards", _("Rewards")) }}
       {{ sub("/methods", _("Study methods")) }}
       {{ sub("/tips", _("Study tips")) }}
       {{ sub("/settings", _("Settings")) }}

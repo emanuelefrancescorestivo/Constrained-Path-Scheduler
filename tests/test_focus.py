@@ -102,11 +102,11 @@ def test_a_logged_session_is_in_the_diary_and_makes_its_day_studied(sub, tmp_pat
     assert "focus_draft" not in logged.options
     # The plan's session it was started from is reported done.
     assert logged.outcomes[service.session_id(first)] == "done"
-    diary = service.diary_view(tmp_path, logged, start + timedelta(hours=1))
-    card = diary["posts"][0]
+    diary = service.activities_view(tmp_path, logged, start + timedelta(hours=1))
+    card = diary["weeks"][0]["posts"][0]
     assert card["title"] == "Problem sheet 2" and card["focus"] == "focused the whole time"
     assert card["effort_word"] == "hard" and card["progress_word"] == "good"
-    assert diary["week"]["sessions"] == 1 and diary["week"]["hours"] == "1"
+    assert diary["weeks"][0]["sessions"] == 1 and diary["weeks"][0]["hours"] == diary["hours"] == "1"
     # A logged session on a day with nothing planned makes that day studied.
     sunday = datetime(2026, 10, 4, 10, 0, tzinfo=UTC)
     extra, _ = service.log_session(
@@ -266,7 +266,8 @@ def test_a_length_reached_is_in_the_diary_and_earns_deep_focus(sub, tmp_path):
     form = {"effort": "6", "progress": "3", "visibility": "me"}
     logged, post = service.log_session(tmp_path, finished, form, now=NOW + timedelta(minutes=65))
     assert post.data["goal"] == 60 and post.data["minutes"] == 65
-    card = service.diary_view(tmp_path, logged, NOW + timedelta(minutes=65))["posts"][0]
+    done = service.activities_view(tmp_path, logged, NOW + timedelta(minutes=65))
+    card = done["weeks"][0]["posts"][0]
     assert card["goal"] == "goal reached: 1 h" and card["rewards"] == 3  # D320: its three moments
 
     def deep(subscription, now):

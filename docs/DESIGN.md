@@ -29,7 +29,7 @@ and fails when one is added: a new value comes as a token. The other themes of A
 ## Principles
 
 1. **One question per screen.** Today answers "what now?"; Calendar "when?"; Tasks
-   "what is due?"; Progress "am I keeping up?"; Settings "how should it plan?".
+   "what is due?"; You "am I keeping up?"; Settings "how should it plan?".
 2. **Calm, then clear.** Grey grouped backgrounds, white cards, one accent colour
    for what can be tapped, colour for meaning only (course colours; red for exams,
    today and risk; green for done).
@@ -67,7 +67,7 @@ Added in this stage:
 | component | what it shows | notes |
 |---|---|---|
 | **ring** | sessions done of planned, this week | an SVG circle with `pathLength="100"` whose `stroke-dasharray` attribute carries the share (an SVG attribute, not a style, so the Content-Security-Policy's ban on inline style holds); the number is written beside it, so the ring is never the only carrier of the value |
-| **streak chip** | the streak in days, a flame-free mark | words, not emoji; a best streak beside it on Progress |
+| **streak chip** | the streak in days, a flame-free mark | words, not emoji; a best streak beside it on You |
 | **day grid** | the weeks since the plan began (four at least, counting weeks to come; twelve at most), one square per day: studied (green, three shades by sessions), forgiven, missed, rest, future | a `<table>` with a text label per cell for screen readers; colour plus shape (a dot for forgiven) |
 | **milestone row** | reached milestones, and the next one with "2 days to go" | no badges, no unlock animation |
 | **review card** | last week's numbers, one paragraph, one suggestion | "written by AI" when it was |
@@ -91,9 +91,12 @@ add a busy time. Unchanged in this stage.
 
 **Tasks** (`/p/<token>/tasks`). Unchanged, except the new-task sheet's typed field.
 
-**Progress** (`/p/<token>/progress`, new tab). The ring and the streak, large; the
-day grid; "Start focus"; the diary (every session logged, whoever sees it);
-milestones; each exam's readiness; the weekly review.
+**You** (`/p/<token>/you`; D332, once Progress). The week's time, sessions and streak over the
+weeks before; the last five weeks day by day; each exam's readiness; the level; the memory
+ranks and the records; more detail in a fold. Settings is the gear at its top.
+
+**Activities** (`/p/<token>/you/activities`; D332). Every session logged, whoever sees it, week
+by week, one course or all: the diary.
 
 **Trends** (`/p/<token>/trends`; D22). The period (4 weeks, 12 weeks, the semester),
 four stat tiles, a sentence on the direction, the exam forecast per course, hours

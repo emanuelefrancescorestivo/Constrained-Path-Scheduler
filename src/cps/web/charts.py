@@ -65,6 +65,14 @@ def _labels(labels: Sequence[str]) -> list[str]:
     return [x if (last - i) % every == 0 else "" for i, x in enumerate(labels)]
 
 
+def _spare(labels: Sequence[str]) -> list[bool]:
+    """Which of them a narrow chart leaves out, so that no two dates touch on a phone: from five on, every
+    other one, counted from the last."""
+    named = [i for i, label in enumerate(labels) if label]
+    left_out = set(named[-2::-2]) if len(named) > 4 else set()
+    return [i in left_out for i in range(len(labels))]
+
+
 def columns(
     values: Sequence[float],
     labels: Sequence[str],
@@ -100,6 +108,7 @@ def columns(
         "average": _path(list(zip(centres, average, strict=True)), top) if average else "",
         "limit": round(_y(limit, top), 1) if limit else None,
         "labels": _labels(labels),
+        "spare": _spare(_labels(labels)),
         "grid": [0.0, HEIGHT / 2, float(HEIGHT)],
     }
 
@@ -121,6 +130,7 @@ def line(values: Sequence[float | None], labels: Sequence[str], *, top: float = 
         "area": area,
         "slots": [{"x": round(slot * i, 1), "w": round(slot, 1)} for i in range(len(values))],
         "labels": _labels(labels),
+        "spare": _spare(_labels(labels)),
         "grid": [0.0, HEIGHT / 2, float(HEIGHT)],
     }
 

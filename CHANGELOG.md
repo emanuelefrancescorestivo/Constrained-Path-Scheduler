@@ -4,6 +4,9 @@
 
 ### Added
 
+- You opens on your numbers, as on Strava: the week's time, sessions and streak over the weeks before it, your days, your
+  exams, your level. Activities, beside it, is everything you did, week by week, one course or all; Settings is the gear at
+  the top (DECISIONS.md D332).
 - Focus is in the middle of the phone's bar, on every page: it starts a session, and is a ring with the minutes left while
   one runs. The to-do is always on Today, under the next step: your lines and the plan's tasks in one list, to tick and to
   write there. Community's place counts what is new for you, and Community opens with it; the courses are the book in the top
@@ -301,6 +304,11 @@
 
 ### Fixed
 
+- A link to a point of a page, "Badges" or "Show more", no longer lands with its title behind the bar at the top (AUDIT 264).
+- On a narrow phone, or with large text, the map's buttons, Community's tabs and long buttons stay on the screen, a chart's
+  dates in its card, and a course's name in one piece (AUDIT 265).
+- The hours, the streak and the records of a student with more than two hundred sessions count them all (AUDIT 266).
+- The hour of a test and the length of a session are no longer one word in Spanish, French and Italian (AUDIT 263).
 - The Spanish pages no longer say some things in English: the years of study, how an exam went, Edit Today's lines (AUDIT 260).
 - To-do lines written one after another stay apart however fast they are typed, and one written with no connection is given
   back (AUDIT 261).

@@ -46,17 +46,13 @@
     <li data-target="[data-tour=post-check]" data-mood="idle"><b>{{ _("Check each other's work") }}</b><span>{{ _("Read a classmate's explanation or notes. Tap It's right, or suggest a fix they can accept.") }}</span></li>
     <li data-target="[data-tour=community-tabs]" data-mood="cheer"><b>{{ _("Your study network") }}</b><span>{{ _("The people you follow, everyone, shared notes and study groups.") }}</span></li>
   {% elif tour == "you" %}
-    <li data-target="[data-tour=you-study]" data-mood="wave"><b>{{ _("Your study") }}</b><span>{{ _("Your progress, flashcards, tasks and the focus timer.") }}</span></li>
-    <li data-target="[data-tour=you-learn]" data-mood="think"><b>{{ _("Learning to learn") }}</b><span>{{ _("How your plan works, the study tips, and the science behind them.") }}</span></li>
-    <li data-target="[data-tour=you-plan]" data-mood="idle"><b>{{ _("Your plan") }}</b><span>{{ _("Settings, your phone's calendar, and a way to tell us what is missing.") }}</span></li>
+    <li data-target="[data-tour=you-week]" data-mood="wave"><b>{{ _("Your week") }}</b><span>{{ _("Your time, your sessions and your streak, beside the weeks before.") }}</span></li>
+    <li data-target="[data-tour=you-tabs]" data-mood="think"><b>{{ _("Activities") }}</b><span>{{ _("Every session you have done, week by week, to look back on.") }}</span></li>
+    <li data-target="[data-tour=you-settings]" data-mood="cheer"><b>{{ _("Settings") }}</b><span>{{ _("Your exams, your week, reminders and how the app looks. The arrow beside it shares your progress.") }}</span></li>
   {% elif tour == "focus" %}
     <li data-target="[data-tour=focus-start]" data-mood="wave"><b>{{ _("Start a session") }}</b><span>{{ _("Choose how long and where, then start: at each third something happens in the place.") }}</span></li>
     <li data-target="[data-tour=focus-log]" data-mood="think"><b>{{ _("Studied without the timer?") }}</b><span>{{ _("Log it here: it goes in your diary and counts for your streak.") }}</span></li>
     <li data-target="[data-tour=focus-cards]" data-mood="idle"><b>{{ _("Flashcards") }}</b><span>{{ _("Your own cards, each one coming back shortly before you would forget it.") }}</span></li>
-  {% elif tour == "progress" %}
-    <li data-target="[data-tour=progress-week]" data-mood="wave"><b>{{ _("Your week") }}</b><span>{{ _("Sessions done against sessions planned, and your streak.") }}</span></li>
-    <li data-target="[data-tour=progress-exams]" data-mood="think"><b>{{ _("Your exams") }}</b><span>{{ _("How ready each one is, if you keep to the plan.") }}</span></li>
-    <li data-target="[data-tour=progress-trend]" data-mood="cheer"><b>{{ _("Your climb") }}</b><span>{{ _("Every hour you studied, added up, with a flag at each milestone.") }}</span></li>
   {% elif tour == "tasks" %}
     <li data-target="[data-tour=task-list]" data-mood="wave"><b>{{ _("Your tasks") }}</b><span>{{ _("Everything that is due, soonest first. Tick a task when it is finished: its remaining sessions become free time.") }}</span></li>
     <li data-target="[data-tour=task-add]" data-mood="idle"><b>{{ _("Add one") }}</b><span>{{ _("Give it a name and a due date, and I plan the work before it.") }}</span></li>

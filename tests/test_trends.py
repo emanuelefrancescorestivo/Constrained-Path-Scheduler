@@ -113,6 +113,10 @@ def test_chart_geometry_keeps_one_axis_and_marks_the_week():
     gaps = charts.line([50, None, 100], ["a", "b", "c"])
     assert gaps["d"].count("M") == 2 and gaps["area"] == ""  # a missing week breaks the line
     assert charts._labels([str(i) for i in range(14)])[-1] == "13"  # the latest week is always labelled
+    for n in range(1, 40):  # on a phone four dates at most, the latest among them (AUDIT 265)
+        shown = charts._labels([str(i) for i in range(n)])
+        kept = [x for x, out in zip(shown, charts._spare(shown), strict=True) if x and not out]
+        assert kept[-1] == str(n - 1) and 1 <= len(kept) <= 4, n
 
 
 @pytest.fixture

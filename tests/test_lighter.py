@@ -94,20 +94,20 @@ def _kept(client, token: str) -> tuple:
 # --------------------------------------------------------------------------- #
 
 
-def test_progress_shows_the_week_the_exams_and_the_climb_and_folds_the_rest(web):
+def test_you_shows_the_week_the_days_and_the_exams_and_folds_the_rest(web):
     token = _set_up(web)
-    page = unescape(web.get(f"/p/{token}/progress").text)
+    page = unescape(web.get(f"/p/{token}/you").text)
     # Closed, the fold is a link, and what it holds is not sent at all (D106).
     fold = page.index('<a class="more more-closed section progress-more" id="more"')
-    for shown in ('class="card hero-ring"', 'class="card hero-streak"', 'id="exams"', "Your climb"):
+    for shown in ('class="card you-week"', 'class="card you-days"', 'id="exams"', "crest-card"):
         assert shown in page[:fold], shown
-    folded = ('id="memory"', 'id="insights"', 'id="diary"', 'id="badges"', 'id="how"')
+    folded = ('id="memory"', 'id="insights"', 'id="badges"', 'id="how"')
     assert not [f for f in folded if f in page]
-    assert "Your memory · Your insights · Your diary · Badges" in page  # what the fold holds
-    page = unescape(web.get(f"/p/{token}/progress?more=1").text)
+    assert "Your memory · Your insights · Badges" in page  # what the fold holds
+    page = unescape(web.get(f"/p/{token}/you?more=1").text)
     fold = page.index('<details class="more section progress-more" id="more" open>')
     above, below = page[:fold], page[fold:]
-    for shown in ('class="card hero-ring"', 'class="card hero-streak"', 'id="exams"', "Your climb"):
+    for shown in ('class="card you-week"', 'class="card you-days"', 'id="exams"', "crest-card"):
         assert shown in above, shown
     for one in folded:
         assert one in below and one not in above, one
@@ -117,10 +117,16 @@ def test_progress_shows_the_week_the_exams_and_the_climb_and_folds_the_rest(web)
     assert "Memory strength" in how and "Starting on time" in how
 
 
-def test_more_detail_opens_for_a_link_into_it_and_after_a_diary_change(web):
+def test_more_detail_opens_for_a_link_into_it_and_the_old_address_leads_where_things_went(web):
     token = _set_up(web)
-    assert 'id="more" open>' not in web.get(f"/p/{token}/progress").text
-    assert 'id="more" open>' in web.get(f"/p/{token}/progress?more=1").text
+    assert 'id="more" open>' not in web.get(f"/p/{token}/you").text
+    assert 'id="more" open>' in web.get(f"/p/{token}/you?more=1").text
+    # Progress is You's own page since D332: an old link brings what it asked for.
+    for old, new in (("", "/you"), ("?more=1", "/you?more=1"), ("?saved=pause", "/you?saved=pause")):
+        moved = web.get(f"/p/{token}/progress{old}", follow_redirects=False)
+        assert (moved.status_code, moved.headers["location"]) == (302, f"/p/{token}{new}")
+    moved = web.get(f"/p/{token}/progress?saved=deleted", follow_redirects=False)
+    assert moved.headers["location"] == f"/p/{token}/you/activities?saved=deleted"
     # Past its first run (D107), whose first session goes on to reminders (test_first_run).
     service.update_subscription(web.root, token, service.finish_first_run)
     logged = web.post(
@@ -128,16 +134,14 @@ def test_more_detail_opens_for_a_link_into_it_and_after_a_diary_change(web):
         data={"course": "Algebra 3", "title": "Sheet", "effort": "5", "progress": "3", "minutes": "30"},
         follow_redirects=False,
     )
-    assert logged.headers["location"] == f"/p/{token}/progress?saved=logged#diary"
-    assert 'id="more" open>' in web.get(logged.headers["location"]).text
+    assert logged.headers["location"] == f"/p/{token}/you/activities?saved=logged"
+    assert "Saved in your diary." in web.get(logged.headers["location"]).text
     # The links into it ask for it: Today's insight, the weekly review's.
     templates = ROOT / "src" / "cps" / "web" / "templates"
-    assert "/progress?more=1#insights" in (templates / "_panel.html").read_text(encoding="utf-8")
-    assert "/progress?more=1#review" in (templates / "_review.html").read_text(encoding="utf-8")
-    progress = (templates / "progress.html").read_text(encoding="utf-8")
-    assert 'id="review"' in progress  # its anchor exists
-    # D167: the review comes before the diary, under its own name, not a second "Last week".
-    assert progress.index('id="review"') < progress.index('id="diary"') and "Last week, in review" in progress
+    assert "/you?more=1#insights" in (templates / "_panel.html").read_text(encoding="utf-8")
+    assert "/you?more=1#review" in (templates / "_review.html").read_text(encoding="utf-8")
+    you = (templates / "you.html").read_text(encoding="utf-8")
+    assert 'id="review"' in you and "Last week, in review" in you  # its anchor exists
 
 
 # --------------------------------------------------------------------------- #

@@ -104,8 +104,9 @@ def test_a_question_reaches_the_course_s_classmates_with_the_tutor_s_first_answe
     page = service.post_view(tmp_path, ada, post.id, NOW)
     assert page["course_index"] == 0 and page["comments"][0]["accepted"]
     assert page["comments"][0]["can_accept"]
-    # A question lives on its course's page, not in its asker's diary.
-    assert all(p["kind"] != "question" for p in service.diary_view(tmp_path, ada, NOW)["posts"])
+    # A question lives on its course's page, not among its asker's activities.
+    weeks = service.activities_view(tmp_path, ada, NOW)["weeks"]
+    assert all(p["kind"] != "question" for w in weeks for p in w["posts"])
 
 
 def test_the_tutor_answers_only_with_ai_on_and_never_a_declined_answer(tmp_path):

@@ -11682,3 +11682,34 @@ it would be red every day, and mean nothing.
 **Disclosed.** Five lines, five to-dos and seven days are choices. Looked at in Chromium from 320 to 1280 px, by day and by
 night, in the four languages, and in WebKitGTK, the engine of Safari; not on an iPhone. Whether more sessions start from the
 middle of the bar is for the pilot to say.
+
+## D332. You is the student's numbers, as Strava's (2026-12-24)
+
+The owner: "when you open the profile "you" on bottone right instead of having progress as a sub page it should be like
+strava with immediately your activities stats progress etc", and "settings more easily accessible". You was a list of places
+since D97, and Progress, with its four tabs (D280), a page under it. Shown as something to try with D331's bar, they liked it
+"tantissimo".
+
+**Chosen.**
+- *You opens on the numbers.* This week: the time, the sessions done of those planned, the streak, over the hours of up to
+  twelve weeks. The last five weeks day by day, a day filled where one studied, with the pause under them. How ready each
+  exam is, the level and the league; then Map, Rewards, Badges and Flashcards, a tile each; studying together, the memory
+  ranks, the records, how the exams went. What else Progress held is one tap further, under "More detail".
+- *Activities is the other tab*: the diary (D16, D100), which was in a fold at the foot of Progress. Newest first, each week
+  with its sum, a dozen at a time, one course or all of them in a tap. Each of the two is asked for ahead from the other, as
+  the bar's places are (D325), so the tap shows it from the phone's copy.
+- *Settings is the gear at the top*, in the same place on both, the arrow to share beside it. What the plan is linked to
+  (Connections, the phone's calendar, Moodle) were rows of You and are now at the foot of Settings.
+- *The rest is where it is used*: the to-do and Focus are on Today and in the bar (D331), the climb (D100) is in Trends, the
+  map and the rewards are pages of their own with the way back to You; the study methods, the tips, how the app works and
+  What's new are You's last card.
+- `/progress` leads to You, or to Activities where a session has just been logged: a bookmark or an old notification still
+  arrives.
+
+**Rejected.** You as it was, with the week's numbers over the list: Progress would still be a page under it. Three strengths of
+the accent for a day of one, two or three sessions: the day's number was too faint on the middle one, so there are a light
+one and a full one, and a ring round the days of three or more.
+
+**Disclosed.** Twelve weeks, five weeks and a dozen are choices. The usage page counts You and Activities under "Progress",
+where the old page was, so that number is not the one of before. Looked at in Chromium from 320 to 1280 points, by day and by
+night, in the four languages, and in WebKitGTK, the engine of Safari; not on an iPhone.

@@ -133,11 +133,11 @@ def test_the_pages_show_the_answer_and_a_course_taken_again_is_asked_again(tmp_p
         today = unescape(sent.text)
         assert "Your exam against the forecast" in today and "Algebra 3: Not passed (12/30)" in today
         assert f"The plan forecast {forecast} of its topics recalled on exam day." in today
-        assert f'href="/p/{token}/progress#taken"' in today
+        assert f'href="/p/{token}/you#taken"' in today
         now["at"] = AFTER + timedelta(days=1, hours=1)
         assert "Your exam against the forecast" not in unescape(web.get(f"/p/{token}").text)
         # Progress keeps it, with what the forecast is.
-        progress = unescape(web.get(f"/p/{token}/progress").text)
+        progress = unescape(web.get(f"/p/{token}/you").text)
         assert 'id="taken"' in progress and "How your exams went" in progress
         assert f"12/30 · Forecast: {forecast}" in progress and "a hint, not a verdict" in progress
         # The course's page says it under the exam's date.

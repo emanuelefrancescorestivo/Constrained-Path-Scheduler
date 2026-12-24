@@ -1,9 +1,9 @@
 """
 Pictures, and a livelier look back (DECISIONS.md D99, D100; AUDIT 80). What must hold:
-every place under You and every insight has a drawing of its own, drawn without inline
+every place of the app and every insight has a drawing of its own, drawn without inline
 style or script; the climb adds the hours up, so it only ever rises, with a flag at each
-milestone passed; the diary shows what each session was, its effort and how it went at
-a glance, week by week; the lengths on Focus are no pane of their own.
+milestone passed; You's activities show what each session was, its effort and how it went at
+a glance, week by week (D332); the lengths on Focus are no pane of their own.
 """
 
 from __future__ import annotations
@@ -60,15 +60,15 @@ def _log(client, token, title, *, effort="6", progress="3", minutes="45", course
     assert client.post(f"/p/{token}/log", data={**form, "visibility": "me"}).status_code == 200
 
 
-def test_each_place_under_you_has_its_own_picture(web):
-    # D99: a short-attention reader knows a row by its picture before its words.
+def test_each_row_of_settings_has_its_own_picture(web):
+    # D99: a short-attention reader knows a row by its picture before its words. The rows were You's until
+    # D332, which made of You the student's numbers; its six parts and what the plan is linked to are here.
     token = _start(web)
-    you = web.get(f"/p/{token}/you").text
-    rows = re.findall(r'<li><a href="(/p/[^"]+)"><span class="art art-([a-z]+)" aria-hidden="true"><svg', you)
-    # How it works since D116, Moodle since D163, Connections since D175, Rewards since D206,
-    # Study methods since D225, Your map since D226, the Games since D265. D280: the map and the
-    # rewards are Progress's tabs and the games are in Flashcards, so three rows fewer.
-    assert len(rows) == 14 and len({name for _, name in rows}) == 14
+    settings = web.get(f"/p/{token}/settings").text
+    rows = re.findall(
+        r'<a href="(/p/[^"]+)"[^>]*><span class="art art-([a-z]+)" aria-hidden="true"><svg', settings
+    )
+    assert len(rows) == 9 and len({name for _, name in rows}) == 9
     art = (WEB / "templates" / "_art.html").read_text(encoding="utf-8")
     assert "style=" not in art and "<script" not in art  # the Content-Security-Policy allows neither
     # Since D139 each picture is a Lucide icon on a soft tile of the place's colour.
@@ -155,14 +155,15 @@ def test_climb_view_names_the_biggest_week_and_a_flag_passed_now():
     assert service.climb_view({"weeks": [], "since": ""}) is None
 
 
-def test_progress_shows_the_climb_and_a_picture_on_each_insight(web, clock):
+def test_trends_shows_the_climb_and_you_a_picture_on_each_insight(web, clock):
     token = _start(web)
     for day, title in enumerate(("Past paper 2024", "Problem sheet 3", "Chapter 4")):
         clock.now = MORNING + timedelta(days=day)
         _log(web, token, title, minutes="90")
-    page = unescape(web.get(f"/p/{token}/progress?more=1").text)  # the insights are in the fold (D106)
+    page = unescape(web.get(f"/p/{token}/trends").text)  # the climb is there since D332
     assert "Your climb" in page and "4.5 h" in page and "Next flag: 5 h" in page
     assert 'class="climb-plot"' in page and 'class="climb-flag"' in page and "style=" not in page
+    page = unescape(web.get(f"/p/{token}/you?more=1").text)  # the insights are in the fold (D106)
     pictured = (
         r'<article class="card insight insight-([a-z_]+)[^>]*>\s*<header>\s*'
         r'<span class="art art-([a-z]+) art-sm"'
@@ -197,7 +198,7 @@ def test_what_a_session_was_is_read_from_its_title(title, kind):
     assert service.work_kind(title) == kind
 
 
-def test_the_diary_is_week_by_week_with_effort_and_progress_drawn(web, clock):
+def test_the_activities_are_week_by_week_with_effort_and_progress_drawn(web, clock):
     token = _start(web)
     _log(web, token, "Past paper", effort="8", progress="5", minutes="120")
     clock.now = MORNING + timedelta(days=8)
@@ -205,19 +206,16 @@ def test_the_diary_is_week_by_week_with_effort_and_progress_drawn(web, clock):
     clock.now = MORNING + timedelta(days=22)
     _log(web, token, "Problem sheet", effort="6", progress="3", minutes="60")
     plan = service.load_subscription(web.root, token)
-    weeks = service.diary_view(web.root, plan, clock.now)["weeks"]
+    view = service.activities_view(web.root, plan, clock.now)
+    weeks = view["weeks"]
     assert [w["name"] for w in weeks] == ["This week", "Week of Mon 5 Oct", "Week of Mon 28 Sep"]
-    assert [w["open"] for w in weeks] == [True, False, False]
+    assert (view["sessions"], view["hours"], view["more"]) == (3, "3.5", 0)
     assert [w["sessions"] for w in weeks] == [1, 1, 1] and [w["best"] for w in weeks] == [3, 2, 5]
     assert [w["biggest"] for w in weeks] == [False, False, True]
     assert weeks[0]["posts"][0]["work"] == "exercises" and weeks[0]["posts"][0]["color"] is not None
-    page = unescape(web.get(f"/p/{token}/progress?more=1").text)  # inside "More detail" (D106)
-    assert page.count('<details class="diary-week') == 3
-    assert page.count('<details class="diary-week" open>') == 1
-    # D167: the two older weeks are rows of one card, not folds on the page's background.
-    earlier = page[page.index('<div class="card diary-earlier">') :]
-    assert "Earlier weeks" in earlier and earlier.count('<details class="diary-week diary-row">') == 2
-    assert "Biggest week" in page
+    page = unescape(web.get(f"/p/{token}/you/activities").text)
+    assert page.count('<section class="act-week">') == 3 and page.count("Biggest week") == 1
+    assert "3 sessions</b> · 3.5\u00a0h" in page
     start = page.rfind("<article", 0, page.index("Past paper"))
     paper = page[start : page.index("</article>", start)]
     assert '<span class="art art-paper"' in paper and '<span class="dot c' in paper
@@ -231,14 +229,14 @@ def test_a_week_with_no_session_counts_its_entries(web):
     plan = service.load_subscription(web.root, token)
     form = {"concept": "Limits", "text": "Getting as close as you like.", "visibility": "me"}
     service.post_explanation(web.root, plan, form, now=MORNING)
-    weeks = service.diary_view(web.root, plan, MORNING)["weeks"]
+    weeks = service.activities_view(web.root, plan, MORNING)["weeks"]
     assert weeks[0]["sessions"] == 0 and len(weeks[0]["posts"]) == 1 and not weeks[0]["biggest"]
-    assert "1 entry" in unescape(web.get(f"/p/{token}/progress?more=1").text)
+    assert "1 entry" in unescape(web.get(f"/p/{token}/you/activities").text)
 
 
 def test_the_climb_starts_with_the_plan(web):
     token = _start(web)
-    page = unescape(web.get(f"/p/{token}/progress").text)
+    page = unescape(web.get(f"/p/{token}/trends").text)
     assert "Your climb" in page and "Next flag: 1 h" in page and 'class="climb-flag"' not in page
     plan = service.load_subscription(web.root, token)
     assert date.fromisoformat(plan.options["start"]) <= MORNING.date()

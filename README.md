@@ -195,11 +195,11 @@ free instance wakes up.
    by a model if the server has a key and the student turns AI on (D12, capped); the Tasks page lists each with its sessions done
    and the next one; tick it off when it is finished and its remaining sessions become
    free time (with an Undo).
-5. **Progress**, a reason to come back (`docs/STRATEGY.md`): the week's sessions done
-   in a ring, a streak of days studied, the weeks since the plan began day by day,
-   milestones, each exam's readiness, and on Mondays last week in a paragraph with
-   one suggestion (sessions skipped at the same time of day, a week much heavier than
-   what was done, an exam close). The streak forgives: days off are neutral, one day a
+5. **You**, your numbers and a reason to come back (`docs/STRATEGY.md`): the week's time,
+   sessions and streak over the weeks before it, the last weeks day by day, each exam's
+   readiness, the level, the records, everything you did, and on Mondays last week in a
+   paragraph with one suggestion (sessions skipped at the same time of day, a week much
+   heavier than what was done, an exam close). The streak forgives: days off are neutral, one day a
    week without a report is forgiven, a late report counts on its day, and a lost
    streak is never announced (DECISIONS.md, D9). **Trends** show the trajectory:
    hours per week against your own 4-week average and weekly limit, sessions kept,
@@ -423,8 +423,8 @@ in a real browser are the owner's.
 
 ```bash
 pip install -e ".[dev,app,web,ai]"
-pytest                                    # 2519 passed, 17 deselected (slow), 1 xfailed, ~450 s
-pytest -m "slow or not slow" --cov=cps    # everything: 2536 passed, 1 xfailed, 94% coverage
+pytest                                    # 2521 passed, 17 deselected (slow), 1 xfailed, ~450 s
+pytest -m "slow or not slow" --cov=cps    # everything: 2538 passed, 1 xfailed, 94% coverage
 ruff check . && ruff format --check . && mypy
 python demo.py                            # the numbers in the documents
 python benchmarks/replanning.py           # the results table above

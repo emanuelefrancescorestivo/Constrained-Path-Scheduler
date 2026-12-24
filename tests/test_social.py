@@ -260,7 +260,7 @@ def test_leaving_the_network_keeps_the_diary(tmp_path, people):
     service.toggle_kudos(tmp_path, ada.token, bobs.id)
     service.leave_network(tmp_path, ada.token)
     assert service.profile_of(tmp_path, ada.token) is None
-    diary = service.diary_view(tmp_path, ada, NOW)["posts"]
+    diary = [p for w in service.activities_view(tmp_path, ada, NOW)["weeks"] for p in w["posts"]]
     assert [p["id"] for p in diary] == [shared.id] and diary[0]["visibility"] == "me"
     assert service.post_view(tmp_path, cleo, shared.id) is None
     on_bobs = service.post_view(tmp_path, bob, bobs.id)

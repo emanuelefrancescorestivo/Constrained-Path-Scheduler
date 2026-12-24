@@ -1031,29 +1031,6 @@ td.d { display: table-cell; padding: 0; }
 .medals { display: inline-flex; }
 .medals svg { width: 15px; height: 15px; margin-right: -3px; }
 .medals svg:last-child { margin-right: 1px; }
-/* The diary week by week (D100). */
-.diary-week + .diary-week { margin-top: 14px; }
-.diary-week > summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; color: var(--text); }
-.diary-week > summary::before { color: var(--accent-ink); }
-.diary-week-name { font-weight: 700; }
-.diary-week-sum { color: var(--muted); font-weight: 500; font-size: 0.9rem; }
-.diary-week > summary .plant { width: 28px; height: 28px; }
-/* D167: the older weeks, one card of rows; each row opens its sessions in place, the
-   chevron at the row's end as in the app's other lists. */
-.diary-earlier { margin-top: 14px; padding-top: 4px; padding-bottom: 4px; }
-.diary-earlier-head { margin: 10px 0 2px; font-size: 0.78rem; font-weight: 650; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
-.diary-week.diary-row { margin: 0; }
-.diary-row + .diary-row { border-top: 0.5px solid var(--line); }
-.diary-row > summary { flex-wrap: nowrap; gap: 12px; margin: 0; padding: 11px 0; min-height: 44px; }
-.diary-row > summary::before { content: none; }
-.diary-row > summary::after { content: "›"; flex: none; color: var(--muted); font-size: 1.2rem; transition: transform 0.15s; }
-.diary-row[open] > summary::after { transform: rotate(90deg); }
-.diary-row > summary .grow { flex: 1; min-width: 0; line-height: 1.35; }
-.diary-row > summary .plant { margin: 0; vertical-align: 0; }
-.diary-row > summary .badge { margin-left: 6px; }
-.diary-row-posts { padding: 0 0 12px; }
-.diary-row-posts > .card { background: var(--fill, transparent); box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .diary-row > summary::after { transition: none; } }
 .post-note { margin: 10px 0 0; white-space: pre-line; }
 .post-simple { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; }
 .post-simple .kicker { margin: 0 0 2px; font-size: 0.75rem; font-weight: 650; color: var(--accent-ink); text-transform: uppercase; letter-spacing: 0.02em; }
@@ -1104,7 +1081,7 @@ td.d { display: table-cell; padding: 0; }
 .seg-links a { white-space: nowrap; padding-left: 6px; padding-right: 6px; }
 .seg-links .count { min-width: 17px; height: 17px; padding: 0 5px; font-size: 0.75rem; vertical-align: 1px; margin-left: 2px; }
 .seg-links a[aria-current="page"] { background: var(--thumb); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 12%), 0 0 0 0.5px rgb(0 0 0 / 4%); }
-/* D280: Progress's four tabs; a long word (Italian's "Mettiti in mostra") scrolls, never spills. */
+/* D317: the dashboard's tabs; a long word scrolls, never spills. */
 .progress-tabs { overflow-x: auto; scrollbar-width: none; }
 .tab-line { margin: -4px 0 14px; }
 .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 8px; margin: 0 0 14px; align-items: center; }
@@ -1121,6 +1098,9 @@ td.d { display: table-cell; padding: 0; }
   border: solid var(--ok); border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 .post .kicker { margin: 0; font-size: 0.82rem; color: var(--muted); font-weight: 500; }
+/* Who sees it after the date, under it where the row is short: beside both, it broke the course's name in two. */
+.post-head .kicker { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 8px; }
+.post-head .kicker > span:first-child { min-width: 0; }
 .post .kicker a { color: var(--text); font-weight: 600; }
 .post-link { color: inherit; }
 .quote p { margin: 0; }
@@ -1269,11 +1249,7 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 
 /* -- You, the fifth section (D97); Spark in the top bar ---------------------------- */
 /* The owner ("too blocky, divide them"): You's links in small groups, two side by side on a laptop. */
-.you-groups { display: grid; gap: 0 16px; }
-.you-group > .card { margin-bottom: 0; }
 /* AUDIT 196 (the owner: "you really have a problem with padding"): each group's title clear of its card. */
-.you-group > h2.section { margin: 26px 4px 10px; }
-@media (min-width: 900px) { .you-groups { grid-template-columns: 1fr 1fr; align-items: start; } }
 .you-list a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none !important; width: 100%; }
 .you-list .grow { min-width: 0; }
 .you-list b { display: block; }
@@ -1301,9 +1277,7 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .art-place { --hue: var(--t-red); }
 .art-spark { --hue: var(--t-amber); }
 .art-science { --hue: var(--t-pink); }
-.art-code { --hue: var(--t-indigo); }
 .art-garden { --hue: var(--t-green); }
-.art-settings { --hue: var(--t-grey); }
 .art-calendar { --hue: var(--t-red); }
 .art-feedback { --hue: var(--t-teal); }
 .art-connections { --hue: var(--t-indigo); }  /* D175 */
@@ -1311,9 +1285,6 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .art-brain { --hue: var(--t-pink); }
 .art-trophy { --hue: var(--t-amber); }
 .art-rewards { --hue: var(--t-pink); }
-.art-methods { --hue: var(--t-teal); }  /* D225 */
-.art-sky { --hue: var(--t-indigo); }  /* D226 */
-.art-dashboard { --hue: var(--t-blue); }  /* D317 */
 .art-repeat { --hue: var(--t-green); }
 .art-hourglass { --hue: var(--t-teal); }
 .art-moon { --hue: var(--t-indigo); }
@@ -1532,7 +1503,12 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .yaxis { display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; color: var(--muted); text-align: right; min-width: 2.2rem; font-variant-numeric: tabular-nums; }
 .yaxis span { line-height: 1; }
 .xaxis { display: flex; margin: 6px 0 0 calc(2.2rem + 8px); font-size: 0.75rem; color: var(--muted); }
-.xaxis span { flex: 1 1 0; text-align: center; white-space: nowrap; min-width: 0; overflow: visible; }
+/* A date wider than its week's column is centred under it, not begun at its side; the last of many ends where
+   the chart does, or on a phone it ran over the card's edge ("14 déc."). */
+.xaxis span { flex: 1 1 0; display: flex; justify-content: center; white-space: nowrap; min-width: 0; overflow: visible; }
+.you-week .xaxis span:nth-child(n + 9):last-child { justify-content: flex-end; }
+.you-week .xaxis .spare { visibility: hidden; }
+@media (max-width: 699px) { .xaxis span:nth-child(n + 9):last-child { justify-content: flex-end; } .xaxis .spare { visibility: hidden; } }
 .chart .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .chart .bar, .chart-mini .bar { fill: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
 .chart .now .bar { fill: var(--accent); }
@@ -1982,6 +1958,9 @@ a.nudge-card b::after { content: " ›"; color: var(--accent-ink); }
 .signin [data-passkey-status] { margin: 8px 0; }
 /* A heading reached by its anchor (#account, #semester) clears the translucent bar */
 h2[id] { scroll-margin-top: 72px; }
+/* A link to a point of a page lands under the bar at the top, not behind it, where its head could not be
+   read (AUDIT 264; benchmarks/spaces.mjs looks at every one). A class's own rule wins. */
+:where(.has-tabs [id]) { scroll-margin-top: calc(var(--topbar) + 12px); }
 .recover-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .recover-row .btn { flex: 1 0 auto; }
 .recover-row input {
@@ -4373,9 +4352,6 @@ main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr
 .av-swatch-bg { background: var(--av-bg); }
 .av-save { margin: 4px 0 0; }
 .av-save .btn { width: 100%; }
-.you-me { display: flex; align-items: center; gap: 14px; padding: 12px 16px; margin-bottom: 8px; color: inherit; text-decoration: none; }
-.you-me .av-face { width: 56px; height: 56px; flex: none; }
-.you-me small { display: block; color: var(--muted); }
 /* How it works, the garden (D116, D117, D119): a topic is a plant in water. garden.js
    draws each scene in WebGL (a glowing rosette when light, a plant of light when dark) on
    a canvas over a flat drawing of the rosette in its bowl, and shows the canvas (`.gd-3d`)
@@ -7813,11 +7789,10 @@ body.is-immersive main.site { padding-top: 0; }
 .sky-systems small { display: block; color: var(--muted); }
 /* AUDIT 199: the row's arrow had no size, so it grew to fill the row and squeezed the name. */
 .sky-systems li a > svg:last-child { flex: none; width: 20px; height: 20px; color: var(--muted); }
-/* D280: Progress's tabs over the map, in the night's colours, under the head's row. */
-.map-head { flex-wrap: wrap; }
-.map-head .progress-tabs { flex-basis: 100%; max-width: 560px; margin: 2px 0 0; background: color-mix(in srgb, var(--sky-ink) 10%, var(--sky-night)); }
-.map-head .progress-tabs a { color: var(--sky-ink); }
-.map-head .progress-tabs a[aria-current="page"] { background: color-mix(in srgb, var(--sky-ink) 22%, var(--sky-night)); box-shadow: none; }
+/* The name of the map between the way back and Decorate, and on a phone the hint on a line of its own: beside
+   the buttons it stood in six short lines, and in French the last of them was half off the screen (AUDIT 265). */
+@media (max-width: 699px) { .map-foot { flex-wrap: wrap; } .map-foot > .map-hint { flex: 1 0 100%; } }
+.map-head > .grow { flex: 1; min-width: 0; }
 .system-stage { grid-template-rows: auto minmax(0, 1fr); height: auto; min-height: 100dvh; }
 .system-body { display: grid; min-height: 0; }
 .system-view { position: relative; }
@@ -8158,7 +8133,6 @@ details.card:not([open]) > summary, .card > details:last-child:not([open]) > sum
 /* AUDIT 192: a heading inside a card (Settings' Language, Appearance) clear of the row under it; its
    "g" touched the pills. */
 .card > h2.section { margin-bottom: 10px; }
-.you-me > .grow { flex: 1; }
 /* The calendar's list: a class's "Can't go?" and "Is it a test?" on one line, the one opened below
    them; the weeks' bar on one line, "Earlier" and "Later" either side of its range. */
 .lecture-form { display: flex; flex-wrap: wrap; column-gap: 16px; align-items: baseline; }
@@ -9020,7 +8994,7 @@ main.site.ns { max-width: 64rem; }
    the whole line, not at all. */
 @media (min-width: 600px) { :root { --dipper-at: left 64%; } }
 @media (max-width: 359.98px) { :root { --dipper-at: left -120px; } }
-:root:has(.review-bar, .steps) { --dipper-at: left -120px; } /* a review's row and a first run's steps are up there (AUDIT 257) */
+:root:has(.review-bar, .steps, .you-head) { --dipper-at: left -120px; } /* a review's row, a first run's steps (AUDIT 257) and You's buttons are up there */
 /* D300: the Star look in one tap, above the themes. */
 .look-preset { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
 .look-preset .swatch { flex: none; width: 44px; height: 34px; }
@@ -9396,7 +9370,7 @@ label.check.check-long, .row + .pills { margin-top: 10px; }
 summary.adds::before { content: none; }
 /* The arrow at a row's end: on a touch screen the band a finger needs (D106) is this same ::after, and took
    the arrow to the row's upper left corner, over its mark. The rows are 44 px high by themselves. */
-:is(.diary-row, .week-fold, .plan-notes) > summary::after { position: static; }
+:is(.week-fold, .plan-notes) > summary::after { position: static; }
 /* The semester: the courses' names stay while the weeks pass; the page opens on this week, which hid them. */
 .sem-grid tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 @media (max-width: 700px) {
@@ -9594,3 +9568,82 @@ body[data-sky] .live-sheet[popover] { background: color-mix(in srgb, var(--bg) 9
 }
 @media (prefers-reduced-motion: reduce) { :is(.start-scene, .live-scene) canvas.is-drawn { transition: none; } }
 :root[data-motion="reduce"] :is(.start-scene, .live-scene) canvas.is-drawn { transition: none; }
+
+/* -- D332: You, as Strava's: who, two ways out, two tabs, then the numbers ------------------------------------- */
+.you-head { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; }
+.you-face { flex: none; display: block; border-radius: 50%; }
+.you-face .av-face { display: block; width: 60px; height: 60px; }
+.you-head > .grow { flex: 1; min-width: 0; }
+.you-head h1 { margin: 0; font-size: 1.5rem; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.you-head h1 a { color: inherit; text-decoration: none; }
+.you-head p { margin: 1px 0 0; color: var(--muted); font-size: 0.95rem; }
+.you-do { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
+.you-do svg { width: 20px; height: 20px; }
+.you-cols { display: grid; gap: 12px; }
+.you-cols > *, .you-cols > .card + .card { margin: 0; min-width: 0; }
+@media (min-width: 900px) { .you-cols { grid-template-columns: 1fr 1fr; align-items: start; gap: 14px; } }
+.you-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.you-cap h2 { margin: 0; font-size: 1.1rem; }
+.you-cap :is(a, span) { flex: none; font-size: 0.9rem; }
+.you-cap span { flex-shrink: 1; min-width: 0; color: var(--muted); text-align: right; } /* "lo preparado que está cada uno" */
+.you-cap a { font-weight: 600; text-decoration: none; }
+.you-three { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 14px; }
+.you-three dt { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.you-three dd { margin: 0; font-size: 1.6rem; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; white-space: nowrap; }
+.you-three small { color: var(--muted); font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+.you-line { margin: 12px 0 0; color: var(--muted); font-size: 0.9rem; }
+.you-line a { font-weight: 600; text-decoration: none; white-space: nowrap; }
+/* The last five weeks as a calendar's page: tinted when something was studied, full when a good part of it was. */
+.you-month { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0 5px; margin: -4px 0 0; text-align: center; }
+.you-month th { padding: 0; color: var(--muted); font-size: 0.8rem; font-weight: 500; }
+.you-month abbr { text-decoration: none; }
+.you-month td { padding: 0; }
+.yd { display: inline-grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: var(--muted); font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.yd-future { font-weight: 400; }
+.yd-studied { background: var(--accent); color: var(--on-accent); }
+.yd-studied.l1 { background: var(--accent-soft); color: var(--accent-ink); }
+.yd-studied.l3 { box-shadow: 0 0 0 3px var(--accent-soft); }
+.yd-forgiven, .yd-repaired { border: 1.5px dashed var(--line-strong); }
+.yd-repaired { border-color: var(--accent); }
+.yd-paused { background: repeating-linear-gradient(135deg, var(--fill-3) 0 3px, transparent 3px 6px); }
+.yd.is-today { outline: 2px solid var(--accent); outline-offset: 1px; }
+.you-days .pause-row { margin: 8px 0 -6px; }
+.you-exams .list li:last-child { border-bottom: 0; padding-bottom: 4px; }
+.you-side { display: grid; gap: 12px; align-content: start; }
+.you-side > * { margin: 0; }
+.you-tiles { display: grid; grid-template-columns: repeat(4, minmax(min-content, 1fr)); gap: 8px; } /* "Récompenses" */
+.you-tiles a { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 12px 6px 10px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); font-size: 0.8rem; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
+.you-tiles svg { width: 22px; height: 22px; }
+@media (max-width: 400px) { .you-tiles { gap: 6px; } .you-tiles a { padding-inline: 5px; font-size: 0.75rem; letter-spacing: -0.01em; } }
+@media (max-width: 340px) { .you-tiles { grid-template-columns: 1fr 1fr; } }
+/* A long button on a narrow screen, or a larger size of text (D329), on two lines: on one it went past its card. */
+@media (max-width: 340px) {
+  .btn { max-width: 100%; white-space: normal; }
+  .seg-links a { padding-inline: 2px; font-size: 0.78rem; }
+  .seg-links .count { min-width: 15px; padding: 0 4px; margin-left: 0; }
+  .gd-score-table { padding-inline: 8px; }
+  .gd-score-table thead :is(th, td) { white-space: normal; }
+  body[data-sky] .garden .g-sprout { display: none; } /* a long title ran into it */
+}
+.you-tiles i { position: absolute; top: 5px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 0.75rem; font-style: normal; line-height: 18px; }
+.you-foot { display: grid; gap: 18px; margin-top: 18px; }
+.you-foot > div { display: flex; align-items: flex-start; gap: 12px; }
+.you-foot .grow { flex: 1; min-width: 0; }
+.you-foot h2 { margin: 6px 0 0; font-size: 1rem; }
+.you-ways { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 0; }
+.you-ways a, .act-filter a { flex: none; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 6px 14px; border-radius: 999px; background: var(--fill-3); color: var(--text); font-size: 0.9rem; font-weight: 600; text-decoration: none; }
+@media (min-width: 900px) { .you-foot { grid-template-columns: 1fr 1fr; } }
+
+/* Its other tab: what was done, week by week, one course or all. */
+.act-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.act-top p { margin: 0; color: var(--muted); }
+.act-top .btn { flex: none; }
+.act-top b { color: var(--text); }
+.act-filter { display: flex; gap: 8px; overflow-x: auto; margin: 0 -10px 4px; padding: 0 10px; scrollbar-width: none; }
+.act-filter::-webkit-scrollbar { display: none; }
+.act-filter [aria-current] { background: var(--accent-soft); color: var(--accent-ink); }
+.act-head { display: flex; align-items: center; gap: 10px; margin: 18px 4px 8px; }
+.act-head > .grow { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.act-head h2 { margin: 0; font-size: 1.1rem; }
+.act-head > .grow > span:not(.badge) { color: var(--muted); font-size: 0.9rem; }
+@media (min-width: 900px) { .act-top, .act-filter, .act-week, .act-week + .feed-more { max-width: 720px; } }

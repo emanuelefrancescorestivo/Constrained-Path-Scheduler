@@ -67,7 +67,7 @@ the same commit.
 - Today's feed (D278): four activities; a session shown to followers only, when the student said so; a session ended
   whose page was never saved stays an activity without effort, progress or the words of its aim (D318). Badges and the day's cards are
   activities since D282, under the same choice: a badge once, when it is announced (one earned while the student
-  does not open Today, Progress or a review waits for that page), at most three at once; the day's cards after ten
+  does not open Today, You or a review waits for that page), at most three at once; the day's cards after ten
   answers or once none is left, so a short review left half done is not shown.
 - A class's deck (D276): only for a course linked to Moodle; a card's later changes reach the class when shared
   again; the copies a classmate has stay theirs when it is taken out. Three flags hide a card, whoever they are.
@@ -78,7 +78,7 @@ the same commit.
 - Formulas on a phone (AUDIT 188): a formula set apart is made smaller to fit down to two thirds of its size, then
   scrolls; a formula within a line cannot break and can still run past a narrow card. On a touch screen the panes
   are solid, not frosted; that this ends the blank panes seen on an iPhone is not verified here.
-- An achievement announced (D267): only on Today, Progress and the cards' review, one at a time; the sound and the
+- An achievement announced (D267): only on Today, You and the cards' review, one at a time; the sound and the
   buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
 - Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
 - A profile's achievements (D269): seen by its owner and their accepted followers only.
@@ -220,7 +220,7 @@ the same commit.
 - Unannounced moments (D130): a month and three answers are choices; the month is the memory
   model's estimate with average weights. A week with every topic above 90 % was rejected:
   on a plan followed exactly, some topic is always below it. Checked in Chromium only.
-- The semester recap (D131) counts what was reported or logged, as Progress does; its memory
+- The semester recap (D131) counts what was reported or logged, as You does (D332); its memory
   figures are the model's estimate. The share sheet was not tried (headless Chromium has
   none); the copy button was. Checked in Chromium only.
 - Repair and pause (D126): the two days and the 25 minutes are choices, not measured; a pause
@@ -299,7 +299,7 @@ the same commit.
   three down, three days, three diary sessions a day and Today's three days are choices, not measured.
   A league is among friends who follow each other back, on until left; the privacy page's line was approved by the
   owner on 2026-12-11 (C2). Points are what students report: two friends can report sessions never
-  studied. A friend's level counts their badges as their Progress last computed them. Whether a league
+  studied. A friend's level counts their badges as their You last computed them. Whether a league
   brings more sessions or more anxious ones is for the pilot. Checked in Chromium only, at 1440 × 900
   and phone size, light and dark, in English, French and Italian.
 - The front page's scenes (D203): their people, days and courses are made up; the marks are a study's average over
@@ -563,6 +563,9 @@ the same commit.
 - The to-do page (D195) reads each line by rules (D12): "6 h" is work, "6h" alone a time, as "18h" is in
   French; editing a line does not rename its task; 200 lines are a choice. Its table is the owner's pick of
   three mock-ups. Checked in Chromium only, at 1280 px and phone size, light and dark.
+- You on the student's numbers (D332): twelve weeks of hours, five of days and a dozen activities at a time are
+  choices; a day's shade is how many sessions it had, one, two, or three and more, not how long; the usage page counts
+  You and Activities under "Progress", more than the old page alone. Checked in Chromium and WebKitGTK, not on an iPhone.
 - The bar with Focus and the to-do on Today (D331): five lines of news, five to-dos and seven days are choices;
   Community's number leaves out what the people one follows posted, and counts from when Community was last
   opened on any device. Without its script the ring says a session runs, not how long is left. Checked in Chromium
@@ -633,7 +636,7 @@ the same commit.
   only, at phone size.
 - Edit Today (D155): five widgets to start (six since D177, Community second; four since D280; three since D331: the next
   step, the feed, the day, with the to-do always there), the owner's choice from a mock-up that did not list This
-  week or Flashcards; both start off, so the streak's strip is on Progress until turned on. Checked in
+  week or Flashcards; both start off, so the streak's days are on You until turned on. Checked in
   Chromium only, at phone size and 1280px.
 - Today as home (D140): its widgets and their order are choices, longer than D97 left Today; the
   classmates' window shows two posts; "Yours" is the hours awake less the timetable and the plan,

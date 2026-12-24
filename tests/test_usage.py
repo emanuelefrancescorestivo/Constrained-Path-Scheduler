@@ -137,7 +137,7 @@ def test_a_yes_counts_each_part_by_name_and_day(web, clock):
 def test_the_student_sees_their_own_counts_and_what_they_never_opened(web):
     token = _start(web)
     web.post(f"/p/{token}/usage", data={"yes": "1"})
-    web.get(f"/p/{token}/progress")
+    web.get(f"/p/{token}/you")
     page = web.get(f"/p/{token}/usage").text
     assert "Progress" in page and "1 day" in page and "1 time" in page
     assert "Not opened since then" in page and "Flashcards" in page

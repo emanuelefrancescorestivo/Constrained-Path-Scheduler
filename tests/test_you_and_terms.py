@@ -1,18 +1,17 @@
 """
-You in small groups (DECISIONS.md D265) and the terms brought up to date (D266). The owner: "too blocky,
-divide them"; "repetita.eu/terms … need to update this".
+You (DECISIONS.md D265, D332) and the terms brought up to date (D266). The owner: "it should be like strava";
+"repetita.eu/terms … need to update this".
 
-What must hold: You shows five small groups in their order (D280: Progress, Flashcards with the games, Focus
-first), the tour's three steps still on their groups; Progress's four tabs, each lit on its own page and the
-sidebar's Progress lit on all four; the terms are dated 16 December 2026 and say how Moodle is read and what
-AI makes for a class; the privacy page says that what is made from a course's files is given to classmates
-without a name, and that nothing of a student's is sent for what they are given.
+What must hold: You opens on the student's numbers (D332), its two tabs lit each on its own page, Settings and
+sharing beside the name, and the pages reached from it lead back; the terms are dated 16 December 2026 and
+say how Moodle is read and what AI makes for a class; the privacy page says that what is made from a course's
+files is given to classmates without a name, and that nothing of a student's is sent for what they are given.
 """
 
 from __future__ import annotations
 
 import re
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from html import unescape
 from pathlib import Path
 
@@ -33,53 +32,95 @@ def _web(tmp_path) -> TestClient:
     return TestClient(create_app(config))
 
 
-def test_you_shows_five_small_groups_the_games_in_flashcards(tmp_path):
-    """D280 (the owner's cleanup B2, B3): Progress holds the map, the rewards and Show off as
-    tabs, and the games live in Flashcards, so You's first group is Progress, Flashcards, Focus."""
-    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
-    service.save_subscription(tmp_path, sub)
-    with _web(tmp_path) as web:
-        page = unescape(web.get(f"/p/{sub.token}/you").text)
-    groups = re.findall(r'<section class="you-group">\s*<h2 class="section">([^<]+)</h2>', page)
-    assert groups == [
-        "Your study",
-        "Organise",
-        "Learning to learn",
-        "Behind the app",
-        "Your plan",
-    ]
-    lists = re.findall(r'<ul class="card list you-list"[^>]*>(.*?)</ul>', page, re.S)
-    assert [len(re.findall(r"<li>", items)) for items in lists] == [3, 2, 3, 2, 4]
-    first = re.findall(r'href="/p/[^/]+/(\w+)"', lists[0])
-    assert first == ["progress", "cards", "focus"]
-    assert f'href="/p/{sub.token}/play"' not in page and f'href="/p/{sub.token}/sky"' not in page
-    for step in ("you-study", "you-learn", "you-plan"):
-        assert page.count(f'data-tour="{step}"') == 1
-
-
-def test_progress_is_one_place_with_four_tabs(tmp_path):
-    """D280 (the owner's cleanup B2): Progress, the map, the rewards and Show off are one place; each
-    tab keeps its address, is lit where it is, and the sidebar's one row stands for all four."""
+def test_you_opens_on_the_students_numbers_with_two_tabs(tmp_path):
+    """D332 (the owner: "instead of having progress as a sub page it should be like strava with immediately
+    your activities stats progress"): who they are, sharing and Settings beside it, Progress and Activities
+    as tabs with an address each, then the week, the days, the exams, the level and the ways on."""
     sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
     service.save_subscription(tmp_path, sub)
     base = f"/p/{sub.token}"
-    tabs = {"progress": "Overview", "sky": "Map", "rewards": "Rewards", "show": "Show off"}
     with _web(tmp_path) as web:
-        for path, word in tabs.items():
+        pages = {path: unescape(web.get(base + path).text) for path in ("/you", "/you/activities")}
+        for path, page in pages.items():
+            strip = re.search(
+                r'<nav class="segmented seg-links you-tabs"[^>]*>(.*?)</nav>', page, re.S
+            ).group(1)
+            links = re.findall(r'<a href="([^"]+)"( aria-current="page")?>([^<]+)</a>', strip)
+            assert [(href, word) for href, _on, word in links] == [
+                (f"{base}/you", "Progress"),
+                (f"{base}/you/activities", "Activities"),
+            ]
+            assert [href for href, on, _word in links if on] == [base + path]
+            head = page[page.index('<div class="you-head">') : page.index("you-tabs")]
+            assert re.findall(r'class="you-do" href="([^"]+)"', head) == [f"{base}/show", f"{base}/settings"]
+            assert f'href="{base}/profile"' in head and f'href="{base}/avatar"' in head
+        you = pages["/you"]
+        order = ["you-week", "you-days", "you-exams", "crest-card", "you-tiles", "you-foot"]
+        places = [you.index(f'"{name}"') if f'"{name}"' in you else you.index(name) for name in order]
+        assert places == sorted(places)
+        for step in ("you-week", "you-tabs", "you-settings"):  # Spark's tour of it
+            assert you.count(f'data-tour="{step}"') == 1
+        # The map, the rewards and Show off have the way back to it, and a title of their own.
+        for path, title in (("rewards", "Rewards"), ("show", "Show off"), ("trends", "Trends")):
             page = unescape(web.get(f"{base}/{path}").text)
-            strip = re.search(r'<nav class="segmented seg-links progress-tabs"[^>]*>(.*?)</nav>', page, re.S)
-            assert strip, path
-            links = re.findall(r'<a href="([^"]+)"( aria-current="page")?>([^<]+)</a>', strip.group(1))
-            expected = [(f"{base}/{p}", w) for p, w in tabs.items()]
-            assert [(href, name) for href, _on, name in links] == expected
-            assert [name for _href, on, name in links if on] == [word], path
-            side = re.search(r'<aside class="sidebar".*?</aside>', page, re.S).group(0)
-            assert f'<a href="{base}/progress" aria-current="page">' in side, path
-            assert f'href="{base}/sky"' not in side and f'href="{base}/rewards"' not in side
+            assert f'<p class="back"><a href="{base}/you">You</a></p>' in page, path
+            assert f"<h1>{title}</h1>" in page, path
         # The games live in Flashcards: no row of their own in the sidebar, lit as Flashcards there.
         play = web.get(f"{base}/play").text
         side = re.search(r'<aside class="sidebar".*?</aside>', play, re.S).group(0)
         assert f'href="{base}/play"' not in side and f'<a href="{base}/cards" aria-current="page">' in side
+
+
+def test_the_activities_are_all_there_a_dozen_at_a_time_and_by_course(tmp_path):
+    """D332: the diary as Strava's Activities. A week's sum is the week's, however many of its posts are
+    shown; "Show more" adds a dozen and lands on the first; a course is chosen among those with one."""
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    for n in range(15):
+        course = "Algebra 3" if n % 5 else "Physics"
+        form = {"course": course, "title": f"Sheet {n}", "effort": "5", "progress": "3", "minutes": "60"}
+        service.log_session(tmp_path, sub, form, now=NOW + timedelta(minutes=n))
+    now = NOW + timedelta(hours=1)
+    view = service.activities_view(tmp_path, sub, now)
+    (week,) = view["weeks"]
+    assert (week["sessions"], week["hours"], len(week["posts"])) == (15, "15", 12)
+    assert (view["sessions"], view["hours"], view["more"]) == (15, "15", 24)
+    assert [c["name"] for c in view["courses"]] == ["Algebra 3", "Physics"]
+    everything = service.activities_view(tmp_path, sub, now, shown=24)
+    assert everything["more"] == 0 and everything["weeks"][0]["posts"][12]["id"] == view["next"]
+    physics = service.activities_view(tmp_path, sub, now, course="  physics ")
+    assert (physics["course"], physics["sessions"], physics["more"]) == ("Physics", 3, 0)
+    assert service.activities_view(tmp_path, sub, now, course="Chemistry")["sessions"] == 15  # none such: all
+    base = f"/p/{sub.token}/you/activities"
+    with _web(tmp_path) as web:
+        web.get(base)  # the first visit has Spark's tour, and is not to be kept
+        answer = web.get(base)
+        page = unescape(answer.text)
+        assert page.count('<article class="card post"') == 12
+        assert f'href="{base}?n=24#post-{view["next"]}"' in page and "15 sessions</b> · 15\u00a0h" in page
+        assert f'href="{base}?course=Physics"' in page
+        assert answer.headers.get("x-page")  # a phone shows it at once (D325)
+        more = web.get(f"{base}?n=24")
+        assert more.text.count('<article class="card post"') == 15 and "x-page" not in more.headers
+        one = unescape(web.get(f"{base}?course=Physics").text)
+        assert one.count('<article class="card post"') == 3
+        assert f'href="{base}?course=Physics" aria-current="true"' in one
+        assert web.get(f"{base}?n=0").status_code == 200
+
+
+def test_a_year_of_sessions_is_counted_whole(tmp_path):
+    """AUDIT 266: posts were read two hundred at a time, so the oldest sessions of who logs most went out of
+    the hours studied, of the streak and of the records."""
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    for n in range(203):
+        form = {"course": "Algebra 3", "title": "Sheet", "effort": "5", "progress": "3", "minutes": "60"}
+        service.log_session(tmp_path, sub, form, now=NOW - timedelta(hours=9 * n))
+    view = service.activities_view(tmp_path, sub, NOW)
+    assert (view["sessions"], view["hours"]) == (203, "203")
+    assert len(service.logged_sessions(tmp_path, sub)) == 203
+    climb = service.climb_view(service.trends_view(tmp_path, sub, NOW, "all"))
+    assert climb["total"] == 203
 
 
 def test_the_terms_and_the_privacy_page_say_what_the_app_does_today(tmp_path):

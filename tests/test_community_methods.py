@@ -176,8 +176,7 @@ def test_the_methods_page_lists_the_most_helpful_first_and_the_diary_leaves_them
     view = service.methods_view(tmp_path, bea, START + timedelta(hours=1))
     assert [c["id"] for c in view["shared"]] == [first.id, third.id, second.id]  # helpful, then newest
     assert view["yours"] == 0 and service.methods_view(tmp_path, ada, START)["yours"] == 3
-    diary = service.diary_view(tmp_path, ada, START + timedelta(hours=1))
-    assert diary["posts"] == []
+    assert service.activities_view(tmp_path, ada, START + timedelta(hours=1))["weeks"] == []
 
 
 @pytest.mark.parametrize("lang", ["en", "fr", "it", "es"])

@@ -265,18 +265,18 @@ def test_today_offers_the_repair_and_progress_holds_the_pause(web):
     )
     assert started.status_code == 303
     assert service.load_subscription(web.root, token).options["focus"]["repair"] == missed.isoformat()
-    # Progress: the pause form; a week's pause, then the day grid and the strip say so.
-    progress = unescape(web.get(f"/p/{token}/progress").text)
+    # You: the pause form; a week's pause, then the day grid and the strip say so.
+    progress = unescape(web.get(f"/p/{token}/you").text)
     assert "Pause the streak" in progress and 'name="until" value="week"' in progress
     paused = web.post(f"/p/{token}/pause", data={"until": "week"}, follow_redirects=False)
-    assert paused.status_code == 303 and paused.headers["location"].endswith("/progress?saved=pause")
-    progress = unescape(web.get(f"/p/{token}/progress").text)
+    assert paused.status_code == 303 and paused.headers["location"].endswith("/you?saved=pause")
+    progress = unescape(web.get(f"/p/{token}/you").text)
     assert "Paused until" in progress
     assert "Resume" in progress
-    assert 'class="d d-paused' in unescape(web.get(f"/p/{token}/progress?more=1").text)  # the day grid
+    assert 'class="d d-paused' in unescape(web.get(f"/p/{token}/you?more=1").text)  # the day grid
     assert "Paused until" in unescape(web.get(f"/p/{token}/panel").text)  # the strip on Today
     bad = web.post(f"/p/{token}/pause", data={"until": "someday"})
     assert bad.status_code == 400
     resumed = web.post(f"/p/{token}/pause", data={"end": "1"}, follow_redirects=False)
     assert resumed.status_code == 303
-    assert "Pause the streak" in unescape(web.get(f"/p/{token}/progress").text)
+    assert "Pause the streak" in unescape(web.get(f"/p/{token}/you").text)

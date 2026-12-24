@@ -182,16 +182,16 @@ def test_the_version_follows_the_files(tmp_path):
     assert asset_version(tmp_path) != first
 
 
-def test_progress_sends_its_fold_only_when_opened(tmp_path):
+def test_you_sends_its_fold_only_when_opened(tmp_path):
     with _web(tmp_path, Clock(MORNING)) as web:
         token = _start(web)
-        closed = web.get(f"/p/{token}/progress").text
-        link = f'id="more" href="/p/{token}/progress?more=1#more">'
+        closed = web.get(f"/p/{token}/you").text
+        link = f'id="more" href="/p/{token}/you?more=1#more">'
         assert '<a class="more more-closed section progress-more" ' + link in closed
-        assert '<details class="more' not in closed and "Your diary</h2>" not in closed
-        opened = web.get(f"/p/{token}/progress?more=1").text
+        assert '<details class="more' not in closed and "Badges</h2>" not in closed
+        opened = web.get(f"/p/{token}/you?more=1").text
         assert '<details class="more section progress-more" id="more" open>' in opened
-        assert "Your diary</h2>" in unescape(opened)
+        assert "Badges</h2>" in unescape(opened)
 
 
 def test_community_shows_ten_posts_then_more(tmp_path):
@@ -234,8 +234,9 @@ def test_community_shows_ten_posts_then_more(tmp_path):
     [
         "",
         "/week",
-        "/progress",
-        "/progress?more=1",
+        "/you",
+        "/you?more=1",
+        "/you/activities",
         "/log",
         "/explain",
         "/notes/new",

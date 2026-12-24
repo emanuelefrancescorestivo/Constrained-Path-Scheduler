@@ -102,15 +102,15 @@ def main() -> int:
                 print(
                     f"  {len(body) / 1024:6.1f} KB  {len(gzip.compress(body, 6)) / 1024:6.1f} KB gzip  {name}"
                 )
-            progress = web.get(f"/p/{alex}/progress")
-            again = files_of(web, progress.text, f"http://testserver/p/{alex}/progress")
+            you = web.get(f"/p/{alex}/you")
+            again = files_of(web, you.text, f"http://testserver/p/{alex}/you")
             kept = [path for path in again if path in files]
             asked = [
                 path for path in kept if "immutable" not in web.get(path).headers.get("cache-control", "")
             ]
             print(
-                f"Progress next: {len(again)} files, {len(kept)} already kept, "
-                f"{len(asked)} of them asked about again ({len(progress.content) / 1024:.0f} KB of page)"
+                f"You next: {len(again)} files, {len(kept)} already kept, "
+                f"{len(asked)} of them asked about again ({len(you.content) / 1024:.0f} KB of page)"
             )
             times = {name: time_of(web, f"/p/{alex}{place}") for name, place in OPENED.items()}
             told = ", ".join(f"{name} {ms:.0f}" for name, ms in times.items())

@@ -17,10 +17,8 @@
    under the first screen. #}
 {% set RANK_METAL = {"bronze": "bronze", "silver": "silver", "gold": "gold", "ice": "ice", "mastery": "aurora"} %}
 {% if not universe %}
-<div class="page-title">
-  <h1>{{ _("Progress") }}</h1>
-</div>
-{% set pnav = "map" %}{% include "_progress_nav.html" %}
+<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+<div class="page-title"><h1>{{ _("Your map") }}</h1></div>
 <p class="card hint">{{ _("Your map starts with the first week of lectures: each week becomes a star when you answer a self-test on it.") }}</p>
 {% else %}
 <section class="map-stage{% if decorate %} is-decorating{% endif %}" aria-labelledby="map-title">
@@ -33,13 +31,12 @@
     </div>
     <a class="map-chip is-on" href="/p/{{ token }}/sky">{{ _("Done") }}</a>
     {% else %}
-    {# D280: the map is one of Progress's tabs; the tabs under this row are the way out. #}
+    <a class="map-btn" href="/p/{{ token }}/you" aria-label="{{ _('You') }}">{{ lucide("chevron-left") }}</a>
     <div class="grow">
       <h1 id="map-title">{{ _("Your map") }}</h1>
       <p>{% if week %}{{ _n("{n} star tested this week", "{n} stars tested this week", universe.new) }}{% else %}{{ _("{lit} stars lit of {total}", lit=universe.lit, total=universe.total) }}{% endif %}</p>
     </div>
     <a class="map-chip" href="/p/{{ token }}/sky?decorate=1">{{ lucide("sparkles") }}{{ _("Decorate") }}</a>
-    {% set pnav = "map" %}{% include "_progress_nav.html" %}
     {% endif %}
   </header>
   <svg id="galaxy" class="map-svg{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}"{% if decorate %} data-place="decor-form"{% endif %} role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=universe.lit, total=universe.total) }}">

@@ -318,7 +318,7 @@ def test_the_plain_page_is_first_and_the_technical_pages_are_technical(web, toke
     science and the code for the curious, without the conversations of D114."""
     you = web.get(f"/p/{token}/you").text
     garden, science, how = (you.index(f'href="/p/{token}/{p}"') for p in ("garden", "science", "how"))
-    assert garden < science < how and 'class="art art-garden"' in you
+    assert garden < science < how
     assert '/garden?lang=en">How it works</a>' in web.get("/science").text  # the footer
     for path in ("/how", "/science"):
         text = web.get(path).text

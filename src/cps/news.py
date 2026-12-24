@@ -352,7 +352,8 @@ ENTRIES: tuple[Entry, ...] = (
         date(2026, 12, 24),
         "Focus and your to-do, a tap away",
         "Focus is in the middle of the bar, on every page, and your to-do is always on Today: write a line, "
-        "tick another. Community counts what is new for you, and your courses are the book at the top.",
+        "tick another. You opens on your numbers, with all you did beside them. Community counts what is new "
+        "for you, and your courses are the book at the top.",
         "",
         "Open Today",
     ),

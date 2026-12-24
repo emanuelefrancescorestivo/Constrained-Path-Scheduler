@@ -184,9 +184,9 @@ def test_a_device_keeps_no_copy_of_it():
 def test_the_owner_s_words_are_in_every_language():
     from cps.locales import es, fr, it
 
-    for words in ("Dashboard", "For you alone", "Confirm your e-mail address to open it", "Usage"):
+    for words in ("Dashboard", "Confirm your e-mail address to open it", "Usage"):
         assert all(words in book.MESSAGES for book in (it, fr, es)), words
     with service.use("it"):
-        assert service.translate("For you alone") == "Solo per te"
+        assert service.translate("Usage") == "Uso"
     # AUDIT 235: the students of a course are not its lectures.
     assert it.MESSAGES["Class groups"] == "Classi" and fr.MESSAGES["Class groups"] == "Classes"

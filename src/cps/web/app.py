@@ -110,8 +110,8 @@ def asset_version(folder: Path) -> str:
 KEPT_PAGES = frozenset(
     f"{name}.html"
     for name in (
-        *("plan", "courses", "community", "you"),
-        *("course", "cards", "play", "progress", "trends", "show", "garden", "recap", "sky", "focus", "log"),
+        *("plan", "courses", "community", "you", "activities"),
+        *("course", "cards", "play", "trends", "show", "garden", "recap", "sky", "focus", "log"),
         *("tasks", "todo", "tests", "tips", "methods", "method", "profile", "people", "groups", "settings"),
     )
 )
@@ -276,6 +276,15 @@ def _sun_colours(positions: list[float]) -> list[dict]:
             }
         )
     return out
+
+
+# A number and the unit after it: "(1 h)" went to the next line after its 1 on a phone (D332).
+UNIT = re.compile(r"(?<=\d) (?=(?:h|min)\b)")
+
+
+def _tie(text: str) -> str:
+    """The same words with each number kept on one line with its unit."""
+    return UNIT.sub("\u00a0", text)
 
 
 def _nice_date(value: str) -> str:
@@ -533,6 +542,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.filters["nice_date"] = _nice_date
     templates.env.filters["translate_day"] = lambda day: service.translate(str(day))  # "Mon" (D173)
     templates.env.filters["hours"] = service.format_number
+    templates.env.filters["tie"] = _tie
     templates.env.globals["_"] = service.translate
     templates.env.globals["_n"] = service.translate_plural
     templates.env.globals["day_word"] = service.day_word
@@ -786,7 +796,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if (
             token
             and "cheer" not in context
-            and (context.get("tab") in ("today", "progress") or name == "cards_review.html")
+            and (context.get("tab") in ("today", "progress") or name in ("you.html", "cards_review.html"))
         ):
             # D267: a badge earned since the last look, announced once by a moment of its own.
             try:
@@ -1903,54 +1913,13 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         return page(request, "_panel.html", token=token, **panel_context(subscription))
 
-    @app.get("/p/{token}/progress", response_class=HTMLResponse)
-    def progress(request: Request, token: str, saved: str = "", more: int = 0) -> HTMLResponse:
-        subscription = load(token)
-        if subscription is None:
-            return missing(request)
-        service.log_visit(store, token, config.clock())
-        now = config.clock()
-        logged = service.logged_sessions(store, subscription)
-        # The whole semester's weeks, for the climb (D100).
-        trend = service.trends_view(store, subscription, now, "all") if subscription.plan else None
-        # D103: "More detail" opens by itself for a link into it and after a diary
-        # change, whose notice and entry are inside. D106: closed, it is a link, and
-        # what it holds is neither made nor sent.
-        opened = bool(more) or saved in DIARY_NOTICES
-        together = service.together_view(store, subscription, now)
-        subscription = settle_league(subscription, now)
-        badges = None
-        if opened:
-            badges = service.crests_view(store, subscription, now, logged=logged, together=together)
-            # The badges' points, kept for the level friends see in the league (D189).
-            if not service.crest_kept(subscription, badges):
-                subscription = noted(subscription, lambda s: service.keep_crest(s, badges))
-        return page(
-            request,
-            "progress.html",
-            token=token,
-            today=now.astimezone(ZoneInfo(subscription.options["tz"])).date().isoformat(),
-            why_tip=service.tip_here(subscription, "progress", now),  # D135
-            view=service.progress_view(subscription, now, logged=logged),
-            together=together,
-            crest=service.crest_of(store, subscription) if subscription.plan else None,
-            review=service.review_with_ai(
-                store, subscription, service.weekly_review(subscription, now, logged=logged), now=now
-            )
-            if opened
-            else None,
-            diary=service.diary_view(store, subscription, now) if opened else None,
-            trend=trend,
-            climb=service.climb_view(trend) if trend else None,
-            groups=service.groups_view(store, subscription, now)["groups"] if opened else [],
-            badges=badges,
-            insights=service.insights_view(store, subscription, now) if subscription.plan else None,
-            memory=service.learning_view(store, subscription, now),
-            records=service.records_view(store, subscription, now),  # D221
-            saved=_notice(saved),
-            more=opened,
-            tab="progress",
-        )
+    @app.get("/p/{token}/progress")
+    def progress(request: Request, token: str, saved: str = "") -> Response:
+        """What Progress was is You's own page since D332; an old link, a reminder's or a bookmark, leads to
+        it, or to the activities, where the diary went, when it brings something saved there."""
+        query = f"?{request.url.query}" if request.url.query else ""
+        where = "you/activities" if saved in DIARY_NOTICES else "you"
+        return RedirectResponse(f"/p/{token}/{where}{query}", 302)
 
     # D221: show off, the share cards. Their words, in the page's language.
 
@@ -2170,6 +2139,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             "trends.html",
             token=token,
             view=service.trends_view(store, subscription, config.clock(), span),
+            # The whole semester's weeks, for the climb (D100), here since D332.
+            climb=service.climb_view(service.trends_view(store, subscription, config.clock(), "all"))
+            if subscription.plan
+            else None,
             tab="progress",
         )
 
@@ -3106,7 +3079,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if service.first_run(subscription) is not None:
             # The first session saved: then the question about reminders (D107).
             return RedirectResponse(f"/p/{token}/start/remind", 303)
-        return RedirectResponse(f"/p/{token}/progress?saved=logged#diary", 303)
+        return RedirectResponse(f"/p/{token}/you/activities?saved=logged", 303)
 
     @app.post("/p/{token}/posts/{post_id}/delete")
     def post_delete(request: Request, token: str, post_id: str) -> Response:
@@ -3116,7 +3089,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.update_subscription(
             store, token, lambda current: service.forget_finished_session(current, post_id)
         )
-        return RedirectResponse(f"/p/{token}/progress?saved=deleted#diary", 303)
+        return RedirectResponse(f"/p/{token}/you/activities?saved=deleted", 303)
 
     @app.post("/p/{token}/posts/{post_id}/visibility")
     async def post_visibility(request: Request, token: str, post_id: str) -> Response:
@@ -3134,7 +3107,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 message=str(error),
                 token=token,
             )
-        return RedirectResponse(f"/p/{token}/progress?saved=1#diary", 303)
+        return RedirectResponse(f"/p/{token}/you/activities?saved=1", 303)
 
     def photo_response(viewer: str | None, name: str) -> Response:
         found = service.photo_for(store, viewer, name)
@@ -3466,7 +3439,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         service.leave_network(store, token)
         service.log_event(store, token, "profile", "left")
-        return RedirectResponse(f"/p/{token}/progress?saved=left#diary", 303)
+        return RedirectResponse(f"/p/{token}/you/activities?saved=left", 303)
 
     @app.get("/p/{token}/people", response_class=HTMLResponse)
     def people(request: Request, token: str, q: str = "") -> HTMLResponse:
@@ -3597,7 +3570,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 service.end_together(store, token, handle)
         except service.ServiceError as error:
             return refused(request, token, error)
-        return RedirectResponse(back(form, token, f"/p/{token}/progress#together"), 303)
+        return RedirectResponse(back(form, token, f"/p/{token}/you#together"), 303)
 
     @app.post("/p/{token}/followers/{handle}/remove")
     async def remove_follower(request: Request, token: str, handle: str) -> Response:
@@ -7619,7 +7592,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 token=token,
             )
         service.log_event(store, token, "pause", "end" if form.get("end") else until)
-        return RedirectResponse(f"/p/{token}/progress?saved=pause", 303)
+        return RedirectResponse(f"/p/{token}/you?saved=pause", 303)
 
     @app.post("/p/{token}/holiday")
     async def holiday(request: Request, token: str) -> Response:
@@ -7648,7 +7621,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             )
         service.log_event(store, token, "holiday", answer)
         if form.get("back") == "progress":
-            return RedirectResponse(f"/p/{token}/progress?saved=pause", 303)
+            return RedirectResponse(f"/p/{token}/you?saved=pause", 303)
         return RedirectResponse(f"/p/{token}?saved=holiday-{answer}", 303)
 
     @app.post("/p/{token}/account/later")
@@ -8134,22 +8107,81 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse(read)
         return page(request, "task_new.html", token=token, read=read, words=words, tab="tasks")
 
+    def you_head(subscription: service.Subscription) -> dict[str, Any]:
+        """What the head of You's two pages says: the student's face and name (D332)."""
+        return {
+            "tab": "you",
+            "my_avatar": service.avatar_of(subscription),
+            "me": service.profile_of(store, subscription.token),
+        }
+
     @app.get("/p/{token}/you", response_class=HTMLResponse)
-    def you(request: Request, token: str) -> HTMLResponse:
-        """The fifth section (D97): progress, flashcards, tasks, focus, tips and
-        settings, in one short list."""
+    def you(request: Request, token: str, saved: str = "", more: int = 0) -> HTMLResponse:
+        """The student's numbers, as Strava's You (D332): the week and the weeks before it, the days, the
+        exams, the level; what Progress held."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        service.log_visit(store, token, config.clock())
+        now = config.clock()
+        logged = service.logged_sessions(store, subscription)
+        planned = subscription.plan is not None
+        # D103: "More detail" opens by itself for a link into it. D106: closed, it is a link, and what it
+        # holds is neither made nor sent.
+        together = service.together_view(store, subscription, now)
+        subscription = settle_league(subscription, now)
+        badges = None
+        if more:
+            badges = service.crests_view(store, subscription, now, logged=logged, together=together)
+            # The badges' points, kept for the level friends see in the league (D189).
+            if not service.crest_kept(subscription, badges):
+                subscription = noted(subscription, lambda s: service.keep_crest(s, badges))
+        return page(
+            request,
+            "you.html",
+            token=token,
+            today=now.astimezone(ZoneInfo(subscription.options["tz"])).date().isoformat(),
+            why_tip=service.tip_here(subscription, "progress", now),  # D135
+            view=service.progress_view(subscription, now, logged=logged),
+            trend=service.trends_view(store, subscription, now) if planned else None,
+            together=together,
+            crest=service.crest_of(store, subscription) if planned else None,
+            review=service.review_with_ai(
+                store, subscription, service.weekly_review(subscription, now, logged=logged), now=now
+            )
+            if more
+            else None,
+            groups=service.groups_view(store, subscription, now)["groups"] if more else [],
+            badges=badges,
+            insights=service.insights_view(store, subscription, now) if planned else None,
+            memory=service.learning_view(store, subscription, now),
+            records=service.records_view(store, subscription, now),  # D221
+            cards_due=service.cards_due(store, subscription, now),
+            saved=_notice(saved),
+            more=bool(more),
+            **you_head(subscription),
+        )
+
+    @app.get("/p/{token}/you/activities", response_class=HTMLResponse)
+    def you_activities(
+        request: Request,
+        token: str,
+        course: str = "",
+        n: int = service.ACTIVITIES_SHOWN,
+        saved: str = "",
+    ) -> HTMLResponse:
+        """You's other tab (D332): the sessions done and what was shared, week by week, one course or all."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         service.log_visit(store, token, config.clock())
         return page(
             request,
-            "you.html",
+            "activities.html",
             token=token,
-            tab="you",
-            cards_due=service.cards_due(store, subscription, config.clock()),
-            my_avatar=service.avatar_of(subscription),
-            moodle=service.moodle_home(subscription),  # D163
+            view=service.activities_view(store, subscription, config.clock(), course, min(n, 2000)),
+            saved=_notice(saved),
+            **you_head(subscription),
         )
 
     @app.post("/p/{token}/fit")

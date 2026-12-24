@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% from "_art.html" import grow %}
+{% block title %}{{ _("Activities") }} · {{ APP }}{% endblock %}
+{% block garden %}{% endblock %}{# its sprout would stand behind the head's buttons #}
+{% block main %}
+{# You's second tab (D332): everything the student has done, newest first, as Strava's Activities: the diary
+   (D16, D100), which was in a fold at the foot of Progress. The course is chosen in one tap; each week says
+   its sum; one opens on a post's own menu who sees it, or deletes it. #}
+{% set yat = "activities" %}{% include "_you_head.html" %}
+{% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
+<div class="act-top">
+  <p>{% if view.sessions %}<b>{{ _n("{n} session", "{n} sessions", view.sessions) }}</b> · {{ view.hours }}&nbsp;h{% endif %}</p>
+  <a class="btn btn-sm btn-tinted" href="/p/{{ token }}/log?new=1">{{ lucide('plus') }}{{ _("Log a session") }}</a>
+</div>
+{% if view.courses | length > 1 %}
+<nav class="act-filter" aria-label="{{ _('Courses') }}">
+  <a href="/p/{{ token }}/you/activities"{% if not view.course %} aria-current="true"{% endif %}>{{ _("All") }}</a>
+  {% for c in view.courses %}<a class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}" href="/p/{{ token }}/you/activities?course={{ c.name | urlencode }}"{% if c.name == view.course %} aria-current="true"{% endif %}><span class="dot" aria-hidden="true"></span>{{ c.name }}</a>{% endfor %}
+</nav>
+{% endif %}
+{% for wk in view.weeks %}
+<section class="act-week">
+  <div class="act-head">
+    <div class="grow">
+    <h2>{{ wk.name }}</h2>
+    <span>{% if wk.sessions %}{{ _n("{n} session", "{n} sessions", wk.sessions) }} · {{ wk.hours }}&nbsp;h{% else %}{{ _n("{n} entry", "{n} entries", wk.entries) }}{% endif %}</span>
+    {% if wk.biggest and not view.course %}<span class="badge badge-accent">{{ _("Biggest week") }}</span>{% endif %}
+    </div>
+    {{ grow(wk.best) }}
+  </div>
+  {% for p in wk.posts %}{% include "_post.html" %}{% endfor %}
+</section>
+{% else %}
+<div class="card empty"><b>{{ _("Nothing logged yet") }}</b>{{ _("Time a session and it lands here; say how it went, with notes and photos, if you like.") }}</div>
+{% endfor %}
+{% if view.more %}<p class="feed-more"><a class="btn btn-tinted btn-block" href="/p/{{ token }}/you/activities?{% if view.course %}course={{ view.course | urlencode }}&amp;{% endif %}n={{ view.more }}#post-{{ view.next }}">{{ _("Show more") }}</a></p>{% endif %}
+{% endblock %}

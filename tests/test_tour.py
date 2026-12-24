@@ -46,7 +46,7 @@ def plan():
         ("tasks", False, False, "tasks"),
         ("focus", False, False, "focus"),
         ("community", False, False, "community"),
-        ("progress", False, False, "progress"),
+        ("progress", False, False, None),  # D332: what Progress was is You; Trends and the rest have none
         ("courses", False, False, "courses"),
         ("you", False, False, "you"),
         ("cards", False, False, "cards"),
@@ -60,9 +60,7 @@ def test_today_and_each_section_have_a_tour(plan, tab, setup, new, tour):
         assert service.tour_for(service.see_tour(plan, tab), tab) is None
 
 
-@pytest.mark.parametrize(
-    "tab", ["calendar", "courses", "community", "you", "focus", "progress", "tasks", "cards"]
-)
+@pytest.mark.parametrize("tab", ["calendar", "courses", "community", "you", "focus", "tasks", "cards"])
 def test_every_other_section_has_a_line_once(plan, tab):
     line = service.section_hint(plan, tab)
     assert line and len(line) < 140  # one line, not a tour
