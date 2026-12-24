@@ -7,6 +7,7 @@ with its country and web domains. Names are mostly in English ("University of
 Bologna", "Polytechnic Institute of Milan"), so a search also matches the domains
 ("unibo", "polimi"), and a student may always type a name the list does not have:
 choosing from the list only makes it likelier that classmates write it the same way.
+`MORE` and `SHARED` are ours: universities the list lacks (AUDIT 267).
 
 The student's own country comes first, from the plan's time zone (the time-zone
 database's own table, in `tzdata`, a dependency already).
@@ -33,6 +34,37 @@ class University:
         return "".join(chr(0x1F1E6 + ord(c) - ord("A")) for c in self.country if "A" <= c <= "Z")
 
 
+# AUDIT 267: universities the list lacks, France's most of all, which merged most of its own after
+# the list was made: PSL, whose students are the pilot, wrote their university each their own way
+# and were told no Moodle was found. Each under the name its own site gives itself and that site's
+# domain, looked at on 2026-12-24 (Rennes' answered a browser only). The names from before the mergers
+# stay: profiles hold them.
+MORE = (
+    ("FR", "Université PSL", ("psl.eu",)),
+    ("FR", "Sorbonne Université", ("sorbonne-universite.fr",)),
+    ("FR", "Université Paris Cité", ("u-paris.fr",)),
+    ("FR", "Institut Polytechnique de Paris", ("ip-paris.fr",)),
+    ("FR", "Université Paris-Panthéon-Assas", ("assas-universite.fr",)),
+    ("FR", "Université Sorbonne Nouvelle", ("sorbonne-nouvelle.fr",)),
+    ("FR", "CY Cergy Paris Université", ("cyu.fr",)),
+    ("FR", "Université Gustave Eiffel", ("univ-eiffel.fr",)),
+    ("FR", "Université de Bordeaux", ("u-bordeaux.fr",)),
+    ("FR", "Université de Lille", ("univ-lille.fr",)),
+    ("FR", "Université de Rennes", ("univ-rennes.fr",)),
+    ("FR", "Université Savoie Mont Blanc", ("univ-smb.fr",)),
+    ("FR", "Université Polytechnique Hauts-de-France", ("uphf.fr",)),
+)
+# Schools of the list whose courses are on their university's Moodle: moodle.psl.eu lists
+# each of these by name on its first page.
+SHARED = {
+    "Université Paris-Dauphine (Paris IX)": ("psl.eu",),
+    "Ecole Normale Supérieure de Paris": ("psl.eu",),
+    "Ecole Nationale Supérieure des Mines de Paris": ("psl.eu",),
+    "Ecole Supérieure de Physique et de Chimie Industrielles": ("psl.eu",),
+    "Ecole Nationale Supérieure de Chimie de Paris": ("psl.eu",),
+}
+
+
 def fold(text: str) -> str:
     """Lower case, without accents or punctuation: "Université Lyon-1" is "universite lyon 1"."""
     plain = unicodedata.normalize("NFKD", text)
@@ -41,15 +73,19 @@ def fold(text: str) -> str:
 
 
 @functools.cache
-def _all() -> tuple[tuple[University, frozenset[str], str], ...]:
-    """Every university, with the words a search matches (name and domain labels)."""
+def _all() -> tuple[tuple[University, frozenset[str], str, str], ...]:
+    """Every university, with the words a search matches (name and domain labels), its name
+    without accents, and what it is called for short: its first domain's first word ("unibo")."""
     text = (resources.files("cps") / "data" / "universities.tsv").read_text(encoding="utf-8")
-    out = []
+    listed = []
     for line in text.splitlines():
         country, name, domains = [*line.split("\t"), "", ""][:3]
-        uni = University(name, country, tuple(d for d in domains.split(",") if d))
-        labels = {d.split(".")[0] for d in uni.domains}
-        out.append((uni, frozenset(fold(name).split()) | {fold(x) for x in labels}, fold(name)))
+        listed.append((country, name, tuple(d for d in domains.split(",") if d)))
+    out = []
+    for country, name, own in (*MORE, *listed):
+        uni = University(name, country, (*own, *SHARED.get(name, ())))
+        labels = [fold(d.split(".")[0]) for d in uni.domains]
+        out.append((uni, frozenset([*fold(name).split(), *labels]), fold(name), (*labels, "")[0]))
     return tuple(out)
 
 
@@ -62,7 +98,7 @@ def search(query: str, country: str | None = None, limit: int = 8) -> list[Unive
         return []
     whole = " ".join(terms)
     found = []
-    for uni, words, folded in _all():
+    for uni, words, folded, _short in _all():
         if all(any(w.startswith(t) for w in words) for t in terms):
             exact = all(t in words for t in terms)  # "unibo" is Bologna's own domain, not Bocconi's start
             found.append(
@@ -76,9 +112,28 @@ def canonical(name: str, country: str | None = None) -> University | None:
     """The list's university with this name (ignoring case and accents), if any;
     one in the student's country first."""
     folded = fold(name)
-    matches = [uni for uni, _words, f in _all() if f == folded]
+    matches = [uni for uni, _words, f, _short in _all() if f == folded]
     matches.sort(key=lambda u: u.country != country)
     return matches[0] if matches else None
+
+
+def called(name: str, country: str | None = None) -> University | None:
+    """`canonical`, or the one university that goes by this short name, the student's country
+    first: "PSL" is Université PSL, "unibo" the University of Bologna. None when more than one
+    could be meant ("mines", a word of many French schools' names)."""
+    found = canonical(name, country)
+    short = fold(name)
+    if found is not None or not short or " " in short:
+        return found
+    for near in (True, False):
+        meant = [
+            (uni, own)
+            for uni, _words, folded, own in _all()
+            if (uni.country == country or not near) and (own == short or short in folded.split())
+        ]
+        if meant:
+            return meant[0][0] if len(meant) == 1 and meant[0][1] == short else None
+    return None
 
 
 @functools.cache

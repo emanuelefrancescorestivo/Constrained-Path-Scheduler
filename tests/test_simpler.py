@@ -144,42 +144,50 @@ def test_what_setting_up_no_longer_asks_comes_one_question_a_day(web, clock):
     web.post(f"/p/{token}/usage", data={"yes": "0"})  # the first message out of the way
     assert "fit-ask" not in web.get(f"/p/{token}").text  # not on the day the plan was made
     clock.now = MORNING + timedelta(days=1)
+    # D333: Moodle first, for who put it off; the timetable is in this plan already.
+    today = unescape(web.get(f"/p/{token}").text)
+    assert today.count("fit-ask") == 1 and "Connect your Moodle" in today
+    shown = web.post(f"/p/{token}/fit", data={"key": "moodle", "go": "1"}, follow_redirects=False)
+    assert shown.headers["location"] == f"/p/{token}/guide/moodle"
+    clock.now = MORNING + timedelta(days=2)
     today = unescape(web.get(f"/p/{token}").text)
     assert today.count("fit-ask") == 1 and "Make the plan fit your week" in today
     later = web.post(f"/p/{token}/fit", data={"key": "week", "go": "0"}, follow_redirects=False)
     assert later.headers["location"] == f"/p/{token}"
     assert "fit-ask" not in web.get(f"/p/{token}").text  # one a day
-    clock.now = MORNING + timedelta(days=2)
+    clock.now = MORNING + timedelta(days=3)
     # D194: the tests the timetable does not show, asked once there are exams.
     assert "Tests your timetable doesn't show" in unescape(web.get(f"/p/{token}").text)
     taken = web.post(f"/p/{token}/fit", data={"key": "tests", "go": "1"}, follow_redirects=False)
     assert taken.headers["location"] == f"/p/{token}/tests"
-    clock.now = MORNING + timedelta(days=3)
-    assert "Bring in your deadlines" in unescape(web.get(f"/p/{token}").text)
-    taken = web.post(f"/p/{token}/fit", data={"key": "deadlines", "go": "1"}, follow_redirects=False)
-    assert taken.headers["location"] == f"/p/{token}/settings/exams#deadlines"
     clock.now = MORNING + timedelta(days=4)
     # That day Today asks how a self-test went first (one message a day): the question waits.
+    assert service.fit_question(service.load_subscription(web.root, token), clock.now)["key"] == "deadlines"
+    taken = web.post(f"/p/{token}/fit", data={"key": "deadlines", "go": "1"}, follow_redirects=False)
+    assert taken.headers["location"] == f"/p/{token}/settings/exams#deadlines"
+    clock.now = MORNING + timedelta(days=5)
     assert service.fit_question(service.load_subscription(web.root, token), clock.now)["key"] == "calendar"
     web.post(f"/p/{token}/fit", data={"key": "calendar", "go": "1"})
-    clock.now = MORNING + timedelta(days=5)
+    clock.now = MORNING + timedelta(days=6)
     assert "fit-ask" not in web.get(f"/p/{token}").text  # all settled
     assert web.post(f"/p/{token}/fit", data={"key": "weather", "go": "1"}).status_code == 400
     kinds = [e["detail"] for e in service.events(web.root, token) if e["kind"] == "fit"]
-    assert kinds == ["week later", "tests go", "deadlines go", "calendar go"]
+    assert kinds == ["moodle go", "week later", "tests go", "deadlines go", "calendar go"]
 
 
 def test_a_question_already_settled_is_not_asked(web):
     token = _start(web)
 
     def settle(plan: service.Subscription) -> service.Subscription:
-        # The tests already told (D194), the platform's link given, the week answered.
+        # The tests already told (D194), the platform's link and the Moodle key (D333) given, the
+        # week answered.
         linked = replace(
             plan,
             options={
                 **plan.options,
                 "deadlines_url": "https://moodle.example/x",
                 "tests_asked": ["Algebra 3"],
+                "moodle_key": {"key": "sealed", "site": "https://moodle.example"},
             },
         )
         return service.answer_fit(linked, "week", True, MORNING)

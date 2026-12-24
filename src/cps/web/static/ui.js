@@ -558,7 +558,8 @@ document.addEventListener("change", (event) => {
 // the server reads the site from any of its pages' addresses, asks the Moodle where it is
 // and how it signs in, and the link and the line under the field follow its answer. With
 // `data-moodle-guess` and an empty field, the usual addresses of the student's university
-// are asked first. Without this script, "Find my Moodle" does the same on the server.
+// are asked first. Without this script, "Find my Moodle" does the same on the server. AUDIT 267:
+// what is typed is looked for as it stands when the student is done with it, "PSL" chosen from no list.
 for (const field of document.querySelectorAll("input[data-moodle-site]")) {
   const box = field.closest("[data-moodle]");
   const open = box.querySelector("[data-moodle-open]");
@@ -567,9 +568,9 @@ for (const field of document.querySelectorAll("input[data-moodle-site]")) {
   const where = field.dataset.moodleWhere;
   const page = open.dataset.moodlePage || "/calendar/export.php"; // or D211's keys
   box.hidden = false;
-  if (find && where) find.hidden = true;
   let timer = 0;
   let asked = "";
+  let asking = "";
   const say = (words, found) => {
     if (!says) return;
     says.textContent = words || "";
@@ -595,7 +596,7 @@ for (const field of document.querySelectorAll("input[data-moodle-site]")) {
     }
     say(found.says, found.found);
   };
-  const look = async () => {
+  const look = async (sure = false) => {
     const typed = field.value.trim();
     const host = typed.replace(/^https?:\/\//i, "").split(/[/?#]/)[0];
     const fine = /^[a-z0-9.-]+\.[a-z]{2,}(:\d{2,5})?$/i.test(host);
@@ -604,9 +605,13 @@ for (const field of document.querySelectorAll("input[data-moodle-site]")) {
       say("", null);
       // D309: a university of the list, chosen by its name: its Moodle is looked for.
       const named = [...(field.list?.options || [])].some((o) => o.value === typed);
-      if (where && named && typed !== asked) {
-        asked = typed;
-        take(await answer(`site=${encodeURIComponent(typed)}`, typed));
+      if (where && typed && typed !== asking && (sure || (named && typed !== asked))) {
+        asked = asking = typed; // leaving the field and tapping "Find my Moodle" are one question
+        say(t("Looking for your Moodle…"), null);
+        const found = await answer(`site=${encodeURIComponent(typed)}`, typed);
+        asking = "";
+        if (found) take(found);
+        else if (field.value.trim() === typed) say("", null);
       }
       return;
     }
@@ -625,10 +630,20 @@ for (const field of document.querySelectorAll("input[data-moodle-site]")) {
   });
   field.addEventListener("keydown", (event) => {
     if (event.key !== "Enter" || !where) return;
-    event.preventDefault(); // the check, not "Find my Moodle", which the script hid
+    event.preventDefault(); // the check here, not a page sent
     clearTimeout(timer);
-    look();
+    look(true);
   });
+  field.addEventListener("change", () => {
+    clearTimeout(timer);
+    if (field.value.trim() !== asked) look(true);
+  });
+  if (find && where)
+    find.addEventListener("click", (event) => {
+      event.preventDefault();
+      clearTimeout(timer);
+      look(true);
+    });
   if (field.value.trim()) look();
   else if (where && "moodleGuess" in field.dataset) {
     answer("guess=1", "").then((found) => {

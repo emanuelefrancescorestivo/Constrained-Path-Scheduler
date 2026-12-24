@@ -132,7 +132,8 @@ def test_a_midterm_is_given_once_and_the_time_defaults_to_the_morning(plan):
 
 def test_today_asks_once_there_are_exams_and_not_once_answered(plan):
     tomorrow = NOW + timedelta(days=1)
-    week_done = service.answer_fit(plan, "week", True, NOW)
+    moodle_later = service.answer_fit(plan, "moodle", False, NOW)  # asked before (D333)
+    week_done = service.answer_fit(moodle_later, "week", True, NOW)
     assert service.fit_question(week_done, tomorrow + timedelta(days=1))["key"] == "tests"
     course = service.tested_courses(plan)[0]
     told = service.set_quizzes(week_done, course, False, now=NOW)

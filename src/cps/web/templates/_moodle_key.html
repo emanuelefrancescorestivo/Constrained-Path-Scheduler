@@ -1,32 +1,43 @@
 {# D208: where a student finds their Moodle key, and the field to paste it, once. On the
    Connections page, on a course's Moodle card, on the guide and, since D216, in the first run;
-   `back` returns to the course, the guide or the first run. #}
+   `back` returns to the course, the guide or the first run. D333: every step numbered, in the order
+   it is done, with what to tap drawn (_bring.html): the first of them had no number and said a row
+   to tap before saying where the page with that row is. #}
+{% from "_bring.html" import moodle_reset, moodle_new_key with context %}
 <form method="post" action="/p/{{ token }}/moodle/key" class="moodle-key-form" id="moodle-key-form">
   {% if back is defined %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
   {% if key_error %}<p class="alert" role="alert">{{ key_error }}</p>{% endif %}
   {# AUDIT 139: since Moodle 4.3 the page lists keys by name only; a key shows once, at the
      top of the page, just after Reset makes a new one. Moodle's words in the student's language. #}
   {% set kw = moodle_key.words %}
-  <ol class="moodle-key-steps">
+  <ol class="how moodle-key-steps"{% if not moodle_key.site %} data-moodle{% endif %}>
     {# D211: the key may come first, before any course is linked: the Moodle's address then
        comes with it, and the page's link to its Security keys follows it as it is typed.
        D216 (AUDIT 146): the server reads the site from any of its pages' addresses and asks the
        Moodle where it is, so the link lands on Security keys; without the script, "Find my
        Moodle" keeps the address and the page comes back with the link. With `guess`, the
-       first run asks the usual addresses of the student's university first. #}
-    {% if not moodle_key.site %}<li class="moodle-site" data-moodle><label for="moodle-key-site">{{ _("Your university, or your Moodle's address") }}</label>
-      <span class="row-end"><input id="moodle-key-site" name="site" type="text" required maxlength="500" autocomplete="off" spellcheck="false" placeholder="{{ _('Sorbonne, or moodle.your-university.edu') }}" value="{{ key_site or '' }}" list="moodle-universities" data-suggest="/p/{{ token }}/universities" data-moodle-site data-moodle-where="/p/{{ token }}/moodle/where"{% if back == "start" %} data-moodle-guess{% endif %} aria-describedby="moodle-key-says">
-      <button type="submit" class="btn btn-sm" formaction="/p/{{ token }}/moodle/site" formnovalidate data-moodle-find>{{ _("Find my Moodle") }}</button>
-      <a class="btn btn-sm btn-tinted" data-moodle-open data-moodle-page="/user/managetoken.php" hidden target="_blank" rel="noopener noreferrer">{{ _("Open «{keys}»", keys=kw["keys"]) }} ↗</a></span>
+       first run asks the usual addresses of the student's university first. AUDIT 267: a name
+       typed and not chosen from the list, "PSL", is looked for too. #}
+    {% if not moodle_key.site %}<li class="moodle-site"><label for="moodle-key-site">{{ _("Your university, or your Moodle's address") }}</label>
+      <div class="row-input"><input id="moodle-key-site" name="site" type="text" required maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="{{ _('PSL, or moodle.psl.eu') }}" value="{{ key_site or '' }}" list="moodle-universities" data-suggest="/p/{{ token }}/universities" data-moodle-site data-moodle-where="/p/{{ token }}/moodle/where"{% if back == "start" %} data-moodle-guess{% endif %} aria-describedby="moodle-key-says">
+      <button type="submit" class="btn" formaction="/p/{{ token }}/moodle/site" formnovalidate data-moodle-find>{{ _("Find my Moodle") }}</button></div>
       <datalist id="moodle-universities"></datalist>
       <small class="moodle-says" id="moodle-key-says" data-moodle-says role="status" aria-live="polite"></small></li>
+    <li><p>{{ _("Open the page «{keys}» of your Moodle, and sign in if it asks.", keys=kw["keys"]) }}</p>
+      <a class="btn btn-tinted" data-moodle-open data-moodle-page="/user/managetoken.php" hidden target="_blank" rel="noopener noreferrer">{{ _("Open «{keys}»", keys=kw["keys"]) }} ↗</a>
+      <p class="hint moodle-by-hand">{{ _("Or by hand: your picture at the top right, «{preferences}», then «{keys}».", preferences=kw.preferences, keys=kw["keys"]) }}</p></li>
     {% else %}
-    <li><a class="btn btn-sm btn-tinted" href="{{ moodle_key.page }}" rel="noopener noreferrer" target="_blank">{{ _("Open your Moodle's page «{keys}»", keys=kw["keys"]) }} ↗</a>{% if moodle_key.host %} <small class="muted">{{ moodle_key.host }}</small>{% endif %}</li>
+    <li><p>{{ _("Open the page «{keys}» of your Moodle, and sign in if it asks.", keys=kw["keys"]) }}</p>
+      <a class="btn btn-tinted" href="{{ moodle_key.page }}" rel="noopener noreferrer" target="_blank">{{ _("Open «{keys}»", keys=kw["keys"]) }} ↗</a>{% if moodle_key.host %}
+      <p class="hint">{{ moodle_key.host }}</p>{% endif %}</li>
     {% endif %}
-    <li>{{ _("On the row «Moodle mobile web service», tap «{reset}» and confirm.", reset=kw.reset) }}</li>
-    <li>{{ _("Moodle then shows the new key at the top of the page, once: copy it.") }}</li>
-    <li><label for="moodle-key-in">{{ _("Paste it here") }}</label></li>
+    <li><p>{{ _("On the row «Moodle mobile web service», tap «{reset}» and confirm.", reset=kw.reset) }}</p>{{ moodle_reset(kw) }}</li>
+    <li><p>{{ _("Moodle then shows the new key at the top of the page, once: copy it.") }}</p>{{ moodle_new_key() }}</li>
+    <li><label for="moodle-key-in">{{ _("Paste it here") }}</label>
+      <div class="row-input"><input id="moodle-key-in" name="key" required maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="\s*[0-9a-fA-F]{32}\s*" placeholder="0123abcd…" data-paste-send="key" data-wrong="{{ _('That is not a key: it is 32 letters and digits. Copy it again.') }}"><button type="button" class="btn btn-tinted" data-paste hidden>{{ lucide('clipboard-paste') }} {{ _("Paste") }}</button></div></li>
   </ol>
-  <div class="row-input"><input id="moodle-key-in" name="key" required maxlength="64" autocomplete="off" spellcheck="false" pattern="\s*[0-9a-fA-F]{32}\s*" placeholder="0123abcd…"><button type="submit" class="btn{% if back in ('start', 'guide') %} btn-primary{% endif %}">{% if back in ("start", "guide") %}{{ _("Save and plan my courses") }}{% else %}{{ _("Save") }}{% endif %}</button></div>
-  <p class="hint">{{ _("A new key signs your phone's Moodle app out: sign in there again. No row «Moodle mobile web service»? Sign in once to the Moodle app on your phone: Moodle makes it then. The app keeps the key sealed, only reads with it, and you can forget it here or reset it on Moodle.") }}</p>
+  <button type="submit" class="btn btn-primary btn-block" data-reading="{{ _('Reading your courses on Moodle…') }}">{% if back in ("start", "guide") %}{{ _("Save and plan my courses") }}{% else %}{{ _("Save") }}{% endif %}</button>
+  <p class="hint">{{ _("A new key signs your phone's Moodle app out: sign in there again. The app keeps the key sealed, only reads with it, and you can forget it here or reset it on Moodle.") }}</p>
+  <details class="moodle-no-row"><summary>{{ _("No row «Moodle mobile web service»?") }}</summary><p class="hint">{{ _("Sign in once to the Moodle app on your phone: Moodle makes it then.") }}</p></details>
 </form>
+<script type="module" src="{{ asset('bring.js') }}"></script>

@@ -1,0 +1,4 @@
+{# D333: what the timetable just brought holds, so that the student sees at once whether it is theirs, and what to
+   do when it stops too soon: ADE's export covers the weeks one asks for, a few unless told otherwise. #}
+{% set again = "/p/" ~ token ~ "/bring" %}
+<p class="notice{% if found.state == 'fine' %} notice-ok{% endif %} found" role="status">{% if found.state == "fine" %}{{ lucide('circle-check') }}{% endif %}<span>{{ found.says }} {% if found.state == "short" %}{{ _h('Exams after that? <a href="{href}">Bring it again</a> with a later last day.', href=again) }}{% else %}<a href="{{ again }}">{% if found.state == "fine" %}{{ _("Not yours?") }}{% else %}{{ _("Bring it again") }}{% endif %}</a>{% endif %}</span></p>

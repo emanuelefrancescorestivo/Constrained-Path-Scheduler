@@ -3,7 +3,8 @@
 // their default, which can be changed by hand. The file field says which file was
 // chosen, and shows when one is dragged over it (the drop itself is the browser's).
 for (const field of document.querySelectorAll("[data-tz]")) {
-  const summary = field.closest("details") && field.closest("details").querySelector("summary");
+  // The fold that names the zone, not the answer a hidden field is sent with (D333).
+  const summary = field.closest(".bring-zone")?.querySelector("summary");
   try {
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (zone && !field.dataset.chosen) {
@@ -15,8 +16,7 @@ for (const field of document.querySelectorAll("[data-tz]")) {
   }
 }
 
-const drop = document.querySelector(".drop");
-if (drop) {
+for (const drop of document.querySelectorAll(".drop")) {
   const input = drop.querySelector("input[type=file]");
   const name = drop.querySelector(".drop-name");
   const show = () => {

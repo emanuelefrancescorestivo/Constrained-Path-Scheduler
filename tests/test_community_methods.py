@@ -204,7 +204,8 @@ def test_the_pages_without_their_scripts(tmp_path, lang):
         kind = service.translate("Study methods")
     library = unescape(client.get(f"/p/{bea.token}/methods").text)
     assert "Two passes and a test" in library and f'href="/p/{bea.token}/post/{post_id}"' in library
-    page = unescape(client.get(f"/p/{bea.token}/post/{post_id}").text)
+    # A French page keeps ":" to its word with a space that does not break (AUDIT 270).
+    page = unescape(client.get(f"/p/{bea.token}/post/{post_id}").text).replace("\xa0", " ")
     # The page is called after the method, in the tab and for a screen reader (AUDIT 230).
     assert "<title>Two passes and a test ·" in page and page.count("<h1") == 1
     key = service.SHARED_METHOD_PREFIX + post_id

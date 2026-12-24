@@ -292,7 +292,9 @@ def test_the_pages_show_the_reading_and_plan_every_course_in_one_tap(tmp_path):
         found = web.post(f"/p/{token}/moodle/find", follow_redirects=False)
         assert found.headers["location"] == f"/p/{token}/guide/moodle#step-link"
         # Moodle's own words for its pages, in each language: the dictionary's entry, never its
-        # method (`kw.keys` in a template is dict.keys, which a browser check caught).
+        # method (`kw.keys` in a template is dict.keys, which a browser check caught). They are
+        # where the key is asked for, so it is forgotten first (D333).
+        service.update_subscription(tmp_path, token, service.forget_moodle_key)
         for lang, keys in (
             ("en", "Security keys"),
             ("fr", "Clefs de sécurité"),

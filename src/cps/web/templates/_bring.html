@@ -1,0 +1,165 @@
+{# D333 (the owner: "let them import the calendar and Moodle themselves, with a tutorial done well"): one
+   question, where the timetable is, each answer opening the taps that bring its address, drawn, with the
+   field to paste it in as the last of them. On the first page of a new student (home.html), in a plan
+   (bring.html, semester.html) and, without the field, on the page to send to a class (guide.html).
+
+   The taps are each maker's own, read in its help on 2026-12-24: ADE as Paul-Valéry Montpellier 3, INSA
+   Toulouse and La Réunion explain it, Index Éducation for Hyperplanning, Google, Apple and Microsoft in the
+   student's language. The pictures are drawn in HTML from the same pages, not screenshots: they follow the
+   theme, the language and the size of the text, and copy nobody's logo. What is lit is what to tap. #}
+
+{# What to tap in a picture: lit, with the pointer. #}
+{% macro hit(cls="") %}<b class="mk-hit{% if cls %} {{ cls }}{% endif %}">{{ caller() }}{{ lucide('mouse-pointer-click') }}</b>{% endmacro %}
+
+{# ADE's export: a calendar with an arrow, as its help shows the button. #}
+{% macro export_icon() %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v4M16 2v4M3 10h16M19 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1M11 15h11M19 12l3 3-3 3"/></svg>{% endmacro %}
+
+{% macro ade_window() %}
+<div class="mk mk-ade" aria-hidden="true">
+  <div class="mk-side"><span>▾ Master</span><span class="mk-in">▾ {{ _("1st year") }}</span><b class="mk-in2">{{ _("Group {n}", n=1) }}</b><span class="mk-in2">{{ _("Group {n}", n=2) }}</span>
+    <span class="mk-tools"><i></i>{% call hit() %}{{ export_icon() }}{% endcall %}<i></i></span></div>
+  <div class="mk-week"><i class="c0 at0 h2"></i><i class="c1 at3 h2"></i><i class="c2 at1 h3"></i><i class="c0 at4 h2"></i><i class="c3 at2 h2"></i></div>
+</div>
+{% endmacro %}
+
+{% macro ade_export() %}
+<div class="mk" aria-hidden="true">
+  <p class="mk-top">Export iCalendar</p>
+  <p class="mk-line"><span>Date de fin</span>{% call hit("mk-box") %}31/01{% endcall %}</p>
+  <p class="mk-line"><i class="mk-box">Ok</i>{% call hit("mk-box") %}Générer URL{% endcall %}<i class="mk-box">Annuler</i></p>
+  <p class="mk-url">https://ade…/<mark>plannings</mark>/…cal.jsp?…</p>
+</div>
+{% endmacro %}
+
+{% macro hyper_window() %}
+<div class="mk" aria-hidden="true">
+  <p class="mk-top"><span>Emploi du temps</span>{% call hit("mk-box") %}.ical{% endcall %}</p>
+  <p class="mk-weeks"><i></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></p>
+  <p class="mk-line"><i class="mk-radio"></i><span>{{ _("A file") }} (.ics)</span></p>
+  <p class="mk-line"><i class="mk-radio on"></i><b>{{ _("An address to copy") }}</b></p>
+</div>
+{% endmacro %}
+
+{% macro google_window() %}
+<div class="mk mk-two" aria-hidden="true">
+  <div class="mk-side"><small>{{ _("Settings for my calendars") }}</small><b>{{ _("My classes") }}</b><span class="mk-in">{{ _("Integrate calendar") }}</span></div>
+  <div><small>{{ _("Secret address in iCal format") }}</small>
+    <p class="mk-line"><i class="mk-box grow">••••••••••</i>{% call hit("mk-box") %}{{ lucide('copy') }}{% endcall %}</p>
+    <p class="mk-url">https://calendar.google.com/…/<mark>basic.ics</mark></p></div>
+</div>
+{% endmacro %}
+
+{% macro iphone_window() %}
+<div class="mk mk-phone" aria-hidden="true">
+  <p class="mk-line"><span class="grow">{{ _("Public Calendar") }}</span><i class="mk-switch"></i></p>
+  <p class="mk-line">{% call hit() %}{{ _("Share Link") }}…{% endcall %}</p>
+  <p class="mk-url"><mark>webcal://</mark>p63-caldav.icloud.com/published/…</p>
+</div>
+{% endmacro %}
+
+{% macro outlook_window() %}
+<div class="mk" aria-hidden="true">
+  <p class="mk-top">{{ _("Publish a calendar") }}</p>
+  <p class="mk-line"><i class="mk-box grow">{{ _("My classes") }} ▾</i><i class="mk-box">{{ _("Publish") }}</i></p>
+  <p class="mk-line"><small>HTML</small><span class="mk-url grow">…/calendar.html</span></p>
+  <p class="mk-line"><small>ICS</small><span class="mk-url grow">…/<mark>calendar.ics</mark></span>{% call hit("mk-box") %}{{ lucide('copy') }}{% endcall %}</p>
+</div>
+{% endmacro %}
+
+{# Moodle's Security keys, in Moodle's own words for the student's language (AUDIT 139): the row's Reset,
+   then the new key it shows once, above the list. #}
+{% macro moodle_reset(kw) %}
+<div class="mk" aria-hidden="true">
+  <p class="mk-top">{{ kw["keys"] }}</p>
+  <p class="mk-line"><span class="grow">Moodle mobile web service</span>{% call hit() %}{{ kw.reset }}{% endcall %}</p>
+</div>
+{% endmacro %}
+{% macro moodle_new_key() %}
+<div class="mk" aria-hidden="true">
+  <p class="mk-line mk-new"><span class="mk-url grow">3f9c0d7a…b21a</span>{% call hit("mk-box") %}{{ lucide('copy') }}{% endcall %}</p>
+</div>
+{% endmacro %}
+
+{# The address, pasted: with the script one tap pastes it, and what is pasted is sent at once (bring.js). #}
+{% macro address(way, link="", go=none, file=false) %}
+<div class="bring-field">
+  <div class="row-input"><input id="{{ 'link' if way == 'have' else 'link-' ~ way }}" name="link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" aria-label="{{ _('The address of your timetable') }}" placeholder="{{ 'webcal://…' if way == 'iphone' else 'https://…' }}" value="{{ link }}" data-paste-send="address" data-wrong="{{ _('That is not an address: copy it again, whole.') }}"><button type="button" class="btn btn-tinted" data-paste hidden>{{ lucide('clipboard-paste') }} {{ _("Paste") }}</button></div>
+  {% if file %}
+  <label class="drop" for="{{ 'file' if way == 'have' else 'file-' ~ way }}">
+    <input id="{{ 'file' if way == 'have' else 'file-' ~ way }}" name="file" type="file" accept=".ics,text/calendar" class="drop-input" aria-label="{{ _('A calendar file (.ics)') }}" data-send>
+    <span class="drop-text"><b>{{ _("Choose a file") }}</b> {{ _("or drop it here") }}</span>
+    <span class="drop-name" aria-live="polite"></span>
+  </label>
+  {% endif %}
+  <button type="submit" class="btn btn-primary btn-block" data-reading="{{ _('Reading your timetable…') }}">{{ go or _("Read my timetable") }}</button>
+</div>
+{% endmacro %}
+
+{# Where the timetable is: one answer opens at a time. `action` is where the address goes; without one the
+   steps end in the app (`app`, its address). `opened`, with `error`: the answer whose address was refused. #}
+{% macro ways(action="", opened="", error="", link="", go=none, tz=none, tz_chosen=false, class_code="", app="", heading="h3") %}
+{% macro way(key, icon, name, small, file=false, computer=false, last=none) %}
+<details class="bring-way" name="bring" id="way-{{ key }}"{% if opened == key %} open{% endif %}>
+  <summary>{{ lucide(icon) }}<span class="grow"><b>{{ name }}</b><small>{{ small }}</small></span><span class="chev" aria-hidden="true">›</span></summary>
+  {% if action %}<form method="post" action="{{ action }}" enctype="multipart/form-data" class="bring-steps">
+    <input type="hidden" name="way" value="{{ key }}">
+    {% if tz is not none %}<input type="hidden" name="lang" value="{{ lang() }}">
+    {% if key != "have" %}<input type="hidden" name="tz" value="{{ tz }}" data-tz{% if tz_chosen %} data-chosen="1"{% endif %}>{% endif %}{% endif %}
+    {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
+  {% else %}<div class="bring-steps">{% endif %}
+    {% if error and opened == key %}<p class="alert" role="alert">{{ error[:1] | upper }}{{ error[1:] }}{% if not error.endswith(".") %}.{% endif %}{% if key != "have" %} {{ _("These steps give the right address.") }}{% endif %}</p>{% endif %}
+    {% if computer %}<p class="hint bring-phone">{{ lucide('monitor') }}<span>{% if accounts %}{{ _("On your phone? It is easier on a computer: open {host} there, sign in, and you are back at this question.", host=request.url.netloc) }}{% else %}{{ _("On your phone? It is easier on a computer: open {host} there.", host=request.url.netloc) }}{% endif %}</span></p>{% endif %}
+    {% if key == "have" %}
+    {% if action %}{{ address(key, link if opened == key else "", go, true) }}
+    {% if tz is not none %}<details class="bring-zone">
+      <summary>{{ _("Time zone: {zone}", zone=tz) }}</summary>
+      <label for="tz">{{ _("Time zone") }}</label>
+      <input id="tz" name="tz" value="{{ tz }}" autocomplete="off" data-tz{% if tz_chosen %} data-chosen="1"{% endif %}>
+    </details>{% endif %}{% endif %}
+    {% else %}
+    <ol class="how">
+      {{ caller(key) }}
+      <li><p>{{ last or _("Paste it here.") if action else _("Paste it in the app, at the question “Where is your timetable?”.") }}</p>
+        {% if action %}{{ address(key, link if opened == key else "", go, file) }}{% else %}<p><a class="btn btn-primary" href="{{ app }}">{{ _("Open the app") }}</a></p>{% endif %}</li>
+    </ol>
+    {% endif %}
+  {% if action %}</form>{% else %}</div>{% endif %}
+</details>
+{% endmacro %}
+<div class="card bring">
+{% call(key) way("ade", "calendar-days", "ADE", _("Many universities in France"), computer=true) %}
+  <li><p>{{ _("Open ADE and choose your group in the list on the left.") }}</p></li>
+  <li><p>{{ _("At the bottom left, click the calendar with an arrow: «Export Agenda».") }}</p>{{ ade_window() }}</li>
+  <li><p>{{ _("Choose a last day after your exams, then click «Générer URL».") }}</p>{{ ade_export() }}</li>
+  <li><p>{{ _("Copy the address that appears.") }}</p></li>
+{% endcall %}
+{% call(key) way("hyperplanning", "calendar-range", "Hyperplanning", _("Now called PRONOTE Campus")) %}
+  <li><p>{{ _("Open «Cours», then «Emploi du temps».") }}</p></li>
+  <li><p>{{ _("Choose the weeks up to your exams, then click the iCal button at the top right.") }}</p>{{ hyper_window() }}</li>
+  <li><p>{{ _("Copy the address rather than take the file: it follows the changes.") }}</p>
+    <p class="hint">{{ _("No iCal button? Your school has not turned it on: tap your half-days instead.") }}</p></li>
+{% endcall %}
+{% call(key) way("google", "globe", _("Google Calendar"), _("From a computer"), computer=true) %}
+  <li><p>{{ _("Open calendar.google.com, then the gear at the top right and «Settings».") }}</p></li>
+  <li><p>{{ _("On the left, under «Settings for my calendars», click the calendar with your classes.") }}</p></li>
+  <li><p>{{ _("Under «Integrate calendar», copy the «Secret address in iCal format».") }}</p>{{ google_window() }}
+    <p class="hint">{{ _("It is yours alone: do not send it to your class. On a university account it may be missing, if the university has turned it off.") }}</p></li>
+{% endcall %}
+{% call(key) way("iphone", "smartphone", _("Calendar on iPhone"), _("A calendar you keep in iCloud")) %}
+  <li><p>{{ _("In the Calendar app, open the list of your calendars and tap ⓘ beside the one with your classes.") }}</p></li>
+  <li><p>{{ _("Turn on «Public Calendar», then tap «Share Link» and copy it.") }}</p>{{ iphone_window() }}
+    <p class="hint">{{ _("Whoever has the link can read that calendar. No such switch? You subscribed to it: the address to paste is the one you subscribed with.") }}</p></li>
+{% endcall %}
+{% call(key) way("outlook", "mail", "Outlook", _("On the web"), computer=true) %}
+  <li><p>{{ _("Open Outlook on the web, then the gear, «Calendar» and «Shared calendars».") }}</p></li>
+  <li><p>{{ _("Under «Publish a calendar», choose the one with your classes, with all its details, then «Publish».") }}</p></li>
+  <li><p>{{ _("Copy the ICS link, not the HTML one.") }}</p>{{ outlook_window() }}
+    <p class="hint">{{ _("Not there? Your university may have turned it off.") }}</p></li>
+{% endcall %}
+{% call(key) way("site", "graduation-cap", _("Another site"), _("Your university's own, or its app"), file=true, last=_("Paste it here. A file came instead? Choose it.")) %}
+  <li><p>{{ _("Open your timetable and look for one of these words: iCal, ICS, Export, Subscribe.") }}</p></li>
+  <li><p>{{ _("Copy that link: hold it down on a phone, right-click it on a computer.") }}</p></li>
+{% endcall %}
+{% if action %}{% call(key) way("have", "link", _("I have its link or its file"), ".ics") %}{% endcall %}{% endif %}
+</div>
+{% endmacro %}

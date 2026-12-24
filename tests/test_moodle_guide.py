@@ -103,12 +103,13 @@ def test_the_guide_is_found_where_the_student_looks_and_does_each_step(tmp_path)
         assert page.index("is-next") < page.index('id="step-key"') < page.index('id="step-link"')
         # No Moodle known yet: its address comes with the key, the keys' page follows it.
         assert 'name="site"' in page and 'data-moodle-page="/user/managetoken.php"' in page
-        # Found from Courses (above the list until a course is planned), a course's card, Connections.
+        # Found from Courses (above the list until a course is planned) and a course's card; in
+        # Connections the same steps open in place (D333).
         courses = web.get(f"/p/{token}/courses").text
         assert courses.index(f"/p/{token}/guide/moodle") < courses.index("course-rows")
         assert f"/p/{token}/guide/moodle" in web.get(f"/p/{token}/courses/{algebra}").text
         connections = web.get(f"/p/{token}/connections").text
-        assert f"/p/{token}/guide/moodle" in connections and 'name="site"' in connections
+        assert "Connect it, step by step" in connections and 'name="site"' in connections
 
         given = web.post(
             f"/p/{token}/moodle/key",

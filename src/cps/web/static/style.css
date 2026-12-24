@@ -1674,7 +1674,6 @@ label.check.check-long input { margin-top: 3px; flex: none; }
   .row { grid-template-columns: 1fr; }
   .pair { grid-template-columns: 1fr; }
   .ways { grid-template-columns: 1fr; }
-  .way-draw { order: -1; } /* on a phone, a timetable file is rarely at hand */
   .setup-head { padding: 12px 16px 10px; }
   .setup-head .steps { margin-bottom: 8px; }
   .setup-intro { flex-direction: column; align-items: stretch; gap: 10px; }
@@ -2360,7 +2359,7 @@ html:not(.settled) .hero > h1 { animation: rise 0.9s var(--ease-out) both, sheen
 .start-head h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; }
 .start-head .hint { margin: 8px 0 0; }
 .home .ways { gap: 18px; }
-.home .way {
+.home :is(.way, .bring) {
   border: 1px solid transparent;
   background:
     linear-gradient(color-mix(in srgb, var(--surface) 84%, transparent), color-mix(in srgb, var(--surface) 84%, transparent)) padding-box,
@@ -7243,7 +7242,7 @@ main.site.todo-wide { max-width: none; }
 .moodle-key-steps .btn { max-width: 100%; white-space: normal; text-align: left; }
 .moodle-key-form .row-input { flex-wrap: wrap; }
 .moodle-key-form .row-input input { flex: 1 1 200px; }
-.moodle-key-form .row-input input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.moodle-key-form input[name="key"] { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .moodle-key-form .hint { margin: 0; }
 .cx-key { display: block; }
 .study-plan .plan-order { margin: 0 0 12px; color: var(--muted); }
@@ -9647,3 +9646,91 @@ body[data-sky] .live-sheet[popover] { background: color-mix(in srgb, var(--bg) 9
 .act-head h2 { margin: 0; font-size: 1.1rem; }
 .act-head > .grow > span:not(.badge) { color: var(--muted); font-size: 0.9rem; }
 @media (min-width: 900px) { .act-top, .act-filter, .act-week, .act-week + .feed-more { max-width: 720px; } }
+
+/* -- D333: where the timetable is, one answer open at a time, and the taps that bring its address -- */
+.way-bring > :is(h2, h3) { margin: 0 0 2px; font-family: var(--font-text); font-size: 1.15rem; font-weight: 650; letter-spacing: -0.01em; }
+.way-bring > .hint { margin: 0 0 12px; }
+.bring { padding-block: 4px; }
+:is(h2, p) + .bring { margin-top: 12px; }
+.bring-way + .bring-way { border-top: 1px solid var(--line); }
+.bring-way > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0; color: var(--text); font-weight: 500; }
+.bring-way > summary::before { content: none; }
+.bring-way > summary > svg { flex: none; width: 22px; height: 22px; color: var(--accent-ink); }
+.bring-way > summary .grow { flex: 1; min-width: 0; }
+.bring-way > summary :is(b, small) { display: block; }
+.bring-way > summary small { color: var(--muted); font-weight: 400; }
+.bring-way > summary .chev { flex: none; color: var(--muted); font-size: 1.2rem; transition: transform 0.15s; }
+.bring-way[open] > summary .chev { transform: rotate(90deg); }
+.bring-steps { padding: 4px 0 18px; }
+.bring-steps > .alert { margin: 0 0 14px; }
+.bring-phone { display: none; margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: var(--fill-4); }
+.bring-phone svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+@media (hover: none) and (max-width: 700px) { .bring-phone { display: flex; gap: 10px; } }
+.bring-field { display: grid; gap: 8px; }
+.bring-field .drop { margin: 0; }
+.bring-zone { margin: 8px 0 0; font-size: 0.9rem; }
+.paste-says { display: block; color: var(--danger); font-weight: 600; }
+.paste-says:empty { display: none; }
+button[aria-busy="true"] { opacity: 0.7; pointer-events: none; }
+
+/* The steps of a how-to: numbered in the order they are done, the picture under the words. */
+.how { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; counter-reset: how; }
+.how > li { position: relative; min-width: 0; padding-left: 38px; counter-increment: how; }
+.how > li::before {
+  content: counter(how); position: absolute; left: 0; top: -2px; display: grid; place-items: center;
+  width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700;
+}
+.how > li > :first-child { margin-top: 0; }
+.how > li > :is(p, label) { margin: 0; line-height: 1.4; }
+.how > li > :is(p, label, .mk, .btn, .bring-field, .row-input, small) + * { margin-top: 8px; }
+
+/* What to tap, drawn: a window in a few lines, the one thing to tap lit under a pointer. */
+.mk { overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); font-size: 0.8rem; line-height: 1.35; }
+.mk p { margin: 0; }
+.mk small { color: var(--muted); font-size: 0.75rem; }
+.mk i { font-style: normal; }
+.mk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: var(--fill-3); font-weight: 650; }
+.mk-line { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 12px; }
+.mk-line .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mk-box { padding: 3px 9px; border: 1px solid var(--line-strong); border-radius: 6px; }
+.mk-hit {
+  position: relative; display: inline-flex; align-items: center; margin-right: 10px; padding: 3px 9px;
+  border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; box-shadow: 0 0 0 2px var(--accent);
+}
+.mk-hit.mk-box { border-color: transparent; }
+.mk-hit svg { width: 16px; height: 16px; }
+.mk-hit > svg:last-child { position: absolute; right: -11px; bottom: -11px; width: 20px; height: 20px; color: var(--text); fill: var(--surface); }
+.mk-url { min-width: 0; padding: 6px 12px 8px; color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.75rem; overflow-wrap: anywhere; }
+.mk-line .mk-url { padding: 0; }
+.mk-url mark { padding: 0 2px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+.mk-new { background: var(--accent-soft); }
+.mk-side { display: grid; align-content: start; gap: 3px; min-width: 0; overflow-wrap: anywhere; padding: 8px 10px; border-right: 1px solid var(--line); background: var(--fill-4); }
+.mk-side b { padding: 1px 6px; margin-left: -6px; border-radius: 6px; background: var(--fill); }
+.mk-in { padding-left: 8px; }
+.mk-side .mk-in2 { padding-left: 16px; margin-left: 0; }
+.mk-ade { display: grid; grid-template-columns: 46% 1fr; }
+.mk-ade .mk-side { padding-bottom: 12px; }
+.mk-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.mk-tools .mk-hit { padding: 3px 5px; }
+.mk-tools i { width: 15px; height: 15px; border-radius: 4px; background: var(--fill); }
+.mk-week { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; padding: 8px; }
+.mk-week i { align-self: start; height: 30px; border-radius: 4px; background: color-mix(in srgb, var(--cc) 45%, var(--surface)); }
+.mk-week .at1 { margin-top: 14px; } .mk-week .at2 { margin-top: 26px; } .mk-week .at3 { margin-top: 42px; } .mk-week .at4 { margin-top: 58px; }
+.mk-week .h3 { height: 44px; }
+.mk-weeks { display: flex; gap: 3px; padding: 10px 12px 4px; }
+.mk-weeks i { flex: 1; height: 10px; border-radius: 3px; background: var(--fill-3); }
+.mk-weeks .on { background: var(--accent); }
+.mk-radio { flex: none; width: 14px; height: 14px; border: 1.5px solid var(--line-strong); border-radius: 50%; }
+.mk-radio.on { border: 4px solid var(--accent); }
+.mk-two { display: grid; grid-template-columns: 40% minmax(0, 1fr); }
+.mk-two > div:last-child { min-width: 0; padding: 8px 0 2px; }
+.mk-two > div:last-child > small { display: block; padding: 0 12px; }
+.mk-phone { max-width: 300px; }
+.mk-switch { position: relative; width: 38px; height: 22px; border-radius: 999px; background: var(--ok); }
+.mk-switch::after { content: ""; position: absolute; top: 2px; right: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--on-ok, #fff); }
+
+.found { display: flex; align-items: flex-start; gap: 8px; }
+.found svg { flex: none; width: 20px; height: 20px; }
+.guide-page .section > h2 { margin-bottom: 8px; }
+.guide-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
+.guide-go svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }

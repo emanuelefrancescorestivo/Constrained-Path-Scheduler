@@ -139,6 +139,11 @@ if (await page.locator("form.signup").count()) {
 }
 taps += account;
 await measure("new", "0-the-start");
+// Since D333 the file's field is under its answer, "I have its link or its file": a tap opens it.
+if (await page.locator("#way-have > summary").count()) {
+  taps += 1;
+  await page.locator("#way-have > summary").click();
+}
 // Since D309 the file chosen is sent by itself; before, a button sent it.
 const sends = (await page.locator("#file[data-send]").count()) > 0;
 taps += sends ? 1 : 2; // the file chooser, then the button if there is one to tap

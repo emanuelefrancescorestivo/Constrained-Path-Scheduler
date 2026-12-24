@@ -290,8 +290,8 @@ def test_settings_change_the_trip_and_setting_up_offers_it_in_its_sentence(web):
 def test_the_questions_are_asked_in_the_student_s_language(web):
     token = _start(web, lang="fr")
     page = unescape(web.get(f"/p/{token}/routine?new=1").text)
-    assert "Combien de temps dure ton trajet vers la fac ?" in page
-    assert "Tu fais du sport ou tu t'entraînes ?" in page
+    assert "Combien de temps dure ton trajet vers la fac\u00a0?" in page
+    assert "Tu fais du sport ou tu t'entraînes\u00a0?" in page
     token = _start(web, lang="it")
     page = unescape(web.get(f"/p/{token}/routine?new=1").text)
     assert "Quanto dura il tuo tragitto verso l'università?" in page

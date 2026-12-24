@@ -125,7 +125,7 @@ from cps.web import Config, create_app  # noqa: E402
         # of 30 in Italian (D105).
         (
             "fr",
-            "Comment s'est passé l'examen de Algebra 3 ?",
+            "Comment s'est passé l'examen de Algebra 3\u00a0?",
             "Le responsable de cette appli",
             "Merci.",
             "(14/20, 16,5/20)",

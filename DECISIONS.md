@@ -11713,3 +11713,44 @@ one and a full one, and a ring round the days of three or more.
 **Disclosed.** Twelve weeks, five weeks and a dozen are choices. The usage page counts You and Activities under "Progress",
 where the old page was, so that number is not the one of before. Looked at in Chromium from 320 to 1280 points, by day and by
 night, in the four languages, and in WebKitGTK, the engine of Safari; not on an iPhone.
+
+## D333. The timetable and Moodle, brought by the student, step by step (2026-12-24)
+
+The owner, asked whether to give each year a link with its timetable and its courses already in: "no, too much hassle: for
+now we let them import the calendar and Moodle themselves, with a tutorial done well". Until then a new student read two
+lines on where a timetable's address is ("Export it from your university's timetable…"), and Moodle's form began at a row to
+tap without saying where the page with that row is.
+
+**Chosen.**
+- *One question, where the timetable is*, before the half-days (D309), which stay for who has no address or only a PDF. ADE,
+  Hyperplanning, Google Calendar, the iPhone's, Outlook, another site, or the link in hand: the answer opens its own steps, one
+  at a time, and the last of them is the field to paste the address in.
+- *The taps are the maker's own*, from its help, in the student's language, where the labels are Google's, Apple's and
+  Microsoft's: ADE as [Montpellier 3](https://www.univ-montp3.fr/fr/aide-%C3%A0-la-consultation-0),
+  [INSA Toulouse](https://wiki.etud.insa-toulouse.fr/books/tutos/chapter/emploi-du-temps/export/html) and La Réunion explain it,
+  [Index Éducation](https://docs.index-education.com/docs_fr/fr-pronote-campus-support-fiche-537-2190-recuperer-son-emploi-du-temps-au-format-ical.php),
+  [Google](https://support.google.com/calendar/answer/37648), [Apple](https://support.apple.com/guide/iphone/iph7613c4fb/ios),
+  [Microsoft](https://support.microsoft.com/office/7ecef8ae-139c-40d9-bae2-a23977ee58d5), all read on 2026-12-24.
+- *What to tap is drawn*, in HTML: a window in a few lines, the one thing to tap lit under a pointer. It follows the theme,
+  the language and the size of the text, and shows nobody's logo.
+- *Pasting is the answer*: one tap pastes, and an address pasted is read at once, as a file chosen is.
+- *What was found is said at once*, over the exams: how many courses, up to which day. When it stops within three weeks the
+  page says to bring it again with a later last day: ADE's export covers the weeks one asks for, two at La Réunion unless told.
+- *An address that is not a calendar's comes back to the steps of the system it is from*, with why: ADE's page pasted under
+  Google opens ADE's. Outlook's page of a published calendar is taken for the calendar beside it.
+- *The timetable can be brought later, or changed* (`/p/<plan>/bring`): whoever is on a phone taps their half-days now. The
+  classes tapped or drawn give way to the timetable's, its exams join the plan's, and the rest stays. From the day after, Today
+  asks whoever started without one, and whoever put Moodle off, until they are shown how or say not now (D98).
+- *Moodle's steps, numbered in the order they are done*, the same everywhere the key is asked: the university, the page
+  Security keys, Reset, the new key, the field. A university is found as students call it, "PSL" (AUDIT 267).
+- *The same steps on a page to send* (`/guide`), in the four languages, with a preview in a chat; `/guide#way-ade` opens on ADE.
+
+**Rejected.** A link per year with the timetable in it: the owner's word. Screenshots of each system: they show one
+university's version in one language, and somebody's timetable. Reading a PDF or a photo of a timetable: a model would have to
+guess the hours, and a wrong class is worse than a half-day. Guessing ADE's calendar address from its page's: tried on no real
+ADE. Asking for the university's password to fetch both: never.
+
+**Disclosed.** The steps come from the makers' help, not from trying each system: a university may show them otherwise, or
+have turned the export off, and the page says so where the help does. "Three weeks" is a choice. The pictures and the pages were
+looked at in Chromium from 320 to 1280 px, by day and by night, in the four languages, and in WebKitGTK, the engine of Safari;
+not on an iPhone, where the button that pastes asks once more. How many students get through is for the pilot to say.

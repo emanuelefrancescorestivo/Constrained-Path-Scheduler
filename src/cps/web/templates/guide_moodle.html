@@ -28,18 +28,7 @@
   {% set s = g.steps[0] %}
   <li class="card guide-step{% if s.done %} is-done{% elif g.next == 'key' %} is-next{% endif %}" id="step-key">
     <div class="guide-head"><span class="guide-num" aria-hidden="true">{% if s.done %}{{ lucide('circle-check') }}{% else %}1{% endif %}</span><h2>{{ _("Give the app your Moodle key, once") }}</h2>{% if s.done %}<small class="guide-done">{{ _("Done") }}</small>{% endif %}</div>
-    {% set kw = g.key.words %}
-    <p>{{ _("On Moodle, tap your picture at the top right, then «{preferences}», then «{keys}». On the row «Moodle mobile web service», tap «{reset}» and confirm: Moodle then shows the new key at the top of the page, once. Copy it.", preferences=kw.preferences, keys=kw["keys"], reset=kw.reset) }}</p>
-    {# AUDIT 139: since Moodle 4.3 the page lists keys by name only, so the picture shows
-       the row's Reset and the new key Moodle shows once above the list. #}
-    <figure class="guide-fig">
-      <div class="mock-keys" aria-hidden="true">
-        <div class="mock-new"><span class="mock-key">3f9c0d…b21a</span><span class="mock-copy">{{ lucide('layers') }}</span></div>
-        <div class="mock-row mock-th"><span>{{ _("Service") }}</span><span></span></div>
-        <div class="mock-row"><span>Moodle mobile web service</span><span class="mock-reset">{{ kw.reset }}</span></div>
-      </div>
-      <figcaption>{{ _("«{keys}» on Moodle: «{reset}» on this row, then the new key at the top", keys=kw["keys"], reset=kw.reset) }}</figcaption>
-    </figure>
+    {# D333: the taps and their pictures are the form's own (_moodle_key.html). #}
     {% if g.key.linked %}
     <p class="hint">{{ _("Kept sealed since {day}. You can forget it in Connections.", day=g.key.since) }} <a href="/p/{{ token }}/connections#moodle-key">{{ _("Forget it") }}</a></p>
     {% else %}

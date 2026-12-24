@@ -4,6 +4,10 @@
 
 ### Added
 
+- Your timetable and your Moodle, step by step: say where your timetable is (ADE, Hyperplanning, Google, iPhone, Outlook or
+  another site) and see what to tap, drawn, with the field to paste its address right there; Moodle's key has its steps in
+  order too. The app says at once what it found, and you can bring the timetable later, or change it, without losing
+  anything. The same steps are at /guide, to send to your class (DECISIONS.md D333).
 - You opens on your numbers, as on Strava: the week's time, sessions and streak over the weeks before it, your days, your
   exams, your level. Activities, beside it, is everything you did, week by week, one course or all; Settings is the gear at
   the top (DECISIONS.md D332).
@@ -304,6 +308,11 @@
 
 ### Fixed
 
+- PSL, Sorbonne Université and eleven more are among the universities, and a short name is enough to find yours and its
+  Moodle (AUDIT 267).
+- "Change", beside your timetable in Connections, changes it (AUDIT 268).
+- What you studied for an exam you take out of the plan still counts in your week, your hours and your streak (AUDIT 269).
+- In French a line no longer begins with a colon or a question mark (AUDIT 270).
 - A link to a point of a page, "Badges" or "Show more", no longer lands with its title behind the bar at the top (AUDIT 264).
 - On a narrow phone, or with large text, the map's buttons, Community's tabs and long buttons stay on the screen, a chart's
   dates in its card, and a course's name in one piece (AUDIT 265).
