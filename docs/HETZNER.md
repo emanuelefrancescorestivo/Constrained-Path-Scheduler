@@ -208,9 +208,9 @@ once and shows what it answered; *Ask the model a test question* asks the coach'
 sentence, counted against the cap like any call, and shows its words or the error's kind
 (`AuthenticationError` is a key typed wrong). *What AI costs* (`/admin/<CPS_ADMIN_TOKEN>/ai`)
 shows where the month's money goes and what was asked once it was over (D312). That page, the
-metrics and what students use also open inside the app, under **You**, then **Dashboard**, without
-the key: sign up with the address you gave as `CPS_CONTACT` and open the link the app sends to it
-(D317). To use another address of yours, write it as `CPS_OWNER`. To change anything later:
+metrics, the students one by one (each a number, D334) and what students use also open inside the
+app, under **You**, then **Dashboard**, without the key: sign up with the address you gave as
+`CPS_CONTACT` and open the link the app sends to it (D317). To use another address of yours, write it as `CPS_OWNER`. To change anything later:
 `nano deploy/hetzner/.env`, then `docker compose -f deploy/hetzner/compose.yaml up -d`.
 
 ## 7. The first start

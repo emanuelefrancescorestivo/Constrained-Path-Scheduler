@@ -266,6 +266,7 @@ TABLES = {
     "sessions": "signed_in",
     "usage_consent": "usage_answer",
     "usage": "usage",
+    "student_numbers": "number_on_the_owners_list",  # D334: which number a student is there
     "presence": "studying_now",  # D108: while a focus timer runs, for a student who said yes
     "buddies": "studying_together",  # D127: the pair, who asked, when; never the other's hours
     "places": "places_added",  # D133: the places the student added to the map

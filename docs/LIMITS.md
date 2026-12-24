@@ -518,6 +518,9 @@ the same commit.
 - The owner's dashboard inside the app (D317) opens for whoever reads the mail of the address the server names. It needs
   a server that sends e-mail, to confirm that address; without one, and in the demo, there is the review key only. Not
   tried on a real iPhone.
+- The owner's list of students (D334): a number is not anonymity in a class of fifteen, where the day somebody joined can
+  give them away. A session counts once reported or timed, a day is UTC's, and which parts of the app one student uses or
+  what AI cost for one are not there, as they were promised as totals. It reads every plan each time, as the metrics do.
 - The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
   pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the
   demo or before the event log have not. "Saved" is an estimate: what the class's copies cost to make,

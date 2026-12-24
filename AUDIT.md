@@ -2448,3 +2448,8 @@ student's. What had left before this does not come back.
 **270. In French, lines that began with ":" or "?".** Severity: low. Found on 2026-12-24 reading the steps on a phone of 360
 points: French puts a space before : ; ? ! and inside « », and the catalogue types it as a plain one, where a line may break.
 Status: fixed on every page: the space keeps the mark to its word.
+
+**271. "Active this week" counted eight days.** Severity: low. Found on 2026-12-25 when the list of students (D334) did not
+add up to the dashboard's number: a visit is kept by its day, and the week went from the same weekday of the week before to
+today, both counted; the month counted thirty-one days. Status: fixed on the dashboard and in `cps metrics`: today and the six
+days, or the twenty-nine, before it.

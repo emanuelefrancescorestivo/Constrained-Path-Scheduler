@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Students, one by one") }}{% endblock %}
+{% block main %}
+{# D334 (the owner: "can i have a report user by user?"): each student a number, in the order they joined, never
+   a name: what they did, two weeks of days, what they have set up and where setting up stopped. Which parts one
+   of them uses and what AI cost for one were promised as totals (D96, D312). Behind the review key (`key`), or
+   inside the app for the owner's account (`token`, D317). #}
+{% set root = "/p/" ~ token ~ "/dashboard" if token else "/admin/" ~ key %}
+{% if token %}<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+{% endif %}<div class="page-title">
+  <h1>{{ _("Students, one by one") }}</h1>
+  <p>{{ _("Each is a number, in the order they joined.") }}{% if not token %} · <a href="{{ root }}/metrics">{{ _("Metrics") }}</a>{% endif %}</p>
+</div>
+{% if token %}{% set dash = "students" %}{% include "_dash_nav.html" %}{% endif %}
+
+<dl class="recap-sums">
+  {% for g in view.groups %}<div><dt>{{ g.title }}</dt><dd>{{ g.rows | length }} <small class="muted">/ {{ view.total }}</small></dd></div>
+  {% endfor %}
+</dl>
+{% if view.unplanned %}<p class="muted each-note">{{ _n("{n} more made an account and has not said when they are in class yet.", "{n} more made an account and have not said when they are in class yet.", view.unplanned) }}</p>{% endif %}
+<p class="muted each-note each-key"><span><i class="is-studied"></i> {{ _("studied") }}</span> <span><i class="is-opened"></i> {{ _("opened the app") }}</span> <span><i></i> {{ _("neither") }}</span> <span>{{ _("The last square is today.") }}</span></p>
+
+{% for g in view.groups if g.rows %}
+<h2 class="section">{{ g.title }}</h2>
+<ul class="card list each-list">
+  {% for s in g.rows %}
+  <li>
+    <span class="each-n{% if s.you %} is-you{% endif %}">{{ s.n }}{% if s.you %}<small>{{ _("you") }}</small>{% endif %}</span>
+    <div class="grow">
+      <p class="each-top"><b>{{ s.did }}</b><small>{{ s.seen }}</small></p>
+      <span class="each-days" role="img" aria-label="{{ s.days_say }}">{% for d in s.days %}<i{% if d %} class="is-{{ d }}"{% endif %}></i>{% endfor %}</span>
+      {% if s.facts %}<small>{{ s.facts }}</small>{% endif %}
+      <small>{{ s.joined }}{% if s.lacks %} · {{ s.lacks }}{% endif %}</small>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% endfor %}
+<p class="hint">{{ _("The privacy page tells students that you see this list and that it names nobody. Which parts of the app one of them uses, and what AI costs for one, were promised as totals: they are under Usage and AI.") }}</p>
+{% endblock %}
