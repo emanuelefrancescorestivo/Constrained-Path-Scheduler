@@ -395,7 +395,11 @@ class Config:
     # public address: two hundred lets a whole lecture start together (D94; forty
     # turned away the 41st of a first year of fifty, AUDIT item 85).
     start_limit: tuple[int, float] = (200, 3600.0)
-    change_limit: tuple[int, float] = (120, 3600.0)  # reports and edits per token per hour
+    # Taps and edits per plan per hour: one every three seconds the whole hour, more than a person makes.
+    # Each answer to a flashcard is one, and 120 stopped a long review (AUDIT 248).
+    change_limit: tuple[int, float] = (1200, 3600.0)
+    # Those that cost the server or someone else more: a file, another site read, a model or an e-mail.
+    work_limit: tuple[int, float] = (120, 3600.0)
     # Sign-ins (password, passkey, recovery code) per address per hour, for a class
     # behind one address; each account also locks after ten wrong passwords (D94).
     signin_limit: tuple[int, float] = (120, 3600.0)
@@ -437,6 +441,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     feeds = service.Refresher(store, background=config.background, clock=config.clock, fetch=config.fetch)
     starts = Limiter(*config.start_limit)
     changes = Limiter(*config.change_limit)
+    works = Limiter(*config.work_limit)
     errors_in = Limiter(10, 60.0)  # browser errors per address and minute (D43)
     asks = Limiter(60, 60.0)  # a phone's shield asking whether a session runs, per address (D321)
     signins = Limiter(*config.signin_limit)
@@ -1151,7 +1156,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         account = owner_here(request, token)
         if account is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         message = service.confirmation_mail(store, account, base(request), config.clock())
         sent = send_mail(message)
@@ -2201,7 +2206,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=24)
         fields = {k: str(v)[:2000] for k, v in form.items() if not isinstance(v, UploadFile)}
@@ -2339,7 +2344,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=3)
         asked = str(form.get("question") or "")[: service.COACH_MAX + 100]
@@ -2651,7 +2656,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         try:
@@ -2848,7 +2853,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         if int(request.headers.get("content-length") or 0) > MAX_POST_UPLOAD:
             return page(
@@ -3120,7 +3125,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         body = str(form.get("body") or "")
@@ -3423,7 +3428,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         profile = service.profile_of(store, token)
         if int(request.headers.get("content-length") or 0) > MAX_POST_UPLOAD:
@@ -3500,7 +3505,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         profile = service.profile_of(store, token)
 
@@ -3559,7 +3564,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         fields = {k: str(v) for k, v in form.items()}
@@ -4082,7 +4087,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=1, max_fields=80)
         pasted = form.get("text")
@@ -4319,7 +4324,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=2)
         if not 0 <= index < len(service.topic_courses(subscription)):
@@ -4366,7 +4371,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         indices = [
             c["index"]
@@ -4383,7 +4388,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         """D211: the student's courses on Moodle read again with their key, the new ones linked."""
         if load(token) is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         try:
             service.update_subscription(
@@ -4506,7 +4511,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         tap ("Plan all my courses" stays for the ones linked later)."""
         if load(token) is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         if form.get("action") == "forget":
@@ -4559,7 +4564,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=1, max_fields=2)
         upload = form.get("document")
@@ -4671,7 +4676,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=5)
         fields = {k: str(v) for k, v in form.items()}
@@ -4695,7 +4700,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         fields = {k: str(v) for k, v in form.items()}
@@ -4764,7 +4769,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=1, max_fields=4)
         upload = form.get("page")
@@ -5270,7 +5275,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         if int(request.headers.get("content-length") or 0) > service.NOTES_FILE_MOST + 256 * 1024:
             message = service.translate("That file is larger than 10 MB: send a chapter at a time.")
@@ -5561,7 +5566,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         item = service.report_view(store, subscription, kind, target)
@@ -6520,7 +6525,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         url = str(form.get("url") or "").strip()
@@ -6994,7 +6999,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def feedback_send(request: Request, token: str) -> HTMLResponse:
         if load(token) is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=10)
         values = {k: str(form.get(k) or "") for k in ("kind", "body", "from")}
@@ -7139,7 +7144,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return JSONResponse({"message": "no such plan"}, 404)
-        if not changes.allow(token):
+        if not works.allow(token):
             return JSONResponse({"message": service.translate("Too many requests; try later.")}, 429)
         _origin, rp_id = relying_party(request)
         return JSONResponse(service.passkey_options(store, subscription, rp_id=rp_id, now=config.clock()))
@@ -7148,7 +7153,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def passkey_add(request: Request, token: str) -> Response:
         if load(token) is None:
             return JSONResponse({"message": "no such plan"}, 404)
-        if not changes.allow(token):
+        if not works.allow(token):
             return JSONResponse({"message": service.translate("Too many requests; try later.")}, 429)
         origin, rp_id = relying_party(request)
         try:
@@ -7181,7 +7186,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         a browser or the service worker would keep."""
         if load(token) is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         code = service.make_recovery_code(store, token, config.clock())
         return page(request, "recovery.html", token=token, code=code, recovered=False, tab="settings")
@@ -7436,7 +7441,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 tab="settings",
                 error=service.translate("That file is too large for a timetable."),
             )
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=1, max_fields=6)
         link = str(form.get("link") or "").strip() or None
@@ -7634,7 +7639,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         reached = service.send_test_reminder(store, subscription, **push_options())
         return RedirectResponse(
@@ -7832,7 +7837,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=12)
         words = str(form.get("words") or "")
@@ -7931,7 +7936,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         go from the free number to premium's."""
         if load(token) is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=2)
         try:
@@ -7999,7 +8004,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        if not changes.allow(token):
+        if not works.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         action, url = str(form.get("action") or "link"), str(form.get("url") or "")[:2048]
