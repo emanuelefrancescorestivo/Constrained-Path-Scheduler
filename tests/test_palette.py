@@ -174,7 +174,7 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     assert re.search(r'value="spark" class="swatch-btn" aria-pressed="true"', page)
     today = web.get(f"/p/{sub.token}").text
     assert 'data-light="spark" data-dark="evening" data-accent="orange"' in today
-    assert "data-sky-sheet" in today
+    assert "/skies.css" in today
     for part, value in (("light", "paper"), ("dark", "graphite"), ("accent", "teal")):
         answer = web.post(
             f"/p/{sub.token}/palette", data={"part": part, "value": value}, follow_redirects=False
@@ -186,9 +186,9 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     assert service.palette_of(stored) == {"light": "paper", "dark": "graphite", "accent": "teal"}
     today = web.get(f"/p/{sub.token}").text
     assert 'data-light="paper" data-dark="graphite" data-accent="teal"' in today
-    assert "data-sky-sheet" not in today  # both themes flat: no sky to fetch
+    assert "/skies.css" not in today  # both themes flat: no sky to fetch
     web.post(f"/p/{sub.token}/palette", data={"part": "dark", "value": "night"})
-    assert "data-sky-sheet" in web.get(f"/p/{sub.token}").text  # the night's sky is back in dark
+    assert "/skies.css" in web.get(f"/p/{sub.token}").text  # the night's sky is back in dark
     look = web.get(f"/p/{sub.token}/settings/look").text
     assert re.search(r'value="teal" class="accent-btn" aria-pressed="true"', look)
     # Anything not shown is refused, and nothing changes.

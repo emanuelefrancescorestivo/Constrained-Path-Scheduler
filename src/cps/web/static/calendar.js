@@ -351,11 +351,29 @@ export class Calendar {
     return answer;
   }
 
+  // The days the page came with (D325), once: those of them this screen shows first, if it shows days.
+  given() {
+    const holder = document.getElementById("calendar-days");
+    holder?.remove();
+    if (!holder || this.month) return null;
+    const data = JSON.parse(holder.textContent);
+    const asked = new URLSearchParams(this.query());
+    const from = data.days.findIndex((day) => day.date === asked.get("start"));
+    const until = from + Number(asked.get("days"));
+    if (from < 0 || until > data.days.length) return null;
+    const items = data.items.filter((x) => x.day >= from && x.day < until).map((x) => ({ ...x, day: x.day - from }));
+    const whole = data.all_day
+      .map((x) => ({ ...x, day: Math.max(x.day, from) - from, days: Math.min(x.day + x.days, until) - Math.max(x.day, from) }))
+      .filter((x) => x.days > 0);
+    // On a page kept on the phone (sw.js), the present has gone on since: it is drawn from when it was made.
+    return { ...data, days: data.days.slice(from, until), items, all_day: whole, at: Number(document.documentElement.dataset.kept) };
+  }
+
   // `moving`: after a change elsewhere on the page (a task added), the sessions the
   // plan moved slide to their new places; a new week or day is just drawn.
   async load(moving = false) {
     try {
-      this.draw(await this.request("calendar.json"), moving);
+      this.draw(this.given() || (await this.request("calendar.json")), moving);
     } catch (error) {
       this.toast(error.message, true);
     }
@@ -453,7 +471,7 @@ export class Calendar {
     if (scroller && this.data) this.scrolled = scroller.scrollTop;
     const before = moving ? this.positions() : null;
     this.data = data;
-    this.loadedAt = Date.now();
+    this.loadedAt = data.at ||= Date.now(); // drawn again (a turned phone), the same present
     const days = data.days;
     // The whole day, midnight to midnight, as Apple Calendar draws it (D59): an
     // early class, a late shift or a night out is on the grid like the rest. It
@@ -725,7 +743,7 @@ export class Calendar {
   // the views with hours. A day opens in the Day view, where things are moved.
   drawMonth(data) {
     this.data = data;
-    this.loadedAt = Date.now();
+    this.loadedAt = data.at ||= Date.now();
     this.columns = null; // no hours here: nothing for the line of now or the labels
     const days = data.days;
     const month = this.first.slice(0, 7);

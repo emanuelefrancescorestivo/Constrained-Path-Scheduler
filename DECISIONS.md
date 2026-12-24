@@ -11459,3 +11459,47 @@ answers that. Cutting while the request waits: a long PDF takes tens of seconds,
 
 **Disclosed.** The owner's own PDFs are untried here: the page and the dashboard now say what came of them.
 
+## D325. The app's screens at once (2026-12-24)
+
+The owner: "improve drastically how fast the app runs (is it slow because it is a web app?)".
+
+**Is it?** In part. An app from a store keeps its screens on the phone and asks the network for what is in them; ours asked
+the server for a whole page at every tap, drew it, and faded it in. A web app may keep its screens too.
+
+**Measured** with `benchmarks/tap_speed.py`: WebKit, the engine of an iPhone, behind a line of 60 ms; medians, the same
+demo before and after.
+
+| | before | after |
+|---|---|---|
+| from a tap on a tab to its screen's first paint | 247 ms | 58 ms |
+| from the icon to the app's first paint, once used that day | 634 ms | 404 ms |
+
+Before, a fade of 180 ms came after that. The longer the line, the more it mattered; the times after do not depend on it.
+
+**Chosen.**
+- *A screen is shown from the copy the phone made earlier that day, and asked for again behind it* (`sw.js`, `fresh.js`).
+  The server names each screen by what it says (`X-Page`); asked again by a phone that has it, it sends nothing. If it says
+  something else, the page is loaded again from that answer, unless something is being pressed, typed or read in a sheet.
+  Whatever is sent from the phone drops every copy, so after a change a screen is the server's, and so does a notification.
+  The five places are asked for ahead once the page shown is at rest, and a tab as it is touched. The app left open for
+  five minutes, or overnight, asks for its screen again when it is come back to: it used to show yesterday's Today.
+- *What is shown once is not spent on a copy*: a badge or a section's first tour is counted as shown only by a page that
+  is opened. What nobody has opened yet is not counted as used (D96), and gives way when the server is busy.
+- *No fade between pages.* D30's held the next page back, as the browser draws both before it starts, and then took its
+  180 ms. The cards of a review keep theirs.
+- *The sky is in the app's files.* Each page asked for the colours of its moment (D76), a new address every few minutes,
+  and nothing was painted before they came. They are all in one file now, a sky each quarter of an hour or so.
+- *The calendar comes with its days*, which its script asked for only after the page.
+- *The server does less.* A page opened the database for each thing it read, and read the same plan again for each of its
+  parts; within one request it now does each once. The seven pages of `benchmarks/page_weight.py` took 362 to 402 ms
+  together, now 217 to 226.
+- The app's files, named under a version, are not asked for again nor written again by the worker at every page.
+
+**Rejected.** One page whose parts are swapped by script, as many web apps are: every script of ours is written for a page
+that arrives, and forty would change at once. Asking for whatever link is touched: on a phone most touches on a list are
+the start of a scroll. A copy of the day before: Today's sessions would be yesterday's. Splitting the stylesheet: tried with
+none at all, a page is painted little sooner on a tap.
+
+**Disclosed.** WebKitGTK on a computer with no graphics chip is not an iPhone: the figures compare two versions. A friend's
+post of a moment ago may appear a blink after the screen does. The first visit of all is as long as it was.
+

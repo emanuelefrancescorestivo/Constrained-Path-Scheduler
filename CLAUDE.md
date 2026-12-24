@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 2457 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2474 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 2467 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2484 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -58,7 +58,8 @@ more than an impressive number.
     python benchmarks/landing_week.py        # the front page's week, planned by the app's own rules, kept as data (D191); run when the planner changes
     python benchmarks/syllabus_cost.py       # what reading a syllabus with a model would cost, per model (docs/CURRICULUM.md §3a); cards from notes by the model, at most (D84)
     python benchmarks/reviews.py             # competitors' App Store reviews by theme (docs/MARKET.md §4)
-    python benchmarks/page_weight.py         # what a first visit to Today downloads, raw and with gzip; the next page's files asked again (D106)
+    python benchmarks/page_weight.py         # what a first visit to Today downloads, raw and with gzip; the next page's files asked again (D106); the server's time for each page (D325)
+    TOKEN=<alex> xvfb-run -a /usr/bin/python3 benchmarks/tap_speed.py   # from a tap to the screen's first paint, and from the icon, in WebKit behind a slow line (D325; WebKitGTK from apt)
     TOKEN=<a plan> node benchmarks/page_cost.mjs   # what pages cost a slow device: CPU while open, slow frames while scrolling (D93; Node + Playwright, not a dependency)
     TOKEN=<alex> ICS=<a timetable> node benchmarks/screen_load.mjs   # what each screen asks at phone size: words, things to tap, fields, screens, tour steps; taps to a first plan and to a first session (D107; Node + Playwright)
     WEB=<a cps web> node benchmarks/scroll_flow.mjs   # how much of each screen the three explaining pages leave empty as they are scrolled, how much they cover and how many words can be read, at laptop and phone sizes (D118, D120; Node + Playwright)

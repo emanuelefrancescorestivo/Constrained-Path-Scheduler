@@ -726,17 +726,9 @@ if (plan && document.body.dataset.sun) {
     body.sky = now.sky;
     body.day = String(now.weekday);
     body.sun = String(now.sun);
-    // The new sky's sheet goes in beside the old one, which leaves once it has loaded:
-    // changing the old one's address would show style.css's own sky for a moment.
-    const sheet = document.querySelector("link[data-sky-sheet]");
-    if (sheet instanceof HTMLLinkElement) {
-      const next = /** @type {HTMLLinkElement} */ (sheet.cloneNode());
-      next.href = `/sky/${now.sun}.css`;
-      next.addEventListener("load", () => sheet.remove(), { once: true });
-      next.addEventListener("error", () => next.remove(), { once: true });
-      sheet.after(next);
-    }
-    const icon = `/icon/week-${now.weekday}-${now.sun}-${body.iconMode}.svg`;
+    const root = document.documentElement;
+    if ("hour" in root.dataset) root.dataset.hour = String(now.hour); // skies.css has it (D325)
+    const icon = `/icon/week-${now.weekday}-${now.hour}-${body.iconMode}.svg`;
     for (const element of document.querySelectorAll("[data-live-icon]")) {
       if (element instanceof HTMLLinkElement) element.href = icon;
       else element.src = icon;

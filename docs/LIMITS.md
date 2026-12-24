@@ -6,6 +6,10 @@ the same commit.
 
 ## Limits
 
+- The screens shown at once (D325): from the phone's copy of the same day, so for the time of one answer a screen may lack
+  what others did since, and keeps lacking it if something was pressed meanwhile, until it is opened again. Only where
+  there is a service worker: a private window asks the server for every page. Timed in WebKitGTK and Chromium on a
+  computer (`benchmarks/tap_speed.py`), not on an iPhone. The first visit of a device, and of a day, waits as before.
 - The day's recap (D252), Show off's first part since D272: its memory days and chances are the memory model's estimate, a flashcard's recomputed with
   today's parameters; a day counts the answers of local midnight to midnight, not one session's. Its cards take the
   phone's fonts. The share sheet was not tried (headless Chromium has none). Checked in Chromium only.

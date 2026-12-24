@@ -85,6 +85,7 @@
       {% else %}<button type="button" class="btn btn-sm wide-only" data-go="day">{{ _("Your day") }}</button>
       <button type="button" class="btn btn-sm btn-tinted wide-only" data-go="busy" data-tour="block">{{ _("Block time") }}</button>{% endif %}
     </div>
+    {% if calendar %}<script type="application/json" id="calendar-days">{{ calendar }}</script>{% endif %}
     <div id="calendar">
       <div class="board-fallback">
         {% if setup %}<p>{{ _h("Drawing needs JavaScript. <a href=\"{settings}\">Type your classes instead</a>, with Class as their kind, then <a href=\"{exams}\">give your exams</a>.", settings="/p/" ~ token ~ "/settings/week#busy", exams="/p/" ~ token ~ "/settings?new=1") }}</p>

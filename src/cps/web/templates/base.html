@@ -1,6 +1,8 @@
 <!doctype html>
 {% from "_mascot.html" import mascot %}
-<html lang="{{ lang() }}"{% if theme in ("light", "dark") %} data-theme="{{ theme }}"{% endif %}{% if motion == "reduce" %} data-motion="reduce"{% endif %}{% if glass in ("clear", "solid") %} data-glass="{{ glass }}"{% endif %}{% if palette %}{% if palette.light != "sky" %} data-light="{{ palette.light }}"{% endif %}{% if palette.dark != "night" %} data-dark="{{ palette.dark }}"{% endif %}{% if palette.accent != "auto" %} data-accent="{{ palette.accent }}"{% endif %}{% endif %}{% block night_top %}{% endblock %}>
+{# The sky of the hour (D76), one of skies.css's (D325), unless both themes chosen are flat (D156). #}
+{% set hour = painted(sun) if sky and sun is number and not (palette and palette.light not in ("sky", "spark") and palette.dark not in ("night", "evening")) else none %}
+<html {% if hour is not none %}data-hour="{{ hour }}" {% endif %}lang="{{ lang() }}"{% if theme in ("light", "dark") %} data-theme="{{ theme }}"{% endif %}{% if motion == "reduce" %} data-motion="reduce"{% endif %}{% if glass in ("clear", "solid") %} data-glass="{{ glass }}"{% endif %}{% if palette %}{% if palette.light != "sky" %} data-light="{{ palette.light }}"{% endif %}{% if palette.dark != "night" %} data-dark="{{ palette.dark }}"{% endif %}{% if palette.accent != "auto" %} data-accent="{{ palette.accent }}"{% endif %}{% endif %}{% block night_top %}{% endblock %}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -24,7 +26,7 @@
    graphite in dark mode (pwa.js asks for those when the plan follows a device in dark
    mode). #}
 {% set icon_mode = theme if theme in ("light", "dark") else "auto" %}
-{% set live_icon = "/icon/week-%s-%s-%s.svg" % (weekday, sun, icon_mode) if sky and weekday and sun is number else "" %}
+{% set live_icon = "/icon/week-%s-%s-%s.svg" % (weekday, painted(sun), icon_mode) if sky and weekday and sun is number else "" %}
 <link rel="manifest" href="{% if token %}/p/{{ token }}{% endif %}/manifest.webmanifest{% if theme == 'dark' %}?look=dark{% endif %}">
 <link rel="icon" href="{{ live_icon or '/static/icons/icon.svg' }}" type="image/svg+xml"{% if live_icon %} data-live-icon{% endif %}>
 <link rel="icon" href="{{ asset('icons/favicon-32.png') }}" sizes="32x32" type="image/png">
@@ -32,12 +34,12 @@
 <title>{% block title %}{{ APP }}{% endblock %}</title>
 <link rel="preload" href="{{ asset('fonts/plus-jakarta-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ asset('style.css') }}">
-{# The sky of the hour (D76), unless both themes chosen are flat (D156). #}
-{% if sky and sun is number and not (palette and palette.light not in ("sky", "spark") and palette.dark not in ("night", "evening")) %}<link rel="stylesheet" href="/sky/{{ sun }}.css" data-sky-sheet>{% endif %}
+{% if hour is not none %}<link rel="stylesheet" href="{{ asset('skies.css') }}">{% endif %}
 <script type="module" src="{{ asset('errors.js') }}"></script>
 <script type="module" src="{{ asset('motion.js') }}"></script>
 <script type="module" src="{{ asset('pwa.js') }}"></script>
-{% if token %}<script type="module" src="{{ asset('ui.js') }}"></script>{% endif %}
+{% if token %}<script type="module" src="{{ asset('ui.js') }}"></script>
+<script type="module" src="{{ asset('fresh.js') }}"></script>{% endif %}
 {% block head %}{% endblock %}
 </head>
 <body class="{% if token and not (setup or new or live) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new or live) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>

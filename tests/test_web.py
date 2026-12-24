@@ -1075,7 +1075,7 @@ def test_a_plan_started_in_french_is_french_and_can_switch(web, clock):
     # Every page of the plan speaks French, whatever the browser says.
     for path in ("", "/tasks", "/progress", "/settings", "/feed"):
         page = unescape(web.get(f"/p/{token}{path}", headers={"Accept-Language": "en"}).text)
-        assert f'<html lang="fr"{LOOK}>' in page, path
+        assert f'lang="fr"{LOOK}>' in page, path
         for english in (">Settings<", ">Tasks<", ">Today<", "New task<"):
             assert english not in page, (path, english)
     today = unescape(web.get(f"/p/{token}").text)
@@ -1099,7 +1099,7 @@ def test_a_plan_started_in_french_is_french_and_can_switch(web, clock):
     after = _subscription(web, token)
     assert after.options["lang"] == "en" and after.outcomes[sid] == "done"
     page = unescape(web.get(switched.headers["location"]).text)
-    assert f'<html lang="en"{LOOK}>' in page and "Language changed." in page
+    assert f'lang="en"{LOOK}>' in page and "Language changed." in page
     assert (
         service.PlanReport.from_dict(after.plan)
         .sessions[0]
@@ -1613,7 +1613,7 @@ def test_motion_is_automatic_or_reduced_per_plan(web, planned):
     reduced = web.post(f"/p/{planned}/motion", data={"motion": "reduce"}, follow_redirects=False)
     assert reduced.headers["location"].endswith("#appearance")
     for path in ("", "/progress", "/community", "/cards"):
-        assert f'<html lang="en" data-motion="reduce"{LOOK}>' in web.get(f"/p/{planned}{path}").text
+        assert f'lang="en" data-motion="reduce"{LOOK}>' in web.get(f"/p/{planned}{path}").text
     assert web.post(f"/p/{planned}/motion", data={"motion": "wild"}).status_code == 400
     web.post(f"/p/{planned}/motion", data={"motion": "auto"})
     assert "data-motion" not in web.get(f"/p/{planned}").text.split("<head>")[0]
@@ -1671,7 +1671,11 @@ def test_pages_carry_what_moves_and_the_stylesheet_keeps_it_still_on_request(web
     css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(
         encoding="utf-8"
     )
-    assert "@view-transition { navigation: auto; types: page; }" in css
+    # D325: the next page shows as soon as it is drawn; only a review's cards follow one another.
+    assert "@view-transition {" not in css and "::view-transition { pointer-events: none; }" in css
+    cards = web.get("/static/cards.css").text
+    assert "@view-transition { navigation: auto; types: page; }" in cards
+    assert "prefers-reduced-motion: no-preference" in cards
     # Every animation and transition is switched off, by the device or by the plan.
     still = "*, *::before, *::after { animation: none !important; transition: none !important; }"
     assert "@media (prefers-reduced-motion: reduce) {\n  " + still in css
@@ -1698,7 +1702,7 @@ def test_appearance_is_automatic_light_or_dark_per_plan(web, planned):
     for path in ("", "/settings", "/progress", "/community", "/tasks"):
         html = web.get(f"/p/{planned}{path}").text
         assert (
-            f'<html lang="en" data-theme="dark"{LOOK}>' in html
+            f'lang="en" data-theme="dark"{LOOK}>' in html
             and '<meta name="color-scheme" content="dark">' in html
         )
     web.post(f"/p/{planned}/appearance", data={"theme": "light"})

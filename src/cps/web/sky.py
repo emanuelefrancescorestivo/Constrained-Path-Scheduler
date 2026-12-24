@@ -4,10 +4,13 @@ each moment, in light and in dark mode, drawn along `cps.daylight.day_position` 
 deep night, 1 sunrise, 2 the highest sun, 3 sunset, 4 night again) and blended
 between moments, so that the sky turns as slowly as the real one.
 
-A page asks for its sky as a small style sheet, `/sky/<step>.css`, one of `STEPS`
-along the day (a step is a few minutes), the same for everyone and kept a day; its
-variables are what the calm-glass rules in style.css paint (D73). The live icon
-(`icon.py`) takes its colours from the same moment, so the two always agree.
+Every page's skies are in one small style sheet, `static/skies.css` (`sheet`), kept
+with the app's other files: a page only says which of them is its own, by the
+`data-hour` of its root (`painted`: one step in `PAINTED`, about a quarter of an hour
+each). Until D325 a page asked for its own at `/sky/<step>.css`, a new one every few
+minutes, and nothing was drawn before it came; that address stays for the pages kept
+since. The variables are what the calm-glass rules in style.css paint (D73). The live
+icon (`icon.py`) takes its colours from the same moment, so the two always agree.
 
 The accent (buttons, links, what is chosen) follows the sky too (D76): a hue for each
 moment, blue by day, indigo at night, violet and purple around sunrise and sunset,
@@ -23,10 +26,13 @@ sink into a blue sky.
 from __future__ import annotations
 
 import colorsys
+import functools
 from dataclasses import dataclass
 from itertools import pairwise
+from pathlib import Path
 
 STEPS = 400  # 0.01 of the day's position each: a few minutes of a summer's day
+PAINTED = 4  # a page wears one sky in this many (D325)
 
 Colour = tuple[int, int, int]
 Sky = tuple[Colour, Colour, Colour, Colour, Colour]  # the base, then the four lights
@@ -108,6 +114,11 @@ OF_THE_HOUR = {"sky", "spark", "night", "evening"}  # they draw the sky of the h
 def step_of(position: float) -> int:
     """The step of the day a position falls in (0 .. STEPS - 1)."""
     return round(position / 4 * STEPS) % STEPS
+
+
+def painted(step: int) -> int:
+    """The step whose sky a page wears at a step (D325)."""
+    return step // PAINTED * PAINTED
 
 
 def _hex(color: str) -> Colour:
@@ -203,6 +214,7 @@ def _solve(hue: float, saturation: float, against: Colour, ratio: float, lighter
     return at(ok)
 
 
+@functools.lru_cache(maxsize=2 * STEPS)  # solved by halving, twenty-five hours of it for a calendar (D325)
 def accent(step: int, mode: str) -> tuple[Colour, Colour, Colour]:
     """The accent at a step: a button's colour, the same pressed or hovered, and the
     colour of text in the accent's hue."""
@@ -258,3 +270,50 @@ def stylesheet(step: int) -> str:
         f':root[data-theme="dark"] {{ {night} }}\n'
         f':root[data-theme="dark"] body[data-sky] {{ {dark} }}\n'
     )
+
+
+def sheet() -> str:
+    """Every sky a page may wear (D325), as `static/skies.css`: each one's colours, then what they are
+    for in light and in dark, in the selectors `stylesheet` has. The root's `data-hour` says which; under
+    `:where`, so that a theme's own rules win over the sky as they always did."""
+    triplet = lambda c: f"{c[0]} {c[1]} {c[2]}"  # noqa: E731
+
+    def used(mode: str) -> str:
+        m, soft, label = ("l", 12, WHITE) if mode == "light" else ("d", 22, ON_DARK)
+        lights = " ".join(f"--sky-{i}: var(--{m}{i});" for i in range(1, 5))
+        return (
+            f"--sky-base: rgb(var(--{m}0)); {lights} --on-accent: rgb({triplet(label)}); "
+            f"--accent: rgb(var(--{m}a)); --accent-hover: rgb(var(--{m}h)); "
+            f"--accent-soft: rgb(var(--{m}a) / {soft}%); --accent-ink: rgb(var(--{m}i));"
+        )
+
+    device, chosen = (
+        ':root:not([data-theme="light"]):where([data-hour])',
+        ':root[data-theme="dark"]:where([data-hour])',
+    )
+    lines = [
+        "/* Every sky of the day (D325). Not to be edited: `sky.write()` of cps.web.sky makes it. */",
+        ":root:where([data-hour]) { --top: rgb(var(--lt)); }",
+        f":where(:root[data-hour]) body[data-sky] {{ {used('light')} }}",
+        "@media (prefers-color-scheme: dark) {",
+        f"  {device} {{ --top: rgb(var(--dt)); }}",
+        f"  {device} body[data-sky] {{ {used('dark')} }}",
+        "}",
+        f"{chosen} {{ --top: rgb(var(--dt)); }}",
+        f"{chosen} body[data-sky] {{ {used('dark')} }}",
+    ]
+    for step in range(0, STEPS, PAINTED):
+        values = []
+        for m, mode in (("l", "light"), ("d", "dark")):
+            named = [
+                *zip("01234", colours(step, mode), strict=True),
+                *zip("ahi", accent(step, mode), strict=True),
+            ]
+            values += [f"--{m}{name}:{triplet(c)}" for name, c in [*named, ("t", top(step, mode))]]
+        lines.append(f':root[data-hour="{step}"] {{ {";".join(values)} }}')
+    return "\n".join(lines) + "\n"
+
+
+def write() -> None:
+    """The file itself, made again after a change to the colours above."""
+    (Path(__file__).parent / "static" / "skies.css").write_bytes(sheet().encode())
