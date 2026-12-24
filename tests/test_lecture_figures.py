@@ -93,9 +93,9 @@ def test_tables_bullets_and_what_is_on_every_page_are_no_figures():
 
 def test_a_broken_file_or_a_slow_one_gives_no_figures():
     assert figures.cut(b"not a pdf") == []
-    assert figures.cut(b"%PDF-1.7 and nothing else") == []
-    assert figures.cut(showcase.demo_drawings()[:900]) == []
-    assert figures.cut(showcase.demo_drawings(), seconds=0.001) == []  # given up, the server goes on
+    assert figures.cut(b"%PDF-1.7 and nothing else") is None  # not read: not the same as none in it
+    assert figures.cut(showcase.demo_drawings()[:900]) is None
+    assert figures.cut(showcase.demo_drawings(), seconds=0.001) is None  # given up, the server goes on
 
 
 # -- kept for the class ------------------------------------------------------------------------------
@@ -203,16 +203,105 @@ def test_they_go_with_the_course_and_with_the_file(tmp_path):
     assert _pictures(tmp_path) == []
 
 
+def _read_before(root: Path, *names: str) -> service.Subscription:
+    """A student whose course was read from Moodle before the game was there."""
+    sub = _student(root, *names)
+    key = service.course_key(COURSE)
+    service._forget_files(root, sub.token, key)
+    plans = {**sub.options["study_plans"]}
+    plans[key] = {k: v for k, v in plans[key].items() if k != "figured"}
+    old = service.update_subscription(
+        root, sub.token, lambda s: service.replace(s, options={**s.options, "study_plans": plans})
+    )
+    assert old is not None and not service.figures_view(root, old, NOW)["ready"]
+    return old
+
+
 def test_a_course_read_before_gets_its_figures_on_the_next_look(tmp_path):
-    sub = _student(tmp_path, "lecture.pdf")
+    sub = _read_before(tmp_path, "lecture.pdf")
     index = service.topic_courses(sub).index(COURSE)
-    service._forget_files(tmp_path, sub.token, service.course_key(COURSE))  # as before D308
-    assert not service.figures_view(tmp_path, sub, NOW)["ready"]
     later = NOW + timedelta(days=1)
     _read, summary = service.read_moodle_course(
         tmp_path, sub, index, call=_call(("lecture.pdf",)), fetch=_fetch, now=later, ai=False, again=True
     )
     assert summary["unchanged"] and service.figures_view(tmp_path, sub, later)["ready"]
+
+
+def test_the_game_opened_looks_at_once_at_the_files_read_before_it(tmp_path):
+    """AUDIT 250: it waited for the daily look, and said nothing of it."""
+    sub = _read_before(tmp_path, "lecture.pdf")
+    index = service.topic_courses(sub).index(COURSE)
+    assert service.moodle_due(sub, NOW) == [] and service.figures_due(tmp_path, sub) == [index]
+    [look] = service.moodle_round(tmp_path, NOW, call=_call(("lecture.pdf",)))
+    assert look.again == [index]  # the server's own round, within the hour
+    down = [True]
+
+    def fetch(url: str, *, limit: int) -> bytes:
+        if down[0]:
+            raise service._sources.SourceError("Moodle does not answer")
+        return _fetch(url, limit=limit)
+
+    clock = [NOW]
+    config = Config(
+        store=tmp_path, clock=lambda: clock[0], background=False, sweep_every=None, remind_every=None
+    )
+    config.moodle_call, config.fetch_file = _call(("lecture.pdf",)), fetch
+    with TestClient(create_app(config)) as web:
+        page = unescape(web.get(f"/p/{sub.token}/play/figures").text)
+        assert "Looking for the figures in your lectures" in page and "0 of 1 course looked through" in page
+        said = web.get(f"/p/{sub.token}/play/figures/looking").json()
+        assert said == {"going": True, "ready": False, "said": "0 of 1 course looked through"}
+        down[0], clock[0] = False, NOW + timedelta(minutes=5)
+        assert "Looking for" in web.get(f"/p/{sub.token}/play/figures").text  # asked a moment ago
+        clock[0] = NOW + timedelta(minutes=11)
+        page = unescape(web.get(f"/p/{sub.token}/play/figures").text)
+        assert page.count("data-round ") == 10 and "Looking for the figures" not in page
+        assert web.get(f"/p/{sub.token}/play/figures/looking").json()["ready"]
+    now = service.load_subscription(tmp_path, sub.token)
+    assert now is not None and service.figures_due(tmp_path, now) == []
+    assert {f["week"] for f in service._figure_rows(tmp_path, now)} != {""}  # on their weeks, to choose from
+
+
+def test_a_file_whose_cutting_failed_is_tried_again_and_then_left(tmp_path, monkeypatch):
+    tried: list[int] = []
+    real, fails = figures.cut, [2]
+
+    def cut(data: bytes) -> list | None:
+        tried.append(1)
+        return None if len(tried) <= fails[0] else real(data)
+
+    monkeypatch.setattr(service._figures, "cut", cut)
+    for ready in (False, False, True, True):
+        sub = _student(tmp_path, "lecture.pdf")
+        assert service.figures_view(tmp_path, sub, NOW)["ready"] is ready
+    assert len(tried) == 3
+    other, fails[0] = tmp_path / "other", 99
+    for _ in range(5):
+        _student(other, "lecture.pdf")
+    assert len(tried) == 3 + service.CUT_TRIES
+
+
+def test_a_lecture_added_by_hand_is_played_without_moodle(tmp_path):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    pdf = {"file": ("graph_theory.pdf", showcase.demo_drawings(), "application/pdf")}
+    with TestClient(create_app(config)) as web:
+        at = f"/p/{sub.token}/play/figures"
+        page = unescape(web.get(at).text)
+        assert "No figures to play with yet" in page and "Add a lecture's PDF" in page
+        page = unescape(web.post(f"{at}/add", data={"course": COURSE}, files=pdf).text)
+        assert web.get(f"{at}/looking").json()["ready"]
+        page = unescape(web.get(at).text)
+        assert page.count("data-round ") == 10 and "of graph theory" in page
+        for course, file in ((COURSE, ("x.pdf", b"text", "application/pdf")), ("Other", pdf["file"])):
+            assert web.post(f"{at}/add", data={"course": course}, files={"file": file}).status_code == 400
+    kept = service.load_subscription(tmp_path, sub.token)
+    assert kept is not None
+    service.tidy_figures(tmp_path, kept)  # not one of Moodle's: it stays without it
+    assert len(_pictures(tmp_path)) == 5
+    service.delete_subscription(tmp_path, sub.token)
+    assert _pictures(tmp_path) == []
 
 
 # -- the game ----------------------------------------------------------------------------------------

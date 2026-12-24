@@ -11441,3 +11441,21 @@ says that. A bell from the server's side alone: a minute late is late for a soun
 **Disclosed.** 25 and 50 minutes are conventions, not measured optima. The studies are read in their abstracts; the one on
 breathing is a month of daily practice, not one pause. The bell on an iPhone, over a place and its music, is untried on one.
 The notification needs the reminders turned on on that device.
+
+## D324. The Figures game looks as it is opened, and takes a PDF by hand (2026-12-24)
+
+The owner, with their Moodle linked, opened the game of D308 on their phone and could not play it (AUDIT 250).
+
+**Chosen.** *The look starts as the game is opened*, for the courses read before their figures were looked for, once in ten
+minutes; the reminders' round does the same for who does not open it. The page says how many courses are done and becomes
+the game by itself. *When nothing is found it says why*: how many PDFs were looked through, how many figures they gave.
+*A lecture's PDF can be added by hand*, 30 a course at most, for who has no Moodle key or gets the slides some other way.
+It is cut as Moodle's are and not kept; its figures are shown to who has the same bytes, as D308 has it, so nobody is shown
+the figures of a file they do not have. *The owner's dashboard counts* the PDFs looked through, those with figures, those
+that could not be read.
+
+**Rejected.** D308 left out files a student uploads, since they are theirs and not the class's: the rule of the same bytes
+answers that. Cutting while the request waits: a long PDF takes tens of seconds, and the whole server would wait on it.
+
+**Disclosed.** The owner's own PDFs are untried here: the page and the dashboard now say what came of them.
+

@@ -20021,6 +20021,11 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
             )
         ]
         links, takes = db.execute("SELECT COUNT(*), COALESCE(SUM(uses), 0) FROM class_links").fetchone()
+        # AUDIT 250: the PDFs looked through for the Figures game, and what came of them.
+        files, some, failed, found = db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(found > 0), 0), COALESCE(SUM(found < 0), 0), "
+            "COALESCE(SUM(MAX(found, 0)), 0) FROM cut_files"
+        ).fetchone()
     material = _ai_costs.material(where)  # D312: the page on what AI costs has the rest
     ai_month = base["ai"]
     active_30 = base["active_30"]
@@ -20041,6 +20046,7 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
             "best": max(joined.values(), default=0),
             "per_link": round(joins / int(links), 2) if links else 0.0,
         },
+        "figures": {"files": files, "some": some, "failed": failed, "found": found},
         "ai_by_feature": by_feature,
         "per_active": ai_month["dollars"] / active_30 if active_30 else 0.0,
         "material": material,
@@ -24332,20 +24338,21 @@ def _keep_texts(
 # D308: the figures of a course's lectures, for the games. Cut once for the class: classmates whose
 # Moodle has the same file (the same bytes) are shown the same figures, and nobody else is.
 FIGURE_FLAGS_HIDE = 2  # students who said a figure is no use, for it to be asked to nobody
+CUT_TRIES = 3  # times a file is tried whose cutting fails: kept in `cut_files.found`, below zero
 
 
 def _cut_figures(
     store: str | os.PathLike,
     token: str,
     course: str,
-    file: _studyplan.File,
+    item: str,
     body: bytes,
     title: str,
-    weeks: Mapping[str, str],
+    week: str,
     now: datetime,
 ) -> None:
-    """A file just read with the student's key: noted as theirs, and its figures cut if nobody's
-    reading did before. Never a reason for the reading to fail."""
+    """A file just read with the student's key, or added by them (`item`, its address): noted as
+    theirs, and its figures cut if nobody's reading did before. Never a reason for the reading to fail."""
     if b"%PDF-" not in body[:1024]:
         return
     digest = hashlib.sha256(body).hexdigest()
@@ -24354,13 +24361,22 @@ def _cut_figures(
         db.execute(
             "INSERT OR REPLACE INTO course_files (token, course, item, file, title, week) "
             "VALUES (?, ?, ?, ?, ?, ?)",
-            (token, course, file.address, digest, title, weeks.get(file.page, "")),
+            (token, course, item, digest, title, week),
         )
-        done = db.execute("SELECT 1 FROM cut_files WHERE file = ?", (digest,)).fetchone()
+        row = db.execute("SELECT found FROM cut_files WHERE file = ?", (digest,)).fetchone()
         kept = [r[0] for r in db.execute("SELECT id FROM file_figures WHERE file = ?", (digest,))]
+    before = int(row[0]) if row else None
+    done = before is not None and (before >= 0 or before <= -CUT_TRIES)
     if done and all((where.figures / f"{name}.png").exists() for name in kept):
         return  # cut before; again only if a picture is missing (a database put back without them)
     found = _figures.cut(body)
+    if found is None:  # AUDIT 250: a busy minute is no reason to give a file up for good
+        with where.connection() as db:
+            db.execute(
+                "INSERT OR REPLACE INTO cut_files (file, found, at) VALUES (?, ?, ?)",
+                (digest, min(before or 0, 0) - 1, now.astimezone(UTC).isoformat(timespec="seconds")),
+            )
+        return
     names = [f"{digest[:24]}-{n:02d}" for n in range(len(found))]  # the same file, the same names
     if found:
         where.figures.mkdir(parents=True, exist_ok=True)
@@ -24381,17 +24397,109 @@ def _cut_figures(
         )
 
 
-def _files_of(store: str | os.PathLike, token: str, course: str) -> list[str]:
+def _files_of(store: str | os.PathLike, token: str, course: str, *, added: bool = False) -> list[str]:
+    """The files of a course looked at for figures: Moodle's, and with `added` the student's own too."""
     with _store(store).connection() as db:
         rows = db.execute("SELECT item FROM course_files WHERE token = ? AND course = ?", (token, course))
-        return [r[0] for r in rows]
+        return [r[0] for r in rows if added or not r[0].startswith(DOCUMENT_ITEM)]
 
 
-def _forget_files(store: str | os.PathLike, token: str, course: str, keep: Sequence[str] = ()) -> None:
-    """The files a course no longer has (all of them without `keep`), and the figures nobody has the
-    file of any more."""
+def _figures_unseen(store: str | os.PathLike, token: str, key: str, plan: Mapping) -> bool:
+    """Whether a course's files were read from Moodle before their figures were looked for (D308)."""
+    return bool(plan.get("files")) and not plan.get("figured") and not _files_of(store, token, key)
+
+
+def figures_due(store: str | os.PathLike, subscription: Subscription) -> list[int]:
+    """The courses, by index, whose PDFs were never looked at for figures: read before the game was
+    there. Looked at as soon as the server or the student comes by, not at the next daily look, which
+    left who had linked Moodle before without the game for a day, and without a word (AUDIT 250)."""
+    if not moodle_key_view(subscription)["linked"]:
+        return []
+    plans = subscription.options.get("study_plans") or {}
+    linked = subscription.options.get("moodle_courses") or {}
+    keys = [course_key(name) for name in topic_courses(subscription)]
+    return [
+        index
+        for index, key in enumerate(keys)
+        if key in linked and _figures_unseen(store, subscription.token, key, plans.get(key) or {})
+    ]
+
+
+def figures_looking(store: str | os.PathLike, subscription: Subscription) -> dict:
+    """Where the look for figures stands, for the game's page to say (AUDIT 250): the courses read from
+    Moodle and those of them still to look through, the PDFs looked at, the figures they gave."""
+    plans = subscription.options.get("study_plans") or {}
+    linked = subscription.options.get("moodle_courses") or {}
+    names = topic_courses(subscription)
+    read = [n for n in names if course_key(n) in linked and (plans.get(course_key(n)) or {}).get("files")]
+    with _store(store).connection() as db:
+        files, found = db.execute(
+            "SELECT count(DISTINCT c.file), count(DISTINCT f.id) FROM course_files c "
+            "LEFT JOIN file_figures f ON f.file = c.file WHERE c.token = ?",
+            (subscription.token,),
+        ).fetchone()
+    waiting = len(figures_due(store, subscription))
+    return {
+        "linked": bool(linked),
+        "waiting": waiting,
+        "courses": len(read),
+        "looked": max(0, len(read) - waiting),
+        "files": files,
+        "figures": found,
+        "names": names,
+    }
+
+
+def figures_looking_said(look: Mapping) -> str:
+    """How far it is, in words."""
+    if look["waiting"]:
+        done, n = look["looked"], look["courses"]
+        return _n("{done} of {n} course looked through", "{done} of {n} courses looked through", n, done=done)
+    return _("Cutting the figures out of your PDF")
+
+
+FIGURE_FILES_ADDED = 30  # PDFs a student may add to a course by hand
+FIGURE_FILE_MOST = 30 * 1024 * 1024  # bytes of one
+
+
+def check_figures_file(store: str | os.PathLike, subscription: Subscription, course: str, body: bytes) -> str:
+    """The course (its key) a lecture's PDF is added to by hand, on the game's page: for who has no Moodle
+    key, or whose teacher sends the slides some other way. Refused if it is not a PDF, or too large."""
+    key = next((course_key(c) for c in topic_courses(subscription) if c == course), None)
+    if key is None:
+        raise InvalidInput(_("Choose the course."))
+    if b"%PDF-" not in body[:1024]:
+        raise InvalidInput(_("That file is not a PDF."))
+    if len(body) > FIGURE_FILE_MOST:
+        raise InvalidInput(_("the file is larger than {mb} MB", mb=FIGURE_FILE_MOST // (1024 * 1024)))
+    mine = [x for x in _files_of(store, subscription.token, key, added=True) if x.startswith(DOCUMENT_ITEM)]
+    if len(mine) >= FIGURE_FILES_ADDED:
+        raise InvalidInput(_("At most {n} PDFs a course.", n=FIGURE_FILES_ADDED))
+    return key
+
+
+def add_figures_file(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    filename: str,
+    body: bytes,
+    now: datetime | None = None,
+) -> None:
+    """Its figures cut as those of Moodle's files are, and shown to who has the same file."""
+    key = check_figures_file(store, subscription, course, body)
+    title = " ".join(re.sub(r"\.pdf$", "", filename, flags=re.IGNORECASE).replace("_", " ").split())[:120]
+    item = DOCUMENT_ITEM + hashlib.sha256(body).hexdigest()[:16]
+    _cut_figures(store, subscription.token, key, item, body, title or course, "", now or datetime.now(UTC))
+
+
+def _forget_files(
+    store: str | os.PathLike, token: str, course: str, keep: Sequence[str] = (), *, added: bool = False
+) -> None:
+    """The files a course no longer has (all of Moodle's without `keep`, with `added` the student's own
+    too), and the figures nobody has the file of any more."""
     where = _store(store)
-    gone = [item for item in _files_of(store, token, course) if item not in set(keep)]
+    gone = [item for item in _files_of(store, token, course, added=added) if item not in set(keep)]
     if not gone:
         return
     with where.connection() as db:
@@ -24403,16 +24511,16 @@ def _forget_files(store: str | os.PathLike, token: str, course: str, keep: Seque
 
 
 def tidy_figures(store: str | os.PathLike, subscription: Subscription) -> None:
-    """The figures of courses the plan no longer has, or no longer links to Moodle, go (D308): looked
-    at on the server's own round, so within a day."""
+    """The figures of courses the plan no longer has go (D308), and those of Moodle's files where a
+    course is no longer linked to it: looked at on the server's own round, so within a day."""
     linked = set(subscription.options.get("moodle_courses") or {})
-    there = {course_key(c) for c in topic_courses(subscription)} & linked
+    there = {course_key(c) for c in topic_courses(subscription)}
     with _store(store).connection() as db:
         rows = db.execute("SELECT DISTINCT course FROM course_files WHERE token = ?", (subscription.token,))
         kept = [r[0] for r in rows]
     for course in kept:
-        if course not in there:
-            _forget_files(store, subscription.token, course)
+        if course not in there & linked:
+            _forget_files(store, subscription.token, course, added=course not in there)
 
 
 def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: str = "") -> list[dict]:
@@ -24742,7 +24850,7 @@ def moodle_round(
             and not plans.get(course_key(name))
             and _moodle_waits(reading.get(course_key(name)), now)
         ]
-        again = moodle_due(subscription, now)
+        again = sorted({*moodle_due(subscription, now), *figures_due(store, subscription)})
         if first or again:
             lang = str(subscription.options.get("lang") or current_language())
             out.append(MoodleRound(token, first, again, lang, ai_on(subscription)))
@@ -24937,16 +25045,31 @@ def read_moodle_course(
     current = earlier.get("by") == "ai" or earlier.get("reader") == MOODLE_READER
     if again and earlier.get("sign") == sign and not earlier.get("pending") and current:
         options = dict(subscription.options)
-        options["study_plans"] = {**plans_before, key: {**earlier, "checked": stamp}}
-        if earlier.get("files") and not _files_of(store, subscription.token, key):
+        plan_now = {**earlier, "checked": stamp}
+        if _figures_unseen(store, subscription.token, key, earlier):
             # D308: a course read before its figures were looked for: its PDFs, once, for them alone.
-            for file in _studyplan.to_read(found)[0]:
-                if file.filename.lower().endswith(".pdf"):
-                    with contextlib.suppress(_sources.SourceError):
-                        body = (fetch or _sources.fetch_file)(
-                            _studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST
-                        )
-                        _cut_figures(store, subscription.token, key, file, body, file.activity, {}, now)
+            pdfs = [f for f in _studyplan.to_read(found)[0] if f.filename.lower().endswith(".pdf")]
+            week_of = {x["url"]: x.get("week") or "" for x in _links(subscription, course)}
+            got = 0
+            for file in pdfs:
+                with contextlib.suppress(_sources.SourceError):
+                    body = (fetch or _sources.fetch_file)(
+                        _studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST
+                    )
+                    got += 1
+                    _cut_figures(
+                        store,
+                        subscription.token,
+                        key,
+                        file.address,
+                        body,
+                        file.activity,
+                        week_of.get(file.page, ""),
+                        now,
+                    )
+            if got or not pdfs:  # with Moodle not answering, at the next look
+                plan_now["figured"] = stamp
+        options["study_plans"] = {**plans_before, key: plan_now}
         unchanged = {
             "unchanged": True,
             "pending": 0,
@@ -24986,7 +25109,8 @@ def read_moodle_course(
     def one(file: _studyplan.File) -> str | None:
         try:
             body = getter(_studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST)
-            _cut_figures(store, subscription.token, key, file, body, titled(file), where_of, now)  # D308
+            week = where_of.get(file.page, "")
+            _cut_figures(store, subscription.token, key, file.address, body, titled(file), week, now)  # D308
             return _notefiles.text(file.filename, body, quick=True).text[: _studyplan.TEXT_PER_FILE]
         except (_sources.SourceError, _notefiles.NotesError):
             return None
@@ -25068,6 +25192,7 @@ def read_moodle_course(
             "sign": sign,
             "reader": MOODLE_READER,
             "checked": stamp,
+            **({"figured": stamp} if files else {}),  # D308: its PDFs were looked at for figures
             "skipped": sum(1 for sec in found for a in sec.activities for f in a.files if not f.readable),
         },
     }
@@ -25168,6 +25293,7 @@ def plan_moodle_course(
     index: int,
     *,
     call: Callable[..., object] | None = None,
+    fetch: Callable[..., bytes] | None = None,
     now: datetime | None = None,
     queued: bool = False,
     again: bool = False,
@@ -25181,7 +25307,7 @@ def plan_moodle_course(
     if subscription is None:
         raise InvalidInput(_("Not found"))
     read, summary = read_moodle_course(
-        store, subscription, index, call=call, now=now, files=False, again=again
+        store, subscription, index, call=call, fetch=fetch, now=now, files=False, again=again
     )
     key = course_key(_topic_course(subscription, index))
     _merge_moodle_read(store, token, read)

@@ -2265,3 +2265,12 @@ Found on 2026-12-24 looking at the fold of a focus session's choices (D323): the
 reach. The same on a course's page, under "Change" of its Moodle address, and where a file is moved to another week. And the
 "›" of every fold turned round the middle of its box, not its own, and ended up at the top of the line. Status: fixed in the
 stylesheet, for browsers of both kinds (looked at in Chromium at 320, 393 and 1280 px).
+
+**250. The Figures game waited a day, and did not say so.** Severity: high for who tried it first. Reported by the owner on
+2026-12-24: "it does not let me play the figures one". Its figures are cut from the PDFs of the courses read from Moodle, and
+a course read before the game was there got them at its next daily look: until then the page said that there was nothing to
+play with, in words that did not tell whether anything was being done. Beside it, a PDF whose cutting failed once, on a busy
+minute, was never tried again, and who has no Moodle key could not play at all. Status: fixed: the game opened starts the look
+at once, the page says how many courses are done and becomes the game by itself; the server does the same within the hour for
+who does not open it; a failed file is tried three times; a PDF can be added by hand on the page (tests/test_lecture_figures.py).
+All six games were then played to the end at an iPhone's size in WebKitGTK 2.52, the engine of Safari.

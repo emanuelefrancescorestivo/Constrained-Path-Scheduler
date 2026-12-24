@@ -26,7 +26,8 @@ the same commit.
 - Figures (D308) needs PDFs whose text can be read: slides printed on some Macs give shapes without their letters, and
   their figures have neither title nor words, so none is kept (of seven public PDFs tried, four had figures one sees and
   two gave some). PowerPoint files are not cut. A table may pass for a figure, and a title may say little of the figure
-  under it: the tap that drops one is for that. Tried on public lectures and made-up plots, not on a PSL course.
+  under it: the tap that drops one is for that. Tried on public lectures and made-up plots, not on a PSL course; the
+  owner's dashboard counts the PDFs looked through, those with figures and those that could not be read (AUDIT 250).
 - Fill the gap (D307) reads formulas written as LaTeX: one written in words, or in a photo, is not played. Its check
   knows algebra, not mathematics: sin²x + cos²x is not 1 to it, nor is a series its sum; the student can say theirs is
   the same. A formula wrong on a card is wrong in the game.

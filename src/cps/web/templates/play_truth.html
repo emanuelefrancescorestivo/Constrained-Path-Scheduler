@@ -6,7 +6,7 @@
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
 {% block main %}
-<p class="back"><a href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
+<p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
   <h1>{{ _("True or false") }}</h1>
   <p>{{ _("Is this the answer to the question? {n} in a row, as fast as you can.", n=view.rounds or 10) }}</p>

@@ -3,6 +3,7 @@
    student's Moodle key reads: a word hidden in a figure to choose among those hidden with it, the figure
    a title is about, what a figure shows. Made from what the pages say, with no model. The page and the
    lecture are named once answered, to go back to. As the other games: no points, no card's memory. #}
+{% from "_mascot.html" import mascot %}
 {% set title = _("Figures") %}
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
@@ -63,11 +64,31 @@
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
 <p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("Cut by the app from the PDFs of your course on Moodle; only students with the same file see them.") }}</p>
+{% elif look.waiting or look.cutting %}
+{# AUDIT 250: the look starts by itself as the game is opened; the page follows it (play.js). #}
+<section class="card empty fig-looking" data-looking="/p/{{ token }}/play/figures/looking" aria-live="polite">
+  {{ mascot("think", "mascot-looking") }}
+  <b>{{ _("Looking for the figures in your lectures") }}</b>
+  <p data-looking-said>{{ look.said }}</p>
+  <p class="hint">{{ _("A few minutes, and the game starts here by itself. You can leave this page and come back.") }} <a href="">{{ _("See how far it is") }}</a></p>
+</section>
 {% else %}
 <section class="card empty">
   <b>{{ _("No figures to play with yet") }}</b>
-  {% if view.linked %}{{ _("They are cut from the PDFs of your courses when the app reads them from Moodle, once a day. Slides whose text is a picture, and photos, are left out.") }}{% else %}{{ _("They come from the PDFs of your courses: link your Moodle, and the app reads them.") }}{% endif %}
-  <p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>
+  {% if look.files %}{{ _n("The app looked through {n} PDF of yours and found {m} figures with words or a title in them: too few for a round.", "The app looked through {n} PDFs of yours and found {m} figures with words or a title in them: too few for a round.", look.files, m=look.figures) }} {{ _("Slides whose text is a picture, and photos, are left out.") }}
+  {% elif view.linked %}{{ _("They are cut from the PDFs of your courses, once the app has read them from Moodle.") }}
+  {% else %}{{ _("They are cut from the PDFs of your lectures: add one below, or link your Moodle and the app reads them all.") }}{% endif %}
+  {% if not view.linked %}<p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>{% endif %}
 </section>
+{% endif %}
+{% if look.names %}
+<details class="card fig-add"{% if not view.ready and not look.waiting and not look.cutting %} open{% endif %}>
+  <summary>{{ _("Add a lecture's PDF") }}</summary>
+  <form method="post" action="/p/{{ token }}/play/figures/add" enctype="multipart/form-data">
+    {% if look.names | length > 1 %}<p><label for="fig-course">{{ _("Course") }}</label><select id="fig-course" name="course">{% for c in look.names %}<option{% if c == view.course %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></p>{% else %}<input type="hidden" name="course" value="{{ look.names[0] }}">{% endif %}
+    <p class="row-input"><label for="fig-file" class="visually-hidden">{{ _("A lecture's PDF") }}</label><input id="fig-file" name="file" type="file" required accept="application/pdf,.pdf"><button type="submit" class="btn btn-tinted">{{ _("Play on it") }}</button></p>
+    <p class="hint">{{ _("Its graphs and diagrams are cut out and kept, not the file; only who has the same file sees them.") }}</p>
+  </form>
+</details>
 {% endif %}
 {% endblock %}

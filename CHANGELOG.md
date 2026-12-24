@@ -280,6 +280,8 @@
 
 ### Fixed
 
+- The Figures game starts looking for the figures in your lectures as it is opened, says how far it is and begins by
+  itself; it waited for the next day. A lecture's PDF can be added by hand, so it is played without Moodle too (AUDIT 250).
 - A long review of flashcards is no longer told to slow down at the 121st answer of an hour (AUDIT 248).
 - A 25-minute focus session ends with its last moment and "finish whenever you like", no longer under a pause; the pauses
   come at 25 minutes, not half a minute before, and say which round it is (AUDIT 244).
