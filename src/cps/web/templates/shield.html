@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{# D321: what keeps the distracting apps away while a session runs, for the device this page is on.
+   On an iPhone the shield: a shortcut that runs by itself when one of those apps is opened, asks
+   the student's own address here whether they are studying, and goes back to the Home Screen if they
+   are. Three steps and a trial of three minutes, which this page follows (shield.js). Shown to
+   students once the shortcut has its link (`shield.SHORTCUT`); before, to the owner alone. Elsewhere,
+   and until then, the device's own way (D196), which stood folded on the focus page. #}
+{% block title %}{{ _("Your apps wait while you study") }} · {{ APP }}{% endblock %}
+{% block head %}{% if shield.shown %}<script type="module" src="{{ asset('shield.js') }}"></script>{% endif %}{% endblock %}
+{% block main %}
+{% from "_mascot.html" import mascot %}
+<p class="back"><a href="/p/{{ token }}/focus">{{ _("Focus") }}</a></p>
+<div class="page-title"><h1>{{ _("Your apps wait while you study") }}</h1>
+<p>{% if shield.shown %}{{ _("Open Instagram in the middle of a session and your iPhone asks {app} if you are studying. If you are, it goes back to the Home Screen and says how long is left. It starts and stops with your session.", app=APP) }}{% else %}{{ _("A website cannot block other apps: your phone can. Set it up once, in two minutes.") }}{% endif %}</p></div>
+
+{% if shield.shown %}
+{% if shield.draft %}<p class="notice section">{{ _("Only you see these steps for now: students will once the shortcut has a link.") }}</p>{% endif %}
+<ol class="guide-steps">
+  <li class="card guide-step" id="shield-get">
+    <div class="guide-head"><span class="guide-num" aria-hidden="true">1</span><h2>{{ _("Get the shortcut") }}</h2></div>
+    {% if shield.shortcut %}
+    <p>{{ _("One tap copies your address and opens the shortcut. Add it, and paste the address where it asks.") }}</p>
+    <p><a class="btn btn-primary btn-block" href="{{ shield.shortcut }}" data-copy-then="#shield-address">{{ lucide("plus") }}{{ _("Get the shortcut") }}</a></p>
+    {% endif %}
+    <details class="lock-more"{% if not shield.shortcut %} open{% endif %}>
+      <summary>{{ _("Make it yourself, four actions") }}</summary>
+      <div class="shield-address"><label for="shield-address">{{ _("Your address, for the shortcut alone") }}</label>
+        <div class="lock-row"><input id="shield-address" value="{{ shield.address }}" readonly><button type="button" class="btn btn-sm" data-copy="#shield-address" hidden>{{ _("Copy") }}</button></div></div>
+      <ol class="lock-steps">
+        <li>{{ _("In Shortcuts tap +, and call the shortcut {app}.", app=APP) }}</li>
+        <li>{{ _("Add «Get Contents of URL», and paste your address in it.") }}</li>
+        <li>{{ _("Add «If», and set it so: Contents of URL, contains, {app}.", app=APP) }}</li>
+        <li>{{ _("Under «If», add «Show Notification» with Contents of URL as its text, then «Go to Home Screen». Leave «Otherwise» empty.") }}</li>
+      </ol>
+    </details>
+  </li>
+  <li class="card guide-step" id="shield-auto">
+    <div class="guide-head"><span class="guide-num" aria-hidden="true">2</span><h2>{{ _("Make it start by itself") }}</h2></div>
+    <ol class="lock-steps">
+      <li>{{ _("In Shortcuts open Automation, tap + and choose App.") }}</li>
+      <li>{{ _("Choose the apps that pull you away: {apps}. Keep «Is Opened», and choose «Run Immediately».", apps=lock.apps) }}</li>
+      <li>{{ _("Choose the shortcut {app}, and you are done.", app=APP) }}</li>
+    </ol>
+    <p class="hint">{{ _("If your iPhone shows no Automation tab, it is inside the shortcut: Edit, then Automation, then App.") }}</p>
+  </li>
+  <li class="card guide-step" id="shield-try"{% if shield.trying and not shield.proved %} data-waiting="/p/{{ token }}/focus/shield/state"{% endif %}>
+    <div class="guide-head"><span class="guide-num" aria-hidden="true">{% if shield.proved %}{{ lucide("circle-check") }}{% else %}3{% endif %}</span><h2>{{ _("Try it") }}</h2></div>
+    {% if shield.proved %}
+    <div class="shield-works">{{ mascot("cheer", "mascot-shield") }}<p><b>{{ _("It works.") }}</b> {{ _("Your iPhone asked, and was told to wait. From your next session it does so by itself.") }}</p></div>
+    {% elif shield.trying %}
+    <p role="status"><b>{{ _("Now open Instagram.") }}</b> {{ _("You should be back on the Home Screen in a second, with a line from {app}. Then come back here.", app=APP) }}</p>
+    {% else %}
+    <p>{{ _n("For {n} minute your iPhone is told that you are studying: open one of those apps and see.", "For {n} minutes your iPhone is told that you are studying: open one of those apps and see.", shield.minutes) }}</p>
+    {% endif %}
+    <form method="post" action="/p/{{ token }}/focus/shield/try" data-async data-quiet data-region="#shield-try"><button type="submit" class="btn {% if shield.trying or shield.proved %}btn-plain btn-sm{% else %}btn-primary btn-block{% endif %}">{% if shield.trying or shield.proved %}{{ _("Try again") }}{% else %}{{ _("Try it now") }}{% endif %}</button></form>
+  </li>
+</ol>
+
+<section class="card section shield-card" aria-labelledby="shield-know">
+  <h2 id="shield-know">{{ _("Good to know") }}</h2>
+  <ul class="guide-points">
+    <li>{{ lucide("lock") }}<span>{{ _("Your iPhone does not say which app you opened, and with no session running nothing is kept. During one, you alone see how many times you were turned back.") }}</span></li>
+    <li>{{ lucide("message-circle") }}<span>{{ _("A message that cannot wait? Under Tools, in your session, the apps open for five minutes.") }}</span></li>
+    <li>{{ lucide("globe") }}<span>{{ _("It needs the network: without it your apps open as always. And it stops a habit, not you: it can be turned off in Shortcuts.") }}</span></li>
+  </ul>
+  <details class="lock-more"><summary>{{ _("Someone else has your address?") }}</summary>
+    <p class="hint">{{ _("It only says whether you are studying, and how long is left. Make a new one and the old one stops working: then paste the new one in the shortcut.") }}</p>
+    <form method="post" action="/p/{{ token }}/focus/shield/new"><button type="submit" class="btn btn-sm">{{ _("Make a new address") }}</button></form>
+  </details>
+</section>
+{% endif %}
+
+{# On a computer, the browser's extension (D198), once it is in the store. #}
+{% if shield.extension and lock.device in ("windows", "mac", "other") %}
+<section class="card section shield-card">
+  <h2>{{ _("In this browser") }}</h2>
+  <p>{{ _("Instagram, TikTok, Facebook and WhatsApp Web wait while your session runs. YouTube, X and Reddit too, if you like.") }}</p>
+  <p><a class="btn btn-primary" href="{{ shield.extension }}" rel="noopener" target="_blank">{{ lucide("plus") }}{{ _("Add it to Chrome, Edge or Brave") }}</a></p>
+</section>
+{% endif %}
+
+{# D196: the device's own way, the one the page is on first; on an iPhone with the shield, what silences
+   the notifications too. The shortcut's name puts "Silence my phone" above "Let's go". #}
+{% for group in lock.steps %}
+{% if loop.index == 2 %}<details class="card section shield-card"><summary>{{ _("On another device") }}</summary>{% endif %}
+{% if loop.first %}<section class="card section shield-card">{% endif %}
+<h2>{% if loop.first and shield.shown %}{{ _("Silence the notifications too") }}{% else %}{{ lock.names[group.device] }}{% endif %}</h2>
+<ol class="lock-steps">{% for line in group.lines %}<li>{{ line }}</li>{% endfor %}</ol>
+{% if group.device == "iphone" %}
+<form method="post" action="/p/{{ token }}/focus/lock" class="lock-name">
+  <label for="lock-shortcut">{{ _("Your shortcut's name") }}</label>
+  <div class="lock-row"><input id="lock-shortcut" name="shortcut" value="{{ lock.shortcut or lock.default_name }}" maxlength="40" autocomplete="off"><button type="submit" class="btn btn-sm">{% if lock.shortcut %}{{ _("Save") }}{% else %}{{ _("It's set") }}{% endif %}</button></div>
+</form>
+{% endif %}
+{% if loop.first %}</section>{% endif %}
+{% if loop.last and loop.length > 1 %}</details>{% endif %}
+{% endfor %}
+{% endblock %}

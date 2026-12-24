@@ -42,6 +42,12 @@ def test_the_extension_asks_for_the_sites_it_pauses_and_nothing_more():
     hosts = manifest["host_permissions"]
     assert all(any(site in h for h in hosts) for site in service.LOCK_SITES)
     assert len(hosts) == len(service.LOCK_SITES) and not any("<all_urls>" in h for h in hosts)
+    # D321: YouTube, X and Reddit are asked of the browser only once ticked in the popup.
+    more = {h.split("*.")[1].split("/")[0] for h in manifest["optional_host_permissions"]}
+    assert more == {"youtube.com", "x.com", "twitter.com", "reddit.com"}
+    popup = (EXT / "popup.js").read_text(encoding="utf-8")
+    assert more == set(re.findall(r"\*://\*\.([a-z.]+)/", popup)) and "permissions.request" in popup
+    assert "fetch(" not in popup
     # The content script runs on a plan's pages only, and reads one attribute.
     matches = manifest["content_scripts"][0]["matches"]
     assert all(m.endswith("/p/*") for m in matches)
@@ -52,16 +58,47 @@ def test_the_extension_asks_for_the_sites_it_pauses_and_nothing_more():
     background = (EXT / "background.js").read_text(encoding="utf-8")
     sites = json.loads(re.search(r"const SITES = (\[.*?\]);", background).group(1))
     assert tuple(sites) == service.LOCK_SITES
-    # Its words in the app's three languages, each with the same messages.
+    assert more == {
+        s
+        for group in re.findall(r"(?:youtube|x|reddit): \[(.*?)\]", background)
+        for s in re.findall(r'"([a-z.]+)"', group)
+    }
+    # Its words in the app's four languages, each with the same messages, the summary as short as a store's.
     keys = {
         lang.name: set(json.loads((lang / "messages.json").read_text(encoding="utf-8")))
         for lang in (EXT / "_locales").iterdir()
     }
-    assert set(keys) == {"en", "fr", "it"} and len({frozenset(k) for k in keys.values()}) == 1
-    for path in ("blocked.html", "blocked.js", "blocked.css", "icons/icon-192.png"):
+    assert set(keys) == {"en", "es", "fr", "it"} and len({frozenset(k) for k in keys.values()}) == 1
+    for lang in keys:
+        said = json.loads((EXT / "_locales" / lang / "messages.json").read_text(encoding="utf-8"))
+        assert len(said["description"]["message"]) <= 132, lang
+    for path in (
+        "blocked.html",
+        "blocked.js",
+        "blocked.css",
+        "sea.webp",
+        "popup.css",
+        *manifest["icons"].values(),
+    ):
         assert (EXT / path).exists(), path
-    # No inline script on the calm page (an extension page's CSP refuses one).
-    assert not re.search(r"<script>(?!</script>)", (EXT / "blocked.html").read_text(encoding="utf-8"))
+    # No inline script on its pages (an extension page's CSP refuses one).
+    for page in ("blocked.html", manifest["action"]["default_popup"]):
+        assert not re.search(r"<script>(?!</script>)", (EXT / page).read_text(encoding="utf-8")), page
+
+
+def test_the_published_one_runs_on_repetita_alone(tmp_path):
+    """`extension/pack.py`: the zip the store takes, without where the extension is tried."""
+    import runpy
+    import zipfile
+
+    out = runpy.run_path(str(EXT / "pack.py"))["pack"](tmp_path)
+    with zipfile.ZipFile(out) as packed:
+        names = set(packed.namelist())
+        manifest = json.loads(packed.read("manifest.json"))
+    assert manifest["content_scripts"][0]["matches"] == ["https://repetita.eu/p/*"]
+    assert out.name == f"repetita-focus-{manifest['version']}.zip"
+    assert {"background.js", "content.js", "popup.html", "_locales/es/messages.json"} <= names
+    assert not {n for n in names if n.endswith((".md", ".py")) or n.startswith("store/")}
 
 
 def test_every_page_of_a_plan_says_until_when_a_session_runs(tmp_path):

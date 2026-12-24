@@ -342,6 +342,13 @@ CREATE TABLE IF NOT EXISTS class_links (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- D321: the address a student's phone asks whether a session runs, by its code; one per plan,
+-- made when its page is first opened, replaced by a new one. It goes with the plan (`_FORGET`).
+CREATE TABLE IF NOT EXISTS shields (
+    code    TEXT PRIMARY KEY,
+    token   TEXT NOT NULL UNIQUE,
+    created TEXT NOT NULL
+);
 -- A session shared as a link with a preview (D233): its card's words as they were shared,
 -- on a public page anyone with the link can open, without the student's name, until it
 -- expires (`social.SHARED_CARD_DAYS`) or is taken down. One per session post, shared again
@@ -635,6 +642,7 @@ _FORGET = (
     "DELETE FROM moodle_reading WHERE token = :t",  # D211
     "DELETE FROM class_links WHERE token = :t",
     "DELETE FROM shared_cards WHERE token = :t",  # D233
+    "DELETE FROM shields WHERE token = :t",  # D321
     "DELETE FROM file_cards WHERE token = :t",  # D248
     "DELETE FROM file_summaries WHERE token = :t",  # D260
     "DELETE FROM file_plans WHERE token = :t",  # D263
@@ -713,6 +721,8 @@ _EXPORT = {
     "WHERE token = :t ORDER BY created",
     # D233: the sessions shared as a link, their words and how long each link works; not its code.
     "shared_links": "SELECT post, data, created, expires FROM shared_cards WHERE token = :t ORDER BY created",
+    # D321: when the address a phone asks was made; not its code, which is the address itself.
+    "shield": "SELECT created FROM shields WHERE token = :t",
     # D241: the study rooms one joined (one's own included), their course, and when.
     "study_rooms": "SELECT r.course, r.started, r.until, m.joined, m.left FROM room_members m "
     "JOIN study_rooms r ON r.code = m.code WHERE m.token = :t ORDER BY m.joined",

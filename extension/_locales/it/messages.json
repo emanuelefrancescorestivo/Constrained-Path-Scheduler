@@ -3,16 +3,16 @@
     "message": "Repetita: Focus"
   },
   "description": {
-    "message": "Mette in pausa Instagram, TikTok, Facebook e WhatsApp Web durante una sessione di Focus del tuo piano di studio."
+    "message": "Instagram, TikTok, Facebook e WhatsApp Web aspettano mentre studi con Repetita. Anche YouTube, X e Reddit, se vuoi."
   },
   "blockedTitle": {
-    "message": "Focus"
+    "message": "Questo può aspettare"
   },
   "blockedWhy": {
-    "message": "Questo sito è in pausa mentre studi."
+    "message": "Sei nel mezzo di una sessione di studio."
   },
   "blockedUntil": {
-    "message": "Di nuovo disponibile alle $TIME$.",
+    "message": "Di nuovo aperto alle $TIME$, o appena finisci.",
     "placeholders": {
       "time": {
         "content": "$1"
@@ -21,5 +21,25 @@
   },
   "blockedBack": {
     "message": "Torna alla sessione"
+  },
+  "popupRunning": {
+    "message": "C'è una sessione in corso: questi siti aspettano fino alle $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupIdle": {
+    "message": "Nessuna sessione in corso: ogni sito si apre."
+  },
+  "popupAlways": {
+    "message": "Sempre: Instagram, TikTok, Facebook, Messenger, WhatsApp Web"
+  },
+  "popupMore": {
+    "message": "Anche questi"
+  },
+  "popupPrivate": {
+    "message": "Non vede cosa navighi né il tuo piano, e non invia niente."
   }
 }

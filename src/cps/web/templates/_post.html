@@ -43,7 +43,7 @@
     {% if p.effort %}<div><dt>{{ _("Effort") }}</dt><dd><span class="effort-bars" aria-hidden="true">{% for i in range(1, 11) %}<i class="e{{ i }}{% if i <= p.effort | int %} on{% endif %}"></i>{% endfor %}</span>{{ p.effort }}/10 <small>{{ p.effort_word }}</small></dd></div>{% endif %}
     {% if p.progress %}<div><dt>{{ _("Progress") }}</dt><dd>{{ grow(p.progress | int) }}{{ p.progress_word }}</dd></div>{% endif %}
   </dl>
-  <p class="post-focus">{{ p.focus }}{% if p.goal %} · {{ p.goal }}{% endif %}</p>
+  <p class="post-focus">{{ p.focus }}{% if p.goal %} · {{ p.goal }}{% endif %}{% if p.turned %} · {{ p.turned }}{% endif %}</p>
   {# D301: the rewards open, in place, into what was earned: each reward of focus, and the badges
      of that day the reader may see; a classmate's, with the way to aim for the same. #}
   {% set won = (p.rewards or 0) + (p.badges_day | default([]) | length) %}

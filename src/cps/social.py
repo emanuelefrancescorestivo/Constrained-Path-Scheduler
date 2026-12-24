@@ -25,7 +25,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
-from . import focusplaces, pdftext, universities
+from . import focusplaces, pdftext, shield, universities
 from .i18n import _
 from .store import LEAVE_GROUPS, Store
 
@@ -346,6 +346,9 @@ def create_post(
         if spent is not None:
             # D320: the place the session was spent in and the moments seen there, its postcard.
             clean.update(scene=spent[0].key, moments=spent[1])
+        if str(data.get("turned", "")).isdigit() and int(data["turned"]):
+            # D321: the apps turned away during the session, shown to its student alone.
+            clean["turned"] = min(int(data["turned"]), shield.MOST)
         if str(data.get("streak", "")).isdigit():
             # D220: the author's streak, kept when they show it beside their name.
             clean["streak"] = min(int(data["streak"]), 10_000)

@@ -172,7 +172,7 @@ export const PLACES = {
       ]);
       c.fillRect(0, 0, w, h);
       twinkle(c, sky, t, clear * 0.95);
-      const mx = w * 0.79,
+      const mx = w * (h > w ? 0.9 : 0.79), // beside the clock on a phone, as the sea's
         my = h * lerp(0.24, 0.13, clear);
       glow(c, mx, my, 150, "#dfe9ff", 0.5 * clear);
       if (clear > 0) {
@@ -237,7 +237,7 @@ export const PLACES = {
       c.fillRect(0, 0, w, hz + 2);
       twinkle(c, sky, t, ramp(p, 0.4, 0.75) * 0.95);
       const sy = hz - 58 + ramp(p, 0, 0.5) * 118,
-        sx = w * 0.5;
+        sx = beside(w, 0.62, 0.5);
       c.save();
       c.beginPath();
       c.rect(0, 0, w, hz);
@@ -246,7 +246,7 @@ export const PLACES = {
       disc(c, sx, sy, 34, mix("#fff0c4", "#ff9a6b", n));
       c.restore();
       const m = ramp(p, 0.42, 0.8),
-        lx = w * 0.74,
+        lx = h > w ? w * 0.9 : beside(w, 0.84, 0.74),
         ly = hz - m * h * 0.4;
       if (m > 0) {
         c.save();

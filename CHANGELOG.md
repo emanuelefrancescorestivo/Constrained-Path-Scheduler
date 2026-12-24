@@ -4,6 +4,12 @@
 
 ### Added
 
+- Your apps wait while you study: opened in the middle of a session, Instagram gives way to the Home Screen with how
+  long is left, and the session says how many temptations were turned away. On an iPhone, by a shortcut that asks
+  Repetita, shown to students once the owner has tried it; five minutes with the apps open when something cannot wait
+  (DECISIONS.md D321).
+- The browser extension keeps YouTube, X and Reddit closed too, if you tick them, and is ready for the Chrome Web Store
+  (DECISIONS.md D321).
 - A focus session is spent in a place: the sea, the rain, a fireplace, a forest, the stars, a café or a library, drawn as
   it moves, each with its own sound and music under it if you like. At each third of the length you choose something
   happens there; the session leaves a postcard to send and to keep, and an album holds the seven. The running page is one
@@ -267,6 +273,7 @@
 
 ### Fixed
 
+- On a phone the moon comes up beside the focus clock, not behind its digits (AUDIT 243).
 - What the app says after a tap is seen with a sheet open too: without a network, "Add" seemed to do nothing (AUDIT 242).
 - A session's steps, rooms, cheers and pauses no longer open its page again, which stopped the sound (AUDIT 240); in
   Spanish the focus page's sentence is in Spanish (AUDIT 239).

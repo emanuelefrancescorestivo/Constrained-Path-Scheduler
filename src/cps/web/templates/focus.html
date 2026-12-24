@@ -63,25 +63,8 @@
 </form>
 {{ recordings(scene) }}
 
-{# D196: a web page cannot block an app; the phone can. Its steps, for the device the page
-   is opened on first, set up once; on an iPhone, the shortcut's name kept for the button. #}
-<details class="card lock-in section" id="lock"{% if not lock.shortcut %} data-tour="focus-lock"{% endif %}>
-  <summary>{{ lucide('shield-check') }}<span>{% if lock.link %}{{ _("Your phone keeps {apps} away", apps=lock.apps) }}{% else %}{{ _("Keep {apps} away", apps=lock.apps) }}{% endif %}</span></summary>
-  <p class="hint">{{ _("A website cannot block other apps: your phone can. Set it up once, in two minutes.") }}</p>
-  {% for group in lock.steps %}
-  {% if loop.index == 2 %}<details class="lock-more"><summary>{{ _("On another device") }}</summary>{% endif %}
-  <h3>{{ lock.names[group.device] }}</h3>
-  <ol class="lock-steps">{% for line in group.lines %}<li>{{ line }}</li>{% endfor %}</ol>
-  {% if group.device == "iphone" %}
-  <form method="post" action="/p/{{ token }}/focus/lock" class="lock-name">
-    <label for="lock-shortcut">{{ _("Your shortcut's name") }}</label>
-    <div class="lock-row"><input id="lock-shortcut" name="shortcut" value="{{ lock.shortcut or lock.default_name }}" maxlength="40" autocomplete="off"><button type="submit" class="btn btn-sm">{% if lock.shortcut %}{{ _("Save") }}{% else %}{{ _("It's set") }}{% endif %}</button></div>
-  </form>
-  {% endif %}
-  {% if loop.last and loop.length > 1 %}</details>{% endif %}
-  {% endfor %}
-  <p class="hint">{{ _("The clock goes on if you leave this page to study with other tools.") }}</p>
-</details>
+{# D196, D321: a web page cannot block an app; the phone can. How, on its own page (shield.html). #}
+<a class="card link-card lock-in section" id="lock" href="/p/{{ token }}/focus/shield"{% if not (lock.shortcut or lock.works) %} data-tour="focus-lock"{% endif %}>{{ lucide('shield-check') }}<span>{% if lock.works %}{{ _("Your apps wait while you study") }}{% elif lock.link %}{{ _("Your phone keeps {apps} away", apps=lock.apps) }}{% else %}{{ _("Keep {apps} away", apps=lock.apps) }}{% endif %}</span>{{ lucide('chevron-right') }}</a>
 
 {# D135: the tip for the session about to start, one row; its research opens in place. #}
 {% if why_tip %}{{ why_row(why_tip) }}{% endif %}

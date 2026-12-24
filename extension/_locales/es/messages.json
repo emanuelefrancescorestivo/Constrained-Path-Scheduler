@@ -1,0 +1,45 @@
+{
+  "name": {
+    "message": "Repetita: Focus"
+  },
+  "description": {
+    "message": "Instagram, TikTok, Facebook y WhatsApp Web esperan mientras estudias con Repetita. YouTube, X y Reddit también, si quieres."
+  },
+  "blockedTitle": {
+    "message": "Esto puede esperar"
+  },
+  "blockedWhy": {
+    "message": "Estás en mitad de una sesión de estudio."
+  },
+  "blockedUntil": {
+    "message": "De vuelta a las $TIME$, o en cuanto termines.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedBack": {
+    "message": "Volver a mi sesión"
+  },
+  "popupRunning": {
+    "message": "Hay una sesión en marcha: estos sitios esperan hasta las $TIME$.",
+    "placeholders": {
+      "time": {
+        "content": "$1"
+      }
+    }
+  },
+  "popupIdle": {
+    "message": "No hay ninguna sesión en marcha: se abren todos los sitios."
+  },
+  "popupAlways": {
+    "message": "Siempre: Instagram, TikTok, Facebook, Messenger, WhatsApp Web"
+  },
+  "popupMore": {
+    "message": "Estos también"
+  },
+  "popupPrivate": {
+    "message": "No ve lo que navegas ni tu plan, y no envía nada."
+  }
+}

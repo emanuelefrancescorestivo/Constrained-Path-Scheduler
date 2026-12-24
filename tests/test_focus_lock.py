@@ -1,5 +1,6 @@
-"""D196: a web page cannot block other apps; the focus page shows the phone's own way, for the
-device it is opened on, and on an iPhone opens the student's shortcut in one tap."""
+"""D196: a web page cannot block other apps; a page of its own (D321, folded on Focus before) shows
+the phone's own way, for the device it is opened on, and on an iPhone Focus opens the student's
+shortcut in one tap."""
 
 from __future__ import annotations
 
@@ -62,15 +63,17 @@ def test_the_focus_page_shows_the_way_and_the_button_once_set(tmp_path):
         .split("/")[2]
     )
     page = unescape(web.get(f"/p/{token}/focus", headers={"user-agent": ANDROID}).text)
-    assert 'id="lock"' in page and "Focus mode" in page and "A website cannot block other apps" in page
-    assert "shortcuts://" not in page and "lock-go" not in page
+    assert f'id="lock" href="/p/{token}/focus/shield"' in page and "lock-go" not in page
+    steps = unescape(web.get(f"/p/{token}/focus/shield", headers={"user-agent": ANDROID}).text)
+    assert "Focus mode" in steps and "A website cannot block other apps" in steps
+    assert "shortcuts://" not in page + steps
     saved = web.post(
         f"/p/{token}/focus/lock",
         data={"shortcut": "Study"},
         headers={"user-agent": IPHONE},
         follow_redirects=False,
     )
-    assert saved.status_code == 303 and saved.headers["location"] == f"/p/{token}/focus#lock"
+    assert saved.status_code == 303 and saved.headers["location"] == f"/p/{token}/focus/shield"
     page = web.get(f"/p/{token}/focus", headers={"user-agent": IPHONE}).text
     assert 'class="btn btn-tinted btn-block lock-go" href="shortcuts://run-shortcut?name=Study"' in page
     # A computer gets no button: it has no Shortcuts to open.

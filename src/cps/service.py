@@ -88,6 +88,7 @@ from . import pdftext as _pdftext
 from . import progress as _progress
 from . import reminders as _reminders
 from . import sealed as _sealed
+from . import shield as _shield
 from . import social as social
 from . import sources as _sources
 from . import studymethods as _methods
@@ -12372,6 +12373,7 @@ def lock_view(subscription: Subscription, device: str) -> dict:
         + [{"device": d, "lines": lines} for d, lines in steps.items() if d != first],
         "names": {"iphone": "iPhone", "android": "Android", "mac": "Mac", "windows": "Windows"},
         "shortcut": name,
+        "works": bool(lock.get("works")),  # D321: the phone asks, and goes back
         "link": f"shortcuts://run-shortcut?name={quote(name)}" if name and device == "iphone" else "",
         "default_name": LOCK_SHORTCUT,
     }
@@ -12415,6 +12417,154 @@ def set_focus_shortcut(subscription: Subscription, name: str) -> Subscription:
         raise InvalidInput(_("a shortcut's name, as Shortcuts shows it, up to 40 characters"))
     lock = {**(subscription.options.get("focus_lock") or {}), "shortcut": name}
     return replace(subscription, options={**subscription.options, "focus_lock": lock})
+
+
+# D321 (the owner's yes to the plan of Focus, 2026-12-24): the apps chosen wait while a session runs.
+# What an iPhone asks at an app's opening is answered here, from the same end `focus_until` gives the
+# browser's extension: a session left running past it blocks nothing.
+SHIELD_FREE = _shield.FREE
+
+
+def shield_answer(store: str | os.PathLike, code: str, now: datetime | None = None) -> str:
+    """What the phone at this address is told when one of the student's chosen apps is opened. While
+    their session runs, a line with the app's name in it, which their shortcut takes for "go back", and
+    one temptation more turned away; else `shield.FREE`. Asked with no session running, nothing is kept."""
+    now = now or datetime.now(UTC)
+    token = _shield.owner_of(_store(store), code)
+    subscription = load_subscription(store, token) if token else None
+    if token is None or subscription is None:
+        return _shield.FREE
+    trying = _shield_trying(subscription, now)
+    if not trying and (not focus_until(subscription, now) or _shield_open(subscription, now)):
+        return _shield.FREE
+
+    def noted(current: Subscription) -> Subscription:
+        options = dict(current.options)
+        lock = {**(options.get("focus_lock") or {})}
+        if trying or not lock.get("works"):
+            lock["works"] = _instant(now)  # the page that waits for it says so
+        options["focus_lock"] = lock
+        focus = options.get("focus")
+        last = str(focus.get("turned_at") or "") if focus else ""
+        if focus and not trying and not (last and now - datetime.fromisoformat(last) < _shield.SAME):
+            turned = min(int(focus.get("turned") or 0) + 1, _shield.MOST)
+            options["focus"] = {**focus, "turned": turned, "turned_at": _instant(now)}
+        return replace(current, options=options)
+
+    with contextlib.suppress(Conflict):  # the answer matters more than the count
+        update_subscription(store, token, noted)
+    with use(language_of(subscription)):
+        if trying:
+            return _("{app}: it works. While you study, this app waits.", app=APP_NAME)
+        focus = subscription.options["focus"]
+        rhythm = _rhythm(focus, now)
+        spent = (now - datetime.fromisoformat(focus["started"])).total_seconds()
+        minutes = int(max(0, spent - int(rhythm.get("rest", 0)) - _paused_now(rhythm, now)) // 60)
+        goal = int(focus.get("goal") or 0)
+        if goal > minutes:
+            left = goal - minutes
+            return _n("{app}: {n} minute to go.", "{app}: {n} minutes to go.", left, app=APP_NAME)
+        if goal:
+            return _("{app}: your {time} are done. Finish first.", app=APP_NAME, time=duration_words(goal))
+        return _n(
+            "{app}: {n} minute in. This app waits for the end.",
+            "{app}: {n} minutes in. This app waits for the end.",
+            minutes,
+            app=APP_NAME,
+        )
+
+
+def _shield_trying(subscription: Subscription, now: datetime) -> bool:
+    until = str((subscription.options.get("focus_lock") or {}).get("trial") or "")
+    return bool(until) and now < datetime.fromisoformat(until)
+
+
+def _shield_open(subscription: Subscription, now: datetime) -> str:
+    """Until when the student let their apps open during the session running, as an instant; or ""."""
+    until = str((subscription.options.get("focus") or {}).get("open_until") or "")
+    return until if until and now < datetime.fromisoformat(until) else ""
+
+
+def try_shield(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """The next minutes the phone is told that a session runs, to see that it goes back."""
+    until = _instant((now or datetime.now(UTC)) + _shield.TRIAL)
+    lock = {**(subscription.options.get("focus_lock") or {}), "trial": until}
+    return replace(subscription, options={**subscription.options, "focus_lock": lock})
+
+
+def open_apps(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """The apps open again for a few minutes, in the middle of a session: a message that cannot wait."""
+    focus = subscription.options.get("focus")
+    if not focus:
+        raise InvalidInput(_("there is no session running"))
+    until = _instant((now or datetime.now(UTC)) + _shield.OPEN_FOR)
+    return replace(subscription, options={**subscription.options, "focus": {**focus, "open_until": until}})
+
+
+def new_shield(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> None:
+    """A new address: the old one answers as nobody's, and the shortcut has to be given this one."""
+    _shield.code_of(_store(store), subscription.token, renew=True, now=now)
+
+    def forgotten(current: Subscription) -> Subscription:
+        lock = {k: v for k, v in (current.options.get("focus_lock") or {}).items() if k != "works"}
+        return replace(current, options={**current.options, "focus_lock": lock})
+
+    update_subscription(store, subscription.token, forgotten)
+
+
+def shield_view(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    device: str,
+    here: str,
+    now: datetime | None = None,
+    *,
+    owner: bool = False,
+) -> dict:
+    """The page that sets the shield up. Its steps for an iPhone are shown once the shortcut is
+    published (`shield.SHORTCUT`), and before that to the owner alone, who tries them first: a step that
+    does not work on a real phone is worse than none. `proved` once the phone has asked since the trial."""
+    now = now or datetime.now(UTC)
+    shown = device == "iphone" and (bool(_shield.SHORTCUT) or owner)
+    return {
+        **shield_trial(subscription, now),
+        "shown": shown,
+        "draft": shown and not _shield.SHORTCUT,
+        "shortcut": _shield.SHORTCUT,
+        "extension": _shield.EXTENSION,
+        "address": f"{here}/shield/{_shield.code_of(_store(store), subscription.token, now=now)}"
+        if shown
+        else "",
+        "minutes": int(_shield.TRIAL.total_seconds() // 60),
+    }
+
+
+def shield_trial(subscription: Subscription, now: datetime | None = None) -> dict:
+    """Where the trial is: its minutes running, and the phone having asked since it began."""
+    lock = subscription.options.get("focus_lock") or {}
+    works, trial = str(lock.get("works") or ""), str(lock.get("trial") or "")
+    asked = bool(works and trial) and (
+        datetime.fromisoformat(works) >= datetime.fromisoformat(trial) - _shield.TRIAL
+    )
+    return {"trying": _shield_trying(subscription, now or datetime.now(UTC)), "proved": asked}
+
+
+def shield_now(subscription: Subscription, now: datetime | None = None) -> dict:
+    """The shield during a session, for its page: whether the phone has ever asked, the temptations
+    turned away so far, and until what hour the apps are open."""
+    now = now or datetime.now(UTC)
+    focus = subscription.options.get("focus") or {}
+    until = _shield_open(subscription, now)
+    turned = int(focus.get("turned") or 0)
+    return {
+        "works": bool((subscription.options.get("focus_lock") or {}).get("works")),
+        "turned": turned,
+        "words": _n("{n} temptation turned away", "{n} temptations turned away", turned) if turned else "",
+        "open": f"{datetime.fromisoformat(until).astimezone(_zone(subscription.options['tz'])):%H:%M}"
+        if until
+        else "",
+        "minutes": int(_shield.OPEN_FOR.total_seconds() // 60),
+    }
 
 
 # D207: sounds to concentrate by, on the focus page (the owner: "nature, rain, binaural, sea,
@@ -12858,6 +13008,7 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
         # D320: the place it was spent in, and the moments seen there.
         "scene": str(focus.get("scene") or ""),
         "moments": _focusplaces.moments_seen(int(focus.get("goal", 0)), focused.total_seconds()),
+        "turned": int(focus.get("turned") or 0),  # D321: the temptations turned away
     }
     options = {k: v for k, v in subscription.options.items() if k != "focus"}
     if focus.get("place"):
@@ -12971,6 +13122,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             goal=goal,
             goal_words=duration_words(goal) if goal else "",
             scene=_scene_now(subscription, focus, goal, focused),  # D320
+            shield=shield_now(subscription, now),  # D321
             opener=str(focus.get("opener") or ""),
             # D178: what the session means to finish, its steps, the stem of its moments,
             # and its rhythm: at work or pausing, the seconds left of a pause, the work
@@ -13277,6 +13429,7 @@ def session_done_view(
     return {
         "test": test,
         "postcard": _postcard(draft),  # D320
+        "turned": int(draft.get("turned") or 0),  # D321
         "long": minutes > PRESENCE_LONGEST / timedelta(minutes=1),  # was the timer left on?
         # D221: a new record, the longest session timed with Focus so far.
         "record": bool(draft.get("checked") or draft.get("timed"))
@@ -13482,6 +13635,8 @@ def log_session(
         or str(draft.get("method") or "").startswith(SHARED_METHOD_PREFIX)
     ):
         data["method"] = draft["method"]  # D225: which method the session followed; D229 a student's
+    if draft.get("turned"):
+        data["turned"] = draft["turned"]  # D321
     if draft["timed"] and draft.get("scene"):
         # D320: the postcard. Minutes changed by hand never add a moment, and fewer see fewer.
         with contextlib.suppress(ValueError):
@@ -13630,6 +13785,8 @@ def keep_finished_session(
             data["method"] = draft["method"]  # D225, D229
         if draft.get("scene"):
             data.update(scene=draft["scene"], moments=draft.get("moments") or 0)  # D320
+        if draft.get("turned"):
+            data["turned"] = draft["turned"]  # D321
         learned = learned_on(subscription, course, day)
         if learned:
             data["learned"] = learned
@@ -14137,6 +14294,11 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         postcard = _postcard(d)
         if postcard is not None:
             card["postcard"] = postcard  # D320
+        # D321: how often the phone turned an app away, for the one it happened to alone.
+        turned = int(d.get("turned") or 0) if card["mine"] else 0
+        card["turned"] = (
+            _n("{n} temptation turned away", "{n} temptations turned away", turned) if turned else ""
+        )
         if d.get("timed") and d.get("checked"):
             goal, minutes = int(d.get("goal", 0)), int(d.get("minutes", 0))
             # D301: each reward by name, for the list a tap on the post's rewards opens: the
