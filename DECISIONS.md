@@ -11547,19 +11547,23 @@ of their PDFs had given it nothing (AUDIT 253).
   course says, the same lecture's first. By rules, from which letters stand where and in which font, with no model and no cost:
   the author has already marked what matters.
 - *The page's own print, set again for a phone.* A line of a page is twice what a phone shows large enough to read. The statement's
-  words are moved into a narrow column as they are printed, formulas and all, as a book reader does with a scanned page. The
-  ink is counted: if any of it would be left behind, the page's own cut is shown instead.
+  words are moved into a narrow column as they are printed, formulas and all, as a book reader does with a scanned page. What
+  belongs to a word goes with it, a limit under its sum, a matrix between its brackets, the frame around a formula; a line
+  is broken where TeX breaks it, and only a formula wider than the column is drawn smaller. The ink is counted: if any of it
+  would be left behind, the page's own cut is shown instead, and where that is small print on a phone and the lecture has
+  enough else, it is left out (AUDIT 254).
 - Files cut by older rules are cut again as they are read (`figures.RULES`).
 - The game is called "From your lectures".
 
-**Measured** on 39 public files of university courses (`benchmarks/lecture_pieces.py`): nine sets of notes, in French and in
-English, five of them without a figure, give 6 to 30 statements each; three decks whose pages are pictures and two exercise
-sheets give nothing; each file takes less than eight seconds here.
+**Measured** on 41 public files of university courses (`benchmarks/lecture_pieces.py`): eleven sets of notes, in French and in
+English, seven of them without a figure, give 6 to 30 statements each; three decks whose pages are pictures and two exercise
+sheets give nothing; of 293 statements 256 were set again for a phone, most of the others being narrow already; each file
+takes less than eight seconds here.
 
 **Rejected.** Questions written by a model from each lecture: the class has those (D271), they cost, and only who said yes to AI
 has them; these are for everyone. The text of a statement in place of its picture: a formula's signs come out of a PDF in an
 order nobody can read. Any word of a page: most are not worth knowing.
 
-**Disclosed.** The rules are tried on public files, not on a PSL course. A round mixes no flashcards and no questions of the
+**Disclosed.** The rules are tried on public files, two of them notes of a course at the ENS, not on the owner's. A round mixes no flashcards and no questions of the
 model's: they are one tap away, on the same page.
 

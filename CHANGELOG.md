@@ -5,8 +5,8 @@
 ### Added
 
 - A game from your lectures: choose the course, then the lecture, and its definitions, theorems, graphs and slides become
-  questions, each a piece of the page with a word to find, set again in a column that reads on a phone. The app finds them
-  in the PDFs on your Moodle, with no AI (DECISIONS.md D327).
+  questions, each a piece of the page with a word to find, set again in a column that reads on a phone, formulas, frames
+  and matrices included. The app finds them in the PDFs on your Moodle, with no AI (DECISIONS.md D327, AUDIT 254).
 - What's new, for Christmas: each chapter in its own paper, which parts as you reach it; the places of a focus session
   alive in a window, to hear and to try from sitting down to the end; the blue look by day and by night, four of the
   games, the pauses, and the class link that brings the topics too (DECISIONS.md D326).

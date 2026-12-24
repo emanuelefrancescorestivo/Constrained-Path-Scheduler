@@ -17,13 +17,15 @@ order nobody can read); any word of the page (a word is worth asking when the au
 
 from __future__ import annotations
 
+import bisect
 import collections
 import ctypes
 import itertools
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
+from unicodedata import category, normalize
 
 Box = tuple[float, float, float, float]  # left, bottom, right, top, as the page is seen, in points
 
@@ -41,6 +43,7 @@ class Sign:
     box: Box
     base: float  # the line it stands on
     apart: bool = False  # the page writes a space before it
+    size: float = 0.0  # of its font, in points
 
 
 @dataclass
@@ -113,6 +116,46 @@ def style_of(font: str) -> str:
     return ("b" if _BOLD.search(name) else "") + ("i" if _ITALIC.search(name) else "")
 
 
+_ACCENTS = dict(
+    zip("´`ˆ¨¸˜¯˘˙˚ˇ", "\u0301\u0300\u0302\u0308\u0327\u0303\u0304\u0306\u0307\u030a\u030c", strict=True)
+)
+
+
+def _composed(letters: list[Sign]) -> list[Sign]:
+    """The letters with their accents: LaTeX without its newer fonts draws "é" as an accent and an "e", so
+    a page of French or Italian says "D´efinition". A hat over a formula's letter stays a sign."""
+    out: list[Sign] = []
+    waiting: Sign | None = None  # an accent, before its letter
+    for s in letters:
+        if s.text in _ACCENTS:
+            waiting = s
+            out.append(s)
+            continue
+        if waiting is not None:
+            tall = s.box[3] - s.box[1]
+            near = abs(waiting.box[0] + waiting.box[2] - s.box[0] - s.box[2]) < 0.9 * tall
+            one = normalize("NFC", {"\u0131": "i"}.get(s.text, s.text) + _ACCENTS[waiting.text])
+            if near and len(one) == 1 and s.style != "m" and abs(waiting.base - s.base) < 0.4 * tall:
+                out.pop()
+                s = Sign(one, s.style, _around([s.box, waiting.box]), s.base, waiting.apart, s.size)
+        waiting = None
+        out.append(s)
+    return out
+
+
+_LIGATURES = {
+    0xFB00: "ff",
+    0xFB01: "fi",
+    0xFB02: "fl",
+    0xFB03: "ffi",
+    0xFB04: "ffl",
+}  # one sign in some files
+
+# How far a letter goes under and over its line, in sizes of its font: the file says how tall its boxes
+# are as the font's maker wished, from half the size to a third more, so every font is given the same.
+DOWN, UP = 0.24, 0.9
+
+
 def signs(page: Any, raw: Any, seen: Callable[[float, float, float, float], Box]) -> list[Sign]:
     """The letters of a page, in the order it writes them; spaces are found again from the gaps. A
     slide may write some out of its edges, where nobody sees them."""
@@ -121,10 +164,11 @@ def signs(page: Any, raw: Any, seen: Callable[[float, float, float, float], Box]
     out: list[Sign] = []
     name = ctypes.create_string_buffer(200)
     flags = ctypes.c_int()
-    edges = raw.FS_RECTF()
+    edges, matrix = raw.FS_RECTF(), raw.FS_MATRIX()
     x, y = ctypes.c_double(), ctypes.c_double()
     sides = [ctypes.c_double() for _ in range(4)]  # left, right, bottom, top
     styles: dict[bytes, str] = {}
+    sizes: dict[tuple[bytes, float], float] = {}
     apart = False
     for i in range(min(words.count_chars(), 12_000)):
         code = raw.FPDFText_GetUnicode(words, i)
@@ -141,7 +185,7 @@ def signs(page: Any, raw: Any, seen: Callable[[float, float, float, float], Box]
         font = name.raw[: max(min(length, 200) - 1, 0)]
         if font not in styles:
             styles[font] = style_of(font.decode("utf-8", "replace"))
-        style = "m" if nameless else styles[font]
+        style = "m" if nameless or chr(code) in _ACCENTS else styles[font]
         if style == "m":  # a formula's signs have boxes of their own, some far from the ink
             raw.FPDFText_GetCharBox(words, i, *sides)
             edges.left, edges.right, edges.bottom, edges.top = (v.value for v in sides)
@@ -149,9 +193,33 @@ def signs(page: Any, raw: Any, seen: Callable[[float, float, float, float], Box]
         if not (0 <= box[0] < box[2] <= wide + 1 and -1 <= box[1] < box[3] <= high + 1):
             continue
         base = seen(x.value, y.value, x.value + 1, y.value + 1)[1]
-        out.append(Sign("\ufffd" if nameless else chr(code), style, box, base, apart))
+        if chr(code) == "I" and re.search(rb"MSAM|[TP]XSYA", font, re.I):
+            code = 0x25B6  # a slide's bullet: these fonts do not say what their signs are
+        key = font, round(edges.top - edges.bottom, 1)
+        if key not in sizes:
+            raw.FPDFText_GetMatrix(words, i, matrix)
+            sizes[key] = raw.FPDFText_GetFontSize(words, i) * (matrix.b**2 + matrix.d**2) ** 0.5
+        told = "\ufffd" if nameless else _LIGATURES.get(code) or chr(code)
+        wide_one = (box[2] - box[0]) / len(told)
+        for k, ch in enumerate(told):
+            one = (box[0] + k * wide_one, box[1], box[0] + (k + 1) * wide_one, box[3])
+            out.append(Sign(ch, style, one, base, apart and not k, sizes[key]))
         apart = False
-    return out
+    # Some files write their letters at size one on a page drawn larger: how wide they are says how much.
+    text = [s for s in out if s.style != "m"]
+    wides = sorted((s.box[2] - s.box[0]) / s.size for s in text if s.text.islower() and s.size > 0)
+    wider = 2.1 * wides[len(wides) // 2] if wides else 1.0  # a letter is about half as wide as its size
+    larger = 1.0 if 0.7 < wider < 1.4 else wider
+    for s in out:
+        s.size = s.size * larger or (s.box[3] - s.box[1]) / (UP + DOWN)
+    for s in text:
+        s.box = (s.box[0], s.base - DOWN * s.size, s.box[2], s.base + UP * s.size)
+    return _composed(out)
+
+
+def _size(letters: Sequence[Sign]) -> float:
+    count = collections.Counter(round(s.size, 1) for s in letters if s.style != "m" and s.text.isalpha())
+    return count.most_common(1)[0][0] if count else 0.0
 
 
 def rows(letters: Sequence[Sign]) -> list[Row]:
@@ -159,29 +227,73 @@ def rows(letters: Sequence[Sign]) -> list[Row]:
     little under its line, a power a little over it."""
     if not letters:
         return []
-    heights = collections.Counter(round(s.box[3] - s.box[1]) for s in letters if s.text.isalpha())
-    if not heights:
+    body = _size(letters)
+    if not body:
         return []
-    body = heights.most_common(1)[0][0]
-    main = [s for s in letters if s.box[3] - s.box[1] >= 0.8 * body and s.style != "m"]
-    small = [s for s in letters if not (s.box[3] - s.box[1] >= 0.8 * body and s.style != "m")]
+    main = [s for s in letters if s.style != "m" and s.size >= 0.8 * body]
+    small = [s for s in letters if s.style == "m" or s.size < 0.8 * body]
     out: list[Row] = []
     for s in sorted(main, key=lambda s: -s.base):
         if out and out[-1].base - s.base < 0.28 * body:
             out[-1].signs.append(s)
         else:
             out.append(Row(s.base, [s]))
+    left: list[tuple[Sign, float]] = []
     for s in small:
         s.style = "m"  # an index, a power, a note's number: no word of the sentence's
         # A tall bracket or a sum hangs from a line of its own: it stands where its middle is.
         middle = (s.box[1] + s.box[3]) / 2 - 0.3 * body
         base = s.base if abs(middle - s.base) < 0.6 * body else middle
-        near = min(out, key=lambda r: abs(r.base - base), default=None)
-        if near is not None and abs(near.base - base) < 0.62 * body:
-            near.signs.append(s)
+        line = min(out, key=lambda r: abs(r.base - base), default=None)
+        if line is not None and abs(line.base - base) < 0.15 * body:
+            line.signs.append(s)
         else:
-            out.append(Row(base, [s]))
-            out.sort(key=lambda r: -r.base)
+            left.append((s, base))
+    for r in out:
+        r.signs.sort(key=lambda s: s.box[0])
+    told = {id(r): [s.box[0] for s in r.signs] for r in out}
+
+    def off(s: Sign, r: Row) -> float:
+        """How far a sign is from the letters of a line beside it."""
+        first = bisect.bisect_left(told[id(r)], s.box[0] - 1.5 * body)
+        last = bisect.bisect_right(told[id(r)], s.box[2] + 0.5 * body)
+        far = 9.0 * body
+        for t in r.signs[first:last]:
+            low, top = (t.box[1], t.box[3]) if t.style == "m" else (t.base, t.base + 0.62 * body)
+            across = max(t.box[0] - s.box[2], s.box[0] - t.box[2], 0.0)
+            far = min(far, across + max(low - s.box[3], s.box[1] - top, 0.0))
+        return far
+
+    joined: list[tuple[Row, Sign]] = []
+    for s, base in left:
+        near = sorted((abs(r.base - base), k) for k, r in enumerate(out) if abs(r.base - base) < 0.75 * body)
+        if len(near) > 1:  # between two lines: with the one whose letters it touches
+            joined.append((out[min(near, key=lambda n: (round(off(s, out[n[1]])), n[0]))[1]], s))
+        elif near and near[0][0] < 0.62 * body:
+            joined.append((out[near[0][1]], s))
+        else:
+            joined.append((Row(base), s))
+    apart: list[Row] = []
+    for r, s in joined:
+        if r.signs:
+            continue
+        line = min(apart, key=lambda x: abs(x.base - r.base), default=None)
+        if line is None or abs(line.base - r.base) >= 0.62 * body:
+            apart.append(line := r)
+        line.signs.append(s)
+    for r, s in joined:
+        if id(r) in told:
+            r.signs.append(s)
+    for a, b in itertools.pairwise(out):
+        fall = a.base - b.base
+        if fall < 1.3 * body:  # set tight: no letter's box reaches into the line beside it
+            for s in (s for s in b.signs if s.style != "m"):
+                top = max(s.base + 0.74 * s.size, min(s.box[3], a.base - DOWN * body - 1.2))
+                s.box = (s.box[0], s.box[1], s.box[2], top)
+            for s in (s for s in a.signs if s.style != "m"):
+                foot = min(s.base - 0.2 * s.size, max(s.box[1], b.base + 0.76 * body + 1.2))
+                s.box = (s.box[0], foot, s.box[2], s.box[3])
+    out = sorted([*out, *apart], key=lambda r: -r.base)
     for r in out:
         r.signs.sort(key=lambda s: s.box[0])
     return out
@@ -191,8 +303,8 @@ def rows(letters: Sequence[Sign]) -> list[Row]:
 
 _KINDS = (
     r"d[ée]finitions?|definizion[ei]|definici[oó]n(?:es)?|th[ée]or[èe]me|theorem|teorema|proposition|"
-    r"proposizione|proposici[oó]n|lemm[ae]|lema|corollaire|corollary|corollario|corolario|propri[ée]t[ée]|"
-    r"property|propriet[àa]|propiedad|axiome?|assioma|axioma|postulat|postulate"
+    r"proposizione|proposici[oó]n|lemm[ae]|lema|corollaire|corollary|corollario|corolario|propri[ée]t[ée]s?|"
+    r"propert(?:y|ies)|propriet[àa]|propiedad(?:es)?|axiome?|assioma|axioma|postulat|postulate"
 )
 _HEAD = re.compile(
     rf"^\W{{0,3}}(?P<kind>{_KINDS})\b\s*(?P<number>(?:[A-Z]?\d+|[IVX]+)(?:[.\-]\d+)*\b)?\s*[.:]?\s*"
@@ -224,7 +336,12 @@ _VOICE = frozenset(
         étape étapes question questions answer answers réponse respuesta risposta homework reading lecture
         cours course slide abstract résumé contents sommaire indice introduction conclusion references
         bibliographie best worst before after more less most least first last next idea idée fact motivation
-        setting goal open access good bad true false vrai faux time times much many very""",
+        setting goal open access good bad true false vrai faux time times much many very
+        conséquence conséquences consequence consequences conseguenza conseguenze consecuencia consecuencias
+        que qui une uns des les est par pas ses son leur nous elle elles aux tel telle tels telles unique
+        existe existent suppose supposons pose posons défini définie suivant suivante suivants suivantes
+        donné donnée called all any are can has its one two for tale tali che una uno per con nel esiste
+        esistono tal tales por unico unica único única""",
     )
 )
 # Half a sentence, not a term.
@@ -266,7 +383,7 @@ def _worth(text: str) -> bool:
     words = plain.split()
     if not 4 <= len(text) <= 44 or len(words) > 5 or not _WORDY.search(text):
         return False
-    if any(ch.isdigit() or ch in "=<>+*/\\|{}[]_^@#~" or not ch.isprintable() for ch in text):
+    if any(ch.isdigit() or ch in "=<>+*/\\|{}[]_^@#~.,;:!?" or not ch.isprintable() for ch in text):
         return False
     if any("\ue000" <= ch <= "\uf8ff" or ch == "\ufffd" for ch in text):
         return False
@@ -278,23 +395,32 @@ def _worth(text: str) -> bool:
     return bool(told) and not all(w in _VOICE for w in told) and not _NEXT.match(text)
 
 
-def _runs(row: Row) -> list[tuple[str, str, Box]]:
-    """The row's letters by style: (style, words, where), a space joined to what stands before it."""
-    out: list[tuple[str, list[Sign]]] = []
-    for s in row.spaced():
-        style = out[-1][0] if out and s.text == " " else s.style
-        if out and out[-1][0] == style:
-            out[-1][1].append(s)
-        else:
-            out.append((style, [s]))
-    return [
-        (
-            style,
-            "".join(s.text for s in some),
-            _around([s.box for s in some if s.text != " "] or [some[0].box]),
-        )
-        for style, some in out
-    ]
+@dataclass
+class _Run:
+    """Words in one style, in one line or going on in the next ones (`rows`, by their place)."""
+
+    style: str
+    text: str
+    rows: list[int]
+
+
+def _runs(block: Sequence[Row]) -> list[_Run]:
+    out: list[_Run] = []
+    for k, r in enumerate(block):
+        here: list[_Run] = []
+        for s in r.spaced():
+            if here and (s.text == " " or here[-1].style == s.style):
+                here[-1].text += s.text
+            else:
+                here.append(_Run(s.style, s.text, [k]))
+        if here and out and out[-1].rows[-1] == k - 1 and out[-1].style == here[0].style:
+            before = out[-1].text.rstrip()
+            space = "" if before.endswith(("\u00ad", "-")) else " "
+            out[-1].text = before.rstrip("\u00ad") + space + here[0].text
+            out[-1].rows.append(k)
+            here = here[1:]
+        out += here
+    return out
 
 
 def _voice(block: Sequence[Row]) -> str:
@@ -307,38 +433,54 @@ def _voice(block: Sequence[Row]) -> str:
     return count.most_common(1)[0][0] if count else ""
 
 
+def _sought(words: str) -> re.Pattern[str]:
+    """Some words with other endings too: "orthogonal" beside "orthogonaux" would give the answer away."""
+    ways = []
+    for word in words.split():
+        stem, ending = (word[: max(5, len(word) - 2)], 4) if len(word) > 4 else (word, 1)
+        ways.append(re.escape(stem).replace(r"\-", "-?") + (rf"\w{{0,{ending}}}" if len(word) > 3 else ""))
+    return re.compile(rf"(?<!\w){' '.join(ways)}(?!\w)", re.I)
+
+
 def _places(block: Sequence[Row], words: str) -> list[Box]:
-    """Every place some words stand in, whatever their style; none when they are broken over two lines."""
+    """Every place some words stand in, whatever their style: two boxes where a line ends among them."""
+    flat: list[tuple[str, Sign, int]] = []
+    for k, r in enumerate(block):
+        flat += [(s.text[0], s, k) for s in r.spaced()]
+        if flat and flat[-1][0] == "\u00ad":
+            flat.pop()
+        elif flat and k < len(block) - 1:
+            flat.append((" ", flat[-1][1], k))
     out: list[Box] = []
-    sought = re.compile(rf"(?<!\w){re.escape(words)}(?!\w)", re.I)
-    for r in block:
-        spaced = r.spaced()
-        for m in sought.finditer("".join(s.text[0] for s in spaced).replace("’", "'")):
-            out.append(_around([s.box for s in spaced[m.start() : m.end()] if s.text != " "]))
+    for m in _sought(words).finditer("".join(ch for ch, _s, _k in flat).replace("’", "'")):
+        for _k, some in itertools.groupby(flat[m.start() : m.end()], key=lambda x: x[2]):
+            boxes = [s.box for ch, s, _row in some if ch != " "]
+            if boxes:
+                out.append(_around(boxes))
     return out
 
 
 def _terms(block: Sequence[Row], *, bold_only: bool) -> list[tuple[str, tuple[Box, ...]]]:
     """The words of a block its author made stand out, each once."""
     voice = _voice(block)
+    # A line of the statement, in italics, may be among plain ones: each has its own voice.
+    voices = [voice if (mine := _said_in(r, 25)) is None else mine for r in block]
     out: dict[str, tuple[str, tuple[Box, ...]]] = {}
-    before, line = "", ""
-    for r in block:
-        before, line = line.rstrip(), r.text
-        for style, text, _box in _runs(r):
-            said = _clean(text)
-            if style in ("m", voice) or not _worth(said) or len(said) > 0.8 * len(line.strip()):
-                continue
-            if text.rstrip().endswith(("-", "\u00ad")) and line.rstrip().endswith(text.rstrip()):
-                continue  # a word broken at the end of its line
-            if before.endswith(("-", "\u00ad")) and line.lstrip().startswith(text.strip()):
-                continue  # and its other half
-            strong = "b" in style and "b" not in voice
-            if not strong and (bold_only or voice == "i") and not _DEFINES.search(line):
-                continue  # in italics for the voice, or upright in a theorem set in italics
-            places = _places(block, said)
-            if places:
-                out.setdefault(said.casefold(), (said, tuple(places)))
+    for run in _runs(block):
+        said = _clean(run.text)
+        lines = " ".join(block[k].text.strip() for k in run.rows)
+        if run.style == "m" or any(run.style == voices[k] for k in run.rows) or not _worth(said):
+            continue
+        if len(said) > 0.8 * len(lines):
+            continue
+        mine = voices[run.rows[0]]
+        strong = "b" in run.style and "b" not in mine
+        told = " ".join(block[k].text for k in {max(run.rows[0] - 1, 0), *run.rows})
+        if not strong and (bold_only or mine == "i") and not _DEFINES.search(told):
+            continue  # in italics for the voice, or upright in a theorem set in italics
+        places = _places(block, said)
+        if places:
+            out.setdefault(said.casefold(), (said, tuple(places)))
     # "terme" beside "terme général": hidden alone it would leave half of the other.
     return [
         x
@@ -372,9 +514,21 @@ def _columns(block: Sequence[Row]) -> bool:
     return any(sum(1 for c, d in holes if c < b and d > a) >= 2 for a, b in holes)
 
 
-def _statement(page: Sequence[Row], at: int, pitch: float, frame: Box | None) -> list[Row] | None:
-    """The lines of the statement whose heading is line `at`; None when its end cannot be told."""
+def _said_in(row: Row, least: int = 8) -> str | None:
+    """The style of most of a line's letters; None when it has few, no word ("lim inf") or no such style."""
+    count = collections.Counter(s.style for s in row.signs if s.style != "m" and s.text.isalpha())
+    words = "".join(" " if s.style == "m" else s.text for s in row.spaced())
+    if count.total() < least or not _WORDY.search(words):
+        return None
+    style, most = count.most_common(1)[0]
+    return style if most >= 0.6 * count.total() else None
+
+
+def _statement(page: Sequence[Row], at: int, rest: Row, pitch: float, frame: Box | None) -> list[Row] | None:
+    """The lines of the statement whose heading is line `at`, of which `rest` is what follows the heading;
+    None when its end cannot be told. Many are in italics, and end where the italics do."""
     block = [page[at]]
+    spoken = next((v for r in (rest, *page[at + 1 : at + 3]) if (v := _said_in(r)) is not None), None)
     for r in page[at + 1 :]:
         box, last = r.box, block[-1].box
         if frame is not None:
@@ -388,10 +542,17 @@ def _statement(page: Sequence[Row], at: int, pitch: float, frame: Box | None) ->
             break
         gap = last[1] - box[3]
         told = block[-1].text
-        if gap > 0.55 * pitch and _whole(told) and len(block) > 1:
+        voice = _said_in(r)
+        if spoken == "i" and voice == "":
             break
-        if gap > 2.2 * pitch or len(block) >= ROWS_MOST:
-            return None if len(block) >= ROWS_MOST else block if _whole(told) else None
+        goes_on = (spoken == voice == "i") or bool(_ITEM.match(text))
+        if gap > 0.55 * pitch and _whole(told) and len(block) > 1 and not goes_on:
+            break
+        if gap > 2.2 * pitch:
+            return block if _whole(told) else None
+        if len(block) >= ROWS_MOST:  # up to its last whole sentence
+            ends = [k for k, x in enumerate(block, 1) if k > 2 and _whole(x.text)]
+            return block[: ends[-1]] if ends else None
         block.append(r)
     return block
 
@@ -402,7 +563,7 @@ def _heading(row: Row) -> re.Match[str] | None:
     if not found:
         return None
     first = next((s for s in row.signs if s.text.isalpha()), None)
-    if first is None:
+    if first is None or first.text.islower():
         return None
     rest = row.text[found.end() :].strip(" .:–—-")
     after = {s.style for s in row.signs[len(found.group(0).replace(" ", "")) :] if s.text.isalpha()} - {"m"}
@@ -425,9 +586,27 @@ def _named(row: Row, head: re.Match[str]) -> tuple[str, Box] | None:
         return None
     if _NO_NAME.search(name) or sum(ch.isdigit() for ch in name) > 2:
         return None
-    spaced = row.spaced()
-    some = [s.box for s in spaced[head.start("name") : head.end("name")] if s.text != " "]
-    return (name, _around(some)) if some else None
+    some = [s for s in row.spaced()[head.start("name") : head.end("name")] if s.text != " "]
+    if not some or any(s.style == "m" for s in some):
+        return None  # "Properties of f"
+    return name, _around([s.box for s in some])
+
+
+# An entry of a bibliography: names with their initials, and a year. Its title stands out, and is no term.
+_INITIALS = re.compile(r"\b[A-Z]\.\s?(?:[A-Z]\.\s?)*[A-Z][a-zà-ÿ]+|\b[A-Z][a-zà-ÿ]+,\s+[A-Z]\.")
+_YEAR = re.compile(r"\b(?:1[89]|20)\d\d\b")
+
+
+_TASK = re.compile(
+    r"^\W{0,3}(?:mini-)?(?:exerci[cs]es?|eserciz[io]i?|ejercicios?|problems?|problèmes?|solutions?|corrigé|"
+    r"indications?|homework|devoir)\b",
+    re.I,
+)
+
+
+def _aside(text: str) -> bool:
+    """An entry of a bibliography, an exercise: what stands out in them is no term."""
+    return bool(_TASK.match(text) or (_INITIALS.search(text[:60]) and _YEAR.search(text)))
 
 
 def said(page: Sequence[Row], number: int, size: tuple[float, float], frames: Sequence[Box]) -> list[Said]:
@@ -443,9 +622,16 @@ def said(page: Sequence[Row], number: int, size: tuple[float, float], frames: Se
     used: set[int] = set()
 
     def keep(block: Sequence[Row], name: str, words: list[tuple[str, tuple[Box, ...]]], rank: int) -> None:
+        if wide < high and not _whole(block[-1].text):  # it goes on over the page: up to its last sentence
+            ends = [k for k, r in enumerate(block, 1) if k > 1 and _whole(r.text)]
+            if not name or not ends:
+                return
+            block = block[: ends[-1]]
+            foot = block[-1].box[1] - 1
+            words = [(w, some) for w, places in words if (some := tuple(b for b in places if b[1] > foot))]
         box = _around([r.box for r in block])
-        if (wide < high and not name and not _whole(block[-1].text)) or _columns(block):
-            return  # it goes on over the page, half of what it says; or two texts side by side
+        if _columns(block):
+            return  # two texts side by side
         if words and box[3] - box[1] <= TALL_MOST * high and box[2] - box[0] >= 0.2 * wide:
             out.append(Said(number, box, name, tuple(words[:6]), rank, tuple(block)))
 
@@ -453,12 +639,13 @@ def said(page: Sequence[Row], number: int, size: tuple[float, float], frames: Se
         if i in used or (head := _heading(row)) is None:
             continue
         frame = _framed(row.box, frames)
-        block = _statement(page, i, pitch, frame)
+        rest = Row(row.base, row.signs[len(head.group(0).replace(" ", "")) :])
+        block = _statement(page, i, rest, pitch, frame)
         if block is None or sum(len(r.text) for r in block) < 45:
             continue
         used.update(range(i, i + len(block)))
         named = _named(row, head)
-        body = [Row(row.base, row.signs[len(head.group(0).replace(" ", "")) :]), *block[1:]]
+        body = [rest, *block[1:]]
         words = _terms([r for r in body if r.signs], bold_only=False)
         if named:
             places = _places(block, named[0]) or [named[1]]
@@ -477,6 +664,10 @@ def said(page: Sequence[Row], number: int, size: tuple[float, float], frames: Se
         if i not in used and 2 <= len(block) <= 9:
             letters = sum(1 for r in block for s in r.signs if s.text.isalpha())
             words = _terms(block, bold_only=True)
+            told = " ".join(r.text for r in block)
+            first = next((ch for ch in told if ch.isalpha()), "")
+            if _aside(told) or (wide < high and first.islower() and not _ITEM.match(told)):
+                words = []  # or the end of a sentence of the page before
             if words and letters >= 60 and sum(len(w) for w, _p in words) < 0.3 * letters:
                 keep(block, "", words, 1)
         i += len(block)
@@ -502,17 +693,26 @@ def spread(found: Sequence[Said], most: int = SAID_MOST) -> list[Said]:
 # -- set again for a phone ---------------------------------------------------------------------------
 
 COLUMN = 24.0  # letters' heights to a line: a page's line is 40 or more, small print on a phone
-_ITEM = re.compile(r"^\s*(?:[•▪■□◦‣●○–—*-]|\(?(?:\d{1,2}|[ivx]{1,4}|[a-h])[.)])\s*", re.I)
+_ITEM = re.compile(
+    r"^\s*(?:(?P<bullet>[•▪■□◦‣●○–—*§►▶▸▹➢➤➔❑✓✔\uf020-\uf0ff-])|\(?(?:\d{1,2}|[ivx]{1,4}|[a-h])[.)])"
+    r"(?:\s+|$)",
+    re.I,
+)
+
+
+NEAR = 1.1  # points beside a word's letters: an italic leans out of its box
 
 
 @dataclass(frozen=True)
 class Piece:
-    """What is moved whole: some letters without a space among them, or a formula on a line of its own."""
+    """What is moved whole: some letters without a space among them, or a formula. One wider than the
+    column is drawn smaller, by `scale`."""
 
     box: Box
-    base: float
     left: float  # where it goes, from the column's upper left corner down
     top: float
+    scale: float = 1.0
+    beside: tuple[float, float] = (NEAR, NEAR)  # how far its ink may lean out, before and after
 
 
 @dataclass(frozen=True)
@@ -527,10 +727,10 @@ class Setting:
         for p in self.pieces:
             x0, x1 = max(box[0], p.box[0]), min(box[2], p.box[2])
             y0, y1 = max(box[1], p.box[1]), min(box[3], p.box[3])
-            if x1 - x0 < 0.6 or y1 - y0 < 0.4 * (box[3] - box[1]):
+            if x1 - x0 < 0.6 or y1 - y0 < 0.8 * (box[3] - box[1]):
                 continue
-            left, top = p.left + x0 - p.box[0], p.top + p.box[3] - y1
-            new = (left, top, left + x1 - x0, top + y1 - y0)
+            left, top = p.left + (x0 - p.box[0]) * p.scale, p.top + (p.box[3] - y1) * p.scale
+            new = (left, top, left + (x1 - x0) * p.scale, top + (y1 - y0) * p.scale)
             last = out[-1] if out else None
             if last and abs(last[1] - new[1]) < 0.5 * (new[3] - new[1]) and 0 <= new[0] - last[2] < 12:
                 out[-1] = (last[0], min(last[1], new[1]), new[2], max(last[3], new[3]))
@@ -539,43 +739,246 @@ class Setting:
         return out
 
 
-def _pieces(row: Row) -> list[tuple[list[Sign], float]]:
-    """A line's words, each with the space before it; a formula's signs stay together."""
-    out: list[tuple[list[Sign], float]] = []
-    some: list[Sign] = []
-    before = 0.0
-    spaced = row.spaced()
-    for k, s in enumerate(spaced):
+@dataclass
+class _Word:
+    """Some letters without a space among them; a formula's signs stay together, with what stands under
+    or over them and the frame the page draws around them."""
+
+    signs: list[Sign]
+    before: float  # the space before it
+    frame: Box | None = None
+    beside: tuple[float, float] = (NEAR, NEAR)
+
+    @property
+    def box(self) -> Box:
+        ink = _around([s.box for s in self.signs if s.text != "\u00ad"] or [self.signs[0].box])
+        return ink if self.frame is None else _around([ink, self.frame])
+
+
+@dataclass
+class _Line:
+    row: Row
+    words: list[_Word]
+    formula: bool  # signs of a formula and no word
+
+    @property
+    def box(self) -> Box:
+        return _around([w.box for w in self.words])
+
+
+_HYPHENED = frozenset(
+    re.findall(
+        r"\S+",
+        """sous non semi quasi pseudo demi mi self well c'est cest peut avant arrière vis celui celle ceux
+        two three one real vector left right time long short high low first second third order co anti""",
+    )
+)
+_OPENS = frozenset("([{«“‘")
+_CLOSES = frozenset(")]}»”’:;,.!?…")
+_OPERATES = frozenset("=<>≤≥⩽⩾≠≡≈∼≃≅∈∉∋⊂⊃⊆⊇⊊→←↦↪⇒⇐⇔⟹⟺+−-×·∘∪∩⊕⊗∧∨|∣")
+
+
+def _together(word: Sequence[Sign], then: Sequence[Sign], row: Row, body: float) -> bool:
+    """Whether the space between two words of the page may not end a line. A formula is broken where TeX
+    breaks it, after a relation or an operator and out of its brackets, unless it is long; and no line
+    begins with a colon, with dots, with a relation or with an index."""
+    last, first = word[-1], then[0]
+    space = first.box[0] - max(s.box[2] for s in word)
+    if space < 0.04 * body:
+        return True  # an accent and its letter
+    if first.text in _CLOSES or last.text in _OPENS:
+        return space < 0.6 * body
+    if first.style == "m" and abs(first.base - row.base) > 0.12 * body and space < 0.35 * body:
+        return True
+    letters = [sum(s.text.isalpha() for s in some) for some in (word, then)]
+    sums = [any(s.style == "m" for s in some) or not n for some, n in zip((word, then), letters, strict=True)]
+    across = last.box[2] - word[0].box[0]
+    if first.text in _OPERATES:
+        return across < 11 * body and space < body
+    told = [s.text for s in word]
+    inside = sum(t in "([{" for t in told) > sum(t in ")]}" for t in told)
+    if last.text in "+-−±" and (len(word) == 1 or word[-2].text in _OPERATES or word[-2].text in _OPENS):
+        return True  # a sign before a number
+    if last.text in _OPERATES or last.text in ",;":
+        short = sums[1] or letters[1] <= 2
+        return short and across < (11 if inside and any(sums) else 5 if last.text in _OPERATES else 0) * body
+    return (all(sums) or (inside and any(sums))) and across < 11 * body and space < 0.7 * body
+
+
+def _split(row: Row, body: float) -> list[_Word]:
+    apart: list[tuple[list[Sign], float]] = [([], 0.0)]
+    for s in row.spaced():
         if s.text != " ":
-            some.append(s)
+            apart[-1][0].append(s)
+        elif apart[-1][0]:
+            apart.append(([], s.box[2] - s.box[0]))
+    out: list[_Word] = []
+    for some, before in apart:
+        if not some:
             continue
-        after = next((n for n in spaced[k + 1 :] if n.text != " "), None)
-        both = some and after and some[-1].style == "m" and after.style == "m"
-        if some and not (both and _around([x.box for x in some])[2] - some[0].box[0] < 90):
-            out.append((some, before))
-            some, before = [], s.box[2] - s.box[0]
-    if some:
-        out.append((some, before))
+        if out and _together(out[-1].signs, some, row, body):
+            out[-1].signs.extend(some)
+        else:
+            out.append(_Word(some, before))
+    if out and out[-1].signs[-1].text == "\u00ad":  # broken at the line's end, or at a hyphen of its own
+        half = "".join(s.text for s in out[-1].signs[:-1] if s.text.isalpha()).casefold()
+        if half in _HYPHENED:
+            out[-1].signs[-1] = replace(out[-1].signs[-1], text="-")
     return out
+
+
+def _maths(row: Row) -> float:
+    """How much of a line is a formula's signs, an accent set apart among them."""
+    signs = sum(1 for s in row.signs if s.style == "m" or not s.text.isalpha() or category(s.text) == "Lm")
+    return signs / max(len(row.signs), 1)
+
+
+def _told(line: _Line) -> bool:
+    """Whether a line has a word."""
+    words = ("".join(s.text for s in w.signs) for w in line.words if w.signs[0].style != "m")
+    return bool(_WORDY.search(" ".join(words)))
+
+
+def _joined(lines: Sequence[Row], body: float) -> list[_Line]:
+    """The lines in words. What stands under or over a line, a limit of a sum, an index's own index, a
+    hat, the rows of a matrix, is a line of its own on the page and belongs to a word of the line beside
+    it: it is joined to that word, or stands between two of them as one."""
+    out = [_Line(r, _split(r, body), False) for r in lines]
+    for line in out:
+        small = max(s.box[3] - s.box[1] for s in line.row.signs) < 0.9 * body
+        line.formula = (_maths(line.row) > 0.8 or small) and not _told(line)
+    left: list[_Line] = []
+    for k, line in enumerate(out):
+        above = next((x for x in reversed(out[:k]) if not x.formula), None)
+        below = next((x for x in out[k + 1 :] if not x.formula), None)
+        to = [_beside(some, above, below, body) for some in _groups(line.row, body)] if line.formula else []
+        if not to or None in to:
+            left.append(line)  # a line of the text, or a formula on a line of its own, or a part of one
+            continue
+        made: list[_Word] = []
+        for some, (x, word) in zip(_groups(line.row, body), (t for t in to if t), strict=True):
+            if word is None:
+                # Between two words: a power beside the one before; or a fraction, whose line is drawn.
+                before = max((w for w in x.words if w.box[0] < some[0].box[0]), key=lambda w: w.box[2])
+                if before in made or some[0].box[0] - before.box[2] < 0.2 * body:
+                    word = before
+                else:
+                    word = _Word([], 0.0)
+                    x.words.insert(x.words.index(before) + 1, word)
+                    made.append(word)
+            word.signs.extend(some)
+    for line in left:
+        words = line.words[:1]
+        for w in line.words[1:]:
+            if w.box[0] < words[-1].box[2] - 0.3:
+                words[-1].signs.extend(w.signs)  # a limit wider than its sum reaches under the next word
+            else:
+                w.before = w.box[0] - words[-1].box[2]
+                words.append(w)
+        line.words = words
+    return left
+
+
+def _groups(row: Row, body: float) -> list[list[Sign]]:
+    """The signs of a line that stand together."""
+    out: list[list[Sign]] = []
+    for s in row.signs:
+        if out and s.box[0] - max(t.box[2] for t in out[-1]) < 0.6 * body:
+            out[-1].append(s)
+        else:
+            out.append([s])
+    return out
+
+
+def _beside(
+    some: Sequence[Sign], above: _Line | None, below: _Line | None, body: float
+) -> tuple[_Line, _Word | None] | None:
+    """The line some signs touch from under or over, and its word there, if it is not between two."""
+    box = _around([s.box for s in some])
+    best: tuple[float, _Line, _Word | None] | None = None
+    for x in (above, below):
+        if x is None or not x.box[0] <= (box[0] + box[2]) / 2 <= x.box[2] + 0.6 * body:
+            continue
+        over = [w for w in x.words if w.box[0] - 1.5 < box[2] and w.box[2] + 1.5 > box[0]]
+        word = min(over, key=lambda w: abs(w.box[0] + w.box[2] - box[0] - box[2]), default=None)
+        if word is None:
+            low, top = x.row.base - DOWN * body, x.row.base + UP * body
+        else:
+            low, top = word.box[1], word.box[3]
+        gap = max(low - box[3], box[1] - top)
+        if max(s.size for s in some) < 0.85 * body:  # limits, indices
+            near = gap < 0.3 * body
+        else:  # a matrix's row, between its brackets; a hat; a fraction's half; not the next line of the text
+            near = -gap > 0.6 * (box[3] - box[1]) or abs(some[0].base - x.row.base) < 0.95 * body
+        if near and (best is None or gap < best[0]):
+            best = (gap, x, word)
+    return None if best is None else best[1:]
+
+
+def bar(d: Box) -> bool:
+    """Whether what is drawn is a bar down the side of a statement, as some set their theorems."""
+    return d[2] - d[0] <= 14 and d[3] - d[1] >= 2.5 * (d[2] - d[0])
+
+
+def _framings(lines: Sequence[_Line], drawn: Sequence[Box], whole: Box) -> list[Box]:
+    """What the page draws among the words and could not be moved with them. A frame around some words of
+    a line makes them one; one around it all, or a bar beside it, is no matter."""
+    out: list[Box] = []
+    wide = whole[2] - whole[0]
+    for d in drawn:
+        across, tall = d[2] - d[0], d[3] - d[1]
+        if tall <= 14 or across <= 3 or d[2] <= whole[0] or d[0] >= whole[2]:
+            continue
+        if (across <= 8 or across >= 0.97 * wide) and tall >= 30:
+            continue
+        inside = [
+            (line, k)
+            for line in lines
+            for k, w in enumerate(line.words)
+            if d[0] < (w.box[0] + w.box[2]) / 2 < d[2] and d[1] < (w.box[1] + w.box[3]) / 2 < d[3]
+        ]
+        if not inside:
+            if not bar(d):
+                out.append(d)
+            continue
+        line = inside[0][0]
+        if line.formula or any(x is not line for x, _k in inside):
+            out.append(d)
+            continue
+        first, last = inside[0][1], inside[-1][1]
+        while last + 1 < len(line.words) and line.words[last + 1].box[0] < d[2] + 1.6:
+            last += 1  # the full stop after the frame
+        while first and line.words[first - 1].box[2] > d[0] - 1.6:
+            first -= 1
+        one = line.words[first]
+        one.signs = [s for w in line.words[first : last + 1] for s in w.signs]
+        one.frame = d
+        del line.words[first + 1 : last + 1]
+    return out
+
+
+LEAST = 0.6  # how small a formula wider than the column is drawn, to fit in it
+
+
+def size(lines: Sequence[Row]) -> float:
+    """The size of most of the letters of some lines, in points; 0 when there is none."""
+    return _size([s for r in lines for s in r.signs])
 
 
 def setting(lines: Sequence[Row], drawn: Sequence[Box] = ()) -> Setting | None:
     """A statement's words set again in a column a phone shows large enough to read, in the order and with
     the signs of the page; None when it is narrow already, or not plain lines (a diagram, two columns).
     `drawn` is what the page draws among them: a frame around a formula goes with it."""
-    heights = collections.Counter(
-        round(s.box[3] - s.box[1]) for r in lines for s in r.signs if s.style != "m" and s.text.isalpha()
-    )
-    if not heights:
+    body = size(lines)
+    if not body:
         return None
-    body = float(heights.most_common(1)[0][0])
     whole = _around([r.box for r in lines])
     wide = whole[2] - whole[0]
     column = COLUMN * body
     if wide <= 1.12 * column:
         return None
     placed: list[Piece] = []
-    line: list[tuple[Box, float, float]] = []  # box, base, left
+    line: list[tuple[_Word, float, float, float]] = []  # its base, left and scale
     y = 0.0
     x = indent = 0.0
 
@@ -583,88 +986,101 @@ def setting(lines: Sequence[Row], drawn: Sequence[Box] = ()) -> Setting | None:
         nonlocal y, line
         if not line:
             return
-        up = max(box[3] - base for box, base, _left in line)
-        down = max(base - box[1] for box, base, _left in line)
-        for box, base, left in line:
-            placed.append(Piece(box, base, left, y + up - (box[3] - base)))
+        up = max((w.box[3] - base) * k for w, base, _left, k in line)
+        down = max((base - w.box[1]) * k for w, base, _left, k in line)
+        for w, base, left, k in line:
+            placed.append(Piece(w.box, left, y + up - (w.box[3] - base) * k, k, w.beside))
         y += up + down + 0.16 * body
         line = []
 
-    alone: list[Row] = []  # a formula on lines of its own
-    left_out = [
-        d for d in drawn if d[3] - d[1] > 14 and d[2] - d[0] > 3 and d[2] > whole[0] and d[0] < whole[2]
-    ]
-    # One around it all is no matter, nor a bar beside it.
-    left_out = [d for d in left_out if 8 < d[2] - d[0] < 0.97 * wide or d[3] - d[1] < 30]
+    alone: list[_Line] = []  # a formula on lines of its own
+    joined = _joined(lines, body)
+    text = [r for r in joined if _told(r) and 0.85 < _size(r.row.signs) / body < 1.18]
+    edge = max((r.box[2] for r in text), default=whole[2]) - 0.02 * wide
+    falls = (a.row.base - b.row.base for a, b in itertools.pairwise(text))
+    pitch = min((f for f in falls if f > 0.9 * body), default=1.7 * body)
+    left_out = _framings(joined, drawn, whole)
+    for r in joined:
+        ends = ["\u00ad" in {s.text for s in w.signs} for w in r.words]
+        spaces = [9.0, *(w.before for w in r.words[1:]), 9.0]
+        for w, before, after, end in zip(r.words, spaces, spaces[1:], ends, strict=False):
+            w.beside = min(NEAR, 0.45 * before), 0.2 if end else min(NEAR, 0.45 * after)
 
-    def show() -> None:
+    def show() -> bool:
         nonlocal y, alone, x, left_out
         if not alone:
-            return
+            return True
         close()
         box = _around([r.box for r in alone])
         framing = [d for d in left_out if box[1] - 14 < d[1] and d[3] < box[3] + 14]
         left_out = [d for d in left_out if d not in framing]
         box = _around([box, *framing])
+        scale = min(1.0, column / (box[2] - box[0]))
         y += 0.2 * body
-        placed.append(Piece(box, box[1], max(0.0, (column - (box[2] - box[0])) / 2), y))
-        y += box[3] - box[1] + 0.35 * body
+        placed.append(Piece(box, (column - (box[2] - box[0]) * scale) / 2, y, scale))
+        y += (box[3] - box[1]) * scale + 0.35 * body
         alone, x = [], 0.0
+        return scale >= LEAST
 
-    last: Row | None = None
+    last: _Line | None = None
     broken = False  # the line before ends in the middle of a word
-    for r in lines:
-        text = r.text
-        box = r.box
-        under = last is not None and last.box[1] - box[3] < 0.2 * body and box[3] - box[1] < 0.8 * body
-        if under and not alone:
-            return None  # what is written under an arrow, in the middle of a sentence
-        maths = sum(1 for s in r.signs if s.style == "m" or not s.text.isalpha()) / max(len(r.signs), 1)
-        words = _WORDY.search(
-            " ".join("".join(s.text for s in some) for some, _b in _pieces(r) if some[0].style != "m")
-        )
-        if (box[0] - whole[0] > 0.12 * wide and (maths > 0.5 or not words)) or (maths > 0.8 and not words):
+    for r, then in zip(joined, [*joined[1:], None], strict=True):
+        words, box = r.row.text, r.box
+        # The line before goes to the edge: this one's first word had no room there.
+        full = last is not None and last.box[2] + 0.3 * body + r.words[0].box[2] - r.words[0].box[0] > edge
+        item = _ITEM.match(words)
+        if item and not item.group("bullet") and full and last is not None:
+            item = item if last.row.text.rstrip()[-1:] in ".;:!?,)" else None  # "de F sur | E."
+        goes_on = full and not alone and last is not None and abs(box[0] - last.box[0]) < 1.2 * body
+        cases = then is not None and then.row.box[3] > r.row.box[1] + 0.45 * body  # "0 if x < 1 | f(x) ="
+        within = box[0] - whole[0] > 0.12 * wide and (_maths(r.row) > 0.5 or not _told(r) or cases)
+        if (within or r.formula) and not item and not goes_on:
             alone.append(r)
             last = r
             continue
-        over = last is not None and box[3] > last.box[1] + 0.45 * body
-        if over and alone:
+        if last is not None and r.row.box[3] > last.row.box[1] + 0.45 * body:
+            if not alone:
+                return None  # two lines at one height, and no telling which comes first
             alone.append(r)  # beside the formula's limits or its fraction
             last = r
             continue
-        if over:
+        begins = not full or bool(alone or item)
+        if last is not None and not begins:
+            there, here = _size(last.row.signs), _size(r.row.signs)
+            tall = last.box[1] < last.row.base - 0.3 * body or box[3] > r.row.base + body
+            begins = not 0.85 < here / (there or here or 1) < 1.18  # a title, and its text
+            begins = begins or last.row.base - r.row.base > (2.1 * body if tall else 1.22 * pitch)
+        if not show():
             return None
-        begins = bool(
-            last is None
-            or alone
-            or _ITEM.match(text)
-            or last.box[2] < whole[2] - 0.14 * wide
-            or last.base - r.base > 2.1 * body
-        )
-        show()
         if begins:
             close()
             x = indent = min(max(0.0, box[0] - whole[0]), 1.6 * body)
-        for k, (some, before) in enumerate(_pieces(r)):
-            where = _around([s.box for s in some if s.text != "\u00ad"] or [some[0].box])
-            w = where[2] - where[0]
-            space = 0.0 if not line or (broken and not k) else before if k else 0.28 * body
-            if line and x + space + w > column:
+        for k, w in enumerate(r.words):
+            where = w.box
+            across = where[2] - where[0]
+            scale = min(1.0, 1.04 * column / across)
+            if scale < LEAST:
+                return None
+            across *= scale
+            space = 0.0 if not line or (broken and not k) else w.before if k else 0.28 * body
+            if line and x + space + across > column:
+                half = line.pop() if broken and not k and len(line) > 1 else None
                 close()
-                x, space = indent, 0.0
-            if x + w > 1.06 * column:
-                return None  # a formula wider than the column, in the middle of a sentence
-            line.append((where, r.base, x + space))
-            x += space + w
-        broken = text.rstrip().endswith("\u00ad")
+                x, space = indent if indent + across <= 1.04 * column else 0.0, 0.0
+                if half:  # a word broken at the end of the page's line, whole again
+                    line.append((half[0], half[1], x, half[3]))
+                    x += (half[0].box[2] - half[0].box[0]) * half[3]
+            line.append((w, r.row.base, x + space, scale))
+            x += space + across
+        tail = r.words[-1].signs[-2:]
+        broken = tail[-1].text == "\u00ad" or (
+            len(tail) > 1 and tail[1].text == "-" and tail[0].text.isalpha()
+        )
         last = r
-    show()
+    if not show() or left_out:
+        return None
     close()
-    if left_out:
-        return None
-    if any(p.box[2] - p.box[0] > 1.35 * column for p in placed):
-        return None
-    across = max(p.left + p.box[2] - p.box[0] for p in placed)
+    across = max(p.left + (p.box[2] - p.box[0]) * p.scale for p in placed)
     return Setting(max(column, across), y, tuple(placed))
 
 
