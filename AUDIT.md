@@ -2213,3 +2213,9 @@ browser draws above the page whatever its order, and the messages were part of t
 no network, "Add" seemed to do nothing, on every page. Beside it a long message on a phone was squeezed into half the
 screen. Status: fixed: a message is above the sheets too, clear of the field being typed in, above a phone's keyboard,
 and as wide as its words (tests/test_focus_places.py; seen in Chromium at 393 and 1280 px, the keyboard only pretended).
+
+**243. On a phone the moon came up behind the clock.** Severity: low. Found on 2026-12-24 photographing the places (D320)
+for the news: by the sea and in the rain the moon rose behind the clock's last digit and its ring, the header's sprout
+stood behind the last letters of "Sessione completata!", and four French lines said "session" where the app says
+"séance". Status: fixed: on a screen taller than wide the moon keeps beside the clock, and the page of a session's end has
+no sprout (looked at in Chromium at 393 px in four languages).

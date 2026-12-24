@@ -267,6 +267,7 @@
 
 ### Fixed
 
+- On a phone the moon comes up beside the focus clock, not behind its digits (AUDIT 243).
 - What the app says after a tap is seen with a sheet open too: without a network, "Add" seemed to do nothing (AUDIT 242).
 - A session's steps, rooms, cheers and pauses no longer open its page again, which stopped the sound (AUDIT 240); in
   Spanish the focus page's sentence is in Spanish (AUDIT 239).

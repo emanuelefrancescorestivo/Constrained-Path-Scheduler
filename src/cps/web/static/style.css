@@ -3435,6 +3435,7 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
 /* -- the garden: drawn in the margins, grown with the streak ------------------------ */
 .garden { display: none; }
 body[data-sky] .garden { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; color: var(--doodle); }
+body[data-sky]:has(.run-done) .g-sprout { display: none; } /* "Session complete!" stands in the middle, up to where it grows */
 .garden i {
   position: absolute; display: block; background: currentColor; transform-origin: 50% 100%;
   -webkit-mask: var(--g) no-repeat center / contain; mask: var(--g) no-repeat center / contain;
