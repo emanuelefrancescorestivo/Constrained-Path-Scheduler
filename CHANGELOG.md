@@ -286,6 +286,8 @@
 
 ### Fixed
 
+- The Figures game's page fits an iPhone, and asks no PDF of who has Moodle linked; Today's feed and the agenda fit a
+  phone of 320 px (AUDIT 252).
 - The Figures game starts looking for the figures in your lectures as it is opened, says how far it is and begins by
   itself; it waited for the next day. A lecture's PDF can be added by hand, so it is played without Moodle too (AUDIT 250).
 - A long review of flashcards is no longer told to slow down at the 121st answer of an hour (AUDIT 248).

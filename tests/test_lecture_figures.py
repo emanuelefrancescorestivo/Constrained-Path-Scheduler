@@ -334,6 +334,8 @@ def test_the_page_plays_keeps_the_best_and_drops_what_is_no_use(tmp_path):
         page = unescape(web.get(f"/p/{sub.token}/play/figures").text)
         assert page.count("data-round ") == 10 and "style=" not in page.split("<main")[1]
         assert "Page 3 of Lecture 1" in page
+        # AUDIT 252: with Moodle linked the lectures are the app's to find, never asked of the student.
+        assert "Add a lecture's PDF" not in page and 'type="file"' not in page
         kept = web.post(
             f"/p/{sub.token}/play/quiz",
             data={"kind": "figures", "course": COURSE, "right": "9", "rounds": "10", "seconds": "61"},

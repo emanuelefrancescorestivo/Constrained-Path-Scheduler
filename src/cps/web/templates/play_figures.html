@@ -81,7 +81,8 @@
   {% if not view.linked %}<p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>{% endif %}
 </section>
 {% endif %}
-{% if look.names %}
+{# AUDIT 252: only for who has no Moodle linked. The others' PDFs are the app's to find, not theirs. #}
+{% if look.names and not view.linked %}
 <details class="card fig-add"{% if not view.ready and not look.waiting and not look.cutting %} open{% endif %}>
   <summary>{{ _("Add a lecture's PDF") }}</summary>
   <form method="post" action="/p/{{ token }}/play/figures/add" enctype="multipart/form-data">
