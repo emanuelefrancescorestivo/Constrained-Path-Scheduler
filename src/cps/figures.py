@@ -37,10 +37,12 @@ import numpy as np
 
 from . import statements as _statements
 
-RULES = 2  # raised when the rules find more: a file cut by the ones before is cut again (D327)
+RULES = 3  # raised when the rules find more: a file cut by the ones before is cut again (D327)
 MOST = 40  # figures of one file
 LOST_MOST = 0.004  # of a statement's ink that setting it again may leave behind: specks at the edges
 SET_WIDE = 780  # pixels of a statement set again for a phone, two and a half to each of its points
+SMALL = 38  # sizes of its letters across a cut: more, and on a phone they are under nine pixels
+READABLE = 8  # statements and slides of a file with which the small ones are left out
 ENOUGH = 15  # figures and statements of a file with which its slides are not needed
 PAGES_MOST = 150
 SECONDS = 40.0  # one file's reading, then it is given up
@@ -518,6 +520,7 @@ def _what_it_says(
     if len(figures) + len(kept) < ENOUGH:
         kept += [("slide", s) for s in _statements.titled(slides)]
     out: list[Figure] = []
+    small: list[Figure] = []  # statements that would be small print on a phone
     for kind, said in kept:
         page = book[said.page - 1]
         wide, high = page.get_size()
@@ -534,6 +537,8 @@ def _what_it_says(
         )
         try:
             pixels = _draw(page, box, WIDE)
+            if kind == "said":
+                pixels = _edged(pixels, (top - y1 - 1) / h, (top - y0 + 1) / h)
             picture = png(pixels)
             if len(picture) > WEIGHT:
                 pixels = _draw(page, box, WIDE * 3 // 5)
@@ -542,7 +547,23 @@ def _what_it_says(
             continue  # a page the library cannot draw costs its own pieces, not the file's
         if len(picture) <= WEIGHT:
             size_px = pixels.shape[1], pixels.shape[0]
-            out.append(Figure(said.page, said.name, labels, *size_px, picture, kind))
+            made = Figure(said.page, said.name, labels, *size_px, picture, kind)
+            (small if kind == "said" and w > SMALL * _statements.size(said.lines) else out).append(made)
+    if len(out) >= READABLE:
+        return out  # enough to play with: what a phone shows small is left out
+    return sorted([*out, *small], key=lambda f: f.page)
+
+
+def _ground(pixels: np.ndarray) -> np.ndarray:
+    """The colour a picture is on: the page's own, or a box's."""
+    shades, count = np.unique(pixels[::3, ::3].reshape(-1, 3), axis=0, return_counts=True)
+    return np.asarray(shades[count.argmax()])
+
+
+def _edged(pixels: np.ndarray, first: float, last: float) -> np.ndarray:
+    """A statement's cut, without the feet of the line above it and the heads of the one below."""
+    out = pixels.copy()
+    out[: max(round(first * len(out)), 0)] = out[min(round(last * len(out)), len(out)) :] = _ground(out)
     return out
 
 
@@ -550,7 +571,11 @@ def _set_again(page: Any, said: _statements.Said, marks: list[tuple[Box, bool]])
     """A statement's own signs, moved into a column a phone shows large enough to read; None where the
     page has them narrow already, or draws something among them."""
     x0, y0, x1, y1 = said.box
-    among = [(m, picture) for m, picture in marks if m[0] < x1 and m[2] > x0 and m[1] < y1 and m[3] > y0]
+    among = [
+        (m, picture)
+        for m, picture in marks
+        if m[0] < x1 and m[2] > x0 and m[1] < y1 - 1.5 and m[3] > y0 + 1.5  # not the next one's frame
+    ]
     if any(picture for _m, picture in among):
         return None
     new = _statements.setting(said.lines, [m for m, _picture in among])
@@ -559,38 +584,54 @@ def _set_again(page: Any, said: _statements.Said, marks: list[tuple[Box, bool]])
     edge = 0.03 * new.width
     scale = SET_WIDE / (new.width + 2 * edge)
     wide, high = page.get_size()
-    left, bottom, right, top = max(x0 - 6, 0), max(y0 - 6, 0), min(x1 + 6, wide), min(y1 + 6, high)
+    boxes = [said.box, *(p.box for p in new.pieces)]
+    left, bottom = max(min(b[0] for b in boxes) - 6, 0), max(min(b[1] for b in boxes) - 6, 0)
+    right, top = min(max(b[2] for b in boxes) + 6, wide), min(max(b[3] for b in boxes) + 6, high)
+
+    def drawn(a: float, b: float, c: float, d: float, scale: float) -> np.ndarray:
+        crop = (a, b, wide - c, high - d)
+        return np.array(page.render(scale=scale, crop=crop, rev_byteorder=True).to_numpy()[..., :3])
+
     try:
-        drawn = page.render(scale=scale, crop=(left, bottom, wide - right, high - top), rev_byteorder=True)
+        there = drawn(left, bottom, right, top, scale)
+        smaller = {
+            k: drawn(
+                max(p.box[0] - p.beside[0], 0),
+                max(p.box[1] - 0.6, 0),
+                p.box[2] + p.beside[1],
+                p.box[3] + 0.6,
+                scale * p.scale,
+            )
+            for k, p in enumerate(new.pieces)
+            if p.scale < 1
+        }
     except ValueError:
         return None
-    there = np.array(drawn.to_numpy()[..., :3])
-    # The ground is the page's own: some set their definitions on a colour.
-    shades, count = np.unique(there[::3, ::3].reshape(-1, 3), axis=0, return_counts=True)
+    ground = _ground(there)  # the page's own: some set their definitions on a colour
     sheet = np.empty((round((new.height + 2 * edge) * scale), SET_WIDE, 3), dtype=np.uint8)
-    ground = shades[count.argmax()]
     sheet[:] = ground
     # What would be left behind: no sign of the page may be lost on the way (a bracket the file has no name
-    # for, a root's line). What is drawn, a frame or a bar beside the text, may.
+    # for, a root's line). What is drawn, a frame or a bar beside the text, may; so may its neighbours' ink.
     ink = np.abs(there.astype(np.int16) - ground.astype(np.int16)).max(axis=2) > 90
+    ink[: max(round((top - y1 - 1.2) * scale), 0)] = False
+    ink[max(round((top - y0 + 1.2) * scale), 0) :] = False
     whole = int(ink.sum())
     for (a, b, c, d), _picture in among:
-        for e, f, g, k in (
-            ((a, b, a, d), (c, b, c, d), (a, b, c, b), (a, d, c, d)) if c - a > 8 else ((a, b, c, d),)
-        ):
+        edges = ((a, b, a, d), (c, b, c, d), (a, b, c, b), (a, d, c, d))
+        for e, f, g, k in ((a, b, c, d),) if c - a <= 8 or _statements.bar((a, b, c, d)) else edges:
             ink[
                 max(round((top - k - 1.5) * scale), 0) : max(round((top - f + 1.5) * scale), 0),
                 max(round((e - 1.5 - left) * scale), 0) : max(round((g + 1.5 - left) * scale), 0),
             ] = False
-    for piece in new.pieces:
+    for n, piece in enumerate(new.pieces):
         a, b, c, d = piece.box
-        near = 1.1  # an italic leans out of its box
-        across = slice(max(round((a - near - left) * scale), 0), max(round((c + near - left) * scale), 0))
+        before, after = piece.beside
+        across = slice(max(round((a - before - left) * scale), 0), max(round((c + after - left) * scale), 0))
         down = slice(max(round((top - d - 0.6) * scale), 0), max(round((top - b + 0.6) * scale), 0))
-        part = there[down, across]
+        part = smaller.get(n, there[down, across])
         ink[down, across] = False
-        at_y = max(round((piece.top - 0.6 + edge) * scale), 0)
-        at_x = max(round((piece.left - near + edge) * scale), 0)
+        at_y = max(round((piece.top - 0.6 * piece.scale + edge) * scale), 0)
+        at_x = max(round((piece.left - before * piece.scale + edge) * scale), 0)
         part = part[: sheet.shape[0] - at_y, : sheet.shape[1] - at_x]
         here = sheet[at_y : at_y + part.shape[0], at_x : at_x + part.shape[1]]
         np.minimum(here, part, out=here)  # two pieces' edges may touch: the ink of both stays

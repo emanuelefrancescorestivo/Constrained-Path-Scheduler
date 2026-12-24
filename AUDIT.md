@@ -2299,3 +2299,17 @@ that failed on a file marked its course done, so nobody tried it again, and a pa
 file. Status: fixed by D327: definitions, theorems and slides are cut too; a course is done only when none of its files is to
 be tried again; a page that breaks costs its own pieces (tests/test_statements.py). CI cuts a lecture inside the server's
 image. Whether the owner's own files give something is still to be seen: the page and the dashboard say it.
+
+**254. The game on the lectures did not read some notes, and set some statements in small print.** Severity: medium. Found on
+2026-12-24 looking at every statement cut from the benchmark's files, one by one, and trying two older sets of notes. Written
+without LaTeX's newer fonts, a page draws an accent apart from its letter: "D´efinition" was no heading, and the 150 pages read
+of a course on probability gave eight pieces, their words without accents. Fonts that say their letters are half as tall as
+they are, or a third more, put indices on lines of their own. A statement with a frame, a limit under a sum, a matrix or an
+index under its line stayed as the page has it, too small for a phone; the title of an article in a bibliography, in bold, was
+asked as a definition; and the word hidden could be read a little further on, in the plural or broken over two lines. Status:
+fixed: accents are joined to their letters and every font is measured the same way, by its size; what belongs to a word is
+moved with it; the word is hidden with its other endings and across lines; bibliographies and exercises ask nothing, and a
+statement ends where its italics end. The same course gives seventeen pieces, the theorems' names among them.
+`benchmarks/lecture_pieces.py --signs` looks for the page's letters in the pieces by another way than the code's: of 368
+statements that can be set again 367 have each sign once and in its order, and in the other the slide's own lines overlap, so
+the game shows it as it is. Nine tests hold the rules (tests/test_statements.py). Files are cut again as they are read.

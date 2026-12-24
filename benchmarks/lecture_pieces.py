@@ -1,12 +1,16 @@
 """What the game on the lectures finds in real ones (D327, AUDIT 253).
 
-    python benchmarks/lecture_pieces.py [folder]
+    python benchmarks/lecture_pieces.py [folder] [--signs]
 
-Downloads forty public files of university courses, slides, notes, books' chapters and exercise sheets,
+Downloads some forty public files of university courses, slides, notes, books' chapters and exercise sheets,
 into `folder` (a temporary one otherwise; never into the repository: they are their authors'), cuts each
 as the server does and prints what came of it: figures (D308), statements, slides, how many statements
 were set again for a phone, and the seconds. A file already in the folder is not asked for again; one its
 site no longer has is said and left out.
+
+With `--signs`, instead, whether what is set again says what the page says (AUDIT 254): by another way than
+the code's own, the page's letters are looked for in the pieces they went with, and must be in one each, and
+be read in the page's order.
 """
 
 from __future__ import annotations
@@ -16,12 +20,12 @@ import sys
 import tempfile
 import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from cps import figures
+from cps import figures, statements
 
 STANFORD = "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/slides"
 FILES = {
@@ -65,6 +69,8 @@ FILES = {
         "suites": "http://exo7.emath.fr/cours/ch_suites.pdf",
         "algebre-1": "https://www.math.ens.psl.eu/~debarre/Algebre1.pdf",
         "algebre-2": "https://www.math.ens.psl.eu/~debarre/Algebre2.pdf",
+        "integration": "https://www.imo.universite-paris-saclay.fr/~jean-francois.le-gall/IPPA2.pdf",
+        "groups": "https://www.jmilne.org/math/CourseNotes/GT.pdf",
     },
     "exercise sheets": {
         "fiche-1": "http://exo7.emath.fr/ficpdf/fic00001.pdf",
@@ -83,19 +89,60 @@ def fetch(folder: Path, name: str, address: str) -> Path | None:
         except OSError as error:
             print(f"{name}: not there any more ({error})")
             return None
-    return there if there.read_bytes()[:5] == b"%PDF-" else None
+    return there if b"%PDF-" in there.read_bytes()[:1024] else None
+
+
+def signs(path: Path) -> tuple[int, list[str]]:
+    """The statements of a file that can be set again, and those that lose a sign, show one twice or are
+    read out of the page's order."""
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as raw
+
+    book, tried, wrong = pdfium.PdfDocument(path.read_bytes()), 0, []
+    for i in range(min(len(book), figures.PAGES_MOST)):
+        page = book[i]
+        lines = statements.rows(statements.signs(page, raw, figures._upright(page)))
+        for said in statements.said(lines, i + 1, page.get_size(), []):
+            new = statements.setting(said.lines)
+            if new is None:
+                continue
+            tried += 1
+            body, read, bad = statements.size(said.lines), [], False
+            for s in (s for r in said.lines for s in r.signs if s.text != "\u00ad"):
+                x, y = (s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2
+                there = [
+                    k
+                    for k, p in enumerate(new.pieces)
+                    if p.box[0] - 0.1 <= x <= p.box[2] + 0.1 and p.box[1] - 0.1 <= y <= p.box[3] + 0.1
+                ]
+                word = s.style != "m" and s.text.isalpha() and s.size > 0.9 * body
+                bad |= not there or (word and len(there) > 1)
+                if there and word:
+                    read.append(there[0])
+            if bad or read != sorted(read):
+                wrong.append(f"{path.stem} page {i + 1}")
+    return tried, wrong
 
 
 def main() -> int:
+    asked_for = [x for x in sys.argv[1:] if not x.startswith("--")]
     with tempfile.TemporaryDirectory() as temporary:
-        folder = Path(sys.argv[1] if len(sys.argv) > 1 else temporary)
+        folder = Path(asked_for[0] if asked_for else temporary)
         folder.mkdir(parents=True, exist_ok=True)
         named = [(name, at) for group in FILES.values() for name, at in group.items()]
         with ThreadPoolExecutor(8) as pool:
             got = dict(zip((n for n, _a in named), pool.map(lambda x: fetch(folder, *x), named), strict=True))
+        if "--signs" in sys.argv:
+            with ProcessPoolExecutor(4) as many:
+                all_of = list(many.map(signs, [there for there in got.values() if there is not None]))
+            wrong = [where for _n, some in all_of for where in some]
+            print(
+                f"{sum(n for n, _some in all_of)} statements can be set again, {len(wrong)} not right:", wrong
+            )
+            return 0
         print(f"{'':18}{'figures':>9}{'said':>6}{'for a phone':>13}{'slides':>8}{'seconds':>9}")
         for group, files in FILES.items():
-            tried = drawn = asked = 0
+            tried = drawn = asked = said = phone = 0
             for name in files:
                 there = got[name]
                 if there is None:
@@ -111,8 +158,11 @@ def main() -> int:
                 again = sum(f.kind == "said" and f.width == figures.SET_WIDE for f in found)
                 drawn += bool(kinds["figure"])
                 asked += bool(found)
+                said += kinds["said"]
+                phone += again
                 print(f"{name:18}{kinds['figure']:9}{kinds['said']:6}{again:13}{kinds['slide']:8}{took:9.1f}")
-            print(f"{group}: {tried} files, {drawn} with figures, {asked} with something to ask\n")
+            print(f"{group}: {tried} files, {drawn} with figures, {asked} with something to ask;", end=" ")
+            print(f"{said} statements, {phone} of them set again for a phone\n")
     return 0
 
 

@@ -139,6 +139,188 @@ def test_the_fonts_say_what_stands_out():
 # -- set again for a phone ---------------------------------------------------------------------------
 
 
+def _type(text: str, x: float, y: float, size: float = 10, style: str = "") -> list[statements.Sign]:
+    """A line as the page writes it, each sign half as wide as it is tall."""
+    out, apart = [], False
+    for k, ch in enumerate(text):
+        at = x + k * size / 2
+        if ch != " ":
+            low, top = y - statements.DOWN * size, y + statements.UP * size
+            if style == "m":  # a formula's signs have boxes as tight as their ink
+                low, top = y, y + 0.7 * size
+            out.append(statements.Sign(ch, style, (at, low, at + size / 2, top), y, apart, size))
+        apart = ch == " "
+    return out
+
+
+def _read(lines: Sequence[statements.Row], new: statements.Setting) -> list[int]:
+    """The piece each sign of some lines went with, in the order the page is read."""
+    out = []
+    for r in lines:
+        for s in r.signs:
+            x, y = (s.box[0] + s.box[2]) / 2, (s.box[1] + s.box[3]) / 2
+            there = [
+                k for k, p in enumerate(new.pieces) if p.box[0] <= x <= p.box[2] and p.box[1] <= y <= p.box[3]
+            ]
+            assert len(there) == 1, s.text
+            out += there
+    return out
+
+
+def _lines(new: statements.Setting, lines: Sequence[statements.Row]) -> list[str]:
+    """What the new setting's lines say."""
+    signs = [s for r in lines for s in r.signs]
+    read = _read(lines, new)
+    out: list[list[str]] = []
+    left = 1e9
+    for k, p in enumerate(new.pieces):
+        if p.left <= left:
+            out.append([])
+        out[-1].append("".join(s.text for s, at in zip(signs, read, strict=True) if at == k))
+        left = p.left
+    return [" ".join(words) for words in out]
+
+
+FILL = "some words that make a line of the page as long as its lines are in a book"
+
+
+def test_what_belongs_to_a_word_goes_with_it():
+    """A limit under its sum, a power, a matrix between its brackets, a hat: none is a line of its own."""
+    text = [
+        *_type(FILL, 60, 700),
+        *_type("the sum", 60, 686),
+        statements.Sign("S", "m", (99, 683, 108, 693), 686, True, 10),  # a sum hangs about its line
+        *_type("n=0", 98, 677.5, 6, "m"),
+        *_type("of x", 112, 686),
+        *_type("k", 132, 690, 6, "m"),
+        *_type("is said to be finite when all of its terms are there and small", 142, 686),
+        *_type(FILL, 60, 664),
+    ]
+    lines = statements.rows(text)
+    new = statements.setting(lines)
+    assert new is not None
+    said = _lines(new, lines)
+    assert any("sum Sn=0 of xk is" in x for x in said), said
+
+
+def test_a_line_of_formulas_is_not_what_stands_under_the_line_before():
+    """It is as large as the text, and a line lower: read after it, not among it."""
+    lines = statements.rows(
+        [
+            *_type(FILL, 60, 700),
+            *_type("u+v=w.", 60, 688, 10, "m"),
+            *_type("In the end the sum of the two is the third, and it is the only one there", 60, 676),
+        ]
+    )
+    new = statements.setting(lines)
+    assert new is not None
+    read = _read(lines, new)
+    assert read == sorted(read)
+    assert _lines(new, lines)[1].endswith("book") and _lines(new, lines)[2].startswith("u+v=w.")
+
+
+def test_a_formula_is_broken_where_tex_breaks_it():
+    first = [*_type("One says that a map is", 60, 700), *_type("f : E", 180, 700, 10, "m")]
+    first += [*_type("→ F", 210, 700, 10, "m"), *_type("when f", 235, 700), *_type("2", 265, 704, 6, "m")]
+    first += [*_type("= f and that it is one of those of the page", 274, 700)]
+    lines = statements.rows([*first, *_type(FILL, 60, 686)])
+    new = statements.setting(lines)
+    assert new is not None
+    for line in _lines(new, lines):
+        assert line[0] not in ":=→2,.)", line
+
+
+def test_a_frame_goes_with_its_formula_and_a_wide_one_is_drawn_smaller():
+    formula = _type("a+b+c+d+e+f+g+h+i+j+k+l+m+n+o+p+q+r+s+t+u+v+w+x+y+z=0", 90, 680, 10, "m")
+    lines = statements.rows([*_type(FILL, 60, 700), *formula, *_type(FILL, 60, 660)])
+    frame = (86.0, 674.0, 360.0, 692.0)
+    new = statements.setting(lines, [frame, (40.0, 640.0, 50.0, 720.0)])  # and a bar down the side
+    assert new is not None
+    [framed] = [p for p in new.pieces if p.scale < 1]
+    assert framed.box[0] <= 86 and framed.box[3] >= 692  # the frame too
+    assert framed.left >= 0 and framed.left + (framed.box[2] - framed.box[0]) * framed.scale <= new.width
+    # A frame around some words of a line keeps them together.
+    lines = statements.rows([*_type(FILL, 60, 700), *_type(FILL, 60, 686)])
+    around = (lines[1].signs[4].box[0] - 1, 681.0, lines[1].signs[12].box[2] + 1, 698.0)
+    new = statements.setting(lines, [around])
+    assert new is not None and any(p.box[0] <= around[0] and p.box[2] >= around[2] for p in new.pieces)
+    # What is drawn among the words and holds none of them is a drawing: the page keeps it as it is.
+    assert statements.setting(lines, [(200.0, 660.0, 260.0, 720.0)]) is None
+
+
+def test_letters_are_as_large_as_their_font_says_and_accents_go_with_them():
+    drawn = [*_type("D", 60, 700), *_type("´", 65, 700, 10, "m"), *_type("efinition", 65, 700)]
+    said = statements._composed(drawn)
+    assert "".join(s.text for s in said) == "Définition"
+    hat = statements._composed([*_type("ˆ", 60, 700, 10, "m"), *_type("φ", 60, 700, 10, "m")])
+    assert "".join(s.text for s in hat) == "ˆφ"  # a formula's, not a letter with an accent
+    assert statements.size([statements.Row(700, said)]) == 10
+
+
+def test_a_statement_ends_where_its_italics_end():
+    page = [
+        "**Theorem 7 (Pythagoras).** *In a triangle with a right angle the square of the longest*\n"
+        "*side is the sum of the squares of the two others.*\n"
+        "The next chapter uses it for vectors, where the angle is the one between the two of them.",
+    ]
+    import pypdfium2 as pdfium
+    import pypdfium2.raw as raw
+
+    sheet = pdfium.PdfDocument(showcase.notes_pdf(page))[0]
+    lines = statements.rows(statements.signs(sheet, raw, figures._upright(sheet)))
+    [found] = statements.said(lines, 1, sheet.get_size(), [])
+    assert found.name == "Pythagoras" and found.lines[-1].text.endswith("two others.")
+
+
+def test_a_bibliography_and_an_exercise_ask_nothing():
+    sheet = [
+        "C. Szegedy, W. Liu and Y. Jia. **Going deeper with convolutions.** In the proceedings of a\n"
+        "conference on computer vision and pattern recognition, 2015.",
+        "**Mini-exercises.** Take the plane, and call the map that keeps one line and turns the other\n"
+        "around a **symmetry**. Show that done twice it changes nothing.",
+        "**Properties.** They follow from the definition, and are all that will be used of it in the\n"
+        "chapters that come after this one.",
+    ]
+    assert figures.cut(showcase.notes_pdf(sheet)) == []
+
+
+def test_a_word_is_hidden_with_its_other_endings_and_where_a_line_breaks_in_it():
+    """Seen in a real lecture: the word was hidden, and stood a line below, broken over two."""
+    page = [
+        "**Definition 2.** A group is of *finite type* when some of its elements, finite in number, make\n"
+        "all of the others. A group inside another need not be of finite\n"
+        "type, nor is every one of them commutative. Two *orthogonal vectors* are apart.",
+        "**Definition 3.** An *orthogonal* family has all its vectors apart: two by two, orthogonally, as\n"
+        "the ones of the page before. There are other orthogonals than these.",
+    ]
+    found = figures.cut(showcase.notes_pdf(page))
+    assert found is not None
+    first, then = found
+    # Once whole, once in two halves at the lines' ends (as many as the new setting leaves apart).
+    assert 2 <= sum(label[0] == "finite type" for label in first.labels) <= 4
+    assert sum(label[0] == "orthogonal" for label in then.labels) == 3  # orthogonally, orthogonals
+
+
+def test_small_print_is_left_out_when_there_is_enough_else(monkeypatch):
+    whole = figures.find(showcase.demo_notes())
+    real, seen = figures._set_again, []
+
+    def fails(some):
+        def again(page, said, marks):
+            seen.append(said)
+            return None if len(seen) <= some else real(page, said, marks)
+
+        return again
+
+    monkeypatch.setattr(figures, "SMALL", 20)
+    monkeypatch.setattr(figures, "_set_again", fails(3))
+    assert len(whole) == 12 and len(figures.find(showcase.demo_notes())) == 9
+    seen.clear()
+    monkeypatch.setattr(figures, "_set_again", fails(12))
+    kept = figures.find(showcase.demo_notes())
+    assert len(kept) == 12 and all(f.width > figures.SET_WIDE for f in kept)  # small, but all there is
+
+
 def test_a_statement_is_set_again_with_every_sign_and_its_words_where_they_went():
     import pypdfium2 as pdfium
     import pypdfium2.raw as raw
@@ -152,8 +334,9 @@ def test_a_statement_is_set_again_with_every_sign_and_its_words_where_they_went(
         assert new is not None
         wide = said.box[2] - said.box[0]
         assert new.width < 0.9 * wide and new.height > said.box[3] - said.box[1]
-        # Every word once, from left to right and line after line, none over another.
-        assert len(new.pieces) == sum(len(r.text.split()) for r in said.lines)
+        # Every sign goes with one piece, in the order it is read, and none over another.
+        read = _read(said.lines, new)
+        assert read == sorted(read) and set(read) == set(range(len(new.pieces)))
         for a, b in zip(new.pieces, new.pieces[1:], strict=False):
             right = a.left + a.box[2] - a.box[0]
             assert b.left >= right - 0.01 or b.top > a.top + 5
