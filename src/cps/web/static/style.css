@@ -8744,34 +8744,42 @@ main.site.ns { max-width: 64rem; }
 @media (prefers-reduced-motion: reduce) { .sess-hero, .sess-card, .gauge-fill, .curve-with { animation: none; } }
 :root[data-motion="reduce"] :is(.sess-hero, .sess-card, .gauge-fill, .curve-with) { animation: none; }
 
-/* -- D306: how it went, as a neuron that fires as much as was recalled (web/firing.py, _outcomes.html).
-   On a card its branches are the theme's; on the session's page the question stands on the night sky,
-   where they glow. The answered one sends its spark along the axon to the day the memory reaches. */
+/* -- D306, D330: how it went, as a neuron that fires as much as was recalled (web/firing.py, _outcomes.html),
+   drawn with a pen: in pencil while it is asleep, in ink and gold once it is awake. A strip holds the same cell
+   with one arm more in ink each time (benchmarks/neuron_ink.py), teal for a card by day, gold for a dark one
+   and for the night the session's question stands on; the class says which picture is shown. The one answered
+   sends its spark along the axon to the day the memory reaches. */
 :root {
-  --nrn-off: #bcc6d6; --nrn-on: #0b8f7f; --nrn-tip: #e89a12; --nrn-core: #ffe39a;
+  --nrn-strip: url("/static/neuron/small-day.webp");
   --night: #0b1230; --night-1: #2a3f8f; --night-2: #5a2f86; --night-ink: #ffffff; --night-soft: #c3cdf0;
-  --night-off: #6675b3; --night-cell: #38457f; --night-on: #6ff0dc; --night-lit: #1fae9a; --night-tip: #ffd35c; --night-core: #fff6d8;
+  --night-off: #6675b3; --night-cell: #38457f; --night-on: #6ff0dc; --night-tip: #ffd35c; --night-core: #fff6d8;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nrn-off: #566176; --nrn-on: #35c4ae; --nrn-tip: #ffd35c; } }
-:root[data-theme="dark"] { --nrn-off: #566176; --nrn-on: #35c4ae; --nrn-tip: #ffd35c; }
-.nrn { display: block; overflow: visible; --off: var(--nrn-off); --cell: var(--nrn-off); --on: var(--nrn-on); --lit: var(--nrn-on); --tip: var(--nrn-tip); --core: var(--nrn-core); }
-.nrn-arm path { fill: none; stroke: var(--off); stroke-width: 2.7; stroke-linecap: round; }
-.nrn-arm .nrn-twig { stroke-width: 1.7; }
-.nrn-arm circle { fill: var(--off); }
-.nrn-arm.on path { stroke: var(--on); }
-.nrn-arm.on circle { fill: var(--tip); }
-.nrn-cell { fill: var(--lit); stroke: var(--lit); stroke-width: 0.8; stroke-linejoin: round; }
-.nrn-0 .nrn-cell { fill: var(--cell); stroke: var(--cell); }
-.nrn-core { fill: var(--core); }
-.nrn-0 .nrn-core { fill: var(--off); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --nrn-strip: url("/static/neuron/small-night.webp"); } }
+:root[data-theme="dark"], .night { --nrn-strip: url("/static/neuron/small-night.webp"); }
+.nrn { display: block; position: relative; --at: 0; }
+.nrn-1 { --at: 1; }
+.nrn-2 { --at: 2; }
+.nrn-3 { --at: 3; }
+.nrn-4 { --at: 4; }
+.nrn-6 { --at: 5; }
+.nrn-large { --nrn-strip: url("/static/neuron/large-night.webp"); }
+.nrn::before, .nrn::after { position: absolute; inset: 0; background: var(--nrn-strip) calc(var(--at) * 20%) 0 / 600% 100% no-repeat; }
+.nrn::before { content: ""; }
+/* The ink runs out from the body along the arms, over the picture there was before. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) :is(.is-just, .is-firing) .nrn::before { --at: var(--was, 0); animation: nrn-dry 0.9s linear var(--ink-at, 0s) both; }
+  :root:not([data-motion="reduce"]) :is(.is-just, .is-firing) .nrn::after { content: ""; -webkit-mask: radial-gradient(closest-side, #000 72%, transparent) center / 0 0 no-repeat; mask: radial-gradient(closest-side, #000 72%, transparent) center / 0 0 no-repeat; animation: nrn-ink 0.9s ease-out var(--ink-at, 0s) both; }
+}
+@keyframes nrn-ink { from { -webkit-mask-size: 0 0; mask-size: 0 0; } to { -webkit-mask-size: 210% 210%; mask-size: 210% 210%; } }
+@keyframes nrn-dry { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
 
 :is(.outcomes, .mini-outcomes) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; width: 100%; box-sizing: border-box; margin: 10px 0 0; }
 :is(.outcomes, .mini-outcomes)[data-recall] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mini-outcomes { max-width: 420px; }
 .nrn-answer { display: grid; justify-items: center; align-content: start; gap: 4px; margin: 0; padding: 8px 2px; border: 0; border-radius: 16px; background: none; color: inherit; font: inherit; font-size: 0.875rem; font-weight: 650; line-height: 1.2; text-align: center; cursor: pointer; }
-.nrn-answer .nrn { width: 52px; height: 52px; transition: transform 0.25s var(--ease-out); }
+.nrn-answer .nrn { width: min(64px, 100%); aspect-ratio: 1; transition: transform 0.25s var(--ease-out); }
 .mini-outcomes .nrn-answer { font-size: 0.8rem; }
-.mini-outcomes .nrn { width: 38px; height: 38px; }
+.mini-outcomes .nrn { width: min(56px, 100%); }
 @media (hover: hover) { .nrn-answer:hover { background: var(--fill-3); } .nrn-answer:hover .nrn { transform: scale(1.1) rotate(6deg); } }
 .nrn-answer:active .nrn { transform: scale(0.9); }
 .nrn-answer[aria-pressed="true"] { background: var(--accent-soft); }
@@ -8779,7 +8787,7 @@ main.site.ns { max-width: 64rem; }
 .nrn-skip:hover, .nrn-skip[aria-pressed="true"] { color: var(--text); text-decoration: underline; }
 .mini-outcomes .nrn-skip { padding: 0 2px; }
 .nrn-kept { display: flex; align-items: center; gap: 14px; margin: 0; }
-.nrn-kept .nrn { flex: none; width: 52px; height: 52px; }
+.nrn-kept .nrn { flex: none; width: 64px; height: 64px; }
 .nrn-kept b, .nrn-kept small { display: block; }
 .nrn-kept small { color: var(--muted); }
 .nrn-again { margin-top: 10px; }
@@ -8790,14 +8798,10 @@ main.site.ns { max-width: 64rem; }
 /* The stars: small discs repeated over the sky, two sizes, still. */
 .night::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.55; background-image: radial-gradient(circle at 22px 30px, var(--night-ink) 0 0.8px, transparent 1.4px), radial-gradient(circle at 96px 74px, var(--night-soft) 0 1px, transparent 1.7px), radial-gradient(circle at 61px 118px, var(--night-ink) 0 0.6px, transparent 1.2px), radial-gradient(circle at 134px 20px, var(--night-tip) 0 0.9px, transparent 1.6px); background-size: 152px 138px; }
 .night > * { position: relative; }
-.night .nrn { --off: var(--night-off); --cell: var(--night-cell); --on: var(--night-on); --lit: var(--night-lit); --tip: var(--night-tip); --core: var(--night-core); }
-.night .nrn-arm.on { filter: drop-shadow(0 0 2.5px var(--night-on)); }
-.night .nrn:not(.nrn-0) .nrn-core { filter: drop-shadow(0 0 3px var(--night-tip)); }
-.night .nrn-6 .nrn-core { filter: drop-shadow(0 0 2px var(--night-tip)) drop-shadow(0 0 7px var(--night-tip)); }
 .sess-report { scroll-margin-top: 72px; }
 .nrn-ask { margin: 0 8px 2px; font-size: 1.1rem; font-weight: 750; line-height: 1.25; }
 .night .nrn-answer { font-size: 0.9rem; }
-.night .nrn-answer .nrn { width: 72px; height: 72px; max-width: 100%; }
+.night .nrn-answer .nrn { width: min(80px, 100%); }
 .night .nrn-skip { color: var(--night-soft); }
 .night .nrn-skip:hover, .night .nrn-skip[aria-pressed="true"] { color: var(--night-ink); }
 .night .nrn-answer[aria-pressed="true"] { background: rgb(from var(--night-ink) r g b / 14%); }
@@ -8813,20 +8817,21 @@ main.site.ns { max-width: 64rem; }
 .nrn-until { text-align: right; }
 .nrn-axon { width: calc(100% + 12px); height: 44px; margin: 0 -6px; overflow: visible; }
 .nrn-axon path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.axon-line { stroke: var(--night-on); stroke-width: 2; }
-.axon-sheath { stroke: var(--night-lit); stroke-width: 7; stroke-dasharray: 11 9; stroke-dashoffset: -6; opacity: 0.8; }
+.axon-line { stroke: var(--night-tip); stroke-width: 2; }
+.axon-sheath { stroke: var(--night-tip); stroke-width: 7; stroke-dasharray: 11 9; stroke-dashoffset: -6; opacity: 0.8; }
 .axon-spark { stroke: var(--night-tip); stroke-width: 5; stroke-dasharray: 5 200; stroke-dashoffset: 6; opacity: 0; filter: drop-shadow(0 0 5px var(--night-tip)); }
 .is-forgot .axon-line { stroke: var(--night-off); }
-.is-forgot .axon-sheath { stroke: var(--night-cell); }
+.axon-inside { stroke: var(--night-1); stroke-width: 4.5; stroke-dasharray: 10 10; stroke-dashoffset: -6.5; opacity: 0.75; } /* the sheath is an outline, as the pen would leave it */
+.is-forgot .axon-sheath { stroke: var(--night-off); }
 .is-just .nrn-from .nrn { animation: nrn-fire 0.9s var(--ease-out) both; }
 .is-just .axon-spark { animation: nrn-travel 1s cubic-bezier(0.5, 0, 0.3, 1) 0.55s both; }
-.is-just .nrn-to .nrn { animation: nrn-reach 0.8s var(--ease-out) 1.35s both; }
+.is-just .nrn-to { --ink-at: 1.35s; }
+.is-just .nrn-to .nrn { animation: nrn-fire 0.8s var(--ease-out) 1.35s both; }
 .is-just .nrn-until { animation: sess-rise 0.5s var(--ease-out) 1.5s both; }
 .nrn-rain { position: absolute; inset: 0; pointer-events: none; }
 .nrn-rain i { position: absolute; top: -30px; width: 2px; height: 22px; border-radius: 2px; background: linear-gradient(transparent, var(--night-tip)); opacity: 0; animation: nrn-rain 0.9s ease-in both; }
-@keyframes nrn-fire { 0% { transform: scale(0.82); filter: brightness(0.5); } 45% { transform: scale(1.14); filter: brightness(1.7); } 100% { transform: none; filter: none; } }
+@keyframes nrn-fire { 0% { transform: scale(0.94); } 45% { transform: scale(1.08); } 100% { transform: none; } }
 @keyframes nrn-travel { 0% { stroke-dashoffset: 6; opacity: 0; } 12%, 85% { opacity: 1; } 100% { stroke-dashoffset: -100; opacity: 0; } }
-@keyframes nrn-reach { 0% { transform: scale(0.8); filter: grayscale(1) brightness(0.55); } 50% { transform: scale(1.16); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
 @keyframes nrn-rain { 0% { opacity: 0; transform: rotate(14deg) translateY(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: rotate(14deg) translateY(240px); } }
 .nrn-rain i:nth-child(1) { left: 6%; animation-delay: 1.5s; }
 .nrn-rain i:nth-child(2) { left: 14%; animation-delay: 1.85s; }
@@ -9145,7 +9150,7 @@ main.site.ns { max-width: 64rem; }
 .fire { display: grid; justify-items: center; gap: 6px; max-width: 34rem; margin: 0 auto 36px; padding: 26px 18px 20px; text-align: center; }
 .fire-say { min-height: 2.5em; margin: 0; font-size: 1.25rem; font-weight: 700; line-height: 1.25; }
 .fire-tap { padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
-.fire-tap .nrn { width: 148px; height: 148px; }
+.fire-tap .nrn { width: 180px; height: 180px; }
 .fire-tap:disabled { cursor: default; }
 .fire-tap:active .nrn { transform: scale(0.94); }
 .is-firing .fire-tap { animation: nrn-fire 0.7s var(--ease-out) both; }
@@ -9154,7 +9159,7 @@ main.site.ns { max-width: 64rem; }
 .fire-mem { display: grid; justify-items: center; gap: 8px; margin: 0 0 8px; font-size: 0.9rem; font-weight: 650; }
 .fire-mem span { padding: 3px 12px; border-radius: 999px; background: var(--night-cell); }
 .fire-mem b { display: block; width: 150px; height: 8px; border-radius: 999px; background: var(--night-cell); overflow: hidden; }
-.fire-mem i { display: block; height: 100%; border-radius: 999px; background: var(--night-on); transform-origin: left; }
+.fire-mem i { display: block; height: 100%; border-radius: 999px; background: var(--night-tip); transform-origin: left; }
 
 .start-first { padding-top: 0; }
 .start-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; }

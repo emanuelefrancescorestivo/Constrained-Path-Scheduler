@@ -5,6 +5,6 @@
    `firing` is service.firing_says's; without the script the first line stands. #}
 {% macro memory() %}
 <p class="fire-say" aria-live="polite"><span data-fire-say="0">{{ _("This is Monday's lecture, in your memory. It is already fading: tap to review it.") }}</span>{% for says in firing %}<span data-fire-say="{{ loop.index }}" hidden>{{ says }}</span>{% endfor %}</p>
-<button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Review it') }}">{{ neuron(1) }}</button>
+<button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Review it') }}">{{ neuron(1, large=true) }}</button>
 <p class="fire-mem" aria-hidden="true"><span>{{ _("Monday's lecture") }}</span><b><i data-fire-bar></i></b></p>
 {% endmacro %}
