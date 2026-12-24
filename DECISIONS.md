@@ -11333,3 +11333,50 @@ that costs most (`benchmarks/place_cost.mjs`): a phone, which has one, should pa
 is not measured. Nothing here was tried on an iPhone, nor that two sounds play there at once: if the phone allows one, the
 last one started is heard. Checked in Chromium, at 393 by 852 and 1280 by 800, and at 320, 375, 820 and 1920 px, a phone
 lying down, without the script and with reduced motion, in four languages.
+
+## D321. The apps wait while a session runs (2026-12-24)
+
+The second part of the plan of Focus the owner said yes to (D320): "blocco app". D196 had found that no page can block an
+app, and left to the phone its own Focus and Screen Time, set by hand and for fixed hours. D198's extension for the
+computer was written and not published.
+
+**Found.** An iPhone runs a shortcut by itself each time an app is opened (Shortcuts, Automation, App), and a shortcut can
+read an address and go to the Home Screen. one sec, an app made for this, is set up the same way
+(https://tutorials.one-sec.app/en/articles/3034626, read on 2026-12-24). So the phone can ask us, without an app of ours.
+
+**Chosen.**
+- **The phone asks, Repetita answers.** Each student has an address, `/shield/<code>`, that says one line: "Repetita: 18
+  minutes to go." while their session runs, "free" otherwise. The shortcut takes any answer with the app's name in it for
+  "go back": it shows the line and goes to the Home Screen. The end is the one the extension uses (`focus_until`), so a
+  session left running blocks nothing for ever, and Finish opens the apps at once.
+- **It says and keeps as little as it can.** The code is not the plan's, and a new one ends the old. Which app was opened
+  is never sent. Asked with no session, nothing is kept; Caddy keeps no log, and the app's own has the route without
+  the address (D75).
+- **What was turned away counts.** One app opened is one, however many times the phone asks within four seconds. The
+  number comes up when the student is back on the session, stands at its end beside the moments and the streak, and stays
+  in their diary, shown to nobody else.
+- **Five minutes for what cannot wait**, first among the session's tools: without them a message from the group is a
+  reason to take the shortcut away for good.
+- **Tried before it is trusted**: for three minutes the phone is told that a session runs, and the page says "It works"
+  when it has asked.
+- **Shown to students once it has worked on a real iPhone.** The steps wait for the shortcut's link (`SHORTCUT` in
+  `shield.py`); until then the owner alone sees them, from their account, to try them and make the link
+  (docs/SHIELD.md).
+- **The steps have a page of their own** for every device, and Focus keeps one line that leads there.
+- **On a computer**, the extension takes YouTube, X and Reddit too, each ticked in its popup and asked of the browser only
+  then; its calm page is the sea of D320. `extension/pack.py` makes the file the Chrome Web Store takes, for repetita.eu
+  alone, and `extension/STORE.md` holds the listing's words.
+
+**Rejected.** An app of our own with Apple's Screen Time API, which blocks for good: an entitlement, a store and weeks,
+the owner's to decide later. The plan's own key in the shortcut: whoever is sent that shortcut would hold the plan. The
+iPhone's Focus read by the shortcut instead of our address: it works offline, and is one more thing to turn on and off.
+Opening the apps during the rhythm's pauses: five minutes, and the extension keeps the same rule. The extension counting
+too: it would have to tell us, and what it says for itself is that it sends nothing.
+
+**Disclosed.** Not tried on an iPhone. The steps' names are those of Apple's guide where it has them, in the four
+languages; "Run Immediately" is one sec's guide's, "Is Opened" and "Go to Home Screen" are ours to check, and Apple's guide
+for iOS 27 puts the automation inside the shortcut. Some people write on Apple's forum that "Go to Home Screen" did
+nothing inside an "If". The app is on the screen for a moment before the phone goes back. It needs the network, and it can
+be turned off: it stops a habit, not a decision. The page and the asking were checked in Chromium with an iPhone's
+identity, in English, at 393 px; the extension by loading it there, without the browser's own question for YouTube, X and
+Reddit, which a test cannot answer.

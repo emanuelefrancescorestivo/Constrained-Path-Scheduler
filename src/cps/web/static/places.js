@@ -237,7 +237,7 @@ export const PLACES = {
       c.fillRect(0, 0, w, hz + 2);
       twinkle(c, sky, t, ramp(p, 0.4, 0.75) * 0.95);
       const sy = hz - 58 + ramp(p, 0, 0.5) * 118,
-        sx = w * 0.5;
+        sx = beside(w, 0.62, 0.5);
       c.save();
       c.beginPath();
       c.rect(0, 0, w, hz);
@@ -246,7 +246,7 @@ export const PLACES = {
       disc(c, sx, sy, 34, mix("#fff0c4", "#ff9a6b", n));
       c.restore();
       const m = ramp(p, 0.42, 0.8),
-        lx = w * (h > w ? 0.9 : 0.74),
+        lx = h > w ? w * 0.9 : beside(w, 0.84, 0.74),
         ly = hz - m * h * 0.4;
       if (m > 0) {
         c.save();

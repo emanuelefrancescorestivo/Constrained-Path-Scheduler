@@ -9,7 +9,7 @@
 {% macro mmss(seconds) %}{{ '%d:%02d' % (seconds // 60, seconds % 60) }}{% endmacro %}
 {% macro clock(seconds) %}{% if seconds >= 3600 %}{{ '%d:%02d:%02d' % (seconds // 3600, (seconds % 3600) // 60, seconds % 60) }}{% else %}{{ mmss(seconds) }}{% endif %}{% endmacro %}
 {% set sc = focus.scene %}
-<main class="live{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-rhythm="{{ 1 if focus.rhythm else 0 }}" data-block="{{ focus.block }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" aria-label="{{ _('Focus session') }}">
+<main class="live{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-rhythm="{{ 1 if focus.rhythm else 0 }}" data-block="{{ focus.block }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
   <div class="live-scene" aria-hidden="true"><img src="{{ asset(sc.picture) }}" alt=""><canvas id="live-scene" data-scene="{{ sc.key }}"></canvas></div>
 
   <header class="live-top">
@@ -138,6 +138,14 @@
   <div id="live-tools" class="sheet live-sheet" popover aria-label="{{ _('Tools') }}">
     <div class="sheet-head"><span></span><h2>{{ _("Tools") }}</h2><button type="button" class="btn btn-plain" popovertarget="live-tools" popovertargetaction="hide"><b>{{ _("Close") }}</b></button></div>
     <div class="sheet-body live-tools">
+      {# D321: the phone asks and goes back: how often it did, and a few minutes with the
+         apps open, first here for a message that cannot wait. #}
+      {% if focus.shield.works %}
+      <div class="live-shield" id="live-shield">
+        <p>{{ lucide("shield-check") }}<span>{% if focus.shield.open %}{{ _("Your apps are open until {time}", time=focus.shield.open) }}{% elif focus.shield.turned %}{{ focus.shield.words }}{% else %}{{ _("Your apps wait until you finish") }}{% endif %}</span></p>
+        {% if not focus.shield.open %}<form method="post" action="/p/{{ token }}/focus/shield/open" data-async data-quiet data-region="#live-shield"><button type="submit" class="btn btn-sm">{{ _("Open my apps for {n} minutes", n=focus.shield.minutes) }}</button></form>{% endif %}
+      </div>
+      {% endif %}
       {# What the session means to finish, and its steps (D178, the owner's 1A and 1B). #}
       {% set done_steps = focus.steps_done %}
       <section class="focus-aim" id="focus-aim">

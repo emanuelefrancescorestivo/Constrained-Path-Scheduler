@@ -6611,12 +6611,22 @@ details.elsewhere .hint { margin: 0 0 8px; }
 .exam-tests svg { width: 16px; height: 16px; flex: none; }
 
 /* D196: what keeps the distracting apps away: the phone's own blocking, set up once. */
-.lock-in > summary { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--text); }
-.lock-in > summary::before { content: none; }
-.lock-in > summary svg { width: 20px; height: 20px; flex: none; color: var(--accent-ink); }
-.lock-in h3 { margin: 12px 0 4px; font-size: 0.9rem; color: var(--muted); }
+.lock-in { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
+.lock-in > span { flex: 1; }
+.lock-in svg { width: 20px; height: 20px; flex: none; color: var(--accent-ink); }
 .lock-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
 .lock-more > summary { font-size: 0.9rem; margin: 12px 0 0; }
+/* D321: the shield's page */
+.lock-steps li { line-height: 1.45; }
+.shield-address { margin: 12px 0 14px; }
+.shield-address label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 0.85rem; }
+.shield-works { display: flex; align-items: center; gap: 14px; }
+.shield-works p { margin: 0; }
+.shield-card h2 { margin: 0 0 12px; font-size: 1.05rem; }
+details.shield-card h2 { margin: 18px 0 8px; }
+.live-shield { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.live-shield p { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 600; }
+.live-shield svg { width: 20px; height: 20px; flex: none; color: var(--accent-ink); }
 .lock-name { margin-top: 10px; }
 .lock-name label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 4px; }
 .lock-row { display: flex; gap: 8px; }
@@ -9279,6 +9289,7 @@ body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 .live .live-link { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 /* Its sheets, over a place that stays in view: from below on a phone, beside the clock on a wide screen. */
 .live-sheet[popover] { max-height: 74dvh; }
+body[data-sky] .live-sheet[popover] { background: color-mix(in srgb, var(--bg) 94%, var(--text)); } /* no glass: the keys under it showed through */
 .live-sheet[popover]::backdrop { background: transparent; }
 @supports not selector(:popover-open) {
   .live-sheet { display: none; }

@@ -197,6 +197,7 @@ const volume = document.getElementById("sound-volume");
 volume.addEventListener("input", () => louder(volume.value));
 if (!settable) volume.closest("label").hidden = true;
 
+let turned = Number(section.dataset.turned || 0);
 // Cheers (D178, the owner's 4C): who cheered the student on, said once each as it comes.
 const cheersLine = document.getElementById("focus-cheers");
 const cheered = new Set((section.dataset.cheers || "").split(" ").filter(Boolean));
@@ -267,6 +268,9 @@ async function beat() {
       setPausing(Boolean(state.pausing));
     }
     sayCheers(state.cheers);
+    // D321: an app was opened meanwhile, and the phone went back: said once the student is here again.
+    if (state.turned > turned) toast(state.turned_words);
+    turned = Number(state.turned || 0);
     sayRoom(state.room);
     draw();
     if (round && state.round) round.textContent = round.dataset.words.replace("{n}", state.round);

@@ -25,6 +25,7 @@
     {% else %}<p><b>{{ draft.minutes }}</b><small>{{ _n("minute", "minutes", draft.minutes | int) }}</small></p>{% endif %}
     {% if first %}<p><b>{{ _("Day 1") }}</b><small>{{ _("of your streak") }}</small></p>
     {% elif done.streak %}<p class="run-streak{% if done.streak_new %} is-new{% endif %}"><b>{{ lucide("flame", "run-flame") }}{{ done.streak }}</b><small>{{ _n("day in a row", "days in a row", done.streak) }}</small></p>{% endif %}
+    {% if done and done.turned %}<p><b>{{ done.turned }}</b><small>{{ _n("temptation turned away", "temptations turned away", done.turned) }}</small></p>{% endif %}
     {% if done and done.points and not first %}<p class="run-points"><b>+{{ done.points }}</b><small>{{ _("points") }}</small></p>
     {% elif draft.course and not card %}<p><b class="run-course">{{ draft.course }}</b><small>{{ _("studied") }}</small></p>{% endif %}
   </div>

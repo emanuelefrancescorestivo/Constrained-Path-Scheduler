@@ -265,6 +265,7 @@ TABLES = {
     "buddies": "studying_together",  # D127: the pair, who asked, when; never the other's hours
     "places": "places_added",  # D133: the places the student added to the map
     "cheers": "cheers",  # D178: cheers sent and received, kept a day
+    "shields": "shield",  # D321: when the address a phone asks was made; never its code
     "study_rooms": "study_rooms",  # D241: the rooms joined, their course and when; never their code
     "room_members": "study_rooms",
     "mail_links": None,  # a link's random value, used once and gone within a week

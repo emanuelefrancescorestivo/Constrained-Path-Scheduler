@@ -425,11 +425,17 @@ the same commit.
   switch on silent and goes on with the screen dark is WebKit's bug reports' word (237322, 276016, 198277, 173332,
   read on 2026-12-24). The file starts again every twenty minutes (binaural ten), which may be heard; it takes 9 to
   23 MB of memory; the volume is the phone's. A sound first asked for offline is made live, and stops with the screen.
-- The blocking extension (D198) is not published; its content script runs on the demo and localhost only until
-  the owner adds the hosted domain. Checked by loading it in Chromium; Firefox and Safari not tried. Phones need
-  native apps (Apple's Screen Time API, Android's usage access): the owner's decision.
-- Focus and distracting apps (D196): a website cannot block other apps; the focus page gives the phone's own
-  steps (iPhone Focus and Screen Time, Android Focus mode) and, on an iPhone, opens the student's Focus shortcut.
+- The blocking extension (D198, D321) is not published: the owner's to do (`extension/README.md`). Checked by loading it
+  in Chromium, but for the browser's question when YouTube, X or Reddit is ticked; Firefox and Safari not tried. A block
+  that cannot be undone on a phone needs native apps (Apple's Screen Time API, Android's usage access): the owner's
+  decision.
+- The apps that wait on an iPhone (D321): not tried on one, so its steps are shown to the owner alone until the shortcut
+  has its link. The app opens for a moment before the phone goes back; it needs the network, and without it, or with the
+  server down, the apps open. The phone asks at every opening of a chosen app, with no session running too: nothing is
+  kept of it then. The number of temptations is of apps opened, on the phone alone, one per four seconds. Android has
+  only its own Focus mode.
+- Focus and distracting apps (D196): a website cannot block other apps; its page gives the phone's own
+  steps (iPhone Focus and Screen Time, Android Focus mode) and, on an iPhone, Focus opens the student's shortcut.
   Menu names may differ by maker and version. Not tried on a real phone nor in Safari; checked in Chromium with
   an iPhone's and a Pixel's User-Agent. Blocking from the app itself needs native apps: the owner's decision.
 - Tests the timetable does not show (D194): quizzes in class hold a recent week at 95 % for 14 days, both

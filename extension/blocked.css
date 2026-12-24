@@ -1,12 +1,12 @@
-:root { color-scheme: light dark; --bg: #f3f2f8; --fg: #1d1b26; --muted: #6b6878; --accent: #5532e6; }
-@media (prefers-color-scheme: dark) { :root { --bg: #121118; --fg: #f1eff8; --muted: #a8a3b8; --accent: #b3a4ff; } }
-body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: var(--bg); color: var(--fg);
-  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width: 26rem; padding: 2rem 1.5rem; text-align: center; }
-img { border-radius: 18px; }
-h1 { font-size: 1.8rem; margin: 0.6rem 0 0.4rem; }
-p { margin: 0.4rem 0; color: var(--muted); }
-.until { color: var(--fg); font-weight: 600; }
-.btn { display: inline-block; margin-top: 1rem; padding: 0.7rem 1.2rem; border-radius: 999px; background: var(--accent);
-  color: #fff; text-decoration: none; font-weight: 600; }
-@media (prefers-color-scheme: dark) { .btn { color: #121118; } }
+/* The calm page: the sea of the app's own focus page (D320), and white words on it. */
+:root { color-scheme: dark; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; color: #ffffff;
+  background: linear-gradient(rgb(6 8 20 / 30%), rgb(6 8 20 / 62%)), url("sea.webp") center / cover no-repeat, #14162a;
+  font: 17px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-shadow: 0 1px 12px rgb(0 0 0 / 60%); }
+main { max-width: 30rem; padding: 2rem 1.5rem; text-align: center; }
+img { border-radius: 16px; }
+h1 { font-size: 2.6rem; line-height: 1.1; letter-spacing: -0.03em; margin: 1rem 0 0.5rem; }
+p { margin: 0.4rem 0; }
+.until { font-weight: 600; }
+.btn { display: inline-block; margin-top: 1.2rem; padding: 0.8rem 1.6rem; border-radius: 999px; background: #ffffff;
+  color: #14162a; text-decoration: none; font-weight: 700; text-shadow: none; }

@@ -3,20 +3,28 @@
 // of the plan says no session runs. Rules are the browser's own (declarativeNetRequest): the
 // extension never sees what is browsed.
 const SITES = ["instagram.com", "tiktok.com", "facebook.com", "messenger.com", "web.whatsapp.com"];
-const RULES = SITES.map((domain, i) => ({
-  id: i + 1,
-  priority: 1,
-  action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
-  condition: { requestDomains: [domain], resourceTypes: ["main_frame"] },
-}));
-const IDS = RULES.map((r) => r.id);
+// D321: more, each chosen in the popup, where the browser asks for that site alone.
+const MORE = { youtube: ["youtube.com"], x: ["x.com", "twitter.com"], reddit: ["reddit.com"] };
+const IDS = Array.from({ length: SITES.length + Object.values(MORE).flat().length }, (_, i) => i + 1);
+
+async function chosen() {
+  const { more = [] } = await chrome.storage.local.get("more");
+  return [...SITES, ...more.flatMap((key) => MORE[key] || [])];
+}
 
 async function block(until, back) {
-  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: IDS, addRules: RULES });
+  const sites = await chosen();
+  const addRules = sites.map((domain, i) => ({
+    id: i + 1,
+    priority: 1,
+    action: { type: "redirect", redirect: { extensionPath: "/blocked.html" } },
+    condition: { requestDomains: [domain], resourceTypes: ["main_frame"] },
+  }));
+  await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: IDS, addRules });
   await chrome.storage.local.set({ until, back });
   chrome.alarms.create("focus-end", { when: Date.parse(until) });
   // Tabs already open on those sites go to the calm page too.
-  const tabs = await chrome.tabs.query({ url: chrome.runtime.getManifest().host_permissions });
+  const tabs = await chrome.tabs.query({ url: sites.map((domain) => `*://*.${domain}/*`) });
   for (const tab of tabs) chrome.tabs.update(tab.id, { url: chrome.runtime.getURL("/blocked.html") });
 }
 
@@ -26,12 +34,18 @@ async function unblock() {
   chrome.alarms.clear("focus-end");
 }
 
+const running = (until) => Boolean(until) && Date.parse(until) > Date.now();
+
 chrome.runtime.onMessage.addListener((message) => {
-  if (!message || message.kind !== "focus") return;
-  const until = String(message.until || "");
-  const end = Date.parse(until);
-  if (until && Number.isFinite(end) && end > Date.now()) block(until, String(message.back || ""));
-  else unblock();
+  if (message?.kind === "focus") {
+    const until = String(message.until || "");
+    if (running(until)) block(until, String(message.back || ""));
+    else unblock();
+  }
+  // The sites were changed in the popup, in the middle of a session too.
+  if (message?.kind === "sites") {
+    chrome.storage.local.get(["until", "back"]).then(({ until, back }) => running(until) && block(until, back || ""));
+  }
 });
 
 chrome.alarms.onAlarm.addListener((alarm) => {
@@ -41,5 +55,5 @@ chrome.alarms.onAlarm.addListener((alarm) => {
 // After the browser restarts: a block whose time has passed is lifted.
 chrome.runtime.onStartup.addListener(async () => {
   const { until } = await chrome.storage.local.get("until");
-  if (!until || Date.parse(until) <= Date.now()) unblock();
+  if (!running(until)) unblock();
 });

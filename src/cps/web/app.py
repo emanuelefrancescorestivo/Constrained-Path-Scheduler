@@ -54,7 +54,7 @@ from urllib.parse import quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import BackgroundTasks, FastAPI, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -438,6 +438,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     starts = Limiter(*config.start_limit)
     changes = Limiter(*config.change_limit)
     errors_in = Limiter(10, 60.0)  # browser errors per address and minute (D43)
+    asks = Limiter(60, 60.0)  # a phone's shield asking whether a session runs, per address (D321)
     signins = Limiter(*config.signin_limit)
     signups = Limiter(*config.signup_limit)
     templates = Jinja2Templates(directory=HERE / "templates")
@@ -2514,6 +2515,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         view = service.focus_view(fresh, config.clock(), brief=True) if fresh else {}
         keys = ("elapsed", "away", "away_minutes", "interruptions", "pausing", "pause_left", "block", "round")
         answer = {k: view.get(k) for k in keys}
+        if fresh:
+            answer["turned"] = view["shield"]["turned"]  # D321: the temptations turned away, and in words
+            answer["turned_words"] = view["shield"]["words"]
         # D178: who cheered the student during this session, for the page to say.
         answer["cheers"] = [p["handle"] for p in service.cheers_view(store, fresh)] if fresh else []
         # D241: who is in the room now, and its minutes left.
@@ -2731,7 +2735,67 @@ def create_app(config: Config | None = None) -> FastAPI:
         except service.ServiceError as error:
             return refused(request, token, error)
         service.log_event(store, token, "focus_lock", "set" if name.strip() else "forgotten")
-        return RedirectResponse(f"/p/{token}/focus#lock", 303)
+        return RedirectResponse(f"/p/{token}/focus/shield", 303)
+
+    # D321: the shield. The address below is read by the student's own iPhone (a shortcut that runs when
+    # one of the apps they chose is opened), so it needs no cookie, says one line, and is never kept.
+    @app.get("/shield/{code}")
+    def shield_asked(code: str) -> Response:
+        often = not asks.allow(code[:40])  # too many at once: the app opens, as without a network
+        said = service.SHIELD_FREE if often else service.shield_answer(store, code[:40], config.clock())
+        return PlainTextResponse(said, headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+    @app.get("/p/{token}/focus/shield", response_class=HTMLResponse)
+    def shield_page(request: Request, token: str) -> HTMLResponse:
+        """What keeps the distracting apps away, for the device the page is on."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        device = service.device_of(request.headers.get("user-agent", ""))
+        view = service.shield_view(
+            store,
+            subscription,
+            device,
+            base(request),
+            config.clock(),
+            owner=dashboard_for(request, token) == "yes",
+        )
+        lock = service.lock_view(subscription, device)
+        return page(request, "shield.html", token=token, shield=view, lock=lock, tab="focus")
+
+    @app.get("/p/{token}/focus/shield/state")
+    def shield_state(request: Request, token: str) -> Response:
+        """Whether the phone has asked since the trial began: its page waits for it (shield.js)."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        return JSONResponse(
+            service.shield_trial(subscription, config.clock()), headers={"Cache-Control": "no-store"}
+        )
+
+    @app.post("/p/{token}/focus/shield/{what}")
+    async def shield_change(request: Request, token: str, what: str) -> Response:
+        """`try`: the trial's minutes; `open`: the apps open for a few minutes; `new`: another address."""
+        if what == "new":
+            subscription = load(token)
+            if subscription is None:
+                return missing(request)
+            if not changes.allow(token):
+                return too_many(request)
+            service.new_shield(store, subscription, config.clock())
+            return RedirectResponse(f"/p/{token}/focus/shield#shield-get", 303)
+        if what not in ("try", "open"):
+            return missing(request)
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            done = service.try_shield if what == "try" else service.open_apps
+            return done(current, config.clock())
+
+        done = await focus_change(request, token, change, f"shield {what}")
+        if isinstance(done, Response):
+            return done
+        there = "/focus/shield#shield-try" if what == "try" else "/focus"
+        return RedirectResponse(f"/p/{token}{there}", 303)
 
     @app.post("/p/{token}/focus/scene")
     async def focus_scene(request: Request, token: str) -> Response:
