@@ -75,7 +75,7 @@ def test_a_finished_session_is_an_activity_once_the_student_said_so(tmp_path):
         web.post(f"/p/{sam.token}/share-sessions", data={"share": "followers"})
         (auto,) = _sessions(tmp_path, sam.token)
         assert auto.id == kept.id and auto.visibility == "followers"
-        assert auto.data["auto"] and auto.data["minutes"] == 25
+        assert auto.data["auto"] and auto.data["minutes"] == 30  # AUDIT 244: past the end, no pause by itself
         assert auto.data["effort"] == 0 and auto.data["progress"] == 0  # not guessed
         assert "Show your sessions, badges and flashcards" not in unescape(
             web.get(f"/p/{sam.token}/log").text

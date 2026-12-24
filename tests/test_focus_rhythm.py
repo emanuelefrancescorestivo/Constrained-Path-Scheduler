@@ -4,7 +4,8 @@ as a stem (2C), a 5-minute pause by itself after every 25 minutes of work (3A), 
 classmates studying too, each with a cheer (4C).
 
 What must hold: with the rhythm, the clock stops during each pause and the minutes saved
-are the work's; a pause is never time away; going back early counts the pause as it lasted;
+are the work's; a pause comes after each 25 minutes, but never over the end of the length chosen
+(AUDIT 244), and is never time away; going back early counts the pause as it lasted;
 a page without its script shows the pause when it is due; without the rhythm nothing
 changes. The aim is the diary's "What did you do?", its steps are added and ticked (five at
 most), and the diary asks whether it was finished, its answer already given by the steps.
@@ -80,6 +81,42 @@ def test_the_rhythm_pauses_by_itself_and_the_minutes_saved_are_the_works(tmp_pat
     # Time away at work still counts, as before (D17): ten minutes off the page.
     gone = service.focus_beat(_beats(sub, range(1, 6)), now=NOW + timedelta(minutes=15))
     assert gone.options["focus"]["away"] == 570 and gone.options["focus"]["interruptions"] == 1
+
+
+def test_a_pause_comes_at_25_minutes_however_many_heartbeats(tmp_path):
+    """AUDIT 244: each heartbeat lost the fraction of its second, and a pause came 18 to 32 seconds early."""
+    at = NOW + timedelta(milliseconds=900)
+    sub = service.start_focus(_plan(tmp_path), "Algebra 3", goal=60, rhythm=True, now=at)
+    while not sub.options["focus"]["pause_from"]:
+        at += timedelta(seconds=30, milliseconds=70)
+        sub = service.focus_beat(sub, now=at)
+    focus = sub.options["focus"]
+    worked = datetime.fromisoformat(focus["pause_from"]) - datetime.fromisoformat(focus["started"])
+    assert worked == timedelta(minutes=25) and focus["rounds"] == 1
+    assert service.focus_view(sub, at)["elapsed"] == 25 * 60  # the clock stands at 25:00, not before
+
+
+def test_no_pause_covers_the_end_of_the_length_chosen(tmp_path):
+    """AUDIT 244: 25 minutes, the first session's length, ended under a pause, before its last moment."""
+    sub = service.start_focus(_plan(tmp_path), "Algebra 3", goal=25, rhythm=True, now=NOW)
+    working = _beats(sub, range(1, 26))
+    for running in (working, sub):  # with the page's heartbeats, and without
+        end = service.focus_view(running, NOW + timedelta(minutes=25, seconds=10))
+        assert not end["pausing"] and end["goal_reached"] and end["elapsed"] == 1510
+        assert end["scene"]["seen"] == 3 and end["rounds"] == 0  # one round is nothing to count
+    draft = service.finish_focus(working, now=NOW + timedelta(minutes=26)).options["focus_draft"]
+    assert draft["minutes"] == 26 and draft["moments"] == 3 and draft["rounds"] == 1
+    # Who stays has a pause after a round more, with no "Round 2 of 1" over it.
+    later = service.focus_view(working, NOW + timedelta(minutes=51))
+    assert later["pausing"] and later["pause_left"] == 240 and later["goal_reached"] and later["rounds"] == 0
+    # The other lengths end inside a round: 45 minutes have one pause, and two rounds to count.
+    longer = service.start_focus(_plan(tmp_path), "Algebra 3", goal=45, rhythm=True, now=NOW)
+    assert service.focus_view(longer, NOW + timedelta(minutes=31))["round"] == 2
+    assert service.focus_view(longer, NOW + timedelta(minutes=49))["rounds"] == 2
+    # The apps kept away wait as long: the length, the pauses within it, a quarter of an hour more.
+    for running, minutes in ((sub, 25 + 15), (longer, 45 + 5 + 15)):
+        until = datetime.fromisoformat(service.focus_until(running, NOW))
+        assert until == NOW + timedelta(minutes=minutes)
 
 
 def test_without_a_script_or_without_the_rhythm(tmp_path):
@@ -186,6 +223,11 @@ def test_the_pages_start_with_an_aim_and_the_rhythm_and_show_the_pause(tmp_path)
         pausing = unescape(web.get(f"/p/{sub.token}/focus").text)
         assert '<main class="live is-pausing"' in pausing and 'id="focus-pause">' in pausing
         assert "Round 1 of 3" in pausing and "3:00" in pausing
+        # AUDIT 244: the page stays open from the first round to the last, so each heartbeat says which it is.
+        beat = web.post(f"/p/{sub.token}/focus/beat").json()
+        assert (beat["round"], beat["rounds"], beat["goal_reached"]) == (1, 3, False)
+        assert 'data-words=" · Round {n} of 3"' in pausing and 'data-words="Round {n} of 3"' in pausing
+        assert 'data-done="Your length is reached: a pause, or finish here">Pause</h2>' in pausing
         resumed = web.post(f"/p/{sub.token}/focus/resume", follow_redirects=False)
         assert resumed.status_code == 303
         clock[0] = NOW + timedelta(minutes=40)

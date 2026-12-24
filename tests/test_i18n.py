@@ -221,6 +221,30 @@ def test_french_speaks_to_one_student_as_tu():
     assert found == []
 
 
+def test_french_calls_a_study_session_a_seance():
+    """AUDIT 245: twenty-four sentences said "session" beside the others' "séance". Kept: the name
+    Windows gives in French to its Clock app's focus sessions."""
+    said = [v for v in MESSAGES.values() if re.search(r"(?<!\{)\bsessions?\b", v, re.IGNORECASE)]
+    assert [v for v in said if "l'app Horloge" not in v] == []
+
+
+# What says "you" to one reader in the masculine; a classmate or "a student" in general is grammar's own.
+MASCULINE = {
+    "it": r"\b(te stesso|(?<!il )benvenuto|bentornato|sii il primo|(sei|eri) (non )?"
+    r"(rimasto|occupato|pronto|libero|sicuro|iscritto|entrato|uscito|salito|andato|concentrato|stato tu))\b",
+    "fr": r"\b((toi|moi) seul|sois le premier|bienvenu|tu (n')?(es|étais) (pas |plus |vraiment )?"
+    r"(occupé|prêt|sûr|inscrit|connecté|allé|arrivé|parti|concentré|seul))\b(?!e|·)",
+    "es": r"\b((ti|tú) mismo|bienvenido|sé el primero|estás (más )?"
+    r"(ocupado|listo|seguro|inscrito|conectado|orgulloso|concentrado))\b",
+}
+
+
+@pytest.mark.parametrize("lang", sorted(MASCULINE))
+def test_the_app_takes_no_reader_for_a_man(lang):
+    """AUDIT 246: "Una promessa a te stesso" was the title of a step of the first run."""
+    assert [v for v in CATALOGUES[lang].values() if re.search(MASCULINE[lang], v, re.IGNORECASE)] == []
+
+
 def test_italian_calls_it_ia_everywhere():
     # AUDIT 235: four sentences said "AI", among them a title on the owner's page and one of the terms.
     said = [text for value in ITALIAN.values() for text in ([value] if isinstance(value, str) else value)]

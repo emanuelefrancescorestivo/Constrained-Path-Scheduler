@@ -97,6 +97,9 @@ def test_finish_is_enough_the_page_closed_right_after(tmp_path):
         assert today["minutes"] == 50 and today["streak"] == 1 and today["today_done"]
         diary = unescape(web.get(f"/p/{sub.token}/progress?more=1").text)
         assert f'id="post-{post.id}"' in diary and "50 min" in diary and "Effort" not in diary
+        # AUDIT 245: outside the plan's own sessions it is still said, beside how many of those are done.
+        week = unescape(web.get(f"/p/{sub.token}/progress").text)
+        assert "You also logged 1 focus session (0.8 h)." in week
 
 
 def test_another_session_never_takes_the_first_one_s_place(tmp_path):

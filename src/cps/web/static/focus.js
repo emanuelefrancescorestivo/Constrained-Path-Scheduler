@@ -30,9 +30,9 @@ const focusedNow = () => Math.max(0, now());
 const clockText = (s) =>
   s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
 
-// The rhythm (D178, the owner's 3A): 25 minutes of work, then a 5-minute pause by itself.
-// The clock stops while the pause counts down; at either edge the page tells the server
-// at once (a heartbeat), which keeps the same rule and has the last word.
+// The rhythm (D178, the owner's 3A): 25 minutes of work, then a 5-minute pause by itself, but where the
+// length chosen ends (AUDIT 244). The clock stops while the pause counts down; at either edge the page
+// tells the server at once (a heartbeat), which keeps the same rule and has the last word.
 const rhythm = section.dataset.rhythm === "1";
 const workSeconds = Number(section.dataset.work || 1500);
 const pauseSeconds = Number(section.dataset.pause || 300);
@@ -41,6 +41,8 @@ const pauseClock = document.getElementById("pause-clock");
 let pausing = section.classList.contains("is-pausing");
 let pauseEnds = performance.now() + Number(section.dataset.pauseLeft || 0) * 1000;
 let block = Number(section.dataset.block || 0);
+const goal = Number(section.dataset.goal || 0); // the length chosen, in seconds, or 0
+let round = Number(section.dataset.round || 1);
 // The clock: work only. While pausing it stands still at `elapsed`.
 const now = () => (pausing ? elapsed : elapsed + (performance.now() - since) / 1000);
 
@@ -48,6 +50,20 @@ function setPausing(on) {
   pausing = on;
   section.classList.toggle("is-pausing", on);
   if (pausePanel) pausePanel.hidden = !on;
+  sayRound();
+}
+
+// Which round it is, in the header and over a pause, within the length chosen; and over a pause past it, that
+// it is reached. The page stays open from the first round to the last: what it said at first is not enough.
+function sayRound() {
+  const beyond = round > Number(section.dataset.rounds || 0);
+  document.querySelectorAll("#live-round, #focus-pause [data-words]").forEach((words) => {
+    words.textContent = words.dataset.words.replace("{n}", round);
+    (words.closest(".pause-rounds") || words).hidden = beyond;
+  });
+  document.querySelectorAll(".pause-dots i").forEach((dot, i) => dot.classList.toggle("is-done", i < round));
+  const title = document.getElementById("pause-title");
+  if (title) title.textContent = goal && focusedNow() >= goal ? title.dataset.done : title.dataset.pause;
 }
 
 // Back to work before the pause ends: the page stays, or its sound would stop.
@@ -64,20 +80,27 @@ function rhythmStep() {
   if (!rhythm) return;
   const at = performance.now();
   if (!pausing) {
-    const inBlock = block + (at - since) / 1000;
-    if (inBlock >= workSeconds) {
-      elapsed = now() - (inBlock - workSeconds);
-      since = at;
-      pauseEnds = at + (pauseSeconds - (inBlock - workSeconds)) * 1000;
+    const over = block + (at - since) / 1000 - workSeconds;
+    if (over < 0) return;
+    const ends = round * workSeconds === goal; // the length ends here: its last moment, not a pause over it
+    elapsed = now() - (ends ? 0 : over);
+    since = at;
+    if (ends) {
+      block = over;
+      round += 1;
+      sayRound();
+    } else {
+      pauseEnds = at + (pauseSeconds - over) * 1000;
       setPausing(true);
-      beat();
     }
+    beat();
   } else {
     const left = Math.max(0, Math.ceil((pauseEnds - at) / 1000));
     if (pauseClock) pauseClock.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
     if (left <= 0) {
       since = at;
       block = 0;
+      round += 1;
       setPausing(false);
       beat();
     }
@@ -245,7 +268,6 @@ function draw() {
 }
 
 // D241: who is in the study room now, and its minutes left, as the heartbeat says.
-const round = document.getElementById("live-round");
 function sayRoom(room) {
   const roomWho = document.getElementById("room-who"); // opened or left meanwhile: looked for each time
   const roomLeft = document.getElementById("room-left");
@@ -264,6 +286,7 @@ async function beat() {
     if (rhythm) {
       // The server's rhythm has the last word (D178).
       block = Number(state.block || 0);
+      round = Number(state.round || round);
       if (state.pausing) pauseEnds = since + Number(state.pause_left || 0) * 1000;
       setPausing(Boolean(state.pausing));
     }
@@ -273,7 +296,6 @@ async function beat() {
     turned = Number(state.turned || 0);
     sayRoom(state.room);
     draw();
-    if (round && state.round) round.textContent = round.dataset.words.replace("{n}", state.round);
     if (state.interruptions) {
       document.getElementById("focus-away").textContent = ` · ${t(state.interruptions === 1 ? "left the app {n} time ({minutes} min)" : "left the app {n} times ({minutes} min)", { n: state.interruptions, minutes: state.away_minutes })}`;
     }

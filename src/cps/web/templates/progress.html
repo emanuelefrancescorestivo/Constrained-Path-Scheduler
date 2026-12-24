@@ -22,6 +22,8 @@
       <b class="big"><span data-count>{{ w.done }}</span><small>/{{ w.planned }}</small></b>
       <span>{{ _("sessions done this week") }}</span>
       <span class="muted">{{ _("{done} h of {planned} h", done=w.hours_done | hours, planned=w.hours_planned | hours) }}</span>
+      {# AUDIT 245: a session outside the plan counts for the streak, not for this ring: said, or a first session read as none. #}
+      {% if w.logged %}<span class="muted">{{ _n("You also logged {n} focus session ({hours} h).", "You also logged {n} focus sessions ({hours} h).", w.logged, hours=w.hours_logged | hours) }}</span>{% endif %}
       {% if w.waiting %}<a href="/p/{{ token }}#reports" class="muted">{{ _n("{n} waiting for a tap", "{n} waiting for a tap", w.waiting) }}</a>{% endif %}
     </div>
   </div>

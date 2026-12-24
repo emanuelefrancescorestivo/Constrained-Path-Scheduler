@@ -2514,7 +2514,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.sync_presence(store, fresh, config.clock())
         view = service.focus_view(fresh, config.clock(), brief=True) if fresh else {}
         keys = ("elapsed", "away", "away_minutes", "interruptions", "pausing", "pause_left", "block", "round")
-        answer = {k: view.get(k) for k in keys}
+        answer = {k: view.get(k) for k in (*keys, "rounds", "goal_reached")}
         if fresh:
             answer["turned"] = view["shield"]["turned"]  # D321: the temptations turned away, and in words
             answer["turned_words"] = view["shield"]["words"]

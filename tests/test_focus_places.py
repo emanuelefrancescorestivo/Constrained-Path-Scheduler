@@ -302,7 +302,7 @@ def test_the_end_shows_the_postcard_and_the_diary_keeps_it(web, plan, clock, tmp
     clock[0] = NOW + timedelta(minutes=26)
     web.post(f"/p/{plan.token}/focus/finish")
     page = unescape(web.get(f"/p/{plan.token}/log").text)
-    assert "25 minutes of Algebra 3, at the café" in page and "places/cafe-3.webp" in page
+    assert "26 minutes of Algebra 3, at the café" in page and "places/cafe-3.webp" in page  # AUDIT 244
     assert "Send the postcard" in page and "3 of 3" in page
     diary = unescape(web.get(f"/p/{plan.token}/progress?more=1").text)
     assert "places/cafe-3.webp" in diary

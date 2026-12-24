@@ -273,6 +273,11 @@
 
 ### Fixed
 
+- A 25-minute focus session ends with its last moment and "finish whenever you like", no longer under a pause; the pauses
+  come at 25 minutes, not half a minute before, and say which round it is (AUDIT 244).
+- Progress says the focus sessions outside the plan beside the plan's own; in French a study session is always a "séance"
+  (AUDIT 245).
+- In Italian, French and Spanish the app no longer speaks to its reader as to a man (AUDIT 246).
 - On a phone the moon comes up beside the focus clock, not behind its digits (AUDIT 243).
 - What the app says after a tap is seen with a sheet open too: without a network, "Add" seemed to do nothing (AUDIT 242).
 - A session's steps, rooms, cheers and pauses no longer open its page again, which stopped the sound (AUDIT 240); in

@@ -9,12 +9,12 @@
 {% macro mmss(seconds) %}{{ '%d:%02d' % (seconds // 60, seconds % 60) }}{% endmacro %}
 {% macro clock(seconds) %}{% if seconds >= 3600 %}{{ '%d:%02d:%02d' % (seconds // 3600, (seconds % 3600) // 60, seconds % 60) }}{% else %}{{ mmss(seconds) }}{% endif %}{% endmacro %}
 {% set sc = focus.scene %}
-<main class="live{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-rhythm="{{ 1 if focus.rhythm else 0 }}" data-block="{{ focus.block }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
+<main class="live{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-rhythm="{{ 1 if focus.rhythm else 0 }}" data-block="{{ focus.block }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-goal="{{ focus.goal * 60 }}" data-round="{{ focus.round }}" data-rounds="{{ focus.rounds }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
   <div class="live-scene" aria-hidden="true"><img src="{{ asset(sc.picture) }}" alt=""><canvas id="live-scene" data-scene="{{ sc.key }}"></canvas></div>
 
   <header class="live-top">
     <a class="live-key" href="/p/{{ token }}" aria-label="{{ _('Back to the app: the clock goes on') }}">{{ lucide("chevron-left") }}</a>
-    <p class="live-title"><b class="focus-course">{{ focus.course }}</b><small>{% if focus.what %}{{ focus.what }}{% else %}{{ _("Started at {time}", time=focus.started_local) }}{% endif %}{% if focus.rhythm and focus.rounds %} · <span id="live-round" data-words="{{ _('Round {n} of {total}', n='{n}', total=focus.rounds) }}">{{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}</span>{% endif %}</small></p>
+    <p class="live-title"><b class="focus-course">{{ focus.course }}</b><small>{% if focus.what %}{{ focus.what }}{% else %}{{ _("Started at {time}", time=focus.started_local) }}{% endif %}{% if focus.rhythm and focus.rounds %}<span id="live-round" data-words=" · {{ _('Round {n} of {total}', n='{n}', total=focus.rounds) }}"> · {{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}</span>{% endif %}</small></p>
     <button type="button" class="live-key live-people-key" popovertarget="live-people" aria-label="{% if alongside %}{{ _n('{n} classmate studying with you', '{n} classmates studying with you', alongside | length) }}{% else %}{{ _('Study together') }}{% endif %}">{% if alongside %}<span class="live-faces">{% for s in alongside[:3] %}{{ avatar(s, "sm") }}{% endfor %}</span>{% if alongside | length > 3 %}<b>+{{ alongside | length - 3 }}</b>{% endif %}{% else %}{{ lucide("users") }}{% endif %}</button>
   </header>
 
@@ -72,11 +72,12 @@
   </div>
 
   {% if focus.rhythm %}
-  {# D178 (the owner's 3A): a 5-minute pause by itself every 25 minutes of work, in the same place. #}
+  {# D178 (the owner's 3A): a 5-minute pause by itself every 25 minutes of work, in the same place; none where
+     the length chosen ends (AUDIT 244): the place, its last moment and Finish are what is seen then. #}
   <div class="live-pause" id="focus-pause"{% if not focus.pausing %} hidden{% endif %}>
-    {% if focus.rounds %}<p class="pause-rounds"><span class="pause-dots" aria-hidden="true">{% for i in range(focus.rounds) %}<i class="{% if i < focus.round %}is-done{% endif %}"></i>{% endfor %}</span>{{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}</p>{% endif %}
+    {% if focus.rounds %}<p class="pause-rounds"><span class="pause-dots" aria-hidden="true">{% for i in range(focus.rounds) %}<i class="{% if i < focus.round %}is-done{% endif %}"></i>{% endfor %}</span><span data-words="{{ _('Round {n} of {total}', n='{n}', total=focus.rounds) }}">{{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}</span></p>{% endif %}
     <p class="pause-air"><span class="pause-clock" id="pause-clock" aria-live="off">{{ mmss(focus.pause_left) }}</span></p>
-    <h2>{% if focus.goal_reached %}{{ _("Your length is reached: a pause, or finish here") }}{% else %}{{ _("Pause") }}{% endif %}</h2>
+    <h2 id="pause-title" data-pause="{{ _('Pause') }}" data-done="{{ _('Your length is reached: a pause, or finish here') }}">{% if focus.goal_reached %}{{ _("Your length is reached: a pause, or finish here") }}{% else %}{{ _("Pause") }}{% endif %}</h2>
     <p>{{ _("Stand up, drink some water, look far away from the screen.") }}</p>
     <small>{{ _("The clock starts again by itself.") }}</small>
     <form method="post" action="/p/{{ token }}/focus/resume" id="pause-go"><button class="live-go">{{ _("Back to work now") }}</button></form>
