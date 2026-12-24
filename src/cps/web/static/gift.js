@@ -12,10 +12,30 @@ for (const gift of document.querySelectorAll("[data-gift]")) {
   });
 }
 
+const still = () => document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// D326: each chapter further down is in its paper until it is reached; then the two sheets part and are gone.
+const paper = document.getElementById("ns-paper");
+if (paper && "IntersectionObserver" in window && !still()) {
+  const reached = new IntersectionObserver((bands) => {
+    for (const { target, isIntersecting } of bands) {
+      if (!isIntersecting) continue;
+      reached.unobserve(target);
+      const sheets = target.querySelector(".ns-paper");
+      sheets.classList.add("is-torn");
+      setTimeout(() => sheets.remove(), 800);
+    }
+  }, { rootMargin: "0px 0px -34% 0px" });
+  for (const band of document.querySelectorAll("section.ns-band[aria-labelledby]")) {
+    if (band.getBoundingClientRect().top < innerHeight * 0.66) continue; // already before one's eyes
+    band.append(paper.content.cloneNode(true));
+    reached.observe(band);
+  }
+}
+
 /** Paper bits thrown up from the box, once, and taken away; none where motion is reduced. */
 function confetti(gift) {
-  const still = document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (still || !gift.animate) return;
+  if (still() || !gift.animate) return;
   for (let i = 0; i < 26; i++) {
     const bit = document.createElement("i");
     bit.className = `gift-bit gift-bit-${i % 4}`;

@@ -1,0 +1,13 @@
+{# D326: a place of a focus session (D320), alive on What's new and on /new: seven to choose among, each
+   with its sound at a tap, and a slider for how long one stays, which is what makes things happen in it.
+   `w` is service.story_places's. newsplace.js brings it to life; without a script it is its postcard. #}
+{% from "_places.html" import recordings with context %}
+{% macro window(w) %}
+<div class="ns-places" data-window>
+  <div class="ns-window"><img src="{{ asset('places/' ~ w.first ~ '-3.webp') }}" width="624" height="467" alt="" loading="lazy" decoding="async"><canvas data-scene="{{ w.first }}" aria-hidden="true"></canvas>
+    <button type="button" class="ns-listen" data-listen>{{ lucide("volume-2") }}<span>{{ _("Listen") }}</span><span hidden>{{ _("Silence") }}</span></button></div>
+  <label class="ns-stay"><span>{{ _("How long you stay: drag it") }}</span><input type="range" min="0" max="100" value="100" data-stay><b data-stay-say aria-live="polite"></b></label>
+  <div class="ns-picks" role="group" aria-label="{{ _('Where?') }}">{% for p in w.places %}<button type="button" class="ns-pick" data-pick="{{ p.key }}" data-sound="{{ p.sound }}" data-passes='{{ p.passes | tojson }}' aria-pressed="{{ 'true' if p.key == w.first else 'false' }}"><img src="{{ asset('places/' ~ p.key ~ '.webp') }}" width="96" height="96" alt="" loading="lazy" decoding="async"><span>{{ p.name }}</span></button>{% endfor %}</div>
+  {{ recordings(w) }}
+</div>
+{% endmacro %}

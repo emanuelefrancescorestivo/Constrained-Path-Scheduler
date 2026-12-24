@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% import "_gift.html" as gift with context %}
 {% block title %}{{ _("What's new") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}{% endblock %}
 {% block site_class %} ns{% if story.gift %} is-gift{% endif %}{% endblock %}
 {% block main %}
 {# D286: the changes worth telling, newest first, each with where to try it; the ones not told yet
@@ -14,7 +14,7 @@
   <h1>{{ _("A Christmas gift for you") }}</h1>
   {% else %}<p class="ns-month">{{ story.month | capitalize }}</p>
   <h1>{{ _("What's new") }}</h1>{% endif %}
-  {{ gift.show(story.gift, "news/" ~ lang() ~ "/figures.webp", "/p/" ~ token ~ "/play/figures", _("Your lectures have become a game.")) }}
+  {{ gift.show(story.gift, "news/" ~ lang() ~ "/focus.webp", "/p/" ~ token ~ "/focus", _("This Christmas you can study by the fire.")) }}
 </header>
 {% include "_news_story.html" %}
 <section class="ns-band ns-send">

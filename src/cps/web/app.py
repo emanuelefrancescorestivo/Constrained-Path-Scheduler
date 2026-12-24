@@ -175,10 +175,11 @@ MAP_HEADERS = {
     ),
 }
 
-# The focus page (D319): on an iPhone its sounds are files the page draws in its own memory and plays
-# with an <audio> element; no other page plays any media. D320: before a session too, since the tap
-# that starts one starts its sound.
-FOCUS_HEADERS = {
+# Where a place of a focus session is heard: on an iPhone its sounds are files the page draws in its own
+# memory and plays with an <audio> element (D319), and no other page plays any media. The focus page,
+# before a session too, since the tap that starts one starts its sound (D320), and What's new, which has
+# a window on the places (D326).
+SOUND_HEADERS = {
     "Content-Security-Policy": SECURITY_HEADERS["Content-Security-Policy"] + "; media-src blob:",
 }
 
@@ -2423,7 +2424,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="focus",
             **own,
         )
-        answer.headers.update(FOCUS_HEADERS)
+        answer.headers.update(SOUND_HEADERS)
         return answer
 
     @app.get("/p/{token}/tips", response_class=HTMLResponse)
@@ -7793,7 +7794,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             app=service.APP_NAME,
             link=f"{base(request)}/new?lang={service.current_language()}",
         )
-        return page(
+        answer = page(
             request,
             "news.html",
             token=token,
@@ -7804,6 +7805,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             share=share,
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
         )
+        answer.headers.update(SOUND_HEADERS)
+        return answer
 
     @app.get("/new", response_class=HTMLResponse)
     def news_for_anyone(request: Request) -> HTMLResponse:
@@ -7811,7 +7814,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         here = base(request)
         story = service.news_story(now=config.clock())
         cover = "cover-gift" if story["gift"] else "cover"  # D313
-        return page(
+        answer = page(
             request,
             "news_public.html",
             story=story,
@@ -7820,6 +7823,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             picture=f"{here}/static/news/{service.current_language()}/{cover}.jpg",
             **plain,
         )
+        answer.headers.update(SOUND_HEADERS)
+        return answer
 
     @app.post("/p/{token}/news/seen")
     async def news_seen(request: Request, token: str) -> Response:

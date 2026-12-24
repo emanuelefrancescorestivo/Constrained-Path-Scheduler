@@ -3,7 +3,7 @@
 {% set title = _("A Christmas gift for your exams") if story.gift else _("Your exam revision, planned around your classes") %}
 {% set about = _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games.") %}
 {% block title %}{{ _("What's new in {app}", app=APP) }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}
+{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}
 {# The preview a chat app reads (Open Graph), as a class's link has (D285). #}
 <meta name="description" content="{{ about }}">
 <meta property="og:type" content="website">

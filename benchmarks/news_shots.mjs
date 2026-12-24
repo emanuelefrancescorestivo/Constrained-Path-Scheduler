@@ -10,9 +10,10 @@
 // morning (2026-11-24, 10:40 in Paris), Spark's tours skipped, motion reduced. The Star look, on a
 // phone's whole screen (390 x 844) at 1.5 pixels to the point, WebP at 80. `plan` is a new student's
 // first run, with the example semester's timetable; `session` answers self-tests until one
-// holds for a week.
+// holds for a week; `focus` and `pause` are a session by the fire near its end and a pause by the sea,
+// the clock moved on for them once the others are taken (D326).
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -32,10 +33,12 @@ const WANTED = GIFT ? "cover" : process.env.SHOTS;
 const only = (name) => !WANTED || WANTED.split(",").includes(name);
 
 const temp = mkdtempSync(join(tmpdir(), "cps-news-"));
+const later = join(temp, "later");
+writeFileSync(later, "0");
 const server = spawn(PYTHON, [join(ROOT, "benchmarks/landing_server.py"), join(temp, "store"), String(PORT)], {
   cwd: ROOT,
   stdio: ["ignore", "pipe", "inherit"],
-  env: GIFT ? { ...process.env, CPS_SHOTS_AT: "2026-12-24T09:40:00+00:00" } : process.env,
+  env: { ...process.env, CPS_SHOTS_LATER: later, ...(GIFT ? { CPS_SHOTS_AT: "2026-12-24T09:40:00+00:00" } : {}) },
 });
 const plans = await new Promise((done, fail) => {
   server.on("exit", (code) => fail(new Error(`the server stopped (${code})`)));
@@ -53,8 +56,8 @@ for (let i = 0; i < 120; i++) {
 const browser = await chromium.launch();
 
 /** A phone in this language, its page ready to be pictured. */
-async function phone(lang) {
-  const context = await browser.newContext({ ...PHONE, reducedMotion: "reduce", locale: lang, colorScheme: "light", timezoneId: "Europe/Paris" });
+async function phone(lang, colorScheme = "light") {
+  const context = await browser.newContext({ ...PHONE, reducedMotion: "reduce", locale: lang, colorScheme, timezoneId: "Europe/Paris", serviceWorkers: "block" });
   await context.addInitScript(() => {
     try {
       localStorage.setItem("cps:install-dismissed", "1");
@@ -118,6 +121,9 @@ async function ofAPlan(lang, token) {
   for (const [name, path, to, gap, until] of [
     ["figures", "/play/figures", "", 0, ".fig-card:not([hidden]) .quiz-options:not(.fig-options, .fig-words)"],
     ["gap", "/play/gap"],
+    ["quiz", "/play/quiz"],
+    ["match", "/play/match"],
+    ["day", ""],
     ["week", "/week"],
     ["league", "/community"],
     ["feed", "", ".spark-tip", 90],
@@ -135,6 +141,43 @@ async function ofAPlan(lang, token) {
     await take(page, lang, name);
   }
   await page.context().close();
+}
+
+/** Today in the Star look's night (D326), on a phone in dark mode. */
+async function byNight(lang, token) {
+  const page = await phone(lang, "dark");
+  await page.goto(`${BASE}/p/${token}`);
+  await calm(page);
+  await page.evaluate(() => scrollTo(0, 0));
+  await take(page, lang, "night");
+  await page.context().close();
+}
+
+/** A session by the fire ten seconds from its end, then a pause by the sea, with the breath to follow. */
+async function studying(tokens) {
+  const pages = await Promise.all(tokens.map(async ([lang, token]) => ({ lang, at: `${BASE}/p/${token}`, page: await phone(lang) })));
+  const all = (what) => Promise.all(pages.map(what));
+  const start = (at, page, scene, rhythm) =>
+    page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", rhythm_set: "1", rhythm, scene, sound: "off" }, maxRedirects: 0 });
+  await all(({ at, page }) => start(at, page, "fire", "0"));
+  writeFileSync(later, String(44 * 60 + 50));
+  await all(async ({ lang, at, page }) => {
+    await page.goto(`${at}/focus`);
+    await calm(page);
+    if (only("focus")) await take(page, lang, "focus");
+    await page.request.post(`${at}/focus/cancel`, { maxRedirects: 0 });
+    await start(at, page, "sea", "25");
+  });
+  writeFileSync(later, String(55 * 60));
+  await all(async ({ lang, at, page }) => {
+    await page.request.post(`${at}/focus/pause`, { maxRedirects: 0 });
+    await page.goto(`${at}/focus`);
+    await calm(page);
+    for (let i = 0; i < 8 && !(await page.locator('.pause-rest:not(.is-off)[data-rest="breathe"]').count()); i++) await page.locator("#pause-other").click();
+    await page.waitForTimeout(400);
+    if (only("pause")) await take(page, lang, "pause");
+    await page.context().close();
+  });
 }
 
 async function ofANewStudent(lang) {
@@ -181,8 +224,10 @@ try {
   await Promise.all(langs.map(async (lang) => {
     mkdirSync(join(OUT, lang), { recursive: true });
     await Promise.all([!GIFT && ofAPlan(lang, plans[lang]["2"]), only("plan") && ofANewStudent(lang), only("cover") && cover(lang)]);
+    if (only("night")) await byNight(lang, plans[lang]["2"]); // the look chosen by then
     console.log(lang, "done");
   }));
+  if (only("focus") || only("pause")) await studying(langs.map((lang) => [lang, plans[lang]["2"]]));
 } finally {
   await browser.close();
   server.kill();

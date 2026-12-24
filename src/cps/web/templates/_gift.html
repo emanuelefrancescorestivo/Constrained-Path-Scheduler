@@ -3,6 +3,12 @@
    screen, which a stranger to it understands; the rest of the year the phone is there on its own.
    Our own drawing, its colours in style.css. Without a script the box is left out. #}
 {% macro lights() %}<div class="ns-lights" aria-hidden="true">{% for _i in range(16) %}<i></i>{% endfor %}</div>{% endmacro %}
+{# D326: over the holidays each chapter comes in its paper, two sheets and a bow, which part as it is
+   reached; gift.js puts it on and takes it off, so without a script nothing is covered. #}
+{% macro paper() %}<template id="ns-paper"><div class="ns-paper" aria-hidden="true"><i></i><i></i><svg viewBox="40 0 120 52" focusable="false">
+  <path class="gift-band" d="M100 42 C78 8 42 4 44 24 C46 40 78 42 100 42 Z"/><path class="gift-band" d="M100 42 C122 8 158 4 156 24 C154 40 122 42 100 42 Z"/>
+  <path class="gift-fold" d="M96 40 C84 24 66 18 60 24 M104 40 C116 24 134 18 140 24"/><rect class="gift-knot" x="89" y="31" width="22" height="16" rx="6"/>
+</svg></div></template>{% endmacro %}
 {% macro show(gift, picture, href, says) %}
 {% if gift %}
 <div class="gift-stage">
