@@ -200,6 +200,18 @@ await scene("a new release drops every copy of the last one, and asks for its wo
   expect("and its own copies are shown", (await opened(b, "/p/aplan/week")).text.includes("data-kept"), true);
 });
 
+// D331: Community said what was new, and every screen kept before it still counts it on its tab.
+await scene("a page that changed what the others say as it opened drops their copies", async (b) => {
+  b.world.answer = (path) => page(`${path} with a 3`);
+  for (const place of ["", "/week"]) await opened(b, `/p/aplan${place}`);
+  b.later(60_000);
+  const seen = () => { const said = page("three new things", ""); said.headers.set("X-Changed", "1"); return said; };
+  b.world.answer = (path) => (path.endsWith("/community") ? seen() : page(`${path} with none`));
+  expect("asked of the server", (await opened(b, "/p/aplan/community")).text.includes("data-kept"), false);
+  expect("Today, without the number", (await opened(b, "/p/aplan")).text.includes("/p/aplan with none<"), true);
+  expect("the calendar too", (await opened(b, "/p/aplan/week")).text.includes("/week with none<"), true);
+});
+
 await scene("yesterday's copy is not shown", async (b) => {
   b.world.answer = () => page("yesterday");
   await opened(b, "/p/aplan");

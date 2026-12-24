@@ -8325,15 +8325,6 @@ def plan_mind_item(
     return _with_mind(subscription, items)
 
 
-def cross_off(subscription: Subscription, item: str, *, now: datetime | None = None) -> Subscription:
-    """An item done: ticked on the to-do page (D195), gone from Today's list; one done
-    already is not on the list to cross off."""
-    items = _mind(subscription)
-    if items[_mind_index(items, item)]["done"]:
-        raise InvalidInput(_("That is not on your list any more."))
-    return tick_todo(subscription, item, True, now=now)
-
-
 def close_day(
     subscription: Subscription, firsts: Sequence[str], *, now: datetime | None = None
 ) -> Subscription:
@@ -8779,6 +8770,19 @@ def _free_left_today(subscription: Subscription, now: datetime, tasks: Collectio
     return max(0.0, down - hour - taken)
 
 
+def _todo_day(day: str, today: date) -> str:
+    """The day a line is for, as the lists say it; "" without one."""
+    if not day:
+        return ""
+    d = date.fromisoformat(day)
+    if d == today:
+        return _("today")
+    if d == today + timedelta(days=1):
+        return _("tomorrow")
+    short = _i18n.format_date(d, "short")
+    return _("since {day}", day=short) if d < today else short
+
+
 def todo_view(subscription: Subscription, now: datetime | None = None, course: str = "") -> dict:
     """The to-do page: its lines in order, each with its day said in words, whether it is
     late, its planned task's hours and its course's colour, its words in formatted pieces,
@@ -8801,16 +8805,7 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
     remaining = _todo_remaining(subscription)
 
     def when(day: str) -> tuple[str, bool]:
-        if not day:
-            return "", False
-        d = date.fromisoformat(day)
-        if d == today:
-            return _("today"), False
-        if d == today + timedelta(days=1):
-            return _("tomorrow"), False
-        if d < today:
-            return _("since {day}", day=_i18n.format_date(d, "short")), True
-        return _i18n.format_date(d, "short"), False
+        return (_todo_day(day, today), date.fromisoformat(day) < today) if day else ("", False)
 
     def again(x: Mapping) -> str:
         every = x.get("every")
@@ -8945,56 +8940,89 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
     }
 
 
-def mind_view(subscription: Subscription, now: datetime | None = None) -> dict:
-    """The list on Today: the items with a day first, in their days' order (today's and
-    those left from before marked), then the notes, newest first; and whether to ask
-    "Close the day": from three hours before bed until getting up, once an evening."""
+# Today's to-do (D331; the owner, 2026-12-24: "to-do and focus also more frictionless and easily reachable
+# because they are the node of a students work that comes even before the community"). Always on Today, after
+# the next step, with the line to write the next one: one list, where the widgets Tasks and On your mind
+# (D145) showed the plan's tasks and the student's lines apart.
+TODO_TODAY = 5  # the lines Today shows; the whole list is a tap away
+TODO_SOON = 7  # days: what falls in them comes before what has no day, and that before what is further off
+
+
+def todo_today(
+    subscription: Subscription, now: datetime | None = None, *, tasks: Sequence[Mapping] | None = None
+) -> dict:
+    """Today's to-do, the most pressing first: what is late or for today, the week's by day, the lines
+    without a day, newest first, then what is further off. The student's open lines (D195), and the plan's
+    tasks that no line stands for but those whose deadline has gone by. And whether to ask "Close the
+    day": from three hours before bed until getting up, once an evening. `tasks` are `today_view`'s."""
     now = now or datetime.now(UTC)
     local = now.astimezone(_zone(subscription.options["tz"]))
     today = local.date()
-    evening = _evening_of(subscription, local)
-    items = [x for x in _mind(subscription) if x["kind"] == "todo" and not x["done"] and not x["indent"]]
-    planned = sorted((x for x in items if x["day"]), key=lambda x: x["day"])
-    notes = [x for x in reversed(items) if not x["day"]]
-    rows = []
-    for x in [*planned, *notes]:
-        day = date.fromisoformat(x["day"]) if x["day"] else None
-        rows.append(
+    rows = tasks_view(subscription, now)["rows"] if tasks is None else tasks
+    named = {t["name"].casefold(): t for t in rows}
+    colours = {}
+    if subscription.plan is not None:
+        drawn = course_colours(PlanReport.from_dict(subscription.plan), drawn_courses(subscription))
+        colours = {name.casefold(): index for name, index in drawn}
+    entries: list[dict] = []
+    lines = [x for x in _mind(subscription) if x["kind"] == "todo" and not x["done"] and not x["indent"]]
+    # Those of a day as they were written, tomorrow's first three in their order; the rest newest first.
+    for x in [x for x in lines if x["day"]] + [x for x in reversed(lines) if not x["day"]]:
+        task = named.get(x["task"].casefold()) if x["task"] else None
+        entries.append(
             {
                 "id": x["id"],
                 "text": x["text"],
+                "parts": todo_parts(x["text"]),
                 "day": x["day"],
-                "when": ""
-                if day is None
-                else _("today")
-                if day == today
-                else _("tomorrow")
-                if day == today + timedelta(days=1)
-                else _("since {day}", day=_i18n.format_date(day, "short"))
-                if day < today
-                else _i18n.format_date(day, "short"),
-                "today": day is not None and day <= today,
-                "left": day is not None and day < today,
+                "course": x["course"],
+                "color": colours.get(x["course"].casefold()) if x["course"] else None,
+                "hours": task["hours"] if task else None,
+                "risk": bool(task and task["status"] == "at risk"),
             }
         )
+    linked = {x["task"].casefold() for x in _mind(subscription) if x["task"]}
+    for t in rows:
+        if not (t["finished"] or t["past"] or t["name"].casefold() in linked):
+            entries.append(
+                {
+                    "id": "",
+                    "text": t["name"],
+                    "parts": [{"k": "t", "x": t["name"]}],
+                    "day": t["due_value"][:10],
+                    "course": t["course"],
+                    "color": t["color"],
+                    "hours": t["hours"],
+                    "risk": t["status"] == "at risk",
+                }
+            )
+
+    def pressing(x: Mapping) -> tuple[int, str]:
+        if not x["day"]:
+            return 2, ""
+        days = (date.fromisoformat(x["day"]) - today).days
+        return (0 if days <= 0 else 1 if days < TODO_SOON else 3), x["day"]
+
+    entries.sort(key=pressing)
+    for x in entries:
+        x["when"] = _todo_day(x["day"], today)
+        x["today"] = "" < x["day"] <= today.isoformat()
+        x["left"] = "" < x["day"] < today.isoformat()
     bed = _hours_of(day_view(subscription)["bed"], _("Go to bed"))
     wake = _hours_of(day_view(subscription)["wake"], _("Get up"))
     hour = local.hour + local.minute / 60
     from_hour = (bed - CLOSE_BEFORE_BED.total_seconds() / 3600) % 24
     # Between `from_hour` and getting up, across midnight when bed is late.
     late = hour >= from_hour or hour < wake if from_hour > wake else from_hour <= hour < wake
-    asked = late and subscription.options.get("closed") != evening.isoformat()
-    # Its evidence a tap away: the bedtime list in the evening, the plan otherwise.
-    key = "bedtime-list" if late else "plan-it"
-    tip = next(t for t in _tips.TIPS if t.key == key)
+    closed = subscription.options.get("closed") == _evening_of(subscription, local).isoformat()
     return {
-        "entries": rows,
-        "today_iso": today.isoformat(),
-        "tip": {"key": tip.key, "topic": tip.topic} if tips_on(subscription) else None,
-        "today": sum(1 for r in rows if r["today"]),
-        "close": asked,
-        "closed": subscription.options.get("closed") == evening.isoformat(),
+        "entries": entries,
+        "shown": TODO_TODAY,
+        "close": late and not closed,
+        "closed": closed,
         "firsts": CLOSE_FIRSTS,
+        # The bedtime list's evidence, a tap away (Scullin et al., 2018).
+        "why": next(t.topic for t in _tips.TIPS if t.key == "bedtime-list") if tips_on(subscription) else "",
     }
 
 
@@ -12569,6 +12597,19 @@ def focus_until(subscription: Subscription | None, now: datetime | None = None) 
     return end.astimezone(UTC).isoformat(timespec="seconds") if end > now else ""
 
 
+def focus_now(subscription: Subscription | None, now: datetime | None = None) -> dict | None:
+    """The session under way, for the bar's ring (D331): when it began, and when its length will have passed,
+    its pauses counted ("" without a length). Instants, and not the minutes left, so that a page says the
+    same while the session runs (D325): ui.js counts them. None once the session is taken to be over."""
+    now = now or datetime.now(UTC)
+    if subscription is None or not focus_until(subscription, now):
+        return None
+    focus = subscription.options["focus"]
+    ends = _focusrhythm.ends(focus, now)
+    until = _focusrhythm.instant(ends.astimezone(UTC)) if ends else ""
+    return {"course": focus["course"], "since": focus["started"], "until": until}
+
+
 def set_focus_shortcut(subscription: Subscription, name: str) -> Subscription:
     """The name of the shortcut that toggles the student's Focus on their iPhone, or "" to
     forget it."""
@@ -14915,6 +14956,71 @@ def front_door(store: str | os.PathLike, subscription: Subscription) -> str:
 
 FEED_FIRST = 10  # posts a feed shows at first; "Show more" adds as many (D106)
 FEED_MOST = 60  # and no more than this on one page
+
+
+# What others did towards the student since they last opened Community (D331; the owner, of a bar without
+# its tab: "temo che la community così non si veda"): how many, in red on the tab, on every page, and each
+# on a line at the top of Community, which counts them as seen.
+COMMUNITY_NEWS = timedelta(days=7)  # no further back than this
+COMMUNITY_NEWS_SHOWN = 5
+
+
+def _happened(
+    store: str | os.PathLike, subscription: Subscription, now: datetime
+) -> list[tuple[str, str, list[str], str]]:
+    """What happened since, newest first, as (kind, post, who, words): the reactions to one post are one
+    line with everyone in it, a comment or a request each its own."""
+    since = now - COMMUNITY_NEWS
+    seen = subscription.options.get("community_seen")
+    if seen:
+        since = max(since, datetime.fromisoformat(seen) + timedelta(seconds=1))
+    lines: list[tuple[str, str, list[str], str]] = []
+    reacted: dict[str, list[str]] = {}
+    for kind, post, who, words in social.happened_since(_store(store), subscription.token, since):
+        if kind == "reaction" and post in reacted:
+            reacted[post].append(who)
+            continue
+        people = [who]
+        if kind == "reaction":
+            reacted[post] = people
+        lines.append((kind, post, people, words))
+    return lines
+
+
+def community_count(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> int:
+    """How many lines Community has to say (`community_news`), for its tab."""
+    return len(_happened(store, subscription, now or datetime.now(UTC)))
+
+
+def community_news(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """Community's first lines (D331): who reacted to the student's posts or wrote under them, who asks to
+    follow them and who accepted, since they last looked, each a way to it; and how many there are besides."""
+    happened = _happened(store, subscription, now or datetime.now(UTC))
+    lines = []
+    for kind, post, people, words in happened[:COMMUNITY_NEWS_SHOWN]:
+        who = social.get_profile(_store(store), people[0])
+        if who is None:
+            continue
+        name, others = _name(who), len(people) - 1
+        if kind == "comment":
+            says = _("{name} commented on your post", name=name)
+        elif kind == "asked":
+            says = _("{name} asks to follow you", name=name)
+        elif kind == "accepted":
+            says = _("{name} accepted your request", name=name)
+        elif others:
+            says = _("{name} and {n} more reacted to your post", name=name, n=others)
+        else:
+            says = _("{name} reacted to your post", name=name)
+        href = f"/post/{post}" if post else "/people" if kind == "asked" else f"/u/{who.handle}"
+        lines.append({"who": who.public(), "says": says, "words": words[:120], "href": href})
+    return {"lines": lines, "more": max(0, len(happened) - COMMUNITY_NEWS_SHOWN)}
+
+
+def see_community(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """What Community has just said is seen: its tab counts from now on."""
+    seen = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    return replace(subscription, options={**subscription.options, "community_seen": seen})
 
 
 def community_view(
@@ -18667,29 +18773,25 @@ TODAY_WIDGETS: tuple[tuple[str, str, str], ...] = (
     ("friends", "Community", "Who is studying now, and what classmates shared."),
     ("day", "Today", "Your classes, sessions and busy times today."),
     ("focus", "Focus", "Time anything besides the plan's next session, in one tap."),
-    ("tasks", "Tasks", "What is due next, and how far each has come."),
     ("exams", "Exams", "Each exam, how far off, and how many topics are on track."),
-    ("mind", "On your mind", "A list to empty your head into, a day or a note each."),
     ("time", "Your time and attention", "The hours left today, and how long you focused this week."),
     ("tips", "Tips for today", "A tip to study and one to live well, with their evidence."),
     ("work", "Workspace", "Each course's links, and your learning platform."),
     ("week", "This week", "The week's sessions and your days in a row."),
-    # D254: the cards waiting are first on Today whenever there are any, not a widget.
+    # D254, D331: the cards waiting, when there are any, and the to-do are always on Today: not widgets.
 )
 # D171 (the owner's A): the next step's band starts any session, so Focus gave way to On
 # your mind; a student who chose keeps their choice. D280 (the owner's cleanup B1): four to
-# start, the next step, the feed, the day and the tasks; Exams and On your mind are a switch
-# away on Edit Today, and a student who chose keeps them.
-TODAY_START = ("next", "friends", "day", "tasks")
+# start, the next step, the feed, the day and the tasks; Exams are a switch away on Edit Today, and a
+# student who chose keeps them. D331: Tasks and On your mind are one card, the to-do, always there.
+TODAY_START = ("next", "friends", "day")
 # D165: each widget's picture, the one its head on Today shows (`web/icons.ART`'s names),
 # so a switch on Edit Today and its widget look alike; no two alike, to tell rows apart.
 TODAY_PICTURES = {
     "next": "target",
     "day": "calendar",
     "focus": "focus",
-    "tasks": "tasks",
     "exams": "cap",
-    "mind": "summary",
     "time": "daytime",
     "tips": "tips",
     "work": "reading",
@@ -18700,7 +18802,7 @@ TODAY_PICTURES = {
 
 def today_widgets(subscription: Subscription) -> tuple[str, ...]:
     """The widgets a student keeps on Today (D155), in the page's order; the ones to start
-    (`TODAY_START`, four since D280) until they choose."""
+    (`TODAY_START`, three since D331) until they choose."""
     chosen = subscription.options.get("today_widgets")
     keys = [k for k, _name, _line in TODAY_WIDGETS]
     if not isinstance(chosen, list):
@@ -26460,6 +26562,12 @@ def sidebar_view(store: str | os.PathLike, subscription: Subscription, now: date
         "more_courses": max(0, len(topic_courses(subscription)) - SIDEBAR_COURSES),
         "moodle": moodle_home(subscription),  # D163
         "cards_due": cards_due(store, subscription, now),
+        # D331: the open lines for today and those left from before.
+        "todo": sum(
+            1
+            for x in _mind(subscription)
+            if x["kind"] == "todo" and not x["done"] and "" < x["day"] <= today.isoformat()
+        ),
     }
 
 

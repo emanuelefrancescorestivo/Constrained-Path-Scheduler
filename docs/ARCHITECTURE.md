@@ -105,8 +105,8 @@ an update is written only over the version it was computed from, else computed a
 in use.
 
 **The hosted app.** `web` is a FastAPI application with Jinja2 templates, one
-stylesheet and two script modules. Today is a page of widgets (what is next, what to
-report, the day's list, the week, cards, tasks, exams, a tip, classmates: HTML from
+stylesheet and two script modules. Today is a page of widgets (what is next, the to-do, what
+to report, the day's list, the week, cards, exams, a tip, classmates: HTML from
 `/p/<token>/panel`, D140); Calendar is the calendar (`calendar.js`), which reads
 `/p/<token>/calendar.json`, saves busy times to `/p/<token>/activities`, and moves,
 unpins or reports a session at `/p/<token>/sessions/<id>/…`; each answer is the

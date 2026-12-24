@@ -56,16 +56,16 @@ def _start(client) -> str:
 def _tabs(page: str) -> list[str]:
     bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S)
     assert bar, "no tab bar"
-    return [unescape(t).strip() for t in re.findall(r"</svg>([^<]+)</a>", bar[0])]
+    return [unescape(t).strip() for t in re.findall(r"</svg>(?:</span>)?([^<]+)</(?:a|button)>", bar[0])]
 
 
-def test_five_sections_in_the_tab_bar_and_four_in_the_top_bar(web):
+def test_five_places_in_the_tab_bar_and_in_the_top_bar(web):
     token = _start(web)
     today = web.get(f"/p/{token}").text
-    # D124: Today first, where the app opens, then the rest in D97's order.
-    assert _tabs(today) == ["Today", "Calendar", "Courses", "Community", "You"]
+    # D124: Today first, where the app opens; D331: Focus in the middle, the courses in the top bar.
+    assert _tabs(today) == ["Today", "Calendar", "Focus", "Community", "You"]
     nav = re.search(r'<nav class="nav".*?</nav>', today, re.S)[0]
-    assert re.findall(r">([^<]+)</a>", nav) == ["Plan", "Courses", "Community", "You"]
+    assert re.findall(r">([^<]+)</a>", nav) == ["Plan", "Focus", "Courses", "Community", "You"]
     # No gear, no "Connect calendar", no logo menu: all of them are under You.
     header = today[today.index('<header class="topbar">') : today.index("</header>")]
     assert f'href="/p/{token}/settings"' not in header and "brand-menu" not in header
@@ -74,13 +74,20 @@ def test_five_sections_in_the_tab_bar_and_four_in_the_top_bar(web):
 
 @pytest.mark.parametrize(
     ("path", "current"),
-    [("", "Today"), ("/week", "Calendar"), ("/progress", "You"), ("/cards", "Courses"), ("/focus", "Today")],
+    [("", "Today"), ("/week", "Calendar"), ("/progress", "You"), ("/cards", "Courses"), ("/focus", "Focus")],
 )
 def test_each_page_is_in_one_section(web, path, current):
     token = _start(web)
     page = web.get(f"/p/{token}{path}").text
+    nav = re.search(r'<nav class="nav".*?</nav>', page, re.S)[0]
+    marked = re.findall(r'aria-current="page">([^<]+)</a>', nav)
+    assert marked == [{"Today": "Plan", "Calendar": "Plan"}.get(current, current)]
+    # On a phone: a place in the bar, or the courses in the top bar; Focus's place is the button that starts.
     bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S)[0]
-    assert re.findall(r'aria-current="page"[^>]*>\s*<svg.*?</svg>([^<]+)</a>', bar, re.S) == [current]
+    lit = re.findall(r'aria-current="page"[^>]*>\s*<svg.*?</svg>([^<]+)</a>', bar, re.S)
+    lit += ["Courses"] * len(re.findall(r'topbar-courses"[^>]* aria-current="page"', page))
+    lit += ["Focus"] * bar.count('class="tab-focus is-go"')
+    assert lit == [current]
 
 
 def test_you_holds_everything_else(web):

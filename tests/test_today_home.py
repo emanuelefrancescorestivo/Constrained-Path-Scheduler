@@ -146,11 +146,12 @@ def test_today_is_the_widgets_and_calendar_the_calendar(web, tmp_path):
         and '<section class="board"' not in today
         and 'id="calendar"' not in today
     )
-    # D171: tasks after the day; D177: Community right under the next step.
-    widgets = ("next", "friends", "day", "tasks", "time", "tips", "week")
+    # D331: the to-do right after the next step, then Community, then the day.
+    widgets = ("next", "todo", "friends", "day", "time", "tips", "week")
     order = [today.index(f'class="w w-{name}') for name in widgets]
     assert order == sorted(order)  # the most urgent first, as a phone reads it
-    for section in ("/week", "/progress", "/tasks", "/community", "/focus"):
+    assert f'class="w-link" id="today-todo-all" href="/p/{ben.token}/todo"' in today
+    for section in ("/week", "/progress", "/community", "/focus"):
         assert f'class="w-link" href="/p/{ben.token}{section}"' in today, section
     day = today[today.index('class="w w-day w-wide"') :]
     day = day[: day.index("</section>")]

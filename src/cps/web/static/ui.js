@@ -4,7 +4,9 @@
 //   would a plain form (a redirect to the page), and the parts of that page this
 //   one also has (#panel, #tasks, or the form's own data-region) are put in place;
 //   its notice becomes a toast, unless the form is data-quiet (a kudos tap).
-// - Ticking a task off says so at once, and offers to undo.
+// - Ticking a task or a to-do off says so at once, and offers to undo.
+// - A form for one line after another (data-lines) is free for the next as this one is sent.
+// - While a focus session runs, the bar's Focus is a ring with the minutes left (D331).
 // - The new-task sheet gets one-tap due dates, and the N key opens it.
 // - A "cps:changed" event tells the plan screen to redraw its calendar.
 // - Forms marked data-autosave keep each change as it is made (D165): a switch flipped
@@ -150,22 +152,35 @@ document.addEventListener("submit", async (event) => {
     await understand(form, event.submitter);
     return;
   }
-  const task = form.closest(".task");
-  const finishing = form.action.endsWith("/tasks/done") && form.elements.done && form.elements.done.value === "1";
+  const task = form.closest(".task, .todo-now > li");
+  const isTask = form.action.endsWith("/tasks/done");
+  const finishing = (isTask || "tick" in form.dataset) && form.elements.done && form.elements.done.value === "1";
   if (task && finishing) task.classList.add("ticking"); // the tick shows at once
   // The form's values before its buttons are disabled: a disabled button's name and
   // value are not sent, and a reaction is the button tapped (D108, AUDIT 91).
   const data = new FormData(form, event.submitter);
-  form.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  // A form for one line after another (the to-do's new line, on its page and on Today) is free for the next as
+  // soon as this one is read, the keyboard still open; a refusal puts the words back (AUDIT 168). Here and not a
+  // moment later: the next line's first letter could come before (AUDIT 261). Its button stays on, or Enter
+  // would send nothing while the last line is on its way.
+  const line = "lines" in form.dataset ? form.querySelector("input:not([type=hidden])") : null;
+  const words = line?.value;
+  const refused = () => {
+    if (line && !line.value) line.value = words;
+    if (task) task.classList.remove("ticking");
+  };
+  if (line) {
+    line.value = "";
+    line.focus();
+  } else form.querySelectorAll("button").forEach((b) => (b.disabled = true));
   // The button pressed shows a spinner if the answer takes more than a moment (D57).
   const pressed = event.submitter && event.submitter.classList.contains("btn") ? event.submitter : null;
   const busy = pressed && setTimeout(() => pressed.classList.add("busy"), 150);
   try {
     const answer = await send(form, event.submitter, data);
     if (!answer.ok) {
-      form.dispatchEvent(new CustomEvent("cps:failed", { bubbles: true }));
       toast(answer.message || t("That did not work. Try again."), { bad: true });
-      if (task) task.classList.remove("ticking");
+      refused();
       return;
     }
     const sheet = form.closest("[popover]");
@@ -173,9 +188,9 @@ document.addEventListener("submit", async (event) => {
       sheet.hidePopover();
       form.reset();
     }
-    const name = form.elements.name ? form.elements.name.value : "";
+    const name = form.elements.name ? form.elements.name.value : form.dataset.tick || "";
     if (finishing) {
-      toast(t("Done: {name}. Its remaining sessions are free again.", { name }), {
+      toast(isTask ? t("Done: {name}. Its remaining sessions are free again.", { name }) : t("Done: {name}.", { name }), {
         action: { label: t("Undo"), run: () => reopen(form, name) },
       });
     } else if (!("quiet" in form.dataset)) {
@@ -185,13 +200,27 @@ document.addEventListener("submit", async (event) => {
     form.dispatchEvent(new CustomEvent("cps:done"));
   } catch {
     toast(t("No connection to the server. Try again."), { bad: true });
-    if (task) task.classList.remove("ticking");
+    refused();
   } finally {
     clearTimeout(busy);
     if (pressed) pressed.classList.remove("busy");
     form.querySelectorAll("button").forEach((b) => (b.disabled = false));
   }
 });
+
+// The bar's Focus while a session runs (D331): the minutes left, or since it began when it has no length, and
+// a ring that empties. Counted here, so that the page says the same the whole time (D325).
+const ring = document.querySelector(".tab-focus.is-running");
+if (ring) {
+  const [since, until] = [ring.dataset.since, ring.dataset.until].map(Date.parse);
+  const tell = () => {
+    const left = until ? Math.max(0, until - Date.now()) : Date.now() - since;
+    ring.querySelector("b").textContent = `${until ? Math.ceil(left / 60_000) : Math.floor(left / 60_000)}′`;
+    if (until) ring.querySelector(".tab-left").setAttribute("stroke-dasharray", `${Math.min(100, (100 * left) / (until - since))} 100`);
+  };
+  tell();
+  setInterval(tell, 15_000);
+}
 
 // A task typed in one line: the server reads it (rules, or the model when AI is
 // on, D12) and the sheet's fields are filled in, to check before adding.

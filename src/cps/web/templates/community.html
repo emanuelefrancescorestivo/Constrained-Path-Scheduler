@@ -17,6 +17,19 @@
 </div>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 
+{# D331: what others did since the last look, which the tab's number counts; said once. #}
+{% if news_here %}
+<section class="card section new-here" aria-labelledby="new-here">
+  <h2 id="new-here">{{ _("New for you") }}</h2>
+  <ul>
+    {% for x in news_here.lines %}
+    <li><a href="/p/{{ token }}{{ x.href }}">{{ avatar(x.who) }}<span class="grow"><b>{{ x.says }}</b>{% if x.words %}<small>{{ x.words }}</small>{% endif %}</span>{{ lucide('chevron-right') }}</a></li>
+    {% endfor %}
+  </ul>
+  {% if news_here.more %}<p class="hint">{{ _n("And {n} more.", "And {n} more.", news_here.more) }}</p>{% endif %}
+</section>
+{% endif %}
+
 {% if not view.profile %}
 <section class="card join" data-tour="community-join">
   <span class="join-mark" aria-hidden="true">{{ lucide('users') }}</span>

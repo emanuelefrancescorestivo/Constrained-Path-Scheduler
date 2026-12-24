@@ -4,6 +4,10 @@
 
 ### Added
 
+- Focus is in the middle of the phone's bar, on every page: it starts a session, and is a ring with the minutes left while
+  one runs. The to-do is always on Today, under the next step: your lines and the plan's tasks in one list, to tick and to
+  write there. Community's place counts what is new for you, and Community opens with it; the courses are the book in the top
+  bar (DECISIONS.md D331).
 - The neuron that says how much you recalled is drawn with a pen, as the first drawings of nerve cells were: in pencil while
   it is asleep, then the ink and the gold run along its arms, on Today, in the calendar, after a session and on What's new
   (DECISIONS.md D330).
@@ -297,6 +301,10 @@
 
 ### Fixed
 
+- The Spanish pages no longer say some things in English: the years of study, how an exam went, Edit Today's lines (AUDIT 260).
+- To-do lines written one after another stay apart however fast they are typed, and one written with no connection is given
+  back (AUDIT 261).
+- No empty band under "Aim, pauses and method" on an iPhone (AUDIT 262).
 - An update of the app shows as soon as it is opened, on every tab; a phone went on showing it as it was for some screens
   (AUDIT 258).
 - Formulas on cards and in the games are set as LaTeX sets them: the bar of a mean shows on an iPhone, log₂ x no longer

@@ -83,15 +83,16 @@ def web(tmp_path):
 
 
 # D195: the to-do page took Tasks' place in the sidebar; Tasks' page is reached from it.
-# D242 (the owner's F): the sidebar's places are the phone's five; each page marks the place
-# it lives in: Focus in Today, the flashcards in Courses, the map in Community, the rest in You.
-PLACES = ("", "/week", "/courses", "/community", "/you")
+# D242 (the owner's F): the sidebar's places are the phone's; each page marks the place it lives in: the
+# flashcards in Courses, the map in Community, the rest in You. D331: the to-do and Focus each a row.
+PLACES = ("", "/todo", "/focus", "/week", "/courses", "/community", "/you")
 SECTIONS = {
     "": "",
     "/week": "/week",
-    "/focus": "",
+    "/focus": "/focus",
     "/cards": "/courses",
-    "/todo": "/you",
+    "/todo": "/todo",
+    "/tasks": "/todo",
     "/progress": "/you",
 }
 SECTIONS |= {
@@ -138,21 +139,31 @@ def test_no_sidebar_while_setting_up_or_without_a_plan(web, tmp_path):
     assert '<aside class="sidebar"' not in web.get("/").text
 
 
-def test_the_five_places_are_folds_and_the_page_s_place_is_open(web, tmp_path):
+def test_a_place_with_more_in_it_is_a_fold_and_the_page_s_place_is_open(web, tmp_path):
     """D251 (the owner: "only the five main things, but they could be toggles for what is nested
     inside"): each place a fold, its name a link to its page, what lives in it under it; the
-    place of the page open, the others closed until opened."""
+    place of the page open, the others closed until opened. D331: Today, the to-do and Focus have
+    nothing under them, and are a row each; the to-do's counts its open lines for today."""
     token = _plan(tmp_path).token
+    for line in ("Call the library today", "Print the notes today", "Read chapter 4 tomorrow", "A note"):
+        web.post(f"/p/{token}/todo", data={"line": line})
+    for path, row in (("", "Today"), ("/focus", "Focus"), ("/todo", "To-do")):
+        page = unescape(web.get(f"/p/{token}{path}").text)
+        side = page[page.index('<aside class="sidebar"') : page.index("</aside>")]
+        assert not re.findall(r'<details class="side-group" data-side="([a-z]+)" open>', side), path
+        rows = re.findall(r'<a class="side-row"[^>]*?( aria-current="page")?>(.*?)</a>', side, re.S)
+        words = [re.sub(r"<[^>]+>", " ", inside).split() for _, inside in rows]
+        assert words == [["Today"], ["To-do", "2"], ["Focus"]], path
+        assert [w[0] for (here, _), w in zip(rows, words, strict=True) if here] == [row], path
     for path, opened, inside in (
         ("/week", "calendar", 'class="mini-month"'),
         ("/cards", "courses", f'href="/p/{token}/courses/0"'),
-        ("/focus", "today", f'href="/p/{token}/focus" aria-current="page"'),
         ("/settings", "you", f'href="/p/{token}/connections"'),
     ):
         page = unescape(web.get(f"/p/{token}{path}").text)
         side = page[page.index('<aside class="sidebar"') : page.index("</aside>")]
         folds = re.findall(r'<details class="side-group" data-side="([a-z]+)"( open)?>', side)
-        assert [name for name, _ in folds] == ["today", "calendar", "courses", "community", "you"], path
+        assert [name for name, _ in folds] == ["calendar", "courses", "community", "you"], path
         assert [name for name, is_open in folds if is_open] == [opened], path
         fold = side.split(f'data-side="{opened}"', 1)[1].split("</details>", 1)[0]
         assert inside in fold, path

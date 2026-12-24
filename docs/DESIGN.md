@@ -127,9 +127,9 @@ asking to follow (Accept, Decline); following; followers (Remove); requests wait
 **Explain it simply** (`/p/<token>/explain`; D19). The idea, its course, the
 explanation, a sketch; for everyone by default.
 
-**Tab bar.** Today, Calendar, Focus, Community, Progress: five, as iOS allows. Tasks
-leaves the phone's tab bar for Community; it stays in the wide screen's top bar,
-under Today's "Tasks, See all", and behind the + button.
+**Tab bar.** Today, Calendar, Focus, Community, You: five, as iOS allows, Focus a disc in the
+middle (D331). The courses are the book in the top bar; tasks are in Today's to-do and
+behind the + button.
 
 **Settings.** Adds the language, the appearance (Automatic, Light, Dark; D21), and
 AI: on or off, with what is sent and to whom.

@@ -242,11 +242,12 @@ def test_the_avatar_a_student_made_is_on_their_posts_and_community_is_a_main_sec
 
     assert social._face('{"skin": "s5", "hair": "<script>"}') == {"skin": "s5"}
     assert social._face("not json") is None and social._face("[1]") is None and social._face("") is None
-    # The sidebar's main sections: since D242 the phone's five, Community among them (D153);
-    # since D251 each the head of a fold of what lives in it.
+    # The sidebar's main sections: since D242 the phone's, Community among them (D153); since D251 each the
+    # head of a fold of what lives in it, but for Today, the to-do and Focus, a row each (D331).
     side = web.get(f"/p/{mine}").text.split('class="side-nav side-tree"', 1)[1].split("</nav>", 1)[0]
+    rows = re.findall(r'<a class="side-row" href="/p/[^/"]+(/[a-z]*)?"', side)
     heads = re.findall(r'<summary><a href="/p/[^/"]+(/[a-z]*)?"', side)
-    assert heads == ["", "/week", "/courses", "/community", "/you"]
+    assert (rows, heads) == (["", "/todo", "/focus"], ["/week", "/courses", "/community", "/you"])
 
 
 def _corners(d: str, most: float = 25.0) -> list[tuple[tuple[float, float], int]]:

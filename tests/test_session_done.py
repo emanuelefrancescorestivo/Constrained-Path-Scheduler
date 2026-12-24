@@ -76,7 +76,7 @@ def test_the_log_page_celebrates_each_session_once_and_today_shows_community_nex
     with TestClient(create_app(config)) as web:
         today = web.get(f"/p/{sub.token}").text
         sections = re.findall(r'<section class="w w-(\w+)', today)
-        assert sections[:2] == ["next", "friends"]  # Community right under the next step
+        assert sections[:3] == ["next", "todo", "friends"]  # Community next after what there is to do (D331)
         assert "Study alongside your classmates" in unescape(today)  # no handle yet: the way in
 
         web.post(f"/p/{sub.token}/focus/start", data={"course": "Algebra 3", "goal": "25"})
@@ -118,7 +118,7 @@ def test_the_log_page_celebrates_each_session_once_and_today_shows_community_nex
         )
         lively = unescape(web.get(f"/p/{sub.token}").text)
         assert "@lea_m" in lively and "40 min" in lively and 'class="card post"' in lively  # D278: a card
-        assert re.findall(r'<section class="w w-(\w+)', lively)[:2] == ["next", "friends"]
+        assert re.findall(r'<section class="w w-(\w+)', lively)[:3] == ["next", "todo", "friends"]
 
 
 def test_a_session_not_timed_has_no_celebration(tmp_path):

@@ -1034,6 +1034,37 @@ def replies_since(store: Store, token: str, since: datetime) -> list[Reply]:
     return out
 
 
+def happened_since(store: Store, token: str, since: datetime) -> list[tuple[str, str, str, str]]:
+    """What others did towards the student since `since`, newest first, as (kind, post, who, words): a
+    "comment" or a "reaction" on one of their posts, an "asked" to follow them, an "accepted" of theirs
+    (D331). Names are left to whoever shows it: a number on every page needs none."""
+    query = (
+        """
+        SELECT 'reaction', k.post, k.token, '', k.created FROM kudos k JOIN posts p ON p.id = k.post
+        WHERE p.token = :v AND k.token != :v AND k.created >= :s"""
+        + _NOT_BLOCKED.format(who="k.token")
+        + """
+        UNION ALL
+        SELECT 'comment', c.post, c.token, c.body, c.created FROM comments c JOIN posts p ON p.id = c.post
+        WHERE p.token = :v AND c.token != :v AND c.hidden = 0 AND c.created >= :s"""
+        + _NOT_BLOCKED.format(who="c.token")
+        + """
+        UNION ALL
+        SELECT 'asked', '', follower, '', created FROM follows
+        WHERE followed = :v AND status = 'pending' AND created >= :s"""
+        + _NOT_BLOCKED.format(who="follower")
+        + """
+        UNION ALL
+        SELECT 'accepted', '', followed, '', created FROM follows
+        WHERE follower = :v AND status = 'accepted' AND created >= :s"""
+        + _NOT_BLOCKED.format(who="followed")
+        + " ORDER BY 5 DESC"
+    )
+    with store.connection() as db:
+        rows = db.execute(query, {"v": token, "s": _now(since)}).fetchall()
+    return [(kind, post, who, words) for kind, post, who, words, _created in rows]
+
+
 # --------------------------------------------------------------------------- #
 # Feeds, kudos and comments
 # --------------------------------------------------------------------------- #

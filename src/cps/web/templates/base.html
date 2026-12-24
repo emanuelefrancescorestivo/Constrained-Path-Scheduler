@@ -46,14 +46,13 @@
 <body class="{% if token and not (setup or new or live) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new or live) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
 {# The garden in the margins, grown as far as the streak (D73): drawn by the style sheet. #}
 {% block garden %}{% if sky and not new and not live %}<div class="garden" aria-hidden="true"><i class="g-sprout"></i><i class="g-vine"></i><i class="g-flower"></i></div>{% endif %}{% endblock %}
-{# Five sections (D97), the feed first where the app opens (D102): Community, Today,
-   Calendar, Courses, You; every other page
-   lives in one of them, and the tab bar shows which. While setting up there is one way
+{# The bar's places (D97, D331): Today, Calendar, Focus in the middle, Community, You; the courses are one tap
+   away in the top bar. Every other page lives in one of them, and the bar shows which. While setting up there is one way
    forward and nothing else: no tabs, no "+", no Spark (`bare`); nor while a focus session runs,
    whose page is the place it is spent in and has no bar either (`live`, D320). #}
 {% set bare = setup or new or live %}
-{# D242: the flashcards and the tutor are in Courses. #}
-{% set section = {"focus": "today", "tasks": "you", "cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
+{# D242: the flashcards and the tutor are in Courses; D331: the to-do is Today's. #}
+{% set section = {"tasks": "today", "cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
 {% if not live %}<header class="topbar">
   {% if token and bare %}<span class="brand"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</span>
   {% elif token %}<a class="brand" href="/p/{{ token }}/open"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</a>
@@ -61,6 +60,7 @@
   {% if token and not bare %}
   <nav class="nav" aria-label="{{ _('Your plan') }}" data-tour="sections">
     <a href="/p/{{ token }}" {% if section in ('today', 'calendar') %}aria-current="page"{% endif %}>{{ _("Plan") }}</a>
+    <a href="/p/{{ token }}/focus" {% if section == 'focus' %}aria-current="page"{% endif %}>{{ _("Focus") }}</a>
     <a href="/p/{{ token }}/courses" {% if section == 'courses' %}aria-current="page"{% endif %}>{{ _("Courses") }}</a>
     <a href="/p/{{ token }}/community" {% if section == 'community' %}aria-current="page"{% endif %}>{{ _("Community") }}</a>
     <a href="/p/{{ token }}/you" {% if section == 'you' %}aria-current="page"{% endif %}>{{ _("You") }}</a>
@@ -70,6 +70,8 @@
   {% if token and not bare %}
   <button type="button" class="btn btn-primary btn-sm wide-only" popovertarget="quick-add" title="{{ _('New task (N)') }}" data-tour="new-task">
     {{ lucide('plus') }}{{ _("New task") }}</button>
+  {# D331: on a phone the courses are here, a tap from every page, and Focus has their place in the bar. #}
+  <a class="icon-link phone-only topbar-courses" href="/p/{{ token }}/courses" aria-label="{{ _('Courses') }}"{% if section == 'courses' %} aria-current="page"{% endif %}>{{ lucide('book-open') }}</a>
   {# On a phone, a new task is the bar's "+", as in Apple's own apps (D37) #}
   {% if tab not in ('focus', 'community') %}<button type="button" class="icon-link phone-only topbar-add" popovertarget="quick-add" aria-label="{{ _('New task') }}" data-tour="new-task">{{ lucide('plus') }}</button>{% endif %}
   {# Spark waits in the bar (D97), never over a page's buttons: a link to the coach,
@@ -129,10 +131,14 @@
     {{ lucide('sun') }}{{ _("Today") }}</a>
   <a href="/p/{{ token }}/week" {% if section == 'calendar' %}aria-current="page"{% endif %} data-tour="calendar">
     {{ lucide('calendar') }}{{ _("Calendar") }}</a>
-  <a href="/p/{{ token }}/courses" {% if section == 'courses' %}aria-current="page"{% endif %}>
-    {{ lucide('book-open') }}{{ _("Courses") }}</a>
+  {# D331 (the owner: "to-do and focus ... are the node of a students work"; Strava's Record): Focus in the
+     middle, from every page. On its own page the same place starts the session; while one runs it is a ring
+     with the minutes left (ui.js). #}
+  {% if starts_here %}<button type="submit" form="focus-form" class="tab-focus is-go"><span class="tab-disc">{{ lucide('play') }}</span>{{ _("Let's go") }}</button>
+  {% elif focus_now %}<a href="/p/{{ token }}/focus" class="tab-focus is-running" aria-label="{{ _('A session is running: {course}. Back to it', course=focus_now.course) }}" data-since="{{ focus_now.since }}" data-until="{{ focus_now.until }}"><span class="tab-disc"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" pathLength="100"/><circle class="tab-left" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="100 100"/></svg><b>{{ lucide('timer') }}</b></span>{{ _("Focus") }}</a>
+  {% else %}<a href="/p/{{ token }}/focus" class="tab-focus"><span class="tab-disc">{{ lucide('play') }}</span>{{ _("Focus") }}</a>{% endif %}
   <a href="/p/{{ token }}/community" {% if section == 'community' %}aria-current="page"{% endif %}>
-    {{ lucide('users') }}{{ _("Community") }}</a>
+    {{ lucide('users') }}{{ _("Community") }}{% if community_new %}<i class="tab-new" aria-label="{{ _n('{n} new thing', '{n} new things', community_new) }}">{{ community_new if community_new < 10 else "9+" }}</i>{% endif %}</a>
   <a href="/p/{{ token }}/you" {% if section == 'you' %}aria-current="page"{% endif %}>
     {{ lucide('circle-user') }}{{ _("You") }}</a>
 </nav>

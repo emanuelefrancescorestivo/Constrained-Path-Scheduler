@@ -108,6 +108,7 @@ def indirect_sentences() -> set[str]:
         *service._NOTES_ERRORS.values(),  # why a file of notes gave no text (D134)
         *(label for _, label in usage.PARTS),  # the parts of the app counted (D96)
         *service.SECTION_HINTS.values(),  # each section's line on its first visit (D97)
+        *(words for _, *said in service.TODAY_WIDGETS for words in said),  # Edit Today's (D155; AUDIT 260)
         # Appearance's themes and accents (D156, D222; AUDIT 151: Spanish had none)
         *(words for t in service.LIGHT_THEMES + service.DARK_THEMES for words in t[1:]),
         *(name for _, name in service.ACCENTS),
@@ -132,6 +133,13 @@ def test_every_marked_sentence_has_an_entry_in_each_language(lang):
     assert len(wanted) > 300  # the extraction found the app, not nothing
     missing = sorted(wanted - CATALOGUES[lang].keys())
     assert not missing, f"no {lang} for:\n" + "\n".join(missing)
+
+
+def test_the_languages_have_the_same_sentences():
+    """AUDIT 260: Spanish, translated last, lacked 88 that French and Italian had, kept in tables."""
+    french, *others = (set(words) for words in CATALOGUES.values())
+    for other in others:
+        assert not (french ^ other), sorted(french ^ other)
 
 
 @pytest.mark.parametrize("lang", sorted(CATALOGUES))

@@ -126,7 +126,7 @@ async function ofAPlan(lang, token) {
     ["match", "/play/match"],
     ["day", ""],
     ["week", "/week"],
-    ["league", "/community"],
+    ["league", "/community", "#league", 66], // under what is new for the student (D331)
     ["feed", "", ".spark-tip", 90],
     ["path", "/courses/0", ".path-exam, #path, [class*=path]", 80],
   ]) {
@@ -139,7 +139,8 @@ async function ofAPlan(lang, token) {
     if (lecture) await calm(page);
     // A game draws its questions anew at each round: the kind that reads best on its own.
     for (let i = 0; until && i < 20 && !(await page.locator(until).first().isVisible()); i++) await page.reload();
-    if (to) {
+    // Twice: what is under the screen is drawn, and takes its height, only as it is reached.
+    for (let i = 0; to && i < 2; i++) {
       await down(page.locator(to).first(), gap);
       await page.waitForTimeout(400);
     }

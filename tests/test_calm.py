@@ -135,12 +135,12 @@ def test_today_puts_the_next_step_first_and_folds_the_rest(web, clock):
     clock["now"] = MORNING + timedelta(days=8, hours=8)  # 16:00 in Paris, a week of sessions behind
     page = unescape(web.get(f"/p/{token}").text)
     assert "<h1>Good afternoon</h1>" in page
-    # The next step, then what needs an answer, then the widgets (D140: the tasks are one,
-    # where D73 folded them), then the rest under "More". Since D171 the next step is one
-    # band across the page, its reasons folded under "How, and why now".
-    tasks = page.index('class="w w-tasks"')
-    assert page.index('class="w w-next w-wide nx section next-step') < page.index('id="reports"') < tasks
-    assert tasks < page.index("<h2>Tasks</h2>") < page.index("data-more")
+    # The next step, the to-do (D331), then what needs an answer, then the widgets, then the rest under
+    # "More". Since D171 the next step is one band across the page, its reasons folded under "How, and
+    # why now".
+    todo = page.index('class="w w-todo"')
+    assert page.index('class="w w-next w-wide nx section next-step') < todo < page.index('id="reports"')
+    assert page.index('id="reports"') < page.index('class="w w-day w-wide"') < page.index("data-more")
     assert '<details class="nx-how">\n    <summary>How, and why now</summary>' in page
     # One session to report, the latest (D97); the ones before it count as done.
     asked = page[page.index('id="reports"') : page.index("data-more")]
@@ -148,7 +148,7 @@ def test_today_puts_the_next_step_first_and_folds_the_rest(web, clock):
     # The summary says what is folded, and no widget is in it; the session's own page
     # keeps its reasons open (since D298 its own layout, why now a section of its own).
     folded = re.search(r'<span class="more-what">([^<]+)</span>', page)
-    assert folded and "Tasks" not in folded.group(1)
+    assert folded and "To-do" not in folded.group(1)
     session = re.search(r'action="(/s/[\w-]+/\w+)"', page).group(1)
     shown = unescape(web.get(session).text)
     assert 'class="sess ' in shown and "sess-why" in shown and '<details class="why-now">' not in shown

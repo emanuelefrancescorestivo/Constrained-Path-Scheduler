@@ -91,7 +91,7 @@ def test_a_line_with_a_day_is_that_day_s_and_with_hours_is_planned(tmp_path):
     again = service.add_todo(sub, "Stats report Friday 6 h", now=NOW)
     assert {t["name"] for t in again.options["tasks"]} >= {"Stats report", "Stats report (2)"}
     # Today's list is the same list's open lines.
-    assert [x["text"] for x in service.mind_view(sub, NOW)["entries"]] == ["Read chapter 4", "Stats report"]
+    assert [x["text"] for x in service.todo_today(sub, NOW)["entries"]] == ["Read chapter 4", "Stats report"]
 
 
 def test_ticked_off_with_its_steps_and_its_task_and_back(tmp_path):
@@ -104,14 +104,10 @@ def test_ticked_off_with_its_steps_and_its_task_and_back(tmp_path):
     assert [r["text"] for r in view["rows"]] == ["Read chapter 4"]
     assert [r["text"] for r in view["done"]] == ["Stats report", "the data", "the plots"]
     assert next(t for t in done.options["tasks"] if t["name"] == "Stats report")["done"]
-    assert [x["text"] for x in service.mind_view(done, NOW)["entries"]] == ["Read chapter 4"]
+    assert [x["text"] for x in service.todo_today(done, NOW)["entries"]] == ["Read chapter 4"]
     back = service.tick_todo(done, report, False, now=NOW)
     assert not next(t for t in back.options["tasks"] if t["name"] == "Stats report").get("done")
     assert len(service.todo_view(back, NOW)["rows"]) == 4
-    # Today's cross-off is the same tick; a line done is not crossed off twice.
-    crossed = service.cross_off(back, report, now=NOW)
-    with pytest.raises(service.InvalidInput):
-        service.cross_off(crossed, report, now=NOW)
     # Only a to-do is ticked.
     noted = service.add_todo(sub, "> a note", now=NOW)
     with pytest.raises(service.InvalidInput, match="only a to-do"):
@@ -250,7 +246,7 @@ def test_a_question_a_link_and_formatting_are_read_from_the_line(tmp_path):
     # A question is ticked when answered; Today's list of things to do leaves it out.
     sub = service.tick_todo(sub, q["id"], True, now=NOW)
     assert service.todo_view(sub, NOW)["done"][0]["text"].startswith("Does theorem")
-    assert all("theorem" not in e["text"] for e in service.mind_view(sub, NOW)["entries"])
+    assert all("theorem" not in e["text"] for e in service.todo_today(sub, NOW)["entries"])
     assert service.todo_parts("~~old~~ and `code` and *soft*") == [
         {"k": "s", "x": "old"}, {"k": "t", "x": " and "}, {"k": "c", "x": "code"},
         {"k": "t", "x": " and "}, {"k": "i", "x": "soft"},

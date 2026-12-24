@@ -9,6 +9,7 @@ and the tour shows where Today is edited.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from html import unescape
 from pathlib import Path
@@ -48,18 +49,18 @@ def _widgets(page: str) -> list[str]:
     return re.findall(r'<section class="w w-(\w+)', page)
 
 
-def test_today_starts_with_four_widgets_and_says_where_to_choose(web, tmp_path):
+def test_today_starts_with_three_widgets_and_says_where_to_choose(web, tmp_path):
     sub = _plan(tmp_path)
     # D171 (the owner's A): the next step's band starts any session, so Focus gave way
     # to On your mind. D177 (the owner): Community right under the next step, on to start; a
     # student without a handle yet sees the way in. D280 (the owner's cleanup B1): four to
-    # start, Exams and On your mind a switch away.
-    assert service.today_widgets(sub) == ("next", "friends", "day", "tasks")
+    # start, Exams a switch away. D331: Tasks and On your mind became the to-do, always there.
+    assert service.today_widgets(sub) == ("next", "friends", "day")
     today = web.get(f"/p/{sub.token}").text
     shown = _widgets(today)
-    assert shown == ["next", "friends", "day", "tasks"]
+    assert shown == ["next", "todo", "friends", "day"]
     assert "Study alongside your classmates" in unescape(today)
-    assert not {"focus", "time", "tips", "work", "week", "cards", "exams", "mind"} & set(shown)
+    assert not {"focus", "time", "tips", "work", "week", "cards", "exams", "mind", "tasks"} & set(shown)
     assert f'href="/p/{sub.token}/today/edit" data-tour="edit-today"' in today
     # Today's tour points at it (tour.js passes over a step whose part is hidden).
     assert 'data-target="[data-tour=edit-today]"' in today
@@ -75,12 +76,15 @@ def test_each_widget_is_turned_on_or_off_and_the_five_come_back(web, tmp_path):
     # The week and the tips on, Focus off: Today follows, in its own order.
     saved = web.post(
         f"/p/{sub.token}/today/edit",
-        data={"widget": ["tips", "next", "week", "day", "tasks", "exams"]},
+        data={"widget": ["tips", "next", "week", "day", "exams"]},
         follow_redirects=False,
     )
     assert saved.status_code == 303 and saved.headers["location"] == f"/p/{sub.token}?saved=today"
     stored = service.load_subscription(tmp_path, sub.token)
-    assert service.today_widgets(stored) == ("next", "day", "tasks", "exams", "tips", "week")
+    assert service.today_widgets(stored) == ("next", "day", "exams", "tips", "week")
+    # A choice made when Tasks and On your mind were widgets keeps the rest of it (D331).
+    old = replace(stored, options={**stored.options, "today_widgets": ["next", "tasks", "mind", "week"]})
+    assert service.today_widgets(old) == ("next", "week")
     today = web.get(f"/p/{sub.token}?saved=today").text
     assert "Today shows what you chose." in unescape(today)
     shown = _widgets(today)
@@ -118,14 +122,14 @@ def test_each_switch_shows_its_widgets_picture_and_saves_itself(web, tmp_path):
     assert re.search(r'<form method="post" action="/p/[^"]+/today/edit" data-autosave>', page)
     assert 'data-saved role="status" hidden' in page
     # Today's heads show the same pictures: the next step's band a target (D171), since D302 the
-    # icon the student chose in Appearance, the target until they do; On your mind the notebook.
+    # icon the student chose in Appearance, the target until they do; the to-do its own (D331).
     panel = (Path(__file__).resolve().parent.parent / "src/cps/web/templates/_panel.html").read_text(
         encoding="utf-8"
     )
     kicker = '<p class="nx-kicker"><span class="art art-sm nx-icon" aria-hidden="true">'
     assert kicker + "{{ lucide(next_look.icon) }}" in panel
     assert service.next_look(sub)["icon"] == pictures["next"] == "target"
-    assert 'art("summary", "xs") }}<h2 id="mind-title">' in panel
+    assert 'art("tasks", "xs") }}<h2 id="todo-title">' in panel
     for widget, picture in pictures.items():
         assert widget == "next" or f'"{picture}"' in panel, picture
     ui = (Path(__file__).resolve().parent.parent / "src/cps/web/static/ui.js").read_text(encoding="utf-8")

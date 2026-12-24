@@ -11645,3 +11645,40 @@ look drawn, would be lost. One picture made smaller everywhere (above). A drawin
 of work on a phone for a picture that never changes.
 
 **Disclosed.** Looked at in Chromium, light and dark, phone and laptop, and its ink frame by frame; not on an iPhone.
+
+## D331. Focus in the middle of the bar, the to-do on Today (2026-12-24)
+
+The owner: "to-do and focus also more frictionless and easily reachable because they are the node of a students work that
+comes even before the community and all the fancy things". From any page but Today both were behind You. Shown a proposal to
+try, with Focus in the middle of the bar and Community moved to the top to make room, they liked it "tantissimo" and feared
+"che la community così non si veda", that Community would not be seen there.
+
+**Chosen.**
+- *The bar*: Today, Calendar, Focus, Community, You. Focus is a disc in the middle, on every page. On its own page the same
+  place starts the session, under the thumb however far the page has been read; while a session runs it is a ring with the
+  minutes left. The page says when the session began and ends, never how long is left, so that it stays the same page
+  while it runs (D325).
+- *The courses are an icon in the top bar*, one tap from every page as they were, and asked for ahead like the bar's places.
+- *Community counts what is new for you*, in red on its place in the bar: the reactions, the comments, who asks to follow and
+  who accepted, of the last seven days and since Community was last opened. It opens with them, five at most, each leading
+  to its post or to its person. What someone blocked did is not counted.
+- *The to-do is always on Today*, under the next step: the student's own lines and the plan's tasks in one list, first what
+  is late or for today, then the rest of the seven days from today, then the lines without a day, then what is further off;
+  five of them, and "All" with how many. A tick is one tap, with Undo; a line is written there and the next one after it, the keyboard open.
+  It stands in for two widgets that showed half of it each and could be switched off, Tasks and On your mind (D145, D171).
+  "Close the day" waits folded under it in the evening.
+- *The next step asks for one thing, to start.* "Busy now?" (D275) is in the card's menu, how it went under "Already done?"
+  while its time runs; once it is over "How did it go?" asks for it, as before.
+- *The flashcards and the games come after the to-do*, beside it on a laptop. They had been first on Today since D254, by the
+  owner's word of 16 December; this one is later.
+- On a laptop To-do, with how many lines are for today, and Focus are rows of the sidebar under Today.
+
+**Rejected.** Community in the top bar and the courses in the bar, as first proposed: the owner's fear, above. Courses only
+from Today and from You: they are opened every day to study from. Six places: "Communauté" and "Aujourd'hui" would not fit on a phone of 320 points.
+A disc that starts the plan's session at once: what, for how long and where would be guessed, and a tap by mistake would
+start a clock; Today's button does it for the session it names. The posts of the people one follows in Community's number:
+it would be red every day, and mean nothing.
+
+**Disclosed.** Five lines, five to-dos and seven days are choices. Looked at in Chromium from 320 to 1280 px, by day and by
+night, in the four languages, and in WebKitGTK, the engine of Safari; not on an iPhone. Whether more sessions start from the
+middle of the bar is for the pilot to say.

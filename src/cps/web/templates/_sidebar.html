@@ -5,7 +5,7 @@
    address mark where the student is.
    D251 (the owner, 2026-12-11: "only the five main things, but they could be toggles for
    what is nested inside"): the five places of the phone's bar, each a fold. Its name goes to
-   its page; its arrow opens what lives in it: Today's Focus; the calendar's month, each day a
+   its page; its arrow opens what lives in it: the calendar's month, each day a
    link to the calendar on that day (a dot where the plan studies, red where an exam or a test
    is), and on the calendar its courses' switches (app.js); the courses in their colours with
    the days to their exams, the flashcards and the tutor; the community's feeds, notes and
@@ -13,13 +13,16 @@
    on this device (ui.js). Without scripts, every fold works as it is. #}
 {% set here = request.url.path %}
 {% set full = here ~ ("?" ~ request.url.query if request.url.query else "") %}
-{# D242: the five places of the phone's bar, in its order; Focus in Today, the flashcards and
-   the tutor in Courses (the cards due counted on it), the to-do, progress, tips, the map and
-   settings in You. #}
-{% set place = {"focus": "today", "cards": "courses", "coach": "courses", "tasks": "you", "tips": "you", "progress": "you", "settings": "you", "connect": "you"}.get(tab, tab) %}
+{# D242: the places of the phone's bar, in its order; the flashcards and the tutor in Courses (the
+   cards due counted on it), progress, tips, the map and settings in You. D331: the to-do, with how
+   much of it is for today, and Focus each a row of its own under Today, a click from every page. #}
+{% set place = {"cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you"}.get(tab, tab) %}
 {# `also`: the other addresses the row stands for (D280: Progress's tabs). #}
 {% macro sub(path, label, count=0, also=()) -%}
 <a href="/p/{{ token }}{{ path }}"{% if full == "/p/" ~ token ~ path or here[3 + token | length:] in also %} aria-current="page"{% endif %}><span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
+{%- endmacro %}
+{% macro row(key, path, label, icon, count=0) -%}
+<a class="side-row" href="/p/{{ token }}{{ path }}"{% if place == key %} aria-current="page"{% endif %}>{{ lucide(icon) }}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 {% macro group(key, path, label, icon, count=0) -%}
 <details class="side-group" data-side="{{ key }}"{% if place == key %} open{% endif %}>
@@ -29,9 +32,9 @@
 {%- endmacro %}
 <aside class="sidebar" aria-label="{{ _('Your plan') }}">
   <nav class="side-nav side-tree" aria-label="{{ _('Sections') }}">
-    {% call group("today", "", _("Today"), "sun") %}
-      {{ sub("/focus", _("Focus and diary")) }}
-    {% endcall %}
+    {{ row("today", "", _("Today"), "sun") }}
+    {{ row("tasks", "/todo", _("To-do"), "list-checks", sidebar.todo) }}
+    {{ row("focus", "/focus", _("Focus"), "timer") }}
     {% call group("calendar", "/week", _("Calendar"), "calendar") %}
     <section class="side-month" aria-labelledby="side-month-title">
       <h2 class="side-title" id="side-month-title"><a href="/p/{{ token }}/week">{{ sidebar.month }}</a></h2>
@@ -60,7 +63,7 @@
     {{ sub("/cards", _("Flashcards"), sidebar.cards_due, also=("/play", "/play/quiz", "/play/match", "/play/truth")) }}
     {{ sub("/coach", _("Ask the tutor")) }}
     {% endcall %}
-    {% call group("community", "/community", _("Community"), "users") %}
+    {% call group("community", "/community", _("Community"), "users", community_new) %}
       {{ sub("/community?tab=explore", _("Explore")) }}
       {{ sub("/notes", _("Notes")) }}
       {{ sub("/groups", _("Groups")) }}
@@ -68,7 +71,6 @@
     {% call group("you", "/you", _("You"), "circle-user") %}
       {% if dashboard == "yes" %}{{ sub("/dashboard", _("Dashboard"), also=("/dashboard/usage", "/dashboard/ai")) }}{% endif %}
       {{ sub("/progress", _("Progress"), also=("/sky", "/rewards", "/show")) }}
-      {{ sub("/todo", _("To-do")) }}
       {{ sub("/methods", _("Study methods")) }}
       {{ sub("/tips", _("Study tips")) }}
       {{ sub("/settings", _("Settings")) }}
