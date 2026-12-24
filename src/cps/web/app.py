@@ -747,6 +747,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             context.setdefault("palette", service.palette_of(subscription))
             # D198: until when a focus session runs, for the extension that blocks distractions.
             context.setdefault("focus_until", service.focus_until(subscription, config.clock()))
+            # The ring around the bar's Focus while one runs (D331).
+            context.setdefault("focus_now", service.focus_now(subscription, config.clock()))
         if token and "sky" not in context:
             # The sky of the hour and the garden of the streak behind the page (D73).
             # Decoration: if working it out fails, the page shows without it.
@@ -775,6 +777,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 subscription = subscription or service.load_subscription(store, token)
                 if subscription is not None:
                     context["sidebar"] = service.sidebar_view(store, subscription, config.clock())
+                    # What Community has to say, on its tab (D331).
+                    context.setdefault(
+                        "community_new", service.community_count(store, subscription, config.clock())
+                    )
             except Exception:
                 LOG.exception("could not work out the sidebar")
         if (
@@ -823,9 +829,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
         response = templates.TemplateResponse(request, name, context, status_code=status)
         with_formulas(response)
-        once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live"))
+        once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live", "news_here"))
         if token and name in KEPT_PAGES and status == 200 and not request.url.query and not once:
             return kept(request, response)
+        if context.get("news_here") and not unseen(request):
+            response.headers["X-Changed"] = "1"  # the tab's number is gone from every screen (sw.js)
         return response
 
     def with_formulas(response: HTMLResponse) -> None:
@@ -1802,9 +1810,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             "workspace": service.workspace_view(subscription, now) if "work" in shown else None,
             # Anything besides the plan's next session, timed in one tap (D144).
             "quick_focus": service.focus_quick(store, subscription) if "focus" in shown else None,
-            # What is on the student's mind, and tomorrow's first three in the evening (D145).
-            "mind": service.mind_view(subscription, now) if "mind" in shown else None,
         }
+        # The to-do, always there (D331), and tomorrow's first three in the evening (D145).
+        view = context["view"]
+        tasks = view["tasks"] if view["planned"] else None
+        context["todo"] = service.todo_today(subscription, now, tasks=tasks)
         # One message at a time on Today (D97); a question that makes the plan fit, one
         # a day from the day after it was made (D98).
         tip = context["tip"]
@@ -3196,12 +3206,19 @@ def create_app(config: Config | None = None) -> FastAPI:
             now=now,
         )
         league = service.league_view(store, subscription, now)
+        # D331: what others did since the last look, said once: seen as the page is opened, not as a phone
+        # asks for it ahead.
+        news = service.community_news(store, subscription, now)
+        if news["lines"] and not unseen(request):
+            noted(subscription, lambda current: service.see_community(current, now))
         return page(
             request,
             "community.html",
             token=token,
             view=view,
             league=league,
+            news_here=news if news["lines"] else None,
+            community_new=0,
             saved=_notice(saved),
             tab="community",
         )
@@ -8005,7 +8022,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         where: str = "",
         fields: int = 8,
     ) -> Response:
-        """A small change from a form (D145): the list on Today, a task's steps. Back to
+        """A small change from a form (D145): the day closed, a task's steps. Back to
         the page it was sent from, among the plan's own (`back_to`)."""
         if load(token) is None:
             return missing(request)
@@ -8034,18 +8051,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         except ValueError:
             raise service.InvalidInput(service.translate("this step is no longer there")) from None
 
-    # The clear-your-mind list on Today (D145).
-    @app.post("/p/{token}/mind", response_class=HTMLResponse)
-    async def mind_add(request: Request, token: str) -> Response:
-        return await small_change(
-            request,
-            token,
-            lambda current, form: service.add_to_mind(
-                current, str(form.get("text") or ""), form.get("when"), now=config.clock()
-            ),
-            "mind",
-        )
-
+    # Tomorrow's first three, asked in the evening (D145).
     @app.post("/p/{token}/mind/close", response_class=HTMLResponse)
     async def mind_close(request: Request, token: str) -> Response:
         def change(current: service.Subscription, form: Any) -> service.Subscription:
@@ -8053,23 +8059,6 @@ def create_app(config: Config | None = None) -> FastAPI:
             return service.close_day(current, firsts, now=config.clock())
 
         return await small_change(request, token, change, "closed")
-
-    @app.post("/p/{token}/mind/{item}/off", response_class=HTMLResponse)
-    async def mind_off(request: Request, token: str, item: str) -> Response:
-        return await small_change(
-            request, token, lambda current, form: service.cross_off(current, item), "crossed"
-        )
-
-    @app.post("/p/{token}/mind/{item}/when", response_class=HTMLResponse)
-    async def mind_when(request: Request, token: str, item: str) -> Response:
-        def change(current: service.Subscription, form: Any) -> service.Subscription:
-            when = str(form.get("when") or "")
-            day = str(form.get("day") or "") if when == "day" else when
-            if when == "day" and not day:
-                raise service.InvalidInput(service.translate("choose the day"))
-            return service.plan_mind_item(current, item, day, now=config.clock())
-
-        return await small_change(request, token, change, "mind_when")
 
     @app.post("/p/{token}/tasks/change", response_class=HTMLResponse)
     async def task_repeat(request: Request, token: str) -> Response:

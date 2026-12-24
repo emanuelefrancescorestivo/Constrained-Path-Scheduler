@@ -124,6 +124,7 @@ async function readyCopy(address) {
 
 // Keeps an answer as a screen's copy if the server says it may be, else drops the one there is.
 async function makeReady(address, response, asked) {
+  if (response.headers.get("X-Changed")) await written(); // opening it changed what the others say (D331)
   const theirs = response.headers.get("X-Release");
   if (theirs && theirs !== release) {
     // The app was updated (AUDIT 258): every copy shows it as it was. They go together, so that the next tab

@@ -94,19 +94,18 @@ addEventListener("pageshow", (event) => event.persisted && backTo());
 
 // -- the tabs --------------------------------------------------------------------------
 
-const tabs = [...document.querySelectorAll(".tabbar a")];
+const tabs = [...document.querySelectorAll(".tabbar a, .topbar-courses")]; // and the courses, in the top bar (D331)
 
-document.querySelector(".tabbar")?.addEventListener("pointerdown", (event) => {
-  const tab = event.target.closest("a");
-  if (tab && event.isPrimary && event.button === 0) worker?.controller?.postMessage({ tap: tab.href });
-}, { passive: true });
-
-document.querySelector(".tabbar")?.addEventListener("click", (event) => {
-  const tab = event.target.closest("a");
-  if (!tab || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
-  for (const other of tabs) other.removeAttribute("aria-current");
-  tab.setAttribute("aria-current", "page");
-});
+for (const tab of tabs) {
+  tab.addEventListener("pointerdown", (event) => {
+    if (event.isPrimary && event.button === 0) worker?.controller?.postMessage({ tap: tab.href });
+  }, { passive: true });
+  tab.addEventListener("click", (event) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    for (const other of tabs) other.removeAttribute("aria-current");
+    tab.setAttribute("aria-current", "page");
+  });
+}
 // Back on a page the browser kept as it was left: its own tab again.
 const own = tabs.findIndex((tab) => tab.hasAttribute("aria-current"));
 addEventListener("pageshow", (event) => {
@@ -118,10 +117,7 @@ addEventListener("pageshow", (event) => {
 function askForThem() {
   if (document.hidden || navigator.connection?.saveData || !tabs.length) return;
   const all = tabs.map((tab) => tab.href);
-  const next = document.querySelector('.panel a[href$="/focus"]'); // where Today leads most
-  worker?.controller?.postMessage({
-    ahead: [...all.filter((href) => href !== address), ...(next ? [next.href] : []), ...all.filter((href) => href === address)],
-  });
+  worker?.controller?.postMessage({ ahead: [...all.filter((href) => href !== address), ...all.filter((href) => href === address)] });
 }
 const rested = () => setTimeout(askForThem, AT_REST);
 if (document.readyState === "complete") rested();

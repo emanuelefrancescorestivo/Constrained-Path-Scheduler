@@ -67,6 +67,14 @@ FACES = {
     | {"top": "c1", "bg": "b3", "flag": "fr"},
 }
 TEAMMATES = ("maya", "tom", "ines")
+# What the new student has written on their own list, beside the plan's task (D331): in their words, so in
+# their language, unlike the courses, which a timetable names.
+ERRANDS = {
+    "en": ("E-mail the tutor about exercise 4 today", "Print the past paper tomorrow"),
+    "fr": ("Écrire au tuteur, exercice 4 aujourd'hui", "Imprimer l'annale demain"),
+    "it": ("Scrivere al tutor per l'esercizio 4 oggi", "Stampare la prova d'esame domani"),
+    "es": ("Escribir al tutor por el ejercicio 4 hoy", "Imprimir el examen de práctica mañana"),
+}
 ADJECTIVES = ("calm", "brave", "quick", "bright", "keen", "bold", "wise", "sunny", "clever", "merry")
 ANIMALS = ("otter", "fox", "owl", "lynx", "panda", "heron", "koala", "tiger", "whale", "robin")
 
@@ -1145,7 +1153,9 @@ def add_student(
         # The model is planned in English; a visitor reading French or Italian gets
         # their student planned again in it (D34), what to do in each session included.
         you = service.set_language(you, lang, now=now)
-        service.save_subscription(where, you)
+    for line in ERRANDS[service.language_of(you)]:
+        you = service.add_todo(you, line, now=now)
+    service.save_subscription(where, you)
     wanted = handle or f"{rng.choice(ADJECTIVES)}_{rng.choice(ANIMALS)}{rng.randint(10, 99)}"
     handle = _join(where, you.token, _free_handle(where, wanted), "Université Lyon 1", study.programme)
     you = _diary(where, you, first, now, rng, study.courses)

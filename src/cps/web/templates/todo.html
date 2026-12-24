@@ -56,7 +56,7 @@
 
 <div class="with-context todo-layout">
 <div class="list-col">
-<form method="post" action="/p/{{ token }}/todo" class="todo-cmd" data-async data-quiet data-region="{{ regions }}" id="todo-new">
+<form method="post" action="/p/{{ token }}/todo" class="todo-cmd" data-async data-quiet data-lines data-region="{{ regions }}" id="todo-new">
   <span class="todo-cmd-plus" aria-hidden="true">+</span>
   <label class="visually-hidden" for="todo-line">{{ _("A new line") }}</label>
   <input type="hidden" name="back" value="{{ back }}">

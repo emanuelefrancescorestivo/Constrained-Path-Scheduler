@@ -216,7 +216,7 @@ const toToday = taps;
 // Then the first session (D107): Today's short one or its next session, timed and
 // finished at once, its summary's two questions and Save, then "Not now" to reminders.
 let toSession = null;
-const go = page.locator("form.first-day button[type=submit]:not([formaction]), main .next-step button:has-text('Start focus')").first();
+const go = page.locator(".first-day .nx-go, main .next-step button:has-text('Start focus')").first();
 if (await go.count()) {
   taps += 1;
   await Promise.all([page.waitForURL(/\/focus$/, { timeout: 120_000 }), go.click()]);

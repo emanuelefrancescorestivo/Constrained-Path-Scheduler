@@ -2373,3 +2373,25 @@ CI: a group's invitation must not say who made it, and the test looked for the h
 files' addresses hold ten figures and letters of the release's own ("d7ada95f03" on Windows, whose files end their lines
 otherwise and so have another name). About one release in five hundred holds those three letters. Status: fixed: the handle
 is looked for as a word.
+
+**260. English sentences on the Spanish pages.** Severity: medium. Found on 2026-12-24 comparing the languages' tables while
+adding D331's words. 87 sentences had a French and an Italian entry and no Spanish one, so a Spanish student read them in
+English: the years of study, how an exam went, Edit Today's lines, who sees a session, the evidence behind a method. They
+are kept in tables of the code and translated where they are shown, and `tests/test_i18n.py` knows only of the tables it
+lists. Status: fixed: the 87 added; the three languages must have the same sentences; and `tests/test_pages_speak.py` opens a
+made-up Spanish student's pages, link by link, and names whatever sentence is asked for and lacking. 196 entries that
+nothing asks for any more, which hid the difference, are gone from the French and the Italian.
+
+**261. Two to-do lines written fast became one, and one written with no connection was lost.** Severity: medium. Found on
+2026-12-24 trying the to-do on Today (D331); on its own page since AUDIT 168. The field was emptied a moment after the line
+was sent, and only if nothing had been typed since: when the next line's first letter came before, as on a slow phone, the
+field kept the first line and the second was written after it ("Stats exercises tomorrowRead chapter 4"). With no connection
+the field was emptied and the words were not given back. Status: fixed: it is emptied in the instant its words are read, and
+has them back whenever the line is not kept. Played in Chromium slowed six times, five lines one after another on both
+pages, then with the network gone.
+
+**262. An empty band under a closed fold in Safari.** Severity: low. Found on 2026-12-24 looking at Focus in WebKitGTK, the
+engine of Safari, where the button that stood under it had gone to the bar (D331): 56 points of nothing under "Aim, pauses
+and method". A fold whose inside is a grid keeps there, closed, the gaps between its rows; a course's Moodle panel had 8.
+Status: fixed: the inside is a grid only once open, and a test asks it of every fold. On 36 pages looked at in WebKitGTK no
+other closed fold is taller than its words.

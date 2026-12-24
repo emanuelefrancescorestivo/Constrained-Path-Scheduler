@@ -27,7 +27,7 @@ form?.addEventListener("submit", async (event) => {
   const sound = chosen("sound")?.value ?? "off";
   if (sound !== "off") hear(mix(chosen("scene").dataset.sound, sound));
   else if (chosen("bell")?.value === "always") arm(); // D323: it rings in silence too
-  const button = form.querySelector(".focus-go");
+  const button = event.submitter ?? form.querySelector(".focus-go"); // on a phone, the bar's own (D331)
   const busy = setTimeout(() => button.classList.add("busy"), 150);
   try {
     const answer = await fetch(form.action, { method: "POST", body: new URLSearchParams(new FormData(form)) });

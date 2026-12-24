@@ -485,7 +485,7 @@ def test_the_privacy_page_names_what_the_app_keeps_since_the_study_map(web):
     page = unescape(web.get("/privacy").text)
     for words in (
         "If you make an avatar",
-        "What you write in On your mind",
+        "What you write in your to-do",
         "what you meant to finish and whether you did",
         "When you vouch for a classmate's session",
         "A cheer you send to a classmate studying now",
@@ -881,7 +881,7 @@ def test_the_panel_is_the_plan_pages_panel(web, planned):
     panel = web.get(f"/p/{planned}/panel").text
     assert panel.strip() and panel.strip().split("\n")[0] in page
     assert "Tuesday 29 September" in panel and 'class="strip"' in panel and "this week" in panel
-    assert "Stats report" in panel and ">Tasks<" in panel
+    assert "Stats report" in panel and ">To-do<" in panel
 
 
 # --------------------------------------------------------------------------- #
@@ -1690,6 +1690,9 @@ def test_pages_carry_what_moves_and_the_stylesheet_keeps_it_still_on_request(web
     for rule in opened.split("@media (prefers-reduced-motion: no-preference) {", 1)[0].split("}"):
         assert "transition" not in rule
     assert ':root:not([data-motion="reduce"]) details' in opened
+    # AUDIT 262: Safari keeps the gaps between the rows of a closed fold's inside, so it is a grid once open.
+    for fold in re.findall(r"([^{}]+)::details-content \{ display: (?:grid|flex)", css):
+        assert fold.strip().endswith("[open]"), fold.strip()
     # Entrance animations are for a page's arrival: motion.js settles them.
     assert "html:not(.settled) .ring-arc" in css
     js = (Path(__file__).resolve().parent.parent / "src/cps/web/static/motion.js").read_text(encoding="utf-8")

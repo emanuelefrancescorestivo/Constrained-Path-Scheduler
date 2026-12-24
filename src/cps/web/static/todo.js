@@ -1,5 +1,5 @@
-// D195: the to-do page as a document. The new line empties and keeps the focus once it is
-// added (the list itself is put in place by ui.js); Tab makes it a step of the line above;
+// D195: the to-do page as a document. The new line empties and keeps the focus as it is
+// sent (`data-lines`, ui.js, which puts the list in place); Tab makes it a step of the line above;
 // Enter in a line saves it (data-autosave, on change) and goes to the new line. Without this
 // script every form is sent as it is, and the page comes back.
 //
@@ -33,31 +33,6 @@ function send(action, fields) {
 }
 
 if (line && form) {
-  let sent = false;
-  let pending = "";
-  form.addEventListener(
-    "submit",
-    () => {
-      sent = true;
-      // AUDIT 168: the field is free at once for the next line; ui.js has read the form by
-      // then (this runs after the submit's handlers). A refusal puts the words back.
-      pending = line.value;
-      setTimeout(() => {
-        if (line.value === pending) line.value = "";
-        line.focus();
-      }, 0);
-    },
-    true,
-  );
-  form.addEventListener("cps:failed", () => {
-    if (!line.value) line.value = pending;
-  });
-  document.addEventListener("cps:changed", () => {
-    if (!sent) return;
-    sent = false;
-    line.focus();
-  });
-
   // The "/" menu: one button per kind, from the keys the page lists.
   const menu = document.createElement("div");
   menu.className = "todo-slash";

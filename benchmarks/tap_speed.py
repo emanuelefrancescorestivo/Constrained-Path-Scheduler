@@ -35,7 +35,7 @@ import time
 BASE = os.environ.get("BASE", "http://127.0.0.1:8000")
 RTT = float(os.environ.get("RTT", "60")) / 1000
 RATE = float(os.environ.get("MBPS", "72")) * 1_000_000 / 8  # bytes a second
-PLACES = ("/week", "/courses", "/community", "/you", "")
+PLACES = ("/week", "/focus", "/courses", "/community", "/you", "")
 OPENINGS = 5
 SAFARI = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) "
@@ -150,7 +150,7 @@ def phone(store: str, base: str, token: str, taps: int) -> list[dict]:
             return
         place = asked.pop(0)
         state.update(touched=time.time() * 1000, at=place or "/", waiting=True)
-        link = f'.tabbar a[href="/p/{token}{place}"]'
+        link = f':is(.tabbar a, .topbar-courses)[href="/p/{token}{place}"]'
         run(
             f"setTimeout(() => document.querySelector({json.dumps(link)}).click(), 0); ''", lambda _said: None
         )

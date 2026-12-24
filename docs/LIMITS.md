@@ -563,9 +563,13 @@ the same commit.
 - The to-do page (D195) reads each line by rules (D12): "6 h" is work, "6h" alone a time, as "18h" is in
   French; editing a line does not rename its task; 200 lines are a choice. Its table is the owner's pick of
   three mock-ups. Checked in Chromium only, at 1280 px and phone size, light and dark.
-- On your mind and steps (D145) rest on two laboratory studies (Masicampo and Baumeister, 2011;
+- The bar with Focus and the to-do on Today (D331): five lines of news, five to-dos and seven days are choices;
+  Community's number leaves out what the people one follows posted, and counts from when Community was last
+  opened on any device. Without its script the ring says a session runs, not how long is left. Checked in Chromium
+  and WebKitGTK, not on an iPhone.
+- The to-do on Today and steps (D145, D331) rest on two laboratory studies (Masicampo and Baumeister, 2011;
   Scullin et al., 2018), read in their abstracts; whether a list in an app does the same is not
-  known. Three hours before bed, three things and forty items are choices. Checked in Chromium
+  known. Three hours before bed and three things are choices. Checked in Chromium
   only, at phone size and 1280px, light and dark.
 - Focus and attention from Today (D144): the card's three lengths, its four courses and the
   shortest length chosen are choices; the part of the day is named from four timed sessions in
@@ -627,8 +631,8 @@ the same commit.
 - Lighter pages (D167): a course's page is 4.6 screens at phone size instead of 5.9; Progress's diary is
   tidier, not shorter. The exam's fields are saved as they change, as on Edit Today. Checked in Chromium
   only, at phone size.
-- Edit Today (D155): five widgets to start (six since D177, Community second; four since D280: the next step, the feed,
-  the day, the tasks), the owner's choice from a mock-up that did not list This
+- Edit Today (D155): five widgets to start (six since D177, Community second; four since D280; three since D331: the next
+  step, the feed, the day, with the to-do always there), the owner's choice from a mock-up that did not list This
   week or Flashcards; both start off, so the streak's strip is on Progress until turned on. Checked in
   Chromium only, at phone size and 1280px.
 - Today as home (D140): its widgets and their order are choices, longer than D97 left Today; the

@@ -2,6 +2,7 @@
 {% from "_why.html" import why with context %}
 {% from "_mascot.html" import mascot %}
 {% from "_art.html" import art %}
+{% set starts_here = true %}{# the bar's Focus sends this page's form (D331) #}
 {% block title %}{{ _("Focus") }} · {{ APP }}{% endblock %}
 {# D320: the scripts of a running session come with the page that starts one, so that the tap on "Let's
    go" starts the place's sound (a phone plays one only from a tap) and the page turns into the place. #}
@@ -32,7 +33,7 @@
   {# The day's goal is the plan's, never a number of ours (D320). #}
   {% if day %}<p class="start-day">{% if day.planned and day.minutes >= day.planned %}<b>{{ day.words }}</b> {{ _("today: all the plan asked") }}{% elif day.planned %}<b>{{ _("{done} of {n}", done=day.words or "0 min", n=day.planned_words) }}</b> {{ _("today") }}{% elif day.minutes %}<b>{{ day.words }}</b> {{ _("already today") }}{% else %}{{ _("first session of the day") }}{% endif %}{% if day.streak %} · <b>{{ day.streak }}</b> {{ _n("day in a row", "days in a row", day.streak) }}{% endif %}</p>{% endif %}
 </section>
-<form method="post" action="/p/{{ token }}/focus/start" class="card focus-start" data-tour="focus-start">
+<form method="post" action="/p/{{ token }}/focus/start" class="card focus-start" id="focus-form" data-tour="focus-start">
   {% if sg %}<input type="hidden" name="sid" value="{{ sg.id }}">
   <p class="kicker">{{ _("From your plan") }} · {{ sg.when }}</p>{% endif %}
   {% if place %}<input type="hidden" name="place" value="{{ place.id }}">{% endif %}

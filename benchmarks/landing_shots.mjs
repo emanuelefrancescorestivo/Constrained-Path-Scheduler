@@ -8,9 +8,9 @@
 // It starts benchmarks/landing_server.py on an empty store with the app's clock held
 // on a Tuesday morning (2026-11-24, 10:40 in Paris), so the pictures are the same
 // whenever they are taken, waits for its students, and takes each screen as a student
-// sees it: Spark's tours skipped as a student would, the card offering to install the
-// app put away, motion reduced so nothing is caught half way; each in light and in dark,
-// the page showing the one the reader's device asks for. A laptop's screen at
+// sees it: Spark's tours skipped and a badge's moment closed as a student would, the card
+// offering to install the app put away, motion reduced so nothing is caught half way; each in
+// light and in dark, the page showing the one the reader's device asks for. A laptop's screen at
 // 1280 × 800, a phone's whole screen (an iPhone 13's, 390 × 844, since D205) at 1.5
 // pixels to the point. JPEG at 78: what the page shows is a picture of the app, not
 // its text, which stays on the page itself.
@@ -77,14 +77,19 @@ try {
       });
       const page = await context.newPage();
       const url = `${BASE}/p/${byYear[year]}${path}`;
-      await page.goto(url, { waitUntil: "networkidle" });
-      const skip = page.locator("[data-tour-skip]");
-      if (await skip.count()) {
-        await skip.first().click();
-        await page.waitForTimeout(500);
+      // What a first opening shows once is put away as a student would: Spark's tour, then a badge's moment.
+      for (let shown = true, i = 0; shown && i < 4; i++) {
         await page.goto(url, { waitUntil: "networkidle" });
+        await page.waitForTimeout(600);
+        shown = false;
+        for (const [away, wait] of [["[data-tour-skip]", 500], ["[data-cheer-open]", 2600], ["[data-cheer-close]", 500]]) {
+          const button = page.locator(away).first();
+          if (!(await button.isVisible().catch(() => false))) continue;
+          await button.click();
+          await page.waitForTimeout(wait);
+          shown = true;
+        }
       }
-      await page.waitForTimeout(600);
       const file = `${name}${scheme === "dark" ? "-dark" : ""}.jpg`;
       await page.screenshot({ path: join(OUT, lang, file), type: "jpeg", quality: 78 });
       console.log(lang, file);

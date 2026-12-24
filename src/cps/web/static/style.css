@@ -1066,6 +1066,16 @@ td.d { display: table-cell; padding: 0; }
 .photos.n1 img { max-height: 520px; object-fit: contain; }
 .vis-me { background: var(--fill-3); }
 .vis-everyone { background: var(--accent-soft); color: var(--accent-ink); }
+/* D331: what others did since the last look, a line each, a tap to it. */
+.new-here { margin-bottom: 16px; padding-bottom: 6px; }
+.new-here h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.new-here ul { list-style: none; margin: 0; padding: 0; }
+.new-here li + li { border-top: 0.5px solid var(--line); }
+.new-here a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; color: var(--text); text-decoration: none; }
+.new-here .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.new-here b { font-weight: 600; }
+.new-here small { display: block; color: var(--muted); font-size: 0.85rem; }
+.new-here a > svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
 
 .icon-link { display: none; color: var(--accent-ink); border: 0; background: transparent; padding: 0; cursor: pointer; border-radius: 50%; }
 .icon-link svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
@@ -2193,7 +2203,7 @@ a, button, summary, label, .pill { touch-action: manipulation; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* The selected tab's icon is filled, as Apple's tab bars fill theirs. */
-.tabbar a[aria-current="page"] svg { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.tabbar a:not(.tab-focus)[aria-current="page"] svg { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
 
 /* A card that leads somewhere says so, as the nudge cards do. */
 .cards-link b::after { content: " ›"; content: " ›" / ""; color: var(--accent-ink); } /* silent to screen readers */
@@ -3410,28 +3420,57 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
     -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%);
   }
   body[data-sky] .tabbar a { margin: 5px 0; border-radius: 26px; color: var(--text); }
-  body[data-sky] .tabbar a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); }
-  /* Five sections and Spark in the top bar (D97): the pill takes the whole width. */
+  /* D331: Focus in the middle, a disc over the bar's edge; its word on the others' line. */
+  .tabbar .tab-focus, body[data-sky] .tabbar .tab-focus {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    margin: 0; padding: 0 0 7px; border: 0; border-radius: 0; background: none; color: var(--accent-ink);
+    font: inherit; font-size: 0.75rem; font-weight: 700; cursor: pointer;
+  }
+  body:not([data-sky]) .tabbar .tab-focus { padding-bottom: 5px; }
+  .tab-disc {
+    position: absolute; left: calc(50% - 30px); top: -22px; width: 60px; height: 60px; display: grid; place-items: center;
+    border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 4px solid var(--surface);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 38%, transparent); transition: transform 0.16s var(--ease-out);
+  }
+  .tab-focus:active .tab-disc { transform: scale(0.93); }
+  .tabbar .tab-disc > svg { width: 25px; height: 25px; margin-left: 3px; fill: currentColor; }
+  .is-running .tab-disc > svg { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); margin: 0; fill: none; transform: rotate(-90deg); }
+  .is-running .tab-disc circle { fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0.32; }
+  .is-running .tab-disc .tab-left { opacity: 1; }
+  .is-running .tab-disc b { font-size: 1.1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tabbar .is-running b svg { width: 22px; height: 22px; margin: 0; }
+  /* What Community has to say (D331), on the corner of its icon. */
+  .tabbar a { position: relative; }
+  .tab-new {
+    position: absolute; top: 2px; left: calc(50% + 4px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: var(--danger-fill); color: #fff; font-size: 0.75rem; font-weight: 700; font-style: normal; letter-spacing: 0; line-height: 18px; text-align: center;
+  }
+  .topbar-courses[aria-current="page"] { background: var(--accent-soft); }
+  .focus-go { display: none; } /* the bar's disc starts it, under the thumb wherever the page is */
+  body[data-sky] .tabbar a:not(.tab-focus)[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); }
+  /* Five places and Spark in the top bar (D97): the pill takes the whole width. */
   body[data-sky] .tabbar { right: max(12px, env(safe-area-inset-right)); }
   /* AUDIT 69: "Communauté" is wide for a column (about 73px on a 390px phone with five
      sections); a gap keeps the words apart. Labels are 12px since D106, the app's
      smallest text, down from 9.6px. */
   body[data-sky] .tabbar { column-gap: 2px; }
-  body[data-sky] .tabbar a { font-size: 0.75rem; letter-spacing: -0.01em; }
+  body[data-sky] .tabbar a, body[data-sky] .tabbar .tab-focus { font-size: 0.75rem; letter-spacing: -0.01em; }
 }
 @media (max-width: 400px) {
   /* French's "Communauté" needs 11px on most phones (69px a column at 390px). */
-  body[data-sky] .tabbar a:lang(fr) { font-size: 0.6875rem; letter-spacing: -0.02em; }
+  body[data-sky] .tabbar a:lang(fr), body[data-sky] .tabbar .tab-focus:lang(fr) { font-size: 0.6875rem; letter-spacing: -0.02em; }
+  body[data-sky] .tabbar .tab-focus:lang(fr) { padding-bottom: 9px; }
 }
 @media (max-width: 375px) {
   /* Narrow phones: 11px, the one text under 12px with the line above (D106), so
      every label fits. */
-  body[data-sky] .tabbar a { font-size: 0.6875rem; letter-spacing: -0.02em; }
+  body[data-sky] .tabbar a, body[data-sky] .tabbar .tab-focus { font-size: 0.6875rem; letter-spacing: -0.02em; }
+  body[data-sky] .tabbar .tab-focus, body[data-sky] .tabbar .tab-focus:lang(fr) { padding-bottom: 10px; }
   body[data-sky] .tabbar svg { width: 23px; height: 23px; }
 }
 @media (max-width: 340px) {
   /* The smallest phones (320px): 10px, or "Communauté" is cut. */
-  body[data-sky] .tabbar a, body[data-sky] .tabbar a:lang(fr) { font-size: 0.625rem; letter-spacing: -0.04em; }
+  body[data-sky] .tabbar a, body[data-sky] .tabbar .tab-focus, body[data-sky] .tabbar a:lang(fr), body[data-sky] .tabbar .tab-focus:lang(fr) { font-size: 0.625rem; letter-spacing: -0.04em; }
 }
 
 /* -- the garden: drawn in the margins, grown with the streak ------------------------ */
@@ -5388,6 +5427,15 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .hub > .section, .hub > .notice, .hub > .more { margin: 0; }
 .w-wide { grid-column: 1 / -1; }
 .w-head { display: flex; align-items: center; gap: 8px; margin: 0 4px 8px; min-height: 26px; }
+/* D331: the cards waiting and the games, under the to-do; beside it on a wide screen, in line with its card. */
+.w-cards > .play-strip { margin: 0; }
+.w-cards > .cards-due + .play-strip { margin-top: 8px; }
+@media (min-width: 720px) {
+  .w-cards { padding-top: 34px; }
+  .w-cards > .play-strip { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .w-cards > .play-strip a { padding: 6px 12px; line-height: 1.2; }
+}
+@media (min-width: 1100px) { .w-todo { grid-column: span 2; } }
 .w-head h2 {
   margin: 0; font-family: var(--font-text); font-size: 0.8rem; font-weight: 650; letter-spacing: 0.04em;
   text-transform: uppercase; color: var(--muted);
@@ -5503,27 +5551,35 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 .hours-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 2px 0; }
 .hours-steps .btn { display: grid; justify-items: start; gap: 1px; text-align: left; height: auto; min-height: 44px; padding: 7px 12px; }
 .hours-steps .btn small { font-size: 0.78rem; font-weight: 500; }
-/* On your mind (D145): a list as in Reminders, the items with a day first; today's and
-   those left from before carry their day in the accent. Close the day sits on top in the
-   evening, three short fields and one button. */
-.mind-list { list-style: none; margin: 0 0 12px; padding: 0; }
-.mind-list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; position: relative; }
-.mind-list li + li::before { content: ""; position: absolute; top: 0; left: 34px; right: 0; border-top: 0.5px solid var(--line); }
-.mind-list form { margin: 0; }
-.mind-list .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.mind-text { display: block; }
-.mind-when { display: block; color: var(--muted); font-size: 0.8rem; }
-.mind-list .is-today .mind-when { color: var(--accent-ink); font-weight: 650; }
-.mind-list .menu > summary { padding: 4px 6px; display: inline-flex; align-items: center; letter-spacing: 0; }
-.mind-list .menu > summary svg { width: 18px; height: 18px; }
-.mind-list .menu-items form { display: flex; flex-direction: column; }
-.mind-date { display: grid; gap: 4px; padding: 6px 12px; font-size: 0.85rem; color: var(--muted); }
-.mind-date input { font: inherit; }
-.mind-add { display: grid; gap: 8px; }
-.mind-add input[name="text"] { width: 100%; }
-.mind-add .btn { justify-self: start; display: inline-flex; align-items: center; gap: 6px; }
-.mind-all { display: inline-block; margin-top: 10px; font-size: 14px; }
-.close-day { display: grid; gap: 8px; margin: 0 0 14px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+/* The to-do on Today (D331): what presses, a ring to tick each off where it stands, its day at the right in the
+   accent when it is today's; the line to write the next one under it, always there. Close the day (D145) folds
+   below in the evening, three short fields and one button. */
+.todo-card { padding: 4px 14px; }
+.todo-now { list-style: none; margin: 0; padding: 0; }
+.todo-now li { display: flex; align-items: center; gap: 12px; min-height: 48px; border-bottom: 0.5px solid var(--line); }
+.todo-now form { margin: 0; }
+.todo-now .tick { position: relative; margin: 0; }
+.todo-now .tick::after { content: ""; position: absolute; inset: -12px; } /* 48 points to the finger */
+.todo-now li.ticking .tick { background: var(--cc, var(--accent)); animation: pop 0.45s var(--ease-spring); }
+.todo-now li.ticking .tick svg { opacity: 1; }
+.todo-now li.ticking a { color: var(--muted); text-decoration: line-through; }
+.todo-now a { flex: 1; min-width: 0; padding: 8px 0; color: var(--text); font-weight: 500; line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
+.todo-now a .dot { display: inline-block; margin: 0 8px 1px 0; vertical-align: middle; }
+.todo-now small { flex: none; max-width: 40%; color: var(--muted); font-size: 0.85rem; text-align: right; }
+.todo-now .is-today { color: var(--accent-ink); font-weight: 650; }
+.todo-now .is-late { color: var(--danger-text); font-weight: 650; }
+.todo-add { display: flex; align-items: center; gap: 12px; min-height: 48px; margin: 0; }
+.todo-add > span { display: grid; place-items: center; width: 24px; flex: none; color: var(--accent-ink); }
+.todo-add svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.todo-add input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), body[data-sky] .todo-add input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) { flex: 1; min-width: 0; min-height: 44px; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-overflow: ellipsis; }
+.todo-add input:focus-visible { outline: none; box-shadow: none; }
+.todo-add input::placeholder { color: var(--muted); opacity: 1; }
+.todo-add:focus-within { box-shadow: 0 1px 0 var(--accent); }
+.todo-add .btn { visibility: hidden; flex: none; }
+.todo-add:focus-within .btn, .todo-add:has(#today-line:not(:placeholder-shown)) .btn { visibility: visible; }
+.todo-close { border-top: 0.5px solid var(--line); }
+.todo-close > summary { min-height: 44px; display: flex; align-items: center; color: var(--accent-ink); font-weight: 650; cursor: pointer; }
+.close-day { display: grid; gap: 8px; margin: 0 0 12px; }
 .close-day p { margin: 0; }
 .close-day input { width: 100%; }
 /* A task's steps (D145): folded under the task, a smaller ring for each. */
@@ -5716,15 +5772,20 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 /* D155: Edit Today. The button sits with the greeting; the list is a phone's settings, each
    widget a row with its switch. */
 .hello { position: relative; }
-.hello-edit { margin-top: 6px; margin-left: -12px; }  /* its words in line with the greeting, not its padding */
 .widget-list > li { padding: 0; }
 .widget-list .widget-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; cursor: pointer; }
 .widget-list .widget-row .grow { flex: 1 1 auto; min-width: 0; }
 .widget-list .widget-row input { flex: none; margin: 0; }
 .widget-list .widget-row b { display: block; }
 .widget-list .widget-row small { display: block; color: var(--muted); }
-@media (min-width: 700px) {
-  .hello-edit { position: absolute; top: 6px; right: 4px; margin: 0; }
+.hello-edit { position: absolute; top: 6px; right: 4px; margin: 0; }
+@media (max-width: 699px) {
+  /* D331: the pencil alone, after the date, so that the next step starts higher; the corner is the streak's sprout's. */
+  .hello { display: flex; flex-wrap: wrap; align-items: center; }
+  .hello h1 { flex: 1 0 100%; }
+  .hello-edit { position: static; width: 44px; height: 44px; margin: -10px 0 -12px; padding: 0; display: grid; place-items: center; }
+  .hello-edit svg { width: 18px; height: 18px; margin: 0; }
+  .hello-edit span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
 /* -- D156: themes and accents (the values of DECISIONS.md D156's tables; tests/test_palette.py
@@ -6258,7 +6319,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .moodle-change[open] { display: grid; gap: 8px; }
 /* AUDIT 249: what a <details> opens is a box of its own in today's browsers, which the space set on the element
    does not reach: it is set on the box too, in a rule apart for those that do not know it. */
-.moodle-change::details-content { display: grid; gap: 8px; }
+.moodle-change[open]::details-content { display: grid; gap: 8px; }
 .moodle-link { margin: 0; }
 .focus-moodle { margin: 8px 0 0; font-size: 0.92rem; }
 .focus-moodle small { color: var(--muted); font-size: 0.78rem; }
@@ -6287,13 +6348,15 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .nx-title .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--cc, var(--accent)); flex: none; }
 .nx-sub { margin: 0; font-size: 1.05rem; }
 .nx-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; margin: 10px 0 2px; }
+.nx-acts form { margin: 0; }
 .nx-go { min-height: 48px; padding: 0 26px; font-size: 1.05rem; display: inline-flex; align-items: center; gap: 8px; }
 .nx-go svg { width: 18px; height: 18px; }
 .nx-else { color: var(--muted); font-weight: 600; text-decoration: none; }
 .nx-else:hover, .nx-else:focus-visible { color: var(--accent-ink); }
 .nx .outcomes { margin: 4px 0 0; }
-.nx-how { margin-top: 4px; }
-.nx-how > summary { color: var(--muted); font-weight: 600; font-size: 0.92rem; cursor: pointer; }
+.nx-how { margin: 0; }
+.nx-main > .nx-how + .nx-how { margin-top: -8px; } /* two folds, one list */
+.nx-how > summary { margin: 0; padding: 8px 0; color: var(--muted); font-weight: 600; font-size: 0.92rem; cursor: pointer; }
 .nx-how[open] > summary { margin-bottom: 6px; }
 .nx-how p { max-width: 70ch; margin: 0 0 8px; }
 /* D245: the session sheet's folds, how and why, and moving it: as Today's fold */
@@ -6445,7 +6508,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .mat-move > summary { cursor: pointer; color: var(--accent-ink); font-size: 0.875rem; min-height: 32px; display: flex; align-items: center; list-style: none; }
 .mat-move > summary::-webkit-details-marker { display: none; }
 .mat-move[open] { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.mat-move::details-content { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.mat-move[open]::details-content { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .mat-move[open] > summary { flex-basis: 100%; }
 .mat-move form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .mat-move select { max-width: 100%; }
@@ -8000,7 +8063,7 @@ html:not(.can-point) [data-point-start] { display: none; }
    toggles for what is nested inside". A place's name goes to its page; the arrow beside it opens
    or closes what is in it, indented under it, as Notion's sidebar does. */
 .side-tree { gap: 2px; }
-.side-group > summary { display: flex; align-items: center; gap: 2px; list-style: none; cursor: default; border-radius: 8px; }
+.side-group > summary { display: flex; align-items: center; gap: 2px; margin: 0; list-style: none; cursor: default; border-radius: 8px; }
 .side-group > summary::-webkit-details-marker { display: none; }
 .side-group > summary::before { content: none; } /* the arrow is the button at the right */
 .side-group > summary > a { flex: 1; min-width: 0; }
@@ -8363,14 +8426,24 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .moodle-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
 .moodle-source { margin: 8px 0 0; }
 
-/* D275: busy now, one tap under the next session. */
-.busy-now { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 14px 0 0; padding-top: 12px; border-top: 0.5px solid var(--line); }
-.busy-now-label { color: var(--muted); font-size: 0.9rem; font-weight: 600; margin-right: 2px; }
-.busy-until { display: inline-flex; align-items: center; gap: 8px; }
-.busy-until[open] { display: flex; }
-.busy-until > summary { list-style: none; }
-.busy-until > summary::-webkit-details-marker { display: none; }
-.busy-until input { width: auto; min-height: 36px; }
+/* D275, D331: busy now, in the menu of the next session's card. */
+.nx-menu { margin-left: -8px; }
+.nx-menu > summary { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer; }
+.nx-menu .menu-items { top: 46px; right: auto; left: 50%; margin-left: -150px; width: 250px; } /* its corner under the dots, on the card */
+@media (max-width: 699px) {
+  /* The dots beside the button, what else there is to do under them; the menu under their line, never past the card's side. */
+  .nx-acts { position: relative; }
+  .nx-menu { order: 1; position: static; }
+  .nx-menu .menu-items { top: 54px; left: auto; right: 0; margin: 0; }
+  .nx-else, .nx-later { order: 2; flex-basis: 100%; }
+  .nx-later .btn { padding-inline: 0; }
+}
+.nx-menu form { margin: 0; }
+.menu-title { margin: 4px 12px 2px; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
+.busy-until { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; font-size: 0.93rem; }
+.busy-until label { margin: 0; color: inherit; font-size: inherit; font-weight: 400; }
+.busy-until input { flex: 1; min-width: 0; }
+.busy-until .btn { width: auto; background: var(--accent-soft); color: var(--accent-ink); }
 
 /* D276: a course's class deck, above its cards. */
 .class-deck { display: grid; gap: 10px; }
@@ -9356,7 +9429,7 @@ summary.adds::before { content: none; }
 .place-tile input:focus-visible + img { outline: 3px solid var(--accent); outline-offset: 6px; }
 .start-more > summary { margin: 0; font-weight: 600; }
 .start-more[open] { display: grid; gap: 14px; }
-.start-more::details-content { display: grid; gap: 14px; }
+.start-more[open]::details-content { display: grid; gap: 14px; }  /* closed, Safari still keeps the gaps between its rows (AUDIT 261) */
 
 /* While it runs: one screen, the place all of it. It scrolls only where a screen is too short for it. */
 body.is-live { --top: var(--place-dark); background: var(--place-dark); }

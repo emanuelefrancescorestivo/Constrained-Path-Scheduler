@@ -1,9 +1,9 @@
 {# Today, the app's home (D140): the day at a glance and a tap from everything else, as
    the owner asked (2026-11-16: "like the headquarters of the app? students like having
    everything under control, like a tip here, a study session there, a feed window").
-   Widgets, the most urgent first: the next step, what needs an answer, the day's one
-   message, the day's list, the week and the streak, the cards waiting, the tasks, the
-   exams, a tip and the classmates; what remains folds under "More" (D73). A widget with
+   Widgets, the most urgent first: the next step, the to-do and the cards waiting (D331),
+   what needs an answer, the classmates, the day's one message, the day's list, the exams,
+   the week and the streak, a tip; what remains folds under "More" (D73). A widget with
    nothing to say is not drawn. One column on a phone, in this order; a grid on a wider
    screen (style.css, "Today as home"). The page redraws this after every change. #}
 {# A session that ended, with its report buttons (D44). #}
@@ -24,6 +24,27 @@
 {% macro head(title, picture, href="", link="", id="") -%}
 <div class="w-head"{% if id %} id="{{ id }}"{% endif %}>{{ art(picture, "xs") }}<h2>{{ title }}</h2>{% if href %}<a class="w-link" href="{{ href }}">{{ link }} ›</a>{% endif %}</div>
 {%- endmacro %}
+{% macro busy_menu() %}
+{# D275 (the owner's yes to "I'm busy" in one tap): busy from now for an hour, two, the rest of the day
+   or until a time; the plan moves around it, as a block drawn on the calendar. In the card's menu since
+   D331, which leaves the card its one button. #}
+<details class="menu nx-menu">
+  <summary aria-label="{{ _('Busy now?') }}">···</summary>
+  <div class="menu-items">
+    <p class="menu-title">{{ _("Busy now?") }}</p>
+    <form method="post" action="/p/{{ token }}/busy">
+      <button type="submit" name="for" value="60">{{ _("1 h") }}</button>
+      <button type="submit" name="for" value="120">{{ _("2 h") }}</button>
+      <button type="submit" name="for" value="day">{{ _("Rest of the day") }}</button>
+    </form>
+    <form method="post" action="/p/{{ token }}/busy" class="busy-until">
+      <label for="busy-until">{{ _("Until…") }}</label>
+      <input id="busy-until" name="until" type="time" required data-clock>
+      <button type="submit" name="for" value="until" class="btn btn-sm btn-tinted">{{ _("Block") }}</button>
+    </form>
+  </div>
+</details>
+{% endmacro %}
 {# The next step as the page's one thing (D171, the owner's A): across the page, its
    course's colour and the target's picture to catch the eye, one button. How to do it and
    why now fold under it; what is at stake stands beside it. #}
@@ -34,15 +55,20 @@
   {% if card.topic or card.pinned %}<p class="nx-sub">{{ card.topic }}{% if card.pinned %} <span class="badge badge-accent">{{ _("Placed by you") }}</span>{% endif %}</p>{% endif %}
   {% if card.memory %}{% from "_banked.html" import banked %}{{ banked(card.memory, card) }}{% endif %}
   {% if not card.reported %}
-  <form method="post" action="/p/{{ token }}/focus/start" class="nx-acts">
-    <input type="hidden" name="sid" value="{{ card.id }}">
-    <button class="btn btn-primary nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button>
+  <div class="nx-acts">
+    <form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="sid" value="{{ card.id }}"><button class="btn btn-primary nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button></form>
     <a class="nx-else" href="/p/{{ token }}/focus">{{ _("Study something else") }} ›</a>
-  </form>
+    {{ busy_menu() }}
+  </div>
   {% endif %}
+  {# D331: while its time runs the card asks for one thing, to start; how it went waits a tap away, and
+     once it is over is asked for on its own ("How did it go?"). #}
   {% if card.started %}
-  {% if card.self_test %}<p class="label recall-ask">{{ _("How much could you recall, without your notes?") }}</p>{% endif %}
-  {{ outcomes(token, card) }}
+  <details class="nx-how nx-done">
+    <summary>{% if card.reported %}{{ _("Change the answer") }}{% else %}{{ _("Already done? Say how it went") }}{% endif %}</summary>
+    {% if card.self_test %}<p class="label recall-ask">{{ _("How much could you recall, without your notes?") }}</p>{% endif %}
+    {{ outcomes(token, card) }}
+  </details>
   {% endif %}
   {% if card.stakes or card.what or card.why or card.syllabus or card.steps or card.week or (card.gain and card.reported != "skipped") %}
   {# D280 (the owner's cleanup B1): the card keeps what to do and the button; the stakes
@@ -69,17 +95,16 @@
 {% endmacro %}
 {# The plan's first day (D106, D107): its short session is the one thing, until done or put off. #}
 {% macro nx_first(f) %}
-<form method="post" action="/p/{{ token }}/focus/start" class="nx-main first-day">
-  <input type="hidden" name="course" value="{{ f.course }}">
-  <input type="hidden" name="goal" value="{{ f.minutes }}">
+<div class="nx-main first-day">
   <p class="nx-kicker">{{ art("spark", "sm") }}<span>{{ _("Your first day") }} · {{ _n("{n} minute", "{n} minutes", f.minutes) }}</span></p>
   <h2 class="nx-title"><span class="dot" aria-hidden="true"></span>{{ f.course }}</h2>
   <p class="nx-sub">{{ _("A short session now starts your streak today.") }}</p>
   <div class="nx-acts">
-    <button type="submit" class="btn btn-primary nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button>
-    <button type="submit" formaction="/p/{{ token }}/first-day/later" class="btn btn-plain">{{ _("Not now") }}</button>
+    <form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ f.course }}"><input type="hidden" name="goal" value="{{ f.minutes }}"><button class="btn btn-primary nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button></form>
+    <form method="post" action="/p/{{ token }}/first-day/later" class="nx-later"><button class="btn btn-plain">{{ _("Not now") }}</button></form>
+    {{ busy_menu() }}
   </div>
-</form>
+</div>
 {% if f.when %}<div class="nx-side"><p class="nx-stat"><b>{{ f.when }}</b><span>{{ _("your first planned session") }}</span></p></div>{% endif %}
 {% endmacro %}
 {% set greetings = {"morning": _("Good morning"), "afternoon": _("Good afternoon"), "evening": _("Good evening"), "night": _("Good evening")} %}
@@ -87,7 +112,7 @@
   <h1>{{ greetings[sky] if sky in greetings else _("Today") }}</h1>
   {% if view.today %}<p>{{ view.today }}</p>{% endif %}
   {# D155: what Today shows is the student's to choose, as a phone's widgets. #}
-  {% if view.planned %}<a class="btn btn-sm btn-plain hello-edit" href="/p/{{ token }}/today/edit" data-tour="edit-today">{{ lucide('pencil-line') }} {{ _("Edit Today") }}</a>{% endif %}
+  {% if view.planned %}<a class="btn btn-sm btn-plain hello-edit" href="/p/{{ token }}/today/edit" data-tour="edit-today">{{ lucide('pencil-line') }} <span>{{ _("Edit Today") }}</span></a>{% endif %}
 </div>
 {% if view.error %}<p class="alert" role="alert">{{ view.error }}{% if view.planned %} {{ _("The plan shown is the last one that could be made.") }}{% endif %}</p>{% endif %}
 
@@ -97,7 +122,8 @@
 {% from "_mascot.html" import mascot %}
 <div class="mascot-tip run-line">{{ mascot("wave", uid="line") }}<p>{{ _("Your plan is ready. One session today is enough: I’ll plan the rest.") }}</p></div>
 {% endif %}
-{% if focus %}<a class="running-focus" href="/p/{{ token }}/focus"><span class="pulse" aria-hidden="true"></span>{{ _("A session is running: {course}. Back to it", course=focus.course) }}</a>{% endif %}
+{# On a phone the bar's ring says it, on every page (D331). #}
+{% if focus %}<a class="running-focus wide-only" href="/p/{{ token }}/focus"><span class="pulse" aria-hidden="true"></span>{{ _("A session is running: {course}. Back to it", course=focus.course) }}</a>{% endif %}
 
 {% if not view.planned %}
 <div class="card">
@@ -107,38 +133,6 @@
 </div>
 {% endif %}
 
-{# D254 (the owner, 2026-12-13: "a student opens the app, sees what to do today, boom, flashcards:
-   review, earn points, share with friends"): the cards waiting, one tap away, first on Today for
-   every student, before the plan's next session; no longer a widget to switch on. #}
-{% if cards_due %}
-<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>
-{% endif %}
-{# D262 (the owner: "where can one access the games?"; revise and play at one's fingertips): the
-   mini-games one tap from Today, under the cards, once a course has enough cards for them. #}
-{% if games and games.any %}
-<nav class="play-strip" aria-label="{{ _('Games') }}">
-  {# D264: the round that mixes the kinds first, then the quiz; every game, and the records, one tap on. #}
-  {% if games.mix %}<a href="/p/{{ token }}/play/quiz?kind=mix">{{ lucide('repeat') }}<span>{{ _("Mix") }}</span></a>{% endif %}
-  {% if games.quiz %}<a href="/p/{{ token }}/play/quiz">{{ lucide('list-checks') }}<span>{{ _("Quiz") }}</span></a>{% endif %}
-  {% if games.gap %}<a href="/p/{{ token }}/play/gap">{{ lucide('sigma') }}<span>{{ _("Fill the gap") }}</span></a>{% endif %}
-  {% if games.figures %}<a href="/p/{{ token }}/play/figures">{{ lucide('image') }}<span>{{ _("From your lectures") }}</span></a>{% endif %}
-  <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("All games") }}</span></a>
-</nav>
-{% endif %}
-{% macro busy_row() %}
-{# D275 (the owner's yes to "I'm busy" in one tap): busy from now for an hour, two, the rest of the
-   day or until a time; the plan moves around it, as a block drawn on the calendar. #}
-<form method="post" action="/p/{{ token }}/busy" class="busy-now">
-  <span class="busy-now-label">{{ _("Busy now?") }}</span>
-  <button type="submit" name="for" value="60" class="btn btn-sm btn-tinted">{{ _("1 h") }}</button>
-  <button type="submit" name="for" value="120" class="btn btn-sm btn-tinted">{{ _("2 h") }}</button>
-  <button type="submit" name="for" value="day" class="btn btn-sm btn-tinted">{{ _("Rest of the day") }}</button>
-  <details class="busy-until"><summary class="btn btn-sm btn-plain">{{ _("Until…") }}</summary>
-    <label for="busy-until" class="visually-hidden">{{ _("Busy until") }}</label><input id="busy-until" name="until" type="time" required data-clock>
-    <button type="submit" name="for" value="until" class="btn btn-sm btn-tinted">{{ _("Block") }}</button>
-  </details>
-</form>
-{% endmacro %}
 <div class="hub">
 {% if view.planned %}
 {# The one thing (D171): the first day's short session when offered, else the session
@@ -146,7 +140,7 @@
    keeps it on Today (D155: `shown`); what asks for an answer is always drawn. #}
 {% set first = first_day if message == "first" else none %}
 {% if first %}
-<section class="w w-next w-wide nx section next-step{% if next_look.colour == 'look' %} nx-look{% endif %} {% if first.color is not none %}c{{ first.color }}{% else %}cn{% endif %}" data-tour="next">{{ nx_first(first) }}{{ busy_row() }}</section>
+<section class="w w-next w-wide nx section next-step{% if next_look.colour == 'look' %} nx-look{% endif %} {% if first.color is not none %}c{{ first.color }}{% else %}cn{% endif %}" data-tour="next">{{ nx_first(first) }}</section>
 {% elif "next" in shown %}
 {% set nx_card = view.now or (view.next[0] if view.next and not view.done else none) %}
 <section class="w w-next w-wide nx section next-step{% if next_look.colour == 'look' %} nx-look{% endif %} {% if nx_card and nx_card.color is not none %}c{{ nx_card.color }}{% else %}cn{% endif %}" data-tour="next"{% if nx_card %} data-vt="s{{ nx_card.id }}"{% endif %}>
@@ -166,12 +160,107 @@
 {% else %}
 <div class="nx-main"><p class="nx-kicker"><span class="art art-sm nx-icon" aria-hidden="true">{{ lucide(next_look.icon) }}</span><span>{{ _("Up next") }}</span></p><h2 class="nx-title">{{ _("Nothing planned after now") }}</h2><p class="nx-sub">{{ _("Add a task or an exam to plan for.") }}</p></div>
 {% endif %}
-{{ busy_row() }}
+</section>
+{% endif %}
+{% endif %}
+
+{# D331 (the owner: "to-do and focus also more frictionless and easily reachable because they are the node of
+   a students work"): the to-do, always here: what presses, ticked off in place, and a line to write the
+   next one, read as the list's own (D195: a day it names is its day, hours of work are planned). One list,
+   where Tasks and On your mind (D145) showed halves of it. In the evening "Close the day" asks for
+   tomorrow's first three (Scullin et al., 2018), folded. #}
+{% import "_todo_words.html" as line with context %}
+{% set parts = "#today-todo, #today-todo-all, #today-close, .w-day" %}
+<section class="w w-todo" aria-labelledby="todo-title">
+  <div class="w-head">{{ art("tasks", "xs") }}<h2 id="todo-title">{{ _("To-do") }}</h2><a class="w-link" id="today-todo-all" href="/p/{{ token }}/todo">{% if todo.entries | length > todo.shown %}{{ _("All {n}", n=todo.entries | length) }}{% else %}{{ _("All") }}{% endif %} ›</a></div>
+  <div class="card todo-card">
+    <ul class="todo-now" id="today-todo">
+      {% for x in todo.entries[:todo.shown] %}
+      <li class="{% if x.color is not none %}c{{ x.color }}{% else %}cn{% endif %}">
+        <form method="post" action="/p/{{ token }}{% if x.id %}/todo/{{ x.id }}/tick{% else %}/tasks/done{% endif %}" data-async data-quiet data-region="{{ parts }}" data-tick="{{ x.text }}">
+          {% if not x.id %}<input type="hidden" name="name" value="{{ x.text }}">{% endif %}<input type="hidden" name="done" value="1"><input type="hidden" name="back" value="today">
+          <button type="submit" class="tick" aria-label="{{ _('Done: {what}', what=x.text) }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></button>
+        </form>
+        <a class="grow" href="/p/{{ token }}/{% if x.id %}todo#t-{{ x.id }}{% else %}tasks{% endif %}">{% if x.color is not none %}<span class="dot" aria-hidden="true"></span>{% endif %}<span>{{ line.words(x.parts) }}</span></a>
+        {% if x.risk %}<span class="badge badge-risk">{{ _("At risk") }}</span>{% endif %}
+        {% if x.when or x.hours %}<small class="{% if x.left %}is-late{% elif x.today %}is-today{% endif %}">{{ x.when }}{% if x.when and x.hours %} · {% endif %}{% if x.hours %}{{ _("{hours} h", hours=x.hours | hours) }}{% endif %}</small>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    <form method="post" action="/p/{{ token }}/todo" class="todo-add" data-async data-quiet data-lines data-region="{{ parts }}">
+      <input type="hidden" name="back" value="today">
+      <span aria-hidden="true">{{ lucide('plus') }}</span>
+      <label class="visually-hidden" for="today-line">{{ _("A new line") }}</label>
+      <input id="today-line" name="line" maxlength="600" required autocomplete="off" enterkeyhint="done" placeholder="{{ _('Add a line: "Stats report Friday 6 h"') }}">
+      <button type="submit" class="btn btn-tinted btn-sm">{{ _("Add") }}</button>
+    </form>
+    {% if task_error %}<p class="error" role="alert">{{ task_error }}</p>{% endif %}
+    <div id="today-close">
+    {% if todo.close %}
+    <details class="todo-close">
+      <summary>{{ _("Close the day") }}</summary>
+      <form method="post" action="/p/{{ token }}/mind/close" class="close-day" data-async data-quiet data-region="{{ parts }}">
+        <p class="muted">{{ _("Tomorrow's first three, as specifically as you can.") }}{% if todo.why %} <a href="/p/{{ token }}/tips?topic={{ todo.why }}#tip-bedtime-list">{{ _("Why") }} ›</a>{% endif %}</p>
+        {% for k in range(todo.firsts) %}<input name="first" maxlength="160" autocomplete="off" aria-label="{{ _('Tomorrow, thing {n}', n=loop.index) }}" placeholder="{{ loop.index }}.">{% endfor %}
+        <div class="row-end"><button type="submit" class="btn btn-plain btn-sm" name="skip" value="1">{{ _("Not tonight") }}</button><button type="submit" class="btn btn-primary btn-sm">{{ _("Close the day") }}</button></div>
+      </form>
+    </details>
+    {% endif %}
+    </div>
+  </div>
+</section>
+
+{# D254 (the owner, 2026-12-16: "a student opens the app, sees what to do today, boom, flashcards:
+   review, earn points, share with friends"): the cards waiting, one tap away, for every student, not a
+   widget to switch on. D331: after the session and the to-do, the two the owner put before all. #}
+{% if cards_due or (games and games.any) %}
+<div class="w-cards">
+{% if cards_due %}
+<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>
+{% endif %}
+{# D262 (the owner: "where can one access the games?"; revise and play at one's fingertips): the
+   mini-games one tap from Today, under the cards, once a course has enough cards for them. #}
+{% if games and games.any %}
+<nav class="play-strip" aria-label="{{ _('Games') }}">
+  {# D264: the round that mixes the kinds first, then the quiz; every game, and the records, one tap on. #}
+  {% if games.mix %}<a href="/p/{{ token }}/play/quiz?kind=mix">{{ lucide('repeat') }}<span>{{ _("Mix") }}</span></a>{% endif %}
+  {% if games.quiz %}<a href="/p/{{ token }}/play/quiz">{{ lucide('list-checks') }}<span>{{ _("Quiz") }}</span></a>{% endif %}
+  {% if games.gap %}<a href="/p/{{ token }}/play/gap">{{ lucide('sigma') }}<span>{{ _("Fill the gap") }}</span></a>{% endif %}
+  {% if games.figures %}<a href="/p/{{ token }}/play/figures">{{ lucide('image') }}<span>{{ _("From your lectures") }}</span></a>{% endif %}
+  <a class="play-all" href="/p/{{ token }}/play">{{ lucide('trophy') }}<span>{{ _("All games") }}</span></a>
+</nav>
+{% endif %}
+</div>
+{% endif %}
+
+{% if view.planned %}
+
+{% if view.banked and not (view.now and view.now.id == view.banked.id) %}
+<section class="w w-ask section banked-today" data-vt="b{{ view.banked.id }}">
+  {{ head(_("Just answered"), "brain") }}
+  <div class="card {% if view.banked.color is not none %}c{{ view.banked.color }}{% else %}cn{% endif %}">
+    <p class="kicker"><span class="dot"></span>{{ view.banked.label }}{% if view.banked.topic %} · {{ view.banked.topic }}{% endif %}</p>
+    {% from "_banked.html" import banked %}{{ banked(view.banked.memory, view.banked) }}
+  </div>
+</section>
+{% endif %}
+{% set asked = view.unreported | rejectattr("id", "equalto", view.now.id if view.now else "") | list %}
+{% if asked %}
+{# One session at a time (D97): the latest. The ones before it count as done as
+   planned (D44) and can still be changed from the calendar. #}
+<section class="w w-ask section" data-tour="reports">
+  {{ head(_("How did it go?"), "feedback", id="reports") }}
+  <div class="card">
+    <ul class="list">
+    {{ asked_row(asked[0]) }}
+    </ul>
+  </div>
+  {% if asked | length > 1 %}<p class="hint">{{ _n("The session before it counts as done. To change that, open it on the calendar.", "The {n} sessions before it count as done. To change one, open it on the calendar.", asked | length - 1) }}</p>{% endif %}
 </section>
 {% endif %}
 
 {# Community (D140, D177): who is studying now (D108) and what the people followed shared,
-   right under the next step; with nothing to show yet, the way in. #}
+   under what the student has to do (D331); with nothing to show yet, the way in. #}
 {% if classmates %}
 <section class="w w-friends w-wide feed-today">
   {{ head(_("Community"), "group", "/p/" ~ token ~ "/community", _("See all")) }}
@@ -225,30 +314,6 @@
     <span>{% if community_way == "handle" %}{{ _("Choose a handle, follow them, and see who is studying now.") }}{% else %}{{ _("Find classmates to follow: what they study and share shows here.") }}{% endif %} ›</span>
   </a>
   {% for s in spark %}{% include "_spark_post.html" %}{% endfor %}
-</section>
-{% endif %}
-
-{% if view.banked and not (view.now and view.now.id == view.banked.id) %}
-<section class="w w-ask section banked-today" data-vt="b{{ view.banked.id }}">
-  {{ head(_("Just answered"), "brain") }}
-  <div class="card {% if view.banked.color is not none %}c{{ view.banked.color }}{% else %}cn{% endif %}">
-    <p class="kicker"><span class="dot"></span>{{ view.banked.label }}{% if view.banked.topic %} · {{ view.banked.topic }}{% endif %}</p>
-    {% from "_banked.html" import banked %}{{ banked(view.banked.memory, view.banked) }}
-  </div>
-</section>
-{% endif %}
-{% set asked = view.unreported | rejectattr("id", "equalto", view.now.id if view.now else "") | list %}
-{% if asked %}
-{# One session at a time (D97): the latest. The ones before it count as done as
-   planned (D44) and can still be changed from the calendar. #}
-<section class="w w-ask section" data-tour="reports">
-  {{ head(_("How did it go?"), "feedback", id="reports") }}
-  <div class="card">
-    <ul class="list">
-    {{ asked_row(asked[0]) }}
-    </ul>
-  </div>
-  {% if asked | length > 1 %}<p class="hint">{{ _n("The session before it counts as done. To change that, open it on the calendar.", "The {n} sessions before it count as done. To change one, open it on the calendar.", asked | length - 1) }}</p>{% endif %}
 </section>
 {% endif %}
 {% endif %}
@@ -451,78 +516,6 @@
 </section>
 {% endif %}
 
-
-{% if "tasks" in shown %}
-<section class="w w-tasks">
-  {{ head(_("Tasks"), "tasks", "/p/" ~ token ~ "/tasks", _("See all")) }}
-  <div class="card">
-    {% set upcoming = view.tasks | rejectattr("past") | list %}
-    {% if upcoming %}
-    <ul class="tasks">
-    {% for t in upcoming[:3] %}{% with back='today' %}{% include "_task.html" %}{% endwith %}{% endfor %}
-    </ul>
-    {% else %}<p class="muted">{{ _("No task due. Homework, a report, a project: add it and the plan finds the time.") }}</p>{% endif %}
-    {% if task_error %}<p class="error" role="alert">{{ task_error }}</p>{% endif %}
-    <p><button type="button" class="btn btn-tinted btn-block" popovertarget="quick-add">{{ _("New task") }}</button></p>
-  </div>
-</section>
-{% endif %}
-
-{# On your mind (D145): what is on the student's mind, written down; an item given a day is a
-   plan for it (Masicampo and Baumeister, 2011), one without stays a note. In the evening,
-   "Close the day" asks for tomorrow's first three (Scullin et al., 2018). #}
-{% if mind %}
-<section class="w w-mind" aria-labelledby="mind-title" data-tour="mind">
-  <div class="w-head">{{ art("summary", "xs") }}<h2 id="mind-title">{{ _("On your mind") }}</h2>{% if mind.tip %}<a class="w-link" href="/p/{{ token }}/tips?topic={{ mind.tip.topic }}#tip-{{ mind.tip.key }}">{{ _("Why") }} ›</a>{% endif %}</div>
-  <div class="card">
-    {% if mind.close %}
-    <form method="post" action="/p/{{ token }}/mind/close" class="close-day" data-async data-quiet data-region=".w-mind,.w-day">
-      <p class="close-title"><b>{{ _("Close the day") }}</b> <span class="muted">{{ _("Tomorrow's first three, as specifically as you can.") }}</span></p>
-      {% for k in range(mind.firsts) %}<input name="first" maxlength="160" autocomplete="off" aria-label="{{ _('Tomorrow, thing {n}', n=loop.index) }}" placeholder="{{ loop.index }}.">{% endfor %}
-      <div class="row-end"><button type="submit" class="btn btn-plain btn-sm" name="skip" value="1">{{ _("Not tonight") }}</button><button type="submit" class="btn btn-primary btn-sm">{{ _("Close the day") }}</button></div>
-    </form>
-    {% endif %}
-    {% if mind.entries %}
-    <ul class="mind-list">
-      {% for x in mind.entries %}
-      <li class="{% if x.today %}is-today{% endif %}{% if x.left %} is-left{% endif %}">
-        <form method="post" action="/p/{{ token }}/mind/{{ x.id }}/off" data-async data-quiet data-region=".w-mind,.w-day">
-          <button type="submit" class="tick" aria-label="{{ _('Cross off: {what}', what=x.text) }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></button>
-        </form>
-        <span class="grow"><span class="mind-text">{{ x.text }}</span>{% if x.when %}<small class="mind-when">{{ x.when }}</small>{% endif %}</span>
-        <details class="menu">
-          <summary aria-label="{{ _('When: {what}', what=x.text) }}">{{ lucide('calendar') }}</summary>
-          <div class="menu-items">
-            <form method="post" action="/p/{{ token }}/mind/{{ x.id }}/when" data-async data-quiet data-region=".w-mind,.w-day">
-              <button type="submit" name="when" value="today">{{ _("Today") }}</button>
-              <button type="submit" name="when" value="tomorrow">{{ _("Tomorrow") }}</button>
-              <label class="mind-date"><span>{{ _("On a day") }}</span><input type="date" name="day" min="{{ mind.today_iso }}"></label>
-              <button type="submit" name="when" value="day">{{ _("Set the day") }}</button>
-              {% if x.day %}<button type="submit" name="when" value="none">{{ _("No day: keep it as a note") }}</button>{% endif %}
-            </form>
-            {# A deadline with hours to plan: the new-task form, filled in from the words (D12). #}
-            <form method="post" action="/p/{{ token }}/tasks/understand"><input type="hidden" name="words" value="{{ x.text }}"><button type="submit">{{ _("Plan it as a task") }}</button></form>
-          </div>
-        </details>
-      </li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-    <form method="post" action="/p/{{ token }}/mind" class="mind-add" data-async data-quiet data-region=".w-mind,.w-day">
-      <label class="visually-hidden" for="mind-text">{{ _("What is on your mind?") }}</label>
-      <input id="mind-text" name="text" maxlength="160" required autocomplete="off" placeholder="{{ _('What is on your mind?') }}">
-      <div class="pills mind-days">
-        <label class="pill"><input type="radio" name="when" value="" checked><span>{{ _("A note") }}</span></label>
-        <label class="pill"><input type="radio" name="when" value="today"><span>{{ _("Today") }}</span></label>
-        <label class="pill"><input type="radio" name="when" value="tomorrow"><span>{{ _("Tomorrow") }}</span></label>
-      </div>
-      <button type="submit" class="btn btn-tinted btn-sm">{{ lucide('plus') }}{{ _("Write it down") }}</button>
-    </form>
-    {# D195: the same list, whole, with its notes, headings and steps. #}
-    <a class="mind-all link" href="/p/{{ token }}/todo">{{ _("The whole list") }} ›</a>
-  </div>
-</section>
-{% endif %}
 
 {# Focus from Today (D144): anything besides the plan's next session, in one tap: the course
    last timed and the shortest length are chosen already. #}
