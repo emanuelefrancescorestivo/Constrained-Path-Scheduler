@@ -58,6 +58,17 @@ class Source:
 
 
 @dataclass(frozen=True)
+class Rest:
+    """A way to spend a pause (D323): what to do, how, and what a study found."""
+
+    key: str
+    what: str
+    how: str
+    why: str
+    source: str
+
+
+@dataclass(frozen=True)
 class Tip:
     key: str  # the tip's anchor on the page, kept stable for links
     topic: str
@@ -72,6 +83,7 @@ class Tip:
 CHECKED = date(2026, 10, 15)
 READ = date(2026, 10, 22)  # the brain and motivation sources (D91)
 FOUND = date(2026, 11, 18)  # the clear-your-mind list's sources (D145)
+RESTED = date(2026, 12, 24)  # the pauses' sources (D323)
 
 SOURCES = {
     s.key: s
@@ -211,7 +223,7 @@ SOURCES = {
         ),
         Source(
             "masicampo2011",
-            "Masicampo and Baumeister, 2011",
+            "Masicampo & Baumeister, 2011",
             "Journal of Personality and Social Psychology",
             "https://doi.org/10.1037/a0024192",
             FOUND,
@@ -343,6 +355,49 @@ SOURCES = {
             "Nature Communications",
             "https://doi.org/10.1038/s41467-024-53922-x",
             date(2026, 10, 13),
+        ),
+        # What a pause of the focus timer is good for (D323).
+        Source(
+            "kang2019",
+            "Kang & Kurtzberg, 2019",
+            "Journal of Behavioral Addictions",
+            "https://doi.org/10.1556/2006.8.2019.21",
+            RESTED,
+        ),
+        Source(
+            "weng2025",
+            "Weng et al., 2025",
+            "Psychonomic Bulletin & Review",
+            "https://doi.org/10.3758/s13423-025-02665-x",
+            RESTED,
+        ),
+        Source(
+            "randolph2017",
+            "Randolph & O'Connor, 2017",
+            "Physiology & Behavior",
+            "https://doi.org/10.1016/j.physbeh.2017.03.013",
+            RESTED,
+        ),
+        Source(
+            "edmonds2013",
+            "Edmonds et al., 2013",
+            "Frontiers in Human Neuroscience",
+            "https://doi.org/10.3389/fnhum.2013.00363",
+            RESTED,
+        ),
+        Source(
+            "balban2023",
+            "Balban et al., 2023",
+            "Cell Reports Medicine",
+            "https://doi.org/10.1016/j.xcrm.2022.100895",
+            RESTED,
+        ),
+        Source(
+            "johnson2022",
+            "Johnson et al., 2022",
+            "Frontiers in Psychology",
+            "https://doi.org/10.3389/fpsyg.2022.809629",
+            RESTED,
         ),
     )
 }
@@ -679,6 +734,60 @@ TIPS = (
 )
 
 
+# What to do with a pause of the focus timer (D323), one at a time, each with what a study found: some
+# are about memory or attention, some only about how people felt, and each says which.
+RESTS = (
+    Rest(
+        "still",
+        "Do nothing for a while.",
+        "Sit still, eyes closed if you like, and let your mind go.",
+        "In 37 studies together, people remembered more of what they had just learned after a quiet rest "
+        "than after doing something else. In younger people the gain is smaller.",
+        "weng2025",
+    ),
+    Rest(
+        "phone",
+        "Leave your phone where it is.",
+        "Anything else will do: a window, a stretch, a word with someone.",
+        "414 people solved word puzzles with a break halfway. Those who spent it on a phone came back "
+        "slower, and solved fewer, than after the other breaks.",
+        "kang2019",
+    ),
+    Rest(
+        "stairs",
+        "Take the stairs, up and down.",
+        "At your own pace, without hurrying.",
+        "Ten easy minutes of stairs gave 18 women students short of sleep more energy than a little caffeine "
+        "did, for a while. Their attention stayed the same.",
+        "randolph2017",
+    ),
+    Rest(
+        "breathe",
+        "Breathe out slowly.",
+        "In through the nose, then a long breath out.",
+        "Five minutes a day for a month: breathing with long breaths out lifted people's mood more than "
+        "meditation did.",
+        "balban2023",
+    ),
+    Rest(
+        "water",
+        "Drink a glass of water.",
+        "It counts if you are thirsty.",
+        "34 people who had drunk nothing since the evening before reacted faster after some water, if they "
+        "were thirsty.",
+        "edmonds2013",
+    ),
+    Rest(
+        "nature",
+        "Look at the sea, or at something green.",
+        "Out of the window, or a picture: a minute is enough.",
+        "After looking at the ocean or a meadow for 40 seconds, people felt more rested than after a city. "
+        "Their attention stayed the same.",
+        "johnson2022",
+    ),
+)
+
+
 def sentences() -> set[str]:
     """Every sentence of this module a student reads, for the translation check."""
     out = set(TOPICS.values()) | set(TOPIC_NOTES.values())
@@ -686,6 +795,8 @@ def sentences() -> set[str]:
         out |= {label, meaning}
     for tip in TIPS:
         out |= {tip.advice, tip.why, tip.limits} | ({tip.in_app} if tip.in_app else set())
+    for rest in RESTS:
+        out |= {rest.what, rest.how, rest.why}
     return out
 
 

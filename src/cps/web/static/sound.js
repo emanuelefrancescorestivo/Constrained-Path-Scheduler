@@ -9,6 +9,8 @@
 //   hush(fade)          silence
 //   louder(volume)      0 to 100; `settable` false where only the phone's own buttons set it
 //   heard(), onHeard    whether something is heard, and a call each time that changes
+//   bell(strokes)       a struck bowl over what is heard, or alone (D323)
+//   arm()               in a tap, for a bell that is to ring though nothing is heard
 //
 // D210: every sound but binaural is a recording in the public domain (cps/focussounds.py), a
 // loop of a minute or more fetched from the app's own files the first time it is played, then
@@ -560,17 +562,19 @@ for (const deck of Object.values(decks || {})) {
   });
 }
 
+const bowl = decks && document.createElement("audio"); // the bell's own, beside the two that loop
 let silence = "";
 function wake() {
   // Only a tap may start an element for the first time, and a sound may take a moment to arrive: at
-  // the tap both play silence, after which the page may start them itself.
+  // the tap they all play silence, after which the page may start them itself.
   silence ||= URL.createObjectURL(wave(8000, new Int16Array(4000), 1));
-  for (const deck of Object.values(decks)) {
-    if (deck.src) continue;
+  return Promise.all([...Object.values(decks), bowl].filter((deck) => !deck.src).map((deck) => {
     deck.src = silence;
-    deck.play().catch(() => {});
-  }
+    return deck.play().catch(() => {});
+  }));
 }
+// Once nothing is to be heard, silence is not played either: the phone would take the page for a player.
+const quiet = () => Object.values(decks || {}).forEach((deck) => silence && deck.src === silence && deck.pause());
 
 function onLockScreen(keys) {
   // The phone's lock screen names what plays and can pause it.
@@ -665,7 +669,10 @@ export async function hear(keys) {
   keys = keys.filter((key) => table.has(key));
   const ticket = ++asked;
   const share = keys.length > 1 ? TOGETHER : 1;
-  if (PHONE) wake(); // in the tap itself
+  if (PHONE) {
+    if (keys.length) passing(false);
+    wake(); // in the tap itself
+  }
   waiting.clear();
   for (const key of [...live.keys()]) if (!keys.includes(key)) drop(key, 0.8);
   for (const { gain, trim } of live.values()) gain?.gain.setTargetAtTime(trim * share, ctx.currentTime, 0.4);
@@ -699,9 +706,69 @@ export async function greet(keys) {
   return heard();
 }
 
+// -- the bell (D323) ----------------------------------------------------------------------------
+// The app's own, made by the browser: a bowl struck once, its note and one a hair above it, which beat
+// slowly together, and the uneven overtones of metal that die first.
+function strike(out, at) {
+  tone(out, at, 392, { length: 4.4, gain: 0.26 });
+  tone(out, at, 393.1, { length: 4.4, gain: 0.2 });
+  tone(out, at, 392 * 2.71, { length: 2.2, gain: 0.13 });
+  tone(out, at, 392 * 5.15, { length: 0.9, gain: 0.05 });
+}
+
+const struck = new Map(); // strokes -> a promise of the address of their file, for the phone's own player
+function strokesFile(strokes) {
+  if (!struck.has(strokes)) {
+    const rate = 22050, length = Math.ceil(rate * (4.6 + 0.9 * (strokes - 1)));
+    const paper = new OfflineAudioContext(2, length, rate);
+    const live = ctx;
+    ctx = paper; // what `tone` draws with
+    for (let k = 0; k < strokes; k++) strike(paper.destination, 0.9 * k);
+    ctx = live;
+    struck.set(strokes, paper.startRendering().then((drawn) => {
+      const both = new Int16Array(length * 2);
+      for (let ear = 0; ear < 2; ear++) drawn.getChannelData(ear).forEach((v, i) => { both[2 * i + ear] = v * 32767; });
+      return URL.createObjectURL(wave(rate, both, 1));
+    }));
+  }
+  return struck.get(strokes);
+}
+
+// Who studies in silence here may have music of their own: where iOS can be asked (16.4 and later), a bell
+// alone is a sound that passes over it, not one that stops it.
+function passing(yes) {
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = yes ? "transient" : ctx ? "playback" : "auto";
+  } catch { /* the phone decides */ }
+}
+
+export function arm() {
+  if (!able || heard()) return;
+  if (!PHONE) return void ready().catch(() => {});
+  passing(true);
+  wake().then(() => heard() || quiet());
+}
+
+export async function bell(strokes = 1) {
+  if (!able) return;
+  const now = performance.now();
+  try {
+    if (bowl) {
+      if (!heard()) passing(true);
+      bowl.src = await strokesFile(strokes);
+      bowl.volume = level();
+      return void (await bowl.play());
+    }
+    await ready();
+    if (performance.now() - now > 2000) return; // the browser waited for a tap: too late to say it
+    for (let k = 0; k < strokes; k++) strike(master, ctx.currentTime + 0.05 + 0.9 * k);
+  } catch { /* a phone with its screen off starts nothing new: the notification says it */ }
+}
+
 export function hush(fade = 0.8) {
   asked += 1; // a recording still on its way is not played when it arrives
   waiting.clear();
+  quiet();
   for (const key of [...live.keys()]) drop(key, fade);
   tell();
 }

@@ -652,3 +652,59 @@ publisher's own page. A tip may cite only a checked entry (`tests/test_tips.py`)
 - doi: 10.1037/xge0000374
 - status: checked
 - checked against: the abstract in Europe PMC's record of PubMed 29058942 (PMC5758411) and Crossref's record of the DOI, 2026-11-18: 57 healthy young adults (18–30) wrote for 5 minutes before overnight polysomnography in a sleep laboratory, randomly assigned to write a to-do list of tasks for the next few days or a list of tasks completed in the previous few days; those who wrote a to-do list fell asleep significantly faster; the more specifically they wrote it, the faster they fell asleep. One night in a laboratory; the full text was not read.
+
+The entries below are what a pause of the focus timer rests on (DECISIONS.md D323), looked up on 2026-12-24.
+
+### kang2019
+- authors: Sanghoon Kang; Terri R. Kurtzberg
+- title: Reach for your cell phone at your own risk: The cognitive costs of media choice for breaks
+- year: 2019
+- venue: Journal of Behavioral Addictions 8(3), pages 395–403
+- doi: 10.1556/2006.8.2019.21
+- status: checked
+- checked against: the abstract in PubMed 31418586 (PMC7044622) and Crossref's record, 2026-12-24: 414 participants solved anagrams on paper or on a computer; three of four randomly assigned conditions took a break halfway (choosing items for a hypothetical shopping list) on a cell phone, a larger computer screen or paper, the fourth none; the break on a phone "did not allow brain to recharge as effectively as the other types of breaks", in how long the second half took and in how many anagrams were solved. The full text was not read.
+
+### weng2025
+- authors: Linman Weng; Jing Yu; Zhangwei Lv; Shiyan Yang; Simon Theodor Jülich; Xu Lei
+- title: Effects of wakeful rest on memory consolidation: A systematic review and meta-analysis
+- year: 2025
+- venue: Psychonomic Bulletin & Review 32(5), pages 1937–1968
+- doi: 10.3758/s13423-025-02665-x
+- status: checked
+- checked against: the abstract in PubMed 40087245 and Crossref's record, 2026-12-24: 37 studies, 63 experiments, 82 comparisons; quiet rest after learning helped memory (Hedges's g = 0.448, 95 % CI 0.339 to 0.557), still after 7 days (g = 0.270, CI 0.024 to 0.516); older adults gained more than younger ones; how long the rest was, eyes open or closed, the light and the posture did not seem to matter. A second meta-analysis (Parra, Zhang and Radvansky, doi 10.3758/s13423-025-02778-3, PubMed 41540313, read the same day) has 51 studies and says that many found nothing, "particularly in healthy young adult populations". The full texts were not read.
+
+### randolph2017
+- authors: Derek D. Randolph; Patrick J. O'Connor
+- title: Stair walking is more energizing than low dose caffeine in sleep deprived young women
+- year: 2017
+- venue: Physiology & Behavior 174, pages 128–135
+- doi: 10.1016/j.physbeh.2017.03.013
+- status: checked
+- checked against: the abstract in PubMed 28302573 and Crossref's record, 2026-12-24: 18 college women sleeping less than 45 hours a week; 10 minutes of low-to-moderate stair walking raised the feeling of vigor right after more than 50 mg of caffeine or a placebo did; working memory, sustained attention, reaction time and motivation did not differ; the effect was transient. The full text was not read.
+
+### edmonds2013
+- authors: Caroline J. Edmonds; Rosanna Crombie; Mark R. Gardner
+- title: Subjective thirst moderates changes in speed of responding associated with water consumption
+- year: 2013
+- venue: Frontiers in Human Neuroscience 7, article 363
+- doi: 10.3389/fnhum.2013.00363
+- status: checked
+- checked against: the abstract in PubMed 23874283 (PMC3712897), 2026-12-24: 34 participants tested twice after nothing to eat or drink since the evening before, once with 500 ml of water offered and once without; simple reaction times were faster with water, only for those who felt rather thirsty. The full text was not read.
+
+### balban2023
+- authors: Melis Yilmaz Balban; Eric Neri; Manuela M. Kogon; Lara Weed; Bita Nouriani; Booil Jo; Gary Holl; Jamie M. Zeitzer; David Spiegel; Andrew D. Huberman
+- title: Brief structured respiration practices enhance mood and reduce physiological arousal
+- year: 2023
+- venue: Cell Reports Medicine 4(1), article 100895
+- doi: 10.1016/j.xcrm.2022.100895
+- status: checked
+- checked against: the abstract in PubMed 36630953 (PMC9873947), 2026-12-24: a remote randomised controlled study (NCT05304000), 5 minutes a day for a month of one of three ways to breathe or of mindfulness meditation; breathwork, especially cyclic sighing with its long breaths out, improved mood and slowed breathing more than meditation (p < 0.05). It is a month of daily practice, not one pause. The full text was not read.
+
+### johnson2022
+- authors: Katherine A. Johnson; Annabelle Pontvianne; Vi Ly; Rui Jin; Jonathan Haris Januar; Keitaro Machida; Leisa D. Sargent; Kate E. Lee; Nicholas S. G. Williams; Kathryn J. H. Williams
+- title: Water and Meadow Views Both Afford Perceived but Not Performance-Based Attention Restoration: Results From Two Experimental Studies
+- year: 2022
+- venue: Frontiers in Psychology 13, article 809629
+- doi: 10.3389/fpsyg.2022.809629
+- status: checked
+- checked against: the abstract in Europe PMC's record and Crossref's record, 2026-12-24: two studies (n = 68 and n = 186); 40 seconds of a meadow, an ocean or a city; both natural pictures felt more restorative than the city, and which one was seen made no difference to sustained attention. The same group had found fewer slips after 40 seconds of a green roof than of a concrete one (Lee et al. 2015, doi 10.1016/j.jenvp.2015.04.003, its abstract not read at the source), so the app says how people felt, not that they did better. The full text was not read.

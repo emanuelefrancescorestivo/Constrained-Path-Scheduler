@@ -205,7 +205,7 @@ def test_the_pages_start_with_an_aim_and_the_rhythm_and_show_the_pause(tmp_path)
     config = Config(store=tmp_path, clock=lambda: clock[0], background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
         start = unescape(web.get(f"/p/{sub.token}/focus").text)
-        assert 'name="aim"' in start and 'name="rhythm" value="1" checked' in start
+        assert 'name="aim"' in start and 'name="rhythm" value="25" checked' in start
         # The plan's session is a first review: aims for one, to tap.
         assert 'data-fills="focus-aim-in" hidden' in start and 'data-fill="10 flashcards"' in start
         form = {"course": "Algebra 3", "goal": "60", "aim": "chapter 4", "rhythm": "1", "rhythm_set": "1"}
@@ -225,9 +225,9 @@ def test_the_pages_start_with_an_aim_and_the_rhythm_and_show_the_pause(tmp_path)
         assert "Round 1 of 3" in pausing and "3:00" in pausing
         # AUDIT 244: the page stays open from the first round to the last, so each heartbeat says which it is.
         beat = web.post(f"/p/{sub.token}/focus/beat").json()
-        assert (beat["round"], beat["rounds"], beat["goal_reached"]) == (1, 3, False)
-        assert 'data-words=" · Round {n} of 3"' in pausing and 'data-words="Round {n} of 3"' in pausing
-        assert 'data-done="Your length is reached: a pause, or finish here">Pause</h2>' in pausing
+        assert (beat["round"], beat["rounds"], beat["begun"], beat["more"]) == (1, 3, 1500, 0)
+        assert 'data-words=" · Round {n} of {total}"' in pausing
+        assert 'data-done="Your length is reached: a pause, or finish here">Pause</p>' in pausing
         resumed = web.post(f"/p/{sub.token}/focus/resume", follow_redirects=False)
         assert resumed.status_code == 303
         clock[0] = NOW + timedelta(minutes=40)

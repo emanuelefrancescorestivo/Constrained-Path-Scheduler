@@ -5,7 +5,8 @@
 // measured by ffmpeg's EBU R 128 meter. Prints each one's loudness and how many LU it sits from
 // binaural, the one sound still made by the browser; sound.js's TRIM, RECORDED_TRIM and TOGETHER
 // are set from it. Eight seconds of a piece of music are not the whole piece: within a couple of LU
-// of it. Four pages at once, each with a part of the list: under a minute.
+// of it. Then the bell of the pauses (D323) is struck over each place's sound: its loudest 400 ms
+// against the three seconds before it. Four pages at once, each with a part of the list: about a minute.
 //
 // Not part of the Python tests: it needs Node.js and Playwright with Chromium (not a
 // dependency of this project), ffmpeg, and a running `cps demo`.
@@ -28,6 +29,17 @@ function loudness(samples, rate) {
   );
   const summary = run.stderr.toString().split("Summary:").pop();
   return Number(summary.split("I:")[1].split("LUFS")[0]);
+}
+
+function momentary(samples, rate) {
+  // The same meter's loudness of each 400 ms, ten times a second.
+  const run = spawnSync(
+    "ffmpeg",
+    ["-hide_banner", "-nostats", "-f", "f32le", "-ar", String(rate), "-ac", "2", "-i", "-", "-af", "ebur128=metadata=1,ametadata=print:key=lavfi.r128.M:file=-", "-f", "null", "-"],
+    { input: Buffer.from(samples.buffer), maxBuffer: 1 << 26 },
+  );
+  const lines = run.stdout.toString().split("\n").filter((line) => line.startsWith("lavfi.r128.M="));
+  return lines.map((line) => Number(line.split("=")[1]));
 }
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
@@ -69,23 +81,37 @@ async function open() {
   return page;
 }
 
-async function measure(page, keys) {
+async function record(page, keys, seconds, bell = 0) {
   await page.evaluate((keys) => window.__sound.hear(keys), keys);
   await page.waitForTimeout(4500);
-  const heard = await page.evaluate(async () => {
+  const heard = await page.evaluate(async ({ seconds, bell }) => {
+    const wait = (s) => new Promise((done) => setTimeout(done, 1000 * s));
     window.__heard = [[], []];
-    await new Promise((done) => setTimeout(done, 8000));
+    await wait(bell || seconds);
+    if (bell) {
+      window.__sound.bell();
+      await wait(seconds - bell);
+    }
     const [left, right] = window.__heard;
     window.__heard = null;
     return { left, right, rate: window.__rate };
-  });
+  }, { seconds, bell });
   const n = Math.min(heard.left.length, heard.right.length);
   const samples = new Float32Array(2 * n);
   for (let i = 0; i < n; i++) {
     samples[2 * i] = heard.left[i];
     samples[2 * i + 1] = heard.right[i];
   }
-  return loudness(samples, heard.rate);
+  return [samples, heard.rate];
+}
+
+const measure = async (page, keys) => loudness(...(await record(page, keys, 8)));
+
+async function bellOver(page, keys) {
+  const each = momentary(...(await record(page, keys, 6.5, 3)));
+  const before = each.slice(5, 29); // past the meter's first 400 ms, up to the stroke
+  const mean = 10 * Math.log10(before.reduce((sum, m) => sum + 10 ** (m / 10), 0) / before.length);
+  return Math.max(...each.slice(30)) - mean;
 }
 
 const first = await open();
@@ -93,11 +119,17 @@ const sources = await first.$$eval("#sounds [data-sound-key]", (rows) => rows.ma
 const wanted = [...sources.map(([key]) => [key]), ...MIXES];
 const pages = [first, ...(await Promise.all([open(), open(), open()]))];
 const measured = new Map();
-await Promise.all(
-  pages.map(async (page, i) => {
-    for (const keys of wanted.filter((_, k) => k % pages.length === i)) measured.set(keys.join(" + "), await measure(page, keys));
-  }),
-);
+const each = (list, what, into) =>
+  Promise.all(
+    pages.map(async (page, i) => {
+      for (const keys of list.filter((_, k) => k % pages.length === i)) into.set(keys.join(" + "), await what(page, keys));
+    }),
+  );
+await each(wanted, measure, measured);
+const own = await first.$$eval('input[name="scene"]', (tiles) => [...new Set(tiles.map((tile) => tile.dataset.sound))]);
+const struck = new Map();
+const under = [...own.filter(Boolean).map((key) => [key]), ...MIXES];
+await each(under, bellOver, struck);
 const recorded = new Map(sources);
 const binaural = measured.get("binaural");
 for (const keys of wanted) {
@@ -107,4 +139,5 @@ for (const keys of wanted) {
   const lu = lufs - binaural;
   console.log(`${name.padEnd(17)} ${kind.padEnd(9)} ${lufs.toFixed(1)} LUFS  ${lu >= 0 ? "+" : ""}${lu.toFixed(1)} LU from binaural`);
 }
+for (const keys of under) console.log(`the bell over ${keys.join(" + ").padEnd(17)} +${struck.get(keys.join(" + ")).toFixed(1)} LU`);
 await browser.close();

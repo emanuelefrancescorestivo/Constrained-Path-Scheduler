@@ -2288,7 +2288,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             aim_ideas=service.aim_ideas(focus_now.get("suggested")),
             # D225: the study method to start with; D229 a student's, while it may be seen.
             method=service.method_of(method[:40], store, subscription),
-            rhythm_default=service.focus_rhythm_default(subscription),  # D179
+            # D323: the rhythm and the pact, as last chosen; what the student's own sessions say.
+            rhythm_default=service.focus_rhythm_default(subscription),
+            rhythms=service.focus_rhythms(),
+            pact=service.focus_pact(subscription),
+            pacts=service.focus_pacts(),
+            lengths="" if running else service.focus_lengths(store, subscription, config.clock()),
             # D196: what keeps the distracting apps away, for the device the page is on.
             lock=service.lock_view(subscription, service.device_of(request.headers.get("user-agent", ""))),
             # D178 (2B): the week's garden while the timer runs.
@@ -2389,7 +2394,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=12)
+        form = await request.form(max_files=0, max_fields=20)
         try:
             fresh = service.update_subscription(store, token, lambda current: change(current, form))
         except service.ServiceError as error:
@@ -2407,6 +2412,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, kind)
         return fresh
 
+    def focus_ways(current: service.Subscription, form: Any) -> service.Subscription:
+        """D323: the bell and the pact, if a form says them."""
+        said = {k: str(form[k])[:20] for k in ("bell", "pact") if k in form}
+        return service.set_focus_ways(current, **said) if said else current
+
     @app.post("/p/{token}/focus/start")
     async def focus_start(request: Request, token: str) -> Response:
         def change(current: service.Subscription, form: Any) -> service.Subscription:
@@ -2423,7 +2433,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D320: where it is spent and what is heard there, as the page says, or as last chosen.
             said = {k: str(form[k])[:20] for k in ("scene", "sound") if k in form}
             return service.start_focus(
-                service.set_focus_scene(current, **said) if said else current,
+                focus_ways(service.set_focus_scene(current, **said) if said else current, form),
                 course,
                 sid=sid,
                 goal=goal,
@@ -2432,14 +2442,14 @@ def create_app(config: Config | None = None) -> FastAPI:
                 opener=service.opening_card(store, current, sid, config.clock()),
                 # Where, if the student chose a place on the map (D133).
                 place=(service.place_info(store, str(form.get("place") or "")[:20]) or {}).get("id"),
-                # D178: what the session means to finish, and the 25 + 5 rhythm. D179: the focus
-                # page's switch says it (`rhythm_set`, as an unticked box sends nothing); a
-                # session started in one tap elsewhere keeps the student's last choice.
+                # D178: what the session means to finish, and its rhythm (D323: one of a few). The
+                # focus page says it (`rhythm_set`); a session started in one tap elsewhere keeps the
+                # student's last choice (D179).
                 aim=str(form.get("aim") or ""),
                 method=str(form.get("method") or "")[:40],  # D225
                 # D229: a student's method, looked up while the student may still see it.
                 shared=service.method_of(str(form.get("method") or "")[:40], store, current),
-                rhythm=form.get("rhythm") == "1"
+                rhythm=str(form.get("rhythm") or "")[:3]
                 if form.get("rhythm_set")
                 else service.focus_rhythm_default(current),
                 now=config.clock(),
@@ -2470,6 +2480,28 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         done = await focus_change(request, token, change, "focus step")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus#focus-aim", 303)
+
+    @app.post("/p/{token}/focus/pause")
+    async def focus_pause(request: Request, token: str) -> Response:
+        """A pause when the student wants one (D323)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.pause_focus(current, now=config.clock()),
+            "focus pause",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
+
+    @app.post("/p/{token}/focus/more")
+    async def focus_more(request: Request, token: str) -> Response:
+        """Ten minutes more, once the length is reached (D323)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.prolong_focus(current, now=config.clock()),
+            "focus more",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
 
     @app.post("/p/{token}/focus/resume")
     async def focus_resume(request: Request, token: str) -> Response:
@@ -2518,11 +2550,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         if fresh is not None:
             service.sync_presence(store, fresh, config.clock())
         view = service.focus_view(fresh, config.clock(), brief=True) if fresh else {}
-        keys = ("elapsed", "away", "away_minutes", "interruptions", "pausing", "pause_left", "block", "round")
-        answer = {k: view.get(k) for k in (*keys, "rounds", "goal_reached")}
+        keys = ("elapsed", "away", "away_minutes", "interruptions", "pausing", "pause_left")
+        # D323: which round it is, where the stretch under way began, the minutes more asked for.
+        rounds = ("round", "rounds", "begun", "more", "done_words")
+        answer = {k: view.get(k) for k in (*keys, *rounds)}
         if fresh:
             answer["turned"] = view["shield"]["turned"]  # D321: the temptations turned away, and in words
             answer["turned_words"] = view["shield"]["words"]
+            # D198: until when, for the browser's extension: a pause, or ten minutes more, move it (D323).
+            answer["until"] = service.focus_until(fresh, config.clock())
         # D178: who cheered the student during this session, for the page to say.
         answer["cheers"] = [p["handle"] for p in service.cheers_view(store, fresh)] if fresh else []
         # D241: who is in the room now, and its minutes left.
@@ -2808,7 +2844,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         def change(current: service.Subscription, form: Any) -> service.Subscription:
             said = {k: str(form[k])[:20] for k in ("scene", "sound", "volume") if k in form}
-            return service.set_focus_scene(current, **said)
+            return focus_ways(service.set_focus_scene(current, **said), form)
 
         done = await focus_change(request, token, change, "focus place chosen")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)

@@ -75,6 +75,7 @@ from . import crests as _crests
 from . import daylight as _daylight
 from . import figures as _figures
 from . import focusplaces as _focusplaces
+from . import focusrhythm as _focusrhythm
 from . import focussounds as _focussounds
 from . import formulas as _formulas
 from . import i18n as _i18n
@@ -5598,6 +5599,7 @@ def send_due_reminders(
     for token in tokens:
         subscription = load_subscription(store, token)
         if subscription is not None:
+            reached += _send_focus(where, subscription, now, key, subject, send)
             reached += _send_line_reminders(where, subscription, now, key, subject, send)
             reached += _send_task_reminders(where, subscription, now, key, subject, send)
             reached += _send_news(where, subscription, now, key, subject, send)
@@ -5712,6 +5714,80 @@ def _send_line_reminders(
             if status in (404, 410):
                 _reminders.remove_device(where, subscription.token, device["endpoint"])
             reached += 200 <= status < 300
+    return reached
+
+
+# D323: the bell for who is not on the page (the phone locked, another app in front): a notification as a
+# pause begins, as it ends, and as the length is reached. Sent at the reminders' pace, a minute at most
+# after it, and never once late: news of a pause that is half gone would be noise.
+FOCUS_BELL_LATE = timedelta(minutes=3)
+
+
+def focus_edge(subscription: Subscription, now: datetime) -> dict | None:
+    """What has just happened in a session whose page is not in front of its student, as a notification
+    says it, or None: nothing has, the page is there to say it, or the bell was turned off. Nothing is
+    said a quarter of an hour past the length either, nor three hours into a session without one
+    (`focus_until`): one left running would ring all night."""
+    focus = subscription.options.get("focus")
+    if not focus or focus_bell(subscription) == "never" or not focus_until(subscription, now):
+        return None
+    seen = datetime.fromisoformat(focus["last"])
+    if focus["beats"] and now - seen <= FOCUS_GRACE:
+        return None
+    here = _focusrhythm.bring(focus, now)
+    started, end = datetime.fromisoformat(here["started"]), _focusrhythm.end_of(here)
+    edges = []
+    if here["pause_from"]:
+        edges.append((datetime.fromisoformat(here["pause_from"]), "pause"))
+    elif here["rest"]:
+        edges.append((started + timedelta(seconds=here["rest"] + here["begun"]), "work"))
+    left = _focusrhythm.bring(focus, seen)  # as the page was when it was last there
+    if (ends := _focusrhythm.ends(left, seen)) and _focusrhythm.worked(left, seen) < end:
+        edges.append((ends, "end"))
+    fresh = [(at, what) for at, what in edges if seen < at <= now < at + FOCUS_BELL_LATE]
+    if not fresh:
+        return None
+    at, what = max(fresh)
+    course, rounds = str(here["course"]), _focusrhythm.rounds_of(here)
+    if what == "pause":
+        minutes = here["pause_for"] // 60
+        # Not "leave your phone where it is": this line is what it lights up to say.
+        rest = next(r for r in focus_rests(subscription, here, now) if r["key"] != "phone")
+        title = _n("Pause: {n} minute", "Pause: {n} minutes", minutes)
+        body = f"{rest['what']} {_('The clock starts again by itself.')}"
+    elif what == "work":
+        title = _("Back to work")
+        n = here["rounds"] + 1
+        body = f"{course} · {_('Round {n} of {total}', n=n, total=rounds)}" if n <= rounds else course
+    else:
+        title = _("{time} done", time=duration_words(end // 60))
+        body = _("{course}: finish whenever you like", course=course)
+    return {"title": title, "body": body, "at": at, "what": what}
+
+
+def _send_focus(
+    where: Store, subscription: Subscription, now: datetime, key: Any, subject: str, send: _reminders.Sender
+) -> int:
+    """D323: `focus_edge`, once, to every device that takes notifications; each takes the place of the one
+    before it. No hour is too late for it: the student is studying."""
+    with use(subscription.options.get("lang") or current_language()):
+        edge = focus_edge(subscription, now)
+    if edge is None or not _reminders.claim(
+        where, subscription.token, f"focus-{edge['what']}-{edge['at']:%Y%m%d%H%M%S}", now
+    ):
+        return 0
+    payload = {
+        "title": edge["title"],
+        "body": edge["body"],
+        "url": f"/p/{subscription.token}/focus",
+        "tag": "focus",
+    }
+    reached = 0
+    for device in _reminders.devices(where, subscription.token):
+        status = send(device, payload, key, subject=subject, ttl=120)
+        if status in (404, 410):
+            _reminders.remove_device(where, subscription.token, device["endpoint"])
+        reached += 200 <= status < 300
     return reached
 
 
@@ -12234,7 +12310,7 @@ def start_focus(
     opener: str | None = None,
     place: str | None = None,
     aim: str = "",
-    rhythm: bool = False,
+    rhythm: bool | int | str = False,
     method: str = "",
     shared: Mapping | None = None,
     now: datetime | None = None,
@@ -12244,8 +12320,8 @@ def start_focus(
     session makes up for (D126): one of the last two days, checked when it is
     saved. `opener` is the card the session opens with (D128, `opening_card`); `place`
     the place on the map it is studied at (D133), checked by the caller. D178: `aim` is
-    what the student means to finish, in a line; with `rhythm`, a 5-minute pause comes by
-    itself after every 25 minutes of work (`_rhythm`). D229: `shared` is a student's method as
+    what the student means to finish, in a line; `rhythm` is the minutes of work after which a
+    pause comes by itself (`focusrhythm.RHYTHMS`; True for 25), or 0. D229: `shared` is a student's method as
     `method_of` gives it, followed when `method` is its key."""
     now = now or datetime.now(UTC)
     goal = focus_goal(goal)
@@ -12280,12 +12356,14 @@ def start_focus(
         "scene": focus_scene(subscription)["key"],  # D320: where it is spent, as last chosen
         "aim": aim,
         "steps": [],
-        "rhythm": bool(rhythm),
+        "rhythm": _a_rhythm(rhythm),
         "method": "",
-        "block": 0,
         "rest": 0,
         "rounds": 0,
+        "begun": 0,
         "pause_from": "",
+        "pause_for": 0,
+        "more": 0,
     }
     focus["beats"] = 0
     chosen = _methods.BY_KEY.get(method)
@@ -12314,7 +12392,7 @@ def start_focus(
     if place:
         options["places_recent"] = _remember_place(options, place)
     # D179: the rhythm chosen is the student's next one too, where a session starts in one tap.
-    return replace(subscription, options={**options, "focus": focus, "focus_rhythm": bool(rhythm)})
+    return replace(subscription, options={**options, "focus": focus, "focus_rhythm": focus["rhythm"]})
 
 
 # D196 (the owner, 2026-11-25: "on focus you must block social media apps such as Instagram,
@@ -12402,8 +12480,8 @@ def lock_view(subscription: Subscription, device: str) -> dict:
 # app's browser extension (`extension/`) blocks these sites while a session runs: every page
 # of a plan says until when (`focus_until`), and the extension reads nothing else. A session
 # without a length is taken to last FOCUS_BLOCK_OPEN; one with a length, that length with its
-# pauses (D178) and FOCUS_BLOCK_SLACK more. Leaving the session, or ending it, ends the block
-# the next time a page of the plan is opened.
+# pauses (D178), the minutes more asked for (D323) and FOCUS_BLOCK_SLACK. Leaving the session, or
+# ending it, ends the block the next time a page of the plan is opened.
 LOCK_SITES = ("instagram.com", "tiktok.com", "facebook.com", "messenger.com", "web.whatsapp.com")
 FOCUS_BLOCK_OPEN = timedelta(hours=3)
 FOCUS_BLOCK_SLACK = timedelta(minutes=15)
@@ -12416,15 +12494,11 @@ def focus_until(subscription: Subscription | None, now: datetime | None = None) 
     if not focus.get("started"):
         return ""
     now = now or datetime.now(UTC)
-    started = datetime.fromisoformat(focus["started"])
-    goal = focus.get("goal")
-    if goal:
-        length = timedelta(minutes=int(goal))
-        if focus.get("rhythm"):
-            length += timedelta(seconds=RHYTHM_PAUSE) * (_rounds_of(int(goal)) - 1)
-        end = started + length + FOCUS_BLOCK_SLACK
+    ends = _focusrhythm.ends(focus, now)
+    if ends is not None:
+        end = ends + FOCUS_BLOCK_SLACK
     else:
-        end = started + FOCUS_BLOCK_OPEN
+        end = datetime.fromisoformat(focus["started"]) + FOCUS_BLOCK_OPEN
     return end.astimezone(UTC).isoformat(timespec="seconds") if end > now else ""
 
 
@@ -12475,16 +12549,17 @@ def shield_answer(store: str | os.PathLike, code: str, now: datetime | None = No
     with use(language_of(subscription)):
         if trying:
             return _("{app}: it works. While you study, this app waits.", app=APP_NAME)
-        focus = subscription.options["focus"]
-        rhythm = _rhythm(focus, now)
-        spent = (now - datetime.fromisoformat(focus["started"])).total_seconds()
-        minutes = int(max(0, spent - int(rhythm.get("rest", 0)) - _paused_now(rhythm, now)) // 60)
-        goal = int(focus.get("goal") or 0)
-        if goal > minutes:
-            left = goal - minutes
-            return _n("{app}: {n} minute to go.", "{app}: {n} minutes to go.", left, app=APP_NAME)
-        if goal:
-            return _("{app}: your {time} are done. Finish first.", app=APP_NAME, time=duration_words(goal))
+        focus = _focusrhythm.bring(subscription.options["focus"], now)
+        minutes = _focusrhythm.worked(focus, now) // 60
+        end = _focusrhythm.end_of(focus) // 60
+        if end > minutes:
+            left = end - minutes
+            line = _n("{app}: {n} minute to go.", "{app}: {n} minutes to go.", left, app=APP_NAME)
+            # D323: what the student said they would do instead, at the moment it is for.
+            pact = focus_pact(subscription)
+            return f"{line} {_(FOCUS_PACTS[pact][1])}" if pact else line
+        if end:
+            return _("{app}: your {time} are done. Finish first.", app=APP_NAME, time=duration_words(end))
         return _n(
             "{app}: {n} minute in. This app waits for the end.",
             "{app}: {n} minutes in. This app waits for the end.",
@@ -12662,6 +12737,8 @@ def focus_scene(subscription: Subscription) -> dict:
             *({"key": key, "name": names[key] if key else _("Just the place")} for key in _focusplaces.MUSIC),
             {"key": "off", "name": _("Silence")},
         ],
+        "bell": focus_bell(subscription),  # D323
+        "bells": [{"key": key, "name": _(name)} for key, name in FOCUS_BELLS.items()],
         "sounds": [
             {
                 "key": key,
@@ -12714,19 +12791,29 @@ def set_focus_scene(
 MOMENT_SAID = 40  # seconds a moment is said for before the next one is announced: a choice
 
 
+_OPEN = _focusplaces.OPEN  # the minutes a session without a length sees its moments in
+
+
 def _scene_now(subscription: Subscription, focus: Mapping, goal: int, focused: int) -> dict:
     """The place of a running session (D320): the moments it has seen, and what the page says of
-    them: the next one and when, one that has just come, or that the length is reached."""
+    them: the next one and when, one that has just come, or that the length is reached; the minutes
+    left of those asked for past it (D323)."""
     scene = (
         _focusplaces.BY_KEY.get(str(focus.get("scene") or ""))
         or _focusplaces.BY_KEY[focus_scene(subscription)["key"]]
     )
     at = _focusplaces.moments_at(goal)
     seen = _focusplaces.moments_seen(goal, focused)
+    more = int(focus.get("more") or 0)
     if seen and focused - at[seen - 1] < MOMENT_SAID:
         say = _("Here it is: {what}", what=_(scene.moments[seen - 1]))
+    elif seen == len(at) and focused < more:
+        say = _("{n} min more", n=-(-(more - focused) // 60))
     elif seen == len(at):
-        say = _("{time} done: finish whenever you like", time=duration_words(goal or _focusplaces.OPEN))
+        say = _(
+            "{time} done: finish whenever you like",
+            time=duration_words(_focusrhythm.end_of(focus) // 60 or _OPEN),
+        )
     else:
         say = _("In {n} min {what}", n=-(-(at[seen] - focused) // 60), what=_(scene.moments[seen]))
     return {
@@ -12738,7 +12825,6 @@ def _scene_now(subscription: Subscription, focus: Mapping, goal: int, focused: i
         "say": say,
         "at": list(at),
         "length": at[-1],
-        "length_words": duration_words(goal or _focusplaces.OPEN),
         "said": MOMENT_SAID,
     }
 
@@ -12822,10 +12908,75 @@ def focus_album(store: str | os.PathLike, subscription: Subscription) -> dict:
     }
 
 
-def focus_rhythm_default(subscription: Subscription) -> bool:
-    """Whether a session started in one tap (Today, Join, a session's card) keeps the 25 + 5
-    rhythm (D179): the student's last choice on the focus page, on until they turn it off."""
-    return bool(subscription.options.get("focus_rhythm", True))
+def _a_rhythm(value: object) -> int:
+    """The minutes of work before a pause, as a page or an older session says them: 25 for the only
+    rhythm there was before D323, 0 for none and for what is not a rhythm."""
+    if value is True or str(value) == "1":
+        return _focusrhythm.WORK // 60
+    text = str(value or 0)
+    return int(text) if text.isdigit() and int(text) in _focusrhythm.RHYTHMS else 0
+
+
+def focus_rhythm_default(subscription: Subscription) -> int:
+    """The rhythm of a session started in one tap (Today, Join, a session's card; D179): the student's
+    last choice on the focus page, the first one until they choose. Its minutes of work, or 0."""
+    return _a_rhythm(subscription.options.get("focus_rhythm", True))
+
+
+def focus_rhythms() -> list[dict]:
+    """The rhythms to choose from (D323), said as they are: work and pause."""
+    return [
+        {"minutes": work, "label": f"{work} + {pause}"} for work, pause in _focusrhythm.RHYTHMS.items()
+    ] + [{"minutes": 0, "label": _("No pauses")}]
+
+
+# D323: what the student does instead of reaching for the phone, decided before it happens. A plan of the
+# form "if this happens, then I do that" helps to keep to a goal (Gollwitzer and Sheeran 2006, the pledge's
+# source): the choice is one tap, and it comes back when an app is opened meanwhile (D321).
+FOCUS_PACTS: dict[str, tuple[str, str]] = {
+    "water": ("I take a sip of water", "Take a sip of water."),
+    "note": ("I write it down and go on", "Write it down and go on."),
+    "breath": ("I take three slow breaths", "Take three slow breaths."),
+    "window": ("I look out of the window", "Look out of the window."),
+}
+
+
+def focus_pact(subscription: Subscription) -> str:
+    """The pact kept for the sessions to come (D323), or ""."""
+    pact = str(subscription.options.get("focus_pact") or "")
+    return pact if pact in FOCUS_PACTS else ""
+
+
+def focus_pacts() -> list[dict]:
+    """The pacts to choose from, and none."""
+    return [{"key": key, "words": _(mine)} for key, (mine, _said) in FOCUS_PACTS.items()]
+
+
+# D323: when a bell rings as a pause begins and ends and as the length is reached: where the place is
+# heard (so silence chosen in a library is silence), always (for who has music of their own), never.
+FOCUS_BELLS = {"sound": "With the sound", "always": "Always", "never": "Never"}
+
+
+def focus_bell(subscription: Subscription) -> str:
+    """When the bell rings, as last chosen (D323)."""
+    chosen = str(subscription.options.get("focus_bell") or "")
+    return chosen if chosen in FOCUS_BELLS else "sound"
+
+
+def set_focus_ways(
+    subscription: Subscription, *, bell: str | None = None, pact: str | None = None
+) -> Subscription:
+    """The bell and the pact, kept as they are chosen (D323); what is not said stays."""
+    options = dict(subscription.options)
+    if bell is not None:
+        if bell not in FOCUS_BELLS:
+            raise InvalidInput(_("choose one of the options shown"))
+        options["focus_bell"] = bell
+    if pact is not None:
+        if pact and pact not in FOCUS_PACTS:
+            raise InvalidInput(_("choose one of the options shown"))
+        options["focus_pact"] = pact
+    return replace(subscription, options=options)
 
 
 def _beat(focus: dict, now: datetime) -> dict:
@@ -12838,16 +12989,14 @@ def _beat(focus: dict, now: datetime) -> dict:
         paused = timedelta(0)
         if focus.get("pause_from"):
             begun = datetime.fromisoformat(focus["pause_from"])
-            ends = begun + timedelta(seconds=RHYTHM_PAUSE)
+            ends = begun + timedelta(seconds=int(focus.get("pause_for") or _focusrhythm.pause_of(focus)))
             paused = max(timedelta(0), min(now, ends) - max(last, begun))
         added = max(0, round((gap - FOCUS_BEAT - paused).total_seconds()))
         if added:
             away += added
             interruptions += 1
-    if focus.get("rhythm"):
-        focus = _rhythm(focus, now)  # D236: time away is work too
     return {
-        **focus,
+        **_focusrhythm.bring(focus, now),  # D236: time away is work too
         "last": _instant(now),
         "away": away,
         "interruptions": interruptions,
@@ -12855,71 +13004,40 @@ def _beat(focus: dict, now: datetime) -> dict:
     }
 
 
-# D178 (the owner's 3A, "ritmo 25 + 5, da solo"): the session's rhythm, 25 minutes of work
-# and a 5-minute pause that comes by itself; the clock stops while the pause counts down,
-# leaving the page during it is not time away, and the work starts again when it ends or
-# when the student taps to go on. 25 and 5 are the usual "Pomodoro" lengths, a convention
-# rather than a measured optimum; the breaks tip's study used 6 minutes every 24 (D62).
-RHYTHM_WORK = 25 * 60  # seconds of work before a pause
-RHYTHM_PAUSE = 5 * 60  # seconds of a pause
+# D178 (the owner's 3A, "ritmo 25 + 5, da solo"), D323: a pause comes by itself after so many
+# minutes of work, or when the student asks for one; the clock stops while it counts down, leaving
+# the page during it is not time away, and the work starts again when it ends or when the student
+# taps to go on. The breaks tip's study used 6 minutes every 24 (D62). `focusrhythm` counts.
+RHYTHM_WORK = _focusrhythm.WORK  # the first rhythm's, which the front page tells
+RHYTHM_PAUSE = _focusrhythm.BREAK
 
 
-def _rounds_of(goal: int) -> int:
-    """The rounds a length of `goal` minutes makes with the rhythm, the last one shorter if need be;
-    between two of them, a pause."""
-    return -(-goal * 60 // RHYTHM_WORK)
-
-
-def _rhythm(focus: dict, now: datetime) -> dict:
-    """A session's rhythm brought to `now` (D178): the work block so far (`block`, seconds), the
-    pauses ended (`rest`, seconds), the pause going on (`pause_from`, an instant, or ""), and the
-    work blocks done (`rounds`). Worked out from the session's start each time, never added up from
-    one heartbeat to the next: a heartbeat's instant is kept to the second, and the half seconds
-    lost brought each pause half a minute early (AUDIT 244). A pause comes after each block but the
-    one the length chosen ends with: there is nothing to pause from there, so its last moment comes,
-    the page says that the time is done, and who stays has a round more. Pure: a heartbeat keeps what
-    it returns; a page only shows it."""
-    if not focus.get("rhythm"):
-        return focus
-    started = datetime.fromisoformat(focus["started"])
-    goal = 60 * int(focus.get("goal") or 0)
-    rest, rounds = int(focus.get("rest", 0)), int(focus.get("rounds", 0))
-    pause = str(focus.get("pause_from") or "")
-    block = 0
-    while True:
-        if pause:
-            if now < datetime.fromisoformat(pause) + timedelta(seconds=RHYTHM_PAUSE):
-                break
-            rest, pause = rest + RHYTHM_PAUSE, ""
-        block = round((now - started).total_seconds()) - rest - rounds * RHYTHM_WORK
-        if block < RHYTHM_WORK:
-            break
-        block, rounds = 0, rounds + 1
-        if rounds * RHYTHM_WORK != goal:
-            pause = _instant(started + timedelta(seconds=rest + rounds * RHYTHM_WORK))
-    return {**focus, "block": max(0, block), "rest": rest, "rounds": rounds, "pause_from": pause}
-
-
-def _paused_now(focus: dict, now: datetime) -> int:
-    """Seconds of the pause going on at `now` (D178); 0 at work."""
-    if not focus.get("pause_from"):
-        return 0
-    return max(
-        0, min(RHYTHM_PAUSE, round((now - datetime.fromisoformat(focus["pause_from"])).total_seconds()))
-    )
-
-
-def resume_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
-    """Back to work before the pause ends (D178): the pause counts as long as it lasted."""
+def _changed_focus(
+    subscription: Subscription, now: datetime | None, change: Callable[[Mapping, datetime], dict]
+) -> Subscription:
+    """The running session as `change` leaves it, the page in front of the student."""
     now = now or datetime.now(UTC)
     focus = subscription.options.get("focus")
     if not focus:
         raise InvalidInput(_("there is no session running"))
-    focus = _rhythm(focus, now)
-    if focus.get("pause_from"):
-        focus = {**focus, "rest": int(focus["rest"]) + _paused_now(focus, now), "pause_from": "", "block": 0}
-    focus = {**focus, "last": _instant(now)}
-    return replace(subscription, options={**subscription.options, "focus": focus})
+    return replace(
+        subscription, options={**subscription.options, "focus": {**change(focus, now), "last": _instant(now)}}
+    )
+
+
+def pause_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
+    """A pause when the student wants one (D323)."""
+    return _changed_focus(subscription, now, _focusrhythm.hold)
+
+
+def resume_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
+    """Back to work before the pause ends (D178): the pause counts as long as it lasted."""
+    return _changed_focus(subscription, now, _focusrhythm.resume)
+
+
+def prolong_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
+    """Ten minutes more, once the length chosen is reached (D323)."""
+    return _changed_focus(subscription, now, _focusrhythm.further)
 
 
 # D178 (the owner's 1A and 1B): what the session means to finish, in a line, and the steps
@@ -12994,6 +13112,59 @@ def focus_beat(subscription: Subscription, *, now: datetime | None = None) -> Su
     )
 
 
+# D323: a length is said to be finished or not only from this many of the student's own sessions of it, over
+# these weeks; and only two lengths that differ clearly are worth a line.
+FOCUS_LENGTHS_LEAST = 4
+FOCUS_LENGTHS_OVER = timedelta(weeks=8)
+FOCUS_LENGTHS_KEPT, FOCUS_LENGTHS_LEFT = 0.8, 0.4
+
+
+def focus_lengths(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> str:
+    """The advice of the student's own sessions (D323): the longest length they nearly always finish beside
+    a longer one they rarely do, with the counts; "" until there is enough to say it."""
+    now = now or datetime.now(UTC)
+    since = (now - FOCUS_LENGTHS_OVER).date().isoformat()
+    ends: dict[int, list[bool]] = {}
+    for post in social.posts_of(_store(store), subscription.token, "session"):
+        goal = int(post.data.get("goal") or 0)
+        if post.data.get("timed") and goal and post.day >= since:
+            ends.setdefault(goal, []).append(int(post.data.get("minutes") or 0) >= goal)
+    share = {g: sum(e) / len(e) for g, e in ends.items() if len(e) >= FOCUS_LENGTHS_LEAST}
+    kept = max((g for g, x in share.items() if x >= FOCUS_LENGTHS_KEPT), default=0)
+    left = min((g for g, x in share.items() if x <= FOCUS_LENGTHS_LEFT and g > kept), default=0)
+    if not kept or not left:
+        return ""
+    return _(
+        "Of your sessions of {kept} you finish {a} in {n}; of those of {left}, {b} in {m}.",
+        kept=duration_words(kept),
+        a=sum(ends[kept]),
+        n=len(ends[kept]),
+        left=duration_words(left),
+        b=sum(ends[left]),
+        m=len(ends[left]),
+    )
+
+
+def focus_rests(subscription: Subscription, focus: Mapping, now: datetime) -> list[dict]:
+    """The ways to rest a pause can offer (D323), each with what research found: one at a time on the
+    page, the first a different one at each pause, the others a tap away."""
+    first = (now.astimezone(_zone(subscription.options["tz"])).toordinal() + int(focus["rounds"])) % len(
+        _tips.RESTS
+    )
+    sources = _tips.SOURCES
+    return [
+        {
+            "key": r.key,
+            "what": _(r.what),
+            "how": _(r.how),
+            "why": _(r.why),
+            "cite": sources[r.source].cite,
+            "url": sources[r.source].url,
+        }
+        for r in (*_tips.RESTS[first:], *_tips.RESTS[:first])
+    ]
+
+
 def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
     """Stop the timer; what it measured becomes the draft of the session's log.
     Without a single heartbeat (a browser without the script), the time is the time
@@ -13002,11 +13173,11 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
     focus = subscription.options.get("focus")
     if not focus:
         raise InvalidInput(_("there is no session running"))
-    focus = _beat(focus, now) if focus["beats"] else _rhythm(focus, now)
+    focus = _beat(focus, now) if focus["beats"] else _focusrhythm.bring(focus, now)
     started = datetime.fromisoformat(focus["started"])
     elapsed = min(now - started, FOCUS_LONGEST)
     # D178: the rhythm's pauses are not studied time.
-    paused = timedelta(seconds=int(focus.get("rest", 0)) + _paused_now(focus, now))
+    paused = timedelta(seconds=int(focus["rest"]) + _focusrhythm.paused(focus, now))
     focused = max(elapsed - paused, timedelta(minutes=1))  # D236: time away is studied time
     steps = [dict(x) for x in focus.get("steps") or []]
     draft = {
@@ -13120,12 +13291,13 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
     if focus:
         started = datetime.fromisoformat(focus["started"])
         goal = int(focus.get("goal", 0))
-        # D178: the rhythm brought to now; its pauses stop the clock.
-        rhythm = _rhythm(focus, now)
-        pausing = _paused_now(rhythm, now)
-        at_round = int(rhythm.get("rounds", 0)) + (0 if rhythm.get("pause_from") else 1)
-        elapsed = round((now - started).total_seconds()) - int(rhythm.get("rest", 0)) - pausing
-        focused = max(0, elapsed)  # D236: time away is studied time
+        # D178, D323: the session brought to now; its pauses stop the clock. D236: time away is studied.
+        focus = _focusrhythm.bring(focus, now)
+        focused = _focusrhythm.worked(focus, now)
+        resting = bool(focus["pause_from"])
+        at_round = focus["rounds"] + (0 if resting else 1)
+        rounds = _focusrhythm.rounds_of(focus)
+        end = _focusrhythm.end_of(focus)
         steps = [dict(x) for x in focus.get("steps") or []]
         known = {course_key(c): c for c in topic_courses(subscription)}
         running = known.get(course_key(str(focus["course"])))
@@ -13137,7 +13309,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             course=focus["course"],
             started=_iso(started),
             started_local=f"{started.astimezone(zone):%H:%M}",
-            elapsed=elapsed,
+            elapsed=focused,
             # D179: the clock shows the minutes on the page, the stem's and the diary's.
             focused=focused,
             grace=round(FOCUS_GRACE.total_seconds()),
@@ -13163,17 +13335,22 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             steps_done=sum(1 for x in steps if x.get("done")),
             steps_most=FOCUS_STEPS_MOST,
             stem=_focus_stem(goal, focused),
-            rhythm=bool(focus.get("rhythm")),
-            pausing=bool(rhythm.get("pause_from")),
-            pause_left=RHYTHM_PAUSE - pausing if rhythm.get("pause_from") else 0,
-            block=int(rhythm.get("block", 0)),
-            work=RHYTHM_WORK,
-            pause=RHYTHM_PAUSE,
+            pausing=resting,
+            pause_left=focus["pause_for"] - _focusrhythm.paused(focus, now) if resting else 0,
+            begun=focus["begun"],
+            work=_focusrhythm.work_of(focus),
+            pause=_focusrhythm.pause_of(focus),
             round=at_round,
             # The rounds of the length chosen, while in it and if it has more than one (AUDIT 244).
-            rounds=_rounds_of(goal) if 1 < _rounds_of(goal) >= at_round else 0,
+            rounds=rounds if 1 < rounds >= at_round else 0,
             goal_reached=bool(goal) and focused >= goal * 60,
+            # D323: the minutes more asked for, and whether the length, or they, are behind.
+            more=int(focus.get("more") or 0),
+            over=bool(end) and focused >= end,
+            done_words=_("{time} done: finish whenever you like", time=duration_words(end // 60 or _OPEN)),
         )
+        if not brief:
+            view["rests"] = focus_rests(subscription, focus, now)
         if focus.get("sid") and not brief:
             card = session_card(subscription, focus["sid"], now)
             view["stakes"] = card["stakes"] if card else None

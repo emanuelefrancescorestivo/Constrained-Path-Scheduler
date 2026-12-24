@@ -288,8 +288,9 @@ def test_the_running_page_is_the_place_with_four_keys(web, plan, clock, tmp_path
     assert 'data-scene="rain"' in page and "<canvas" in page and "places/rain-0.webp" in page
     assert f'content="{focusplaces.BY_KEY["rain"].top}"' in page  # the phone's own bar
     assert "In 4 min the rain eases" in page
-    for key in ("Sound", "Where", "Tools", "Finish"):
+    for key in ("Sound", "Pause", "Tools", "Finish"):  # D323: the place is chosen from the top now
         assert f"<span>{key}</span>" in page, key
+    assert 'popovertarget="live-where" aria-label="Where"' in page
     # The place changed from its sheet, with or without the script.
     answer = web.post(f"/p/{plan.token}/focus/scene", data={"scene": "fire"}, follow_redirects=False)
     assert answer.status_code == 303
@@ -326,12 +327,13 @@ def test_no_form_of_a_running_session_opens_its_page_again():
     page = (ROOT / "src/cps/web/templates/_live.html").read_text(encoding="utf-8")
     forms = re.findall(r"<form [^>]*>", page)
     assert len(forms) > 8
-    leaving = [f for f in forms if "data-async" not in f and "data-autosave" not in f]
-    # Those the page's own script sends (the place, Finish, back to work), and the one that ends it all.
+    leaving = [f for f in forms if not re.search("data-(async|autosave|does)", f)]
+    # Those the page's own script sends (the place, Finish; `data-does`, a pause and back), and the one that
+    # ends it all.
     for form in leaving:
-        assert "data-finish" in form or re.search(r'id="(place-form|pause-go)"|/focus/cancel"', form), form
+        assert "data-finish" in form or re.search(r'id="place-form"|/focus/cancel"', form), form
     script = (STATIC / "focus.js").read_text(encoding="utf-8")
-    assert 'getElementById("pause-go")' in script and 'redirect: "manual"' in script
+    assert 'querySelectorAll("form[data-does]")' in script and 'redirect: "manual"' in script
 
 
 def test_the_sound_starts_in_the_tap_and_the_page_never_changes():

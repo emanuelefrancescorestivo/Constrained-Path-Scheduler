@@ -8,7 +8,7 @@ import { t } from "./i18n.js";
 import { buzz, jingle } from "./jingle.js";
 import { still } from "./motion.js";
 import { along, centre, stage } from "./places.js";
-import { able, greet, hear, heard, hush, louder, mix, onHeard, settable } from "./sound.js";
+import { able, arm, bell, greet, hear, heard, hush, louder, mix, onHeard, settable } from "./sound.js";
 import { toast } from "./ui.js";
 
 const section = document.querySelector("main.live");
@@ -20,9 +20,10 @@ let since = performance.now();
 let beatTimer = null;
 let lock = null;
 
-// The break nudge (D63): the server says after how long; it is in the page,
-// hidden, and shown when the clock gets there.
+// The break nudge (D63), in a session without a rhythm: the server says after how long; it is in the page,
+// hidden, and shown when the clock gets there. A tap takes the pause (D323).
 const nudge = document.querySelector(".focus-break[data-break-at]");
+const nudgeAfter = Number(nudge?.dataset.breakAt || 0);
 const pad = (n) => String(n).padStart(2, "0");
 // D236 (after D179): the clock goes on while the page is hidden, since a student leaves it
 // to study with other tools; back on it, it shows the time since the start, less the pauses.
@@ -30,81 +31,120 @@ const focusedNow = () => Math.max(0, now());
 const clockText = (s) =>
   s >= 3600 ? `${Math.floor(s / 3600)}:${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}` : `${Math.floor(s / 60)}:${pad(s % 60)}`;
 
-// The rhythm (D178, the owner's 3A): 25 minutes of work, then a 5-minute pause by itself, but where the
-// length chosen ends (AUDIT 244). The clock stops while the pause counts down; at either edge the page
-// tells the server at once (a heartbeat), which keeps the same rule and has the last word.
-const rhythm = section.dataset.rhythm === "1";
-const workSeconds = Number(section.dataset.work || 1500);
-const pauseSeconds = Number(section.dataset.pause || 300);
+// The pauses (D178, the owner's 3A; D323): one by itself after each stretch of work, as long as the rhythm
+// chosen says, but where the length chosen ends (AUDIT 244) and in the minutes more asked for past it; and one
+// whenever the student taps for it. The clock stops while a pause counts down; at either edge the page tells
+// the server at once (a heartbeat), which keeps the same rule (focusrhythm.py) and has the last word. Not a
+// page out of sight, whose sound keeps its clock going: a heartbeat says that the student is here, and the
+// server would keep back the notification that rings for them (service.focus_edge).
+const atEdge = () => document.hidden || beat();
+const work = Number(section.dataset.work || 0); // seconds of a stretch; 0: no pause comes by itself
+const goal = Number(section.dataset.goal || 0); // the length chosen, in seconds, or 0
+const pause = Number(section.dataset.pause || 0); // seconds of a pause
 const pausePanel = document.getElementById("focus-pause");
 const pauseClock = document.getElementById("pause-clock");
 let pausing = section.classList.contains("is-pausing");
 let pauseEnds = performance.now() + Number(section.dataset.pauseLeft || 0) * 1000;
-let block = Number(section.dataset.block || 0);
-const goal = Number(section.dataset.goal || 0); // the length chosen, in seconds, or 0
+let begun = Number(section.dataset.begun || 0); // the seconds of work at which this stretch began
+let more = Number(section.dataset.more || 0); // those at which the minutes more asked for end
 let round = Number(section.dataset.round || 1);
+let rounds = Number(section.dataset.rounds || 0);
 // The clock: work only. While pausing it stands still at `elapsed`.
 const now = () => (pausing ? elapsed : elapsed + (performance.now() - since) / 1000);
 
 function setPausing(on) {
+  if (on && !pausing) {
+    another(); // a new pause, another way to rest
+    if (nudge) {
+      nudge.hidden = true;
+      nudge.dataset.breakAt = focusedNow() + nudgeAfter;
+    }
+  }
   pausing = on;
   section.classList.toggle("is-pausing", on);
-  if (pausePanel) pausePanel.hidden = !on;
+  pausePanel.hidden = !on;
   sayRound();
 }
 
 // Which round it is, in the header and over a pause, within the length chosen; and over a pause past it, that
 // it is reached. The page stays open from the first round to the last: what it said at first is not enough.
 function sayRound() {
-  const beyond = round > Number(section.dataset.rounds || 0);
-  document.querySelectorAll("#live-round, #focus-pause [data-words]").forEach((words) => {
-    words.textContent = words.dataset.words.replace("{n}", round);
+  const beyond = !rounds || round > rounds;
+  document.querySelectorAll("#live-round, .pause-rounds [data-words]").forEach((words) => {
+    words.textContent = words.dataset.words.replace("{n}", round).replace("{total}", rounds);
     (words.closest(".pause-rounds") || words).hidden = beyond;
   });
-  document.querySelectorAll(".pause-dots i").forEach((dot, i) => dot.classList.toggle("is-done", i < round));
+  const dots = document.querySelector(".pause-dots");
+  dots.replaceChildren(...Array.from({ length: beyond ? 0 : rounds }, (_, i) => Object.assign(document.createElement("i"), { className: i < round ? "is-done" : "" })));
   const title = document.getElementById("pause-title");
-  if (title) title.textContent = goal && focusedNow() >= goal ? title.dataset.done : title.dataset.pause;
+  title.textContent = goal && focusedNow() >= goal ? title.dataset.done : title.dataset.pause;
 }
 
-// Back to work before the pause ends: the page stays, or its sound would stop.
-document.getElementById("pause-go")?.addEventListener("submit", async (event) => {
+// One way to rest at a time (D323): another at each pause, or at a tap.
+const rests = [...document.querySelectorAll(".pause-rest")];
+const other = document.getElementById("pause-other");
+let resting = pausing ? 0 : -1;
+function another() {
+  resting = (resting + 1) % rests.length;
+  rests.forEach((rest, i) => rest.classList.toggle("is-off", i !== resting));
+  pausePanel.classList.toggle("is-breathing", rests[resting].dataset.rest === "breathe");
+}
+other.hidden = false;
+other.addEventListener("click", another);
+
+// The bell (D323), as a pause begins and ends and as the length is reached, if it has only just happened: with
+// what is heard, always, or never, as chosen. A phone that can, shakes.
+function ring(late, strokes) {
+  const when = placeForm.querySelector('input[name="bell"]:checked').value;
+  if (late > 3 || when === "never") return;
+  if (when === "always" || heard()) bell(strokes);
+  navigator.vibrate?.(strokes > 1 ? [60, 120, 60] : 60);
+}
+
+// What a tap asks of the server without leaving the page, or its sound would stop: a pause, back to work, ten
+// minutes more. The heartbeat that follows brings the session as it is now.
+document.querySelectorAll("form[data-does]").forEach((form) => form.addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
-    const answer = await fetch(event.target.action, { method: "POST", redirect: "manual" });
-    if (answer.ok || answer.type === "opaqueredirect") return beat();
+    const answer = await fetch(form.action, { method: "POST", redirect: "manual" });
+    if (answer.ok || answer.type === "opaqueredirect") {
+      await beat();
+      // What was tapped is out of sight now: a keyboard goes on from the key that answers it.
+      return (pausing ? pausePanel.querySelector(".live-go") : section.querySelector(".live-keys [data-does] button")).focus({ preventScroll: true });
+    }
   } catch { /* said below */ }
   toast(t("No connection to the server. Try again."), { bad: true });
-});
+}));
 
-function rhythmStep() {
-  if (!rhythm) return;
+function pausesStep() {
   const at = performance.now();
-  if (!pausing) {
-    const over = block + (at - since) / 1000 - workSeconds;
-    if (over < 0) return;
-    const ends = round * workSeconds === goal; // the length ends here: its last moment, not a pause over it
-    elapsed = now() - (ends ? 0 : over);
-    since = at;
-    if (ends) {
-      block = over;
-      round += 1;
-      sayRound();
-    } else {
-      pauseEnds = at + (pauseSeconds - over) * 1000;
-      setPausing(true);
-    }
-    beat();
-  } else {
+  if (pausing) {
     const left = Math.max(0, Math.ceil((pauseEnds - at) / 1000));
-    if (pauseClock) pauseClock.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
-    if (left <= 0) {
-      since = at;
-      block = 0;
-      round += 1;
-      setPausing(false);
-      beat();
-    }
+    pauseClock.textContent = `${Math.floor(left / 60)}:${pad(left % 60)}`;
+    if (left > 0) return;
+    since = at;
+    round += 1;
+    setPausing(false);
+    ring((at - pauseEnds) / 1000);
+    return atEdge();
   }
+  // The stretch ends after the rhythm's minutes, or with the length if less than a pause is left of it then.
+  const left = goal - begun - work;
+  const end = left > 0 && left < pause ? goal : begun + work;
+  const over = work ? now() - end : -1;
+  if (over < 0) return;
+  begun = end;
+  if (begun === goal || begun <= more) {
+    round += 1; // no pause here: the next stretch goes on from it
+    sayRound();
+  } else {
+    elapsed = begun;
+    since = at;
+    pauseEnds = at + (pause - over) * 1000;
+    setPausing(true);
+    ring(over);
+  }
+  atEdge();
 }
 
 // The vine round the clock (D179, the owner's B; D178's stem before it): it grows with the minutes on
@@ -119,6 +159,7 @@ const leaves = [...document.querySelectorAll(".vine-leaf[data-share]")];
 const placeForm = document.getElementById("place-form");
 const picked = (name) => placeForm.querySelector(`input[name="${name}"]:checked`);
 let seen = moments.filter((at) => focusedNow() >= at).length;
+let ended = Boolean(goal) && focusedNow() >= Math.max(goal, more);
 
 function grow(focused) {
   const share = Math.min(1, focused / horizon);
@@ -127,16 +168,23 @@ function grow(focused) {
   buds.forEach((bud) => bud.classList.toggle("is-open", focused >= Number(bud.dataset.at)));
   const what = JSON.parse(picked("scene").dataset.moments);
   const reached = moments.filter((at) => focused >= at).length;
-  const { here, ahead, done, said } = next.dataset;
+  const { here, ahead, left, done, said } = next.dataset;
+  const over = reached === moments.length && focused >= more;
   let words;
   if (reached && focused - moments[reached - 1] < Number(said)) words = here.replace("{what}", what[reached - 1]);
-  else if (reached === moments.length) words = done;
+  else if (over) words = done;
+  else if (reached === moments.length) words = left.replace("{n}", Math.ceil((more - focused) / 60));
   else words = ahead.replace("{n}", Math.ceil((moments[reached] - focused) / 60)).replace("{what}", what[reached]);
   if (next.textContent !== words) next.textContent = words;
   if (reached > seen) {
     place.wake(); // it is drawn at its best while it happens
     document.getElementById("live-say").textContent = words;
   }
+  // The length is reached, or the minutes more asked for past it (D323): the bell, and ten more to ask for.
+  if (goal && over && !ended) ring(focused - Math.max(goal, more), 2);
+  ended = Boolean(goal) && over;
+  section.classList.toggle("is-over", ended);
+  document.getElementById("focus-more").hidden = !ended;
   seen = reached;
 }
 
@@ -203,6 +251,9 @@ if (able) {
       for (const kind of ["click", "keydown"]) document.addEventListener(kind, first, true);
     });
   }
+  // A bell that rings in silence too (D323) waits for a tap as well: the first one, whatever it is for.
+  const ready = () => picked("bell").value === "always" && arm();
+  for (const kind of ["click", "keydown"]) document.addEventListener(kind, ready, { capture: true, once: true });
 }
 placeForm.addEventListener("change", ({ target }) => {
   if (target.name === "scene") {
@@ -213,6 +264,7 @@ placeForm.addEventListener("change", ({ target }) => {
     setTimeout(band, 100);
   }
   if (target.name === "sound") sound(target.value);
+  if (target.name === "bell" && target.value === "always") arm();
   keep({ [target.name]: target.value });
 });
 document.getElementById("live-where").addEventListener("toggle", () => centre(placeForm.querySelector(".place-tiles")));
@@ -259,7 +311,7 @@ function tick() {
   setTimeout(tick, 1000 - (now() % 1) * 1000 + 5);
 }
 function draw() {
-  rhythmStep();
+  pausesStep();
   const focused = Math.floor(focusedNow());
   clock.textContent = clockText(focused);
   clock.classList.toggle("is-hours", focused >= 3600);  // D207: longer digits, a smaller size
@@ -283,14 +335,15 @@ async function beat() {
     const state = await answer.json();
     elapsed = state.elapsed;
     since = performance.now();
-    if (rhythm) {
-      // The server's rhythm has the last word (D178).
-      block = Number(state.block || 0);
-      round = Number(state.round || round);
-      if (state.pausing) pauseEnds = since + Number(state.pause_left || 0) * 1000;
-      setPausing(Boolean(state.pausing));
-    }
+    // The server's word on the pauses is the last one (D178).
+    ({ begun, more, round, rounds } = state);
+    next.dataset.done = state.done_words;
+    if (state.pausing) pauseEnds = since + state.pause_left * 1000;
+    setPausing(state.pausing);
     sayCheers(state.cheers);
+    // The browser's extension reads there until when the session runs (D198).
+    const { body } = document;
+    if (body.dataset.focusUntil !== state.until) body.dataset.focusUntil = state.until;
     // D321: an app was opened meanwhile, and the phone went back: said once the student is here again.
     if (state.turned > turned) toast(state.turned_words);
     turned = Number(state.turned || 0);

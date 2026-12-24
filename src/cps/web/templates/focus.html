@@ -15,7 +15,7 @@
    follows the choice through CSS (`:has`), and ui.js closes it once chosen. D320: over it the
    place it will be spent in, moving; under the sentence the places and their sound. #}
 {% from "_why.html" import why_row with context %}
-{% from "_places.html" import tiles, sounds, recordings with context %}
+{% from "_places.html" import tiles, sounds, bells, recordings with context %}
 {% macro pick(name, choices, current, label) -%}
 <details class="pick" name="focus"><summary><span class="visually-hidden">{{ label }}: </span><span class="pick-now">{% for value, words in choices %}<span{% if value | string == current | string %} class="is-saved"{% endif %}>{{ words }}</span>{% endfor %}</span></summary><span class="pick-panel pills" role="radiogroup" aria-label="{{ label }}">{% for value, words in choices %}<label class="pill"><input type="radio" name="{{ name }}" value="{{ value }}"{% if value | string == current | string %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}</span></details>
 {%- endmacro %}
@@ -41,19 +41,28 @@
     length=pick("goal", goals, focus.goal, _("How long?"))) }}</div>
   <p class="focus-other"><label for="focus-course-other" class="visually-hidden">{{ _("What are you studying?") }}</label><input id="focus-course-other" name="course_other" list="focus-courses" autocomplete="off" maxlength="80" placeholder="{{ _('What are you studying?') }}"></p>
   <datalist id="focus-courses">{% for c in focus.courses %}<option value="{{ c }}">{% endfor %}</datalist>
+  {% if lengths %}<p class="hint">{{ lengths }}</p>{% endif %}
   {# D225: a study method gives the session its steps; chosen on its page, or started without. #}
   {% if method %}<input type="hidden" name="method" value="{{ method.key }}">
   <p class="focus-method">{{ lucide("layout-template") }}<span class="grow">{{ _("Following «{name}»: {steps}", name=method.name, steps=method.steps | map(attribute="name") | join(" → ")) }}</span><a href="/p/{{ token }}/focus">{{ _("Without") }}</a></p>{% endif %}
   {{ tiles(scene, scene.key) }}
   {{ sounds(scene) }}
-  {# What few change every time, folded: the aim (D178, the owner's 1A), the 25 + 5 rhythm (3A; D179: as
-     the student last chose, on to start), a study method (D225). #}
+  {# What few change every time, folded: the aim (D178, the owner's 1A), the pauses, their bell and what to
+     do instead of reaching for the phone (3A, D323; each as last chosen), a study method (D225). #}
   <details class="start-more">
     <summary>{{ _("Aim, pauses and method") }}</summary>
     <p class="focus-aim-field"><label for="focus-aim-in">{{ _("What do you want to finish?") }}</label><input id="focus-aim-in" name="aim" maxlength="120" autocomplete="off" placeholder="{{ _('optional') }}"></p>
     <p class="aim-ideas" data-fills="focus-aim-in" hidden>{% for idea in aim_ideas %}<button type="button" class="chip" data-fill="{{ idea }}">{{ idea }}</button>{% endfor %}</p>
     <input type="hidden" name="rhythm_set" value="1">
-    <label class="focus-rhythm"><input type="checkbox" name="rhythm" value="1"{% if rhythm_default %} checked{% endif %}><span>{{ _("A 5-minute pause every 25 minutes") }}</span></label>
+    <fieldset class="places bare">
+      <legend>{{ _("Minutes of work + of pause") }}</legend>
+      <div class="pills">{% for r in rhythms %}<label class="pill"><input type="radio" name="rhythm" value="{{ r.minutes }}"{% if r.minutes == rhythm_default %} checked{% endif %}><span>{{ r.label }}</span></label>{% endfor %}</div>
+    </fieldset>
+    {{ bells(scene) }}
+    <fieldset class="places bare">
+      <legend>{{ _("If I feel like picking up my phone, then…") }}</legend>
+      <div class="pills">{% for p in pacts %}<label class="pill"><input type="radio" name="pact" value="{{ p.key }}"{% if p.key == pact %} checked{% endif %}><span>{{ p.words }}</span></label>{% endfor %}<label class="pill"><input type="radio" name="pact" value=""{% if not pact %} checked{% endif %}><span>{{ _("Nothing planned") }}</span></label></div>
+    </fieldset>
     {% if not method %}<p class="focus-method"><a href="/p/{{ token }}/methods">{{ _("Follow a study method") }}</a></p>{% endif %}
   </details>
   {# D196: on an iPhone with the student's shortcut, the phone's Focus first, in one tap. #}

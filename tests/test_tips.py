@@ -44,7 +44,7 @@ def test_every_tip_has_advice_evidence_limits_and_sources():
         assert tip.advice.endswith(".") and tip.why.strip() and tip.limits.strip(), tip.key
         assert tip.sources and all(key in tips.SOURCES for key in tip.sources), tip.key
     assert {t.topic for t in tips.TIPS} == set(tips.TOPICS)  # no empty topic
-    cited = {key for t in (*tips.TIPS, *weekly.NOTES) for key in t.sources}
+    cited = {key for t in (*tips.TIPS, *weekly.NOTES) for key in t.sources} | {r.source for r in tips.RESTS}
     assert cited == set(tips.SOURCES)  # no source unused, by a tip or a weekly note (D64)
     assert {t.strength for t in tips.TIPS} == set(tips.STRENGTHS)  # every level is used
 

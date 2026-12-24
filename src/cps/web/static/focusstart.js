@@ -5,7 +5,7 @@
 import { t } from "./i18n.js";
 import { resting, still, transition } from "./motion.js";
 import { centre, stage } from "./places.js";
-import { hear, hush, mix } from "./sound.js";
+import { arm, hear, hush, mix } from "./sound.js";
 import { offer, toast } from "./ui.js";
 
 const form = document.querySelector("form.focus-start");
@@ -26,6 +26,7 @@ form?.addEventListener("submit", async (event) => {
   form.dataset.going = "1";
   const sound = chosen("sound")?.value ?? "off";
   if (sound !== "off") hear(mix(chosen("scene").dataset.sound, sound));
+  else if (chosen("bell")?.value === "always") arm(); // D323: it rings in silence too
   const button = form.querySelector(".focus-go");
   const busy = setTimeout(() => button.classList.add("busy"), 150);
   try {

@@ -18,6 +18,14 @@
 </fieldset>
 {% endmacro %}
 
+{# D323: when a bell rings at the pauses and at the end. #}
+{% macro bells(scene) %}
+<fieldset class="places bare">
+  <legend>{{ _("A bell at the pauses and at the end") }}</legend>
+  <div class="pills">{% for b in scene.bells %}<label class="pill"><input type="radio" name="bell" value="{{ b.key }}"{% if b.key == scene.bell %} checked{% endif %}><span>{{ b.name }}</span></label>{% endfor %}</div>
+</fieldset>
+{% endmacro %}
+
 {# The recordings behind them (D210), for sound.js: nothing here is seen. #}
 {% macro recordings(scene) %}
 <div id="sounds" data-pad="{{ scene.pad }}" data-volume="{{ scene.volume }}" data-from="{{ APP }} · {{ _('Focus') }}" hidden>{% for s in scene.sounds %}<i data-sound-key="{{ s.key }}" data-name="{{ s.name }}"{% if s.loop %} data-src="{{ asset('sounds/' ~ s.key ~ '.mp3') }}" data-loop="{{ s.loop }}"{% endif %}></i>{% endfor %}</div>
