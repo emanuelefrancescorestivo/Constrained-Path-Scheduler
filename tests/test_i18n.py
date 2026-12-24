@@ -92,6 +92,8 @@ def indirect_sentences() -> set[str]:
         *weekly.sentences(),  # the weekly notes (D64)
         *studymethods.sentences(),  # the study methods (D225)
         *focusplaces.sentences(),  # the places a focus session is spent in (D320)
+        *(words for pact in service.FOCUS_PACTS.values() for words in pact),  # its pacts and bells (D323)
+        *service.FOCUS_BELLS.values(),
         *news.sentences(),  # what is new in the app (D286, D311)
         *ai_costs.PARTS.values(),  # the parts of the app that ask a model (D312)
         *(label for _, _, label in ai_costs.MATERIAL),

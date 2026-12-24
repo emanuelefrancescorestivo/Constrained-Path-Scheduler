@@ -11400,3 +11400,44 @@ are chosen, two steps earlier: the Moodle step comes between, and a course whose
 
 **Disclosed.** What came is changed on the course's own page, not in the step. Checked in Chromium at 393 px, in the four
 languages.
+
+## D323. The pauses of a focus session (2026-12-24)
+
+The third part of the plan of Focus the owner said yes to (D320, D321): "il campanello, la pausa a richiesta, il ritmo a
+scelta, un consiglio alla volta, il patto". Until now a session could be neither paused nor made longer, its one rhythm was
+25 minutes and 5, the pause said the same three things each time, and a phone lying on the table told nobody that it had come.
+
+**Chosen.**
+- **A pause when it is wanted**, a key under the clock, as long as the rhythm's (5 minutes without one). The clock stops; the
+  stretch it cuts short is done and the next one is whole. The place moves to the top of the page, a tap away, to make room:
+  it is chosen before a session and seldom during one. No pause comes by itself that is longer than what is left to do: one
+  taken at 19:50 of 45 minutes would bring the next at 44:50.
+- **Ten minutes more**, asked for once the length is reached, as often as one likes. No pause comes by itself in them.
+- **Three rhythms**: 25 + 5, 50 + 10, no pauses; the last one chosen is the next one's.
+- **A bell** as a pause begins and ends and, twice, as the length is reached: a struck bowl made by the browser. It rings
+  "with the sound", which is where it starts: silence chosen in a library is silence. "Always" is for who has music of their
+  own, which goes on under it where a phone can be asked to; "never" for who wants none. At its loudest it is 4 to 10 LU
+  above the places' own sounds (`benchmarks/focus_loudness.mjs`).
+- **A notification when the page is not in front**: the same three moments, sent by the reminders' round, within a minute,
+  if no heartbeat has come since. An iPhone with its screen off starts no new sound from a page, so the bell alone would
+  not be heard there; and a page out of sight whose sound keeps its clock going sends no heartbeat, which would keep the
+  notification back. Each takes the place of the one before. Nothing is sent once three minutes late, nor a quarter of an
+  hour past the length, or three hours into a session without one: a session left running would ring all night.
+- **One way to rest at a time**, another at each pause or at a tap, with what a study found said as it is: do nothing for a
+  while (memory: [ref:weng2025]), leave the phone where it is ([ref:kang2019]), stairs ([ref:randolph2017]), slow breaths
+  that the circle leads ([ref:balban2023]), water ([ref:edmonds2013]), the sea or something green ([ref:johnson2022]).
+- **A pact**, one tap before starting: "If I feel like picking up my phone, then I take a sip of water" (an if-then plan,
+  [ref:gollwitzer2006]). It is said again at the moment it is for, when an app is opened meanwhile and the phone goes back
+  (D321).
+- **What the student's own sessions say**: "Of your sessions of 45 min you finish 5 in 6; of those of 1 h 30, 1 in 4", on
+  the page before a session, from four of each and only where they differ clearly. The counts are shown, no advice is given.
+- The clock has a module of its own, `focusrhythm.py`, pure; `focus.js` keeps the same rule between two heartbeats.
+
+**Rejected.** Pauses that open the apps kept away: D321 said why. A pause of any length: a number to choose is one more step,
+and "Back to work now" or a second pause do it. The green view as the prototype told it (40 seconds of a green roof and fewer
+slips, one study of 2015): the same group's later studies found that people felt more rested and did no better, so the page
+says that. A bell from the server's side alone: a minute late is late for a sound.
+
+**Disclosed.** 25 and 50 minutes are conventions, not measured optima. The studies are read in their abstracts; the one on
+breathing is a month of daily practice, not one pause. The bell on an iPhone, over a place and its music, is untried on one.
+The notification needs the reminders turned on on that device.

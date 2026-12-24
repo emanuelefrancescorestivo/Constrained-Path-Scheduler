@@ -5,16 +5,17 @@
    and every button works. The script (focus.js) draws the place, the clock and the vine, and keeps
    the sound going: no form here opens a page again while it runs. #}
 {% from "_people.html" import avatar %}
-{% from "_places.html" import tiles, sounds, recordings with context %}
+{% from "_places.html" import tiles, sounds, bells, recordings with context %}
 {% macro mmss(seconds) %}{{ '%d:%02d' % (seconds // 60, seconds % 60) }}{% endmacro %}
 {% macro clock(seconds) %}{% if seconds >= 3600 %}{{ '%d:%02d:%02d' % (seconds // 3600, (seconds % 3600) // 60, seconds % 60) }}{% else %}{{ mmss(seconds) }}{% endif %}{% endmacro %}
 {% set sc = focus.scene %}
-<main class="live{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-rhythm="{{ 1 if focus.rhythm else 0 }}" data-block="{{ focus.block }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-goal="{{ focus.goal * 60 }}" data-round="{{ focus.round }}" data-rounds="{{ focus.rounds }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
+<main class="live{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-begun="{{ focus.begun }}" data-more="{{ focus.more }}" data-goal="{{ focus.goal * 60 }}" data-round="{{ focus.round }}" data-rounds="{{ focus.rounds }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
   <div class="live-scene" aria-hidden="true"><img src="{{ asset(sc.picture) }}" alt=""><canvas id="live-scene" data-scene="{{ sc.key }}"></canvas></div>
 
   <header class="live-top">
     <a class="live-key" href="/p/{{ token }}" aria-label="{{ _('Back to the app: the clock goes on') }}">{{ lucide("chevron-left") }}</a>
-    <p class="live-title"><b class="focus-course">{{ focus.course }}</b><small>{% if focus.what %}{{ focus.what }}{% else %}{{ _("Started at {time}", time=focus.started_local) }}{% endif %}{% if focus.rhythm and focus.rounds %}<span id="live-round" data-words=" · {{ _('Round {n} of {total}', n='{n}', total=focus.rounds) }}"> · {{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}</span>{% endif %}</small></p>
+    <p class="live-title"><b class="focus-course">{{ focus.course }}</b><small>{% if focus.what %}{{ focus.what }}{% else %}{{ _("Started at {time}", time=focus.started_local) }}{% endif %}<span id="live-round" data-words=" · {{ _('Round {n} of {total}', n='{n}', total='{total}') }}"{% if not focus.rounds %} hidden{% endif %}>{% if focus.rounds %} · {{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}{% endif %}</span></small></p>
+    <button type="button" class="live-key live-where-key" popovertarget="live-where" aria-label="{{ _('Where') }}"><img src="{{ asset('places/' ~ sc.key ~ '.webp') }}" alt="" id="live-where-now"></button>
     <button type="button" class="live-key live-people-key" popovertarget="live-people" aria-label="{% if alongside %}{{ _n('{n} classmate studying with you', '{n} classmates studying with you', alongside | length) }}{% else %}{{ _('Study together') }}{% endif %}">{% if alongside %}<span class="live-faces">{% for s in alongside[:3] %}{{ avatar(s, "sm") }}{% endfor %}</span>{% if alongside | length > 3 %}<b>+{{ alongside | length - 3 }}</b>{% endif %}{% else %}{{ lucide("users") }}{% endif %}</button>
   </header>
 
@@ -37,9 +38,11 @@
       </svg>
       <div class="focus-face">
         <time class="focus-timer{% if focus.focused >= 3600 %} is-hours{% endif %}" id="focus-timer" aria-live="off">{{ clock(focus.focused) }}</time>
-        <p class="live-next" id="stem-next" data-at="{{ sc.at | join(' ') }}" data-said="{{ sc.said }}" data-ahead="{{ _('In {n} min {what}', n='{n}', what='{what}') }}" data-here="{{ _('Here it is: {what}', what='{what}') }}" data-done="{{ _('{time} done: finish whenever you like', time=sc.length_words) }}">{{ sc.say }}</p>
+        <p class="live-next" id="stem-next" data-at="{{ sc.at | join(' ') }}" data-said="{{ sc.said }}" data-ahead="{{ _('In {n} min {what}', n='{n}', what='{what}') }}" data-here="{{ _('Here it is: {what}', what='{what}') }}" data-left="{{ _('{n} min more', n='{n}') }}" data-done="{{ focus.done_words }}">{{ sc.say }}</p>
       </div>
     </div>
+    {# D323: the length is reached and there is still something to finish. #}
+    <form method="post" action="/p/{{ token }}/focus/more" id="focus-more" class="live-more" data-does{% if not focus.over %} hidden{% endif %}><button type="submit">{{ lucide("plus") }}{{ _("10 more minutes") }}</button></form>
     <p class="visually-hidden" id="live-say" aria-live="polite"></p>
     {% if cheered %}<p class="focus-cheers notice-ok" role="status">{{ _("Cheer sent to @{handle}.", handle=cheered) }}</p>{% endif %}
     {% set names = [] %}{% for c in cheers %}{% set _x = names.append('@' ~ c.handle) %}{% endfor %}
@@ -55,7 +58,7 @@
         <form method="post" action="/p/{{ token }}/focus/question/skip" data-async data-quiet data-region="#live-question"><button type="submit">{{ _("Skip the question") }}</button></form>
       </div>
     {% endif %}</div>
-    {% if tip and not focus.rhythm %}<a class="live-pane focus-break" href="/p/{{ token }}/tips?topic={{ tip.topic }}#tip-{{ tip.key }}" data-break-at="{{ tip.break_after }}"{% if focus.elapsed < tip.break_after %} hidden{% endif %}>{{ mascot(tip.break_mood, "mascot-break") }}<span class="grow">{{ _("A short break now?") }}</span>{{ lucide("chevron-right") }}</a>{% endif %}
+    {% if tip and not focus.work %}<form method="post" action="/p/{{ token }}/focus/pause" class="focus-break" data-does data-break-at="{{ tip.break_after }}"{% if focus.elapsed < tip.break_after %} hidden{% endif %}><button type="submit" class="live-pane">{{ mascot(tip.break_mood, "mascot-break") }}<span class="grow">{{ _("A short break now?") }}</span>{{ lucide("chevron-right") }}</button></form>{% endif %}
     {# The step to do now (D178, the owner's 1A and 1B), ticked here; all of them under Tools. #}
     {% set ns = namespace(now=-1) %}{% for st in focus.steps %}{% if ns.now < 0 and not st.done %}{% set ns.now = loop.index0 %}{% endif %}{% endfor %}
     <div class="live-pane live-step" id="live-step"{% if not focus.steps and not focus.aim %} hidden{% endif %}>
@@ -65,31 +68,41 @@
     </div>
     <div class="live-keys">
       <button type="button" id="live-sound" aria-pressed="false" hidden><i>{{ lucide("volume-2") }}</i><span>{{ _("Sound") }}</span></button>
-      <button type="button" popovertarget="live-where"><i><img src="{{ asset('places/' ~ sc.key ~ '.webp') }}" alt="" id="live-where-now"></i><span>{{ _("Where") }}</span></button>
+      <form method="post" action="/p/{{ token }}/focus/pause" data-does><button type="submit"><i>{{ lucide("pause") }}</i><span>{{ _("Pause") }}</span></button></form>
       <button type="button" popovertarget="live-tools"><i>{{ lucide("list-checks") }}</i><span>{{ _("Tools") }}</span></button>
       <form method="post" action="/p/{{ token }}/focus/finish" data-finish><button class="is-main focus-finish"><i>{{ lucide("circle-check") }}</i><span>{{ _("Finish") }}</span></button></form>
     </div>
   </div>
 
-  {% if focus.rhythm %}
-  {# D178 (the owner's 3A): a 5-minute pause by itself every 25 minutes of work, in the same place; none where
-     the length chosen ends (AUDIT 244): the place, its last moment and Finish are what is seen then. #}
-  <div class="live-pause" id="focus-pause"{% if not focus.pausing %} hidden{% endif %}>
-    {% if focus.rounds %}<p class="pause-rounds"><span class="pause-dots" aria-hidden="true">{% for i in range(focus.rounds) %}<i class="{% if i < focus.round %}is-done{% endif %}"></i>{% endfor %}</span><span data-words="{{ _('Round {n} of {total}', n='{n}', total=focus.rounds) }}">{{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}</span></p>{% endif %}
+  {# D178 (the owner's 3A), D323: a pause, by itself after each stretch of work or when the student asks for
+     one, in the same place; none where the length chosen ends (AUDIT 244): the place, its last moment and
+     Finish are what is seen then. One way to rest at a time, each with what a study found. #}
+  <div class="live-pause{% if focus.rests[0].key == "breathe" %} is-breathing{% endif %}" id="focus-pause"{% if not focus.pausing %} hidden{% endif %}>
+    <div class="pause-body">
+    <p class="pause-title" id="pause-title" data-pause="{{ _('Pause') }}" data-done="{{ _('Your length is reached: a pause, or finish here') }}">{% if focus.goal_reached %}{{ _("Your length is reached: a pause, or finish here") }}{% else %}{{ _("Pause") }}{% endif %}</p>
+    <p class="pause-rounds"{% if not focus.rounds %} hidden{% endif %}><span class="pause-dots" aria-hidden="true">{% for i in range(focus.rounds) %}<i class="{% if i < focus.round %}is-done{% endif %}"></i>{% endfor %}</span><span data-words="{{ _('Round {n} of {total}', n='{n}', total='{total}') }}">{% if focus.rounds %}{{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}{% endif %}</span></p>
     <p class="pause-air"><span class="pause-clock" id="pause-clock" aria-live="off">{{ mmss(focus.pause_left) }}</span></p>
-    <h2 id="pause-title" data-pause="{{ _('Pause') }}" data-done="{{ _('Your length is reached: a pause, or finish here') }}">{% if focus.goal_reached %}{{ _("Your length is reached: a pause, or finish here") }}{% else %}{{ _("Pause") }}{% endif %}</h2>
-    <p>{{ _("Stand up, drink some water, look far away from the screen.") }}</p>
-    <small>{{ _("The clock starts again by itself.") }}</small>
-    <form method="post" action="/p/{{ token }}/focus/resume" id="pause-go"><button class="live-go">{{ _("Back to work now") }}</button></form>
-    <form method="post" action="/p/{{ token }}/focus/finish" data-finish><button class="live-link">{{ _("Finish") }}</button></form>
+    <div class="pause-rests">{% for r in focus.rests %}
+    <div class="pause-rest{% if not loop.first %} is-off{% endif %}" data-rest="{{ r.key }}">
+      <h2>{{ r.what }}</h2>
+      <p>{{ r.how }}{% if r.key == "breathe" %} <span class="pause-lead">{{ _("Follow the circle.") }}</span>{% endif %}</p>
+      <small>{{ r.why }} <a href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.cite }}</a></small>
+    </div>
+    {% endfor %}</div>
+    </div>
+    <div class="pause-foot">
+    <form method="post" action="/p/{{ token }}/focus/resume" data-does><button class="live-go">{{ _("Back to work now") }}</button></form>
+    <div class="pause-links"><button type="button" class="live-link" id="pause-other" hidden>{{ _("Another idea") }}</button>
+    <form method="post" action="/p/{{ token }}/focus/finish" data-finish><button class="live-link">{{ _("Finish") }}</button></form></div>
+    </div>
   </div>
-  {% endif %}
 
   <div id="live-where" class="sheet live-sheet" popover aria-label="{{ _('Where') }}">
     <div class="sheet-head"><span></span><h2>{{ _("Where") }}</h2><button type="button" class="btn btn-plain" popovertarget="live-where" popovertargetaction="hide"><b>{{ _("Close") }}</b></button></div>
     <form method="post" action="/p/{{ token }}/focus/scene" class="sheet-body" id="place-form" data-music="{{ scene.music }}">
       {{ tiles(scene, sc.key, titled=true) }}
       {{ sounds(scene) }}
+      {{ bells(scene) }}
       <label class="sound-volume">{{ lucide('volume-2') }}<span class="visually-hidden">{{ _("Volume") }}</span><input type="range" name="volume" id="sound-volume" min="0" max="100" step="5" value="{{ scene.volume }}"></label>
       <noscript><button type="submit" class="btn btn-primary btn-block">{{ _("Save") }}</button></noscript>
       {# D210: where each recording comes from, as its notice says (static/sounds/NOTICE.md). #}

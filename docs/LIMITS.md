@@ -421,6 +421,13 @@ the same commit.
   17) opens the page's sheets by the script. Drawn by hand, the scenes were looked at in Chromium only, at 393, 820,
   1280 and 1920 px, upright and lying down, with reduced motion and without the script. A postcard keeps the place a
   session ended in, wherever it had begun, and its moments are the clock's.
+- The pauses of a focus session (D323): 25 + 5 and 50 + 10 are conventions. What the ways to rest are said to do is from
+  abstracts: one study each, but for doing nothing (37 together); 18 women students for the stairs, 34 people for the water;
+  the one on slow breaths is a month of five minutes a day, not one pause. The bell was heard by nobody: its loudness is measured in Chromium, and on
+  an iPhone, over a place and its music or over another app's, it is untried; with the screen off only the notification
+  says a pause, up to a minute late, and only where reminders are on. The lengths a student finishes are counted from their
+  timed sessions of eight weeks, four of each at least and 80 % against 40 %: choices, and a length may be left for a reason
+  of the day. Whether the pact keeps anyone from their phone is for the pilot.
 - The sounds on an iPhone or an iPad (D319): not tried on one. That an `<audio>` element is heard with the ring
   switch on silent and goes on with the screen dark is WebKit's bug reports' word (237322, 276016, 198277, 173332,
   read on 2026-12-24). The file starts again every twenty minutes (binaural ten), which may be heard; it takes 9 to
@@ -640,10 +647,10 @@ the same commit.
   Community second on Today is the owner's choice, whether it brings sessions is for the pilot.
   Checked in Chromium only, at phone size and 1280 px.
 - Focus, the owner's picks (D178): 25 and 5 minutes are the Pomodoro technique's usual lengths, a
-  convention; the aim's ideas, the pause's and the garden's half are choices; whether aims, steps and cheers bring more
+  convention; the aim's ideas and the garden's half are choices; whether aims, steps and cheers bring more
   done is for the pilot. A cheer is seen within a heartbeat while the page is open and cannot be
   answered. Checked in Chromium only, at phone size and 1280 px, light and dark, in Italian.
-- The ring is the vine (D179): since D236 the clock counts from the start less the rhythm's pauses, time
+- The ring is the vine (D179): since D236 the clock counts from the start less the pauses, time
   away included (measured and said in the diary, never taken off). The twelve leaves are a
   choice. The line of classmates' chevron (AUDIT 121) was not tried on Safari. Checked in Chromium
   only, at phone size, 320 px and 1280 px, light and dark.

@@ -101,6 +101,7 @@ PLACES: tuple[str, ...] = (
     "circle-user",
     "settings",
     "plus",
+    "pause",
     "chevron-left",
     "chevron-right",
     "thumbs-up",

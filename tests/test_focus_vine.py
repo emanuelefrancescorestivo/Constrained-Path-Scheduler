@@ -106,21 +106,21 @@ def test_a_session_started_in_one_tap_keeps_the_rhythm_last_chosen(tmp_path):
     config = Config(store=tmp_path, clock=lambda: clock[0], background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
         start = unescape(web.get(f"/p/{sub.token}/focus").text)
-        assert 'name="rhythm_set" value="1"' in start and 'name="rhythm" value="1" checked' in start
+        assert 'name="rhythm_set" value="1"' in start and 'name="rhythm" value="25" checked' in start
         # Today's one tap sends only the course and the length: the rhythm comes with it.
         web.post(f"/p/{sub.token}/focus/start", data={"course": "Algebra 3", "goal": "25"})
-        assert service.load_subscription(tmp_path, sub.token).options["focus"]["rhythm"] is True
+        assert service.load_subscription(tmp_path, sub.token).options["focus"]["rhythm"] == 25
         web.post(f"/p/{sub.token}/focus/cancel")
         # The switch turned off on the focus page: off, and remembered.
         web.post(f"/p/{sub.token}/focus/start", data={"course": "Algebra 3", "goal": "25", "rhythm_set": "1"})
         after = service.load_subscription(tmp_path, sub.token)
-        assert after.options["focus"]["rhythm"] is False and not service.focus_rhythm_default(after)
+        assert after.options["focus"]["rhythm"] == 0 and not service.focus_rhythm_default(after)
         web.post(f"/p/{sub.token}/focus/cancel")
         web.post(f"/p/{sub.token}/focus/start", data={"course": "Algebra 3", "goal": "25"})
-        assert service.load_subscription(tmp_path, sub.token).options["focus"]["rhythm"] is False
+        assert service.load_subscription(tmp_path, sub.token).options["focus"]["rhythm"] == 0
         web.post(f"/p/{sub.token}/focus/cancel")
         start = unescape(web.get(f"/p/{sub.token}/focus").text)
-        assert 'name="rhythm" value="1">' in start  # the switch shows the choice
+        assert 'name="rhythm" value="0" checked' in start  # the page shows the choice
 
 
 def test_the_classmates_studying_too_are_a_key_with_their_sheet():

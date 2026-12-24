@@ -2258,3 +2258,10 @@ that in one sitting before an exam, and the 121st answer got "Slow down. Too man
 the hour. Status: fixed: a tap may come every three seconds the whole hour (1,200), and only what costs the server or
 someone else more, a file, another site read, a model or an e-mail, keeps the limit of 120, counted apart
 (tests/test_full_check.py).
+
+**249. What three folds open stood without space between its rows, and an open fold's arrow above its line.** Severity: low.
+Found on 2026-12-24 looking at the fold of a focus session's choices (D323): the space between its rows was set on the
+`<details>`, but in today's browsers what it opens is a box of its own (`::details-content`), which that space does not
+reach. The same on a course's page, under "Change" of its Moodle address, and where a file is moved to another week. And the
+"›" of every fold turned round the middle of its box, not its own, and ended up at the top of the line. Status: fixed in the
+stylesheet, for browsers of both kinds (looked at in Chromium at 320, 393 and 1280 px).

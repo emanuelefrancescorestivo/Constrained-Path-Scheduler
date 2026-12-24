@@ -4,6 +4,11 @@
 
 ### Added
 
+- A focus session pauses when you want it to, goes on for ten minutes more, and has a rhythm to choose, 25 + 5, 50 + 10 or
+  none; a bell rings at the pauses and at the end, and a notification says them when the page is not in front. A pause
+  gives one way to rest at a time with what a study found, slow breaths led by the circle among them; before starting you
+  can say what you will do instead of picking up your phone, and which lengths you finish is said once there is enough to
+  say it (DECISIONS.md D323).
 - Whoever starts a plan from a class's link finds the class's topics already in it, course by course, with nothing to tick
   (DECISIONS.md D322, AUDIT 247).
 - Your apps wait while you study: opened in the middle of a session, Instagram gives way to the Home Screen with how
