@@ -11567,3 +11567,29 @@ order nobody can read. Any word of a page: most are not worth knowing.
 **Disclosed.** The rules are tried on public files, two of them notes of a course at the ENS, not on the owner's. A round mixes no flashcards and no questions of the
 model's: they are one tap away, on the same page.
 
+## D328. The Star look is a night with its stars (2026-12-24)
+
+The owner, of the look as What's new shows it: "I don't see many stars. Like we announced the star look, but mostly it
+looks like royal navy blue"; "maybe you could put the icon next to Algebra 3 with the star, and maybe in general altogether
+we could put more stars in the theme in a non-distracting way". D300 had drawn eight stars and thirty dots across 1200
+points, of which a phone shows a third.
+
+**Chosen.**
+- *The header is a sky*: over three hundred stars of uneven size and strength, thicker along a Milky Way of soft light, nine
+  that shine. By day they are white on the header's blue and go out as it turns pale, as at dawn.
+- *The phone's bar has them too*, the same sky running through it, as a layer over its own plain colour: the band behind the
+  clock takes its colour from the bar, and a bar with a picture for a ground may leave it white (D315).
+- *The Big Dipper beside a page's title*, in place of the sprout: its seven stars where they are in the sky, each as large as
+  it is bright.
+- *A few faint stars behind the whole page*, and a spray of them in the corner of Today's next step, which on a phone is
+  most of what is seen.
+- *A course's mark is a four-pointed star* in the course's own colour, wherever the other looks have a dot.
+- The pictures come from `benchmarks/star_sky.py`, with fixed seeds, eight files of 13 kB at most; a test draws them again.
+- What's new's chapter on the look is a night of its own, and its two pictures of the app are taken again.
+
+**So that they do not distract.** Nothing moves in the app. The larger stars keep clear of where a phone writes the app's name
+and a page's title. The cards stay plain.
+
+**Rejected.** Stars that twinkle on every page: a page is there to be read (D93); they breathe in What's new alone, and rest
+while it is read. A dark header by day: a title in white over a page in ink, for one look. A photograph of the sky: heavier,
+and someone's.
