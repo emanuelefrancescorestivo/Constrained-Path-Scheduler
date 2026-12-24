@@ -699,7 +699,7 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
    hours at the left while the columns pass beneath; a swipe at either end stays in
    the calendar instead of going back a page. */
 .cal-scroll.days-strip {
-  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 52px;
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 60px;
   overscroll-behavior-x: contain; scrollbar-width: none;
 }
 .cal-scroll.days-strip::-webkit-scrollbar { display: none; }
@@ -8585,8 +8585,10 @@ main.site.ns { max-width: 64rem; }
   .board-bar .view-pick select { padding: 4px 8px; }
   .legend-toggle { display: inline-flex; }
   .legend-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-  .cal .legend { display: none; }
+  .cal .legend { display: none; flex: none; border-top: 0; border-bottom: 0.5px solid var(--line); }
   .cal.show-legend .legend { display: flex; }
+  .month-grid { grid-auto-rows: minmax(84px, 1fr); } /* six weeks over the tab bar, the courses' row shown */
+  .cal-now-label .sunmark { display: none; } /* the hours' column is as wide as the time alone */
 }
 
 /* -- D295: Spark's notifications, each kind a switch saved by its tap -------------------------------- */
@@ -9205,10 +9207,11 @@ main.site.ns { max-width: 64rem; }
 }
 /* Too low a screen for the garden's lower plants: they would stand on the words. */
 @media (max-width: 1099.98px) and (max-height: 480px) { body[data-sky] .garden :is(.g-vine, .g-flower) { display: none; } }
-/* The calendar runs to the screen's end, under the floating bar; its last hour scrolls clear of it. */
+/* The calendar runs to the screen's end, under the floating bar; its last hour, and a month's last
+   week, scroll clear of it (AUDIT 255: the month did not, and what stood at its foot lay under the bar). */
 @media (max-width: 900px) {
   body.has-tabs > .plan[data-tab="calendar"] { height: calc(100dvh - var(--topbar)); margin-bottom: calc(-1 * (var(--tabbar) + var(--floor))); }
-  body.has-tabs > .plan[data-tab="calendar"] :is(.cal-scroll, .board-fallback) { padding-bottom: calc(var(--tabbar) + var(--floor)); }
+  body.has-tabs > .plan[data-tab="calendar"] :is(.cal-scroll, .cal-month, .board-fallback) { padding-bottom: calc(var(--tabbar) + var(--floor)); }
 }
 
 /* -- AUDIT 227: the spaces, measured on every page, at a phone's size and a laptop's -------------------

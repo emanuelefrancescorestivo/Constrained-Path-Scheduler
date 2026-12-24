@@ -34,8 +34,9 @@ let zoom = savedZoom();
 const px = () => (narrow() ? 0.7 : 0.9) * zoom;
 // D294: a tap this soon after the calendar scrolled only stopped the scroll.
 const SCROLL_CALM_MS = 250;
-// The hours' column; narrower on a phone (D250), where its width is taken from the days.
-const gutterWidth = () => (narrow() ? 44 : 52);
+// The hours' column; narrower on a phone (D250), where its width is taken from the days. As wide as
+// the label of now, which was cut at its side (AUDIT 255); the stylesheet's scroll-padding-left follows.
+const gutterWidth = () => (narrow() ? 44 : 60);
 // AUDIT 175: a finger held this long, and this still, on a busy time lifts it; sooner or
 // further, it is a swipe and the page scrolls. 400 ms, as a long press reads elsewhere.
 const HOLD_MS = 400;
@@ -597,7 +598,7 @@ export class Calendar {
       : null;
     // D250: a week on a phone is dense: its day names stacked, its titles wrapped, not cut.
     const dense = narrow() && this.count >= 5;
-    this.root.replaceChildren(h("div", { class: `cal${dense ? " dense" : ""}${this.legendShown ? " show-legend" : ""}` }, scroll, empty, legend));
+    this.root.replaceChildren(this.frame(dense ? " dense" : "", legend, scroll, empty));
     this.placeNow();
     this.fitLabels();
 
@@ -782,7 +783,7 @@ export class Calendar {
       total > room ? h("span", { class: "m-more", "aria-hidden": "true" }, t("{n} more", { n: total - room })) : null));
     });
     const legend = this.legend(data.items);
-    this.root.replaceChildren(h("div", { class: "cal cal-month" }, head, grid, legend));
+    this.root.replaceChildren(this.frame(" cal-month", legend, head, grid));
     this.announce(0);
   }
 
@@ -844,7 +845,7 @@ export class Calendar {
     });
     // As Apple Calendar does: the time itself in the hour gutter, here in the hour's colour.
     const label = colour(h("div", { class: `cal-now-label${hour ? " sun" : ""}`, "aria-hidden": "true" },
-      hour ? h("span", { class: "sunmark" }, hour.up ? "☀" : "☾") : null, toClock(Math.floor(minute))));
+      hour ? h("span", { class: "sunmark" }, hour.up ? "☀\ufe0e" : "☾") : null, toClock(Math.floor(minute))));
     label.style.top = `${(minute - this.top) * px()}px`;
     this.gutter.append(label);
     this.root.querySelectorAll(".cal-hour").forEach((hour) => {
@@ -1373,13 +1374,23 @@ export class Calendar {
     }, { passive: false });
   }
 
-  // D294: the courses' switches under the grid, shown on a phone only when asked for (the
-  // button in the bar), so the grid has the screen.
+  // D294: the courses' switches, shown on a phone only when asked for (the button in the bar), so
+  // the grid has the screen. The hours stay where they were on it.
   toggleLegend() {
     this.legendShown = !this.legendShown;
     const cal = this.root.querySelector(".cal");
-    if (cal) cal.classList.toggle("show-legend", this.legendShown);
+    if (!cal) return this.legendShown;
+    const hours = cal.querySelector(".cal-scroll");
+    const before = hours && hours.scrollTop - hours.getBoundingClientRect().top;
+    cal.classList.toggle("show-legend", this.legendShown);
+    if (hours) hours.scrollTop = before + hours.getBoundingClientRect().top;
     return this.legendShown;
+  }
+
+  // The calendar and its courses' switches: under the button that shows them on a phone, where at
+  // the foot they lay under the floating tab bar (AUDIT 255); under the calendar on a laptop.
+  frame(kind, legend, ...rest) {
+    return h("div", { class: `cal${kind}${this.legendShown ? " show-legend" : ""}` }, narrow() ? [legend, ...rest] : [...rest, legend]);
   }
 
   // -- popovers ----------------------------------------------------------------

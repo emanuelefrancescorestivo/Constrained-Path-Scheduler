@@ -289,6 +289,8 @@
 
 ### Fixed
 
+- On a phone the calendar's courses, to show or hide, stand under the button that opens them, in the month too: they lay
+  under the bar at the bottom, and so did a month's last week (AUDIT 255).
 - The game on the lectures had nothing for a course whose notes have no graphs, and gave up a file whose cutting failed once
   (AUDIT 253).
 - The Figures game's page fits an iPhone, and asks no PDF of who has Moodle linked; Today's feed and the agenda fit a
