@@ -275,6 +275,7 @@
 
 ### Fixed
 
+- A long review of flashcards is no longer told to slow down at the 121st answer of an hour (AUDIT 248).
 - A 25-minute focus session ends with its last moment and "finish whenever you like", no longer under a pause; the pauses
   come at 25 minutes, not half a minute before, and say which round it is (AUDIT 244).
 - Progress says the focus sessions outside the plan beside the plan's own; in French a study session is always a "séance"

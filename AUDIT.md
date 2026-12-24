@@ -2250,3 +2250,11 @@ classmate who opens a class's link without a plan: "Take the topics", the course
 same step came back with "Take the topics" as its first button, under "1 topic taken from your class" where one course of
 six topics had come. Status: fixed by D322: the topics come with the link, and the step says what came
 (tests/test_first_run.py).
+
+**248. A long review of flashcards was told to slow down.** Severity: high for who studies most. Found on 2026-12-24
+making ready for a class to join at once: a plan could make 120 changes an hour, and each answer to a flashcard is one,
+with each place tried, step ticked and task added beside it. Twenty new cards a day and those that come back can pass
+that in one sitting before an exam, and the 121st answer got "Slow down. Too many requests; try later.", for the rest of
+the hour. Status: fixed: a tap may come every three seconds the whole hour (1,200), and only what costs the server or
+someone else more, a file, another site read, a model or an e-mail, keeps the limit of 120, counted apart
+(tests/test_full_check.py).

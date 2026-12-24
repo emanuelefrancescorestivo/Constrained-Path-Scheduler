@@ -21,7 +21,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
-from cps import calendar_io, service
+from cps import calendar_io, cards, service
 from cps.web import Config, create_app, sky
 from cps.web.app import asset_version
 
@@ -56,6 +56,40 @@ def test_a_whole_lecture_can_sign_up_from_one_network():
     """AUDIT 85: forty an hour turned away the 41st of a first year of fifty on one Wi-Fi."""
     defaults = Config(store=".")
     assert defaults.signup_limit[0] >= 200 and defaults.start_limit[0] >= 200
+
+
+def test_a_long_review_of_flashcards_is_not_stopped(tmp_path):
+    """AUDIT 248: each answer counted as a change, and the 121st of an hour was told to slow down."""
+    web = _web(tmp_path, Clock(MORNING))
+    token = _start(web)
+    sub = service.load_subscription(tmp_path, token)
+    deck = "\n".join(f"Question {n} | answer {n}" for n in range(130))
+    assert service.add_cards(tmp_path, sub, {"course": "Algebra 3", "paste": deck}, MORNING) == 130
+    for card in cards.of(service._store(tmp_path), token):
+        said = web.post(f"/p/{token}/cards/{card.id}/answer", data={"grade": "good"}, follow_redirects=False)
+        assert said.status_code == 303
+
+
+def test_what_costs_more_is_limited_apart(tmp_path):
+    """What takes a file, reads another site, asks a model or sends an e-mail; the taps go on beside it."""
+    defaults = Config(store=".")
+    assert defaults.change_limit == (1200, 3600.0) and defaults.work_limit == (120, 3600.0)
+    config = Config(
+        store=tmp_path,
+        clock=Clock(MORNING),
+        background=False,
+        sweep_every=None,
+        remind_every=None,
+        work_limit=(1, 60),
+    )
+    web = TestClient(create_app(config))
+    token = _start(web)
+    line = {"words": "read chapter 3 by Friday"}
+    assert web.post(f"/p/{token}/tasks/understand", data=line).status_code != 429
+    assert web.post(f"/p/{token}/tasks/understand", data=line).status_code == 429
+    for lang in ("fr", "en") * 5:
+        said = web.post(f"/p/{token}/language", data={"lang": lang}, follow_redirects=False)
+        assert said.status_code == 303
 
 
 def test_health_reads_the_data(tmp_path):
