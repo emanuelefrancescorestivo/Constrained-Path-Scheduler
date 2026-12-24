@@ -120,6 +120,7 @@ async function ofAPlan(lang, token) {
   }
   for (const [name, path, to, gap, until] of [
     ["figures", "/play/figures", "", 0, ".fig-card:not([hidden]) .quiz-options:not(.fig-options, .fig-words)"],
+    ["words", "/play/figures", "", 0, '.fig-card:not([hidden]) .fig-shown [aria-label*="notes"]'],
     ["gap", "/play/gap"],
     ["quiz", "/play/quiz"],
     ["match", "/play/match"],
@@ -132,6 +133,10 @@ async function ofAPlan(lang, token) {
     if (!only(name)) continue;
     await page.goto(at + path);
     await calm(page);
+    // D327: the course's drawings and its notes are two lectures to choose from.
+    const lecture = { figures: "drawings", words: "notes" }[name];
+    if (lecture) await Promise.all([page.waitForNavigation(), page.locator(`.lecture-list a:has-text("${lecture}")`).click()]);
+    if (lecture) await calm(page);
     // A game draws its questions anew at each round: the kind that reads best on its own.
     for (let i = 0; until && i < 20 && !(await page.locator(until).first().isVisible()); i++) await page.reload();
     if (to) {

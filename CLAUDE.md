@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 2469 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2486 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 2481 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2498 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -46,6 +46,7 @@ more than an impressive number.
     python benchmarks/quiz_ready.py          # quizzes in class and a midterm the timetable leaves out, told and not (D194); a marked quiz prepared for (D253)
     python benchmarks/feature_tests.py       # the features (DECISIONS.md) that no test names, where to look first
     python benchmarks/class_pipeline.py      # a class of 30 on Moodle, no one opening the app: who calls the models, who is given what (D263)
+    python benchmarks/lecture_pieces.py      # what the game on the lectures finds in 39 public files of university courses (D327; the network)
     python benchmarks/focus_sounds.py        # the focus page's recordings cut into loops at one loudness, and their notice (D210; ffmpeg, the network)
     TOKEN=<alex> node benchmarks/focus_loudness.mjs   # each focus sound's loudness at the page's output, from binaural's, and with music under it (D210, D320; Node + Playwright, ffmpeg)
     node benchmarks/place_pictures.mjs       # the focus places' postcards and thumbnails, from their own scenes (D320; Node + Playwright); run when places.js changes a scene

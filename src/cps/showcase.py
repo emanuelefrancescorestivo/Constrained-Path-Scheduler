@@ -809,7 +809,10 @@ def _demo_contents(number: int) -> list[dict]:
 
     # D308: the algebra courses' drawings, a PDF whose figures the games ask about.
     drawings = (
-        [resource(number * 100 + 2, "The lectures' drawings", "drawings.pdf", len(demo_drawings()))]
+        [
+            resource(number * 100 + 2, "The lectures' drawings", "drawings.pdf", len(demo_drawings())),
+            resource(number * 100 + 3, "Lecture notes on linear maps", "notes.pdf", len(demo_notes())),
+        ]
         if number in DEMO_COURSES.values()
         else []
     )
@@ -884,20 +887,53 @@ def slides_pdf(slides: Sequence[tuple[str, Sequence[tuple]]]) -> bytes:
                 line += f" {x1} {y1} m {px:.1f} {py:.1f} l S"
         return line
 
+    return _pdf(
+        [
+            "\n".join(["3 w", *(draw(step) for step in [("text", 50, 480, 30, title), *steps])])
+            for title, steps in slides
+        ],
+        (960, 540),
+    )
+
+
+def notes_pdf(paragraphs: Sequence[str]) -> bytes:
+    """A small PDF of lecture notes, as LaTeX sets them, for the demo and the tests of what a lecture says
+    (D327): its paragraphs, each of a few lines, **bold** and *italic*, twelve to a page."""
+    pages = []
+    for first in range(0, len(paragraphs), 12):
+        steps, y = [], 770
+        for paragraph in paragraphs[first : first + 12]:
+            for line in paragraph.splitlines():
+                runs = []
+                for k, part in enumerate(re.split(r"(\*\*[^*]+\*\*|\*[^*]+\*)", line.strip())):
+                    if part:
+                        font = "F" if not k % 2 else "B" if part.startswith("**") else "I"
+                        said = part.strip("*") if k % 2 else part
+                        said = said.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")
+                        runs.append(f"/{font} 11 Tf ({said}) Tj")
+                steps.append(f"BT 72 {y} Td {' '.join(runs)} ET")
+                y -= 14
+            y -= 16
+        pages.append("\n".join(steps))
+    return _pdf(pages, (595, 842))
+
+
+def _pdf(drawn: Sequence[str], size: tuple[int, int]) -> bytes:
+    """A PDF of pages, each what it draws, in Helvetica (F), its bold (B) and its italic (I)."""
+    font = b"<< /Type /Font /Subtype /Type1 /BaseFont /%s /Encoding /WinAnsiEncoding >>"
     bodies: list[bytes] = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"",  # the pages' list, once they are numbered
-        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>",
+        *(font % name for name in (b"Helvetica", b"Helvetica-Bold", b"Helvetica-Oblique")),
     ]
     pages = []
-    for title, steps in slides:
-        drawn = "\n".join(["3 w", *(draw(step) for step in [("text", 50, 480, 30, title), *steps])])
-        content = drawn.encode("cp1252")
+    for page in drawn:
+        content = page.encode("cp1252")
         bodies.append(b"<< /Length %d >>\nstream\n%s\nendstream" % (len(content), content))
         pages.append(len(bodies) + 1)
         bodies.append(
-            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 960 540] /Contents %d 0 R "
-            b"/Resources << /Font << /F 3 0 R >> >> >>" % len(bodies)
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %d %d] /Contents %d 0 R "
+            b"/Resources << /Font << /F 3 0 R /B 4 0 R /I 5 0 R >> >> >>" % (*size, len(bodies))
         )
     kids = " ".join(f"{n} 0 R" for n in pages)
     bodies[1] = f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode()
@@ -910,6 +946,49 @@ def slides_pdf(slides: Sequence[tuple[str, Sequence[tuple]]]) -> bytes:
     start = len(out)
     out += f"xref\n0 {len(bodies) + 1}\n0000000000 65535 f \n{table}".encode()
     return out + f"trailer << /Size {len(bodies) + 1} /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n".encode()
+
+
+NOTES = """
+**Definition 1.** A *linear map* is a map between two vector spaces that keeps
+sums and multiples: f(au + bv) = a f(u) + b f(v).
+
+**Definition 2.** The *kernel* of a linear map f is the set of the vectors that f sends
+to the zero vector.
+
+**Definition 3.** The *image* of a linear map f is the set of the vectors f(v), for every v
+of the space it starts from.
+
+**Definition 4.** The *rank* of a linear map is the dimension of the set of its values.
+
+**Theorem 5 (Rank theorem).** For a linear map that starts from a space of finite
+dimension, that dimension is the one of its kernel plus the one of its image.
+
+**Definition 6.** A family of vectors is *linearly independent* if the only combination
+of them that gives zero has all its coefficients zero.
+
+**Definition 7.** A *basis* of a space is a family that generates it, and in which no vector
+is a combination of the others.
+
+**Theorem 8 (Spectral theorem).** A real symmetric matrix is diagonal in some
+orthonormal family of its eigenvectors.
+
+**Theorem 9 (Cayley-Hamilton theorem).** Every square matrix is a zero of its own
+characteristic polynomial.
+
+**Definition 10.** An *eigenvector* of f is a vector v, not zero, that f only stretches:
+f(v) = av. The number a is the *eigenvalue* that goes with it.
+
+Two square matrices are **similar** when they are the same map written in two
+families of vectors, and similar matrices have the same determinant.
+
+**Theorem 11 (Steinitz exchange lemma).** In a space generated by n vectors, no family
+of more than n vectors is free.
+"""
+
+
+def demo_notes() -> bytes:
+    """The demo's lecture notes: the first definitions and theorems of a course in linear algebra."""
+    return notes_pdf(NOTES.strip().split("\n\n"))
 
 
 DRAWINGS = """
@@ -1019,6 +1098,8 @@ def demo_fetch_file(url: str, *, limit: int) -> bytes:
         return service.fetch_file(url, limit=limit)
     if found.group(2) == "drawings.pdf":
         return demo_drawings()
+    if found.group(2) == "notes.pdf":
+        return demo_notes()
     return _demo_text(int(found.group(1)), found.group(2)).encode()
 
 

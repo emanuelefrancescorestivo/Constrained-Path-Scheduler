@@ -173,21 +173,21 @@ def test_a_course_is_planned_from_its_files_names_at_once_then_from_their_text(t
     summary = service.plan_moodle_course(
         tmp_path, sub.token, algebra, call=showcase.demo_moodle_call, now=NOW
     )
-    assert summary["by"] == "names" and summary["pending"] == 25 and not fetched
+    assert summary["by"] == "names" and summary["pending"] == 26 and not fetched
     sub = service.load_subscription(tmp_path, sub.token)
     plan = service.study_plan_view(sub, algebra, NOW, store=tmp_path)
-    assert plan["by_names"] and plan["pending"] == 25 and plan["weeks"]
+    assert plan["by_names"] and plan["pending"] == 26 and plan["weeks"]
     assert plan["weeks"][0]["topics"][0]["title"].startswith("Lecture 1 · ")
     assert plan["reading"] == {
         "error": "",
         "done": 0,
-        "total": 25,
+        "total": 26,
         "stopped": False,
         "percent": 0,
         "queued": False,
     }
     readings = service.moodle_readings(tmp_path, sub, NOW)
-    assert readings["reading"] and readings["courses"][0]["said"] == "0 of 25 files read"
+    assert readings["reading"] and readings["courses"][0]["said"] == "0 of 26 files read"
     # The second go: the files, a few at a time, the progress kept on the plan as they come.
     # Each progress written, as written: every three files read, then gone once the plan is made.
     # (Recorded where it is kept, not seen from a download: the made-up files come at once, and
@@ -203,15 +203,15 @@ def test_a_course_is_planned_from_its_files_names_at_once_then_from_their_text(t
     done = service.read_moodle_files(
         tmp_path, sub.token, algebra, call=showcase.demo_moodle_call, fetch=fetch, clock=lambda: NOW
     )
-    assert done["by"] == "rules" and done["files"] == 25 and done["pending"] == 0
-    assert len(fetched) == 25
-    assert kept == [(n, 25) for n in range(0, 25, 3)] + [(25, 25), None]  # 0: started, no longer waiting
+    assert done["by"] == "rules" and done["files"] == 26 and done["pending"] == 0
+    assert len(fetched) == 26
+    assert kept == [(n, 26) for n in range(0, 26, 3)] + [(26, 26), None]  # 0: started, no longer waiting
     sub = service.load_subscription(tmp_path, sub.token)
     plan = service.study_plan_view(sub, algebra, NOW, store=tmp_path)
-    assert not plan["by_names"] and plan["files"] == 25 and plan["reading"] is None
+    assert not plan["by_names"] and plan["files"] == 26 and plan["reading"] is None
     after = service.moodle_readings(tmp_path, sub, NOW)
     assert (after["courses"], after["reading"]) == ([], False)
-    assert len(service.course_texts(tmp_path, sub, "Algebra 3")) == 25
+    assert len(service.course_texts(tmp_path, sub, "Algebra 3")) == 26
 
 
 def test_an_edit_made_while_reading_stays_and_a_refusal_or_a_stop_is_said(tmp_path):
@@ -245,7 +245,7 @@ def test_an_edit_made_while_reading_stays_and_a_refusal_or_a_stop_is_said(tmp_pa
     # A reading that has not moved for ten minutes (the server restarted) is stopped.
     stale = (NOW - service.MOODLE_STALE - timedelta(seconds=1)).isoformat()
     service._set_reading(
-        tmp_path, sub.token, service.course_key("Algebra 3"), {"done": 3, "total": 25, "at": stale}
+        tmp_path, sub.token, service.course_key("Algebra 3"), {"done": 3, "total": 26, "at": stale}
     )
     assert service.moodle_reading(tmp_path, sub, "Algebra 3", NOW)["stopped"]
     with service.use("en"):
@@ -276,7 +276,7 @@ def test_the_pages_show_the_reading_and_plan_every_course_in_one_tap(tmp_path):
         web.post(f"/p/{token}/moodle/read-all")
         sub = service.load_subscription(tmp_path, token)
         assert (
-            service.study_plan_view(sub, algebra, NOW, store=tmp_path)["files"] == 25
+            service.study_plan_view(sub, algebra, NOW, store=tmp_path)["files"] == 26
         )  # its weeks and a past paper
         assert service.study_plan_view(sub, analysis, NOW, store=tmp_path)["by_names"]
         # A course not linked is chosen from the list on its page.

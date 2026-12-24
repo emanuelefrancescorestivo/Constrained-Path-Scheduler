@@ -2289,3 +2289,13 @@ where the page was looked at, lets it shrink. And the form was there for who has
 that's the whole point". Status: fixed: a row with a file field never widens what it is in, and the form is only for a plan
 without Moodle. Then every page two made-up students can reach was measured in WebKitGTK, the engine of Safari, at 393 and
 320 px (249 pages): Today's feed and the agenda's folds were wider than 320 px, and no longer are.
+
+**253. Twenty of a student's PDFs gave the game on the lectures nothing.** Severity: high for who opens it. Reported by the owner
+on 2026-12-24 with a screenshot: "The app looked through 20 PDFs of yours and found 0 figures". Their files cannot be seen
+from here, so public ones were tried (`benchmarks/lecture_pieces.py`): 25 of 28 slide decks gave figures, but five of nine sets
+of notes, and both exercise sheets, none: written in LaTeX, as most of what a course of mathematics puts on Moodle, they draw
+nothing. Beside it, a look
+that failed on a file marked its course done, so nobody tried it again, and a page the library could not draw cost the whole
+file. Status: fixed by D327: definitions, theorems and slides are cut too; a course is done only when none of its files is to
+be tried again; a page that breaks costs its own pieces (tests/test_statements.py). CI cuts a lecture inside the server's
+image. Whether the owner's own files give something is still to be seen: the page and the dashboard say it.

@@ -175,8 +175,8 @@ def test_cut_once_shown_to_who_has_the_file_and_gone_with_the_last_of_them(tmp_p
         assert web.get(f"/p/{other.token}/fig/{name}.png").status_code == 404  # not on their Moodle
         assert web.get(f"/p/{first.token}/fig/..%2F..%2Fcps.png").status_code == 404
         page = unescape(web.get(f"/p/{other.token}/play/figures").text)
-        assert "No figures to play with yet" in page
-        assert "graphs and diagrams, with the words written in them" in unescape(web.get("/privacy").text)
+        assert "Nothing to ask here yet" in page
+        assert "graphs and diagrams" in unescape(web.get("/privacy").text)
     copy = service._store(tmp_path).export(first.token)["files_with_figures"]
     assert [(f["title"], f["figures"]) for f in copy] == [("Lecture 1", 5)]
     service.delete_subscription(tmp_path, first.token)
@@ -209,7 +209,7 @@ def _read_before(root: Path, *names: str) -> service.Subscription:
     key = service.course_key(COURSE)
     service._forget_files(root, sub.token, key)
     plans = {**sub.options["study_plans"]}
-    plans[key] = {k: v for k, v in plans[key].items() if k != "figured"}
+    plans[key] = {k: v for k, v in plans[key].items() if k != "cut"}
     old = service.update_subscription(
         root, sub.token, lambda s: service.replace(s, options={**s.options, "study_plans": plans})
     )
@@ -248,14 +248,16 @@ def test_the_game_opened_looks_at_once_at_the_files_read_before_it(tmp_path):
     config.moodle_call, config.fetch_file = _call(("lecture.pdf",)), fetch
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/play/figures").text)
-        assert "Looking for the figures in your lectures" in page and "0 of 1 course looked through" in page
+        assert "Reading the lectures of this course" in page and "0 of 1 course looked through" in page
         said = web.get(f"/p/{sub.token}/play/figures/looking").json()
         assert said == {"going": True, "ready": False, "said": "0 of 1 course looked through"}
         down[0], clock[0] = False, NOW + timedelta(minutes=5)
-        assert "Looking for" in web.get(f"/p/{sub.token}/play/figures").text  # asked a moment ago
+        assert "Reading the lect" in web.get(f"/p/{sub.token}/play/figures").text  # asked a moment ago
         clock[0] = NOW + timedelta(minutes=11)
         page = unescape(web.get(f"/p/{sub.token}/play/figures").text)
-        assert page.count("data-round ") == 10 and "Looking for the figures" not in page
+        assert "Everything in this course" in page and "Reading the lectures" not in page
+        page = unescape(web.get(f"/p/{sub.token}/play/figures?lecture=all").text)
+        assert page.count("data-round ") == 10
         assert web.get(f"/p/{sub.token}/play/figures/looking").json()["ready"]
     now = service.load_subscription(tmp_path, sub.token)
     assert now is not None and service.figures_due(tmp_path, now) == []
@@ -289,10 +291,10 @@ def test_a_lecture_added_by_hand_is_played_without_moodle(tmp_path):
     with TestClient(create_app(config)) as web:
         at = f"/p/{sub.token}/play/figures"
         page = unescape(web.get(at).text)
-        assert "No figures to play with yet" in page and "Add a lecture's PDF" in page
+        assert "Nothing to ask here yet" in page and "Add a lecture's PDF" in page
         page = unescape(web.post(f"{at}/add", data={"course": COURSE}, files=pdf).text)
-        assert web.get(f"{at}/looking").json()["ready"]
-        page = unescape(web.get(at).text)
+        assert "<b>graph theory</b>" in page and web.get(f"{at}/looking").json()["ready"]
+        page = unescape(web.get(f"{at}?course={COURSE}&lecture=all").text)
         assert page.count("data-round ") == 10 and "of graph theory" in page
         for course, file in ((COURSE, ("x.pdf", b"text", "application/pdf")), ("Other", pdf["file"])):
             assert web.post(f"{at}/add", data={"course": course}, files={"file": file}).status_code == 400
@@ -332,10 +334,11 @@ def test_the_page_plays_keeps_the_best_and_drops_what_is_no_use(tmp_path):
     with TestClient(create_app(config)) as web:
         assert f"/p/{sub.token}/play/figures" in web.get(f"/p/{sub.token}").text  # one tap from Today
         page = unescape(web.get(f"/p/{sub.token}/play/figures").text)
-        assert page.count("data-round ") == 10 and "style=" not in page.split("<main")[1]
-        assert "Page 3 of Lecture 1" in page
         # AUDIT 252: with Moodle linked the lectures are the app's to find, never asked of the student.
         assert "Add a lecture's PDF" not in page and 'type="file"' not in page
+        page = unescape(web.get(f"/p/{sub.token}/play/figures?lecture=all").text)
+        assert page.count("data-round ") == 10 and "style=" not in page.split("<main")[1]
+        assert "Page 3 of Lecture 1" in page
         kept = web.post(
             f"/p/{sub.token}/play/quiz",
             data={"kind": "figures", "course": COURSE, "right": "9", "rounds": "10", "seconds": "61"},

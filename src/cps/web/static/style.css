@@ -9062,6 +9062,13 @@ main.site.ns { max-width: 64rem; }
 .fig-options img { display: block; width: 100%; height: auto; max-height: 24dvh; object-fit: contain; }
 .fig-tools { margin: 0; }
 .fig-looking .mascot { display: block; margin: 0 auto 6px; }
+/* D327: a course's lectures to play on, a row each. */
+.lecture-list { margin: 0 0 14px; padding: 4px 0; list-style: none; }
+.lecture-list li + li { border-top: 1px solid var(--line); }
+.lecture-list a { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; color: var(--text); text-decoration: none; }
+.lecture-list .grow { min-width: 0; overflow-wrap: anywhere; }
+.lecture-list b { display: block; line-height: 1.3; }
+.lecture-list small { color: var(--muted); }
 .fig-add form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 4px; }
 .fig-add form > p { margin: 0; }
 .fig-add select { width: 100%; }

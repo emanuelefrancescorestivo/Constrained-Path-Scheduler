@@ -4485,8 +4485,10 @@ def create_app(config: Config | None = None) -> FastAPI:
     figures_asked: dict[str, datetime] = {}
     cutting: Counter[str] = Counter()
 
-    def look_for_figures(subscription: service.Subscription) -> None:
+    def look_for_figures(subscription: service.Subscription, course: str = "") -> None:
         due, token, now = service.figures_due(store, subscription), subscription.token, config.clock()
+        names = service.topic_courses(subscription)
+        due.sort(key=lambda index: names[index].casefold() != course.casefold())  # D327: the one asked for
         if not due or now - figures_asked.get(token, datetime.min.replace(tzinfo=UTC)) < timedelta(
             minutes=10
         ):
@@ -5311,17 +5313,25 @@ def create_app(config: Config | None = None) -> FastAPI:
         return page(request, "play_gap.html", token=token, view=view, tab="courses")
 
     @app.get("/p/{token}/play/figures", response_class=HTMLResponse)
-    def play_figures(request: Request, token: str, course: str = "", week: str = "") -> HTMLResponse:
-        """D308: Figures, a game on the graphs and diagrams of the course's own lectures."""
+    def play_figures(
+        request: Request, token: str, course: str = "", week: str = "", lecture: str = ""
+    ) -> HTMLResponse:
+        """D308: a game on the course's own lectures, their graphs, definitions and theorems. D327: the
+        course and the lecture are chosen first; `lecture` is one's key, or "all" for the whole course."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         now = config.clock()
-        look_for_figures(subscription)
+        look_for_figures(subscription, course[:200])
         subscription = load(token) or subscription  # tests read inline
-        view = service.figures_view(store, subscription, now, course=course[:200], week=week[:10])
         look = service.figures_looking(store, subscription)
         look.update(cutting=cutting[token] > 0, said=service.figures_looking_said(look))
+        if not week and not lecture:
+            choice = service.lectures_view(store, subscription, now, course=course[:200])
+            return page(request, "play_lectures.html", token=token, view=choice, look=look, tab="courses")
+        view = service.figures_view(
+            store, subscription, now, course=course[:200], week=week[:10], lecture=lecture[:12]
+        )
         keys = [r["key"] for r in view["rounds"]]  # AUDIT 201, as Quiz
         with contextlib.suppress(service.Conflict):  # AUDIT 216
             service.update_subscription(
@@ -5330,15 +5340,17 @@ def create_app(config: Config | None = None) -> FastAPI:
         return page(request, "play_figures.html", token=token, view=view, look=look, tab="courses")
 
     @app.get("/p/{token}/play/figures/looking")
-    def play_figures_looking(token: str) -> Response:
-        """How far the look for figures is, for the page to follow; whether there is a round to play."""
+    def play_figures_looking(token: str, course: str = "") -> Response:
+        """How far the look through the lectures is, for the page to follow; whether there is something to
+        play on in the course it shows (D327)."""
         subscription = load(token)
         if subscription is None:
             return JSONResponse({"message": "no such plan"}, 404)
         look = service.figures_looking(store, subscription)
-        ready = service.figures_view(store, subscription, config.clock())["ready"]
+        choice = service.lectures_view(store, subscription, config.clock(), course=course[:200])
         going = bool(look["waiting"]) or cutting[token] > 0
-        return JSONResponse({"going": going, "ready": ready, "said": service.figures_looking_said(look)})
+        said = service.figures_looking_said(look)
+        return JSONResponse({"going": going, "ready": choice["ready"], "said": said})
 
     @app.post("/p/{token}/play/figures/add")
     async def play_figures_add(request: Request, token: str, background: BackgroundTasks) -> Response:

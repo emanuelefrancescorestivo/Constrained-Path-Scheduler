@@ -4,6 +4,9 @@
 
 ### Added
 
+- A game from your lectures: choose the course, then the lecture, and its definitions, theorems, graphs and slides become
+  questions, each a piece of the page with a word to find, set again in a column that reads on a phone. The app finds them
+  in the PDFs on your Moodle, with no AI (DECISIONS.md D327).
 - What's new, for Christmas: each chapter in its own paper, which parts as you reach it; the places of a focus session
   alive in a window, to hear and to try from sitting down to the end; the blue look by day and by night, four of the
   games, the pauses, and the class link that brings the topics too (DECISIONS.md D326).
@@ -286,6 +289,8 @@
 
 ### Fixed
 
+- The game on the lectures had nothing for a course whose notes have no graphs, and gave up a file whose cutting failed once
+  (AUDIT 253).
 - The Figures game's page fits an iPhone, and asks no PDF of who has Moodle linked; Today's feed and the agenda fit a
   phone of 320 px (AUDIT 252).
 - The Figures game starts looking for the figures in your lectures as it is opened, says how far it is and begins by
