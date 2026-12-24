@@ -65,12 +65,15 @@
   <div><dt>{{ _("Per link") }}</dt><dd>{{ m.invites.per_link }}</dd></div>
 </dl>
 
-{# AUDIT 250: whether the Figures game has something to play with, and whether files break the cutting. #}
-<h2 class="section">{{ _("Figures from the lectures") }}</h2>
+{# AUDIT 250: whether the game on the lectures has something to play with, and whether files break the
+   cutting; D327: of what kind. #}
+<h2 class="section">{{ _("Pieces of the lectures") }}</h2>
 <dl class="recap-sums">
   <div><dt>{{ _("PDFs looked through") }}</dt><dd>{{ m.figures.files }}</dd></div>
-  <div><dt>{{ _("With figures") }}</dt><dd>{{ share(m.figures.some, m.figures.files) }}</dd></div>
+  <div><dt>{{ _("With something to ask") }}</dt><dd>{{ share(m.figures.some, m.figures.files) }}</dd></div>
   <div><dt>{{ _("Figures") }}</dt><dd>{{ m.figures.found }}</dd></div>
+  <div><dt>{{ _("Definitions and theorems") }}</dt><dd>{{ m.figures.said }}</dd></div>
+  <div><dt>{{ _("Slides") }}</dt><dd>{{ m.figures.slides }}</dd></div>
   <div><dt>{{ _("Could not be read") }}</dt><dd>{{ m.figures.failed }}</dd></div>
 </dl>
 

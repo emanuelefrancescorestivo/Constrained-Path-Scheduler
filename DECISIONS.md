@@ -11529,3 +11529,37 @@ changes: they are listed under the story.
 **Disclosed.** On an iPhone a sound is played by the phone's own player (D319), which the browser allows only where the
 page's rules say so: they did not on What's new, found by playing it as such a phone would, before anyone could meet it.
 Seen in WebKit, not on an iPhone.
+
+## D327. A game from the lectures: the course, then the lecture, then what it says (2026-12-24)
+
+The owner, on the Figures game: "I input the course, but it doesn't go and read from the course. Maybe it should ask you the
+course and then from the course the topic, or lecture, and then go and retrieve from that [...] I don't have the PDF, that's
+the whole point. The student should just go on the app, and be able to retrieve processed material from the pipeline". Twenty
+of their PDFs had given it nothing (AUDIT 253).
+
+**Chosen.**
+- *The course, then the lecture.* The game opens on the courses the app has read from Moodle, the one chosen, and its lectures,
+  the latest first, each with how many questions it gives; "Everything in this course" is one tap. The course asked for is
+  read first when some are still to read, and the page follows. No file is asked of who has Moodle linked. Under the list, the
+  other games ready on that course, so nobody is left at an empty page.
+- *What a lecture says, not only what it draws* (`cps/statements.py`). The word a definition defines, the name of a theorem, a
+  word its author set in bold, a slide's title: hidden wherever it stands, to choose among others of its kind that the same
+  course says, the same lecture's first. By rules, from which letters stand where and in which font, with no model and no cost:
+  the author has already marked what matters.
+- *The page's own print, set again for a phone.* A line of a page is twice what a phone shows large enough to read. The statement's
+  words are moved into a narrow column as they are printed, formulas and all, as a book reader does with a scanned page. The
+  ink is counted: if any of it would be left behind, the page's own cut is shown instead.
+- Files cut by older rules are cut again as they are read (`figures.RULES`).
+- The game is called "From your lectures".
+
+**Measured** on 39 public files of university courses (`benchmarks/lecture_pieces.py`): nine sets of notes, in French and in
+English, five of them without a figure, give 6 to 30 statements each; three decks whose pages are pictures and two exercise
+sheets give nothing; each file takes less than eight seconds here.
+
+**Rejected.** Questions written by a model from each lecture: the class has those (D271), they cost, and only who said yes to AI
+has them; these are for everyone. The text of a statement in place of its picture: a formula's signs come out of a PDF in an
+order nobody can read. Any word of a page: most are not worth knowing.
+
+**Disclosed.** The rules are tried on public files, not on a PSL course. A round mixes no flashcards and no questions of the
+model's: they are one tap away, on the same page.
+

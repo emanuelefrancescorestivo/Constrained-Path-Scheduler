@@ -87,7 +87,7 @@ def test_the_guide_follows_the_student_step_by_step(tmp_path):
     sub, summary = service.read_moodle_course(
         tmp_path, sub, algebra, call=showcase.demo_moodle_call, fetch=showcase.demo_fetch_file, now=NOW
     )
-    assert summary["by"] == "rules" and summary["files"] == 25
+    assert summary["by"] == "rules" and summary["files"] == 26
     guide = service.moodle_guide_view(sub)
     assert (guide["done"], guide["next"], guide["to_read"]["name"]) == (3, None, "Analysis 3")
     assert [c["name"] for c in guide["planned"]] == ["Algebra 3"]
@@ -131,7 +131,7 @@ def test_the_guide_is_found_where_the_student_looks_and_does_each_step(tmp_path)
         assert courses.index("course-rows") < courses.index(f"/p/{token}/guide/moodle")
         course = unescape(web.get(f"/p/{token}/courses/{algebra}").text)
         assert "Lecture 2 · Linear maps, kernel and image" in course  # the plan, from its files
-        assert "from 25 files on Moodle" in course
+        assert "from 26 files on Moodle" in course
 
 
 def test_the_demo_s_moodle_answers_its_own_courses_only(monkeypatch):

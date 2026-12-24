@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{# D327 (the owner: "it should ask you the course and then from the course the topic, or lecture, and then
+   go and retrieve from that"): what to play on, before a round on the lectures. The course (chips), then
+   one of its lectures or all of them; each says how many questions the app found in it. The lectures are
+   read with the student's Moodle key by themselves, this course's first, and the page follows (play.js);
+   only who has no Moodle linked may add a PDF. `view` is service.lectures_view's. #}
+{% from "_mascot.html" import mascot %}
+{% set title = _("From your lectures") %}
+{% set here = "/p/" ~ token ~ "/play/figures" %}
+{% set busy = view.waiting or look.cutting %}
+{% block title %}{{ title }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
+<div class="page-title game-title">
+  <h1>{{ title }}</h1>
+  <p>{{ _("Choose a lecture: its definitions, theorems and graphs, each with a word to find.") }}</p>
+</div>
+{% if view.courses | length > 1 %}
+<nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="{{ here }}?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
+{% endif %}
+{% if view.ready %}
+{% set of = here ~ "?course=" ~ (view.course | urlencode) ~ "&lecture=" %}
+<ul class="card lecture-list">
+  <li><a href="{{ of }}all"><span class="game-icon">{{ lucide('layers') }}</span><span class="grow"><b>{{ _("Everything in this course") }}</b><small>{{ _n("{n} question", "{n} questions", view.questions) }}</small></span></a></li>
+  {% for x in view.lectures %}<li><a href="{{ of }}{{ x.key }}"><span class="game-icon">{{ lucide('book-open') }}</span><span class="grow"><b>{{ x.title }}</b><small>{% if x.when %}{{ x.when }} · {% endif %}{{ _n("{n} question", "{n} questions", x.questions) }}</small></span></a></li>
+  {% endfor %}
+</ul>
+{% endif %}
+{% if busy %}
+{# AUDIT 250: the look starts by itself as the page is opened; the page follows it. #}
+<section class="card empty fig-looking" data-looking="{{ here }}/looking?course={{ view.course | urlencode }}"{% if view.ready %} data-looking-more{% endif %} aria-live="polite">
+  {% if not view.ready %}{{ mascot("think", "mascot-looking") }}{% endif %}
+  <b>{{ _("Reading the lectures of this course") }}</b>
+  <p data-looking-said>{{ look.said }}</p>
+  <p class="hint">{{ _("A few minutes, and they show here by themselves. You can leave this page and come back.") }} <a href="">{{ _("See how far it is") }}</a></p>
+</section>
+{% elif not view.ready %}
+<section class="card empty">
+  <b>{{ _("Nothing to ask here yet") }}</b>
+  {% if view.bare %}{{ _n("The app read {n} PDF of this course and found no definition, theorem or graph to ask about.", "The app read {n} PDFs of this course and found no definition, theorem or graph to ask about.", view.bare) }} {{ _("Exercise sheets, scans and photos have none it can read.") }}
+  {% elif view.linked %}{{ _("They come from the PDFs of your courses, once the app has read them from Moodle.") }}
+  {% else %}{{ _("They come from the PDFs of your lectures: link your Moodle and the app reads them all, or add one below.") }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>{% endif %}
+</section>
+{% elif view.bare %}
+<p class="hint">{{ _n("{n} more file has nothing to ask: exercises, a scan or photos.", "{n} more files have nothing to ask: exercises, scans or photos.", view.bare) }}</p>
+{% endif %}
+{% if view.games %}
+{% set others = {"quiz": (_("Quiz"), "list-checks"), "gap": (_("Fill the gap"), "sigma"), "match": (_("Match"), "layers"), "truth": (_("True or false"), "circle-check")} %}
+<h2 class="section">{{ _("Other games on this course") }}</h2>
+<p class="row-buttons">{% for g in view.games %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/play/{{ g }}?course={{ view.course | urlencode }}">{{ lucide(others[g][1]) }}<span>{{ others[g][0] }}</span></a>{% endfor %}</p>
+{% endif %}
+{# AUDIT 252: only for who has no Moodle linked. The others' PDFs are the app's to find, not theirs. #}
+{% if look.names and not view.linked %}
+<details class="card fig-add"{% if not view.ready and not busy %} open{% endif %}>
+  <summary>{{ _("Add a lecture's PDF") }}</summary>
+  <form method="post" action="{{ here }}/add" enctype="multipart/form-data">
+    {% if look.names | length > 1 %}<p><label for="fig-course">{{ _("Course") }}</label><select id="fig-course" name="course">{% for c in look.names %}<option{% if c == view.course %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></p>{% else %}<input type="hidden" name="course" value="{{ look.names[0] }}">{% endif %}
+    <p class="row-input"><label for="fig-file" class="visually-hidden">{{ _("A lecture's PDF") }}</label><input id="fig-file" name="file" type="file" required accept="application/pdf,.pdf"><button type="submit" class="btn btn-tinted">{{ _("Play on it") }}</button></p>
+    <p class="hint">{{ _("Pieces of it are cut out and kept, not the file; only who has the same file sees them.") }}</p>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

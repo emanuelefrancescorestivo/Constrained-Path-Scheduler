@@ -27,11 +27,14 @@ the same commit.
   AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
   Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
   are a switch's tick, which Safari 18 and later give, not checked on a device.
-- Figures (D308) needs PDFs whose text can be read: slides printed on some Macs give shapes without their letters, and
-  their figures have neither title nor words, so none is kept (of seven public PDFs tried, four had figures one sees and
-  two gave some). PowerPoint files are not cut. A table may pass for a figure, and a title may say little of the figure
-  under it: the tap that drops one is for that. Tried on public lectures and made-up plots, not on a PSL course; the
-  owner's dashboard counts the PDFs looked through, those with figures and those that could not be read (AUDIT 250).
+- The game on the lectures (D308, D327) needs PDFs whose text can be read. Of 39 public files
+  (`benchmarks/lecture_pieces.py`) three decks whose pages are pictures and two exercise sheets give nothing, and the page says
+  so. PowerPoint files are not cut. The words come from how the author set them: where nothing is in bold or italics there
+  is nothing to hide, and a word raised for the voice may pass for a term, a table for a figure, a title may say little of
+  what is under it: the tap that drops one is for that. A statement is set again in a narrow column only when every sign of
+  it is carried over (its ink is counted); else it is the page's own cut, smaller. Two terms for one thing, in two lectures,
+  may both be offered as answers. Not tried on a PSL course; the owner's dashboard counts the PDFs looked through, those
+  with something to ask, of what kind, and those that could not be read (AUDIT 250).
 - Fill the gap (D307) reads formulas written as LaTeX: one written in words, or in a photo, is not played. Its check
   knows algebra, not mathematics: sin²x + cos²x is not 1 to it, nor is a series its sum; the student can say theirs is
   the same. A formula wrong on a card is wrong in the game.

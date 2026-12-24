@@ -13,7 +13,8 @@ if (looking) {
       return; // offline for a moment: asked again
     }
     looking.querySelector("[data-looking-said]").textContent = now.said;
-    if (now.ready || !now.going) {
+    // D327: with lectures already there to choose from, the list is not moved under a finger until all are.
+    if (!now.going || (now.ready && !("lookingMore" in looking.dataset))) {
       clearInterval(timer);
       location.reload();
     }

@@ -16289,6 +16289,63 @@ FIGURE_HIDDEN = 4  # words hidden at once, one asked: seeing the others would gi
 FIGURE_LABELS_LEAST = _figures.LABELS_LEAST
 
 
+# D327: what the lectures say: a word hidden in a definition, the name of a theorem, a slide's title.
+SAID_ASKS = 2  # words asked of one statement
+SAID_KINDS = ("said0", "said1")
+
+
+def _said_words(piece: Mapping) -> list[tuple[str, str, list]]:
+    """The words of a statement or a slide that can be hidden: (what each is, the words, its places)."""
+    out: dict[str, tuple[str, str, list]] = {}
+    for text, *place in piece["labels"]:
+        what = "term"
+        if piece["caption"] and text.casefold() == piece["caption"].casefold():
+            what = "title" if piece["kind"] == "slide" else "name"
+        out.setdefault(text.casefold(), (what, text, []))[2].append(place)
+    return list(out.values())
+
+
+def _said_round(piece: Mapping, n: int, found: Sequence[Mapping], rng: random.Random) -> dict | None:
+    """A question on a statement or a slide: its `n`th word hidden wherever it stands, to choose among
+    others of its kind that the course's lectures say, the same lecture's and the most like it first."""
+    words = _said_words(piece)
+    if n >= len(words):
+        return None
+    what, asked, places = words[n]
+    here = {text.casefold() for _what, text, _places in words}
+    others: dict[str, tuple[float, str]] = {}
+    for other in found:
+        if other["kind"] == "figure":
+            continue
+        for kind, text, _places in _said_words(other):
+            if kind != what or text.casefold() in here:
+                continue
+            like = (
+                2.0 * (other["lecture"] == piece["lecture"])
+                + (text[-2:].casefold() == asked[-2:].casefold())
+                + (abs(len(text) - len(asked)) < 5)
+                + (len(text.split()) == len(asked.split()))
+                + rng.random() * 2
+            )
+            if text.casefold() not in others or others[text.casefold()][0] < like:
+                others[text.casefold()] = (like, text)
+    if len(others) < 2:
+        return None
+    wrong = [text for _like, text in sorted(others.values(), reverse=True)[: QUIZ_OPTIONS - 1]]
+    options = [{"text": text[:1].upper() + text[1:], "right": text is asked} for text in [asked, *wrong]]
+    rng.shuffle(options)
+    size = [piece["width"], piece["height"]] * 2
+    masks = [
+        {
+            "asked": True,
+            **{side: round(v * s / 1000) for side, v, s in zip("xywh", place, size, strict=True)},
+        }
+        for place in places
+    ]
+    shown = {k: piece[k] for k in ("id", "width", "height", "page", "title", "caption")}
+    return {"kind": "word", "figure": shown, "masks": masks, "options": options}
+
+
 def _hidden_words(figure: Mapping, rng: random.Random) -> list[tuple[str, int, int, int, int]]:
     """Up to `FIGURE_HIDDEN` of a figure's words whose places do not touch."""
     words = list(figure["labels"])
@@ -16350,9 +16407,11 @@ def figures_view(
     now: datetime | None = None,
     course: str = "",
     week: str = "",
+    lecture: str = "",
 ) -> dict:
-    """A round of Figures (D308): the courses with enough of them, the one chosen, its rounds (what was
-    asked longest ago first, AUDIT 201; a figure once a round while there are others), the best so far."""
+    """A round on the lectures (D308): the courses with enough to ask, the one chosen, its rounds (what was
+    asked longest ago first, AUDIT 201; a figure once a round while there are others), the best so far.
+    D327: of one `lecture` when it is given, the wrong answers still from the whole course."""
     rng = random.Random(secrets.randbits(64))
     names = {course_key(c): c for c in topic_courses(subscription)}
     by_course: dict[str, list[dict]] = {}
@@ -16366,12 +16425,19 @@ def figures_view(
     asks = questions.get(chosen, []) if chosen else []
     weeks = _game_weeks(subscription, chosen, Counter(f["week"] for _kind, f in asks), now)
     week = week if week in {w["value"] for w in weeks} else ""
+    title = next((f["title"] for _kind, f in asks if f["lecture"] == lecture), "")
+    lecture = lecture if title else ""
     seen = _games_seen(subscription)
     line = sorted(
-        ((f"f{kind[2]}{f['id']}", kind, f) for kind, f in asks if not week or f["week"] == week),
+        (
+            (f"f{kind[2] if kind not in SAID_KINDS else 's' + kind[-1]}{f['id']}", kind, f)
+            for kind, f in asks
+            if (not week or f["week"] == week) and (not lecture or f["lecture"] == lecture)
+        ),
         key=lambda item: (seen.get(item[0]) != "", seen.get(item[0], ""), rng.random()),
     )
-    named = [f for f in by_course.get(chosen, []) if f["caption"]]
+    every = by_course.get(chosen, [])
+    named = [f for f in every if f["caption"] and f["kind"] == "figure"]
     rounds: list[dict] = []
     times: Counter[str] = Counter()
     for again in (False, True):  # each figure once, then what is left to ask of them
@@ -16380,7 +16446,10 @@ def figures_view(
                 continue
             if bool(times[figure["id"]]) != again:
                 continue
-            made = _figure_round(kind, figure, named, rng)
+            if kind in SAID_KINDS:
+                made = _said_round(figure, SAID_KINDS.index(kind), every, rng)
+            else:
+                made = _figure_round(kind, figure, named, rng)
             if made:
                 times[figure["id"]] += 1
                 rounds.append({**made, "key": key})
@@ -16390,6 +16459,8 @@ def figures_view(
         "courses": courses,
         "weeks": weeks,
         "week": week,
+        "lecture": lecture,
+        "lecture_title": title,
         "rounds": rounds,
         "count": len(rounds),
         "ready": len(rounds) >= QUIZ_LEAST,
@@ -16398,11 +16469,91 @@ def figures_view(
     }
 
 
+def lectures_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
+) -> dict:
+    """D327 (the owner: "it should ask you the course and then the topic, or lecture, and then go and
+    retrieve from that"): what to play on. The courses with a PDF looked through or still to look through,
+    the one chosen (else the first with something to ask), its lectures, the latest week first, with how
+    many questions each gives; the files that give none, counted; the other games ready on the course."""
+    names = {course_key(c): c for c in topic_courses(subscription)}
+    pieces: dict[str, list[dict]] = {}
+    for piece in _figure_rows(store, subscription):
+        pieces.setdefault(piece["course"], []).append(piece)
+    asks = {
+        key: Counter(f["lecture"] for _kind, f in _figure_questions(found)) for key, found in pieces.items()
+    }
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT course, item, title, week FROM course_files WHERE token = ?", (subscription.token,)
+        ).fetchall()
+    order = topic_courses(subscription)
+    waiting = {course_key(order[i]) for i in figures_due(store, subscription)}
+    there = [key for key in names if key in waiting or any(r[0] == key for r in rows)]
+    chosen = next((key for key in there if names[key].casefold() == course.strip().casefold()), "")
+    chosen = chosen or next((key for key in there if asks.get(key)), there[0] if there else "")
+    lectures = []
+    bare = 0
+    for _course, item, title, week in (r for r in rows if r[0] == chosen):
+        n = asks.get(chosen, Counter())[_lecture_key(item)]
+        bare += not n
+        if n < QUIZ_LEAST:
+            continue
+        dated = week if re.fullmatch(r"\d{4}-\d\d-\d\d", week or "") else ""
+        lectures.append(
+            {
+                "key": _lecture_key(item),
+                "title": title,
+                "week": dated,
+                "when": _("Week of {day}", day=format_date(date.fromisoformat(dated), "day_short"))
+                if dated
+                else "",
+                "questions": n,
+            }
+        )
+    # The latest first; in a week, as their names number them.
+    lectures.sort(key=lambda x: [int(d) if d.isdigit() else 0 for d in re.findall(r"\d+", x["title"])][:3])
+    lectures.sort(key=lambda x: x["week"], reverse=True)
+    total = sum(asks.get(chosen, Counter()).values())
+    games = games_view(store, subscription)
+    ready = [
+        g
+        for g in ("quiz", "gap", "match", "truth")
+        if any(names.get(chosen) == x["course"] for x in games[g])
+    ]
+    return {
+        "courses": [names[key] for key in there],
+        "course": names.get(chosen, ""),
+        "lectures": lectures,
+        "questions": total,
+        "ready": total >= QUIZ_LEAST,
+        "bare": bare,
+        "waiting": chosen in waiting,
+        "games": ready,
+        "linked": bool(subscription.options.get("moodle_courses")),
+    }
+
+
 def _figure_questions(found: Sequence[dict]) -> list[tuple[str, dict]]:
-    """What can be asked of a course's figures: (kind, figure)."""
-    titles = {f["caption"].casefold() for f in found if f["caption"]}
+    """What can be asked of a course's figures, statements and slides (D327): (kind, piece)."""
+    titles = {f["caption"].casefold() for f in found if f["caption"] and f["kind"] == "figure"}
+    said = Counter(
+        what
+        for what, _text in {
+            (what, text.casefold())
+            for f in found
+            if f["kind"] != "figure"
+            for what, text, _p in _said_words(f)
+        }
+    )
     out: list[tuple[str, dict]] = []
     for f in found:
+        if f["kind"] != "figure":
+            words = _said_words(f)
+            for n, (what, _text, _places) in enumerate(words[:SAID_ASKS]):
+                if said[what] - sum(1 for w in words if w[0] == what) >= 2:  # others to choose among
+                    out.append((SAID_KINDS[n], f))
+            continue
         if len(f["labels"]) >= FIGURE_LABELS_LEAST:
             out.append(("word", f))
         if f["caption"] and len(titles) >= 3:
@@ -20072,10 +20223,10 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
         ]
         links, takes = db.execute("SELECT COUNT(*), COALESCE(SUM(uses), 0) FROM class_links").fetchone()
         # AUDIT 250: the PDFs looked through for the Figures game, and what came of them.
-        files, some, failed, found = db.execute(
-            "SELECT COUNT(*), COALESCE(SUM(found > 0), 0), COALESCE(SUM(found < 0), 0), "
-            "COALESCE(SUM(MAX(found, 0)), 0) FROM cut_files"
+        files, some, failed = db.execute(
+            "SELECT COUNT(*), COALESCE(SUM(found > 0), 0), COALESCE(SUM(found < 0), 0) FROM cut_files"
         ).fetchone()
+        kinds = Counter(_piece_kind(row[0]) for row in db.execute("SELECT id FROM file_figures"))
     material = _ai_costs.material(where)  # D312: the page on what AI costs has the rest
     ai_month = base["ai"]
     active_30 = base["active_30"]
@@ -20096,7 +20247,14 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
             "best": max(joined.values(), default=0),
             "per_link": round(joins / int(links), 2) if links else 0.0,
         },
-        "figures": {"files": files, "some": some, "failed": failed, "found": found},
+        "figures": {
+            "files": files,
+            "some": some,
+            "failed": failed,
+            "found": kinds["figure"],
+            "said": kinds["said"],
+            "slides": kinds["slide"],
+        },
         "ai_by_feature": by_feature,
         "per_active": ai_month["dollars"] / active_30 if active_30 else 0.0,
         "material": material,
@@ -24389,6 +24547,7 @@ def _keep_texts(
 # Moodle has the same file (the same bytes) are shown the same figures, and nobody else is.
 FIGURE_FLAGS_HIDE = 2  # students who said a figure is no use, for it to be asked to nobody
 CUT_TRIES = 3  # times a file is tried whose cutting fails: kept in `cut_files.found`, below zero
+PIECE_MARKS = {"figure": "", "said": "s", "slide": "t"}  # what a piece's name says it is (D327)
 
 
 def _cut_figures(
@@ -24413,9 +24572,9 @@ def _cut_figures(
             "VALUES (?, ?, ?, ?, ?, ?)",
             (token, course, item, digest, title, week),
         )
-        row = db.execute("SELECT found FROM cut_files WHERE file = ?", (digest,)).fetchone()
+        row = db.execute("SELECT found, rules FROM cut_files WHERE file = ?", (digest,)).fetchone()
         kept = [r[0] for r in db.execute("SELECT id FROM file_figures WHERE file = ?", (digest,))]
-    before = int(row[0]) if row else None
+    before = int(row[0]) if row and row[1] == _figures.RULES else None  # D327: cut again by better rules
     done = before is not None and (before >= 0 or before <= -CUT_TRIES)
     if done and all((where.figures / f"{name}.png").exists() for name in kept):
         return  # cut before; again only if a picture is missing (a database put back without them)
@@ -24423,11 +24582,22 @@ def _cut_figures(
     if found is None:  # AUDIT 250: a busy minute is no reason to give a file up for good
         with where.connection() as db:
             db.execute(
-                "INSERT OR REPLACE INTO cut_files (file, found, at) VALUES (?, ?, ?)",
-                (digest, min(before or 0, 0) - 1, now.astimezone(UTC).isoformat(timespec="seconds")),
+                "INSERT OR REPLACE INTO cut_files (file, found, at, rules) VALUES (?, ?, ?, ?)",
+                (
+                    digest,
+                    min(before or 0, 0) - 1,
+                    now.astimezone(UTC).isoformat(timespec="seconds"),
+                    _figures.RULES,
+                ),
             )
         return
-    names = [f"{digest[:24]}-{n:02d}" for n in range(len(found))]  # the same file, the same names
+    # The same file, the same names; a statement's and a slide's say what they are (D327).
+    count: Counter[str] = Counter()
+    names = []
+    for f in found:
+        mark = PIECE_MARKS[f.kind]
+        names.append(f"{digest[:24]}-{mark}{count[mark]:02d}")
+        count[mark] += 1
     if found:
         where.figures.mkdir(parents=True, exist_ok=True)
     for name, figure in zip(names, found, strict=True):
@@ -24435,11 +24605,15 @@ def _cut_figures(
     at = now.astimezone(UTC).isoformat(timespec="seconds")
     with where.connection() as db:
         db.execute(
-            "INSERT OR REPLACE INTO cut_files (file, found, at) VALUES (?, ?, ?)", (digest, len(found), at)
+            "INSERT OR REPLACE INTO cut_files (file, found, at, rules) VALUES (?, ?, ?, ?)",
+            (digest, len(found), at, _figures.RULES),
         )
+        # Who said one is no use is kept when its file is cut again.
         db.executemany(
-            "INSERT OR IGNORE INTO file_figures (id, file, page, caption, labels, width, height) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO file_figures (id, file, page, caption, labels, width, height) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET page = excluded.page, "
+            "caption = excluded.caption, labels = excluded.labels, width = excluded.width, "
+            "height = excluded.height",
             [
                 (name, digest, f.page, f.caption, json.dumps(f.labels, ensure_ascii=False), f.width, f.height)
                 for name, f in zip(names, found, strict=True)
@@ -24454,9 +24628,26 @@ def _files_of(store: str | os.PathLike, token: str, course: str, *, added: bool 
         return [r[0] for r in rows if added or not r[0].startswith(DOCUMENT_ITEM)]
 
 
-def _figures_unseen(store: str | os.PathLike, token: str, key: str, plan: Mapping) -> bool:
-    """Whether a course's files were read from Moodle before their figures were looked for (D308)."""
-    return bool(plan.get("files")) and not plan.get("figured") and not _files_of(store, token, key)
+def _figures_unseen(plan: Mapping) -> bool:
+    """Whether a course's files were read from Moodle and not all looked through by the rules there are
+    now: read before the game was there (D308), or by rules that found less (D327)."""
+    return bool(plan.get("files")) and plan.get("cut") != _figures.RULES
+
+
+def _cut_state(store: str | os.PathLike, token: str, course: str, item: str = "") -> tuple[int, int]:
+    """How many of a course's files (or whether one, its `item`) are looked through for good, and how
+    many failed and are to be tried again."""
+    query = (
+        "SELECT COALESCE(SUM(x.found >= 0 OR x.found <= ?), 0), "
+        "COALESCE(SUM(x.found < 0 AND x.found > ?), 0) "
+        "FROM course_files c JOIN cut_files x ON x.file = c.file AND x.rules = ? "
+        "WHERE c.token = ? AND c.course = ?"
+    )
+    values: tuple = (-CUT_TRIES, -CUT_TRIES, _figures.RULES, token, course)
+    with _store(store).connection() as db:
+        row = db.execute(query + (" AND c.item = ?" if item else ""), values + ((item,) if item else ()))
+        done, failed = row.fetchone()
+    return int(done), int(failed)
 
 
 def figures_due(store: str | os.PathLike, subscription: Subscription) -> list[int]:
@@ -24469,9 +24660,7 @@ def figures_due(store: str | os.PathLike, subscription: Subscription) -> list[in
     linked = subscription.options.get("moodle_courses") or {}
     keys = [course_key(name) for name in topic_courses(subscription)]
     return [
-        index
-        for index, key in enumerate(keys)
-        if key in linked and _figures_unseen(store, subscription.token, key, plans.get(key) or {})
+        index for index, key in enumerate(keys) if key in linked and _figures_unseen(plans.get(key) or {})
     ]
 
 
@@ -24577,8 +24766,8 @@ def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: s
     """The figures the student may be asked about: of files their own key read, not said to be no use
     by them or by `FIGURE_FLAGS_HIDE` students."""
     query = (
-        "SELECT f.id, f.page, f.caption, f.labels, f.width, f.height, f.flags, c.course, c.title, c.week "
-        "FROM course_files c JOIN file_figures f ON f.file = c.file WHERE c.token = ?"
+        "SELECT f.id, f.page, f.caption, f.labels, f.width, f.height, f.flags, c.course, c.title, c.week, "
+        "c.item FROM course_files c JOIN file_figures f ON f.file = c.file WHERE c.token = ?"
     )
     values: tuple = (subscription.token,)
     if course:
@@ -24604,9 +24793,22 @@ def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: s
                 "course": row[7],
                 "title": row[8],
                 "week": row[9] if re.fullmatch(r"\d{4}-\d\d-\d\d", row[9] or "") else "",
+                "lecture": _lecture_key(row[10]),
+                "kind": _piece_kind(row[0]),
             },
         )
     return list(out.values())
+
+
+def _piece_kind(name: str) -> str:
+    """Whether a piece cut from a lecture is a figure, a statement or a slide (D327): its name says it."""
+    mark = name[25:26]
+    return next((kind for kind, m in PIECE_MARKS.items() if m and m == mark), "figure")
+
+
+def _lecture_key(item: str) -> str:
+    """A lecture's file in an address: a digest, as its own is the one on Moodle."""
+    return hashlib.sha256(item.encode()).hexdigest()[:12]
 
 
 def _flagger(token: str) -> str:
@@ -24615,7 +24817,7 @@ def _flagger(token: str) -> str:
 
 def figure_file(store: str | os.PathLike, subscription: Subscription, name: str) -> bytes | None:
     """A figure's picture, for a student whose Moodle has its file; None for anybody else."""
-    if not re.fullmatch(r"[0-9a-f]{24}-\d\d", name):
+    if not re.fullmatch(r"[0-9a-f]{24}-[st]?\d\d", name):
         return None
     where = _store(store)
     with where.connection() as db:
@@ -25096,12 +25298,15 @@ def read_moodle_course(
     if again and earlier.get("sign") == sign and not earlier.get("pending") and current:
         options = dict(subscription.options)
         plan_now = {**earlier, "checked": stamp}
-        if _figures_unseen(store, subscription.token, key, earlier):
+        if _figures_unseen(earlier):
             # D308: a course read before its figures were looked for: its PDFs, once, for them alone.
             pdfs = [f for f in _studyplan.to_read(found)[0] if f.filename.lower().endswith(".pdf")]
             week_of = {x["url"]: x.get("week") or "" for x in _links(subscription, course)}
             got = 0
             for file in pdfs:
+                if _cut_state(store, subscription.token, key, file.address)[0]:
+                    got += 1  # looked through already, in a look that did not get to the end
+                    continue
                 with contextlib.suppress(_sources.SourceError):
                     body = (fetch or _sources.fetch_file)(
                         _studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST
@@ -25117,8 +25322,8 @@ def read_moodle_course(
                         week_of.get(file.page, ""),
                         now,
                     )
-            if got or not pdfs:  # with Moodle not answering, at the next look
-                plan_now["figured"] = stamp
+            if (got or not pdfs) and not _cut_state(store, subscription.token, key)[1]:
+                plan_now["cut"] = _figures.RULES  # else, or with Moodle not answering, at the next look
         options["study_plans"] = {**plans_before, key: plan_now}
         unchanged = {
             "unchanged": True,
@@ -25242,7 +25447,10 @@ def read_moodle_course(
             "sign": sign,
             "reader": MOODLE_READER,
             "checked": stamp,
-            **({"figured": stamp} if files else {}),  # D308: its PDFs were looked at for figures
+            # D308: its PDFs were looked through for figures, those that failed to be tried again.
+            **(
+                {"cut": _figures.RULES} if files and not _cut_state(store, subscription.token, key)[1] else {}
+            ),
             "skipped": sum(1 for sec in found for a in sec.activities for f in a.files if not f.readable),
         },
     }

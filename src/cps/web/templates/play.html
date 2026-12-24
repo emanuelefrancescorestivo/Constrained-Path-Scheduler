@@ -31,8 +31,8 @@
   </a>
   <a class="card game-tile{% if not games.figures %} is-off{% endif %}" href="/p/{{ token }}/play/figures">
     <span class="game-icon">{{ lucide('image') }}</span>
-    <b>{{ _("Figures") }}</b>
-    <span class="muted">{{ _("The graphs and diagrams of your lectures: name a part, or say what they show.") }}</span>
+    <b>{{ _("From your lectures") }}</b>
+    <span class="muted">{{ _("A definition, a theorem, a graph of your own lectures, with a word to find.") }}</span>
     {% for g in games.figures if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
   <a class="card game-tile{% if not games.match %} is-off{% endif %}" href="/p/{{ token }}/play/match">

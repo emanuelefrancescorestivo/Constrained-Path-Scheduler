@@ -48,6 +48,15 @@ jobs:
           done
           docker logs app
           exit 1
+      - name: Cut a lecture in it
+        # D327: the cutting is a program apart (PDFium, its limits, the app's own user): in the image as
+        # on a developer's machine, or the game on the lectures is empty for everybody (AUDIT 253).
+        run: |
+          docker exec app python -c "
+          from cps import figures, showcase
+          found = figures.cut(showcase.demo_notes()), figures.cut(showcase.demo_drawings())
+          print([f and len(f) for f in found])
+          assert all(found)"
       - name: Compose and Caddy files are valid
         run: |
           cp deploy/hetzner/env.example deploy/hetzner/.env

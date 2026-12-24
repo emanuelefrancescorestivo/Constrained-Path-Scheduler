@@ -1,10 +1,12 @@
 {% extends "base.html" %}
-{# D308: Figures, a game on the graphs and diagrams of the course's own lectures, cut from the PDFs the
-   student's Moodle key reads: a word hidden in a figure to choose among those hidden with it, the figure
-   a title is about, what a figure shows. Made from what the pages say, with no model. The page and the
-   lecture are named once answered, to go back to. As the other games: no points, no card's memory. #}
+{# D308: a game on the course's own lectures, cut from the PDFs the student's Moodle key reads: a word
+   hidden in a figure to choose among those hidden with it, the figure a title is about, what a figure
+   shows; D327: the word a definition defines, a theorem's name, a slide's title. Made from what the pages
+   say, with no model. The page and the lecture are named once answered, to go back to. As the other games:
+   no points, no card's memory. The course and the lecture are chosen on play_lectures.html. #}
 {% from "_mascot.html" import mascot %}
-{% set title = _("Figures") %}
+{% set title = _("From your lectures") %}
+{% set choose = "/p/" ~ token ~ "/play/figures?course=" ~ (view.course | urlencode) %}
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
@@ -13,17 +15,10 @@
 {%- for m in masks %}<g class="fig-mask{% if m.asked %} is-asked{% endif %}"><rect x="{{ m.x - 5 }}" y="{{ m.y - 5 }}" width="{{ m.w + 10 }}" height="{{ m.h + 10 }}" rx="6"/>{% if m.asked %}<text x="{{ m.x + m.w // 2 }}" y="{{ m.y + m.h // 2 }}" font-size="{{ [[m.h, 34] | max, 60] | min }}" text-anchor="middle" dominant-baseline="central">?</text>{% endif %}</g>{% endfor %}</svg></figure>
 {%- endmacro %}
 {% block main %}
-<p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
+<p class="back"><a href="{{ choose }}">{{ view.course or title }}</a></p>
 <div class="page-title game-title">
-  <h1>{{ title }}</h1>
-  <p>{{ _("The graphs and diagrams of your own lectures: {n} in a row.", n=view.count or 10) }}</p>
+  <h1>{{ view.lecture_title or (_("Everything in this course") if view.ready else title) }}</h1>
 </div>
-{% if view.courses | length > 1 %}
-<nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/figures?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
-{% endif %}
-{% if view.weeks %}
-<nav class="seg-links match-courses course-chips week-chips" aria-label="{{ _('Weeks') }}"><a href="/p/{{ token }}/play/figures?course={{ view.course | urlencode }}"{% if not view.week %} aria-current="page"{% endif %}>{{ _("Everything") }}</a>{% for w in view.weeks %}<a href="/p/{{ token }}/play/figures?course={{ view.course | urlencode }}&amp;week={{ w.value }}"{% if w.value == view.week %} aria-current="page"{% endif %}>{{ w.label }}</a>{% endfor %}</nav>
-{% endif %}
 {% if view.ready %}
 <section class="card truth quiz fig-game" data-quiz data-figures data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-kind="figures" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
   <div class="truth-top">
@@ -59,37 +54,15 @@
       <ol data-quiz-missed-list></ol>
       <p class="muted">{{ _("They come back first in your next round.") }}</p>
     </div>
-    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/figures?course={{ view.course | urlencode }}{% if view.week %}&amp;week={{ view.week }}{% endif %}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play">{{ _("All games") }}</a></p>
+    <p class="row-buttons"><a class="btn btn-primary" href="{{ choose }}{% if view.week %}&amp;week={{ view.week }}{% endif %}&amp;lecture={{ view.lecture or 'all' }}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="{{ choose }}">{{ _("Another lecture") }}</a></p>
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
 <p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("Cut by the app from the PDFs of your course on Moodle; only students with the same file see them.") }}</p>
-{% elif look.waiting or look.cutting %}
-{# AUDIT 250: the look starts by itself as the game is opened; the page follows it (play.js). #}
-<section class="card empty fig-looking" data-looking="/p/{{ token }}/play/figures/looking" aria-live="polite">
-  {{ mascot("think", "mascot-looking") }}
-  <b>{{ _("Looking for the figures in your lectures") }}</b>
-  <p data-looking-said>{{ look.said }}</p>
-  <p class="hint">{{ _("A few minutes, and the game starts here by itself. You can leave this page and come back.") }} <a href="">{{ _("See how far it is") }}</a></p>
-</section>
 {% else %}
 <section class="card empty">
-  <b>{{ _("No figures to play with yet") }}</b>
-  {% if look.files %}{{ _n("The app looked through {n} PDF of yours and found {m} figures with words or a title in them: too few for a round.", "The app looked through {n} PDFs of yours and found {m} figures with words or a title in them: too few for a round.", look.files, m=look.figures) }} {{ _("Slides whose text is a picture, and photos, are left out.") }}
-  {% elif view.linked %}{{ _("They are cut from the PDFs of your courses, once the app has read them from Moodle.") }}
-  {% else %}{{ _("They are cut from the PDFs of your lectures: add one below, or link your Moodle and the app reads them all.") }}{% endif %}
-  {% if not view.linked %}<p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>{% endif %}
+  <b>{{ _("Nothing to ask here yet") }}</b>
+  <p><a class="btn btn-tinted" href="{{ choose }}">{{ _("Another lecture") }}</a></p>
 </section>
-{% endif %}
-{# AUDIT 252: only for who has no Moodle linked. The others' PDFs are the app's to find, not theirs. #}
-{% if look.names and not view.linked %}
-<details class="card fig-add"{% if not view.ready and not look.waiting and not look.cutting %} open{% endif %}>
-  <summary>{{ _("Add a lecture's PDF") }}</summary>
-  <form method="post" action="/p/{{ token }}/play/figures/add" enctype="multipart/form-data">
-    {% if look.names | length > 1 %}<p><label for="fig-course">{{ _("Course") }}</label><select id="fig-course" name="course">{% for c in look.names %}<option{% if c == view.course %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></p>{% else %}<input type="hidden" name="course" value="{{ look.names[0] }}">{% endif %}
-    <p class="row-input"><label for="fig-file" class="visually-hidden">{{ _("A lecture's PDF") }}</label><input id="fig-file" name="file" type="file" required accept="application/pdf,.pdf"><button type="submit" class="btn btn-tinted">{{ _("Play on it") }}</button></p>
-    <p class="hint">{{ _("Its graphs and diagrams are cut out and kept, not the file; only who has the same file sees them.") }}</p>
-  </form>
-</details>
 {% endif %}
 {% endblock %}
