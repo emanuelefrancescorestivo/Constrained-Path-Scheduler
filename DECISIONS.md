@@ -11217,3 +11217,73 @@ address they do not read.
 
 **Disclosed.** Whoever reads that address's mail can open it. The demo, which shows its e-mails on the screen, and a server
 that sends none have the review key only: there an address proves nothing.
+
+## D318. A finished session is in the diary from the tap on Finish (2026-12-24)
+
+Found on the way to the next look of Focus (AUDIT 236): Finish only opened the diary's page, and a student who closed the
+app there lost the session, its minutes and the day of the streak. The owner's first pillar (D165) is a change saved as it
+is made.
+
+**Chosen.**
+- **Finish keeps the session**, for its student alone, or as an activity for their followers when they said so once (D278).
+  The page after it celebrates and adds: effort and progress are asked and not owed, "Save" with nothing said is enough,
+  and so is leaving. In the diary its entry says "Say how it went" until another session ends.
+- **The plan knows at once.** Work for a deadline and exam practice are reported done, a missed day is repaired (D126).
+  **A self-test is not answered for the student**: the page asks how much came back, with the neurons of the session's own
+  page (D306); the answer fires there and brings the session's points. Left without one, Today asks, as for any other. The
+  diary's page saved without it still counts the self-test done, as before.
+- **"Save" shows it to nobody new.** The page proposes whoever sees the session now, or whom the student chose in the first
+  run (D107): with nothing owed, "Save" can be given in passing. Before, it proposed the followers to whoever had a handle.
+- **Two lengths.** Under 5 minutes a session waits for Save, as before: a timer started by mistake is not a day studied.
+  Past four hours, when "Studying now" stops believing a timer too (D108), it is kept, shown to nobody on its own, and the
+  page asks whether the timer was left on.
+- **"Don't keep this session"** takes back all that Finish did: the entry, the report, the repair. The link a session was
+  sent with (D233) follows it when its page is saved, and stops when it is deleted, here or from the diary.
+- **Finish is sent at the tap**, before Spark's moment (D296), and goes through if the page is left. Asked twice, it is one
+  session. Without a network the page stays, and says to finish again.
+- A session written by hand, or shared from the calendar (D158), has a form of its own, whatever the one just timed still
+  waits for.
+- **What the student wrote stays theirs.** An activity posted on its own shows the course, the time and how focused they
+  were, as the question asked once says; the aim and its steps are read by others only once the page is saved for them.
+
+**Rejected.** Asking before the page is left ("save this session?"): one more step, and a closed app asks nothing. Keeping
+the session on the device until it is saved: lost with the browser's data, and unseen by the plan. A self-test counted as
+recalled at Finish: silence is not success (D44). Making effort and progress optional for a session typed in by hand too:
+without the timer they are all it says.
+
+**Disclosed.** Five minutes and four hours are choices. An effort not said is in no average and adds no study load, so a
+week of sessions nobody spoke of has hours and no load, as the page says. A session kept too long is right only once its
+student changes the minutes.
+
+## D319. The sounds to focus, on an iPhone with the ring off and the screen dark (2026-12-24)
+
+The sounds (D207, D210) are for a phone put face down, and there an iPhone silenced them (AUDIT 237): the ring switch on
+silent mutes what a page plays with Web Audio, and the screen going off stops it.
+
+**Chosen.**
+- **On an iPhone or an iPad a sound is one long file, played by an `<audio>` element**, which neither the switch nor a dark
+  screen stops. The page puts it together from the recording it has fetched: twenty minutes of the loop's own MP3 frames,
+  one turn after another, in its own memory. Nothing has to run on time while the phone is locked.
+- **No seam, by construction.** Each recording is encoded again from its source so that no frame leans on the one before
+  it (`-reservoir 0`), and its loop is a whole number of frames, its speed changed by less than two parts in ten thousand.
+  The frame that follows a turn is then, to the byte, the one that starts it (`benchmarks/focus_sounds.py` checks it, and
+  tests/test_focus_sound.py). What can be heard is the file starting again, once every twenty minutes.
+- **Binaural**, made by the browser, is drawn ahead into a minute that joins itself, ten of them in the file.
+- **The lock screen** names the sound and can pause it. **The volume is the phone's**: iOS keeps an element's volume to
+  itself (Apple's guide to HTML5 audio), so the slider is not shown where it would do nothing.
+- **Louder recordings**, since there the page cannot raise them: −20 LUFS from −24, the fire −24.1 from −27.7. The page
+  brings them down by as much elsewhere: at its output every recording is within 2 LU of binaural, as before, the fire
+  4.3 under (`benchmarks/focus_loudness.mjs`).
+- Told apart by the engine and the touch screen, not by the phone's name. Everywhere else the sounds stay as they were.
+- Only a running session's page may play media, and only from its own memory (`media-src blob:`).
+
+**Rejected.** Two elements in turn, the second rising as the first fades: built first, then dropped, since on iOS nothing
+new is heard with the screen off, even when the browser says it plays (WebKit bug 173332). The loop decoded into plain
+sound: 11 to 28 MB for one turn, and a gap or a fade at each. Files of twenty minutes on the server: ten to twenty times
+the download. A silent element beside Web Audio, the known way around the ring switch: heard with the ring off, and still
+stopped by a dark screen. A native app: the owner's decision.
+
+**Disclosed.** Not tried on an iPhone: it rests on WebKit's bug reports read on 2026-12-24 (237322, 276016, 198277, 173332)
+and on Chromium given an iPhone's identity, where each sound started and went from one turn to the next at the same level.
+A sound takes 9 to 23 MB of the phone's memory while it plays. Offline before a sound's first fetch, D207's own version plays, made live:
+it asks iOS to be heard with the ring off (Safari 17), and stops with the screen. The files are 8.9 MB in all, from 7.9.

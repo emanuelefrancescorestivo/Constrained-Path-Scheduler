@@ -5148,6 +5148,12 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
 .run-remind p { margin: 8px 0; }
 .run-later { margin: 4px 0 0; }
 .run-done { margin: 0 0 8px; text-align: center; }
+/* D318: the self-test a session was, answered where the session ends; the session not kept after all. */
+.run-kept { display: flex; justify-content: center; align-items: center; gap: 6px; margin: -8px 0 14px; color: var(--ok); font-weight: 650; }
+.run-kept svg { width: 18px; height: 18px; flex: none; }
+.run-test { margin: 0 0 14px; scroll-margin-top: 72px; }
+.run-test > .hint { margin: 8px 0 0; }
+.log-drop { margin: 6px 0 0; text-align: center; }
 /* The study map (D133): a solid pane (no glass over moving tiles), pins that count */
 .study-map { height: min(58vh, 460px); border-radius: 22px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
 .study-map.leaflet-container { font: inherit; }

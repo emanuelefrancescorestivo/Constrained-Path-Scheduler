@@ -219,19 +219,35 @@ if (document.fullscreenEnabled) {
 
 // D296 (the owner: "Spark like a game's mascot, with an animation at the end of focus, a buzz and a
 // tune of achievement"): the tap on Finish shows Spark cheering over a burst, the time focused, a tune
-// and a buzz, then the form goes on. A tap on the moment goes on at once.
+// and a buzz, then goes on to the session's page. A tap on the moment goes on at once.
+// D318 (AUDIT 236): Finish is sent at the tap, before the moment, and goes through even if the page
+// is left: a phone locked while Spark cheered had left the session running. Refused, the form itself
+// goes and the server's page says why; without a network the page stays, and says to finish again.
 const finishForm = document.querySelector("form[data-finish]");
 const finish = document.getElementById("spark-finish");
 if (finishForm && finish) {
   let going = false;
-  const go = () => {
+  let sent = null;
+  const go = async () => {
     if (going) return;
     going = true;
-    finishForm.submit();
+    const how = await sent;
+    if (how === "kept") return window.location.assign(`/p/${token}/log`);
+    if (how === "refused") return finishForm.submit();
+    finish.hidden = true;
+    going = false;
+    sent = null;
+    start();
+    toast(t("No connection: the session is still running. Tap Finish again once you are online."), { bad: true });
   };
   finishForm.addEventListener("submit", (event) => {
-    if (going) return;
+    if (going || sent) return event.preventDefault();
     event.preventDefault();
+    stop(); // no more beats: the session is over
+    sent = fetch(finishForm.action, { method: "POST", keepalive: true, redirect: "manual" }).then(
+      (answer) => (answer.ok || answer.type === "opaqueredirect" ? "kept" : "refused"),
+      () => "offline",
+    );
     const time = document.getElementById("spark-finish-time");
     if (time) time.textContent = finish.dataset.words.replace("{time}", clockText(Math.floor(focusedNow())));
     finish.hidden = false;

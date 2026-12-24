@@ -8,7 +8,8 @@ sessions logged, a logged session timed from a planned one counted once, as that
 planned session (AUDIT item 47). A week's "kept" share is the planned sessions done among those
 already past, so a week in progress is not counted against the student for the days
 still to come. Study load (D23) is minutes times perceived effort, and exists only
-for logged sessions, the only ones with an effort.
+for logged sessions, the only ones with an effort. A session the timer kept and nobody
+said more of (D318) has none, 0: it adds its hours, no load, and is in no average.
 """
 
 from __future__ import annotations
@@ -33,8 +34,8 @@ class Logged:
 
     start: datetime  # local
     minutes: int
-    effort: int  # 1 to 10
-    progress: int  # 1 to 5
+    effort: int  # 1 to 10, 0 when not said (D318)
+    progress: int  # 1 to 5, 0 when not said
     course: str
     timed: bool
     checked: bool
@@ -56,7 +57,7 @@ class Week:
     done: int
     load: int
     logged: int
-    effort: float | None  # mean perceived effort of the logged sessions
+    effort: float | None  # mean perceived effort of the logged sessions that said it
     progress: float | None
     answers: int = 0  # self-tests answered with how much was recalled
     recall: int | None = None  # their mean, from nothing (0) to all (100)
@@ -65,6 +66,12 @@ class Week:
     def kept(self) -> int | None:
         """Planned sessions done among those already past, in percent."""
         return round(100 * self.done / self.planned_past) if self.planned_past else None
+
+
+def said(values: Iterable[int]) -> float | None:
+    """The mean of the answers given, leaving out those not said (0); None without one."""
+    given = [v for v in values if v]
+    return sum(given) / len(given) if given else None
 
 
 def _counted(sessions: Sequence[Session]) -> set[str]:
@@ -109,8 +116,8 @@ def weekly(
                 done=sum(s.confirmed for s in past),
                 load=sum(x.load for x in mine),
                 logged=len(mine),
-                effort=sum(x.effort for x in mine) / len(mine) if mine else None,
-                progress=sum(x.progress for x in mine) / len(mine) if mine else None,
+                effort=said(x.effort for x in mine),
+                progress=said(x.progress for x in mine),
                 answers=len(answered),
                 recall=round(100 * sum(answered) / len(answered)) if answered else None,
             )

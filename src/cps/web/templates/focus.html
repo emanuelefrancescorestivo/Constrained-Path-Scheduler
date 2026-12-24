@@ -83,7 +83,7 @@
      café hum, jazz, classic, fireplace"): one tap plays the sound last chosen; the list opens
      under it. The script plays each sound, so without it nothing shows. D210: a recording in the
      public domain for every sound but binaural, fetched from the app's own files when first played. #}
-  <div class="focus-sound" id="focus-sound" data-save="/p/{{ token }}/focus/sound" data-sound="{{ sound.key }}" data-pad="{{ sound.pad }}" hidden>
+  <div class="focus-sound" id="focus-sound" data-save="/p/{{ token }}/focus/sound" data-sound="{{ sound.key }}" data-pad="{{ sound.pad }}" data-from="{{ APP }} · {{ _('Focus') }}" hidden>
     <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="false"{% if not sound.key %} hidden{% endif %}>{{ lucide('play', 'i-play') }}{{ lucide('pause', 'i-pause') }}<span id="sound-name">{{ sound.name }}</span></button>
     <details class="sound-pick">
       <summary>{{ lucide('music') }}<span>{{ _("Sounds to focus") }}</span></summary>
@@ -345,7 +345,7 @@
    by hand, the flashcards, the tips. #}
 {% from "_art.html" import art %}
 <ul class="card list you-list focus-more section">
-  <li data-tour="focus-log"><a class="grow with-art" href="/p/{{ token }}/log">{{ art("summary") }}<span>{{ _("Log a session you did without the timer") }}</span></a></li>
+  <li data-tour="focus-log"><a class="grow with-art" href="/p/{{ token }}/log?new=1">{{ art("summary") }}<span>{{ _("Log a session you did without the timer") }}</span></a></li>
   <li class="focus-where">{% if place %}<a class="grow with-art" href="/p/{{ token }}/map?at={{ place.id }}">{{ art("place") }}<span>{{ _("At {place}", place=place.name) }}</span></a><a class="btn btn-sm btn-plain" href="/p/{{ token }}/focus">{{ _("no place") }}</a>{% else %}<a class="grow with-art" href="/p/{{ token }}/map">{{ art("place") }}<span>{{ _("Studying somewhere? Choose the place on the map") }}</span></a>{% endif %}</li>
   <li data-tour="focus-cards"><a class="grow with-art" href="/p/{{ token }}/cards{% if cards_due %}/review{% endif %}">{{ art("cards") }}<span>{{ _("Flashcards") }}{% if cards_due %} · <small>{{ _n("{n} card to review", "{n} cards to review", cards_due) }}</small>{% endif %}</span></a></li>
   <li><a class="grow with-art" href="/p/{{ token }}/tips">{{ art("tips") }}<span>{{ _("Study tips") }}</span></a></li>

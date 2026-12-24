@@ -16,6 +16,13 @@ its start after it (`PAD`), so that a decoder that adds or drops a few milliseco
 still loops between `PAD` and `PAD + length` on the same samples: the page loops there
 (`sound.js`, `RECORDED`).
 
+D319: on an iPhone the page repeats the loop's MP3 frames one turn after another, since only a file
+that goes on by itself is heard there with the screen off. So a loop is brought to a whole number of
+frames (its speed changed by less than two parts in ten thousand, a third of a hundredth of a
+semitone), and the encoder is told not to share bits between frames (`-reservoir 0`). The margins
+then make the frame that follows a turn the same, to the byte, as the one that starts it, which
+`seamless` checks: turns put together are what the encoder would have made of an endless loop.
+
 Needs ffmpeg with libmp3lame, NumPy, and the network (Freesound's previews, the Internet
 Archive). Run from the repository's root:
 
@@ -35,12 +42,11 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from cps.focussounds import PAD, SOURCES, Source
+from cps.focussounds import FRAME, PAD, RATE, SOURCES, Source
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "src" / "cps" / "web" / "static" / "sounds"
 CACHE = ROOT / ".cache" / "focus_sounds"  # the downloads, kept out of the repository
-RATE = 44_100
 PEAK = -2.0  # dBFS: at most this, whatever the loudness asks
 # LAME's variable bitrate: about 115 kbit/s for an ambience, whose noise needs the bits, and
 # about 100 for a piece of music, longer and kinder to the encoder.
@@ -117,6 +123,15 @@ def looped(samples: np.ndarray, source: Source) -> np.ndarray:
     return out
 
 
+def whole(loop: np.ndarray, source: Source) -> np.ndarray:
+    """The loop resampled to a whole number of MP3 frames (D319). It goes round, so its spectrum
+    says it exactly: a longer or shorter one of the same waves is the same sound."""
+    n = source.frames * FRAME
+    if n == len(loop):
+        return loop
+    return np.fft.irfft(np.fft.rfft(loop, axis=0), n, axis=0) * (n / len(loop))
+
+
 def limited(loop: np.ndarray) -> np.ndarray:
     """The loop with its loudest moments (a crackle, a cup) held under `PEAK` by ffmpeg's
     look-ahead limiter, run over two turns of the loop and the second kept, so the limiter
@@ -154,7 +169,7 @@ def write(source: Source) -> dict:
     samples = decode(fetch(source))
     if source.mono:
         samples = np.repeat(samples.mean(axis=1, keepdims=True), 2, axis=1)
-    loop = looped(samples, source)
+    loop = whole(looped(samples, source), source)
     before, crest = loudness(loop)
     crest -= before  # how far its loudest sample stands over its average, in dB
     loop = loop * 10 ** ((source.level - before) / 20)
@@ -183,6 +198,8 @@ def write(source: Source) -> dict:
             "libmp3lame",
             "-q:a",
             QUALITY["ambience" if source.fade else "music"],
+            "-reservoir",
+            "0",
             "-map_metadata",
             "-1",
             "-id3v2_version",
@@ -207,7 +224,32 @@ def write(source: Source) -> dict:
         "after": after,
         "peak": top,
         "bytes": target.stat().st_size,
+        "seamless": seamless(target.read_bytes(), source),
     }
+
+
+KBPS = (0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320)
+FIRST = 5  # the frame a turn starts from: past the header, inside the loop's margin (`sound.js`)
+
+
+def frames(data: bytes) -> list[bytes]:
+    """An MP3's frames, the header one first."""
+    out, i = [], 0
+    while i + 4 <= len(data):
+        if data[i] != 0xFF or data[i + 1] & 0xFE != 0xFA:
+            raise SystemExit(f"no frame at byte {i}")
+        size = 144_000 * KBPS[data[i + 2] >> 4] // RATE + (data[i + 2] >> 1 & 1)
+        out.append(data[i : i + size])
+        i += size
+    return out
+
+
+def seamless(data: bytes, source: Source) -> bool:
+    """Whether the loop's frames can follow themselves (D319): none leans on the bits of the one
+    before, and those around the end of a turn are, to the byte, those around its start."""
+    found = frames(data)
+    alone = not any(f[4] << 1 | f[5] >> 7 for f in found)
+    return alone and all(found[k] == found[k + source.frames] for k in range(FIRST - 1, FIRST + 3))
 
 
 def notice() -> str:
@@ -215,7 +257,8 @@ def notice() -> str:
         "# The focus page's sounds",
         "",
         "Recordings in the public domain, cut into loops and brought to one loudness by",
-        "`benchmarks/focus_sounds.py` (DECISIONS.md D210). Nothing else of them is changed.",
+        "`benchmarks/focus_sounds.py` (DECISIONS.md D210), their speed changed by less than 0.02 % so",
+        "that a loop is a whole number of MP3 frames (D319). Nothing else of them is changed.",
         "",
     ]
     for s in SOURCES:
@@ -239,7 +282,8 @@ def main() -> int:
         print(
             f"{r['key']:10} loop {r['loop']:7.3f} s (decoded {r['decoded']:+.4f} s)  "
             f"crest {r['crest']:4.1f} dB  {r['before']:6.1f} → {r['after']:6.1f} LUFS  "
-            f"peak {r['peak']:5.1f} dBFS  {r['bytes'] / 1024:6.0f} KB"
+            f"peak {r['peak']:5.1f} dBFS  {r['bytes'] / 1024:6.0f} KB  "
+            + ("its frames follow themselves" if r["seamless"] else "ITS TURNS SHOW A SEAM")
         )
     print(json.dumps({r["key"]: r["loop"] for r in rows}))
     print(f"total {sum(r['bytes'] for r in rows) / 1024 / 1024:.2f} MB")

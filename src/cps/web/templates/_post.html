@@ -65,6 +65,7 @@
   {% if p.steps %}<p class="post-steps">{{ _("{done} of {n} steps done", done=p.steps | selectattr("done") | list | length, n=p.steps | length) }}{% if p.aim %} · {{ p.aim }}{% endif %}</p>{% endif %}
   {% if p.simple and not compact %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p>{{ p.simple }}</p></blockquote>{% endif %}
   {% if p.note %}<p class="post-note">{% if compact %}{{ p.note | truncate(160) }}{% else %}{{ p.note }}{% endif %}</p>{% endif %}
+  {% if p.unsaid %}<p class="post-more"><a href="/p/{{ token }}/log">{{ _("Say how it went") }}</a></p>{% endif %}
   {% elif p.kind == "cards" %}
   {# D249: a day's flashcards, counted by the app, never typed. #}
   <p class="post-learned"><span><b>{{ p.answered }}</b> {{ _n("card reviewed", "cards reviewed", p.answered) }}</span><span><b>{{ p.recalled }}/{{ p.answered }}</b> {{ _("recalled") }}</span><span><b>+{{ p.points }}</b> {{ _("points") }}</span></p>

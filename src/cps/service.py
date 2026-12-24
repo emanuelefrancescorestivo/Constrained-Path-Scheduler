@@ -4873,18 +4873,20 @@ def set_share_default(subscription: Subscription, visibility: object) -> Subscri
     return replace(subscription, options={**subscription.options, "share": str(visibility)})
 
 
-def studied_once(store: str | os.PathLike, subscription: Subscription) -> bool:
-    """Whether the student has studied at all: a session logged in the diary, or one
-    of the plan reported as done (D107)."""
-    return bool(logged_sessions(store, subscription)) or any(
+def studied_once(store: str | os.PathLike, subscription: Subscription, *, without: str = "") -> bool:
+    """Whether the student has studied at all: a session logged in the diary (but the post
+    `without`), or one of the plan reported as done (D107)."""
+    return bool(logged_sessions(store, subscription, without=without)) or any(
         s.confirmed for s in progress_sessions(subscription)
     )
 
 
 def first_session(store: str | os.PathLike, subscription: Subscription) -> bool:
     """The diary's page after the first session of a first run: it opens as the
-    session's summary, "First session done!", day 1 of the streak (D107)."""
-    return first_run(subscription) is not None and not studied_once(store, subscription)
+    session's summary, "First session done!", day 1 of the streak (D107). Finish has
+    already kept it (D318): what counts is what there was before it."""
+    before, kept = _before_session(subscription)
+    return first_run(subscription) is not None and not studied_once(store, before, without=kept)
 
 
 def remind_ask(store: str | os.PathLike, subscription: Subscription) -> bool:
@@ -12120,10 +12122,15 @@ def choose_look(
 def unlocks_next(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> list[str]:
-    """The rings and backdrops the session being saved unlocks: those needing one more
-    session than the student has timed (D206), for the end of a session (D177)."""
+    """The rings and backdrops the session just ended unlocks (D206), for its end (D177): those
+    needing as many sessions as the student has timed with it. It counts already once it is kept
+    (D318), and only with the page's check, as every session of theirs (`_timed_sessions`)."""
     view = rewards_view(store, subscription, now)
-    return [x["name"] for x in (*view["rings"], *view["backdrops"]) if x["needs"] == view["sessions"] + 1]
+    draft = subscription.options.get("focus_draft") or {}
+    if draft and not draft.get("checked"):
+        return []
+    reached = view["sessions"] + (0 if draft.get("post") else 1)
+    return [x["name"] for x in (*view["rings"], *view["backdrops"]) if x["needs"] == reached]
 
 
 def language_of(subscription: Subscription) -> str:
@@ -13012,16 +13019,17 @@ def focus_ahead(goal: int) -> list[dict]:
 
 
 def focus_day(
-    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, *, without: str = ""
 ) -> dict | None:
     """What the student has done today, for the focus page (D169): the minutes studied
-    (sessions reported done and sessions logged) and the streak, as Progress counts it
-    (D8, D126). None without a plan."""
+    (sessions reported done and sessions logged, but the post `without`) and the streak, as
+    Progress counts it (D8, D126). None without a plan."""
     if subscription.plan is None:
         return None
     now = now or datetime.now(UTC)
     today = now.astimezone(_zone(subscription.options["tz"])).date()
-    sessions = _progress.merge_logged(progress_sessions(subscription), logged_sessions(store, subscription))
+    logged = logged_sessions(store, subscription, without=without)
+    sessions = _progress.merge_logged(progress_sessions(subscription), logged)
     first = min([PlanReport.from_dict(subscription.plan).settings.start, *(x.start.date() for x in sessions)])
     paused = _progress.pause_days(pauses_of(subscription.options.get("preferences", {})))
     repaired = {date.fromisoformat(d) for d in subscription.options.get("repairs", {})}
@@ -13089,29 +13097,47 @@ def set_streak_shown(subscription: Subscription, shown: bool) -> Subscription:
     return replace(subscription, options=options)
 
 
+def _before_session(subscription: Subscription) -> tuple[Subscription, str]:
+    """The plan as it stood before the session just ended was kept (D318), and that session's
+    post ("" before it is kept): what its end celebrates, the streak's new day, a record, the
+    first session, is said against what there was before it."""
+    draft = subscription.options.get("focus_draft") or {}
+    if draft.get("reported"):
+        outcomes = {k: v for k, v in subscription.outcomes.items() if k != draft.get("sid")}
+        subscription = replace(subscription, outcomes=outcomes)
+    return subscription, str(draft.get("post") or "")
+
+
 def session_done_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> dict | None:
     """The end of a timed session, celebrated (D177, the owner: "quando finisci una sessione
     non ti dà la celebrazione a modo di Duolingo"): what the timer measured, the streak with
-    today counted (the session counts once its log is saved, the button under it), whether
-    the length chosen was reached and whether the student stayed on the page throughout,
-    and the points a session of the plan gives (D158). Only what the timer and the plan
-    hold; the key makes the confetti fly once per session. None without a timed session."""
+    today counted, whether the length chosen was reached and whether the student stayed on
+    the page throughout, and the points a session of the plan gives (D158). D318: Finish has
+    kept it, so all of it is said against what there was before (AUDIT 236); a self-test of the
+    plan still waiting for its answer (`test`) has its points with the answer. Only what the
+    timer and the plan hold; the key makes the confetti fly once per session. None without a
+    timed session."""
     draft = subscription.options.get("focus_draft")
     if not draft or not draft.get("timed"):
         return None
-    day = focus_day(store, subscription, now)
+    before, kept = _before_session(subscription)
+    day = focus_day(store, before, now, without=kept)
     minutes = int(draft.get("minutes") or 0)
     goal = int(draft.get("goal") or 0)
     streak = (day["streak"] + (0 if day["today_done"] else 1)) if day else 0
     week = [dict(d) for d in day["week"]] if day else []
-    if day and not day["today_done"]:  # today counts once the log is saved, planned or rest
+    if day and not day["today_done"]:  # today counts with this session, planned or rest
         for d in week:
             if d["is_today"]:
                 d.update(state="studied", words=_(STREAK_DAY_WORDS["studied"]))
-    longest = _longest_focus(store, subscription.token)
+    longest = _longest_focus(store, subscription.token, without=kept)
+    test = _session_test(subscription, str(draft.get("sid") or ""), now) if kept else None
+    waiting = bool(kept and draft.get("sid")) and draft["sid"] not in subscription.outcomes
     return {
+        "test": test,
+        "long": minutes > PRESENCE_LONGEST / timedelta(minutes=1),  # was the timer left on?
         # D221: a new record, the longest session timed with Focus so far.
         "record": bool(draft.get("checked") or draft.get("timed"))
         and minutes > 0
@@ -13124,7 +13150,8 @@ def session_done_view(
         "streak_new": day is not None and not day["today_done"],
         "goal": duration_words(goal) if goal and minutes >= goal else "",
         "whole": bool(draft.get("checked")) and not int(draft.get("interruptions") or 0),
-        "points": POINTS_DONE if draft.get("sid") else 0,
+        "points": POINTS_DONE if draft.get("sid") and not waiting else 0,
+        "worth": POINTS_DONE,
         "proof": POINTS_PROOF,
         "unlocks": unlocks_next(store, subscription, now),  # D206
         # D218: what today's self-tests of the course showed, the best rank raised among it.
@@ -13136,6 +13163,17 @@ def session_done_view(
             )
         ),
     }
+
+
+def _session_test(subscription: Subscription, sid: str, now: datetime | None = None) -> dict | None:
+    """The self-test the session just ended was, as its own page shows it (D306): asked how much
+    was recalled, or, answered, what the answer did. None for anything else."""
+    session = find_session(subscription, sid) if sid else None
+    if session is None or session.kind not in _REVIEW_KINDS:
+        return None
+    card = session_card(subscription, sid, now)
+    # Begun before its hour, the plan takes its answer once that hour has come: Today asks then.
+    return card if card and (card["started"] or card["reported"]) else None
 
 
 def _learned_words(learned: Mapping | None) -> dict | None:
@@ -13166,9 +13204,12 @@ def study_like(
     course = mine[matched[written]] if written in matched else written
     minutes = int(post.data.get("goal") or post.data.get("minutes") or 0)
     goal = max((g for g in FOCUS_GOALS if g <= minutes), default=FOCUS_GOALS[0])
-    aim = str(post.data.get("aim") or post.data.get("title") or "")
-    changed = start_focus(subscription, course, goal=goal, aim=aim, now=now)
-    for step in (post.data.get("steps") or [])[:FOCUS_STEPS_MOST]:
+    # D318: an activity its author has not saved yet says its course and length, not its words.
+    aim = "" if post.data.get("auto") else str(post.data.get("aim") or post.data.get("title") or "")
+    steps = [] if post.data.get("auto") else post.data.get("steps")
+    changed = keep_finished_session(store, subscription, now)
+    changed = start_focus(changed, course, goal=goal, aim=aim, now=now)
+    for step in (steps or [])[:FOCUS_STEPS_MOST]:
         if isinstance(step, Mapping) and step.get("text"):
             changed = add_focus_step(changed, str(step["text"]))
     return changed
@@ -13234,12 +13275,16 @@ def learned_on(subscription: Subscription, course: str, day: date) -> dict | Non
     return {"answered": answered, "recalled": recalled, "added": round(added), "rank": best}
 
 
-def log_draft(subscription: Subscription, now: datetime | None = None, sid: str = "") -> dict:
+def log_draft(
+    subscription: Subscription, now: datetime | None = None, sid: str = "", *, new: bool = False
+) -> dict:
     """The log form's starting values: the session just timed; or a session of the plan
     that has started, shared from the calendar to prove it (D158), its course, length and
-    day; or an empty one."""
+    day; or an empty one. D318: the session just timed stays here, kept already, until its
+    questions are answered or another one ends, so a session written by hand (`new`) or
+    another of the plan's asks for its own form."""
     draft = subscription.options.get("focus_draft")
-    if draft:
+    if draft and not new and sid in ("", str(draft.get("sid") or "")):
         return {**draft}
     empty = {
         "course": "",
@@ -13285,11 +13330,13 @@ def log_session(
     """Keep a study session in the diary, and publish it to whom the student
     chose. A timed session keeps what the timer measured unless the student
     changes the minutes, and then it no longer says it was timed. A session started
-    from the plan reports that session done."""
+    from the plan reports that session done. D318: one Finish kept already is said in full
+    here, whatever the student cares to say of it, in the place of the first."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
     # A session of the plan shared from the calendar (D158) names itself in the form.
-    draft = log_draft(subscription, now, sid=str(form.get("sid") or "")[:32])
+    draft = log_draft(subscription, now, sid=str(form.get("sid") or "")[:32], new=bool(form.get("new")))
+    kept = str(draft.get("post") or "")
     minutes = str(form.get("minutes") or draft["minutes"])
     timed = draft["timed"] and minutes == str(draft["minutes"])
     data = {
@@ -13308,6 +13355,7 @@ def log_session(
         "sid": draft.get("sid") or "",
         # When the timer started, for "starting on time" (D80); kept from 2026-10-21.
         "started": draft.get("started", "") if timed else "",
+        "kept": bool(kept),  # its effort and progress may stay unsaid
     }
     # D178: what the session meant to finish, its steps, and whether it was finished.
     if draft.get("aim"):
@@ -13320,7 +13368,8 @@ def log_session(
         or str(draft.get("method") or "").startswith(SHARED_METHOD_PREFIX)
     ):
         data["method"] = draft["method"]  # D225: which method the session followed; D229 a student's
-    visibility = _sharing(store, subscription.token, form.get("visibility"), "followers")
+    shown = session_shown_to(store, subscription) if kept else "followers"
+    visibility = _sharing(store, subscription.token, form.get("visibility"), shown)
     day = (
         datetime.fromisoformat(draft["started"]).astimezone(zone).date()
         if draft.get("started")
@@ -13334,7 +13383,8 @@ def log_session(
         data["learned"] = learned
     # D220: the streak beside the name, when the student shows it, with this session counted.
     if streak_shown(subscription):
-        today = focus_day(store, subscription, now)
+        before = _before_session(subscription)[0] if kept else subscription
+        today = focus_day(store, before, now, without=kept)
         if today:
             data["streak"] = today["streak"] + (0 if today["today_done"] else 1)
     try:
@@ -13350,18 +13400,20 @@ def log_session(
         )
     except social.SocialError as error:
         raise InvalidInput(str(error)) from None
-    auto_post = str((subscription.options.get("focus_draft") or {}).get("post") or "")
-    if auto_post:  # D278: the activity posted when the timer ended, now said in full
-        social.carry_over(_store(store), subscription.token, auto_post, post.id)
-    changed = replace(
-        subscription, options={k: v for k, v in subscription.options.items() if k != "focus_draft"}
-    )
+    if kept:  # D278, D318: the one kept when the timer ended, now said in full
+        social.carry_over(_store(store), subscription.token, kept, post.id)
+    changed = subscription
+    if draft["timed"]:  # a session written by hand leaves the one just timed to its questions
+        options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
+        changed = replace(subscription, options=options)
     # A make-up session repairs the missed day it was started for (D126), when the
-    # timer measured at least its length: minutes typed in repair nothing (D67).
-    repair = str(draft.get("repair") or "") if timed else ""
-    if repair and int(minutes) >= REPAIR_MINUTES:
-        repairs = {**changed.options.get("repairs", {}), repair: day.isoformat()}
-        changed = replace(changed, options={**changed.options, "repairs": repairs})
+    # timer measured at least its length: minutes typed in repair nothing (D67), and
+    # fewer than its length, said after Finish repaired it (D318), take it back.
+    repair = str(draft.get("repair") or "")
+    if repair and timed and int(minutes) >= REPAIR_MINUTES:
+        changed = _repaired(changed, repair, day)
+    elif repair and draft.get("repaired") and int(minutes) < REPAIR_MINUTES:
+        changed = _repaired(changed, repair, None)
     sid = draft.get("sid")
     if sid and subscription.outcomes.get(sid) is None:
         # If the plan has changed since, the diary keeps the session anyway.
@@ -13395,24 +13447,40 @@ def set_auto_share(subscription: Subscription, choice: str) -> Subscription:
     return replace(subscription, options={**subscription.options, "auto_share": choice})
 
 
-def post_finished_session(
+# D318 (AUDIT 236): a session is in its student's diary from the tap on Finish, for them alone unless
+# they said sessions go to their followers (D278); the diary's page after it only adds to it. Under
+# FOCUS_KEPT_LEAST minutes it waits for Save, as before: a timer started by mistake is not a day
+# studied. Past PRESENCE_LONGEST it is kept and shown to nobody on its own: a timer left on overnight
+# is not news. Both lengths are choices, not results.
+FOCUS_KEPT_LEAST = 5
+
+
+def _repaired(subscription: Subscription, missed: str, by: date | None) -> Subscription:
+    """The day `missed` repaired by a session of the day `by` (D126), or no longer (None)."""
+    repairs = {k: v for k, v in subscription.options.get("repairs", {}).items() if k != missed}
+    if by is not None:
+        repairs[missed] = by.isoformat()
+    return replace(subscription, options={**subscription.options, "repairs": repairs})
+
+
+def keep_finished_session(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> Subscription:
-    """The session the timer just ended, as an activity for the student's followers (D278), when
-    they chose so and have a handle; once, whatever is asked again. Its post is remembered in the
-    diary's draft, which completes it."""
+    """The session the timer just ended, in the diary (D318); once, whatever is asked again. An
+    activity for the student's followers when they chose so and have a handle (D278), else for them
+    alone. It repairs the missed day it was started for, and the plan's session it was is done,
+    except a self-test: how much came back is the student's to say, on the page that follows or on
+    Today. Its post is remembered in the diary's draft, which completes it."""
     now = now or datetime.now(UTC)
     draft = dict(subscription.options.get("focus_draft") or {})
-    where = _store(store)
-    if (
-        not draft.get("timed")
-        or draft.get("post")
-        or auto_share(subscription) != "followers"
-        or social.get_profile(where, subscription.token) is None
-        or int(draft.get("minutes") or 0) < 1
-    ):
+    minutes = int(draft.get("minutes") or 0)
+    course = str(draft.get("course") or "").strip()
+    if not draft.get("timed") or draft.get("post") or minutes < FOCUS_KEPT_LEAST or not course:
         return subscription
+    where = _store(store)
+    zone = _zone(subscription.options["tz"])
     started = str(draft.get("started") or "")
+    day = (datetime.fromisoformat(started) if started else now).astimezone(zone).date()
     found = next(
         (
             p
@@ -13422,20 +13490,15 @@ def post_finished_session(
         None,
     )
     if found is None:
-        zone = _zone(subscription.options["tz"])
-        day = (
-            datetime.fromisoformat(started).astimezone(zone).date()
-            if started
-            else now.astimezone(zone).date()
-        )
         data: dict[str, Any] = {
-            "course": draft.get("course") or "",
-            "minutes": int(draft["minutes"]),
+            "course": course,
+            "minutes": minutes,
             "timed": True,
             "checked": bool(draft.get("checked")),
             "away_minutes": int(draft.get("away_minutes") or 0),
             "interruptions": int(draft.get("interruptions") or 0),
             "goal": int(draft.get("goal") or 0),
+            "sid": str(draft.get("sid") or ""),
             "started": started,
             "auto": True,
         }
@@ -13443,28 +13506,98 @@ def post_finished_session(
             data.update(
                 aim=draft["aim"], finished=draft.get("finished") or "", steps=draft.get("steps") or []
             )
-        learned = learned_on(subscription, str(data["course"]), day)
+        if draft.get("method"):
+            data["method"] = draft["method"]  # D225, D229
+        learned = learned_on(subscription, course, day)
         if learned:
             data["learned"] = learned
         if streak_shown(subscription):
             today = focus_day(store, subscription, now)
             if today:
                 data["streak"] = today["streak"] + (0 if today["today_done"] else 1)
-        if not str(data["course"]).strip():
-            return subscription
+        shown = (
+            auto_share(subscription) == "followers"
+            and timedelta(minutes=minutes) <= PRESENCE_LONGEST
+            and social.get_profile(where, subscription.token) is not None
+        )
         try:
             found = social.create_post(
                 where,
                 subscription.token,
                 "session",
                 day=day.isoformat(),
-                visibility="followers",
+                visibility="followers" if shown else "me",
                 data=data,
                 now=now,
             )
         except social.SocialError:
             return subscription
-    return replace(subscription, options={**subscription.options, "focus_draft": {**draft, "post": found.id}})
+    changed = subscription
+    draft["post"] = found.id
+    if draft.get("repair") and minutes >= REPAIR_MINUTES:
+        draft["repaired"] = True
+        changed = _repaired(changed, str(draft["repair"]), day)
+    sid = str(draft.get("sid") or "")
+    session = find_session(changed, sid) if sid and sid not in changed.outcomes else None
+    if session is not None and session.kind not in _REVIEW_KINDS:
+        with contextlib.suppress(InvalidInput):  # begun a day ahead: the diary keeps it anyway
+            changed = report_session(changed, sid, "done", now=now)
+            draft["reported"] = True
+    return replace(changed, options={**changed.options, "focus_draft": draft})
+
+
+def share_finished_session(
+    store: str | os.PathLike, subscription: Subscription, choice: str, now: datetime | None = None
+) -> Subscription:
+    """Whom finished sessions are shown to on their own (D278), asked at the end of one: to
+    followers, the one just ended goes to them too."""
+    changed = set_auto_share(subscription, choice)
+    kept = str((changed.options.get("focus_draft") or {}).get("post") or "")
+    if not kept:
+        return keep_finished_session(store, changed, now)
+    where = _store(store)
+    if choice == "followers" and social.get_profile(where, changed.token) is not None:
+        social.set_visibility(where, changed.token, kept, "followers")
+    return changed
+
+
+def discard_finished_session(
+    store: str | os.PathLike, subscription: Subscription, post_id: str, now: datetime | None = None
+) -> Subscription:
+    """The session just ended, kept as `post_id`, taken out of the diary again ("Don't keep this
+    session", D318), with what Finish did for it: the plan's session reported done, the missed day
+    repaired. Asked from a page left open while another one ran, it is that entry alone that goes."""
+    draft = subscription.options.get("focus_draft") or {}
+    social.delete_post(_store(store), subscription.token, post_id)
+    changed = forget_finished_session(subscription, post_id)
+    if changed is subscription:
+        return subscription
+    if draft.get("repaired"):
+        changed = _repaired(changed, str(draft["repair"]), None)
+    sid = str(draft.get("sid") or "")
+    if draft.get("reported") and changed.outcomes.get(sid) == "done":
+        outcomes = {k: v for k, v in changed.outcomes.items() if k != sid}
+        changed = refresh_subscription(replace(changed, outcomes=outcomes), now=now, reread=False)
+    return changed
+
+
+def forget_finished_session(subscription: Subscription, post_id: str) -> Subscription:
+    """The diary's page no longer about the session just ended, its post `post_id` deleted (D318)."""
+    if str((subscription.options.get("focus_draft") or {}).get("post") or "") != post_id:
+        return subscription
+    options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
+    return replace(subscription, options=options)
+
+
+def session_shown_to(store: str | os.PathLike, subscription: Subscription) -> str:
+    """Who the diary's page proposes to show the session to. D318: one kept already, whoever sees
+    it now, so that a "Save" given in passing shows it to nobody new; or whom the student chose in
+    the first run (D107), until they say whom sessions go to on their own (D278)."""
+    kept = str((subscription.options.get("focus_draft") or {}).get("post") or "")
+    post = social.get_post(_store(store), kept) if kept else None
+    if post is None or (auto_share(subscription) is None and "share" in subscription.options):
+        return share_default(subscription)
+    return post.visibility
 
 
 def today_feed(
@@ -13688,11 +13821,16 @@ def spark_feed(
     return items
 
 
-def logged_sessions(store: str | os.PathLike, subscription: Subscription) -> list[_progress.Session]:
-    """The diary's sessions as `progress` counts them: each makes its day studied."""
+def logged_sessions(
+    store: str | os.PathLike, subscription: Subscription, *, without: str = ""
+) -> list[_progress.Session]:
+    """The diary's sessions as `progress` counts them: each makes its day studied. `without`
+    leaves one post out."""
     zone = _zone(subscription.options["tz"])
     out = []
     for post in social.posts_of(_store(store), subscription.token, "session"):
+        if post.id == without:
+            continue
         day = date.fromisoformat(post.day)
         out.append(
             _progress.Session(
@@ -13864,6 +14002,10 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
     if post.kind == "badge":
         card["badge"] = badge_words(str(d.get("key") or ""))  # D282, in the reader's language
     if post.kind == "session":
+        if d.get("auto") and not card["mine"]:
+            # D318: the question asked once says "the course, the time, how focused you were", and the
+            # diary's words only if saved: the aim and its steps, written by the student, are such words.
+            card.update(aim="", steps=[], finished="")
         effort = int(d.get("effort", 0))
         card["work"] = work_kind(str(d.get("title", "")))
         card["effort_word"] = _(EFFORT_WORDS[max(k for k in EFFORT_WORDS if k <= effort)]) if effort else ""
@@ -13933,12 +14075,14 @@ def diary_view(store: str | os.PathLike, subscription: Subscription, now: dateti
     ]
     monday = _progress.monday(now.astimezone(zone).date())
     week = [p for p in posts if p.kind == "session" and date.fromisoformat(p.day) >= monday]
-    efforts = [int(p.data["effort"]) for p in week]
+    efforts = [int(p.data["effort"]) for p in week if p.data.get("effort")]  # said, or not counted
     cards = [post_card(p, viewer=subscription.token, now=now, zone=zone) for p in posts]
+    unsaid = str((subscription.options.get("focus_draft") or {}).get("post") or "")
     plan = PlanReport.from_dict(subscription.plan) if subscription.plan else None
     colours = {name.casefold(): index for name, index in course_colours(plan)} if plan else {}
     for card in cards:  # D100: a session in its course's colour
         card["color"] = colours.get(str(card.get("course", "")).strip().casefold())
+        card["unsaid"] = bool(unsaid) and card["id"] == unsaid  # D318: how it went can still be said
     return {
         "posts": cards,
         "weeks": _diary_weeks(cards, monday),
@@ -17262,7 +17406,7 @@ def join_study_room(
     room: social.Room = _social(lambda: social.join_room(where, subscription.token, code, now))
     focus = subscription.options.get("focus")
     if not focus:
-        subscription = start_focus(subscription, room.course, now=now)
+        subscription = start_focus(keep_finished_session(store, subscription, now), room.course, now=now)
         focus = subscription.options["focus"]
     return replace(subscription, options={**subscription.options, "focus": {**focus, "room": room.code}})
 
@@ -19848,7 +19992,7 @@ def trends_view(
             "timed": sum(x.timed for x in in_range),
             "checked": sum(x.checked for x in in_range),
             "uninterrupted": sum(x.checked and not x.interruptions for x in in_range),
-            "effort": sum(x.effort for x in in_range) / len(in_range) if in_range else None,
+            "effort": _trends.said(x.effort for x in in_range),
         },
         "forecast": forecast(plan, now, shown) if plan else [],
     }
@@ -21709,13 +21853,15 @@ def learning_view(
 # --------------------------------------------------------------------------- #
 
 
-def _longest_focus(store: str | os.PathLike, token: str, before: str = "") -> dict | None:
+def _longest_focus(
+    store: str | os.PathLike, token: str, before: str = "", *, without: str = ""
+) -> dict | None:
     """The longest session timed with Focus in the diary (D17), its minutes and day; the
-    posts saved before `before` (an ISO instant) only, when given."""
+    posts saved before `before` (an ISO instant) only, when given, and never `without`."""
     best: dict | None = None
     longest = -1
     for post in social.posts_of(_store(store), token, "session"):
-        if not post.data.get("timed"):
+        if not post.data.get("timed") or post.id == without:
             continue
         if before and str(post.created) >= before:
             continue
@@ -22031,7 +22177,7 @@ def day_recap(
     minutes = sum(int(p.data.get("minutes") or 0) for p in timed)
     draft = subscription.options.get("focus_draft") or {}
     started = str(draft.get("started") or "")
-    if draft.get("timed") and started[:10] == day.isoformat():  # timed, not yet logged
+    if draft.get("timed") and not draft.get("post") and started[:10] == day.isoformat():  # not kept yet
         minutes += int(draft.get("minutes") or 0)
     by_course: dict[str, dict] = {}
     for r in rows:

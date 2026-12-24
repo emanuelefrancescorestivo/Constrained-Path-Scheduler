@@ -14,6 +14,13 @@
 // bird, a drop, a crackle, a cup); binaural is two tones 10 Hz apart, one in each ear; jazz and
 // classical are generated notes: a soft swing on four chords, and an arpeggio on the chords of
 // Pachelbel's Canon with its upper line. Lo-fi has none of its own and plays the jazz.
+//
+// D319 (AUDIT 237): on an iPhone or an iPad the ring switch on silent mutes what a page plays with
+// Web Audio, and the screen going off stops it (WebKit bugs 237322 and 276016): a phone put face
+// down, which is what these sounds are for, went quiet. An <audio> element does neither, as long as
+// it goes on by itself, for nothing new may start there with the screen off. So on those devices a
+// sound is one long file put together in the page's memory ("the phone's own player" below).
+// Everywhere else it stays Web Audio.
 
 const box = document.getElementById("focus-sound");
 if (box && (window.AudioContext || window.webkitAudioContext)) {
@@ -25,7 +32,7 @@ if (box && (window.AudioContext || window.webkitAudioContext)) {
   let chosen = box.dataset.sound || "";
   let ctx = null;
   let master = null;
-  let playing = null; // { key, stop }
+  let playing = null; // { key, stop(fade) }
   let noises = null;
   let reverb = null;
 
@@ -373,12 +380,13 @@ if (box && (window.AudioContext || window.webkitAudioContext)) {
   // and since D210 by the ear's weighting (benchmarks/focus_loudness.mjs): D207's balance among
   // them kept, all 2.5 dB down, so binaural meets the recordings.
   const TRIM = { nature: 0.9, rain: 0.68, binaural: 0.68, sea: 0.38, cafe: 0.75, jazz: 2.4, classical: 2.85, fireplace: 0.45 };
-  // D210: the recordings are all at -24 LUFS (benchmarks/focus_sounds.py), the fire at -27.7;
-  // this brings them to about -27 LUFS at the page's middle volume, as binaural.
-  const RECORDED_TRIM = 1.75;
+  // D210: the recordings are all at -20 LUFS (benchmarks/focus_sounds.py; -24 before D319), the fire
+  // at -24; this brings them to about -27 LUFS at the page's middle volume, as binaural.
+  const RECORDED_TRIM = 1.1;
   const MUSIC = new Set(["lofi", "jazz", "classical"]);
   const STAND_IN = { lofi: "jazz" }; // the browser's own version, offline before the first fetch
   const PAD = Number(box.dataset.pad || 0.25);
+  const RATE = 44100;
   const buffers = new Map(); // key -> a promise of the decoded recording, or of null
 
   function recording(chip) {
@@ -414,9 +422,174 @@ if (box && (window.AudioContext || window.webkitAudioContext)) {
     };
   }
 
+  // -- the phone's own player (D319) -----------------------------------------------------------
+  // Told apart by what it is, not by its name: Apple's engine on a touch screen, whatever the browser.
+  const PHONE = /^Apple/.test(navigator.vendor || "") && navigator.maxTouchPoints > 1;
+  const deck = PHONE ? document.createElement("audio") : null;
+  const LONG = 20 * 60; // seconds of sound before the file starts again, the one moment that can be heard
+  const files = new Map(); // key -> a promise of the address of its file, or of null
+
+  // A recording is an MP3 whose frames are each whole in themselves, and its loop a whole number of
+  // them (benchmarks/focus_sounds.py): the frame that follows a turn is, to the byte, the one that
+  // starts it. So turns put one after another are the loop going round, and no seam is there to hear.
+  const FRAME = 1152; // samples
+  const FIRST = 5; // the frame a turn starts from: past the file's header, inside the loop's margin
+  const KBPS = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+
+  function longer(bytes, loop) {
+    const at = [];
+    for (let i = 0; i + 4 <= bytes.length;) {
+      if (bytes[i] !== 0xff || (bytes[i + 1] & 0xfe) !== 0xfa) throw new Error("not a frame");
+      at.push(i);
+      i += Math.floor((144000 * KBPS[bytes[i + 2] >> 4]) / RATE) + ((bytes[i + 2] >> 1) & 1);
+    }
+    const frames = Math.round((loop * RATE) / FRAME);
+    const turn = bytes.subarray(at[FIRST], at[FIRST + frames]);
+    const turns = Math.ceil(LONG / loop);
+    // The header says how long the file is, for a phone that shows it: this one's own.
+    const head = bytes.slice(0, at[1]);
+    const said = new DataView(head.buffer);
+    if (said.getUint32(36) === 0x58696e67) { // "Xing"
+      said.setUint32(44, frames * turns);
+      said.setUint32(48, head.length + turn.length * turns);
+      for (let i = 0; i < 100; i++) head[52 + i] = Math.floor((i * 256) / 100);
+    }
+    return new Blob([head, ...Array(turns).fill(turn)], { type: "audio/mpeg" });
+  }
+
+  function wave(rate, turn, turns) {
+    // Plain 16-bit sound, the two ears side by side, `turn` over and over.
+    const size = turn.byteLength * turns;
+    const head = new DataView(new ArrayBuffer(44));
+    const word = (at, letters) => [...letters].forEach((c, i) => head.setUint8(at + i, c.charCodeAt(0)));
+    word(0, "RIFF");
+    head.setUint32(4, 36 + size, true);
+    word(8, "WAVEfmt ");
+    head.setUint32(16, 16, true);
+    head.setUint16(20, 1, true); // as it is, not compressed
+    head.setUint16(22, 2, true);
+    head.setUint32(24, rate, true);
+    head.setUint32(28, rate * 4, true);
+    head.setUint16(32, 4, true);
+    head.setUint16(34, 16, true);
+    word(36, "data");
+    head.setUint32(40, size, true);
+    return new Blob([head, ...Array(turns).fill(turn)], { type: "audio/wav" });
+  }
+
+  async function onPaper(key) {
+    // A sound without a recording (binaural), drawn ahead: a minute whose end, a second more of it,
+    // is mixed into its start. Its tones are whole there, and nothing of it is above 1,200 Hz.
+    const rate = 8000, seconds = 60, over = rate;
+    const paper = new OfflineAudioContext(2, rate * seconds + over, rate);
+    const gain = paper.createGain();
+    gain.gain.value = TRIM[key] / RECORDED_TRIM;
+    gain.connect(paper.destination);
+    const live = [ctx, noises];
+    ctx = paper;
+    noises = noiseBuffers();
+    SOUNDS[key](gain);
+    [ctx, noises] = live;
+    const drawn = await paper.startRendering();
+    const turn = new Int16Array(rate * seconds * 2);
+    for (let ear = 0; ear < 2; ear++) {
+      const heard = drawn.getChannelData(ear);
+      for (let i = 0; i < rate * seconds; i++) {
+        const share = Math.min(1, i / over);
+        const now = share < 1 ? heard[i] * share + heard[rate * seconds + i] * (1 - share) : heard[i];
+        turn[2 * i + ear] = Math.max(-1, Math.min(1, now)) * 32767;
+      }
+    }
+    return wave(rate, turn, LONG / 2 / seconds);
+  }
+
+  function file(key, chip) {
+    if (!files.has(key)) {
+      for (const [other, address] of files) {
+        address.then((old) => old && URL.revokeObjectURL(old)); // one at a time: twenty megabytes or so
+        files.delete(other);
+      }
+      const made = chip.dataset.src
+        ? fetch(chip.dataset.src, { credentials: "same-origin" })
+          .then((answer) => (answer.ok ? answer.arrayBuffer() : Promise.reject(new Error(String(answer.status)))))
+          .then((data) => longer(new Uint8Array(data), Number(chip.dataset.loop)))
+        : onPaper(key);
+      files.set(key, made.then((blob) => URL.createObjectURL(blob)).catch(() => {
+        files.delete(key); // asked again next time, once the network is back
+        return null;
+      }));
+    }
+    return files.get(key);
+  }
+
+  // An iPhone keeps an element's volume to itself, the phone's buttons set it (Apple's guide to HTML5
+  // audio): no slider that does nothing. Asked of the element, so where it can be set the slider stays.
+  const deckLevel = () => Math.min(1, level() * RECORDED_TRIM);
+  if (deck) {
+    deck.loop = true;
+    deck.volume = 0.5;
+    if (deck.volume !== 0.5 && volume) volume.closest("label").hidden = true;
+    deck.addEventListener("pause", () => {
+      // Stopped by the phone (a call, another app's sound): the page says so, and a tap starts it again.
+      if (playing && playing.deck && deck.paused) {
+        playing = null;
+        show();
+      }
+    });
+  }
+
+  function wake() {
+    // Only a tap may start an element for the first time, and a sound may take a moment to arrive: at
+    // the tap it plays silence, after which the page may start it itself.
+    if (deck.src) return;
+    deck.src = URL.createObjectURL(wave(8000, new Int16Array(4000), 1));
+    deck.play().catch(() => {});
+  }
+
+  function onLockScreen(name) {
+    // The phone's lock screen names what plays and can pause it.
+    if (!("mediaSession" in navigator) || !window.MediaMetadata) return;
+    const icon = document.querySelector('link[rel="apple-touch-icon"]');
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: name,
+        artist: box.dataset.from || "",
+        artwork: icon ? [{ src: icon.href, sizes: "180x180", type: "image/png" }] : [],
+      });
+      navigator.mediaSession.setActionHandler("play", () => play(chosen).then(show));
+      navigator.mediaSession.setActionHandler("pause", () => { stopSound(); show(); });
+    } catch { /* named or not, it plays */ }
+  }
+
+  async function playFile(key, chip, ticket) {
+    // Whether the phone's own player took it: not a sound asked for offline before its first fetch.
+    wake();
+    const address = await file(key, chip);
+    if (ticket !== asked) return true;
+    if (!address) {
+      deck.pause();
+      return false;
+    }
+    if (deck.src !== address) deck.src = address;
+    deck.volume = deckLevel();
+    playing = { key, deck: true, stop: () => deck.pause() };
+    onLockScreen(chip.dataset.name);
+    try {
+      await deck.play();
+    } catch {
+      if (ticket === asked) playing = null; // refused: the next tap starts it, its file is ready
+    }
+    return true;
+  }
+
   // -- playing, stopping, saving --------------------------------------------------------------
   function ready() {
     if (ctx) return ctx.resume();
+    try {
+      // Where iOS can be asked (17 and later), what a page makes itself is heard with the ring switch
+      // on silent too: a sound made offline, the only one still made live there.
+      if (PHONE && navigator.audioSession) navigator.audioSession.type = "playback";
+    } catch { /* heard with the ring on */ }
     ctx = new (window.AudioContext || window.webkitAudioContext)();
     master = ctx.createGain();
     master.gain.value = level();
@@ -440,27 +613,39 @@ if (box && (window.AudioContext || window.webkitAudioContext)) {
   function stopSound(fade = 0.8) {
     if (!playing) return;
     const { gain, stop } = playing;
+    playing = null;
+    if (!gain) return void stop(); // the phone's own player
     gain.gain.cancelScheduledValues(ctx.currentTime);
     gain.gain.setValueAtTime(gain.gain.value, ctx.currentTime);
     gain.gain.linearRampToValueAtTime(0, ctx.currentTime + fade);
     setTimeout(() => { stop(); gain.disconnect(); }, fade * 1000 + 100);
-    playing = null;
   }
 
   let asked = 0; // the last sound asked for: a recording that arrives late for another is not played
 
   async function play(key) {
-    await ready();
+    const chip = chips.find((c) => c.dataset.soundKey === key);
+    // Only a tap may start Web Audio too: on a phone, where a stand-in may be needed, offline.
+    if (!PHONE || !navigator.onLine) await ready();
     stopSound();
     const ticket = ++asked;
-    const chip = chips.find((c) => c.dataset.soundKey === key);
+    const busy = (on) => {
+      box.classList.toggle("is-loading", on);
+      if (on) chip.setAttribute("aria-busy", "true");
+      else chip.removeAttribute("aria-busy");
+    };
+    if (PHONE) {
+      busy(true);
+      const taken = await playFile(key, chip, ticket);
+      busy(false);
+      if (taken || ticket !== asked) return;
+      await ready();
+    }
     let buffer = null;
-    if (chip && chip.dataset.src) {
-      box.classList.add("is-loading");
-      chip.setAttribute("aria-busy", "true");
+    if (!PHONE && chip && chip.dataset.src) {
+      busy(true);
       buffer = await recording(chip);
-      chip.removeAttribute("aria-busy");
-      box.classList.remove("is-loading");
+      busy(false);
       if (ticket !== asked) return;
     }
     const gain = ctx.createGain();
@@ -514,13 +699,19 @@ if (box && (window.AudioContext || window.webkitAudioContext)) {
     if (box.classList.contains("is-loading")) {
       asked += 1; // a recording still on its way: not played when it arrives
       box.classList.remove("is-loading");
+      if (deck) deck.pause();
     } else if (playing) stopSound();
     else if (chosen) await play(chosen);
     show();
   });
   volume?.addEventListener("input", () => {
     if (master) master.gain.setTargetAtTime(level(), ctx.currentTime, 0.05);
+    if (deck) deck.volume = deckLevel();
   });
   volume?.addEventListener("change", save);
+  // Back on the page, a sound the browser had suspended meanwhile goes on.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && playing && playing.gain && ctx.state !== "running") ctx.resume();
+  });
   show();
 }
