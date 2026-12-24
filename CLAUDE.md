@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 2490 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2507 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 2491 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2508 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -64,7 +64,7 @@ more than an impressive number.
     TOKEN=<a plan> node benchmarks/page_cost.mjs   # what pages cost a slow device: CPU while open, slow frames while scrolling (D93; Node + Playwright, not a dependency)
     TOKEN=<alex> ICS=<a timetable> node benchmarks/screen_load.mjs   # what each screen asks at phone size: words, things to tap, fields, screens, tour steps; taps to a first plan and to a first session (D107; Node + Playwright)
     WEB=<a cps web> node benchmarks/scroll_flow.mjs   # how much of each screen the three explaining pages leave empty as they are scrolled, how much they cover and how many words can be read, at laptop and phone sizes (D118, D120; Node + Playwright)
-    TOKEN=<alex> node benchmarks/spaces.mjs  # words, buttons and cards nearer to something than they should be, on every page the demo links to, phone and laptop (AUDIT 227; Node + Playwright)
+    TOKEN=<alex> node benchmarks/spaces.mjs  # words, buttons and cards nearer to something than they should be, and what the phone's bar covers, on every page the demo links to, phone and laptop (AUDIT 227, 255; Node + Playwright)
     cps metrics --db <store>                 # the pilot's measures (DECISIONS.md D15), predicted against reported recall (D55), exams (D56), tips and weekly notes read, questions to the coach (D62, D64, D65)
     cps inspect examples/sample-timetable.ics --from 2026-03-02 --tz Europe/Rome
     cps plan examples/sample-timetable.ics --from 2026-03-02 --tz Europe/Rome --subject "Analysis:2:7" --subject "Algebra:4:5@2026-03-27" --out plan.ics

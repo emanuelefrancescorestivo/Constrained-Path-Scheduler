@@ -2313,3 +2313,16 @@ statement ends where its italics end. The same course gives seventeen pieces, th
 `benchmarks/lecture_pieces.py --signs` looks for the page's letters in the pieces by another way than the code's: of 368
 statements that can be set again 367 have each sign once and in its order, and in the other the slide's own lines overlap, so
 the game shows it as it is. Nine tests hold the rules (tests/test_statements.py). Files are cut again as they are read.
+
+**255. The calendar's courses could not be tapped on a phone.** Severity: high. Reported by the owner on 2026-12-24 with a
+screenshot: "the layer with the subjects is impossible to reach because it is under the navigation bar". Since D315 the
+calendar runs to the screen's end under the floating bar, and only its hours were given room to scroll clear of it: the row
+of courses, which its button shows at the calendar's foot, lay under the bar in every view, and so did a month's last week;
+in the month the button lit up and showed nothing. Status: fixed: on a phone the row stands under the button that shows it,
+the hours staying where they were on the screen, in the month too, and the month ends over the bar. In the same screenshot
+the clock's label on the hours was cut at the screen's side, as it was on a laptop: on a phone it is the time alone, without
+its sun, and on a laptop the hours' column is as wide as the label.
+`benchmarks/spaces.mjs` missed it, looking at the calendar as it opens: it now measures its four views with the courses shown,
+and on every page looks for what can be tapped only under the bar. In the version before it finds all of the above, now
+nothing on 125 pages (tests/test_whole_screen.py). Looked at in Chromium at 320 and 393 px and in WebKitGTK, the engine of
+Safari; not on an iPhone.

@@ -12,7 +12,9 @@
 // - head: a title as near to what stands above it as to what it heads;
 // - over: words written over other words;
 // - title: a title or a back button running into the bar, the header's sprout or each other;
-// - end: a page's last words under the phone's tab bar.
+// - end: a page's last words under the phone's tab bar;
+// - below: something to tap that stays under that bar, however far the page, or what scrolls in it, goes.
+// The calendar is measured in each of its four views, with the row of courses its button shows (AUDIT 255).
 // A finding is something to look at, not always a defect: the chapters of What's new touch on purpose.
 //
 // Not part of the Python tests: it needs Node.js and Playwright with Chromium (not a dependency of this
@@ -149,8 +151,18 @@ function measure() {
   window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
   const tab = box(".tabbar"), last = Math.max(0, ...[...document.querySelectorAll("main *, [role=main] *, footer *")].filter((e) => vis(e) && !e.children.length && e.textContent.trim()).map((e) => e.getBoundingClientRect().bottom));
   if (tab && last > tab.top - 4) say("end", main, `${(last - tab.top).toFixed(0)} px under the tab bar`);
+  if (tab)
+    for (const e of document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, summary, label")) {
+      if (e.closest(".tabbar, .tour, [popover]") || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      e.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
+      const q = e.getBoundingClientRect();
+      if (q.height > 3 && q.width > 3 && q.height < tab.top && q.bottom > tab.top + 2) say("below", e, `"${(e.textContent.trim() || e.getAttribute("aria-label") || e.name || "").slice(0, 28)}" ${(q.bottom - tab.top).toFixed(0)} px under the bar's top`);
+    }
   return out;
 }
+
+// The calendar's four views (Day, 3 Days, Week, Month) are one address.
+const steps = pages.flatMap(([k, u]) => (k === "/p/T/week" ? ["1", "3", "7", "30"].map((view) => [`${k} (${view})`, u, view]) : [[k, u]]));
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 for (const [size, options] of [
@@ -158,12 +170,12 @@ for (const [size, options] of [
   ["laptop", { viewport: { width: 1280, height: 800 } }],
 ]) {
   const context = await browser.newContext({ ...options, locale: process.env.LOCALE || "en-GB", serviceWorkers: "block" });
-  const list = pages.filter(([k]) => ONLY.test(k)), found = new Map();
+  const list = steps.filter(([k]) => ONLY.test(k)), found = new Map();
   let at = 0;
   await Promise.all(
     [...Array(6)].map(async () => {
       while (at < list.length) {
-        const [k, u] = list[at++], page = await context.newPage();
+        const [k, u, view] = list[at++], page = await context.newPage();
         try {
           await page.goto(DEMO + u, { timeout: 15_000 });
           // What is far down a long feed is not laid out until it is near: laid out here.
@@ -172,6 +184,19 @@ for (const [size, options] of [
             sheet?.insertRule("* { content-visibility: visible !important; }", sheet.cssRules.length);
           });
           await page.waitForTimeout(400); // Today packs its two columns again once the posts have their height
+          if (view) {
+            await page.evaluate((v) => {
+              document.querySelector("[data-tour-skip]")?.click();
+              const pick = document.querySelector(".board-bar select");
+              pick.value = v;
+              pick.dispatchEvent(new Event("change", { bubbles: true }));
+            }, view);
+            await page.waitForTimeout(700);
+            await page.evaluate(() => {
+              const courses = document.querySelector(".legend-toggle");
+              if (courses?.checkVisibility() && courses.getAttribute("aria-pressed") === "false") courses.click();
+            });
+          }
           for (const [rule, who, more] of await page.evaluate(measure)) {
             const key = `${rule} | ${who}`;
             if (!found.has(key)) found.set(key, { pages: new Set(), more });

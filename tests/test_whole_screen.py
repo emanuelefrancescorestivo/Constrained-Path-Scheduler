@@ -179,9 +179,26 @@ def test_the_floating_bar_stands_near_the_screen_s_end_and_the_calendar_runs_und
     rule = re.search(r'body\.has-tabs > \.plan\[data-tab="calendar"\] \{([^}]*)\}', PLAIN).group(1)
     assert "height: calc(100dvh - var(--topbar));" in rule
     inside = re.search(
-        r"\.plan\[data-tab=\"calendar\"\] :is\(\.cal-scroll, \.board-fallback\) \{([^}]*)\}", PLAIN
+        r"\.plan\[data-tab=\"calendar\"\] :is\(\.cal-scroll, \.cal-month, \.board-fallback\) \{([^}]*)\}",
+        PLAIN,
     )
     assert "padding-bottom: calc(var(--tabbar) + var(--floor));" in inside.group(1)
+
+
+def test_nothing_of_the_calendar_waits_under_the_floating_bar():
+    """The owner's screenshot (AUDIT 255): the courses' switches, at the calendar's foot, lay under it."""
+    script = (STATIC / "calendar.js").read_text(encoding="utf-8")
+    frame = script[script.index("  frame(kind, legend, ...rest) {") :].split("\n  }", 1)[0]
+    assert "narrow() ? [legend, ...rest] : [...rest, legend]" in frame and "show-legend" in frame
+    drawn = re.findall(r"this\.root\.replaceChildren\((.*)\);", script)
+    assert len(drawn) >= 2 and sum("this.frame(" in x and "legend" in x for x in drawn) == 2  # hours, month
+    phone = PLAIN[PLAIN.index(".legend-toggle { display: inline-flex; }") :].split("\n}", 1)[0]
+    assert "border-top: 0;" in phone and "border-bottom: 0.5px solid var(--line);" in phone
+    # The clock's label was cut at the side of the hours' column: its sun goes on a phone, and the
+    # column is as wide as it on a laptop; the days snap beside the column.
+    assert ".cal-now-label .sunmark { display: none; }" in phone
+    wide = re.search(r"gutterWidth = \(\) => \(narrow\(\) \? (\d+) : (\d+)\);", script)
+    assert re.findall(r"scroll-padding-left: (\d+)px;", PLAIN) == [wide.group(2), wide.group(1)]
 
 
 # --------------------------------------------------------------------------- #
