@@ -34,6 +34,8 @@
   {% endif %}
   </header>
   {% if p.kind == "session" %}
+  {# D320: the place it was spent in, as it was left. #}
+  {% if p.postcard %}<span class="post-postcard"><img src="{{ asset(p.postcard.picture) }}" alt="{{ p.postcard.words }}" width="84" height="63" loading="lazy"></span>{% endif %}
   {% if p.title %}<p class="post-title">{{ p.title }}</p>{% endif %}
   {# D100: effort as bars that rise to it, progress as a plant that grows, rewards as medals. #}
   <dl class="post-stats">
@@ -51,7 +53,7 @@
     <div class="prizes">
       <p class="kicker">{% if p.mine or not p.author %}{{ _("What you earned that day") }}{% else %}{{ _("What @{handle} earned that day", handle=p.author.handle) }}{% endif %}</p>
       <ul class="prize-list">
-        {% for r in p.reward_list | default([]) %}<li><svg class="prize-medal" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg><span>{% if r.goal %}{{ _("Goal reached: {time} of focus.", time=r.label) }}{% else %}{{ _("{time} of focus!", time=r.label) }}{% endif %}</span></li>{% endfor %}
+        {% for r in p.reward_list | default([]) %}<li><svg class="prize-medal" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg><span>{% if p.postcard %}{{ r.label }} · {{ r.at }}{% elif r.goal %}{{ _("Goal reached: {time} of focus.", time=r.label) }}{% else %}{{ _("{time} of focus!", time=r.label) }}{% endif %}</span></li>{% endfor %}
         {% if p.badges_day %}{% from "_crest.html" import badge_crest %}{% for b in p.badges_day %}<li class="prize-badge">{{ badge_crest(b.icon, b.metal, b.roman, "sm") }}<span><b>{{ b.name }}{% if b.roman %} {{ b.roman }}{% endif %}</b><small>{{ b.how }}</small></span></li>{% endfor %}{% endif %}
       </ul>
       {% if p.like and p.kudos is defined %}<form method="post" action="/p/{{ token }}/post/{{ p.id }}/study-like"><button type="submit" class="btn btn-sm btn-primary">{{ lucide('repeat') }}{{ _("Aim for the same: study like this") }}</button></form>{% endif %}

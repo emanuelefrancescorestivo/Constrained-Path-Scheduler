@@ -2,268 +2,20 @@
 {% from "_why.html" import why with context %}
 {% from "_mascot.html" import mascot %}
 {% from "_art.html" import art %}
-{# How long a session is meant to last, chosen before starting (D67). #}
-{% macro lengths(goals, chosen) %}
-<fieldset class="focus-lengths bare">
-  <legend>{{ _("How long?") }}</legend>
-  <div class="pills">{% for g in goals %}<label class="pill"><input type="radio" name="goal" value="{{ g.minutes }}"{% if g.minutes == chosen %} checked{% endif %}><span>{{ g.label }}</span></label>{% endfor %}</div>
-</fieldset>
-{% endmacro %}
 {% block title %}{{ _("Focus") }} · {{ APP }}{% endblock %}
-{% block head %}{% if focus.running %}<script type="module" src="{{ asset('focus.js') }}"></script><script type="module" src="{{ asset('sound.js') }}"></script>{% endif %}{% endblock %}
-{# A session running: nothing floats over the clock (D71). #}
-{% block spark %}{% if not focus.running %}{{ super() }}{% endif %}{% endblock %}
-{% block spark_button %}{% if not focus.running %}{{ super() }}{% endif %}{% endblock %}
-{# D243: a running session's page is wider on a wide screen, for its two columns. #}
-{% block site_class %}{% if focus.running %} focus-page{% endif %}{% endblock %}
+{# D320: the scripts of a running session come with the page that starts one, so that the tap on "Let's
+   go" starts the place's sound (a phone plays one only from a tap) and the page turns into the place. #}
+{% block head %}<script type="module" src="{{ asset('focus.js' if focus.running else 'focusstart.js') }}"></script>{% endblock %}
+{% block body_class %}{% if focus.running %} is-live{% endif %}{% endblock %}
+{% block body %}{% if focus.running %}{% include "_live.html" %}{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block main %}
-{% if focus.running %}
-{# D178 (the owner's picks): the aim and its steps (1A, 1B), the rewards as a stem whose
-   buds open (2C), a 5-minute pause by itself every 25 minutes of work (3A), and the
-   classmates studying too as one line that opens (4C). Each works without the script; the
-   script moves the clock, the pause and the stem between heartbeats. #}
-{% from "_people.html" import avatar %}
-{% macro mmss(seconds) %}{{ '%d:%02d' % (seconds // 60, seconds % 60) }}{% endmacro %}
-{% macro clock(seconds) %}{% if seconds >= 3600 %}{{ '%d:%02d:%02d' % (seconds // 3600, (seconds % 3600) // 60, seconds % 60) }}{% else %}{{ mmss(seconds) }}{% endif %}{% endmacro %}
-<section class="focus{% if look.backdrop != "plain" %} bd-{{ look.backdrop }}{% endif %}{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-rhythm="{{ 1 if focus.rhythm else 0 }}" data-block="{{ focus.block }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-horizon="{{ focus.stem.horizon }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" aria-label="{{ _('Focus session') }}">
-  <p class="focus-course">{{ focus.course }}</p>
-  {% if lock.link %}<p class="lock-toggle"><a href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Phone's Focus on or off") }}</a></p>{% endif %}
-  {% if cheered %}<p class="notice notice-ok" role="status">{{ _("Cheer sent to @{handle}.", handle=cheered) }}</p>{% endif %}
-
-  {% if focus.rhythm %}
-  <div class="focus-pause" id="focus-pause"{% if not focus.pausing %} hidden{% endif %}>
-    {% if focus.rounds %}<p class="pause-rounds"><span class="pause-dots" aria-hidden="true">{% for i in range(focus.rounds) %}<i class="{% if i < focus.round %}is-done{% endif %}"></i>{% endfor %}</span>{{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}</p>{% endif %}
-    <p class="pause-title">{% if focus.goal_reached %}{{ _("Your length is reached: a pause, or finish here") }}{% else %}{{ _("Pause") }}{% endif %}</p>
-    <p class="pause-clock" id="pause-clock" aria-live="off">{{ mmss(focus.pause_left) }}</p>
-    <p class="pause-sub">{{ _("The clock starts again by itself.") }}</p>
-    <ul class="card pause-ideas">
-      <li>{{ _("Stand up and walk a little") }}</li>
-      <li>{{ _("Drink a glass of water") }}</li>
-      <li>{{ _("Look far away from the screen") }}</li>
-    </ul>
-    <p class="hint">{{ _("A pause is not time away: you can put the phone down.") }}</p>
-    <form method="post" action="/p/{{ token }}/focus/resume"><button class="btn btn-primary btn-lg btn-block pause-go">{{ _("Back to work now") }}</button></form>
-  </div>
-  {% endif %}
-
-  <div class="focus-work">
-  {% set fm = focus.moodle %}
-  {# D243 (the owner, on a wide screen: "all this free space"): the clock in a column of its own and,
-     beside it on a wide screen, what the session works with: the week's material, the steps, the
-     room, the student's own AI, the garden. On a phone the same, under the clock. #}
-  <div class="focus-main">
-  {% if focus.stakes %}<p class="focus-stakes">{{ focus.stakes.words }}</p>{% endif %}
-  {% if place %}<p class="focus-place"><a href="/p/{{ token }}/map?at={{ place.id }}">{{ _("At {place}", place=place.name) }}</a></p>{% endif %}
-  {# The ring is the vine (D179, the owner's B): it grows round the clock with the minutes on the
-     page, the clock's own number; a bud at each reward opens into a flower, the length's ringed.
-     A full turn is the session's stem (its length or an hour, whichever is longer). #}
-  {% set st = focus.stem %}{% set v = charts.vine(st) %}
-  <div class="focus-dial">
-    <svg class="focus-vine{% if look.ring != "vine" %} ring-{{ look.ring }}{% endif %}" viewBox="-30 -30 260 260" role="img" aria-label="{{ _('A vine that grows round the clock as you stay: a flower opens at each reward') }}" focusable="false">
-      {% if look.ring == "aurora" %}<defs><linearGradient id="vg-aurora" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4fd1c5"/><stop offset="0.5" stop-color="#7c6cff"/><stop offset="1" stop-color="#f472b6"/></linearGradient></defs>{% endif %}
-      <circle class="vine-track" cx="100" cy="100" r="92"/>
-      <path class="vine-grow" id="vine-grow" d="M100 8A92 92 0 0 1 100 192A92 92 0 0 1 100 8" pathLength="100" stroke-dasharray="{{ v.percent }} 100"/>
-      {% for l in v.leaves %}<path class="vine-leaf{% if l.out %} is-out{% endif %}" data-share="{{ l.share }}" transform="translate({{ l.x }} {{ l.y }}) rotate({{ l.angle }})" d="M0 0C3-5.5 10-7.5 16-6C12.5 0 6.5 3 0 0Z"/>{% endfor %}
-      {% for b in v.buds %}
-      <g class="vine-bud{% if b.open %} is-open{% endif %}{% if b.goal %} is-goal{% endif %}" data-at="{{ b.at }}">
-        {% if b.goal %}<circle class="bud-ring" cx="{{ b.x }}" cy="{{ b.y }}" r="9.5"/>{% endif %}
-        <circle class="bud" cx="{{ b.x }}" cy="{{ b.y }}" r="5.5"/>
-        <g class="flower" transform="translate({{ b.x }} {{ b.y }})"><circle cx="0" cy="-5.6" r="3.6"/><circle cx="5.3" cy="-1.7" r="3.6"/><circle cx="3.3" cy="4.5" r="3.6"/><circle cx="-3.3" cy="4.5" r="3.6"/><circle cx="-5.3" cy="-1.7" r="3.6"/><circle class="heart" r="2.5"/></g>
-        <text class="vine-label" x="{{ b.lx }}" y="{{ b.ly }}" text-anchor="middle">{{ b.label }}</text>
-      </g>
-      {% endfor %}
-    </svg>
-    <div class="focus-face">
-      <time class="focus-timer{% if focus.focused >= 3600 %} is-hours{% endif %}" id="focus-timer" aria-live="off">{{ clock(focus.focused) }}</time>
-      <p class="vine-next" id="stem-next" data-many="{{ _('Next flower in {n} min') }}" data-all="{{ _('Every flower is open') }}">{% if st.next %}{{ _("Next flower in {n} min", n=st.next) }}{% else %}{{ _("Every flower is open") }}{% endif %}</p>
-    </div>
-  </div>
-  <p class="focus-meta">{{ _("Started at {time}", time=focus.started_local) }}{% if focus.rhythm and focus.rounds %} · {{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}{% endif %}<span id="focus-away">{% if focus.interruptions %} · {{ _n("left the app {n} time ({minutes} min)", "left the app {n} times ({minutes} min)", focus.interruptions, minutes=focus.away_minutes) }}{% endif %}</span></p>
-  {# D207 (the owner: "concentration music, from a library of nature, rain, binaural, sea, cosy
-     café hum, jazz, classic, fireplace"): one tap plays the sound last chosen; the list opens
-     under it. The script plays each sound, so without it nothing shows. D210: a recording in the
-     public domain for every sound but binaural, fetched from the app's own files when first played. #}
-  <div class="focus-sound" id="focus-sound" data-save="/p/{{ token }}/focus/sound" data-sound="{{ sound.key }}" data-pad="{{ sound.pad }}" data-from="{{ APP }} · {{ _('Focus') }}" hidden>
-    <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="false"{% if not sound.key %} hidden{% endif %}>{{ lucide('play', 'i-play') }}{{ lucide('pause', 'i-pause') }}<span id="sound-name">{{ sound.name }}</span></button>
-    <details class="sound-pick">
-      <summary>{{ lucide('music') }}<span>{{ _("Sounds to focus") }}</span></summary>
-      <div class="card sound-panel">
-        <div class="sound-list">{% for s in sound.sounds %}<button type="button" class="sound-chip{% if s.key == sound.key %} is-chosen{% endif %}" data-sound-key="{{ s.key }}" data-name="{{ s.name }}"{% if s.loop %} data-src="{{ asset('sounds/' ~ s.key ~ '.mp3') }}" data-loop="{{ s.loop }}"{% endif %} aria-pressed="false">{{ lucide(s.icon) }}<span>{{ s.name }}</span></button>{% endfor %}</div>
-        <label class="sound-volume">{{ lucide('volume-2') }}<span class="visually-hidden">{{ _("Volume") }}</span><input type="range" id="sound-volume" min="0" max="100" step="5" value="{{ sound.volume }}"></label>
-        <p class="sound-note">{{ _("Real recordings, in the public domain; binaural is made by your browser and needs headphones. Tap a sound again to stop it.") }}</p>
-        {# D210: where each recording comes from, as its notice says (static/sounds/NOTICE.md). #}
-        <details class="sound-credits"><summary>{{ _("Where the recordings come from") }}</summary>
-          <ul>{% for s in sound.sounds if s.credit %}<li><a href="{{ s.credit.page }}" rel="noopener noreferrer" target="_blank">{{ s.name }}: «{{ s.credit.title }}», {{ s.credit.author }} ↗</a></li>{% endfor %}</ul>
-          <p>{{ _("Each is in the public domain (CC0), cut into a loop by the app.") }}</p>
-        </details>
-      </div>
-    </details>
-  </div>
-
-  {% if alongside %}
-  {# Studying now (D108) as one line (D178, the owner's 4C): who the student follows is
-     studying too; it opens on the list, each with a cheer. #}
-  <details class="focus-live">
-    <summary><span class="live-pill"><span class="live-faces">{% for s in alongside[:3] %}{{ avatar(s, "sm") }}{% endfor %}</span><span class="live-dot" aria-hidden="true"></span><span>{{ _n("{n} classmate studying with you", "{n} classmates studying with you", alongside | length) }}</span><span class="live-chev" aria-hidden="true">›</span></span></summary>
-    <ul class="list live-list">
-      {% for s in alongside %}
-      <li>{{ avatar(s) }}<span class="grow"><b>@{{ s.handle }}</b><small>{{ _n("{course} · for {n} minute", "{course} · for {n} minutes", s.minutes, course=s.course) }}</small></span>
-        <form method="post" action="/p/{{ token }}/cheer"><input type="hidden" name="handle" value="{{ s.handle }}"><button type="submit" class="btn btn-sm btn-tinted" aria-label="{{ _('Cheer @{handle} on', handle=s.handle) }}">{{ _("Cheer") }}</button></form></li>
-      {% endfor %}
-    </ul>
-  </details>
-  {% endif %}
-  {% set names = [] %}{% for c in cheers %}{% set _x = names.append('@' ~ c.handle) %}{% endfor %}
-  <p class="focus-cheers" id="focus-cheers" data-one="{{ _('@{handle} is cheering you on.') }}" data-many="{{ _('{names} are cheering you on.') }}"{% if not cheers %} hidden{% endif %}>{% if cheers | length == 1 %}{{ _("@{handle} is cheering you on.", handle=cheers[0].handle) }}{% elif cheers %}{{ _("{names} are cheering you on.", names=names | join(', ')) }}{% endif %}</p>
-
-  </div>
-  <div class="focus-side">
-  {% if question %}
-  {# A curious start (D128): one question from the week's cards; the answer comes at the end. #}
-  <div class="card focus-question">
-    <p class="kicker">{{ _("Before your notes") }}</p>
-    <p class="focus-question-front">{{ question.front | maths }}</p>
-    <p class="hint">{{ _("Think of the answer: it shows when you finish.") }}</p>
-    <form method="post" action="/p/{{ token }}/focus/question/skip"><button type="submit" class="btn btn-sm btn-plain">{{ _("Skip the question") }}</button></form>
-  </div>
-  {% endif %}
-  {% if focus.materials %}
-  {# D174: this week's materials of the course, read from its page, beside the clock. #}
-  <ul class="focus-materials" aria-label="{{ _('This week') }}">
-    {% for m in focus.materials %}<li><a href="{{ m.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[m.kind], "mat-icon") }}<span>{{ m.title }}</span></a></li>{% endfor %}
-  </ul>
-  {% endif %}
-  {% if focus.study %}
-  {# D208: this week's part of the course's study plan, beside the clock. #}
-  <div class="focus-study">
-    <p class="kicker">{{ _("Week {n}", n=focus.study.number) }} · {{ focus.study.topics | join(" · ") | replace("_", " ") }}</p>
-    {% for h in focus.study.how %}<p><b>{{ h.name }}:</b> {{ h.what }}</p>{% endfor %}
-  </div>
-  {% endif %}
-  {% if fm and fm.linked %}
-  {# D163: the course's pages on Moodle beside the clock. Another tab is time away (D17). #}
-  <p class="focus-moodle"><a href="{{ fm.pages.materials }}" rel="noopener noreferrer" target="_blank">{{ _("Materials on Moodle") }} ↗</a> · <a href="{{ fm.pages.course }}" rel="noopener noreferrer" target="_blank">{{ _("Course page") }} ↗</a></p>{# D280 (B5): that the clock goes on is said once, under Finish. #}
-  {% endif %}
-  {# What the session means to finish, and its steps (D178, the owner's 1A and 1B). #}
-  {% set done_steps = focus.steps_done %}
-  <div class="card focus-aim" id="focus-aim">
-    <div class="aim-head"><b>{% if focus.aim %}{{ focus.aim }}{% else %}{{ _("Your steps") }}{% endif %}</b>{% if focus.steps %}<span class="aim-count">{{ _("{done} of {n}", done=done_steps, n=focus.steps | length) }}</span>{% endif %}</div>
-    {% if focus.steps %}
-    <div class="aim-bar" aria-hidden="true"><i class="w{{ ((10 * done_steps / (focus.steps | length)) | round | int) * 10 }}"></i></div>
-    <ul class="aim-steps">
-      {% set ns = namespace(now=-1) %}{% for st in focus.steps %}{% if ns.now < 0 and not st.done %}{% set ns.now = loop.index0 %}{% endif %}{% endfor %}
-      {% for st in focus.steps %}
-      {# D273 (the owner: "i mistyped something and id like to change it but instead i get it done by
-         clicking on it"): the box ticks, the words are a field that keeps a change as it is made
-         (Enter saves it without the script). #}
-      <li class="aim-row{% if st.done %} is-done{% endif %}">
-        <form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}" class="aim-tick"><input type="hidden" name="done" value="{{ '0' if st.done else '1' }}"><button type="submit" class="aim-step{% if st.done %} is-done{% endif %}" aria-pressed="{{ 'true' if st.done else 'false' }}" aria-label="{{ _('Done: {step}', step=st.text) }}"><span class="aim-box" aria-hidden="true">{% if st.done %}{{ lucide("circle-check") }}{% endif %}</span></button></form>
-        <form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}" class="aim-edit" data-autosave>
-          <label for="aim-text-{{ loop.index0 }}" class="visually-hidden">{{ _("Step {n}", n=loop.index) }}</label>
-          <input id="aim-text-{{ loop.index0 }}" name="text" value="{{ st.text }}" maxlength="80" autocomplete="off" enterkeyhint="done">
-          {% if st.what and loop.index0 == ns.now %}<small class="aim-what">{{ st.what }}</small>{% endif %}
-        </form>
-      </li>
-      {% endfor %}
-    </ul>
-    {% endif %}
-    {% if focus.steps | length < focus.steps_most %}
-    <form method="post" action="/p/{{ token }}/focus/step" class="aim-add">
-      <label for="aim-step" class="visually-hidden">{{ _("A step") }}</label>
-      <input id="aim-step" name="step" maxlength="80" autocomplete="off" required placeholder="{% if focus.steps %}{{ _('Another step') }}{% else %}{{ _('Cut it into steps: the first one') }}{% endif %}">
-      <button type="submit" class="btn btn-sm btn-tinted">{{ _("Add") }}</button>
-    </form>
-    {% endif %}
-  </div>
-
-  {# D241 (the owner's D): the session studied together. A room's link for WhatsApp; who is in
-     and the minutes left, kept up by the heartbeat (focus.js); leaving keeps the session. #}
-  <section class="card focus-room" id="room" aria-labelledby="room-title">
-  {% if room and room.open %}
-    <div class="room-head"><h2 id="room-title">{{ _("Studying together") }}</h2><span>{{ _("ends at {time}", time=room.ends) }} · <span id="room-left" data-words="{{ _('{n} min left') }}">{{ _("{n} min left", n=room.left) }}</span></span></div>
-    <p class="room-who" id="room-who" data-someone="{{ _('a classmate') }}">{% for p in room.people %}{% if p.handle %}@{{ p.handle }}{% else %}{{ _("a classmate") }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-    {% set words = _("Study {course} with me now on Repetita, same timer: {link}", course=room.course, link=room_url) %}
-    <p class="room-send">
-      <a class="btn btn-primary btn-sm" href="https://wa.me/?text={{ words | urlencode }}" rel="noopener noreferrer" target="_blank">{{ _("WhatsApp") }}</a>
-      <button type="button" class="btn btn-sm" data-share data-share-text="{{ words }}" hidden>{{ _("Share") }}</button>
-      <button type="button" class="btn btn-sm" data-copy="#room-link" hidden>{{ _("Copy the link") }}</button>
-      <textarea id="room-link" hidden readonly>{{ room_url }}</textarea>
-    </p>
-    <form method="post" action="/p/{{ token }}/focus/room/leave"><button type="submit" class="btn btn-plain btn-sm">{{ _("Leave the room") }}</button></form>
-  {% else %}
-    <div class="room-head"><h2 id="room-title">{{ _("Study together") }}</h2></div>
-    <p class="hint">{{ _("A link to send on WhatsApp: classmates join with their own plan, and you all end at the same time.") }}</p>
-    <form method="post" action="/p/{{ token }}/focus/room"><button type="submit" class="btn btn-tinted btn-sm">{{ lucide('users') }} {{ _("Open a room") }}</button></form>
-  {% endif %}
-  </section>
-  {# D238: under the steps, as a tool of the session; above, it pushed the clock down. #}
-  {# D280 (the owner's cleanup B4): the clock, the steps and studying together stay open;
-     the student's own AI and the week's garden are folded under them, a tap away. #}
-  {% if focus.elsewhere %}{% with e = focus.elsewhere, e_fold = true %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
-
-  {# The week's garden (D178, the owner's 2B): a plant a day from the sessions timed. #}
-  {% if week_garden %}
-  <details class="card focus-garden">
-    <summary class="garden-head"><h2>{{ _("Your garden") }}</h2><span>{{ _("this week") }}</span></summary>
-    <ol class="garden-week">
-      {% for d in week_garden.days %}
-      <li class="{{ d.colour }} is-{{ d.state }}{% if d.today %} is-today{% endif %}{% if d.ahead %} is-ahead{% endif %}">
-        <svg viewBox="0 0 32 48" aria-hidden="true" focusable="false">
-          {% if d.state == "seed" %}<circle class="fg-seed" cx="16" cy="44" r="2.6"/>
-          {% elif d.state == "wilt" %}<path class="fg-dry" d="M16 47c0-10 0-16 3-20c2-3 5-3 6 0"/><path class="fg-dry-leaf" d="M16 38c-5 0-8 2-8 6c4 0 7-2 8-6z"/>
-          {% elif d.state == "sprout" %}<path class="fg-stem" d="M16 47V36"/><path class="fg-leaf" d="M16 38c-1-5-5-7-9-6c1 4 4 6 9 6z"/><path class="fg-leaf" d="M16 38c1-5 5-7 9-6c-1 4-4 6-9 6z"/>
-          {% else %}<path class="fg-stem" d="M16 47V18"/><path class="fg-leaf" d="M16 36c-2-6-7-8-12-7c2 5 6 7 12 7z"/><path class="fg-leaf" d="M16 30c2-6 7-8 12-7c-2 5-6 7-12 7z"/>
-          {% if d.state == "bloom" %}<g class="fg-flower"><circle cx="16" cy="9" r="4.2"/><circle cx="22.2" cy="13.5" r="4.2"/><circle cx="19.8" cy="20.6" r="4.2"/><circle cx="12.2" cy="20.6" r="4.2"/><circle cx="9.8" cy="13.5" r="4.2"/><circle class="fg-heart" cx="16" cy="15.4" r="3.1"/></g>{% endif %}
-          {% endif %}
-        </svg>
-        <span class="garden-day">{{ d.label }}</span><span class="visually-hidden">{{ _("{day}: {state}", day=d.name, state=d.said) }}</span>
-      </li>
-      {% endfor %}
-    </ol>
-    <p class="garden-note">{{ _("Each session timed plants its day: in flower when it reaches your length, drooping when it stops before half.") }}</p>
-  </details>
-  {% endif %}
-  {% set reached = focus.rewards | selectattr("reached") | list %}
-  {% if focus.goal %}<p class="focus-goal">{{ _("Your length: {time}", time=focus.goal_words) }}</p>{% endif %}
-  <ol class="focus-rewards visually-hidden" aria-label="{{ _('Rewards') }}">
-    {% for r in focus.rewards %}<li class="reward{% if r.reached %} is-reached{% endif %}{% if r.goal %} is-goal{% endif %}" data-at="{{ r.at }}" data-cheer="{{ r.cheer }}" data-next="{{ r.next }}"{% if not r.shown %} hidden{% endif %}>{{ r.label }}{% if r.goal %} · {{ _("goal") }}{% endif %}</li>{% endfor %}
-  </ol>
-  <div class="card mascot-tip focus-reward" aria-live="polite"{% if not reached %} hidden{% endif %}>
-    {{ mascot("cheer", "mascot-reward") }}
-    <span class="mascot-words"><b id="focus-reward-words">{{ reached[-1].cheer if reached else "" }}</b><span id="focus-reward-next">{{ reached[-1].next if reached else "" }}</span></span>
-  </div>
-  </div>
-  </div>
-
-  <form method="post" action="/p/{{ token }}/focus/finish" data-finish><button class="btn btn-primary btn-lg focus-finish">{{ _("Finish") }}</button></form>
-  {# D296: Spark's moment when a session ends, shown by the page's script from the tap on Finish
-     (with a tune and a buzz), then the form goes on as before. Without the script, Finish just goes. #}
-  <div class="spark-finish" id="spark-finish" data-words="{{ _('{time} of focus', time='{time}') }}" hidden>
-    <div class="spark-finish-card" role="status">
-      <span class="spark-burst" aria-hidden="true">{% for k in range(12) %}<i></i>{% endfor %}</span>
-      {{ mascot("cheer", "mascot-finish") }}
-      <p class="spark-finish-title">{{ _("Session done!") }}</p>
-      <p class="spark-finish-time" id="spark-finish-time"></p>
-      <p class="spark-finish-say">{{ _("Spark is proud of you: what you studied now is yours.") }}</p>
-    </div>
-  </div>
-  <p class="focus-tools" hidden>
-    <button type="button" class="btn btn-sm" id="focus-full">{{ _("Full screen") }}</button>
-  </p>
-  <p class="hint focus-hint">{{ _("The clock goes on if you leave this page to study with other tools. Turn on your phone's Focus or Do Not Disturb mode to silence the rest.") }}</p>
-  {% if tip and not focus.rhythm %}<a class="card link-card mascot-tip focus-break" href="/p/{{ token }}/tips?topic={{ tip.topic }}#tip-{{ tip.key }}" data-break-at="{{ tip.break_after }}"{% if focus.elapsed < tip.break_after %} hidden{% endif %}>
-    {{ mascot(tip.break_mood, "mascot-break") }}
-    <span class="mascot-words"><b>{{ _("A short break now?") }}</b><span>{{ _("In one study, students who stopped for 6 minutes every 24 felt less tired and more focused.") }}</span></span>
-  </a>{% endif %}
-  <form method="post" action="/p/{{ token }}/focus/cancel" class="focus-cancel"><button class="btn btn-sm btn-plain">{{ _("Stop without saving") }}</button></form>
-</section>
-{% else %}
 {# D169: the owner's B (2026-11-20, "i like B"): the session as one sentence the student
    writes by tapping its words, the course and the length, as setting up does (D154); one
-   button to start; under it what staying earns, what today already holds, and the tip for
-   it as one row. Each word is a <details>: it opens without a script; the value shown
-   follows the choice through CSS (`:has`), and ui.js closes it once chosen. #}
+   button to start. Each word is a <details>: it opens without a script; the value shown
+   follows the choice through CSS (`:has`), and ui.js closes it once chosen. D320: over it the
+   place it will be spent in, moving; under the sentence the places and their sound. #}
 {% from "_why.html" import why_row with context %}
+{% from "_places.html" import tiles, sounds, recordings with context %}
 {% macro pick(name, choices, current, label) -%}
 <details class="pick" name="focus"><summary><span class="visually-hidden">{{ label }}: </span><span class="pick-now">{% for value, words in choices %}<span{% if value | string == current | string %} class="is-saved"{% endif %}>{{ words }}</span>{% endfor %}</span></summary><span class="pick-panel pills" role="radiogroup" aria-label="{{ label }}">{% for value, words in choices %}<label class="pill"><input type="radio" name="{{ name }}" value="{{ value }}"{% if value | string == current | string %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}</span></details>
 {%- endmacro %}
@@ -274,9 +26,12 @@
 {% set _x = courses.append(("__other__", _("Other…"))) %}
 {% set course_now = courses[0][0] %}
 {% set goals = [] %}{% for g in focus.goals %}{% set _x = goals.append((g.minutes, g.label)) %}{% endfor %}
-<div class="page-title">
+<section class="start-scene">
+  <img src="{{ asset(scene.picture) }}" alt=""><canvas id="start-scene" data-scene="{{ scene.key }}" aria-hidden="true"></canvas>
   <h1>{{ _("Focus") }}</h1>
-</div>
+  {# The day's goal is the plan's, never a number of ours (D320). #}
+  {% if day %}<p class="start-day">{% if day.planned and day.minutes >= day.planned %}<b>{{ day.words }}</b> {{ _("today: all the plan asked") }}{% elif day.planned %}<b>{{ _("{done} of {n}", done=day.words or "0 min", n=day.planned_words) }}</b> {{ _("today") }}{% elif day.minutes %}<b>{{ day.words }}</b> {{ _("already today") }}{% else %}{{ _("first session of the day") }}{% endif %}{% if day.streak %} · <b>{{ day.streak }}</b> {{ _n("day in a row", "days in a row", day.streak) }}{% endif %}</p>{% endif %}
+</section>
 <form method="post" action="/p/{{ token }}/focus/start" class="card focus-start" data-tour="focus-start">
   {% if sg %}<input type="hidden" name="sid" value="{{ sg.id }}">
   <p class="kicker">{{ _("From your plan") }} · {{ sg.when }}</p>{% endif %}
@@ -285,22 +40,28 @@
     course=pick("course_pick", courses, course_now, _("Course")),
     length=pick("goal", goals, focus.goal, _("How long?"))) }}</div>
   <p class="focus-other"><label for="focus-course-other" class="visually-hidden">{{ _("What are you studying?") }}</label><input id="focus-course-other" name="course_other" list="focus-courses" autocomplete="off" maxlength="80" placeholder="{{ _('What are you studying?') }}"></p>
+  <datalist id="focus-courses">{% for c in focus.courses %}<option value="{{ c }}">{% endfor %}</datalist>
   {# D225: a study method gives the session its steps; chosen on its page, or started without. #}
   {% if method %}<input type="hidden" name="method" value="{{ method.key }}">
-  <p class="focus-method">{{ lucide("layout-template") }}<span class="grow">{{ _("Following «{name}»: {steps}", name=method.name, steps=method.steps | map(attribute="name") | join(" → ")) }}</span><a href="/p/{{ token }}/focus">{{ _("Without") }}</a></p>
-  {% else %}<p class="focus-method"><a href="/p/{{ token }}/methods">{{ _("Follow a study method") }}</a></p>{% endif %}
-  {# D178 (the owner's 1A): what the session means to finish, in a line; ideas to tap. #}
-  <p class="focus-aim-field"><label for="focus-aim-in">{{ _("What do you want to finish?") }}</label><input id="focus-aim-in" name="aim" maxlength="120" autocomplete="off" placeholder="{{ _('optional') }}"></p>
-  <p class="aim-ideas" data-fills="focus-aim-in" hidden>{% for idea in aim_ideas %}<button type="button" class="chip" data-fill="{{ idea }}">{{ idea }}</button>{% endfor %}</p>
-  {# D178 (the owner's 3A): the 25 + 5 rhythm; D179: as the student last chose, on to start. #}
-  <input type="hidden" name="rhythm_set" value="1">
-  <label class="focus-rhythm"><input type="checkbox" name="rhythm" value="1"{% if rhythm_default %} checked{% endif %}><span>{{ _("A 5-minute pause every 25 minutes") }}</span></label>
-  <datalist id="focus-courses">{% for c in focus.courses %}<option value="{{ c }}">{% endfor %}</datalist>
+  <p class="focus-method">{{ lucide("layout-template") }}<span class="grow">{{ _("Following «{name}»: {steps}", name=method.name, steps=method.steps | map(attribute="name") | join(" → ")) }}</span><a href="/p/{{ token }}/focus">{{ _("Without") }}</a></p>{% endif %}
+  {{ tiles(scene, scene.key) }}
+  {{ sounds(scene) }}
+  {# What few change every time, folded: the aim (D178, the owner's 1A), the 25 + 5 rhythm (3A; D179: as
+     the student last chose, on to start), a study method (D225). #}
+  <details class="start-more">
+    <summary>{{ _("Aim, pauses and method") }}</summary>
+    <p class="focus-aim-field"><label for="focus-aim-in">{{ _("What do you want to finish?") }}</label><input id="focus-aim-in" name="aim" maxlength="120" autocomplete="off" placeholder="{{ _('optional') }}"></p>
+    <p class="aim-ideas" data-fills="focus-aim-in" hidden>{% for idea in aim_ideas %}<button type="button" class="chip" data-fill="{{ idea }}">{{ idea }}</button>{% endfor %}</p>
+    <input type="hidden" name="rhythm_set" value="1">
+    <label class="focus-rhythm"><input type="checkbox" name="rhythm" value="1"{% if rhythm_default %} checked{% endif %}><span>{{ _("A 5-minute pause every 25 minutes") }}</span></label>
+    {% if not method %}<p class="focus-method"><a href="/p/{{ token }}/methods">{{ _("Follow a study method") }}</a></p>{% endif %}
+  </details>
   {# D196: on an iPhone with the student's shortcut, the phone's Focus first, in one tap. #}
   {% if lock.link %}<a class="btn btn-tinted btn-block lock-go" href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Silence my phone") }}</a>{% endif %}
   <button class="btn btn-primary btn-lg btn-block focus-go">{{ _("Let's go") }}</button>
   {% if sg and sg.stakes %}<p class="stakes">{{ sg.stakes.words }}</p>{% endif %}
 </form>
+{{ recordings(scene) }}
 
 {# D196: a web page cannot block an app; the phone can. Its steps, for the device the page
    is opened on first, set up once; on an iPhone, the shortcut's name kept for the button. #}
@@ -319,38 +80,19 @@
   {% endif %}
   {% if loop.last and loop.length > 1 %}</details>{% endif %}
   {% endfor %}
-  <p class="hint">{{ _("Here, the clock counts only the minutes this page is in front of you.") }}</p>
+  <p class="hint">{{ _("The clock goes on if you leave this page to study with other tools.") }}</p>
 </details>
-
-<section class="section focus-ahead-wrap" aria-labelledby="ahead-title">
-  <h2 class="tile-label" id="ahead-title">{{ _("What you earn by staying") }}</h2>
-  {% for g in focus.goals %}
-  <ol class="focus-ahead g{{ g.minutes }}{% if g.minutes == focus.goal %} is-default{% endif %}">
-    {% for a in focus.ahead[g.minutes] %}<li class="card{% if a.goal %} is-goal{% endif %}"><span class="ahead-mark" aria-hidden="true">{% if a.goal %}⚑{% else %}{{ "✦" * loop.index }}{% endif %}</span><b>{{ a.label }}</b><small>{% if a.goal %}{{ _("your length") }}{% else %}{{ _("a reward") }}{% endif %}</small></li>{% endfor %}
-  </ol>
-  {% endfor %}
-</section>
-
-{% if day %}
-<section class="section focus-today" aria-label="{{ _('Today') }}">
-  <div class="card"><b>{% if day.minutes %}{{ day.words }}{% else %}0 min{% endif %}</b><small>{% if day.minutes %}{{ _("already today") }}{% else %}{{ _("first session of the day") }}{% endif %}</small></div>
-  <div class="card"><b>{{ day.streak }}</b><small>{{ _n("day in a row", "days in a row", day.streak) }}</small></div>
-</section>
-{% endif %}
 
 {# D135: the tip for the session about to start, one row; its research opens in place. #}
 {% if why_tip %}{{ why_row(why_tip) }}{% endif %}
 
-{# What else the page leads to, one list (D169): the study map (D133), a session logged
-   by hand, the flashcards, the tips. #}
-{% from "_art.html" import art %}
+{# What else the page leads to, one list (D169): the album of the places and the rings (D320, D206),
+   a session logged by hand, the study map (D133), the flashcards, the tips. #}
 <ul class="card list you-list focus-more section">
+  <li><a class="grow with-art" href="/p/{{ token }}/rewards">{{ art("rewards") }}<span>{{ _("Your postcards and rings") }}</span></a></li>
   <li data-tour="focus-log"><a class="grow with-art" href="/p/{{ token }}/log?new=1">{{ art("summary") }}<span>{{ _("Log a session you did without the timer") }}</span></a></li>
   <li class="focus-where">{% if place %}<a class="grow with-art" href="/p/{{ token }}/map?at={{ place.id }}">{{ art("place") }}<span>{{ _("At {place}", place=place.name) }}</span></a><a class="btn btn-sm btn-plain" href="/p/{{ token }}/focus">{{ _("no place") }}</a>{% else %}<a class="grow with-art" href="/p/{{ token }}/map">{{ art("place") }}<span>{{ _("Studying somewhere? Choose the place on the map") }}</span></a>{% endif %}</li>
   <li data-tour="focus-cards"><a class="grow with-art" href="/p/{{ token }}/cards{% if cards_due %}/review{% endif %}">{{ art("cards") }}<span>{{ _("Flashcards") }}{% if cards_due %} · <small>{{ _n("{n} card to review", "{n} cards to review", cards_due) }}</small>{% endif %}</span></a></li>
   <li><a class="grow with-art" href="/p/{{ token }}/tips">{{ art("tips") }}<span>{{ _("Study tips") }}</span></a></li>
-  {# D206: the rings and backdrops this page can wear, unlocked by the sessions timed here. #}
-  <li><a class="grow with-art" href="/p/{{ token }}/rewards">{{ art("rewards") }}<span>{{ _("Rings and backdrops") }}</span></a></li>
 </ul>
-{% endif %}
 {% endblock %}

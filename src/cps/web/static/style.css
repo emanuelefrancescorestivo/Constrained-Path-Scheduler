@@ -97,6 +97,22 @@
   --aurora-1: rgb(59 123 246 / 20%);
   --aurora-2: rgb(124 92 240 / 15%);
   --aurora-3: rgb(14 159 154 / 13%);
+  /* D320: over a place, the same by day and by night: its ink, the glass its words and keys stand on, the
+     vine, and the shade that keeps the words read (places.js, SHADE, knows its top). A postcard is paper. */
+  --place-ink: #ffffff;
+  --place-dark: #14162a;
+  --place-glass: rgb(8 10 22 / 46%);
+  --place-key: rgb(255 255 255 / 20%);
+  --place-line: rgb(255 255 255 / 24%);
+  --place-vine: #7ff0ae;
+  --place-shade: linear-gradient(rgb(6 8 20 / 50%), rgb(6 8 20 / 18%) 34%, rgb(6 8 20 / 6%) 60%, rgb(6 8 20 / 66%));
+  --place-shade-wide: linear-gradient(90deg, rgb(6 8 20 / 66%), rgb(6 8 20 / 40%) 38%, rgb(6 8 20 / 4%) 66%), linear-gradient(transparent 70%, rgb(6 8 20 / 40%));
+  --place-rest: rgb(6 8 20 / 58%);
+  --place-halo: 0 1px 12px rgb(0 0 0 / 60%);
+  --postcard: #ffffff;
+  --postcard-ink: #2a2724;
+  --postcard-soft: #66625b;
+  --postcard-lift: 0 14px 34px rgb(60 40 20 / 22%);
 }
 
 /* Dark: when the device is dark and the plan does not ask for light, or when the
@@ -613,11 +629,13 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
 @keyframes sheet-in { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* The toast: a dark capsule, as iOS shows a confirmation */
+/* The toast: a dark capsule, as iOS shows a confirmation; a popover too, so that no open sheet hides it, with a
+   popover's own edges and place undone (AUDIT 242) */
 .toast {
-  position: fixed; left: 50%; bottom: 28px; z-index: 80;
+  position: fixed; inset: auto auto 28px 50%; z-index: 80;
+  margin: 0; border: 0; overflow: visible;
   transform: translateX(-50%);
-  max-width: min(520px, calc(100vw - 32px));
+  width: max-content; max-width: min(520px, calc(100vw - 32px));
   padding: 11px 20px; border-radius: 980px;
   background: rgb(30 30 32 / 92%); color: #fff;
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
@@ -964,46 +982,11 @@ td.d { display: table-cell; padding: 0; }
 .row-end { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* -- focus sessions, posts and the diary ----------------------------------------- */
-.focus {
-  min-height: calc(100dvh - var(--topbar) - 80px); display: flex; flex-direction: column;
-  /* "safe": when the page is taller than the screen (full screen on a laptop), it starts at
-     the top instead of spilling above it, where no scroll reaches (AUDIT 137). */
-  align-items: center; justify-content: safe center; text-align: center; gap: 10px; padding: 24px 0;
-}
-.focus:fullscreen { background: var(--bg); min-height: 100vh; overflow-y: auto; padding: 32px 16px; }
-.focus-course { font-size: 1.25rem; font-weight: 600; margin: 0; }
-.focus-timer {
-  font-size: clamp(4rem, 18vw, 7.5rem); font-weight: 200; letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums; line-height: 1;
-}
-.focus-meta { color: var(--muted); margin: 0 0 18px; }
-.focus-finish { min-width: 220px; }
-.focus-hint { max-width: 26rem; }
-.focus-cancel { margin-top: 6px; }
 .start-planned h2 { margin: 2px 0 12px; }
 /* The stakes and a curious start (D128) */
 .stakes { margin: 8px 0 0; font-size: 0.9rem; color: var(--text); }
 .start-planned .stakes { margin: -6px 0 12px; }
-.focus-stakes { margin: 0; max-width: 28rem; color: var(--muted); font-size: 0.92rem; }
-.focus-question { width: min(100%, 30rem); text-align: left; margin: 6px 0 4px; }
-.focus-question .kicker { margin: 0 0 4px; }
-.focus-question-front { font-size: 1.15rem; font-weight: 600; line-height: 1.35; margin: 0 0 6px; white-space: pre-line; overflow-wrap: anywhere; }
-.focus-question .hint { margin: 0 0 4px; }
 .opener-answer .flash-front { margin-bottom: 10px; }
-/* A session's length and its rewards (D67) */
-.focus-lengths { margin: 4px 0 14px; }
-.focus-lengths legend { margin-bottom: 8px; font-size: 0.95rem; font-weight: 600; }
-.focus-goal { margin: -8px 0 10px; color: var(--muted); font-weight: 600; }
-.focus-rewards { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 16px; padding: 0; list-style: none; }
-.reward {
-  padding: 5px 12px; border-radius: 980px; background: var(--fill-3); color: var(--muted);
-  font-size: 0.86rem; font-weight: 600; font-variant-numeric: tabular-nums;
-}
-.reward::before { content: "\2606\00a0"; }
-.reward.is-goal { box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--text); }
-.reward.is-reached { background: var(--ok-soft); color: var(--ok); box-shadow: none; }
-.reward.is-reached::before { content: "\2605\00a0"; }
-.focus-reward { width: 100%; max-width: 420px; margin: 0 0 14px; text-align: left; }
 .start-focus { margin-top: 10px; }
 .running-focus {
   display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 14px;
@@ -1181,8 +1164,7 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .grade-easy { background: var(--ok-soft); color: var(--ok); }
 .cards-link { display: flex; flex-direction: column; gap: 2px; color: inherit; text-decoration: none !important; }
 /* D169: Focus as one sentence (the owner's B). The course and the length are words to tap;
-   "Other…" opens a field; under the button, what staying earns for the length chosen (each
-   length's list is in the page, the chosen one shown through :has), today, the tip as a row. */
+   "Other…" opens a field. D320: the place over it, the places and their sound under the sentence. */
 .focus-start { display: grid; gap: 14px; }
 .focus-start .kicker { margin: 0; }
 .focus-sentence { margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.45; letter-spacing: -0.01em; text-wrap: pretty; }
@@ -1191,29 +1173,6 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
 .focus-start:has(input[name="course_pick"][value="__other__"]:checked) .focus-other { display: block; }
 @supports not selector(:has(*)) { .focus-other { display: block; } }
 .focus-start .stakes { margin: 0; }
-.focus-ahead-wrap { display: grid; gap: 8px; }
-.focus-ahead-wrap .tile-label { margin: 0; }
-.focus-ahead { list-style: none; margin: 0; padding: 0; display: none; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
-.focus-ahead.is-default { display: grid; }
-@supports selector(:has(*)) {
-  .focus-ahead.is-default { display: none; }
-  main:has(input[name="goal"][value="25"]:checked) .focus-ahead.g25 { display: grid; }
-  main:has(input[name="goal"][value="45"]:checked) .focus-ahead.g45 { display: grid; }
-  main:has(input[name="goal"][value="60"]:checked) .focus-ahead.g60 { display: grid; }
-  main:has(input[name="goal"][value="90"]:checked) .focus-ahead.g90 { display: grid; }
-  main:has(input[name="goal"][value="120"]:checked) .focus-ahead.g120 { display: grid; }
-  main:has(input[name="goal"][value="180"]:checked) .focus-ahead.g180 { display: grid; }
-  main:has(input[name="goal"][value="0"]:checked) .focus-ahead.g0 { display: grid; }
-}
-.focus-ahead > li, .focus-ahead > li.card + li.card { margin: 0; padding: 12px 8px; display: grid; justify-items: center; gap: 2px; text-align: center; }
-.focus-ahead .ahead-mark { color: var(--t-amber); font-size: 0.95rem; letter-spacing: 0.1em; }
-.focus-ahead .is-goal .ahead-mark { color: var(--ok); }
-.focus-ahead b { font-size: 1.05rem; }
-.focus-ahead small { color: var(--muted); font-size: 0.8rem; }
-.focus-today { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.focus-today > .card, .focus-today > .card + .card { margin: 0; padding: 12px 14px; display: grid; gap: 2px; }
-.focus-today b { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
-.focus-today small { color: var(--muted); }
 .why-row > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; color: var(--text); font-weight: 400; }
 .why-row > summary::-webkit-details-marker { display: none; }
 .why-row > summary::before { content: none; }
@@ -1717,6 +1676,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
   .sheet[popover] { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0; max-height: 92dvh; }
   .sheet[popover]:popover-open { animation: sheet-in 0.5s var(--ease-sheet); }
   .toast { bottom: calc(var(--tabbar) + var(--floor) + 18px); }
+  body:has(.sheet:popover-open) .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); } /* off the field typed in */
   input:not([type="checkbox"]):not([type="radio"]), select { font-size: 16px; }
   .topbar { gap: 4px; }
   .topbar .icon-link { width: 40px; height: 40px; place-items: center; justify-content: center; align-items: center; margin-right: -6px; }
@@ -1855,38 +1815,26 @@ html:not(.settled) :is(.feed, .library, .group-list, .tiles) > :nth-child(n+5) {
 .toast { animation: toast-in 0.34s var(--ease-spring) both; }
 .toast.leaving { animation: toast-out 0.2s var(--ease-in) both; }
 
-/* Focus: the clock breathes, inside the vine that grows round it (D179). */
-.focus-dial { position: relative; display: grid; place-items: center; width: min(86vw, 30rem); aspect-ratio: 1; margin: 4px 0 8px; container-type: inline-size; }
-/* Full screen keeps the dial within the window's height, the course above it in view. */
-.focus:fullscreen .focus-dial { width: min(86vw, 30rem, 60vh); }
+/* Focus: the clock inside the vine that grows round it (D179), over the place (D320, at the end). */
+
 .focus-face { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; }
 /* D207: the clock's size follows the dial's, so the digits keep the same share of the ring at
-   every size: minutes and seconds about half its width, an hour's longer digits a little more.
-   A lighter weight than 200 reads from further away. */
-.focus-dial .focus-timer { position: relative; font-size: clamp(2.8rem, 13vw, 5.4rem); font-size: 19cqi; font-weight: 300; }
-.focus-dial .focus-timer.is-hours { font-size: 13cqi; }
-.focus-dial::before {
-  content: ""; position: absolute; inset: 0; border-radius: 50%;
-  background: radial-gradient(closest-side, var(--accent-soft), transparent);
-  animation: breathe 5s ease-in-out infinite;
-}
+   every size: minutes and seconds about half its width, an hour's longer digits a little more. */
+.focus-dial { position: relative; display: grid; place-items: center; aspect-ratio: 1; container-type: inline-size; }
+.focus-timer { position: relative; font-size: clamp(2.8rem, 13vw, 5.4rem); font-size: 25cqi; font-weight: 300; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; }
+.focus-timer.is-hours { font-size: 18cqi; }
 .focus-vine { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* No non-scaling stroke here: it measures dashes in screen pixels, not in pathLength. */
-.vine-track { fill: none; stroke: var(--fill-3); stroke-width: 1.6; stroke-dasharray: 0.5 5; stroke-linecap: round; }
-.vine-grow { fill: none; stroke: var(--ok); stroke-width: 4.5; stroke-linecap: round; transition: stroke-dasharray 900ms linear; }
-.vine-leaf { fill: var(--ok); opacity: 0; transition: opacity 600ms ease; }
+.vine-track { fill: none; stroke: var(--place-line); stroke-width: 3; }
+.vine-grow { fill: none; stroke: var(--place-vine); stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray 900ms linear; }
+.vine-leaf { fill: var(--place-vine); opacity: 0; transition: opacity 600ms ease; }
 .vine-leaf.is-out { opacity: 0.9; }
-.vine-bud .bud { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.6; }
-.vine-bud .bud-ring { fill: none; stroke: var(--accent); stroke-width: 2; }
+.vine-bud .bud { fill: var(--place-key); stroke: var(--place-ink); stroke-width: 1.6; }
 .vine-bud .flower { display: none; }
 .vine-bud.is-open .bud { display: none; }
 .vine-bud.is-open .flower { display: inline; }
-.vine-bud .flower circle { fill: #f59abf; }
-.vine-bud.is-goal .flower circle { fill: #8da8f5; }
+.vine-bud .flower circle { fill: var(--place-ink); }
 .vine-bud .flower .heart { fill: #f5c542; }
-.vine-label { font-size: 12px; font-weight: 700; fill: var(--muted); }
-.vine-bud.is-goal .vine-label { fill: var(--accent-ink); }
-.vine-next { margin: 0; color: var(--ok); font-size: 0.95rem; font-weight: 650; }
 @media (prefers-reduced-motion: reduce) { .vine-grow, .vine-leaf { transition: none; } }
 :root[data-motion="reduce"] :is(.vine-grow, .vine-leaf) { transition: none; }
 
@@ -3171,7 +3119,6 @@ label.lt-check { cursor: pointer; }
 @keyframes mascot-z { 0% { opacity: 0; transform: translate(0, 6px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(6px, -10px); } }
 @keyframes mascot-wave { 0%, 100% { transform: translate(4px, -40px); } 50% { transform: translate(-10px, -46px); } }
 .tip-today { margin-bottom: 14px; }
-.focus-break { width: 100%; max-width: 420px; margin-top: 8px; text-align: left; }
 
 /* -- the weekly note on the science of learning (D64) ------------------------------- */
 .weekly-row { display: flex; align-items: center; gap: 10px; width: 100%; color: inherit; text-decoration: none !important; }
@@ -3381,16 +3328,6 @@ body[data-sky]::before {
     radial-gradient(circle at 88% 90%, rgb(var(--sky-4) / 80%), rgb(var(--sky-4) / 0%) 38%),
     var(--sky-base);
 }
-/* Full screen shows only the focus timer, without the page behind it: it gets the
-   same sky of its own (AUDIT 71). */
-body[data-sky] .focus:fullscreen {
-  background:
-    radial-gradient(circle at 16% 12%, rgb(var(--sky-1) / 90%), rgb(var(--sky-1) / 0%) 48%),
-    radial-gradient(circle at 86% 30%, rgb(var(--sky-2) / 85%), rgb(var(--sky-2) / 0%) 46%),
-    radial-gradient(circle at 22% 80%, rgb(var(--sky-3) / 85%), rgb(var(--sky-3) / 0%) 50%),
-    radial-gradient(circle at 88% 90%, rgb(var(--sky-4) / 80%), rgb(var(--sky-4) / 0%) 48%),
-    var(--sky-base);
-}
 /* The sky holds still (D93): it follows the sun through the day (D76), but a drift
    behind the glass made every pane blur again on every frame, forever; on a weak
    graphics chip that kept a page busy doing nothing. */
@@ -3568,7 +3505,7 @@ fieldset.bare, body[data-sky] fieldset.bare, :root:not([data-glass="clear"]) bod
    or after the last tap or key (motion.js sets data-rest), and go on at the next;
    Spark wakes under the pointer. A page left open costs nothing while it is read. */
 :root[data-rest] :is(.mascot, .mascot *, .garden i, .neural, .neural *, .hero h1, .pulse),
-:root[data-rest] :is(.hero-field, .focus-dial)::before { animation-play-state: paused !important; }
+:root[data-rest] .hero-field::before { animation-play-state: paused !important; }
 :root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift { animation-play-state: paused !important; }  /* D313 */
 :root[data-rest] :is(.spark-top, .mascot-tip):hover .mascot :is(*, *::before) { animation-play-state: running !important; }
 
@@ -5189,8 +5126,8 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .recap-text { width: 100%; font: inherit; font-size: 0.9rem; resize: vertical; }
 .run-stats { display: flex; gap: 10px; margin: 0 0 12px; }
 .run-stats p {
-  flex: 1; min-width: 0; margin: 0; padding: 12px 8px; border-radius: var(--radius-lg);
-  display: flex; flex-direction: column; background: var(--surface); box-shadow: var(--shadow-sm);
+  flex: 1; min-width: 0; margin: 0; padding: 12px 8px; border-radius: var(--radius); border: 1px solid var(--line);
+  display: flex; flex-direction: column; background: var(--surface);
 }
 .run-stats b { font-family: var(--font-display); font-size: 1.5rem; line-height: 1.1; overflow-wrap: anywhere; }
 .run-stats p:has(.run-course) { flex: 2; }
@@ -5207,7 +5144,6 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .studying-now h2 { margin: 0 0 6px; font-size: 1.05rem; }
 .studying-now .list li { display: flex; align-items: center; gap: 12px; }
 .studying-now .hint { margin: 8px 0 0; }
-.focus-alongside { margin: 10px 0 0; text-align: center; }
 .reactions { display: flex; flex-wrap: wrap; gap: 4px; }
 .reactions form { margin: 0; }
 .act.react { gap: 4px; min-width: 44px; justify-content: center; }
@@ -6310,7 +6246,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .moodle-change > summary { cursor: pointer; color: var(--accent-ink); font-weight: 600; font-size: 0.9rem; min-height: 32px; display: inline-flex; align-items: center; }
 .moodle-change[open] { display: grid; gap: 8px; }
 .moodle-link { margin: 0; }
-.focus-moodle { margin: 0; text-align: center; font-size: 0.92rem; }
+.focus-moodle { margin: 8px 0 0; font-size: 0.92rem; }
 .focus-moodle small { color: var(--muted); font-size: 0.78rem; }
 .side-out { color: var(--muted); font-size: 0.85rem; }
 /* -- end of D163 */
@@ -6517,7 +6453,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .week-materials a { display: flex; gap: 8px; align-items: center; min-height: 32px; color: inherit; text-decoration: none; font-size: 0.9375rem; }
 .week-materials a span { min-width: 0; overflow-wrap: anywhere; }
 @media (hover: hover) { .week-materials a:hover span { color: var(--accent-ink); } }
-.focus-materials { list-style: none; margin: 8px auto 0; padding: 0; display: grid; gap: 2px; max-width: 420px; text-align: left; }
+.focus-materials { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
 .focus-materials a { display: flex; gap: 8px; align-items: center; min-height: 36px; color: inherit; text-decoration: none; }
 .focus-materials a span { min-width: 0; overflow-wrap: anywhere; }
 
@@ -6575,10 +6511,8 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 
 
 /* -- Focus, the owner's picks (D178) -------------------------------------------------------
-   The aim and its steps (1A, 1B), the rewards as a stem (2C), the pause by itself (3A), the
-   classmates as one line that opens (4C). The pause hides the work's parts, not the page:
-   without the script the server draws whichever is due. Nothing here loops; the stem's
-   leaves and flowers fade in once, and stand still under reduced motion. */
+   The aim and its steps (1A, 1B), the pause by itself (3A). Without the script the server draws
+   whichever is due. */
 .focus-aim-field { margin: 0; display: grid; gap: 6px; }
 .focus-aim-field label { font-size: 0.9rem; font-weight: 600; color: var(--muted); }
 .focus-aim-field input { min-height: 48px; font-size: 1.05rem; }
@@ -6587,7 +6521,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .focus-rhythm { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
 .focus-rhythm input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); flex: none; }
 
-.focus-aim { width: 100%; max-width: 460px; margin: 12px auto 0; text-align: left; display: grid; gap: 10px; }
+.focus-aim { display: grid; gap: 10px; }
 .aim-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
 .aim-head b { min-width: 0; overflow-wrap: anywhere; }
 .aim-count { flex: none; font-weight: 700; color: var(--ok); }
@@ -6611,15 +6545,14 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .aim-add { display: flex; gap: 8px; flex-wrap: wrap; margin: 0; }
 .aim-add input { flex: 1 1 200px; min-width: 0; }
 
-.focus-garden + .focus-goal { margin-top: 12px; }
 /* D178 (the owner's 2B): the week's garden, a plant a day on a line of soil. */
-.focus-garden { width: 100%; max-width: 460px; margin: 12px auto 0; padding: 14px 16px 12px; text-align: left; }
+.focus-garden { padding: 14px 16px 12px; }
 .garden-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.garden-head h2 { margin: 0; font-size: 1.05rem; }
+.garden-head h3 { margin: 0; font-size: 1.05rem; }
 .garden-head span { color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 /* D280: on Focus the garden and the student's own AI are folds; the name is the tap. */
 summary.garden-head { cursor: pointer; align-items: center; }
-summary.garden-head h2 { flex: 1; }
+summary.garden-head h3 { flex: 1; }
 .focus-garden[open] > summary { margin-bottom: 10px; }
 details.elsewhere > summary { cursor: pointer; margin: 0; }
 details.elsewhere[open] > summary { margin-bottom: 8px; }
@@ -6639,38 +6572,17 @@ details.elsewhere .hint { margin: 0 0 8px; }
 .fg-flower .fg-heart { fill: #f5c542; }
 .garden-note { margin: 10px 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
 
-.focus-live { width: 100%; max-width: 460px; margin: 12px auto 0; text-align: left; }
-.focus-live > summary { list-style: none; display: block; width: fit-content; max-width: 100%; margin: 0 auto; cursor: pointer; font-weight: 600; }
-.focus-live > summary::marker { content: ""; }
-.focus-live > summary::before, .focus-live > summary::after { content: none; display: none; }
-.live-pill { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px 6px 14px; border-radius: 24px; background: var(--surface); box-shadow: var(--shadow-sm); }
-.live-chev { color: var(--muted); transition: transform 0.15s; }
-.focus-live[open] .live-chev { transform: rotate(90deg); }
-.focus-live > summary::-webkit-details-marker { display: none; }
 .live-faces { display: flex; padding-left: 8px; }
 .live-faces .avatar { margin-left: -8px; box-shadow: 0 0 0 2px var(--surface); }
-.focus-live .live-dot { margin-right: 0; }
 .live-list { margin-top: 10px; }
 .live-list li { align-items: center; gap: 12px; }
 .live-list .grow { display: flex; flex-direction: column; min-width: 0; }
 .live-list small { color: var(--muted); }
 .live-list form { margin: 0; }
-.focus-cheers { margin: 10px auto 0; font-weight: 600; color: var(--accent-ink); text-align: center; }
-
-.focus.is-pausing .focus-work { display: none; }
-.focus-pause { width: 100%; max-width: 460px; margin: 8px auto 12px; padding: 22px 18px; border-radius: var(--radius-lg); background: var(--ok-soft); display: grid; gap: 12px; justify-items: center; text-align: center; }
-.pause-rounds { margin: 0; display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ok); }
+.pause-rounds { margin: 0; display: flex; align-items: center; gap: 10px; font-weight: 700; }
 .pause-dots { display: flex; gap: 6px; }
-.pause-dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ok); box-sizing: border-box; }
-.pause-dots i.is-done { background: var(--ok); }
-.pause-title { margin: 4px 0 0; font-size: 1.3rem; font-weight: 700; }
-.pause-clock { margin: -6px 0 0; font-family: var(--font-display); font-size: clamp(3.6rem, 18vw, 5.2rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.pause-sub { margin: 0; color: var(--muted); }
-.pause-ideas { width: 100%; box-sizing: border-box; margin: 0; padding: 6px 16px; list-style: none; text-align: left; }
-.pause-ideas li { min-height: 44px; display: flex; align-items: center; font-weight: 600; }
-.pause-ideas li + li { border-top: 1px solid var(--line); }
-.focus-pause .hint { margin: 0; }
-.focus-pause form { width: 100%; margin: 0; }
+.pause-dots i { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; }
+.pause-dots i.is-done { background: currentColor; }
 
 /* D194: tests the timetable does not show, course by course. */
 .tests-course { margin-bottom: 16px; }
@@ -7209,44 +7121,22 @@ main.site.todo-wide { max-width: none; }
 .av-chip.is-locked svg { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
 
 /* The focus page's rings: the vine's colour, or a gradient defined in its own SVG. */
-.ring-gold .vine-grow { stroke: #e0a826; }
-.ring-gold .vine-leaf { fill: #e8b93a; }
+.ring-gold .vine-grow { stroke: #f5c542; }
+.ring-gold .vine-leaf { fill: #f5c542; }
 .ring-aurora .vine-grow { stroke: url(#vg-aurora); }
-.ring-aurora .vine-leaf { fill: #7c6cff; }
-.ring-sakura .vine-grow { stroke: #f08fb4; }
+.ring-aurora .vine-leaf { fill: #4fd1c5; }
+.ring-sakura .vine-grow { stroke: #f7b6cf; }
 .ring-sakura .vine-leaf { fill: #f7b6cf; }
-/* Its backdrops: a disc behind the clock, inside the vine, the same in light and dark;
-   the clock's words take the disc's own ink. Each gradient fills its box to the edge, so
-   the swatch on the rewards page shows the same disc whole. */
-.bd-dawn { --bd: radial-gradient(circle closest-side, #ffe4bd 0, #ffc6b3 45%, #cdbaff 98%, transparent 100%); }
-.bd-forest { --bd: radial-gradient(circle closest-side, #e2f4e3 0, #bfe4c6 45%, #7db98f 98%, transparent 100%); }
-.bd-night {
-  --bd: radial-gradient(circle 2px at 30% 32%, #ffffff 98%, transparent 100%),
-    radial-gradient(circle 1.5px at 70% 24%, #ffffff 98%, transparent 100%),
-    radial-gradient(circle 1.5px at 24% 64%, #ffffff 98%, transparent 100%),
-    radial-gradient(circle 2px at 74% 70%, #ffffff 98%, transparent 100%),
-    radial-gradient(circle 1px at 52% 16%, #ffffff 98%, transparent 100%),
-    radial-gradient(circle closest-side, #2d3870 0, #161c40 70%, #0c1128 98%, transparent 100%);
-}
-.focus:is(.bd-dawn, .bd-forest, .bd-night) .focus-dial { background: var(--bd) center / 68% 68% no-repeat; }
-.rw-swatch:is(.bd-dawn, .bd-forest, .bd-night) { background: var(--bd) center / 100% 100% no-repeat; }
-.focus:is(.bd-dawn, .bd-forest) .focus-face { color: #1c1c1e; }
-.focus.bd-dawn .vine-next { color: #166534; }
-.focus.bd-forest .vine-next { color: #14532d; }
-.focus.bd-night .focus-face { color: #ffffff; }
-.focus.bd-night .vine-next { color: #86efac; }
-.rw-swatch.bd-plain { background: radial-gradient(circle closest-side, var(--fill-2) 98%, transparent 100%); }
 /* The rewards page. */
 .rw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rw-grid > .rw-item { display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 16px 12px; text-align: center; }
 .rw-item.is-chosen { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
-.rw-item.is-locked .rw-ring, .rw-item.is-locked .rw-swatch, .rw-item.is-locked .rw-face { filter: grayscale(1); opacity: 0.55; }
+.rw-item.is-locked .rw-ring, .rw-item.is-locked .rw-face { filter: grayscale(1); opacity: 0.55; }
 .rw-ring { width: 84px; height: 84px; transform: rotate(-90deg); }
 .rw-track { fill: none; stroke: var(--fill-3); stroke-width: 7; }
 .rw-fill { fill: none; stroke: var(--ok); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 72 100; }
 .rw-ring.ring-gold .rw-fill { stroke: #e0a826; }
 .rw-ring.ring-sakura .rw-fill { stroke: #f08fb4; }
-.rw-swatch { display: block; width: 84px; height: 84px; border-radius: 50%; }
 .rw-face .av-face { width: 84px; height: 84px; display: block; }
 .rw-name { margin: 0; font-weight: 700; }
 .rw-on, .rw-lock { display: inline-flex; align-items: center; gap: 5px; margin: 0; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
@@ -7259,42 +7149,10 @@ main.site.todo-wide { max-width: none; }
 .run-unlocks svg { width: 18px; height: 18px; color: var(--t-pink); }
 .av-more { margin: 8px 0 0; }
 
-/* D207: sounds to focus, under the clock: the one chosen in one tap, the list beside it. */
-.focus-sound { position: relative; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 8px; margin: 0 0 6px; }
-.focus-sound[hidden] { display: none; }
-.sound-toggle, .sound-pick > summary {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px;
-  border: 1px solid var(--line); border-radius: 999px; background: var(--material); color: var(--text);
-  font: inherit; font-weight: 650; cursor: pointer; list-style: none;
-}
-.sound-pick > summary::-webkit-details-marker { display: none; }
-.sound-pick > summary::before { content: none; }
-.sound-pick > summary { margin: 0; }
-.sound-toggle svg, .sound-pick > summary svg { width: 18px; height: 18px; flex: none; }
-.sound-toggle .i-pause { display: none; }
-.focus-sound.is-playing .sound-toggle .i-pause { display: inline; }
-.focus-sound.is-playing .sound-toggle .i-play { display: none; }
-.focus-sound.is-playing .sound-toggle { border-color: transparent; background: var(--accent-soft); color: var(--accent-ink); }
-.sound-pick { position: static; }  /* the list centres on the whole row, so it stays on a phone's screen */
-.sound-pick[open] > summary { background: var(--fill-2); }
-.sound-panel {
-  position: absolute; top: calc(100% + 8px); left: 50%; z-index: 20; width: min(92vw, 22rem);
-  margin: 0; padding: 14px; transform: translateX(-50%); text-align: left; background: var(--elevated);
-}
-.sound-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.sound-chip {
-  display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 12px;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--fill-4); color: var(--text);
-  font: inherit; font-weight: 600; text-align: left; cursor: pointer;
-}
-.sound-chip svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
-.sound-chip.is-chosen { border-color: var(--accent); }
-.sound-chip[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
-.sound-chip[aria-pressed="true"] svg { color: var(--accent-ink); }
+/* What is heard in a place (D207, D320): how loud, and where the recordings come from (D210). */
 .sound-volume { display: flex; align-items: center; gap: 10px; margin: 12px 0 0; color: var(--muted); }
 .sound-volume svg { width: 18px; height: 18px; flex: none; }
 .sound-volume input { flex: 1; min-height: 32px; accent-color: var(--accent); }
-.sound-note { margin: 10px 0 0; color: var(--muted); font-size: 0.8rem; line-height: 1.4; }
 
 /* D208: a course read from Moodle with the student's key, and its study plan. */
 .moodle-read { margin-top: 14px; }
@@ -7324,7 +7182,7 @@ main.site.todo-wide { max-width: none; }
 .plan-how { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .plan-how li { display: grid; gap: 2px; padding: 8px 10px; border-radius: 10px; background: var(--fill-4); }
 .plan-how b { color: var(--accent-ink); font-size: 0.85rem; }
-.focus-study { max-width: 30rem; margin: 4px auto 0; padding: 10px 14px; border-radius: 14px; background: var(--material); text-align: left; }
+.focus-study { padding: 10px 14px; border-radius: 14px; background: var(--fill-4); }
 .focus-study p { margin: 0 0 4px; font-size: 0.9rem; }
 .focus-study p:last-child { margin-bottom: 0; }
 
@@ -7459,9 +7317,6 @@ main.site.todo-wide { max-width: none; }
 .plan-cont { color: var(--muted); font-weight: 600; }
 .add-busy .moodle-only { margin: 10px 0 0; }
 
-/* D210: a recording on its way, said without motion; where the recordings come from. */
-.sound-chip[aria-busy="true"] { opacity: 0.7; }
-.sound-chip[aria-busy="true"] span::after { content: "…"; }
 .sound-credits { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); }
 .sound-credits > summary { margin: 0; color: var(--muted); font-weight: 600; }
 .sound-credits ul { margin: 6px 0; padding-left: 18px; line-height: 1.5; }
@@ -7993,8 +7848,6 @@ body.is-immersive main.site { padding-top: 0; }
 .elsewhere-head { margin: 0 0 8px; }
 .elsewhere-head small { display: block; color: var(--muted); }
 .elsewhere-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-/* On the focus page the card lines up with the steps and the garden around it. */
-.focus-aim ~ .elsewhere { width: 100%; max-width: 460px; margin: 12px auto 0; text-align: left; }
 /* D239: a course's cards by topic, ticked to be moved or deleted. */
 .topic-group { margin-top: 14px; }
 .topic-head { display: flex; align-items: center; gap: 12px; padding: 0 14px 8px; }
@@ -8030,29 +7883,14 @@ input[type="checkbox"].topic-all:not(.pill input), input[type="checkbox"].card-t
 .tutor-answer { margin: 8px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .tutor-answer > summary { cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px; }
 .tutor-answer > summary svg { width: 18px; height: 18px; }
-/* D241: a focus session studied together: the room's card on the focus page. */
-.focus-room { width: 100%; max-width: 460px; margin: 12px auto 0; text-align: left; display: grid; gap: 8px; }
+/* D241: a focus session studied together: its room, in the page's sheet. */
+.focus-room { display: grid; gap: 8px; }
 .room-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
-.room-head h2 { margin: 0; }
+.room-head h3 { margin: 0; }
 .room-head > span { color: var(--muted); }
 .room-who, .focus-room .hint { margin: 0; }
 .room-send { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .focus-room form { margin: 0; }
-/* D243: the focus page on a wide screen: the clock in its column, held in view, and what the
-   session works with beside it; one column, the clock first, on a phone. */
-.focus-work { width: 100%; }
-.focus-main, .focus-side { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.focus-side { margin-top: 12px; }
-.focus-side > :not(.visually-hidden) { width: 100%; max-width: 460px; }
-.focus-side > .focus-moodle, .focus-side > .focus-study, .focus-side > .focus-materials { margin-left: auto; margin-right: auto; }
-@media (min-width: 1100px) {
-  .focus-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 440px); gap: 40px; align-items: start; max-width: 1180px; }
-  .focus-main { position: sticky; top: calc(var(--topbar) + 16px); }
-  .focus-side { margin-top: 0; align-items: stretch; }
-  .focus-side > :not(.visually-hidden) { max-width: none; margin-left: 0; margin-right: 0; }
-  main.site.focus-page { max-width: 74rem; }
-  .focus-side > .focus-moodle { text-align: left; }
-}
 /* D243: a course's page, lighter. The plan's weeks are rows of one card, not a card each; the
    weeks done fold into one row that opens (here and in Week by week); this week stands out. */
 .plan-weeks.card { display: block; padding: 0; overflow: hidden; }
@@ -9348,3 +9186,156 @@ summary.adds::before { content: none; }
   .sem-grid tbody th a { gap: 5px; font-size: 0.75rem; line-height: 1.2; overflow-wrap: anywhere; }
   .sem-grid tbody th .dot { width: 8px; height: 8px; }
 }
+
+/* -- D320: the places a focus session is spent in --------------------------------------------------
+   Seven scenes drawn by places.js on a canvas; under it the picture of the same place, which is what
+   shows without the script. Before a session: the place over the form, the places to choose among. */
+:is(.start-scene, .live-scene) :is(img, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+:is(.start-scene, .live-scene) canvas { opacity: 0; }
+:is(.start-scene, .live-scene) canvas.is-drawn { opacity: 1; transition: opacity 0.7s; }
+.start-scene { position: relative; isolation: isolate; display: grid; align-content: end; min-height: 250px; padding: 0 20px 50px; border-radius: var(--radius-lg) var(--radius-lg) 0 0; overflow: hidden; background: var(--place-dark); color: var(--place-ink); }
+.start-scene > :is(img, canvas) { z-index: -1; }
+.start-scene::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(transparent 35%, var(--place-rest)); }
+.start-scene > :is(img, canvas) { z-index: -2; }
+.start-scene h1 { margin: 0; text-shadow: var(--place-halo); }
+.start-day { margin: 2px 0 0; font-weight: 600; text-shadow: var(--place-halo); }
+.site .focus-start { position: relative; z-index: 1; margin-top: -28px; }
+.places { min-width: 0; margin: 0; padding: 0; }
+.places legend { margin: 0 0 8px; padding: 0; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
+.place-tiles { position: relative; display: flex; justify-content: space-between; gap: 10px; margin: 0 -18px; padding: 4px 18px; overflow-x: auto; scrollbar-width: none; }
+.place-tiles::-webkit-scrollbar { display: none; }
+.place-tile { position: relative; flex: none; width: 76px; margin: 0; display: grid; gap: 6px; justify-items: center; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.place-tile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.place-tile img { display: block; width: 76px; height: 76px; border-radius: 20px; }
+.place-tile input:checked + img { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent); }
+.place-tile input:focus-visible + img { outline: 3px solid var(--accent); outline-offset: 6px; }
+.start-more > summary { margin: 0; font-weight: 600; }
+.start-more[open] { display: grid; gap: 14px; }
+
+/* While it runs: one screen, the place all of it. It scrolls only where a screen is too short for it. */
+body.is-live { --top: var(--place-dark); background: var(--place-dark); }
+/* No line at the top without a network, as on the other pages: focus.js says what it means here. */
+.is-live > .offline-banner { display: none; }
+.live {
+  position: relative; isolation: isolate; box-sizing: border-box; min-height: 100dvh; display: flex; flex-direction: column; color: var(--place-ink);
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
+}
+.live-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--place-dark); }
+.live-scene::after { content: ""; position: absolute; inset: 0; background: var(--place-shade); }
+.live button:not(.btn) { font: inherit; cursor: pointer; }
+.live :focus-visible { outline-color: var(--place-ink); }
+.live-top { display: flex; align-items: center; gap: 12px; }
+.live-key { flex: none; min-width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; border-radius: 22px; background: var(--place-glass); color: inherit; }
+.live-key > svg { width: 22px; height: 22px; }
+.live-people-key:has(.live-faces) { padding: 0 8px 0 4px; }
+.live-people-key .live-faces .avatar { box-shadow: none; }
+.live-title { flex: 1; min-width: 0; margin: 0; display: grid; text-shadow: var(--place-halo); }
+.live-title b { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.live-title small { color: inherit; font-size: 0.85rem; font-weight: 500; }
+.live-work { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 0; }
+.live .focus-dial { width: min(290px, 70vw, 42dvh); }
+.live .focus-face { gap: 8px; text-shadow: var(--place-halo); }
+.live-next { max-width: 11.5em; margin: 0; text-align: center; text-wrap: balance; font-size: 0.95rem; font-weight: 600; line-height: 1.3; }
+.live .focus-cheers { margin: 0; padding: 8px 16px; border-radius: 999px; background: var(--place-glass); font-weight: 600; text-align: center; }
+.live-foot { display: grid; justify-items: center; gap: 16px; }
+.live-foot > div { width: 100%; max-width: 460px; }
+.live-pane { width: 100%; max-width: 460px; box-sizing: border-box; padding: 12px 16px; border-radius: 18px; background: var(--place-glass); color: var(--place-ink); }
+.live-pane p { margin: 0; }
+.live-question { display: grid; gap: 8px; max-height: 30dvh; overflow: auto; }
+.live-question .focus-question-front { font-size: 1.15rem; font-weight: 600; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+.live .live-question button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font-size: 0.9rem; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.focus-break { display: flex; align-items: center; gap: 12px; font-weight: 600; text-decoration: none !important; }
+.focus-break svg { width: 18px; height: 18px; flex: none; }
+.focus-break .mascot { width: 34px; height: 34px; }
+.focus-break > span { flex: 1; }
+.focus-break[hidden], .live-step[hidden] { display: none; }
+.live-step { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+.live-step form { margin: 0; }
+.live-tick { position: relative; display: block; width: 26px; height: 26px; padding: 0; border: 2px solid var(--place-ink); border-radius: 50%; background: none; }
+.live-tick::before { content: ""; position: absolute; inset: -12px; }
+.live-tick:disabled { background: var(--place-ink); }
+.live .live-step-words { flex: 1; min-width: 0; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 8px 0; border: 0; background: none; color: inherit; font-weight: 600; text-align: left; }
+.live-step-words > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.live-step-words > svg { flex: none; width: 22px; height: 22px; }
+.live-step-words > small { flex: none; color: inherit; font-size: 0.85rem; }
+.live-keys { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.live-keys form { margin: 0; display: grid; }
+.live .live-keys button { min-width: 0; display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font-size: 0.85rem; font-weight: 600; text-shadow: var(--place-halo); }
+.live .live-keys button[hidden] { display: none; }
+.live-keys i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; background: var(--place-key); transition: background 0.2s; }
+.live-keys i svg { width: 24px; height: 24px; }
+.live-keys i img { width: 100%; height: 100%; }
+.live-keys :is([aria-pressed="true"], .is-main) i { background: var(--place-ink); color: var(--place-dark); }
+.live-keys button:active i { opacity: 0.75; }
+.live-pause { position: fixed; inset: 0; z-index: 1; overflow: auto; display: grid; align-content: safe center; justify-items: center; gap: 12px; padding: 24px; background: var(--place-rest); text-align: center; }
+.live-pause[hidden] { display: none; }
+.live.is-pausing > :is(.live-top, .live-work, .live-foot) { visibility: hidden; }
+.live-pause :is(p, h2) { margin: 0; max-width: 20em; text-wrap: balance; }
+.live-pause small { color: inherit; font-size: 0.9rem; }
+.live-pause .pause-air { display: grid; place-items: center; width: min(210px, 34dvh); aspect-ratio: 1; margin: 18px 0; border-radius: 50%; background: var(--place-key); }
+.pause-clock { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.live .live-go { min-height: 54px; margin-top: 14px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--place-ink); color: var(--place-dark); font-weight: 700; }
+.live .live-link { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+/* Its sheets, over a place that stays in view: from below on a phone, beside the clock on a wide screen. */
+.live-sheet[popover] { max-height: 74dvh; }
+.live-sheet[popover]::backdrop { background: transparent; }
+@supports not selector(:popover-open) {
+  .live-sheet { display: none; }
+  .live-sheet.is-open { display: block; position: fixed; inset: auto 0 0; z-index: 2; }
+}
+.live-sheet :focus-visible { outline-color: var(--accent); }
+.live-sheet .sheet-body { display: grid; gap: 18px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
+.live-sheet :is(form, h3, .card, .elsewhere) { margin: 0; }
+.live-sheet h3 { font-size: 1.05rem; }
+.live-sheet .live-list { margin: 0; }
+.live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.live-actions svg { width: 18px; height: 18px; }
+@media (min-width: 760px) {
+  .live { padding: 24px 32px 28px; }
+  .live-work { justify-content: center; padding: 12px 0; }
+  .live .focus-dial { width: min(360px, 44dvh); }
+  .live-next { font-size: 1.05rem; }
+  .live-sheet[popover] { width: 420px; max-height: calc(100dvh - 48px); margin: auto 24px auto auto; }
+}
+/* On a laptop the clock and its keys keep to the left, and the place opens beside them. */
+@media (min-width: 1000px) {
+  .live-scene::after { background: var(--place-shade-wide); }
+  .live-work, .live-foot { width: min(440px, 38vw); margin-left: clamp(24px, 6vw, 110px); }
+  .live .focus-dial { width: min(440px, 44dvh); }
+}
+/* A short phone: the clock gives way, so that the keys stay on the screen. */
+@media (max-height: 640px) {
+  .live-work { padding: 12px 0; }
+  .live .focus-dial { width: min(290px, 70vw, 34dvh); }
+}
+/* A phone lying down: the clock on one side, what is under it on the other. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .live { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 28px; }
+  .live-top { grid-column: 1 / -1; }
+  .live-work { justify-content: center; padding: 8px 0; }
+  .live .focus-dial { width: min(290px, 66dvh); }
+  .live-foot { align-content: center; }
+}
+
+/* A session's postcard: a print, the same paper by day and by night. */
+.postcard { width: min(100%, 340px); box-sizing: border-box; margin: 16px auto 22px; padding: 11px 11px 12px; border-radius: 6px; background: var(--postcard); color: var(--postcard-ink); box-shadow: var(--postcard-lift); rotate: -2deg; text-align: left; }
+.postcard img { display: block; width: 100%; height: auto; border-radius: 3px; }
+.postcard figcaption { margin: 0; padding: 10px 4px 0; color: inherit; font-family: var(--font-hand); font-size: 1.6rem; font-weight: 600; line-height: 1.1; overflow-wrap: anywhere; }
+.postcard small { display: block; padding: 2px 4px 0; color: var(--postcard-soft); font-size: 0.8rem; }
+.post-postcard { float: right; width: 92px; margin: 10px 0 6px 12px; padding: 4px; border-radius: 6px; background: var(--postcard); box-shadow: var(--shadow-sm); rotate: 2deg; }
+.post-postcard img { display: block; width: 100%; height: auto; border-radius: 3px; }
+/* The album: each place at its best, what was seen there, what is still to see. */
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.album > li, .album > li.card + li.card { margin: 0; padding: 10px 10px 12px; display: grid; align-content: start; gap: 4px; }
+.album img { display: block; width: 100%; height: auto; border-radius: 12px; }
+.album b { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.album small { color: var(--muted); font-size: 0.85rem; line-height: 1.4; }
+.album .is-new img { filter: grayscale(1); opacity: 0.45; }
+.album-dots { display: flex; gap: 4px; }
+.album-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--fill-2); }
+.album-dots i.is-on { background: var(--ok); }
+@media (max-width: 759px) {
+  .start-scene { min-height: 34dvh; margin: -14px calc(50% - 50vw) 0; border-radius: 0; }
+}
+@media (prefers-reduced-motion: reduce) { :is(.start-scene, .live-scene) canvas.is-drawn { transition: none; } }
+:root[data-motion="reduce"] :is(.start-scene, .live-scene) canvas.is-drawn { transition: none; }

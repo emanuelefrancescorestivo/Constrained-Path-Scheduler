@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from cps import ai_costs, crests, i18n, news, service, studymethods, tips, usage, weekly
+from cps import ai_costs, crests, focusplaces, i18n, news, service, studymethods, tips, usage, weekly
 from cps.locales.es import MESSAGES as SPANISH
 from cps.locales.fr import MESSAGES
 from cps.locales.it import MESSAGES as ITALIAN
@@ -91,6 +91,7 @@ def indirect_sentences() -> set[str]:
         *tips.sentences(),  # the tips' text, translated where it is shown (D62)
         *weekly.sentences(),  # the weekly notes (D64)
         *studymethods.sentences(),  # the study methods (D225)
+        *focusplaces.sentences(),  # the places a focus session is spent in (D320)
         *news.sentences(),  # what is new in the app (D286, D311)
         *ai_costs.PARTS.values(),  # the parts of the app that ask a model (D312)
         *(label for _, _, label in ai_costs.MATERIAL),
@@ -111,6 +112,9 @@ def indirect_sentences() -> set[str]:
         service.JOINED_HINT,  # Community's for a student with a handle (AUDIT 82)
         *(words for q in service.FIT_QUESTIONS for words in (q[1], q[2], q[4])),  # Today's questions (D98)
         *(idea for ideas in service._AIM_IDEAS.values() for idea in ideas),  # aims to tap (D178)
+        *service._FOCUS_VERBS.values(),  # the focus page's sentence (D169; AUDIT 239: Spanish had none)
+        # The sounds, the rings and the avatar's accessories (D206, D207).
+        *(name for _, name, _ in service.FOCUS_SOUNDS + service.REWARD_RINGS + service.REWARD_ACCESSORIES),
         # The crests (D189): each badge's name and what earns it, the groups, the levels.
         *(words for f in crests.FAMILIES for words in (f.name, f.how)),
         *(words for r in crests.RARES for words in (r.name, r.how)),

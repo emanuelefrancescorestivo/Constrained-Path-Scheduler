@@ -4,6 +4,10 @@
 
 ### Added
 
+- A focus session is spent in a place: the sea, the rain, a fireplace, a forest, the stars, a café or a library, drawn as
+  it moves, each with its own sound and music under it if you like. At each third of the length you choose something
+  happens there; the session leaves a postcard to send and to keep, and an album holds the seven. The running page is one
+  screen, and "Let's go" turns the page into it with the sound (DECISIONS.md D320).
 - The owner's dashboard opens inside the app, under You, from their own account alone: how many students and whether they
   come back, what they use, what AI costs (DECISIONS.md D317).
 - From 1 December to 6 January What's new comes as a gift to open, in the snow, and so does its link (DECISIONS.md D313).
@@ -128,6 +132,9 @@
 
 ### Changed
 
+- The looks behind the focus clock, opened by 10, 25 and 50 sessions, are the seven places, open to everyone; what staying
+  earns comes at each third of the length chosen instead of at 30 minutes, an hour and so on, and the sound to focus is
+  chosen before a session starts (DECISIONS.md D320). Sessions of before keep their rewards.
 - The end of a session asks and owes nothing: effort and progress can be left unsaid, a self-test asks there how much came
   back and its answer fires, and "Don't keep this session" takes it all back (DECISIONS.md D318).
 - A course's files go to their own class however its teacher names them ("CM1", "Slides séance 4", "Foglio 3", "HW 5"):
@@ -260,6 +267,9 @@
 
 ### Fixed
 
+- What the app says after a tap is seen with a sheet open too: without a network, "Add" seemed to do nothing (AUDIT 242).
+- A session's steps, rooms, cheers and pauses no longer open its page again, which stopped the sound (AUDIT 240); in
+  Spanish the focus page's sentence is in Spanish (AUDIT 239).
 - Finish is enough: a session timed with Focus is in the diary from the tap, its page saved or not, and another session
   no longer takes its place (DECISIONS.md D318, AUDIT 236).
 - On an iPhone the sounds to focus are played as music is, so that the ring switch on silent and a dark screen leave them

@@ -2190,3 +2190,26 @@ asked once says that followers see "the course, the time, how focused you were",
 meant to finish is shown to them alone, while the activity posted at the end of a session (D278) showed its aim as soon as
 it had steps, and "Study like this" copied both. Status: fixed: others read them only once the diary's page is saved for
 them, and the privacy page says what is kept and who sees it (tests/test_focus_saved.py).
+
+**239. In Spanish the focus page's sentence was in English.** Severity: low. Found looking at the places (D320) in Spanish:
+"I work on … for …" among Spanish words, for each kind of session. The four sentences (D169) are kept in a table, and the
+test that asks for every sentence in every language did not read it when Spanish came (D201). Status: fixed; the test reads
+that table, and those of the sounds, the rings and the accessories (tests/test_i18n.py).
+
+**240. Adding a step to a running session stopped its sound.** Severity: medium. Found rebuilding the page (D320): the forms
+that add or tick a step, open or leave a room, cheer a classmate, skip the question or end a pause early each opened the
+page again, and the sound chosen stopped there; on a phone it starts only from another tap. Status: fixed: they are sent in
+the background and only their part of the page is changed (tests/test_focus_places.py; in Chromium, as a laptop and with an
+iPhone's identity, the sound went on through each).
+
+**241. Two lines still said that the focus clock stops when its page is left.** Severity: low. Found reading the page's words
+for the places (D320): since D236 the clock goes on, but the tour of Focus said "time away is counted and shown", and the
+steps that keep the distracting apps away ended with "the clock counts only the minutes this page is in front of you".
+Status: fixed: both say what happens now.
+
+**242. A message that comes up was hidden behind an open sheet.** Severity: medium. Found looking at the places (D320) in
+Chromium: a classmate cheered from the sheet of who is studying, and nothing was said. The sheets are popovers, which a
+browser draws above the page whatever its order, and the messages were part of the page: with the "To-do" sheet open and
+no network, "Add" seemed to do nothing, on every page. Beside it a long message on a phone was squeezed into half the
+screen. Status: fixed: a message is above the sheets too, clear of the field being typed in, above a phone's keyboard,
+and as wide as its words (tests/test_focus_places.py; seen in Chromium at 393 and 1280 px, the keyboard only pretended).

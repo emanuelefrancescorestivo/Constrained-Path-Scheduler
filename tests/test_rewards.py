@@ -1,7 +1,8 @@
 """
-Rewards to unlock (DECISIONS.md D206): the focus page's rings and backdrops come with the
-sessions timed with Focus and saved in the diary, the avatar's accessories with the level;
-what is locked is refused, what is unlocked is chosen in one tap and drawn.
+Rewards to unlock (DECISIONS.md D206): the focus page's rings come with the sessions timed with
+Focus and saved in the diary, the avatar's accessories with the level; what is locked is refused,
+what is unlocked is chosen in one tap and drawn. The backdrops of then are places open to everyone
+since D320 (tests/test_focus_places.py).
 """
 
 from __future__ import annotations
@@ -54,19 +55,19 @@ def _timed(tmp_path, sub, n):
         )
 
 
-def test_rings_and_backdrops_unlock_with_sessions_timed(tmp_path):
+def test_rings_unlock_with_sessions_timed(tmp_path):
     sub = _plan(tmp_path)
     view = service.rewards_view(tmp_path, sub, NOW)
     assert view["sessions"] == 0
     assert [x["unlocked"] for x in view["rings"]] == [True, False, False, False]
-    assert view["rings"][0]["chosen"] and view["backdrops"][0]["chosen"]
+    assert view["rings"][0]["chosen"]
     with pytest.raises(service.InvalidInput, match="unlocked after 5 sessions"):
         service.choose_look(tmp_path, sub, "ring", "gold", NOW)
     _timed(tmp_path, sub, 4)
     assert service.unlocks_next(tmp_path, sub, NOW) == ["Gold"]  # the fifth unlocks it
     _timed(tmp_path, sub, 1)
     chosen = service.choose_look(tmp_path, sub, "ring", "gold", NOW)
-    assert service.focus_look(chosen) == {"ring": "gold", "backdrop": "plain"}
+    assert service.focus_look(chosen) == {"ring": "gold"}
     gold = next(x for x in service.rewards_view(tmp_path, chosen, NOW)["rings"] if x["key"] == "gold")
     assert gold["unlocked"] and gold["chosen"] and gold["percent"] == 100
     with pytest.raises(service.InvalidInput, match="choose one of the options"):
@@ -100,11 +101,11 @@ def test_the_pages_show_and_choose_the_rewards(tmp_path):
         page = web.get(f"/p/{sub.token}/rewards").text
         assert "Focus rings" in page and "Avatar accessories" in page and "Level 6" in page
         assert page.count('class="rw-ring ring-') == len(service.REWARD_RINGS)
-        answer = web.post(f"/p/{sub.token}/rewards/backdrop", data={"key": "dawn"})
+        answer = web.post(f"/p/{sub.token}/rewards/ring", data={"key": "gold"})
         assert answer.status_code == 200 and "Your focus page has its new look." in answer.text
-        assert web.post(f"/p/{sub.token}/rewards/backdrop", data={"key": "night"}).status_code == 400
+        assert web.post(f"/p/{sub.token}/rewards/ring", data={"key": "aurora"}).status_code == 400  # at 15
         assert web.post(f"/p/{sub.token}/rewards/hat", data={"key": "x"}).status_code == 404
         saved = service.load_subscription(tmp_path, sub.token)
-        assert service.focus_look(saved)["backdrop"] == "dawn"
+        assert service.focus_look(saved)["ring"] == "gold"
         avatar = web.get(f"/p/{sub.token}/avatar").text
         assert 'id="av-head-crown"' in avatar and "disabled" in avatar.split('id="av-head-crown"')[1][:40]

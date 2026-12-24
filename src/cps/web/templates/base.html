@@ -11,8 +11,8 @@
    from the first paint on; ui.js moves it on with the sky. A page that starts on the maps' night says so
    on the root (`night_top`), and in the dark asks for it: style.css's --sky-night. #}
 {% set night = self.night_top() %}
-{% if theme != "dark" %}<meta name="theme-color" content="{{ tops[0] }}"{% if theme != "light" %} media="(prefers-color-scheme: light)"{% endif %} data-live-top>{% endif %}
-{% if theme != "light" %}<meta name="theme-color" content="{{ "#0d0f1f" if night else tops[1] }}"{% if theme != "dark" %} media="(prefers-color-scheme: dark)"{% endif %}{% if not night %} data-live-top{% endif %}>{% endif %}
+{% if theme != "dark" %}<meta name="theme-color" content="{{ tops[0] }}"{% if theme != "light" %} media="(prefers-color-scheme: light)"{% endif %}{% if not live %} data-live-top{% endif %}>{% endif %}
+{% if theme != "light" %}<meta name="theme-color" content="{{ "#0d0f1f" if night else tops[1] }}"{% if theme != "dark" %} media="(prefers-color-scheme: dark)"{% endif %}{% if not night and not live %} data-live-top{% endif %}>{% endif %}
 
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -40,17 +40,18 @@
 {% if token %}<script type="module" src="{{ asset('ui.js') }}"></script>{% endif %}
 {% block head %}{% endblock %}
 </head>
-<body class="{% if token and not (setup or new) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
+<body class="{% if token and not (setup or new or live) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new or live) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
 {# The garden in the margins, grown as far as the streak (D73): drawn by the style sheet. #}
-{% block garden %}{% if sky and not new %}<div class="garden" aria-hidden="true"><i class="g-sprout"></i><i class="g-vine"></i><i class="g-flower"></i></div>{% endif %}{% endblock %}
+{% block garden %}{% if sky and not new and not live %}<div class="garden" aria-hidden="true"><i class="g-sprout"></i><i class="g-vine"></i><i class="g-flower"></i></div>{% endif %}{% endblock %}
 {# Five sections (D97), the feed first where the app opens (D102): Community, Today,
    Calendar, Courses, You; every other page
    lives in one of them, and the tab bar shows which. While setting up there is one way
-   forward and nothing else: no tabs, no "+", no Spark (`bare`). #}
-{% set bare = setup or new %}
+   forward and nothing else: no tabs, no "+", no Spark (`bare`); nor while a focus session runs,
+   whose page is the place it is spent in and has no bar either (`live`, D320). #}
+{% set bare = setup or new or live %}
 {# D242: the flashcards and the tutor are in Courses. #}
 {% set section = {"focus": "today", "tasks": "you", "cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
-<header class="topbar">
+{% if not live %}<header class="topbar">
   {% if token and bare %}<span class="brand"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</span>
   {% elif token %}<a class="brand" href="/p/{{ token }}/open"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</a>
   {% else %}<a class="brand" href="/"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</a>{% endif %}
@@ -73,7 +74,7 @@
   {% block spark_button %}<a class="spark-top" href="/p/{{ token }}/coach" data-spark data-tour="spark" aria-haspopup="dialog" aria-label="{{ _('Ask Spark') }}" title="{{ _('Ask Spark') }}">{{ mascot("idle", "mascot-top") }}</a>{% endblock %}
   {% endif %}
   {% block topbar_end %}{% endblock %}
-</header>
+</header>{% endif %}
 {# The sidebar on a laptop (D136): the month, the sections, the courses. #}
 {% if token and sidebar and not bare %}{% include "_sidebar.html" %}{% endif %}
 {% block body %}
@@ -89,7 +90,7 @@
 {% block footer %}{% if token %}<footer class="footer">{% if demo %}<b>{{ _("Demo") }}</b> · {{ _("made-up classmates; everything starts again when it restarts") }} · {% endif %}<a href="/p/{{ token }}/feedback?from={{ request.url.path | urlencode }}">{{ _("Send feedback") }}</a>{% if can_point %}<span data-point-start> · <a href="#point" data-point>{{ _("Point at something") }}</a></span>{% endif %}</footer>{% else %}<footer class="footer">{% if demo %}<b>{{ _("Demo") }}</b> · {{ _("made-up classmates; everything starts again when it restarts") }} · {% endif %}<a href="{% if token %}/p/{{ token }}/garden{% else %}/garden?lang={{ lang() }}{% endif %}">{{ _("How it works") }}</a> · <a href="{% if token %}/p/{{ token }}/science{% else %}/science?lang={{ lang() }}{% endif %}">{{ _("The science behind it") }}</a> · <a href="/privacy{% if not token %}?lang={{ lang() }}{% endif %}">{{ _("Privacy") }}</a> · <a href="/terms{% if not token %}?lang={{ lang() }}{% endif %}">{{ _("Terms") }}</a>{% if token %} · <a href="/p/{{ token }}/feedback?from={{ request.url.path | urlencode }}">{{ _("Send feedback") }}</a>{% if can_point %}<span data-point-start> · <a href="#point" data-point>{{ _("Point at something") }}</a></span>{% endif %}{% endif %} · {% if accounts %}{{ _("one cookie to keep you signed in, no trackers") }}{% else %}{{ _("no e-mail, no password, no cookies, no trackers") }}{% endif %}{% if not token %} · {% for code, name in (front_languages if front else languages).items() if code != lang() %}<a href="?lang={{ code }}{% if front and theme in ('light', 'dark') %}&amp;theme={{ theme }}{% endif %}" hreflang="{{ code }}" lang="{{ code }}"{% if front %} data-front-link{% endif %}>{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}{% endif %}</footer>{% endif %}{% endblock %}
 {% endblock %}
 {% if token %}
-{% include "_quick_add.html" %}
+{% if not live %}{% include "_quick_add.html" %}{% endif %}
 {% if cheer %}{% include "_cheer.html" %}{% endif %}
 {# D244 (the owner: "point you directly, from inside the app, at the things I have doubts about"):
    with the script, "Point at something" or the "." key lets one tap any part of the page, and this

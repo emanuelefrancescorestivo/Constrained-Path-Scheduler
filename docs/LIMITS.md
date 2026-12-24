@@ -305,7 +305,7 @@ the same commit.
   planner's on the sample timetable, kept as data and checked against the planner by a test; the streak and
   the league's points are made up. Checked in Chromium only, at 1440 × 900 and phone size, light and dark,
   in English, French and Italian.
-- Rewards to unlock (D206): the thresholds (5 to 50 sessions timed with Focus, levels 2, 4 and 6) and the
+- Rewards to unlock (D206): the thresholds (5 to 40 sessions timed with Focus, levels 2, 4 and 6) and the
   looks are choices; whether they bring more timed sessions is for the pilot, and a reward for time on the
   clock may reward leaving it running. The demo's students log without the timer, so theirs start locked.
   Checked in Chromium only, at phone size and 1280 px, light and dark.
@@ -412,6 +412,15 @@ the same commit.
   fetched only when played. D207's sounds made by the browser play instead before a first fetch offline.
   Whether any sound helps focus was not measured, and the page claims nothing. Their loudness was matched
   in Chromium only (LUFS, then at the output); not tried on a phone's speaker nor in Safari.
+- The places to focus in (D320): seven, what happens in each and at which thirds are choices; whether a place makes
+  anyone stay longer is for the pilot, and the page claims nothing. A scene that moves costs a browser without a
+  graphics chip 41 to 57 % of one core at phone size, and 20 % once untouched for a minute
+  (`benchmarks/place_cost.mjs`); what it takes from a phone's battery is not measured. A page opened while a session
+  runs (from Today, or again) waits for the first tap to be heard. On an iPhone the place and its music are two
+  players: if it lets one play at a time, the last one started is heard. A browser from before popovers (Safari before
+  17) opens the page's sheets by the script. Drawn by hand, the scenes were looked at in Chromium only, at 393, 820,
+  1280 and 1920 px, upright and lying down, with reduced motion and without the script. A postcard keeps the place a
+  session ended in, wherever it had begun, and its moments are the clock's.
 - The sounds on an iPhone or an iPad (D319): not tried on one. That an `<audio>` element is heard with the ring
   switch on silent and goes on with the screen dark is WebKit's bug reports' word (237322, 276016, 198277, 173332,
   read on 2026-12-24). The file starts again every twenty minutes (binaural ten), which may be heard; it takes 9 to

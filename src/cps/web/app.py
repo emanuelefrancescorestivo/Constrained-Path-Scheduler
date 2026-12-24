@@ -130,8 +130,9 @@ MAP_HEADERS = {
     ),
 }
 
-# A running focus session (D319): on an iPhone its sounds are files the page draws in its own memory
-# and plays with an <audio> element; everywhere else no page plays any media.
+# The focus page (D319): on an iPhone its sounds are files the page draws in its own memory and plays
+# with an <audio> element; no other page plays any media. D320: before a session too, since the tap
+# that starts one starts its sound.
 FOCUS_HEADERS = {
     "Content-Security-Policy": SECURITY_HEADERS["Content-Security-Policy"] + "; media-src blob:",
 }
@@ -1439,8 +1440,8 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/rewards", response_class=HTMLResponse)
     def rewards_page(request: Request, token: str) -> HTMLResponse:
-        """The focus page's rings and backdrops, the avatar's accessories: what is unlocked,
-        what is in use, how far the rest are."""
+        """The album of the places (D320), the focus page's rings, the avatar's accessories: what
+        is seen or unlocked, what is in use, how far the rest are."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -1457,7 +1458,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/rewards/{kind}")
     async def rewards_choose(request: Request, token: str, kind: str) -> Response:
-        if kind not in ("ring", "backdrop"):
+        if kind != "ring":
             return missing(request)
         subscription = load(token)
         if subscription is None:
@@ -2241,13 +2242,18 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_visit(store, token, config.clock())
         running = subscription.options.get("focus") or {}
         focus_now = service.focus_view(subscription, config.clock())
+        # D320: a session running has the screen to itself, and no tour over it; the band behind
+        # the phone's clock goes on with its place.
+        own: dict[str, Any] = {}
+        if running:
+            own = {"live": True, "tour": None, "tops": (focus_now["scene"]["top"],) * 2}
         answer = page(
             request,
             "focus.html",
             token=token,
             focus=focus_now,
-            look=service.focus_look(subscription),  # D206: the ring and backdrop chosen
-            sound=service.focus_sound(subscription),  # D207: the sound to concentrate by
+            look=service.focus_look(subscription),  # D206: the ring chosen
+            scene=service.focus_scene(subscription),  # D320: the places, and the one last chosen
             # D135: before a session, the tip for it; none while the timer runs.
             why_tip=None
             if running
@@ -2284,9 +2290,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             if running
             else None,
             tab="focus",
+            **own,
         )
-        if running:
-            answer.headers.update(FOCUS_HEADERS)
+        answer.headers.update(FOCUS_HEADERS)
         return answer
 
     @app.get("/p/{token}/tips", response_class=HTMLResponse)
@@ -2407,8 +2413,11 @@ def create_app(config: Config | None = None) -> FastAPI:
                 sid = None  # another course than the plan's session is a session of its own
                 course = str(form.get("course_other") or "") if pick == "__other__" else pick
             # D318: a session that ended and was not kept (one from before Finish kept them) is kept now.
+            current = service.keep_finished_session(store, current, config.clock())
+            # D320: where it is spent and what is heard there, as the page says, or as last chosen.
+            said = {k: str(form[k])[:20] for k in ("scene", "sound") if k in form}
             return service.start_focus(
-                service.keep_finished_session(store, current, config.clock()),
+                service.set_focus_scene(current, **said) if said else current,
                 course,
                 sid=sid,
                 goal=goal,
@@ -2724,24 +2733,16 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "focus_lock", "set" if name.strip() else "forgotten")
         return RedirectResponse(f"/p/{token}/focus#lock", 303)
 
-    @app.post("/p/{token}/focus/sound")
-    async def focus_sound(request: Request, token: str) -> Response:
-        """D207: the sound the student tapped on the focus page and its volume, saved as they
-        change. Only the page's script sends it (the sounds are made by the script)."""
-        if load(token) is None:
-            return missing(request)
-        if not changes.allow(token):
-            return too_many(request)
-        form = await request.form(max_files=0, max_fields=3)
-        key, volume = str(form.get("key") or "")[:20], form.get("volume")
-        try:
-            service.update_subscription(
-                store, token, lambda current: service.set_focus_sound(current, key, volume)
-            )
-        except service.ServiceError as error:
-            return refused(request, token, error)
-        service.log_event(store, token, "focus_sound", key or "none")
-        return Response(status_code=204)
+    @app.post("/p/{token}/focus/scene")
+    async def focus_scene(request: Request, token: str) -> Response:
+        """D320: the place of the running session, its sound and its volume, saved as they change."""
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            said = {k: str(form[k])[:20] for k in ("scene", "sound", "volume") if k in form}
+            return service.set_focus_scene(current, **said)
+
+        done = await focus_change(request, token, change, "focus place chosen")
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
 
     @app.get("/p/{token}/log", response_class=HTMLResponse)
     def log_form(request: Request, token: str, sid: str = "", new: int = 0) -> HTMLResponse:
@@ -2772,6 +2773,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             first=service.first_session(store, subscription),
             # D177: every timed session ends celebrated, as a lesson does in Duolingo.
             done=service.session_done_view(store, subscription, config.clock()) if timed else None,
+            today=service.session_day(subscription, draft) if timed else "",  # D320: the postcard's date
             just="fired" in request.query_params,  # D318: the self-test just answered on this page
             auto_share=service.auto_share(subscription),  # D278: asked once, None until then
             tab="focus",

@@ -368,7 +368,7 @@ export function dimTop(share) {
 document.addEventListener(
   "beforetoggle",
   (event) => {
-    if (event.target.matches?.(".sheet[popover]")) dimTop(event.newState === "open" ? 0.35 : 0);
+    if (event.target.matches?.(".sheet[popover]:not(.live-sheet)")) dimTop(event.newState === "open" ? 0.35 : 0);
   },
   true,
 );

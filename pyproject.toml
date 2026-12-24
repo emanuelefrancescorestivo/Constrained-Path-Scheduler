@@ -33,6 +33,8 @@ where = ["src"]
     "static/vendor/flags/*", "static/vendor/flags/1x1/*",
     # The focus page's recordings in the public domain, with their notice (D210).
     "static/sounds/*",
+    # The pictures of the places to focus in, made from their own scenes (D320).
+    "static/places/*",
     # The Star look's skies over the header (D300, AUDIT 205).
     "static/themes/*",
     # The What's new story's screens, by language (D311).

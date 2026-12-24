@@ -1,19 +1,20 @@
 """
-Focus, the owner's picks (DECISIONS.md D178): the aim and its steps (1A, 1B), the rewards as
-a stem (2C), a 5-minute pause by itself after every 25 minutes of work (3A), and the
-classmates studying too as one line, each with a cheer (4C).
+Focus, the owner's picks (DECISIONS.md D178): the aim and its steps (1A, 1B), what staying earns
+as a stem (2C), a 5-minute pause by itself after every 25 minutes of work (3A), and the
+classmates studying too, each with a cheer (4C).
 
 What must hold: with the rhythm, the clock stops during each pause and the minutes saved
 are the work's; a pause is never time away; going back early counts the pause as it lasted;
 a page without its script shows the pause when it is due; without the rhythm nothing
 changes. The aim is the diary's "What did you do?", its steps are added and ticked (five at
 most), and the diary asks whether it was finished, its answer already given by the steps.
-The stem's buds are the rewards, open once reached. A cheer reaches only a classmate who
+The stem's buds are the session's moments (D320), open once reached. A cheer reaches only a classmate who
 is seen studying now, once a pair in ten minutes, and the one cheered sees who.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -117,17 +118,19 @@ def test_the_aim_its_steps_and_whether_it_was_finished_reach_the_diary(tmp_path)
     assert service._finished_guess([{"done": True}]) == "yes" and service._finished_guess([]) == ""
 
 
-def test_the_stem_opens_a_bud_at_each_reward(tmp_path):
+def test_the_stem_opens_a_bud_at_each_moment(tmp_path):
     sub = service.start_focus(_plan(tmp_path), "Algebra 3", goal=25, now=NOW)
-    stem = service.focus_view(sub, NOW + timedelta(minutes=27))["stem"]
-    assert [(b["label"], b["open"], b["goal"]) for b in stem["buds"]] == [
-        ("25 min", True, True),
-        ("30 min", False, False),
-        ("1 h", False, False),
+    stem = service.focus_view(sub, NOW + timedelta(minutes=17))["stem"]
+    assert [(b["at"], b["open"], b["last"]) for b in stem["buds"]] == [
+        (500, True, False),
+        (1000, True, False),
+        (1500, False, True),
     ]
-    assert stem["next"] == 3 and stem["percent"] == 45 and stem["horizon"] == 3600
+    assert stem["percent"] == 68 and stem["horizon"] == 1500
     long = service.focus_view(service.start_focus(sub, "Algebra 3", goal=90, now=NOW), NOW)["stem"]
-    assert [b["label"] for b in long["buds"]] == ["30 min", "1 h", "1 h 30"] and long["next"] == 30
+    assert [b["at"] for b in long["buds"]] == [1800, 3600, 5400]
+    free = service.focus_view(service.start_focus(sub, "Algebra 3", now=NOW), NOW)["stem"]
+    assert [b["at"] for b in free["buds"]] == [1200, 2400, 3600]  # no length: an hour's
 
 
 def test_a_cheer_reaches_a_classmate_studying_now_once_in_ten_minutes(tmp_path):
@@ -175,13 +178,13 @@ def test_the_pages_start_with_an_aim_and_the_rhythm_and_show_the_pause(tmp_path)
         clock[0] = NOW + timedelta(minutes=10)
         running = unescape(web.get(f"/p/{sub.token}/focus").text)
         assert "chapter 4" in running and "1 of 1" in running and 'class="aim-step is-done"' in running
-        assert 'class="focus"' in running and 'id="focus-pause" hidden' in running
-        # D179: the stem is the vine round the clock now, its first flower at 30 minutes.
-        assert 'class="vine-bud is-open' not in running and "Next flower in 15 min" not in running
-        assert "Next flower in 20 min" in running and 'id="focus-timer" aria-live="off">10:00<' in running
+        assert '<main class="live"' in running and 'id="focus-pause" hidden' in running
+        # D179: the stem is the vine round the clock now, its first flower at a third of the hour.
+        assert 'class="vine-bud is-open' not in running and "In 10 min a sail goes by" in running
+        assert 'id="focus-timer" aria-live="off">10:00<' in running
         clock[0] = NOW + timedelta(minutes=27)
         pausing = unescape(web.get(f"/p/{sub.token}/focus").text)
-        assert 'class="focus is-pausing"' in pausing and 'id="focus-pause">' in pausing
+        assert '<main class="live is-pausing"' in pausing and 'id="focus-pause">' in pausing
         assert "Round 1 of 3" in pausing and "3:00" in pausing
         resumed = web.post(f"/p/{sub.token}/focus/resume", follow_redirects=False)
         assert resumed.status_code == 303
@@ -254,18 +257,15 @@ def test_the_weeks_garden_has_a_plant_a_day(tmp_path):
     assert 'class="card focus-garden"' in page and "c0 is-bloom" in page and "Monday: in flower" in page
 
 
-def test_the_length_line_clears_the_card_above_it():
-    """AUDIT 118: `.focus-goal` keeps its negative margin from before D178; after the stem or the
-    week's garden, whichever comes last, it must not slide under the card."""
+def test_nothing_on_the_running_page_slides_over_its_neighbour():
+    """AUDIT 118: a line with a negative margin from an earlier layout slid under the card above it.
+    The line and the card are gone since D320; what replaced them has no negative margin up or down."""
     css = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(
         encoding="utf-8"
     )
-    # D179 took the stem's card away (the vine is round the clock); the garden comes last.
-    assert ".focus-garden + .focus-goal { margin-top: 12px; }" in css
-    page = (Path(__file__).resolve().parent.parent / "src/cps/web/templates/focus.html").read_text(
-        encoding="utf-8"
-    )
-    assert page.index('class="card focus-garden"') < page.index('class="focus-goal"')
+    rules = re.findall(r"^\s*(\.live[^{]*)\{([^}]*)\}", css, re.M)
+    assert len(rules) > 30
+    assert not [s for s, body in rules if re.search(r"margin(?:-top|-bottom)?:[^;]*(?<![\w)])-\d", body)]
 
 
 def test_a_mistyped_step_is_put_right_not_ticked(tmp_path):

@@ -1,0 +1,33 @@
+{# D320: where a session is spent and what is heard there, the same choice before it starts and while
+   it runs. `scene` from service.focus_scene, `now` the place chosen. Radio buttons in a form, so it
+   works without the script; with it the place moves and is heard at once (focusstart.js, focus.js). #}
+{% macro tiles(scene, now, titled=false) %}
+<fieldset class="places bare">
+  <legend{% if titled %} class="visually-hidden"{% endif %}>{{ _("Where?") }}</legend>
+  <div class="place-tiles">
+    {% for p in scene.places %}<label class="place-tile"><input type="radio" name="scene" value="{{ p.key }}"{% if p.key == now %} checked{% endif %} data-sound="{{ p.sound }}" data-moments='{{ p.moments | tojson }}'><img src="{{ asset('places/' ~ p.key ~ '.webp') }}" alt="" width="96" height="96"><span>{{ p.name }}</span></label>{% endfor %}
+  </div>
+</fieldset>
+{% endmacro %}
+
+{# The place's own sound, with music or without, or silence: said before the tap that starts it. #}
+{% macro sounds(scene) %}
+<fieldset class="places bare">
+  <legend>{{ _("Sound") }}</legend>
+  <div class="pills">{% for m in scene.musics %}<label class="pill"><input type="radio" name="sound" value="{{ m.key }}"{% if m.key == scene.sound %} checked{% endif %}><span>{{ m.name }}</span></label>{% endfor %}</div>
+</fieldset>
+{% endmacro %}
+
+{# The recordings behind them (D210), for sound.js: nothing here is seen. #}
+{% macro recordings(scene) %}
+<div id="sounds" data-pad="{{ scene.pad }}" data-volume="{{ scene.volume }}" data-from="{{ APP }} · {{ _('Focus') }}" hidden>{% for s in scene.sounds %}<i data-sound-key="{{ s.key }}" data-name="{{ s.name }}"{% if s.loop %} data-src="{{ asset('sounds/' ~ s.key ~ '.mp3') }}" data-loop="{{ s.loop }}"{% endif %}></i>{% endfor %}</div>
+{% endmacro %}
+
+{# A session's postcard: the place as it was left, what was studied there in handwriting. #}
+{% macro postcard(card, when="", id="") %}
+<figure class="postcard"{% if id %} id="{{ id }}"{% endif %}>
+  <img src="{{ asset(card.picture) }}" alt="{{ card.name }}: {% if card.moments %}{{ card.moments | map(attribute='label') | join(', ') }}{% else %}{{ _('nothing had happened yet') }}{% endif %}" width="624" height="467">
+  <figcaption>{{ card.words }}</figcaption>
+  {% if when %}<small>{{ when }} · {{ APP }}</small>{% endif %}
+</figure>
+{% endmacro %}

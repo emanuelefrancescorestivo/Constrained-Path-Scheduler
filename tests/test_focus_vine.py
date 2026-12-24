@@ -4,12 +4,11 @@ vine and the diary read one number, the minutes on the page.
 
 What must hold: the clock, the vine and the diary read the same number (AUDIT 119: the clock
 was eight minutes ahead of the stem on the owner's phone), since D236 the time since the start
-less the rhythm's pauses, time away included; the vine's next flower is counted from it; its
-buds and leaves sit on the ring, no leaf on a bud. A session started in one tap (Today, Join, a
-session's card) keeps the
-25 + 5 rhythm the student last chose, on to start (AUDIT 120: those sessions had none). The
-line of classmates draws its chevron itself, not through the summary's pseudo-elements
-(AUDIT 121).
+less the rhythm's pauses, time away included; the next flower is counted from it, one at each
+third of the length chosen (D320); its buds and leaves sit on the ring, no leaf on a bud. A
+session started in one tap (Today, Join, a session's card) keeps the 25 + 5 rhythm the student
+last chose, on to start (AUDIT 120: those sessions had none). The classmates studying too are a
+key whose sheet holds each with a cheer.
 """
 
 from __future__ import annotations
@@ -48,7 +47,7 @@ def _plan(root: Path) -> service.Subscription:
 
 
 def test_the_clock_shows_the_minutes_on_the_page_as_the_vine_counts_them(tmp_path):
-    sub = service.start_focus(_plan(tmp_path), "Algebra 3", goal=25, now=NOW)
+    sub = service.start_focus(_plan(tmp_path), "Algebra 3", goal=45, now=NOW)
     sub = service.focus_beat(sub, now=NOW + timedelta(minutes=1))
     # Ten minutes off the page, then back: 9.5 of them away (a heartbeat's grace kept), measured,
     # and studied all the same since D236.
@@ -57,14 +56,16 @@ def test_the_clock_shows_the_minutes_on_the_page_as_the_vine_counts_them(tmp_pat
         sub = service.focus_beat(sub, now=NOW + timedelta(minutes=m))
     view = service.focus_view(sub, NOW + timedelta(minutes=25))
     assert view["elapsed"] == 25 * 60 and view["away"] == 570 and view["focused"] == 25 * 60
-    assert view["stem"]["next"] == 5 and view["grace"] == 75  # 25 minutes in: the next flower at 30
+    # 25 minutes in: the next flower, and the next thing to happen, at 30.
+    assert view["scene"]["say"] == "In 5 min a whale comes up" and view["grace"] == 75
+    assert [b["open"] for b in view["stem"]["buds"]] == [True, False, False]
     service.save_subscription(tmp_path, sub)
     config = Config(
         store=tmp_path, clock=lambda: NOW + timedelta(minutes=25), background=False, sweep_every=None
     )
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/focus").text)
-    assert 'id="focus-timer" aria-live="off">25:00<' in page and "Next flower in 5 min" in page
+    assert 'id="focus-timer" aria-live="off">25:00<' in page and "In 5 min a whale comes up" in page
     assert 'data-grace="75"' in page and 'class="focus-vine"' in page and "focus-sweep" not in page
     # Past an hour, hours come first.
     long = service.start_focus(_plan(tmp_path), "Algebra 3", goal=90, now=NOW)
@@ -81,25 +82,21 @@ def test_the_clock_shows_the_minutes_on_the_page_as_the_vine_counts_them(tmp_pat
 
 
 def test_the_vines_buds_and_leaves_sit_on_the_ring():
-    stem = service._focus_stem(25, 24 * 60)
+    stem = service._focus_stem(25, 10 * 60)
     vine = charts.vine(stem)
-    assert [b["label"] for b in vine["buds"]] == ["25 min", "30 min", "1 h"]
+    assert [b["at"] for b in vine["buds"]] == [500, 1000, 1500]  # thirds of 25 minutes
     for bud in vine["buds"]:
         assert math.hypot(bud["x"] - 100, bud["y"] - 100) == pytest.approx(charts.VINE_R, abs=0.1)
-        label = math.hypot(bud["lx"] - 100, bud["ly"] - 4 - 100)
-        assert label == pytest.approx(charts.VINE_R + charts.VINE_LABEL, abs=0.1)
-    # The hour's bud sits just short of the top, where the vine starts.
-    top = vine["buds"][-1]
-    assert top["x"] < 100 and top["y"] < 10
-    shares = [float(b["share"]) for b in stem["buds"]]
-    assert vine["leaves"] and all(
-        min(abs(float(leaf["share"]) - s) for s in shares) >= charts.VINE_CLEAR for leaf in vine["leaves"]
-    )
-    # A length whose rewards fall between the leaves' places keeps them all; one whose rewards
-    # fall on them (1 h 15: a bud at 30 minutes, two fifths of the ring) leaves those out.
-    assert len(vine["leaves"]) == len(service.FOCUS_STEM_LEAVES)
-    assert len(charts.vine(service._focus_stem(75, 0))["leaves"]) == len(service.FOCUS_STEM_LEAVES) - 2
-    assert vine["percent"] == 40  # 24 of 60 minutes round the ring
+    # The last bud is at the top, where the vine starts and its turn ends.
+    assert (vine["buds"][-1]["x"], vine["buds"][-1]["y"]) == (100, 100 - charts.VINE_R)
+    # Whatever the length, no leaf falls on a bud, so the ring keeps all of them.
+    for goal in (0, *service.FOCUS_GOALS):
+        drawn = service._focus_stem(goal, 0)
+        shares = [float(b["share"]) for b in drawn["buds"]]
+        leaves = charts.vine(drawn)["leaves"]
+        assert len(leaves) == len(service.FOCUS_STEM_LEAVES)
+        assert all(min(abs(float(x["share"]) - s) for s in shares) >= charts.VINE_CLEAR for x in leaves)
+    assert vine["percent"] == 40  # 10 of 25 minutes round the ring
 
 
 def test_a_session_started_in_one_tap_keeps_the_rhythm_last_chosen(tmp_path):
@@ -126,8 +123,11 @@ def test_a_session_started_in_one_tap_keeps_the_rhythm_last_chosen(tmp_path):
         assert 'name="rhythm" value="1">' in start  # the switch shows the choice
 
 
-def test_the_line_of_classmates_draws_its_own_chevron():
-    page = (ROOT / "src/cps/web/templates/focus.html").read_text(encoding="utf-8")
-    assert '<span class="live-chev" aria-hidden="true">›</span>' in page
-    css = (ROOT / "src/cps/web/static/style.css").read_text(encoding="utf-8")
-    assert ".focus-live > summary::marker" in css and '.focus-live > summary::after { content: "›"' not in css
+def test_the_classmates_studying_too_are_a_key_with_their_sheet():
+    page = (ROOT / "src/cps/web/templates/_live.html").read_text(encoding="utf-8")
+    key = page[page.index("live-people-key") : page.index("</button>", page.index("live-people-key"))]
+    assert (
+        'popovertarget="live-people"' in key and "classmates studying with you" in key
+    )  # said, not only seen
+    people = page[page.index('<div id="live-people"') :]
+    assert "/cheer" in people[: people.index("</ul>")]

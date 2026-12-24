@@ -1129,18 +1129,18 @@ TINY_JPEG = (
 )
 
 
-def test_a_focus_session_with_a_length_lists_its_rewards(web, planned, clock):
-    # D67: the length is chosen on the page, without its script, and the running
-    # page lists the rewards, the next one shown, the rest hidden until it comes.
+def test_a_focus_session_with_a_length_says_what_comes_at_each_third(web, planned, clock):
+    # D67, D320: the length is chosen on the page, without its script, and the running page
+    # says the next moment and has the words of all three, in each place, for its script.
     page = unescape(web.get(f"/p/{planned}/focus").text)
     assert "How long?" in page and 'name="goal" value="90"' in page and "No limit" in page
     refused = web.post(f"/p/{planned}/focus/start", data={"course": "Algebra 3", "goal": "17"})
     assert refused.status_code == 400 and "lengths offered" in unescape(refused.text)
     web.post(f"/p/{planned}/focus/start", data={"course": "Algebra 3", "goal": "90"})
     running = unescape(web.get(f"/p/{planned}/focus").text)
-    assert "Your length: 1 h 30" in running and 'data-at="1800"' in running
-    assert 'data-at="3600" data-cheer="1 h of focus!" data-next="Next: 1 h 30." hidden' in running
-    assert 'class="reward is-goal" data-at="5400"' in running
+    assert 'data-at="1800 3600 5400"' in running and "In 30 min a sail goes by" in running
+    assert running.count("data-moments=") == 7
+    assert "1 h 30 done: finish whenever you like" in running  # said once the length is reached
     assert web.post(f"/p/{planned}/focus/beat").json()["away"] == 0
     web.post(f"/p/{planned}/focus/cancel")
 
@@ -1646,7 +1646,7 @@ def test_every_endless_animation_rests_while_the_page_is_read():
     glass does not move at all: a drift there made every pane blur again on every
     frame."""
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    resting = (".mascot", ".garden", ".neural", ".hero", ".pulse", ".focus-dial")
+    resting = (".mascot", ".garden", ".neural", ".hero", ".pulse")
     loading = (".busy", ".spinner", "spin ")
     for rule in re.finditer(r"([^{}]+)\{([^{}]*\binfinite\b[^{}]*)\}", css):
         selector, body = rule[1].strip().splitlines()[-1], rule[2]

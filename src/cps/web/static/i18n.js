@@ -192,6 +192,8 @@ const FR = {
   "Go on with {n} exams": "Continuer avec {n} examens",
   "Go on with one exam": "Continuer avec un examen",
   "No connection: the session is still running. Tap Finish again once you are online.": "Pas de connexion : la séance continue. Touche encore Terminer quand tu es de nouveau en ligne.",
+  "You are offline: the clock goes on, and Finish waits for the network.": "Tu es hors ligne : le chrono continue, et Terminer attend le réseau.",
+  "Saved: your postcard is among your downloads.": "Enregistrée : ta carte postale est dans tes téléchargements.",
 };
 
 
@@ -385,6 +387,8 @@ const IT = {
   "Go on with {n} exams": "Avanti con {n} esami",
   "Go on with one exam": "Avanti con un esame",
   "No connection: the session is still running. Tap Finish again once you are online.": "Senza connessione: la sessione va avanti. Tocca di nuovo Fine quando torni online.",
+  "You are offline: the clock goes on, and Finish waits for the network.": "Sei offline: il cronometro continua, e Fine aspetta la rete.",
+  "Saved: your postcard is among your downloads.": "Salvata: la cartolina è tra i tuoi download.",
 };
 
 
@@ -570,6 +574,8 @@ const ES = {
   "Go on with {n} exams": "Seguir con {n} exámenes",
   "Go on with one exam": "Seguir con un examen",
   "No connection: the session is still running. Tap Finish again once you are online.": "Sin conexión: la sesión sigue. Toca Terminar otra vez cuando vuelvas a estar en línea.",
+  "You are offline: the clock goes on, and Finish waits for the network.": "Estás sin conexión: el reloj sigue, y Terminar espera a la red.",
+  "Saved: your postcard is among your downloads.": "Guardada: tu postal está en tus descargas.",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };
