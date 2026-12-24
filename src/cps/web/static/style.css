@@ -6653,12 +6653,26 @@ details.shield-card h2 { margin: 18px 0 8px; }
 
 /* D199: a card's mathematics typeset by the browser (MathML), in the device's mathematics font. */
 math { font-family: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Noto Sans Math", math; font-size: 1.1em; }
+/* AUDIT 256: a button whose words may break anywhere gave its formula the room there was and said that it fitted:
+   the end of a long answer was cut, and never made smaller (ui.js, fitInline). */
+math { overflow-wrap: normal; }
 math[display="block"] { margin: 0.35em 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; }
 /* AUDIT 188: the strip a formula set apart scrolls in, where the browser does not scroll the formula. */
 .math-wide { display: block; max-width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
 .math-wide > math[display="block"] { max-width: none; overflow: visible; }
 .math-wide.is-wide { -webkit-mask-image: linear-gradient(to right, black 85%, transparent); mask-image: linear-gradient(to right, black 85%, transparent); }
 math .mbf { font-weight: 700; }
+/* AUDIT 256: a bar, a line over or under, and the dots of a derivative, drawn here: as signs of the font Safari
+   left them out or set them far above. A letter's own bar is shorter than it and a little to the right, as
+   LaTeX's is. */
+math :is(.m-bar, .m-over, .m-under, .m-dot, .m-ddot) > :last-child { font-size: 0; } /* the sign, still read aloud */
+math { --rule: 0.055em; }
+@media (max-resolution: 1.5dppx) { math { --rule: max(1px, 0.055em); } } /* thinner than a screen's dot, Safari left it out */
+math .m-over { border-top: var(--rule) solid; padding-top: 0.14em; }
+math .m-under { border-bottom: var(--rule) solid; padding-bottom: 0.14em; }
+math .m-bar { padding-top: 0.16em; background: linear-gradient(currentColor, currentColor) 66% 0 / 70% var(--rule) no-repeat; }
+math .m-dot { padding-top: 0.24em; background: radial-gradient(circle, currentColor 0.055em, transparent 0.07em) 66% 0 / 0.14em 0.14em no-repeat; }
+math .m-ddot { padding-top: 0.24em; background: radial-gradient(circle, currentColor 0.055em, transparent 0.07em) 40% 0 / 0.14em 0.14em no-repeat, radial-gradient(circle, currentColor 0.055em, transparent 0.07em) 92% 0 / 0.14em 0.14em no-repeat; }
 
 /* D195: the to-do page as a table (the owner's pick of three, 2026-11-25): straight edges, a
    command line on top with its syntax, the lines in columns (task, due, work, course); on a narrow
@@ -8148,11 +8162,13 @@ main.site:has(.flashcard-full) { display: flex; flex-direction: column; min-heig
 @keyframes combo-pop { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.18); } 100% { transform: scale(1); } }
 .flashcard-full { flex: 1; display: flex; flex-direction: column; gap: 14px; padding: 22px 20px 20px; margin: 0; }
 .flashcard-full .flash-course { margin: 0; color: var(--muted); font-size: 0.85rem; }
-.flashcard-full .flash-front { margin: auto 0; padding: 12px 0; font-size: clamp(1.45rem, 3.2vw, 1.9rem); line-height: 1.3; text-align: center; }
+/* D329: a question and what answers it are read at one size, on a card and in every game. */
+:root { --read: clamp(1.25rem, 2.4vw, 1.6rem); --read-card: clamp(1.35rem, 2.8vw, 1.75rem); --read-choice: 1.0625rem; }
+.flashcard-full .flash-front { margin: auto 0; padding: 12px 0; font-size: var(--read-card); line-height: 1.35; text-align: center; }
 .flashcard-full .flash-answer { margin-top: auto; }
 .flashcard-full .flash-answer[open] { margin-top: 0; }
 .flashcard-full .flash-show { min-height: 56px; }
-.flashcard-full .flash-back { font-size: 1.25rem; text-align: center; padding-top: 18px; margin-bottom: 18px; }
+.flashcard-full .flash-back { font-size: var(--read-card); text-align: center; padding-top: 18px; margin-bottom: 18px; }
 .flashcard-full .grade { min-height: 64px; justify-content: center; border-radius: var(--radius); }
 .flashcard-full .grade b { font-size: 1.05rem; }
 .flash-hint { text-align: center; }
@@ -8204,12 +8220,17 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .truth { flex: 1; display: flex; flex-direction: column; gap: 14px; }
 .truth-top { display: flex; align-items: center; gap: 12px; }
 .truth-count { font-weight: 750; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
-.truth-card { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 18px 14px; border: 2px solid transparent; border-radius: var(--radius); text-align: center; transition: border-color 0.15s, background-color 0.15s; }
-.truth-card .flash-front { margin: 0; font-size: clamp(1.45rem, 3.2vw, 1.9rem); line-height: 1.3; }
-.truth-shown { margin: 0; padding-top: 14px; border-top: 0.5px solid var(--line); font-size: 1.25rem; }
+.truth-card { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 18px 14px; text-align: center; }
+.truth-card .flash-front { margin: 0; font-size: var(--read); line-height: 1.35; }
+.truth-shown { margin: 0; padding-top: 14px; border-top: 0.5px solid var(--line); font-size: var(--read); }
 .truth-answer { margin: 0; }
-.truth-card.is-right { border-color: var(--ok); background: var(--ok-soft); }
-.truth-card.is-wrong { border-color: var(--accent); animation: match-shake 0.3s; }
+/* AUDIT 256: right or wrong is said by the card's own edge, with the card's room inside it. A line round the
+   question alone ran against the answers and the words on a phone. */
+.card.truth { transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+:root body[data-sky] .card.truth:has(> :is(.is-right, .is-wrong):not([hidden])) { border-color: var(--told); box-shadow: 0 0 0 1px var(--told); }
+:root body[data-sky] .card.truth:has(> .is-right:not([hidden])) { --told: var(--ok); background: var(--ok-soft); }
+:root body[data-sky] .card.truth:has(> .is-wrong:not([hidden])) { --told: var(--accent); }
+.truth-card.is-wrong { animation: match-shake 0.3s; }
 .truth-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .truth-btn { min-height: 64px; border: 0; border-radius: var(--radius); font: inherit; font-weight: 750; font-size: 1.05rem; cursor: pointer; background: var(--fill-3); color: var(--text); }
 .truth-yes { background: var(--accent-soft); color: var(--accent-ink); }
@@ -8218,7 +8239,7 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 /* -- D264: Quiz and Mix: the True or false card, with four answers as buttons ------------------------- */
 .quiz-label { margin: 0; font-weight: 650; }
 .quiz-options { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 8px; }
-.quiz-option { min-height: 64px; padding: 10px 12px; border: 2px solid transparent; border-radius: var(--radius); font: inherit; font-weight: 650; text-align: left; cursor: pointer; background: var(--fill-3); color: var(--text); overflow-wrap: anywhere; overflow: hidden; min-width: 0; }
+.quiz-option { min-height: 64px; padding: 10px 12px; border: 2px solid transparent; border-radius: var(--radius); font: inherit; font-size: var(--read-choice); font-weight: 650; text-align: left; cursor: pointer; background: var(--fill-3); color: var(--text); overflow-wrap: anywhere; overflow: hidden; min-width: 0; }
 .quiz-option:active, .quiz .truth-btn:active { transform: scale(0.97); }
 .quiz .is-picked-right { border-color: var(--ok); background: var(--ok-soft); color: var(--text); }
 .quiz .is-picked-wrong { border-color: var(--accent); }
@@ -8243,10 +8264,8 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .quiz-missed-right::before { content: "✓ "; color: var(--ok); }
 @media (max-width: 520px) {
   .game-title p { display: none; }
-  .card.truth { padding: 12px; gap: 10px; }
+  .card.truth { padding: 14px; gap: 10px; }
   .truth-card { padding: 8px 0; gap: 10px; }
-  .truth-card .flash-front { font-size: 1.2rem; }
-  .truth-shown { font-size: 1.1rem; }
   .quiz-options { gap: 8px; margin-top: 4px; }
   .quiz-option { min-height: 48px; padding: 8px 12px; }
 }
@@ -8919,6 +8938,7 @@ main.site.ns { max-width: 64rem; }
    the whole line, not at all. */
 @media (min-width: 600px) { :root { --dipper-at: left 64%; } }
 @media (max-width: 359.98px) { :root { --dipper-at: left -120px; } }
+:root:has(.review-bar) { --dipper-at: left -120px; } /* the review's own row is up there (AUDIT 256) */
 /* D300: the Star look in one tap, above the themes. */
 .look-preset { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
 .look-preset .swatch { flex: none; width: 44px; height: 34px; }
@@ -9059,12 +9079,13 @@ main.site.ns { max-width: 64rem; }
 .gap-modes:not([hidden]) { display: flex; align-self: start; width: fit-content; gap: 4px; margin: 0 0 10px; padding: 4px; border-radius: 999px; background: var(--fill-3); }
 .gap-modes button { min-height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--text); font: inherit; font-weight: 650; cursor: pointer; }
 .gap-modes [aria-pressed="true"] { background: var(--surface); box-shadow: var(--shadow-sm); }
-.gap-card .gap-prompt { font-size: 1.1rem; font-weight: 600; color: var(--muted); }
-.gap-formula { padding: 10px 2px; font-size: clamp(1.45rem, 3.2vw, 1.9rem); line-height: 1.6; overflow-x: auto; }
+.gap-card .gap-prompt { color: var(--muted); }
+.gap-formula { padding: 10px 0; font-size: var(--read); line-height: 1.7; overflow-x: auto; overflow-y: hidden; }
 .gap { padding: 0.12em 0.34em; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); }
 .is-right .gap { background: var(--ok-soft); color: var(--ok); }
 .is-wrong .gap { background: var(--ok-soft); color: var(--ok); }
-.gap-options .quiz-option { text-align: center; font-size: 1.25rem; }
+.gap-options .quiz-option { text-align: center; }
+.gap-options.is-long { grid-template-columns: minmax(0, 1fr); }
 .gap-game[data-mode="choose"] .gap-type, .gap-game[data-mode="type"] .gap-options { display: none; }
 .gap-type { display: grid; gap: 8px; margin-top: 8px; }
 .gap-line { display: flex; gap: 8px; }
@@ -9072,11 +9093,10 @@ main.site.ns { max-width: 64rem; }
 .gap-type .math-keys { flex-wrap: wrap; justify-content: center; overflow: visible; }
 .gap-type .math-key:first-child { display: none; } /* "$ $": here everything is mathematics */
 .gap-verdict { margin: 0; font-size: 1.1rem; }
-@media (max-width: 520px) { .gap-options { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .gap-type .math-keys { flex-wrap: nowrap; justify-content: start; overflow-x: auto; } }
+@media (max-width: 520px) { .gap-options:not(.is-long) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .gap-type .math-keys { flex-wrap: nowrap; justify-content: start; overflow-x: auto; } }
 
 /* -- D308: Figures: a lecture's graph on white, as it was drawn, its hidden words under patches of the accent. ---- */
-.truth-card .fig-ask { font-size: 1.1rem; font-weight: 600; }
-.fig-ask b { display: block; font-size: 1.25rem; }
+.fig-ask b { display: block; }
 .fig-shown { margin: 0 auto; width: 100%; max-width: 560px; }
 .fig-shown svg { display: block; width: 100%; height: auto; max-height: 46dvh; border-radius: 12px; background: #fff; }
 .fig-mask rect { fill: var(--fig-patch); transition: opacity 0.3s; }
@@ -9103,6 +9123,19 @@ main.site.ns { max-width: 64rem; }
 :is(.is-right, .is-wrong) .fig-tools { display: none; }
 .quiz-missed-right img { display: block; max-width: 220px; height: auto; border-radius: 8px; background: #fff; }
 @media (max-width: 520px) { :is(.fig-options, .fig-words) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fig-card .quiz-option { min-height: 48px; } }
+
+/* -- D329: the size of text and icons on a phone: four letters, from small to large. ------------------------ */
+.size-choice { scroll-margin-top: calc(var(--topbar) + 12px); }
+.size-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.size-row button { display: grid; place-items: center; min-height: 52px; padding: 0; border: 2px solid transparent; border-radius: var(--radius); background: var(--fill-3); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+.size-row [aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.size-row .sz-1 { font-size: 0.875rem; } .size-row .sz-2 { font-size: 1.05rem; } .size-row .sz-3 { font-size: 1.25rem; } .size-row .sz-4 { font-size: 1.6rem; }
+.size-key { flex: none; display: grid; place-items: center; width: 40px; height: 36px; margin: -4px -2px -4px 0; padding: 0; border: 0; border-radius: 999px; background: var(--fill-3); color: var(--text); font: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.match-bar .size-key { margin-left: auto; }
+.size-sheet { inset: auto 10px calc(var(--tabbar) + var(--floor, 0px) + 10px); width: auto; max-width: 420px; margin: 0 auto; padding: 14px; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm); }
+.size-sheet b { display: block; margin: 0 2px 10px; }
+/* A computer's browser has its own zoom, and pays the page's scale no heed. */
+@media (hover: hover) and (pointer: fine) { .size-choice, .size-key { display: none; } }
 
 /* -- D309: the first run, lighter: the neuron to tap, the half-days, the exams, the plan with its pace. ---------- */
 .fire { display: grid; justify-items: center; gap: 6px; max-width: 34rem; margin: 0 auto 36px; padding: 26px 18px 20px; text-align: center; }

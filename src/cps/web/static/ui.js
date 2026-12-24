@@ -1000,40 +1000,98 @@ function keepFolds() {
 }
 keepFolds();
 
+// D329: the size of text and icons on a phone, by the scale its page is shown at. Tapped in Appearance or
+// in the "Aa" of a game or a card, it changes in place, so a round goes on, and is kept behind it.
+// An iPhone enlarges a page by itself when a field whose letters are under 16 px of its screen is touched,
+// and leaves it enlarged: said to go no further than this scale, it does not (two fingers still can).
+const shown = document.querySelector('meta[name="viewport"]');
+const apple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function showAt(viewport) {
+  const scale = viewport.match(/initial-scale=([\d.]+)/)[1];
+  shown.content = apple && scale !== "1" ? `${viewport}, maximum-scale=${scale}` : viewport;
+}
+if (shown && !shown.content.includes("width=")) showAt(shown.content);
+document.addEventListener("submit", async (event) => {
+  const form = event.target.closest("form[data-size]");
+  const button = event.submitter;
+  if (!form || !button || !shown) return;
+  event.preventDefault();
+  const was = shown.content;
+  const pressed = form.querySelector('[aria-pressed="true"]');
+  const press = (chosen) => form.querySelectorAll("button").forEach((b) => (b === chosen ? b.setAttribute("aria-pressed", "true") : b.removeAttribute("aria-pressed")));
+  press(button);
+  showAt(button.dataset.viewport);
+  try {
+    const answer = await fetch(form.action, { method: "POST", headers: { Accept: "application/json" }, body: new URLSearchParams({ size: button.value }) });
+    if (!answer.ok) throw new Error(String(answer.status));
+  } catch {
+    press(pressed);
+    shown.content = was;
+    toast(t("That did not work. Try again."), { bad: true });
+  }
+});
+
 // AUDIT 188: a formula set apart that is wider than its card is made smaller to fit, down to two
 // thirds of its size; past that it scrolls in its strip, whose right edge fades to say so. It is
 // measured when the strip is first drawn and whenever its width changes (an answer shown, the
 // phone turned), never in a loop on its own height.
 const widths = new WeakMap();
+// Smaller until it fits, and measured again after each step: where letters are whole pixels wide, two thirds
+// of the size is not two thirds of the width (AUDIT 256). `over` is its width in its room's.
+function shrink(math, over, least) {
+  const size = parseFloat(getComputedStyle(math).fontSize);
+  for (let i = 0, by = 1, now = over(); i < 3 && now > 1.01 && by > least; i++, now = over()) {
+    by = Math.max(least, by / now);
+    math.style.fontSize = `${(size * by).toFixed(2)}px`;
+  }
+}
 function fitFormula(strip) {
   const math = strip.firstElementChild;
   if (!math || !strip.clientWidth || widths.get(strip) === strip.clientWidth) return;
   widths.set(strip, strip.clientWidth);
   math.style.removeProperty("font-size");
-  const over = strip.scrollWidth / strip.clientWidth;
-  if (over > 1.01) {
-    const size = parseFloat(getComputedStyle(math).fontSize);
-    const least = strip.closest(".gap-formula") ? 0.5 : 2 / 3; // a gap scrolled out of sight asks nothing (D307)
-    math.style.fontSize = `${(size * Math.max(least, 1 / over)).toFixed(2)}px`;
-  }
+  // A gap out of sight asks nothing (D307), and half an answer answers nothing.
+  shrink(math, () => strip.scrollWidth / strip.clientWidth, strip.closest(".gap-formula, button") ? 0.5 : 2 / 3);
   strip.classList.toggle("is-wide", strip.scrollWidth > strip.clientWidth + 1);
 }
 // AUDIT 191: the same for a formula inside a line, in a box marked data-fit-math (a game's tile, a
-// quiz's answer): each formula wider than the box's room is made smaller, down to a little over half
-// its size; past that the box cuts it rather than the page growing sideways.
+// quiz's answer): each formula wider than the box's room is made smaller, to three quarters of its size. One
+// longer than that breaks after its relations, as a book's does, rather than be too small to read beside the
+// words (AUDIT 256); one with none goes down to a little over half, and past that the box cuts it rather than
+// the page growing sideways. A formula is measured with the comma or the stop that stays on its line
+// (.math-glue), which was cut where the formula alone just fitted.
+const READS = 0.75;
+const RELATION = /^[=<>≤≥≠≈≃≅∼≡∝→←↦⇒⇐⇔∈∉⊂⊆⊃⊇≔]$/;
+const wholeLine = (math) => math.closest(".math-glue") || math;
+function breakAfterRelations(math) {
+  const row = math.childElementCount === 1 && math.firstElementChild.localName === "mrow" ? math.firstElementChild : math;
+  const lines = [[]];
+  for (const sign of [...row.children]) {
+    lines.at(-1).push(sign);
+    if (sign.localName === "mo" && RELATION.test(sign.textContent.trim()) && sign.nextElementSibling) lines.push([]);
+  }
+  for (const line of lines.slice(0, -1)) {
+    const part = math.cloneNode(false);
+    part.append(...line);
+    wholeLine(math).before(part, document.createElement("wbr"));
+  }
+}
 function fitInline(box) {
   if (!box.clientWidth || widths.get(box) === box.clientWidth) return;
   widths.set(box, box.clientWidth);
   const style = getComputedStyle(box);
   const room = box.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  box.querySelectorAll("math").forEach((math) => {
-    math.style.removeProperty("font-size");
-    const wide = math.getBoundingClientRect().width;
-    if (room > 0 && wide > room) {
-      const size = parseFloat(getComputedStyle(math).fontSize);
-      math.style.fontSize = `${(size * Math.max(0.55, room / wide)).toFixed(2)}px`;
-    }
-  });
+  if (room <= 0) return;
+  const formulas = () => [...box.querySelectorAll("math")].filter((math) => !math.closest(".math-wide")); // a strip's are fitFormula's
+  const over = (math) => wholeLine(math).getBoundingClientRect().width / room;
+  formulas().forEach((math) => math.style.removeProperty("font-size"));
+  const long = formulas().filter((math) => over(math) > 1 / READS);
+  // Four answers side by side take a line each before any of them is broken: two that part only in their
+  // last sign, which was cut, were the same button. Their boxes grow, and are measured again.
+  const four = long.length && box.closest(".gap-options:not(.is-long)");
+  if (four) four.classList.add("is-long");
+  else long.forEach(breakAfterRelations);
+  formulas().forEach((math) => shrink(math, () => over(math), 0.55));
 }
 const strips = document.querySelectorAll(".math-wide");
 const boxes = document.querySelectorAll("[data-fit-math]");
@@ -1044,13 +1102,12 @@ if ((strips.length || boxes.length) && "ResizeObserver" in window) {
   strips.forEach((strip) => watch.observe(strip));
   boxes.forEach((box) => { if (box.querySelector("math")) watch.observe(box); });
   // Measured again once the mathematics font is there: a strip measured in another, before it came,
-  // was thought to fit and then cut its formula (AUDIT 215).
-  if (document.fonts && document.fonts.status !== "loaded") {
-    document.fonts.ready.then(() => {
-      strips.forEach((strip) => { widths.delete(strip); fitFormula(strip); });
-      boxes.forEach((box) => { widths.delete(box); fitInline(box); });
-    });
-  }
+  // was thought to fit and then cut its formula (AUDIT 215). Asked for whenever a font arrives, and not only
+  // of those on their way now: this one is sent for when the first formula is laid out, after this line (256).
+  document.fonts?.addEventListener?.("loadingdone", () => {
+    strips.forEach((strip) => { widths.delete(strip); fitFormula(strip); });
+    boxes.forEach((box) => { widths.delete(box); fitInline(box); });
+  });
 }
 // D307: a formula whose gap was filled is measured again (play.js says when).
 document.addEventListener("cps:refit", (event) => {

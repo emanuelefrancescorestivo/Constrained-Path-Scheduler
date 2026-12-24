@@ -5799,4 +5799,12 @@ MESSAGES: dict[str, str] = {
     "With something to ask": "Con qualcosa da chiedere",
     "Definitions and theorems": "Definizioni e teoremi",
     "Slides": "Slide",
+    # D329: the size of text and icons
+    "Size of text and icons": "Dimensione di testo e icone",
+    "Smallest": "Molto piccola",
+    "Small": "Piccola",
+    "Standard": "Normale",
+    "Large": "Grande",
+    "On your phones and tablets. The Aa beside a game or a flashcard changes it there.": "Sui tuoi telefoni e tablet. Con Aa, accanto a un gioco o a una flashcard, la cambi anche lì.",
+    "choose one of the four sizes": "scegli una delle quattro dimensioni",
 }

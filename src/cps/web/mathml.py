@@ -102,8 +102,13 @@ _FUNCTIONS = frozenset(
     )
 )
 _LIMITS = frozenset(("lim", "liminf", "limsup", "max", "min", "sup", "inf", "argmax", "argmin"))
-_ACCENTS = {"hat": "^", "widehat": "^", "bar": "‾", "overline": "‾", "vec": "→", "overrightarrow": "→",
-            "tilde": "~", "widetilde": "~", "dot": "˙", "ddot": "¨", "check": "ˇ", "breve": "˘"}  # fmt: skip
+_ACCENTS = {"hat": "^", "widehat": "^", "vec": "→", "overrightarrow": "→",
+            "tilde": "~", "widetilde": "~", "check": "ˇ", "breve": "˘"}  # fmt: skip
+# A bar and dots drawn by the style sheet over what they belong to, where the sign itself, kept for who has
+# the page read aloud, is set at no size (AUDIT 256). As signs they were lost or floated: the mathematics font
+# has no U+203E, and Safari draws nothing for a sign its font lacks, so a mean read as the letter under it.
+_DRAWN = {"bar": ("m-bar", "‾"), "overline": ("m-over", "‾"), "underline": ("m-under", "_"),
+          "dot": ("m-dot", "˙"), "ddot": ("m-ddot", "¨")}  # fmt: skip
 _SPACES = {",": "0.1667em", ";": "0.2778em", ":": "0.2222em", " ": "0.25em", "quad": "1em",
            "qquad": "2em", "enspace": "0.5em", "thinspace": "0.1667em", "medspace": "0.2222em",
            "thickspace": "0.2778em"}  # fmt: skip
@@ -122,6 +127,13 @@ _TOKEN = re.compile(
 # Characters set as identifiers rather than operators when met bare.
 _LETTERISH = re.compile(r"[A-Za-zα-ωΑ-Ωϵϑϕϖϱς∞∂∇ℏℓℵ∅ℝℕℤℚℂℙℍ𝔼]")
 
+# The room TeX leaves between a function's name and the letters beside it: "U log p", not "Ulogp".
+_THIN = '<mspace width="0.1667em"></mspace>'
+_APPLIED = "<mo>&#x2061;</mo>"  # said by a screen reader, not seen
+_OPENING = frozenset(("(", "[", "\\{", "\\langle", "\\lfloor", "\\lceil", "\\lvert", "\\lVert"))
+_CLOSING = frozenset((")", "]", "\\}", "\\rangle", "\\rfloor", "\\rceil", "\\rvert", "\\rVert", "!"))
+_SIGNED = {"-": "−", "+": "+", "\\pm": "±", "\\mp": "∓"}
+_LIMITS_WHERE = frozenset(("\\limits", "\\nolimits"))
 # What makes a row taller than its letters.
 _TALL = frozenset(f"\\{n}" for n in (*_BIG, *_INTEGRALS, "frac", "dfrac", "tfrac", "cfrac", "binom", "begin"))
 
@@ -137,6 +149,7 @@ class _Reader:
         self.tokens = [t for t in _TOKEN.findall(latex)]
         self.at = 0
         self.depth = 0
+        self.leads = False  # the sign about to be read has nothing before it to be added to
 
     # -- tokens ---------------------------------------------------------------------------
 
@@ -178,17 +191,50 @@ class _Reader:
         if self.depth > 40:
             raise Unreadable("nested too deep")
         out: list[str] = []
+        before = ""
         while True:
             token = self.peek()
             if token is None or token in stops or (token == "\\end" and "\\end" in stops):
                 break
             if token == "}":
                 raise Unreadable("a brace closed that was not open")
+            now = self._class(token)
+            # "= -3": a minus with nothing to take from, set close to its number.
+            self.leads = now == "sign" and bool(out) and before in ("open", "sign")
             node = self.node()
-            if node:
-                out.append(node)
+            if not node:
+                continue
+            if (now == "function" and before in ("letter", "close", "inner", "function")) or (
+                before == "function" and now == "letter"
+            ):
+                out.append(_THIN)
+            out.append(node)
+            if now == "function":
+                out.append(_APPLIED)
+            before = now
         self.depth -= 1
         return "".join(out)
+
+    @staticmethod
+    def _class(token: str) -> str:
+        """What a node starting here is to the ones beside it, as TeX's classes have it: a function's
+        name, a bracket, a sign, a letter (a group and a fraction are one too)."""
+        name = token[1:] if token.startswith("\\") else ""
+        if name in _FUNCTIONS or name in _LIMITS or name == "operatorname":
+            return "function"
+        if token in _OPENING:
+            return "open"
+        if token in _CLOSING:
+            return "close"
+        if name in _SPACES:
+            return "space"
+        if name in ("left", "begin", "big", "Big", "bigg", "Bigg", "bigl", "bigr", "Bigl", "Bigr"):
+            return "inner"
+        if name in _OPERATORS or name in _BIG or name in _INTEGRALS:
+            return "sign"
+        if len(token) == 1 and token not in "{|" and not token.isdigit() and not _LETTERISH.fullmatch(token):
+            return "sign"
+        return "letter"
 
     def argument(self) -> str:
         """One argument: a group, or the next single token."""
@@ -198,14 +244,20 @@ class _Reader:
             inner = self.row(("}",))
             self.take()
             return f"<mrow>{inner}</mrow>"
-        return self.atom()
+        return self.atom() or "<mrow></mrow>"
 
     def node(self) -> str:
         base, kind = self.atom_with_kind()
         sub = sup = None
         while True:
             token = self.peek()
-            if token == "^" and sup is None:
+            if token in _LIMITS_WHERE:
+                self.take()
+                if token == "\\limits":
+                    kind, base = "limit", base.replace(' movablelimits="true"', "")
+                else:
+                    kind = ""
+            elif token == "^" and sup is None:
                 self.take()
                 sup = self.argument()
             elif token == "_" and sub is None:
@@ -246,14 +298,17 @@ class _Reader:
             # A script with nothing before it: on an empty base.
             self.at -= 1
             return "<mrow></mrow>", ""
-        if token.startswith("\\"):
+        if token.startswith("\\") and token not in _SIGNED:
             return self.command(token)
         if token.isdigit() or re.fullmatch(r"\d+\.\d+", token):
             return f"<mn>{token}</mn>", ""
         if _LETTERISH.fullmatch(token):
             return f"<mi>{escape(token)}</mi>", ""
-        if token == "-":
-            return "<mo>−</mo>", ""
+        if token in _SIGNED:
+            alone, self.leads = self.leads, False
+            return f'<mo form="prefix">{_SIGNED[token]}</mo>' if alone else f"<mo>{_SIGNED[token]}</mo>", ""
+        if token == "/":  # a letter to TeX: no room beside it (Chromium gave it an infix sign's)
+            return '<mo lspace="0" rspace="0">/</mo>', ""
         if token == "&":
             raise Unreadable("a column outside a table")
         if token == "|":
@@ -262,15 +317,16 @@ class _Reader:
             return '<mo stretchy="false" lspace="0" rspace="0">|</mo>', ""
         if token in ("(", "[", ")", "]"):
             # LaTeX's bare brackets keep a letter's size. MathML's grow to the row's height, so f(x)
-            # beside an integral or a fraction had brackets as tall as they are (AUDIT 214).
+            # beside an integral or a fraction had brackets as tall as they are (AUDIT 214), and g(x)
+            # beside e^{-x} taller ones than f(x) alone (AUDIT 256).
             still = self._keeps_size(token)
             return f'<mo stretchy="false">{token}</mo>' if still else f"<mo>{token}</mo>", ""
         return f"<mo>{escape(token)}</mo>", ""
 
     def _keeps_size(self, bracket: str) -> bool:
-        """Whether a bare bracket, just taken, is to keep its size: something tall stands beside it in
-        its row, and nothing tall is inside it (a fraction typed between bare brackets still has them
-        as tall as itself, unless the closing one carries an exponent, which would not grow)."""
+        """Whether a bare bracket, just taken, is to keep its size: unless something tall is inside it (a
+        fraction typed between bare brackets has them as tall as itself, though not when the closing one
+        carries an exponent, which would not grow)."""
         opens = bracket in "(["
         step, mate = (1, {"(": ")", "[": "]"}[bracket]) if opens else (-1, {")": "(", "]": "["}[bracket])
         here = self.at - 1
@@ -282,19 +338,7 @@ class _Reader:
                 break
         first, last = min(here, end), max(here, end)
         after = next((t for t in self.tokens[last + 1 :] if not t.isspace()), "")
-        inside = any(t in _TALL for t in self.tokens[first:last])
-        if inside and after not in ("^", "_"):
-            return False
-        # Its row: the group around it.
-        left, depth = first, 0
-        while left > 0 and depth >= 0:
-            left -= 1
-            depth += {"}": 1, "{": -1}.get(self.tokens[left], 0)
-        right, depth = last, 0
-        while right < len(self.tokens) - 1 and depth >= 0:
-            right += 1
-            depth += {"{": 1, "}": -1}.get(self.tokens[right], 0)
-        return any(t in _TALL for t in self.tokens[left : right + 1])
+        return after in ("^", "_") or not any(t in _TALL for t in self.tokens[first:last])
 
     def command(self, token: str) -> tuple[str, str]:
         name = token[1:]
@@ -314,6 +358,10 @@ class _Reader:
             return (f"<mroot>{body}<mrow>{index}</mrow></mroot>" if index else f"<msqrt>{body}</msqrt>"), ""
         if name in ("text", "textrm", "mbox", "textit", "textnormal"):
             return f"<mtext>{escape(self.raw_group())}</mtext>", ""
+        if name in _DRAWN:
+            look, sign = _DRAWN[name]
+            tag, kind = ("munder", "accentunder") if name == "underline" else ("mover", "accent")
+            return f'<{tag} {kind}="true" class="{look}">{self.argument()}<mo>{sign}</mo></{tag}>', ""
         if name in ("mathrm", "operatorname", "mathsf", "mathtt"):
             words = re.sub(r"\\,|\\ |\s+", " ", self.raw_group()).strip()
             return f"<mi>{escape(words)}</mi>", ("limit" if words in _LIMITS else "")
@@ -324,15 +372,12 @@ class _Reader:
         if name in ("mathbb", "mathcal", "mathscr", "mathfrak"):
             table = {"mathbb": _DOUBLE, "mathcal": _SCRIPT, "mathscr": _SCRIPT, "mathfrak": _FRAKTUR}[name]
             letters = self.raw_group().strip()
-            return "".join(f"<mi>{escape(table.get(c, c))}</mi>" for c in letters if not c.isspace()), ""
+            each = [f"<mi>{escape(table.get(c, c))}</mi>" for c in letters if not c.isspace()]
+            return each[0] if len(each) == 1 else f"<mrow>{''.join(each)}</mrow>", ""
         if name in _ACCENTS:
             body = self.argument()
-            stretch = (
-                ' stretchy="true"' if name in ("overline", "widehat", "widetilde", "overrightarrow") else ""
-            )
+            stretch = ' stretchy="true"' if name in ("widehat", "widetilde", "overrightarrow") else ""
             return f'<mover accent="true">{body}<mo{stretch}>{_ACCENTS[name]}</mo></mover>', ""
-        if name == "underline":
-            return f'<munder accentunder="true">{self.argument()}<mo stretchy="true">_</mo></munder>', ""
         if name in ("left", "right", "bigl", "bigr", "Bigl", "Bigr", "big", "Big", "bigg", "Bigg", "middle"):
             delim = self.take()
             sign = _DELIMS.get(delim, delim.lstrip("\\"))
@@ -354,7 +399,7 @@ class _Reader:
             return '<mrow class="gap"><mo>?</mo></mrow>', ""
         if name in _SPACES:
             return f'<mspace width="{_SPACES[name]}"></mspace>', ""
-        if name in ("!", "displaystyle", "textstyle", "limits", "nolimits", "\\", "label", "nonumber"):
+        if name in ("!", "displaystyle", "textstyle", "\\", "label", "nonumber"):
             if name == "label":
                 self.raw_group()
             return "", ""
@@ -365,7 +410,7 @@ class _Reader:
         if name in _LIMITS:
             return f"<mi>{name}</mi>", "limit"
         if name in _FUNCTIONS:
-            return f"<mi>{name}</mi><mo>&#x2061;</mo>", ""
+            return f"<mi>{name}</mi>", ""
         if name in _LETTERS:
             return f"<mi>{_LETTERS[name]}</mi>", ""
         if name in _OPERATORS:

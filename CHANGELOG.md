@@ -4,6 +4,8 @@
 
 ### Added
 
+- The size of text and icons on a phone, four to choose from: in Settings, or from the "Aa" of a game or a flashcard, where
+  it changes at once and the round goes on (DECISIONS.md D329).
 - The Star look is a starry sky: a Milky Way and hundreds of stars in the header and in the phone's bar, the Big Dipper
   beside each page's title, a few faint stars behind the page, and a star in its colour beside each course's name
   (DECISIONS.md D328).
@@ -292,6 +294,9 @@
 
 ### Fixed
 
+- Formulas on cards and in the games are set as LaTeX sets them: the bar of a mean shows on an iPhone, log₂ x no longer
+  reads "log2x", a function's name stands apart from its letters. Question and formula are one size, right and wrong are
+  said by the card's own edge, and four long answers no longer look the same because their ends were cut (AUDIT 256).
 - On a phone the calendar's courses, to show or hide, stand under the button that opens them, in the month too: they lay
   under the bar at the bottom, and so did a month's last week (AUDIT 255).
 - The game on the lectures had nothing for a course whose notes have no graphs, and gave up a file whose cutting failed once

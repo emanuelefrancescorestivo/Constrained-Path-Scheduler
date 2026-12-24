@@ -9,6 +9,7 @@
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
+{% from "_size.html" import size_key %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
@@ -30,12 +31,13 @@
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
     <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
+    {{ size_key(token, size) }}
   </div>
   <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for r in view.rounds %}
   <div class="truth-card quiz-card gap-card" data-round data-key="{{ r.key }}" data-piece="{{ r.piece }}"{% if not loop.first %} hidden{% endif %}>
-    <p class="flash-front gap-prompt">{{ r.prompt | maths_inline }}</p>
-    <div class="gap-formula">{{ r.shown | maths }}</div>
+    <p class="flash-front gap-prompt" data-fit-math>{{ r.prompt | maths_inline }}</p>
+    <div class="gap-formula" data-fit-math>{{ r.shown | maths }}</div>
     <div class="quiz-options gap-options">
       {% for o in r.options %}<button type="button" class="quiz-option" data-fit-math data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths_inline }}</button>{% endfor %}
     </div>

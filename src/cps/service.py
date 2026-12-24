@@ -11990,6 +11990,23 @@ def set_motion(subscription: Subscription, motion: str) -> Subscription:
     return replace(subscription, options={**subscription.options, "motion": motion})
 
 
+# The size of text and icons on a phone or a tablet (D329): the scale the page is shown at, as if the
+# screen were a little larger or smaller, so that words, icons and the room between them change together.
+# A computer's browser pays it no heed: it has a zoom of its own.
+SIZES = {"smallest": 0.88, "small": 0.94, "standard": 1.0, "large": 1.1}
+
+
+def size_of(subscription: Subscription | None) -> str:
+    size = (subscription.options.get("size") if subscription else None) or "standard"
+    return size if size in SIZES else "standard"
+
+
+def set_size(subscription: Subscription, size: str) -> Subscription:
+    if size not in SIZES:
+        raise InvalidInput(_("choose one of the four sizes"))
+    return replace(subscription, options={**subscription.options, "size": size})
+
+
 # The glass (D93, D132): "auto" tints it, more opaque than D73's clear glass, and turns
 # it solid when the device asks for less transparency or blurs too slowly (motion.js
 # measures it as a page arrives); "clear" keeps D73's see-through glass; "solid" never

@@ -487,6 +487,16 @@ class Config:
         )
 
 
+def _viewport(size: str | None) -> str:
+    """How a phone is to show a page at a size of text and icons (D329). At any but the standard one there
+    is no `width`: the page is then as wide as the screen divided by the scale, so nothing runs off it,
+    and what is laid out for a larger or a smaller phone is what is shown."""
+    scale = service.SIZES.get(size or "standard", 1.0)
+    return ("width=device-width, initial-scale=1" if scale == 1 else f"initial-scale={scale}") + (
+        ", viewport-fit=cover"
+    )
+
+
 def create_app(config: Config | None = None) -> FastAPI:
     config = config or Config.from_env()
     store = config.store
@@ -506,6 +516,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["familiarity"] = FAMILIARITY
     # Lucide's icons, drawn inline (D139): `lucide(name)`, and each picture's icon.
     templates.env.globals["lucide"] = icons.icon
+    templates.env.globals["sizes"] = service.SIZES  # of text and icons, on a phone (D329)
+    templates.env.globals["viewport"] = _viewport
     templates.env.globals["neuron"] = firing.neuron  # an answer lit as much as was recalled (D306)
     templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
     templates.env.globals["other_course"] = forms.OTHER_COURSE  # the sheet's "Other…" (D159)
@@ -617,6 +629,10 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     version = asset_version(HERE / "static")
     templates.env.globals["asset"] = lambda name: f"/static/v/{version}/{name}"
+    math_font = (
+        f'<link rel="preload" href="/static/v/{version}/fonts/latinmodern-math.woff2" as="font" '
+        'type="font/woff2" crossorigin>'
+    ).encode()
     templates.env.globals["moodle_words"] = service.moodle_export_words  # AUDIT 138
 
     answering = 0  # requests being answered now
@@ -717,7 +733,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             if context["front"]:
                 mode = request.query_params.get("theme")
                 context.setdefault("theme", mode if mode in ("light", "dark") else "auto")
-        if token and any(key not in context for key in ("courses", "theme", "motion", "glass", "palette")):
+        if token and any(
+            key not in context for key in ("courses", "theme", "motion", "glass", "palette", "size")
+        ):
             # Every page of a plan carries the new-task sheet, which suggests courses,
             # and the plan's appearance (D21), motion (D30) and glass (D93).
             subscription = service.load_subscription(store, token)
@@ -725,6 +743,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             context.setdefault("theme", service.theme_of(subscription))
             context.setdefault("motion", service.motion_of(subscription))
             context.setdefault("glass", service.glass_of(subscription))
+            context.setdefault("size", service.size_of(subscription))  # of text and icons, on a phone (D329)
             # A theme for light, one for dark, and an accent (D156).
             context.setdefault("palette", service.palette_of(subscription))
             # D198: until when a focus session runs, for the extension that blocks distractions.
@@ -804,10 +823,21 @@ def create_app(config: Config | None = None) -> FastAPI:
             "tops", sky.tops(context["sun"] if context.get("sky") else None, context.get("palette"))
         )
         response = templates.TemplateResponse(request, name, context, status_code=status)
+        with_formulas(response)
         once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live"))
         if token and name in KEPT_PAGES and status == 200 and not request.url.query and not once:
             return kept(request, response)
         return response
+
+    def with_formulas(response: HTMLResponse) -> None:
+        """A page with a formula asks for the mathematics font as it starts to arrive: found only once the
+        style sheet was read, it came after the first questions, drawn meanwhile in the phone's own
+        (AUDIT 256)."""
+        body = bytes(response.body)
+        sheet = b'<link rel="stylesheet"'
+        if b"<math" in body and sheet in body:
+            response.body = body.replace(sheet, math_font + b"\n" + sheet, 1)
+            response.headers["content-length"] = str(len(response.body))
 
     def unseen(request: Request) -> bool:
         """Whether the page asked for goes to the phone's copies and not before anyone's eyes (D325): asked
@@ -6171,6 +6201,24 @@ def create_app(config: Config | None = None) -> FastAPI:
             return refused(request, token, error)
         service.log_event(store, token, "motion", chosen)
         return RedirectResponse(f"/p/{token}/settings/look?saved=theme#appearance", 303)
+
+    @app.post("/p/{token}/size")
+    async def size(request: Request, token: str) -> Response:
+        """D329: the size of text and icons on a phone; from a game or a card it is changed in place, and
+        only kept here."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        chosen = str(form.get("size") or "")[:20]
+        in_place = "application/json" in request.headers.get("accept", "")
+        try:
+            service.update_subscription(store, token, lambda current: service.set_size(current, chosen))
+        except service.ServiceError as error:
+            return JSONResponse({"error": str(error)}, 400) if in_place else refused(request, token, error)
+        service.log_event(store, token, "size", chosen)
+        if in_place:
+            return JSONResponse({"size": chosen})
+        return RedirectResponse(f"/p/{token}/settings/look?saved=theme#size", 303)
 
     @app.post("/p/{token}/glass")
     async def glass(request: Request, token: str) -> Response:

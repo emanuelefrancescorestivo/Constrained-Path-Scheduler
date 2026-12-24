@@ -2326,3 +2326,22 @@ its sun, and on a laptop the hours' column is as wide as the label.
 and on every page looks for what can be tapped only under the bar. In the version before it finds all of the above, now
 nothing on 125 pages (tests/test_whole_screen.py). Looked at in Chromium at 320 and 393 px and in WebKitGTK, the engine of
 Safari; not on an iPhone.
+
+**256. Formulas misread, and two sizes of print, in the games and on the cards.** Severity: high, for a mean that lost its
+bar. From three iPhone pictures the owner sent on 2026-12-24 of the quiz and of Fill the gap: "I'm a bit fussed by the
+contours being so narrow and the fonts being of different sizes. Like the question is smaller than the definitions given".
+The line that said right or wrong went round the question alone, with no room inside it on a phone, and the gap's formula was
+a third larger than its question. The pictures showed more than that. On an iPhone a mean read as the letter under it: the
+mathematics font has no sign for the bar, and Safari draws nothing for a sign its font lacks. In every browser the logarithm
+in base 2 of x read "log2x" and the square of a sine "sin2x": a function's name was two elements, so its script had one too
+many and was drawn in a row. "U log p" was "Ulogp", without the room LaTeX leaves beside a name; one line had brackets of two
+heights; and the comma after a gap filled in was cut. Looking for these, two more: of four long answers side by side each
+showed the same first half, their difference cut off, since a button that may break its words anywhere told the formula's
+width as the room there was; and every round of Match wrote in the owner's error log that the browser would measure a formula
+again in the next frame, which is no error. Status: fixed. The question, the statement and the formula are one size; right and
+wrong are said by the card's own edge; a formula is set by LaTeX's classes (what stands beside a name, a bracket as tall as
+what it holds, a minus that is a number's sign), its bar and dots drawn by the style sheet over the letter, their sign kept
+for who has the page read aloud; the font is asked for with the page. Long answers take a line each, and a formula much wider
+than its box breaks after its relations, as in a book, instead of shrinking until it cannot be read. Tests:
+tests/test_maths_cards.py, tests/test_text_size.py, tests/test_inbox.py. Looked at in Chromium from 320 to 1280 px and in
+WebKitGTK, the engine of Safari, by day and by night; not on an iPhone.

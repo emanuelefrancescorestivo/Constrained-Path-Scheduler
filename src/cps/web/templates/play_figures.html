@@ -10,6 +10,7 @@
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
+{% from "_size.html" import size_key %}
 {% macro drawn(f, masks=()) -%}
 <figure class="fig-shown"><svg viewBox="0 0 {{ f.width }} {{ f.height }}" role="img" aria-label="{{ _('A figure from page {n} of {title}', n=f.page, title=f.title) }}"><image href="/p/{{ token }}/fig/{{ f.id }}.png" width="{{ f.width }}" height="{{ f.height }}"/>
 {%- for m in masks %}<g class="fig-mask{% if m.asked %} is-asked{% endif %}"><rect x="{{ m.x - 5 }}" y="{{ m.y - 5 }}" width="{{ m.w + 10 }}" height="{{ m.h + 10 }}" rx="6"/>{% if m.asked %}<text x="{{ m.x + m.w // 2 }}" y="{{ m.y + m.h // 2 }}" font-size="{{ [[m.h, 34] | max, 60] | min }}" text-anchor="middle" dominant-baseline="central">?</text>{% endif %}</g>{% endfor %}</svg></figure>
@@ -24,6 +25,7 @@
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
     <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
+    {{ size_key(token, size) }}
   </div>
   <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for r in view.rounds %}{% set f = r.figure %}

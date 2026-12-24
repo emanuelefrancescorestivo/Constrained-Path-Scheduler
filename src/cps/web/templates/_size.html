@@ -1,0 +1,20 @@
+{# D329: the size of text and icons on a phone, four letters from small to large. `sizes_row` is the choice
+   (Appearance); `size_key` an "Aa" beside a game's or a card's count that opens it at the screen's foot,
+   where a formula breaks and one wants it smaller. ui.js changes the page's scale in place, so a round
+   goes on; without it the choice is sent and Appearance shows. Not shown where a mouse points: a
+   computer's browser has its own zoom, and pays this one no heed. #}
+{% macro sizes_row(token, size) -%}
+<form method="post" action="/p/{{ token }}/size" class="size-row" data-size role="group" aria-label="{{ _('Size of text and icons') }}">
+  {% for key, word in (("smallest", _("Smallest")), ("small", _("Small")), ("standard", _("Standard")), ("large", _("Large"))) %}
+  <button type="submit" name="size" value="{{ key }}" class="sz-{{ loop.index }}" data-viewport="{{ viewport(key) }}" aria-label="{{ word }}"{% if (size or "standard") == key %} aria-pressed="true"{% endif %}><span aria-hidden="true">A</span></button>
+  {% endfor %}
+</form>
+{%- endmacro %}
+
+{% macro size_key(token, size) -%}
+<button type="button" class="size-key" popovertarget="size-sheet" aria-label="{{ _('Size of text and icons') }}"><span aria-hidden="true">Aa</span></button>
+<div class="size-sheet" id="size-sheet" popover>
+  <b>{{ _("Size of text and icons") }}</b>
+  {{ sizes_row(token, size) }}
+</div>
+{%- endmacro %}
