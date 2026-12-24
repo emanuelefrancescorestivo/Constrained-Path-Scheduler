@@ -149,7 +149,13 @@ def test_on_a_phone_the_bar_wears_the_top_and_the_sky_begins_under_it():
     assert len(heads) == 8  # the whole sky, Spark and Evening three times, Star and Star night four
     assert all("var(--sky-fade)" in h or "var(--top-fade)" in h for h in heads)
     grounds = re.findall(r"body\[data-sky\] \{ position: relative; ([^}]*)\}", PLAIN)
-    assert len(grounds) == 7 and all("isolation: isolate; background: var(--bg);" in g for g in grounds)
+    # The Star look's with its faint stars on it (D328): the same colour under them.
+    dust = "background: var(--bg) var(--star-dust) 50% 0 / 640px 820px;"
+    assert len(grounds) == 7 and sum(dust in g for g in grounds) == 4
+    assert all(
+        "isolation: isolate; background: var(--bg);" in g.replace(dust, "background: var(--bg);")
+        for g in grounds
+    )
 
 
 def test_the_scripts_keep_the_band_with_the_page():

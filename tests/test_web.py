@@ -1652,7 +1652,7 @@ def test_every_endless_animation_rests_while_the_page_is_read():
         selector, body = rule[1].strip().splitlines()[-1], rule[2]
         if "@keyframes" in selector:
             continue
-        assert any(part in selector for part in (*resting, ".is-gift")) or any(
+        assert any(part in selector for part in (*resting, ".is-gift", ".ns-look")) or any(
             part in selector + body for part in loading
         ), selector
     assert "sky-drift" not in css
@@ -1661,6 +1661,8 @@ def test_every_endless_animation_rests_while_the_page_is_read():
     # D313: the snow, the lights and the gift of What's new, over the holidays.
     gift = ":root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift {"
     assert gift + " animation-play-state: paused !important; }" in css
+    # D328: the stars that breathe in the chapter on the Star look.
+    assert ":root[data-rest] .ns-look::before { animation-play-state: paused !important; }" in css
     script = (STATIC / "motion.js").read_text(encoding="utf-8")
     assert "const REST_AFTER = 6_000;" in script and '"pointerdown", "keydown"' in script
 

@@ -4,6 +4,9 @@
 
 ### Added
 
+- The Star look is a starry sky: a Milky Way and hundreds of stars in the header and in the phone's bar, the Big Dipper
+  beside each page's title, a few faint stars behind the page, and a star in its colour beside each course's name
+  (DECISIONS.md D328).
 - A game from your lectures: choose the course, then the lecture, and its definitions, theorems, graphs and slides become
   questions, each a piece of the page with a word to find, set again in a column that reads on a phone, formulas, frames
   and matrices included. The app finds them in the PDFs on your Moodle, with no AI (DECISIONS.md D327, AUDIT 254).

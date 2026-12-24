@@ -10,6 +10,7 @@ the page carries it; a flat theme needs no sky.
 from __future__ import annotations
 
 import re
+import runpy
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -21,6 +22,7 @@ from cps import service
 from cps.web import Config, create_app
 
 ROOT = Path(__file__).resolve().parent.parent
+THEMES = ROOT / "src" / "cps" / "web" / "static" / "themes"
 CSS = (ROOT / "src" / "cps" / "web" / "static" / "style.css").read_text(encoding="utf-8")
 BLOCK = CSS[
     CSS.index("/* -- D156: themes and accents") : CSS.index("/* -- end of D156's themes and accents */")
@@ -210,10 +212,44 @@ def test_the_star_look_is_one_tap_and_draws_its_own_stars(web, tmp_path):
     page = web.get(f"/p/{sub.token}").text
     assert 'data-light="star"' in page and 'data-dark="starnight"' in page
     assert web.post(f"/p/{sub.token}/palette/preset", data={"preset": "nonsense"}).status_code == 400
-    for name in ("star-sky-light.svg", "star-sky-dark.svg"):
-        art = (ROOT / "src" / "cps" / "web" / "static" / "themes" / name).read_text(encoding="utf-8")
-        assert art.startswith("<svg") and "<script" not in art and "href" not in art
-        assert f'url("themes/{name}")' in CSS
+    for what in ("sky", "dust", "spray", "dipper"):
+        for mode in ("light", "dark"):
+            art = (THEMES / f"star-{what}-{mode}.svg").read_text(encoding="utf-8")
+            assert art.startswith("<svg") and "<script" not in art and "href" not in art
+            assert f'--star-{what}: url("themes/star-{what}-{mode}.svg");' in CSS
+
+
+def test_the_star_look_is_a_night_full_of_stars():
+    """D328: hundreds of stars in its header, some behind the whole page, the real Big Dipper by a page's
+    title; all of it drawn by benchmarks/star_sky.py, whose seeds are fixed."""
+    drawn = runpy.run_path(str(ROOT / "benchmarks" / "star_sky.py"))
+    for mode, look in drawn["LOOKS"].items():
+        day = mode == "light"
+        for what, art in (
+            ("sky", drawn["sky"](look)),
+            ("dust", drawn["dust"](look, day)),
+            ("spray", drawn["spray"](look, day)),
+            ("dipper", drawn["dipper"](look, day)),
+        ):
+            assert (THEMES / f"star-{what}-{mode}.svg").read_text(encoding="utf-8") == art, (what, mode)
+        # A dot is a line of no length: the header has over three hundred, the page's ground fifty or more.
+        assert drawn["sky"](look).count("h.01") > 300 and drawn["dust"](look, day).count("h.01") >= 50
+        assert drawn["dipper"](look, day).count("Z") == 7
+    # The Dipper as it stands in the sky: the two stars of its bowl's end point north, the handle bends down.
+    at = {name: (ra, dec) for name, ra, dec, _bright in drawn["DIPPER"]}
+    assert abs(at["Dubhe"][0] - at["Merak"][0]) < 1 and 5 < at["Dubhe"][1] - at["Merak"][1] < 6
+    assert at["Alkaid"][1] < at["Mizar"][1] < at["Alioth"][1] < at["Megrez"][1]
+
+
+def test_a_course_s_mark_is_a_star_in_the_star_look_and_a_dot_in_the_others():
+    """D328: one rule for every mark; the look alone gives it its shape."""
+    mark = next(line for line in CSS.splitlines() if line.startswith(".dot {"))
+    assert "clip-path: var(--dot-shape, none); scale: var(--dot-scale, 1);" in mark
+    given = [line for line in CSS.splitlines() if "--dot-shape: polygon(" in line]
+    assert len(given) == 4 and all('"star"]' in line or '"starnight"]' in line for line in given)
+    # The bar's own ground stays one plain colour, which iOS 26 reads for the band behind the clock (D315):
+    # its stars are a layer over it.
+    assert ".topbar::before { content: var(--star-on); position: absolute; inset: 0; z-index: -1;" in CSS
 
 
 def test_today_s_next_step_takes_the_look_s_colour_and_an_icon_of_the_student_s(tmp_path):
