@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_invite.html" import ways with context %}
 {% block title %}{{ _("Study {course} together", course=view.course) }} · {{ APP }}{% endblock %}
 {% block head %}{% if not token %}<script type="module" src="{{ asset('invite.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
@@ -15,9 +16,7 @@
   {% if token %}
   <form method="post" action="/p/{{ token }}/room/{{ view.code }}/join"><button type="submit" class="btn btn-primary btn-block">{% if running %}{{ _("Join with the session you have running") }}{% else %}{{ _("Join and start studying") }}{% endif %}</button></form>
   {% else %}
-  <p><a class="btn btn-primary btn-block" data-join-mine hidden>{{ _("Join with my plan") }}</a></p>
-  <p class="hint">{{ _("Your plan is on another device? Open this link there.") }}</p>
-  <p><a class="btn btn-block" href="/">{{ _("No plan yet? Start one, then open this link again") }}</a></p>
+  {{ ways(_("Join with my plan"), _("No plan yet? Start one, then open this link again"), _("Your plan is on another device? Open this link there.")) }}
   {% endif %}
   {% else %}
   <p>{{ _("This study room has ended.") }}</p>

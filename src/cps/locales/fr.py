@@ -2392,8 +2392,6 @@ MESSAGES: dict[str, str] = {
     "Looks right": "C'est bon",
     "Study with your class": "Révise avec ta classe",
     "Your classmates make the feed. Follow a few: you can change it any time.": "Ce sont tes camarades qui font le fil. Suis-en quelques-uns : tu peux changer quand tu veux.",
-    "{n} topic taken from your class.": "{n} sujet repris de ta classe.",
-    "{n} topics taken from your class.": "{n} sujets repris de ta classe.",
     "{n} course with its topics, week by week": "{n} cours avec ses sujets, semaine par semaine",
     "{n} courses with their topics, week by week": "{n} cours avec leurs sujets, semaine par semaine",
     "Take the topics": "Prendre les sujets",
@@ -5719,4 +5717,5 @@ MESSAGES: dict[str, str] = {
     "Instagram, TikTok, Facebook and WhatsApp Web wait while your session runs. YouTube, X and Reddit too, if you like.": "Instagram, TikTok, Facebook et WhatsApp Web attendent pendant ta séance. YouTube, X et Reddit aussi, si tu veux.",
     "Add it to Chrome, Edge or Brave": "Ajouter à Chrome, Edge ou Brave",
     "If you add the browser extension for Focus: until when your session runs, the address of your focus page and the sites you ticked, kept on your computer. It sees neither what you browse nor your plan, and sends nothing to anyone.": "Si tu ajoutes l'extension de navigateur pour Focus : jusqu'à quand dure ta séance, l'adresse de ta page Focus et les sites que tu as cochés, gardés sur ton ordinateur. Elle ne voit ni ce que tu visites ni ton plan, et n'envoie rien à personne.",
+    "Your class's program is already in your plan: nothing to type.": "Le programme de ta classe est déjà dans ton plan : rien à taper.",
 }

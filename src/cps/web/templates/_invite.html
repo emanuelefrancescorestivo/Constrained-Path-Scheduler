@@ -1,0 +1,9 @@
+{# The ways in from a link sent in a chat: a class's (D104), a group's (D40), a room's (D241). With this device's
+   plan when it has opened one, which invite.js finds; else by starting one. Most who open a link have none (D322),
+   so theirs is the button that stands out, under what the app is; invite.js puts it second for who has a plan. #}
+{% macro ways(mine, start, elsewhere, href="/") %}
+  <p><a class="btn btn-primary btn-block" data-join-mine hidden>{{ mine }}</a></p>
+  <p data-join-new>{{ _("{app} plans your revision around your classes. It is free, and made by a student.", app=APP) }}</p>
+  <p><a class="btn btn-primary btn-block" href="{{ href }}" data-join-start>{{ start }}</a></p>
+  <p class="hint">{{ elsewhere }}</p>
+{% endmacro %}

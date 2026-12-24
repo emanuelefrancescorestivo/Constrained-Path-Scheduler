@@ -16,4 +16,7 @@ if (box && button && plan && /^[A-Za-z0-9_-]{22,64}$/.test(plan)) {
   const path = { class: "class", room: "room" }[box.dataset.joinPath] || "join";
   button.href = `/p/${plan}/${path}/${box.dataset.invite}`;
   button.hidden = false;
+  // D322: who has a plan needs neither what the app is nor, first of all, a way to start one.
+  document.querySelector("[data-join-new]").hidden = true;
+  document.querySelector("[data-join-start]").classList.remove("btn-primary");
 }

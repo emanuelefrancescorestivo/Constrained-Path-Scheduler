@@ -243,7 +243,7 @@ def test_the_class_step_offers_classmates_to_follow(tmp_path):
         assert f'action="/p/{token}/u/giulia/follow"' not in followed
 
 
-def test_a_class_link_opened_before_the_plan_is_offered_at_the_class_step(tmp_path):
+def test_a_class_link_opened_before_the_plan_brings_the_class(tmp_path):
     with _web(tmp_path, Clock(MORNING)) as web:
         maker = _start(web).split("/")[2]
         web.post(f"/p/{maker}/start/you", data=ALEX)
@@ -265,7 +265,12 @@ def test_a_class_link_opened_before_the_plan_is_offered_at_the_class_step(tmp_pa
         assert answer.headers["location"] == f"/p/{token}/start/class"
         page = unescape(web.get(f"/p/{token}/start/class").text)
         assert "Setting up, step 5 of 6" in page
-        assert "Your class" in page and f'href="/p/{token}/class/{code}?next=/p/{token}/start/class"' in page
+        # D322: the class comes with its link, as the link's page says: nothing to tap, what came is said.
+        assert "Your class" in page and "4 topics" in page and "Take the topics" not in page
+        came = service.load_subscription(web.root, token)
+        (entry,) = [t for t in came.options["topics"].values() if t["from"] == f"class:{code}"]
+        assert len(entry["items"]) == 4
+        assert service.class_link_view(web.root, service.load_subscription(web.root, maker))["uses"] == 1
         after = web.post(f"/p/{token}/start/class", follow_redirects=False)
         assert after.headers["location"] == f"/p/{token}/start/pledge"
         take = unescape(web.get(f"/p/{token}/class/{code}?next=/p/{token}/start/class").text)
