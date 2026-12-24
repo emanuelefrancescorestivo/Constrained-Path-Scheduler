@@ -8391,7 +8391,7 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
    band of one colour, from edge to edge on a phone, a rounded panel on a wide screen, its words beside
    one or two phones with real screens. The colours are the page's own, the same in light and dark but
    for the plain bands, which are the theme's. */
-:root { --ns-teal: #0b5f56; }
+:root { --ns-teal: #0b5f56; --ns-blue: #1d3f9e; }
 main.site.ns { max-width: 64rem; }
 .ns-band { display: grid; gap: 30px; margin: 0 0 14px; padding: 46px clamp(20px, 5vw, 56px); border-radius: 26px; background: var(--surface); color: var(--text); }
 .ns-band.night { padding: 46px clamp(20px, 5vw, 56px); border-radius: 26px; background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); color: var(--night-ink); }
@@ -8419,6 +8419,29 @@ main.site.ns { max-width: 64rem; }
 .ns-peek { display: block; width: min(56vw, 230px); height: 268px; margin-bottom: -46px; overflow: hidden; }
 .ns-peek img { display: block; width: 100%; height: auto; border: 6px solid var(--night-cell); border-radius: 30px; }
 .ns-end { justify-items: center; gap: 14px; text-align: center; }
+/* D326: the places of a focus session, alive in a window; the look in its own blue, with its stars; more
+   than two screens in a row to swipe. */
+.ns-look { background: radial-gradient(circle at 12% 14%, var(--night-ink) 0 1.5px, transparent 2.4px), radial-gradient(circle at 86% 9%, var(--night-ink) 0 2px, transparent 3px), radial-gradient(circle at 64% 24%, var(--night-soft) 0 1.4px, transparent 2.2px), radial-gradient(circle at 93% 46%, var(--night-soft) 0 1.8px, transparent 2.6px), linear-gradient(165deg, var(--ns-blue), var(--night-1) 70%, var(--night-2)); color: var(--night-ink); }
+.ns-places { display: grid; gap: 14px; min-width: 0; }
+.ns-window { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 24px; background: var(--night); }
+.ns-window :is(img, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
+.ns-window canvas { opacity: 0; transition: opacity 0.6s; }
+.ns-window canvas.is-drawn { opacity: 1; }
+.ns-listen { position: absolute; right: 12px; bottom: 12px; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--night-tip); color: var(--night); font: inherit; font-weight: 700; cursor: pointer; }
+.ns-listen svg { width: 20px; height: 20px; }
+.ns-listen.is-on { background: var(--night-ink); }
+.ns-stay { display: grid; gap: 6px; }
+.ns-stay span { font-size: 0.9rem; opacity: 0.82; }
+.ns-stay input { width: 100%; height: 32px; margin: 0; accent-color: var(--night-tip); }
+.ns-picks { display: flex; gap: 12px; margin: 0 -20px; padding: 4px 20px; overflow-x: auto; scrollbar-width: none; }
+.ns-pick { flex: none; display: grid; justify-items: center; gap: 6px; width: 72px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.82rem; cursor: pointer; }
+.ns-pick img { display: block; width: 64px; height: 64px; border-radius: 18px; outline: 3px solid transparent; outline-offset: 2px; }
+.ns-pick[aria-pressed="true"] { font-weight: 700; }
+.ns-pick[aria-pressed="true"] img { outline-color: var(--night-tip); }
+.ns-places:not(.is-alive) :is(.ns-listen, .ns-stay, .ns-picks) { visibility: hidden; }
+.ns-row { justify-content: flex-start; margin: 0 -20px; padding: 0 20px 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.ns-row figure { flex: 0 0 min(56vw, 230px); scroll-snap-align: center; }
+.ns-row figure:nth-child(odd) { margin-top: 0; }
 .ns-end p { margin: 0; color: var(--night-soft); }
 .ns-fair { margin: 6px 0 0; padding: 0; list-style: none; }
 .ns-fair li { padding: 13px 0; border-top: 1px solid var(--line); line-height: 1.45; }
@@ -8427,6 +8450,9 @@ main.site.ns { max-width: 64rem; }
 @media (min-width: 860px) {
   .ns-band:has(.ns-phones), .ns-band.ns-door { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; }
   .ns-calendar .ns-words, .ns-games .ns-words { order: 2; }
+  .ns-band.ns-focus { align-items: start; }
+  .ns-focus .ns-phones, .ns-band:has(.ns-row) .ns-phones { grid-column: 1 / -1; order: 3; justify-content: center; }
+  .ns-row figure { flex-basis: 210px; }
   .ns-band.ns-door { text-align: left; }
   .ns-door .ns-words { justify-items: start; }
   .ns-door .ns-show { text-align: center; }
@@ -8480,10 +8506,22 @@ main.site.ns { max-width: 64rem; }
 .ns-band:not(.is-wrapped) .gift-lid { transform: translate(70px, -96px) rotate(58deg); opacity: 0; }
 .gift-bit { position: absolute; left: 50%; top: 34%; width: 8px; height: 12px; border-radius: 2px; background: var(--night-tip); pointer-events: none; }
 .gift-bit-1 { background: var(--night-on); } .gift-bit-2 { background: var(--gift-paper); } .gift-bit-3 { background: var(--gift-green); }
+/* D326: a chapter's paper, two sheets with a ribbon down each edge and a bow where they meet. */
+.is-gift section.ns-band { position: relative; overflow: hidden; }
+.is-gift .ns-band > .ns-paper { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+.ns-paper i { position: absolute; inset: 0 50% 0 0; background: radial-gradient(circle at 50% 50%, var(--gift-paper) 0 2px, transparent 3px) 0 0 / 44px 44px, radial-gradient(circle at 50% 50%, var(--gift-dark) 0 3px, transparent 4px) 22px 22px / 44px 44px, var(--gift); border-right: 9px solid var(--night-tip); transition: transform 0.7s var(--ease-out); }
+.ns-paper i + i { inset: 0 0 0 50%; border-right: 0; border-left: 9px solid var(--night-tip); }
+.ns-paper svg { position: absolute; z-index: 1; left: calc(50% - 90px); top: 76px; width: 180px; height: auto; overflow: visible; transition: transform 0.4s var(--ease-out), opacity 0.25s; }
+.ns-paper.is-torn i { transform: translateX(-102%); }
+.ns-paper.is-torn i + i { transform: translateX(102%); }
+.ns-paper.is-torn svg { transform: translateY(-26px) scale(1.25); opacity: 0; }
+.is-gift .ns-games .ns-paper i, .is-gift .ns-calendar .ns-paper i { background-color: var(--ns-teal); }
+.is-gift .ns-plan .ns-paper i, .is-gift .ns-look .ns-paper i { background-color: var(--ns-blue); }
 @keyframes gift-shake { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -5deg; } 90% { rotate: 5deg; } 94% { rotate: -3deg; } 97% { rotate: 2deg; } }
 @media (scripting: none) {
   .gift { display: none; }
   .is-wrapped .gift-phone { visibility: visible; transform: none; }
+  .ns-top .fire-say, .ns-listen, .ns-stay, .ns-picks { display: none; } /* nothing here to tap */
 }
 @media (max-width: 700px) { .ns-lights i:nth-child(n + 9) { display: none; } }
 

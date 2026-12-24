@@ -4,6 +4,9 @@
 
 ### Added
 
+- What's new, for Christmas: each chapter in its own paper, which parts as you reach it; the places of a focus session
+  alive in a window, to hear and to try from sitting down to the end; the blue look by day and by night, four of the
+  games, the pauses, and the class link that brings the topics too (DECISIONS.md D326).
 - The app's screens show at once: a tap on a tab, or the app opened again, shows what the phone has from earlier that day
   while the server is asked whether it has changed; the calendar comes with its days, and the app left open overnight
   no longer starts from yesterday (DECISIONS.md D325, AUDIT 251).

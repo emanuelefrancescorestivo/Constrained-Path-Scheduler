@@ -10,12 +10,14 @@ button opens a page of the plan, and its words are translated (tests/test_i18n.p
 
 D311: the season's story is one, told on What's new and on /new, which anyone opens without a plan or an
 account, in four languages, with the preview a chat app shows; each chapter's pictures are there in each
-language, and in a plan each chapter opens what it tells of.
+language, and in a plan each chapter opens what it tells of. D326: the chapter on focus has a window on
+the seven places, each with its sound, which the page may play; over the holidays each chapter is wrapped.
 """
 
 from __future__ import annotations
 
 import base64
+import json
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -27,7 +29,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
-from cps import i18n, news, service
+from cps import focusplaces, i18n, news, service
 from cps.web import Config, create_app
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
@@ -81,7 +83,7 @@ def test_the_newest_change_is_told_once_and_the_page_lists_them_all(tmp_path):
     today = unescape(web.get(f"/p/{sub.token}").text)
     assert "news-card" in today and NEWEST.title in today
     assert f"{len(news.ENTRIES)} new things since you last looked" in today
-    assert f'href="/p/{sub.token}/news"' in today and "/figures.webp" in today
+    assert f'href="/p/{sub.token}/news"' in today and "/en/focus.webp" in today
 
     page = unescape(web.get(f"/p/{sub.token}/news").text)
     assert page.count("New to you") == len(news.ENTRIES)  # marked as they were, then told
@@ -111,7 +113,7 @@ def test_each_entry_opens_a_page_of_the_plan(tmp_path):
     sub = _plan(tmp_path)
     web = _web(tmp_path)
     for entry in news.ENTRIES:
-        assert entry.path.startswith("/")
+        assert entry.path.startswith("/") or entry.button == "Open Today"  # the plan's own address
         assert web.get(f"/p/{sub.token}{entry.path.split('#')[0]}").status_code == 200, entry.path
 
 
@@ -210,6 +212,7 @@ def test_over_the_holidays_the_story_comes_as_a_gift_and_then_is_itself_again(tm
         web = _web(tmp_path, at)
         today = unescape(web.get(f"/p/{sub.token}").text)
         assert ("A Christmas gift from Spark" in today) is gift
+        assert ("/en/focus.webp" in today) is gift and ("/en/figures.webp" in today) is not gift
         for path, title in (("/new", "for your exams"), (f"/p/{sub.token}/news", "for you")):
             page = unescape(web.get(path).text)
             assert (f"A Christmas gift {title}</h1>" in page) is gift
@@ -219,8 +222,33 @@ def test_over_the_holidays_the_story_comes_as_a_gift_and_then_is_itself_again(tm
             assert ("gift-phone" in page) is gift and ("ns-peek" in page) is not gift
             told = page.split('id="ns-memory"', 1)[1].split("</section>", 1)[0]
             assert "data-fire-tap" in told and "Monday's lecture" in told and page.count("data-fire-tap") == 1
-            assert (f"Gift 1 of {5 if path == '/new' else 4}" in page) is gift
+            chapters = [c for c in news.CHAPTERS if c.path or path == "/new"]
+            assert (f"Gift 1 of {len(chapters)}" in page) is gift
+            # D326: the paper each chapter comes in is put on by the script, so nothing is hidden without it.
+            assert ("<template" in page and "ns-paper" in page.split("<template", 1)[1]) is gift
+            top = page.split("ns-band night ns-top", 1)[1].split("</header>", 1)[0]
+            assert ("/en/focus.webp" if path != "/new" else "/en/plan.webp") in top
         sub = _plan(tmp_path)  # the page told this one everything
+
+
+def test_the_places_of_a_focus_session_are_there_to_try_and_to_hear(tmp_path):
+    """D326: on What's new and on /new, alive in a window. On an iPhone a sound is a file the page makes in
+    its own memory (D319), which the browser plays only where the page's rules say so."""
+    sub = _plan(tmp_path)
+    web = _web(tmp_path)
+    for path in (f"/p/{sub.token}/news", "/new"):
+        answer = web.get(path)
+        page = unescape(answer.text)
+        assert answer.headers["content-security-policy"].endswith("; media-src blob:"), path
+        for scene in focusplaces.SCENES:
+            pick = page.split(f'data-pick="{scene.key}"', 1)[1].split("</button>", 1)[0]
+            assert f'data-sound="{scene.sound}"' in pick and scene.name in pick
+            told = json.loads(pick.split("data-passes='", 1)[1].split("'", 1)[0])
+            assert told == ["You sit down", *(f"{15 * k} min: {w}" for k, w in enumerate(scene.moments, 1))]
+            assert f'data-sound-key="{scene.sound}"' in page
+        assert page.count('data-pick="') == len(focusplaces.SCENES) and page.count('aria-pressed="true"') == 1
+        assert "/newsplace.js" in page and "/sound.js" not in page  # the sounds' code only as it comes near
+    assert "media-src" not in web.get(f"/p/{sub.token}").headers["content-security-policy"]
 
 
 @pytest.mark.parametrize("cover, now", [("cover", None), ("cover-gift", MORNING)])

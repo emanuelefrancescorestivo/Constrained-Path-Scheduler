@@ -5902,10 +5902,43 @@ def news_story(token: str | None = None, now: datetime | None = None) -> dict:
         for c in _news.CHAPTERS
         if c.path or not token
     ]
+    gift = _news.is_gift((now or datetime.now(UTC)).date())
     return {
         "month": format_date(_news.CHAPTERS_DAY, "month"),
         "chapters": chapters,
-        "gift": _news.is_gift((now or datetime.now(UTC)).date()),
+        "gift": gift,
+        "window": story_places("fire" if gift else "sea"),
+    }
+
+
+STORY_MINUTES = 45  # the session the window of What's new goes through
+
+
+def story_places(first: str) -> dict:
+    """The places of a focus session (D320) as What's new shows them, alive in a window (D326), the one
+    named `first`: each with its sound, and what has happened in it by each third of a session."""
+    names = {key: _(name) for key, name, _icon in FOCUS_SOUNDS}
+    third = STORY_MINUTES // _focusplaces.MOMENTS
+    return {
+        "first": first,
+        "places": [
+            {
+                "key": s.key,
+                "name": _(s.name),
+                "sound": s.sound,
+                "passes": [
+                    _("You sit down"),
+                    *(_("{n} min: {what}", n=third * k, what=_(what)) for k, what in enumerate(s.moments, 1)),
+                ],
+            }
+            for s in _focusplaces.SCENES
+        ],
+        "pad": FOCUS_PAD,
+        "volume": FOCUS_VOLUME,
+        "sounds": [
+            {"key": s.sound, "name": names[s.sound], "loop": _focussounds.RECORDED[s.sound].loop}
+            for s in _focusplaces.SCENES
+        ],
     }
 
 

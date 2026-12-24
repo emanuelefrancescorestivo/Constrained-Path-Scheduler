@@ -4,8 +4,10 @@
    `story` is service.news_story's. #}
 {% set shots = "news/" ~ (lang() if lang() in ("en", "fr", "it", "es") else "en") ~ "/" %}
 {% import "_fire.html" as fire with context %}
+{% import "_news_window.html" as places with context %}
+{% if story.gift %}{% import "_gift.html" as wrap with context %}{{ wrap.paper() }}{% endif %}
 {% for c in story.chapters %}
-<section class="ns-band ns-{{ c.key }}{% if c.key == 'memory' %} night{% endif %}" aria-labelledby="ns-{{ c.key }}">
+<section class="ns-band ns-{{ c.key }}{% if c.key in ('memory', 'focus') %} night{% endif %}" aria-labelledby="ns-{{ c.key }}">
   <div class="ns-words">
     {% if story.gift %}<p class="ns-gift">{{ lucide('gift') }}{{ _("Gift {n} of {total}", n=loop.index, total=loop.length) }}</p>{% endif %}
     <h2 id="ns-{{ c.key }}">{{ c.title }}</h2>
@@ -15,7 +17,8 @@
     {% if c.key == "memory" %}<div class="fire" data-fire>{{ fire.memory() }}</div>{% endif %}
     {% if c.href and c.button %}<p><a class="ns-try" href="{{ c.href }}">{{ c.button }}</a></p>{% endif %}
   </div>
-  <div class="ns-phones">
+  {% if c.key == "focus" %}{{ places.window(story.window) }}{% endif %}
+  <div class="ns-phones{% if c.pictures | length > 2 %} ns-row{% endif %}">
     {% for x in c.pictures %}<figure><img src="{{ asset(shots ~ x.name ~ '.webp') }}" width="585" height="1266" alt="" loading="lazy" decoding="async"><figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}
   </div>
 </section>

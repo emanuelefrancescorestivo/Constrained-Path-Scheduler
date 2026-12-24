@@ -491,7 +491,8 @@ the same commit.
   reminders on unless the student turned it off, once per entry (a sent mark kept three days, the window
   two); a student without reminders learns it on Today. Checked in Chromium only.
 - What's new's story (D311) is written by hand, as its pictures are taken by hand (`benchmarks/news_shots.mjs`): neither
-  follows a change of the app by itself. The screens are in the Star look, in light, whatever the reader's look is.
+  follows a change of the app by itself. The screens are in the Star look whatever the reader's look is. The window on the
+  places (D326) was heard in Chromium, as a browser and as an iPhone plays it, and seen in WebKit, not on an iPhone.
   Over the holidays (D313) the day is the server's, in UTC, so the gift comes and goes at that midnight; a chat keeps
   the picture it fetched when the link was sent. How many people open `/new` is not counted. That a chat app shows the
   preview was not seen on a real WhatsApp.

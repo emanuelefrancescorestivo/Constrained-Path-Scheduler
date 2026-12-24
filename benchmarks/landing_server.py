@@ -16,7 +16,7 @@ from __future__ import annotations
 import json
 import os
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import uvicorn
@@ -54,7 +54,9 @@ def main() -> None:
     # D313: the same students looked at on another day (benchmarks/news_shots.mjs, at Christmas).
     shown = os.environ.get("CPS_SHOTS_AT")
     moment = datetime.fromisoformat(shown) if shown else MOMENT
-    config.clock = lambda: moment
+    # D326: and moved on by the seconds written in a file, for a focus session under way.
+    later = os.environ.get("CPS_SHOTS_LATER")
+    config.clock = lambda: moment + timedelta(seconds=int(Path(later).read_text() or 0)) if later else moment
     uvicorn.run(create_app(config), host="127.0.0.1", port=port, access_log=False, log_level="warning")
 
 

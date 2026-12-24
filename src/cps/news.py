@@ -17,9 +17,9 @@ words in `locales/{it,fr,es}.py` (`tests/test_i18n.py` asks for them). The path 
 the plan's address and must open a page of the plan.
 
 D311: `CHAPTERS` are the changes that make a season's story, each a colour, a few words and
-one or two real screens, to scroll on the What's new page and on /new, the same page for
-someone without a plan, which a student sends to a chat. They are rewritten when there is a
-new story to tell, with their pictures (`benchmarks/news_shots.mjs`); the entries stay.
+real screens, to scroll on the What's new page and on /new, the same page for someone without
+a plan, which a student sends to a chat. They are rewritten when there is a new story to tell,
+with their pictures (`benchmarks/news_shots.mjs`); the entries stay.
 """
 
 from __future__ import annotations
@@ -49,7 +49,7 @@ class Chapter:
     button: str = ""
 
 
-CHAPTERS_DAY = date(2026, 12, 23)  # the day the story was last written, its month on the page
+CHAPTERS_DAY = date(2026, 12, 24)  # the day the story was last written, its month on the page
 CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         "plan",
@@ -60,15 +60,41 @@ CHAPTERS: tuple[Chapter, ...] = (
         "",
         (("plan", "Your first plan, before you connect anything"),),
     ),
+    # D326: the places of D320, alive on the page itself (`_news_window.html`), then the app's own screens.
+    Chapter(
+        "focus",
+        "Study by the fire, or by the sea",
+        "Pick a place and put the phone down. It moves, it has its own sound, and the longer you stay the "
+        "more happens in it. A bell says when to rest, and the session leaves you a postcard.",
+        "",
+        (("focus", "Almost done, and it snows outside"), ("pause", "A pause says one way to rest")),
+        "/focus",
+        "Pick your place",
+    ),
     Chapter(
         "games",
-        "Your slides, as a game",
+        "Your slides, as six games",
         "Connect Moodle once. The graphs in your lecture PDFs become a game, and with AI on you get "
-        "flashcards, quizzes and formulas with a missing piece.",
+        "flashcards, quizzes and formulas with a missing piece. No Moodle? Add a lecture's PDF by hand.",
         "AI is off until you turn it on. It can get things wrong: check its cards against the slides.",
-        (("figures", "A graph from the lecture"), ("gap", "A formula with a gap")),
+        (
+            ("figures", "A graph from the lecture"),
+            ("gap", "A formula with a gap"),
+            ("quiz", "Ten questions, your misses first"),
+            ("match", "Pairs, against the clock"),
+        ),
         "/play",
         "Play a game",
+    ),
+    Chapter(
+        "look",
+        "Dressed in blue and stars",
+        "A new look for the whole app: pale blue by day, a deep starry one by night. It follows your phone, "
+        "or stays as you like it.",
+        "",
+        (("day", "Star, by day"), ("night", "Star night")),
+        "/settings/look#themes",
+        "Try the Star look",
     ),
     Chapter(
         "memory",
@@ -93,13 +119,14 @@ CHAPTERS: tuple[Chapter, ...] = (
     ),
     Chapter(
         "friends",
-        "Revise alone, not lonely",
-        "See what your friends studied and cheer them on. Play a weekly league, start a study group, or "
-        "drop a focus room's link in the chat and study together live.",
+        "One link, and your class is in",
+        "Send it to the group chat: whoever opens it finds your courses and their topics already there. Then "
+        "see what your friends studied, cheer them on, play the week's league, or drop a focus room's link "
+        "and study together live.",
         "You choose what you share, and who sees it.",
         (("league", "The week's league"), ("feed", "Friends and Spark in your feed")),
-        "/community",
-        "Find people to follow",
+        "/courses#class",
+        "Invite your class",
     ),
 )
 
@@ -274,6 +301,51 @@ ENTRIES: tuple[Entry, ...] = (
         "Yours alone, and your classmates' with the same file.",
         "/play/figures",
         "Play with figures",
+    ),
+    Entry(
+        19,
+        date(2026, 12, 24),
+        "Your class starts with the topics in",
+        "A classmate who opens your class link finds each course's topics already in their plan, with "
+        "nothing to tick.",
+        "/courses#class",
+        "Invite your class",
+    ),
+    Entry(
+        20,
+        date(2026, 12, 24),
+        "Play your own lecture",
+        "No Moodle, or the slides came by e-mail? Add the PDF to the Figures game: its graphs and diagrams "
+        "are cut out, and the game starts.",
+        "/play/figures",
+        "Add a lecture",
+    ),
+    Entry(
+        21,
+        date(2026, 12, 24),
+        "Every screen at once",
+        "The app keeps today's screens on your phone and brings them up to date behind you: a tap no longer "
+        "waits for the network.",
+        "",
+        "Open Today",
+    ),
+    Entry(
+        22,
+        date(2026, 12, 24),
+        "Pauses when you want them",
+        "Stop the clock, add ten minutes, or choose the rhythm: 25 and 5, 50 and 10, or none. Each pause "
+        "says one way to rest, and what a study found about it.",
+        "/focus",
+        "Start a session",
+    ),
+    Entry(
+        23,
+        date(2026, 12, 24),
+        "Study by the sea",
+        "Or by the fire, in the rain, in a library at night: seven places that move, each with its sound. "
+        "Finish, and one leaves you its postcard.",
+        "/focus",
+        "Pick your place",
     ),
 )
 

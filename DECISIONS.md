@@ -11503,3 +11503,29 @@ none at all, a page is painted little sooner on a tap.
 **Disclosed.** WebKitGTK on a computer with no graphics chip is not an iPhone: the figures compare two versions. A friend's
 post of a moment ago may appear a blink after the screen does. The first visit of all is as long as it was.
 
+## D326. What's new at Christmas, with the whole batch in it (2026-12-24)
+
+The owner: "refine the Christmas screen with the Christmas batch of updates (the look, the focus, the new games)". The
+page of D311 and D313 told of the app as it was on the 23rd.
+
+**Chosen.**
+- *The places are there to try, not a picture of them.* A window on the seven, painted and heard by the code of a session's
+  own page (`places.js`, `sound.js`), and a slider that goes through a session: what staying gives is seen in ten seconds,
+  before anyone starts one. The sound comes at a tap and stops as the window leaves the screen. The code is fetched as the
+  window comes near; without a script, or offline, there is the place's postcard.
+- *Each chapter comes in its paper*, two sheets and a bow which part as it is reached. The script puts it on, so without one,
+  or with motion reduced, nothing is covered.
+- *What comes out of the box is a session by the fire.* On /new it stays the plan: a stranger has to see first what the
+  app is.
+- The look has its own chapter, by day and by night; the games show four screens, in a row to swipe; the class's link says
+  that the topics come with it (D322). Five entries more in the list, the newest told once (D286).
+- The pictures are the app's own screens as before (`benchmarks/news_shots.mjs`): for a session almost done and for its
+  pause the demo's clock is moved on.
+
+**Rejected.** A film of the app: heavy, four languages to make again at each change, and still on a phone that saves its
+battery. The sound without a tap: browsers refuse it, and the page is opened in class. A chapter for each of the 23
+changes: they are listed under the story.
+
+**Disclosed.** On an iPhone a sound is played by the phone's own player (D319), which the browser allows only where the
+page's rules say so: they did not on What's new, found by playing it as such a phone would, before anyone could meet it.
+Seen in WebKit, not on an iPhone.
