@@ -2244,3 +2244,9 @@ sessions outside the plan too, with the words of the weekly review (tests/test_f
 promessa a te stesso", "Bentornato", "Occupé maintenant ?", "¿Ocupado ahora?", in 122 sentences, one of them the title of a
 step of the first run. Status: fixed: they are said without a gender, "Una promessa a te", "Pas dispo maintenant ?", and a
 test holds the usual forms (tests/test_i18n.py). "Uno studente", "un camarade" and the like, which speak of anyone, stay.
+
+**247. The class step of the first run went round in a circle.** Severity: medium. Found on 2026-12-24 walking the path of a
+classmate who opens a class's link without a plan: "Take the topics", the courses ticked, "Take the ticked courses", and the
+same step came back with "Take the topics" as its first button, under "1 topic taken from your class" where one course of
+six topics had come. Status: fixed by D322: the topics come with the link, and the step says what came
+(tests/test_first_run.py).

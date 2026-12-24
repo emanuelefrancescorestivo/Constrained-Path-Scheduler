@@ -60,15 +60,22 @@
 <p class="hint run-note">{{ _("Later works too, from Courses. The app reads with the key only, never with your password.") }}</p>
 
 {% elif step == "class" %}
-<div class="run-say">{{ mascot("cheer", uid="run") }}<p>{{ _("Your classmates make the feed. Follow a few: you can change it any time.") }}</p></div>
+<div class="run-say">{{ mascot("cheer", uid="run") }}<p>{% if view.taken and not view.profile %}{{ _("Your class's program is already in your plan: nothing to type.") }}{% else %}{{ _("Your classmates make the feed. Follow a few: you can change it any time.") }}{% endif %}</p></div>
 <h1>{{ _("Study with your class") }}</h1>
-{% if imported is defined and imported >= 0 %}<p class="notice notice-ok" role="status">{{ _n("{n} topic taken from your class.", "{n} topics taken from your class.", imported) }}</p>{% endif %}
 {% if view.class %}{% set c = view.class %}
 <div class="card run-class">
   <span class="tip-reason">{{ _("Your class") }}</span>
   <h2>{{ c.programme or c.university or _("Your class") }}</h2>
+  {% if view.taken %}
+  {# D322: they came with the plan, so there is nothing to tap: what came is said. #}
+  <ul class="list run-taken">{% for r in view.taken %}<li>{{ lucide('circle-check') }}<span class="grow"><b>{{ r.mine }}</b><small>{{ _n("{n} topic", "{n} topics", r.count) }}</small></span></li>{% endfor %}</ul>
+  <p class="muted">{{ _("Each course's topics land on your own weeks of lectures, and each week's sessions say what it was about. Your exams and the times of your plan do not change.") }}</p>
+  {% elif c.matched %}
   <p class="muted">{{ _n("{n} course with its topics, week by week", "{n} courses with their topics, week by week", c.courses | length) }}</p>
-  <p><a class="btn btn-primary btn-block" href="/p/{{ token }}/class/{{ c.code }}?next=/p/{{ token }}/start/class">{{ _("Take the topics") }}</a></p>
+  <p><a class="btn btn-tinted btn-block" href="/p/{{ token }}/class/{{ c.code }}?next=/p/{{ token }}/start/class">{{ _("Take the topics") }}</a></p>
+  {% else %}
+  <p class="muted">{{ _("None of these courses is in your plan. Add its exam first, in Settings, Exams and deadlines.") }}</p>
+  {% endif %}
 </div>
 {% endif %}
 {% if view.profile %}

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_invite.html" import ways with context %}
 {% block title %}{{ _("Your class's program") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('invite.js') }}"></script>
 {# D285: the preview a chat app reads (Open Graph): the class's courses and where they are taught. #}
@@ -29,8 +30,6 @@
     <li><span class="grow"><b>{{ c.course }}</b><small>{% if c.count %}{{ _n("{n} topic", "{n} topics", c.count) }}{% endif %}{% if c.count and c.facts %} · {% endif %}{% if c.facts %}{{ _("its assessment and credits") }}{% endif %}</small>{% if c.titles %}<small class="muted">{{ c.titles | join(" · ") }}{% if c.more %} · …{% endif %}</small>{% endif %}</span></li>
     {% endfor %}
   </ul>
-  <p><a class="btn btn-primary btn-block" data-join-mine hidden>{{ _("Take it with my plan") }}</a></p>
-  <p class="hint">{{ _("Your plan is on another device? Open it there, go to Courses, and paste this link.") }}</p>
-  <p><a class="btn btn-block" href="/?class={{ view.code }}#start">{{ _("No plan yet? Start one: your class comes with it") }}</a></p>
+  {{ ways(_("Take it with my plan"), _("No plan yet? Start one: your class comes with it"), _("Your plan is on another device? Open it there, go to Courses, and paste this link."), "/?class=" ~ view.code ~ "#start") }}
 </div>
 {% endblock %}

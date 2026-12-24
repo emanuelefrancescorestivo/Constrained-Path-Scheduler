@@ -4054,9 +4054,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         except service.ServiceError as error:
             return class_take_page(request, subscription, code, 400, error=str(error), next=then)
         service.log_event(store, token, "topics", "class")
-        if then:
-            return RedirectResponse(f"{then}?imported={len(entries)}", 303)
-        return RedirectResponse(f"/p/{token}/courses?imported={len(entries)}", 303)
+        return RedirectResponse(then or f"/p/{token}/courses?imported={len(entries)}", 303)
 
     # -- a semester's program in one document, pasted or as a PDF (D90) --------------
 
@@ -6698,6 +6696,8 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         moved = service.update_subscription(store, token, onward)
         after = ((service.first_run(moved) if moved else None) or {}).get("step", "today")
+        if after == "class" and service.bring_class(store, token):  # D322: it comes with its link
+            service.log_event(store, token, "topics", "class")
         return f"/p/{token}" if after == "today" else f"/p/{token}/start/{after}"
 
     def people_next(token: str) -> str:
@@ -6818,9 +6818,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         return step in service.FIRST_RUN_PEOPLE and service.first_run_people(subscription)
 
     @app.get("/p/{token}/start/{step}", response_class=HTMLResponse)
-    def first_run_step(
-        request: Request, token: str, step: str, imported: int = -1, moodle: int = -1
-    ) -> Response:
+    def first_run_step(request: Request, token: str, step: str, moodle: int = -1) -> Response:
         subscription = load(token)
         if subscription is None or step not in FIRST_RUN_PAGES:
             return missing(request)
@@ -6828,7 +6826,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return RedirectResponse(f"/p/{token}", 303)  # over, or a plan made before it
         if step == "plan" and service.first_plan_view(subscription, config.clock()) is None:
             return RedirectResponse(run_on(token, "plan"), 303)  # nothing planned to show yet
-        return first_run_page(request, subscription, step, imported=imported, moodle=moodle)
+        return first_run_page(request, subscription, step, moodle=moodle)
 
     @app.post("/p/{token}/start/{step}", response_class=HTMLResponse)
     async def first_run_answer(request: Request, token: str, step: str) -> Response:

@@ -4896,6 +4896,22 @@ def remind_ask(store: str | os.PathLike, subscription: Subscription) -> bool:
     return first_run(subscription) is not None and studied_once(store, subscription)
 
 
+def bring_class(store: str | os.PathLike, token: str) -> int:
+    """D322: the class whose link brought a new student comes with their plan, as the link's page says:
+    the topics of the courses they share, where the plan has none of its own yet. How many courses came."""
+    subscription = load_subscription(store, token)
+    code = class_code((first_run(subscription) or {}).get("class")) if subscription is not None else ""
+    view = class_take_view(store, subscription, code) if subscription is not None and code else None
+    if subscription is None or view is None or view["own"]:
+        return 0
+    picks = {r["index"] for r in view["rows"] if r["mine"] and not r["own_topics"]}
+    if not picks:
+        return 0
+    entries = take_class_program(store, subscription, code, picks)
+    update_subscription(store, token, lambda current: with_class_program(current, entries))
+    return len(entries)
+
+
 def first_run_class_view(store: str | os.PathLike, subscription: Subscription) -> dict:
     """The class step (D107): the class link the student came with, the classmates
     their profile finds at the same university (D39), and whom they already follow
@@ -4909,8 +4925,11 @@ def first_run_class_view(store: str | os.PathLike, subscription: Subscription) -
         for person in social.classmates(where, subscription.token, limit=FIRST_RUN_CLASSMATES):
             status = social.follow_status(where, subscription.token, person.token)
             mates.append({**person.public(), "status": status or ""})
+    shared = class_take_view(store, subscription, code) if code else None
     return {
-        "class": class_page_view(store, code) if code else None,
+        "class": shared,
+        # D322: the courses that came with the class (`bring_class`).
+        "taken": [r for r in shared["rows"] if r["taken"]] if shared else [],
         "profile": me.public() if me else None,
         "classmates": mates,
         # D285: a student who came without a class link brings their class, when it has courses to bring.

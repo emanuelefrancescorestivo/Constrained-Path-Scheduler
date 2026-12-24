@@ -11380,3 +11380,23 @@ nothing inside an "If". The app is on the screen for a moment before the phone g
 be turned off: it stops a habit, not a decision. The page and the asking were checked in Chromium with an iPhone's
 identity, in English, at 393 px; the extension by loading it there, without the browser's own question for YouTube, X and
 Reddit, which a test cannot answer.
+
+## D322. A class's link brings its topics by itself to a new plan (2026-12-24)
+
+Found walking a classmate's path from the link in the chat to the first session, before the owner sends the app to their
+class. The link's page says "No plan yet? Start one: your class comes with it" (D104). Then the first run's class step
+asked for "Take the topics", a list to tick and "Take the ticked courses", and came back to the same step with the same
+button (AUDIT 247). The owner's first pillar (D165) is no confirmation that need not be.
+
+**Chosen.** In the first run of a plan started from a class's link, the topics of each course the plan shares with the class
+come by themselves as the run reaches the class step, if that course has none of its own. The step says which courses came
+and how many topics each has, and has one button, to go on. It counts as one use of the link, as the tap did.
+The link's page, and those of a group's and a room's link, say what the app is and have "Start one" as the button that
+stands out, since most who open such a link have no plan; on a device that has opened a plan, joining with it comes first.
+
+**Rejected.** The same for a plan that existed before the link was opened: D104 rejected taking a matched course without
+asking because a student's own topics are theirs to keep, and that plan keeps its list to tick. Taking them where the exams
+are chosen, two steps earlier: the Moodle step comes between, and a course whose topics come from there keeps those.
+
+**Disclosed.** What came is changed on the course's own page, not in the step. Checked in Chromium at 393 px, in the four
+languages.

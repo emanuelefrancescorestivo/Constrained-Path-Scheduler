@@ -5072,6 +5072,10 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
 .run-class { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; }
 .run-class h2 { margin: 0; }
 .run-class p { margin: 0; }
+.run-taken { margin: 0; padding: 0; }
+.run-taken li { display: flex; align-items: center; gap: 10px; padding: 8px 0; }
+.run-taken svg { flex: none; width: 24px; height: 24px; color: var(--ok); }
+.run-taken small { display: block; color: var(--muted); }
 .run-label { margin: 18px 4px 6px; font-size: 0.8rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
 .run-choices { margin: 0; padding-block: 4px; }
 .run-choice { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 12px 2px; cursor: pointer; }

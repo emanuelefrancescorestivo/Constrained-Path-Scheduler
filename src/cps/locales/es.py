@@ -3514,11 +3514,9 @@ MESSAGES: dict[str, str] = {
     "{n} to review": "{n} por repasar",
     "{n} topic": "{n} tema",
     "{n} topic not ready at the end of the window": "{n} tema no listo al final de la ventana",
-    "{n} topic taken from your class.": "{n} tema tomado de tu clase.",
     "{n} topic under {t} %": "{n} tema por debajo del {t} %",
     "{n} topics": "{n} temas",
     "{n} topics not ready at the end of the window": "{n} temas no listos al final de la ventana",
-    "{n} topics taken from your class.": "{n} temas tomados de tu clase.",
     "{n} topics under {t} %": "{n} temas por debajo del {t} %",
     "{n} waiting for a tap": "{n} esperando un toque",
     "{n} week reviewed at least once.": "{n} semana repasada al menos una vez.",
@@ -5293,4 +5291,5 @@ MESSAGES: dict[str, str] = {
     "Instagram, TikTok, Facebook and WhatsApp Web wait while your session runs. YouTube, X and Reddit too, if you like.": "Instagram, TikTok, Facebook y WhatsApp Web esperan mientras dura tu sesión. YouTube, X y Reddit también, si quieres.",
     "Add it to Chrome, Edge or Brave": "Añadir a Chrome, Edge o Brave",
     "If you add the browser extension for Focus: until when your session runs, the address of your focus page and the sites you ticked, kept on your computer. It sees neither what you browse nor your plan, and sends nothing to anyone.": "Si añades la extensión del navegador para Focus: hasta cuándo dura tu sesión, la dirección de tu página de Focus y los sitios que marcaste, guardados en tu ordenador. No ve lo que navegas ni tu plan, y no envía nada a nadie.",
+    "Your class's program is already in your plan: nothing to type.": "El programa de tu clase ya está en tu plan: nada que escribir.",
 }

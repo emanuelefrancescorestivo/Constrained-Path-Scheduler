@@ -4,6 +4,8 @@
 
 ### Added
 
+- Whoever starts a plan from a class's link finds the class's topics already in it, course by course, with nothing to tick
+  (DECISIONS.md D322, AUDIT 247).
 - Your apps wait while you study: opened in the middle of a session, Instagram gives way to the Home Screen with how
   long is left, and the session says how many temptations were turned away. On an iPhone, by a shortcut that asks
   Repetita, shown to students once the owner has tried it; five minutes with the apps open when something cannot wait
