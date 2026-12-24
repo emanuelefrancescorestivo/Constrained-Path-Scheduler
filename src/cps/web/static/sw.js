@@ -98,6 +98,7 @@ async function forgetPlan(token) {
 
 // -- the screens shown at once (D325) ------------------------------------------------
 
+let release = VERSION.slice(VERSION.indexOf("-") + 1); // the one whose screens are kept
 let wrote = 0; // when something was last sent from this device
 let clearing = Promise.resolve();
 let lastRound = 0;
@@ -123,6 +124,14 @@ async function readyCopy(address) {
 
 // Keeps an answer as a screen's copy if the server says it may be, else drops the one there is.
 async function makeReady(address, response, asked) {
+  const theirs = response.headers.get("X-Release");
+  if (theirs && theirs !== release) {
+    // The app was updated (AUDIT 258): every copy shows it as it was. They go together, so that the next tab
+    // opens as this screen will, and the new release's worker is asked for now, not at some later visit.
+    release = theirs;
+    await caches.delete(READY);
+    self.registration.update().catch(() => {});
+  }
   const cache = await caches.open(READY);
   const page = response.ok && !response.redirected && response.headers.get("X-Page");
   if (!page) return cache.delete(address);

@@ -8,8 +8,8 @@ import vm from "node:vm";
 const ORIGIN = "https://repetita.test";
 const PLAN = `${ORIGIN}/p/aplan`;
 const source = readFileSync(new URL("../src/cps/web/static/sw.js", import.meta.url), "utf8");
-const page = (says, name = says) => new Response(`<!doctype html><html lang="en" data-page="${name}">${says}</html>`, {
-  headers: { "Content-Type": "text/html", ...(name ? { "X-Page": name } : {}) },
+const page = (says, name = says, release = "") => new Response(`<!doctype html><html lang="en" data-page="${name}">${says}</html>`, {
+  headers: { "Content-Type": "text/html", ...(name ? { "X-Page": name } : {}), ...(release ? { "X-Release": release } : {}) },
 });
 
 function browser() {
@@ -45,6 +45,7 @@ function browser() {
     },
   };
   const world = {
+    updates: 0, // how many times the worker asked for its next release
     answer: () => page("something"),
     fetch: async (request, options = {}) => {
       const url = new URL(address(request));
@@ -61,7 +62,7 @@ function browser() {
     addEventListener: (kind, what) => void (heard[kind] = what),
     skipWaiting: async () => {},
     clients: { claim: async () => {}, matchAll: async () => [] },
-    registration: { showNotification: async () => {} },
+    registration: { showNotification: async () => {}, update: async () => void (world.updates += 1) },
   };
   self.location = new URL(self.location);
   // The browser stops a worker that has nothing to do, and starts it anew: only what is in the caches stays.
@@ -181,6 +182,22 @@ await scene("nor is one from before, by a worker started anew", async (b) => {
   expect("its copy, asked for again", (await opened(b, "/p/aplan")).text.includes(">after<"), true);
   b.start();
   expect("the page is told all the same", await b.tell({ renewed: { address: PLAN, page: "after" } }), "changed");
+});
+
+// AUDIT 258: half an hour after a release a phone still showed the app as it was, tab after tab.
+await scene("a new release drops every copy of the last one, and asks for its worker", async (b) => {
+  b.world.answer = (path) => page(`${path} old`, `${path} old`, "v6");
+  for (const place of ["", "/week", "/you"]) await opened(b, `/p/aplan${place}`);
+  expect("nothing to ask for yet", b.world.updates, 0);
+  b.later(60_000);
+  b.world.answer = (path) => page(`${path} new`, `${path} new`, "abcdef0123");
+  expect("the copy first", (await opened(b, "/p/aplan")).text.includes("/p/aplan old<"), true);
+  expect("the page is told", await b.tell({ renewed: { address: PLAN, page: "/p/aplan old" } }), "changed");
+  expect("loaded again", (await b.open("/p/aplan", { cache: "no-cache" })).text.includes("/p/aplan new<"), true);
+  expect("another tab is the new one at once", (await opened(b, "/p/aplan/week")).text.includes("/week new<"), true);
+  expect("its worker is asked for, once", b.world.updates, 1);
+  b.later(60_000);
+  expect("and its own copies are shown", (await opened(b, "/p/aplan/week")).text.includes("data-kept"), true);
 });
 
 await scene("yesterday's copy is not shown", async (b) => {

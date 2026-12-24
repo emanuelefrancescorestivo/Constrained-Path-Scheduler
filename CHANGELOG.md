@@ -294,6 +294,8 @@
 
 ### Fixed
 
+- An update of the app shows as soon as it is opened, on every tab; a phone went on showing it as it was for some screens
+  (AUDIT 258).
 - Formulas on cards and in the games are set as LaTeX sets them: the bar of a mean shows on an iPhone, log₂ x no longer
   reads "log2x", a function's name stands apart from its letters. Question and formula are one size, right and wrong are
   said by the card's own edge, and four long answers no longer look the same because their ends were cut (AUDIT 256).
