@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from html import unescape
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 pytest.importorskip("fastapi")
@@ -217,6 +218,125 @@ def test_two_graphs_alike_far_apart_are_two_and_one_that_builds_up_is_one():
     near = figures.cut(showcase.slides_pdf([slide(1), slide(1, more=True), *empty]))
     assert [f.page for f in far or [] if f.kind == "figure"] == [1, 6]
     assert [f.page for f in near or [] if f.kind == "figure"] == [2]
+
+
+# AUDIT 293: "Which figure is it? How precise", and the answers were the cover's teacher at a blackboard, an
+# empty frame of dashes and a text with a highlighter's strokes.
+
+ONLY_WORDS = [(f"Words {k}", [("text", 80, 300, 20, "only words on this one")]) for k in range(11)]
+CURVE = [("line", 200, 80, 800, 80), ("line", 200, 80, 200, 420), ("oval", 480, 240, 180, 90)]
+CURVE += [("line", 200, 80 + 60 * k, 215, 80 + 60 * k) for k in range(1, 5)]
+
+
+def _figures(data: bytes) -> list[tuple[int, str]]:
+    return [(f.page, f.caption) for f in figures.cut(data) or [] if f.kind == "figure"]
+
+
+def _picture(kind: str) -> np.ndarray:
+    """A picture put on a slide as it is: a graph with its axes, or a face that only dresses it."""
+    y, x = np.mgrid[0:300, 0:400]
+    out = np.full((300, 400, 3), 255, dtype=np.uint8)
+    if kind == "graph":
+        out[(abs(x - 40) < 2) & (y < 270)] = 0
+        out[(abs(y - 270) < 2) & (x > 40)] = 0
+        out[(abs(y - (250 - (x - 40) ** 2 / 600)) < 3) & (x > 40)] = (200, 30, 30)
+        return out
+    out[(x - 200) ** 2 + (y - 150) ** 2 < 120**2] = (250, 210, 60)
+    out[(abs(x - 200) - 45) ** 2 + (y - 120) ** 2 < 14**2] = 0
+    out[(abs((x - 200) ** 2 + (y - 150) ** 2 - 70**2) < 700) & (y > 170)] = 0
+    return out
+
+
+def _dressed(data: bytes, page: int, kind: str) -> bytes:
+    """The same pages, and on one of them a picture."""
+    book = pdfium.PdfDocument(data)
+    pixels = _picture(kind)
+    bitmap = pdfium.PdfBitmap.new_native(pixels.shape[1], pixels.shape[0], raw.FPDFBitmap_BGR)
+    bitmap.to_numpy()[:] = pixels[..., ::-1]
+    image = pdfium.PdfImage.new(book)
+    image.set_bitmap(bitmap)
+    image.set_matrix(pdfium.PdfMatrix(420, 0, 0, 315, 270, 90))
+    sheet = book[page]
+    sheet.insert_obj(image)
+    sheet.gen_content()
+    out = io.BytesIO()
+    book.save(out)
+    return out.getvalue()
+
+
+def test_what_a_deck_s_cover_is_dressed_with_is_not_asked():
+    assert _figures(showcase.slides_pdf([("How precise", CURVE), *ONLY_WORDS])) == []
+    told = [*CURVE, ("text", 300, 50, 18, "Figure 1. The error by the size of the sample")]
+    named = _figures(showcase.slides_pdf([("How precise", told), *ONLY_WORDS]))
+    assert named == [(1, "The error by the size of the sample")]
+    # A few slides have no cover, and what is drawn further on is the lecture's.
+    assert _figures(showcase.slides_pdf([("How precise", CURVE), *ONLY_WORDS[:4]])) == [(1, "How precise")]
+    later = showcase.slides_pdf([*ONLY_WORDS, ("How precise", CURVE)])
+    assert _figures(later) == [(12, "How precise")]
+
+
+def test_a_frame_of_dashes_to_fill_in_and_a_text_a_pen_went_over_are_no_figures():
+    head = _at(60, 490, 30, "Comparing two estimators")
+    dashes = [f"{x} {y} m {x + 9} {y} l S" for x in range(90, 860, 16) for y in (100, 400)]
+    dashes += [f"{x} {y} m {x} {y + 9} l S" for x in (90, 860) for y in range(100, 400, 16)]
+    idea = _at(120, 340, 20, "Idea. Compare each weight with the one before it, and keep the larger.")
+    assert _figures(_drawn(head, *dashes, idea)) == []
+    assert _figures(_drawn(head, *dashes)) == []
+    said = [
+        "The observed information is minus the second derivative of the log",
+        "likelihood, taken at the estimate itself. Its inverse is close to the",
+        "variance of the estimate when the sample is large enough for it.",
+    ]
+    text = [_at(110, 330 - 40 * k, 20, line) for k, line in enumerate(said)]
+    strokes = [
+        f"1 0.9 0.4 rg {110 + 60 * k} {286 - 40 * (k % 3)} m {180 + 71 * k} {292 - 40 * (k % 3)} l "
+        f"{182 + 71 * k} {306 - 40 * (k % 3)} l {111 + 60 * k} {303 - 40 * (k % 3)} l f 0 g"
+        for k in range(8)
+    ]
+    boxed = [head, _frame(90, 200, 870, 400), *strokes, *text]
+    assert _figures(_drawn(*boxed)) == []
+    # The same frame of dashes around a graph is a graph's.
+    curve = "150 130 m 300 380 500 380 800 140 c S"
+    assert _figures(_drawn(head, *dashes, curve)) == [(1, "Comparing two estimators")]
+
+
+def test_a_teacher_s_handwriting_is_no_figure():
+    def stroke(k: int) -> str:
+        x, y = 120 + 19 * k, 200 + 37 * (k % 5)
+        bends = f"{x + 11} {y - 4 - k % 9} {x + 13 + k % 11} {y + 7 + k % 6}"
+        return f"{x} {y} m {x + 6 + k % 7} {y + 14} {bends} c S"
+
+    head = _at(60, 490, 30, "Comparing two estimators")
+    assert _figures(_drawn(head, *map(stroke, range(38)))) == []
+
+
+def test_a_picture_that_dresses_a_slide_is_not_asked_by_its_title():
+    plain = showcase.slides_pdf([*ONLY_WORDS[:3], ("The learning rate", [])])
+    assert _figures(_dressed(plain, 3, "face")) == []
+    assert _figures(_dressed(plain, 3, "graph")) == [(4, "The learning rate")]
+
+
+def test_a_title_that_says_only_what_kind_of_slide_it_is_names_no_figure():
+    parts = [
+        ("text", 220, 300, 18, "training"),
+        ("text", 420, 340, 18, "test"),
+        ("text", 600, 120, 18, "loss"),
+    ]
+    for title in (
+        "Examples",
+        "Example 3",
+        "Rappel",
+        "Recap: the loss",
+        "Definizione",
+        "Next lecture",
+        "Ideas",
+    ):
+        assert _figures(showcase.slides_pdf([(title, CURVE)])) == [], title
+        # What is written in it can be asked all the same.
+        [found] = [f for f in figures.cut(showcase.slides_pdf([(title, [*CURVE, *parts])])) or []]
+        assert found.caption == "" and {x[0] for x in found.labels} == {"training", "test", "loss"}
+    for title in ("Examples of a convex loss", "The loss", "k-means"):
+        assert _figures(showcase.slides_pdf([(title, [*CURVE, *parts])])) == [(1, title)]
 
 
 # -- what is asked -----------------------------------------------------------------------------------
@@ -502,6 +622,25 @@ def test_a_file_cut_again_leaves_nothing_of_the_rules_before(tmp_path, monkeypat
     ]
     assert [row[2] != "[]" for row in now] == [False, True, False, False, False, False]
     assert {p.stem for p in pictures.glob(f"{digest}-*.png")} == {row[0] for row in now}
+
+
+def test_a_figure_the_rules_before_named_is_asked_only_by_the_words_in_it(tmp_path):
+    """AUDIT 293: until its file is cut again, whatever stood on a slide was called by the slide's title."""
+    sub = _student(tmp_path)
+    now = {f["id"]: f for f in service._figure_rows(tmp_path, sub)}
+    drawn = [f for f in now.values() if f["kind"] == "figure"]
+    assert len([f for f in drawn if f["caption"]]) >= 3
+    asked = {kind for kind, _f in service._figure_questions(drawn)}
+    assert asked == {"word", "which", "what"}
+    with service._store(tmp_path).connection() as db:
+        db.execute("UPDATE cut_files SET rules = 4")
+    then = service._figure_rows(tmp_path, sub)
+    assert {f["id"] for f in then} == set(now)
+    drawn = [f for f in then if f["kind"] == "figure"]
+    assert {f["caption"] for f in drawn} == {""}
+    assert {kind for kind, _f in service._figure_questions(drawn)} == {"word"}
+    # A statement is named by its own words, as it always was.
+    assert all(f["caption"] == now[f["id"]]["caption"] for f in then if f["kind"] != "figure")
 
 
 def test_files_read_before_they_had_a_name_get_it_when_the_game_is_opened(tmp_path):

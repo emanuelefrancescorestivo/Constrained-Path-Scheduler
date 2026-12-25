@@ -109,7 +109,7 @@ LIGHT_TOPS = {
 DARK_TOPS = {
     "night": "#0e1015", "evening": "#0e1013", "calm": "#10151e", "graphite": "#161618",
     "dim": "#1c1b19", "contrast": "#000000", "starnight": "#283c8a",
-    "aurora": "#134a4d", "deepsea": "#0c4d6a", "neon": "#4d1764",
+    "aurora": "#134a4d",
 }  # fmt: skip
 OF_THE_HOUR = {"sky", "spark", "night", "evening"}  # they draw the sky of the hour, whole or in a header
 

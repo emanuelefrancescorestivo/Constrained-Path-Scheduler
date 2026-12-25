@@ -43,8 +43,10 @@ the same commit.
 - The lectures' own graphs and definitions, in Pictures and in Fill the gap (D308, D327, D345), need PDFs whose text can be read. Of 41 public files
   (`benchmarks/lecture_pieces.py`) three decks whose pages are pictures and two exercise sheets give nothing, and the page says
   so. PowerPoint files are not cut. The words come from how the author set them: where nothing is in bold or italics there
-  is nothing to hide, and a word raised for the voice may pass for a term, a table for a figure, a title may say little of
-  what is under it: the tap that drops one is for that. A lecture's versions are one when their names differ only by
+  is nothing to hide, and a word raised for the voice may pass for a term, a table for a figure; of the figures with a name in these
+  files and in 64 lectures of other subjects, about one in ten shows little of it, judged by eye (`--sheet`, AUDIT 293): the tap that drops
+  one is for that. Nor is everything asked that could be: a photograph or a drawing put on a slide without a caption is asked only by the words
+  the page writes on it, and what stands on a deck's first two slides is not. A lecture's versions are one when their names differ only by
   "students", "solutions", "annotated" and the like (D342); on a scanned page the letters are a machine's reading. A statement is set again in a narrow column only when every sign of
   it is carried over (its ink is counted); else it is the page's own cut, left out where a phone shows it small and the file
   has eight others. Letters whose font gives no names (a scan, some old files) are not read. Two terms for one thing, in two lectures,
@@ -536,7 +538,7 @@ the same commit.
   "See-through" chosen, text on glass still depends on what is behind it. What a page draws itself, a chart or a map, is not read.
 - Surprise me (D338): each device draws for itself, and an update that adds a theme starts no new deck, the new looks come with
   the next. Where a browser keeps nothing between pages, the device's own light or dark stays. Not seen on an iPhone.
-- The looks with a place of their own (D349): the scene in Today's header stands clear of its words at the eleven widths
+- The looks with a place of their own (D349, D354): the scene in Today's header stands clear of its words at the eleven widths
   measured, in English, with the greeting as it is today; a longer one may reach it on a phone. Seen in Chromium only.
 - Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as the weeks and
   cards made: a student who plays a course every day sees them again within days. Mix plays the model's questions

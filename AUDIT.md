@@ -2606,3 +2606,14 @@ the field, and the same answer takes a file ("A file came instead? Choose it"): 
 however often it was chosen. The refusal also said "These steps give the right address", which the student may have had already. Found on 2026-12-25,
 walking that way with a site that answers 403. Status: fixed: a chosen file is read before the address beside it, and where the site let the app read
 nothing the refusal says to open the address on a computer and choose the file it gives, in any system's answer (`tests/test_brought.py`).
+
+**293. "Which figure is it? How precise", and the answer was the cover's drawing.** Severity: high for the game. Since D308 a slide's title was the name of
+whatever stood on it: on the cover a stock drawing of a teacher, on others an empty frame of dashes, a paragraph in a box with a highlighter's strokes, a
+page of handwriting, a statue. Pictures asked which of those was the title's, and offered them as the other answers. Found by the owner on 2026-12-25, with
+two questions nobody could answer. On the 104 public lectures of `benchmarks/lecture_pieces.py` still there, 558 figures had a name; laid out under it and
+judged by eye, of the first 288 of them 144 showed nothing of what it said. Status: fixed: without a caption of its own, a figure has to be seen drawn: once
+its words, its frames and its axes are taken out of the picture, a line that goes across it is left, or a graph's points (`figures._seen`). Sentences,
+handwriting and what stands on the first two slides of a deck are none; a title that says only what kind of slide it is ("Examples", "Recap") names none; a
+picture put on a slide takes its title's name only if it has axes. Of the same files 406 figures are left where there were 685, and 264 have a name: by eye 25
+of them still show little of it (`--sheet=page.html` lays them out, for anyone to judge). Files cut before are cut again when the game is opened or as the
+server goes round; until then their figures are asked only by the words written in them (`tests/test_game_material.py`).

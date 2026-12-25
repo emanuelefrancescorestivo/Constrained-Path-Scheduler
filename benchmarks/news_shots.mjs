@@ -162,7 +162,7 @@ async function ofAPlan(lang, token) {
 /** Today in the looks with a place of their own (D352): a day's on a phone in light mode, a night's in dark.
     Chosen as a student does, one after another, so it comes after every picture in the Star look. */
 async function dressed(lang, token) {
-  for (const [name, mode] of [["snow", "light"], ["sakura", "light"], ["deepsea", "dark"], ["neon", "dark"]]) {
+  for (const [name, mode] of [["snow", "light"], ["aurora", "dark"], ["sakura", "light"], ["riviera", "light"]]) {
     if (!only(name)) continue;
     const page = await phone(lang, mode);
     await page.request.post(`${BASE}/p/${token}/palette`, { form: { part: mode, value: name }, maxRedirects: 0 });

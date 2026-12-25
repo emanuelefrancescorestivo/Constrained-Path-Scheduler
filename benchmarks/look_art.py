@@ -1,11 +1,11 @@
 """
-The drawings of the eight looks with a place of their own (DECISIONS.md D349): the scene in Today's header, the
+The drawings of the six looks with a place of their own (DECISIONS.md D349, D354): the scene in Today's header, the
 quiet sky in every other page's, the faint marks a page's whole ground lies on, and the corner of Today's next
 step.
 
     python benchmarks/look_art.py [folder]
 
-Thirty-two SVG files in src/cps/web/static/themes/, four a look. The seeds are fixed, so a second run writes the
+Twenty-four SVG files in src/cps/web/static/themes/, four a look. The seeds are fixed, so a second run writes the
 same files. A header is a tile of 1200 by 300, its middle on the page's middle: a phone shows 393 of it, a laptop
 about a thousand. Today writes a title and one button on its header, always in the same places, and what the scene
 draws stands clear of them at every width (`WORDS`). The other pages write whole lines there: their sky is the
@@ -211,36 +211,6 @@ def snowman(x: float, y: float, size: float) -> str:
         '<path fill="#c8403a" d="M-11.6-33C-6-28.4 6-28.4 11.6-33L13-28.6C6-23.6-6-23.6-13-28.6ZM5-27.6 12-29 13.6-15.4 7.4-14.8Z"/>'
         '<path fill="#22384a" d="M-9-52H9V-66C9-68-9-68-9-66ZM-15-53H15V-50H-15Z"/><path fill="#c8403a" d="M-9-56H9V-52H-9Z"/>'
         '<path fill="#f0862e" d="M0-41 12-38.4 0-37Z"/><g fill="#22384a"><circle cx="-4.6" cy="-44" r="1.5"/><circle cx="4.6" cy="-44" r="1.5"/><circle cy="-18" r="1.5"/><circle cy="-10" r="1.5"/></g>',
-    )  # fmt: skip
-
-
-def jelly(x: float, y: float, size: float, colour: str, glow: str) -> str:
-    return at(
-        x, y, 0, size,
-        f'<circle r="36" fill="url(#{glow})"/><g stroke="{colour}" stroke-opacity=".75" stroke-width="1.8"><path d="M-12 7C-16 19-8 25-12 39M-4 7C-8 21 2 29-3 45M5 7C10 21 0 27 6 43M12 7C16 17 9 25 14 35"/></g>'
-        f'<path fill="{colour}" d="M-18 4C-18-12-10-20 0-20S18-12 18 4C12 8 8 2 4 6 0 9-4 2-8 6-12 9-14 4-18 4Z"/>'
-        '<path stroke="#ffffff" stroke-opacity=".55" stroke-width="2" d="M-11-3C-10-9-7-13-2-14.6"/><g fill="#0b2331"><circle cx="-4.6" cy="-4" r="1.5"/><circle cx="4.6" cy="-4" r="1.5"/></g><path stroke="#0b2331" stroke-width="1.3" d="M-2.4-.6C-1 .8 1 .8 2.4-.6"/>',
-    )  # fmt: skip
-
-
-def fish(x: float, y: float, size: float, colour: str, seen: float) -> str:
-    return at(
-        x,
-        y,
-        0,
-        size,
-        f'<path fill="{colour}" fill-opacity="{seen}" d="M-9 0C-4-5.4 4-5.4 8.4-1L14-4.6V4.6L8.4 1C4 5.4-4 5.4-9 0Z"/>',
-    )
-
-
-def weed(x: float, y: float, tall: float, colour: str, wide: float) -> str:
-    return f'<path stroke="{colour}" stroke-width="{n(wide)}" d="M{n(x)} {n(y)}C{n(x - 9)} {n(y - tall * 0.3)} {n(x + 9)} {n(y - tall * 0.6)} {n(x)} {n(y - tall)}"/>'
-
-
-def palm(x: float, y: float, size: float, colour: str) -> str:
-    return at(
-        x, y, 0, size,
-        f'<g stroke="{colour}"><path stroke-width="5" d="M0 2C-4-26 1-50 8-72"/><path stroke-width="6" d="M8-72C-6-86-22-86-33-75M8-72C-3-92-18-99-31-95M8-72C10-91 23-100 37-98M8-72C23-84 38-82 47-69M8-72C-5-70-18-61-22-50M8-72C21-68 32-59 36-48"/></g>',
     )  # fmt: skip
 
 
@@ -498,120 +468,9 @@ def aurora() -> Drawn:
     return drawn(stars + lights + hills + trees, stars + lights + hills, ground, corner, defs, calm)
 
 
-GLOW = '<radialGradient id="j"><stop stop-color="#ffc4e8" stop-opacity=".55"/><stop offset="1" stop-color="#ff8fd0" stop-opacity="0"/></radialGradient><radialGradient id="k"><stop stop-color="#c8d2ff" stop-opacity=".5"/><stop offset="1" stop-color="#8f9dff" stop-opacity="0"/></radialGradient>'
-
-
-def deepsea() -> Drawn:
-    def light(strong: float) -> str:
-        return f'<linearGradient id="l" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9fe6ff" stop-opacity="{strong}"/><stop offset="1" stop-color="#9fe6ff" stop-opacity="0"/></linearGradient>'
-
-    beams = "".join(
-        f'<path fill="url(#l)" d="M{x} 0H{x + w}L{x + w + lean} 250H{x + lean - 20}Z"/>'
-        for x, w, lean in (
-            (396, 34, -60),
-            (640, 60, -14),
-            (724, 26, 34),
-            (776, 46, 84),
-            (60, 44, -40),
-            (900, 34, -30),
-            (1010, 46, 40),
-            (250, 26, 24),
-        )
-    )
-    swim = "".join(
-        fish(x, y, size, "#c8f1ff", seen)
-        for x, y, size, seen in (
-            (668, 74, 0.8, 0.75),
-            (690, 62, 0.62, 0.6),
-            (694, 84, 0.66, 0.65),
-            (846, 66, 0.8, 0.6),
-            (866, 56, 0.6, 0.5),
-        )
-    )
-    jellies = jelly(748, 92, 1.02, "#ff9fd6", "j") + jelly(918, 126, 0.66, "#a9b8ff", "k")
-
-    def bubbles(places: list[tuple[float, float, float, random.Random]], seen: float) -> str:
-        return "".join(
-            f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" stroke="#c8f1ff" stroke-opacity="{seen}" stroke-width="1.2" fill="#c8f1ff" fill-opacity=".1"/>'
-            for x, y, r, _rng in places
-            if math.hypot(x - 748, y - 100) > 46
-        )
-
-    floor = "".join(
-        weed(x, 300, tall, colour, wide)
-        for x, tall, colour, wide in (
-            (408, 128, "#125a63", 7),
-            (392, 104, "#1b6c74", 6),
-            (798, 132, "#125a63", 7),
-            (812, 110, "#1b6c74", 6),
-            (1050, 140, "#125a63", 8),
-            (1068, 116, "#1b6c74", 6),
-        )
-    )
-    ground = "".join(
-        f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" stroke="#7fd6f2" stroke-opacity=".17"/>'
-        for x, y, r, _rng in scatter(47, 34, (10, 240, 630, 810), 82, (2, 6), words=False)
-    )
-    corner = (
-        "".join(weed(x, 134, tall, colour, wide) for x, tall, colour, wide in ((232, 84, "#1b6c74", 7), (218, 58, "#125a63", 6), (128, 42, "#1b6c74", 5), (140, 28, "#125a63", 5)))
-        + '<path fill="#e27a6b" d="M150 130C150 112 144 108 148 100 153 104 154 110 157 114 158 106 160 100 166 98 167 106 164 112 164 118 169 114 172 112 177 113 175 120 170 124 169 130Z"/>'
-        + jelly(192, 62, 1.12, "#ff9fd6", "j")
-        + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" stroke="#c8f1ff" stroke-opacity=".7" stroke-width="1.2"/>' for x, y, r in ((158, 60, 3), (150, 44, 2), (166, 34, 4), (226, 30, 3)))
-    )  # fmt: skip
-    rising = bubbles(scatter(5, 22, (10, 52, 1190, 226), 52, (2, 6)), 0.7)
-    faint = bubbles(scatter(25, 26, (10, 6, 1190, 226), 56, (2, 6), words=False), 0.3)
-    return drawn(
-        beams + swim + jellies + rising + floor,
-        beams + faint,
-        ground,
-        corner,
-        GLOW + light(0.34),
-        light(0.15),
-        GLOW,
-    )
-
-
-def neon() -> Drawn:
-    def setting(key: str, x: float, y: float, r: float) -> tuple[str, str]:
-        cuts, top = [], y - r - 2
-        for part, gap in ((1.24, 0.06), (0.2, 0.07), (0.16, 0.09), (0.11, 0.11), (0.07, 0.13)):
-            cuts.append(f"M{n(x - r - 2)} {n(top)}H{n(x + r + 2)}V{n(top + part * r)}H{n(x - r - 2)}Z")
-            top += (part + gap) * r
-        defs = f'<linearGradient id="{key}s" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd45e"/><stop offset=".55" stop-color="#ff6fb5"/><stop offset="1" stop-color="#b14bff"/></linearGradient><clipPath id="{key}c"><path d="{"".join(cuts)}"/></clipPath>'
-        return (
-            defs,
-            f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="url(#{key}s)" clip-path="url(#{key}c)"/>',
-        )
-
-    sun_defs, sun = setting("a", 724, 104, 42)
-    far = '<linearGradient id="f" gradientUnits="userSpaceOnUse" x1="0" y1="140" x2="0" y2="290"><stop stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="g" maskUnits="userSpaceOnUse" x="0" y="130" width="1200" height="170"><rect y="130" width="1200" height="170" fill="url(#f)"/></mask>'
-    lines = "".join(f"M0 {y}H1200" for y in (141, 147, 155, 166, 181, 201, 228, 262))
-    away = "".join(f"M{600 + k * 34} 141L{600 + k * 176} 300" for k in range(-18, 19))
-    grid = f'<g mask="url(#g)"><rect y="141" width="1200" height="159" fill="#1a0c2c"/><path stroke="#7a6bff" stroke-opacity=".7" stroke-width="1.2" d="{away}"/><path stroke="#ff6fb5" stroke-opacity=".8" stroke-width="1.3" d="{lines}"/></g>'
-    palms = palm(668, 146, 0.82, "#0d0618") + palm(784, 148, 0.96, "#0d0618") + palm(880, 148, 1, "#0d0618")
-    rng, ground = random.Random(48), ""
-    for x, y, _r, _rng in scatter(48, 32, (12, 246, 628, 808), 84, (1, 2), words=False):
-        ground += f'<path stroke="{rng.choice(("#ff6fb5", "#7a6bff"))}" stroke-opacity=".17" stroke-width="1.4" d="M{n(x - 4)} {n(y)}h8M{n(x)} {n(y - 4)}v8"/>'
-    small_defs, small = setting("b", 188, 74, 38)
-    corner = (
-        small + '<g stroke-width="1.2"><path stroke="#7a6bff" stroke-opacity=".75" d="M188 108V130M164 108 142 130M212 108 236 130M140 108 96 130M118 108 50 130M236 108 262 122"/><path stroke="#ff6fb5" stroke-opacity=".8" d="M96 108H240M84 113H240M68 121H240"/></g>'
-        + palm(150, 110, 0.86, "#0a0413") + palm(222, 112, 1, "#0a0413")
-    )  # fmt: skip
-    stars = dots(2, 74, "#ffffff", 0.3, (4, 4, 1196, 134), 28)
-    return drawn(
-        stars + sun + grid + palms,
-        stars + f'<g opacity=".4">{grid}</g>',
-        ground,
-        corner,
-        sun_defs + far,
-        far,
-        small_defs,
-    )
-
-
 LOOKS: dict[str, Callable[[], Drawn]] = {
     "sakura": sakura, "riviera": riviera, "matcha": matcha, "cafe": cafe, "snow": snow,
-    "aurora": aurora, "deepsea": deepsea, "neon": neon,
+    "aurora": aurora,
 }  # fmt: skip
 
 

@@ -13109,15 +13109,11 @@ DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("dim", "Dim", "Warm and dim, for late evenings."),
     ("contrast", "High contrast", "Black, white and outlined edges."),
     ("starnight", "Star night", "Deep blue, a night of stars in its header."),  # D300
-    ("aurora", "Aurora", "Northern lights over the firs, and a tent."),  # D349
-    ("deepsea", "Deep sea", "Light from above, bubbles and a jellyfish."),
-    ("neon", "Neon", "A violet night, palms and a neon sun."),
+    # D349; its deep sea and its neon beach were taken away (D354: "i don't like abyss nor neon").
+    ("aurora", "Aurora", "Northern lights over the firs, and a tent."),
 )
 # The looks drawn with a place or a sky of their own (D300, D349): their own colour belongs to them.
-DRAWN_THEMES = {
-    *("star", "sakura", "riviera", "matcha", "cafe", "snow"),
-    *("starnight", "aurora", "deepsea", "neon"),
-}
+DRAWN_THEMES = {"star", "sakura", "riviera", "matcha", "cafe", "snow", "starnight", "aurora"}
 ACCENTS: tuple[tuple[str, str], ...] = (
     ("orange", "Orange"),  # D222: one colour to act, as Strava's
     ("auto", "Automatic"),
@@ -13135,7 +13131,7 @@ OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "
 THEME_COLOUR = {
     **OWN_ACCENT, "softday": "blue", "star": "blue", "dim": "amber", "contrast": "blue", "starnight": "blue",
     "sakura": "rose", "riviera": "teal", "matcha": "green", "cafe": "amber", "snow": "blue",
-    "aurora": "teal", "deepsea": "blue", "neon": "rose",
+    "aurora": "teal",
 }  # fmt: skip
 # The themes that draw the sky of the hour, whole or in the header (D222).
 SKY_THEMES = {"sky", "spark", "night", "evening"}
@@ -13206,8 +13202,8 @@ def keep_look(subscription: Subscription, drawn: str) -> Subscription:
 # Star night by night; D349: a look with a place of its own beside another, or beside a night of its colour.
 PALETTE_PRESETS = {
     "star": {"light": "star", "dark": "starnight", "accent": "auto"},
-    "sakura": {"light": "sakura", "dark": "neon", "accent": "auto"},
-    "riviera": {"light": "riviera", "dark": "deepsea", "accent": "auto"},
+    "sakura": {"light": "sakura", "dark": "evening", "accent": "auto"},
+    "riviera": {"light": "riviera", "dark": "starnight", "accent": "auto"},
     "snow": {"light": "snow", "dark": "aurora", "accent": "auto"},
     "cafe": {"light": "cafe", "dark": "dim", "accent": "auto"},
     "matcha": {"light": "matcha", "dark": "aurora", "accent": "auto"},
@@ -27485,6 +27481,7 @@ def _keep_texts(
 FIGURE_FLAGS_HIDE = 2  # students who said a figure is no use, for it to be asked to nobody
 CUT_TRIES = 3  # times a file is tried whose cutting fails: kept in `cut_files.found`, below zero
 PIECE_MARKS = {"figure": "", "said": "s", "slide": "t"}  # what a piece's name says it is (D327)
+FIGURES_NAMED_SINCE = 5  # the `figures.RULES` since which a figure's name says what it shows (AUDIT 293)
 
 
 def _copy_of(file: _studyplan.File) -> str:
@@ -27899,7 +27896,8 @@ def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: s
     two versions of a lecture both say, once (AUDIT 279)."""
     query = (
         "SELECT f.id, f.page, f.caption, f.labels, f.width, f.height, f.flags, c.course, c.title, c.week, "
-        "c.item, c.kind FROM course_files c JOIN file_figures f ON f.file = c.file WHERE c.token = ?"
+        "c.item, c.kind, x.rules FROM course_files c JOIN file_figures f ON f.file = c.file "
+        "LEFT JOIN cut_files x ON x.file = f.file WHERE c.token = ?"
     )
     values: tuple = (subscription.token,)
     if course:
@@ -27917,7 +27915,10 @@ def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: s
             continue
         labels = [tuple(x) for x in json.loads(row[3])]
         piece = _piece_kind(row[0])
-        same = (row[7], *_same_piece(row[2], labels, row[4], row[5], piece))
+        # AUDIT 293: a slide's title was a figure's name whatever stood there. Of a file not cut again since,
+        # as one added by hand, whose PDF is not kept, only the words written in it are asked.
+        caption = "" if piece == "figure" and (row[12] or 0) < FIGURES_NAMED_SINCE else row[2]
+        same = (row[7], *_same_piece(caption, labels, row[4], row[5], piece))
         flags = _flags(row[6])
         if me in flags or len(flags) >= FIGURE_FLAGS_HIDE:
             out[same] = None  # nor in the lecture's other version
@@ -27926,7 +27927,7 @@ def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: s
             out[same] = {
                 "id": row[0],
                 "page": row[1],
-                "caption": row[2],
+                "caption": caption,
                 "labels": labels,
                 "width": row[4],
                 "height": row[5],
