@@ -319,6 +319,8 @@
 
 ### Fixed
 
+- "Plan my exams", on the gift's page, opens the question it leads to, without the whole front page running by (AUDIT 275);
+  Moodle's step no longer asks the server for a page that does not exist (AUDIT 276); a percentage keeps its sign on its line.
 - Every word reads in every theme at every hour, also where it stands on the sky: on Sky and Night sky, beside a page's title,
   on a session in the calendar (AUDIT 273).
 - PSL, Sorbonne Université and eleven more are among the universities, and a short name is enough to find yours and its

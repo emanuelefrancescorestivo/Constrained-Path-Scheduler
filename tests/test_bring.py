@@ -562,6 +562,31 @@ def test_moodles_steps_come_in_the_order_they_are_done(tmp_path):
     assert 'data-paste-send="key"' in steps[4]
 
 
+def test_a_button_s_words_while_it_reads_are_not_an_address_to_ask(tmp_path):
+    """AUDIT 276: the plan's own script asks the address in `data-reading` how far the files are, and these
+    buttons kept there what they say while the app reads."""
+    plan = service.begin_first_run(_tapped())
+    service.save_subscription(tmp_path, plan)
+    with _web(tmp_path) as web:
+        for place in ("start/moodle", "bring", "connections"):
+            page = unescape(web.get(f"/p/{plan.token}/{place}").text)
+            assert re.search(r'<button type="submit"[^>]* data-while="Reading your [^"]+…"', page), place
+            assert "data-reading=" not in page, place
+    script = (ROOT / "src/cps/web/static/bring.js").read_text(encoding="utf-8")
+    assert "button[data-while]" in script and "dataset.reading" not in script
+
+
+def test_arriving_at_the_start_does_not_run_through_the_page():
+    """AUDIT 275: a link that ends in #start opens there; what glides is a page already open."""
+    css = (ROOT / "src/cps/web/static/style.css").read_text(encoding="utf-8")
+    assert re.findall(r"([^{}\n]+)\{ scroll-behavior: smooth; \}", css) == [
+        '  :root.settled:not([data-motion="reduce"]) '
+    ]
+    assert 'setTimeout(() => root.classList.add("settled"), 1400)' in (
+        ROOT / "src/cps/web/static/motion.js"
+    ).read_text(encoding="utf-8")
+
+
 def test_a_french_line_does_not_begin_with_its_marks(tmp_path):
     """AUDIT 270: the space before : ; ? ! and inside « » does not break, on a page in French only."""
     with _web(tmp_path) as web:
