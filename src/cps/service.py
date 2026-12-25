@@ -5012,12 +5012,14 @@ def today_message(**candidates: object) -> str | None:
 # "Not now". Its key, its title, what it says, where it leads (under the plan's
 # address) and its button.
 FIT_QUESTIONS = (
-    # D335: the name beside a student's number on the owner's list, only with their yes (`fit_question`).
+    # D335, D337: the name beside a student's number on the owner's list, only with their yes, asked for
+    # the data analysis of the project a server names (`fit_question`).
     (
         "name",
-        "Can {owner} see your name?",
-        "{owner} makes this app and sees each student as a number: the days they open it, how much they "
-        "study, what is not set up. With your name there, help can reach you. Settings takes it back.",
+        "Can the app's creator see your name?",
+        "It is for the data analysis of a project at {project}: who tried the app, whether their results "
+        "improved, and how that compares with other data. With your name come the days you open the app, "
+        "how much you study and how your self-tests go. Settings takes it back.",
         "",
         "Yes, show it",
     ),
@@ -5071,12 +5073,14 @@ FIT_QUESTIONS = (
 _FIT = {key: (title, says, path, button) for key, title, says, path, button in FIT_QUESTIONS}
 
 
-def fit_question(subscription: Subscription, now: datetime | None = None, *, owner: str = "") -> dict | None:
+def fit_question(
+    subscription: Subscription, now: datetime | None = None, *, project: str = ""
+) -> dict | None:
     """Today's question that makes the plan fit (D98), or None: not on the day the
     plan was made, not again on a day one was answered or put off, never one already
-    in place (a learning platform's link given) or seen. `owner` is who would see a name (D335), ""
-    where nobody would: it is asked first, but only every other day, so that who leaves it there
-    without an answer still meets the other questions."""
+    in place (a learning platform's link given) or seen. `project` is what a name is asked for (D335,
+    D337), "" where it is not: it is asked first, but only every other day, so that who leaves it
+    there without an answer still meets the other questions."""
     if subscription.plan is None:
         return None
     zone = _zone(subscription.options["tz"])
@@ -5086,7 +5090,7 @@ def fit_question(subscription: Subscription, now: datetime | None = None, *, own
     if today <= made:
         return None
     settled = set(state.get("done") or ()) | set(state.get("later") or ())
-    if not owner or owner_sees_name(subscription) or (today - made).days % 2 == 0:
+    if not project or owner_sees_name(subscription) or (today - made).days % 2 == 0:
         settled.add("name")
     if "name" in settled and state.get("on") == today.isoformat():
         return None
@@ -5103,8 +5107,8 @@ def fit_question(subscription: Subscription, now: datetime | None = None, *, own
         if key not in settled:
             return {
                 "key": key,
-                "title": _(title, owner=owner),
-                "says": _(says, owner=owner),
+                "title": _(title),
+                "says": _(says, project=project),
                 "href": path,
                 "button": _(button),
             }
@@ -5125,8 +5129,8 @@ def answer_fit(subscription: Subscription, key: str, go: bool, now: datetime | N
     return replace(subscription, options={**subscription.options, "fit": state})
 
 
-# D335 (the owner, asked whether names were wanted for whoever says yes: "chiedi anche i nomi").
-NAME_MOST = 40  # letters of the name beside a student's number
+# D335 (the owner, asked whether names were wanted for whoever says yes: "chiedi anche i nomi"), D337.
+NAME_MOST = 60  # letters of the name and surname beside a student's number
 
 
 def owner_sees_name(subscription: Subscription) -> str:
@@ -5143,13 +5147,6 @@ def show_name(subscription: Subscription, name: str, now: datetime | None = None
         at = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
         options["owner_name"] = {"name": name, "at": at}
     return answer_fit(replace(subscription, options=options), "name", bool(name), now)
-
-
-def name_offered(store: str | os.PathLike, subscription: Subscription) -> str:
-    """What the field for the name starts from (D335): the one shown, else the handle classmates
-    know the student by."""
-    profile = social.get_profile(_store(store), subscription.token)
-    return owner_sees_name(subscription) or (profile.handle if profile else "")
 
 
 def fit_target(key: str) -> str:
@@ -20661,10 +20658,11 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
 # a name beside it only when they said yes (D335), as the privacy page tells them: the days they opened
 # the app and studied, how much they did, what they have set up and where setting up stopped. Which
 # parts of the app one of them uses (D96) and what AI cost for one (D312) were promised as totals, and
-# are not here.
+# are not here. Whoever gave their name gave with it how their self-tests went (D337).
 # --------------------------------------------------------------------------- #
 
 STUDENT_DAYS = 14  # the days in a student's strip, today the last
+RECALL_HALVES = 6  # self-tests answered before the first half of them is set beside the last
 STUDENT_GROUPS = (
     ("studied", "Did a session this week"),
     ("opened", "Opened it, no session"),
@@ -20688,11 +20686,35 @@ def _reminded_and_met(db: sqlite3.Connection) -> tuple[set[str], set[str]]:
     }
 
 
+def _recalled(sessions: Sequence[_progress.Session]) -> str:
+    """How much one student recalled in the self-tests they answered, the first half of them beside the
+    last (D337), as their own Progress scores an answer (nothing 0, some 33, most 67, all 100)."""
+    tests = [x for x in sessions if x.report in _trends.RECALL_SCORE]
+    said = [_trends.RECALL_SCORE[str(x.report)] for x in sorted(tests, key=lambda x: x.start)]
+
+    def share(scores: Sequence[float]) -> int:
+        return round(100 * sum(scores) / len(scores))
+
+    if len(said) < RECALL_HALVES:
+        return (
+            _n("{n} self-test: {a} % recalled", "{n} self-tests: {a} % recalled", len(said), a=share(said))
+            if said
+            else ""
+        )
+    half = len(said) // 2
+    return _(
+        "{n} self-tests: {a} % recalled in the first half, {b} % in the second",
+        n=len(said),
+        a=share(said[:half]),
+        b=share(said[-half:]),
+    )
+
+
 def students_view(store: str | os.PathLike, viewer: str = "", now: datetime | None = None) -> dict:
     """The owner's list of students (D334), read from the plan `viewer`: who studied in the last 7
     days, who only opened the app, who was not seen, the last seen first. `unplanned` counts the
-    accounts that have not said when they are in class yet, so have no plan and no number. Days are
-    UTC's, as a visit is logged."""
+    accounts that have not said when they are in class yet, so have no plan and no number; `named`,
+    the students who gave their name. Days are UTC's, as a visit is logged."""
     now = now or datetime.now(UTC)
     where = _store(store)
     numbers = where.numbers()
@@ -20751,9 +20773,11 @@ def students_view(store: str | os.PathLike, viewer: str = "", now: datetime | No
         ago = (today - last).days
         state = "studied" if any(d >= since for d in studied) else "opened" if last >= since else "away"
         marks = ["studied" if d in studied else "opened" if d in opened else "" for d in strip]
+        name = owner_sees_name(subscription)
         row = {
             "n": number,
-            "name": owner_sees_name(subscription),
+            "name": name,
+            "tests": _recalled(sessions) if name else "",
             "you": token == viewer,
             "did": did,
             "seen": _("Seen today")
@@ -20783,6 +20807,7 @@ def students_view(store: str | os.PathLike, viewer: str = "", now: datetime | No
             for key, title in STUDENT_GROUPS
         ],
         "total": sum(map(len, rows.values())),
+        "named": sum(bool(r["name"]) for group in rows.values() for _d, r in group),
         "unplanned": unplanned,
     }
 

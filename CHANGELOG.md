@@ -11,8 +11,9 @@
 - The dashboard of whoever runs the app lists the students one by one, each a number: the days they opened
   the app and studied, how much, what they have set up and where they stopped. The privacy page says so, and your number is
   in the copy of your data (DECISIONS.md D334).
-- Whoever runs the app may see your name beside your number, only if you say yes: Today asks once, and Settings changes the
-  name or deletes it. Nobody is told who said no (DECISIONS.md D335).
+- The app's creator may see your name beside your number, only if you say yes: Today asks once, and says what it is for,
+  the data analysis of a project at the university, and what comes with it, how your self-tests went among them. Settings
+  changes the name or deletes it. Nobody is told who said no (DECISIONS.md D335, D337).
 - You opens on your numbers, as on Strava: the week's time, sessions and streak over the weeks before it, your days, your
   exams, your level. Activities, beside it, is everything you did, week by week, one course or all; Settings is the gear at
   the top (DECISIONS.md D332).

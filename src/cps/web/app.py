@@ -429,6 +429,8 @@ class Config:
     contact: str | None = None  # who to write to, shown on the privacy page
     owner: str | None = None  # D317: whose account opens the dashboard in the app; None: the contact's
     controller: str | None = None  # who runs the service and answers for its data (GDPR), named there too
+    # D337: whose project students' names are asked for, as "a project at <this>"; None: not asked.
+    project: str | None = None
     host: str | None = None  # who hosts the server, and where, named there too
     sweep_every: timedelta | None = SWEEP_EVERY
     remind_every: timedelta | None = REMIND_EVERY  # None: no reminders sent (tests send by hand)
@@ -489,6 +491,7 @@ class Config:
             contact=os.environ.get("CPS_CONTACT") or None,
             owner=os.environ.get("CPS_OWNER") or None,
             controller=os.environ.get("CPS_CONTROLLER") or None,
+            project=os.environ.get("CPS_PROJECT") or None,
             host=os.environ.get("CPS_HOST") or None,
             backup_dir=Path(os.environ["CPS_BACKUP_DIR"]) if os.environ.get("CPS_BACKUP_DIR") else None,
             admin_token=os.environ.get("CPS_ADMIN_TOKEN") or None,
@@ -1474,6 +1477,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             "privacy.html",
             contact=config.contact,
             controller=config.controller,
+            project=config.project if config.accounts and config.controller else None,
             host=config.host,
             retention=round(service.RETENTION.days * 12 / 365),
             mail_provider=config.mail_provider,
@@ -1833,10 +1837,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         # One message at a time on Today (D97); a question that makes the plan fit, one
         # a day from the day after it was made (D98).
         tip = context["tip"]
-        asks = name_owner(request, subscription.token)
-        context["fit"] = service.fit_question(subscription, now, owner=asks)
-        if context["fit"] and context["fit"]["key"] == "name":
-            context["fit"]["name"] = service.name_offered(store, subscription)
+        context["fit"] = service.fit_question(
+            subscription, now, project=name_project(request, subscription.token)
+        )
         context["first_day"] = service.first_day(subscription, now, store)
         context["spark_line"] = service.first_run(subscription) is not None and not service.studied_once(
             store, subscription
@@ -5975,13 +5978,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         account = owner_here(request, token)
         return service.owner_access(account, config.owner or config.contact, mails=config.mailer is not None)
 
-    def name_owner(request: Request, token: str) -> str:
-        """Who would see a student's name beside their number (D335): the person this server says runs it,
-        named to the student who is asked; "" where nobody is named, for the owner's own plan, and in the
-        demo, whose students are made up."""
-        if not (config.accounts and config.controller) or config.show_mail:
+    def name_project(request: Request, token: str) -> str:
+        """The project a student's name is asked for (D335, D337), or "" where it is not: on a server that
+        names no project, or nobody who answers for the data; for the owner's own plan; and in the demo,
+        whose students are made up."""
+        if not (config.accounts and config.controller and config.project) or config.show_mail:
             return ""
-        return "" if dashboard_for(request, token) == "yes" else config.controller
+        return "" if dashboard_for(request, token) == "yes" else config.project
 
     def dashboard_page(request: Request, token: str, name: str, **context: Any) -> HTMLResponse:
         # Not a visit (the owner would count themselves by looking), and no tour of You over it.
@@ -6791,9 +6794,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             palette_choices=service.palette_view(subscription) if part == "look" else None,
             next_look=service.next_look(subscription) if part == "look" else None,  # D302
             usage=service.usage_answer(store, token),
-            name_owner=name_owner(request, token) if part == "data" else "",
+            name_project=name_project(request, token) if part == "data" else "",
             name_shown=service.owner_sees_name(subscription),
-            name_offered=service.name_offered(store, subscription) if part == "data" else "",
             **extra,
         )
 

@@ -9,7 +9,9 @@ page says so in every language, and a student finds their number in the copy of 
 
 A name is there only with its student's yes, which is the name itself: asked once on Today from the day
 after they joined, never in the way of the other questions, with a no as near as the yes. It is changed or
-taken back in Settings, and taken back it is deleted. The list does not say who said no.
+taken back in Settings, and taken back it is deleted. The list does not say who said no. The question says
+what the name is for, the data analysis of the project the server names, and what comes with it (D337): how
+the student's self-tests went is on the list with a name and not without.
 """
 
 from __future__ import annotations
@@ -172,50 +174,55 @@ def test_the_page_names_nobody_and_holds_nothing_promised_as_totals(web, tmp_pat
     assert web.get("/admin/not-the-key/students").status_code == 404
 
 
-@pytest.mark.parametrize(
-    "lang, number, name, once",
-    [
-        ("en", "number", "name", "asked for once"),
-        ("fr", "numéro", "nom", "demandé une seule fois"),
-        ("it", "numero", "nome", "una volta sola"),
-        ("es", "número", "nombre", "una sola vez"),
-    ],
-)
-def test_students_are_told_of_the_list(web, lang, number, name, once):
+TOLD = [
+    ("en", "number", "name", "asks once", "data analysis of a project at"),
+    ("fr", "numéro", "nom", "une seule fois", "l'analyse des données d'un projet à"),
+    ("it", "numero", "nome", "una volta", "l'analisi dei dati di un progetto a"),
+    ("es", "número", "nombre", "una sola vez", "el análisis de datos de un proyecto en"),
+]
+
+
+@pytest.mark.parametrize("lang, number, name, once, project", TOLD)
+def test_students_are_told_of_the_list(web, lang, number, name, once, project):
     page = unescape(web.get("/privacy", params={"lang": lang}).text)
     log = next(line for line in page.split("<li>") if "2026" in line and number in line)
     assert "Moodle" in log and log.count(number) == 2  # what each is there, and where to find one's own
-    assert name in log and once in page  # D335: with a yes only, and the name is asked for
+    assert name in log and project not in page  # with a yes only, and this server asks for no name
 
 
 # --------------------------------------------------------------------------- #
 # The name, with a yes (D335)
 # --------------------------------------------------------------------------- #
 
-WHO = "Nadia Example"  # who runs the server, named to the student who is asked
+WHO = "Nadia Example"  # who runs the server, named on the privacy page and not in the question
+PROJECT = "Example University"  # what the name is asked for (D337)
+ASK = "Can the app's creator see your name?"
 
 
 def test_the_name_is_asked_for_once_from_the_day_after_and_never_in_the_way(tmp_path):
     plan = _student(tmp_path, joined=0)
     days = [NOW + timedelta(days=n) for n in range(6)]
-    asked = [service.fit_question(plan, day, owner=WHO) for day in days]
+    asked = [service.fit_question(plan, day, project=PROJECT) for day in days]
     assert asked[0] is None  # not on the first day
     # Every other day, so that who leaves it there still meets what makes the plan fit.
     assert [q["key"] for q in asked[1:]] == ["name", "moodle", "name", "moodle", "name"]
-    assert WHO in asked[1]["title"] and WHO in asked[1]["says"]
-    # Where nobody would see it, it is not asked.
+    # It says who sees it, what for, what comes with it and how it is taken back (D337).
+    assert asked[1]["title"] == ASK
+    for word in (f"data analysis of a project at {PROJECT}", "days you open", "self-tests", "Settings"):
+        assert word in asked[1]["says"], word
+    # Where it is for nothing, it is not asked.
     assert service.fit_question(plan, days[1])["key"] == "moodle"
     # Answered either way it does not come back, and the day's question comes next.
     yes, no = service.show_name(plan, "  Marta   R. ", days[1]), service.show_name(plan, "", days[1])
     for answered in (yes, no):
-        assert service.fit_question(answered, days[1], owner=WHO)["key"] == "moodle"
-        assert service.fit_question(answered, days[3], owner=WHO)["key"] == "moodle"
+        assert service.fit_question(answered, days[1], project=PROJECT)["key"] == "moodle"
+        assert service.fit_question(answered, days[3], project=PROJECT)["key"] == "moodle"
     assert service.owner_sees_name(yes) == "Marta R." and service.owner_sees_name(no) == ""
     assert "owner_name" not in no.options  # a no keeps nothing but that it was answered
     # Taken back: the name is gone, and the question does not come again.
     back = service.show_name(yes, "", days[3])
     assert "Marta" not in str(back.options)
-    assert service.fit_question(back, days[5], owner=WHO)["key"] == "moodle"
+    assert service.fit_question(back, days[5], project=PROJECT)["key"] == "moodle"
     assert len(service.owner_sees_name(service.show_name(plan, "x" * 500, NOW))) == service.NAME_MOST
 
 
@@ -228,6 +235,33 @@ def test_the_list_shows_a_name_only_with_a_yes_and_not_who_said_no(tmp_path):
     assert rows[numbers[marta.token]]["name"] == "Marta <b>R.</b>"
     no, silent = ({**rows[numbers[x.token]], "n": 0} for x in (said_no, not_asked))
     assert no == silent and no["name"] == ""
+    assert service.students_view(tmp_path, now=NOW)["named"] == 1
+
+
+def test_self_tests_are_on_the_list_with_a_name_and_not_without(tmp_path):
+    """D337: how the self-tests went, as the student's own Progress scores them, the first half of them
+    beside the last once there are enough."""
+    plan = _student(tmp_path, joined=30, opened=(1,))
+    number = service._store(tmp_path).numbers()[plan.token]
+    report = service.PlanReport.from_dict(plan.plan)
+    tests = [s for s in report.history + report.sessions if s.kind == "review"]
+    said = ["forgot", "some", "some", "most", "all", "all", "all"]  # 0, 33, 33 | 67 | 100, 100, 100
+    assert len(tests) >= len(said)
+
+    def line(name: str, answers: list[str]) -> str:
+        answered = plan
+        for s, answer in zip(tests, answers, strict=False):
+            answered = service.report_session(
+                answered, service.session_id(s), answer, now=NOW + timedelta(days=90)
+            )
+        service.save_subscription(tmp_path, service.show_name(answered, name, NOW))
+        return _rows(service.students_view(tmp_path, now=NOW))[number]["tests"]
+
+    assert line("Marta R.", []) == ""
+    assert line("Marta R.", said[:1]) == "1 self-test: 0 % recalled"
+    assert line("Marta R.", said[:4]) == "4 self-tests: 33 % recalled"
+    assert line("Marta R.", said) == "7 self-tests: 22 % recalled in the first half, 100 % in the second"
+    assert line("", said) == ""
 
 
 @pytest.fixture
@@ -247,6 +281,7 @@ def named(tmp_path):
         remind_every=None,
         accounts=True,
         controller=WHO,
+        project=PROJECT,
         contact="runs.it@example.org",
         admin_token=ADMIN,
         mailer=mails.append,
@@ -271,17 +306,23 @@ def test_today_asks_settings_changes_it_and_the_owner_sees_it(named):
     web, token = join("marta@example.org")
     clock["now"] = NOW + timedelta(days=1)
     today = unescape(web.get(f"/p/{token}").text)
-    assert f"Can {WHO} see your name?" in today and "No, stay a number" in today and "Yes, show it" in today
+    assert ASK in today and "No, stay a number" in today and "Yes, show it" in today
+    # What it is for, and nobody's name in the question but the one the student writes (D337).
+    assert f"data analysis of a project at {PROJECT}" in today and WHO not in today
+    field = re.search(r'<input name="name"[^>]*>', today).group(0)
+    assert "value=" not in field and f'maxlength="{service.NAME_MOST}"' in field
     # The yes is the name; both answers go back to Today.
     yes = web.post(
         f"/p/{token}/fit", data={"key": "name", "go": "1", "name": "Marta"}, follow_redirects=False
     )
     assert yes.status_code == 303 and yes.headers["location"] == f"/p/{token}?saved=name"
     after = unescape(web.get(yes.headers["location"]).text)
-    assert "your name is beside your number" in after and f"Can {WHO} see your name?" not in after
-    assert '<p class="each-top"><b>Marta</b>' in unescape(web.get(f"/admin/{ADMIN}/students").text)
+    assert "your name is beside your number" in after and ASK not in after
+    students = unescape(web.get(f"/admin/{ADMIN}/students").text)
+    assert '<p class="each-top"><b>Marta</b>' in students and "said yes: 1 so far" in students
     data = unescape(web.get(f"/p/{token}/settings/data").text)
-    assert f"{WHO} sees your name beside your number." in data and 'value="Marta"' in data
+    assert "The app's creator sees your name beside your number." in data and 'value="Marta"' in data
+    assert f"data analysis of a project at {PROJECT}" in data and WHO not in data
     changed = web.post(f"/p/{token}/name", data={"name": "Marta R."}, follow_redirects=False)
     assert changed.headers["location"] == f"/p/{token}/settings/data?saved=name#name"
     assert "Marta R." in unescape(web.get(f"/admin/{ADMIN}/students").text)
@@ -290,7 +331,7 @@ def test_today_asks_settings_changes_it_and_the_owner_sees_it(named):
     assert "Marta" not in unescape(web.get(f"/admin/{ADMIN}/students").text)
     assert "Marta" not in web.get(f"/p/{token}/export").text
     said = unescape(web.get(f"/p/{token}/settings/data?saved=noname").text)
-    assert f"{WHO} sees you as a number, with no name." in said and "the name is deleted" in said
+    assert "creator sees you as a number, with no name." in said and "the name is deleted" in said
 
 
 def test_a_no_is_one_tap_and_goes_back_to_today(named):
@@ -304,7 +345,18 @@ def test_a_no_is_one_tap_and_goes_back_to_today(named):
     assert "Marta" not in unescape(web.get(f"/admin/{ADMIN}/students").text)
 
 
-def test_who_runs_the_app_is_not_asked_and_a_server_that_names_nobody_does_not_ask(named):
+@pytest.mark.parametrize("lang, number, name, once, project", TOLD)
+def test_the_privacy_page_says_what_the_name_is_for(named, lang, number, name, once, project):
+    """D337, in every language: the purpose, the project, who sees it (named at the top) and the way back."""
+    join, _clock, _mails, _config = named
+    web, _token = join("marta@example.org")
+    page = unescape(web.get("/privacy", params={"lang": lang}).text)
+    assert WHO in page
+    said = next(p for p in page.split("<p>") if f"{project} {PROJECT}" in p)
+    assert once in said and name in said and number in said
+
+
+def test_who_runs_the_app_is_not_asked_and_a_server_with_no_project_does_not_ask(named):
     join, clock, mails, config = named
     owner, own = join("runs.it@example.org")
     value = re.search(r"/account/confirm/(\S+)", mails[-1].body).group(1)
@@ -314,6 +366,11 @@ def test_who_runs_the_app_is_not_asked_and_a_server_that_names_nobody_does_not_a
     assert "see your name?" in unescape(marta.get(f"/p/{hers}").text)
     assert "see your name?" not in unescape(owner.get(f"/p/{own}").text)
     assert 'id="name"' not in owner.get(f"/p/{own}/settings/data").text
-    config.controller = None
-    assert "see your name?" not in unescape(marta.get(f"/p/{hers}").text)
-    assert 'id="name"' not in marta.get(f"/p/{hers}/settings/data").text
+    # Nor where the name would be for nothing, or nobody is said to answer for it.
+    for missing in ("project", "controller"):
+        kept = getattr(config, missing)
+        setattr(config, missing, None)
+        assert "see your name?" not in unescape(marta.get(f"/p/{hers}").text)
+        assert 'id="name"' not in marta.get(f"/p/{hers}/settings/data").text
+        assert "data analysis" not in marta.get("/privacy").text
+        setattr(config, missing, kept)
