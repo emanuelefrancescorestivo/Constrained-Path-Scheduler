@@ -111,6 +111,7 @@ _RULES: tuple[tuple[str, str, str], ...] = (
     ("POST", r"/focus/(start|finish)", "timer"),
     ("POST", r"/log", "diary"),
     ("POST", r"/lecture", "lecture"),
+    ("POST", r"/courses/\d+/missed", "lecture"),  # D343, D344
     ("POST", r"/tasks", "task_add"),
     ("POST", r"/tasks/(done|delete|understand)", "tasks"),
     ("POST", r"/todo(/[^/]+){0,2}", "tasks"),

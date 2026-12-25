@@ -1,11 +1,12 @@
 {% extends "base.html" %}
 {# D327 (the owner: "it should ask you the course and then from the course the topic, or lecture, and then
-   go and retrieve from that"): what to play on, before a round on the lectures. The course (chips), then
-   one of its lectures or all of them; each says how many questions the app found in it. The lectures are
-   read with the student's Moodle key by themselves, this course's first, and the page follows (play.js);
-   only who has no Moodle linked may add a PDF. `view` is service.lectures_view's. #}
+   go and retrieve from that"): what to play Pictures on. The course (chips), then one of its lectures, or
+   of its topics where no lecture was read (D345), or all of them; each says how many pictures it has: its own
+   graphs and the app's drawings of what it is about. The lectures are read with the student's Moodle key by
+   themselves, this course's first, and the page follows (play.js); only who has no Moodle linked may add a
+   PDF. `view` is service.lectures_view's. #}
 {% from "_mascot.html" import mascot %}
-{% set title = _("From your lectures") %}
+{% set title = _("Pictures") %}
 {% set here = "/p/" ~ token ~ "/play/figures" %}
 {% set busy = view.waiting or look.cutting %}
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
@@ -14,7 +15,7 @@
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
   <h1>{{ title }}</h1>
-  <p>{{ _("Choose a lecture: its definitions, theorems and graphs, each with a word to find.") }}</p>
+  <p>{{ _("Choose a lecture: its graphs, and drawings of what it is about. Look, then answer.") }}</p>
 </div>
 {% if view.courses | length > 1 %}
 <nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="{{ here }}?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
@@ -22,8 +23,8 @@
 {% if view.ready %}
 {% set of = here ~ "?course=" ~ (view.course | urlencode) ~ "&lecture=" %}
 <ul class="card lecture-list">
-  <li><a href="{{ of }}all"><span class="game-icon">{{ lucide('layers') }}</span><span class="grow"><b>{{ _("Everything in this course") }}</b><small>{{ _n("{n} question", "{n} questions", view.questions) }}</small></span></a></li>
-  {% for x in view.lectures %}<li><a href="{{ of }}{{ x.key }}"><span class="game-icon">{{ lucide('book-open') }}</span><span class="grow"><b>{{ x.title }}</b><small>{% if x.when %}{{ x.when }} · {% endif %}{{ _n("{n} question", "{n} questions", x.questions) }}</small></span></a></li>
+  <li><a href="{{ of }}all"><span class="game-icon">{{ lucide('layers') }}</span><span class="grow"><b>{% if view.by_subject %}{{ _("Drawings on this subject") }}{% else %}{{ _("Everything in this course") }}{% endif %}</b><small>{{ _n("{n} picture", "{n} pictures", view.pictures) }}</small></span></a></li>
+  {% for x in view.lectures %}<li><a href="{{ of }}{{ x.key }}"><span class="game-icon">{{ lucide('book-open') }}</span><span class="grow"><b>{{ x.title }}</b><small>{{ x.when }}{% if x.about %}{% if x.when %} · {% endif %}{{ x.about | join(", ") }}{% endif %}{% if x.graphs %}{% if x.when or x.about %} · {% endif %}{{ _n("{n} graph", "{n} graphs", x.graphs) }}{% endif %}</small></span></a></li>
   {% endfor %}
 </ul>
 {% endif %}
@@ -37,14 +38,16 @@
 </section>
 {% elif not view.ready %}
 <section class="card empty">
-  <b>{{ _("Nothing to ask here yet") }}</b>
-  {% if view.bare %}{{ _n("The app read {n} PDF of this course and found no definition, theorem or graph to ask about.", "The app read {n} PDFs of this course and found no definition, theorem or graph to ask about.", view.bare) }} {{ _("Exercise sheets, scans and photos have none it can read.") }}
-  {% elif view.linked %}{{ _("They come from the PDFs of your courses, once the app has read them from Moodle.") }}
-  {% else %}{{ _("They come from the PDFs of your lectures: link your Moodle and the app reads them all, or add one below.") }}
+  <b>{{ _("No pictures for this course yet") }}</b>
+  {% if view.bare %}{{ _n("The app read {n} file of this course: no graph in it, and nothing it knows how to draw.", "The app read {n} files of this course: no graph in them, and nothing it knows how to draw.", view.bare) }} {{ _("It draws mathematics, statistics, programming and machine learning.") }}
+  {% elif view.linked %}{{ _("They come from your lectures, once the app has read them from Moodle.") }}
+  {% else %}{{ _("They come from your lectures: link your Moodle and the app reads them all, or add a PDF below.") }}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>{% endif %}
 </section>
+{% elif view.by_subject %}
+<p class="hint">{% if view.linked %}{{ _("The app has not read a lecture of this course yet: these go by its name.") }}{% else %}{{ _h('These go by the course\'s name. <a href="{href}">Link your Moodle</a>, and they follow your lectures.', href="/p/" ~ token ~ "/connections") }}{% endif %}</p>
 {% elif view.bare %}
-<p class="hint">{{ _n("{n} more file has nothing to ask: exercises, a scan or photos.", "{n} more files have nothing to ask: exercises, scans or photos.", view.bare) }}</p>
+<p class="hint">{{ _n("{n} more file has no picture.", "{n} more files have no picture.", view.bare) }}</p>
 {% endif %}
 {% if view.games %}
 {% set others = {"quiz": (_("Quiz"), "list-checks"), "gap": (_("Fill the gap"), "sigma"), "match": (_("Match"), "layers"), "truth": (_("True or false"), "circle-check")} %}

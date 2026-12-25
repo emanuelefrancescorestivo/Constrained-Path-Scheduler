@@ -1,0 +1,6 @@
+{# A piece cut from a lecture's page (D308, D327), on white as it was printed, its hidden words under patches:
+   for Pictures and, since D345, for Fill the gap. `masks` are service._figure_round's and _said_round's. #}
+{% macro drawn(token, f, masks=()) -%}
+<figure class="fig-shown"><svg viewBox="0 0 {{ f.width }} {{ f.height }}" role="img" aria-label="{{ _('A figure from page {n} of {title}', n=f.page, title=f.title) }}"><image href="/p/{{ token }}/fig/{{ f.id }}.png" width="{{ f.width }}" height="{{ f.height }}"/>
+{%- for m in masks %}<g class="fig-mask{% if m.asked %} is-asked{% endif %}"><rect x="{{ m.x - 5 }}" y="{{ m.y - 5 }}" width="{{ m.w + 10 }}" height="{{ m.h + 10 }}" rx="6"/>{% if m.asked %}<text x="{{ m.x + m.w // 2 }}" y="{{ m.y + m.h // 2 }}" font-size="{{ [[m.h, 34] | max, 60] | min }}" text-anchor="middle" dominant-baseline="central">?</text>{% endif %}</g>{% endfor %}</svg></figure>
+{%- endmacro %}

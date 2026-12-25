@@ -21,6 +21,13 @@ if (looking) {
   }, 3000);
 }
 
+// Seconds as the page's language writes them: "11.7" in English, "11,7" in Italian (AUDIT 286).
+const inTenths = new Intl.NumberFormat(document.documentElement.lang || "en", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+const tenths = (seconds) => inTenths.format(Number(seconds));
+
 // D257: Match, the first mini-game. Tap a question, then its answer (or the other way round); a right
 // pair leaves the board, a wrong one shakes and adds the penalty to the score. The clock starts at
 // the first tap. At the end the round is sent to the server, which keeps the best score; the words
@@ -38,16 +45,16 @@ if (board) {
   let picked = null;
   const elapsed = () => (performance.now() - start) / 1000;
   const tick = () => {
-    clock.textContent = elapsed().toFixed(1);
+    clock.textContent = tenths(elapsed());
   };
 
   async function finish() {
     const seconds = elapsed();
     clearInterval(timer);
-    clock.textContent = seconds.toFixed(1);
+    clock.textContent = tenths(seconds);
     board.querySelector(".match-grid").hidden = true; // the pairs gone, the score in their place
     const end = board.querySelector("[data-match-end]");
-    end.querySelector("[data-match-score]").textContent = (seconds + mistakes * penalty).toFixed(1);
+    end.querySelector("[data-match-score]").textContent = tenths(seconds + mistakes * penalty);
     end.hidden = false;
     end.scrollIntoView({ block: "nearest", behavior: "smooth" });
     try {
@@ -65,7 +72,7 @@ if (board) {
       if (result.new_best) {
         end.querySelector("[data-match-new]").hidden = false;
       } else {
-        end.querySelector("[data-match-best]").textContent = Number(result.best).toFixed(1);
+        end.querySelector("[data-match-best]").textContent = tenths(result.best);
         end.querySelector("[data-match-before]").hidden = false;
       }
     } catch {
@@ -137,7 +144,7 @@ if (truth) {
     cards.forEach((c) => (c.hidden = true));
     const end = truth.querySelector("[data-truth-end]");
     end.querySelector("[data-truth-score]").textContent = String(right);
-    end.querySelector("[data-truth-time]").textContent = `${seconds.toFixed(1)} s`;
+    end.querySelector("[data-truth-time]").textContent = `${tenths(seconds)} s`;
     end.hidden = false;
     try {
       const answer = await fetch(truth.dataset.post, {
@@ -155,7 +162,7 @@ if (truth) {
         end.querySelector("[data-truth-new]").hidden = false;
       } else {
         end.querySelector("[data-truth-best]").textContent =
-          `${result.best.right}/${result.best.of || 10} · ${Number(result.best.time).toFixed(1)} s`;
+          `${result.best.right}/${result.best.of || 10} · ${tenths(result.best.time)} s`;
         end.querySelector("[data-truth-before]").hidden = false;
       }
     } catch {
@@ -272,12 +279,15 @@ if (quiz) {
     for (const card of missed) {
       const front = card.querySelector(".flash-front");
       const said = card.querySelector(".truth-shown, .gap-formula");
-      const once = (front ? front.textContent : "") + "|" + (said ? said.textContent : "");
+      // D345: the same question on another drawing is another question.
+      const own = card.classList.contains("draw-card") ? rounds.indexOf(card) : "";
+      const once = (front ? front.textContent : "") + "|" + (said ? said.textContent : "") + own;
       if (listed.has(once)) continue; // a short deck asks one twice: listed once
       listed.add(once);
       const item = document.createElement("li");
       const shown = card.querySelector(".truth-shown, .gap-formula");
-      const good = card.querySelector(".gap") ? [] : [...card.querySelectorAll('[data-pick][data-right="1"]')];
+      const drawing = card.querySelector(".draw");
+      const good = card.querySelector(".gap") || "tap" in card.dataset ? [] : [...card.querySelectorAll('[data-pick][data-right="1"]')];
       const why = card.querySelector(".truth-answer");
       const q = document.createElement("b");
       if (front) q.append(copyOf(front));
@@ -287,6 +297,13 @@ if (quiz) {
         said.className = "muted";
         said.append(copyOf(shown));
         item.append(said);
+      }
+      if (drawing) {
+        // The drawing the question is on, where to tap in green, and no longer to be tapped (D345).
+        const kept = drawing.cloneNode(true);
+        kept.querySelectorAll(".spot").forEach((s) => ["role", "tabindex", "data-pick"].forEach((n) => s.removeAttribute(n)));
+        kept.querySelectorAll(".is-picked-wrong").forEach((s) => s.classList.remove("is-picked-wrong"));
+        item.append(kept);
       }
       for (const g of good) {
         const a = document.createElement("span");
@@ -310,7 +327,7 @@ if (quiz) {
     const end = quiz.querySelector("[data-quiz-end]");
     showMissed();
     end.querySelector("[data-quiz-score]").textContent = String(right);
-    end.querySelector("[data-quiz-time]").textContent = `${seconds.toFixed(1)} s`;
+    end.querySelector("[data-quiz-time]").textContent = `${tenths(seconds)} s`;
     end.hidden = false;
     combo.hidden = true;
     try {
@@ -331,7 +348,7 @@ if (quiz) {
         end.querySelector("[data-quiz-new]").hidden = false;
       } else {
         end.querySelector("[data-quiz-best]").textContent =
-          `${result.best.right}/${result.best.of || 10} · ${Number(result.best.time).toFixed(1)} s`;
+          `${result.best.right}/${result.best.of || 10} · ${tenths(result.best.time)} s`;
         end.querySelector("[data-quiz-before]").hidden = false;
       }
     } catch {
@@ -389,7 +406,8 @@ if (quiz) {
       // No buzz; the game goes on.
     }
     if (good) {
-      setTimeout(advance, card.querySelector(".gap") ? 900 : 400); // the whole formula, seen once
+      // The whole formula, seen once; a drawing, where the answer is and what shows with it (D345).
+      setTimeout(advance, card.querySelector(".gap, .draw") ? (card.querySelector(".after") ? 1500 : 900) : 400);
       return;
     }
     missed.push(card);
@@ -423,9 +441,15 @@ if (quiz) {
   document.addEventListener("keydown", (event) => {
     const card = rounds[at];
     if (!card || waiting || event.target.closest("input")) return;
-    if (quiz.dataset.mode === "type") return;
-    const n = Number(event.key);
     const buttons = [...card.querySelectorAll("[data-pick]")];
+    const spot = event.target.closest(".spot");
+    if (spot && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault(); // a place in a drawing is no button of the browser's (D345)
+      pick(spot);
+      return;
+    }
+    if (quiz.dataset.mode === "type" && card.querySelector(".gap-type")) return;
+    const n = Number(event.key);
     if (n >= 1 && n <= buttons.length) pick(buttons[n - 1]);
   });
 
@@ -477,6 +501,7 @@ if (quiz) {
     }
     for (const card of rounds) {
       const form = card.querySelector("[data-gap-type]");
+      if (!form) continue; // a definition's word is chosen, not typed (D345)
       const input = form.querySelector("input");
       const empty = card.querySelector(".gap").innerHTML;
       const ask = async (text) => {

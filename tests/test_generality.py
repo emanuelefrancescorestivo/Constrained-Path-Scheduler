@@ -205,6 +205,27 @@ def test_a_missed_lecture_is_learned_first_in_every_shape(shape):
         assert service.set_missed(marked, index, [], now=now).plan == sub.plan, shape
 
 
+@pytest.mark.parametrize("shape", list(SHAPES))
+def test_who_starts_after_the_lectures_has_them_as_topics_in_every_shape(shape):
+    """D344, whatever the timetable calls a lecture: begun once the twelve weeks are over, each course is
+    its weeks, two in a session, every one of them once; and the last three are one tap away."""
+    lectures, exams, courses, tz = SHAPES[shape]
+    now = datetime(2026, 12, 22, 9, 0, tzinfo=ZoneInfo(tz)).astimezone(UTC)
+    sub = service.start_subscription(tz=tz, ics=_ics(lectures, exams, tz), now=now)
+    plan = service.PlanReport.from_dict(sub.plan)
+    for index, course in enumerate(service.topic_courses(sub)):
+        specs = [s for s in plan.specs if s["subject"] == course]
+        weeks = [w for s in specs for w in service._topic_weeks(s["topic"])]
+        assert weeks == [service._week_label(START + timedelta(weeks=k)) for k in range(12)], (shape, course)
+        assert len(specs) == 6 and all(s["weeks"] == 2 for s in specs), (shape, course)
+        assert sum(s.subject == course and "review" in s.kind for s in plan.sessions) >= 6, (shape, course)
+        marked = service.miss_last(sub, index, 3, now=now)
+        view = service.missed_view(marked, index, now)
+        assert view["todo"] == view["fit"] == 3 and view["last"][0]["on"], (shape, course)
+    assert sorted({s["subject"] for s in plan.specs}) == sorted(courses)
+    assert service.skipped_question(sub, now) is not None
+
+
 def test_two_halves_of_a_lecture_are_one_lecture_a_lecture_and_its_tutorial_two():
     """An Italian morning, 9:00 to 10:30 and 11:00 to 12:30: one to tap when it is the same lecture, two
     when its second half is exercises."""

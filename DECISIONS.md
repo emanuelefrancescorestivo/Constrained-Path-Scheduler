@@ -12057,3 +12057,99 @@ week of one course, for the same result. D60's task for these courses: work in a
 **Disclosed.** No student has been measured. That a catch-up takes as long as the class is a guess, and so is one block in two. Only for courses
 whose lectures are in the timetable, with an exam in the plan: elsewhere D60's task remains. The questions and the files are there when the
 course's Moodle was read or cards were made; without them the page says what to do and leads to the course's material.
+
+## D344. What was taught before a plan began, by its weeks; what was skipped, by its name (2026-12-25)
+
+The owner, on how the plan of whoever starts now would change, and on D343's list of days (translated): "maybe we should ask which topics
+they skipped instead of which weeks, because reasonably nobody remembers the weeks they skipped". On 26 December the app goes to the chats of
+four classes whose lectures are over: for them everything was "taught before the plan".
+
+**What was there.** Everything taught before a plan began was one topic of its course, however many weeks it was, rated once by the student. A
+course of eleven weeks had two or three self-tests on "what was taught before 25 Dec", and the app said they would reach the exam recalling
+about 100 % of it (AUDIT 283). What they had skipped was asked by the days of the lectures.
+
+**Chosen.**
+- *The weeks behind a plan are its topics, as those after it are*, two to a session: 45 minutes for a week of lectures is the shortest
+  self-test the app plans (D48), and a session is an hour and a half. With sessions of an hour, one. A week of many hours (D50) has a session
+  of its own. A session is called by what both weeks were on ("Groups · Vector spaces"), and has the cards, the files and the study plan of
+  both. The weeks go in the order taught: they are the oldest, and the others build on them.
+- *The courses take turns.* All that is behind a plan fades together, at the one rating the student gave, and the course of the first exam took
+  every block. Of the topics just as faded, the next is one of the course least far on, counted in weeks: counted in topics, a course with
+  lectures missed, whose weeks are topics of their own, was taken for further on than it was, and two weeks of it were never tested. A quiz in
+  class takes the latest weeks, not the first.
+- *The topics first, then the past papers.* An exam's practice (D46) waits for the weeks of its course not gone over yet, as long as every
+  exam's still fits before it, with a session to spare; in its last days it is what there is. Two weeks before the exams every course was in its
+  last days, and the papers took every block: a paper on a course not looked at since September, and most of the course never. And when there
+  is not time for all of it, a block nothing else needs goes to one of those weeks before it has faded. Who began with the lectures has their
+  practice when they did.
+- *A pace has the hours it takes* (AUDIT 284): "Intense", three sessions a day, is up to 27 hours a week and not 15, and says so. Hours the
+  student wrote are theirs at any pace.
+- *What the plan has no time for is said*, by name, under the path to the exam ("No time to test you on: Bilinear forms, Inner products"), with
+  the way to make room; and on the first plan, how many weeks of lectures each pace leaves out, before one is chosen.
+- *What was skipped is asked by name*: a topic to tap, its days small under it, from the course's Moodle, its program or a classmate's list, which
+  is offered there. Two lectures and two topics in a week are one each; otherwise a week is one. Where there are no names, "the last 3, 5 or
+  10" in a tap, and the days as before: who stopped going knows how many, not which.
+- *It is asked once, on Today*, of whoever started with five lectures or more behind them, from the first day and right under the next step: it
+  changes their plan more than any other question. It opens a page with every course; Courses leads there later.
+- *Who had a plan already* keeps what they did: a self-test on the one topic counts for the next two weeks of its course, in turn.
+
+**Measured** (`benchmarks/late_start.py`): the sample semester, six courses, 66 weeks of lectures, begun on 25 December, every self-test
+recalled. "Known" is the memory model's estimate for exam day if a session goes over two weeks of lectures and no more.
+
+| Begun on 25 December | Self-tests | Weeks never tested | The plan said | Known |
+|---|---|---|---|---|
+| 15 hours a week, one topic | 17 | 32 | 100 % | 81 % |
+| 15 hours a week, a week each | 35 | 31 | 79 % | 79 % |
+| 15 hours a week, two weeks | 35 | 3 | 90 % | 90 % |
+| 10 hours a week, one topic | 7 | 52 | 88 % | 70 % |
+| 10 hours a week, two weeks | 18 | 30 | 79 % | 79 % |
+
+Begun on the day the lectures end, at 15 hours, no week is left out; begun on 5 January, 23 are, and the plan says so. Begun on 11 January, two
+weeks before the first exam, "Normal" leaves out 40, "Intense" 5; within the 15 hours it had, "Intense" left out 38 (`--paces`).
+
+**Rejected.** The course with the most left to go over per day before its exam first, as with practice: the last exams' courses had a session or
+none. Fewer past papers for who starts late: what one is worth beside a self-test is not in the model, and the student can say how many. A week
+a session: as many self-tests, half the weeks. Three or more: nothing says an hour and a half is enough, and three names
+are not read at a glance. Asking it while setting up: one more step before the plan, for a question that reads better beside it. Names guessed
+from the course's title: a topic nobody was taught, to say one skipped. Rating each week behind the plan: eleven questions a course.
+
+**Disclosed.** No student has been measured, and that two weeks of lectures fit a session is a choice. The one rating stands for every week of
+the course, so they fade alike, and what is left out is the end of a course rather than what its student knows least: a self-test's answer tells
+one week from another only once it is given. A course with no lectures in the timetable is still one topic. A week's names are all its lectures':
+one of them missed is said in the calendar.
+
+## D345. Pictures: the lecture's own graphs, and drawings the app makes of what it is about (2026-12-25)
+
+The owner, playing: "the mini game with drawings and pictures from the lectures has become literally the same as fill the gap game, because you
+did not take pictures from the lectures, but rather you took definitions and you removed some bits of them. So this game makes no sense. […] And
+perchance we can make images of our own based on the lectures."
+
+**What was there.** D327 had put a course's definitions and theorems in the game on its figures, because few lectures have figures that can be
+cut (D308); in most courses nothing else was left of it (AUDIT 285).
+
+**Chosen.**
+- *A game each.* The definitions and theorems, a word hidden, are in Fill the gap, in turn with the formulas of the cards, and need no card.
+  Pictures holds pictures alone.
+- *The app draws* (`cps.drawings`): eighty-seven kinds of drawing, of algebra, analysis, probability, programming and machine learning, each a rule
+  that makes a question with new numbers every time. The answer is worked out from the same numbers as the drawing. It is given by tapping the
+  place in the drawing, by choosing one drawing of four, or in words; then what was hidden shows (the right angle of a projection, the tangent)
+  and a sentence says what to remember. Free, for everyone, with no model and no consent to ask.
+- *Of what the lecture is about*, told by its own words, in English, French, Italian and Spanish: a phrase that belongs to one subject alone, said
+  often enough for a text of its length, or once in the title. The words another subject uses too are left out: "successioni" is a course of law,
+  "determinants" of health, "derivatives" of finance; or they count only where the text, or its course's name, is of mathematics, statistics or
+  computing: "discontinuità", LIFO, a market's equilibrium (AUDIT 287). A course not read yet goes by its topics, else by its name, and the page
+  says which.
+- *A round* of ten is half drawings and half the lecture's own graphs, where there are as many of each. A lecture on one thing gets others beside
+  it, the course's and then its subject's: the same question twice in a round is none.
+
+**Measured.** Of forty public files of mathematics and computing (`benchmarks/lecture_pieces.py --drawings`) thirty-one get drawings, told in some
+ten milliseconds at most; of sixty-four of other subjects (`--others`) two, on what they speak of. Each kind is made forty times over in `tests/test_drawings.py`, its answer worked out there another way: reading the rules again for it
+found a question with two right answers, an outlier drawn where the rule for one says it is none, and a widest road that was not.
+
+**Rejected.** A model that makes images: it draws a plausible graph, not the right one. Drawings a language model describes, for these subjects: a
+cost for each lecture, only for who said yes to AI, and nobody to check them. Images from the web: they are someone's. Any word a drawing's
+subject uses as a sign of it: a law course had drawings of sequences.
+
+**Disclosed.** Only the subjects above are drawn: a course of law or of biology has its own graphs, its definitions and its cards, and no drawing
+made by a rule. A lecture is told by its first pages, twelve thousand characters. What a course goes by from its name alone may be more than was
+taught, or less. The notation is the app's, not the teacher's. Like the other games it changes no card's memory and gives no points.

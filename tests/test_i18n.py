@@ -14,7 +14,19 @@ from pathlib import Path
 
 import pytest
 
-from cps import ai_costs, crests, focusplaces, i18n, news, service, studymethods, tips, usage, weekly
+from cps import (
+    ai_costs,
+    crests,
+    drawings,
+    focusplaces,
+    i18n,
+    news,
+    service,
+    studymethods,
+    tips,
+    usage,
+    weekly,
+)
 from cps.locales.es import MESSAGES as SPANISH
 from cps.locales.fr import MESSAGES
 from cps.locales.it import MESSAGES as ITALIAN
@@ -97,6 +109,7 @@ def indirect_sentences() -> set[str]:
         *(words for pact in service.FOCUS_PACTS.values() for words in pact),  # its pacts and bells (D323)
         *service.FOCUS_BELLS.values(),
         *news.sentences(),  # what is new in the app (D286, D311)
+        *(x.name for x in drawings.SCENES.values()),  # what the app's own drawings are of (D345)
         *ai_costs.PARTS.values(),  # the parts of the app that ask a model (D312)
         *(label for _, _, label in ai_costs.MATERIAL),
         *(words for _, words in service.TASK_EVERY + service.TASK_REMIND),  # a task's choices (D304)

@@ -434,22 +434,18 @@ def test_a_lecture_is_listed_once_by_what_it_is_about_and_never_the_syllabus(tmp
     sub = _student(tmp_path)
     view = service.lectures_view(tmp_path, sub, NOW, COURSE)
     titles = [x["title"] for x in view["lectures"]]
-    assert len(titles) == 3 and not any("yllabus" in t or "solutions" in t for t in titles)
+    assert not any("yllabus" in t or "solutions" in t for t in titles)
     [first] = [t for t in titles if t.startswith("cm 01")]
-    assert first.startswith("cm 01 · ") and "Textbook" in titles
+    assert first.startswith("cm 01 · ") and len(titles) == len(set(titles))
     # What the two versions of the first lecture both say is asked once.
     pieces = service._figure_rows(tmp_path, sub)
     asked = [(f["title"], f["labels"][0][0]) for f in pieces if f["title"] == first]
     assert len(asked) == len(set(asked)) == 10
-    # The whole course's round leaves its book aside; the book, chosen, is asked by itself.
-    assert view["questions"] == sum(x["questions"] for x in view["lectures"] if x["title"] != "Textbook")
+    # A round on what the whole course says leaves its book and its syllabus aside (in Fill the gap, D345).
     for _again in range(6):
-        everything = service.figures_view(tmp_path, sub, NOW, COURSE)
+        everything = service.gap_view(tmp_path, sub, NOW, COURSE)
         assert everything["count"] == 10
         assert not {r["figure"]["title"] for r in everything["rounds"]} & {"Textbook", "Syllabus"}
-    book = next(x["key"] for x in view["lectures"] if x["title"] == "Textbook")
-    alone = service.figures_view(tmp_path, sub, NOW, COURSE, lecture=book)
-    assert alone["ready"] and {r["figure"]["title"] for r in alone["rounds"]} == {"Textbook"}
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/play/figures?course={COURSE}").text)

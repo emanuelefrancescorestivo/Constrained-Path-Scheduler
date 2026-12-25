@@ -117,7 +117,8 @@ synthetic four-month semester to try the page on.
   something as soon as it eats into the time the remaining reviews need.
 - **Lectures become topics.** A subject's lectures in the calendar are its material:
   each week of them is a topic that appears when it is taught, with its own target,
-  so a semester is studied as it is taught instead of being "finished" in November
+  so a semester is studied as it is taught instead of being "finished" in November.
+  What was taught before the plan began is its weeks too, two to a session
   (`service.py`, METHOD.md §7).
 - **The assistant.** Each free block goes to the first rule that wants it: a
   deadline that is getting close (earliest deadline first), exam practice in the last
@@ -423,8 +424,8 @@ in a real browser are the owner's.
 
 ```bash
 pip install -e ".[dev,app,web,ai]"
-pytest                                    # 2794 passed, 17 deselected (slow), 1 xfailed, ~450 s
-pytest -m "slow or not slow" --cov=cps    # everything: 2811 passed, 1 xfailed, 94% coverage
+pytest                                    # 3084 passed, 17 deselected (slow), 1 xfailed, ~450 s
+pytest -m "slow or not slow" --cov=cps    # everything: 3101 passed, 1 xfailed, 94% coverage
 ruff check . && ruff format --check . && mypy
 python demo.py                            # the numbers in the documents
 python benchmarks/replanning.py           # the results table above

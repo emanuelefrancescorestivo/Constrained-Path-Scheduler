@@ -74,12 +74,13 @@ CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         "games",
         "Your slides, as six games",
-        "Connect Moodle once, then choose a lecture: its definitions, theorems and graphs become questions. "
-        "With AI on you also get flashcards, quizzes and formulas with a missing piece.",
+        "Connect Moodle once, then choose a lecture: its own graphs, drawings of what it is about with new "
+        "numbers every time, and its definitions with a word to find. With AI on you also get flashcards, "
+        "quizzes and formulas with a missing piece.",
         "AI is off until you turn it on. It can get things wrong: check its cards against the slides.",
         (
+            ("figures", "A drawing on your lecture: tap the answer"),
             ("words", "A definition, a word to find"),
-            ("figures", "A graph from the lecture"),
             ("gap", "A formula with a gap"),
             ("quiz", "Ten questions, your misses first"),
         ),
@@ -315,8 +316,9 @@ ENTRIES: tuple[Entry, ...] = (
         20,
         date(2026, 12, 24),
         "Play your own lecture",
-        "Choose a course, then one of its lectures: definitions, theorems and graphs, as your teacher wrote "
-        "them, each with a word to find. The app finds them on your Moodle by itself.",
+        "Choose a course, then one of its lectures: its own graphs, and drawings of what it is about. Its "
+        "definitions and theorems, each with a word to find, are in Fill the gap. The app finds them on your "
+        "Moodle by itself.",
         "/play/figures",
         "Choose a lecture",
     ),

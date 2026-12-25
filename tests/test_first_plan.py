@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from html import unescape
 
 import pytest
@@ -169,7 +169,8 @@ def test_the_plan_shown_at_each_pace_is_the_planner_s():
     assert view["today"] and [d["date"] for d in view["days"]] == [29, 30, 1, 2, 3, 4, 5]
     end = MORNING + timedelta(days=7)
     for pace in view["paces"]:
-        made = service.revise_subscription(sub, blocks_per_day=pace["blocks"], now=MORNING)
+        made = service.set_pace(sub, pace["key"], MORNING)
+        assert made.options["blocks_per_day"] == pace["blocks"]
         plan = service.PlanReport.from_dict(made.plan)
         near = [s for s in plan.sessions if datetime.fromisoformat(s.start) < end.replace(hour=0)]
         assert pace["sessions"] == len(near) == sum(b["study"] for b in pace["boxes"])
@@ -179,8 +180,33 @@ def test_the_plan_shown_at_each_pace_is_the_planner_s():
         assert pace["recall"][1] <= service.RECALL_SAID < 100
     light, normal, intense = view["paces"]
     assert light["sessions"] < normal["sessions"] and light["recall"][0] < normal["recall"][0]
-    # Three a day adds nothing here, and it is said rather than hidden.
-    assert intense["same"] and not normal["same"]
+    # Three a day are more hours a week, or they were two under another name (AUDIT 284).
+    assert [p["up_to"] for p in view["paces"]] == [15.0, 15.0, 27.0]
+    assert intense["total"] > normal["total"] and intense["recall"][0] >= normal["recall"][0]
+
+
+def test_a_pace_has_the_hours_it_takes_and_the_student_s_own_stay_theirs():
+    """AUDIT 284: "Intense", three sessions a day, kept to the 15 hours a week of two; begun two weeks
+    before the exams it was the same plan, and the page said that no more was needed."""
+    late = datetime(2027, 1, 11, 8, 0, tzinfo=UTC)
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=late)
+    light, normal, intense = service.first_plan_view(sub, late)["paces"]
+    assert light["left"] > normal["left"] > intense["left"]  # weeks of lectures with no self-test
+    assert not intense["same"] and intense["sessions"] > normal["sessions"]
+    chosen = service.set_pace(sub, "intense", late)
+    assert (chosen.options["blocks_per_day"], chosen.options["preferences"]["weekly_hours"]) == (3, 27.0)
+    # And back: the hours were the pace's, not the student's.
+    back = service.set_pace(chosen, "normal", late)
+    assert (back.options["blocks_per_day"], back.options["preferences"]["weekly_hours"]) == (2, 15.0)
+    # Hours they wrote are kept at any pace; a plan with no more to give at them says nothing false.
+    wrote = service.revise_subscription(sub, preferences={"weekly_hours": 9.0}, now=late)
+    paces = service.first_plan_view(wrote, late)["paces"]
+    assert [p["up_to"] for p in paces] == [9.0] * 3
+    kept = service.set_pace(wrote, "intense", late)
+    assert kept.options["preferences"]["weekly_hours"] == 9.0
+    # Two days off: three sessions of an hour and a half on five days.
+    rested = service.revise_subscription(sub, preferences={"rest_days": ["Sat", "Sun"]}, now=late)
+    assert service.set_pace(rested, "intense", late).options["preferences"]["weekly_hours"] == 22.5
 
 
 def test_a_session_over_a_class_would_not_be_called_clear():

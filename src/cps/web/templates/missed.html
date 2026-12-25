@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Skipped some lectures?") }} · {{ APP }}{% endblock %}
+{% block main %}
+{# D344 (the owner: "maybe we should ask which topics they skipped"): every course with lectures so far, for a
+   student who began after them, or stopped going, to say in one place what they never studied. #}
+<p class="back"><a href="/p/{{ token }}/courses">{{ _("Courses") }}</a></p>
+<div class="page-title"><h1>{{ _("Skipped some lectures?") }}</h1>
+<p>{{ _("Open a course and tap what you never studied: you learn it first, then the plan tests you on it.") }}</p></div>
+{% set plans %}{% for c in courses %},#missed-{{ c.index }}-plan{% endfor %}{% endset %}
+{% with every = true %}{% for m in courses %}{% include "_missed.html" %}{% else %}
+<p class="card empty">{{ _("No lectures so far: once a course has some, you say here which you skipped.") }}</p>
+{% endfor %}{% endwith %}
+<p><a class="btn btn-primary btn-block" href="/p/{{ token }}">{{ _("Open Today") }}</a></p>
+{% endblock %}

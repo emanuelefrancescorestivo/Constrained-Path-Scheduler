@@ -2543,3 +2543,34 @@ fixed: the files and the plan are those of the session's own week, whose name st
 
 **282. "From now to the exam, in 1 days".** Severity: low. On a session's page the day before the exam, in four languages. Found the same day, on a
 plan begun a week before the exams. Status: fixed.
+
+**283. A plan begun after the lectures promised about 100 % on two or three self-tests a course.** Severity: high, for whoever starts then. What
+was taught before a plan was one topic, and a self-test on it was taken for a recall of it all: begun on 25 December at 15 hours a week, the
+sample semester had 17 self-tests for 66 weeks of lectures, 32 of which none of them went over, and the app said its student would recall 100 %.
+Counted week by week the memory model gives 81 % (`benchmarks/late_start.py`). Found on 2026-12-25, answering the owner's question of how the
+plan of whoever starts after the lectures would change. Status: fixed (DECISIONS.md D344): those weeks are the plan's topics, two to a session,
+the forecast is theirs, and what the plan has no time for is said. Plans made before say less than they did, and are more often right
+(`tests/test_behind.py`).
+
+**284. "Intense" was "Normal" under another name.** Severity: high, close to the exams. The first plan's third pace is three sessions a day, but the
+week's limit stayed at the 15 hours of two: begun on 11 January, with exams from the 25th, it had as many sessions as "Normal" and left 38 of the
+66 weeks of lectures without a self-test, against 40, and where the two were the same the page said that for now the plan needed no more. Found
+on 2026-12-25, rehearsing the first run of a student whose exams are in January. Status: fixed (DECISIONS.md D344): a pace has the hours a week
+its sessions take, up to 27 for three a day, and the page says so; "needs no more" is said only when no week is left out
+(`tests/test_first_plan.py`, `benchmarks/late_start.py --paces`).
+
+**285. The game on the lectures' pictures had become Fill the gap.** Severity: medium. Since D327 the course's definitions and theorems, a word
+hidden, were asked in the game on its figures; most courses have few figures that can be cut, so a round was ten definitions. Found by the owner on
+2026-12-25. Status: fixed (DECISIONS.md D345): the definitions are in Fill the gap, and Pictures has the lectures' own graphs and the app's
+drawings (`tests/test_pictures.py`, `tests/test_drawings.py`).
+
+**286. "11.7 s" in Italian, French and Spanish.** Severity: low. The games' seconds were written by the script with an English point. Found looking
+at a round's end in Italian. Status: fixed (`static/play.js`, `tenths`).
+
+**287. Drawings of mathematics for lectures of history and of the eye.** Severity: medium. Pictures chose its drawings by the words of a lecture, and
+some words are of several subjects: tried on 64 public files of law, history, biology, economics, neuroscience and twelve more subjects, in four
+languages, a lecture on the Italian State's "discontinuità" was given a function's jump, one on the retina's "receptive fields" a convolution, one
+of genetics, on the "product rule", a derivative. Found on 2026-12-25, before it was published, trying the games on other subjects than ours.
+Status: fixed: a word another subject says too counts only where the lecture, or its course's name, is of mathematics, statistics or computing
+(`drawings.reading`, `drawings.terms`; `tests/test_drawings.py`). Of those files two still get one, on distributions and on standard deviations,
+which they speak of; the 31 of 40 of mathematics and computing keep theirs (`benchmarks/lecture_pieces.py --drawings`, with `--others`).

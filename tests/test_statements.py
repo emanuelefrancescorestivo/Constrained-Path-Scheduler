@@ -5,6 +5,7 @@ them, a course and then a lecture. The files here are made up (`showcase.notes_p
 from __future__ import annotations
 
 import random
+import re
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from html import unescape
@@ -396,8 +397,8 @@ def test_the_course_then_the_lecture_then_the_round(tmp_path):
     view = service.lectures_view(tmp_path, sub, NOW)
     assert view["course"] == COURSE and view["ready"] and not view["waiting"]
     by_title = {x["title"]: x for x in view["lectures"]}
-    assert set(by_title) == {"The lectures' drawings", "Lecture notes on linear maps"}
-    assert view["questions"] == sum(x["questions"] for x in view["lectures"])
+    assert {"The lectures' drawings", "Lecture notes on linear maps"} <= set(by_title)
+    assert not any("sheet" in t or "exam" in t for t in by_title)  # they are on what the lectures were on
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
         at = f"/p/{sub.token}/play/figures"
@@ -407,11 +408,16 @@ def test_the_course_then_the_lecture_then_the_round(tmp_path):
         for title, x in by_title.items():
             assert f"<b>{title}</b>" in page and f"&lecture={x['key']}" in page
         page = unescape(web.get(f"{at}?course={COURSE}&lecture={notes}").text)
-        assert page.count("data-round ") == 10 and "<h1>Lecture notes on linear maps</h1>" in page
-        assert "of Lecture notes on linear maps" in page and "drawings" not in page
-        assert page.count("What goes in place of the question mark?") == 10
+        assert page.count("data-round ") >= 4 and "<h1>Lecture notes on linear maps</h1>" in page
+        # D345 (the owner: "literally the same as fill the gap"): not a word of its text is hidden here.
+        assert "What goes in place of the question mark?" not in page.replace("/fig/", "")
+        assert not re.search(r"/fig/[0-9a-f]{24}-[st]", page) and 'class="dw"' in page
         page = unescape(web.get(f"{at}?course={COURSE}&lecture=all").text)
         assert page.count("data-round ") == 10 and "<h1>Everything in this course</h1>" in page
+        # That is Fill the gap, from the same lectures, without a card.
+        page = unescape(web.get(f"/p/{sub.token}/play/gap?course={COURSE}").text)
+        assert page.count("data-round ") == 10 and "of Lecture notes on linear maps" in page
+        assert page.count("What goes in place of the question mark?") == 10 and "data-gap-modes" not in page
         name = next(f["id"] for f in service._figure_rows(tmp_path, sub) if f["kind"] == "said")
         assert name[25] == "s" and web.get(f"/p/{sub.token}/fig/{name}.png").status_code == 200
 

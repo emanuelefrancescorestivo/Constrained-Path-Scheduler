@@ -4,6 +4,17 @@
 
 ### Added
 
+- Pictures, the game on your lectures, is made of pictures again: their own graphs, and drawings the app makes of what each lecture is about, with
+  new numbers every time. Tap the projection, the median, the edge that cuts a graph in two; a sentence says what to remember. Eighty-seven kinds, of
+  algebra, analysis, probability, programming and machine learning, free and without AI; a course without its files goes by its topics
+  (DECISIONS.md D345, AUDIT 285).
+- Fill the gap has your lectures' definitions and theorems too, a word of each to find, in turn with your cards' formulas: it no longer needs a card
+  (DECISIONS.md D345).
+- Starting once the lectures are over: your plan goes over each course by topic, two weeks of lectures to a session, the courses in turn,
+  where it had two or three self-tests on "what was taught before" and promised you 100 %. The past papers come after the topics, in the days
+  before each exam. What it has no time for, it says by name, with the way to make room (DECISIONS.md D344, AUDIT 283).
+- "Skipped some topics?" asks by name: tap what you never studied, or the last 3, 5 or 10 lectures where the course has no names yet. Today asks it
+  once if you started after the lectures, and one page has every course (DECISIONS.md D344).
 - "I missed this lecture": say it in a tap on a self-test or on a class in the calendar, or of several at once on the course's page,
   and the plan has you learn them before it tests you. The session gives you three questions to try first, that week's files a
   section at a time, and an example to redo; it takes one session in two until you have caught up, and when not everything fits
@@ -330,6 +341,8 @@
 
 ### Fixed
 
+- "Intense", on your first plan, is three sessions a day with the hours they take, up to 27 a week: it kept to the 15 of two a day, and
+  close to the exams it was the same plan (AUDIT 284).
 - A course's forecast counts what was taught before your plan began for all its weeks, not as if it were one (AUDIT 280).
 - Focus on a session about an earlier week shows that week's files and plan, not this week's (AUDIT 281).
 - "Plan my exams", on the gift's page, opens the question it leads to, without the whole front page running by (AUDIT 275);

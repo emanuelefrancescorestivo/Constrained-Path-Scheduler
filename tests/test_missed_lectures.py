@@ -335,7 +335,9 @@ def test_the_last_five_lectures_missed_are_learned_first_and_the_forecast_says_s
     # What the student would know on exam day if they stopped now: less than the app said before.
     was = service.exam_path(december, COURSE, LATE)
     now = service.exam_path(marked, COURSE, LATE)
-    assert now["stopped"] < was["stopped"] and now["planned"] >= 90
+    assert now["stopped"] < was["stopped"] < now["planned"]
+    # And at the end of the plan it is where the others are: nothing of the course is left out (D344).
+    assert was["left"] is None and now["left"] is None and now["planned"] >= 90
     # And "I was there after all" gives back exactly the plan there was.
     back = service.set_missed(marked, index_of(marked), [], now=LATE)
     assert back.plan == december.plan and back.options["lecture_changes"] == []
@@ -556,11 +558,12 @@ def test_marking_a_lecture_keeps_the_names_of_the_weeks_and_what_was_reported(oc
 
 
 def test_what_was_taught_before_the_plan_counts_for_its_weeks(december):
-    """One topic of ten weeks and one missed week are not two halves of a course (AUDIT 280)."""
+    """Ten weeks followed, two to a topic, and a missed one count as eleven in the course's recall, not as
+    the six topics they are (AUDIT 280)."""
     one = last_lectures(december, 1, LATE)
     marked = service.set_missed(december, index_of(december), one, now=LATE)
-    lump, week = (s for s in plan_of(marked).specs if s["subject"] == COURSE)
-    assert (lump["weeks"], week.get("weeks", 1)) == (11, 1)
+    *followed, week = (s for s in plan_of(marked).specs if s["subject"] == COURSE)
+    assert [s["weeks"] for s in followed] == [2] * 5 and week["missed"] and week.get("weeks", 1) == 1
     was, now = (service.exam_path(x, COURSE, LATE)["stopped"] for x in (december, marked))
     assert was - 10 <= now < was
 
@@ -600,11 +603,12 @@ def test_once_its_exam_is_over_a_course_is_not_asked_about(october):
 
 
 def test_only_a_week_of_lectures_can_be_missed_from_its_session(december):
-    """What was taught before the plan is a whole semester: which lectures is asked on the course's
-    page; and a course the plan has no exam of keeps its catch-up as a task."""
-    lump = next(s for s in plan_of(december).sessions if "review" in s.kind and s.subject == COURSE)
+    """A self-test on two weeks from before the plan (D344) says nothing of which of them was missed: that
+    is asked on the course's page; and a course the plan has no exam of keeps its catch-up as a task."""
+    two = next(s for s in plan_of(december).sessions if "review" in s.kind and s.subject == COURSE)
+    assert service.session_card(december, service.session_id(two), LATE)["missable"]["some"]
     with pytest.raises(service.InvalidInput, match="on the course's page"):
-        service.miss_session(december, service.session_id(lump), now=LATE)
+        service.miss_session(december, service.session_id(two), now=LATE)
     practice = next(s for s in plan_of(december).sessions if s.kind == "practice")
     with pytest.raises(service.InvalidInput, match="on the course's page"):
         service.miss_session(december, service.session_id(practice), now=LATE)
