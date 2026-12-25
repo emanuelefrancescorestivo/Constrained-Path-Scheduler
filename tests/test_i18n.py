@@ -135,6 +135,7 @@ def indirect_sentences() -> set[str]:
         *service._FOCUS_VERBS.values(),  # the focus page's sentence (D169; AUDIT 239: Spanish had none)
         # The sounds, the rings and the avatar's accessories (D206, D207).
         *(name for _, name, _ in service.FOCUS_SOUNDS + service.REWARD_RINGS + service.REWARD_ACCESSORIES),
+        *(words for _, _, words in service.GIFTS),
         # The crests (D189): each badge's name and what earns it, the groups, the levels.
         *(words for f in crests.FAMILIES for words in (f.name, f.how)),
         *(words for r in crests.RARES for words in (r.name, r.how)),

@@ -58,8 +58,9 @@ def test_an_avatar_is_its_parts_names_and_nothing_else():
     empty = plan({})
     assert service.avatar_of(empty) is None and service.avatar_of(None) is None
     made = service.set_avatar(empty, MINE)
-    # D143: and a flag, none until one is chosen.
-    assert service.avatar_of(made) == {**MINE, "flag": ""} and made.options["avatar"] == {**MINE, "flag": ""}
+    # D143: and a flag, none until one is chosen; D351: no friend and no place until chosen.
+    whole = {**MINE, "pal": "none", "scene": "none", "flag": ""}
+    assert service.avatar_of(made) == whole and made.options["avatar"] == whole
     # A part left out starts where the maker starts; a name it does not draw is refused.
     assert (
         service.avatar_of(service.set_avatar(empty, {"hair": "bun"}))["skin"] == service.AVATAR_START["skin"]
@@ -77,8 +78,9 @@ def test_the_student_makes_it_and_then_it_is_them_in_how_it_works(web, token):
     you = web.get(f"/p/{token}/you").text
     assert "Make your avatar" in you and f'href="/p/{token}/avatar"' in you and "av-ghost" in you
     maker = web.get(f"/p/{token}/avatar").text
+    gifts = [part for part, _name, _words in service.GIFTS]  # D350: not among the choices until opened
     for part, names in service.AVATAR_PARTS.items():
-        assert len(re.findall(rf'type="radio" name="{part}"', maker)) == len(names)
+        assert len(re.findall(rf'type="radio" name="{part}"', maker)) == len(names) - gifts.count(part)
         assert (
             f'id="av-{part}-{service.AVATAR_START[part]}" value="{service.AVATAR_START[part]}" checked'
             in maker
@@ -130,6 +132,7 @@ def test_the_preview_follows_the_radios_with_the_avatars_own_colours():
     # and every eye, brow, mouth, hat, detail and garment of D137.
     shapes = (("hair", "hs"), ("face", "fh"), ("glasses", "gl"), ("eyes", "ey"), ("brows", "br"))
     shapes += (("mouth", "mo"), ("head", "hd"), ("detail", "dt"), ("outfit", "ot"))
+    shapes += (("pal", "pl"), ("scene", "sc"))  # D351
     for part, prefix in shapes:
         for name in service.AVATAR_PARTS[part]:
             if name != "none":
@@ -203,6 +206,7 @@ def test_every_option_is_drawn_and_the_hair_has_no_line_through_it():
     assert min(ys) >= 16
     shapes = (("hair", "hs"), ("face", "fh"), ("glasses", "gl"), ("eyes", "ey"), ("brows", "br"))
     shapes += (("mouth", "mo"), ("head", "hd"), ("detail", "dt"), ("outfit", "ot"))
+    shapes += (("pal", "pl"), ("scene", "sc"))  # D351
     for part, prefix in shapes:
         for name in service.AVATAR_PARTS[part]:
             if name != "none":
@@ -315,6 +319,11 @@ def test_surprise_me_draws_a_whole_avatar_to_keep_and_never_saves_it(web, token)
         drawn = service.surprise_avatar({"flag": "it"}, locked, random.Random(seed))
         assert drawn["flag"] == "it" and drawn["head"] not in locked
         assert all(drawn[part] in names for part, names in service.AVATAR_PARTS.items())
+        assert drawn["hair"] != "scarf" or drawn["face"] == drawn["head"] == "none"
+        # D350: nor what is in a gift not opened yet.
+        shut = service.still_wrapped(plan({}))
+        drawn = service.surprise_avatar(None, locked, random.Random(seed), wrapped=shut)
+        assert not shut & set(drawn.items())
     nones = sum(service.surprise_avatar(None, (), random.Random(s))["glasses"] == "none" for s in range(200))
     assert 70 < nones < 130  # none about half the time, not one time in four
 
@@ -327,3 +336,30 @@ def test_surprise_me_draws_a_whole_avatar_to_keep_and_never_saves_it(web, token)
     page = web.get(f"/p/{token}/avatar?surprise=1").text
     assert "Not saved yet: Save keeps it." in page and "?surprise=1#maker" in page
     assert saved() == before
+
+
+def test_every_shape_is_chosen_by_its_drawing_on_the_student_s_own_face(web, token):
+    """D351 (the owner: "let's add more features to customise the avatars"): each choice of a shape is drawn
+    on the avatar as it is, close to where it goes, its colours those checked; one part at a time under its
+    tab where the script runs, all of them one after another where it does not."""
+    maker = web.get(f"/p/{token}/avatar").text
+    swatches = ("skin", "colour", "top", "bg")
+    shown = re.findall(r'id="av-(\w+)-(\w+)" value="\2"', maker)
+    shapes = [(part, name) for part, name in shown if part in service.AVATAR_PARTS and part not in swatches]
+    assert len(shapes) > 80
+    for part, name in shapes:
+        tile = maker.split(f'for="av-{part}-{name}">', 1)[1].split("</label>", 1)[0]
+        assert "av-preview av-mini" in tile and f'id="m-{part}-{name}-round"' in tile, (part, name)
+        assert "<image" not in tile  # no flag to fetch a hundred times
+    # A choice is not hidden by another part: no hat over the hair, no dark glasses over the eyes.
+    web.post(f"/p/{token}/avatar", data={**MINE, "head": "cap", "glasses": "sun"})
+    maker = web.get(f"/p/{token}/avatar").text
+    hair = maker.split('for="av-hair-bun">', 1)[1].split("</label>", 1)[0]
+    eyes = maker.split('for="av-eyes-wide">', 1)[1].split("</label>", 1)[0]
+    assert "hs-bun" in hair and "hd-cap" not in hair and "gl-sun" not in eyes and "ey-wide" in eyes
+    # The tabs are the script's: without it none shows and no part is hidden.
+    assert '<div class="av-tabs" data-tabs hidden>' in maker and maker.count("<fieldset") == 16
+    tabs = re.findall(r'class="av-tab" value="(\w+)"', maker)
+    assert set(re.findall(r'<fieldset class="card av-part[^"]*" data-tab="(\w+)"', maker)) == set(tabs)
+    # What Community sees is said as it is (AUDIT 289): the avatar, not only its flag.
+    assert "In Community it stands beside your handle" in maker and "only its flag" not in maker

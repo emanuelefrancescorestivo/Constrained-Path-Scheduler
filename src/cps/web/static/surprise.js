@@ -155,11 +155,56 @@
       else button.removeAttribute("aria-pressed");
     }
     const names = [`.swatch-btn[value="${theme}"] b`, `.accent-btn[value="${accent}"] small`];
+    for (const [kind, name] of [["theme", theme], ["accent", accent]]) {
+      document.querySelector(`[data-reel="${kind}"]`)?.replaceChildren(swatch(kind, name)); // the reel at rest
+    }
     card.querySelector("b").textContent = names.map((name) => document.querySelector(name).textContent).join(" · ");
     for (const field of document.querySelectorAll('input[name="drawn"]')) field.value = look;
     card.hidden = false;
   }
   document.addEventListener("click", (event) => {
-    if (event.target.closest?.("[data-draw]")) change();
+    const button = event.target.closest?.("[data-draw]");
+    if (button) roll(button);
   });
+
+  // D349: another look is drawn as on a reel: themes and colours roll by in two small windows and stop on it,
+  // then the page takes it, once. Only the windows move (a page that flashed through looks would hurt some
+  // eyes), nothing is won or lost, and where motion is reduced the look is simply there.
+  function roll(button) {
+    const strips = [...document.querySelectorAll("[data-reel]")];
+    const still = root.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (still || strips.length !== 2 || !strips[0].animate || document.querySelector("canvas")) return change();
+    const before = look.split(" ");
+    look = draw();
+    const [, theme, accent] = look.split(" ");
+    const names = { theme: [...Object.keys(light), ...Object.keys(dark)], accent: accents.filter((name) => name !== "auto") };
+    const last = { theme: [before[1], theme], accent: [before[2], accent] };
+    button.disabled = true;
+    const rolling = strips.map((strip, i) => {
+      const kind = strip.dataset.reel;
+      const pool = names[kind].filter((name) => !last[kind].includes(name)).sort(() => Math.random() - 0.5);
+      const shown = [last[kind][0], ...pool.slice(0, 6 + 2 * i), last[kind][1]];
+      strip.replaceChildren(...shown.map((name) => swatch(kind, name)));
+      const far = `translateY(-${(100 * (shown.length - 1)) / shown.length}%)`;
+      return strip.animate([{ transform: "none" }, { transform: far }], { duration: 900 + 450 * i, easing: "cubic-bezier(.2, .7, .2, 1)", fill: "forwards" });
+    });
+    Promise.all(rolling.map((one) => one.finished))
+      .catch(() => {})
+      .then(() => {
+        for (const one of rolling) one.cancel(); // `tell` leaves in each window what it stopped on
+        button.disabled = false;
+        navigator.vibrate?.(12);
+        wear(look);
+        tell();
+      });
+  }
+
+  // A theme's swatch or a colour's dot; "auto" is the theme's own colour, or the hour's.
+  function swatch(kind, name) {
+    const cell = document.createElement("span");
+    const mark = document.createElement("i");
+    mark.className = kind === "theme" ? `swatch sw-${name}` : `accent-dot sw-${name === "auto" ? own[look.split(" ")[1]] || "auto" : name}`;
+    cell.append(mark);
+    return cell;
+  }
 })();

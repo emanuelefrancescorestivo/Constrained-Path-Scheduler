@@ -306,9 +306,9 @@ the same commit.
   one block an evening) and three made-up topics; the tubes are FSRS-6's estimate with average
   weights, every revision a success, on a scale from 80 to 100 % that the figure says. Checked in
   Chromium only, at phone size and two laptop sizes, light and dark, with motion and without.
-- The student's avatar (D115, D137, D150) has eight skin tones, twenty-one hair styles (a fade, a mullet,
-  curtains, locs, cornrows among them), six eyes, five brows, five mouths, seven things on the head, six
-  details (one at a time), six kinds of clothes and a background, a choice and not every person; it
+- The student's avatar (D115, D137, D150, D351) has eight skin tones, twenty-five hair styles (a fade, a mullet,
+  curtains, locs, cornrows among them), six eyes, five brows, five mouths, seventeen things on the head, eight
+  details (one at a time), ten kinds of clothes, eight friends, eight places and a background, a choice and not every person; it
   is shown on the student's own pages, in How it works and, since D153, on their posts and profile
   in Community once saved with a profile (before that, the initial on a colour). Since D143 it is
   drawn in ink, and a flag of where the student is from, which they
@@ -347,10 +347,10 @@ the same commit.
   planner's on the sample timetable, kept as data and checked against the planner by a test; the streak and
   the league's points are made up. Checked in Chromium only, at 1440 × 900 and phone size, light and dark,
   in English, French and Italian.
-- Rewards to unlock (D206): the thresholds (5 to 40 sessions timed with Focus, levels 2, 4 and 6) and the
-  looks are choices; whether they bring more timed sessions is for the pilot, and a reward for time on the
-  clock may reward leaving it running. The demo's students log without the timer, so theirs start locked.
-  Checked in Chromium only, at phone size and 1280 px, light and dark.
+- Rewards to unlock (D206, D350): the thresholds (5 to 120 sessions timed with Focus for the rings, 1 to 105 for the
+  fourteen gifts, levels 2, 4 and 6) and the looks are choices; whether they bring more timed sessions is for the pilot, and
+  a reward for time on the clock may reward leaving it running. The demo's students log without the timer, so theirs start
+  locked. Checked in Chromium only, at phone size and 1280 px, light and dark.
 - A course read from Moodle and planned (D208): with the student's own key, before any university's
   agreement (the owner's choice; docs/CURRICULUM.md §5a); tried against a made-up Moodle only; a
   university can turn its mobile service off; with single sign-on the key may appear only after the Moodle
@@ -535,6 +535,8 @@ the same commit.
   "See-through" chosen, text on glass still depends on what is behind it. What a page draws itself, a chart or a map, is not read.
 - Surprise me (D338): each device draws for itself, and an update that adds a theme starts no new deck, the new looks come with
   the next. Where a browser keeps nothing between pages, the device's own light or dark stays. Not seen on an iPhone.
+- The looks with a place of their own (D349): the scene in Today's header stands clear of its words at the eleven widths
+  measured, in English, with the greeting as it is today; a longer one may reach it on a phone. Seen in Chromium only.
 - Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as the weeks and
   cards made: a student who plays a course every day sees them again within days. Mix plays the model's questions
   as true or false unless an answer leans on the others, told by a few words in the app's four languages; such an

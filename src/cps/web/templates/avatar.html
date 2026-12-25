@@ -4,7 +4,9 @@
    How it works (D116). One part at a time, each a row of choices; the preview
    above follows every choice through CSS alone (`.av-maker:has(...)`), so the page needs
    no script, and Save keeps it. Where `:has` is missing, the preview shows what was
-   saved, and changes after Save. #}
+   saved, and changes after Save. D351: every choice of a shape is drawn on the student's
+   own face, in the colours checked; avatar.js shows one part at a time and draws at random. #}
+{% block head %}<script type="module" src="{{ asset('avatar.js') }}"></script>{% endblock %}
 {% block title %}{{ _("Your avatar") }} · {{ APP }}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
@@ -35,37 +37,60 @@
   "mortarboard": _("Graduation cap"), "laurel": _("Laurel"), "crown": _("Crown"),
   "freckles": _("Freckles"), "earrings": _("Earrings"), "mole": _("Beauty mark"),
   "tee": _("T-shirt"), "hoodie": _("Hoodie"), "shirt": _("Shirt"), "sweater": _("Sweater"),
+  "fringe": _("Fringe"), "waves": _("Waves"), "pigtails": _("Pigtails"), "topknot": _("Topknot"),
+  "santa": _("Santa's hat"), "beret": _("Beret"), "party": _("Party hat"), "catears": _("Cat ears"), "bow": _("Bow"),
+  "wizard": _("Wizard's hat"), "helmet": _("Space helmet"),
+  "hearts": _("Hearts"), "cateye": _("Cat eye"), "half": _("Half-moon"), "stars": _("Stars"),
+  "patches": _("Star patches"), "plaster": _("Plaster"),
+  "varsity": _("Varsity"), "overalls": _("Overalls"), "labcoat": _("Lab coat"), "muffler": _("Winter scarf"),
+  "cat": _("Cat"), "dog": _("Puppy"), "fox": _("Fox"), "frog": _("Frog"), "panda": _("Panda"), "robot": _("Robot"),
+  "ghost": _("Ghost"), "axolotl": _("Axolotl"),
+  "sea": _("Sea"), "petals": _("Cherry blossom"), "snowfall": _("Snow"), "books": _("Library"),
+  "aurora": _("Northern lights"), "city": _("City at night"), "space": _("Space"),
 } %}
-{# D137: every part in turn, colours as swatches, shapes as words. #}
+{# D137: every part in turn, colours as swatches; D351: shapes on the face, each part under its tab, a
+   colour with what it colours. What would hide a choice, or is another part's, is left out of its drawings. #}
 {% set rows = [
   ("skin", _("Skin tone"), "skin"), ("hair", _("Hair"), ""), ("colour", _("Hair or headscarf colour"), "hair"),
   ("eyes", _("Eyes"), ""), ("brows", _("Eyebrows"), ""), ("mouth", _("Mouth"), ""),
   ("face", _("Face"), ""), ("glasses", _("Glasses"), ""), ("head", _("On your head"), ""),
   ("detail", _("Details"), ""), ("outfit", _("Clothes"), ""), ("top", _("Clothes colour"), "top"),
-  ("bg", _("Background"), "bg"),
+  ("pal", _("A friend beside you"), ""), ("scene", _("A place behind you"), ""), ("bg", _("Background"), "bg"),
 ] %}
+{% set tabs = [
+  ("skin", _("Skin")), ("hair", _("Hair")), ("eyes", _("Eyes")), ("brows", _("Eyebrows")), ("mouth", _("Mouth")), ("face", _("Face")),
+  ("glasses", _("Glasses")), ("head", _("Hats")), ("detail", _("Details")), ("outfit", _("Clothes")), ("pal", _("Friend")),
+  ("scene", _("Behind you")), ("flag", _("Flag")),
+] %}
+{% set under = {"colour": "hair", "top": "outfit", "bg": "scene"} %}
+{% set bare = {"hair": {"head": "none"}, "eyes": {"glasses": "none", "head": "none"}, "brows": {"glasses": "none", "head": "none"}, "detail": {"glasses": "none"}} %}
+{% macro mini(part, v) %}<span class="av-mini-box av-z-{{ part }}">{{ face(dict(dict(chosen, flag="", pal="none", scene="none", **bare.get(part, {})), **{part: v}), "m-" ~ part ~ "-" ~ v, extra=" av-preview av-mini") }}</span>{% endmacro %}
 <form class="av-maker" method="post" action="/p/{{ token }}/avatar">
   {% set flags_offered = (flags | map(attribute="code") | list) + ([chosen.flag] if chosen.flag and chosen.flag not in (flags | map(attribute="code") | list) else []) %}
   {# D283: beside the preview, always in view as it follows the page, Save and Surprise me (a
      whole avatar at random, kept only by Save). #}
   <div class="card av-stage" id="maker">
+    <div class="av-stage-top">
     {{ face(chosen, "maker", every=true, extra=" av-preview") }}{{ face(chosen, "saved", extra=" av-saved") }}
     <div class="av-stage-acts">
       <button class="btn btn-primary btn-sm" type="submit">{{ _("Save") }}</button>
       <a class="btn btn-tinted btn-sm" href="/p/{{ token }}/avatar?surprise=1#maker">{{ lucide('sparkles') }}{{ _("Surprise me") }}</a>
-      {% if surprise %}<p class="hint">{{ _("Not saved yet: Save keeps it.") }}</p>{% endif %}
+      <p class="hint" data-unsaved{% if not surprise %} hidden{% endif %}>{{ _("Not saved yet: Save keeps it.") }}</p>
     </div>
+    </div>
+    <div class="av-tabs" data-tabs hidden>{% for key, word in tabs %}<button type="button" class="av-tab" value="{{ key }}">{{ word }}</button>{% endfor %}</div>
   </div>
   {% for part, legend, swatch in rows %}
-  <fieldset class="card av-part">
+  <fieldset class="card av-part" data-tab="{{ under.get(part, part) }}">
     <legend class="tile-label">{{ legend }}</legend>
-    <div class="av-chips">{% for v in parts[part] %}<input class="av-pick" type="radio" name="{{ part }}" id="av-{{ part }}-{{ v }}" value="{{ v }}"{% if v in locked and chosen[part] != v %} disabled{% endif %}{% if chosen[part] == v %} checked{% endif %}>{% if swatch %}<label class="av-chip av-chip-swatch" for="av-{{ part }}-{{ v }}"{% if part == "colour" %} title="{{ words[v] }}"{% endif %}><span class="av av-swatch av-swatch-{{ swatch }} {% if part == 'skin' %}skin{% elif part == 'colour' %}col{% else %}{{ part }}{% endif %}-{{ v }}"></span><span class="visually-hidden">{% if part == "colour" %}{{ words[v] }}{% elif part == "skin" %}{{ _("Skin tone {n}", n=loop.index) }}{% else %}{{ _("Colour {n}", n=loop.index) }}{% endif %}</span></label>{% elif v in locked and chosen[part] != v %}<label class="av-chip is-locked" for="av-{{ part }}-{{ v }}">{{ lucide('lock') }}{{ words[v] }} · {{ _("Level {n}", n=locked[v]) }}</label>{% else %}<label class="av-chip" for="av-{{ part }}-{{ v }}">{{ words[v] }}</label>{% endif %}{% endfor %}</div>
+    <div class="{% if swatch %}av-chips{% else %}av-tiles{% endif %}">{% for v in parts[part] %}<input class="av-pick" type="radio" name="{{ part }}" id="av-{{ part }}-{{ v }}" value="{{ v }}"{% if v in locked and chosen[part] != v %} disabled{% endif %}{% if chosen[part] == v %} checked{% endif %}>{% if swatch %}<label class="av-chip av-chip-swatch" for="av-{{ part }}-{{ v }}"{% if part == "colour" %} title="{{ words[v] }}"{% endif %}><span class="av av-swatch av-swatch-{{ swatch }} {% if part == 'skin' %}skin{% elif part == 'colour' %}col{% else %}{{ part }}{% endif %}-{{ v }}"></span><span class="visually-hidden">{% if part == "colour" %}{{ words[v] }}{% elif part == "skin" %}{{ _("Skin tone {n}", n=loop.index) }}{% else %}{{ _("Colour {n}", n=loop.index) }}{% endif %}</span></label>{% elif v in locked and chosen[part] != v %}<label class="av-tile is-locked" for="av-{{ part }}-{{ v }}">{{ mini(part, v) }}<small>{{ words[v] }}<br>{{ lucide('lock') }}{{ _("Level {n}", n=locked[v]) }}</small></label>{% else %}<label class="av-tile" for="av-{{ part }}-{{ v }}">{{ mini(part, v) }}<small>{{ words[v] }}</small></label>{% endif %}{% endfor %}</div>
     {# D206: the accessories a level unlocks, and where to see them all. #}
+    {% if wrapped[part] %}<p class="hint av-more"><a href="/p/{{ token }}/rewards#gifts">{{ _n("{n} more comes in Spark's gifts", "{n} more come in Spark's gifts", wrapped[part]) }} ›</a></p>{% endif %}
     {% if part == "head" %}<p class="hint av-more"><a href="/p/{{ token }}/rewards#accessories">{{ _("More accessories unlock with your level") }} ›</a></p>{% endif %}
   </fieldset>
   {% endfor %}
   {# D143: where you're from, a round badge; the countries offered first, then every one. #}
-  <fieldset class="card av-part av-flags">
+  <fieldset class="card av-part av-flags" data-tab="flag">
     <legend class="tile-label">{{ _("Your flag") }}</legend>
     <div class="av-chips">
       <input class="av-pick" type="radio" name="flag" id="av-flag-none" value="none"{% if not chosen.flag %} checked{% endif %}><label class="av-chip" for="av-flag-none">{{ _("No flag") }}</label>
@@ -80,5 +105,5 @@
   </fieldset>
   <p class="av-save"><button class="btn btn-primary" type="submit">{{ _("Save my avatar") }}</button></p>
 </form>
-<p class="hint">{{ _("A drawing in ink: nothing is uploaded. It is shown on your own pages only; only its flag is seen in Community.") }}</p>
+<p class="hint">{{ _("A drawing in ink: nothing is uploaded. In Community it stands beside your handle, on what you share; without a handle only you see it.") }}</p>
 {% endblock %}

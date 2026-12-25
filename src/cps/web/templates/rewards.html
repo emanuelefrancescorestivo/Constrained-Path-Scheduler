@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_avatar.html" import face %}
+{% import "_gift.html" as gift with context %}
 {% block title %}{{ _("Rewards") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# D206 (the owner: "unlock different backgrounds and focus rings as rewards; accessories for the
@@ -17,6 +18,37 @@
 <p class="rw-lock">{{ lucide('lock') }}{{ _n("{n} more session", "{n} more sessions", x.left) }}</p>
 <span class="rw-bar"><i class="w{{ (x.percent // 10) * 10 }}"></i></span>
 {%- endmacro %}
+
+{# D350: Spark's gifts. A box waits after some sessions, each time a little later; it opens in one tap to
+   something of the avatar's the student has not got, never the same twice. When the next one comes is said. #}
+{% set g = view.gifts %}
+<section class="section" id="gifts">
+  <div class="section-title"><h2>{{ _("Spark's gifts") }}</h2><small>{{ _("{done} of {n} found", done=g.opened | length, n=g.of) }}</small></div>
+  <div class="card gf-card">
+    {% if just_opened and g.opened %}{% set x = g.opened | last %}
+    <div class="gf-stage is-opening"><span class="gf-face">{{ face(x.spec, uid="gf-new") }}</span><span class="gf-box" aria-hidden="true">{{ gift.box() }}</span></div>
+    <p class="gf-name" role="status"><b>{{ x.name }}</b><small>{{ _("yours to keep, for your avatar") }}</small></p>
+    {% if has_avatar %}<form method="post" action="/p/{{ token }}/rewards/wear"><input type="hidden" name="part" value="{{ x.part }}"><input type="hidden" name="key" value="{{ x.key }}"><button class="btn btn-primary" type="submit">{{ _("Put it on") }}</button></form>
+    {% else %}<a class="btn btn-primary" href="/p/{{ token }}/avatar?wear={{ x.part }}:{{ x.key }}#maker">{{ _("Make your avatar with it") }}</a>{% endif %}
+    {% elif g.waiting %}
+    <form method="post" action="/p/{{ token }}/rewards/gift"><button class="gf-stage gf-tap" type="submit"><span class="gf-box" aria-hidden="true">{{ gift.box() }}</span><span class="btn btn-primary">{{ _("Open it") }}</span></button></form>
+    <p class="gf-name"><b>{{ _n("A gift is waiting for you", "{n} gifts are waiting for you", g.waiting) }}</b></p>
+    {% endif %}
+    {% if just_opened and g.waiting %}<form method="post" action="/p/{{ token }}/rewards/gift"><button class="btn btn-tinted btn-sm" type="submit">{{ lucide('gift') }}{{ _n("Open the other gift", "Open another: {n} are waiting", g.waiting) }}</button></form>{% endif %}
+    {% if not g.waiting and not g.opened %}<p class="gf-name"><b>{{ _("The first is one session away") }}</b><small>{{ _("Time a session with Focus and a box waits here for you.") }}</small></p>
+    <a class="btn btn-primary" href="/p/{{ token }}/focus">{{ _("Start a session") }}</a>
+    {% elif g.left %}<p class="rw-lock">{{ lucide('gift') }}{{ _n("The next one in {n} session timed with Focus", "The next one in {n} sessions timed with Focus", g.left) }}</p>
+    <span class="rw-bar"><i class="w{{ (g.percent // 10) * 10 }}"></i></span>{% endif %}
+  </div>
+  {% if g.opened %}<ul class="gf-shelf">
+    {% for x in g.opened %}
+    <li class="{% if x.worn %}is-worn{% endif %}">{% if has_avatar and not x.worn %}<form method="post" action="/p/{{ token }}/rewards/wear"><input type="hidden" name="part" value="{{ x.part }}"><input type="hidden" name="key" value="{{ x.key }}"><button type="submit" title="{{ _('Put it on') }}"><span class="rw-face">{{ face(x.spec, uid="gf" ~ loop.index) }}</span><small>{{ x.name }}</small></button></form>
+      {% else %}<span class="rw-face">{{ face(x.spec, uid="gf" ~ loop.index) }}</span><small>{{ x.name }}</small>{% endif %}</li>
+    {% endfor %}
+  </ul>{% endif %}
+  {% if g.opened | length < g.of %}<p class="gf-rest" aria-hidden="true">{% for _i in range(g.of - (g.opened | length)) %}<span class="gf-box">{{ gift.box() }}</span>{% endfor %}</p>{% endif %}
+  <p class="hint">{{ _("One comes after your first session timed with Focus, one after the third, then the sixth, and so on. Each has something for your avatar that you do not have yet.") }}</p>
+</section>
 
 <section class="section" id="album">
   <div class="section-title"><h2>{{ _("Your postcards") }}</h2><small>{{ _("{done} of {n} moments seen", done=view.album.seen, n=view.album.of) }}</small></div>
@@ -67,5 +99,5 @@
     {% endfor %}
   </ul>
 </section>
-<p class="hint">{{ _("Rings come with the sessions you time with Focus; accessories with your level, which never goes down. Every place is open to everyone, and nothing here is sold.") }}</p>
+<p class="hint">{{ _("Gifts and rings come with the sessions you time with Focus; accessories with your level, which never goes down. Every place is open to everyone, and nothing here is sold.") }}</p>
 {% endblock %}

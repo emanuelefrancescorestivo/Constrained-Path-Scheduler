@@ -12267,3 +12267,79 @@ counts. Asking Moodle for each file's first bytes, to be surer it is the same: t
 
 **Disclosed.** Whoever is first in a class still waits for it, about a minute a course here and longer on the server; students of other courses wait
 behind them, for there is one queue. A file replaced with another of the same size at the same second, at the same address, would pass for the same.
+
+## D349. Eight looks with a place of their own, in pairs, and a reel to draw one (2026-12-25)
+
+The owner: "i want more themes, propose them because it gets people hooked dopaminely by having such a slot machine behaviour in aesthetic terms".
+
+**What was there.** Five themes by day and seven by night; only the Star look (D300) had drawings of its own, the others were colours. "Surprise
+me" (D338) drew among 91 looks that were, most of them, the same page in another colour.
+
+**Chosen.**
+- *Five by day, three by night*: Sakura, Riviera, Matcha, Café, Snow; Aurora, Deep sea, Neon. Each has its ground, its ink and its colour, a scene in
+  Today's header, a corner of the next step's card, faint marks on the page, and a shape for a course's mark (a flower, a sail, a leaf, a bean, a snow
+  star, a diamond). All drawn by a rule with fixed seeds (`benchmarks/look_art.py`), so nothing is anyone else's.
+- *The scene is Today's alone.* Measured at eleven widths, Today writes a title and one button on its header, always in the same places, and what is
+  large stands clear of them; the other pages write whole lines there, so theirs is a quiet sky: the light, the hills or the sea, pale marks.
+- *Whole looks in one tap*: six pairs, a day's and a night's that go together, above the two lists. A look taken alone brings its own colour too,
+  unless the student has chosen one: the orange the app starts with is not a choice.
+- *A reel*: "Draw another" rolls themes and colours by in two small windows and stops on the next, from 155 looks now. Only the windows move: a page
+  that flashed through looks could hurt whoever is sensitive to flashes (WCAG 2.3.1). Still where motion is reduced.
+
+**Measured.** Every text of nine pages against what is painted behind it, in the eight looks: none under what it needs
+(`benchmarks/legible.mjs`); the owner's 7:1 on every button (D288) holds, with every accent on every theme (`tests/test_palette.py`). The style sheet
+is 2.7 KB heavier to download, compressed; a look's four pictures, 9 to 33 KB (2 to 4 to download), are fetched by who wears it.
+
+**Rejected.** A theme for a gift (D350): a look is also comfort for the eyes, and stays open to everyone. A season's look that goes away: something to
+lose. PSL's colours or mark: not without its leave.
+
+**Disclosed.** Seen in Chromium only, on a phone's size and three laptops'; not on an iPhone.
+
+## D350. Spark's gifts: a box after some sessions, a surprise in each (2026-12-25)
+
+The owner, in the same words: "slot machine behaviour in aesthetic terms, then let's add more rewards".
+
+**Chosen.**
+- *When*: after the first session timed with Focus, the third, the sixth, the tenth and so on, each a little further than the last. The session's end says
+  a gift is there; the rewards page has the box, to open in a tap.
+- *What*: one of fourteen things for the avatar (D351) the student does not have yet, drawn as the box opens: eight friends, a wizard's hat, a space
+  helmet, star glasses, three places behind them. One tap puts it on; without an avatar, the maker opens with it.
+- *What a slot machine has and this has not*: a gift is never empty, the next one is always announced, nothing comes twice, nothing is lost by staying
+  away, nothing can be bought, and none of it is needed to study. What keeps a player at a machine is not knowing when it will pay; what is wanted here is
+  a student glad to have finished a session, and then gone.
+- Two more rings for the focus page, at 75 and 120 sessions, for whoever has the four.
+
+**Rejected.** A chance at each opening of the app, with nothing most times: it rewards opening it, not studying. Rarer and commoner things, which make the
+others worth less. A streak that a gift depends on: something to lose again.
+
+**Disclosed.** The thresholds are choices. Whether gifts bring more sessions, or longer ones left running, is for the pilot to say. What was drawn is kept
+in the plan, and goes with it.
+
+## D351. The avatar's maker by pictures, and more to wear (2026-12-25)
+
+The owner: "let's add more features to customise the avatars".
+
+**What was there.** Ten kinds of shapes to choose by their names in words ("Mullet", "Bucket hat"), one long page of them.
+
+**Chosen.**
+- *Every choice drawn on the student's own face*, as it is saved, close to where the part is, in the colours checked now; what would hide it (a hat over
+  the hair, dark glasses over the eyes) is left out of that drawing. One part at a time under the preview, by tabs, where the script runs; without it all
+  of them one after another, as before.
+- *More of them*: a friend beside the student and a place behind them, four cuts of hair, seven things on the head (a Santa's hat among them), four
+  pairs of glasses, four kinds of clothes, two details, in the same ink. Fourteen come in Spark's gifts (D350).
+- *Surprise me rolls* through seven faces, slower and slower, and stops on one, without another page; Save keeps it. A headscarf comes without a beard or a
+  hat over it.
+
+**Rejected.** An owl among the friends: another app's. Parts made from a photo: nothing is uploaded (D115).
+
+**Disclosed.** The page is heavier than it was, about 390 KB of drawings, 38 KB to download. Seen in Chromium only.
+
+## D352. The Christmas story, with the last days' news (2026-12-25)
+
+The owner: "and then we update the christmas gifts with all the news".
+
+**Chosen.** Two chapters more on What's new and on the page a student sends to a chat (D311, D313): who skipped lectures says which (D343, D344), as that
+is what most need in the weeks before the January exams, and Spark's gifts with the avatar (D350, D351). The chapter on the look tells the eight new
+ones (D349). Nine gifts to unwrap where there were seven, their screens from the app itself in the four languages (`benchmarks/news_shots.mjs`).
+
+**Rejected.** An entry for each, which would also notify who has reminders on: the owner decides when the app speaks to a phone (D286).

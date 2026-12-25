@@ -98,15 +98,18 @@ WHITE = (255, 255, 255)
 ON_DARK = (8, 12, 22)  # D288: the letters on a bright button in the dark, near-black with the night's blue
 
 # D315: the colour at a page's very top, behind a phone's clock, for a look without the sky of the
-# hour: its page's own, or, in the Star looks, their header's. style.css has the same ones (`--top`,
-# where a flat theme says its `--bg`); tests/test_whole_screen.py holds the two together. Spark and
-# Evening are here for a page with no sky, as a shared session's.
+# hour: its page's own, or, in the Star looks and those with a place of their own (D349), their
+# header's. style.css has the same ones (`--top`, where a flat theme says its `--bg`);
+# tests/test_whole_screen.py holds the two together. Spark and Evening are here for a page with no
+# sky, as a shared session's.
 LIGHT_TOPS = {
     "sky": "#f2f2f7", "spark": "#ffffff", "paper": "#f2f2f7", "softday": "#ebe8e3", "star": "#b9c7fa",
+    "sakura": "#f6c6d3", "riviera": "#a6dce3", "matcha": "#cddbab", "cafe": "#dcc3a3", "snow": "#b5d5e8",
 }  # fmt: skip
 DARK_TOPS = {
     "night": "#0e1015", "evening": "#0e1013", "calm": "#10151e", "graphite": "#161618",
     "dim": "#1c1b19", "contrast": "#000000", "starnight": "#283c8a",
+    "aurora": "#134a4d", "deepsea": "#0c4d6a", "neon": "#4d1764",
 }  # fmt: skip
 OF_THE_HOUR = {"sky", "spark", "night", "evening"}  # they draw the sky of the hour, whole or in a header
 

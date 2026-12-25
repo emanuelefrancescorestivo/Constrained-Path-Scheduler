@@ -21,6 +21,8 @@ from pathlib import Path
 
 import uvicorn
 
+from cps import service
+from cps import store as stores
 from cps.showcase import add_student, seed_world
 from cps.web import Config, create_app
 
@@ -31,6 +33,63 @@ HANDLES = {
     "it": ("giulia", "matteo"),
     "es": ("lucia", "pablo"),
 }
+
+
+# D352: the students of the story's pictures (benchmarks/news_shots.mjs) have an avatar, and a gift opened.
+FACES = {
+    "en": {
+        "skin": "s1",
+        "hair": "waves",
+        "colour": "auburn",
+        "eyes": "happy",
+        "outfit": "varsity",
+        "top": "c4",
+    },
+    "fr": {"skin": "s6", "hair": "locs", "colour": "black", "mouth": "grin", "outfit": "hoodie", "top": "c2"},
+    "it": {
+        "skin": "s3",
+        "hair": "curly",
+        "colour": "dark",
+        "glasses": "round",
+        "outfit": "jacket",
+        "top": "c0",
+    },
+    "es": {
+        "skin": "s4",
+        "hair": "bob",
+        "colour": "black",
+        "eyes": "lashes",
+        "outfit": "overalls",
+        "top": "c3",
+    },
+}
+
+
+def dress(where: Path, token: str, face: dict[str, str]) -> None:
+    def dressed(plan: service.Subscription) -> service.Subscription:
+        opened = service.replace(plan, options={**plan.options, "gifts": [["pal", "fox"]]})
+        return service.set_avatar(opened, {**face, "bg": "b4"})
+
+    kept = service.update_subscription(where, token, dressed)
+    service.share_flag(where, kept)
+    for day in (20, 21, 23):  # three sessions timed with Focus: a second gift waits
+        data = {
+            "course": "Algebra 3",
+            "minutes": 25,
+            "effort": 5,
+            "progress": 3,
+            "timed": True,
+            "checked": True,
+        }
+        service.social.create_post(
+            stores.Store(where),
+            token,
+            "session",
+            day=f"2026-11-{day}",
+            visibility="me",
+            data=data,
+            now=MOMENT,
+        )
 
 
 def main() -> None:
@@ -45,6 +104,9 @@ def main() -> None:
             "2": add_student(where, world, second, real_now=MOMENT, seed=2 * n, lang=lang, year="2").token,
             "1": add_student(where, world, first, real_now=MOMENT, seed=2 * n + 1, lang=lang, year="1").token,
         }
+    if os.environ.get("CPS_SHOTS_LATER"):  # the story's pictures, not the front page's
+        for lang, face in FACES.items():
+            dress(where, plans[lang]["2"], face)
     print(json.dumps(plans), flush=True)
     config = Config.from_env()
     config.store = where

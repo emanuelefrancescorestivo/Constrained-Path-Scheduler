@@ -101,7 +101,7 @@
   {% if crest %}{% from "_crest.html" import level_card %}{{ level_card(crest, "/p/" ~ token ~ "/community#league") }}{% endif %}
   <nav class="you-tiles" aria-label="{{ _('More about you') }}">
     <a href="/p/{{ token }}/sky">{{ lucide('sparkles') }}<span>{{ _("Map") }}</span></a>
-    <a href="/p/{{ token }}/rewards">{{ lucide('gift') }}<span>{{ _("Rewards") }}</span></a>
+    <a href="/p/{{ token }}/rewards">{{ lucide('gift') }}<span>{{ _("Rewards") }}</span>{% if gifts_waiting %}<i aria-label="{{ _n('{n} gift to open', '{n} gifts to open', gifts_waiting) }}">{{ gifts_waiting }}</i>{% endif %}</a>
     <a href="/p/{{ token }}/you?more=1#badges">{{ lucide('trophy') }}<span>{{ _("Badges") }}</span></a>
     <a href="/p/{{ token }}/cards">{{ lucide('layers') }}<span>{{ _("Flashcards") }}</span>{% if cards_due %}<i aria-label="{{ _n('{n} card to review', '{n} cards to review', cards_due) }}">{{ cards_due if cards_due < 100 else "99+" }}</i>{% endif %}</a>
   </nav>

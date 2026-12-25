@@ -49,7 +49,7 @@ class Chapter:
     button: str = ""
 
 
-CHAPTERS_DAY = date(2026, 12, 24)  # the day the story was last written, its month on the page
+CHAPTERS_DAY = date(2026, 12, 25)  # the day the story was last written, its month on the page
 CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         "plan",
@@ -59,6 +59,18 @@ CHAPTERS: tuple[Chapter, ...] = (
         "front of you.",
         "",
         (("plan", "Your first plan, before you connect anything"),),
+    ),
+    # D352: what D344 brings to who begins after the lectures, in the weeks before the January exams.
+    Chapter(
+        "catch",
+        "Skipped some lectures? Say which",
+        "Tap what you missed, by its topic, or the last three, five or ten. You learn those first, with the "
+        "lecture's own files, then the plan tests you on them as on the rest. If there is not time for "
+        "everything before an exam, it says what stays out.",
+        "",
+        (("missed", "Tap what you never studied"),),
+        "/missed",
+        "Say what you skipped",
     ),
     # D326: the places of D320, alive on the page itself (`_news_window.html`), then the app's own screens.
     Chapter(
@@ -87,15 +99,32 @@ CHAPTERS: tuple[Chapter, ...] = (
         "/play",
         "Play a game",
     ),
+    # D352: the gifts and the avatar's new things (D350, D351), under the tree with the rest.
+    Chapter(
+        "gifts",
+        "Spark wraps you a surprise",
+        "Finish your first focus session and a box waits for you, then after the third, then the sixth. In "
+        "each there is something new for your avatar: a fox, a space helmet, the northern lights behind you.",
+        "You always know when the next one comes. Nothing comes twice, and nothing is sold.",
+        (("gift", "What was in the first one"), ("avatar", "Every choice, on your own face")),
+        "/rewards#gifts",
+        "See your gifts",
+    ),
     Chapter(
         "look",
-        "Dressed in blue and stars",
-        "A new look for the whole app: pale blue by day, a deep starry one by night. It follows your phone, "
-        "or stays as you like it.",
+        "Dress it as you like",
+        "Cherry blossom, the Riviera, tea fields, a warm café or snow for the day; for the night the "
+        "northern lights, the deep sea, a neon beach or the stars. Take a pair in one tap, or let it "
+        "surprise you at each opening.",
         "",
-        (("day", "Star, by day"), ("night", "Star night")),
-        "/settings/look#themes",
-        "Try the Star look",
+        (
+            ("snow", "Snow, by day"),
+            ("deepsea", "Deep sea, by night"),
+            ("sakura", "Sakura"),
+            ("neon", "Neon"),
+        ),
+        "/settings/look#looks",
+        "Choose your look",
     ),
     Chapter(
         "memory",

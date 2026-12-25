@@ -13081,6 +13081,12 @@ LIGHT_THEMES: tuple[tuple[str, str, str], ...] = (
     ("softday", "Soft day", "Less glare: warm grey and off-white."),
     # D300 (the owner: "design like PSL"): blue gradients and stars of the app's own, no university's mark.
     ("star", "Star", "Blue gradients and stars in its header, navy ink."),
+    # D349 (the owner: "i want more themes … because it gets people hooked"): looks with a place of their own.
+    ("sakura", "Sakura", "A cherry branch in bloom, petals in the air."),
+    ("riviera", "Riviera", "Sun over the sea, two sails, a warm light."),
+    ("matcha", "Matcha", "Tea fields in the morning, green leaves."),
+    ("cafe", "Café", "A warm cup, coffee beans, cream and brown."),
+    ("snow", "Snow", "White hills, firs and a snowman."),
 )
 DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("evening", "Evening", "Near-black, the evening sky in its header."),  # D222
@@ -13090,7 +13096,15 @@ DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("dim", "Dim", "Warm and dim, for late evenings."),
     ("contrast", "High contrast", "Black, white and outlined edges."),
     ("starnight", "Star night", "Deep blue, a night of stars in its header."),  # D300
+    ("aurora", "Aurora", "Northern lights over the firs, and a tent."),  # D349
+    ("deepsea", "Deep sea", "Light from above, bubbles and a jellyfish."),
+    ("neon", "Neon", "A violet night, palms and a neon sun."),
 )
+# The looks drawn with a place or a sky of their own (D300, D349): their own colour belongs to them.
+DRAWN_THEMES = {
+    *("star", "sakura", "riviera", "matcha", "cafe", "snow"),
+    *("starnight", "aurora", "deepsea", "neon"),
+}
 ACCENTS: tuple[tuple[str, str], ...] = (
     ("orange", "Orange"),  # D222: one colour to act, as Strava's
     ("auto", "Automatic"),
@@ -13107,6 +13121,8 @@ OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "
 # The accent each theme's own is nearest to, for the app's icon (D339). The sky's and the night's: the hour's.
 THEME_COLOUR = {
     **OWN_ACCENT, "softday": "blue", "star": "blue", "dim": "amber", "contrast": "blue", "starnight": "blue",
+    "sakura": "rose", "riviera": "teal", "matcha": "green", "cafe": "amber", "snow": "blue",
+    "aurora": "teal", "deepsea": "blue", "neon": "rose",
 }  # fmt: skip
 # The themes that draw the sky of the hour, whole or in the header (D222).
 SKY_THEMES = {"sky", "spark", "night", "evening"}
@@ -13132,7 +13148,8 @@ def palette_of(subscription: Subscription | None) -> dict[str, str]:
 def set_palette(subscription: Subscription, part: str, value: str, drawn: str = "") -> Subscription:
     """One of the three choices (D156): a theme for light, one for dark, or the accent. Where looks are
     drawn (D338) it ends the draw: the look on the screen, `drawn`, stays with this in its place, and a
-    theme shows on its own side, light or dark."""
+    theme shows on its own side, light or dark. A look with a place of its own comes in its own colour until
+    the student has chosen one (D349): Sakura under the orange the app starts with would be neither."""
     if value not in _PALETTE_CHOICES.get(part, ()):
         raise InvalidInput(_("choose one of the themes or colours shown"))
     if theme_of(subscription) == "surprise":
@@ -13140,6 +13157,9 @@ def set_palette(subscription: Subscription, part: str, value: str, drawn: str = 
         if part in ("light", "dark"):
             subscription = set_theme(subscription, part)
     options = {**subscription.options, "palette": {**palette_of(subscription), part: value}}
+    started_with = options["palette"]["accent"] == PALETTE_START["accent"] and "app_icon" not in options
+    if value in DRAWN_THEMES and started_with:  # the app's orange, which the student did not choose (D339)
+        options["palette"]["accent"] = "auto"
     if part == "accent":
         options["app_icon"] = value  # chosen, for the app's icon too (D339)
     return replace(subscription, options=options)
@@ -13169,12 +13189,20 @@ def keep_look(subscription: Subscription, drawn: str) -> Subscription:
     return set_palette(set_palette(set_theme(subscription, mode), mode, theme), "accent", accent)
 
 
-# D300: the Star look in one tap: Star by day, Star night by night, and the themes' own royal blue.
-PALETTE_PRESETS = {"star": {"light": "star", "dark": "starnight", "accent": "auto"}}
+# Whole looks in one tap, a day and a night that go together, in their own colours. D300: Star by day,
+# Star night by night; D349: a look with a place of its own beside another, or beside a night of its colour.
+PALETTE_PRESETS = {
+    "star": {"light": "star", "dark": "starnight", "accent": "auto"},
+    "sakura": {"light": "sakura", "dark": "neon", "accent": "auto"},
+    "riviera": {"light": "riviera", "dark": "deepsea", "accent": "auto"},
+    "snow": {"light": "snow", "dark": "aurora", "accent": "auto"},
+    "cafe": {"light": "cafe", "dark": "dim", "accent": "auto"},
+    "matcha": {"light": "matcha", "dark": "aurora", "accent": "auto"},
+}
 
 
 def set_palette_preset(subscription: Subscription, name: str) -> Subscription:
-    """A whole look at once (D300), each part as `set_palette` keeps it."""
+    """A whole look at once (D300, D349), each part as `set_palette` keeps it."""
     preset = PALETTE_PRESETS.get(name)
     if preset is None:
         raise InvalidInput(_("choose one of the themes or colours shown"))
@@ -13233,6 +13261,7 @@ def palette_view(subscription: Subscription) -> dict:
     there are to draw from (D338): every theme in every accent, the same one counted once. While they are
     drawn none is the chosen one here: the page says which it wears."""
     now = palette_of(subscription) if theme_of(subscription) != "surprise" else dict.fromkeys(PALETTE_START)
+    names = {"light": {k: n for k, n, _l in LIGHT_THEMES}, "dark": {k: n for k, n, _l in DARK_THEMES}}
 
     def themes(part: str, table: tuple[tuple[str, str, str], ...]) -> list[dict]:
         return [{"key": k, "name": _(name), "line": _(line), "on": now[part] == k} for k, name, line in table]
@@ -13241,6 +13270,15 @@ def palette_view(subscription: Subscription) -> dict:
         "light": themes("light", LIGHT_THEMES),
         "dark": themes("dark", DARK_THEMES),
         "accent": [{"key": k, "name": _(name), "on": now["accent"] == k} for k, name in ACCENTS],
+        "pairs": [
+            {
+                "key": key,
+                **{part: pair[part] for part in ("light", "dark")},
+                "names": (_(names["light"][pair["light"]]), _(names["dark"][pair["dark"]])),
+                "on": now == pair,
+            }
+            for key, pair in PALETTE_PRESETS.items()
+        ],
         "looks": (len(LIGHT_THEMES) + len(DARK_THEMES)) * len(ACCENTS) - len(OWN_ACCENT),
     }
 
@@ -13452,12 +13490,16 @@ def set_glass(subscription: Subscription, glass: str) -> Subscription:
 # personalisation"): nine more cuts, lashes and sleepy eyes, a slit brow, a smirk and
 # lipstick, a nose ring, ear studs and dimples, a bandana, a bucket hat and a headband, a
 # jacket and a turtleneck. Each is added at the end of its part, so no saved name moves.
+# D351 (the owner: "let's add more features to customise the avatars"): a friend beside the student and a
+# place behind them, four cuts, seven things on the head, four pairs of glasses, four kinds of clothes, two
+# details. Those of `GIFTS` come out of Spark's gifts (D350).
 AVATAR_PARTS: dict[str, tuple[str, ...]] = {
     "skin": ("s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7"),
     "hair": (
         *("short", "swept", "long", "curly", "bun", "shaved", "scarf"),
         *("afro", "bob", "ponytail", "braids", "bald"),
         *("fade", "mullet", "curtains", "crop", "wolf", "locs", "spacebuns", "pixie", "cornrows"),
+        *("fringe", "waves", "pigtails", "topknot"),
     ),
     "colour": (
         *("dark", "black", "brown", "auburn", "blonde", "grey", "pink", "blue"),
@@ -13467,7 +13509,7 @@ AVATAR_PARTS: dict[str, tuple[str, ...]] = {
     "brows": ("soft", "straight", "thick", "raised", "slit"),
     "mouth": ("smile", "grin", "neutral", "smirk", "lips"),
     "face": ("none", "moustache", "beard", "goatee", "stubble"),
-    "glasses": ("none", "round", "square", "sun"),
+    "glasses": ("none", "round", "square", "sun", "hearts", "cateye", "half", "stars"),
     "head": (
         "none",
         "cap",
@@ -13480,11 +13522,17 @@ AVATAR_PARTS: dict[str, tuple[str, ...]] = {
         "mortarboard",
         "laurel",
         "crown",
+        *("santa", "beret", "party", "catears", "bow", "wizard", "helmet"),
     ),
-    "detail": ("none", "freckles", "earrings", "mole", "nosering", "studs", "dimples"),
-    "outfit": ("tee", "hoodie", "shirt", "sweater", "jacket", "turtleneck"),
+    "pal": ("none", "cat", "dog", "fox", "frog", "panda", "robot", "ghost", "axolotl"),
+    "detail": ("none", "freckles", "earrings", "mole", "nosering", "studs", "dimples", "patches", "plaster"),
+    "outfit": (
+        *("tee", "hoodie", "shirt", "sweater", "jacket", "turtleneck"),
+        *("varsity", "overalls", "labcoat", "muffler"),
+    ),
     "top": ("c0", "c1", "c2", "c3", "c4", "c5", "c6", "k0", "k1", "k2"),
     "bg": ("b0", "b1", "b2", "b3", "b4", "b5", "b6"),
+    "scene": ("none", "stars", "sea", "petals", "snowfall", "books", "aurora", "city", "space"),
 }
 AVATAR_START: dict[str, str] = {part: names[0] for part, names in AVATAR_PARTS.items()} | {"skin": "s3"}
 
@@ -13536,8 +13584,8 @@ def avatar_of(subscription: Subscription | None) -> dict[str, str] | None:
 def set_avatar(subscription: Subscription, chosen: Mapping[str, str], *, level: int = 1) -> Subscription:
     """Keep the avatar a student made: every part one of its names (D115), and the flag
     (D143) one on the list, or none. A country picked from the full list wins over the
-    suggestion ticked, since it was picked later. An accessory needs its level (D206), unless
-    it is already worn."""
+    suggestion ticked, since it was picked later. An accessory needs its level (D206), and what
+    comes in Spark's gifts its gift opened (D350), unless it is already worn."""
     avatar = {}
     for part, names in AVATAR_PARTS.items():
         value = chosen.get(part) or AVATAR_START[part]
@@ -13546,6 +13594,8 @@ def set_avatar(subscription: Subscription, chosen: Mapping[str, str], *, level: 
         worn = (subscription.options.get("avatar") or {}).get(part)
         if part == "head" and value != worn and level < ACCESSORY_LEVEL.get(value, 0):
             raise InvalidInput(_("unlocked at level {n}", n=ACCESSORY_LEVEL[value]))
+        if value != worn and (part, value) in still_wrapped(subscription):
+            raise InvalidInput(_("it is still in one of Spark's gifts"))
         avatar[part] = value
     flag = str(chosen.get("flag_other") or chosen.get("flag") or "")
     if flag == "none":
@@ -13557,17 +13607,22 @@ def set_avatar(subscription: Subscription, chosen: Mapping[str, str], *, level: 
 
 
 def surprise_avatar(
-    current: Mapping[str, str] | None, locked: Collection[str] = (), rng: random.Random | None = None
+    current: Mapping[str, str] | None,
+    locked: Collection[str] = (),
+    rng: random.Random | None = None,
+    wrapped: Collection[tuple[str, str]] = (),
 ) -> dict[str, str]:
     """D283 (the owner: "make the avatar making better"): a whole avatar drawn at random, shown on
-    the maker to keep or change, never saved on its own. An accessory still locked (D206) is not
-    drawn; a part that can be none is none half the time, so a face is not all hat and glasses;
-    the flag stays the student's own."""
+    the maker to keep or change, never saved on its own. An accessory still locked (D206) or in a gift
+    still wrapped (D350) is not drawn; a part that can be none is none half the time, so a face is not
+    all hat and glasses; the flag stays the student's own."""
     rng = rng or random.Random()
     avatar = {}
     for part, names in AVATAR_PARTS.items():
-        offered = [n for n in names if not (part == "head" and n in locked)]
+        offered = [n for n in names if not (part == "head" and n in locked) and (part, n) not in wrapped]
         avatar[part] = "none" if "none" in offered and rng.random() < 0.5 else rng.choice(offered)
+    if avatar["hair"] == "scarf":  # a headscarf comes without a beard or a hat over it (D351)
+        avatar["face"] = avatar["head"] = "none"
     avatar["flag"] = str((current or {}).get("flag") or "")
     return avatar
 
@@ -13597,6 +13652,8 @@ REWARD_RINGS: tuple[tuple[str, str, int], ...] = (
     ("gold", "Gold", 5),
     ("aurora", "Aurora", 15),
     ("sakura", "Sakura", 40),
+    ("stardust", "Stardust", 75),  # D350: two more, for whoever has them all
+    ("neon", "Neon", 120),
 )
 REWARD_ACCESSORIES: tuple[tuple[str, str, int], ...] = (  # things on the head, by level
     ("mortarboard", "Graduation cap", 2),
@@ -13604,6 +13661,101 @@ REWARD_ACCESSORIES: tuple[tuple[str, str, int], ...] = (  # things on the head, 
     ("crown", "Crown", 6),
 )
 ACCESSORY_LEVEL = {key: level for key, _name, level in REWARD_ACCESSORIES}
+
+# D350 (the owner: "slot machine behaviour in aesthetic terms, then let's add more rewards"): Spark's
+# gifts. After the first session timed with Focus, the third, the sixth and so on, each a little further
+# than the last, a box waits on the rewards page; what is inside is a surprise, one of the avatar's things
+# below (D351) the student does not have yet. What is taken from a slot machine is the box and the moment
+# it opens. What is left out is what makes one hard to leave: a gift always has something in it, when the
+# next one comes is said beforehand, nothing comes twice, nothing is lost by not coming back, nothing is
+# bought, and none of it is needed to study. (part, its name in AVATAR_PARTS, in words)
+GIFTS: tuple[tuple[str, str, str], ...] = (
+    ("pal", "cat", "A cat"),
+    ("pal", "dog", "A puppy"),
+    ("pal", "fox", "A fox"),
+    ("pal", "frog", "A frog"),
+    ("pal", "panda", "A panda"),
+    ("pal", "robot", "A robot"),
+    ("pal", "ghost", "A little ghost"),
+    ("pal", "axolotl", "An axolotl"),
+    ("head", "wizard", "A wizard's hat"),
+    ("head", "helmet", "A space helmet"),
+    ("glasses", "stars", "Star glasses"),
+    ("scene", "aurora", "Northern lights behind you"),
+    ("scene", "city", "A city at night behind you"),
+    ("scene", "space", "Space behind you"),
+)
+GIFT_AT = tuple(n * (n + 1) // 2 for n in range(1, len(GIFTS) + 1))  # 1, 3, 6, 10 … sessions
+
+
+def gifts_opened(subscription: Subscription) -> list[tuple[str, str]]:
+    """What came out of the gifts the student has opened (D350), in the order they opened them."""
+    there = {(part, name) for part, name, _words in GIFTS}
+    kept = subscription.options.get("gifts") or []
+    found = [(str(x[0]), str(x[1])) for x in kept if isinstance(x, list | tuple) and len(x) == 2]
+    return [x for x in dict.fromkeys(found) if x in there]
+
+
+def still_wrapped(subscription: Subscription) -> set[tuple[str, str]]:
+    """The avatar's things that are in a gift not opened yet (D350)."""
+    return {(part, name) for part, name, _words in GIFTS} - set(gifts_opened(subscription))
+
+
+def gifts_view(subscription: Subscription, sessions: int) -> dict:
+    """Spark's gifts (D350) after so many sessions timed with Focus: how many wait to be opened, what came
+    out of the others, and how many sessions there are to the next one."""
+    opened = gifts_opened(subscription)
+    earned = sum(1 for n in GIFT_AT if sessions >= n)
+    ahead = next((n for n in GIFT_AT if n > sessions), None)
+    before = max((n for n in GIFT_AT if n <= sessions), default=0)
+    avatar = avatar_of(subscription)
+    words = {(part, name): said for part, name, said in GIFTS}
+    return {
+        "waiting": max(0, earned - len(opened)),
+        "opened": [
+            {
+                "part": part,
+                "key": name,
+                "name": _(words[part, name]),
+                "worn": avatar is not None and avatar[part] == name,
+                "spec": {**(avatar or AVATAR_START), part: name},
+            }
+            for part, name in opened
+        ],
+        "of": len(GIFTS),
+        "left": ahead - sessions if ahead else 0,
+        "percent": round(100 * (sessions - before) / (ahead - before)) if ahead else 100,
+    }
+
+
+def gifts_waiting(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> int:
+    """How many of Spark's gifts wait to be opened (D350), for the way to them on You."""
+    return gifts_view(subscription, _timed_sessions(store, subscription, now or datetime.now(UTC)))["waiting"]
+
+
+def open_gift(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    now: datetime | None = None,
+    rng: random.Random | None = None,
+) -> Subscription:
+    """Open one of the gifts waiting (D350): something the student has not got yet, drawn as it opens."""
+    sessions = _timed_sessions(store, subscription, now or datetime.now(UTC))
+    if not gifts_view(subscription, sessions)["waiting"]:
+        raise InvalidInput(_("there is no gift to open yet: the next one comes with your study sessions"))
+    opened = gifts_opened(subscription)
+    left = [(part, name) for part, name, _words in GIFTS if (part, name) not in opened]
+    drawn = (rng or random.SystemRandom()).choice(left)
+    kept = [list(x) for x in (*opened, drawn)]
+    return replace(subscription, options={**subscription.options, "gifts": kept})
+
+
+def wear_gift(subscription: Subscription, part: str, name: str) -> Subscription:
+    """Put on the avatar what came out of a gift (D350), in one tap. For an avatar already made."""
+    avatar = avatar_of(subscription)
+    if avatar is None or (part, name) not in gifts_opened(subscription):
+        raise InvalidInput(_("choose one of the options shown"))
+    return replace(subscription, options={**subscription.options, "avatar": {**avatar, part: name}})
 
 
 def _timed_sessions(store: str | os.PathLike, subscription: Subscription, now: datetime) -> int:
@@ -13622,7 +13774,7 @@ def focus_look(subscription: Subscription) -> dict[str, str]:
 def rewards_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
     """What there is to unlock (D206): each ring with the sessions it needs and how far the
     student is, each accessory with its level; which are unlocked and in use. And the album of
-    the places (D320), with what the student has seen in each."""
+    the places (D320), with what the student has seen in each, and Spark's gifts (D350)."""
     now = now or datetime.now(UTC)
     sessions = _timed_sessions(store, subscription, now)
     level = crest_of(store, subscription)
@@ -13631,6 +13783,7 @@ def rewards_view(store: str | os.PathLike, subscription: Subscription, now: date
 
     return {
         "sessions": sessions,
+        "gifts": gifts_view(subscription, sessions),
         "level": level["n"],
         "level_name": level["name"],
         "rings": [
@@ -13686,12 +13839,21 @@ def unlocks_next(
     """The rings the session just ended unlocks (D206), for its end (D177): those needing as many
     sessions as the student has timed with it. It counts already once it is kept (D318), and only
     with the page's check, as every session of theirs (`_timed_sessions`)."""
-    view = rewards_view(store, subscription, now)
+    reached = _sessions_reached(store, subscription, now)
+    return [_(name) for _key, name, needs in REWARD_RINGS if needs and needs == reached]
+
+
+def _sessions_reached(store: str | os.PathLike, subscription: Subscription, now: datetime | None) -> int:
+    """How many sessions timed with Focus there are with the one just ended; 0 when it does not count."""
     draft = subscription.options.get("focus_draft") or {}
     if draft and not draft.get("checked"):
-        return []
-    reached = view["sessions"] + (0 if draft.get("post") else 1)
-    return [x["name"] for x in view["rings"] if x["needs"] == reached]
+        return 0
+    return _timed_sessions(store, subscription, now or datetime.now(UTC)) + (0 if draft.get("post") else 1)
+
+
+def gift_earned(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> bool:
+    """Whether the session just ended brings one of Spark's gifts (D350), for its end."""
+    return _sessions_reached(store, subscription, now) in GIFT_AT
 
 
 def language_of(subscription: Subscription) -> str:
@@ -15161,6 +15323,7 @@ def session_done_view(
         "worth": POINTS_DONE,
         "proof": POINTS_PROOF,
         "unlocks": unlocks_next(store, subscription, now),  # D206
+        "gift": gift_earned(store, subscription, now),  # D350
         # D218: what today's self-tests of the course showed, the best rank raised among it.
         "learned": _learned_words(
             learned_on(

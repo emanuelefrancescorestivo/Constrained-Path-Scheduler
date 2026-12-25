@@ -2580,3 +2580,8 @@ signs, and its text was read as "c´ elula", "th´ eorie", "perch` e": no word o
 2026-12-25, reading public lectures in Spanish and French for DECISIONS.md D346. Status: fixed: where a page does it more than twice inside words, each
 accent goes back on its letter (`pdftext.accented`); an accent typed for an apostrophe ("l´uomo") and a formula's hat are left alone
 (`tests/test_facts.py`).
+
+**289. "Only its flag is seen in Community", of an avatar that is.** Severity: medium. Under the avatar's maker the page said that the drawing is
+shown on the student's own pages only. Since D153 (2026-11-19) it stands on what they post in Community, and on their profile there, as the owner
+asked; the sentence had stayed. Found on 2026-12-25, writing the new maker (DECISIONS.md D351). Status: fixed: the page says where it is seen, and that
+without a handle nobody else sees it (`tests/test_avatar.py`).

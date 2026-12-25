@@ -107,7 +107,9 @@ def test_appearance_offers_it_beside_automatic_light_and_dark(web, plan):
     assert re.findall(r'value="(\w+)"', row) == ["auto", "light", "dark", "surprise"]
     assert re.search(r'value="surprise"[^>]*aria-pressed="true">Surprise me<', row)
     many = (len(service.LIGHT_THEMES) + len(service.DARK_THEMES)) * len(ACCENTS) - len(service.OWN_ACCENT)
-    assert many == 91 and f"another look each time you open it: {many} of them, light and dark" in page
+    assert many == 155 and f"another look each time you open it: {many} of them, light and dark" in page
+    # D349: another one is drawn on two small reels, its theme's and its colour's; only for whoever draws.
+    assert re.findall(r'data-reel="(\w+)"', page) == ["theme", "accent"]
     # None of the student's own is shown as the one in use: the script says which is.
     swatches = page[page.index('id="themes"') : page.index('id="next-step"')]
     assert 'aria-pressed="true"' not in swatches
@@ -161,8 +163,8 @@ def test_the_star_look_ends_the_draw_and_follows_the_device(web, plan, tmp_path)
 
 
 def test_a_look_under_two_names_is_drawn_and_counted_once():
-    """Five of the ninety-six were the same as another, pixel by pixel: a theme whose own accent is one of
-    the others'. The sky's and the night's own moves with the hour."""
+    """Five of the hundred and sixty are the same as another, pixel by pixel: a theme whose own accent is
+    one of the others'. The sky's and the night's own moves with the hour."""
     own = {}
     for kind, themes in (("light", service.LIGHT_THEMES), ("dark", service.DARK_THEMES)):
         for theme, _name, _line in themes:
@@ -184,4 +186,4 @@ def test_the_draw_comes_at_each_opening_and_never_under_a_student_s_hands(step):
         ["node", str(SCENES), looks], capture_output=True, text=True, encoding="utf-8", timeout=60
     )
     assert done.returncode == 0, done.stdout + done.stderr
-    assert "91 looks" in done.stdout
+    assert "155 looks" in done.stdout

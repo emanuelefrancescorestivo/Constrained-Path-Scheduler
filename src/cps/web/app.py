@@ -1606,6 +1606,16 @@ def create_app(config: Config | None = None) -> FastAPI:
         locked = {x["key"]: x["level"] for x in rewards["accessories"] if not x["unlocked"]}
         # D283: "Surprise me" draws a whole avatar, shown to keep with Save or to change; never saved alone.
         surprise = request.query_params.get("surprise") == "1"
+        # D350: what is still in one of Spark's gifts is not among the choices; what came out of one can be
+        # tried on from there (`?wear=pal:fox`), kept only with Save.
+        wrapped = service.still_wrapped(subscription)
+        part, _colon, name = request.query_params.get("wear", "").partition(":")
+        trying = {part: name} if (part, name) in service.gifts_opened(subscription) else {}
+        shown = (
+            service.surprise_avatar(mine, locked, wrapped=wrapped)
+            if surprise
+            else (mine or service.AVATAR_START)
+        )
         return page(
             request,
             "avatar.html",
@@ -1613,9 +1623,13 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="you",
             my_avatar=mine,
             locked=locked,
-            surprise=surprise,
-            chosen=service.surprise_avatar(mine, locked) if surprise else (mine or service.AVATAR_START),
-            parts=service.AVATAR_PARTS,
+            surprise=surprise or bool(trying),
+            chosen={**shown, **trying},
+            parts={
+                part: [n for n in names if (part, n) not in wrapped or shown.get(part) == n]
+                for part, names in service.AVATAR_PARTS.items()
+            },
+            wrapped={part: sum(1 for p, _n in wrapped if p == part) for part in service.AVATAR_PARTS},
             saved=request.query_params.get("saved") == "1",
             # D143: the flag, the countries offered first, then every one.
             flags=service.flag_suggestions(store, subscription),
@@ -1651,8 +1665,8 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/rewards", response_class=HTMLResponse)
     def rewards_page(request: Request, token: str) -> HTMLResponse:
-        """The album of the places (D320), the focus page's rings, the avatar's accessories: what
-        is seen or unlocked, what is in use, how far the rest are."""
+        """Spark's gifts (D350), the album of the places (D320), the focus page's rings, the avatar's
+        accessories: what is seen or unlocked, what is in use, how far the rest are."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -1662,14 +1676,18 @@ def create_app(config: Config | None = None) -> FastAPI:
             token=token,
             tab="you",
             view=service.rewards_view(store, subscription, config.clock()),
+            has_avatar=service.avatar_of(subscription) is not None,
+            just_opened=request.query_params.get("opened") == "1",
             saved=service.translate("Your focus page has its new look.")
             if request.query_params.get("saved") == "look"
+            else service.translate("Done: your avatar has it now.")
+            if request.query_params.get("worn") == "1"
             else "",
         )
 
     @app.post("/p/{token}/rewards/{kind}")
     async def rewards_choose(request: Request, token: str, kind: str) -> Response:
-        if kind != "ring":
+        if kind not in ("ring", "gift", "wear"):
             return missing(request)
         subscription = load(token)
         if subscription is None:
@@ -1678,10 +1696,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         key = str(form.get("key") or "")[:20]
+        part = str(form.get("part") or "")[:20]
+
+        def chosen(current: service.Subscription) -> service.Subscription:
+            if kind == "gift":  # D350: one of those waiting, opened
+                return service.open_gift(store, current, config.clock())
+            if kind == "wear":  # and what came out of it, put on
+                return service.wear_gift(current, part, key)
+            return service.choose_look(store, current, kind, key, config.clock())
+
         try:
-            service.update_subscription(
-                store, token, lambda current: service.choose_look(store, current, kind, key, config.clock())
-            )
+            changed = service.update_subscription(store, token, chosen)
         except service.ServiceError as error:
             return page(
                 request,
@@ -1690,11 +1715,18 @@ def create_app(config: Config | None = None) -> FastAPI:
                 token=token,
                 tab="you",
                 view=service.rewards_view(store, subscription, config.clock()),
+                has_avatar=service.avatar_of(subscription) is not None,
                 saved="",
                 error=str(error),
             )
-        service.log_event(store, token, "look")
-        return RedirectResponse(f"/p/{token}/rewards?saved=look", 303)
+        service.log_event(store, token, {"gift": "gift", "wear": "avatar"}.get(kind, "look"))
+        if kind == "wear" and changed is not None:
+            service.share_flag(store, changed)  # the avatar on their posts, as when it is saved (D153)
+        return RedirectResponse(
+            f"/p/{token}/rewards?"
+            + {"gift": "opened=1#gifts", "wear": "worn=1#gifts"}.get(kind, "saved=look"),
+            303,
+        )
 
     @app.get("/guidelines", response_class=HTMLResponse)
     def guidelines(request: Request) -> HTMLResponse:
@@ -8404,6 +8436,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             memory=service.learning_view(store, subscription, now),
             records=service.records_view(store, subscription, now),  # D221
             cards_due=service.cards_due(store, subscription, now),
+            gifts_waiting=service.gifts_waiting(store, subscription, now),  # D350
             saved=_notice(saved),
             more=bool(more),
             **you_head(subscription),
