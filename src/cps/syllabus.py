@@ -178,10 +178,14 @@ def _title(text: str) -> str:
 
 
 def _lines(text: str) -> list[str]:
-    """The text's lines, cells of a pasted table joined by " · ", bullets run
-    together on one line split."""
+    """The text's lines, cells of a pasted table joined by " · ", also of a table drawn with bars, as
+    Markdown's is (D340), bullets run together on one line split."""
     out = []
     for raw in text.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
+        if raw.count("|") >= 2 and raw.lstrip().startswith("|"):
+            if not raw.strip("|-: \t"):
+                continue  # the rule under a table's header
+            raw = "\t".join(cell.strip() for cell in raw.strip().strip("|").split("|") if cell.strip())
         line = re.sub(r"\t+", " · ", raw.strip()).strip(" ·")
         if len(_INLINE_BULLETS.findall(line)) >= 2:
             out += [part for part in _INLINE_BULLETS.split(line) if part.strip()]
@@ -731,6 +735,9 @@ def _forward(
 def _row_topics(text: str, week: int | None, day: str | None) -> list[Topic]:
     """A row's topic, and its assessment ahead of it when the row starts with one
     ("Midterm. Regular expressions"); none for "Continuation" or a day off."""
+    text = re.sub(
+        r"^\s*\d{1,2}\.\d{1,2}\s*·\s*", "", text
+    )  # the class's number in a column of its own: "1.2"
     text = re.sub(r"\[[^\]]*\]", lambda m: "" if _OFF.search(m[0]) else m[0], text)
     material = None
     cut = _MATERIAL.search(text)

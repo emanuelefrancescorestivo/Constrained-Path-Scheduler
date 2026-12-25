@@ -11914,3 +11914,65 @@ drawing into a picture, and fifty-six files (2.6 MB) are no reason for a new dep
 Android, where neither the adding nor Chrome's offer has been tried. An app installed before this is taken to have the white icon, or
 the graphite one if the device is dark the first time it is opened since. Edge, Firefox and Samsung's browser have rules of their own,
 which were not read.
+
+## D340. What a lecture is about, and its week, from what the file says (2026-12-25)
+
+The owner, with their Moodle key: "please take a tour and check that everything works well and above all that the materials
+generated are reasonable." They were not (AUDIT 278): the names teachers give their files, and the day they put them on Moodle, were
+all the rules went by.
+
+**Chosen.**
+- *The title is the one the file opens with*: after its number ("Algebra 3: Lecture 05: Permutations"), else the first line of its
+  first page that is not the course's name, its teacher's, its school's or a day. What the files of a course share is set aside by
+  counting it: a line that opens three of them is not one's title. A title broken over two lines is joined when it ends on a
+  joining word, or when the two words the break parts stand side by side elsewhere in the course ("Gradient" / "Descent").
+- *The label stays the teacher's* ("cm 09 · Normal Subgroups and Factor Groups"), so that the student finds the file; "-students",
+  "annotated" and the words every file begins with go.
+- *Only notes are topics.* Exercises, solutions, past exams, articles, books, the syllabus are told by their names, their section or their
+  first lines, and serve the week without naming it. The same subject in three files is one topic. Its points are the sections of the
+  file: its plan, else its numbered headings; for notes written by hand, what the course's calendar lists that day.
+- *The week is the surest thing said*: what the student chose or the name says; the day on the first page, when the course met that
+  day; the line of the course's own calendar that says the same words; a day near a class; last, the day of the upload, less as
+  many weeks as this teacher is usually late. Then the numbers: a series never goes back in time, what contradicts it is dropped, and
+  what is between two known weeks is spread between them, so five lectures uploaded on one evening take the five weeks they were given in. A
+  tutorial's week tells the lecture's of the same number, where the two series go together.
+- *A lecture is read up to 30 MB*, three times what a student's own notes may weigh, as slides with photographs are; a larger one, or one
+  past the course's limits, is known by its file's name. Books over 10 MB are not downloaded.
+- *Plans the rules made are made again once*, at the daily look (`MOODLE_READER`); one the model wrote stays until its files change,
+  as making it again would ask the model again. From then on the model too is given the files on their right weeks.
+
+**Rejected.** Asking the model for the names and the weeks: most students have no AI, and the rules read a title for nothing. The size of
+the type, to tell a title: the text is read without its layout, in a tenth of the time. Dropping the teacher's label: "Normal Subgroups"
+alone reads better and leaves the student looking for the file. The calendar's words as the week's topic where there are notes: the
+notes are what the student reads.
+
+**Disclosed.** Tried on the seven courses of one semester, read with their student's key, and on made-up courses of five countries; no other
+school's Moodle has been read. No name, mark or page of those courses is in this repository.
+
+## D341. A session in fewer words (2026-12-25)
+
+The owner, sending Today's card, the calendar's sheet and the session's page as they are on their iPhone: "I still think there is a bunch of
+text here."
+
+**What was there.** The same things two and three times over: the recall expected now as a dial and in a sentence, which said 80 % and 81 %;
+the recall on exam day as a curve, in its key and in a sentence; the days to the exam three times; "a model's estimate" three times. And the
+instructions as a paragraph that began with the session's own name.
+
+**Chosen.**
+- *What to do is two or three short lines*, the same on the three screens (`service.SHORT_STEPS`): "Write down what you remember, without notes",
+  "Check your notes and fill the gaps", "Redo one worked example". The sentences they were stay in the calendar file, which is read in
+  another app with nothing beside it.
+- *Why now is three figures*, on Today and in the calendar: the recall now, exam day's without the session and with it ("60 → 70 %"), the day the
+  topic then holds until; one line says how far the exam is and that these are the memory model's estimate. The session's own page keeps
+  the dial and the curve (D298), and nothing is said again under them.
+- *What the week was about, first*: with the course's topics known, "cm 09 · Normal Subgroups and Factor Groups" stands under the course's name and
+  "week of 23 Nov" after it.
+- *A sentence only for what no figure says*: a topic kept fresher for its course's quizzes, a deadline's due day.
+- *Once the session has begun* the recall expected now waits for the answer on all three screens, as the page already promised ("Answer
+  first: the model's forecast shows after").
+- The two gaps that were missing: between the date and the hours in the calendar's sheet, and above "Your cards for this week".
+
+On the made-up class's phone the words fell from 114 to 54 in Today's fold, and from 199 to 110 on the session's page.
+
+**Rejected.** Dropping "why now" altogether: the owner asked for it to be seen (D298). The figures on Today without a tap: the card says one
+thing, what to do now (D280). Shorter sentences instead of figures: they would still say each number twice.

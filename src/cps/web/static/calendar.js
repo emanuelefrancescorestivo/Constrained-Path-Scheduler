@@ -1593,6 +1593,21 @@ export class Calendar {
     ];
   }
 
+  // D341: why a self-test now, in figures and not in sentences, as `_why_now.html` draws them on Today.
+  whyNow(box) {
+    const f = box.figures;
+    if (!f) return [];
+    const stat = (value, said) => h("p", { class: "nx-stat" }, h("b", {}, value), h("span", {}, said));
+    const exam = !f.days ? t("Exam today.") : t(f.days === 1 ? "Exam in {n} day." : "Exam in {n} days.", { n: f.days });
+    return [
+      h("div", { class: "nx-stakes why-now" },
+        box.started ? null : stat(`${f.now}\u00a0%`, t("recalled now")),
+        stat(`${f.without} → ${f.with}\u00a0%`, t("on exam day, if you do it")),
+        stat(f.holds || t("Exam day"), t("above 90 % until then"))),
+      h("p", { class: "nx-note" }, `${exam} ${t("The memory model's estimate.")}`),
+    ];
+  }
+
   openSession(box, anchor) {
     const colour = box.color === null || box.color === undefined ? "cn" : `c${box.color}`;
     const d = this.data.days.findIndex((day) => day.date === box.at.slice(0, 10));
@@ -1604,6 +1619,7 @@ export class Calendar {
         h("div", { class: "grow" },
           h("p", { class: "kicker" }, `${kind} · ${day} · ${toClock(box.start)}–${toClock(box.end)}`),
           h("h3", {}, box.label),
+          box.about ? h("p", { class: "pop-about" }, box.about) : null,
           box.title && !box.label.endsWith(box.title) ? h("p", { class: "muted" }, box.title) : null,
           box.pinned ? h("span", { class: "badge badge-accent" }, t("Placed by you")) : null)),
     ];
@@ -1628,12 +1644,13 @@ export class Calendar {
           }, art && value !== "skipped" ? art.cloneNode(true) : null, h("span", {}, t(word)));
         })));
     }
-    if (box.detail || box.why || box.points) {
-      parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("How, and why now")),
-        box.detail ? h("p", {}, box.detail) : null,
-        box.why ? h("p", { class: "hint" }, box.why) : null,
-        box.points && box.points.state === "to do" ? h("p", { class: "hint" }, t("{done} points for doing it, {proof} more once a classmate vouches for what you share of it.", this.data.points_rule)) : null));
-    }
+    const how = [
+      box.todo?.length && !box.reported ? h("ol", { class: "do-list" }, box.todo.map((step) => h("li", {}, step))) : null,
+      ...this.whyNow(box),
+      box.reason && !box.reported ? h("p", { class: "hint" }, box.reason) : null,
+      box.points && box.points.state === "to do" ? h("p", { class: "hint" }, t("{done} points for doing it, {proof} more once a classmate vouches for what you share of it.", this.data.points_rule)) : null,
+    ].filter(Boolean);
+    if (how.length) parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("How, and why now")), ...how));
     if (box.movable) {
       const date = h("input", { type: "date", value: box.at.slice(0, 10), "aria-label": t("Date") });
       const time = h("input", { type: "time", step: "900", value: toClock(box.start), "aria-label": t("Start") });

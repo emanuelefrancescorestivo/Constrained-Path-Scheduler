@@ -65,7 +65,7 @@
   {% if plan.reading and not plan.reading.error and not plan.reading.stopped %}<div data-reading="/p/{{ token }}/moodle/reading">{{ reading(token, v.index, plan.reading) }}</div>{% endif %}
   {% if plan.order %}<p class="plan-order">{{ plan.order }}</p>{% endif %}
   {% if plan.in_order %}<p class="hint plan-spread">{{ lucide('layers') }}<span>{{ _n("This course's Moodle gives its order, not its weeks: the app spread its {n} part over your {weeks} weeks of lectures.", "This course's Moodle gives its order, not its weeks: the app spread its {n} parts over your {weeks} weeks of lectures.", plan.steps, weeks=plan.teaching) }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>
-  {% elif plan.how == "uploaded" %}<p class="hint plan-spread">{{ lucide('calendar-check') }}<span>{{ _("This course's Moodle does not say its weeks: each file is in the week your teacher put it on Moodle.") }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>{% endif %}
+  {% elif plan.how == "uploaded" %}<p class="hint plan-spread">{{ lucide('calendar-check') }}<span>{{ _("This course's Moodle does not say its weeks: the app takes them from the files' first page, from the course's calendar, and from the day each was put there.") }} <a href="/p/{{ token }}/courses/{{ v.index }}/materials">{{ _("Move a file to another week") }}</a></span></p>{% endif %}
   {% endif %}
   <div id="weeks" data-tour="course-weeks">
   {% if not v.weeks %}{# a plan, and no lectures in the timetable: the plan's own weeks #}

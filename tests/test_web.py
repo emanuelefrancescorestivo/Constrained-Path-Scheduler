@@ -1748,12 +1748,17 @@ def test_the_trends_page_and_the_weeks_on_you(web, planned):
         assert words in page, words
     assert 'aria-current="page">12 weeks' in page and "style=" not in page  # nothing the CSP would block
     assert 'aria-current="page">4 weeks' in unescape(web.get(f"/p/{planned}/trends?span=4").text)
-    # A self-test's page says what it adds to exam day, in whole fives.
+    # A self-test's page says what it adds to exam day, in whole fives, in the key of its drawing (D341).
     plan = service.PlanReport.from_dict(_subscription(web, planned).plan)
     test = next(s for s in plan.sessions if s.kind in ("review", "first review"))
     shown = unescape(web.get(f"/s/{planned}/{service.session_id(test)}").text)
-    gain = re.search(r"this topic: <b>(\d+)\xa0%</b> without this session, <b>(\d+)\xa0%</b> with it", shown)
-    assert gain and int(gain.group(2)) >= int(gain.group(1)) and int(gain.group(1)) % 5 == 0
+    gain = [
+        re.search(rf'<span class="{key}">{words} · <b>(\d+)\xa0%</b></span>', shown)
+        for key, words in (("key-with", "With this session"), ("key-without", "Without it"))
+    ]
+    assert all(gain) and int(gain[0].group(1)) >= int(gain[1].group(1)) and int(gain[1].group(1)) % 5 == 0
+    # A reader hears the drawing as one sentence, with the same two numbers.
+    assert f"{gain[1].group(1)} % without this session, {gain[0].group(1)} % with it" in shown
 
 
 def test_a_self_test_asks_how_much_was_recalled(web, planned, clock):

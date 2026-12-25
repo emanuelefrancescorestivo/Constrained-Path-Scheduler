@@ -26,7 +26,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
-from cps import ai, service, sources, studyplan
+from cps import ai, coursefiles, service, sources, studyplan
 from cps.store import Store
 from cps.web import Config, create_app
 
@@ -170,7 +170,7 @@ def test_the_course_s_files_are_chosen_on_its_own_site_and_within_limits():
     ]
     chosen, left = studyplan.to_read(studyplan.sections(many, SITE))
     assert len(chosen) == studyplan.FILES_MOST and left == 70 - studyplan.FILES_MOST
-    assert [studyplan.kind_of(n) for n in ("Exercises 1", "Past exam 2025", "TD 3 corrigé", "Slides")] == [
+    assert [coursefiles.kind_of(n) for n in ("Exercises 1", "Past exam 2025", "TD 3 corrigé", "Slides")] == [
         "exercises",
         "exam",
         "solutions",
@@ -201,7 +201,7 @@ ADDRESSES = "\n".join(f"{first} {last.title()} {first.lower()}@example.edu" for 
 
 @pytest.mark.parametrize("text", [A_LINE, A_CELL, NUMBERS, WITHOUT, ADDRESSES])
 def test_a_list_of_the_class_is_told_from_notes_by_its_lines(text):
-    assert studyplan.of_class(text)
+    assert coursefiles.of_class(text)
 
 
 @pytest.mark.parametrize(
@@ -245,7 +245,7 @@ def test_a_list_of_the_class_is_told_from_notes_by_its_lines(text):
     ids=["contents", "slides", "notes", "three mathematicians", "nothing"],
 )
 def test_notes_are_not_taken_for_a_list_of_the_class(text):
-    assert not studyplan.of_class(text)
+    assert not coursefiles.of_class(text)
 
 
 def _with_marks() -> list[dict]:

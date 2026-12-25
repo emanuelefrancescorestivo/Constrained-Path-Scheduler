@@ -257,4 +257,4 @@ def test_courses_shows_the_moodle_side_s_next_action_and_each_course_s_week(tmp_
         algebra = service.topic_courses(sub).index("Algebra 3")
         course = unescape(web.get(f"/p/{token}/courses/{algebra}").text)
         assert course.index('id="study-plan"') < course.index('id="moodle"')
-        assert "each file is in the week your teacher put it on Moodle" in course
+        assert "the app takes them from the files' first page" in course

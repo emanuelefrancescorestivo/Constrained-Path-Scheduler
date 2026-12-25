@@ -456,6 +456,19 @@ class _Mark(NamedTuple):
     series: str = "any"
 
 
+def number_of(name: str, above: Sequence[str] = ()) -> tuple[str, int] | None:
+    """The series and the number a file's name gives it in its course, "CM 9" the ninth lecture; a word that
+    says neither ("Slides 4") takes the series of what it stands under, as `_placed` has it (D316). None for a
+    name that says a week or a day, or none."""
+    mark = _mark(name)
+    if mark is None or mark.lecture is None or mark.week is not None:
+        return None
+    series = mark.series
+    if series == "any":
+        series = next((s for n in above if (s := series_of(n)) != "any"), "lecture")
+    return series, mark.lecture
+
+
 def of_people(name: str) -> bool:
     """Whether a name, an activity's, a file's or both ("Handouts · Quiz1_grades.pdf"), says a list of the
     class's marks or of its students (AUDIT 277)."""
@@ -511,6 +524,11 @@ def plain_word(word: str) -> bool:
         or word in syllabus.CALENDAR_WORDS
         or _EXAM.fullmatch(word) is not None
     )
+
+
+def series_word(word: str) -> bool:
+    """Whether a word counts classes or files: "lecture", "td", "slides", "séance"."""
+    return any(p.fullmatch(folded(word)) for p in _OF_SERIES.values())
 
 
 def series_of(text: str) -> str:

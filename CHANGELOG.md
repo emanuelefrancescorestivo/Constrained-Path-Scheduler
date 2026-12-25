@@ -4,6 +4,11 @@
 
 ### Added
 
+- A course read from Moodle says what each lecture is about, as its first page does ("cm 09 · Normal Subgroups and Factor
+  Groups"), with the sections it is made of; books, articles, exercises and solutions are no longer among the topics, and the
+  same lecture's slides, annotated copy and summary are one (DECISIONS.md D340).
+- A session says what to do in two or three short lines and why now in three figures, on Today, in the calendar and on its
+  own page, each number once; under the course's name stands what the week was about (DECISIONS.md D341).
 - Surprise me, in Appearance: another look each time you open the app, light or dark, a theme and a colour, ninety-one of them, and
   none comes back before you have seen them all. Keep the one you like with a tap (DECISIONS.md D338).
 - The app's icon is in your colour: in the top bar and on the browser's tab at once, and on your home screen or desktop when you
@@ -323,6 +328,9 @@
   Moodle's step no longer asks the server for a page that does not exist (AUDIT 276); a percentage keeps its sign on its line.
 - A list of the class's marks or of its students, on a course's Moodle, is never read as if it were lecture notes, and what
   was read of one is deleted (AUDIT 277).
+- Lectures put on Moodle all together, or late, are in the week they were given: from the day on their first page, the
+  calendar in the course's syllabus, and their numbers; a lecture of up to 30 MB is read, a larger one keeps its place
+  (AUDIT 278).
 - Every word reads in every theme at every hour, also where it stands on the sky: on Sky and Night sky, beside a page's title,
   on a session in the calendar (AUDIT 273).
 - PSL, Sorbonne Université and eleven more are among the universities, and a short name is enough to find yours and its

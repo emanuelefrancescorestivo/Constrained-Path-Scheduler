@@ -70,6 +70,7 @@ from . import ai as _ai
 from . import ai_costs as _ai_costs
 from . import cardmaker as _cardmaker
 from . import cards as flashcards
+from . import coursefiles as _coursefiles
 from . import coursepages as _coursepages
 from . import crests as _crests
 from . import daylight as _daylight
@@ -7048,11 +7049,14 @@ def _session_card(
     gains: Mapping[str, dict] | None = None,
     syllabus: Mapping[tuple[str, str], list[str]] | None = None,
     courses: Sequence[str] = (),
+    settings: PlanSettings | None = None,
 ) -> dict:
     start = datetime.fromisoformat(s.start).astimezone(zone)
     end = datetime.fromisoformat(s.end).astimezone(zone)
     sid = session_id(s)
+    topics = _syllabus_of(s, syllabus or {})
     return {
+        **session_words(s, (gains or {}).get(sid), outcomes.get(sid), start.date(), topics, settings),
         "gain": (gains or {}).get(sid),
         "memory": _memory_words((gains or {}).get(sid), outcomes.get(sid), zone, now),
         "stakes": _stakes((gains or {}).get(sid), outcomes.get(sid), start.date()),
@@ -7077,7 +7081,7 @@ def _session_card(
         "color": (colours or {}).get(s.subject.casefold()),
         # What the syllabus says the week's lectures were about (D81), and where the
         # course's topics are kept.
-        "syllabus": _syllabus_of(s, syllabus or {}),
+        "syllabus": topics,
         # How to study that week, from its course's plan from Moodle (D214).
         "steps": _steps_of(s, syllabus or {}),
         "course_index": next(
@@ -7175,6 +7179,68 @@ def _rank_change(gain: Mapping, after: float) -> dict | None:
     return {**(rank_words(now_rank) or {}), "change": change, "days": int(after), "new_tier": new_tier}
 
 
+# D341 (the owner, of Today's card, the calendar's sheet and the session's page: "there is a bunch of text
+# here"): what to do in a session, a line each. The sentences these were stay in the calendar file, which is
+# read with nothing beside it.
+SHORT_STEPS = {
+    "first review": (
+        "Write down what you remember, without notes",
+        "Check your notes and fill the gaps",
+        "Redo one worked example",
+    ),
+    "review": (
+        "Recall it on a blank page, or aloud",
+        "Check it against your notes",
+        "Do one or two exercises of that week",
+    ),
+    "quick": ("Answer five questions from memory", "Check each against your notes"),
+    "practice": (
+        "Do a past paper, timed, without notes",
+        "Mark it",
+        "List what you missed: it comes next",
+    ),
+}
+QUICK_SHARE = 0.6  # of a study block: a self-test shorter than that is a quick one (D48)
+
+
+def session_words(
+    s: SessionView,
+    gain: Mapping | None,
+    answer: str | None,
+    day: date,
+    topics: Sequence[str] = (),
+    settings: PlanSettings | None = None,
+) -> dict:
+    """D341: a session as the pages say it, each thing once: `about`, what the week's lectures were on;
+    `todo`, what to do; `figures`, why a self-test now, for a drawing (its recall now, on exam day without it
+    and with it, the day it then holds until, "" for the exam's); and `reason`, what the figures do not
+    say."""
+    minutes = (datetime.fromisoformat(s.end) - datetime.fromisoformat(s.start)) / timedelta(minutes=1)
+    review = s.kind in _REVIEW_KINDS
+    block = settings.block_minutes if settings is not None else 0
+    short = SHORT_STEPS.get("quick" if review and minutes < QUICK_SHARE * block else s.kind)
+    figures = None
+    if gain and not answer and not gain["same_day"]:
+        figures = {
+            "now": gain["chance"],
+            "without": gain["without"],
+            "with": gain["with"],
+            "days": max((gain["exam"] - day).days, 0),
+            "holds": "" if gain["holds"] >= gain["exam"] else format_date(gain["holds"], "short"),
+        }
+    if review:  # held higher than the others, for the quizzes of its course (D194)
+        higher = figures and settings is not None and s.recall > settings.retention + 0.005
+        reason = _("Kept fresher for the quizzes in class.") if higher else ""
+    else:
+        reason = "" if s.rationale == _("You put it here.") else s.rationale
+    return {
+        "about": f"{topics[0]} +{len(topics) - 1}" if len(topics) > 1 else topics[0] if topics else "",
+        "todo": [_(x) for x in short] if short else _todo_steps(s.detail) or [s.detail] * bool(s.detail),
+        "figures": figures,
+        "reason": reason,
+    }
+
+
 def _stakes(gain: Mapping | None, answer: str | None, day: date) -> dict | None:
     """A self-test's stakes before it starts (D128): its exam in so many days, and
     the day the topic stays above 90 % until if it is recalled in this session, by
@@ -7234,13 +7300,13 @@ def session_card(subscription: Subscription, sid: str, now: datetime | None = No
         gains=session_gains(plan),
         syllabus=_syllabus_index(subscription),
         courses=topic_courses(subscription),
+        settings=plan.settings,
     )
     start = datetime.fromisoformat(session.start)
     minutes = round((datetime.fromisoformat(session.end) - start).total_seconds() / 60)
     return {
         **card,
         "length": duration_words(minutes),
-        "todo": _todo_steps(session.detail),
         "curve": _gain_curve(card["gain"], model_of(plan.settings)) if card["self_test"] else None,
     }
 
@@ -7462,6 +7528,10 @@ def calendar_view(
         if isinstance(source, PlanReport) and source.settings.engine == "assistant"
         else set()
     )
+    planned = source if isinstance(source, PlanReport) else None
+    views = {session_id(x): x for x in planned.history + planned.sessions} if planned else {}
+    gains = session_gains(planned) if planned else {}
+    syllabus = _syllabus_index(subscription) if planned else {}
     changes = tuple(options.get("lecture_changes", ()))
     changed = ("skipped", *TEST_KINDS)
     titles = {(e.start, lecture_ref(e.summary)): e.summary for e in source.events if e.source in changed}
@@ -7488,6 +7558,11 @@ def calendar_view(
             # D281: one of today that started, not reported yet, moves like one to come.
             today_unsaid = not item["reported"] and _local(item["at"], zone).date() == moment.date()
             item["movable"] = item["id"] in upcoming and (not started or today_unsaid)
+            if planned and (view := views.get(item["id"])) is not None:  # D341: what its sheet says, short
+                day, topics = _local(item["at"], zone).date(), _syllabus_of(view, syllabus)
+                gain = gains.get(item["id"])
+                item |= session_words(view, gain, item["reported"], day, topics, planned.settings)
+                del item["detail"], item["why"]  # the sentences are the calendar file's
     # D303: whole days leave the hours for a row of their own above them, as Google Calendar's,
     # with the deadlines of the day and the student's pauses.
     whole = [item for item in week["items"] if item.get("all_day")]
@@ -8060,7 +8135,7 @@ def today_view(subscription: Subscription, now: datetime | None = None) -> dict:
     gains = session_gains(plan)
     syllabus, courses = _syllabus_index(subscription), topic_courses(subscription)
     cards = [
-        _session_card(s, zone, local, subscription.outcomes, colours, gains, syllabus, courses)
+        _session_card(s, zone, local, subscription.outcomes, colours, gains, syllabus, courses, plan.settings)
         for s in plan.history + plan.sessions
     ]
     moments = [
@@ -25163,7 +25238,7 @@ def _keep_texts(
     store: str | os.PathLike,
     token: str,
     course: str,
-    read: Sequence[_studyplan.Read],
+    read: Sequence[_coursefiles.Read],
     items: Sequence[str],
     now: datetime,
 ) -> None:
@@ -25179,6 +25254,10 @@ def _keep_texts(
             "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
             [(token, course, item, r.title, r.week, r.text, at) for r, item in zip(read, items, strict=True)],
+        )
+        db.executemany(  # the pictures cut from them, for the games, on the same week (D340)
+            "UPDATE course_files SET week = ? WHERE token = ? AND course = ? AND item = ? AND week != ?",
+            [(r.week, token, course, item, r.week) for r, item in zip(read, items, strict=True)],
         )
 
 
@@ -25374,7 +25453,7 @@ def add_figures_file(
 def _lists_the_class(name: str, body: bytes) -> bool:
     """Whether a file is a list of the class or of its marks (AUDIT 277), by its text."""
     with contextlib.suppress(_notefiles.NotesError):
-        return _studyplan.of_class(_notefiles.text(name, body, quick=True).text)
+        return _coursefiles.of_class(_notefiles.text(name, body, quick=True).text)
     return False
 
 
@@ -25387,7 +25466,7 @@ def forget_class_lists(store: str | os.PathLike) -> int:
         texts = [
             tuple(row[:3])
             for row in db.execute(read, (DOCUMENT_ITEM + "%",))
-            if _coursepages.of_people(row[3]) or _studyplan.of_class(row[4])
+            if _coursepages.of_people(row[3]) or _coursefiles.of_class(row[4])
         ]
         files = [
             tuple(row[:3])
@@ -25616,7 +25695,7 @@ def course_texts(store: str | os.PathLike, subscription: Subscription, course: s
 
 
 def _plan_input(
-    read: Sequence[_studyplan.Read], weeks: Sequence[tuple[str, int]], *, every: bool = False
+    read: Sequence[_coursefiles.Read], weeks: Sequence[tuple[str, int]], *, every: bool = False
 ) -> tuple[list[dict], list[dict]]:
     """The files for the model, week by week, each cut so that the course stays within
     `studyplan.TEXT_MOST` characters. With `every` (a course read in its order, D212), the
@@ -25905,7 +25984,101 @@ def _moodle_nothing(kinds: Mapping[str, int]) -> str:
     )
 
 
-MOODLE_READER = 2  # D316: how the rules read a course's names; raised, their plans are made again once
+# D316, D340: how the rules read a course's names and files; raised, their plans are made again once.
+MOODLE_READER = 3
+
+
+def _settled(
+    subscription: Subscription,
+    course: str,
+    read: Sequence[_coursefiles.Read],
+    files: Sequence[_studyplan.File],
+    reading: _coursepages.Reading,
+    how: str,
+    now: datetime,
+) -> tuple[list[_coursefiles.Read], list[_coursefiles.Line]]:
+    """D340: the files read, each on the week that what it holds says, else where its name or the day it was
+    put on Moodle had it; and the lines of the course's own calendar, where one of its files is one."""
+    mondays = _teaching(subscription, course)[0]
+    if not mondays:
+        return list(read), []
+    zone = _zone(subscription.options["tz"])
+    classes = _classes_by_week(subscription, course)
+    met = {c.end.date() for c in classes}
+    pages = {m.url: m for m in reading.items}
+    moved = {x["url"] for x in _links(subscription, course) if x.get("moved")}
+    held = Counter(f.page for f in files)
+    dated = [
+        replace(
+            r,
+            uploaded=(datetime.fromtimestamp(f.uploaded, UTC).astimezone(zone) + UPLOAD_LEAD).date()
+            if f.uploaded
+            else None,
+        )
+        for r, f in zip(read, files, strict=True)
+    ]
+    # The files of a folder have one place, the folder's: each goes by its own name and its own day, where
+    # the teacher added to it as the course went (D213's rule, file by file).
+    inside = [r for r, f in zip(dated, files, strict=True) if held[f.page] > 1 and r.uploaded]
+    added = len({r.uploaded.isocalendar()[:2] for r in inside if r.uploaded}) >= UPLOAD_WEEKS_LEAST
+    places = []
+    most: dict[str, int] = {}
+    for f in files:
+        page, several = pages.get(f.page), held[f.page] > 1
+        name = re.sub(r"\.[a-z]{2,4}$", "", f.filename, flags=re.IGNORECASE) if several else f.activity
+        found = _coursepages.number_of(name, [f.activity, f.section] if several else [f.section])
+        fixed = f.page in moved or (page is not None and (page.week is not None or bool(page.day)))
+        put = not fixed and (
+            added if several else how == "uploaded" and page is not None and bool(page.uploaded)
+        )
+        series, number = found or ("", None)
+        if several and number and not fixed:
+            most[series] = max(most.get(series, 0), number)
+        places.append(_coursefiles.Placed(series, number, fixed, put, several))
+    paced = {}
+    for series, number in most.items():
+        counted = _counted(classes, series, number)
+        done = sum(1 for c in counted if c.end <= now)
+        if weeks := _syllabus.paced(number, [c.week for c in counted], done):
+            paced[series] = weeks
+    rows = _coursefiles.calendar(dated, met, course, topic_courses(subscription))
+    abouts = [n.about for n in _coursefiles.names(dated, course)]
+    return _coursefiles.moved(
+        dated, _coursefiles.settle(dated, abouts, places, mondays, met, rows, paced)
+    ), rows
+
+
+def _follow_files(
+    subscription: Subscription,
+    course: str,
+    read: Sequence[_coursefiles.Read],
+    files: Sequence[_studyplan.File],
+) -> Subscription:
+    """D340: a course's materials on the weeks its files were found to be of, those the student moved aside;
+    a folder whose files are of several weeks stays where it was."""
+    weeks: dict[str, set[str]] = {}
+    for r, f in zip(read, files, strict=True):
+        weeks.setdefault(f.page, set()).add(r.week)
+    links = []
+    for x in _links(subscription, course):
+        found = weeks.get(x["url"], set())
+        if len(found) == 1 and not x.get("moved") and x.get("source"):
+            where = next(iter(found))
+            shelf = where if where in _coursepages.SHELVES else ""
+            x = {**x, "week": "" if shelf else where, "shelf": shelf}
+        links.append(x)
+    options = dict(subscription.options)
+    options["materials"] = {**(options.get("materials") or {}), course_key(course): links}
+    return replace(subscription, options=options)
+
+
+def _file_read(file: _studyplan.File, title: str, week: str, text: str) -> _coursefiles.Read:
+    """A file of a course as it is read (D340): what its activity, its own name, its section and its first
+    lines say it is for."""
+    kind = _coursefiles.kind_of(file.activity, file.section, text)
+    if kind == "reading" and (more := _coursefiles.kind_of(file.filename, "", "")) != "reading":
+        kind = more
+    return _coursefiles.Read(title, week, text, kind, file.section, file.filename)
 
 
 def read_moodle_course(
@@ -26044,15 +26217,16 @@ def read_moodle_course(
         text = None
         with contextlib.suppress(_notefiles.NotesError):
             text = _notefiles.text(file.filename, body, quick=True).text[: _studyplan.TEXT_PER_FILE]
-        if text is not None and _studyplan.of_class(text):  # AUDIT 277
+        if text is not None and _coursefiles.of_class(text):  # AUDIT 277
             others.add(file.address)
             return None
         week = where_of.get(file.page, "")
         _cut_figures(store, subscription.token, key, file.address, body, titled(file), week, now)  # D308
         return text
 
-    read: list[_studyplan.Read] = []
+    read: list[_coursefiles.Read] = []
     items: list[str] = []
+    rows: list[_coursefiles.Line] = []
     failed = 0
     if files:
         texts: list[str | None] = [None] * len(to_read)
@@ -26064,17 +26238,22 @@ def read_moodle_course(
                 texts[jobs[job]] = job.result()
                 if progress is not None:
                     progress(done, len(to_read))
+        kept_files = []
         for file, text in zip(to_read, texts, strict=True):
             if file.address in others:
                 continue
             if text is None:
                 failed += 1
                 continue
-            kind = _studyplan.kind_of(f"{file.activity} {file.filename}")
             where = where_of.get(file.page, "course")
-            read.append(_studyplan.Read(titled(file), where, text, kind, file.section))
+            read.append(_file_read(file, titled(file), where, text))
+            kept_files.append(file)
             items.append(file.address)
-        _keep_texts(store, subscription.token, key, read, items, now)
+        unread = _studyplan.by_name(found, {*items, *others})
+        read += [_file_read(f, f.activity, where_of.get(f.page, "course"), "") for f in unread]
+        read, rows = _settled(subscription, course, read, kept_files + unread, reading, kept["how"], now)
+        subscription = _follow_files(subscription, course, read, kept_files + unread)
+        _keep_texts(store, subscription.token, key, read[: len(items)], items, now)
         _forget_files(
             store, subscription.token, key, keep=[f.address for f in to_read if f.address not in others]
         )
@@ -26086,10 +26265,9 @@ def read_moodle_course(
                 if activity.page in seen:
                     continue
                 seen.add(activity.page)
-                names = " ".join(f.filename for f in activity.files)
-                kind = _studyplan.kind_of(f"{activity.name} {names}")
                 where = where_of.get(activity.page, "course")
-                read.append(_studyplan.Read(activity.name, where, "", kind, sec.name))
+                kind = _coursefiles.kind_of(activity.name, sec.name)
+                read.append(_coursefiles.Read(activity.name, where, "", kind, sec.name))
     mondays = _teaching(subscription, course)[0]
     weeks = [(m.isoformat(), n) for n, m in enumerate(mondays, start=1)]
     how = kept["how"]  # D213: by the weeks named, by when each file was put on Moodle, or in order
@@ -26107,9 +26285,9 @@ def read_moodle_course(
         data = _class_plan(store, subscription.token, model, system, prompt, now)
         plan = _studyplan.checked_plan(data, weeks)
         if plan is not None:
-            by, order = "ai", _studyplan.clip((data or {}).get("order") or "", 400)
+            by, order = "ai", _coursefiles.clip((data or {}).get("order") or "", 400)
     if plan is None:
-        plan = _studyplan.rules_plan(weeks, read, continued=spread, course=course)
+        plan = _studyplan.rules_plan(weeks, read, continued=spread, course=course, rows=rows)
     options = dict(subscription.options)
     options["study_plans"] = {
         **(options.get("study_plans") or {}),
@@ -26117,7 +26295,7 @@ def read_moodle_course(
             "weeks": plan,
             "by": by,
             "order": order,
-            "files": len(read) if files else 0,
+            "files": len(items),
             "pending": 0 if files else len(to_read),  # D211: files still to read
             "failed": failed,
             "left": left,
@@ -26169,7 +26347,7 @@ def read_moodle_course(
     log_event(store, subscription.token, "moodle_read", by)
     summary = {
         "pending": 0 if files else len(to_read),
-        "files": len(read) if files else 0,
+        "files": len(items),
         "failed": failed,
         "left": left,
         "weeks": len(plan),

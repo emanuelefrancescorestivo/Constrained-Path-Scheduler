@@ -25,20 +25,22 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import timedelta
 from html.parser import HTMLParser
-from itertools import pairwise
 from urllib.parse import unquote, urlsplit
 
-from . import syllabus
-from .coursepages import folded, of_people, plain_word, spaced
+from . import notefiles, syllabus
+from .coursefiles import Line, Named, Read, clauses, clip, kind_of, names, points
+from .coursepages import folded, of_people
 
 # What is downloaded and read: notes' kinds (`notefiles`), within the limits below. A
 # course of twelve weeks of slides is usually 20 to 60 files; a video or an archive is
 # never fetched.
 READABLE = (".pdf", ".pptx", ".docx", ".odt", ".odp", ".md", ".txt")
-FILE_MOST = 10 * 1024 * 1024  # bytes of one file: `notefiles.MAX_BYTES`
+FILE_MOST = notefiles.LECTURE_MOST  # bytes of one file: a lecture's slides with their pictures (D340)
+BOOK_MOST = notefiles.MAX_BYTES  # of a book, which is no week's topic and is often a scan
 FILES_MOST = 60  # files read from one course
 COURSE_BYTES = 120 * 1024 * 1024  # bytes downloaded for one course, all files
 TEXT_PER_FILE = 12_000  # characters kept from one file: its first pages say what it is about
@@ -290,7 +292,7 @@ def _subsections_in_place(read: Sequence[_Read]) -> list[Section]:
 
 def to_read(found: Sequence[Section]) -> tuple[list[File], int]:
     """The files to download and read, in the course's order, within `FILES_MOST` and
-    `COURSE_BYTES`; and how many readable files were left out by those limits."""
+    `COURSE_BYTES`; and how many readable files were left out by those limits. A large book is not."""
     chosen: list[File] = []
     total = 0
     left = 0
@@ -298,6 +300,8 @@ def to_read(found: Sequence[Section]) -> tuple[list[File], int]:
         for activity in section.activities:
             for file in activity.files:
                 if not file.readable:
+                    continue
+                if file.size > BOOK_MOST and kind_of(file.activity, file.section) == "book":
                     continue
                 if len(chosen) >= FILES_MOST or total + file.size > COURSE_BYTES:
                     left += 1
@@ -307,55 +311,18 @@ def to_read(found: Sequence[Section]) -> tuple[list[File], int]:
     return chosen, left
 
 
-# AUDIT 277: a line of a list of the class: a name and perhaps its marks ("7. Ada LOVELACE 15.5 12",
-# "Noether, Emmy abs"), or a student's number and theirs ("22301234 15.5").
-_MARK = r"(?:\d{1,3}(?:[.,]\d{1,2})?(?: ?/ ?\d{1,3})?|abs\w*|n/?a|-)"
-_PERSON = re.compile(
-    r"(?:\d{1,9}[.)]?[ ;|]+)?(?P<name>[^\W\d_][^\W\d_'’.\-]*(?:,? ?[ '’.\-][^\W\d_][^\W\d_'’.\-]*){1,5})"
-    rf"(?P<marks>(?:[ |;,:]+{_MARK})*)|[a-z]?\d{{6,9}}(?P<alone>(?:[ |;,:]+{_MARK})+)",
-    re.IGNORECASE,
-)
-_ONLY_MARKS = re.compile(rf"{_MARK}(?:[ |;,:]+{_MARK})*", re.IGNORECASE)
-_NUMBER = re.compile(r"\d{1,3}(?:[.,]\d{1,2})?")
-_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-CLASS_LEAST = 8  # lines of people before a file is taken for a list of them
-
-
-def of_class(text: str) -> bool:
-    """Whether a file's text is a list of the class, with its marks or without, whatever the file is called
-    (AUDIT 277): most of its lines are people. The titles of a table of contents look alike, but the numbers
-    after them only grow; a list without numbers has its surnames in capitals, or an address a line."""
-    lines = [line for raw in text.splitlines() if (line := " ".join(raw.split()))][:400]
-    people, sure, others = 0, 0, 0
-    marks: list[float] = []
-    named = False  # whether the line before was a person's: a table read a cell a line has the mark after
-    for line in lines:
-        if len(line) > 160:  # a paragraph
-            others, named = others + 1, False
-            continue
-        found = _PERSON.fullmatch(line)
-        words = (found["name"] or "").replace(",", " ").split() if found else []
-        if _EMAIL.search(line):
-            people, sure, named = people + 1, sure + 1, False
-            continue
-        if found and (found["alone"] or sum(w[:1].isupper() for w in words) > 1):
-            people, named = people + 1, True
-            loud = [w.isupper() for w in words if len(w) > 2]
-            sure += any(loud) and not all(loud)
-            tail = found["alone"] or found["marks"]
-        elif _ONLY_MARKS.fullmatch(line):
-            tail = line if named else ""
-        else:
-            others, named = others + 1, False
-            continue
-        if number := _NUMBER.search(tail):
-            marks.append(float(number[0].replace(",", ".")))
-            named = False
-    if people < CLASS_LEAST or people < others:
-        return False
-    if 2 * len(marks) >= people:
-        return 5 * sum(b < a for a, b in pairwise(marks)) >= len(marks)
-    return 2 * sure >= people
+def by_name(found: Sequence[Section], read: Collection[str]) -> list[File]:
+    """The notes that were not read (`read`, the addresses that were), too large or past the limits: known by
+    their names alone, so that a lecture with many pictures does not vanish from its week (D340)."""
+    return [
+        file
+        for section in found
+        for activity in section.activities
+        for file in activity.files
+        if file.filename.lower().endswith(READABLE)
+        and file.address not in read
+        and kind_of(file.activity, file.section) == "reading"
+    ]
 
 
 def with_key(address: str, key: str) -> str:
@@ -367,136 +334,48 @@ def with_key(address: str, key: str) -> str:
 
 # -- the rules' plan, when the model is not used --------------------------------------------
 
-_EXERCISES = re.compile(
-    r"\b(exercises?|exercices?|esercizi\w*|ejercicios?|problems?|problem sets?|worksheets?|td\d*|tp\d*|"
-    r"homework|devoirs?|uebung\w*|übung\w*|oefening\w*|series?|feuilles?)\b"
-)
-_SOLUTIONS = re.compile(
-    r"\b(solutions?|corrig[eé]s?|correction|soluzion[ei]|soluciones?|loesung\w*|lösung\w*|answers?)\b"
-)
-_EXAM = re.compile(
-    r"\b(past (?:paper|exam)s?|exams?|examens?|esam[ei]|ex[aá]menes|annales|partiels?|midterms?|finals?|"
-    r"mock|pruefung\w*|prüfung\w*|tentamen)\b"
-)
-_HEADING = re.compile(r"^#{1,3}\s+(.{3,90})$", re.M)
-
-
-def kind_of(name: str) -> str:
-    """What a file is for, from its name: exercises, solutions, exam practice, or reading
-    (slides, notes, a chapter)."""
-    words = folded(name)
-    if _SOLUTIONS.search(words):
-        return "solutions"
-    if _EXAM.search(words):
-        return "exam"
-    if _EXERCISES.search(words):
-        return "exercises"
-    return "reading"
-
-
-def headings(text: str, most: int = 3) -> list[str]:
-    """The first headings of a file's text, as `notefiles` marks them (slide titles,
-    a document's headings), each once."""
-    seen: list[str] = []
-    for found in _HEADING.finditer(text):
-        title = " ".join(found.group(1).split()).strip(" :.-–—")
-        if title and folded(title) not in {folded(s) for s in seen}:
-            seen.append(title)
-        if len(seen) >= most:
-            break
-    return seen
-
-
-@dataclass(frozen=True)
-class Read:
-    """One file read: what it is called, the week it is on (a Monday, or "" for the whole
-    course, or "exams"), its kind, its text and the section of the course it stands in."""
-
-    title: str
-    week: str
-    text: str
-    kind: str
-    section: str = ""
-
-
-# The small words that only join a name's others, in its languages: they say nothing of its subject.
-_JOINING = frozenset(
-    word
-    for words in (
-        "the and for with from les des une aux sur pour avec dans par dei degli delle della dello del nel",
-        "nella sul sulla sulle sui sugli alla alle agli con per tra fra una uno gli los las para por sobre",
-        "der die das den dem und von zum zur mit het een van voor met",
-    )
-    for word in words.split()
-)
-_WORD = re.compile(r"\d+(?:\.\d+)*|[^\W\d_]+(?:['’][^\W\d_]+)*")
-_ENDING = re.compile(r"\.(?:pdf|pptx?|docx?|od[tp]|md|txt)$", re.IGNORECASE)
-
-
-def subject(name: str) -> str:
-    """D316: what a name is about, once what numbers it is set aside: "Linear maps" of "Week 2 - Linear maps",
-    "Convexité" of "CM 3 : Convexité"; "" when nothing else is left ("Lecture 2", "Slides séance 4")."""
-    name = _ENDING.sub("", spaced(name))
-
-    def says(word: str) -> bool:
-        last = re.split(r"['’]", word)[-1]
-        return len(last) > 2 and folded(last) not in _JOINING and not plain_word(last)
-
-    cut = 0
-    for found in _WORD.finditer(name):
-        word = found.group()
-        if word[0].isdigit() or (not says(word) and re.match(r"\s*[-–—:;·|,.)]", name[found.end() :])):
-            cut = found.end()  # "Week 2", "Slides:": what numbers it, or says only what it is
-        elif says(word):
-            break
-    rest = name[cut:].strip(" -–—:;,.·|()")
-    return rest if any(says(w) for w in _WORD.findall(rest)) else ""
-
-
-def _about(read: Read, course: str) -> str:
-    """What a file is about when its name does not say: the subject of its section, else of its first
-    heading or of the line that opens it ("Lecture 3: Convolutions"), the course's own name aside."""
-    if found := subject(read.section):
-        return found
-    opening = [" ".join(line.split()) for line in read.text[:1500].splitlines() if line.strip()][:12]
-    named = [t.title for line in opening if (t := syllabus.marked(line.lstrip("# "))) is not None]
-    for title in (*named, *headings(read.text)):
-        if (found := subject(title)) and folded(found) != folded(course) and len(found) <= 80:
-            return found
-    return ""
-
-
-def called(read: Read, course: str = "") -> str:
-    """A file as a topic: its name, with what it is about when the name only numbers it (D316)."""
-    about = "" if subject(read.title) else _about(read, course)
-    return clip(f"{read.title} · {about}", syllabus.MAX_TITLE) if about else read.title
-
 
 def rules_plan(
-    weeks: Sequence[tuple[str, int]], read: Sequence[Read], *, continued: bool = False, course: str = ""
+    weeks: Sequence[tuple[str, int]],
+    read: Sequence[Read],
+    *,
+    continued: bool = False,
+    course: str = "",
+    rows: Sequence[Line] = (),
 ) -> list[dict]:
-    """A plan without the model: for each teaching week (its Monday, its number) that has
-    files, the topics are the reading's titles and its first headings, and the "how" comes
-    from the kinds of files there are. Its words are keys the page translates. With
-    `continued` (a course read in its order, D212), a week without files goes on with the
-    last week that had some, marked so, as a chapter runs over its weeks (D187)."""
+    """A plan without the model: for each teaching week (its Monday, its number) that has files, the topics
+    are what its notes are about, each once however many files are on it, with the sections they are made of
+    (`coursefiles`, D340); where a week has no notes, what the course's own calendar says of it (`rows`),
+    else its exercises', else what it gives to read; and the "how" comes from the kinds of files there are.
+    Its words are keys the page translates. With `continued` (a course read in its order, D212), a week with
+    nothing to learn goes on with the last one that had some, marked so, as a chapter runs over its weeks
+    (D187)."""
+    named = names(read, course)
+    taught: dict[str, list[str]] = {}
+    for line in rows:
+        taught.setdefault((line.day - timedelta(days=line.day.weekday())).isoformat(), []).append(line.topic)
     out: list[dict] = []
     for monday, number in weeks:
-        here = [r for r in read if r.week == monday]
-        if not here:
+        here = [(r, n) for r, n in zip(read, named, strict=True) if r.week == monday]
+        kinds = {r.kind for r, _n in here}
+        lines = taught.get(monday, [])
+        topics = _topics([x for x in here if x[0].kind == "reading"])
+        if len(topics) == 1 and not topics[0]["points"]:
+            topics[0]["points"] = clauses(lines, POINTS_A_TOPIC)
+        if not topics:
+            topics = [{"title": clip(said, syllabus.MAX_TITLE), "points": []} for said in lines]
+        for kind in ("exercises", "beside", "exam"):
+            topics = topics or _topics([x for x in here if x[0].kind == kind])
+        if not topics:
             last = next((w for w in reversed(out) if not w.get("continued")), None)
             if continued and last is not None:
                 out.append({**last, "monday": monday, "number": number, "continued": last["number"]})
             continue
-        topics = []
-        for r in here:
-            if r.kind != "reading":
-                continue
-            topics.append({"title": called(r, course), "points": headings(r.text)[:POINTS_A_TOPIC]})
-        kinds = {r.kind for r in here}
         how = []
-        if "reading" in kinds:
-            how += [{"kind": "read", "what": ""}, {"kind": "self-test", "what": ""}]
+        if kinds & {"reading", "beside"}:
+            how.append({"kind": "read", "what": ""})
+        if "reading" in kinds or lines:
+            how.append({"kind": "self-test", "what": ""})
         if "exercises" in kinds:
             how.append({"kind": "exercises", "what": ""})
         if "exam" in kinds:
@@ -505,8 +384,7 @@ def rules_plan(
             {
                 "monday": monday,
                 "number": number,
-                "topics": topics[:TOPICS_A_WEEK]
-                or [{"title": called(r, course), "points": []} for r in here][:TOPICS_A_WEEK],
+                "topics": topics[:TOPICS_A_WEEK],
                 "needs": [],
                 "how": how[:HOW_A_WEEK],
             }
@@ -514,9 +392,18 @@ def rules_plan(
     return out
 
 
-def clip(text: str, most: int) -> str:
-    text = " ".join(str(text).split())
-    return text if len(text) <= most else text[: most - 1].rstrip() + "…"
+def _topics(files: Sequence[tuple[Read, Named]]) -> list[dict]:
+    """The topics some files are on, each once: "Slides S1", their annotated copy and "Toolbox S1" are one,
+    called by the file whose name only numbers it, with the sections of the first that has some."""
+    groups: dict[str, list[tuple[Read, Named]]] = {}
+    for r, n in files:
+        groups.setdefault(re.sub(r"[\W_]+", "", folded(n.about)), []).append((r, n))
+    out = []
+    for group in groups.values():
+        called = next((n.called for _r, n in group if n.numbers), group[0][1].called)
+        listed = next((found for r, _n in group if (found := points(r.text, POINTS_A_TOPIC))), [])
+        out.append({"title": called, "points": listed})
+    return out
 
 
 def checked_plan(data: object, weeks: Sequence[tuple[str, int]]) -> list[dict] | None:

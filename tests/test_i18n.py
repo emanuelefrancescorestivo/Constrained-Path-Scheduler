@@ -71,6 +71,7 @@ def indirect_sentences() -> set[str]:
     return {
         *service.KIND_LABELS.values(),
         *(v for v in service._SESSION_VERBS.values()),
+        *(step for steps in service.SHORT_STEPS.values() for step in steps),  # D341
         *(label for _, label in service.ACTIVITY_KINDS),
         *service.DAY_WORDS.values(),
         *(label for _, label in service.MILESTONES),

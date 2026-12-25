@@ -1,11 +1,12 @@
 """
-The session's page (DECISIONS.md D298).
+The session's page (DECISIONS.md D298), and what a session says of itself, each thing once (D341: the
+owner, of three screens, "there is a bunch of text here").
 
-What must hold. A self-test's page shows, before it is answered, the recall the model gives it now, and
-the topic's forgetting to exam day with the session and without it, ending at the same two numbers as the
-sentence under it (FSRS's curves on an axis from 0 to 100 %); its instructions as numbered steps; Start
-focus first while the session is to come, and how it went first once it has begun. Nothing the page's
-style policy would block.
+What must hold. A self-test's page shows, before it begins, the recall the model gives it now, and the topic's
+forgetting to exam day with the session and without it, ending at the same two numbers as its key (FSRS's
+curves on an axis from 0 to 100 %); no number said twice; its instructions as short steps; Start focus first
+while the session is to come, and how it went first once it has begun, with the recall expected now unsaid
+until the answer. Nothing the page's style policy would block.
 """
 
 from __future__ import annotations
@@ -57,10 +58,64 @@ def test_a_self_test_shows_why_now_as_the_model_sees_it(tmp_path):
     assert 'class="curve-with"' in before and 'class="curve-without"' in before
     assert before.count("<li>") >= len(card["todo"]) and "style=" not in before.split("<main")[1]
     assert "How did it go?" not in before and "once it has started" in before
+    # D341: each number once on the page, and the days to the exam once.
+    shown = re.sub(r"<[^>]+>", " ", before.split("<article")[1].split("</article>")[0])
+    assert shown.count(f"in {curve['days']} days") == 1 and "Predicted recall of" not in shown
+    said = re.findall(r"(\d+)\s%", shown.replace("above 90 %", ""))
+    assert sorted(map(int, said)) == sorted((gain["chance"], gain["with"], gain["without"]))
 
     begun = _page(tmp_path, sub, sid, datetime.fromisoformat(test.end).astimezone(UTC) + timedelta(minutes=5))
     assert begun.index("How did it go?") < begun.index("Why now")  # what to answer, first
     assert 'name="outcome" value="most"' in begun
+    assert 'class="gauge-fill"' not in begun  # "Answer first: the model's forecast shows after"
+
+
+def test_a_session_says_what_to_do_and_why_in_few_words(tmp_path):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    plan = service.PlanReport.from_dict(sub.plan)
+    test = next(s for s in plan.sessions if s.kind in ("review", "first review"))
+    gain = service.session_gains(plan)[service.session_id(test)]
+    day = datetime.fromisoformat(test.start).date()
+    said = service.session_words(test, gain, None, day, ["Rings", "Ideals", "Fields"], plan.settings)
+    assert said["about"] == "Rings +2" and said["reason"] == ""
+    assert said["todo"] == list(service.SHORT_STEPS[test.kind]) and max(map(len, said["todo"])) < 50
+    figures = said["figures"]
+    assert (figures["now"], figures["without"], figures["with"]) == tuple(
+        gain[k] for k in ("chance", "without", "with")
+    )
+    # Answered, or a second pass on the same day: nothing left to expect of it (D128).
+    assert service.session_words(test, gain, "recalled", day)["figures"] is None
+    assert service.session_words(test, {**gain, "same_day": True}, None, day)["figures"] is None
+    # Kept fresher than the others for its course's quizzes (D194): the one reason the figures do not tell.
+    higher = service.replace(test, recall=plan.settings.retention + 0.03)
+    assert (
+        service.session_words(higher, gain, None, day, (), plan.settings)["reason"]
+        == "Kept fresher for the quizzes in class."
+    )
+    # In a gap between two classes, five questions (D48); a deadline's work keeps its own words.
+    ends = (datetime.fromisoformat(test.start) + timedelta(minutes=30)).isoformat()
+    quick = service.session_words(service.replace(test, end=ends), gain, None, day, (), plan.settings)
+    assert quick["todo"] == list(service.SHORT_STEPS["quick"])
+    work = service.replace(
+        test,
+        kind="task",
+        detail="Work on Lab 2. This is the last block planned for it.",
+        rationale="Due in 3 days; its work comes first.",
+    )
+    words = service.session_words(work, None, None, day)
+    assert words["todo"] == ["Work on Lab 2", "This is the last block planned for it"] and words[
+        "reason"
+    ].startswith("Due in 3 days")
+
+
+def test_the_calendars_sheet_is_given_the_same_words(tmp_path):
+    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
+    service.save_subscription(tmp_path, sub)
+    data = service.calendar_view(sub, now=NOW)
+    study = [x for x in data["items"] if x["kind"] == "study" and x["session_kind"] == "first review"]
+    assert study and all(x["todo"] and "detail" not in x and "why" not in x for x in study)
+    assert any(x["figures"] for x in study)
 
 
 def test_steps_come_from_the_sentences_and_one_sentence_is_no_list():

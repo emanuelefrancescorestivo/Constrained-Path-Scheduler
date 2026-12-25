@@ -158,12 +158,15 @@ def test_the_stakes_on_today_and_the_question_from_start_to_log(web, tmp_path):
     shown = service.today_view(sub, _before(test))
     nxt = shown.get("now") or shown["next"][0]
     assert nxt["id"] == sid and nxt["stakes"]
-    # On Today the stakes are the band's two numbers (D171): the day the topic holds until
-    # if recalled now, and the days to the exam.
+    # On Today the stakes are figures and not sentences (D171, D341): the recall now, exam day's without
+    # the session and with it, the day the topic holds until if recalled now; the exam in the line under them.
     panel = unescape(web.get(f"/p/{sub.token}/panel").text)
-    stakes = nxt["stakes"]
+    stakes, figures = nxt["stakes"], nxt["figures"]
     assert not stakes["to_exam"] and f'<p class="nx-stat"><b>{stakes["holds"]}</b>' in panel
-    assert f'<p class="nx-stat"><b>{stakes["days"]} days</b><span>to the exam</span>' in panel
+    assert f'<p class="nx-stat"><b>{figures["now"]}\xa0%</b><span>recalled now</span>' in panel
+    assert f"<b>{figures['without']} → {figures['with']}\xa0%</b>" in panel
+    assert f"Exam in {stakes['days']} days. The memory model's estimate." in panel
+    assert "<li>Check your notes and fill the gaps</li>" in panel and "Predicted recall of" not in panel
     assert nxt["stakes"]["words"] in unescape(web.get(f"/p/{sub.token}/focus").text)
     # Started, the session opens with the week's card; its answer is kept for the end.
     started = web.post(f"/p/{sub.token}/focus/start", data={"sid": sid, "goal": "45"}, follow_redirects=False)

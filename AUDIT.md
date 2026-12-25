@@ -2492,14 +2492,24 @@ a timetable or Moodle (D333) kept what they say meanwhile in `data-reading`, whe
 the files are. It stopped at the first refusal, and nothing was seen by the student. Status: fixed: the words have a name of
 their own (`data-while`).
 
-**277. The marks of a whole class were read as lecture notes.** Severity: high, other people's personal data. Found on 2026-12-25 going
-through the owner's own Moodle with their key, at their request: a teacher had put a quiz's marks there, a file with every student's name and
-mark, in a section called "GRADES". The app left it out of the course's materials, by the section's name, but its reader took the list of
-what to download before that: the file was downloaded each time it changed, its text kept with the plan as a lecture's, pictures cut from it as from any
-PDF, and, with AI on, its text sent with the course's to make the study plan. Nothing shown named anyone, as far as could be seen; no
-other student's Moodle was looked at. Status: fixed. A section, an activity or a file whose name says marks, results of a test
-or a list of students, in seven languages, is never downloaded (`coursepages.of_people`); one whose name says nothing is
-told by its lines, most of them people (`studyplan.of_class`), and dropped once read, before anything is kept, cut or sent; and what an
-earlier release kept is deleted when the server starts (`service.forget_class_lists`), from the server's daily copies as they expire. On the
-owner's 178 files the rule on lines finds the one that is a list, and none in 113 public lecture PDFs. A list of names alone in small
-letters, with no marks and no addresses, under a name that says nothing, is not told from a list of topics.
+**277. A list of a class's marks could be read as lecture notes.** Severity: high, other people's personal data. Found on 2026-12-25
+trying the reading of a course on real course pages, with their student's key and at their request. A course page can hold a file of a
+test's marks, name by name. The app left such a file out of the course's materials, by its section's name, but its reader took the
+list of what to download before that: the file was downloaded each time it changed, its text kept with the plan as a lecture's,
+pictures cut from it as from any PDF, and, with AI on, its text sent with the course's to make the study plan. No page showed anything
+of it, as far as could be seen. Status: fixed. A section, an activity or a file whose name says marks, results of a test or a list of
+students, in seven languages, is never downloaded (`coursepages.of_people`); one whose name says nothing is told by its lines, most of
+them people (`coursefiles.of_class`), and dropped once read, before anything is kept, cut or sent; and what an earlier release kept is
+deleted when the server starts (`service.forget_class_lists`), from the server's daily copies as they expire. The rule on lines finds the
+one list among 178 real files and none in 113 public lecture PDFs. A list of names alone in small letters, with no marks and no
+addresses, under a name that says nothing, is not told from a list of topics.
+
+**278. On real courses, the plan's topics said little and some weeks were wrong.** Severity: high, for what the app is for. Found the
+same day, on the first real courses read, seven of them and 178 files. *Weeks*: lectures put on Moodle together, after they were given,
+were all in one week, and the weeks they had been given in said an exercise sheet's name, though the course's syllabus has its calendar, class by
+class; where files are put there after the class, each lecture was a week late. *Names*: "cm 09-students", "Econ_AI_03", "Lecture 12 · of
+Deep Learning 1", "Slides S1 · Nov", though every one of those files opens with its title; no topic had its points. *Not topics*: books,
+articles, the syllabus, solved sheets and tutorials were listed among the lectures. *Missing*: lectures of just over 10 MB, the limit for a
+student's own notes, were in no week, with nothing said. The made-up courses these rules were tried on (AUDIT 231, 232) had one lecture a week, put
+there each week, with its title in its name. Status: fixed (DECISIONS.md D340): on the same files each lecture falls on the week of the
+course's own calendar, every numbered lecture says its title, and the large ones are in their weeks.
