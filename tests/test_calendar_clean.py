@@ -113,8 +113,8 @@ def test_every_title_reads_on_its_tint_in_every_theme():
     assert len(pairs) == 12 * 8 * 3
     assert all(ratio >= 4.5 for ratio, _ in pairs), [p for p in pairs if p[0] < 4.5]
     lowest = min(pairs)
-    # D157 quotes the lowest: the muted title of a past violet class on Soft day's cards.
-    assert round(lowest[0], 2) == 4.77 and lowest[1] == "light past #4a3aa7 on #f7f5f1", lowest
+    # D157 quotes the lowest: an exam's title on its red in Dim.
+    assert round(lowest[0], 2) == 4.78 and lowest[1] == "dark #ff453a at 0.36 on #262421", lowest
 
 
 def test_the_sun_of_each_hour_comes_with_the_calendar(web, tmp_path):

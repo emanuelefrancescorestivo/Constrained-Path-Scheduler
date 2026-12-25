@@ -22,8 +22,9 @@ from cps import service
 from cps.web import Config, create_app
 
 ROOT = Path(__file__).resolve().parent.parent
-THEMES = ROOT / "src" / "cps" / "web" / "static" / "themes"
-CSS = (ROOT / "src" / "cps" / "web" / "static" / "style.css").read_text(encoding="utf-8")
+STATIC = ROOT / "src" / "cps" / "web" / "static"
+THEMES = STATIC / "themes"
+CSS = (STATIC / "style.css").read_text(encoding="utf-8")
 BLOCK = CSS[
     CSS.index("/* -- D156: themes and accents") : CSS.index("/* -- end of D156's themes and accents */")
 ]
@@ -106,12 +107,58 @@ def test_every_text_is_readable_in_every_theme_with_every_accent():
     # Ten themes, eight pairs each; seven accents, on five light grounds and seven dark ones (D222, D300).
     assert len(pairs) == 10 * 8 + 7 * ((1 + 5 * 3) + (1 + 7 * 3))
     assert all(ratio >= 4.5 for ratio, _label in pairs), [p for p in pairs if p[0] < 4.5]
-    # D156 quotes the lowest: Soft day's secondary text on its page.
+    # D156 quotes the lowest: Paper's secondary text on its page (Soft day's, 4.66, until AUDIT 273).
     lowest = min(pairs)
-    assert round(lowest[0], 2) == 4.66 and lowest[1] == "softday muted on #ebe8e3"
+    assert round(lowest[0], 2) == 5.35 and lowest[1] == "paper muted on #f2f2f7"
     accents = [k for k, _n in service.ACCENTS if k != "auto"]
     # Red stays for exams and today.
     assert accents == ["orange", "blue", "teal", "green", "amber", "rose", "violet"]
+
+
+def _over(top: tuple[float, ...], share: float, under: tuple[float, ...]) -> tuple[float, ...]:
+    return tuple(t * share + u * (1 - share) for t, u in zip(top, under, strict=True))
+
+
+def _hex(colour: tuple[float, ...]) -> str:
+    return "#" + "".join(f"{round(c):02x}" for c in colour)
+
+
+@pytest.mark.parametrize("mode", ["light", "dark"])
+def test_words_read_on_the_sky_itself_at_every_hour(mode):
+    """AUDIT 273: Sky and Night sky paint the hour's sky behind the whole page, and a page's words, its
+    links and its buttons stand on it, not only its cards. In the middle of each of its four lights, at each
+    of the day's hundred skies: the secondary text, the hour's own accent, and every accent there is."""
+    selector = {"light": "body[data-sky] {", "dark": ':root[data-theme="dark"] body[data-sky] {'}[mode]
+    said = r" --sky-high: (\d+)%; --sky-low: (\d+)%; --muted: rgb\(([^)]+)\); \}"
+    high, low, ink = re.search(r"\n" + re.escape(selector) + said, CSS).groups()
+    *muted, share = (float(x) for x in re.findall(r"\d+", ink))
+    # The rule that paints them, each light by its own share.
+    painted = CSS[CSS.index("\nbody[data-sky]::before {") :].split("}")[0]
+    assert re.findall(r"rgb\(var\(--sky-(\d)\) / var\(--sky-(high|low)\)\)", painted) == [
+        ("1", "high"), ("2", "low"), ("3", "low"), ("4", "low"),
+    ]  # fmt: skip
+    skies = (STATIC / "skies.css").read_text(encoding="utf-8")
+    hours = re.findall(r':root\[data-hour="\d+"\] \{([^}]*)\}', skies)
+    assert len(hours) == 100
+    accents = [_accent(name, mode)["accent-ink"] for name, _word in service.ACCENTS if name != "auto"]
+    pairs = []
+    for hour in hours:
+        c = {k: tuple(map(float, v.split())) for k, v in re.findall(r"--(\w+):([\d ]+)", hour)}
+        own = _hex(c[mode[0] + "i"])
+        base = c[mode[0] + "0"]
+        for n, strength in enumerate((high, low, low, low), start=1):
+            ground = _over(c[f"{mode[0]}{n}"], float(strength) / 100, base)
+            pairs.append((_ratio(_hex(_over(tuple(muted), share / 100, ground)), _hex(ground)), "muted"))
+            pairs += [(_ratio(link, _hex(ground)), link) for link in (own, *accents)]
+    assert min(pairs)[0] >= 4.5, min(pairs)
+
+
+def test_a_tint_lies_on_a_card_s_colour_whatever_is_behind_the_button():
+    """AUDIT 273: a tinted button and the way back on the open sky read at 2.4:1. `_pairs` measures the tint
+    on a card: that is what is painted wherever they stand."""
+    for rule in (".btn-tinted {", ".back a {", ".play-strip a {"):
+        body = CSS[CSS.index("\n" + rule) :].split("}")[0]
+        assert "background: linear-gradient(var(--accent-soft) 0 0) var(--surface);" in body, rule
 
 
 def test_the_accent_keeps_the_contrast_of_amber_on_the_evening_sky():

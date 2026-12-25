@@ -171,6 +171,14 @@ def tops(step: int | None, palette: dict[str, str] | None = None) -> tuple[str, 
     return of(light, "light", LIGHT_TOPS), of(dark, "dark", DARK_TOPS)
 
 
+def looks(step: int | None) -> dict[str, dict[str, str]]:
+    """Every theme of each side with its `tops`, for a page whose look the device draws (D338)."""
+    return {
+        "light": {name: tops(step, {"light": name})[0] for name in LIGHT_TOPS},
+        "dark": {name: tops(step, {"dark": name})[1] for name in DARK_TOPS},
+    }
+
+
 def luminance(colour: Colour) -> float:
     """Relative luminance, as WCAG 2 defines it."""
 

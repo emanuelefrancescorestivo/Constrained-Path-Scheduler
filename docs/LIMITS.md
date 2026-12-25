@@ -493,8 +493,12 @@ the same commit.
   by name only); a plan started from a link before D285 is not counted as the link's; Today offers
   the invitation only while the feed is thin.
 - The top bar's fix for an iPhone (AUDIT 202) was checked in Chromium only, by setting `data-bar="js"` by hand:
-  the defect itself was not reproduced here. Accent contrast (D288) is measured on each theme's flat colours;
-  over the sky of the hour, text on glass depends on the sky behind it.
+  the defect itself was not reproduced here. Accent contrast (D288) is measured on each theme's flat colours.
+- Words on the sky (AUDIT 273): the test works out the lights of the hundred skies at their middle, where they are strongest;
+  `benchmarks/legible.mjs` looks at nine pages at a phone's size, in Chromium, with the glass tinted as it comes: with
+  "See-through" chosen, text on glass still depends on what is behind it. What a page draws itself, a chart or a map, is not read.
+- Surprise me (D338): each device draws for itself, and an update that adds a theme starts no new deck, the new looks come with
+  the next. Where a browser keeps nothing between pages, the device's own light or dark stays. Not seen on an iPhone.
 - Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as the weeks and
   cards made: a student who plays a course every day sees them again within days. Mix plays the model's questions
   as true or false unless an answer leans on the others, told by a few words in the app's four languages; such an

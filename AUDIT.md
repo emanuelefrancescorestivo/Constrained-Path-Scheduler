@@ -2460,3 +2460,15 @@ maker, Helvetius, and the export read since September ("Course, Grp: CM ., Salle
 student of PSL, asked where their timetable is (D333), did not find it among the answers; and these documents said that a real export
 of ADE had been read, which none has. Status: fixed: Pegasus is the first answer (D336), the documents say whose export it is, and the
 reader's cases have one of each, ADE's made up from how schools name their classes there. No real ADE export has been read yet.
+
+**273. Words hard to read where they stand on a page's sky.** Severity: medium; high for whoever chose Night sky. Found on 2026-12-25
+before every theme came up by chance (D338). Appearance says that every theme and colour keeps text at 4.5:1 or more, and
+`tests/test_palette.py` held it for the themes' colours on their pages and cards; no one had measured the words on the sky painted
+behind them. `benchmarks/legible.mjs` photographs nine pages without their letters and sets each text against the pixels under
+it, in the twelve themes and, where the sky is the hour's, at eleven hours: 110 kinds of text were under what they need, 30 of them on
+Night sky, where the way back read at 2.4:1 and a button with a tint at 2.5:1; on Sky, and in the headers of Spark and
+Evening, the secondary text at 3.5 to 4.4:1; in ten themes a session's time on its colour in the calendar (3.0 to 4.2:1), and in
+all of them an hour half under the line of now. Status: fixed, and none is left. The lights of the two skies that fill a page are weaker, and the secondary text
+stronger, by what a test works out for the hundred skies of the day; a tint lies on a card's colour wherever its button stands; the
+words beside a title take more of the title's ink; an hour that the line of now would cover is hidden. The word "Level" on a crest wore a
+card's grey on its dark field, and wears the metal's.

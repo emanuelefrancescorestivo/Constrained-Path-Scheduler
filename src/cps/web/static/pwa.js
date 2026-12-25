@@ -108,7 +108,7 @@ reveal();
 // White, or graphite in dark mode. A plan set to Light or Dark has its own in the
 // page already; a page that follows the device asks for the graphite one here while
 // the device is dark, so that it is the one installed. Once installed it stays.
-if (!root.dataset.theme) {
+if (!root.dataset.theme || root.dataset.drawn) {
   const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
   const follow = () => {
     const manifest = document.querySelector('link[rel="manifest"]');

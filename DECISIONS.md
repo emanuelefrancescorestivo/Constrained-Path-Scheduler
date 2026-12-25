@@ -6182,8 +6182,8 @@ The values (page, cards, text, secondary text, accent, text in the accent, text 
 
 Every text keeps 4.5:1 against its page and its cards, in every theme and with every accent of its
 mode, a tinted button (the accent at 12 % light, 22 % dark over a card) included; the lowest is
-4.66, Soft day's secondary text on its page (`tests/test_palette.py` reads the values from
-style.css and checks each).
+5.35, Paper's secondary text on its page (`tests/test_palette.py` reads the values from
+style.css and checks each; it was 4.66, Soft day's, until AUDIT 273).
 
 **Rejected.** A colour wheel for any accent: most hues fail 4.5:1 on one theme or another, and a
 student would have to find one that works. A palette per theme: twelve rows for a choice most
@@ -6231,8 +6231,8 @@ From C:
 
 A title is 40 % of its course's colour and 60 % of the text. Over every course colour, at a
 session's tint and a lecture's, in every theme of D156 and the two before them, it reads at 4.5:1
-or more, and so does a past title; the lowest is 4.77, a past violet class on Soft day's cards
-(`tests/test_calendar_clean.py`). The label of now is white on the accent of its hour, 4.8:1 by
+or more, and so does a past title; the lowest is 4.78, an exam's title on its red in Dim
+(`tests/test_calendar_clean.py`; it was 4.77, a past class on Soft day, until AUDIT 273). The label of now is white on the accent of its hour, 4.8:1 by
 construction (D78).
 
 **Rejected.** A's 55 % of the course's colour, as proposed: 3.78:1 for an amber session on Soft
@@ -11851,3 +11851,32 @@ names: the owner asked whether the creator may.
 is to be asked, as the list's page says. "Other data" is as wide as that. A study at a university may have to be told to its data
 protection officer or an ethics committee: nobody was asked here. A share recalled that rises is no proof that the app did it
 (docs/LIMITS.md). The run that would have put D335's words online was stopped before it did: nobody was asked in them.
+
+## D338. Surprise me: another look each time the app is opened (2026-12-25)
+
+The owner: "since we have so many themes and colours we have reached a factorial number of possible combinations,
+interchangeable at almost immediate speed, so let's make, as an option for the theme, a random assignment, light or dark,
+colour and kind, and every time you open the app it changes style."
+
+**Chosen.**
+- *One more choice in Appearance's first row*, after Automatic, Light and Dark. While it is on, a card says which look is on the
+  screen, draws another, and keeps this one for good; a tap on a theme or a colour settles on the look shown with that in it.
+- *Ninety-one looks*: five light themes and seven dark ones, each in eight colours, less five that were another's twin, pixel by
+  pixel (Spark's own colour is Orange, `OWN_ACCENT`). They are a deck, not a die: none comes back on a device before all the
+  others have come, and two in a row nearly always differ in both the theme and the colour. The orders they may come in are 91
+  factorial: the owner's word was right.
+- *Drawn on the device, before the first paint* (`surprise.js`, in the head and not deferred, only on the pages of whoever chose
+  it). The page is the same whatever is drawn, so the copy a phone shows at once (D325) stays good in every look; the server
+  gives each theme's colour for the band behind the clock (D315) and hears of a look only when it is kept.
+- *What an opening is*: a new window or tab; on a phone, the app on the home screen each time it is come back to; a tab, after half
+  an hour away, as switching between two tabs is not opening anything. Never while something is written or a sheet is open, nor
+  on a game's round, a flashcard or a running session.
+
+**Rejected.** A draw on the server at each opening: the app opens on the phone's own copy without asking the server, so the page
+would show in one look and turn into another, and every kept screen would be thrown away each time. Light only by day and dark
+only by night: the owner asked for either. A new look at every page: the app would seem several. The icon of the next step and
+the glass in the draw: they are not the theme.
+
+**Disclosed.** Each device draws for itself. A browser that keeps nothing between pages shows the device's own light or dark. Seen
+in Chromium, as a tab and as a phone's app, and in WebKitGTK, Safari's engine; not on an iPhone. The screen a phone shows while
+the app starts is the system's, not the look's.
