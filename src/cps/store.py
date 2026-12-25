@@ -556,6 +556,14 @@ CREATE TABLE IF NOT EXISTS room_members (
     left   TEXT,
     PRIMARY KEY (code, token)
 );
+CREATE TABLE IF NOT EXISTS brought (
+    day   TEXT NOT NULL,
+    step  TEXT NOT NULL,
+    way   TEXT NOT NULL,
+    why   TEXT NOT NULL,
+    times INTEGER NOT NULL,
+    PRIMARY KEY (day, step, way, why)
+);
 CREATE TABLE IF NOT EXISTS errors (
     key     TEXT PRIMARY KEY,
     source  TEXT NOT NULL,

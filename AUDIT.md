@@ -2585,3 +2585,18 @@ accent goes back on its letter (`pdftext.accented`); an accent typed for an apos
 shown on the student's own pages only. Since D153 (2026-11-19) it stands on what they post in Community, and on their profile there, as the owner
 asked; the sentence had stayed. Found on 2026-12-25, writing the new maker (DECISIONS.md D351). Status: fixed: the page says where it is seen, and that
 without a handle nobody else sees it (`tests/test_avatar.py`).
+
+**290. A Moodle's names with their HTML codes, and in every language at once.** Severity: medium. Moodle's web service gives a name as HTML, and in
+every language its teacher wrote it in, where Moodle's page shows one: a course's sections and activities came with their codes (`Groups &amp; rings`),
+as its site's name did, and `{mlang en}Rings{mlang}{mlang fr}Anneaux{mlang}` whole, in the plan, the materials and the games (the courses' own names had
+been cleaned of the codes alone, AUDIT 181). With Moodle's own filter for languages, off by default for a web service, names came with their languages in
+a row ("AlgebraAlgèbre"), which matched no course of the plan. And of a student in more than eighty courses, the last of the alphabet were dropped,
+whatever their year. Found on 2026-12-25, trying shapes of Moodle other than the owner's. Status: fixed: names are read as the page shows them, in the
+student's language where they are in several (`coursepages.as_shown`); the list of courses is asked with the site's filters on, and a course's contents
+again where a text of theirs is in two languages; the latest eighty courses are kept (`tests/test_generality.py`, `tests/test_moodle_fast.py`).
+
+**291. A PDF given for a timetable was answered in a parser's words.** Severity: high for a new student. A file that is not a calendar, a PDF of the
+timetable, a screenshot, a page saved from the browser, was refused with "the calendar file could not be read (Content line could not be parsed into
+parts: '%PDF-1.7 …'); export it again as .ics": in English whatever the language, with a piece of the file in it, on the first screen of the app. Found on
+2026-12-25, trying at that question what a class may give it. Status: fixed: the refusal says what the file is, a PDF, a picture, something else or a
+calendar cut short, and what the app needs, in the student's language (`tests/test_brought.py`).

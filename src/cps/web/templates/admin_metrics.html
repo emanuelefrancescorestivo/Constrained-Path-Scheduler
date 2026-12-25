@@ -48,6 +48,20 @@
 </table>
 </div>
 
+{# D353: the first minutes, step by step: what was brought, by the system it came from, and why it did not go. #}
+<h2 class="section" id="brought">{{ _("What they bring, and how it goes") }}</h2>
+<p class="muted">{{ _("The last 7 days, as totals: nothing here says whose.") }}</p>
+{% if m.brought %}
+<div class="card table-card">
+<table class="usage-table">
+  <thead><tr><th>{{ _("Step") }}</th><th class="n">{{ _("Went well") }}</th><th class="n">{{ _("Went wrong") }}</th></tr></thead>
+  <tbody>{% for b in m.brought %}<tr><td>{{ b.name }}{% for why, n in b.whys %}<br><small class="muted">{{ why }}: {{ n }}</small>{% endfor %}</td><td class="n">{{ b.well }}</td><td class="n">{{ b.wrong }}</td></tr>{% endfor %}</tbody>
+</table>
+</div>
+{% else %}
+<p>{{ _("Nothing yet.") }}</p>
+{% endif %}
+
 <h2 class="section">{{ _("Class groups") }}</h2>
 <p class="muted">{{ _n("{n} class: a course's page on Moodle that one student or more linked.", "{n} classes: a course's page on Moodle that one student or more linked.", m.classes.count) }}</p>
 {% if m.classes.rows %}

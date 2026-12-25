@@ -261,6 +261,7 @@ TABLES = {
     "course_files": "files_with_figures",  # D308: the lectures whose figures the games ask about
     "file_figures": "",  # D308: the course's own figures, no student named
     "cut_files": "",  # D308: which files were looked at for figures, no student named
+    "brought": "",  # D353: how many timetables and keys were taken or refused, no plan named
     "class_cards": "cards_shared_with_the_class",  # D276: a student's cards in their class's deck
     "accounts": "account",
     "sessions": "signed_in",

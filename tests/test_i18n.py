@@ -124,6 +124,10 @@ def indirect_sentences() -> set[str]:
         *(label for _, label in usage.PARTS),  # the parts of the app counted (D96)
         *(title for _, title in service.STUDENT_GROUPS),  # the owner's list of students (D334)
         *(*service.SETTING_UP.values(), *service.STUDENT_HAS),
+        # What new students bring and why it was refused, on the owner's page (D353); the refusals themselves.
+        *service.BROUGHT_STEPS.values(),
+        *(set(service.BROUGHT_WAYS.values()) - {"Pegasus", "ADE", "Hyperplanning", "Outlook"}),  # but names
+        *(words for label, sentences in service.BROUGHT_WHY.values() for words in (label, *sentences)),
         *service.SECTION_HINTS.values(),  # each section's line on its first visit (D97)
         *(words for _, *said in service.TODAY_WIDGETS for words in said),  # Edit Today's (D155; AUDIT 260)
         # Appearance's themes and accents (D156, D222; AUDIT 151: Spanish had none)

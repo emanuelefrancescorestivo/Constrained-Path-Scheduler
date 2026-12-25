@@ -33,7 +33,7 @@ from urllib.parse import unquote, urlsplit
 
 from . import notefiles, syllabus
 from .coursefiles import Line, Named, Read, clauses, clip, kind_of, names, points
-from .coursepages import folded, of_people
+from .coursepages import as_shown, folded, of_people
 
 # What is downloaded and read: notes' kinds (`notefiles`), within the limits below. A
 # course of twelve weeks of slides is usually 20 to 60 files; a video or an archive is
@@ -130,7 +130,9 @@ class _Links(HTMLParser):
 _PLUGINFILE = re.compile(r"^(https?://[^/]+(?:/[^?#]*?)?)/(?:webservice/)?pluginfile\.php(/[^?#]+)")
 
 
-def _text_files(html: object, host: str, name: str, section: str, number: int) -> list[Activity]:
+def _text_files(
+    html: object, host: str, name: str, section: str, number: int, lang: str = "en"
+) -> list[Activity]:
     """D214 (AUDIT 143): the files a teacher links in a text: a text area on the course page
     (Moodle's "label") or a section's description. Only Moodle's own files on the course's site,
     of notes' kinds; each becomes an activity of its own, as a file would be: its page the
@@ -154,7 +156,7 @@ def _text_files(html: object, host: str, name: str, section: str, number: int) -
         if not filename.lower().endswith(READABLE) or path in seen:
             continue
         seen.add(path)
-        title = words if len(words) > 2 else (name or filename)
+        title = as_shown(words, lang) if len(words) > 2 else (name or filename)
         address = f"{base}/webservice/pluginfile.php{path}"
         file = File(title, f"{base}/pluginfile.php{path}", filename, address, 1, section, number)
         out.append(Activity(title, "resource", file.page, (file,)))
@@ -181,22 +183,39 @@ def inventory(contents: object) -> Counter[str]:
 _Read = tuple[Section, Mapping, list[tuple[int, object, str]]]  # a section, Moodle's answer, its subsections
 
 
-def sections(contents: object, site: str) -> list[Section]:
+def in_languages(contents: object) -> bool:
+    """Whether a course's texts are written in more than one language for Moodle's own filter (AUDIT 290).
+    Names keep no tags, so theirs then come with every language in a row ("Week 3Semaine 3")."""
+    for raw in contents if isinstance(contents, list) else []:
+        if not isinstance(raw, Mapping):
+            continue
+        modules = [module for module in raw.get("modules") or [] if isinstance(module, Mapping)]
+        if any("multilang" in str(text or "") for text in (raw.get("summary"), *map(_description, modules))):
+            return True
+    return False
+
+
+def _description(module: Mapping) -> object:
+    return module.get("description")
+
+
+def sections(contents: object, site: str, lang: str = "en") -> list[Section]:
     """Moodle's answer to `core_course_get_contents` read into sections, keeping only the
     activities that hold material and only files on the same site as the course (a file's
     address carries the student's key when it is fetched, so it must never lead
     elsewhere). Anything not shaped as Moodle answers is left out; so is what its name, its
-    section's or its file's says is a list of the class or of its marks, never fetched (AUDIT 277)."""
+    section's or its file's says is a list of the class or of its marks, never fetched (AUDIT 277).
+    Names are read as its page shows them, in `lang` where they are in several (AUDIT 290)."""
     host = (urlsplit(site).hostname or "").lower()
     read: list[_Read] = []
     for raw in contents if isinstance(contents, list) else []:
         if not isinstance(raw, Mapping):
             continue
-        name = " ".join(str(raw.get("name") or "").split())
+        name = as_shown(raw.get("name"), lang)
         number = raw.get("section")
         number = number if isinstance(number, int) else len(read)
         ours = not of_people(name)
-        activities = [a for a in _text_files(raw.get("summary"), host, name, name, number) if ours]
+        activities = [a for a in _text_files(raw.get("summary"), host, name, name, number, lang) if ours]
         breaks: list[tuple[int, object, str]] = []  # AUDIT 197: where each subsection sits
         for module in raw.get("modules") or []:
             if not isinstance(module, Mapping):
@@ -204,17 +223,17 @@ def sections(contents: object, site: str) -> list[Section]:
             if module.get("visible") == 0 or module.get("uservisible") is False:
                 continue
             if module.get("modname") == "subsection":
-                label = " ".join(str(module.get("name")).split())
+                label = as_shown(module.get("name"), lang)
                 breaks.append((len(activities), module.get("instance"), label))
                 continue
             if module.get("modname") == "label":  # D214: a text area, and the files it links
-                title = " ".join(str(module.get("name") or "").split())
-                linked = _text_files(module.get("description"), host, title, name, number)
+                title = as_shown(module.get("name"), lang)
+                linked = _text_files(module.get("description"), host, title, name, number, lang)
                 activities.extend(a for a in linked if ours and not of_people(a.name))
                 continue
             if module.get("modname") not in _KINDS:
                 continue
-            title = " ".join(str(module.get("name") or "").split())
+            title = as_shown(module.get("name"), lang)
             if not ours or of_people(title):
                 continue
             page = str(module.get("url") or "")
@@ -233,7 +252,7 @@ def sections(contents: object, site: str) -> list[Section]:
                     # The text of a page, or of a chapter, whose title is its `content`; not its pictures.
                     if str(item.get("filename") or "").lower() != "index.html":
                         continue
-                    chapter = " ".join(str(item.get("content") or "").split())
+                    chapter = as_shown(item.get("content"), lang)
                     written = File(
                         title,
                         page,

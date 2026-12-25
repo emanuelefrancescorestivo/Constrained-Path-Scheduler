@@ -137,7 +137,8 @@ def test_hidden_courses_are_left_out_and_a_moodle_without_the_list_still_takes_t
         return answers[function]
 
     found = service.connect_moodle_key(sub, KEY, call=call, now=NOW, site_text="moodle.u.example")
-    assert asked[-1] == ("core_enrol_get_users_courses", {"userid": 3})
+    # AUDIT 290: with the site's filters on, as Moodle's own app asks; off, a name comes in every language.
+    assert asked[-1] == ("core_enrol_get_users_courses", {"userid": 3, "moodlewssettingfilter": 1})
     assert service.moodle_list(found) == [
         {"id": 1, "name": "Algebra 3", "short": "A3"},
         {"id": 5, "name": "Ethics & Philosophy of AI", "short": "E&P"},
@@ -156,6 +157,82 @@ def test_hidden_courses_are_left_out_and_a_moodle_without_the_list_still_takes_t
     kept = service.connect_moodle_key(sub, KEY, call=call, now=NOW, site_text="moodle.u.example")
     assert service.moodle_key_view(kept)["linked"] and not kept.options["moodle_key"]["lists"]
     assert [f for f, _p in asked] == ["core_webservice_get_site_info"] and not service.moodle_list(kept)
+
+
+def test_a_moodle_s_courses_are_named_as_its_pages_name_them_and_the_latest_are_kept(tmp_path):
+    """AUDIT 290: a site and its courses as a web service names them, HTML codes and two languages at once;
+    and a student whom their university put in more courses than are kept."""
+    sub = _plan(tmp_path)
+    courses = [
+        {"id": 1, "fullname": "{mlang en}Algebra 3{mlang}{mlang fr}Algèbre 3{mlang}", "startdate": 90},
+        {"id": 2, "fullname": "{mlang fr}Analyse 3{mlang}{mlang en}Analysis 3{mlang}", "startdate": 91},
+        *({"id": 100 + n, "fullname": f"A community {n}", "startdate": n} for n in range(85)),
+    ]
+    answers = {
+        "core_webservice_get_site_info": {
+            "sitename": "Moodle · Sciences &amp; Lettres",
+            "userid": 3,
+            "functions": [{"name": "core_course_get_contents"}, {"name": "core_enrol_get_users_courses"}],
+        },
+        "core_enrol_get_users_courses": courses,
+    }
+    found = service.connect_moodle_key(
+        sub, KEY, call=lambda _site, _key, function, _params=None: answers[function], now=NOW, site_text=SITE
+    )
+    assert found.options["moodle_key"]["name"] == "Moodle · Sciences & Lettres"
+    linked = found.options["moodle_courses"]
+    assert linked[service.course_key("Algebra 3")]["id"] == 1  # by its name in the student's language
+    assert linked[service.course_key("Analysis 3")]["id"] == 2
+    kept = service.moodle_list(found)
+    assert len(kept) == service.MOODLE_LIST_MOST == 80
+    # The oldest seven are left out, not the last of the alphabet.
+    assert {c["id"] for c in kept} == {1, 2, *range(107, 185)}
+    assert [c["name"] for c in kept] == sorted((c["name"] for c in kept), key=str.casefold)
+
+
+def test_a_course_written_in_two_languages_is_asked_again_as_its_page_shows_it(tmp_path):
+    """AUDIT 290: with Moodle's own filter a text has a tag for each language and a name, which keeps no tags,
+    has them all in a row: asked again with the filters on, once, and only where a course is written so."""
+    sub = service.connect_moodle_key(
+        _plan(tmp_path), KEY, call=showcase.demo_moodle_call, now=NOW, site_text=SITE
+    )
+    algebra = service.topic_courses(sub).index("Algebra 3")
+    asked = []
+
+    def call(site, key, function, params=None):
+        assert function == "core_course_get_contents"
+        asked.append(params)
+        one = "moodlewssettingfilter" in params
+        both = '<span lang="en" class="multilang">Notes</span><span lang="fr" class="multilang">Cours</span>'
+        page = f"{SITE}/mod/resource/view.php?id=7"
+        file = {"type": "file", "filename": "w3.md", "filesize": 900}
+        file |= {"fileurl": f"{SITE}/webservice/pluginfile.php/7/mod_resource/content/0/w3.md"}
+        lecture = {"id": 7, "modname": "resource", "url": page, "contents": [file]}
+        lecture |= {"name": "Lecture 3: Rings" if one else "Lecture 3: RingsCours 3 : Anneaux"}
+        section = {"id": 1, "section": 1, "name": "Week 3" if one else "Week 3Semaine 3"}
+        return [{**section, "summary": "Notes" if one else both, "modules": [lecture]}]
+
+    read, _summary = service.read_moodle_course(
+        tmp_path,
+        sub,
+        algebra,
+        call=call,
+        fetch=lambda _url, limit: b"# Rings\n\nSome text.",
+        now=NOW,
+        ai=False,
+    )
+    number = sub.options["moodle_courses"][service.course_key("Algebra 3")]["id"]
+    assert asked == [{"courseid": number}, {"courseid": number, "moodlewssettingfilter": 1}]
+    kept = read.options["materials"][service.course_key("Algebra 3")]
+    assert [m["title"] for m in kept if m.get("source")] == ["Lecture 3: Rings"]
+    # A course in one language is asked once.
+    asked.clear()
+    plain = [{"id": 1, "section": 1, "name": "Week 3", "summary": "Notes", "modules": []}]
+    with pytest.raises(service.InvalidInput):
+        service.read_moodle_course(
+            tmp_path, sub, algebra, call=lambda *_a: asked.append(1) or plain, fetch=None, now=NOW, ai=False
+        )
+    assert asked == [1]
 
 
 def test_a_course_is_planned_from_its_files_names_at_once_then_from_their_text(tmp_path, monkeypatch):
