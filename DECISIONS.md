@@ -11946,5 +11946,33 @@ the type, to tell a title: the text is read without its layout, in a tenth of th
 alone reads better and leaves the student looking for the file. The calendar's words as the week's topic where there are notes: the
 notes are what the student reads.
 
-**Disclosed.** Tried on the seven courses of the owner's semester, read with their key, and on made-up courses of five countries; no other
-school's Moodle has been read. No name, mark or page of theirs is in this repository.
+**Disclosed.** Tried on the seven courses of one semester, read with their student's key, and on made-up courses of five countries; no other
+school's Moodle has been read. No name, mark or page of those courses is in this repository.
+
+## D341. A session in fewer words (2026-12-25)
+
+The owner, sending Today's card, the calendar's sheet and the session's page as they are on their iPhone: "I still think there is a bunch of
+text here."
+
+**What was there.** The same things two and three times over: the recall expected now as a dial and in a sentence, which said 80 % and 81 %;
+the recall on exam day as a curve, in its key and in a sentence; the days to the exam three times; "a model's estimate" three times. And the
+instructions as a paragraph that began with the session's own name.
+
+**Chosen.**
+- *What to do is two or three short lines*, the same on the three screens (`service.SHORT_STEPS`): "Write down what you remember, without notes",
+  "Check your notes and fill the gaps", "Redo one worked example". The sentences they were stay in the calendar file, which is read in
+  another app with nothing beside it.
+- *Why now is three figures*, on Today and in the calendar: the recall now, exam day's without the session and with it ("60 → 70 %"), the day the
+  topic then holds until; one line says how far the exam is and that these are the memory model's estimate. The session's own page keeps
+  the dial and the curve (D298), and nothing is said again under them.
+- *What the week was about, first*: with the course's topics known, "cm 09 · Normal Subgroups and Factor Groups" stands under the course's name and
+  "week of 23 Nov" after it.
+- *A sentence only for what no figure says*: a topic kept fresher for its course's quizzes, a deadline's due day.
+- *Once the session has begun* the recall expected now waits for the answer on all three screens, as the page already promised ("Answer
+  first: the model's forecast shows after").
+- The two gaps that were missing: between the date and the hours in the calendar's sheet, and above "Your cards for this week".
+
+On the made-up class's phone the words fell from 114 to 54 in Today's fold, and from 199 to 110 on the session's page.
+
+**Rejected.** Dropping "why now" altogether: the owner asked for it to be seen (D298). The figures on Today without a tap: the card says one
+thing, what to do now (D280). Shorter sentences instead of figures: they would still say each number twice.

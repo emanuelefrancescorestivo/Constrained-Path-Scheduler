@@ -7,15 +7,16 @@
 {# D298 (the owner: "a more visibly pleasurable interface when opening the session page", and trust in
    the engine): the session in its course's colour with Spark, the one thing to do (start focus), why
    now drawn as the model sees it (recall now, the topic's forgetting to exam day with this session and
-   without), and the steps as a list. Once the session has begun, how it went comes first. Every figure
-   is the memory model's estimate, as the sentences under the drawings say. #}
+   without), and the steps as a list. Once the session has begun, how it went comes first, and what the
+   model expects of the recall waits for the answer. D341 (the owner: "there is a bunch of text here"):
+   what is drawn is not said again under the drawing. #}
 {% set c = card %}
 <article class="sess {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}" data-vt="s{{ c.id }}">
   <header class="sess-hero">
     {{ mascot("wave" if not c.started else ("cheer" if c.reported else "think"), "mascot-sess") }}
     <p class="sess-kicker"><span class="sess-kind">{{ c.kind }}</span> <span>{{ c.when }}–{{ c.until }}</span>{% if c.length %} <span>{{ c.length }}</span>{% endif %}</p>
     <h1>{{ c.title }}</h1>
-    {% if c.topic %}<p class="sess-topic">{{ c.topic }}</p>{% endif %}
+    {% if c.about %}<p class="sess-topic">{{ c.about }}</p><p class="sess-week">{{ c.topic }}</p>{% elif c.topic %}<p class="sess-topic">{{ c.topic }}</p>{% endif %}
     {% if c.pinned %}<span class="badge badge-accent">{{ _("Placed by you") }}</span>{% endif %}
     {% if not c.reported %}
     <form method="post" action="/p/{{ token }}/focus/start" class="sess-start">
@@ -52,10 +53,10 @@
   {% if c.gain and c.reported != "skipped" %}{% set g = c.gain %}
   <section class="card sess-card sess-why">
     <h2>{{ _("Why now") }}</h2>
-    {% if not c.reported and g.chance is defined %}
+    {% if c.figures and not c.started %}
     <div class="sess-gauge">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="gauge-track" cx="32" cy="32" r="26" pathLength="100"/><circle class="gauge-fill" cx="32" cy="32" r="26" pathLength="100" stroke-dasharray="{{ g.chance }} 100"/></svg>
-      <p><b>{{ g.chance }}&nbsp;%</b><span>{{ _("what you would recall of it now, without notes: a good moment to test yourself") }}</span></p>
+      <p><b>{{ g.chance }}&nbsp;%</b><span>{{ _("recalled now") }}</span></p>
     </div>
     {% endif %}
     {% if c.curve %}{% set k = c.curve %}
@@ -72,25 +73,22 @@
       </figcaption>
     </figure>
     {% endif %}
-    {% if c.reported in recall_words %}<p class="gain">{{ _h("After your answer, this topic is at <b>{with_it}</b> on exam day if no other review followed; the plan takes it from there (a model's estimate).", with_it=g["with"] ~ " %") }}</p>{% else %}<p class="gain">{{ _h("On exam day, this topic: <b>{without}</b> without this session, <b>{with_it}</b> with it, if no other review followed (a model's estimate).", without=g.without ~ " %", with_it=g["with"] ~ " %") }}</p>{% endif %}
-    {% if c.why %}<p class="why">{{ c.why }}</p>{% endif %}
-    {% if c.stakes %}<p class="stakes">{{ c.stakes.words }}</p>{% endif %}
+    {% if c.figures %}<p class="stakes">{% if c.figures.holds %}{{ _("Recalled now, it stays above 90 % until {day} (an estimate).", day=c.figures.holds) }}{% else %}{{ _("Recalled now, it stays above 90 % until the exam (an estimate).") }}{% endif %}</p>{% endif %}
+    {% if c.reason %}<p class="why">{{ c.reason }}</p>{% endif %}
     <p class="hint"><a href="/p/{{ token }}/science">{{ _("How the forecast works") }}</a></p>
   </section>
-  {% elif c.why or c.stakes %}
+  {% elif c.reason and not c.reported %}
   <section class="card sess-card sess-why">
     <h2>{{ _("Why now") }}</h2>
-    {% if c.why %}<p class="why">{{ c.why }}</p>{% endif %}
-    {% if c.stakes %}<p class="stakes">{{ c.stakes.words }}</p>{% endif %}
+    <p class="why">{{ c.reason }}</p>
   </section>
   {% endif %}
 
-  {% if c.todo or c.what or c.steps or c.syllabus %}
+  {% if c.todo or c.syllabus %}
   <section class="card sess-card sess-todo">
     <h2>{{ _("What to do") }}</h2>
-    {% if c.todo %}<ol class="sess-steps">{% for st in c.todo %}<li>{{ st }}</li>{% endfor %}</ol>{% elif c.what %}<p>{{ c.what }}</p>{% endif %}
-    {% if c.steps %}<p class="steps-line"><span class="muted">{{ _("How:") }}</span> {% for x in c.steps %}<span class="chip">{{ x }}</span>{% endfor %}</p>{% endif %}
-    {% if c.syllabus %}<div class="syllabus"><span class="muted">{{ _("In the syllabus:") }}</span><ul>{% for t in c.syllabus %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if c.todo %}<ol class="sess-steps">{% for st in c.todo %}<li>{{ st }}</li>{% endfor %}</ol>{% endif %}
+    {% if c.syllabus | length > 1 %}<div class="syllabus"><span class="muted">{{ _("In the syllabus:") }}</span><ul>{% for t in c.syllabus %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
     <p class="sess-links">
       {% if c.week and not c.reported %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/cards/review?course={{ c.title | urlencode }}&amp;week={{ c.week }}">{{ _("Your cards for this week") }}</a>{% endif %}
       {% if not c.syllabus and c.course_index is not none %}<a class="btn btn-sm" href="/p/{{ token }}/topics/{{ c.course_index }}">{{ _("Add this course's topics") }}</a>{% endif %}

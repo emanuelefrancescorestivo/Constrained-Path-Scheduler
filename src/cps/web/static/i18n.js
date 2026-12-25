@@ -49,6 +49,14 @@ const FR = {
   "Start": "Début",
   "Move it": "La déplacer",
   "How, and why now": "Comment, et pourquoi maintenant", // D245
+  "recalled now": "retrouvé maintenant", // D341
+  "on exam day, if you do it": "le jour de l'examen, si tu la fais", // D341
+  "above 90 % until then": "au-dessus de 90 % jusque-là", // D341
+  "Exam day": "Le jour de l'examen", // D341
+  "Exam in {n} day.": "Examen dans {n} jour.", // D341
+  "Exam in {n} days.": "Examen dans {n} jours.", // D341
+  "Exam today.": "Examen aujourd'hui.", // D341
+  "The memory model's estimate.": "Une estimation du modèle de mémoire.", // D341
   "The plan chooses its time again.": "Le plan choisit de nouveau son horaire.",
   "Let the plan choose": "Laisser le plan choisir",
   "Move": "Déplacer",
@@ -247,6 +255,14 @@ const IT = {
   "Start": "Inizio",
   "Move it": "Spostala",
   "How, and why now": "Come, e perché adesso", // D245
+  "recalled now": "ricordato adesso", // D341
+  "on exam day, if you do it": "il giorno dell'esame, se la fai", // D341
+  "above 90 % until then": "sopra il 90 % fino ad allora", // D341
+  "Exam day": "Il giorno dell'esame", // D341
+  "Exam in {n} day.": "Esame tra {n} giorno.", // D341
+  "Exam in {n} days.": "Esame tra {n} giorni.", // D341
+  "Exam today.": "Esame oggi.", // D341
+  "The memory model's estimate.": "Una stima del modello di memoria.", // D341
   "The plan chooses its time again.": "Il piano sceglie di nuovo il suo orario.",
   "Let the plan choose": "Lascia scegliere al piano",
   "Move": "Sposta",
@@ -440,6 +456,14 @@ const ES = {
   "Start": "Inicio",
   "Move it": "Moverla",
   "How, and why now": "Cómo, y por qué ahora", // D245
+  "recalled now": "recordado ahora", // D341
+  "on exam day, if you do it": "el día del examen, si la haces", // D341
+  "above 90 % until then": "por encima del 90 % hasta entonces", // D341
+  "Exam day": "El día del examen", // D341
+  "Exam in {n} day.": "Examen dentro de {n} día.", // D341
+  "Exam in {n} days.": "Examen dentro de {n} días.", // D341
+  "Exam today.": "Examen hoy.", // D341
+  "The memory model's estimate.": "La estimación del modelo de memoria.", // D341
   "The plan chooses its time again.": "El plan vuelve a elegir su hora.",
   "Let the plan choose": "Que elija el plan",
   "Move": "Mover",

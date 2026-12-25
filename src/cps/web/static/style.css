@@ -6348,9 +6348,18 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .pop-more[open] > summary { margin-bottom: 6px; }
 .pop-more p { margin: 0 0 8px; }
 .nx-side { display: grid; gap: 14px; align-content: center; }
-/* D280: the stakes, folded with the how and the why, two numbers side by side */
+/* D280: the stakes, folded with the how and the why, side by side; D341: three figures and no sentence,
+   on Today's card and in the calendar's sheet alike */
 .nx-stakes { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 4px 0 6px; }
-.nx-how .nx-note { padding-left: 0; margin-bottom: 10px; }
+.why-now { gap: 12px 20px; margin: 14px 0 8px; }
+.why-now .nx-stat { flex: 1 1 88px; align-content: start; padding-left: 12px; }
+.why-now .nx-stat b { font-size: 1.25rem; white-space: nowrap; }
+.why-now .nx-stat span { font-size: 0.8rem; line-height: 1.3; }
+.nx-how .nx-note, .pop-more .nx-note { padding-left: 0; margin-bottom: 10px; }
+.do-list { margin: 2px 0 10px; padding-left: 1.3em; display: grid; gap: 6px; }
+.do-list li::marker { color: var(--muted); font-weight: 700; }
+.nx-week { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.pop-about { margin: 2px 0 0; font-weight: 600; }
 .nx-stat { margin: 0; padding-left: 14px; border-left: 3px solid color-mix(in srgb, var(--cc, var(--accent)) 60%, transparent); display: grid; gap: 2px; }
 .nx-stat b { font-size: 1.6rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .nx-stat span { color: var(--muted); font-size: 0.88rem; }
@@ -8761,6 +8770,7 @@ main.site.ns { max-width: 64rem; }
 .sess-kind { display: inline-block; padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--cc) 26%, var(--surface)); color: var(--text); font-weight: 700; }
 .sess-hero h1 { margin: 0 88px 2px 0; font-size: clamp(1.7rem, 3.2vw, 2.5rem); line-height: 1.1; }
 .sess-topic { margin: 0; font-size: 1.05rem; font-weight: 600; }
+.sess-week { margin: 2px 0 0; color: var(--muted); }
 .sess-start { margin: 16px 0 0; }
 .sess-start .btn { display: flex; align-items: center; justify-content: center; gap: 8px; }
 .sess-start svg { width: 20px; height: 20px; fill: currentColor; stroke: none; }
@@ -8790,7 +8800,7 @@ main.site.ns { max-width: 64rem; }
 .sess-steps { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; counter-reset: step; }
 .sess-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; counter-increment: step; }
 .sess-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--cc) 24%, var(--surface)); font-size: 0.875rem; font-weight: 750; }
-.sess-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.sess-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .sess-links:empty { display: none; }
 @keyframes sess-rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes gauge-in { from { stroke-dashoffset: 100; } }
@@ -9111,6 +9121,7 @@ main.site.ns { max-width: 64rem; }
 .ev.lifted .grip::after, .ev.dragging .grip::after { opacity: 0.6; }
 .legend-day { display: none; }
 .pop .row.two { grid-template-columns: 1fr 1fr; } /* times side by side on a phone too */
+.pop .row.when { row-gap: 10px; }
 .pop .row.when > :first-child { grid-column: 1 / -1; }
 .pop:focus { outline: none; }
 @media (pointer: coarse) { .ev:not(.short) .grip { height: 16px; } }

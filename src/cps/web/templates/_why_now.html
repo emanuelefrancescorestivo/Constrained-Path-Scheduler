@@ -1,0 +1,11 @@
+{# D341: why a self-test now, in figures and not in sentences: each number once, a word or two under
+   it, and one line that says whose estimate they are. `f` is `service.session_words`' figures. Once the
+   session has begun, what the model expects of the recall waits for the answer (D128). #}
+{% macro why_now(f, begun=false) -%}
+<div class="nx-stakes why-now">
+  {% if not begun %}<p class="nx-stat"><b>{{ f.now }}&nbsp;%</b><span>{{ _("recalled now") }}</span></p>{% endif %}
+  <p class="nx-stat"><b>{{ f.without }} → {{ f["with"] }}&nbsp;%</b><span>{{ _("on exam day, if you do it") }}</span></p>
+  <p class="nx-stat"><b>{{ f.holds or _("Exam day") }}</b><span>{{ _("above 90 % until then") }}</span></p>
+</div>
+<p class="nx-note">{% if f.days %}{{ _n("Exam in {n} day.", "Exam in {n} days.", f.days) }}{% else %}{{ _("Exam today.") }}{% endif %} {{ _("The memory model's estimate.") }}</p>
+{%- endmacro %}

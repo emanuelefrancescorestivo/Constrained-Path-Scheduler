@@ -20,6 +20,7 @@
       </li>
 {% endmacro %}
 {% from "_art.html" import art %}
+{% from "_why_now.html" import why_now %}
 {# A widget's head: its picture, its name, and the section it opens. #}
 {% macro head(title, picture, href="", link="", id="") -%}
 <div class="w-head"{% if id %} id="{{ id }}"{% endif %}>{{ art(picture, "xs") }}<h2>{{ title }}</h2>{% if href %}<a class="w-link" href="{{ href }}">{{ link }} ›</a>{% endif %}</div>
@@ -52,7 +53,7 @@
 <div class="nx-main">
   <p class="nx-kicker"><span class="art art-sm nx-icon" aria-hidden="true">{{ lucide(next_look.icon) }}</span><span>{% if is_now %}{{ _("Now") }} · {% endif %}{{ card.kind }} · {{ card.when }}–{{ card.until }}</span></p>
   <h2 class="nx-title"><span class="dot" aria-hidden="true"></span>{{ card.title }}</h2>
-  {% if card.topic or card.pinned %}<p class="nx-sub">{{ card.topic }}{% if card.pinned %} <span class="badge badge-accent">{{ _("Placed by you") }}</span>{% endif %}</p>{% endif %}
+  {% if card.about or card.topic or card.pinned %}<p class="nx-sub">{% if card.about %}{{ card.about }}{% if card.topic %} <span class="nx-week">{{ card.topic }}</span>{% endif %}{% else %}{{ card.topic }}{% endif %}{% if card.pinned %} <span class="badge badge-accent">{{ _("Placed by you") }}</span>{% endif %}</p>{% endif %}
   {% if card.memory %}{% from "_banked.html" import banked %}{{ banked(card.memory, card) }}{% endif %}
   {% if not card.reported %}
   <div class="nx-acts">
@@ -70,25 +71,17 @@
     {{ outcomes(token, card) }}
   </details>
   {% endif %}
-  {% if card.stakes or card.what or card.why or card.syllabus or card.steps or card.week or (card.gain and card.reported != "skipped") %}
-  {# D280 (the owner's cleanup B1): the card keeps what to do and the button; the stakes
-     (D128), how far off the exam is and the model's estimate, wait in the fold with the how
-     and the why, so the band says one thing. #}
+  {% if card.figures or ((card.todo or card.reason or card.week) and not card.reported) %}
+  {# D280 (the owner's cleanup B1): the card keeps what to do and the button, and the how and the why
+     wait in the fold. D341 (the owner: "there is a bunch of text here"): the steps a line each, and why
+     now in three figures, each said once. #}
   <details class="nx-how">
     <summary>{{ _("How, and why now") }}</summary>
-    {% if card.stakes %}
-    <div class="nx-stakes">
-      {% if not card.stakes.to_exam %}<p class="nx-stat"><b>{{ card.stakes.holds }}</b><span>{{ _("above 90 % until then, if you recall it now") }}</span></p>{% endif %}
-      <p class="nx-stat"><b>{% if card.stakes.days %}{{ _n("{n} day", "{n} days", card.stakes.days) }}{% else %}{{ _("Today") }}{% endif %}</b><span>{% if card.stakes.to_exam %}{{ _("to the exam, above 90 % until then if you recall it now") }}{% else %}{{ _("to the exam") }}{% endif %}</span></p>
-    </div>
-    <p class="nx-note">{{ _("The memory model's estimate.") }}</p>
-    {% endif %}
-    {% if card.what %}<p class="what">{{ card.what }}</p>{% endif %}
-    {% if card.syllabus %}<div class="syllabus"><span class="muted">{{ _("In the syllabus:") }}</span><ul>{% for t in card.syllabus %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
-    {% if card.steps %}<p class="steps-line">{# D214: how to study the week, from its course's plan #}<span class="muted">{{ _("How:") }}</span> {% for x in card.steps %}<span class="chip">{{ x }}</span>{% endfor %}</p>{% endif %}
+    {% if card.todo and not card.reported %}<ol class="do-list">{% for step in card.todo %}<li>{{ step }}</li>{% endfor %}</ol>{% endif %}
+    {% if card.syllabus | length > 1 %}<div class="syllabus"><span class="muted">{{ _("In the syllabus:") }}</span><ul>{% for t in card.syllabus %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
     {% if card.week and not card.reported %}<p class="syllabus-add"><a href="/p/{{ token }}/cards/review?course={{ card.title | urlencode }}&amp;week={{ card.week }}">{{ _("Your cards for this week") }}</a></p>{% endif %}
-    {% if card.why %}<p class="why">{{ card.why }}</p>{% endif %}
-    {% if card.gain and card.reported != "skipped" and card.reported not in recall_words %}<p class="gain">{{ _h("On exam day, this topic: <b>{without}</b> without this session, <b>{with_it}</b> with it, if no other review followed (a model's estimate).", without=card.gain.without ~ " %", with_it=card.gain["with"] ~ " %") }}</p>{% endif %}
+    {% if card.figures %}{{ why_now(card.figures, card.started) }}{% endif %}
+    {% if card.reason and not card.reported %}<p class="why">{{ card.reason }}</p>{% endif %}
   </details>
   {% endif %}
 </div>

@@ -7,6 +7,8 @@
 - A course read from Moodle says what each lecture is about, as its first page does ("cm 09 · Normal Subgroups and Factor
   Groups"), with the sections it is made of; books, articles, exercises and solutions are no longer among the topics, and the
   same lecture's slides, annotated copy and summary are one (DECISIONS.md D340).
+- A session says what to do in two or three short lines and why now in three figures, on Today, in the calendar and on its
+  own page, each number once; under the course's name stands what the week was about (DECISIONS.md D341).
 - Surprise me, in Appearance: another look each time you open the app, light or dark, a theme and a colour, ninety-one of them, and
   none comes back before you have seen them all. Keep the one you like with a tap (DECISIONS.md D338).
 - The app's icon is in your colour: in the top bar and on the browser's tab at once, and on your home screen or desktop when you
