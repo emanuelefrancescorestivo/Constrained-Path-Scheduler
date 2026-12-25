@@ -25,9 +25,10 @@
   <p class="review-combo" data-truth-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for st in view.statements %}
   <div class="truth-card" data-statement data-true="{{ 1 if st.true else 0 }}"{% if not loop.first %} hidden{% endif %}>
-    <p class="flash-front" data-fit-math>{{ st.front | maths }}</p>
+    <p class="flash-front{% if st.fact and st.front | length > 60 %} is-long{% endif %}" data-fit-math>{{ st.front | maths }}</p>
+    {% if st.ask %}<p class="quiz-label muted">{{ st.ask }}</p>{% endif %}
     <p class="truth-shown" data-fit-math>{{ st.shown | maths }}</p>
-    <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ st.back | maths }}</p>
+    <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ st.back | maths }}{% if st.fact %} <small class="muted">{{ _("From {title}", title=st["from"]) }}</small>{% endif %}</p>
   </div>
   {% endfor %}
   <div class="truth-buttons" data-truth-buttons>
@@ -47,8 +48,8 @@
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough cards to play yet") }}</b>
-  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}
-  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a>{% if not view.linked %} <a class="btn btn-plain" href="/p/{{ token }}/connections">{{ _("Connections") }}</a>{% endif %}</p>
 </section>
 {% endif %}
 {% endblock %}

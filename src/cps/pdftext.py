@@ -103,6 +103,30 @@ def mended(text: str) -> str:
     return "".join(lost.get(i, c) for i, c in enumerate(text)) if lost else text
 
 
+# AUDIT 288: TeX's first alphabet has no accented letters, it draws the accent and then the letter: "célula"
+# is read "c´ elula", and no word of such a file is found again, by the rules or by a search.
+_ACCENTS = {"´": "\u0301", "`": "\u0300", "¨": "\u0308", "ˆ": "\u0302", "˜": "\u0303", "¸": "\u0327"}
+_TAKES = {"´": "aeiouyı", "`": "aeiouı", "¨": "aeiouyı", "ˆ": "aeiouı", "˜": "nao", "¸": "c"}
+_SET_APART = re.compile(r"([´`¨ˆ˜¸]) ?([^\W\d_])")
+_APART_LEAST = 3  # in one page, inside words: fewer are a typed apostrophe, a formula's hat
+
+
+def accented(text: str) -> str:
+    """A page whose accents stand before their letters, with these put back: "funci´ on" is "función"."""
+    found = [m for m in _SET_APART.finditer(text) if m[2].lower() in _TAKES[m[1]]]
+    inside = [
+        m for m in found if text[m.start() - 1 : m.start()].isalpha() and (m[0][1] == " " or m[1] != "´")
+    ]
+    if len(inside) < _APART_LEAST:
+        return text
+    out, at = [], 0
+    for m in found:
+        letter = m[2].replace("ı", "i") + _ACCENTS[m[1]]
+        out += [text[at : m.start()], unicodedata.normalize("NFC", letter)]
+        at = m.end()
+    return "".join([*out, text[at:]])
+
+
 # A page read piece by piece (D151, D166) is put back whole at its end, where a short word has the others
 # beside it; until then the codes, which Python takes for spaces, wait under signs of their own.
 _WAITING = {ord(c): 0xF700 + ord(c) for c in _JOINED}
@@ -121,8 +145,8 @@ class Extracted:
 
 
 def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS, largest: int = MAX_BYTES) -> Extracted:
-    """The text of a PDF's pages, a line break between two pages. With `maths` (notes
-    made into cards, D151), each page as `maths_text` reads it. Reading stops once `most`
+    """The text of a PDF's pages, an empty line between two. With `maths` (notes made into cards,
+    D151), each page as `maths_text` reads it, a line break between two. Reading stops once `most`
     characters are found (D211: a study plan needs a file's first pages only)."""
     if len(data) > largest:
         raise PdfError("large")
@@ -141,7 +165,7 @@ def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS, largest: in
         out: list[str] = []
         size = 0
         for page in list(pages)[:MAX_PAGES]:
-            found = maths_text(page) if maths else mended(page.extract_text() or "")
+            found = maths_text(page) if maths else accented(mended(page.extract_text() or ""))
             out.append(found)
             size += len(found)
             if size >= min(most, MAX_CHARS):
@@ -150,7 +174,8 @@ def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS, largest: in
         raise
     except Exception as exc:  # pypdf raises many kinds on a damaged file
         raise PdfError("unreadable") from exc
-    joined = "\n".join(out)[: min(most, MAX_CHARS)]
+    # D346: a course's file keeps an empty line between two pages, so that a title is known by its place.
+    joined = ("\n" if maths else "\n\n").join(out)[: min(most, MAX_CHARS)]
     if not joined.strip():
         raise PdfError("empty")
     return Extracted(joined, count, len(out))

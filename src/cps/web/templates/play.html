@@ -48,6 +48,6 @@
     {% for g in games.truth if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
 </div>
-{% if not games.match %}<p class="hint">{{ _("The other games need a few cards with a short question and answer.") }} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
+{% if not games.match %}<p class="hint">{% if linked %}{{ _("The other games need a few cards with a short question and answer.") }}{% else %}{{ _h('The games ask what your lectures say: <a href="{href}">link your Moodle</a>. Or make a few cards.', href="/p/" ~ token ~ "/connections") }}{% endif %} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
 <p class="hint">{{ _("Games are for recognising: good for definitions and facts, they give no points and do not change when your cards come back. Reviewing does both, and a study session goes further.") }}</p>
 {% endblock %}

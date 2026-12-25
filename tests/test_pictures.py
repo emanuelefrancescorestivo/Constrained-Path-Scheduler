@@ -161,11 +161,12 @@ def test_what_a_file_is_about_is_worked_out_once_and_again_when_the_rules_change
     times = []
     about = drawings.about
     monkeypatch.setattr(drawings, "about", lambda *a: times.append(a) or about(*a))
-    assert "eigenvectors" in service._drawn(tmp_path, sub, key)["file:Lecture 5"]
-    assert "eigenvectors" in service._drawn(tmp_path, sub, key)["file:Lecture 5"] and len(times) == 1
+    assert "eigenvectors" in service._told(tmp_path, sub, key)["file:Lecture 5"][0]
+    assert "eigenvectors" in service._told(tmp_path, sub, key)["file:Lecture 5"][0] and len(times) == 1
+    monkeypatch.setattr(service, "_MARKS_NOW", (f"{drawings.RULES + 1} %", service._MARKS_NOW[1]))
     monkeypatch.setattr(drawings, "RULES", drawings.RULES + 1)
-    service._drawn(tmp_path, sub, key)
-    service._drawn(tmp_path, sub, key)
+    service._told(tmp_path, sub, key)
+    service._told(tmp_path, sub, key)
     assert len(times) == 2
 
 
@@ -217,10 +218,7 @@ def test_a_newcomer_has_a_game_to_play_before_any_card(tmp_path):
         page = unescape(web.get(f"/p/{sub.token}").text)
         assert f"/p/{sub.token}/play/figures" in page
         page = unescape(web.get(f"/p/{sub.token}/play").text)
-        assert (
-            "Pictures" in page
-            and "The other games need a few cards with a short question and answer." in page
-        )
+        assert "Pictures" in page and "The games ask what your lectures say: <a href=" in page  # D346
 
 
 def test_a_course_the_app_cannot_draw_says_so(tmp_path):

@@ -34,8 +34,8 @@
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough cards to play yet") }}</b>
-  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}
-  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a>{% if not view.linked %} <a class="btn btn-plain" href="/p/{{ token }}/connections">{{ _("Connections") }}</a>{% endif %}</p>
 </section>
 {% endif %}
 {% endblock %}

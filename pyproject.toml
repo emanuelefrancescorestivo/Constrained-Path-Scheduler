@@ -115,6 +115,8 @@ ignore = [
 "src/cps/web/sharecards.py" = ["E501"]
 # The drawings' questions and what they teach (D345): sentences to translate, one per line.
 "src/cps/drawings/*.py" = ["E501"]
+# Its lists of words, and the rules read from left to right (D346).
+"src/cps/facts.py" = ["E501"]
 # Its list of public files: an address is one word.
 "benchmarks/lecture_pieces.py" = ["E501"]
 

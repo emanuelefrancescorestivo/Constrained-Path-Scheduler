@@ -3,7 +3,8 @@
    course), and Mix, quiz questions and true-or-false statements in one round. Made from the cards,
    themselves made once a class from the course's files (D248, D260), so a round costs no call. Every
    choice is a button that knows whether it is right (play.js); like the other games it changes no
-   card's memory and gives no points; the best round per course is kept. #}
+   card's memory and gives no points; the best round per course is kept. D346: a course whose cards nobody
+   has made is asked on what its lectures say, a term, a year, a point under its title (cps/facts.py). #}
 {% set title = _("Mix") if view.kind == "mix" else _("Quiz") %}
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
@@ -24,7 +25,7 @@
 <nav class="seg-links match-courses course-chips week-chips" aria-label="{{ _('Weeks') }}"><a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}"{% if not view.week %} aria-current="page"{% endif %}>{{ _("Everything") }}</a>{% for w in view.weeks %}<a href="/p/{{ token }}/play/quiz?kind={{ view.kind }}&amp;course={{ view.course | urlencode }}&amp;week={{ w.value }}"{% if w.value == view.week %} aria-current="page"{% endif %}>{{ w.label }}</a>{% endfor %}</nav>
 {% endif %}
 {% if view.ready %}
-<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
+<section class="card truth quiz" data-quiz data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-kind="{{ view.kind }}" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
     <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
@@ -33,11 +34,12 @@
   <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for r in view.rounds %}
   <div class="truth-card quiz-card" data-round data-key="{{ r.key }}"{% if not loop.first %} hidden{% endif %}>
-    <p class="flash-front" data-fit-math>{{ r.front | maths }}</p>
+    {% if r.kind == "quiz" and r.fact %}<p class="quiz-label muted">{{ r.ask }}</p>{% endif %}
+    <p class="flash-front{% if r.fact and r.front | length > 60 %} is-long{% endif %}" data-fit-math>{{ r.front | maths }}</p>
     {% if r.kind == "truth" %}
-    <p class="quiz-label muted">{{ _("True or false") }}</p>
+    <p class="quiz-label muted">{{ r.ask or _("True or false") }}</p>
     <p class="truth-shown" data-fit-math>{{ r.shown | maths }}</p>
-    <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ r.back | maths }}</p>
+    <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ r.back | maths }}{% if r.fact %} <small class="muted">{{ _("From {title}", title=r["from"]) }}</small>{% endif %}</p>
     <div class="truth-buttons">
       <button type="button" class="truth-btn truth-no" data-pick data-right="{{ 0 if r.true else 1 }}">{{ _("False") }}</button>
       <button type="button" class="truth-btn truth-yes" data-pick data-right="{{ 1 if r.true else 0 }}">{{ _("True") }}</button>
@@ -45,10 +47,12 @@
     {% else %}
     {% if r.ai %}<p class="quiz-label muted">{{ _("From the week's files") }}</p>{% endif %}
     {% if r.ai and r.back %}<p class="truth-answer" hidden><span class="muted">{{ _("Why") }}:</span> {{ r.back | maths }}</p>{% endif %}
+    {% if r.fact %}<p class="truth-answer fig-from" hidden>{{ _("From {title}", title=r["from"]) }}</p>{% endif %}
     <div class="quiz-options">
       {% for o in r.options %}<button type="button" class="quiz-option" data-fit-math data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
     </div>
     {% endif %}
+    {% if r.fact %}<p class="fig-tools"><button type="button" class="btn btn-sm btn-plain" data-fig-flag="fact:{{ r.fact }}">{{ _("No use as a question") }}</button></p>{% endif %}
   </div>
   {% endfor %}
   <div class="match-end" data-quiz-end hidden>
@@ -66,12 +70,12 @@
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
-<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("Good for definitions and facts; it does not replace a study session, and does not change when your cards come back.") }}</p>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{% if view.said %}{{ _("Questions without a card are read from your lectures, in their own words.") }} {% endif %}{{ _("Good for definitions and facts; it does not replace a study session, and does not change when your cards come back.") }}</p>
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough cards to play yet") }}</b>
-  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}
-  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a>{% if not view.linked %} <a class="btn btn-plain" href="/p/{{ token }}/connections">{{ _("Connections") }}</a>{% endif %}</p>
 </section>
 {% endif %}
 {% endblock %}

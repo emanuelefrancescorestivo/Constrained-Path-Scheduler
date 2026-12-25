@@ -1,6 +1,6 @@
 """What the game on the lectures finds in real ones (D327, AUDIT 253).
 
-    python benchmarks/lecture_pieces.py [folder] [--signs | --drawings] [--others]
+    python benchmarks/lecture_pieces.py [folder] [--signs | --drawings | --facts [--show]] [--others]
 
 Downloads some forty public files of university courses, slides, notes, books' chapters and exercise sheets,
 into `folder` (a temporary one otherwise; never into the repository: they are their authors'), cuts each
@@ -13,6 +13,10 @@ the code's own, the page's letters are looked for in the pieces they went with, 
 be read in the page's order.
 
 With `--drawings`, instead, what the app would draw for each file (D345): the drawings its own words speak of.
+
+With `--facts`, instead, what the rules read in each file that a game can ask with no card and no model (D346):
+what a word means, the year of a thing, what is under a title; and how many files alone make a quiz. With
+`--show`, each of them, to be judged by eye: the rules were written on these files, so on others expect less.
 
 With `--others`, all of it on some sixty lectures of other subjects than mathematics and computing, from law to
 neuroscience, in English, French, Italian and Spanish: with `--drawings`, those that get one of ours (AUDIT 287).
@@ -30,7 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from cps import drawings, figures, notefiles, statements
+from cps import drawings, facts, figures, notefiles, service, statements, studyplan
 
 STANFORD = "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/slides"
 FILES = {
@@ -198,12 +202,27 @@ def signs(path: Path) -> tuple[int, list[str]]:
     return tried, wrong
 
 
+def words(path: Path) -> str:
+    """A file's text as the server reads it, before it keeps the first pages (`studyplan.TEXT_PER_FILE`)."""
+    try:
+        return notefiles.text(path.name, path.read_bytes(), quick=True).text
+    except notefiles.NotesError:
+        return ""
+
+
+def tells(path: Path) -> tuple[str, list[facts.Fact], float, bool]:
+    """What a game can ask of a file, the milliseconds it took to tell, its text once read, and whether the
+    pages that are kept would make a quiz by themselves."""
+    text = words(path)
+    start = time.perf_counter()
+    found = facts.read(text)
+    took = 1000 * (time.perf_counter() - start)
+    return path.stem, found, took, len(facts.read(text[: studyplan.TEXT_PER_FILE])) >= service.QUIZ_LEAST
+
+
 def told(path: Path) -> tuple[str, list[str], float]:
     """The drawings of what a file is about, and the milliseconds it took to tell, its text once read."""
-    try:
-        text = notefiles.text(path.name, path.read_bytes(), quick=True).text  # as the server reads it
-    except notefiles.NotesError:
-        return path.stem, [], 0.0
+    text = words(path)[: studyplan.TEXT_PER_FILE]
     start = time.perf_counter()
     found = drawings.about(text)
     return path.stem, found, 1000 * (time.perf_counter() - start)
@@ -218,6 +237,21 @@ def main() -> int:
         named = [(name, at) for group in groups.values() for name, at in group.items()]
         with ThreadPoolExecutor(8) as pool:
             got = dict(zip((n for n, _a in named), pool.map(lambda x: fetch(folder, *x), named), strict=True))
+        if "--facts" in sys.argv:
+            with ProcessPoolExecutor(4) as many:
+                read = list(many.map(tells, [there for there in got.values() if there is not None]))
+            for name, found, _ms, _first in read:
+                kinds = collections.Counter(f.kind for f in found)
+                print(f"{name:24}" + "".join(f"{kinds[k]:4} {k}s" for k in facts.KINDS))
+                for f in found if "--show" in sys.argv else ():
+                    print(f"      {f.key} => {'; '.join(f.said)}")
+            every = collections.Counter(f.kind for r in read for f in r[1])
+            alone = sum(len(r[1]) >= service.QUIZ_LEAST for r in read)
+            print(", ".join(f"{every[k]} {k}s" for k in facts.KINDS), f"in {len(read)} files;", end=" ")
+            print(f"{sum(bool(r[1]) for r in read)} say one or more, {alone} make a quiz alone", end=" ")
+            print(f"({sum(r[3] for r in read)} from the pages kept);", end=" ")
+            print(f"the slowest read in {max(r[2] for r in read):.0f} ms")
+            return 0
         if "--drawings" in sys.argv:
             with ProcessPoolExecutor(4) as many:
                 rows = list(many.map(told, [there for there in got.values() if there is not None]))

@@ -50,6 +50,12 @@ the same commit.
   has eight others. Letters whose font gives no names (a scan, some old files) are not read. Two terms for one thing, in two lectures,
   may both be offered as answers. The owner's dashboard counts the PDFs looked through, those
   with something to ask, of what kind, and those that could not be read (AUDIT 250).
+- What a lecture says is asked by rules (D346), in English, French, Italian and Spanish, from its first 48,000 characters: of 64 public lectures of other
+  subjects 25 make a quiz alone, of 40 of mathematics and computing 10 (`benchmarks/lecture_pieces.py --facts`). A transcript gives next to
+  nothing, a scan nothing, and a lecture whose slides are single words little. It is asked as the lecture says it, right or wrong; a point under one
+  title may be true of another; a slide's title with its subtitle may pass for a word and its meaning. "No use as a question" is for the student who
+  taps it, not for the class. PowerPoint files are read, not cut into pictures; .doc and .ppt of before 2007 are not read, nor files on another site
+  than the Moodle's, nor its lessons and quizzes.
 - The app's own drawings, in Pictures (D345), are of algebra, analysis, probability, programming and machine learning alone, and a lecture is told
   by words of its first twelve thousand characters, in English, French, Italian and Spanish: of forty public files of those subjects nine get none
   (`benchmarks/lecture_pieces.py --drawings`). A course nobody has read is told by its topics or its name, and may be drawn more, or less, than was

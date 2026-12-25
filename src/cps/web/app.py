@@ -603,6 +603,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                     service.mend_texts(store)
                 except Exception:
                     LOG.exception("texts read without their joined letters not mended")
+                try:  # D345, D346: what the files read before now tell the games
+                    service.mark_texts(store)
+                except Exception:
+                    LOG.exception("texts read before not told to the games")
                 while not stop.is_set():
                     try:
                         gone = service.sweep_subscriptions(store, config.clock())
@@ -5338,7 +5342,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         games = service.games_view(store, subscription)
         cards_due = service.cards_due(store, subscription, config.clock())
-        return page(request, "play.html", token=token, games=games, cards_due=cards_due, tab="courses")
+        linked = bool(subscription.options.get("moodle_courses"))
+        return page(
+            request, "play.html", token=token, games=games, cards_due=cards_due, linked=linked, tab="courses"
+        )
 
     @app.get("/p/{token}/play/truth", response_class=HTMLResponse)
     def play_truth(request: Request, token: str, course: str = "") -> HTMLResponse:
@@ -5502,15 +5509,23 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/play/figures/flag")
     async def figure_flag(request: Request, token: str) -> Response:
-        """D308: a figure said to be no use as a question; JSON, for the page's script."""
+        """D308: a figure said to be no use as a question, or a thing a lecture says (D346, "fact:" and its
+        name); JSON, for the page's script."""
         subscription = load(token)
         if subscription is None:
             return JSONResponse({"message": "no such plan"}, 404)
         if not changes.allow(token):
             return JSONResponse({"message": "too many"}, 429)
         form = await request.form(max_files=0, max_fields=1)
+        name = str(form.get("figure") or "")[:80]
         try:
-            service.flag_figure(store, subscription, str(form.get("figure") or ""))
+            if name.startswith("fact:"):
+                off = name.removeprefix("fact:")
+                service.update_subscription(
+                    store, token, lambda current: service.leave_out_fact(current, off)
+                )
+            else:
+                service.flag_figure(store, subscription, name)
         except service.ServiceError as error:
             return JSONResponse(error.to_dict(), 400)
         return JSONResponse({"flagged": True})

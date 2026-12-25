@@ -42,6 +42,8 @@ READABLE = (".pdf", ".pptx", ".docx", ".odt", ".odp", ".md", ".txt")
 FILE_MOST = notefiles.LECTURE_MOST  # bytes of one file: a lecture's slides with their pictures (D340)
 BOOK_MOST = notefiles.MAX_BYTES  # of a book, which is no week's topic and is often a scan
 FILES_MOST = 60  # files read from one course
+WRITTEN = ("page", "book")  # D346: what teachers write on Moodle itself, a page or a book's chapters
+WRITTEN_MOST = 30  # of those, read once the files are counted: a book's chapters are many and short
 COURSE_BYTES = 120 * 1024 * 1024  # bytes downloaded for one course, all files
 TEXT_PER_FILE = 12_000  # characters kept from one file: its first pages say what it is about
 TEXT_MOST = 160_000  # characters of a course sent to the model: under 100,000 tokens, its price step
@@ -65,10 +67,11 @@ class File:
     section: str
     number: int
     uploaded: int = 0  # D213: when it was put on Moodle (seconds since 1970, UTC), 0 when unknown
+    written: bool = False  # D346: written on Moodle, not a file put there: Moodle says no size
 
     @property
     def readable(self) -> bool:
-        return self.filename.lower().endswith(READABLE) and 0 < self.size <= FILE_MOST
+        return self.written or (self.filename.lower().endswith(READABLE) and 0 < self.size <= FILE_MOST)
 
 
 @dataclass(frozen=True)
@@ -223,6 +226,17 @@ def sections(contents: object, site: str) -> list[Section]:
                     continue
                 if of_people(str(item.get("filename") or "")):
                     continue
+                if module["modname"] in WRITTEN:
+                    # The text of a page, or of a chapter, whose title is its `content`; not its pictures.
+                    if str(item.get("filename") or "").lower() != "index.html":
+                        continue
+                    chapter = " ".join(str(item.get("content") or "").split())
+                    written = File(
+                        title, page, f"{chapter or title}.html", address, 1, name, number, written=True
+                    )
+                    if not of_people(chapter):
+                        files.append(written)
+                    continue
                 size = item.get("filesize")
                 # D213: when the teacher put it there; its first upload, else its last change.
                 stamp = item.get("timecreated") or item.get("timemodified")
@@ -292,15 +306,23 @@ def _subsections_in_place(read: Sequence[_Read]) -> list[Section]:
 
 def to_read(found: Sequence[Section]) -> tuple[list[File], int]:
     """The files to download and read, in the course's order, within `FILES_MOST` and
-    `COURSE_BYTES`; and how many readable files were left out by those limits. A large book is not."""
+    `COURSE_BYTES`; and how many readable files were left out by those limits. A large book is not.
+    What is written on Moodle itself (D346) has the room the files leave, `WRITTEN_MOST` at most."""
     chosen: list[File] = []
     total = 0
     left = 0
+    files = sum(f.readable and not f.written for s in found for a in s.activities for f in a.files)
+    room = max(0, min(WRITTEN_MOST, FILES_MOST - files))
     for section in found:
         for activity in section.activities:
             for file in activity.files:
                 if not file.readable:
                     continue
+                if file.written:
+                    if room == 0:
+                        left += 1
+                        continue
+                    room -= 1
                 if file.size > BOOK_MOST and kind_of(file.activity, file.section) == "book":
                     continue
                 if len(chosen) >= FILES_MOST or total + file.size > COURSE_BYTES:

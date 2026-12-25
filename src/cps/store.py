@@ -602,6 +602,8 @@ _ADDED_COLUMNS = (
     ("cards", "back_photo", "TEXT"),
     # D345: which of the app's drawings a file is about, after the rules that said so; "" for not yet.
     ("course_texts", "drawn", "TEXT NOT NULL DEFAULT ''"),
+    # D346: what a file says that the games can ask, after the rules that read it; "" for not yet.
+    ("course_texts", "facts", "TEXT NOT NULL DEFAULT ''"),
 )
 _AFTER_COLUMNS = "CREATE UNIQUE INDEX IF NOT EXISTS study_groups_by_invite ON study_groups (invite);"
 
