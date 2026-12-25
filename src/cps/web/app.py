@@ -121,6 +121,7 @@ PASSING = tuple(
     re.compile(moving)
     for moving in (
         r'<meta name="theme-color"[^>]*>',
+        r" data-looks='[^']*'",
         r' data-(?:hour|sun|sky)="[^"]*"',
         r"/icon/week-\d+-\d+-\w+\.svg",
         r'"now":\{[^}]*\}',
@@ -852,6 +853,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         context.setdefault(
             "tops", sky.tops(context["sun"] if context.get("sky") else None, context.get("palette"))
         )
+        if context.get("theme") == "surprise":  # D338: what the device may draw from
+            looks = sky.looks(context["sun"] if context.get("sky") else None)
+            accents = [name for name, _word in service.ACCENTS]
+            context["looks"] = {**looks, "accents": accents, "same": sorted(service.OWN_ACCENT)}
         response = templates.TemplateResponse(request, name, context, status_code=status)
         with_formulas(response)
         once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live", "news_here"))
@@ -6168,19 +6173,35 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/palette")
     async def palette(request: Request, token: str) -> Response:
-        """D156: a theme for light, one for dark, or the accent, one tap each."""
+        """D156: a theme for light, one for dark, or the accent, one tap each; into the look the device
+        has drawn, where looks are drawn (D338)."""
         if load(token) is None:
             return missing(request)
         form = await request.form(max_files=0, max_fields=4)
         part, value = str(form.get("part") or ""), str(form.get("value") or "")
+        drawn = str(form.get("drawn") or "")[:60]
         try:
             service.update_subscription(
-                store, token, lambda current: service.set_palette(current, part, value)
+                store, token, lambda current: service.set_palette(current, part, value, drawn)
             )
         except service.ServiceError as error:
             return refused(request, token, error)
         service.log_event(store, token, "palette", f"{part}:{value}")
         return RedirectResponse(f"/p/{token}/settings/look?saved=theme#themes", 303)
+
+    @app.post("/p/{token}/look/keep")
+    async def look_keep(request: Request, token: str) -> Response:
+        """D338: the look the device drew, kept from now on."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        drawn = str(form.get("drawn") or "")[:60]
+        try:
+            service.update_subscription(store, token, lambda current: service.keep_look(current, drawn))
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "palette", f"kept:{drawn}")
+        return RedirectResponse(f"/p/{token}/settings/look?saved=theme#appearance", 303)
 
     @app.post("/p/{token}/look/next")
     async def look_next(request: Request, token: str) -> Response:

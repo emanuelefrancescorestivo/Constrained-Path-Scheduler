@@ -1720,7 +1720,7 @@ def test_appearance_is_automatic_light_or_dark_per_plan(web, planned):
     web.post(f"/p/{planned}/appearance", data={"theme": "light"})
     assert 'data-theme="light"' in web.get(f"/p/{planned}").text
     bad = web.post(f"/p/{planned}/appearance", data={"theme": "sepia"})
-    assert bad.status_code == 400 and "Automatic, Light or Dark" in unescape(bad.text)
+    assert bad.status_code == 400 and "Automatic, Light, Dark or Surprise me" in unescape(bad.text)
     web.post(f"/p/{planned}/appearance", data={"theme": "auto"})
     assert "data-theme" not in web.get(f"/p/{planned}").text
     assert "data-theme" not in web.get("/").text  # without a plan, the device decides

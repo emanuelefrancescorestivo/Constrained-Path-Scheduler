@@ -652,8 +652,11 @@ MESSAGES: dict[str, str] = {
     "Automatic": "Automatique",
     "Light": "Clair",
     "Dark": "Sombre",
-    "Automatic follows your device's light or dark setting.": "Automatique suit le réglage clair ou sombre de ton appareil.",
-    "choose Automatic, Light or Dark": "choisis Automatique, Clair ou Sombre",
+    "Automatic follows your device's light or dark setting. Surprise me gives the app another look each time you open it: {n} of them, light and dark, and none comes back before you have seen them all.": "Automatique suit le réglage clair ou sombre de ton appareil. Surprends-moi donne à l'appli un autre style à chaque ouverture : il y en a {n}, clairs et sombres, et aucun ne revient avant que tu les aies tous vus.",
+    "choose Automatic, Light, Dark or Surprise me": "choisis Automatique, Clair, Sombre ou Surprends-moi",
+    "Drawn when you opened the app.": "Tiré au sort à l'ouverture de l'appli.",
+    "Draw another": "Un autre tirage",
+    "Keep this look": "Garder ce style",
     # Trends and the exam forecast (D22 to D24)
     "12 weeks": "12 semaines",
     "4 weeks": "4 semaines",

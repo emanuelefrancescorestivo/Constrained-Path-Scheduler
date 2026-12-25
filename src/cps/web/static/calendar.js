@@ -852,7 +852,8 @@ export class Calendar {
     label.style.top = `${(minute - this.top) * px()}px`;
     this.gutter.append(label);
     this.root.querySelectorAll(".cal-hour").forEach((hour) => {
-      const near = Math.abs(parseFloat(hour.style.top) - (minute - this.top) * px()) < 12;
+      // Half of the label's height and half of the hour's: nearer, one would be written over the other (AUDIT 273).
+      const near = Math.abs(parseFloat(hour.style.top) - (minute - this.top) * px()) < 18;
       hour.style.visibility = near ? "hidden" : "";
     });
   }

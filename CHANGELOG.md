@@ -4,6 +4,8 @@
 
 ### Added
 
+- Surprise me, in Appearance: another look each time you open the app, light or dark, a theme and a colour, ninety-one of them, and
+  none comes back before you have seen them all. Keep the one you like with a tap (DECISIONS.md D338).
 - Your timetable and your Moodle, step by step: say where your timetable is (Pegasus, PSL's portal, ADE, Hyperplanning,
   Google, iPhone, Outlook or another site) and see what to tap, drawn, with the field to paste its address right there; Moodle's key has its steps in
   order too. The app says at once what it found, and you can bring the timetable later, or change it, without losing
@@ -314,6 +316,8 @@
 
 ### Fixed
 
+- Every word reads in every theme at every hour, also where it stands on the sky: on Sky and Night sky, beside a page's title,
+  on a session in the calendar (AUDIT 273).
 - PSL, Sorbonne Université and eleven more are among the universities, and a short name is enough to find yours and its
   Moodle (AUDIT 267).
 - "Change", beside your timetable in Connections, changes it (AUDIT 268).

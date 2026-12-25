@@ -777,10 +777,13 @@ if (plan && document.body.dataset.sun) {
       if (element instanceof HTMLLinkElement) element.href = icon;
       else element.src = icon;
     }
-    // The band behind the phone's clock goes on with the sky under it (D315).
+    // The band behind the phone's clock goes on with the sky under it (D315); in a look this device has
+    // drawn (D338), which the server does not know, in the colour the page's top has now.
+    const hex = (c) => Number(c).toString(16).padStart(2, "0");
+    const drawn = root.dataset.drawn && `#${getComputedStyle(root).backgroundColor.match(/\d+/g).slice(0, 3).map(hex).join("")}`;
     for (const meta of document.querySelectorAll("meta[data-live-top]")) {
       const night = meta.media ? meta.media.includes("dark") : body.iconMode === "dark";
-      const colour = now.top[night ? 1 : 0];
+      const colour = drawn || now.top[night ? 1 : 0];
       if (meta.dataset.lit) meta.dataset.lit = colour; // dimmed under a sheet: this once it closes (motion.js)
       else meta.setAttribute("content", colour);
     }

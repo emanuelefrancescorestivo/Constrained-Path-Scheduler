@@ -8,11 +8,19 @@
 <p class="hint">{{ _("The pages and what each session says to do, in your calendar too.") }}</p>
 <h2 class="section" id="appearance">{{ _("Appearance") }}</h2>
 <form method="post" action="/p/{{ token }}/appearance" class="pills" aria-label="{{ _('Appearance') }}">
-  {% for value, word in (("auto", _("Automatic")), ("light", _("Light")), ("dark", _("Dark"))) %}
+  {% for value, word in (("auto", _("Automatic")), ("light", _("Light")), ("dark", _("Dark")), ("surprise", _("Surprise me"))) %}
   <button type="submit" name="theme" value="{{ value }}" class="btn btn-sm"{% if (theme or "auto") == value %} aria-pressed="true"{% endif %}>{{ word }}</button>
   {% endfor %}
 </form>
-<p class="hint">{{ _("Automatic follows your device's light or dark setting.") }}</p>
+{% if looks %}
+{# D338: surprise.js says which look was drawn, here and among the swatches, and shows this. #}
+<div class="card look-preset look-drawn" data-drawn-look hidden>
+  <span class="grow" aria-live="polite"><b></b><small>{{ _("Drawn when you opened the app.") }}</small></span>
+  <button type="button" class="btn btn-sm btn-plain" data-draw>{{ _("Draw another") }}</button>
+  <form method="post" action="/p/{{ token }}/look/keep"><input type="hidden" name="drawn"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Keep this look") }}</button></form>
+</div>
+{% endif %}
+<p class="hint">{{ _("Automatic follows your device's light or dark setting. Surprise me gives the app another look each time you open it: {n} of them, light and dark, and none comes back before you have seen them all.", n=palette_choices.looks) }}</p>
 {% from "_size.html" import sizes_row %}
 <div class="size-choice" id="size">
   <h3 class="look-sub">{{ _("Size of text and icons") }}</h3>
@@ -30,17 +38,17 @@
 </form>
 <h3 class="look-sub" id="themes">{{ _("Light theme") }}</h3>
 <form method="post" action="/p/{{ token }}/palette" class="swatches" aria-label="{{ _('Light theme') }}">
-  <input type="hidden" name="part" value="light">
+  <input type="hidden" name="part" value="light">{% if looks %}<input type="hidden" name="drawn">{% endif %}
   {% for t in palette_choices.light %}<button type="submit" name="value" value="{{ t.key }}" class="swatch-btn"{% if t.on %} aria-pressed="true"{% endif %}><span class="swatch sw-{{ t.key }}" aria-hidden="true"></span><b>{{ t.name }}</b><small>{{ t.line }}</small></button>{% endfor %}
 </form>
 <h3 class="look-sub">{{ _("Dark theme") }}</h3>
 <form method="post" action="/p/{{ token }}/palette" class="swatches" aria-label="{{ _('Dark theme') }}">
-  <input type="hidden" name="part" value="dark">
+  <input type="hidden" name="part" value="dark">{% if looks %}<input type="hidden" name="drawn">{% endif %}
   {% for t in palette_choices.dark %}<button type="submit" name="value" value="{{ t.key }}" class="swatch-btn"{% if t.on %} aria-pressed="true"{% endif %}><span class="swatch sw-{{ t.key }}" aria-hidden="true"></span><b>{{ t.name }}</b><small>{{ t.line }}</small></button>{% endfor %}
 </form>
 <h3 class="look-sub">{{ _("Accent colour") }}</h3>
 <form method="post" action="/p/{{ token }}/palette" class="accent-row" aria-label="{{ _('Accent colour') }}">
-  <input type="hidden" name="part" value="accent">
+  <input type="hidden" name="part" value="accent">{% if looks %}<input type="hidden" name="drawn">{% endif %}
   {% for a in palette_choices.accent %}<button type="submit" name="value" value="{{ a.key }}" class="accent-btn"{% if a.on %} aria-pressed="true"{% endif %}><span class="accent-dot sw-{{ a.key }}" aria-hidden="true"></span><small>{{ a.name }}</small></button>{% endfor %}
 </form>
 <p class="hint">{{ _("Automatic takes the sky's colour of the hour on the sky themes, and each theme's own on the others. Every theme and colour keeps text readable, at 4.5:1 or more.") }}</p>

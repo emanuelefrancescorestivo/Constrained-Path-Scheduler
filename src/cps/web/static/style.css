@@ -378,7 +378,8 @@ small, .muted { color: var(--muted); }
 .btn:active { transform: scale(0.96); opacity: 0.8; transition-duration: 0.08s; }
 .btn-primary { background: var(--accent); color: var(--on-accent); }
 .btn-primary:hover { background: var(--accent-hover); }
-.btn-tinted { background: var(--accent-soft); color: var(--accent-ink); }
+/* A tint lies on a card's colour wherever the button stands, a sky behind it or not (AUDIT 273). */
+.btn-tinted { background: linear-gradient(var(--accent-soft) 0 0) var(--surface); color: var(--accent-ink); }
 .btn-ghost, .btn-plain { background: transparent; color: var(--accent-ink); }
 .btn-ghost:hover, .btn-plain:hover { background: var(--fill-4); }
 .btn-danger { background: var(--danger-fill); color: #fff; }
@@ -733,7 +734,7 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: 0.92rem; }
   transition: box-shadow 0.12s, opacity 0.12s, filter 0.12s;
 }
 .ev::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--cc, var(--busy)); }
-.ev .t { display: block; font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ev .t { display: block; font-size: 0.75rem; color: color-mix(in srgb, var(--text) 85%, transparent); /* on a course's colour, not on the page (AUDIT 273) */ font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ev .l {
   display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
   font-weight: 600; overflow-wrap: break-word; word-break: normal; hyphens: auto; -webkit-hyphens: auto;
@@ -1071,7 +1072,7 @@ td.d { display: table-cell; padding: 0; }
 }
 .back { margin: 0 0 6px; font-size: 0.95rem; }
 /* The owner: "need a back button, like an arrow <-": the way back as a chip with an arrow, easy to hit. */
-.back a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; text-decoration: none !important; }
+.back a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 12px 4px 10px; border-radius: 999px; background: linear-gradient(var(--accent-soft) 0 0) var(--surface); color: var(--accent-ink); font-weight: 600; text-decoration: none !important; }
 .back a::before { content: "←"; font-weight: 700; }
 .seg-links { display: flex; margin: 0 0 14px; }
 .seg-links a {
@@ -1998,7 +1999,7 @@ h2[id] { scroll-margin-top: 72px; }
   clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
   background: #15171c; color: var(--metal-ink);
 }
-.crest-inner small { font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
+.crest .crest-inner small { color: inherit; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; }
 .crest-inner b { font-size: 1.9rem; line-height: 1; font-weight: 800; }
 .crest-lg .crest-inner b { font-size: 2.4rem; }
 .crest-chip {
@@ -3004,9 +3005,9 @@ label.lt-check { cursor: pointer; }
   display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 980px;
   font-size: 0.75rem; font-weight: 600; white-space: nowrap;
 }
-.strength-strong { background: var(--ok-soft); color: var(--ok); }
+.strength-strong { background: var(--ok-soft); color: color-mix(in srgb, var(--ok) 65%, var(--text)); }
 .strength-moderate { background: var(--accent-soft); color: var(--accent-ink); }
-.strength-early { background: var(--warn-soft); color: var(--warn); }
+.strength-early { background: var(--warn-soft); color: color-mix(in srgb, var(--warn) 65%, var(--text)); }
 .strengths { display: grid; grid-template-columns: max-content 1fr; gap: 10px 12px; align-items: baseline; margin: 0 0 14px; }
 .strengths div { display: contents; }
 .strengths dd { margin: 0; color: var(--muted); font-size: 0.92rem; }
@@ -3307,15 +3308,21 @@ body[data-sky="night"] { --sky-base: #ebe9f7; --sky-1: 178 176 236; --sky-2: 202
 :root[data-theme="dark"] body[data-sky="night"] { --sky-base: #090e20; --sky-1: 44 60 140; --sky-2: 86 52 146; --sky-3: 16 92 104; --sky-4: 40 50 118; }
 
 body[data-sky] { background: transparent; }
+/* AUDIT 273: a page's own words stand on the sky, not only its cards. Its lights are as strong as the
+   secondary text and a link can bear at every hour of the day, 4.5:1 (tests/test_palette.py works it out);
+   they were at 90 and 85 % by day and by night, where a link on a light of the night read at 1.8:1. */
+body[data-sky] { --sky-high: 60%; --sky-low: 58%; --muted: rgb(60 60 67 / 87%); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) body[data-sky] { --sky-high: 28%; --sky-low: 27%; --muted: rgb(235 235 245 / 68%); } }
+:root[data-theme="dark"] body[data-sky] { --sky-high: 28%; --sky-low: 27%; --muted: rgb(235 235 245 / 68%); }
 /* The sky is larger than the window, so its slow drift never shows an edge. */
 body[data-sky]::before {
   content: ""; position: fixed; inset: -14%; z-index: -2; pointer-events: none;
   background:
     var(--sky-fade),
-    radial-gradient(circle at 16% 12%, rgb(var(--sky-1) / 90%), rgb(var(--sky-1) / 0%) 38%),
-    radial-gradient(circle at 86% 30%, rgb(var(--sky-2) / 85%), rgb(var(--sky-2) / 0%) 36%),
-    radial-gradient(circle at 22% 80%, rgb(var(--sky-3) / 85%), rgb(var(--sky-3) / 0%) 40%),
-    radial-gradient(circle at 88% 90%, rgb(var(--sky-4) / 80%), rgb(var(--sky-4) / 0%) 38%),
+    radial-gradient(circle at 16% 12%, rgb(var(--sky-1) / var(--sky-high)), rgb(var(--sky-1) / 0%) 38%),
+    radial-gradient(circle at 86% 30%, rgb(var(--sky-2) / var(--sky-low)), rgb(var(--sky-2) / 0%) 36%),
+    radial-gradient(circle at 22% 80%, rgb(var(--sky-3) / var(--sky-low)), rgb(var(--sky-3) / 0%) 40%),
+    radial-gradient(circle at 88% 90%, rgb(var(--sky-4) / var(--sky-low)), rgb(var(--sky-4) / 0%) 38%),
     var(--sky-base);
 }
 /* The sky holds still (D93): it follows the sun through the day (D76), but a drift
@@ -5769,8 +5776,8 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
    own rules (the sky of the hour) they outrank; the sky's sheet then leaves out what they replace. */
 @media (prefers-color-scheme: light) { :root[data-light="paper"]:not([data-theme="dark"]), :root[data-light="paper"]:not([data-theme="dark"]) body[data-sky] { --bg: #f2f2f7; --top: var(--bg); --surface: #ffffff; --surface-2: #f2f2f7; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1c1c1e; --muted: #636369; --line: rgb(60 60 67 / 18%); --accent: #0058aa; --accent-hover: #004d96; --accent-soft: rgb(0 88 170 / 12%); --accent-ink: #0a499d; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --sky-base: #f2f2f7; --sky-1: 242 242 247; --sky-2: 242 242 247; --sky-3: 242 242 247; --sky-4: 242 242 247; } }
 :root[data-light="paper"][data-theme="light"], :root[data-light="paper"][data-theme="light"] body[data-sky] { --bg: #f2f2f7; --top: var(--bg); --surface: #ffffff; --surface-2: #f2f2f7; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1c1c1e; --muted: #636369; --line: rgb(60 60 67 / 18%); --accent: #0058aa; --accent-hover: #004d96; --accent-soft: rgb(0 88 170 / 12%); --accent-ink: #0a499d; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --sky-base: #f2f2f7; --sky-1: 242 242 247; --sky-2: 242 242 247; --sky-3: 242 242 247; --sky-4: 242 242 247; }
-@media (prefers-color-scheme: light) { :root[data-light="softday"]:not([data-theme="dark"]), :root[data-light="softday"]:not([data-theme="dark"]) body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #6b665e; --line: rgb(70 62 50 / 18%); --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --glass-top: #f7f5f1; --glass-bottom: #f7f5f1; --sky-base: #ebe8e3; --sky-1: 235 232 227; --sky-2: 235 232 227; --sky-3: 235 232 227; --sky-4: 235 232 227; } }
-:root[data-light="softday"][data-theme="light"], :root[data-light="softday"][data-theme="light"] body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #6b665e; --line: rgb(70 62 50 / 18%); --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --glass-top: #f7f5f1; --glass-bottom: #f7f5f1; --sky-base: #ebe8e3; --sky-1: 235 232 227; --sky-2: 235 232 227; --sky-3: 235 232 227; --sky-4: 235 232 227; }
+@media (prefers-color-scheme: light) { :root[data-light="softday"]:not([data-theme="dark"]), :root[data-light="softday"]:not([data-theme="dark"]) body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #5f5a53; --line: rgb(70 62 50 / 18%); --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --glass-top: #f7f5f1; --glass-bottom: #f7f5f1; --sky-base: #ebe8e3; --sky-1: 235 232 227; --sky-2: 235 232 227; --sky-3: 235 232 227; --sky-4: 235 232 227; } }
+:root[data-light="softday"][data-theme="light"], :root[data-light="softday"][data-theme="light"] body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #5f5a53; --line: rgb(70 62 50 / 18%); --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --glass-top: #f7f5f1; --glass-bottom: #f7f5f1; --sky-base: #ebe8e3; --sky-1: 235 232 227; --sky-2: 235 232 227; --sky-3: 235 232 227; --sky-4: 235 232 227; }
 @media (prefers-color-scheme: dark) { :root[data-dark="calm"]:not([data-theme="light"]), :root[data-dark="calm"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #10151e; --top: var(--bg); --surface: #1a212d; --surface-2: #232b39; --elevated: #1a212d; --material: rgb(26 33 45 / 94%); --text: #eef1f5; --muted: #a9b2c1; --line: rgb(200 210 230 / 16%); --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #a2c4ff; --on-accent: #03101f; --glass-top: #1a212d; --glass-bottom: #1a212d; --sky-base: #10151e; --sky-1: 16 21 30; --sky-2: 16 21 30; --sky-3: 16 21 30; --sky-4: 16 21 30; } }
 :root[data-dark="calm"][data-theme="dark"], :root[data-dark="calm"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #10151e; --top: var(--bg); --surface: #1a212d; --surface-2: #232b39; --elevated: #1a212d; --material: rgb(26 33 45 / 94%); --text: #eef1f5; --muted: #a9b2c1; --line: rgb(200 210 230 / 16%); --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #a2c4ff; --on-accent: #03101f; --glass-top: #1a212d; --glass-bottom: #1a212d; --sky-base: #10151e; --sky-1: 16 21 30; --sky-2: 16 21 30; --sky-3: 16 21 30; --sky-4: 16 21 30; }
 @media (prefers-color-scheme: dark) { :root[data-dark="graphite"]:not([data-theme="light"]), :root[data-dark="graphite"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #161618; --top: var(--bg); --surface: #232326; --surface-2: #2c2c30; --elevated: #232326; --material: rgb(35 35 38 / 94%); --text: #f5f5f7; --muted: #a8a8ae; --line: rgb(235 235 245 / 16%); --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #9dc5ff; --on-accent: #03101f; --glass-top: #232326; --glass-bottom: #232326; --sky-base: #161618; --sky-1: 22 22 24; --sky-2: 22 22 24; --sky-3: 22 22 24; --sky-4: 22 22 24; } }
@@ -6051,7 +6058,7 @@ body[data-sky] :is(.cal-head, .cal-scroll.days-strip .cal-gutter, .cal-scroll.da
 :root:not([data-cal-colour="course"]) :is(.ev-calendar, .ev-skipped, .ev-own.ev-class, .m-ev.m-class, .legend-chip, .side-show) { --cc: var(--busy); }
 :root:not([data-cal-colour="course"]) :is(.ev-study, .m-ev.m-study) { --cc: var(--accent); }
 :root:not([data-cal-colour="course"]) :is(.ev-quiz, .ev-mock, .m-ev.m-test) { --cc: var(--danger); }
-:root:not([data-cal-colour="course"]) .ev-study .l { color: var(--accent-ink); }
+:root:not([data-cal-colour="course"]) .ev-study .l { color: color-mix(in srgb, var(--accent-ink) 55%, var(--text)); } /* on its own accent (AUDIT 273) */
 :root:not([data-cal-colour="course"]) .ev-calendar .l { color: color-mix(in srgb, var(--text) 82%, transparent); }
 :root:not([data-cal-colour="course"]) .ev.past.ev-study { background: color-mix(in srgb, var(--accent) 5%, var(--surface)); }
 .legend-chip.colour-switch { margin-left: auto; }
@@ -6370,7 +6377,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .dl-item.day-class, .dl-item.day-typed { border-left-style: dashed; }
 .dl-item.day-exam, .dl-item.day-quiz, .dl-item.day-mock, .dl-item.day-partial { --cc: var(--danger); }
 .dl-item time { font-size: 0.82rem; font-weight: 650; color: var(--muted); font-variant-numeric: tabular-nums; }
-.dl-item.at-now time { color: var(--now); }
+.dl-item.at-now time { color: var(--danger-text); }
 .dl-text { min-width: 0; }
 .dl-text b { display: block; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; }
 .dl-text small { display: block; color: var(--muted); font-size: 0.8rem; }
@@ -6718,11 +6725,11 @@ math .m-ddot { padding-top: 0.24em; background: radial-gradient(circle, currentC
    field and the sky's glass field, so a line reads as a table's cell, not a form. */
 .todo-cmd { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 4px 0 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; }
 .todo-cmd:focus-within { border-color: var(--accent); }
-.todo-cmd-plus { color: var(--faint); font-weight: 700; }
+.todo-cmd-plus { color: var(--muted); font-weight: 700; }
 .todo-cmd input#todo-line { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 0; background-color: transparent; }
 .todo-cmd input#todo-line:focus { box-shadow: none; }
 .todo-enter { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
-.todo-cmd kbd, .todo-keys kbd { font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--fill-4); }
+.todo-cmd kbd, .todo-keys kbd { font: inherit; font-size: 12px; font-weight: 700; color: color-mix(in srgb, var(--text) 85%, transparent); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--fill-4); }
 .todo-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 9px 2px 18px; font-size: 13px; color: var(--muted); }
 /* Tab makes a step on a keyboard; a phone types "- ". */
 .todo-key-dash { display: none; }
@@ -6775,7 +6782,7 @@ math .m-ddot { padding-top: 0.24em; background: radial-gradient(circle, currentC
 .todo-menu .menu-items { position: absolute; right: 0; top: 100%; z-index: 20; display: grid; min-width: 210px; padding: 4px; border-radius: 6px; background: var(--elevated); border: 1px solid var(--line-strong); box-shadow: 0 10px 28px rgb(0 0 0 / 16%); }
 .todo-menu .menu-items button { text-align: left; min-height: 40px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .todo-menu .menu-items button:hover { background: var(--fill-3); }
-.todo-menu .menu-items .is-danger { color: var(--danger); }
+.todo-menu .menu-items .is-danger { color: var(--danger-text); }
 .todo-others { margin-top: 6px; }
 .todo-done { margin: 10px 0 2px; }
 .todo-done > summary { padding: 6px 0; font-size: 13px; color: var(--muted); }
@@ -7488,7 +7495,7 @@ main.site.todo-wide { max-width: none; }
 .rank-bronze { background: rgb(176 112 60 / 16%); color: #8a4f22; }
 .rank-silver { background: rgb(141 153 168 / 22%); color: #4f5a68; }
 .rank-gold { background: rgb(211 155 18 / 18%); color: #7d5800; }
-.rank-ice { background: rgb(58 160 216 / 16%); color: #0f6d8c; }
+.rank-ice { background: rgb(58 160 216 / 16%); color: #0d617d; }
 .rank-mastery { background: rgb(107 77 230 / 15%); color: #4b31b8; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .rank-bronze { color: #e9ad7f; }
@@ -7621,7 +7628,7 @@ main.site.todo-wide { max-width: none; }
 .p2 { --step: var(--step-2); --ring: var(--ring-2); --cone-alpha: var(--cone-b); }
 .p3 { --step: var(--step-3); --ring: var(--ring-3); --cone-alpha: var(--cone-b); }
 .league-pill { display: inline-block; margin: 4px 0 8px; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 800; color: var(--step-ink); background: var(--metal); }
-.league-pill.pill-bronze { --metal: linear-gradient(180deg, #f0be93, #b8733f); }
+.league-pill.pill-bronze { --metal: linear-gradient(180deg, #f3c9a2, #d99d6d); }
 .league-pill.pill-silver { --metal: linear-gradient(180deg, #f3f5f7, #aab3bd); }
 .league-pill.pill-gold { --metal: linear-gradient(180deg, #fbe08a, #d6a520); }
 .league-pill.pill-ice { --metal: linear-gradient(180deg, #e8f7fd, #6cc4e6); }
@@ -8312,7 +8319,7 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 
 /* -- D262: revise and play at hand -------------------------------------------------------------------- */
 .play-strip { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
-.play-strip a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; text-decoration: none !important; }
+.play-strip a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border-radius: 999px; background: linear-gradient(var(--accent-soft) 0 0) var(--surface); color: var(--accent-ink); font-weight: 650; text-decoration: none !important; }
 .play-strip a.play-all { background: var(--fill-3); color: var(--text); }
 .play-strip svg, .game-icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .game-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin: 0 0 14px; }
@@ -9001,6 +9008,9 @@ main.site.ns { max-width: 64rem; }
 .look-preset .swatch::after { right: 6px; bottom: 6px; width: 8px; height: 8px; }
 .look-preset .grow { flex: 1; min-width: 0; }
 .look-preset small { display: block; color: var(--muted); }
+.look-drawn { flex-wrap: wrap; } /* D338: on a phone its two buttons are under its name */
+.look-drawn .grow { flex-basis: 100%; }
+@media (min-width: 600px) { .look-drawn .grow { flex-basis: 0; } }
 
 /* D290: Spark in the feed, a classmate's post with its own face and a teal edge. */
 .spark-post { border-inline-start: 3px solid var(--t-teal); }
@@ -9758,3 +9768,6 @@ button[aria-busy="true"] { opacity: 0.7; pointer-events: none; }
 .each-days .is-opened, .each-key .is-opened { background: color-mix(in srgb, var(--accent) 40%, var(--surface)); }
 .each-days .is-studied, .each-key .is-studied { background: var(--accent); }
 .each-days .is-before { background: var(--fill-4); }
+
+/* AUDIT 273: the words beside a page's title stand on its header's sky, or its stars: nearer the title's own ink. */
+body[data-sky] :is(.page-title, .hello, .you-head, .todo-top) { --muted: color-mix(in srgb, var(--text) 82%, var(--bg)); }

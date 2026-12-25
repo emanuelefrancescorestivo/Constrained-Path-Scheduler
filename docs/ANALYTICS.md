@@ -162,7 +162,7 @@ C can wait for the paid tier and the pilot's evidence. The owner decides.
 
 ## 5. Built in this step
 
-- **Appearance**: Automatic, Light or Dark, per plan, in Settings (D21).
+- **Appearance**: Automatic, Light, Dark or Surprise me (D338), per plan, in Settings (D21).
 - **Trends**: a Trends page and a trajectory card on Progress: the exam forecast,
   hours per week with the 4-week average and the weekly limit, the share of sessions
   kept, study load, balance between courses, when sessions are kept, focus (D22 to

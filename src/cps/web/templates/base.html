@@ -1,7 +1,8 @@
 <!doctype html>
 {% from "_mascot.html" import mascot %}
-{# The sky of the hour (D76), one of skies.css's (D325), unless both themes chosen are flat (D156). #}
-{% set hour = painted(sun) if sky and sun is number and not (palette and palette.light not in ("sky", "spark") and palette.dark not in ("night", "evening")) else none %}
+{# The sky of the hour (D76), one of skies.css's (D325), unless both themes chosen are flat (D156); there for
+   a look the device draws (D338), which may be a sky's. #}
+{% set hour = painted(sun) if sky and sun is number and (looks or not (palette and palette.light not in ("sky", "spark") and palette.dark not in ("night", "evening"))) else none %}
 <html {% if hour is not none %}data-hour="{{ hour }}" {% endif %}lang="{{ lang() }}"{% if theme in ("light", "dark") %} data-theme="{{ theme }}"{% endif %}{% if motion == "reduce" %} data-motion="reduce"{% endif %}{% if glass in ("clear", "solid") %} data-glass="{{ glass }}"{% endif %}{% if palette %}{% if palette.light != "sky" %} data-light="{{ palette.light }}"{% endif %}{% if palette.dark != "night" %} data-dark="{{ palette.dark }}"{% endif %}{% if palette.accent != "auto" %} data-accent="{{ palette.accent }}"{% endif %}{% endif %}{% block night_top %}{% endblock %}>
 <head>
 <meta charset="utf-8">
@@ -34,7 +35,9 @@
 <link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon' ~ ('-dark' if theme == 'dark' else '') ~ '.png') }}">
 <title>{% block title %}{{ APP }}{% endblock %}</title>
 <link rel="preload" href="{{ asset('fonts/plus-jakarta-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{{ asset('style.css') }}">
+{% if looks %}{# D338: the look of this opening, on the page before anything is painted. #}
+<script src="{{ asset('surprise.js') }}" data-looks='{{ looks | tojson }}'></script>
+{% endif %}<link rel="stylesheet" href="{{ asset('style.css') }}">
 {% if hour is not none %}<link rel="stylesheet" href="{{ asset('skies.css') }}">{% endif %}
 <script type="module" src="{{ asset('errors.js') }}"></script>
 <script type="module" src="{{ asset('motion.js') }}"></script>

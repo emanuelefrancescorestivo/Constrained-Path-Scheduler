@@ -7682,7 +7682,12 @@ def settings_overview(
         row(_("Before a session"), _("{n} min", n=reminders.get("lead") or 10)),
     ]
 
-    theme_words = {"auto": _("Automatic"), "light": _("Light"), "dark": _("Dark")}
+    theme_words = {
+        "auto": _("Automatic"),
+        "light": _("Light"),
+        "dark": _("Dark"),
+        "surprise": _("Surprise me"),
+    }
     palette = palette_of(subscription)
     light_names = {k: _(n) for k, n, _l in LIGHT_THEMES}
     dark_names = {k: _(n) for k, n, _l in DARK_THEMES}
@@ -7690,9 +7695,12 @@ def settings_overview(
     look = [
         row(_("Language"), LANGUAGES.get(subscription.options.get("lang") or "en", "English")),
         row(_("Appearance"), theme_words[theme_of(subscription)]),
-        row(_("Themes"), f"{light_names[palette['light']]} · {dark_names[palette['dark']]}"),
-        row(_("Accent"), accent_names[palette["accent"]]),
     ]
+    if theme_of(subscription) != "surprise":  # drawn at each opening, so none of them is it (D338)
+        look += [
+            row(_("Themes"), f"{light_names[palette['light']]} · {dark_names[palette['dark']]}"),
+            row(_("Accent"), accent_names[palette["accent"]]),
+        ]
 
     usage = usage_answer(store, subscription.token)
     data = [
@@ -11941,18 +11949,19 @@ def review_for_today(
     return review
 
 
-THEMES = ("auto", "light", "dark")
+THEMES = ("auto", "light", "dark", "surprise")
 
 
 def theme_of(subscription: Subscription | None) -> str:
-    """How a plan's pages look (D21): "auto" follows the device."""
+    """How a plan's pages look (D21): "auto" follows the device; "surprise" has the device draw a look,
+    light or dark, a theme and an accent, each time the app is opened (D338, `web/static/surprise.js`)."""
     theme = (subscription.options.get("theme") if subscription else None) or "auto"
     return theme if theme in THEMES else "auto"
 
 
 def set_theme(subscription: Subscription, theme: str) -> Subscription:
     if theme not in THEMES:
-        raise InvalidInput(_("choose Automatic, Light or Dark"))
+        raise InvalidInput(_("choose Automatic, Light, Dark or Surprise me"))
     return replace(subscription, options={**subscription.options, "theme": theme})
 
 
@@ -11991,6 +12000,8 @@ ACCENTS: tuple[tuple[str, str], ...] = (
     ("violet", "Violet"),
 )
 PALETTE_START = {"light": "spark", "dark": "evening", "accent": "orange"}  # D222; D156 started on the sky
+# The themes whose own accent, the one "auto" shows, is one of the others: one look under two names (D338).
+OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "blue", "graphite": "blue"}
 # The themes that draw the sky of the hour, whole or in the header (D222).
 SKY_THEMES = {"sky", "spark", "night", "evening"}
 _PALETTE_CHOICES = {
@@ -12012,13 +12023,27 @@ def palette_of(subscription: Subscription | None) -> dict[str, str]:
     return out
 
 
-def set_palette(subscription: Subscription, part: str, value: str) -> Subscription:
-    """One of the three choices (D156): a theme for light, one for dark, or the accent."""
+def set_palette(subscription: Subscription, part: str, value: str, drawn: str = "") -> Subscription:
+    """One of the three choices (D156): a theme for light, one for dark, or the accent. Where looks are
+    drawn (D338) it ends the draw: the look on the screen, `drawn`, stays with this in its place, and a
+    theme shows on its own side, light or dark."""
     if value not in _PALETTE_CHOICES.get(part, ()):
         raise InvalidInput(_("choose one of the themes or colours shown"))
+    if theme_of(subscription) == "surprise":
+        subscription = keep_look(subscription, drawn) if drawn else set_theme(subscription, "auto")
+        if part in ("light", "dark"):
+            subscription = set_theme(subscription, part)
     return replace(
         subscription, options={**subscription.options, "palette": {**palette_of(subscription), part: value}}
     )
+
+
+def keep_look(subscription: Subscription, drawn: str) -> Subscription:
+    """A look the device drew, "dark dim rose", chosen to stay (D338): its side, its theme, its accent."""
+    mode, theme, accent = drawn.split(" ") if drawn.count(" ") == 2 else ("", "", "")
+    if mode not in ("light", "dark"):
+        raise InvalidInput(_("choose one of the themes or colours shown"))
+    return set_palette(set_palette(set_theme(subscription, mode), mode, theme), "accent", accent)
 
 
 # D300: the Star look in one tap: Star by day, Star night by night, and the themes' own royal blue.
@@ -12030,6 +12055,8 @@ def set_palette_preset(subscription: Subscription, name: str) -> Subscription:
     preset = PALETTE_PRESETS.get(name)
     if preset is None:
         raise InvalidInput(_("choose one of the themes or colours shown"))
+    if theme_of(subscription) == "surprise":  # Star by day and Star night by night, no longer drawn (D338)
+        subscription = set_theme(subscription, "auto")
     for part, value in preset.items():
         subscription = set_palette(subscription, part, value)
     return subscription
@@ -12079,8 +12106,10 @@ def set_next_look(subscription: Subscription, *, colour: str = "", icon: str = "
 
 
 def palette_view(subscription: Subscription) -> dict:
-    """Appearance's three rows of swatches (D156), each choice with its name and line."""
-    now = palette_of(subscription)
+    """Appearance's three rows of swatches (D156), each choice with its name and line, and how many looks
+    there are to draw from (D338): every theme in every accent, the same one counted once. While they are
+    drawn none is the chosen one here: the page says which it wears."""
+    now = palette_of(subscription) if theme_of(subscription) != "surprise" else dict.fromkeys(PALETTE_START)
 
     def themes(part: str, table: tuple[tuple[str, str, str], ...]) -> list[dict]:
         return [{"key": k, "name": _(name), "line": _(line), "on": now[part] == k} for k, name, line in table]
@@ -12089,6 +12118,7 @@ def palette_view(subscription: Subscription) -> dict:
         "light": themes("light", LIGHT_THEMES),
         "dark": themes("dark", DARK_THEMES),
         "accent": [{"key": k, "name": _(name), "on": now["accent"] == k} for k, name in ACCENTS],
+        "looks": (len(LIGHT_THEMES) + len(DARK_THEMES)) * len(ACCENTS) - len(OWN_ACCENT),
     }
 
 
