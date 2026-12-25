@@ -36,19 +36,30 @@ A block on a rest day, or beyond the week's budget, is left free. Otherwise:
    the deadline rule placed at the last moment, and the days before it went to the
    self-tests of other courses (the owner, 2026-12-12: "next week I have two
    programming quizzes … yet today's plan tells me to study statistics").
-3. **Exam practice.** In the last `practice_days` before an exam, past papers or
+3. **A lecture the student missed** (D343). It is learned before it is tested: a topic
+   whose lectures they were not at is no topic yet, for any rule, until the blocks it
+   takes to learn it are done (`Topic.learn`); from then on it is as a lecture just
+   taught. Catching up takes every other block (`catch_up_every`), so that a week is not
+   all one course, and every block once half of those left before the exam, its practice
+   set aside, would not be enough; and any block nothing else needs. The exam with the
+   most left to learn per day before it goes first, and its lectures in the order taught,
+   since each builds on those before. Its practice waits for them while it still fits
+   after them; when not everything fits, one block of it is kept for every exam, and what
+   is left out of the lectures is said (`Schedule.learn_left`). `benchmarks/missed_lectures.py` compares
+   the shares: a lecture never seen is worth more on exam day than another review.
+4. **Exam practice.** In the last `practice_days` before an exam, past papers or
    exam-style problems, a number of blocks set per exam (`service` sizes it by the
    weeks the course was taught, D46). When several exams are in their last days,
    the one with the most practice left per day before it goes first: exams in the
    same week take turns, and the nearest wins once it falls behind.
-4. **Self-testing on what is being forgotten.** Among the topics taught so far whose
+5. **Self-testing on what is being forgotten.** Among the topics taught so far whose
    exam is still ahead, the one with the lowest predicted recall (FSRS-4.5), if it
    has fallen to `review_below`. A topic just taught is reviewed first when it
    fades, a few days later, which is also what the evidence on spacing says. A
    topic of a course with quizzes in class is held higher while it is recent
    (`ready_below` until `ready_until`, D194): a quiz can come at any class.
-5. **Working ahead** on the task due soonest.
-6. Otherwise the block stays free. A plan that fills every free hour is a plan
+6. **Working ahead** on the task due soonest.
+7. Otherwise the block stays free. A plan that fills every free hour is a plan
    nobody follows; this one uses time only when something needs it.
 
 A session the student moved (a `Pin`) comes before all of these: it happens where
@@ -62,7 +73,10 @@ counts towards the work due.
 Sessions say what to do, not only when: practice testing (recall first, then check)
 and distributed practice are the two techniques rated high utility in the review
 of ten study techniques by Dunlosky et al. (2013) [ref:dunlosky2013]; rereading and
-highlighting were rated low, so no session asks for them.
+highlighting were rated low, so no session asks for them. A lecture never seen has to
+be read once: its session starts with questions tried before reading, which helped even
+when the answers were wrong [ref:richland2009], and reads one section at a time, each
+said back with the notes closed [ref:mcdaniel2009].
 
 Every review is assumed to succeed, as in the rest of the project, until the
 student reports otherwise; reported sessions are replayed with their outcomes.
@@ -71,8 +85,8 @@ student reports otherwise; reported sessions are replayed with their outcomes.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field, replace
 
 from .i18n import _, _n
 from .memory import FSRS_4_5, Grade, MemoryState, Model
@@ -117,6 +131,12 @@ class Topic:
     # D194: its course has quizzes in class, announced or not: until this day it is
     # self-tested once its recall falls to `Preferences.ready_below`, not `review_below`.
     ready_until: float = 0.0
+    # D343: lectures of it the student missed (`missed`, "Mon 7 Dec, Wed 9 Dec"): `learn` blocks of
+    # study, from `learn_day` on, before there is anything to recall; `learn_of`, with those begun.
+    learn: int = 0
+    learn_day: float = 0.0
+    learn_of: int = 0
+    missed: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,6 +145,7 @@ class Exam:
     day: float
     practice_blocks: int = 3
     part: float = 0.0  # practice done beyond its whole blocks, in blocks (D303)
+    rehearsed: bool = False  # a block of its practice is done already (D343)
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +182,8 @@ class Preferences:
     quiz_blocks: int = 2
     quiz_days: float = 4.0
     quiz_recent: float = 14.0
+    # D343: catching up on lectures missed takes one block in so many, while there is time for it.
+    catch_up_every: int = 2
     # The memory model the rules predict recall with (D52): the product passes
     # FSRS-6; FSRS-4.5 is the research planner's, kept for comparisons with it.
     model: Model = FSRS_4_5
@@ -203,7 +226,7 @@ class Pin:
 @dataclass(frozen=True, slots=True)
 class Session:
     block: Block
-    kind: str  # "task", "practice", "first review", "review"
+    kind: str  # "task", "practice", "learn", "first review", "review"
     course: str
     title: str  # the task or topic name, or "Exam practice: <course>"
     what: str  # what to do in the block
@@ -221,6 +244,9 @@ class Schedule:
     task_left: dict[str, int] = field(default_factory=dict)  # blocks not scheduled by the due date
     task_finish: dict[str, float] = field(default_factory=dict)  # day the last block starts
     practice_left: dict[str, int] = field(default_factory=dict)
+    # D343: when each missed topic is known from, and the blocks that did not fit before its exam.
+    learned: dict[str, float] = field(default_factory=dict)
+    learn_left: dict[str, int] = field(default_factory=dict)
 
 
 def schedule(
@@ -235,6 +261,7 @@ def schedule(
     pins: Sequence[Pin] = (),
     quick: Sequence[Quick] = (),
     quizzes: Sequence[Quiz] = (),
+    since_catch_up: int | None = None,
 ) -> Schedule:
     """Fill `blocks` by the rules in the module docstring.
 
@@ -242,9 +269,17 @@ def schedule(
     its calendar week for the budget. `week_used` counts the minutes already spent
     in each week (by sessions reported before a replan). `pins` are sessions the
     student placed; their blocks must not be among `blocks`. `quick` is room for
-    quick self-tests (D48), offered to rule 4 only. `quizzes` are quizzes in class
-    still ahead (D253, rule 2)."""
+    quick self-tests (D48), offered to rule 5 only. `quizzes` are quizzes in class
+    still ahead (D253, rule 2). `since_catch_up` is how many sessions there were since the
+    last one of catching up (D343), 0 right after it, when the next block is another's
+    turn; None when there was none."""
     prefs = preferences or Preferences()
+    # D343: the topics there is something to recall of, and those still to be learned, with the
+    # blocks each still takes.
+    known = [t for t in topics if t.learn <= 0]
+    waiting = {t.name: t for t in topics if t.learn > 0}
+    unlearned = {name: float(t.learn) for name, t in waiting.items()}
+    pins = [_pin_as_needed(p, waiting) for p in pins]
     pinned = {id(p.block): p for p in pins}
     short = {id(q.block): q for q in quick}
     needs_full = {t.name for t in topics if t.full_next}
@@ -278,13 +313,24 @@ def schedule(
     # Counted by its length (D303): a session made twice as long is two blocks of the work.
     placed_work = {t.name: t.part for t in tasks}
     placed_practice = {e.course: e.part for e in exams}
+    placed_learning = dict.fromkeys(waiting, 0.0)
     for p in pins:
+        if p.kind == "learn" and p.title in waiting:
+            placed_learning[p.title] += p.blocks
         if p.kind == "task" and p.title in left and p.block.start_day < due[p.title]:
             placed_work[p.title] += p.blocks
         if p.kind == "practice" and p.course in practice and p.block.start_day < exam_day[p.course]:
             placed_practice[p.course] += p.blocks
     left = {name: max(n - whole_blocks(placed_work[name]), 0) for name, n in left.items()}
     practice = {key: max(n - whole_blocks(placed_practice[key]), 0) for key, n in practice.items()}
+    # The exams with none of their practice done or placed: one block is kept for each (D343).
+    unrehearsed = {
+        e.course
+        for e in exams
+        if practice[e.course] > 0 and not e.rehearsed and placed_practice[e.course] < 1
+    }
+    # The blocks of catching up the rules find room for: those the student has not placed.
+    to_learn = {name: max(t.learn - whole_blocks(placed_learning[name]), 0) for name, t in waiting.items()}
     state = {t.name: (t.memory, t.last_review_day) for t in topics}
     reviewed: set[str] = set()
     result = Schedule()
@@ -297,7 +343,7 @@ def schedule(
         now = session.block.start_day
         for q in quizzes:
             ours = (
-                session.kind in ("review", "first review")
+                session.kind in ("review", "first review", "learn")
                 and session.course.casefold() == q.course.casefold()
             ) or (session.kind == "practice" and session.course == q.key)
             n = quiz_left[q.key]
@@ -357,18 +403,117 @@ def schedule(
                 return True
         return False
 
+    def room_before(day: float, block: Block, after: int) -> int:
+        """The blocks from eligible[after] on that are over before `day`, as many as each week's
+        budget still holds once `block` is spent."""
+        per_week: dict[int, int] = {}
+        for b in eligible[after:]:
+            if b.start_day + size / 1440 > day:
+                break
+            per_week[week(b)] = per_week.get(week(b), 0) + 1
+        if cap is None:
+            return sum(per_week.values())
+        spent = {week(block): size}
+        return sum(
+            min(n, max(cap - used.get(w, 0) - spent.get(w, 0), 0) // size) for w, n in per_week.items()
+        )
+
+    def catch_up(block: Block, after: int, *, free: bool = False, quiz: Quiz | None = None) -> Topic | None:
+        """The missed topic to learn in `block` (D343), if it is its turn: one block in
+        `catch_up_every` while those left before the exam, its practice set aside, are enough for
+        that; then every block, but for one of practice kept for each exam; and any block nothing
+        else needs (`free`). For a `quiz` in class (D253), the first of the weeks it may ask about,
+        whatever the turn."""
+        now = block.start_day
+        todo = [
+            t
+            for t in waiting.values()
+            if to_learn[t.name] > 0
+            and t.learn_day <= now
+            and now + size / 1440 <= t.exam_day
+            and not held("learn", t.name, now)
+        ]
+        if quiz is not None:
+            asked = [
+                t
+                for t in todo
+                if t.course.casefold() == quiz.course.casefold()
+                and t.available_day >= quiz.day - prefs.quiz_recent
+            ]
+            return min(asked, key=lambda t: t.available_day, default=None)
+        if not todo:
+            return None
+        owed: dict[float, int] = {}
+        for t in todo:
+            owed[t.exam_day] = owed.get(t.exam_day, 0) + to_learn[t.name]
+        exam = max(owed, key=lambda day: (owed[day] / max(day - now, 1 / 24), -day))
+        if not free:
+            # One block of practice is kept for every exam, whichever course is behind.
+            to_keep = sorted(e.day for e in exams if e.course in unrehearsed)
+            if any(room_before(day, block, after) < k for k, day in enumerate(to_keep, start=1)):
+                return None
+            learning = sum(n for day, n in owed.items() if day <= exam)
+            practising = sum(practice[e.course] for e in exams if e.day <= exam)
+            enough = room_before(exam, block, after) - practising >= prefs.catch_up_every * learning
+            if since < prefs.catch_up_every - 1 and enough:
+                return None
+        return min((t for t in todo if t.exam_day == exam), key=lambda t: t.available_day)
+
+    def waits(exam: Exam, block: Block, after: int) -> bool:
+        """An exam's practice waits for the lectures missed that it asks about (D343), while it
+        still fits after them."""
+        ours = [t for t in waiting.values() if abs(t.exam_day - exam.day) < 1e-9]
+        owed = sum(to_learn[t.name] for t in ours) + practice[exam.course]
+        return bool(ours) and room_before(exam.day, block, after) >= owed
+
+    def study(
+        topic: Topic, block: Block, why: str = "", *, blocks: float = 1.0, pinned: bool = False
+    ) -> Session:
+        """`blocks` of learning a missed topic, in `block` (D343). Once all it takes are done, it is
+        known, as a lecture just taught, from the end of this one."""
+        name = topic.name
+        part = topic.learn_of - math.ceil(unlearned[name] - 1e-9) + 1 if topic.learn_of > 1 else 0
+        unlearned[name] -= blocks
+        over = unlearned[name] <= 1e-9
+        if over:
+            day = max(topic.available_day, block.start_day + blocks * size / 1440)
+            known.append(replace(topic, available_day=day, last_review_day=day, learn=0))
+            state[name] = (topic.memory, day)
+            result.learned[name] = day
+            del waiting[name]
+        return Session(
+            block,
+            "learn",
+            topic.course,
+            name,
+            learn_text(topic.missed or topic.note or name, part, topic.learn_of),
+            why or _("You missed it: you learn it first, then the plan tests you on it."),
+            recall=0.0,
+            stability_after=topic.memory.stability if over else 0.0,
+            pinned=pinned,
+        )
+
     topic_by_name = {t.name: t for t in topics}
     position = 0
+    since = len(order) if since_catch_up is None else since_catch_up
     for block in order:
         now = block.start_day
         pin = pinned.get(id(block))
         if pin is not None:
-            forced = _pinned_session(pin, topic_by_name, state, reviewed, exam_day, prefs.model)
+            missed = waiting.get(pin.title) if pin.kind == "learn" else None
+            if missed is None and pin.kind == "learn":  # learned in an earlier session of theirs
+                pin = replace(pin, kind="review")
+            forced = (
+                study(missed, block, _("You put it here."), blocks=pin.blocks, pinned=True)
+                if missed is not None
+                else _pinned_session(pin, topic_by_name, state, reviewed, exam_day, prefs.model)
+            )
             if forced.kind == "task":
                 finish[forced.title] = max(finish.get(forced.title, now), now)
             used[week(block)] = used.get(week(block), 0) + round(pin.blocks * size)
             result.sessions.append(forced)
             prepared(forced)
+            since = 0 if forced.kind == "learn" else since + 1
             continue
         if resting(block):
             continue
@@ -379,7 +524,7 @@ def schedule(
                 position += 1
             continue
         if room is not None:
-            chosen = _self_test(block, topics, state, reviewed, prefs, held, room, needs_full)
+            chosen = _self_test(block, known, state, reviewed, prefs, held, room, needs_full)
             if chosen is not None:
                 used[week(block)] = used.get(week(block), 0) + cost
                 result.sessions.append(chosen)
@@ -406,18 +551,31 @@ def schedule(
                 exam = min(todays, key=lambda e: e.day)
                 if practice[exam.course] > 0 and not held("practice", f"Exam practice: {exam.course}", now):
                     practice[exam.course] -= 1
+                    unrehearsed.discard(exam.course)
                     choice = _practice_session(block, exam, practice[exam.course], now)
                 else:
-                    choice = _last_look(block, exam, topics, state, reviewed, prefs, held)
+                    choice = _last_look(block, exam, known, state, reviewed, prefs, held)
 
         # 2. Then a quiz in class in the coming days (D253): its course self-tested.
         if choice is None:
             near = [q for q in quizzes if quiz_due(q, block, here + 1)]
             if near:
                 quiz = min(near, key=lambda q: q.day)
-                choice = _quiz_prep(block, quiz, quiz_left[quiz.key], topics, state, reviewed, prefs, held)
+                behind = catch_up(block, here + 1, quiz=quiz)
+                if behind is not None:  # what the quiz asks about, the student was not there for
+                    to_learn[behind.name] -= 1
+                    days = max(math.floor(quiz.day) - block.day, 0)
+                    choice = study(behind, block, _quiz_learn_why(days))
+                else:
+                    left_now = quiz_left[quiz.key]
+                    choice = _quiz_prep(block, quiz, left_now, known, state, reviewed, prefs, held)
 
-        # 3. Exam practice in the last days before an exam.
+        # 3. A lecture the student missed, learned before it is tested (D343).
+        if choice is None and (missed := catch_up(block, here + 1)) is not None:
+            to_learn[missed.name] -= 1
+            choice = study(missed, block)
+
+        # 4. Exam practice in the last days before an exam.
         if choice is None:
             due_exams = [
                 e
@@ -425,44 +583,92 @@ def schedule(
                 if practice[e.course] > 0
                 and e.day - prefs.practice_days <= now < e.day
                 and not held("practice", f"Exam practice: {e.course}", now)
+                and not waits(e, block, here + 1)
             ]
             if due_exams:
                 # The most practice left per day before the exam (D46). Rejected:
                 # nearest exam first, which did all of one course's practice before
                 # the next course's, so the last course's came in one block of days
-                # [ref:rohrer2020]: mixed practice beats blocked practice.
+                # [ref:rohrer2020]: mixed practice beats blocked practice. With lectures still to
+                # learn, first the exams with none of it yet, whose block was kept (D343).
                 exam = max(
                     due_exams,
-                    key=lambda e: (practice[e.course] / max(e.day - now, 1 / 24), -e.day),
+                    key=lambda e: (
+                        bool(waiting) and e.course in unrehearsed,
+                        practice[e.course] / max(e.day - now, 1 / 24),
+                        -e.day,
+                    ),
                 )
                 practice[exam.course] -= 1
+                unrehearsed.discard(exam.course)
                 choice = _practice_session(block, exam, practice[exam.course], now)
 
-        # 4. Self-testing on the taught topic that is being forgotten most.
+        # 5. Self-testing on the taught topic that is being forgotten most.
         if choice is None:
-            choice = _self_test(block, topics, state, reviewed, prefs, held, None, needs_full)
+            choice = _self_test(block, known, state, reviewed, prefs, held, None, needs_full)
 
-        # 5. Working ahead on the task due soonest.
+        # 3. again: a block nothing else needs is not left free while there is a lecture to learn.
+        if choice is None and (missed := catch_up(block, here + 1, free=True)) is not None:
+            to_learn[missed.name] -= 1
+            choice = study(missed, block)
+
+        # 6. Working ahead on the task due soonest.
         if choice is None and free_tasks:
             choice = _task_session(block, free_tasks[0], left, _("nothing else needs this block"))
 
         if choice is None:
-            continue  # 6. free time
+            continue  # 7. free time
         if choice.kind == "task":
             finish[choice.title] = now
         used[week(block)] = used.get(week(block), 0) + size
         result.sessions.append(choice)
         prepared(choice)
+        since = 0 if choice.kind == "learn" else since + 1
 
     result.topics = state
     result.task_left = {name: n for name, n in left.items() if n > 0}
     result.task_finish = finish
     result.practice_left = {course: n for course, n in practice.items() if n > 0}
+    result.learn_left = {name: math.ceil(unlearned[name] - 1e-9) for name in waiting}
     return result
 
 
+def _pin_as_needed(pin: Pin, waiting: Mapping[str, Topic]) -> Pin:
+    """D343: a self-test the student placed, of lectures they then said they missed, is the session
+    that learns them; one of catching up, for a topic known since, is a self-test. The time stays
+    theirs."""
+    if pin.title in waiting and pin.kind in ("review", "first review"):
+        return replace(pin, kind="learn")
+    if pin.title not in waiting and pin.kind == "learn":
+        return replace(pin, kind="review")
+    return pin
+
+
+def learn_text(what: str, part: int = 0, parts: int = 0) -> str:
+    """What to do to learn `what`, lectures missed (D343): questions before reading, one section at a
+    time with recall, an example redone; and which of its sessions this is, when it takes several."""
+    text = _(
+        "Learn what you missed: {what}. Before you read, try to answer three questions on it, even by "
+        "guessing. Then read the notes one section at a time, and say each one in your own words with "
+        "them closed. Last, redo one worked example without looking.",
+        what=what,
+    )
+    return f"{text} {_('Part {k} of {n}.', k=part, n=parts)}" if part else text
+
+
+def _quiz_learn_why(days: int) -> str:
+    """Why a missed lecture is learned now: a quiz in class asks about it (D253, D343)."""
+    if days == 0:
+        return _("The quiz is today, and you missed what it may ask about.")
+    return _n(
+        "The quiz is tomorrow, and you missed what it may ask about.",
+        "The quiz is in {n} days, and you missed what it may ask about.",
+        days,
+    )
+
+
 def _practice_session(block: Block, exam: Exam, left: int, now: float) -> Session:
-    """An exam practice block (rules 2 and 3); `left` is the practice still to place after it."""
+    """An exam practice block (rules 2 and 4); `left` is the practice still to place after it."""
     return Session(
         block,
         "practice",
@@ -649,7 +855,7 @@ def _self_test(
     room: Quick | None = None,
     needs_full: set[str] | None = None,
 ) -> Session | None:
-    """Rule 4: a self-test on the taught topic being forgotten most, if one has
+    """Rule 5: a self-test on the taught topic being forgotten most, if one has
     faded to `prefs.review_below`; `state` and `reviewed` are updated. In `room`, a
     quick one (D48). FSRS counts a review, not its length: a quick self-test raises
     the topic's memory as much as a full one in the model, which it does not in a

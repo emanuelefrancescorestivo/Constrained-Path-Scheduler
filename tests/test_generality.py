@@ -180,6 +180,54 @@ def test_a_plan_is_made_in_every_shape_inside_the_student_s_hours(shape):
         assert 8 <= local.hour < 22, (shape, s.start)
 
 
+@pytest.mark.parametrize("shape", list(SHAPES))
+def test_a_missed_lecture_is_learned_first_in_every_shape(shape):
+    """D343, whatever the timetable calls a lecture: the last two of a course are listed for the student
+    to say they missed them, learned, and only then tested; unsaid, the plan is what it was."""
+    lectures, exams, _courses, tz = SHAPES[shape]
+    zone = ZoneInfo(tz)
+    begun = datetime(2026, 9, 28, 6, 0, tzinfo=zone).astimezone(UTC)
+    sub = service.start_subscription(tz=tz, ics=_ics(lectures, exams, tz), now=begun)
+    now = datetime(2026, 10, 24, 9, 0, tzinfo=zone).astimezone(UTC)  # four weeks in, a Saturday
+    sub = service.refresh_subscription(sub, now=now, reread=False)
+    for index, course in enumerate(service.topic_courses(sub)):
+        listed = service.missed_view(sub, index, now)["weeks"]
+        assert len(listed) == 4 and all(len(w["lectures"]) == 1 for w in listed), (shape, course)
+        two = [w["lectures"][0]["at"] for w in listed[:2]]
+        marked = service.set_missed(sub, index, two, now=now)
+        plan = service.PlanReport.from_dict(marked.plan)
+        learnt = [s for s in plan.sessions if s.kind == "learn"]
+        assert [s.subject for s in learnt] == [course] * 2, shape
+        for session in learnt:
+            tests = [s for s in plan.sessions if s.topic == session.topic and "review" in s.kind]
+            assert tests and all(s.start_day > session.start_day for s in tests), (shape, course)
+        assert service.missed_view(marked, index, now)["todo"] == 2
+        assert service.set_missed(marked, index, [], now=now).plan == sub.plan, shape
+
+
+def test_two_halves_of_a_lecture_are_one_lecture_a_lecture_and_its_tutorial_two():
+    """An Italian morning, 9:00 to 10:30 and 11:00 to 12:30: one to tap when it is the same lecture, two
+    when its second half is exercises."""
+    tz, now = "Europe/Rome", datetime(2026, 10, 7, 8, 0, tzinfo=UTC)
+    names = [f"{n} - Lezione - Aula {k}" for k, n in enumerate(("Analisi Matematica 1", "Fisica 1"), 1)]
+    free = ["Chimica - Lezione - Aula 3"] * 3
+    seconds = ["Analisi Matematica 1 - Lezione - Aula 7", "Fisica 1 - Esercitazione - Aula 2"]
+    exams = ["Appello - Analisi Matematica 1", "Esame di Fisica 1"]
+    text = _ics([*names, *free, *seconds], exams, tz)
+    begun = datetime(2026, 9, 28, 4, 0, tzinfo=UTC)
+    sub = service.start_subscription(tz=tz, ics=text, now=begun)
+    sub = service.refresh_subscription(sub, now=now, reread=False)
+    told = {
+        course: [
+            (len(x["at"].split()), x["kind"])
+            for x in service.missed_view(sub, i, now)["weeks"][0]["lectures"]
+        ]
+        for i, course in enumerate(service.topic_courses(sub))
+        if course in ("Analisi Matematica 1", "Fisica 1")
+    }
+    assert told == {"Analisi Matematica 1": [(2, "")], "Fisica 1": [(1, ""), (1, "tutorial")]}
+
+
 def test_an_exam_written_as_an_all_day_event_is_found():
     report = service.analyse_calendar(
         _ics(["Algebra - Lecture"], ["Algebra - Exam"], all_day_exams=True), start=START, tz="Europe/Paris"

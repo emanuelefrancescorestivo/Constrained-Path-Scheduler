@@ -8,10 +8,25 @@
   {% if stay %}<input type="hidden" name="stay" value="1">{% endif %}
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {% for value in (("forgot", "some", "most", "all") if card.self_test else ("struggled", "done")) %}
-  <button class="nrn-answer" name="outcome" value="{{ value }}"{% if card.reported == value %} aria-pressed="true"{% endif %}>{{ neuron(value) }}<span>{{ _((recall_words if card.self_test else outcome_words)[value]) }}</span></button>
+  <button class="nrn-answer" name="outcome" value="{{ value }}"{% if card.reported == value %} aria-pressed="true"{% endif %}>{{ neuron(value) }}<span>{{ _((recall_words if card.self_test else learn_words if card.learn else outcome_words)[value]) }}</span></button>
   {% endfor %}
   <button class="nrn-skip" name="outcome" value="skipped"{% if card.reported == "skipped" %} aria-pressed="true"{% endif %}>{{ _("Skipped") }}</button>
 </form>
+{%- endmacro %}
+
+{# D343: a self-test on lectures the student was not at: one tap has the plan learn them first. What was
+   taught before the plan began is many lectures: which ones is asked on the course's page. `next` keeps
+   the student where they are. #}
+{% macro missed_ask(token, card, next="") -%}
+{% set m = card.missable %}
+{% if m and m.some %}{% if card.course_index is not none %}
+<p class="sess-missed"><a class="btn btn-sm" href="/p/{{ token }}/courses/{{ card.course_index }}?missed=1#missed">{{ _("I missed some of these lectures") }}</a></p>
+{% endif %}{% elif m %}
+<form method="post" action="/s/{{ token }}/{{ card.id }}/missed" class="sess-missed"{% if next %} data-async{% endif %}>
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <button type="submit" class="btn btn-sm">{{ _n("I missed this lecture", "I missed these lectures", m.n) }}</button> <small>{{ m.days }}</small>
+</form>
+{% endif %}
 {%- endmacro %}
 
 {# What the answer did, drawn (D306): this topic's neuron, lit as much as was recalled,

@@ -193,7 +193,7 @@
       {% set fm = focus.moodle %}
       {% if focus.materials or focus.study or (fm and fm.linked) %}
       <section>
-        <h3>{{ _("This week") }}</h3>
+        <h3>{{ focus.of_week or _("This week") }}</h3>
         {# D208: this week's part of the course's study plan. #}
         {% if focus.study %}<div class="focus-study"><p class="kicker">{{ _("Week {n}", n=focus.study.number) }} · {{ focus.study.topics | join(" · ") | replace("_", " ") }}</p>{% for h in focus.study.how %}<p><b>{{ h.name }}:</b> {{ h.what }}</p>{% endfor %}</div>{% endif %}
         {# D174: this week's materials of the course, read from its page. #}

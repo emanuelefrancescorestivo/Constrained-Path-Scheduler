@@ -2528,3 +2528,18 @@ a file cut again by better rules kept the pieces only the old ones had made, and
 (DECISIONS.md D342), the texts kept from before mended when the server starts (`service.mend_texts`), the files cut again by the new rules.
 On those files 314 words are whole again, none of them wrong, and the signs of the formulas are left as they were
 (`tests/test_game_material.py`, on made-up files in five languages).
+
+**280. In a course's forecast, all the weeks before the plan began weighed as one.** Severity: medium. What was taught before a plan starts is
+one topic (docs/METHOD.md §7), and a course's recall was the mean of its topics: a plan begun in November counted eight weeks of lectures as
+much as each week after them. Found building D343, where one lecture missed of a course begun after its lectures was half of the course, and
+"Stopping today" said about 15 %. Status: fixed: a topic counts for the weeks it stands for, in the course's page, the forecast of the exams and
+the recall predicted against the mark (`service._mean_recall`, `tests/test_missed_lectures.py`). Forecasts of plans begun mid-semester move by a
+few points.
+
+**281. Focus on a session about an earlier week showed this week's files.** Severity: medium. A self-test on the week of 2 November, started in
+December, had December's slides beside it, and December's study plan. Found the same day, starting focus on a lecture to catch up on. Status:
+fixed: the files and the plan are those of the session's own week, whose name stands over them (`service.focus_view`,
+`tests/test_missed_lectures.py`).
+
+**282. "From now to the exam, in 1 days".** Severity: low. On a session's page the day before the exam, in four languages. Found the same day, on a
+plan begun a week before the exams. Status: fixed.

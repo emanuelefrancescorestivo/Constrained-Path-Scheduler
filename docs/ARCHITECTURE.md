@@ -68,8 +68,9 @@ heuristic. `ssp` is the unconstrained version, used for analysis and by the one-
 solver; `budget` is the superseded block-count version (AUDIT.md item 20).
 
 **The assistant.** `assistant` is what the product runs: each free block goes to the
-first of five rules that wants it (a close deadline, exam practice, self-testing on
-the fading topic, working ahead, nothing), within a weekly budget and off days. It
+first of a few rules that wants it (a close deadline, a close test, a lecture the student
+missed, exam practice, self-testing on the fading topic, working ahead, nothing), within a
+weekly budget and off days. It
 uses the memory model only to rank what is fading. METHOD.md §8 and
 `benchmarks/rule_vs_planner.py` say why a rule and not the search.
 

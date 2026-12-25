@@ -45,8 +45,10 @@ import { t } from "./i18n.js";
 import { dimTop, still } from "./motion.js";
 import { clockField } from "./ui.js";
 
-const KIND_WORDS = { "first review": "Self-test", review: "Self-test", task: "Deadline work", practice: "Exam practice" };
+const KIND_WORDS = { "first review": "Self-test", review: "Self-test", task: "Deadline work", practice: "Exam practice", learn: "Catch-up" };
 const OUTCOMES = [["struggled", "Hard"], ["done", "Done"], ["skipped", "Skipped"]];
+// A lecture missed is learned, or not yet (D343).
+const LEARNED = [["struggled", "More to do"], ["done", "Learned"], ["skipped", "Skipped"]];
 // A self-test asks how much was recalled instead (DECISIONS.md D25).
 const RECALL = [["forgot", "Nothing"], ["some", "Some"], ["most", "Most"], ["all", "All"], ["skipped", "Skipped"]];
 const SELF_TESTS = ["review", "first review"];
@@ -105,7 +107,7 @@ const isoWeek = (iso) => {
 };
 // A small mark before a session's title says its kind at a glance (D157): a topic
 // coming back, a first self-test, deadline work, exam practice; done once reported so.
-const GLYPHS = { review: "↻", "first review": "?", task: "✎", practice: "◆" };
+const GLYPHS = { review: "↻", "first review": "?", task: "✎", practice: "◆", learn: "＋" };
 const DONE = ["done", "most", "all"];
 // D303: the lengths a session's sheet offers, in quarters of an hour to four hours.
 const LENGTHS = Array.from({ length: 16 }, (_, k) => (k + 1) * SNAP);
@@ -1499,6 +1501,8 @@ export class Calendar {
         ? t("An exam from your timetable. Practice sessions are planned in the two weeks before it.")
           : box.kind === "skipped" && box.all_day
             ? t("From your timetable. You study on it: its hours are free for the plan.")
+          : box.missed
+            ? this.missedWords(box)
           : box.kind === "skipped"
             ? (box.weekly ? t("You skip this class every week: its time is free for the plan.") : t("You skip this class: its time is free for the plan."))
             : box.kind === "quiz"
@@ -1509,9 +1513,18 @@ export class Calendar {
                   ? `${t("A partial exam: practice is planned in the days before it.")} ${box.exempt ? t("Its material leaves the final exam.") : t("Its material stays for the final exam.")}`
                   : t("From your timetable. Nothing is planned at the same time.")),
       box.catch_up && box.kind === "skipped" ? h("p", { class: "hint" }, t("Its catch-up is in your tasks: {name}.", { name: box.catch_up })) : null,
+      box.missed?.sid ? h("p", { class: "hint" }, h("a", { href: `/s/${this.token}/${box.missed.sid}` }, t("Open its session"))) : null,
       ...this.lectureActions(box),
       box.kind === "personal" ? h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/connections#cx-calendar` }, t("Connections"))) : null,
     ], box.label);
+  }
+
+  // D343: a class the student missed, or will: when the plan has it learned.
+  missedWords(box) {
+    const { says, learned } = box.missed;
+    if (learned) return t("You missed this class, and learned it on {day}.", { day: says });
+    if (says) return t("You learn this class on your own: {when}.", { when: says });
+    return t("You study this class on your own: it does not fit before the exam yet.");
   }
 
   // A class of the timetable is the student's to skip, once or every week, and to
@@ -1526,7 +1539,7 @@ export class Calendar {
         type: "button",
         class: "btn btn-sm btn-tinted",
         onclick: send("restore", false, box.all_day ? t("Kept clear again.") : t("Back in your week.")),
-      }, box.all_day ? t("Keep it clear") : box.weekly ? t("Restore every week") : t("Restore")))];
+      }, box.all_day ? t("Keep it clear") : box.weekly ? t("Restore every week") : box.missed && box.past ? t("I was there after all") : t("Restore")))];
     }
     // D303: a whole day is no class to skip nor a test: it is given to the plan, or not.
     if (box.all_day && box.kind === "calendar") {
@@ -1560,7 +1573,14 @@ export class Calendar {
         }, t("It's an ordinary class"))),
       ];
     }
-    if (box.past) return [];
+    // D343: one behind the student was not at: learned before it is tested.
+    if (box.past) {
+      return box.catchable ? [h("div", { class: "pop-actions" }, h("button", {
+        type: "button",
+        class: "btn btn-sm btn-tinted",
+        onclick: send("self", false, t("You learn it first, then the plan tests you on it.")),
+      }, t("I missed this lecture")))] : [];
+    }
     // A test announced in class (D61): the plan prepares for it.
     const exempt = h("input", { type: "checkbox" });
     const test = [
@@ -1584,13 +1604,27 @@ export class Calendar {
       h("hr"),
       h("p", { class: "label" }, t("Can't go?")),
       h("div", { class: "pop-actions stacked" },
-        h("button", { type: "button", class: "btn btn-sm btn-tinted", onclick: send("self", false, t("Skipped. A catch-up as long as the class is in your tasks.")) },
+        h("button", { type: "button", class: "btn btn-sm btn-tinted", onclick: send("self", false, t("Skipped. A catch-up as long as the class is in your plan.")) },
           t("Skip it and study it on my own")),
         h("button", { type: "button", class: "btn btn-sm", onclick: skip(false) }, t("Skip this one")),
         h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: skip(true) }, t("Skip it every week"))),
       h("label", { class: "check check-long" }, free, ` ${t("Use its time to study")}`),
       ...test,
     ];
+  }
+
+  // D343: a self-test on lectures the student was not at, said in one tap; or one being learned that
+  // they were at after all. Of what was taught before the plan, which ones is asked on the course's page.
+  missedAsk(box) {
+    const say = (there, words, done) => h("button", {
+      type: "button",
+      class: `btn btn-sm${there ? " btn-plain" : ""}`,
+      onclick: () => this.change(`sessions/${box.id}/missed`, { there }, done),
+    }, words);
+    if (box.session_kind === "learn" && !box.reported) return h("p", {}, say(true, t("I was there after all"), t("Back to a self-test.")));
+    const m = box.missable;
+    if (!m || m.some) return null;
+    return h("p", {}, say(false, t(m.n === 1 ? "I missed this lecture" : "I missed these lectures"), t("You learn it first, then the plan tests you on it.")));
   }
 
   // D341: why a self-test now, in figures and not in sentences, as `_why_now.html` draws them on Today.
@@ -1630,7 +1664,7 @@ export class Calendar {
     if (box.started) {
       const recall = SELF_TESTS.includes(box.session_kind);
       parts.push(h("hr"), h("p", { class: "label" }, recall ? t("How much could you recall, without your notes?") : t("How did it go?")),
-        h("div", { class: "outcomes", ...(recall ? { "data-recall": "" } : {}) }, (recall ? RECALL : OUTCOMES).map(([value, word]) => {
+        h("div", { class: "outcomes", ...(recall ? { "data-recall": "" } : {}) }, (recall ? RECALL : box.session_kind === "learn" ? LEARNED : OUTCOMES).map(([value, word]) => {
           // D306: the same neurons as the session's page, drawn by the server in a template.
           const art = document.getElementById("nrn-art")?.content.querySelector(`[data-value="${value}"] .nrn`);
           return h("button", {
@@ -1648,6 +1682,7 @@ export class Calendar {
       box.todo?.length && !box.reported ? h("ol", { class: "do-list" }, box.todo.map((step) => h("li", {}, step))) : null,
       ...this.whyNow(box),
       box.reason && !box.reported ? h("p", { class: "hint" }, box.reason) : null,
+      this.missedAsk(box),
       box.points && box.points.state === "to do" ? h("p", { class: "hint" }, t("{done} points for doing it, {proof} more once a classmate vouches for what you share of it.", this.data.points_rule)) : null,
     ].filter(Boolean);
     if (how.length) parts.push(h("details", { class: "pop-more" }, h("summary", {}, t("How, and why now")), ...how));

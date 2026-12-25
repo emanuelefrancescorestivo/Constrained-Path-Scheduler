@@ -107,10 +107,23 @@ document.addEventListener("toggle", (event) => {
   event.target.querySelector(".menu-items")?.scrollIntoView({ block: "nearest" });
 }, true);
 
-// A form of menus sent as one is changed (D304), its part of the page put in place.
+// A form of menus sent as one is changed (D304), its part of the page put in place. One changed
+// again while the last change is on its way is sent once more after it (D343: five lectures tapped
+// one after another), so that what is kept is what the page shows.
+const sending = new Map();
 document.addEventListener("change", async (event) => {
   const form = event.target.closest("form[data-on-change]");
   if (!form) return;
+  if (sending.has(form)) {
+    sending.set(form, true);
+    return;
+  }
+  sending.set(form, false);
+  form.addEventListener("cps:settled", () => {
+    const again = sending.get(form);
+    sending.delete(form);
+    if (again && form.isConnected) form.dispatchEvent(new Event("change", { bubbles: true }));
+  }, { once: true });
   const [keep, name] = [form.closest("[data-keep]")?.dataset.keep, event.target.name];
   form.addEventListener("cps:done", () => {
     const menu = keep && document.querySelector(`details[data-keep="${CSS.escape(keep)}"]`);
@@ -205,6 +218,7 @@ document.addEventListener("submit", async (event) => {
     clearTimeout(busy);
     if (pressed) pressed.classList.remove("busy");
     form.querySelectorAll("button").forEach((b) => (b.disabled = false));
+    form.dispatchEvent(new CustomEvent("cps:settled"));
   }
 });
 

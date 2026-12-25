@@ -188,6 +188,12 @@ OUTCOME_WORDS = {
     "skipped": "Skipped",
     "struggled": "Hard",
 }
+# A lecture missed is learned or not yet (D343).
+LEARN_WORDS = {
+    "done": "Learned",
+    "struggled": "More to do",
+    "skipped": "Skipped",
+}
 # A self-test asks how much was recalled instead (DECISIONS.md D25).
 RECALL_WORDS = {
     "forgot": "Nothing",
@@ -319,6 +325,9 @@ NETWORK_NOTICES = {
     "left_group": "You left the group.",
     "group_saved": "Saved.",
     "demo": "Welcome. This student is yours: the timetable and the classmates are made up; try anything.",
+    # D343: lectures the student was not at, or was after all.
+    "missed": "You learn it first, then the plan tests you on it.",
+    "attended": "Back to a self-test.",
 }
 # D103: Settings' rows, each its own page, in order: the plan's own settings first,
 # then the account, the phone, the look, AI and the data. Each names the old page's
@@ -535,6 +544,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.globals["outcome_words"] = OUTCOME_WORDS
     templates.env.globals["recall_words"] = RECALL_WORDS
+    templates.env.globals["learn_words"] = LEARN_WORDS
     templates.env.globals["charts"] = charts
     templates.env.globals["usd"] = service.usd  # D312
     templates.env.globals["familiarity"] = FAMILIARITY
@@ -4594,6 +4604,27 @@ def create_app(config: Config | None = None) -> FastAPI:
             return RedirectResponse(f"/p/{token}/courses/{index}#moodle", 303)
         return RedirectResponse(f"/p/{token}/courses/{index}?saved=read#study-plan", 303)
 
+    @app.post("/p/{token}/courses/{index}/missed")
+    async def course_missed(request: Request, token: str, index: int) -> Response:
+        """D343: which of a course's lectures so far the student missed, all at once."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=400)
+        # A lecture in two halves is one value, its two starts.
+        wanted = [at[:40] for x in form.getlist("at") for at in str(x)[:400].split()]
+        try:
+            service.update_subscription(
+                store,
+                token,
+                lambda current: service.set_missed(current, index, wanted, now=config.clock()),
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "lecture", "missed")
+        return RedirectResponse(f"/p/{token}/courses/{index}?missed=1#missed", 303)
+
     @app.post("/p/{token}/courses/{index}/steps")
     async def course_steps(request: Request, token: str, index: int) -> Response:
         """D214: the steps of a course's week the student has done, saved as each is ticked."""
@@ -4855,12 +4886,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         return RedirectResponse(f"/p/{token}/courses/{index}?saved=document_off#material", 303)
 
     @app.get("/p/{token}/courses/{index}", response_class=HTMLResponse)
-    def course(request: Request, token: str, index: int, saved: str = "") -> HTMLResponse:
+    def course(request: Request, token: str, index: int, saved: str = "", missed: str = "") -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
         notice = service.translate(COURSE_NOTICES[saved]) if saved in COURSE_NOTICES else None
-        return course_page(request, subscription, index, saved=notice)
+        # D343: the list of its lectures opened, for a student who came to say which they missed;
+        # Spark's tour of the page waits for another visit.
+        came: dict[str, Any] = {"open_missed": True, "tour": None, "hint": None} if missed else {}
+        return course_page(request, subscription, index, saved=notice, **came)
 
     async def course_change(
         request: Request, token: str, index: int, change: Callable[..., service.Subscription], done: str
@@ -6753,6 +6787,18 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         return await session_change(request, token, sid, start, days, change, "unpin")
 
+    @app.post("/p/{token}/sessions/{sid}/missed")
+    async def missed_json(
+        request: Request, token: str, sid: str, start: str | None = None, days: int = 7
+    ) -> Response:
+        """D343: a self-test's lectures missed, or attended after all (`there`), from the calendar."""
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            said = service.was_there if body.get("there") else service.miss_session
+            return said(current, sid, now=config.clock())
+
+        return await session_change(request, token, sid, start, days, change, "missed")
+
     @app.post("/p/{token}/sessions/{sid}/report")
     async def report_json(
         request: Request, token: str, sid: str, start: str | None = None, days: int = 7
@@ -8588,7 +8634,45 @@ def create_app(config: Config | None = None) -> FastAPI:
                 ),
                 token=token,
             )
-        return page(request, "session.html", token=token, card=card, just="fired" in request.query_params)
+        # D343: a lecture missed has its material at hand.
+        work = service.catch_up_view(store, subscription, sid, config.clock()) if card["learn"] else None
+        fired = "fired" in request.query_params
+        return page(request, "session.html", token=token, card=card, work=work, just=fired)
+
+    @app.post("/s/{token}/{sid}/missed", response_class=HTMLResponse)
+    async def missed_lecture(request: Request, token: str, sid: str) -> Response:
+        """D343: "I missed this lecture", said of a self-test, or, with `there`, "I was there after all"
+        of the session that learns it: the plan is made again, and the student is taken to the session
+        that learns it, or back to where they said it (`next`)."""
+        before = load(token)
+        if before is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        there, now = bool(form.get("there")), config.clock()
+        session = service.find_session(before, sid)
+        try:
+            done = service.update_subscription(
+                store,
+                token,
+                lambda current: (service.was_there if there else service.miss_session)(current, sid, now=now),
+            )
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        if done is None or session is None:
+            return missing(request)
+        service.log_event(store, token, "lecture", "attended" if there else "missed")
+        target = back(form, token, "")
+        if target:
+            said = "attended" if there else "missed"
+            return RedirectResponse(f"{target}{'&' if '?' in target else '?'}saved={said}", 303)
+        following = sid if there else service.next_catch_up(done, session.title, now)
+        if following and service.find_session(done, following):
+            return RedirectResponse(f"/s/{token}/{following}", 303)
+        courses = service.topic_courses(done)
+        index = courses.index(session.subject) if session.subject in courses else 0
+        return RedirectResponse(f"/p/{token}/courses/{index}?missed=1#missed", 303)
 
     @app.post("/s/{token}/{sid}", response_class=HTMLResponse)
     async def report(request: Request, token: str, sid: str) -> Response:

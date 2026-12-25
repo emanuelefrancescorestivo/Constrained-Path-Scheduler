@@ -6,6 +6,11 @@ the same commit.
 
 ## Limits
 
+- Lectures missed (D343): the app knows only what the student says, and takes a class nobody spoke of for attended. A catch-up as long as the
+  class was, one block in two and three questions before reading are choices; on a simulated semester they help most close to the exams, and
+  not at all with two months left (`benchmarks/missed_lectures.py`); no student was measured. Only for a course whose lectures are in the
+  timetable and whose exam is in the plan. A plan begun after the lectures has them all in one topic until some are said missed. A lecture in
+  two halves is one to tap when no more than half an hour lies between them. Checked in Chromium only, at 393 and 1280 px.
 - The screens shown at once (D325): from the phone's copy of the same day, so for the time of one answer a screen may lack
   what others did since, and keeps lacking it if something was pressed meanwhile, until it is opened again. Only where
   there is a service worker: a private window asks the server for every page. Timed in WebKitGTK and Chromium on a

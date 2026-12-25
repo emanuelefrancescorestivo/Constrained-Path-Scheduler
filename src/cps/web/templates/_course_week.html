@@ -7,7 +7,7 @@
   <summary>
   <span class="week-mark" aria-hidden="true">{% if w.state == "ahead" %}○{% elif w.done %}✓{% else %}●{% endif %}</span>
   <span class="grow">
-    <span class="week-name"><b>{{ w.label }}</b> <small class="week-state">{% if w.state == "now" %}{{ _("this week") }}{% elif w.state == "ahead" %}{{ _("to come") }}{% elif w.done %}{{ _n("reviewed {n} time", "reviewed {n} times", w.done) }}{% else %}{{ _("taught, not reviewed yet") }}{% endif %}</small></span>
+    <span class="week-name"><b>{{ w.label }}</b> <small class="week-state">{% if w.state == "now" %}{{ _("this week") }}{% elif w.state == "ahead" %}{{ _("to come") }}{% elif w.missed and w.missed.learned %}{{ _("missed, learned on {day}", day=w.missed.says) }}{% elif w.missed and w.missed.says %}{{ _("missed, to learn: {when}", when=w.missed.says) }}{% elif w.missed %}{{ _("missed, does not fit") }}{% elif w.done %}{{ _n("reviewed {n} time", "reviewed {n} times", w.done) }}{% else %}{{ _("taught, not reviewed yet") }}{% endif %}</small></span>
     {% if w.topics %}<span class="week-topics-line">{{ w.topics | join(" · ") | replace("_", " ") }}</span>{% endif %}
   </span>
   {% if w.memory %}<span class="mtag lvl-{{ w.memory.level }}">{{ w.memory.recall }} %</span>{% endif %}
