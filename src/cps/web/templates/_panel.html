@@ -159,6 +159,17 @@
 {% endif %}
 {% endif %}
 
+{# D344: a student who started after the lectures is asked, once and from the first day, what they skipped of
+   them: it changes the plan the most, so it stands under the next step and not where messages do. #}
+{% if skipped and message in ("first", "skipped") %}
+<form method="post" action="/p/{{ token }}/fit" class="card nudge-card w-wide skipped-ask">
+  <input type="hidden" name="key" value="{{ skipped.key }}">
+  <b>{{ skipped.title }}</b>
+  <p class="muted">{{ skipped.says }}</p>
+  <div class="row-end"><button type="submit" name="go" value="0" class="btn btn-plain">{{ _("No, I followed them") }}</button><button type="submit" name="go" value="1" class="btn btn-primary">{{ skipped.button }}</button></div>
+</form>
+{% endif %}
+
 {# D331 (the owner: "to-do and focus also more frictionless and easily reachable because they are the node of
    a students work"): the to-do, always here: what presses, ticked off in place, and a line to write the
    next one, read as the list's own (D195: a day it names is its day, hours of work are planned). One list,
@@ -344,6 +355,7 @@
   <p class="muted">{{ _("Only the part's name and how many times a day, never what you write. It shows what to take away. You can stop in Settings; stopping deletes it.") }}</p>
   <div class="row-end"><button type="submit" name="yes" value="0" class="btn btn-plain">{{ _("No thanks") }}</button><button type="submit" name="yes" value="1" class="btn btn-primary">{{ _("Yes, count") }}</button></div>
 </form>
+{% elif message == "skipped" %}{# under the next step (D344) #}
 {% elif message == "fit" %}
 {# A question that makes the plan fit, one a day (D98) #}
 <form method="post" action="/p/{{ token }}/fit" class="card nudge-card fit-ask">

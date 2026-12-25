@@ -8757,6 +8757,7 @@ main.site.ns { max-width: 64rem; }
 .path-steps small { display: block; color: var(--muted); }
 .path-when { flex: none; width: 5.6rem; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .path-after { flex: none; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--accent-ink); }
+.path-left { margin: 10px 0 12px; }
 .path-check { margin: 4px 0 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--fill-3); }
 
 /* -- D298: the session's page, pleasant to open: the session in its course's colour with Spark, then
@@ -9806,12 +9807,21 @@ body[data-sky] :is(.page-title, .hello, .you-head, .todo-top) { --muted: color-m
 .missed-fold[open] > summary::after { transform: rotate(90deg); }
 .missed-fold > summary .grow { flex: 1; min-width: 0; }
 .missed-fold > summary small { display: block; color: var(--muted); font-weight: 400; }
+.missed-fold > summary + form { margin-top: 8px; }
 .missed-weeks { list-style: none; display: grid; gap: 12px; margin: 10px 0 0; padding: 0; }
-.missed-weeks p { margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; font-weight: 550; }
+.missed-weeks li { display: grid; gap: 8px; align-content: start; }
+/* D344: a topic to tap, its days small under it. */
+.missed-topic span { display: block; padding: 10px 12px; border-radius: var(--radius); text-align: left; white-space: normal; }
+.missed-topic :is(b, small) { display: block; overflow-wrap: anywhere; }
+.missed-topic b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; }
+.missed-topic small { color: var(--muted); }
+.missed-topic input:checked + span small { color: inherit; }
+.missed-last, .missed-offer { margin: 0 0 14px; }
+:is(.missed-last, .missed-offer) .hint { margin: 0 0 8px; }
 .missed-earlier { margin-top: 14px; }
 .missed-earlier > summary { min-height: 44px; display: flex; align-items: center; color: var(--accent-ink); font-weight: 600; }
 .missed-count { margin: 12px 0 0; }
-#missed-plan .notice { margin: 8px 0 0; }
+.missed-plan .notice { margin: 8px 0 0; }
 .missed-list { list-style: none; margin: 4px 0 0; padding: 0; }
 .missed-list li + li { border-top: 0.5px solid var(--line); }
 .missed-list a, .missed-list li:not(:has(a)) { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; color: inherit; text-decoration: none; }

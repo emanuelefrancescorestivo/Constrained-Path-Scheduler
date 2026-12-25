@@ -4,6 +4,11 @@
 
 ### Added
 
+- Starting once the lectures are over: your plan goes over each course by topic, two weeks of lectures to a session, the courses in turn,
+  where it had two or three self-tests on "what was taught before" and promised you 100 %. What it has no time for, it says by name, with the way
+  to make room (DECISIONS.md D344, AUDIT 283).
+- "Skipped some topics?" asks by name: tap what you never studied, or the last 3, 5 or 10 lectures where the course has no names yet. Today asks it
+  once if you started after the lectures, and one page has every course (DECISIONS.md D344).
 - "I missed this lecture": say it in a tap on a self-test or on a class in the calendar, or of several at once on the course's page,
   and the plan has you learn them before it tests you. The session gives you three questions to try first, that week's files a
   section at a time, and an example to redo; it takes one session in two until you have caught up, and when not everything fits

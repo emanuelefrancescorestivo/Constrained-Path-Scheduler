@@ -1,28 +1,48 @@
-{# D343: the lectures of a course the student missed, said all at once: a week a row, the latest first,
-   each lecture a pill. Each change is sent as it is made (D165) and what the plan does with them is put
-   in place under the list, so that nothing moves under the finger; without scripts, the button. `m` is
-   `service.missed_view`. #}
+{# D343, D344: what a student skipped of a course, said all at once: by what the lectures were on, where its
+   topics have names, their days beside them; else by their days, or the last few in a tap. Each change is sent
+   as it is made (D165) and what the plan does with them is put in place under the list, so that nothing moves
+   under the finger; without scripts, the button. `m` is `service.missed_view`; `every`, the page of every
+   course (missed.html), where each has its own ids and a change moves what the others are told too (`plans`). #}
 {% macro weeks(rows) %}
 <ul class="missed-weeks">
   {% for w in rows %}
   <li>
-    {% if w.topics %}<p>{{ w.topics | join(" · ") | replace("_", " ") }}</p>{% endif %}
-    <div class="pills">{% for x in w.lectures %}<label class="pill"><input type="checkbox" name="at" value="{{ x.at }}"{% if x.missed %} checked{% endif %} aria-label="{{ _('I missed {day}, {time}', day=x.day, time=x.time) }}"><span>{{ x.day }}{% if x.timed %} {{ x.time }}{% endif %}{% if x.kind %} · {{ x.kind }}{% endif %}</span></label>{% endfor %}</div>
+    {% for r in w.rows %}<label class="pill missed-topic"><input type="checkbox" name="at" value="{{ r.at }}"{% if r.missed %} checked{% endif %}><span><b>{{ r.name }}</b><small>{{ r.days }}</small></span></label>
+    {% else %}<div class="pills">{% for x in w.lectures %}<label class="pill"><input type="checkbox" name="at" value="{{ x.at }}"{% if x.missed %} checked{% endif %} aria-label="{{ _('I missed {day}, {time}', day=x.day, time=x.time) }}"><span>{{ x.day }}{% if x.timed %} {{ x.time }}{% endif %}{% if x.kind %} · {{ x.kind }}{% endif %}</span></label>{% endfor %}</div>
+    {% endfor %}
   </li>
   {% endfor %}
 </ul>
 {% endmacro %}
-<div class="card missed" id="missed">
-  <details class="missed-fold"{% if open_missed %} open{% endif %}>
-    <summary><span class="grow"><b>{{ _("Missed some lectures?") }}</b><small>{% if m.count %}{{ _("Change which ones") }}{% else %}{{ _("Say which: you learn them first, then the plan tests you.") }}{% endif %}</small></span></summary>
-    <form method="post" action="/p/{{ token }}/courses/{{ m.index }}/missed" data-async data-quiet data-on-change data-region="#missed-plan,#path,#weeks">
-      <p class="hint">{{ _("Tap the ones you missed.") }}</p>
+{% set id = "missed-" ~ m.index if every else "missed" %}
+{% set to = "/p/" ~ token ~ "/missed?open=" ~ m.index if every else "" %}
+<div class="card missed" id="{{ id }}">
+  <details class="missed-fold"{% if (opened == m.index if every else open_missed) %} open{% endif %}>
+    <summary>{% if every %}<span class="dot {% if m.color is not none %}c{{ m.color }}{% else %}cn{% endif %}"></span><span class="grow"><b>{{ m.course }}</b><small>{{ _n("{n} lecture so far", "{n} lectures so far", m.lectures) }}</small></span>
+    {% else %}<span class="grow"><b>{% if m.named %}{{ _("Skipped some topics?") }}{% else %}{{ _("Missed some lectures?") }}{% endif %}</b><small>{% if m.count %}{{ _("Change which ones") }}{% else %}{{ _("Say which: you learn them first, then the plan tests you.") }}{% endif %}</small></span>{% endif %}</summary>
+    {% if m.offer %}
+    <form method="post" action="/p/{{ token }}/topics/{{ m.index }}/take" class="missed-offer">
+      <input type="hidden" name="list" value="{{ m.offer.id }}"><input type="hidden" name="next" value="{{ to or '/p/' ~ token ~ '/courses/' ~ m.index ~ '?missed=1' }}#{{ id }}">
+      <p class="hint">{{ _("A classmate shared this course's topics: {names}…", names=m.offer.titles | join(", ")) }}</p>
+      <button type="submit" class="btn btn-sm">{{ _("Choose by topic") }}</button>
+    </form>
+    {% endif %}
+    {% if m.last %}
+    <form method="post" action="/p/{{ token }}/courses/{{ m.index }}/missed" class="missed-last" id="{{ id }}-last" data-async data-quiet data-region="#{{ id }}{{ plans if every else ',#path,#weeks' }}">
+      {% if to %}<input type="hidden" name="next" value="{{ to }}">{% endif %}
+      <p class="hint">{{ _("You stopped going? The last ones, in a tap:") }}</p>
+      <div class="pills">{% for x in m.last %}<button type="submit" name="last" value="{{ x.n }}" class="btn btn-sm" aria-pressed="{{ 'true' if x.on else 'false' }}">{{ _("Last {n}", n=x.n) }}</button>{% endfor %}</div>
+    </form>
+    {% endif %}
+    <form method="post" action="/p/{{ token }}/courses/{{ m.index }}/missed" data-async data-quiet data-on-change data-region="#{{ id }}-last{{ plans if every else ',#missed-plan,#path,#weeks' }}">
+      {% if to %}<input type="hidden" name="next" value="{{ to }}">{% endif %}
+      <p class="hint">{% if m.named %}{{ _("Tap what you never studied.") }}{% else %}{{ _("Tap the ones you missed.") }}{% endif %}</p>
       {{ weeks(m.weeks) }}
       {% if m.earlier %}<details class="missed-earlier"><summary>{{ _("Earlier weeks") }}</summary>{{ weeks(m.earlier) }}</details>{% endif %}
       <noscript><button type="submit" class="btn btn-primary btn-sm">{{ _("Save") }}</button></noscript>
     </form>
   </details>
-  <div id="missed-plan">
+  <div class="missed-plan" id="{{ id }}-plan">
     {% if m.todo %}
     <p class="missed-count"><b>{{ _n("{n} lecture to catch up on", "{n} lectures to catch up on", m.todo) }}</b></p>
     {% if m.fit < m.todo %}<p class="notice">{% if m.fit %}{{ _("{fit} of {n} fit before the exam: start with the first ones.", fit=m.fit, n=m.todo) }}{% else %}{{ _("None of them fits before the exam.") }}{% endif %} <a href="/p/{{ token }}/settings/week">{{ _("Make room: more hours a week") }}</a></p>{% endif %}
@@ -31,7 +51,7 @@
     {% if m.todo %}
     <ol class="missed-list">
       {% for x in m.learning if not x.learned %}
-      <li>{% if x.sid %}<a href="/s/{{ token }}/{{ x.sid }}">{% endif %}<span class="grow"><b>{{ x.lectures }}{% if x.kind %} · {{ x.kind }}{% endif %}</b>{% if x.topics %}<small>{{ x.topics[0] | replace("_", " ") }}</small>{% endif %}</span><span class="missed-when{% if not x.fits %} is-out{% endif %}">{% if x.fits %}{{ x.when }}{% else %}{{ _("does not fit") }}{% endif %}</span>{% if x.sid %}</a>{% endif %}</li>
+      <li>{% if x.sid %}<a href="/s/{{ token }}/{{ x.sid }}">{% endif %}<span class="grow"><b>{{ x.name or x.lectures }}{% if x.kind and not x.name %} · {{ x.kind }}{% endif %}</b>{% if x.name %}<small>{{ x.lectures }}</small>{% endif %}</span><span class="missed-when{% if not x.fits %} is-out{% endif %}">{% if x.fits %}{{ x.when }}{% else %}{{ _("does not fit") }}{% endif %}</span>{% if x.sid %}</a>{% endif %}</li>
       {% endfor %}
     </ol>
     {% endif %}

@@ -40,7 +40,7 @@
     {{ week(p) }}
     <p class="fp-key"><span class="fp-dot"></span>{{ _("Study") }} <span class="fp-dot is-busy"></span>{{ _("Classes and busy times") }}</p>
     {% if p.recall %}<p class="fp-recall">{{ _h("On exam day you would remember about <b>{planned}</b>. Stopping today: {stopped}.", planned=percent(p.recall), stopped=percent(p.stopped)) }}</p>
-    <p class="hint">{{ _("An estimate by the memory model, if every planned self-test is done and recalled: not a promise.") }}</p>{% endif %}
+    <p class="hint">{{ _("An estimate by the memory model, if every planned self-test is done and recalled: not a promise.") }}{% if p.left %} {{ _n("At this pace {n} week of lectures gets no self-test before its exam.", "At this pace {n} weeks of lectures get no self-test before their exam.", p.left) }}{% endif %}</p>{% endif %}
   </section>
   {% endif %}
   {% endfor %}

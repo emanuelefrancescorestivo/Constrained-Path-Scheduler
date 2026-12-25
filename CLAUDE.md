@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 2794 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2811 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 2834 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2851 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -44,6 +44,7 @@ more than an impressive number.
     python benchmarks/cpsat_trial.py         # CP-SAT placement against the rules (D54; the trial extra)
     python benchmarks/last_pass.py           # a last pass before each exam, measured and rejected (D147)
     python benchmarks/missed_lectures.py     # lectures the student missed: learned first or tested all the same, and how much of the week it takes (D343)
+    python benchmarks/late_start.py          # a plan begun after the lectures: one topic a course, a week each or two to a session (D344)
     python benchmarks/quiz_ready.py          # quizzes in class and a midterm the timetable leaves out, told and not (D194); a marked quiz prepared for (D253)
     python benchmarks/feature_tests.py       # the features (DECISIONS.md) that no test names, where to look first
     python benchmarks/class_pipeline.py      # a class of 30 on Moodle, no one opening the app: who calls the models, who is given what (D263)

@@ -241,8 +241,8 @@ keeps one rated state from decaying finishes early and stops (AUDIT.md item 33;
 **Topics from the calendar.** The calendar already lists every lecture. An event
 belongs to a subject when its course, read from the title by `calendar_io.course_of`
 ("Algebra 3" in "Algebra 3, Grp: CM ., Salle: 4", "Analysis" in "Analysis lecture"),
-is the subject's name. A subject's lectures after the start of the plan are grouped
-by calendar week, and each week is a topic `i` with:
+is the subject's name. A subject's lectures are grouped by calendar week, and each week
+since the start of the plan is a topic `i` with:
 
 * `available_i`, the end of the week's last lecture: no block before it may study it;
 * a starting state, that of an item seen once with the grade Hard (familiarity 2),
@@ -251,18 +251,21 @@ by calendar week, and each week is a topic `i` with:
   rounded down to whole weeks once it is a week or more. Rounding down only lowers a
   target, and it lets topics taught in the same week share a value-function solve.
 
-What was taught before the plan starts is one more topic, `available = 0`, in the
-state the student rates; in a course's recall it counts for the weeks it stands for
-(AUDIT.md item 280). A subject with no lectures in the calendar is one topic,
-exactly as in section 6.
+The weeks over before the plan starts are topics too, `available = 0`, in the state the
+student rates, two weeks to a topic: a block of an hour and a half is two of the shortest
+self-tests there are (DECISIONS.md D344; with blocks of an hour, one). Until D344 they were one
+topic, and a plan begun after the lectures said its student would recall all of a semester
+after two or three self-tests on it (AUDIT.md item 283, `benchmarks/late_start.py`). In a
+course's recall a topic counts for the weeks it stands for (AUDIT.md item 280). A plan begun
+during its first week of lectures has the ones already given as one topic more. A subject with
+no lectures in the calendar is one topic, exactly as in section 6.
 
 **Lectures the student missed** (DECISIONS.md D343). The calendar says when a lecture was
 given, not who was there. A week with a lecture the student says they missed is a topic
 still to be learned: `available_i` becomes the end of the session that finishes learning
 it, as many blocks as its classes were long, and its starting state is the same as that of a
 week just taught. Before that day it is known with probability 0 and no rule may
-test it. A lecture missed before the plan started leaves the one topic of that time for its
-own week.
+test it. A lecture missed before the plan started takes its week out of the two it was with.
 
 **Shared solves.** With a horizon common to every topic, a clock table depends only on
 the target, the time step and the penalty. A table for target `T` is queried at most
@@ -282,9 +285,9 @@ the earlier exam, then the weaker memory). That cap is an approximation: each wi
 is exact over the topics it is given, not over all of them.
 
 **What this does not model.** One study block reviews one week of one subject (or
-one part of a week with more than three hours of its lectures, DECISIONS.md D50),
-which is a simplification of a student's session; lectures are not reviews; and a
-lapse on a week's material is a lapse of the whole week.
+one part of a week with more than three hours of its lectures, DECISIONS.md D50; or two
+weeks from before the plan, D344), which is a simplification of a student's session;
+lectures are not reviews; and a lapse on a week's material is a lapse of the whole week.
 
 ## 8. The assistant: rules, and why
 
@@ -312,7 +315,8 @@ free block to these rules in order:
    order taught (DECISIONS.md D343, `benchmarks/missed_lectures.py`).
 4. **Exam practice** in the last `practice_days` before each exam, nearest exam first.
 5. **Self-testing** on the taught topic with the lowest predicted recall, once it has
-   fallen to the recall wanted at the exam.
+   fallen to the recall wanted at the exam. Topics just as faded, as all that was taught
+   before a plan began is, go to the courses in turn (DECISIONS.md D344).
 6. **Working ahead** on the task due soonest.
 7. **Free time** otherwise, within a weekly budget and never on a day off.
 

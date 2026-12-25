@@ -420,6 +420,7 @@ CARD_NOTICES = {
     "class_off": "Cards from classmates are off. Those you have stay.",
     "class_wrong": "Thank you: that card is out of your deck, and the class is told.",
 }
+WEEKS_MOST = 21  # characters: the weeks whose cards are practised, one Monday or two and their comma (D344)
 # The four answers to a card, as its buttons say them (D29).
 CARD_WORDS = {"again": "Again", "hard": "Hard", "good": "Good", "easy": "Easy"}
 TASK_NOTICES = {
@@ -1877,6 +1878,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         context["fit"] = service.fit_question(
             subscription, now, project=name_project(request, subscription.token)
         )
+        context["skipped"] = service.skipped_question(subscription, now)  # D344
         context["first_day"] = service.first_day(subscription, now, store)
         context["spark_line"] = service.first_run(subscription) is not None and not service.studied_once(
             store, subscription
@@ -1886,6 +1888,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             outcome=context["exam_outcome"],
             repair=context["repair"],
             first=context["first_day"],
+            skipped=context["skipped"],
             hours=context["hours"],
             remind=service.remind_ask(store, subscription),
             recalled=context["recalled"],
@@ -4612,18 +4615,31 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not changes.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=400)
-        # A lecture in two halves is one value, its two starts.
-        wanted = [at[:40] for x in form.getlist("at") for at in str(x)[:400].split()]
+        # A lecture in two halves is one value, its two starts; a week by its topics (D344), all of its.
+        wanted = [at[:40] for x in form.getlist("at") for at in str(x)[:1500].split()]
+        last, now = str(form.get("last") or ""), config.clock()
+
+        def change(current: service.Subscription) -> service.Subscription:
+            if last:
+                return service.miss_last(current, index, int(last) if last.isdecimal() else 0, now=now)
+            return service.set_missed(current, index, wanted, now=now)
+
         try:
-            service.update_subscription(
-                store,
-                token,
-                lambda current: service.set_missed(current, index, wanted, now=config.clock()),
-            )
+            service.update_subscription(store, token, change)
         except service.ServiceError as error:
             return refused(request, token, error)
         service.log_event(store, token, "lecture", "missed")
-        return RedirectResponse(f"/p/{token}/courses/{index}?missed=1#missed", 303)
+        return RedirectResponse(back(form, token, f"/p/{token}/courses/{index}?missed=1#missed"), 303)
+
+    @app.get("/p/{token}/missed", response_class=HTMLResponse)
+    def skipped(request: Request, token: str, open: int = -1) -> HTMLResponse:
+        """D344: every course's lectures so far, for the student to say in one place what they skipped."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        courses = service.skipped_view(store, subscription, config.clock())
+        opened = courses[0]["index"] if len(courses) == 1 else open
+        return page(request, "missed.html", token=token, tab="courses", courses=courses, opened=opened)
 
     @app.post("/p/{token}/courses/{index}/steps")
     async def course_steps(request: Request, token: str, index: int) -> Response:
@@ -5193,7 +5209,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=2)
+        form = await request.form(max_files=0, max_fields=3)
         try:
             chosen = str(form.get("list") or "")[:40]
             entry = service.take_classmates_topics(store, subscription, index, chosen)
@@ -5201,7 +5217,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         except service.ServiceError as error:
             return course_topics_page(request, subscription, index, 400, error=str(error))
         service.log_event(store, token, "topics", "taken")
-        return RedirectResponse(f"/p/{token}/topics/{index}?saved=taken", 303)
+        return RedirectResponse(back(form, token, f"/p/{token}/topics/{index}?saved=taken"), 303)
 
     @app.get("/p/{token}/cards", response_class=HTMLResponse)
     def cards_list(
@@ -5699,7 +5715,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if subscription is None:
             return missing(request)
         view = service.card_review_view(
-            store, subscription, config.clock(), course=course[:80], week=week[:10], topic=topic[:80]
+            store, subscription, config.clock(), course=course[:80], week=week[:WEEKS_MOST], topic=topic[:80]
         )
         why_tip = service.tip_here(subscription, "review", config.clock())  # D135
         games = service.games_view(store, subscription) if view["card"] is None else None  # D262
@@ -5730,7 +5746,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return too_many(request)
         form = await request.form(max_files=0, max_fields=6)
         course = str(form.get("course") or "")[:80]
-        week = str(form.get("week") or "")[:10]
+        week = str(form.get("week") or "")[:WEEKS_MOST]
         topic = str(form.get("topic") or "")[:80]  # a topic's own cards (D239)
         grade = str(form.get("grade") or "")
         try:

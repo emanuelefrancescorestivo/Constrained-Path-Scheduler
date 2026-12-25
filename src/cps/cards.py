@@ -388,8 +388,10 @@ def queue(store: Store, token: str, now: datetime, zone: ZoneInfo, course: str =
 
 
 def of_week(store: Store, token: str, course: str, week: str) -> list[Card]:
-    """A course's cards of one week (D87), in the order they were written."""
-    return [c for c in of(store, token, course) if c.week == week]
+    """A course's cards of one week (D87), in the order they were written; of several, their Mondays
+    joined by commas (a self-test on two, D344)."""
+    weeks = set(week.split(","))
+    return [c for c in of(store, token, course) if c.week in weeks]
 
 
 def week_practice(

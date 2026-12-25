@@ -1224,12 +1224,12 @@ def _count_missed(specs: Iterable[Mapping]) -> int:
 
 def _topics(report: CalendarReport, specs: Sequence[dict], model: Model = FSRS_4_5) -> list[dict[str, Any]]:
     """Each subject whose lectures are in the calendar becomes a topic per week of
-    lectures, plus one for what was taught before the plan starts; the others stay
-    one topic. See "Lectures become topics" in docs/METHOD.md.
+    lectures; the weeks behind the plan's start are grouped as a self-test takes them, two at a
+    time (`_behind`, D344); the others stay one topic. See "Lectures become topics" in
+    docs/METHOD.md.
 
     A week with lectures the student missed (D343) says which (`missed`) and how long they
-    were: it is a topic still to be learned (`_caught_up`). Those of before the plan's start
-    leave the one topic of what was taught before it, for their own weeks."""
+    were: it is a topic still to be learned (`_caught_up`), also when it is one of those behind."""
     zone = _zone(report.tz)
     midnight = datetime.combine(report.start, time(0, 0), tzinfo=zone)
     lecture_memory = familiarity_prior(LECTURE_FAMILIARITY, model)
@@ -1244,13 +1244,36 @@ def _topics(report: CalendarReport, specs: Sequence[dict], model: Model = FSRS_4
         if not mine:
             out.append({**spec, "target_days": _week_target(spec["exam_day"])})
             continue
-        # The weeks of lectures behind the plan's start that were followed: one topic for them all.
-        followed = {
-            end.date() - timedelta(days=end.weekday())
-            for x in mine
-            if not x.missed and (end := datetime.fromisoformat(x.end).astimezone(zone)) <= midnight
-        }
-        if followed:
+        weeks: dict[date, list[tuple[datetime, datetime]]] = {}
+        missed: dict[tuple[datetime, datetime], LectureView] = {}
+        for x in mine:
+            begin, end = datetime.fromisoformat(x.start), datetime.fromisoformat(x.end)
+            local = end.astimezone(zone)
+            weeks.setdefault(local.date() - timedelta(days=local.weekday()), []).append((begin, end))
+            if x.missed:
+                missed[(begin, end)] = x
+        over = {monday for monday, taught in weeks.items() if max(end for _, end in taught) <= midnight}
+        # Behind the plan's start, the student's own rating says how well they are known; those with a
+        # lecture missed are topics of their own, below.
+        groups = _behind([(m, _week_parts(sorted(weeks[m]))) for m in sorted(over)], report.block_minutes)
+        for group in groups:
+            followed = [u for u in group if not any(x in missed for x in u.lectures)]
+            if followed:
+                out.append(
+                    {
+                        **spec,
+                        **_behind_words(spec["subject"], followed),
+                        "target_days": _week_target(spec["exam_day"]),
+                        "weeks": len(followed),
+                        "behind": True,
+                        "taught_day": _days_after(report.start, followed[-1].lectures[-1][1]),
+                        "lectures": [_iso(begin) for u in followed for begin, _end in u.lectures],
+                    }
+                )
+        # With no whole week behind, the lectures given earlier in the week the plan began in are one
+        # topic; otherwise they go with that week's others.
+        early = [x for m, taught in weeks.items() if m not in over for x in taught if x[1] <= midnight]
+        if not over and any(x not in missed for x in early):
             out.append(
                 {
                     **spec,
@@ -1261,62 +1284,33 @@ def _topics(report: CalendarReport, specs: Sequence[dict], model: Model = FSRS_4
                     ),
                     "about": _("what was taught before {day}", day=format_date(report.start, "day")),
                     "target_days": _week_target(spec["exam_day"]),
-                    "weeks": len(followed),
+                    "weeks": 1,
                 }
             )
-        weeks: dict[date, list[tuple[datetime, datetime]]] = {}
-        before: dict[date, list[tuple[datetime, datetime]]] = {}
-        missed: dict[tuple[datetime, datetime], LectureView] = {}
-        for x in mine:
-            begin, end = datetime.fromisoformat(x.start), datetime.fromisoformat(x.end)
-            local = end.astimezone(zone)
-            monday = local.date() - timedelta(days=local.weekday())
-            (weeks if end > midnight else before).setdefault(monday, []).append((begin, end))
-            if x.missed:
-                missed[(begin, end)] = x
-        for monday, earlier in before.items():
-            # Of a week behind the plan's start, only what was missed; its parts are cut as if it
-            # were all there, so that a week keeps its topics' names whichever lectures are marked.
-            behind = [[x for x in part if x in missed] for part in _week_parts(sorted(earlier))]
-            if monday in weeks:  # the week the plan began in: with the lectures it has already
-                weeks[monday] = [*(x for part in behind for x in part), *weeks[monday]]
-            elif any(behind):
-                weeks[monday] = sorted(earlier)
         for monday, taught in sorted(weeks.items()):
+            taught.sort()
             started = [x for x in taught if x[1] > midnight]
-            parts = _week_parts(sorted(started or taught))
-            if started:  # missed before the plan began, that week: with the first of its topics
-                parts[0] = [*sorted(x for x in taught if x[1] <= midnight), *parts[0]]
-            for k, whole in enumerate(parts, start=1):
-                part = whole if started else [x for x in whole if x in missed]
-                if not part:
-                    continue
+            # Cut by the lectures since the start, so that a week keeps its topics' names whichever of
+            # those before it join the first of them.
+            parts = _week_parts(started or taught)
+            if started:
+                parts[0] = [*(x for x in taught if x in early and (over or x in missed)), *parts[0]]
+            for k, part in enumerate(parts, start=1):
+                absent = [x for x in part if x in missed]
+                if not started and not absent:
+                    continue  # among those behind, above
                 available = _days_after(report.start, max(end for _, end in part))
                 if available >= spec["exam_day"]:
                     continue
-                absent = sorted(x for x in part if x in missed)
                 label = f"week of {_week_label(monday)}" + (
                     f" ({k} of {len(parts)})" if len(parts) > 1 else ""
                 )
-                day_short, day = format_date(monday, "day_short"), format_date(monday, "day")
                 out.append(
                     {
                         **spec,
                         "name": f"{spec['subject']} · {label}",
                         "topic": label,
-                        "note": _("Review the lectures of the week of {day}.", day=day_short)
-                        if len(parts) == 1
-                        else _(
-                            "Review the lectures of the week of {day}, part {k} of {n}.",
-                            day=day_short,
-                            k=k,
-                            n=len(parts),
-                        ),
-                        "about": _("the lectures of the week of {day}", day=day)
-                        if len(parts) == 1
-                        else _(
-                            "the lectures of the week of {day}, part {k} of {n}", day=day, k=k, n=len(parts)
-                        ),
+                        **_week_words(monday, k, len(parts)),
                         "stability": lecture_memory.stability,
                         "difficulty": lecture_memory.difficulty,
                         "last_review_day": available,
@@ -1343,6 +1337,92 @@ def _topics(report: CalendarReport, specs: Sequence[dict], model: Model = FSRS_4
                         ],
                     }
     return out
+
+
+# D344: what was taught before a plan began was one topic, however many weeks it was: a student who
+# started after the lectures had two self-tests on a whole semester, and was told they would recall all
+# of it. It is its weeks now, as after the start, each as long to test as the shortest self-test there is
+# (D48), so two in a session of an hour and a half, and never more, whose names are still read at a glance.
+WEEK_TEST_MINUTES = 45
+WEEKS_A_SESSION = 2
+
+
+class _Behind(NamedTuple):
+    """A week of lectures behind the plan's start, or a part of one of many hours (D50)."""
+
+    monday: date
+    part: int
+    parts: int
+    lectures: list[tuple[datetime, datetime]]
+
+    @property
+    def label(self) -> str:
+        more = f" ({self.part} of {self.parts})" if self.parts > 1 else ""
+        return _week_label(self.monday) + more
+
+    @property
+    def words(self) -> str:
+        day = format_date(self.monday, "day_short")
+        return f"{day} {_('({k} of {n})', k=self.part, n=self.parts)}" if self.parts > 1 else day
+
+
+def _behind(
+    weeks: Iterable[tuple[date, list[list[tuple[datetime, datetime]]]]], block_minutes: int
+) -> list[list[_Behind]]:
+    """The weeks behind a plan's start, each cut into its parts, in the groups a self-test takes. A week
+    of two parts is one self-test, not halves of two; what is left over of a longer one goes with the next.
+    Whichever lectures were missed, the groups are the same, so the others keep their names."""
+    most = max(1, min(block_minutes // WEEK_TEST_MINUTES, WEEKS_A_SESSION))
+    out: list[list[_Behind]] = []
+    group: list[_Behind] = []
+    for monday, parts in weeks:
+        units = [_Behind(monday, k, len(parts), part) for k, part in enumerate(parts, start=1)]
+        if group and len(group) + len(units) > most:
+            out.append(group)
+            group = []
+        group += units
+        while len(group) >= most:
+            out.append(group[:most])
+            group = group[most:]
+    return [*out, group] if group else out
+
+
+def _behind_words(course: str, units: Sequence[_Behind]) -> dict[str, str]:
+    """The name, topic and instructions of a topic of weeks behind the plan's start."""
+    first = units[0]
+    if len({u.monday for u in units}) == 1 and len(units) == first.parts:
+        label, words = f"week of {_week_label(first.monday)}", _week_words(first.monday, 1, 1)
+    elif len(units) == 1:
+        label, words = f"week of {first.label}", _week_words(first.monday, first.part, first.parts)
+    else:
+        label = "weeks of " + ", ".join(u.label for u in units)
+        days = _both([u.words for u in units])
+        words = {
+            "note": _("Review the lectures of the weeks of {days}.", days=days),
+            "about": _("the lectures of the weeks of {days}", days=days),
+        }
+    return {"name": f"{course} · {label}", "topic": label, **words}
+
+
+def _week_words(monday: date, k: int, n: int) -> dict[str, str]:
+    """What a self-test on a week of lectures, or on a part of it, asks for."""
+    day_short, day = format_date(monday, "day_short"), format_date(monday, "day")
+    if n == 1:
+        return {
+            "note": _("Review the lectures of the week of {day}.", day=day_short),
+            "about": _("the lectures of the week of {day}", day=day),
+        }
+    return {
+        "note": _("Review the lectures of the week of {day}, part {k} of {n}.", day=day_short, k=k, n=n),
+        "about": _("the lectures of the week of {day}, part {k} of {n}", day=day, k=k, n=n),
+    }
+
+
+def _both(words: Sequence[str]) -> str:
+    """ "28 Sep and 5 Oct"."""
+    if len(words) < 2:
+        return "".join(words)
+    return _("{first} and {last}", first=", ".join(words[:-1]), last=words[-1])
 
 
 def _caught_up(
@@ -1402,22 +1482,52 @@ def _to_learn(specs: Iterable[Mapping], day: float) -> frozenset[str]:
     return frozenset(s["name"] for s in specs if s.get("missed") and s["available_day"] > day)
 
 
-def _reviews(specs: Iterable[Mapping], sessions: Iterable[SessionView]) -> list[SessionView]:
-    """The sessions the memory model takes for reviews, in order: not one skipped or never
-    reported, a task or exam practice, a lecture being learned (D343), nor a self-test of one
-    from before it was learned, when there was nothing to recall."""
+def _reviews(
+    specs: Iterable[Mapping], sessions: Iterable[SessionView], *, unreported: bool = False
+) -> list[tuple[SessionView, str]]:
+    """The sessions the memory model takes for reviews, in order, each with the topic it counts for:
+    not one skipped or never reported (unless `unreported`), a task or exam practice, a lecture being
+    learned (D343), nor a self-test of one from before it was learned, when there was nothing to recall."""
+    specs = list(specs)
+    no_memory = ("skipped",) if unreported else _NO_MEMORY
     known = {s["name"]: float(s.get("available_day", 0.0)) if s.get("missed") else -math.inf for s in specs}
-    return sorted(
-        (
-            x
-            for x in sessions
-            if x.title in known
-            and x.kind != "learn"
-            and x.outcome not in _NO_MEMORY
-            and x.start_day >= known[x.title]
-        ),
-        key=lambda x: x.start_day,
-    )
+    behind = _behind_topics(specs)
+    turns: dict[str, int] = {}
+    out = []
+    for x in sorted(sessions, key=lambda x: x.start_day):
+        if x.kind == "learn" or x.outcome in no_memory:
+            continue
+        name: str | None = x.title
+        if name not in known:
+            name = _regrouped(x, behind.get(x.subject, ()), turns) if x.kind in _REVIEW_KINDS else None
+        if name is not None and x.start_day >= known[name]:
+            out.append((x, name))
+    return out
+
+
+def _behind_topics(specs: Iterable[Mapping]) -> dict[str, list[str]]:
+    """By course, the topics of the weeks behind the plan's start, in order (D344)."""
+    out: dict[str, list[str]] = {}
+    for s in specs:
+        if s.get("behind"):
+            out.setdefault(s["subject"], []).append(s["name"])
+    return out
+
+
+def _regrouped(session: SessionView, names: Sequence[str], turns: dict[str, int]) -> str | None:
+    """The topic a self-test counts for when the plan no longer has its own (D344). One on all that was
+    taught before the plan, from when that was one topic: the next of the course's groups of weeks
+    behind it, in turn. One on weeks grouped otherwise since (a session's length changed, a lecture
+    said missed): the first group that has one of them."""
+    if not names:
+        return None
+    course = f"{session.subject} · "
+    if session.topic.startswith(f"{course}taught before"):
+        turn = turns.get(session.subject, 0)
+        turns[session.subject] = turn + 1
+        return names[turn % len(names)]
+    ours = set(_weeks_named(session.subject, session.topic))
+    return next((n for n in names if ours & set(_weeks_named(session.subject, n))), None)
 
 
 def _partials(report: CalendarReport) -> list[dict[str, Any]]:
@@ -1904,9 +2014,9 @@ def _replay(
     """Memory state and last review day of every subject after `done`, recomputed
     with `model`'s exact transitions (a single source of truth, not stored numbers)."""
     state = {s["name"]: (MemoryState(s["stability"], s["difficulty"]), s["last_review_day"]) for s in specs}
-    for session in _reviews(specs, done):
-        memory, last = state[session.title]
-        state[session.title] = (
+    for session, name in _reviews(specs, done):
+        memory, last = state[name]
+        state[name] = (
             model.review(memory, session.start_day - last, _grade(session)),
             session.start_day,
         )
@@ -1990,9 +2100,9 @@ def recall_curve(plan: PlanReport, subject: str, step: float = 0.25) -> list[tup
     done = _reviews(specs, plan.history + plan.sessions)
     model = model_of(plan.settings)
     if len(specs) == 1 and not specs[0].get("topic"):
-        return _topic_curve(specs[0], [s for s in done if s.title == specs[0]["name"]], step, model)
+        return _topic_curve(specs[0], [s for s, name in done if name == specs[0]["name"]], step, model)
     curves = [
-        (s, dict(_topic_curve(s, [x for x in done if x.title == s["name"]], step, model))) for s in specs
+        (s, dict(_topic_curve(s, [x for x, name in done if name == s["name"]], step, model))) for s in specs
     ]
     exam_day = specs[0]["exam_day"]
     points = []
@@ -2239,6 +2349,9 @@ def session_label(session: SessionView) -> str:
 _MONTH_ABBR = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 _TOPIC_WEEK = re.compile(r"(week of|taught before) (\d{1,2}) (" + "|".join(_MONTH_ABBR) + r")")
 _TOPIC_PART = re.compile(r"(week of \d{1,2} \w{3}) \((\d+) of (\d+)\)")
+_TOPIC_WEEKS = re.compile(
+    r"weeks of (\d{1,2} \w{3}(?: \(\d+ of \d+\))?(?:, \d{1,2} \w{3}(?: \(\d+ of \d+\))?)+)"
+)
 
 
 def topic_words(title: str) -> str:
@@ -2246,7 +2359,8 @@ def topic_words(title: str) -> str:
     session's id is made from its title, so a report survives a change of
     language): "Algebra 3 · week of 05 Oct" is stored in English and shown as
     "Algebra 3 · semaine du 5 oct." in French, and a week in parts (D50), "week of 16
-    Nov (1 of 2)", as "semaine du 16 nov. (1 sur 2)" (AUDIT 107)."""
+    Nov (1 of 2)", as "semaine du 16 nov. (1 sur 2)" (AUDIT 107); two weeks in one (D344), "weeks of
+    28 Sep, 05 Oct", as "semaines du 28 sept. et 5 oct."."""
 
     def say(match: re.Match[str]) -> str:
         day = date(2000, _MONTH_ABBR.index(match.group(3)) + 1, int(match.group(2)))
@@ -2256,7 +2370,25 @@ def topic_words(title: str) -> str:
     def part(match: re.Match[str]) -> str:
         return match.group(1) + " " + _("({k} of {n})", k=match.group(2), n=match.group(3))
 
-    return _TOPIC_WEEK.sub(say, _TOPIC_PART.sub(part, title))
+    def several(match: re.Match[str]) -> str:
+        days = []
+        for week in match.group(1).split(", "):
+            day, _space, rest = week.partition(" (")
+            when = date(2000, _MONTH_ABBR.index(day[-3:]) + 1, int(day[:-4]))
+            k, n = rest.rstrip(")").split(" of ") if rest else ("", "")
+            days.append(format_date(when, "day_short") + (" " + _("({k} of {n})", k=k, n=n) if rest else ""))
+        return _("weeks of {days}", days=_both(days))
+
+    return _TOPIC_WEEK.sub(say, _TOPIC_PART.sub(part, _TOPIC_WEEKS.sub(several, title)))
+
+
+def _topic_weeks(topic: str) -> list[str]:
+    """The weeks of lectures a topic is about, as `_week_label` writes them: "week of 05 Oct (1 of 2)" is
+    about one, "weeks of 28 Sep, 05 Oct" (D344) about two, anything else about none."""
+    found = re.match(r"^weeks? of (.+)$", topic)
+    if found is None:
+        return []
+    return list(dict.fromkeys(week.partition(" (")[0] for week in found.group(1).split(", ")))
 
 
 def short_title(summary: str) -> str:
@@ -3325,6 +3457,8 @@ def change_lecture(
 # timetable's class ("self", D60), said from a session, from the calendar or, several at once, on
 # the course's page; the plan has it learned first (`assistant`, rule 3), then tested.
 MISSED_WEEKS_SHOWN = 6  # the weeks of lectures listed at once, the latest first; the others a tap away
+MISSED_LAST = (3, 5, 10)  # "the last 5", in a tap, for a course whose topics have no names (D344)
+SKIPPED_ASK_LEAST = 5  # lectures given before a plan began, for Today to ask which were skipped (D344)
 # One study block in so many goes to catching up while there is time, every one once that would not be
 # enough: a choice, measured by benchmarks/missed_lectures.py.
 CATCH_UP_EVERY = 2
@@ -3364,6 +3498,28 @@ def _course_classes(
         if name.casefold() == course.casefold() and e.start <= now and e.end < exam
     ]
     return sorted(ours, key=lambda x: x[0].start)
+
+
+class _SoFar(NamedTuple):
+    """A lecture of a course that has begun, as the student counts it (`_whole_lectures`)."""
+
+    starts: list[datetime]
+    kind: str
+    missed: bool
+
+    @property
+    def at(self) -> str:
+        """Its name in a form: when it began, or each of its halves did."""
+        return " ".join(dict.fromkeys(_iso(x) for x in self.starts))
+
+
+def _lectures_so_far(subscription: Subscription, course: str, now: datetime) -> list[_SoFar]:
+    """A course's lectures so far, in order. One in two halves is one; with half of it marked in the
+    calendar, each half is itself."""
+    classes = _course_classes(subscription, course, now)
+    said = {_iso(e.start): (class_kind(e.summary), bool(_missed_since(change))) for e, change in classes}
+    whole = _whole_lectures((e.start, e.end, said[_iso(e.start)]) for e, _change in classes)
+    return [_SoFar(starts, *said[_iso(starts[0])]) for starts in whole]
 
 
 def _mark_missed(
@@ -3407,6 +3563,26 @@ def set_missed(
         raise InvalidInput(_("this class is not in your timetable any more")) from None
 
 
+def _missed_run(lectures: Sequence[_SoFar]) -> int:
+    """How many lectures the course ends with, one after another, that the student said they missed."""
+    return next((k for k, x in enumerate(reversed(lectures)) if not x.missed), len(lectures))
+
+
+def miss_last(subscription: Subscription, index: int, n: int, *, now: datetime | None = None) -> Subscription:
+    """The course's last `n` lectures so far as missed (D344), for one whose topics have no name to tap:
+    who stopped going knows how many, not which days. It takes the place of the run of missed ones the
+    course ends with (10, then 5), and the same number again takes it back; those before it stay."""
+    now = now or datetime.now(UTC)
+    course = _topic_course(subscription, index)
+    lectures = _lectures_so_far(subscription, course, now)
+    if n not in MISSED_LAST or not lectures:
+        raise InvalidInput(_("choose how many of the last lectures you missed"))
+    run = _missed_run(lectures)
+    before = [x for x in lectures[: len(lectures) - run] if x.missed]
+    last = [] if run == n else lectures[-n:]
+    return _mark_missed(subscription, course, {at for x in [*before, *last] for at in x.at.split()}, now)
+
+
 def _topic_of(subscription: Subscription, session: SessionView) -> dict | None:
     """The plan's topic a session is about."""
     specs = (subscription.plan or {}).get("specs", ())
@@ -3420,7 +3596,7 @@ def _said_missed(subscription: Subscription, course: str, now: datetime) -> set[
 
 
 def miss_session(subscription: Subscription, sid: str, *, now: datetime | None = None) -> Subscription:
-    """ "I missed this lecture", said of a self-test: the lectures it is about are learned first.
+    """ "I missed this lecture", said of a self-test on a week of them: they are learned first.
     That session, if it is under way, is the one that learns them, from now; over without an
     answer, it did not happen, and the plan finds them another; still to come, the plan has them
     learned as soon as it can."""
@@ -3431,7 +3607,7 @@ def miss_session(subscription: Subscription, sid: str, *, now: datetime | None =
     spec = _topic_of(subscription, session)
     zone = _zone(subscription.options["tz"])
     begun = [x for x in (spec or {}).get("lectures", ()) if _local(x, zone) <= now]
-    if session.kind not in _REVIEW_KINDS or spec is None or not begun:
+    if session.kind not in _REVIEW_KINDS or spec is None or not begun or _of_weeks(spec) > 1:
         raise InvalidInput(_("choose the lectures you missed on the course's page"))
     changed = subscription
     start, end = _local(session.start, zone), _local(session.end, zone)
@@ -3550,14 +3726,21 @@ def _learned_when(plan: PlanReport, now: datetime) -> dict[str, dict]:
     return out
 
 
-def missed_view(subscription: Subscription, index: int, now: datetime | None = None) -> dict | None:
+def missed_view(
+    subscription: Subscription,
+    index: int,
+    now: datetime | None = None,
+    store: str | os.PathLike | None = None,
+) -> dict | None:
     """A course's lectures so far, by week, the latest first, for the student to say which they
-    missed; and, of those they said, when each is learned, or that it does not fit before the exam.
-    None when the timetable has none of them, or the exam is over."""
+    missed: by what they were on where the course's topics have names (`_missed_rows`, D344), else by
+    their days or as the last few of them (`last`), with, from the `store`, the topics a classmate
+    shared (`offer`). And, of those they said, when each is learned, or that it does not fit before the
+    exam. None when the timetable has none of them, or the exam is over."""
     now = now or datetime.now(UTC)
     course = _topic_course(subscription, index)
-    classes = _course_classes(subscription, course, now)
-    if not classes or subscription.plan is None:
+    lectures = _lectures_so_far(subscription, course, now)
+    if not lectures or subscription.plan is None:
         return None
     plan = PlanReport.from_dict(subscription.plan)
     if course.casefold() not in _exams_ahead(plan, now):
@@ -3567,10 +3750,8 @@ def missed_view(subscription: Subscription, index: int, now: datetime | None = N
     topics = _syllabus_index(subscription)
     kinds = {"practice": _("tutorial"), "lab": _("lab")}
     weeks: dict[date, dict[str, Any]] = {}
-    said = {_iso(e.start): (class_kind(e.summary), bool(_missed_since(change))) for e, change in classes}
-    # A lecture in two halves is one to tap; half of it marked in the calendar, each is itself.
-    for starts in _whole_lectures((e.start, e.end, said[_iso(e.start)]) for e, _change in classes):
-        begin = starts[0].astimezone(zone)
+    for x in lectures:
+        begin = x.starts[0].astimezone(zone)
         monday = begin.date() - timedelta(days=begin.weekday())
         week = weeks.setdefault(
             monday,
@@ -3580,19 +3761,22 @@ def missed_view(subscription: Subscription, index: int, now: datetime | None = N
                 "lectures": [],
             },
         )
-        kind, missed = said[_iso(starts[0])]
         mark = {
-            "at": " ".join(dict.fromkeys(_iso(x) for x in starts)),
+            "at": x.at,
             "day": format_date(begin.date(), "short"),
             "time": f"{begin:%H:%M}",
-            "kind": kinds.get(kind, ""),
-            "missed": missed,
+            "kind": kinds.get(x.kind, ""),
+            "missed": x.missed,
             "timed": False,
         }
         for other in week["lectures"]:  # two that read the same are told apart by their hour
             if (other["day"], other["kind"]) == (mark["day"], mark["kind"]):
                 other["timed"] = mark["timed"] = True
         week["lectures"].append(mark)
+    called: dict[str, str] = {}  # by when each class began, what it was on
+    for week in weeks.values():
+        week["rows"] = _missed_rows(week["topics"], week["lectures"])
+        called |= {at: row["name"] for row in week["rows"] for at in row["at"].split()}
     learning = []
     ours = [
         s for s in plan.specs if s.get("missed") and course_key(s.get("subject", "")) == course_key(course)
@@ -3604,15 +3788,13 @@ def missed_view(subscription: Subscription, index: int, now: datetime | None = N
             if s.kind == "learn" and s.title == spec["name"] and datetime.fromisoformat(s.end) > now
         ]
         fits = bool(spec.get("learned")) or spec["available_day"] < spec["exam_day"]
-        of = _topic_monday(_topic_label(spec["name"], course), local.date())
         alike = {x["kind"] for x in spec["missed"]}
+        on = dict.fromkeys(called.get(x["at"], "") for x in spec["missed"])
         learning.append(
             {
+                "name": " · ".join(filter(None, on)),
                 "lectures": spec["missed_words"],
                 "kind": kinds.get(alike.pop(), "") if len(alike) == 1 else "",
-                "topics": topics.get((course_key(course), _week_label(date.fromisoformat(of))), [])
-                if of
-                else [],
                 "learned": bool(spec.get("learned")),
                 "fits": fits,
                 "when": _when(datetime.fromisoformat(ahead[0].start).astimezone(zone), local)
@@ -3626,16 +3808,91 @@ def missed_view(subscription: Subscription, index: int, now: datetime | None = N
         )
     left = [s for s in ours if not s.get("learned")]
     listed = [weeks[m] for m in sorted(weeks, reverse=True)]
+    named = bool(called)
+    run = _missed_run(lectures)
     return {
         "index": index,
         "course": course,
         "weeks": listed[:MISSED_WEEKS_SHOWN],
         "earlier": listed[MISSED_WEEKS_SHOWN:],
+        "lectures": len(lectures),
+        "named": named,
+        "last": [] if named else [{"n": n, "on": n == run} for n in MISSED_LAST if n < len(lectures)],
+        "offer": None if named or store is None else _topics_offered(store, subscription, index),
         "learning": learning,
         "count": _count_missed(ours),
         "todo": _count_missed(left),
         "fit": _count_missed(s for s in left if s["available_day"] < s["exam_day"]),
     }
+
+
+def _missed_rows(names: Sequence[str], lectures: Sequence[Mapping]) -> list[dict]:
+    """A week of lectures as the student says which they missed (D344, the owner: "nobody reasonably
+    remembers the weeks they skipped"): by what they were on, their days beside it. A row a lecture when
+    the week has a name for each, in the order taught, then its tutorials; otherwise one for the week,
+    and for those of it they missed once it was not all. None without names: then it is by their days."""
+    names = [" ".join(name.replace("_", " ").split()) for name in names]
+    if not names:
+        return []
+    taught = [x for x in lectures if not x["kind"]]
+    if len(names) > 1 and len(names) == len(taught):
+        rows = [
+            *zip(names, taught, strict=True),
+            *((_capital(x["kind"]), x) for x in lectures if x["kind"]),
+        ]
+        return [
+            {
+                "name": name,
+                "days": f"{x['day']} {x['time']}" if x["timed"] else x["day"],
+                "at": x["at"],
+                "missed": x["missed"],
+            }
+            for name, x in rows
+        ]
+    missed = [x for x in lectures if x["missed"]]
+    chosen = missed or lectures
+    days = ", ".join(dict.fromkeys(x["day"] for x in chosen))
+    return [
+        {
+            "name": " · ".join(names),
+            "days": _("only {days}", days=days) if 0 < len(missed) < len(lectures) else days,
+            "at": " ".join(x["at"] for x in chosen),
+            "missed": bool(missed),
+        }
+    ]
+
+
+def skipped_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> list[dict]:
+    """Every course with lectures so far and its exam ahead, for a student who started after them to say,
+    in one place, what they skipped (D344): `missed_view` of each, in the order of their exams."""
+    if subscription.plan is None:
+        return []
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    colours = {name.casefold(): i for name, i in course_colours(plan)}
+    exams = _exams_ahead(plan, now)
+    found = []
+    for index, course in enumerate(topic_courses(subscription)):
+        view = missed_view(subscription, index, now, store) if course.casefold() in exams else None
+        if view is not None:
+            found.append({**view, "color": colours.get(course.casefold())})
+    return sorted(found, key=lambda v: exams[v["course"].casefold()])
+
+
+def skipped_ask(subscription: Subscription, now: datetime | None = None) -> bool:
+    """Whether Today asks what the student skipped (D344): once, from the day the plan is made, when
+    lectures were given before it began, which it takes for followed; not once they have said so."""
+    state = subscription.options.get("fit") or {}
+    if subscription.plan is None or "skipped" in {*(state.get("done") or ()), *(state.get("later") or ())}:
+        return False
+    if any(_missed_since(c) for c in subscription.options.get("lecture_changes", ())):
+        return False
+    plan = PlanReport.from_dict(subscription.plan)
+    today = _days_after(plan.settings.start, now or datetime.now(UTC))
+    before = sum(len(s.get("lectures", ())) for s in plan.specs if s.get("behind") and s["exam_day"] > today)
+    return before >= SKIPPED_ASK_LEAST
 
 
 def catch_up_view(
@@ -3691,7 +3948,8 @@ def _week_sections(subscription: Subscription, course: str, week: str) -> list[s
 def _catch_up_steps(subscription: Subscription, session: SessionView) -> list[str]:
     """The steps of a session of catching up, for the focus page: questions first, each part of the
     lecture, an example redone."""
-    parts = _week_sections(subscription, session.subject, _week_of(subscription, session_id(session)))
+    week = next(iter(_session_weeks(subscription, session_id(session))), "")
+    parts = _week_sections(subscription, session.subject, week)
     reading = [_("Read it, then say it back: {part}", part=p)[:FOCUS_STEP_MOST] for p in parts[:4]]
     return [
         _("Three questions, before you read"),
@@ -4956,7 +5214,8 @@ def account_later(subscription: Subscription, now: datetime | None = None) -> Su
 # rest wait for the next visit or stay under "More". An exam just past asks first (the
 # answer is wanted while it is fresh, D56), then the answer just given beside its
 # forecast (D105), then, on the plan's first day with nothing left to do that day, a
-# first short session (D106), then, once a first run's first session is done, the
+# first short session (D106), then what a student who started after the lectures skipped of them
+# (D344), then, once a first run's first session is done, the
 # question about reminders (D107), then a first week without forgetting, the week after it (D130),
 # then the end of the semester, then a holiday ahead (D184), then the question about
 # counting what is used (D96), then a question that makes the plan fit (D98), then an
@@ -4966,6 +5225,8 @@ MESSAGES = (
     "outcome",
     "repair",
     "first",
+    # What was taught before the plan began, all of it taken for followed: was any of it skipped (D344)?
+    "skipped",
     "remind",
     "recalled",
     # Last week's friends' league (D189): where the student finished, said in the week after.
@@ -5287,6 +5548,8 @@ def first_plan_view(subscription: Subscription, now: datetime | None = None) -> 
                 "total": len(plan.sessions),
                 "recall": (kept[0], kept[-1]) if kept else None,
                 "stopped": (stopped[0], stopped[-1]) if stopped else None,
+                # The weeks of lectures without a self-test before their exam (D344).
+                "left": sum(p["left"]["weeks"] for p in paths if p["left"]),
                 # More sessions a day that the plan has no use for: said, not hidden.
                 "same": bool(paces)
                 and (week["sessions"], kept) == (paces[-1]["sessions"], paces[-1]["kept"]),
@@ -5600,6 +5863,15 @@ def today_message(**candidates: object) -> str | None:
 # "Not now". Its key, its title, what it says, where it leads (under the plan's
 # address) and its button.
 FIT_QUESTIONS = (
+    # D344: asked by itself (`skipped_question`), from the day the plan is made: it changes it the most.
+    (
+        "skipped",
+        "Skipped some lectures?",
+        "The plan assumes you followed every lecture so far. Say what you never studied: you learn it "
+        "first, then it tests you.",
+        "/missed",
+        "Say which",
+    ),
     # D335, D337: the name beside a student's number on the owner's list, only with their yes, asked for
     # the data analysis of the project a server names (`fit_question`).
     (
@@ -5682,6 +5954,7 @@ def fit_question(
         settled.add("name")
     if "name" in settled and state.get("on") == today.isoformat():
         return None
+    settled.add("skipped")
     if subscription.ics_text is not None:
         settled.add("timetable")
     if subscription.options.get("moodle_key"):
@@ -5691,16 +5964,19 @@ def fit_question(
     # D194: asked once there is a course with an exam, and not once one was answered.
     if subscription.options.get("tests_asked") or not subscription.subjects:
         settled.add("tests")
-    for key, title, says, path, button in FIT_QUESTIONS:
-        if key not in settled:
-            return {
-                "key": key,
-                "title": _(title),
-                "says": _(says, project=project),
-                "href": path,
-                "button": _(button),
-            }
-    return None
+    asked = next((key for key, *_words in FIT_QUESTIONS if key not in settled), None)
+    return _fit_words(asked, project) if asked else None
+
+
+def skipped_question(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The question about what was skipped (`skipped_ask`), as `fit_question` gives the others."""
+    return _fit_words("skipped") if skipped_ask(subscription, now) else None
+
+
+def _fit_words(key: str, project: str = "") -> dict:
+    title, says, path, button = _FIT[key]
+    says = _(says, project=project)
+    return {"key": key, "title": _(title), "says": says, "href": path, "button": _(button)}
 
 
 def answer_fit(subscription: Subscription, key: str, go: bool, now: datetime | None = None) -> Subscription:
@@ -7644,8 +7920,9 @@ def _session_card(
     end = datetime.fromisoformat(s.end).astimezone(zone)
     sid = session_id(s)
     topics = _syllabus_of(s, syllabus or {})
+    named = _names_first(s.topic, s.subject, syllabus or {}) if topics else ()
     return {
-        **session_words(s, (gains or {}).get(sid), outcomes.get(sid), start.date(), topics, settings),
+        **session_words(s, (gains or {}).get(sid), outcomes.get(sid), start.date(), named, settings),
         "gain": (gains or {}).get(sid),
         "memory": _memory_words((gains or {}).get(sid), outcomes.get(sid), zone, now),
         "stakes": _stakes((gains or {}).get(sid), outcomes.get(sid), start.date()),
@@ -7681,8 +7958,8 @@ def _session_card(
             (i for i, c in enumerate(courses) if s.kind != "task" and course_key(c) == course_key(s.subject)),
             None,
         ),
-        # The week of lectures it reviews, for that week's own cards (D87).
-        "week": _topic_monday(s.topic.removeprefix(f"{s.subject} · "), start.date())
+        # The weeks of lectures it reviews, for their own cards (D87).
+        "week": ",".join(_topic_mondays(s.topic.removeprefix(f"{s.subject} · "), start.date())) or None
         if s.kind in ("review", "first review", "learn") and s.topic
         else None,
     }
@@ -7690,8 +7967,8 @@ def _session_card(
 
 def _attended(plan: PlanReport, now: datetime) -> dict[str, dict]:
     """By topic with its exam ahead, the lectures it is made of that have begun (D343): on how many
-    days, and which; `some` for what was taught before the plan, of which the student says which on
-    the course's page."""
+    days, and which; `some` for more than a week of them, taught before the plan (D344), of which the
+    student says which on the course's page."""
     zone = _zone(plan.settings.tz)
     today = _days_after(plan.settings.start, now)
     out: dict[str, dict] = {}
@@ -7699,12 +7976,17 @@ def _attended(plan: PlanReport, now: datetime) -> dict[str, dict]:
         if spec["exam_day"] <= today:
             continue
         begun = [x for x in (_local(x, zone) for x in spec.get("lectures", ())) if x <= now]
-        if begun:
+        if _of_weeks(spec) > 1 or (not begun and spec.get("weeks")):
+            out[spec["name"]] = {"n": int(spec["weeks"]), "days": "", "some": True}
+        elif begun:
             days = len({x.date() for x in begun})
             out[spec["name"]] = {"n": days, "days": _lecture_words(begun), "some": False}
-        elif spec.get("weeks"):
-            out[spec["name"]] = {"n": int(spec["weeks"]), "days": "", "some": True}
     return out
+
+
+def _of_weeks(spec: Mapping) -> int:
+    """How many weeks of lectures a topic is about, by its name; 0 for one that names none."""
+    return len(_topic_weeks(_topic_label(spec["name"], spec.get("subject", spec["name"]))))
 
 
 def _exams_ahead(plan: PlanReport, now: datetime) -> dict[str, str]:
@@ -7864,7 +8146,7 @@ def session_words(
     else:
         reason = "" if s.rationale == _("You put it here.") else s.rationale
     return {
-        "about": f"{topics[0]} +{len(topics) - 1}" if len(topics) > 1 else topics[0] if topics else "",
+        "about": _in_a_line(topics),
         "todo": [_(x) for x in short] if short else _todo_steps(s.detail) or [s.detail] * bool(s.detail),
         "figures": figures,
         "reason": reason,
@@ -7897,18 +8179,24 @@ def _stakes(gain: Mapping | None, answer: str | None, day: date) -> dict | None:
 
 def _topic_monday(topic: str, before: date) -> str | None:
     """The Monday of the week a topic names ("week of 05 Oct", `_week_label`), the
-    last such Monday on or before `before`, ISO; None for another topic."""
-    week = _WEEK_TOPIC.match(topic)
-    if week is None:
-        return None
-    for year in (before.year, before.year - 1):
-        try:
-            monday = datetime.strptime(f"{week.group(1)} {year}", "%d %b %Y").date()
-        except ValueError:
-            return None
-        if monday <= before and monday.weekday() == 0:
-            return monday.isoformat()
-    return None
+    last such Monday on or before `before`, ISO; the first one's, of a topic of two weeks
+    (D344); None for another topic."""
+    return next(iter(_topic_mondays(topic, before)), None)
+
+
+def _topic_mondays(topic: str, before: date) -> list[str]:
+    """The Monday of each week of lectures a topic names, as `_topic_monday` finds them."""
+    out = []
+    for week in _topic_weeks(topic):
+        for year in (before.year, before.year - 1):
+            try:
+                monday = datetime.strptime(f"{week} {year}", "%d %b %Y").date()
+            except ValueError:
+                return []
+            if monday <= before and monday.weekday() == 0:
+                out.append(monday.isoformat())
+                break
+    return out
 
 
 def session_card(subscription: Subscription, sid: str, now: datetime | None = None) -> dict | None:
@@ -8260,7 +8548,8 @@ def calendar_view(
             today_unsaid = not item["reported"] and _local(item["at"], zone).date() == moment.date()
             item["movable"] = item["id"] in upcoming and (not started or today_unsaid)
             if planned and (view := views.get(item["id"])) is not None:  # D341: what its sheet says, short
-                day, topics = _local(item["at"], zone).date(), _syllabus_of(view, syllabus)
+                day = _local(item["at"], zone).date()
+                topics = _names_first(view.topic, view.subject, syllabus) if view.kind != "task" else ()
                 gain = gains.get(item["id"])
                 item |= session_words(view, gain, item["reported"], day, topics, planned.settings)
                 item["figures"] = item["figures"] or (None if item["reported"] else learning.get(item["id"]))
@@ -14408,8 +14697,8 @@ def opening_card(
         return None
     now = now or datetime.now(UTC)
     start = datetime.fromisoformat(session.start).astimezone(_zone(subscription.options["tz"]))
-    week = _topic_monday(session.topic.removeprefix(f"{session.subject} · "), start.date())
-    if week is None:
+    week = ",".join(_topic_mondays(session.topic.removeprefix(f"{session.subject} · "), start.date()))
+    if not week:
         return None
     kept = _store(store)
     found = flashcards.of_week(kept, subscription.token, session.subject, week)
@@ -14479,16 +14768,14 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
         steps = [dict(x) for x in focus.get("steps") or []]
         known = {course_key(c): c for c in topic_courses(subscription)}
         running = known.get(course_key(str(focus["course"])))
-        week = _week_of(subscription, str(focus.get("sid") or ""))
+        weeks = _session_weeks(subscription, str(focus.get("sid") or ""))
         view.update(
             # D163: the course's pages on Moodle beside the clock, once it is linked.
             moodle=moodle_course(subscription, running) if running else None,
             # D174, D208: this week's, or those of the week of lectures the session is on (AUDIT 281)
-            of_week=_("Week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
-            if week
-            else "",
-            materials=week_materials(subscription, running, now, week) if running else [],
-            study=week_study(subscription, running, now, week) if running else None,
+            of_week=_capital(_weeks_words([date.fromisoformat(w) for w in weeks])),
+            materials=week_materials(subscription, running, now, weeks) if running else [],
+            study=week_study(subscription, running, now, weeks) if running else None,
             course=focus["course"],
             started=_iso(started),
             started_local=f"{started.astimezone(zone):%H:%M}",
@@ -17937,9 +18224,10 @@ def card_review_view(
     where = _store(store)
     zone = _zone(subscription.options["tz"])
     try:
-        week = date.fromisoformat(week).isoformat() if week and course else ""
+        weeks = [date.fromisoformat(x) for x in week.split(",") if x] if course else []
     except ValueError:
-        week = ""
+        weeks = []
+    week = ",".join(x.isoformat() for x in weeks)
     topic = " ".join(topic.split())[: flashcards.LIMITS["topic"]] if course and not week else ""
     if week:
         waiting = flashcards.week_practice(where, subscription.token, now, zone, course, week)
@@ -17952,9 +18240,7 @@ def card_review_view(
         "topic": topic,
         "topic_cards": len(flashcards.of_topic(where, subscription.token, course, topic)) if topic else 0,
         "week": week,
-        "week_label": _("week of {day}", day=format_date(date.fromisoformat(week), "day_short"))
-        if week
-        else "",
+        "week_label": _weeks_words(weeks),
         "week_cards": len(flashcards.of_week(where, subscription.token, course, week)) if week else 0,
         "course_index": next(
             (i for i, c in enumerate(topic_courses(subscription)) if course_key(c) == course_key(course)),
@@ -21923,15 +22209,13 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
         coming.setdefault(session.title, []).append(session)
     out: dict[str, dict] = {}
     answered: set[str] = set()  # D217: topics with a self-test answered so far, so ranked
-    for session in _reviews(plan.specs, plan.history + plan.sessions):
-        memory, last = states[session.title]
+    for session, name in _reviews(plan.specs, plan.history + plan.sessions):
+        memory, last = states[name]
         elapsed = max(session.start_day - last, 0.0)
-        exam = exam_day[session.title]
+        exam = exam_day[name]
         after = model.review(memory, elapsed, _grade(session))
         if session.kind in _REVIEW_KINDS and session.start_day < exam:
-            following = next(
-                (x for x in coming.get(session.title, ()) if x.start_day > session.start_day), None
-            )
+            following = next((x for x in coming.get(name, ()) if x.start_day > session.start_day), None)
             out[session_id(session)] = {
                 "without": _five(model.retrievability(max(exam - last, 0.0), memory.stability)),
                 "with": _five(model.retrievability(max(exam - session.start_day, 0.0), after.stability)),
@@ -21950,7 +22234,7 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
                 "stability": after.stability,
                 # D217: whether the topic had a rank before this session (a self-test
                 # answered earlier), for the rank this answer gives or changes.
-                "ranked_before": session.title in answered,
+                "ranked_before": name in answered,
                 # D298: the session's page draws the topic's forgetting to exam day, with and
                 # without it: the days since its last review, its memory before, the days left.
                 "elapsed": elapsed,
@@ -21958,8 +22242,8 @@ def session_gains(plan: PlanReport) -> dict[str, dict]:
                 "to_exam": exam - session.start_day,
             }
         if session.kind in _REVIEW_KINDS and session.grade in _GRADES:
-            answered.add(session.title)
-        states[session.title] = (after, session.start_day)
+            answered.add(name)
+        states[name] = (after, session.start_day)
     return out
 
 
@@ -22714,10 +22998,14 @@ def make_schedule(
     known |= {f"Exam practice: {s['subject']}" for s in specs}
     known |= {f"Exam practice: {p['key']}" for p in partials}
     known |= {_("Quiz prep: {course}", course=q["course"]) for q in settings.preferences.get("quizzes") or ()}
-    history = tuple(
-        replace(x, index=i)
-        for i, x in enumerate(sorted((x for x in done if x.title in known), key=lambda x: x.start_day))
-    )
+    behind = _behind_topics(specs)  # D344: a self-test on weeks grouped otherwise since is kept, and counts
+    kept = [
+        x
+        for x in done
+        if x.title in known
+        or (x.kind in (*_REVIEW_KINDS, "learn") and _regrouped(x, behind.get(x.subject, ()), {}) is not None)
+    ]
+    history = tuple(replace(x, index=i) for i, x in enumerate(sorted(kept, key=lambda x: x.start_day)))
     after = _days_after(report.start, now.astimezone(zone)) if now is not None else -1.0
     return _assist(settings, specs, views, report.blocks + report.quick, report.events, history, after, pins)
 
@@ -22799,10 +23087,7 @@ def _assist(
     weights = {k.casefold(): float(v) for k, v in (prefs.get("weights") or {}).items()}
     # Topics whose last self-test went poorly (forgotten, or some recalled): their
     # next self-test takes a full block (D50).
-    last: dict[str, SessionView] = {}
-    for h in sorted(history, key=lambda x: x.start_day):
-        if h.kind in _REVIEW_KINDS and h.outcome not in _NO_MEMORY:
-            last[h.title] = h
+    last = {name: h for h, name in _reviews(specs, history)}
     poor = {name for name, h in last.items() if h.outcome == "lapsed" or h.grade in ("again", "hard")}
     # Courses with quizzes in class (D194): each week of lectures kept ready while recent.
     quizzed = {c.casefold() for c in prefs.get("quiz_ready") or ()}
@@ -22817,13 +23102,14 @@ def _assist(
             s.get("about", s.get("subject", s["name"])),
             weights.get(s.get("subject", s["name"]).casefold(), 1.0),
             s["name"] in poor,
-            s.get("available_day", 0.0) + QUIZ_READY_DAYS
+            (s["taught_day"] if s.get("behind") else s.get("available_day", 0.0)) + QUIZ_READY_DAYS
             if s.get("subject", s["name"]).casefold() in quizzed
             else 0.0,
             learn=int(s.get("learn", 0)),
             learn_day=float(s.get("learn_from", 0.0)),
             learn_of=int(s.get("learn_of", 0)),
             missed=str(s.get("missed_words", "")),
+            taught_day=s["taught_day"] if s.get("behind") else None,
         )
         for s in specs
     ]
@@ -23383,6 +23669,20 @@ def course_topics_view(
     }
 
 
+def _topics_offered(store: str | os.PathLike, subscription: Subscription, index: int) -> dict | None:
+    """The topics of a course a classmate shared, the list most used first, for a course without any."""
+    course = _topic_course(subscription, index)
+    university = _university(store, subscription.token)
+    found = social.classmates_topics(_store(store), subscription.token, university, course_key(course))
+    if not found:
+        return None
+    return {
+        "id": found[0].id,
+        "count": len(found[0].topics),
+        "titles": [t["title"] for t in found[0].topics[:3]],
+    }
+
+
 def save_course_topics(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -23873,9 +24173,6 @@ def _syllabus_index(subscription: Subscription) -> dict[tuple[str, str], list[st
     return index
 
 
-_WEEK_TOPIC = re.compile(r"^week of (.+?)(?: \(\d+ of \d+\))?$")
-
-
 def _syllabus_of(s: SessionView, index: Mapping[tuple[str, str], list[str]]) -> list[str]:
     """The syllabus topics a session reviews, from the week of lectures it is about."""
     if not index or s.kind == "task" or not s.topic:
@@ -23888,11 +24185,9 @@ def _steps_of(s: SessionView, index: Mapping[tuple[str, str], list[str]]) -> lis
     names, in the plan's order."""
     if not index or s.kind == "task" or not s.topic:
         return []
-    week = _WEEK_TOPIC.match(s.topic.removeprefix(f"{s.subject} · "))
-    if week is None:
-        return []
-    kinds = index.get((course_key(s.subject), "how:" + week.group(1)), [])
-    return [_(PLAN_HOW_NAMES.get(k, k)) for k in kinds]
+    weeks = _topic_weeks(s.topic.removeprefix(f"{s.subject} · "))
+    kinds = [k for week in weeks for k in index.get((course_key(s.subject), "how:" + week), [])]
+    return [_(PLAN_HOW_NAMES.get(k, k)) for k in dict.fromkeys(kinds)]
 
 
 def topics_nudge(store: str | os.PathLike, subscription: Subscription) -> dict | None:
@@ -23924,12 +24219,12 @@ def _memory_timeline(
     reviews = _reviews(plan.specs, plan.history)
     i = 0
     for end in ends:
-        while i < len(reviews) and reviews[i].start_day <= end:
-            session = reviews[i]
-            memory, last = state[session.title]
+        while i < len(reviews) and reviews[i][0].start_day <= end:
+            session, name = reviews[i]
+            memory, last = state[name]
             after = model.review(memory, session.start_day - last, _grade(session))
             gains.append((session.start_day, after.stability - memory.stability))
-            state[session.title] = (after, session.start_day)
+            state[name] = (after, session.start_day)
             i += 1
         snapshots.append([m.stability for name, (m, _) in state.items() if taught[name] <= end])
     return snapshots, gains, state
@@ -24454,7 +24749,7 @@ def recap_ready(recap: Mapping, kind: str) -> bool:
 
 def _answered_topics(plan: PlanReport) -> set[str]:
     """The topics with a self-test the student answered (D217): the ranked ones."""
-    return {x.title for x in plan.history if x.kind in _REVIEW_KINDS and x.grade in _GRADES}
+    return {name for x, name in _reviews(plan.specs, plan.history) if x.grade in _GRADES}
 
 
 def _ranks_view(
@@ -24749,7 +25044,7 @@ def _week_moons(
     subscription: Subscription,
     course: str,
     name: str,
-    monday: str,
+    mondays: Collection[str],
     syllabus: Mapping[tuple[str, str], list[str]],
 ) -> list[str]:
     """D230: a taught week's topics, its moons: the course's program read for that week (D81,
@@ -24757,7 +25052,7 @@ def _week_moons(
     found = list(_syllabus_of_name(name, course, syllabus))
     plan = (subscription.options.get("study_plans") or {}).get(course_key(course)) or {}
     for week in plan.get("weeks") or ():
-        if monday and week.get("monday") == monday:
+        if week.get("monday") in mondays:
             found += [str(t.get("title") or "") for t in week.get("topics") or ()]
     out: list[str] = []
     for title in (" ".join(t.split()) for t in found):
@@ -24791,11 +25086,11 @@ def sky_view(
     answers: dict[str, int] = {}
     this_week: set[str] = set()
     monday = _progress.monday(local.date())
-    for x in plan.history:
-        if x.kind in _REVIEW_KINDS and x.grade in _GRADES:
-            answers[x.title] = answers.get(x.title, 0) + 1
+    for x, name in _reviews(plan.specs, plan.history):
+        if x.grade in _GRADES:
+            answers[name] = answers.get(name, 0) + 1
             if datetime.fromisoformat(x.start).astimezone(zone).date() >= monday:
-                this_week.add(x.title)
+                this_week.add(name)
     following: dict[str, str] = {}
     for s in plan.sessions:
         if s.kind in _REVIEW_KINDS and s.title not in following and datetime.fromisoformat(s.start) > now:
@@ -24815,13 +25110,8 @@ def sky_view(
         name = spec["name"]
         course = spec.get("subject", name)
         if course not in weeks:
-            weeks[course] = {
-                f"{course} · week of {_week_label(m)}": m.isoformat()
-                for m in _teaching(subscription, course)[0]
-            }
-        week = next(
-            (m for base, m in weeks[course].items() if name == base or name.startswith(base + " (")), ""
-        )
+            weeks[course] = {_week_label(m): m.isoformat() for m in _teaching(subscription, course)[0]}
+        mondays = [weeks[course][w] for w in _weeks_named(course, name) if w in weeks[course]]
         memory, last = state[name]
         recall = model.retrievability(max(today - last, 0.0), memory.stability)
         tested = name in answers
@@ -24843,9 +25133,9 @@ def sky_view(
                 "next": format_date(datetime.fromisoformat(upcoming).astimezone(zone).date(), "day_short")
                 if upcoming
                 else None,
-                "monday": week,
-                "cards": cards.get((course_key(course), week), 0) if week else 0,
-                "moons": _week_moons(subscription, course, name, week, syllabus),  # D230
+                "monday": ",".join(mondays),
+                "cards": sum(cards.get((course_key(course), m), 0) for m in mondays),
+                "moons": _week_moons(subscription, course, name, mondays, syllabus),  # D230
             }
         )
     if not courses:
@@ -24893,12 +25183,30 @@ def _topic_label(name: str, course: str) -> str:
     return rest if rest != name else course
 
 
-def _syllabus_of_name(name: str, course: str, index: Mapping[tuple[str, str], list[str]]) -> list[str]:
-    """The syllabus topics of a plan topic, from the week of lectures it is about."""
+def _lectures_on(name: str, course: str, index: Mapping[tuple[str, str], list[str]]) -> list[list[str]]:
+    """What the lectures of a plan's topic were on, by the syllabus, week by week."""
     rest = name.removeprefix(f"{course} · ")
-    week = _WEEK_TOPIC.match(rest)
-    label = week.group(1) if week else ("before" if rest.startswith("taught before") else "")
-    return index.get((course_key(course), label), []) if label else []
+    weeks = _topic_weeks(rest) or (["before"] if rest.startswith("taught before") else [])
+    return [index.get((course_key(course), week), []) for week in weeks]
+
+
+def _syllabus_of_name(name: str, course: str, index: Mapping[tuple[str, str], list[str]]) -> list[str]:
+    """The syllabus topics of a plan topic, from the weeks of lectures it is about."""
+    return list(dict.fromkeys(t for week in _lectures_on(name, course, index) for t in week))
+
+
+def _names_first(name: str, course: str, index: Mapping[tuple[str, str], list[str]]) -> list[str]:
+    """Its syllabus topics for a line (`_in_a_line`): the first of each of its weeks together, then the
+    others, so that a self-test on two weeks (D344) names something of both."""
+    weeks = _lectures_on(name, course, index)
+    first = list(dict.fromkeys(week[0] for week in weeks if week))
+    others = dict.fromkeys(t for week in weeks for t in week if t not in first)
+    return [" · ".join(first), *others] if first else []
+
+
+def _in_a_line(names: Sequence[str]) -> str:
+    """The first of some topics, and how many more: "Rings +2"; "" for none."""
+    return f"{names[0]} +{len(names) - 1}" if len(names) > 1 else "".join(names)
 
 
 # --------------------------------------------------------------------------- #
@@ -25133,6 +25441,22 @@ def course_workload(subscription: Subscription, course: str) -> dict | None:
     }
 
 
+def _weeks_named(course: str, name: str) -> list[str]:
+    """The weeks of the course's lectures a plan's topic is about (`_topic_weeks`), by its name."""
+    label = name.removeprefix(f"{course} · ")
+    return _topic_weeks(label) if label != name else []
+
+
+def _week_counts(course: str, tested: Iterable[str]) -> dict[str, int]:
+    """How many self-tests each week of a course's lectures has, given the topic of each; one on two
+    weeks (D344) counts for both."""
+    out: dict[str, int] = {}
+    for name in tested:
+        for week in _weeks_named(course, name):
+            out[week] = out.get(week, 0) + 1
+    return out
+
+
 def _week_states(
     subscription: Subscription, course: str, mondays: Sequence[date], today: date, now: datetime
 ) -> list[dict]:
@@ -25154,23 +25478,13 @@ def _week_states(
                 memory_state, last = state[spec["name"]]
                 recall[spec["name"]] = model.retrievability(max(day - last, 0.0), memory_state.stability)
     out = []
+    done_on = _reviews(plan.specs, plan.history, unreported=True) if plan else []
+    tested = _week_counts(course, (name for _x, name in done_on))
+    coming = _week_counts(course, (x.title for x in plan.sessions if x.kind in _REVIEW_KINDS)) if plan else {}
     for n, monday in enumerate(mondays, start=1):
-        base = f"{course} · week of {_week_label(monday)}"
-        names = [name for name in recall if name == base or name.startswith(base + " (")]
-        done = (
-            sum(
-                1
-                for x in plan.history
-                if x.topic.startswith(base) and x.outcome != "skipped" and x.kind in _REVIEW_KINDS
-            )
-            if plan
-            else 0
-        )
-        ahead = (
-            sum(1 for x in plan.sessions if x.topic.startswith(base) and x.kind in _REVIEW_KINDS)
-            if plan
-            else 0
-        )
+        week = _week_label(monday)
+        names = [name for name in recall if week in _weeks_named(course, name)]
+        done, ahead = tested.get(week, 0), coming.get(week, 0)
         when = (
             "now" if monday <= today < monday + timedelta(days=7) else "taught" if monday < today else "ahead"
         )
@@ -25208,7 +25522,7 @@ def _week_states(
                     (
                         learnt[x["at"]]
                         for s in (plan.specs if plan else ())
-                        if s["name"] == base or s["name"].startswith(base + " (")
+                        if week in _weeks_named(course, s["name"])
                         for x in s.get("missed") or ()
                     ),
                     None,
@@ -25642,27 +25956,35 @@ def course_materials_view(subscription: Subscription, index: int, now: datetime 
     }
 
 
-def _week_of(subscription: Subscription, sid: str) -> str:
-    """The Monday of the week of lectures a session of the plan is on, ISO; "" for any other."""
+def _session_weeks(subscription: Subscription, sid: str) -> list[str]:
+    """The Mondays of the weeks of lectures a session of the plan is on, ISO; none for any other."""
     session = find_session(subscription, sid) if sid else None
     if session is None or session.kind not in (*_REVIEW_KINDS, "learn"):
-        return ""
+        return []
     begin = datetime.fromisoformat(session.start).astimezone(_zone(subscription.options["tz"])).date()
-    return _topic_monday(session.topic.removeprefix(f"{session.subject} · "), begin) or ""
+    return _topic_mondays(session.topic.removeprefix(f"{session.subject} · "), begin)
+
+
+def _weeks_words(mondays: Sequence[date]) -> str:
+    """ "week of 28 Sep", "weeks of 28 Sep and 5 Oct"; "" for none."""
+    if not mondays:
+        return ""
+    days = _both([format_date(m, "day_short") for m in mondays])
+    return _("week of {day}", day=days) if len(mondays) == 1 else _("weeks of {days}", days=days)
 
 
 def week_materials(
-    subscription: Subscription, course: str, now: datetime | None = None, week: str = ""
+    subscription: Subscription, course: str, now: datetime | None = None, weeks: Collection[str] = ()
 ) -> list[dict]:
-    """The materials of a teaching week of the course (`week`, its Monday), else of the one now or
+    """The materials of teaching weeks of the course (`weeks`, their Mondays), else of the one now or
     the last one taught: for the focus screen (D174)."""
     now = now or datetime.now(UTC)
     today = now.astimezone(_zone(subscription.options["tz"])).date()
     mondays = [m for m in _teaching(subscription, course)[0] if m <= today]
     if not mondays:
         return []
-    week = week or mondays[-1].isoformat()
-    return [_material_row(x) for x in _links(subscription, course) if x.get("week") == week][
+    weeks = weeks or [mondays[-1].isoformat()]
+    return [_material_row(x) for x in _links(subscription, course) if x.get("week") in weeks][
         :MATERIALS_ON_FOCUS
     ]
 
@@ -27613,10 +27935,10 @@ def study_plan_view(
 
 
 def week_study(
-    subscription: Subscription, course: str, now: datetime | None = None, week: str = ""
+    subscription: Subscription, course: str, now: datetime | None = None, weeks: Collection[str] = ()
 ) -> dict | None:
-    """A week's part of a course's study plan (D208), for the focus screen: the one of `week`, its
-    Monday, else the week taught now, else the last one taught."""
+    """A week's part of a course's study plan (D208), for the focus screen: the one of `weeks`, by
+    their Mondays, with the topics of them all (D344); else the week taught now, else the last one."""
     now = now or datetime.now(UTC)
     kept = (subscription.options.get("study_plans") or {}).get(course_key(course))
     if not kept:
@@ -27625,10 +27947,11 @@ def week_study(
     past = [w for w in kept.get("weeks") or () if date.fromisoformat(w["monday"]) <= today]
     if not past:
         return None
-    w = next((x for x in past if x["monday"] == week), past[-1])
+    ours = [x for x in past if x["monday"] in weeks] or past[-1:]
+    w = ours[0]
     return {
-        "number": w["number"],
-        "topics": [t["title"] for t in w.get("topics") or ()][:3],
+        "number": w["number"] if len(ours) == 1 else None,
+        "topics": [t["title"] for x in ours for t in x.get("topics") or ()][:3],
         "how": [
             {
                 "name": _(PLAN_HOW_NAMES.get(h["kind"], h["kind"])),
@@ -27720,9 +28043,8 @@ def _recalls_now(subscription: Subscription, now: datetime) -> dict[str, float]:
 
 
 def _week_recall(course: str, monday: date, recalls: Mapping[str, float]) -> float | None:
-    base = f"{course} · week of {_week_label(monday)}"
-    values = [v for name, v in recalls.items() if name == base or name.startswith(base + " (")]
-    return min(values) if values else None
+    week = _week_label(monday)
+    return min((v for name, v in recalls.items() if week in _weeks_named(course, name)), default=None)
 
 
 def tick_unit_steps(
@@ -28367,7 +28689,7 @@ def course_view(
         "week_options": _week_choice(subscription, course, now)["weeks"],
         "path": exam_path(subscription, course, now),  # D297
         "check": forecast_check(subscription),  # D297
-        "missed": missed_view(subscription, index, now),  # D343
+        "missed": missed_view(subscription, index, now, store),  # D343
     }
 
 
@@ -28376,6 +28698,7 @@ def course_view(
 # --------------------------------------------------------------------------- #
 
 PATH_STEPS_SHOWN = 4  # the next sessions named on the course's page; the rest counted
+PATH_LEFT_SHOWN = 5  # the topics the plan has no time for, named there (D344); the rest counted
 CHECK_LEAST = 10  # self-tests answered before the forecasts are checked against them
 
 
@@ -28385,8 +28708,9 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
     recall its topics would have on exam day if the student stopped there: from what they would keep if
     they stopped today to what the whole plan gives. FSRS's exact transitions over the sessions as
     reported and then as planned (a planned self-test counted as recalled, as the planner counts it),
-    the model's estimates and never the search's optimistic bounds (invariant 1). None without a plan,
-    without the course among its subjects, or once its exam is over."""
+    the model's estimates and never the search's optimistic bounds (invariant 1). And what the plan has
+    no time to test before the exam, by name (`left`, D344). None without a plan, without the course
+    among its subjects, or once its exam is over."""
     if subscription.plan is None:
         return None
     now = now or datetime.now(UTC)
@@ -28402,6 +28726,7 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
     model = model_of(plan.settings)
     exam = datetime.fromisoformat(subject.exam).astimezone(zone)
     names = {m["name"] for m in members}
+    syllabus = _syllabus_index(subscription)
     states = _replay(plan.specs, plan.history, model)
     # The lectures missed and not learned yet (D343) are worth nothing at the exam until they are.
     unknown = set(_to_learn(members, _days_after(plan.settings.start, now.astimezone(zone))))
@@ -28440,8 +28765,10 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
                 "id": session_id(x),
                 "when": f"{format_date(at.date(), 'day_short')} {at:%H:%M}",
                 "kind": _(KIND_LABELS.get(x.kind, "Self-test")),
-                # exam practice's title is its id, in English, and its kind has said it (AUDIT 233)
-                "topic": topic_words(x.title)
+                # What its lectures were on, else when they were (D344); exam practice's title is its
+                # id, in English, and its kind has said it (AUDIT 233)
+                "topic": _in_a_line(_names_first(x.title, course, syllabus))
+                or topic_words(_topic_label(x.title, x.subject))
                 if x.title in names
                 else ""
                 if x.kind == "practice"
@@ -28452,6 +28779,20 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
             }
         )
     points.append((days, level))
+    # What has no self-test, done or planned, and would be under the target on the exam's day. Lectures
+    # missed and not learned are said where they are marked (`missed_view`).
+    met = unknown | {name for _x, name in _reviews(plan.specs, plan.history)}
+    met |= {x.title for x in coming if x.kind in _REVIEW_KINDS}
+    left = [
+        m["name"]
+        for m in members
+        if m["name"] not in met and _recall_at_exam([m], states, model) < plan.settings.retention
+    ]
+    untested = dict.fromkeys(
+        said
+        for name in left
+        for said in _syllabus_of_name(name, course, syllabus) or [topic_words(_topic_label(name, course))]
+    )
     # The line from a floor a little under what stopping today keeps, so its rise shows; both ends say
     # their numbers in words beside it, so the floor misleads no one.
     floor = max(0.0, math.floor((min(stopped, level) - 0.1) * 10) / 10)
@@ -28467,6 +28808,14 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
         "steps": steps[:PATH_STEPS_SHOWN],
         "more": max(len(steps) - PATH_STEPS_SHOWN, 0),
         "sessions": len(steps),
+        "left": {
+            "names": list(untested)[:PATH_LEFT_SHOWN],
+            "more": max(len(untested) - PATH_LEFT_SHOWN, 0),
+            # In weeks of lectures, counted alike with names or without.
+            "weeks": len({w for name in left for w in _topic_weeks(_topic_label(name, course)) or [name]}),
+        }
+        if left
+        else None,
         "line": _curve([(x, lift(y)) for x, y in points], days, 1.0),
         "stop_y": round(100 - 100 * lift(stopped), 1),
         "floor": round(100 * floor),

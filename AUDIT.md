@@ -2543,3 +2543,11 @@ fixed: the files and the plan are those of the session's own week, whose name st
 
 **282. "From now to the exam, in 1 days".** Severity: low. On a session's page the day before the exam, in four languages. Found the same day, on a
 plan begun a week before the exams. Status: fixed.
+
+**283. A plan begun after the lectures promised about 100 % on two or three self-tests a course.** Severity: high, for whoever starts then. What
+was taught before a plan was one topic, and a self-test on it was taken for a recall of it all: begun on 25 December at 15 hours a week, the
+sample semester had 17 self-tests for 66 weeks of lectures, 32 of which none of them went over, and the app said its student would recall 100 %.
+Counted week by week the memory model gives 81 % (`benchmarks/late_start.py`). Found on 2026-12-25, answering the owner's question of how the
+plan of whoever starts after the lectures would change. Status: fixed (DECISIONS.md D344): those weeks are the plan's topics, two to a session,
+the forecast is theirs, and what the plan has no time for is said. Plans made before say less than they did, and are more often right
+(`tests/test_behind.py`).

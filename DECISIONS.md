@@ -12057,3 +12057,51 @@ week of one course, for the same result. D60's task for these courses: work in a
 **Disclosed.** No student has been measured. That a catch-up takes as long as the class is a guess, and so is one block in two. Only for courses
 whose lectures are in the timetable, with an exam in the plan: elsewhere D60's task remains. The questions and the files are there when the
 course's Moodle was read or cards were made; without them the page says what to do and leads to the course's material.
+
+## D344. What was taught before a plan began, by its weeks; what was skipped, by its name (2026-12-25)
+
+The owner, on how the plan of whoever starts now would change, and on D343's list of days (translated): "maybe we should ask which topics
+they skipped instead of which weeks, because reasonably nobody remembers the weeks they skipped". On 26 December the app goes to the chats of
+four classes whose lectures are over: for them everything was "taught before the plan".
+
+**What was there.** Everything taught before a plan began was one topic of its course, however many weeks it was, rated once by the student. A
+course of eleven weeks had two or three self-tests on "what was taught before 25 Dec", and the app said they would reach the exam recalling
+about 100 % of it (AUDIT 283). What they had skipped was asked by the days of the lectures.
+
+**Chosen.**
+- *The weeks behind a plan are its topics, as those after it are*, two to a session: 45 minutes for a week of lectures is the shortest
+  self-test the app plans (D48), and a session is an hour and a half. With sessions of an hour, one. A week of many hours (D50) has a session
+  of its own. A session is called by what both weeks were on ("Groups · Vector spaces"), and has the cards, the files and the study plan of
+  both. The weeks go in the order taught: they are the oldest, and the others build on them.
+- *The courses take turns.* All that is behind a plan fades together, at the one rating the student gave, and the course of the first exam took
+  every block. Of the topics just as faded, the next is one of the course least far on. A quiz in class takes the latest weeks, not the first.
+- *What the plan has no time for is said*, by name, under the path to the exam ("No time to test you on: Bilinear forms, Inner products"), with
+  the way to make room; and on the first plan, how many weeks of lectures each pace leaves out, before one is chosen.
+- *What was skipped is asked by name*: a topic to tap, its days small under it, from the course's Moodle, its program or a classmate's list, which
+  is offered there. Two lectures and two topics in a week are one each; otherwise a week is one. Where there are no names, "the last 3, 5 or
+  10" in a tap, and the days as before: who stopped going knows how many, not which.
+- *It is asked once, on Today*, of whoever started with five lectures or more behind them, from the first day and right under the next step: it
+  changes their plan more than any other question. It opens a page with every course; Courses leads there later.
+- *Who had a plan already* keeps what they did: a self-test on the one topic counts for the next two weeks of its course, in turn.
+
+**Measured** (`benchmarks/late_start.py`): the sample semester, six courses, 66 weeks of lectures, begun on 25 December, every self-test
+recalled. "Known" is the memory model's estimate for exam day if a session goes over two weeks of lectures and no more.
+
+| Begun on 25 December | Self-tests | Weeks never tested | The plan said | Known |
+|---|---|---|---|---|
+| 15 hours a week, one topic | 17 | 32 | 100 % | 81 % |
+| 15 hours a week, a week each | 32 | 34 | 79 % | 79 % |
+| 15 hours a week, two weeks | 32 | 7 | 90 % | 90 % |
+| 10 hours a week, one topic | 7 | 52 | 88 % | 70 % |
+| 10 hours a week, two weeks | 15 | 36 | 77 % | 77 % |
+
+Begun on the day the lectures end, at 15 hours, no week is left out; begun on 5 January, 30 are, and the plan says so.
+
+**Rejected.** A week a session: as many self-tests, half the weeks. Three or more: nothing says an hour and a half is enough, and three names
+are not read at a glance. Asking it while setting up: one more step before the plan, for a question that reads better beside it. Names guessed
+from the course's title: a topic nobody was taught, to say one skipped. Rating each week behind the plan: eleven questions a course.
+
+**Disclosed.** No student has been measured, and that two weeks of lectures fit a session is a choice. The one rating stands for every week of
+the course, so they fade alike, and what is left out is the end of a course rather than what its student knows least: a self-test's answer tells
+one week from another only once it is given. A course with no lectures in the timetable is still one topic. A week's names are all its lectures':
+one of them missed is said in the calendar.

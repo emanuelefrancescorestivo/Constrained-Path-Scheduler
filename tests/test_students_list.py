@@ -295,7 +295,10 @@ def named(tmp_path):
         start = web.post("/start", data={"tz": "Europe/Paris"}, files=files, follow_redirects=False)
         token = start.headers["location"].split("/")[2]
         service.update_subscription(tmp_path, token, service.finish_first_run)
-        service.answer_usage(tmp_path, token, False, NOW)  # the question before this one
+        service.answer_usage(tmp_path, token, False, NOW)  # the questions before this one
+        service.update_subscription(
+            tmp_path, token, lambda sub: service.answer_fit(sub, "skipped", False, NOW)
+        )
         return web, token
 
     return join, clock, mails, config

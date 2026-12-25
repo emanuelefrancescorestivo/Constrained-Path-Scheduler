@@ -57,7 +57,9 @@ A block on a rest day, or beyond the week's budget, is left free. Otherwise:
    has fallen to `review_below`. A topic just taught is reviewed first when it
    fades, a few days later, which is also what the evidence on spacing says. A
    topic of a course with quizzes in class is held higher while it is recent
-   (`ready_below` until `ready_until`, D194): a quiz can come at any class.
+   (`ready_below` until `ready_until`, D194): a quiz can come at any class. Topics just
+   as faded, as all that was taught before a plan began is, go to the courses in turn
+   (D344): the course of the nearest exam took every block.
 6. **Working ahead** on the task due soonest.
 7. Otherwise the block stays free. A plan that fills every free hour is a plan
    nobody follows; this one uses time only when something needs it.
@@ -137,6 +139,13 @@ class Topic:
     learn_day: float = 0.0
     learn_of: int = 0
     missed: str = ""
+    # When it was taught, before the plan's start (D344): tested from its first day on, it is not all
+    # recent, and a quiz in class asks about what is.
+    taught_day: float | None = None
+
+    @property
+    def taught(self) -> float:
+        return self.available_day if self.taught_day is None else self.taught_day
 
 
 @dataclass(frozen=True, slots=True)
@@ -769,7 +778,7 @@ def _quiz_prep(
         and t.available_day <= now < t.exam_day
         and not held("review", t.name, now)
     ]
-    recent = [t for t in ours if t.available_day >= quiz.day - prefs.quiz_recent] or ours
+    recent = [t for t in ours if t.taught >= quiz.day - prefs.quiz_recent] or ours
     if not recent:
         title = _("Quiz prep: {course}", course=quiz.course)
         if held("practice", title, now):
@@ -790,7 +799,7 @@ def _quiz_prep(
         (prefs.model.retrievability(max(now - state[t.name][1], 0.0), state[t.name][0].stability), t)
         for t in recent
     ]
-    recall, topic = min(fading, key=lambda pair: (pair[0], -pair[1].weight))
+    recall, topic = min(fading, key=lambda pair: (pair[0], -pair[1].weight, -pair[1].taught))
     memory, last = state[topic.name]
     after = prefs.model.review(memory, max(now - last, 0.0), Grade.GOOD)
     state[topic.name] = (after, now)
@@ -879,12 +888,27 @@ def _self_test(
     if not fading:
         return None
     # Among the topics fading together (within `WEIGHT_TIE` of the most faded), the
-    # one whose exam weighs most (D49); then the most faded, then the nearest exam.
-    # A weight never passes over a topic more faded than that, so no course is left
-    # without self-tests. With every weight the same, the most faded, as before.
+    # one whose exam weighs most (D49); then the most faded; then, of those just as
+    # faded, one of the course least far on, so that the courses take turns; then the
+    # nearest exam. A weight never passes over a topic more faded than that, so no
+    # course is left without self-tests. With every weight the same, the most faded, as
+    # before.
     lowest = min(r for r, _ in fading)
     close = [(r, t) for r, t in fading if r <= lowest + WEIGHT_TIE]
-    recall, topic = min(close, key=lambda pair: (-pair[1].weight, pair[0], pair[1].exam_day))
+    courses = {t.course for _, t in close}
+
+    def done(course: str) -> float:
+        """The share of a course's topics self-tested so far (D344): what was taught before a plan
+        began fades all together, and the course of the nearest exam took every block."""
+        if len(courses) == 1:
+            return 0.0
+        taught = [t for t in topics if t.course == course and t.available_day <= now]
+        return sum(state[t.name][1] > t.available_day for t in taught) / len(taught)
+
+    share = {course: done(course) for course in courses}
+    recall, topic = min(
+        close, key=lambda pair: (-pair[1].weight, pair[0], share[pair[1].course], pair[1].exam_day)
+    )
     memory, last = state[topic.name]
     after = prefs.model.review(memory, max(now - last, 0.0), Grade.GOOD)
     state[topic.name] = (after, now)

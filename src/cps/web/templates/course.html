@@ -42,6 +42,8 @@
     </ol>
     {% if p.more %}<p class="hint">{{ _n("And {n} more session before the exam.", "And {n} more sessions before the exam.", p.more) }}</p>{% endif %}
     {% endif %}
+    {# D344: what no self-test comes to before the exam, said by name, with the way to make room. #}
+    {% if p.left %}{% set names = p.left.names | join(", ") %}<p class="notice path-left">{% if p.left.more %}{{ _n("No time to test you on: {names}, and {n} more.", "No time to test you on: {names}, and {n} more.", p.left.more, names=names) }}{% else %}{{ _("No time to test you on: {names}.", names=names) }}{% endif %} <a href="/p/{{ token }}/settings/week">{{ _("Make room: more hours a week") }}</a></p>{% endif %}
     {% if v.check %}<p class="path-check">{{ _("Our forecasts for you so far: we expected you to recall {predicted} % in your self-tests, and you recalled {recalled} % ({n} answers).", predicted=v.check.predicted, recalled=v.check.recalled, n=v.check.n) }}</p>{% endif %}
     <p class="hint">{{ _("Estimates of the memory model (FSRS) from what you reported; they move with every answer.") }} <a href="/p/{{ token }}/science">{{ _("How it works") }}</a></p>
   </div>
