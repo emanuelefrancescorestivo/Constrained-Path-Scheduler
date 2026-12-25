@@ -7160,8 +7160,8 @@ before a public launch, a lawyer (docs/ROADMAP.md, E16).
 
 ## D182. The demo in a first year
 
-**Asked.** The owner, on 2026-11-23, with their school's first-year timetable (an ADE export) and
-its syllabus: run the app on them, test everything and report, and make a demo for each year, the
+**Asked.** The owner, on 2026-11-23, with their school's first-year timetable (its portal's export, then
+taken for ADE's: AUDIT 272) and its syllabus: run the app on them, test everything and report, and make a demo for each year, the
 first and the second, to explore both before the launch. Then, on the report: "accetto le tue
 proposte ovunque mantengano massima privacy e non pubblichino dati personali".
 
@@ -11784,3 +11784,41 @@ A file to download: one more copy of it. A mark for each student: nothing says h
 **Disclosed.** In a class of fifteen a number can be guessed from the day somebody joined: it says less than a name, it does not
 make them anonymous. Days are UTC's. A session counts once it is reported or timed: whoever studies without saying so looks idle.
 "Not seen for a week" says that the app was not opened, not why.
+
+## D335. A student's name beside their number, with their yes (2026-12-25)
+
+The owner, told that names on the list of students (D334) take each student's yes, one more question in the app: "chiedi anche
+i nomi" (ask for the names too).
+
+**Chosen.**
+- *Asked once, on Today, by name*: "Can <who runs the app> see your name?", with what the list says, from the day after the plan
+  was made, so that a first day is the plan and not a question about data (D106). Who runs the app is the name the privacy page
+  gives (`CPS_CONTROLLER`): on a server that names nobody, in the demo and to that person themselves, it is not asked.
+- *The yes is the name itself*, written in the card or left as offered, the handle classmates know them by. The no is a button as
+  near and as large, and is not said to anybody: on the list, who said no looks the same as who was not asked.
+- *Never in the way.* It comes before the questions that make the plan fit (D98), but only every other day, and answering it does
+  not take the day's question: who leaves it there still meets "Connect your Moodle".
+- *Theirs to take back.* Settings, under AI and your data, changes the name or deletes it. It is kept in the plan, so it is in the
+  copy of their data and goes with the plan. The privacy page says all of it, and no longer that a name is not asked for.
+
+**Rejected.** A field for the name when the account is made: everybody would see it, also who never comes back, and those are the
+ones to help; but it is one more thing to weigh at the step where most is lost. The name taken from the e-mail address: nobody
+said yes to that. Marking who said no: it would make the no cost something among classmates.
+
+**Disclosed.** Whoever does not come back after the first day is never asked, so has no name there. The owner is a classmate: a yes
+may be politeness.
+
+## D336. Pegasus, first among the places a timetable can be (2026-12-25)
+
+The owner, reading the tutorial (D333): "at PSL we use Pegasus, would that be what you call ADE?" It is not (AUDIT 272).
+
+**Chosen.** Pegasus is the first answer to "Where is your timetable?": it is the portal of the pilot's students, PSL's and
+the ENS's, and of other schools (Helvetius makes it). Its steps give the way in, with the addresses of
+[PSL's](https://psl-etud.helvetius.net/pegasus/) and the [ENS's](https://ens-etud.helvetius.net/pegasus/), what to look for
+there, and a field that takes the link or the file. Its pages pasted by mistake open these steps.
+
+**Rejected.** Steps drawn from what such a page probably looks like: its maker has no public help on the export, and nobody
+here has seen it. They wait for the owner's own screen.
+
+**Disclosed.** That Pegasus gives a calendar is known from the owner's file, not from trying it. Which button gives it, and
+whether as a link that follows the changes or only as a file, is not known here yet.

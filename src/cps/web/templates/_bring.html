@@ -3,6 +3,10 @@
    field to paste it in as the last of them. On the first page of a new student (home.html), in a plan
    (bring.html, semester.html) and, without the field, on the page to send to a class (guide.html).
 
+   D336: Pegasus, the students' portal of PSL and of other schools, comes first: it is where the pilot's
+   students have their timetable. Its maker, Helvetius, has no public help on its export, so its steps say
+   the way in and what to look for, with nothing drawn that nobody here has seen.
+
    The taps are each maker's own, read in its help on 2026-12-24: ADE as Paul-Valéry Montpellier 3, INSA
    Toulouse and La Réunion explain it, Index Éducation for Hyperplanning, Google, Apple and Microsoft in the
    student's language. The pictures are drawn in HTML from the same pages, not screenshots: they follow the
@@ -127,6 +131,12 @@
 </details>
 {% endmacro %}
 <div class="card bring">
+{% call(key) way("pegasus", "calendar", "Pegasus", _("PSL, ENS and other schools in France"), file=true, last=_("Paste it here. A file came instead? Choose it.")) %}
+  <li><p>{{ _h('Open Pegasus and sign in: <a href="{psl}" target="_blank" rel="noopener noreferrer">PSL</a>, <a href="{ens}" target="_blank" rel="noopener noreferrer">ENS</a>, or your own school\'s.', psl="https://psl-etud.helvetius.net/pegasus/", ens="https://ens-etud.helvetius.net/pegasus/") }}</p></li>
+  <li><p>{{ _("Open your timetable and look for its export: iCal, ICS, or a calendar with an arrow.") }}</p></li>
+  <li><p>{{ _("Copy its link, or save the file it gives you.") }}</p>
+    <p class="hint">{{ _("Not there? Tap your half-days for now, and bring it another day.") }}</p></li>
+{% endcall %}
 {% call(key) way("ade", "calendar-days", "ADE", _("Many universities in France"), computer=true) %}
   <li><p>{{ _("Open ADE and choose your group in the list on the left.") }}</p></li>
   <li><p>{{ _("At the bottom left, click the calendar with an arrow: «Export Agenda».") }}</p>{{ ade_window() }}</li>

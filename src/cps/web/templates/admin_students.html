@@ -1,15 +1,15 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Students, one by one") }}{% endblock %}
 {% block main %}
-{# D334 (the owner: "can i have a report user by user?"): each student a number, in the order they joined, never
-   a name: what they did, two weeks of days, what they have set up and where setting up stopped. Which parts one
+{# D334 (the owner: "can i have a report user by user?"): each student a number, in the order they joined, with
+   a name only when they said yes (D335; who said no looks as who was not asked): what they did, two weeks of days, what they have set up and where setting up stopped. Which parts one
    of them uses and what AI cost for one were promised as totals (D96, D312). Behind the review key (`key`), or
    inside the app for the owner's account (`token`, D317). #}
 {% set root = "/p/" ~ token ~ "/dashboard" if token else "/admin/" ~ key %}
 {% if token %}<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
 {% endif %}<div class="page-title">
   <h1>{{ _("Students, one by one") }}</h1>
-  <p>{{ _("Each is a number, in the order they joined.") }}{% if not token %} · <a href="{{ root }}/metrics">{{ _("Metrics") }}</a>{% endif %}</p>
+  <p>{{ _("Each is a number, in the order they joined. A name is there when its student said yes.") }}{% if not token %} · <a href="{{ root }}/metrics">{{ _("Metrics") }}</a>{% endif %}</p>
 </div>
 {% if token %}{% set dash = "students" %}{% include "_dash_nav.html" %}{% endif %}
 
@@ -27,7 +27,8 @@
   <li>
     <span class="each-n{% if s.you %} is-you{% endif %}">{{ s.n }}{% if s.you %}<small>{{ _("you") }}</small>{% endif %}</span>
     <div class="grow">
-      <p class="each-top"><b>{{ s.did }}</b><small>{{ s.seen }}</small></p>
+      <p class="each-top"><b>{{ s.name or s.did }}</b><small>{{ s.seen }}</small></p>
+      {% if s.name %}<p class="each-did">{{ s.did }}</p>{% endif %}
       <span class="each-days" role="img" aria-label="{{ s.days_say }}">{% for d in s.days %}<i{% if d %} class="is-{{ d }}"{% endif %}></i>{% endfor %}</span>
       {% if s.facts %}<small>{{ s.facts }}</small>{% endif %}
       <small>{{ s.joined }}{% if s.lacks %} · {{ s.lacks }}{% endif %}</small>
@@ -36,5 +37,5 @@
   {% endfor %}
 </ul>
 {% endfor %}
-<p class="hint">{{ _("The privacy page tells students that you see this list and that it names nobody. Which parts of the app one of them uses, and what AI costs for one, were promised as totals: they are under Usage and AI.") }}</p>
+<p class="hint">{{ _("The privacy page tells students that you see this list, and their name only if they say yes: who said no looks the same as who was not asked yet. Which parts of the app one of them uses, and what AI costs for one, were promised as totals: they are under Usage and AI.") }}</p>
 {% endblock %}

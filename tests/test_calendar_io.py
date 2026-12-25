@@ -452,13 +452,13 @@ def test_bad_rows_say_what_is_wrong(row, message):
 
 
 # --------------------------------------------------------------------------- #
-# A university timetable export (ADE / Hyperplanning style)
+# A university timetable export (Pegasus's, PSL's portal: AUDIT 272)
 # --------------------------------------------------------------------------- #
 # Synthetic, in the shape of a real export: "Course, Grp: TYPE ., Salle: Room",
 # exams marked by the group EXAMEN, a cancelled lecture with STATUS:CANCELLED.
 # Found when the owner ran the planner on his own timetable (AUDIT.md items 29-32).
 
-ADE_STYLE = """BEGIN:VCALENDAR
+PEGASUS_STYLE = """BEGIN:VCALENDAR
 VERSION:2.0
 PRODID:-//test//EN
 BEGIN:VEVENT
@@ -495,7 +495,7 @@ PARIS = ZoneInfo("Europe/Paris")
 
 def ade_events(days: int = 150):
     begin = datetime.combine(date(2026, 9, 29), time(0, 0), tzinfo=PARIS)
-    return expand_events(ADE_STYLE, begin, begin + timedelta(days=days), PARIS)
+    return expand_events(PEGASUS_STYLE, begin, begin + timedelta(days=days), PARIS)
 
 
 def test_an_exam_is_named_after_its_course_not_its_room():

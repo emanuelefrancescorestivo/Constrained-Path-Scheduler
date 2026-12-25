@@ -45,7 +45,7 @@ around it; that is a search, not a proof.
 
 ## What exists today (version 0.4, unreleased)
 
-- Reads a timetable from a file or a link (ADE, Hyperplanning, Google's secret iCal
+- Reads a timetable from a file or a link (Pegasus, ADE, Hyperplanning, Google's secret iCal
   address), finds exams and each course's lectures, skips cancelled classes.
 - A week calendar to drag in training, commutes, work and time off.
 - **The assistant** (`src/cps/assistant.py`): deadlines, a weekly hours budget, days
@@ -107,7 +107,7 @@ standards ask for, and the only kind that answers whether people would pay.
 
 - Motion, Reclaim or a university timetable vendor could add the student half.
 - Students' willingness to pay is untested.
-- Timetable exports differ between universities. One real export (ADE) has been
+- Timetable exports differ between universities. One real export (Pegasus's, PSL's portal) has been
   read; eleven synthetic semesters in other systems' and countries' shapes pass
   (`tests/test_generality.py`, AUDIT.md item 41), which is not the same as real
   exports.

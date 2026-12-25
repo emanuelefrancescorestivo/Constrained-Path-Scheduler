@@ -2074,7 +2074,7 @@ def topic_words(title: str) -> str:
 
 def short_title(summary: str) -> str:
     """A timetable event's title as a person reads it: "Algebra 3 · CM · Salle 4"
-    for ADE's "Algebra 3, Grp: CM ., Salle: Salle 4". Fields written "Key: value"
+    for Pegasus's "Algebra 3, Grp: CM ., Salle: Salle 4". Fields written "Key: value"
     keep their value; stray punctuation goes; a title without fields is unchanged."""
     fields = [f.strip() for f in summary.split(",")]
     if len(fields) < 2 or not any(re.match(r"^[\w ]{1,20}:\s", f) for f in fields[1:]):
@@ -5012,6 +5012,15 @@ def today_message(**candidates: object) -> str | None:
 # "Not now". Its key, its title, what it says, where it leads (under the plan's
 # address) and its button.
 FIT_QUESTIONS = (
+    # D335: the name beside a student's number on the owner's list, only with their yes (`fit_question`).
+    (
+        "name",
+        "Can {owner} see your name?",
+        "{owner} makes this app and sees each student as a number: the days they open it, how much they "
+        "study, what is not set up. With your name there, help can reach you. Settings takes it back.",
+        "",
+        "Yes, show it",
+    ),
     # D333: whoever started from their half-days, or put Moodle off, is shown the way again, first.
     (
         "timetable",
@@ -5062,19 +5071,25 @@ FIT_QUESTIONS = (
 _FIT = {key: (title, says, path, button) for key, title, says, path, button in FIT_QUESTIONS}
 
 
-def fit_question(subscription: Subscription, now: datetime | None = None) -> dict | None:
+def fit_question(subscription: Subscription, now: datetime | None = None, *, owner: str = "") -> dict | None:
     """Today's question that makes the plan fit (D98), or None: not on the day the
     plan was made, not again on a day one was answered or put off, never one already
-    in place (a learning platform's link given) or seen."""
+    in place (a learning platform's link given) or seen. `owner` is who would see a name (D335), ""
+    where nobody would: it is asked first, but only every other day, so that who leaves it there
+    without an answer still meets the other questions."""
     if subscription.plan is None:
         return None
     zone = _zone(subscription.options["tz"])
     today = (now or datetime.now(UTC)).astimezone(zone).date()
     made = datetime.fromisoformat(subscription.created).astimezone(zone).date()
     state = subscription.options.get("fit") or {}
-    if today <= made or state.get("on") == today.isoformat():
+    if today <= made:
         return None
     settled = set(state.get("done") or ()) | set(state.get("later") or ())
+    if not owner or owner_sees_name(subscription) or (today - made).days % 2 == 0:
+        settled.add("name")
+    if "name" in settled and state.get("on") == today.isoformat():
+        return None
     if subscription.ics_text is not None:
         settled.add("timetable")
     if subscription.options.get("moodle_key"):
@@ -5086,7 +5101,13 @@ def fit_question(subscription: Subscription, now: datetime | None = None) -> dic
         settled.add("tests")
     for key, title, says, path, button in FIT_QUESTIONS:
         if key not in settled:
-            return {"key": key, "title": _(title), "says": _(says), "href": path, "button": _(button)}
+            return {
+                "key": key,
+                "title": _(title, owner=owner),
+                "says": _(says, owner=owner),
+                "href": path,
+                "button": _(button),
+            }
     return None
 
 
@@ -5099,8 +5120,36 @@ def answer_fit(subscription: Subscription, key: str, go: bool, now: datetime | N
     state = dict(subscription.options.get("fit") or {})
     field = "done" if go else "later"
     state[field] = [*dict.fromkeys([*(state.get(field) or []), key])]
-    state["on"] = (now or datetime.now(UTC)).astimezone(zone).date().isoformat()
+    if key != "name":  # about the student, not about their plan: the day's question is still to come
+        state["on"] = (now or datetime.now(UTC)).astimezone(zone).date().isoformat()
     return replace(subscription, options={**subscription.options, "fit": state})
+
+
+# D335 (the owner, asked whether names were wanted for whoever says yes: "chiedi anche i nomi").
+NAME_MOST = 40  # letters of the name beside a student's number
+
+
+def owner_sees_name(subscription: Subscription) -> str:
+    """The name the student lets the owner see beside their number (D335); "" without their yes."""
+    return str((subscription.options.get("owner_name") or {}).get("name") or "")
+
+
+def show_name(subscription: Subscription, name: str, now: datetime | None = None) -> Subscription:
+    """The student's yes: this name, as they write it, beside their number on the owner's list
+    (D335). An empty one takes it back, and nothing of it is kept. Either way Today asks no more."""
+    name = " ".join(str(name).split())[:NAME_MOST].strip()
+    options = {k: v for k, v in subscription.options.items() if k != "owner_name"}
+    if name:
+        at = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+        options["owner_name"] = {"name": name, "at": at}
+    return answer_fit(replace(subscription, options=options), "name", bool(name), now)
+
+
+def name_offered(store: str | os.PathLike, subscription: Subscription) -> str:
+    """What the field for the name starts from (D335): the one shown, else the handle classmates
+    know the student by."""
+    profile = social.get_profile(_store(store), subscription.token)
+    return owner_sees_name(subscription) or (profile.handle if profile else "")
 
 
 def fit_target(key: str) -> str:
@@ -6494,16 +6543,17 @@ def start_subscription(
 # where a student's timetable is, as the first question asks it; each opens the taps that bring its
 # address, as its maker's own help gives them (_bring.html). "have" is whoever has the address or the
 # file already.
-TIMETABLE_WAYS = ("ade", "hyperplanning", "google", "iphone", "outlook", "site", "have")
+TIMETABLE_WAYS = ("pegasus", "ade", "hyperplanning", "google", "iphone", "outlook", "site", "have")
 
 _WAY_HOSTS = (
     ("google", re.compile(r"(^|\.)calendar\.google\.com$|^calendar\.app\.google$")),
     ("outlook", re.compile(r"(^|\.)outlook\.(live|office|office365)\.com$|^outlook\.cloud\.microsoft$")),
     ("iphone", re.compile(r"(^|\.)icloud\.com$")),
+    ("pegasus", re.compile(r"(^|\.)helvetius\.net$")),  # D336: PSL's, by its maker's name
     ("hyperplanning", re.compile(r"hyperplanning|hplanning|pronote")),
     ("ade", re.compile(r"(^|[.-])ade(web|lb|\d*)([.-]|$)")),  # not adelaide.edu.au
 )
-_WAY_PATHS = (("ade", "/jsp/"), ("ade", "/direct/"), ("hyperplanning", "/hp/"))
+_WAY_PATHS = (("ade", "/jsp/"), ("ade", "/direct/"), ("hyperplanning", "/hp/"), ("pegasus", "/pegasus/"))
 
 
 def timetable_way(link: str) -> str:
@@ -20607,10 +20657,11 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# D334 (the owner: "can i have a report user by user?"): the students one by one. Each is a number and
-# never a name, as the privacy page tells them: the days they opened the app and studied, how much they
-# did, what they have set up and where setting up stopped. Which parts of the app one of them uses (D96)
-# and what AI cost for one (D312) were promised as totals, and are not here.
+# D334 (the owner: "can i have a report user by user?"): the students one by one. Each is a number, with
+# a name beside it only when they said yes (D335), as the privacy page tells them: the days they opened
+# the app and studied, how much they did, what they have set up and where setting up stopped. Which
+# parts of the app one of them uses (D96) and what AI cost for one (D312) were promised as totals, and
+# are not here.
 # --------------------------------------------------------------------------- #
 
 STUDENT_DAYS = 14  # the days in a student's strip, today the last
@@ -20702,6 +20753,7 @@ def students_view(store: str | os.PathLike, viewer: str = "", now: datetime | No
         marks = ["studied" if d in studied else "opened" if d in opened else "" for d in strip]
         row = {
             "n": number,
+            "name": owner_sees_name(subscription),
             "you": token == viewer,
             "did": did,
             "seen": _("Seen today")

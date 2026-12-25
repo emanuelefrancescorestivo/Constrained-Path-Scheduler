@@ -576,7 +576,7 @@ the device. All eleven shapes pass, with a plan inside the student's hours in ea
 time zone, plus an all-day exam, a personal calendar with no exams, and course
 names that only contain an exam word. Still true: these are synthetic semesters
 written from how each system is documented to name events, not real exports; one
-real export (ADE) has been read; and keyword reading fails visibly on a shape no
+real export (Pegasus's: item 272) has been read; and keyword reading fails visibly on a shape no
 one has seen, which the settings page lets the student correct. Status: fixed for
 these shapes; open for real exports from other universities.
 
@@ -2453,3 +2453,10 @@ Status: fixed on every page: the space keeps the mark to its word.
 add up to the dashboard's number: a visit is kept by its day, and the week went from the same weekday of the week before to
 today, both counted; the month counted thirty-one days. Status: fixed on the dashboard and in `cps metrics`: today and the six
 days, or the twenty-nine, before it.
+
+**272. The owner's timetable was taken for ADE's.** Severity: medium, for the pilot. Found on 2026-12-25 by the owner, reading the
+tutorial's answers: "at PSL we use Pegasus, would that be what you call ADE?" It is not. Pegasus is the students' portal of another
+maker, Helvetius, and the export read since September ("Course, Grp: CM ., Salle: ...") is the one the owner had from their school. A
+student of PSL, asked where their timetable is (D333), did not find it among the answers; and these documents said that a real export
+of ADE had been read, which none has. Status: fixed: Pegasus is the first answer (D336), the documents say whose export it is, and the
+reader's cases have one of each, ADE's made up from how schools name their classes there. No real ADE export has been read yet.
