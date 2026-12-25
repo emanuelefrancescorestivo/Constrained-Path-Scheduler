@@ -40,12 +40,14 @@
   {% endif %}
   {# D318: a self-test of the plan: Finish does not say how much came back, the student does, here,
      in one tap; the answer fires as on the session's own page (D306) and brings its points. #}
-  {% if done and done.test %}{% set c = done.test %}{% from "_outcomes.html" import outcomes, fired %}{% from "_banked.html" import banked %}
+  {% if done and done.test %}{% set c = done.test %}{% from "_outcomes.html" import outcomes, fired, missed_ask %}{% from "_banked.html" import banked %}
   <section class="run-test" id="report">
     {% if not c.reported %}
-    <div class="night"><p class="nrn-ask">{{ _("How much could you recall, without your notes?") }}</p>{{ outcomes(token, c, next="/p/" ~ token ~ "/log") }}</div>
+    <div class="night"><p class="nrn-ask">{% if c.learn %}{{ _("Did you get through it?") }}{% else %}{{ _("How much could you recall, without your notes?") }}{% endif %}</p>{{ outcomes(token, c, next="/p/" ~ token ~ "/log") }}</div>
     <p class="hint">{{ _("Your answer tells the plan when to bring it back, and gives the session its {n} points.", n=done.worth) }}</p>
-    {% elif c.memory %}{{ fired(c.memory, c, just) }}{{ banked(c.memory, c) }}{% endif %}
+    {% elif c.memory %}{{ fired(c.memory, c, just) }}{{ banked(c.memory, c) }}{% if c.reported == "forgot" %}{{ missed_ask(token, c) }}{% endif %}
+    {% elif c.learn and c.reported == "done" and c.tested %}<p class="banked">{{ _("Its first self-test: {when}.", when=c.tested) }}</p>
+    {% elif c.learn and c.reported == "struggled" %}<p class="banked">{{ _("One more session is planned for it.") }}</p>{% endif %}
   </section>
   {% endif %}
   {% if done and done.points and not first %}<p class="hint">{{ _("Share what you did: once a classmate vouches for it, {n} more.", n=done.proof) }}</p>{% endif %}

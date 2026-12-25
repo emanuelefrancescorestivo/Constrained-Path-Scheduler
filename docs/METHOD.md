@@ -252,8 +252,17 @@ by calendar week, and each week is a topic `i` with:
   target, and it lets topics taught in the same week share a value-function solve.
 
 What was taught before the plan starts is one more topic, `available = 0`, in the
-state the student rates. A subject with no lectures in the calendar is one topic,
+state the student rates; in a course's recall it counts for the weeks it stands for
+(AUDIT.md item 280). A subject with no lectures in the calendar is one topic,
 exactly as in section 6.
+
+**Lectures the student missed** (DECISIONS.md D343). The calendar says when a lecture was
+given, not who was there. A week with a lecture the student says they missed is a topic
+still to be learned: `available_i` becomes the end of the session that finishes learning
+it, as many blocks as its classes were long, and its starting state is the same as that of a
+week just taught. Before that day it is known with probability 0 and no rule may
+test it. A lecture missed before the plan started leaves the one topic of that time for its
+own week.
 
 **Shared solves.** With a horizon common to every topic, a clock table depends only on
 the target, the time step and the penalty. A table for target `T` is queried at most
@@ -289,18 +298,23 @@ reference that shows a rule is good enough; it is not what a student needs to wa
 for.
 
 What a student does need, the planner never modelled. `assistant.py` offers each
-free block to five rules in order:
+free block to these rules in order:
 
 1. **A deadline that is getting close.** Earliest-deadline-first: if the blocks left
    before some due date, within each week's budget, no longer exceed the work due by
    then, the earliest-due task takes the block. On one machine with unit jobs this
    order meets every deadline whenever any order can, which is the classical result
    the rule relies on; what it cannot meet is reported as at risk, not hidden.
-2. **Exam practice** in the last `practice_days` before each exam, nearest exam first.
-3. **Self-testing** on the taught topic with the lowest predicted recall, once it has
+2. **A test that is close**: an exam's own day goes to that exam, and a quiz in class is
+   prepared over the days before it (DECISIONS.md D246, D253).
+3. **A lecture the student missed**, one block in two while that is enough before its exam,
+   then every block but one of practice for each exam not rehearsed yet; the lectures in the
+   order taught (DECISIONS.md D343, `benchmarks/missed_lectures.py`).
+4. **Exam practice** in the last `practice_days` before each exam, nearest exam first.
+5. **Self-testing** on the taught topic with the lowest predicted recall, once it has
    fallen to the recall wanted at the exam.
-4. **Working ahead** on the task due soonest.
-5. **Free time** otherwise, within a weekly budget and never on a day off.
+6. **Working ahead** on the task due soonest.
+7. **Free time** otherwise, within a weekly budget and never on a day off.
 
 **Sessions the student moves.** Dragging a session to another time pins it there: it
 happens where it was put, before any rule is asked, on a day off or over the budget
@@ -315,7 +329,11 @@ the lectures it reviews were taught, is refused with the reason.
 The sessions say what to do. Of ten study techniques reviewed by Dunlosky et al.
 (2013), practice testing and distributed practice were the two rated high utility and
 rereading and highlighting low [ref:dunlosky2013]; so a review is "recall first, then
-check", reviews are spread, and exam practice is a timed past paper.
+check", reviews are spread, and exam practice is a timed past paper. A lecture the student was
+not at has nothing to recall yet, so its session starts from questions tried before reading,
+which beat a longer reading even for the questions got wrong [ref:richland2009], then goes a
+section at a time, read, said back with the notes closed and checked, which beat rereading, and
+note-taking on what was recalled [ref:mcdaniel2009].
 
 What the assistant does not know: the effort a task takes (the student's estimate),
 whether a session happened (assumed, until reported), and whether FSRS describes a

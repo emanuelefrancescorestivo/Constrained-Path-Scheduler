@@ -7,7 +7,7 @@
    nothing to say is not drawn. One column on a phone, in this order; a grid on a wider
    screen (style.css, "Today as home"). The page redraws this after every change. #}
 {# A session that ended, with its report buttons (D44). #}
-{% from "_outcomes.html" import outcomes %}
+{% from "_outcomes.html" import outcomes, missed_ask %}
 {% macro asked_row(card) %}
       <li class="{% if card.color is not none %}c{{ card.color }}{% else %}cn{% endif %}" data-vt="a{{ card.id }}">
         <span class="dot"></span>
@@ -82,6 +82,8 @@
     {% if card.week and not card.reported %}<p class="syllabus-add"><a href="/p/{{ token }}/cards/review?course={{ card.title | urlencode }}&amp;week={{ card.week }}">{{ _("Your cards for this week") }}</a></p>{% endif %}
     {% if card.figures %}{{ why_now(card.figures, card.started) }}{% endif %}
     {% if card.reason and not card.reported %}<p class="why">{{ card.reason }}</p>{% endif %}
+    {% if card.missable %}{{ missed_ask(token, card, "/p/" ~ token) }}{% endif %}
+    {% if card.learn %}<p class="syllabus-add"><a href="/s/{{ token }}/{{ card.id }}">{{ _("Its questions and files") }}</a></p>{% endif %}
   </details>
   {% endif %}
 </div>

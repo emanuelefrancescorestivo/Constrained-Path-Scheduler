@@ -118,7 +118,6 @@ const FR = {
   "Restore every week": "Rétablir chaque semaine",
   "Restore": "Rétablir",
   "Can't go?": "Tu ne peux pas y aller ?",
-  "Skipped. A catch-up as long as the class is in your tasks.": "Sauté. Un rattrapage de la durée du cours est dans tes tâches.",
   "Skip it and study it on my own": "Le sauter et l'étudier seul",
   "Skipped. Its time is free for the plan.": "Sauté. Son temps est libre pour le plan.",
   "Skip this one": "Sauter celui-ci",
@@ -204,6 +203,20 @@ const FR = {
   "You are offline: the clock goes on, and Finish waits for the network.": "Tu es hors ligne : le chrono continue, et Terminer attend le réseau.",
   "Saved: your postcard is among your downloads.": "Enregistrée : ta carte postale est dans tes téléchargements.",
   "Looking for your Moodle…": "Je cherche ton Moodle…", // D333
+  // D343: the lectures a student missed
+  "Catch-up": "Rattrapage",
+  "Learned": "Appris",
+  "More to do": "À finir",
+  "I missed this lecture": "J'ai raté ce cours",
+  "I missed these lectures": "J'ai raté ces cours",
+  "I was there after all": "Finalement, j'y étais",
+  "Back to a self-test.": "C'est de nouveau un auto-test.",
+  "You learn it first, then the plan tests you on it.": "Tu l'apprends d'abord, puis le plan te teste dessus.",
+  "Open its session": "Ouvrir sa séance",
+  "You missed this class, and learned it on {day}.": "Tu as raté ce cours et tu l'as appris le {day}.",
+  "You learn this class on your own: {when}.": "Tu apprends ce cours de ton côté : {when}.",
+  "You study this class on your own: it does not fit before the exam yet.": "Tu apprends ce cours de ton côté : pour l'instant, il ne tient pas avant l'examen.",
+  "Skipped. A catch-up as long as the class is in your plan.": "Sauté. Un rattrapage de la durée du cours est dans ton plan.",
 };
 
 
@@ -323,7 +336,6 @@ const IT = {
   "Restore every week": "Ripristina ogni settimana",
   "Restore": "Ripristina",
   "Can't go?": "Non puoi andarci?",
-  "Skipped. A catch-up as long as the class is in your tasks.": "Saltata. Un recupero lungo quanto la lezione è nelle tue attività.",
   "Skip it and study it on my own": "Saltala e studiala da solo",
   "Skipped. Its time is free for the plan.": "Saltata. Il suo tempo è libero per il piano.",
   "Skip this one": "Salta questa",
@@ -409,6 +421,20 @@ const IT = {
   "You are offline: the clock goes on, and Finish waits for the network.": "Sei offline: il cronometro continua, e Fine aspetta la rete.",
   "Saved: your postcard is among your downloads.": "Salvata: la cartolina è tra i tuoi download.",
   "Looking for your Moodle…": "Cerco il tuo Moodle…", // D333
+  // D343: the lectures a student missed
+  "Catch-up": "Recupero",
+  "Learned": "Imparata",
+  "More to do": "Da finire",
+  "I missed this lecture": "Ho perso questa lezione",
+  "I missed these lectures": "Ho perso queste lezioni",
+  "I was there after all": "In realtà c'ero",
+  "Back to a self-test.": "Torna a essere un autotest.",
+  "You learn it first, then the plan tests you on it.": "Prima la studi, poi il piano ti interroga.",
+  "Open its session": "Apri la sua sessione",
+  "You missed this class, and learned it on {day}.": "Hai perso questa lezione e l'hai studiata il {day}.",
+  "You learn this class on your own: {when}.": "Studi questa lezione per conto tuo: {when}.",
+  "You study this class on your own: it does not fit before the exam yet.": "Studi questa lezione per conto tuo: per ora non ci sta prima dell'esame.",
+  "Skipped. A catch-up as long as the class is in your plan.": "Saltata. Un recupero lungo quanto la lezione è nel tuo piano.",
 };
 
 
@@ -523,7 +549,6 @@ const ES = {
   "Restore every week": "Restaurar todas las semanas",
   "Restore": "Restaurar",
   "Can't go?": "¿No puedes ir?",
-  "Skipped. A catch-up as long as the class is in your tasks.": "Saltada. Una recuperación tan larga como la clase está en tus tareas.",
   "Skip it and study it on my own": "Saltármela y estudiarla por mi cuenta",
   "Skipped. Its time is free for the plan.": "Saltada. Su tiempo queda libre para el plan.",
   "Skip this one": "Saltar esta",
@@ -606,6 +631,20 @@ const ES = {
   "You are offline: the clock goes on, and Finish waits for the network.": "Estás sin conexión: el reloj sigue, y Terminar espera a la red.",
   "Saved: your postcard is among your downloads.": "Guardada: tu postal está en tus descargas.",
   "Looking for your Moodle…": "Buscando tu Moodle…", // D333
+  // D343: the lectures a student missed
+  "Catch-up": "Recuperación",
+  "Learned": "Aprendida",
+  "More to do": "Por terminar",
+  "I missed this lecture": "Me perdí esta clase",
+  "I missed these lectures": "Me perdí estas clases",
+  "I was there after all": "Al final sí estuve",
+  "Back to a self-test.": "Vuelve a ser una autoevaluación.",
+  "You learn it first, then the plan tests you on it.": "Primero la estudias y luego el plan te pregunta.",
+  "Open its session": "Abrir su sesión",
+  "You missed this class, and learned it on {day}.": "Te perdiste esta clase y la estudiaste el {day}.",
+  "You learn this class on your own: {when}.": "Estudias esta clase por tu cuenta: {when}.",
+  "You study this class on your own: it does not fit before the exam yet.": "Estudias esta clase por tu cuenta: por ahora no cabe antes del examen.",
+  "Skipped. A catch-up as long as the class is in your plan.": "Saltada. Una recuperación tan larga como la clase está en tu plan.",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

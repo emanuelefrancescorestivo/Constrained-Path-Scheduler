@@ -1763,6 +1763,10 @@ the student can move it); a catch-up for a class skipped
 every week (one task a week would pile up unseen: the student adds the work as a
 task); asking why the class is skipped.
 
+**Since D343 (2026-12-25)** a class skipped to study it on one's own is learned by the plan before
+it is tested, and one already begun can be said missed; the task remains for a course without an
+exam in the plan.
+
 **Disclosed.** The lectures still count as taught: a week's topic (D50) starts "seen
 once and shaky" whether or not the student went or caught up. A class the
 university moves is a new class: the change stays with the old one and the new one
@@ -12006,3 +12010,50 @@ out: half of what they gave was right. The books' pieces in every round, as befo
 
 **Disclosed.** Tried on the files of the owner's seven courses and on 41 public ones (`benchmarks/lecture_pieces.py`). A slide whose title is no
 larger than its text and ends without a stop still passes for one; a word in bold for the voice may still pass for a term.
+
+## D343. A lecture missed is learned, then tested (2026-12-25)
+
+The owner: "knowing that i skipped the last 5 algebra lectures i realised a student could not be able to follow the what to do from the
+sessions page and recall the lecture notes, so maybe we need additional understanding of the students academic keepupness to follow them with
+a tailored study plan". Proposed in three parts (say which, learn them, plan again); the owner's yes the same day.
+
+**What was there.** The plan took every class of the timetable for attended. A self-test on a week the student had not been at asked them to
+write down what they remembered of it, and "Nothing" brought it back sooner, as another self-test on a lecture never seen. A class skipped
+ahead of time could bring a task as long as the class (D60); the plan went on testing it as if it had been followed.
+
+**Chosen.**
+- *A lecture missed is one taught later*, on the day the student learns it. Until then nothing of it is known, on any page or in any forecast;
+  from the end of the session that finishes it, it is as a lecture just taught, and its first self-test comes a few days after.
+- *Said where one notices it, in a tap*: "I missed this lecture" on a self-test (Today, its page, the calendar) and on a class of the past, in
+  the calendar and in the week's list; several at once on the course's page, a week a row, each saved as it is tapped (D165). Two halves of a
+  lecture with a break between them are one to tap. Said during a self-test, that session is the one that learns it. "I was there after all"
+  gives back exactly the plan there was.
+- *The session has the lecture at hand*: three questions on that week to try before reading, from the class's quiz or cards; its files and
+  their sections, to read one at a time and say back with the notes closed; then one example redone. In experiments, questions tried before
+  reading beat a longer reading even when got wrong [ref:richland2009], and reading, saying it back and checking beat rereading
+  [ref:mcdaniel2009]. It is as long as the classes were: "More to do" plans one more session, "Learned" ends it.
+- *One study block in two, while there is time*, the lectures in the order taught; every block once half would not be enough, but one of
+  practice for each exam not rehearsed yet. Practice for the same exam waits for them while it still fits after. What does not fit is said on
+  the course's page and on Today, with the lecture to start from.
+
+**Measured** (`benchmarks/missed_lectures.py`): the sample semester, each of its six courses in turn the one behind, the memory model's estimate
+with every review recalled, against the plan that goes on testing them.
+
+| Missed and said | Hours a week | Those weeks, recalled on exam day | The course | All six courses |
+|---|---|---|---|---|
+| the last 5 lectures, the day lectures end | 15 | 73 → 91 % | 87 → 91 % | 92 → 92 % |
+| the last 5, ten days before the first exam | 15 | 26 → 74 % | 74 → 87 % | 90 → 91 % |
+| the last 10, ten days before the first exam | 10 | 3 → 46 % | 48 → 68 % | 79 → 82 % |
+| the last 5, in November | 10 | 70 → 69 % | 78 → 78 % | 84 → 83 % |
+
+The time comes from somewhere: in the third case the six exams keep 4 blocks of practice of 11, and over the twelve cases up to 8 of the 66
+weeks of lectures fewer are at 90 % on exam day. One block in one, in three or in four end within seven points of one in two on those weeks and
+within three on the course.
+
+**Rejected.** Asking after each class whether the student was there: a question a day for everyone, for what they know at once. Guessing it from
+"Nothing": they may have been there and forgotten, so the button stands under that answer instead. Every block until they have caught up: a
+week of one course, for the same result. D60's task for these courses: work in a list, while the plan goes on testing it.
+
+**Disclosed.** No student has been measured. That a catch-up takes as long as the class is a guess, and so is one block in two. Only for courses
+whose lectures are in the timetable, with an exam in the plan: elsewhere D60's task remains. The questions and the files are there when the
+course's Moodle was read or cards were made; without them the page says what to do and leads to the course's material.

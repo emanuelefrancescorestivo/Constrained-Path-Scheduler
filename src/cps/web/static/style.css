@@ -8798,8 +8798,8 @@ main.site.ns { max-width: 64rem; }
 .key-with::before { height: 3px; border-radius: 2px; background: var(--cc); }
 .key-without::before { border-top: 2px dashed var(--muted); }
 .sess-steps { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; counter-reset: step; }
-.sess-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; counter-increment: step; }
-.sess-steps li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--cc) 24%, var(--surface)); font-size: 0.875rem; font-weight: 750; }
+.sess-steps > li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; counter-increment: step; }
+.sess-steps > li::before { content: counter(step); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: color-mix(in srgb, var(--cc) 24%, var(--surface)); font-size: 0.875rem; font-weight: 750; }
 .sess-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
 .sess-links:empty { display: none; }
 @keyframes sess-rise { from { opacity: 0; transform: translateY(14px); } }
@@ -9393,7 +9393,7 @@ label.check.check-long, .row + .pills { margin-top: 10px; }
 summary.adds::before { content: none; }
 /* The arrow at a row's end: on a touch screen the band a finger needs (D106) is this same ::after, and took
    the arrow to the row's upper left corner, over its mark. The rows are 44 px high by themselves. */
-:is(.week-fold, .plan-notes) > summary::after { position: static; }
+:is(.week-fold, .plan-notes, .missed-fold) > summary::after { position: static; }
 /* The semester: the courses' names stay while the weeks pass; the page opens on this week, which hid them. */
 .sem-grid tbody th { position: sticky; left: 0; z-index: 1; background: var(--surface); }
 @media (max-width: 700px) {
@@ -9785,3 +9785,38 @@ button[aria-busy="true"] { opacity: 0.7; pointer-events: none; }
 
 /* AUDIT 273: the words beside a page's title stand on its header's sky, or its stars: nearer the title's own ink. */
 body[data-sky] :is(.page-title, .hello, .you-head, .todo-top) { --muted: color-mix(in srgb, var(--text) 82%, var(--bg)); }
+
+/* -- D343: the lectures a student missed: said in one tap on a self-test, several at once on the course's
+   page (a week a row, a lecture a pill), and learned in a session that has the lecture's own material. */
+.sess-missed { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 0 0; padding-top: 14px; border-top: 0.5px solid var(--line); }
+.sess-missed small { color: var(--muted); }
+.nx-how .sess-missed { margin: 10px 0 0; padding-top: 10px; }
+.sess-steps > li > div { min-width: 0; }
+.sess-steps > li > div > p:first-child { margin: 3px 0 6px; }
+.sess-try { border-top: 0.5px solid var(--line); }
+.sess-try > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; margin: 0; padding: 6px 0; color: var(--text); font-weight: 550; }
+.sess-try > summary::after { content: "?"; flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--fill-3); color: var(--muted); font-size: 0.8rem; font-weight: 700; }
+.sess-try > summary .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sess-try[open] > summary::after { content: "✓"; color: var(--text); }
+.sess-try > div { padding: 0 0 12px; color: var(--muted); overflow-wrap: anywhere; }
+.missed { margin: 0 0 14px; scroll-margin-top: 72px; }
+.missed-fold > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; margin: 0; color: var(--text); }
+.missed-fold > summary::before, .sess-try > summary::before { content: none; }
+.missed-fold > summary::after { content: "›"; flex: none; color: var(--muted); font-size: 1.2rem; transition: transform 0.15s; }
+.missed-fold[open] > summary::after { transform: rotate(90deg); }
+.missed-fold > summary .grow { flex: 1; min-width: 0; }
+.missed-fold > summary small { display: block; color: var(--muted); font-weight: 400; }
+.missed-weeks { list-style: none; display: grid; gap: 12px; margin: 10px 0 0; padding: 0; }
+.missed-weeks p { margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.9rem; font-weight: 550; }
+.missed-earlier { margin-top: 14px; }
+.missed-earlier > summary { min-height: 44px; display: flex; align-items: center; color: var(--accent-ink); font-weight: 600; }
+.missed-count { margin: 12px 0 0; }
+#missed-plan .notice { margin: 8px 0 0; }
+.missed-list { list-style: none; margin: 4px 0 0; padding: 0; }
+.missed-list li + li { border-top: 0.5px solid var(--line); }
+.missed-list a, .missed-list li:not(:has(a)) { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 0; color: inherit; text-decoration: none; }
+.missed-list .grow { flex: 1; min-width: 0; }
+.missed-list small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.missed-when { flex: none; color: var(--accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.missed-when.is-out { color: var(--muted); font-weight: 400; }
+@media (min-width: 900px) { .missed-weeks { grid-template-columns: 1fr 1fr; } }

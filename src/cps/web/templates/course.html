@@ -61,6 +61,7 @@
     <p><b>{{ v.taught }}</b> {{ _("of {n} weeks taught", n=v.weeks | length) }}{% if v.taught %}<small> · {{ _n("{n} week reviewed at least once.", "{n} weeks reviewed at least once.", v.reviewed) }}</small>{% endif %}</p>
     <div class="meter"><span class="fill w{{ (v.percent // 10) * 10 }}"></span></div>
   </div>{% endif %}
+  {% if v.missed %}{% with m = v.missed %}{% include "_missed.html" %}{% endwith %}{% endif %}
   {% if plan %}
   {% if plan.reading and not plan.reading.error and not plan.reading.stopped %}<div data-reading="/p/{{ token }}/moodle/reading">{{ reading(token, v.index, plan.reading) }}</div>{% endif %}
   {% if plan.order %}<p class="plan-order">{{ plan.order }}</p>{% endif %}

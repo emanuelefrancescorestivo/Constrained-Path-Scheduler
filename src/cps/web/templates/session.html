@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_banked.html" import banked %}
-{% from "_outcomes.html" import outcomes, fired %}
+{% from "_outcomes.html" import outcomes, fired, missed_ask %}
+{% from "_why_now.html" import why_now %}
 {% from "_mascot.html" import mascot %}
 {% block title %}{{ card.title }} · {{ APP }}{% endblock %}
 {% block main %}
@@ -14,9 +15,9 @@
 <article class="sess {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}" data-vt="s{{ c.id }}">
   <header class="sess-hero">
     {{ mascot("wave" if not c.started else ("cheer" if c.reported else "think"), "mascot-sess") }}
-    <p class="sess-kicker"><span class="sess-kind">{{ c.kind }}</span> <span>{{ c.when }}–{{ c.until }}</span>{% if c.length %} <span>{{ c.length }}</span>{% endif %}</p>
+    <p class="sess-kicker"><span class="sess-kind">{{ c.kind }}</span> <span>{{ c.when }}–{{ c.until }}</span>{% if c.length %} <span>{{ c.length }}</span>{% endif %}{% if c.part %} <span>{{ _("Part {k} of {n}", k=c.part.k, n=c.part.n) }}</span>{% endif %}</p>
     <h1>{{ c.title }}</h1>
-    {% if c.about %}<p class="sess-topic">{{ c.about }}</p><p class="sess-week">{{ c.topic }}</p>{% elif c.topic %}<p class="sess-topic">{{ c.topic }}</p>{% endif %}
+    {% if c.about %}<p class="sess-topic">{{ c.about }}</p><p class="sess-week">{{ c.lectures or c.topic }}</p>{% elif c.lectures or c.topic %}<p class="sess-topic">{{ c.lectures or c.topic }}</p>{% endif %}
     {% if c.pinned %}<span class="badge badge-accent">{{ _("Placed by you") }}</span>{% endif %}
     {% if not c.reported %}
     <form method="post" action="/p/{{ token }}/focus/start" class="sess-start">
@@ -39,16 +40,19 @@
     <div class="night">
       {{ ask() }}
     </div>
-    {% if c.self_test %}<p class="hint">{{ _("Answer first: the model's forecast shows after.") }}</p>{% elif c.task %}<p class="hint">{{ _h("<strong>Hard</strong> means it needs more time: one more session is planned.") }}</p>{% endif %}
+    {% if c.self_test %}<p class="hint">{{ _("Answer first: the model's forecast shows after.") }}</p>{{ missed_ask(token, c) }}{% elif c.task %}<p class="hint">{{ _h("<strong>Hard</strong> means it needs more time: one more session is planned.") }}</p>{% endif %}
     {% else %}
     {% if c.memory %}{{ fired(c.memory, c, just) }}{{ banked(c.memory, c) }}
-    {% else %}<p class="nrn-kept">{{ neuron(c.reported if c.reported != "skipped" else 0) }}<span><b>{{ _(recall_words.get(c.reported) or outcome_words[c.reported]) }}</b><small>{% if c.reported == "struggled" and c.task %}{{ _("One more session is planned for it.") }}{% else %}{{ _("The plan has adjusted.") }}{% endif %}</small></span></p>{% endif %}
+    {% else %}<p class="nrn-kept">{{ neuron(c.reported if c.reported != "skipped" else 0) }}<span><b>{{ _((learn_words if c.learn else recall_words).get(c.reported) or outcome_words[c.reported]) }}</b><small>{% if c.reported == "struggled" and (c.task or c.learn) %}{{ _("One more session is planned for it.") }}{% elif c.learn and c.reported == "done" and c.tested %}{{ _("Its first self-test: {when}.", when=c.tested) }}{% else %}{{ _("The plan has adjusted.") }}{% endif %}</small></span></p>{% endif %}
+    {% if c.reported == "forgot" %}{{ missed_ask(token, c) }}{% endif %}
     <details class="nrn-again"><summary>{{ _("Change the answer") }}</summary><div class="night">{{ ask() }}</div></details>
     {% endif %}
   </section>
   {% endmacro %}
 
-  {% if c.started %}{{ report() }}{% endif %}
+  {# D343: a lecture still being learned says what to do first, and asks how it went after. #}
+  {% set learning = c.learn and c.started and not c.ended and not c.reported %}
+  {% if c.started and not learning %}{{ report() }}{% endif %}
 
   {% if c.gain and c.reported != "skipped" %}{% set g = c.gain %}
   <section class="card sess-card sess-why">
@@ -69,7 +73,7 @@
       <figcaption class="curve-key">
         <span class="key-with">{{ _("With this session") }} · <b>{{ g['with'] }}&nbsp;%</b></span>
         <span class="key-without">{{ _("Without it") }} · <b>{{ g.without }}&nbsp;%</b></span>
-        <span class="key-ends">{{ _("From now to the exam, in {n} days", n=k.days) }}</span>
+        <span class="key-ends">{{ _n("From now to the exam, in {n} day", "From now to the exam, in {n} days", k.days) }}</span>
       </figcaption>
     </figure>
     {% endif %}
@@ -77,14 +81,42 @@
     {% if c.reason %}<p class="why">{{ c.reason }}</p>{% endif %}
     <p class="hint"><a href="/p/{{ token }}/science">{{ _("How the forecast works") }}</a></p>
   </section>
-  {% elif c.reason and not c.reported %}
+  {% elif c.reason and not c.reported and not c.learn %}
   <section class="card sess-card sess-why">
     <h2>{{ _("Why now") }}</h2>
     <p class="why">{{ c.reason }}</p>
   </section>
   {% endif %}
 
-  {% if c.todo or c.syllabus %}
+  {% if c.learn %}
+  {# D343 (the owner: "a student could not be able to follow the what to do from the sessions page and
+     recall the lecture notes"): a lecture they were not at is learned here, so its material is here:
+     questions to try before reading, the files and their parts, then an example. #}
+  <section class="card sess-card sess-todo">
+    <h2>{{ _("What to do") }}</h2>
+    <ol class="sess-steps">
+      <li><div><p>{{ c.todo[0] }}</p>
+        {% for q in work.questions %}<details class="sess-try"><summary><span class="grow">{{ q.front | maths_inline }}</span></summary><div>{{ q.back | maths }}</div></details>{% endfor %}
+        {% if not work.questions and work.sections %}<p class="hint">{{ _("What could each of these be? Write a line before you read:") }}</p><ul class="week-topics">{% for x in work.sections[:3] %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      </div></li>
+      <li><div><p>{{ c.todo[1] }}</p>
+        {% if work.files %}<ul class="week-materials">{% for f in work.files %}<li><a href="{{ f.url }}" rel="noopener noreferrer" target="_blank">{{ lucide(material_icons[f.kind], "mat-icon") }}<span>{{ f.title }}</span></a></li>{% endfor %}</ul>
+        {% elif c.course_index is not none %}<p class="hint"><a href="/p/{{ token }}/courses/{{ c.course_index }}#material">{{ _("The course's material") }}</a></p>{% endif %}
+        {% if work.questions and work.sections %}<ul class="week-topics">{% for x in work.sections %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
+      </div></li>
+      <li><div><p>{{ c.todo[2] }}</p></div></li>
+    </ol>
+  </section>
+  {% if learning %}{{ report() }}{% endif %}
+  {% if not c.reported %}
+  <section class="card sess-card sess-why">
+    <h2>{{ _("Why now") }}</h2>
+    {% if c.figures %}{{ why_now(c.figures) }}{% endif %}
+    <p class="why">{{ c.reason }}</p>
+  </section>
+  <form method="post" action="/s/{{ token }}/{{ c.id }}/missed"><input type="hidden" name="there" value="1"><button type="submit" class="btn btn-sm btn-plain">{{ _("I was there after all") }}</button></form>
+  {% endif %}
+  {% elif c.todo or c.syllabus %}
   <section class="card sess-card sess-todo">
     <h2>{{ _("What to do") }}</h2>
     {% if c.todo %}<ol class="sess-steps">{% for st in c.todo %}<li>{{ st }}</li>{% endfor %}</ol>{% endif %}
@@ -93,6 +125,7 @@
       {% if c.week and not c.reported %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/cards/review?course={{ c.title | urlencode }}&amp;week={{ c.week }}">{{ _("Your cards for this week") }}</a>{% endif %}
       {% if not c.syllabus and c.course_index is not none %}<a class="btn btn-sm" href="/p/{{ token }}/topics/{{ c.course_index }}">{{ _("Add this course's topics") }}</a>{% endif %}
     </p>
+    {% if not c.started %}{{ missed_ask(token, c) }}{% endif %}
   </section>
   {% endif %}
 

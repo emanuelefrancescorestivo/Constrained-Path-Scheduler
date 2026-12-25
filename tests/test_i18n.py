@@ -79,6 +79,7 @@ def indirect_sentences() -> set[str]:
         *web.OUTCOME_WORDS.values(),
         *(w for table in web.SHOW_WORDS.values() for w in table.values()),  # the share cards (AUDIT 152)
         *web.RECALL_WORDS.values(),
+        *web.LEARN_WORDS.values(),  # a lecture missed, learned (D343)
         *(word for _, word in web.FAMILIARITY),
         *web.TASK_NOTICES.values(),
         *web.NETWORK_NOTICES.values(),

@@ -1,0 +1,39 @@
+{# D343: the lectures of a course the student missed, said all at once: a week a row, the latest first,
+   each lecture a pill. Each change is sent as it is made (D165) and what the plan does with them is put
+   in place under the list, so that nothing moves under the finger; without scripts, the button. `m` is
+   `service.missed_view`. #}
+{% macro weeks(rows) %}
+<ul class="missed-weeks">
+  {% for w in rows %}
+  <li>
+    {% if w.topics %}<p>{{ w.topics | join(" · ") | replace("_", " ") }}</p>{% endif %}
+    <div class="pills">{% for x in w.lectures %}<label class="pill"><input type="checkbox" name="at" value="{{ x.at }}"{% if x.missed %} checked{% endif %} aria-label="{{ _('I missed {day}, {time}', day=x.day, time=x.time) }}"><span>{{ x.day }}{% if x.timed %} {{ x.time }}{% endif %}{% if x.kind %} · {{ x.kind }}{% endif %}</span></label>{% endfor %}</div>
+  </li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+<div class="card missed" id="missed">
+  <details class="missed-fold"{% if open_missed %} open{% endif %}>
+    <summary><span class="grow"><b>{{ _("Missed some lectures?") }}</b><small>{% if m.count %}{{ _("Change which ones") }}{% else %}{{ _("Say which: you learn them first, then the plan tests you.") }}{% endif %}</small></span></summary>
+    <form method="post" action="/p/{{ token }}/courses/{{ m.index }}/missed" data-async data-quiet data-on-change data-region="#missed-plan,#path,#weeks">
+      <p class="hint">{{ _("Tap the ones you missed.") }}</p>
+      {{ weeks(m.weeks) }}
+      {% if m.earlier %}<details class="missed-earlier"><summary>{{ _("Earlier weeks") }}</summary>{{ weeks(m.earlier) }}</details>{% endif %}
+      <noscript><button type="submit" class="btn btn-primary btn-sm">{{ _("Save") }}</button></noscript>
+    </form>
+  </details>
+  <div id="missed-plan">
+    {% if m.todo %}
+    <p class="missed-count"><b>{{ _n("{n} lecture to catch up on", "{n} lectures to catch up on", m.todo) }}</b></p>
+    {% if m.fit < m.todo %}<p class="notice">{% if m.fit %}{{ _("{fit} of {n} fit before the exam: start with the first ones.", fit=m.fit, n=m.todo) }}{% else %}{{ _("None of them fits before the exam.") }}{% endif %} <a href="/p/{{ token }}/settings/week">{{ _("Make room: more hours a week") }}</a></p>{% endif %}
+    {% elif m.count %}<p class="missed-count">{{ _n("You have caught up on the lecture you missed.", "You have caught up on the {n} lectures you missed.", m.count) }}</p>
+    {% endif %}
+    {% if m.todo %}
+    <ol class="missed-list">
+      {% for x in m.learning if not x.learned %}
+      <li>{% if x.sid %}<a href="/s/{{ token }}/{{ x.sid }}">{% endif %}<span class="grow"><b>{{ x.lectures }}{% if x.kind %} · {{ x.kind }}{% endif %}</b>{% if x.topics %}<small>{{ x.topics[0] | replace("_", " ") }}</small>{% endif %}</span><span class="missed-when{% if not x.fits %} is-out{% endif %}">{% if x.fits %}{{ x.when }}{% else %}{{ _("does not fit") }}{% endif %}</span>{% if x.sid %}</a>{% endif %}</li>
+      {% endfor %}
+    </ol>
+    {% endif %}
+  </div>
+</div>

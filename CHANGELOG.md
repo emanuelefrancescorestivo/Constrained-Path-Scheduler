@@ -4,6 +4,10 @@
 
 ### Added
 
+- "I missed this lecture": say it in a tap on a self-test or on a class in the calendar, or of several at once on the course's page,
+  and the plan has you learn them before it tests you. The session gives you three questions to try first, that week's files a
+  section at a time, and an example to redo; it takes one session in two until you have caught up, and when not everything fits
+  before the exam the plan says so, and where to start (DECISIONS.md D343).
 - A course read from Moodle says what each lecture is about, as its first page does ("cm 09 · Normal Subgroups and Factor
   Groups"), with the sections it is made of; books, articles, exercises and solutions are no longer among the topics, and the
   same lecture's slides, annotated copy and summary are one (DECISIONS.md D340).
@@ -326,6 +330,8 @@
 
 ### Fixed
 
+- A course's forecast counts what was taught before your plan began for all its weeks, not as if it were one (AUDIT 280).
+- Focus on a session about an earlier week shows that week's files and plan, not this week's (AUDIT 281).
 - "Plan my exams", on the gift's page, opens the question it leads to, without the whole front page running by (AUDIT 275);
   Moodle's step no longer asks the server for a page that does not exist (AUDIT 276); a percentage keeps its sign on its line.
 - A list of the class's marks or of its students, on a course's Moodle, is never read as if it were lecture notes, and what

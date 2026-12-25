@@ -708,3 +708,21 @@ The entries below are what a pause of the focus timer rests on (DECISIONS.md D32
 - doi: 10.3389/fpsyg.2022.809629
 - status: checked
 - checked against: the abstract in Europe PMC's record and Crossref's record, 2026-12-24: two studies (n = 68 and n = 186); 40 seconds of a meadow, an ocean or a city; both natural pictures felt more restorative than the city, and which one was seen made no difference to sustained attention. The same group had found fewer slips after 40 seconds of a green roof than of a concrete one (Lee et al. 2015, doi 10.1016/j.jenvp.2015.04.003, its abstract not read at the source), so the app says how people felt, not that they did better. The full text was not read.
+
+### richland2009
+- authors: Lindsey E. Richland; Nate Kornell; Liche Sean Kao
+- title: The pretesting effect: do unsuccessful retrieval attempts enhance learning?
+- year: 2009
+- venue: Journal of Experimental Psychology: Applied, 15(3), pages 243–257
+- doi: 10.1037/a0016496
+- status: checked
+- checked against: PubMed's record and abstract (PMID 19751074), 2026-12-25: five experiments with an essay on vision; being asked about it before reading improved the final test more than a longer reading did, counting only the items not answered at first.
+
+### mcdaniel2009
+- authors: Mark A. McDaniel; Daniel C. Howard; Gilles O. Einstein
+- title: The read-recite-review study strategy: effective and portable
+- year: 2009
+- venue: Psychological Science, 20(4), pages 516–522
+- doi: 10.1111/j.1467-9280.2009.02325.x
+- status: checked
+- checked against: PubMed's record and abstract (PMID 19320858), 2026-12-25: on passages of facts, more recalled than after rereading or note-taking, at once and a week later; on longer, more complex ones, better than rereading in multiple choice and problem solving, and equal to note-taking in less time.

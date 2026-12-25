@@ -2,8 +2,9 @@
 Changing a class of the timetable (DECISIONS.md D60): skipping it once or every week
 keeps its time busy (D275: an interview, a doctor) or, asked, frees it for the plan, while
 it stays on the calendar to be restored;
-skipping it to study it on one's own adds a catch-up task as long as the class, due
-before the course's next one.
+skipping it to study it on one's own has the plan learn it before it tests it (D343,
+`test_missed_lectures.py`), or, for a course without an exam in the plan, adds a catch-up task
+as long as the class, due before the course's next one.
 """
 
 from __future__ import annotations
@@ -108,14 +109,18 @@ def test_a_class_skipped_every_week_is_skipped_from_that_week_on(plan_now):
 
 
 def test_studying_it_on_ones_own_adds_a_catch_up_task_due_before_the_next_class(plan_now):
+    """For a course the plan has no exam of, so no weeks of lectures to learn and test (D343)."""
     at, summary = STATS
+    others = [service.SubjectSpec(**s) for s in plan_now.subjects if s["name"] != "Advanced Statistics"]
+    plan_now = service.revise_subscription(plan_now, subjects=others, now=MORNING)
     caught = service.change_lecture(plan_now, at, summary, "self", now=MORNING)
     [task] = [t for t in caught.options["tasks"] if t["name"].startswith("Catch up")]
     assert task["name"] == "Catch up: Advanced Statistics, class of Tue 29 Sep"
     assert task["hours"] == 1.5 and task["course"] == "Advanced Statistics"
     assert task["due"] == "2026-10-01 11:00"  # the course's next class, Thursday's TD
     [change] = caught.options["lecture_changes"]
-    assert change == {"at": at, "summary": summary, "action": "self", "task": task["name"]}
+    said = "2026-09-29T06:00:00+00:00"
+    assert change == {"at": at, "summary": summary, "action": "self", "said": said, "task": task["name"]}
     plan = service.PlanReport.from_dict(caught.plan)
     # Planned at once; here into the class's own time, which the skip freed.
     [catch_up] = [s for s in plan.sessions if s.kind == "task" and s.title == task["name"]]
@@ -128,6 +133,11 @@ def test_studying_it_on_ones_own_adds_a_catch_up_task_due_before_the_next_class(
     done = service.set_task_done(caught, task["name"], now=MORNING)
     kept = service.change_lecture(done, at, summary, "restore", now=MORNING)
     assert [t["name"] for t in kept.options["tasks"]] == [task["name"]]
+    # Said on Friday, two days after: due before the next class from then on, not one already gone.
+    friday = datetime(2026, 10, 2, 6, 0, tzinfo=UTC)
+    later = service.refresh_subscription(plan_now, now=friday, reread=False)
+    [behind] = service.change_lecture(later, at, summary, "self", now=friday).options["tasks"]
+    assert behind["due"] == "2026-10-06 09:00"  # Tuesday's lecture
 
 
 def test_a_day_whose_classes_are_skipped_has_no_trip_and_no_warm_up(plan_now):
