@@ -5,7 +5,7 @@
    week it was made from (D154's sentence) is under it: what is not right is changed where its
    effect shows. #}
 {% set top = 22 %}{% set hour = 15 %}{% set left = 24 %}{% set wide = 42 %}
-{% macro percent(pair) %}{% if pair[0] == pair[1] %}{{ pair[0] }} %{% else %}{{ pair[0] }}–{{ pair[1] }} %{% endif %}{% endmacro %}
+{% macro percent(pair) %}{% if pair[0] != pair[1] %}{{ pair[0] }}–{% endif %}{{ pair[1] }}&nbsp;%{% endmacro %}
 {% macro week(p) %}
 {% set h0 = view.hours[0] %}{% set h1 = view.hours[1] %}{% set high = (h1 - h0) * hour %}
 <svg class="fp-week" viewBox="0 0 {{ left + wide * 7 }} {{ top + high + 6 }}" role="img" aria-label="{{ _n('{n} session in 7 days', '{n} sessions in 7 days', p.sessions) }}">

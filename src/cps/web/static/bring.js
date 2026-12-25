@@ -37,10 +37,10 @@ for (const field of document.querySelectorAll("input[data-paste-send]")) {
   });
 }
 
-for (const button of document.querySelectorAll("button[data-reading]")) {
+for (const button of document.querySelectorAll("button[data-while]")) {
   const said = button.textContent;
   button.form.addEventListener("submit", () => {
-    button.textContent = button.dataset.reading;
+    button.textContent = button.dataset.while;
     button.setAttribute("aria-busy", "true");
   });
   // Back from the next page, as it was.

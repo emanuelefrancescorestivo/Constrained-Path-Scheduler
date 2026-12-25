@@ -1870,9 +1870,10 @@ label.check-long { align-items: flex-start; }
 .segmented button, .nav a { transition: background-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
 details > summary::before { transition: transform 0.3s var(--ease-out); }
 
-/* Anchors glide to their section, unless motion is reduced. */
+/* Anchors glide to their section, unless motion is reduced; not on arriving at one from another page
+   ("settled", motion.js): from the gift's page to the start, that was the whole front page running by (AUDIT 275). */
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduce"]) { scroll-behavior: smooth; }
+  :root.settled:not([data-motion="reduce"]) { scroll-behavior: smooth; }
 }
 
 /* The top bar, as iOS draws it: see-through over the page's own background while

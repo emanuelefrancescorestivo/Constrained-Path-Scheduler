@@ -36,7 +36,7 @@
     <li><label for="moodle-key-in">{{ _("Paste it here") }}</label>
       <div class="row-input"><input id="moodle-key-in" name="key" required maxlength="64" autocomplete="off" autocapitalize="off" spellcheck="false" pattern="\s*[0-9a-fA-F]{32}\s*" placeholder="0123abcd…" data-paste-send="key" data-wrong="{{ _('That is not a key: it is 32 letters and digits. Copy it again.') }}"><button type="button" class="btn btn-tinted" data-paste hidden>{{ lucide('clipboard-paste') }} {{ _("Paste") }}</button></div></li>
   </ol>
-  <button type="submit" class="btn btn-primary btn-block" data-reading="{{ _('Reading your courses on Moodle…') }}">{% if back in ("start", "guide") %}{{ _("Save and plan my courses") }}{% else %}{{ _("Save") }}{% endif %}</button>
+  <button type="submit" class="btn btn-primary btn-block" data-while="{{ _('Reading your courses on Moodle…') }}">{% if back in ("start", "guide") %}{{ _("Save and plan my courses") }}{% else %}{{ _("Save") }}{% endif %}</button>
   <p class="hint">{{ _("A new key signs your phone's Moodle app out: sign in there again. The app keeps the key sealed, only reads with it, and you can forget it here or reset it on Moodle.") }}</p>
   <details class="moodle-no-row"><summary>{{ _("No row «Moodle mobile web service»?") }}</summary><p class="hint">{{ _("Sign in once to the Moodle app on your phone: Moodle makes it then.") }}</p></details>
 </form>

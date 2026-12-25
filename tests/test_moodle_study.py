@@ -178,6 +178,157 @@ def test_the_course_s_files_are_chosen_on_its_own_site_and_within_limits():
     ]
 
 
+# AUDIT 277: made-up people, as a teacher's spreadsheet comes out of a PDF: a line each, a cell a line, or
+# their numbers alone.
+PEOPLE = [
+    ("Ada", "BIANCHI", 15.5),
+    ("Emile", "DUPONT-ROUX", 9),
+    ("Noor", "EL AMRANI", 17),
+    ("Lars", "HANSEN", 12.25),
+    ("Mei", "LIN", 18),
+    ("Jonas", "MÜLLER", 7.5),
+    ("Inès", "O'CONNOR", 14),
+    ("Pavel", "SMIRNOV", 11),
+    ("Sofia", "TANAKA", 16),
+    ("Omar", "ZIDAN", 10),
+]
+A_LINE = "Quiz 1\nName Mark /20\n" + "\n".join(f"{first} {last} {mark}" for first, last, mark in PEOPLE)
+A_CELL = "Quiz 1\nName\nMark\n" + "\n".join(f"{last}, {first}\n{mark}" for first, last, mark in PEOPLE)
+NUMBERS = "Student Mark\n" + "\n".join(f"2230{1000 + 37 * i} {mark}" for i, (_, _, mark) in enumerate(PEOPLE))
+WITHOUT = "Group A\n" + "\n".join(f"{first} {last}" for first, last, _ in PEOPLE)
+ADDRESSES = "\n".join(f"{first} {last.title()} {first.lower()}@example.edu" for first, last, _ in PEOPLE)
+
+
+@pytest.mark.parametrize("text", [A_LINE, A_CELL, NUMBERS, WITHOUT, ADDRESSES])
+def test_a_list_of_the_class_is_told_from_notes_by_its_lines(text):
+    assert studyplan.of_class(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Contents\n"
+        + "\n".join(
+            f"{name} {5 + 7 * i}"
+            for i, name in enumerate(
+                [
+                    "Normal Subgroups",
+                    "Factor Groups",
+                    "Group Homomorphisms",
+                    "Matrix Groups",
+                    "Sylow Theorems",
+                    "Integral Domains",
+                    "Polynomial Rings",
+                    "Finite Fields",
+                    "Galois Theory",
+                ]
+            )
+        ),
+        "DEEP LEARNING\nNEURAL NETWORKS\n"
+        + "\n".join(
+            [
+                "Support Vector Machines",
+                "Random Forests",
+                "Gradient Boosting",
+                "Decision Trees",
+                "Model Selection",
+                "Cross Validation",
+                "Feature Engineering",
+                "Transfer Learning",
+                "Data Augmentation",
+            ]
+        ),
+        "\n".join(f"Example {i}. Let G be a group of order {i}. Then G is abelian." for i in range(1, 20)),
+        "Ada Lovelace 1815\nAlan Turing 1912\nEmmy Noether 1882",
+        "",
+    ],
+    ids=["contents", "slides", "notes", "three mathematicians", "nothing"],
+)
+def test_notes_are_not_taken_for_a_list_of_the_class(text):
+    assert not studyplan.of_class(text)
+
+
+def _with_marks() -> list[dict]:
+    """The course above with what its teacher also put there: the marks of the first quiz in a section of
+    their own, in a folder of slides, linked from a label, and under a name that says nothing."""
+    marks = {
+        "id": 4,
+        "section": 3,
+        "name": "GRADES",
+        "modules": [_module(40, "resource", "Quiz 1", [_file("quiz1.md")])],
+    }
+    label = _module(43, "label", "Marks", [])
+    label["description"] = f'<p><a href="{SITE}/pluginfile.php/9/x/marks.md">Marks of quiz 1</a></p>'
+    week = {
+        **CONTENTS[1],
+        "modules": [
+            *CONTENTS[1]["modules"],
+            _module(41, "resource", "Midterm marks", [_file("midterm.md")]),
+            _module(42, "folder", "Handouts", [_file("handout.md"), _file("Quiz1_grades.md")]),
+            _module(44, "resource", "Quiz 1", [_file("list.md")]),
+            label,
+        ],
+    }
+    return [CONTENTS[0], week, CONTENTS[2], marks]
+
+
+def test_the_marks_of_the_class_are_never_downloaded_nor_kept(tmp_path, monkeypatch):
+    sub, index = _plan(tmp_path, ai_on=True)
+    monkeypatch.setitem(TEXTS, "list.md", A_LINE)
+    monkeypatch.setitem(TEXTS, "handout.md", "# Images\n\nThe image of a set under a function.")
+    moodle = FakeMoodle(_with_marks())
+    sub = service.connect_moodle_key(sub, KEY, call=moodle.call, now=NOW)
+    model = FakeModel(
+        {"weeks": [{"week": 1, "topics": [{"title": "Sets", "points": []}], "needs": [], "how": []}]}
+    )
+    read, summary = service.read_moodle_course(
+        tmp_path, sub, index, call=moodle.call, fetch=moodle.fetch, provider=model, now=NOW
+    )
+    asked = sorted(url.split("?", 1)[0].rsplit("/", 1)[1] for url in moodle.fetched)
+    # What a name gives away is never asked for; "Quiz 1", which says nothing, is dropped once read.
+    assert asked == [
+        "ex1.txt",
+        "exam-2025.txt",
+        "handout.md",
+        "list.md",
+        "syllabus.md",
+        "week1.md",
+        "week2.md",
+    ]
+    assert summary["files"] == 6 and summary["failed"] == 0 and summary["by"] == "ai"
+    texts = service.course_texts(tmp_path, read, "Analysis 3")
+    assert {"Handouts", "Exercises 1", "Syllabus"} <= {t["title"] for t in texts}
+    kept = " ".join(t["text"] for t in texts)
+    sent = json.dumps([prompt for _system, prompt, _schema, _max in model.calls])
+    assert len(model.calls) == 1 and not any(last in kept or last in sent for _, last, _ in PEOPLE)
+    view = service.course_materials_view(read, index, NOW)
+    shown = json.dumps(view, default=str)
+    assert "Midterm marks" not in shown and "GRADES" not in shown and "marks.md" not in shown
+
+
+def test_marks_an_earlier_release_kept_go_when_the_server_starts(tmp_path):
+    sub, index = _plan(tmp_path)
+    moodle = FakeMoodle()
+    sub = service.connect_moodle_key(sub, KEY, call=moodle.call, now=NOW)
+    service.read_moodle_course(tmp_path, sub, index, call=moodle.call, fetch=moodle.fetch, now=NOW)
+
+    def titles() -> set[str]:
+        return {t["title"] for t in service.course_texts(tmp_path, sub, "Analysis 3")}
+
+    with Store(tmp_path).connection() as db:
+        db.execute("UPDATE course_texts SET title = 'Handouts · Quiz1_grades.md' WHERE title = 'Exercises 1'")
+        db.execute("UPDATE course_texts SET text = ? WHERE title = 'Past exam 2025'", (A_LINE,))
+        db.execute(  # pictures were cut from both for the games, as from every PDF
+            "INSERT OR REPLACE INTO course_files (token, course, item, file, title, week) "
+            "SELECT token, course, item, title, title, week FROM course_texts"
+        )
+    assert service.forget_class_lists(tmp_path) == 2
+    assert titles() == {"Syllabus", "Slides: sets and functions", "Slides: limits"}
+    with Store(tmp_path).connection() as db:
+        assert {t for (t,) in db.execute("SELECT title FROM course_files")} == titles()
+    assert service.forget_class_lists(tmp_path) == 0
+
+
 def test_a_key_is_kept_sealed_once_moodle_says_it_reads_courses(tmp_path):
     sub, _index = _plan(tmp_path)
     moodle = FakeMoodle()

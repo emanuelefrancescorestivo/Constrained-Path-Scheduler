@@ -25371,6 +25371,38 @@ def add_figures_file(
     _cut_figures(store, subscription.token, key, item, body, title or course, "", now or datetime.now(UTC))
 
 
+def _lists_the_class(name: str, body: bytes) -> bool:
+    """Whether a file is a list of the class or of its marks (AUDIT 277), by its text."""
+    with contextlib.suppress(_notefiles.NotesError):
+        return _studyplan.of_class(_notefiles.text(name, body, quick=True).text)
+    return False
+
+
+def forget_class_lists(store: str | os.PathLike) -> int:
+    """AUDIT 277: the lists of a class or of its marks that were read from Moodle as if they were notes,
+    before they were told apart: their text and their pictures go when the server starts. How many went."""
+    where = _store(store)
+    with where.connection() as db:
+        read = "SELECT token, course, item, title, text FROM course_texts WHERE item NOT LIKE ?"
+        texts = [
+            tuple(row[:3])
+            for row in db.execute(read, (DOCUMENT_ITEM + "%",))
+            if _coursepages.of_people(row[3]) or _studyplan.of_class(row[4])
+        ]
+        files = [
+            tuple(row[:3])
+            for row in db.execute("SELECT token, course, item, title FROM course_files")
+            if _coursepages.of_people(row[3])
+        ]
+    if texts or files:  # looked for first, then deleted: nobody waits to write meanwhile
+        one = "WHERE token = ? AND course = ? AND item = ?"
+        with where.connection() as db:
+            db.executemany(f"DELETE FROM course_texts {one}", texts)
+            db.executemany(f"DELETE FROM course_files {one}", texts + files)
+            where.drop_figures(db)
+    return len(texts)
+
+
 def _forget_files(
     store: str | os.PathLike, token: str, course: str, keep: Sequence[str] = (), *, added: bool = False
 ) -> None:
@@ -25951,6 +25983,8 @@ def read_moodle_course(
                         _studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST
                     )
                     got += 1
+                    if _lists_the_class(file.filename, body):
+                        continue
                     _cut_figures(
                         store,
                         subscription.token,
@@ -26000,14 +26034,22 @@ def read_moodle_course(
         several = sum(1 for f in to_read if f.page == file.page) > 1
         return f"{file.activity} · {file.filename}" if several else file.activity
 
+    others: set[str] = set()  # files that turned out to be lists of the class: nothing of them is kept
+
     def one(file: _studyplan.File) -> str | None:
         try:
             body = getter(_studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST)
-            week = where_of.get(file.page, "")
-            _cut_figures(store, subscription.token, key, file.address, body, titled(file), week, now)  # D308
-            return _notefiles.text(file.filename, body, quick=True).text[: _studyplan.TEXT_PER_FILE]
-        except (_sources.SourceError, _notefiles.NotesError):
+        except _sources.SourceError:
             return None
+        text = None
+        with contextlib.suppress(_notefiles.NotesError):
+            text = _notefiles.text(file.filename, body, quick=True).text[: _studyplan.TEXT_PER_FILE]
+        if text is not None and _studyplan.of_class(text):  # AUDIT 277
+            others.add(file.address)
+            return None
+        week = where_of.get(file.page, "")
+        _cut_figures(store, subscription.token, key, file.address, body, titled(file), week, now)  # D308
+        return text
 
     read: list[_studyplan.Read] = []
     items: list[str] = []
@@ -26023,6 +26065,8 @@ def read_moodle_course(
                 if progress is not None:
                     progress(done, len(to_read))
         for file, text in zip(to_read, texts, strict=True):
+            if file.address in others:
+                continue
             if text is None:
                 failed += 1
                 continue
@@ -26031,7 +26075,9 @@ def read_moodle_course(
             read.append(_studyplan.Read(titled(file), where, text, kind, file.section))
             items.append(file.address)
         _keep_texts(store, subscription.token, key, read, items, now)
-        _forget_files(store, subscription.token, key, keep=[f.address for f in to_read])
+        _forget_files(
+            store, subscription.token, key, keep=[f.address for f in to_read if f.address not in others]
+        )
     else:
         # The sections' activities by their names: every activity that holds material once.
         seen: set[str] = set()

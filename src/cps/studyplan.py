@@ -28,10 +28,11 @@ from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from html.parser import HTMLParser
+from itertools import pairwise
 from urllib.parse import unquote, urlsplit
 
 from . import syllabus
-from .coursepages import folded, plain_word, spaced
+from .coursepages import folded, of_people, plain_word, spaced
 
 # What is downloaded and read: notes' kinds (`notefiles`), within the limits below. A
 # course of twelve weeks of slides is usually 20 to 60 files; a video or an archive is
@@ -176,7 +177,8 @@ def sections(contents: object, site: str) -> list[Section]:
     """Moodle's answer to `core_course_get_contents` read into sections, keeping only the
     activities that hold material and only files on the same site as the course (a file's
     address carries the student's key when it is fetched, so it must never lead
-    elsewhere). Anything not shaped as Moodle answers is left out."""
+    elsewhere). Anything not shaped as Moodle answers is left out; so is what its name, its
+    section's or its file's says is a list of the class or of its marks, never fetched (AUDIT 277)."""
     host = (urlsplit(site).hostname or "").lower()
     read: list[_Read] = []
     for raw in contents if isinstance(contents, list) else []:
@@ -185,7 +187,8 @@ def sections(contents: object, site: str) -> list[Section]:
         name = " ".join(str(raw.get("name") or "").split())
         number = raw.get("section")
         number = number if isinstance(number, int) else len(read)
-        activities = _text_files(raw.get("summary"), host, name, name, number)
+        ours = not of_people(name)
+        activities = [a for a in _text_files(raw.get("summary"), host, name, name, number) if ours]
         breaks: list[tuple[int, object, str]] = []  # AUDIT 197: where each subsection sits
         for module in raw.get("modules") or []:
             if not isinstance(module, Mapping):
@@ -198,11 +201,14 @@ def sections(contents: object, site: str) -> list[Section]:
                 continue
             if module.get("modname") == "label":  # D214: a text area, and the files it links
                 title = " ".join(str(module.get("name") or "").split())
-                activities.extend(_text_files(module.get("description"), host, title, name, number))
+                linked = _text_files(module.get("description"), host, title, name, number)
+                activities.extend(a for a in linked if ours and not of_people(a.name))
                 continue
             if module.get("modname") not in _KINDS:
                 continue
             title = " ".join(str(module.get("name") or "").split())
+            if not ours or of_people(title):
+                continue
             page = str(module.get("url") or "")
             if not title or not page.lower().startswith(("https://", "http://")):
                 continue
@@ -212,6 +218,8 @@ def sections(contents: object, site: str) -> list[Section]:
                     continue
                 address = str(item.get("fileurl") or "")
                 if (urlsplit(address).hostname or "").lower() != host or not address.startswith("http"):
+                    continue
+                if of_people(str(item.get("filename") or "")):
                     continue
                 size = item.get("filesize")
                 # D213: when the teacher put it there; its first upload, else its last change.
@@ -297,6 +305,57 @@ def to_read(found: Sequence[Section]) -> tuple[list[File], int]:
                 chosen.append(file)
                 total += file.size
     return chosen, left
+
+
+# AUDIT 277: a line of a list of the class: a name and perhaps its marks ("7. Ada LOVELACE 15.5 12",
+# "Noether, Emmy abs"), or a student's number and theirs ("22301234 15.5").
+_MARK = r"(?:\d{1,3}(?:[.,]\d{1,2})?(?: ?/ ?\d{1,3})?|abs\w*|n/?a|-)"
+_PERSON = re.compile(
+    r"(?:\d{1,9}[.)]?[ ;|]+)?(?P<name>[^\W\d_][^\W\d_'’.\-]*(?:,? ?[ '’.\-][^\W\d_][^\W\d_'’.\-]*){1,5})"
+    rf"(?P<marks>(?:[ |;,:]+{_MARK})*)|[a-z]?\d{{6,9}}(?P<alone>(?:[ |;,:]+{_MARK})+)",
+    re.IGNORECASE,
+)
+_ONLY_MARKS = re.compile(rf"{_MARK}(?:[ |;,:]+{_MARK})*", re.IGNORECASE)
+_NUMBER = re.compile(r"\d{1,3}(?:[.,]\d{1,2})?")
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
+CLASS_LEAST = 8  # lines of people before a file is taken for a list of them
+
+
+def of_class(text: str) -> bool:
+    """Whether a file's text is a list of the class, with its marks or without, whatever the file is called
+    (AUDIT 277): most of its lines are people. The titles of a table of contents look alike, but the numbers
+    after them only grow; a list without numbers has its surnames in capitals, or an address a line."""
+    lines = [line for raw in text.splitlines() if (line := " ".join(raw.split()))][:400]
+    people, sure, others = 0, 0, 0
+    marks: list[float] = []
+    named = False  # whether the line before was a person's: a table read a cell a line has the mark after
+    for line in lines:
+        if len(line) > 160:  # a paragraph
+            others, named = others + 1, False
+            continue
+        found = _PERSON.fullmatch(line)
+        words = (found["name"] or "").replace(",", " ").split() if found else []
+        if _EMAIL.search(line):
+            people, sure, named = people + 1, sure + 1, False
+            continue
+        if found and (found["alone"] or sum(w[:1].isupper() for w in words) > 1):
+            people, named = people + 1, True
+            loud = [w.isupper() for w in words if len(w) > 2]
+            sure += any(loud) and not all(loud)
+            tail = found["alone"] or found["marks"]
+        elif _ONLY_MARKS.fullmatch(line):
+            tail = line if named else ""
+        else:
+            others, named = others + 1, False
+            continue
+        if number := _NUMBER.search(tail):
+            marks.append(float(number[0].replace(",", ".")))
+            named = False
+    if people < CLASS_LEAST or people < others:
+        return False
+    if 2 * len(marks) >= people:
+        return 5 * sum(b < a for a, b in pairwise(marks)) >= len(marks)
+    return 2 * sure >= people
 
 
 def with_key(address: str, key: str) -> str:
