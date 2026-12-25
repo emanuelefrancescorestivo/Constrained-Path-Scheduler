@@ -11823,6 +11823,11 @@ here has seen it. They wait for the owner's own screen.
 **Disclosed.** That Pegasus gives a calendar is known from the owner's file, not from trying it. Which button gives it, and
 whether as a link that follows the changes or only as a file, is not known here yet.
 
+**The same morning, from the owner's own screens**: «Vie Académique», «Mon Emploi du Temps ICAL», «Copier le lien». The steps
+are those three taps, in the words of its pages in French, with its menu and the page of the link drawn as the others'. It
+gives a link ("to be used by iCal"), made for one student: the steps say to keep it, as Google's do. Seen at PSL only: a school
+whose menu is another one is told what to look for, as before.
+
 ## D337. The name, asked for the app's creator and for the data analysis of a project (2026-12-25)
 
 The owner, on D335's question, before it was live: ask not by name but whether "the app's creator" may see it, and say what it
