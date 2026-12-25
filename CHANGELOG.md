@@ -7,6 +7,8 @@
 - A course read from Moodle says what each lecture is about, as its first page does ("cm 09 · Normal Subgroups and Factor
   Groups"), with the sections it is made of; books, articles, exercises and solutions are no longer among the topics, and the
   same lecture's slides, annotated copy and summary are one (DECISIONS.md D340).
+- The game on your lectures lists each one once, by what it is about ("Lecture 5 · Backpropagation"), and a round on the whole
+  course is made of its lectures, not of its books and articles, which can be chosen by name (DECISIONS.md D342).
 - A session says what to do in two or three short lines and why now in three figures, on Today, in the calendar and on its
   own page, each number once; under the course's name stands what the week was about (DECISIONS.md D341).
 - Surprise me, in Appearance: another look each time you open the app, light or dark, a theme and a colour, ninety-one of them, and
@@ -331,6 +333,9 @@
 - Lectures put on Moodle all together, or late, are in the week they were given: from the day on their first page, the
   calendar in the course's syllabus, and their numbers; a lecture of up to 30 MB is read, a larger one keeps its place
   (AUDIT 278).
+- "Definition", "coefficient" and "effect" are read whole in the PDFs that lost their joined letters, by the cards, the
+  tutor and the plan; the game on the lectures no longer asks the syllabus, empty frames, or a lecture twice, and its slides
+  have their whole titles (AUDIT 279).
 - Every word reads in every theme at every hour, also where it stands on the sky: on Sky and Night sky, beside a page's title,
   on a session in the calendar (AUDIT 273).
 - PSL, Sorbonne Université and eleven more are among the universities, and a short name is enough to find yours and its

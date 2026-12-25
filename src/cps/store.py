@@ -574,6 +574,11 @@ CREATE TABLE IF NOT EXISTS errors (
 _ADDED_COLUMNS = (
     ("profiles", "year", "TEXT NOT NULL DEFAULT ''"),
     ("cut_files", "rules", "INTEGER NOT NULL DEFAULT 1"),  # which `figures.RULES` cut the file (D327)
+    (
+        "course_files",
+        "kind",
+        "TEXT NOT NULL DEFAULT ''",
+    ),  # a lecture, a book, the syllabus (D342); "": not yet
     ("profiles", "country", "TEXT NOT NULL DEFAULT ''"),
     ("study_groups", "invite", "TEXT"),
     ("cards", "week", "TEXT"),  # the Monday of the week of lectures a card belongs to (D87)

@@ -68,7 +68,7 @@ def test_a_plot_put_into_the_page_is_found_where_it_stands():
     page.gen_content()
     marks = figures._marks(page, raw)
     assert len(marks) == 6
-    for (x0, y0, x1, y1), _picture in marks:
+    for x0, y0, x1, y1 in (m.box for m in marks):
         assert abs(x0 - 440) < 4 and abs(x1 - 840) < 4 and abs(y0 - 135) < 4 and abs(y1 - 335) < 4
 
 
@@ -178,7 +178,8 @@ def test_cut_once_shown_to_who_has_the_file_and_gone_with_the_last_of_them(tmp_p
         assert "Nothing to ask here yet" in page
         assert "graphs and diagrams" in unescape(web.get("/privacy").text)
     copy = service._store(tmp_path).export(first.token)["files_with_figures"]
-    assert [(f["title"], f["figures"]) for f in copy] == [("Lecture 1", 5)]
+    assert [f["figures"] for f in copy] == [5]
+    assert copy[0]["title"].startswith("Lecture 1 · Adding two vectors")  # called as in the plan (D342)
     service.delete_subscription(tmp_path, first.token)
     service.delete_subscription(tmp_path, before.token)
     assert len(_pictures(tmp_path)) == 5  # the second student still has the file

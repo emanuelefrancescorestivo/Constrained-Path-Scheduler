@@ -541,6 +541,20 @@ def label(title: str) -> str:
     return " ".join(_COPY.sub("", name).split()) or title
 
 
+_SOLVED = re.compile(
+    r"[\s_·:-]*\(?\b(?:with[\s_]+|avec[\s_]+|con[\s_]+)?(?:solutions?|solved|sol|corrig[ée]e?s?|correction|"
+    r"soluzion[ei]|svolt[oi]|risolt[oi]|soluciones?|soluci[óo]n|resuelt[oa]s?|l[öo]sung(?:en)?|uitwerkingen)\)?$",
+    re.IGNORECASE,
+)
+
+
+def version_of(title: str) -> str:
+    """The lecture a file is a version of, to know them for one: "cm 06" of "cm 06-students" and of "cm
+    06-solutions", "slides s1" of "Slides S1 - Annotated"; the solutions alone keep their name."""
+    name = label(title)
+    return folded(label(_SOLVED.sub("", name)) or name)
+
+
 class Named(NamedTuple):
     """How a file is called as a topic, what it is about, and whether its name does nothing but number it
     ("Slides S3", and not "Toolbox S3")."""

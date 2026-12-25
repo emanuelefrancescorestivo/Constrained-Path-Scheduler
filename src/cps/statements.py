@@ -27,6 +27,8 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 from unicodedata import category, normalize
 
+from cps import pdftext
+
 Box = tuple[float, float, float, float]  # left, bottom, right, top, as the page is seen, in points
 
 SAID_MOST = 30  # statements of one file, spread over it when there are more
@@ -170,14 +172,15 @@ def signs(page: Any, raw: Any, seen: Callable[[float, float, float, float], Box]
     styles: dict[bytes, str] = {}
     sizes: dict[tuple[bytes, float], float] = {}
     apart = False
-    for i in range(min(words.count_chars(), 12_000)):
-        code = raw.FPDFText_GetUnicode(words, i)
+    codes = [raw.FPDFText_GetUnicode(words, i) for i in range(min(words.count_chars(), 12_000))]
+    joined = pdftext.joined("".join(chr(c) if c < 0xD800 else "\ufffd" for c in codes))  # AUDIT 279
+    for i, code in enumerate(codes):
         if code == 2:
             code = 0xAD  # how the library says a word broken at the end of its line
         if code in (9, 10, 13, 32, 0xA0) or raw.FPDFText_IsGenerated(words, i) == 1:
             apart = True
             continue
-        nameless = code < 32 or 0xD800 <= code <= 0xDFFF or code >= 0xFFFE  # a tall bracket, a root
+        nameless = i not in joined and (code < 32 or 0xD800 <= code <= 0xDFFF or code >= 0xFFFE)  # a root
         if not raw.FPDFText_GetLooseCharBox(words, i, edges):
             continue
         raw.FPDFText_GetCharOrigin(words, i, x, y)
@@ -199,7 +202,7 @@ def signs(page: Any, raw: Any, seen: Callable[[float, float, float, float], Box]
         if key not in sizes:
             raw.FPDFText_GetMatrix(words, i, matrix)
             sizes[key] = raw.FPDFText_GetFontSize(words, i) * (matrix.b**2 + matrix.d**2) ** 0.5
-        told = "\ufffd" if nameless else _LIGATURES.get(code) or chr(code)
+        told = "\ufffd" if nameless else joined.get(i) or _LIGATURES.get(code) or chr(code)
         wide_one = (box[2] - box[0]) / len(told)
         for k, ch in enumerate(told):
             one = (box[0] + k * wide_one, box[1], box[0] + (k + 1) * wide_one, box[3])
@@ -339,6 +342,11 @@ _VOICE = frozenset(
         setting goal open access good bad true false vrai faux time times much many very
         conséquence conséquences consequence consequences conseguenza conseguenze consecuencia consecuencias
         que qui une uns des les est par pas ses son leur nous elle elles aux tel telle tels telles unique
+        claim claims easy examples impossible possible one two three four five six seven eight nine ten
+        few extra rule rules key thing things takeaway takeaways reminder recall both neither nothing
+        everything something trois quatre cinq règle clé chose choses rappel rappels peu rien tre quattro
+        cinque regola chiave cosa cose richiamo poco niente dos tres cuatro cinco regla clave cosas nada
+        todo
         existe existent suppose supposons pose posons défini définie suivant suivante suivants suivantes
         donné donnée called all any are can has its one two for tale tali che una uno per con nel esiste
         esistono tal tales por unico unica único única""",
@@ -360,12 +368,13 @@ _DEFINES = re.compile(
 # The words around a term that are not it: "de la loi interne", "sous-anneau de".
 _BEFORE = re.compile(
     r"^(?:(?:de|du|des|d'|à|au|aux|en|par|pour|le|la|les|l'|un|une|et|ou|the|an?|of|to|for|in|by|and|or|"
+    r"is|are|be|has|have|not|est|sont|è|sono|es|son|"
     r"il|lo|gli|i|uno|una|di|del|della|dei|delle|el|los|las|unos|unas|y|e|o)(?:\s+|(?<=')))+",
     re.I,
 )
 _AFTER = re.compile(
     r"(?:\s+(?:de|du|des|d'|à|au|en|par|sur|le|la|les|un|une|et|ou|est|the|an?|of|to|for|in|by|on|with|and|"
-    r"or|is|di|da|del|della|per|con|su|il|lo|y|e|o|por|para|el|es|si|if))+$",
+    r"or|is|are|has|have|contains?|out|di|da|del|della|per|con|su|il|lo|y|e|o|por|para|el|es|si|if))+$",
     re.I,
 )
 
@@ -505,13 +514,23 @@ def _whole(text: str) -> bool:
 
 def _columns(block: Sequence[Row]) -> bool:
     """Whether the lines are of two columns side by side: a space at the same place in several, wider
-    than any between two words."""
+    than any between two words, or as wide as a letter is tall where lines well under way start again from
+    the same edge (a table's cells, AUDIT 279)."""
     holes: list[tuple[float, float]] = []
+    edges: list[float] = []
     for r in block:
         for a, b in zip(r.signs, r.signs[1:], strict=False):
-            if "m" not in (a.style, b.style) and b.box[0] - a.box[2] > 1.3 * (a.box[3] - a.box[1]):
+            if "m" in (a.style, b.style):
+                continue
+            tall = a.box[3] - a.box[1]
+            hole, done = b.box[0] - a.box[2], a.box[2] - r.signs[0].box[0]  # done: a list's mark is short
+            if hole > 1.3 * tall and done > 2.5 * tall:
                 holes.append((a.box[2], b.box[0]))
-    return any(sum(1 for c, d in holes if c < b and d > a) >= 2 for a, b in holes)
+            if hole > 0.75 * tall and done > 6 * tall:
+                edges.append(b.box[0])
+    return any(sum(1 for c, d in holes if c < b and d > a) >= 2 for a, b in holes) or any(
+        sum(1 for other in edges if abs(other - edge) < 1.5) >= 2 for edge in edges
+    )
 
 
 def _said_in(row: Row, least: int = 8) -> str | None:
@@ -604,9 +623,34 @@ _TASK = re.compile(
 )
 
 
+# What a course says of itself, and not of its subject (AUDIT 279): its description, how it is marked.
+_OF_COURSE = (
+    r"(?:course|module|class) (?:description|format|objectives?|outline|overview|content|structure|policy|"
+    r"organi[sz]ation|information|material|requirements?|goals?|schedule|website)s?|"
+    r"learning (?:objectives?|outcomes?|goals?)|pre-?requisites?|"
+    r"(?:\(?\w+\)? )?assessment(?: criteria| methods?)?|"
+    r"attendance|grading|examination|(?:applied|transferable|soft) skills|"
+    r"(?:\(?\w+\)? )?presentations? (?:structure|guidelines?|schedule|instructions?|format)|"
+    r"(?:before|after) (?:the|this|each|every|next) (?:session|class|lecture|tutorial|seminar)|"
+    r"(?:your|last|the) (?:\w+ )?quiz\b.*|"
+    r"(?:description|contenu|objectifs?|organisation|plan|programme) (?:du|de ce) (?:cours|module)|"
+    r"objectifs? (?:p[ée]dagogiques?|d'apprentissage)|pr[ée]-?requis|[ée]valuation|"
+    r"contr[ôo]le des connaissances|"
+    r"modalit[ée]s? (?:d'|de |du )\w+|avant (?:la|chaque|cette) (?:s[ée]ance|classe)|"
+    r"(?:descrizione|obiettivi|contenuti|organizzazione|programma) del corso|obiettivi formativi|"
+    r"prerequisiti|modalit[àa] d'esame|valutazione|prima della lezione|"
+    r"(?:descripci[oó]n|objetivos|contenidos?|organizaci[oó]n|programa) (?:del curso|de la asignatura)|"
+    r"objetivos de aprendizaje|requisitos previos|evaluaci[oó]n|antes de (?:la|cada) clase"
+)
+_COURSE_HEAD = re.compile(rf"^\W{{0,3}}(?:{_OF_COURSE})\s*(?:[:.–—-]|$)", re.I)
+
+
 def _aside(text: str) -> bool:
-    """An entry of a bibliography, an exercise: what stands out in them is no term."""
-    return bool(_TASK.match(text) or (_INITIALS.search(text[:60]) and _YEAR.search(text)))
+    """An entry of a bibliography, an exercise, what a course says of itself: what stands out in them is
+    no term."""
+    return bool(
+        _TASK.match(text) or _COURSE_HEAD.match(text) or (_INITIALS.search(text[:60]) and _YEAR.search(text))
+    )
 
 
 def said(page: Sequence[Row], number: int, size: tuple[float, float], frames: Sequence[Box]) -> list[Said]:
@@ -672,6 +716,18 @@ def said(page: Sequence[Row], number: int, size: tuple[float, float], frames: Se
                 keep(block, "", words, 1)
         i += len(block)
     return out
+
+
+def read_by_a_machine(piece: Said) -> Said | None:
+    """A statement of a scanned page (AUDIT 279), with the words that are surely words: none with a capital
+    inside, which is two run together or a sign misread ("RenyiTheorem", "IfQo"). None when no word is left.
+    Its first line is given room: the machine says roughly where a line stands."""
+    words = tuple(w for w in piece.words if not re.search(r"[a-zß-ÿ][A-ZÀ-Þ]", w[0]))
+    if not words:
+        return None
+    name = piece.name if any(w[0] == piece.name for w in words) else ""
+    left, low, right, top = piece.box
+    return replace(piece, name=name, words=words, box=(left, low, right, top + 0.35 * size(piece.lines)))
 
 
 def spread(found: Sequence[Said], most: int = SAID_MOST) -> list[Said]:
@@ -1092,7 +1148,8 @@ _NO_TITLE = re.compile(
     r"^\W*(?:outline|agenda|plan|contents?|table of contents|sommaire|indice|índice|summary|recap|review|"
     r"questions?|q ?& ?a|references?|bibliograph\w*|thank\w*|merci|grazie|gracias|the end|fin|fine|appendix|"
     r"annexe|today|overview|introduction|conclusions?|break|credits)\W*$|"
-    r"\b(?:administrati\w+|copyright|logistics|homework|announcements?|assignments?|grading|staff|assistants?|"
+    r"\b(?:administrati\w+|copyright|logistics|schedule|next week|la semaine prochaine|"
+    r"homework|announcements?|assignments?|grading|staff|assistants?|"
     r"midterms?|enrol\w+|instructors?|office hours|due|due date|evaluation|modalités|calendrier)\b",
     re.I,
 )
@@ -1101,11 +1158,17 @@ _NO_TITLE = re.compile(
 @dataclass(frozen=True)
 class Slide:
     page: int
-    where: Box  # its title's
+    where: tuple[Box, ...]  # its title's lines
     title: str
     lines: tuple[Row, ...]
     marks: int  # what is drawn on it
     size: tuple[float, float]
+
+
+def _formula(title: str) -> bool:
+    """Whether a title is a formula with some words, which no list of titles can show as it is."""
+    signs = sum(1 for ch in title if ch in "∑∏∫√′^_" or (ch in _OPERATES and ch not in "-·"))
+    return signs >= 2 or (signs == 1 and len(_WORDY.findall(title)) < 3)
 
 
 def titled(slides: Sequence[Slide]) -> list[Said]:
@@ -1113,22 +1176,18 @@ def titled(slides: Sequence[Slide]) -> list[Said]:
     is the whole of a slide that builds up. None when the deck has too few titles to choose from."""
     last: dict[str, Said] = {}
     for s in slides:
-        title = " ".join(s.title.split()).strip(" .:;–—-")
-        if not 6 <= len(title) <= 70 or not _WORDY.search(title) or _NO_TITLE.match(title):
+        title = " ".join(s.title.split()).strip(" .:;–—-*")
+        if not 6 <= len(title) <= 90 or not _WORDY.search(title) or _NO_TITLE.match(title):
+            continue
+        if _COURSE_HEAD.match(title) or _formula(title):
             continue
         if any("\ue000" <= ch <= "\uf8ff" or ch == "\ufffd" or not ch.isprintable() for ch in title):
             continue
-        tall = s.where[3] - s.where[1]
-        head = [  # a title over two lines is hidden whole
-            r.box
-            for r in s.lines
-            if r.box[3] - r.box[1] > 0.7 * tall and abs(r.box[1] - s.where[1]) < 1.6 * tall
-        ] or [s.where]
         words = sum(len(r.text.split()) for r in s.lines)
         if words - len(title.split()) < SLIDE_WORDS and s.marks < 6:
             continue
         wide, high = s.size
-        last[title.casefold()] = Said(s.page, (0, 0, wide, high), title, ((title, tuple(head)),), 2)
+        last[title.casefold()] = Said(s.page, (0, 0, wide, high), title, ((title, s.where),), 2)
     out = sorted(last.values(), key=lambda s: s.page)
     if len(out) < 4:
         return []

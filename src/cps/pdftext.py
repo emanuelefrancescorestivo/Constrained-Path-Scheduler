@@ -37,6 +37,82 @@ class PdfError(ValueError):
         self.reason = reason
 
 
+# AUDIT 279: TeX draws "ff", "fi", "fl", "ffi" and "ffl" as one sign, by a code of its font's own, and a
+# PDF made without the table that names its signs says "de\x1cnition" and "coe\x1ecient": what reads it, a
+# student's cards or the tutor, was given half words. The codes are those of TeX's two alphabets (T1's last
+# five, OT1's four; OT1's fifth, "fl", is the code of a line's end, and cannot be told from one). A formula's
+# fonts have other signs at the same codes, so only what stands in a word is put back.
+_JOINED = {
+    "\x0b": "ff",
+    "\x0c": "fi",
+    "\x0e": "ffi",
+    "\x0f": "ffl",
+    "\x1b": "ff",
+    "\x1c": "fi",
+    "\x1d": "fl",
+    "\x1e": "ffi",
+    "\x1f": "ffl",
+}
+_CODES = "\x0b\x0c\x0e\x0f\x1b-\x1f"
+_JOINS = re.compile(f"[{_CODES}]")
+_JOINED_WORD = re.compile(rf"[^\W\d_]*(?:[{_CODES}][^\W\d_]*)+")
+# Words of two letters or fewer beside the joined ones, which a formula could look like.
+_SHORT_JOINED = frozenset(
+    re.findall(
+        r"\S+",
+        """afin affin diff effe eff fib fibre fief fiel fier fig fij fija fijo fil fila file fili fill film
+        filo fils fin find fine fini fino finì fir fire firm fiv five fix fixa fixe fixé fish fist fit fits
+        flag flat flaw flip flor flot flow flux flu fly off offs""",
+    )
+)
+_IN_FORMULA = re.compile(  # "sup", a sign, "f": a formula written without its spaces
+    rf"(?:arg|cos|cov|det|dim|exp|inf|ker|lim|ln|log|max|min|mod|sin|sup|tan|var)[{_CODES}][a-z]{{1,2}}"
+)
+_ENDS_JOINED = re.compile(r"(?:o|sta|stu|sti|di|cli|tari|plainti|sheri|bu|cu|blu)ff$")
+
+
+def joined(text: str) -> dict[int, str]:
+    """Where a word's joined letters lost their name, and which they are."""
+    out: dict[int, str] = {}
+    short: list[tuple[int, str]] = []
+    for m in _JOINED_WORD.finditer(text):
+        word = m.group(0)
+        letters = _JOINS.sub("", word)
+        if not re.fullmatch(r"[A-ZÀ-Þ]?[a-zß-öø-ÿœ]*", letters) or _IN_FORMULA.fullmatch(word):
+            continue
+        whole = _JOINS.sub(lambda c: _JOINED[c.group(0)], word)
+        inside = word[-1] not in _JOINED  # a letter follows: at a word's end "ff" alone is a word's
+        if (inside and len(letters) >= 3) or (not inside and _ENDS_JOINED.search(whole)):
+            out.update((m.start() + k, _JOINED[c]) for k, c in enumerate(word) if c in _JOINED)
+        elif whole.casefold() in _SHORT_JOINED:
+            short.append((m.start(), word))
+    # "fix" is also how a formula's bar and its x read: a short word is one where longer ones have a sign of
+    # the same alphabet.
+    sure = {text[i] >= "\x1b" for i in out}
+    for start, word in short:
+        if all((c >= "\x1b") in sure for c in word if c in _JOINED):
+            out.update((start + k, _JOINED[c]) for k, c in enumerate(word) if c in _JOINED)
+    return out
+
+
+def mended(text: str) -> str:
+    """A text with the joined letters of its words put back: "de\x1cnition" is "definition"."""
+    if not _JOINS.search(text):
+        return text
+    lost = joined(text)
+    return "".join(lost.get(i, c) for i, c in enumerate(text)) if lost else text
+
+
+# A page read piece by piece (D151, D166) is put back whole at its end, where a short word has the others
+# beside it; until then the codes, which Python takes for spaces, wait under signs of their own.
+_WAITING = {ord(c): 0xF700 + ord(c) for c in _JOINED}
+_WAITED = {there: code for code, there in _WAITING.items()}
+
+
+def _waiting(text: str, font: str) -> str:
+    return text if "CMEX" in font.upper() else text.translate(_WAITING)  # TeX's big signs: `_CMEX`
+
+
 @dataclass(frozen=True)
 class Extracted:
     text: str
@@ -65,7 +141,7 @@ def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS, largest: in
         out: list[str] = []
         size = 0
         for page in list(pages)[:MAX_PAGES]:
-            found = maths_text(page) if maths else page.extract_text() or ""
+            found = maths_text(page) if maths else mended(page.extract_text() or "")
             out.append(found)
             size += len(found)
             if size >= min(most, MAX_CHARS):
@@ -200,7 +276,7 @@ def _pieces(page: Any) -> list[_Piece]:
         y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
         scale = abs(size * (tm[0] or tm[3] or 1) * (cm[0] or cm[3] or 1))
         name = str(font.get("/BaseFont", "")) if hasattr(font, "get") else ""
-        found.append(_Piece(text, float(x), float(y), float(scale), name))
+        found.append(_Piece(_waiting(text, name), float(x), float(y), float(scale), name))
 
     page.extract_text(visitor_text=visit)
     return found
@@ -288,10 +364,11 @@ def _runs(page: Any) -> list[_Run]:
     for k, t in enumerate(found):
         if t.flip_vertical or t.rotated:
             raise ValueError("a page drawn upside down or turned: D151's reading")
-        if not t.text or not t.text.strip():
+        text = _waiting(t.text or "", str(t.font.name))
+        if not text.strip():
             continue
         size = abs(float(t.font_size)) * math.hypot(float(t.transform[0]), float(t.transform[1]))
-        runs.append(_Run(t.text, float(t.tx), float(t.displaced_tx), float(t.ty), size, str(t.font.name), k))
+        runs.append(_Run(text, float(t.tx), float(t.displaced_tx), float(t.ty), size, str(t.font.name), k))
     return runs
 
 
@@ -516,6 +593,10 @@ def _placed_text(page: Any) -> str:
 def maths_text(page: Any) -> str:
     """A page's text with its words spaced and its mathematics marked (D151, D166); the
     page's plain text if anything goes wrong."""
+    return mended(_maths_text(page).translate(_WAITED))
+
+
+def _maths_text(page: Any) -> str:
     try:
         placed = _placed_text(page)
         if placed.strip():

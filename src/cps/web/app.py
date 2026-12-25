@@ -588,6 +588,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                     service.forget_class_lists(store)
                 except Exception:
                     LOG.exception("lists of a class not looked for")
+                try:  # AUDIT 279: the words it read without their joined letters, whole again
+                    service.mend_texts(store)
+                except Exception:
+                    LOG.exception("texts read without their joined letters not mended")
                 while not stop.is_set():
                     try:
                         gone = service.sweep_subscriptions(store, config.clock())

@@ -23,6 +23,8 @@ from __future__ import annotations
 import base64
 import collections
 import contextlib
+import ctypes
+import itertools
 import json
 import re
 import struct
@@ -30,14 +32,16 @@ import subprocess
 import sys
 import threading
 import zlib
+from collections.abc import Collection, Sequence
 from dataclasses import asdict, dataclass
 from typing import Any
 
 import numpy as np
 
+from . import pdftext
 from . import statements as _statements
 
-RULES = 3  # raised when the rules find more: a file cut by the ones before is cut again (D327)
+RULES = 4  # raised when the rules find more: a file cut by the ones before is cut again (D327)
 MOST = 40  # figures of one file
 LOST_MOST = 0.004  # of a statement's ink that setting it again may leave behind: specks at the edges
 SET_WIDE = 780  # pixels of a statement set again for a phone, two and a half to each of its points
@@ -51,6 +55,7 @@ WIDE = 900  # pixels of a figure's longer side
 WEIGHT = 180 * 1024  # bytes of a figure; a photograph beyond it is made smaller, then left out
 CAPTION_MOST = 90
 LABELS_LEAST = 3  # words written in a figure, for one of them to be hidden and asked
+BUILDS = 2  # pages over which a slide builds up: two graphs alike farther apart are two (AUDIT 279)
 SHADES_MOST = 20  # colours of most of a picture: more, and with no words in it, it is a photograph
 
 
@@ -149,6 +154,18 @@ class _Line:
 
 
 @dataclass
+class _Title(_Line):
+    lines: tuple[Box, ...] = ()  # each of its lines
+
+
+@dataclass(frozen=True)
+class _Mark:
+    box: Box
+    picture: bool = False
+    frame: bool = False  # a box, a bar, a rule: what text is set in, and no drawing by itself
+
+
+@dataclass
 class _Cluster:
     box: list[float]
     marks: int
@@ -174,11 +191,40 @@ def _upright(page: Any) -> Any:
     return seen
 
 
-def _marks(page: Any, raw: Any) -> list[tuple[Box, bool]]:
+def _is_frame(item: Any, raw: Any) -> bool:
+    """Whether a path is a box, its corners round or not, or a straight rule: it runs along the sides of
+    the space it takes, and never across it."""
+    x, y = ctypes.c_float(), ctypes.c_float()
+    count = raw.FPDFPath_CountSegments(item)
+    if not 2 <= count <= 60:
+        return False
+    points = []
+    for i in range(count):
+        if not raw.FPDFPathSegment_GetPoint(raw.FPDFPath_GetPathSegment(item, i), x, y):
+            return False
+        points.append((x.value, y.value))
+    left, right = min(p[0] for p in points), max(p[0] for p in points)
+    low, top = min(p[1] for p in points), max(p[1] for p in points)
+    wide, high = right - left, top - low
+    if min(wide, high) < 0.02 * max(wide, high):
+        return True
+    turn = min(0.12 * max(wide, high), 0.5 * min(wide, high) + 1e-6)
+
+    def cornered(p: tuple[float, float]) -> bool:
+        return min(p[0] - left, right - p[0]) <= turn and min(p[1] - low, top - p[1]) <= turn
+
+    def along(p: tuple[float, float], q: tuple[float, float]) -> bool:
+        side = min(p[0] - left, right - p[0]) <= 0.02 * wide or min(p[1] - low, top - p[1]) <= 0.02 * high
+        return side and (abs(p[0] - q[0]) <= 0.02 * wide or abs(p[1] - q[1]) <= 0.02 * high)
+
+    return all(along(p, q) or (cornered(p) and cornered(q)) for p, q in itertools.pairwise(points))
+
+
+def _marks(page: Any, raw: Any) -> list[_Mark]:
     """What the page draws, each with whether it is a picture; not its ground, not a rule across it."""
     wide, high = page.get_size()
     seen = _upright(page)
-    out: list[tuple[Box, bool]] = []
+    out: list[_Mark] = []
     drawn = (raw.FPDF_PAGEOBJ_PATH, raw.FPDF_PAGEOBJ_IMAGE, raw.FPDF_PAGEOBJ_SHADING)
     for item in page.get_objects(max_depth=6):
         if item.type not in drawn:
@@ -196,10 +242,49 @@ def _marks(page: Any, raw: Any) -> list[tuple[Box, bool]]:
             continue
         if item.type == raw.FPDF_PAGEOBJ_PATH and h < 2 and w > 0.6 * wide:
             continue
-        out.append(((x0, y0, x1, y1), item.type == raw.FPDF_PAGEOBJ_IMAGE))
+        path = item.type == raw.FPDF_PAGEOBJ_PATH
+        frame = item.type == raw.FPDF_PAGEOBJ_SHADING or (
+            path and (min(w, h) < 1.6 or max(w / wide, h / high) > 0.05) and _is_frame(item, raw)
+        )
+        out.append(_Mark((x0, y0, x1, y1), item.type == raw.FPDF_PAGEOBJ_IMAGE, frame))
         if len(out) >= 4000:
             break
     return out
+
+
+def _scanned(page: Any, raw: Any) -> bool:
+    """Whether the page is a picture of a printed one, with what a machine read in it written under it, or
+    unseen: a word of it may be a guess ("IfQo" for "If Q0", AUDIT 279), and where it stands too. Not a slide
+    whose ground is a picture, drawn before its text, nor one with a pen's strokes over it, a picture that
+    lets the page through."""
+    wide, high = page.get_size()
+    seen = _upright(page)
+    words: list[tuple[float, float]] = []
+    unseen = 0
+    over: list[tuple[Any, int]] = []
+    for item in page.get_objects(max_depth=2):
+        try:
+            if item.type == raw.FPDF_PAGEOBJ_TEXT:
+                x0, y0, x1, y1 = seen(*item.get_bounds())
+                words.append(((x0 + x1) / 2, (y0 + y1) / 2))
+                unseen += raw.FPDFTextObj_GetTextRenderMode(item) == raw.FPDF_TEXTRENDERMODE_INVISIBLE
+            elif item.type == raw.FPDF_PAGEOBJ_IMAGE and words:
+                x0, y0, x1, y1 = seen(*item.get_bounds())
+                if (x1 - x0) * (y1 - y0) > 0.35 * wide * high:
+                    over.append((item, sum(1 for x, y in words if x0 <= x <= x1 and y0 <= y <= y1)))
+        except Exception:
+            continue
+    if not words or unseen > 0.8 * len(words):
+        return bool(words)
+    for item, under in over:
+        if under > 0.8 * len(words):
+            try:
+                drawn = item.get_bitmap(render=True).to_numpy()
+            except Exception:
+                continue
+            if drawn.ndim < 3 or drawn.shape[2] < 4 or drawn[..., 3].mean() > 200:
+                return True
+    return False
 
 
 def _lines(page: Any) -> list[_Line]:
@@ -209,7 +294,7 @@ def _lines(page: Any) -> list[_Line]:
     out: list[_Line] = []
     for i in range(words.count_rects()):
         where = words.get_rect(i)
-        text = " ".join(words.get_text_bounded(*where).split())
+        text = " ".join(pdftext.mended(words.get_text_bounded(*where)).split())
         if not text:
             continue
         box = seen(*where)
@@ -244,9 +329,9 @@ def _said(text: str) -> str:
     return bare if len(bare) >= 4 else text
 
 
-def _together(marks: list[tuple[Box, bool]], gap: float) -> list[_Cluster]:
+def _together(marks: list[_Mark], gap: float) -> list[_Cluster]:
     """Marks near one another, as one thing."""
-    items = [_Cluster(list(box), 1, picture) for box, picture in marks]
+    items = [_Cluster(list(m.box), 1, m.picture) for m in marks]
     moved = True
     while moved:
         moved = False
@@ -274,20 +359,96 @@ _CALLED = re.compile(
     r"^\s*(?:fig(?:ure|ura|\.)?|abb(?:ildung|\.)?|schéma|table|tableau)\s*[\dIVX.\-–]*\s*[:.–—-]?\s*", re.I
 )
 _LETTERS = re.compile(r"[^\W\d_]")
+# Words on a figure that name no part of it: small ones, and pieces of a formula or of the text around it.
+_NO_LABEL = re.compile(
+    r"^(?:an?|and|as|at|by|for|from|if|in|is|of|on|or|so|the|to|with|et|ou|de|du|des|le|la|les|un|une|en|si|"
+    r"il|lo|i|gli|di|da|e|o|con|per|se|el|los|las|y|que)$|[∈=<>≤≥→]|^(?:\w,\s*)+\w$|"
+    r"^(?:example|exemple|esempio|ejemplo|remark|remarque|proof|preuve|exercise|exercice)\b",
+    re.I,
+)
 
 
 def _is_caption(text: str) -> bool:
     return bool(re.match(r"\s*(?:fig(?:ure|ura|\.)|abb(?:ildung|\.)|table(?:au)?)\s*\d", text, re.I))
 
 
-def _title(lines: list[_Line], high: float) -> _Line | None:
-    """The page's title: the largest line of its top, with letters in it."""
-    top = [
-        x
-        for x in lines
-        if x.box[1] > 0.7 * high and len(_LETTERS.findall(x.text)) >= 4 and not _BULLET.match(x.text)
-    ]
-    return max(top, key=lambda x: (round(x.box[3] - x.box[1]), x.box[1]), default=None)
+def _parts(row: _statements.Row) -> list[_statements.Row]:
+    """A line's texts, set far apart: a title, and the name of the course at the page's other side."""
+    out: list[_statements.Row] = []
+    for s in row.signs:
+        if out and s.box[0] - out[-1].signs[-1].box[2] < 2.5 * max(s.size, 1):
+            out[-1].signs.append(s)
+        else:
+            out.append(_statements.Row(row.base, [s]))
+    return out
+
+
+def _title(rows: Sequence[_statements.Row], high: float, common: Collection[str] = ()) -> _Title | None:
+    """The page's title: the first line of its top set nearly as large as anything there, and the lines that
+    go on with it. By the letters' size: by a line's height, one with an index or a sum in it passed for the
+    title (AUDIT 279). Not the head every page has (`common`), nor a sentence of the text."""
+    top: list[tuple[float, _statements.Row]] = []
+    for row in rows:
+        for part in _parts(row) if row.base > 0.68 * high else ():
+            sizes = sorted(s.size for s in part.signs if s.style != "m" and s.text.isalpha())
+            if len(sizes) >= 4 and not _BULLET.match(part.text) and _bare(part.text) not in common:
+                top.append((sizes[len(sizes) // 2], part))
+    if not top:
+        return None
+    largest = max(size for size, _part in top)
+    at = next(k for k, (size, _part) in enumerate(top) if size >= 0.78 * largest)
+    size = top[at][0]
+    kept = [top[at][1]]
+    for of, part in top[at + 1 :]:
+        a, b = kept[-1].box, part.box
+        if not (0.96 * size <= of <= 1.04 * size and 0 < kept[-1].base - part.base < 1.45 * size):
+            break
+        if a[0] >= b[2] or b[0] >= a[2]:
+            break
+        kept.append(part)
+    boxes = tuple(r.box for r in kept)
+    text = " ".join(" ".join(r.text.replace("\u00ad", "") for r in kept).split())
+    for sign, over in (("ˆ", "\u0302"), ("˜", "\u0303"), ("¯", "\u0304")):
+        text = re.sub(rf"([^\W\d_])\s?{sign}", rf"\1{over}", text)  # "p" and a hat beside it
+    of_text = size <= 1.04 * _statements.size([r for r in rows if r.signs]) and (
+        len(text) > CAPTION_MOST or text[:1].islower() or text.endswith((".", ",", ":", ";"))
+    )
+    return None if len(kept) > 3 or of_text else _Title(_around(boxes), text, boxes)
+
+
+def _bare(text: str) -> str:
+    """A line's letters alone, to know the same one on another page."""
+    return "".join(ch for ch in text if ch.isalpha()).casefold()
+
+
+def _heads(pages: Sequence[Sequence[_statements.Row]], high: Sequence[float]) -> set[str]:
+    """The heads of a document's pages, which are no title of any: on most of them, or with the page's own
+    number ("34  2. Statistical Learning"). A title may be on several slides, and count them ("Quiz 3")."""
+    seen: collections.Counter[str] = collections.Counter()
+    numbered: collections.Counter[tuple[str, int]] = collections.Counter()
+    for i, rows in enumerate(pages):
+        top = [p.text for r in rows if r.base > 0.68 * high[i] for p in _parts(r)]
+        seen.update({_bare(t) for t in top})
+        numbered.update({(_bare(t), int(n) - i) for t in top for n in re.findall(r"\d{1,4}", t)})
+    often = {b for b, n in seen.items() if n > max(3, 0.6 * len(pages))}
+    return (often | {b for (b, _far), n in numbered.items() if n >= 3}) - {""}
+
+
+def _around(boxes: Sequence[Box]) -> Box:
+    return (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    )
+
+
+def _part_of(line: _Line, title: _Line | None) -> bool:
+    """Whether a line of the page is one of its title's."""
+    if title is None:
+        return False
+    x, y = (line.box[0] + line.box[2]) / 2, (line.box[1] + line.box[3]) / 2
+    return title.box[0] - 2 <= x <= title.box[2] + 2 and title.box[1] - 1 <= y <= title.box[3] + 1
 
 
 def _named(figure: Box, lines: list[_Line], title: _Line | None, high: float, slide: bool) -> str:
@@ -301,12 +462,12 @@ def _named(figure: Box, lines: list[_Line], title: _Line | None, high: float, sl
             said = _CALLED.sub("", line.text, count=1).strip()
             if len(_LETTERS.findall(said)) >= 6:
                 return _short(said)
-    if (
-        slide
-        and title
-        and (title.box[1] >= figure[3] - 1 or title.box[0] >= figure[2] or title.box[2] <= figure[0])
-    ):
-        return _short(title.text)
+    if slide and title:
+        over = title.box[1] + 0.25 * (
+            title.box[3] - title.box[1]
+        )  # its letters stand higher than their boxes
+        if over >= figure[3] - 1 or title.box[0] >= figure[2] or title.box[2] <= figure[0]:
+            return _short(title.text)
     return ""
 
 
@@ -334,7 +495,7 @@ def _labels(figure: Box, lines: list[_Line]) -> list[tuple[str, int, int, int, i
             continue
         if not 2 <= len(text) <= 28 or len(text.split()) > 4 or len(_LETTERS.findall(text)) < 2:
             continue
-        if not _readable(text) or _BULLET.match(line.text):
+        if not _readable(text) or _BULLET.match(line.text) or _NO_LABEL.search(text):
             continue
         if (x1 - x0) * (y1 - y0) > 0.08 * w * h:
             continue
@@ -389,6 +550,39 @@ def _a_table(inside: list[_Line]) -> bool:
     return set_out >= 0.6 * len(inside)
 
 
+def _a_drawing(marks: Sequence[_Mark], box: Box) -> bool:
+    """Whether something is drawn there, and not only boxes for the text to stand in: a line that is no side
+    of a box, a rule from top to bottom inside, three boxes, or many small marks. An empty frame to fill in
+    during the lecture, or a theorem in its box, was asked as a figure (AUDIT 279)."""
+    wide, high = box[2] - box[0], box[3] - box[1]
+    boxes: list[Box] = []
+    small = 0
+    for m in marks:
+        x0, y0, x1, y1 = m.box
+        w, h = x1 - x0, y1 - y0
+        if m.picture or (not m.frame and max(w / wide, h / high) > 0.05):
+            return True
+        if not m.frame:
+            small += 1
+        elif w < 1.6 and h > 0.15 * high and x0 > box[0] + 0.02 * wide and x1 < box[2] - 0.02 * wide:
+            return True
+        elif w > 3 and h > 3 and w < 0.62 * wide:
+            boxes.append(m.box)
+    apart: list[Box] = []  # a box and its heading, one on the other, are one
+    for b in sorted(boxes, key=lambda b: (b[0], -b[3])):
+        if not any(abs(a[0] - b[0]) < 3 and abs(a[2] - b[2]) < 3 and b[3] > a[1] - 4 for a in apart):
+            apart.append(b)
+    return len(apart) >= 3 or small >= 12
+
+
+def _a_listing(inside: Sequence[_Line]) -> bool:
+    """Whether the words in a box are a drawing's or an algorithm's: short lines, standing here and there or
+    set in by steps, and not a text from one edge."""
+    told = [x for x in inside if len(_LETTERS.findall(x.text)) >= 4]
+    short = sum(1 for x in told if len(x.text.split()) <= 8 and not x.text.rstrip().endswith((".", ",")))
+    return len(told) >= 5 and short >= 0.8 * len(told) and len({round(x.box[0] / 4) for x in told}) >= 3
+
+
 def _shades(pixels: np.ndarray) -> int:
     """How many colours most of the picture is made of: a graph has a few, a photograph dozens."""
     small = pixels[::3, ::3].reshape(-1, 3).astype(np.int32) // 16
@@ -439,20 +633,25 @@ def find(data: bytes) -> list[Figure]:
     count = min(len(book), PAGES_MOST)
     drawn = [_marks(book[i], raw) for i in range(count)]
     # What stands in the same place on many pages is the template's: a logo, a bar, a frame.
-    often = collections.Counter(place for marks in drawn for place in {_place(b) for b, _picture in marks})
+    often = collections.Counter(place for marks in drawn for place in {_place(m.box) for m in marks})
     most = max(2, 0.25 * count)
     texts = [_lines(book[i]) for i in range(count)]
+    said = [
+        _statements.rows(_statements.signs(page, raw, _upright(page)))
+        for page in map(book.get_page, range(count))
+    ]
     repeated = collections.Counter(said for lines in texts for said in {_said(x.text) for x in lines})
+    common = _heads(said, [book[i].get_size()[1] for i in range(count)])
     out: list[tuple[Figure, np.ndarray]] = []
     for i in range(count):
-        marks = [m for m in drawn[i] if often[_place(m[0])] <= most]
+        marks = [m for m in drawn[i] if often[_place(m.box)] <= most]
         if not marks:
             continue
         page = book[i]
         wide, high = page.get_size()
-        title = _title(texts[i], high)
+        title = _title(said[i], high, common)
         # The line at the foot of every slide is no word of the figure's.
-        lines = [x for x in texts[i] if x is title or repeated[_said(x.text)] <= max(3, most)]
+        lines = [x for x in texts[i] if _part_of(x, title) or repeated[_said(x.text)] <= max(3, most)]
         for c in _together(marks, 0.02 * wide):
             x0, y0, x1, y1 = c.box
             w, h = (x1 - x0) / wide, (y1 - y0) / high
@@ -462,8 +661,15 @@ def find(data: bytes) -> list[Figure]:
             words = sum(len(x.text.split()) for x in inside)
             if words > max(40, 0 if c.picture else c.marks * 1.5) or _a_table(inside):
                 continue  # a boxed paragraph, a page of text over a picture, a table
+            held = [m for m in marks if _within(m.box, (x0, y0, x1, y1))]
+            if not _a_drawing(held, (x0, y0, x1, y1)) and not _a_listing(inside):
+                continue
             for x in lines:
-                if x is not title and not _is_caption(x.text) and _beside(x, c.box, lines, wide, high):
+                if (
+                    not _part_of(x, title)
+                    and not _is_caption(x.text)
+                    and _beside(x, c.box, lines, wide, high)
+                ):
                     x0, y0 = min(x0, x.box[0]), min(y0, x.box[1])
                     x1, y1 = max(x1, x.box[2]), max(y1, x.box[3])
             box = (max(x0 - 4, 0), max(y0 - 4, 0), min(x1 + 4, wide), min(y1 + 4, high))
@@ -487,7 +693,8 @@ def find(data: bytes) -> list[Figure]:
                 (
                     k
                     for k in range(len(out) - 1, max(-1, len(out) - 4), -1)
-                    if abs(out[k][0].width / out[k][0].height - made.width / made.height) < 0.12
+                    if made.page - out[k][0].page <= BUILDS
+                    and abs(out[k][0].width / out[k][0].height - made.width / made.height) < 0.12
                     and np.abs(out[k][1] - look).mean() < 9
                 ),
                 None,
@@ -497,11 +704,16 @@ def find(data: bytes) -> list[Figure]:
             else:
                 out.append((made, look))
     figures = [figure for figure, _picture in out[:MOST]]
-    return figures + _what_it_says(book, drawn, texts, raw, figures)
+    return figures + _what_it_says(book, drawn, said, common, raw, figures)
 
 
 def _what_it_says(
-    book: Any, drawn: list[Any], texts: list[list[_Line]], raw: Any, figures: list[Figure]
+    book: Any,
+    drawn: list[list[_Mark]],
+    rows: list[list[_statements.Row]],
+    common: Collection[str],
+    raw: Any,
+    figures: list[Figure],
 ) -> list[Figure]:
     """D327: the lecture's own statements, each with the words to hide; and the slides of a deck that
     gives little else, with their titles, but those a figure is already asked by its title on."""
@@ -509,13 +721,19 @@ def _what_it_says(
     found: list[_statements.Said] = []
     slides: list[_statements.Slide] = []
     for i, marks in enumerate(drawn):
-        page = book[i]
-        wide, high = size = page.get_size()
-        lines = _statements.rows(_statements.signs(page, raw, _upright(page)))
-        frames = [b for b, picture in marks if not picture and b[2] - b[0] > 0.35 * wide and b[3] - b[1] > 20]
-        found += _statements.said(lines, i + 1, size, frames)
-        if wide > high and i + 1 not in asked and (title := _title(texts[i], high)) is not None:
-            slides.append(_statements.Slide(i + 1, title.box, title.text, tuple(lines), len(marks), size))
+        wide, high = size = book[i].get_size()
+        lines = rows[i]
+        frames = [
+            m.box
+            for m in marks
+            if not m.picture and m.box[2] - m.box[0] > 0.35 * wide and m.box[3] - m.box[1] > 20
+        ]
+        here = _statements.said(lines, i + 1, size, frames)
+        if here and _scanned(book[i], raw):
+            here = [sure for s in here if (sure := _statements.read_by_a_machine(s)) is not None]
+        found += here
+        if wide > high and i + 1 not in asked and (title := _title(lines, high, common)) is not None:
+            slides.append(_statements.Slide(i + 1, title.lines, title.text, tuple(lines), len(marks), size))
     kept = [("said", s) for s in _statements.spread(found)]
     if len(figures) + len(kept) < ENOUGH:
         kept += [("slide", s) for s in _statements.titled(slides)]
@@ -567,18 +785,18 @@ def _edged(pixels: np.ndarray, first: float, last: float) -> np.ndarray:
     return out
 
 
-def _set_again(page: Any, said: _statements.Said, marks: list[tuple[Box, bool]]) -> Figure | None:
+def _set_again(page: Any, said: _statements.Said, marks: list[_Mark]) -> Figure | None:
     """A statement's own signs, moved into a column a phone shows large enough to read; None where the
     page has them narrow already, or draws something among them."""
     x0, y0, x1, y1 = said.box
     among = [
-        (m, picture)
-        for m, picture in marks
-        if m[0] < x1 and m[2] > x0 and m[1] < y1 - 1.5 and m[3] > y0 + 1.5  # not the next one's frame
+        m
+        for m in marks
+        if m.box[0] < x1 and m.box[2] > x0 and m.box[1] < y1 - 1.5 and m.box[3] > y0 + 1.5  # not the next's
     ]
-    if any(picture for _m, picture in among):
+    if any(m.picture for m in among):
         return None
-    new = _statements.setting(said.lines, [m for m, _picture in among])
+    new = _statements.setting(said.lines, [m.box for m in among])
     if new is None or new.height > 2.4 * new.width:
         return None
     edge = 0.03 * new.width
@@ -616,7 +834,7 @@ def _set_again(page: Any, said: _statements.Said, marks: list[tuple[Box, bool]])
     ink[: max(round((top - y1 - 1.2) * scale), 0)] = False
     ink[max(round((top - y0 + 1.2) * scale), 0) :] = False
     whole = int(ink.sum())
-    for (a, b, c, d), _picture in among:
+    for a, b, c, d in (m.box for m in among):
         edges = ((a, b, a, d), (c, b, c, d), (a, b, c, b), (a, d, c, d))
         for e, f, g, k in ((a, b, c, d),) if c - a <= 8 or _statements.bar((a, b, c, d)) else edges:
             ink[
