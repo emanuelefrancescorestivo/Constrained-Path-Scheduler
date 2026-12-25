@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import struct
 from datetime import UTC, datetime, timedelta
 from html import unescape
@@ -174,8 +175,8 @@ def test_cut_once_shown_to_who_has_the_file_and_gone_with_the_last_of_them(tmp_p
         assert web.get(f"/p/{second.token}/fig/{name}.png").status_code == 200
         assert web.get(f"/p/{other.token}/fig/{name}.png").status_code == 404  # not on their Moodle
         assert web.get(f"/p/{first.token}/fig/..%2F..%2Fcps.png").status_code == 404
-        page = unescape(web.get(f"/p/{other.token}/play/figures").text)
-        assert "Nothing to ask here yet" in page
+        page = unescape(web.get(f"/p/{other.token}/play/figures?lecture=all").text)
+        assert "data-round " in page and "/fig/" not in page  # the app's drawings, none of that file's (D345)
         assert "graphs and diagrams" in unescape(web.get("/privacy").text)
     copy = service._store(tmp_path).export(first.token)["files_with_figures"]
     assert [f["figures"] for f in copy] == [5]
@@ -214,7 +215,7 @@ def _read_before(root: Path, *names: str) -> service.Subscription:
     old = service.update_subscription(
         root, sub.token, lambda s: service.replace(s, options={**s.options, "study_plans": plans})
     )
-    assert old is not None and not service.figures_view(root, old, NOW)["ready"]
+    assert old is not None and not service.figures_view(root, old, NOW)["graphs"]
     return old
 
 
@@ -225,7 +226,7 @@ def test_a_course_read_before_gets_its_figures_on_the_next_look(tmp_path):
     _read, summary = service.read_moodle_course(
         tmp_path, sub, index, call=_call(("lecture.pdf",)), fetch=_fetch, now=later, ai=False, again=True
     )
-    assert summary["unchanged"] and service.figures_view(tmp_path, sub, later)["ready"]
+    assert summary["unchanged"] and service.figures_view(tmp_path, sub, later)["graphs"]
 
 
 def test_the_game_opened_looks_at_once_at_the_files_read_before_it(tmp_path):
@@ -251,7 +252,8 @@ def test_the_game_opened_looks_at_once_at_the_files_read_before_it(tmp_path):
         page = unescape(web.get(f"/p/{sub.token}/play/figures").text)
         assert "Reading the lectures of this course" in page and "0 of 1 course looked through" in page
         said = web.get(f"/p/{sub.token}/play/figures/looking").json()
-        assert said == {"going": True, "ready": False, "said": "0 of 1 course looked through"}
+        # Its text was read, so there are drawings of what it is about to play on meanwhile (D345).
+        assert said == {"going": True, "ready": True, "said": "0 of 1 course looked through"}
         down[0], clock[0] = False, NOW + timedelta(minutes=5)
         assert "Reading the lect" in web.get(f"/p/{sub.token}/play/figures").text  # asked a moment ago
         clock[0] = NOW + timedelta(minutes=11)
@@ -274,9 +276,9 @@ def test_a_file_whose_cutting_failed_is_tried_again_and_then_left(tmp_path, monk
         return None if len(tried) <= fails[0] else real(data)
 
     monkeypatch.setattr(service._figures, "cut", cut)
-    for ready in (False, False, True, True):
+    for cut_now in (False, False, True, True):
         sub = _student(tmp_path, "lecture.pdf")
-        assert service.figures_view(tmp_path, sub, NOW)["ready"] is ready
+        assert bool(service.figures_view(tmp_path, sub, NOW)["graphs"]) is cut_now
     assert len(tried) == 3
     other, fails[0] = tmp_path / "other", 99
     for _ in range(5):
@@ -292,7 +294,7 @@ def test_a_lecture_added_by_hand_is_played_without_moodle(tmp_path):
     with TestClient(create_app(config)) as web:
         at = f"/p/{sub.token}/play/figures"
         page = unescape(web.get(at).text)
-        assert "Nothing to ask here yet" in page and "Add a lecture's PDF" in page
+        assert "These go by the course's name" in page and "Add a lecture's PDF" in page
         page = unescape(web.post(f"{at}/add", data={"course": COURSE}, files=pdf).text)
         assert "<b>graph theory</b>" in page and web.get(f"{at}/looking").json()["ready"]
         page = unescape(web.get(f"{at}?course={COURSE}&lecture=all").text)
@@ -316,9 +318,11 @@ def test_a_round_asks_the_words_and_the_titles(tmp_path):
     for _ in range(6):
         view = service.figures_view(tmp_path, sub, NOW)
         assert view["ready"] and view["count"] == 10 and view["course"] == COURSE
-        assert len({r["key"] for r in view["rounds"]}) == 10
-        assert len({r["figure"]["id"] for r in view["rounds"][:5]}) == 5  # each figure once, then again
-        for r in view["rounds"]:
+        # Half of the lecture's own, each once; half drawn by the app on what it is about (D345).
+        graphs = [r for r in view["rounds"] if r["kind"] != "drawing"]
+        assert view["graphs"] == len(graphs) == 5 and view["drawn"] == 5
+        assert len({r["key"] for r in graphs}) == len({r["figure"]["id"] for r in graphs}) == 5
+        for r in graphs:
             kinds.add(r["kind"])
             assert sum(o["right"] for o in r["options"]) == 1 and len(r["options"]) >= 3
             if r["kind"] == "word":
@@ -339,7 +343,7 @@ def test_the_page_plays_keeps_the_best_and_drops_what_is_no_use(tmp_path):
         assert "Add a lecture's PDF" not in page and 'type="file"' not in page
         page = unescape(web.get(f"/p/{sub.token}/play/figures?lecture=all").text)
         assert page.count("data-round ") == 10 and "style=" not in page.split("<main")[1]
-        assert "Page 3 of Lecture 1" in page
+        assert re.search(r"Page \d of Lecture 1", page)
         kept = web.post(
             f"/p/{sub.token}/play/quiz",
             data={"kind": "figures", "course": COURSE, "right": "9", "rounds": "10", "seconds": "61"},

@@ -4,6 +4,12 @@
 
 ### Added
 
+- Pictures, the game on your lectures, is made of pictures again: their own graphs, and drawings the app makes of what each lecture is about, with
+  new numbers every time. Tap the projection, the median, the edge that cuts a graph in two; a sentence says what to remember. Eighty-seven kinds, of
+  algebra, analysis, probability, programming and machine learning, free and without AI; a course without its files goes by its topics
+  (DECISIONS.md D345, AUDIT 285).
+- Fill the gap has your lectures' definitions and theorems too, a word of each to find, in turn with your cards' formulas: it no longer needs a card
+  (DECISIONS.md D345).
 - Starting once the lectures are over: your plan goes over each course by topic, two weeks of lectures to a session, the courses in turn,
   where it had two or three self-tests on "what was taught before" and promised you 100 %. The past papers come after the topics, in the days
   before each exam. What it has no time for, it says by name, with the way to make room (DECISIONS.md D344, AUDIT 283).

@@ -12117,3 +12117,37 @@ from the course's title: a topic nobody was taught, to say one skipped. Rating e
 the course, so they fade alike, and what is left out is the end of a course rather than what its student knows least: a self-test's answer tells
 one week from another only once it is given. A course with no lectures in the timetable is still one topic. A week's names are all its lectures':
 one of them missed is said in the calendar.
+
+## D345. Pictures: the lecture's own graphs, and drawings the app makes of what it is about (2026-12-25)
+
+The owner, playing: "the mini game with drawings and pictures from the lectures has become literally the same as fill the gap game, because you
+did not take pictures from the lectures, but rather you took definitions and you removed some bits of them. So this game makes no sense. […] And
+perchance we can make images of our own based on the lectures."
+
+**What was there.** D327 had put a course's definitions and theorems in the game on its figures, because few lectures have figures that can be
+cut (D308); in most courses nothing else was left of it (AUDIT 285).
+
+**Chosen.**
+- *A game each.* The definitions and theorems, a word hidden, are in Fill the gap, in turn with the formulas of the cards, and need no card.
+  Pictures holds pictures alone.
+- *The app draws* (`cps.drawings`): eighty-seven kinds of drawing, of algebra, analysis, probability, programming and machine learning, each a rule
+  that makes a question with new numbers every time. The answer is worked out from the same numbers as the drawing. It is given by tapping the
+  place in the drawing, by choosing one drawing of four, or in words; then what was hidden shows (the right angle of a projection, the tangent)
+  and a sentence says what to remember. Free, for everyone, with no model and no consent to ask.
+- *Of what the lecture is about*, told by its own words, in English, French, Italian and Spanish: a phrase that belongs to one subject alone, said
+  often enough for a text of its length, or once in the title. The words another subject uses too are left out: "successioni" is a course of law,
+  "determinants" of health, "derivatives" of finance. A course not read yet goes by its topics, else by its name, and the page says which.
+- *A round* of ten is half drawings and half the lecture's own graphs, where there are as many of each. A lecture on one thing gets others beside
+  it, the course's and then its subject's: the same question twice in a round is none.
+
+**Measured.** Of forty public files of mathematics and computing (`benchmarks/lecture_pieces.py --drawings`) thirty-one get drawings, told in 5 ms
+at most. Each kind is made forty times over in `tests/test_drawings.py`, its answer worked out there another way: reading the rules again for it
+found a question with two right answers, an outlier drawn where the rule for one says it is none, and a widest road that was not.
+
+**Rejected.** A model that makes images: it draws a plausible graph, not the right one. Drawings a language model describes, for these subjects: a
+cost for each lecture, only for who said yes to AI, and nobody to check them. Images from the web: they are someone's. Any word a drawing's
+subject uses as a sign of it: a law course had drawings of sequences.
+
+**Disclosed.** Only the subjects above are drawn: a course of law or of biology has its own graphs, its definitions and its cards, and no drawing
+made by a rule. A lecture is told by its first pages, twelve thousand characters. What a course goes by from its name alone may be more than was
+taught, or less. The notation is the app's, not the teacher's. Like the other games it changes no card's memory and gives no points.

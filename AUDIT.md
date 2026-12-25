@@ -2558,3 +2558,11 @@ week's limit stayed at the 15 hours of two: begun on 11 January, with exams from
 on 2026-12-25, rehearsing the first run of a student whose exams are in January. Status: fixed (DECISIONS.md D344): a pace has the hours a week
 its sessions take, up to 27 for three a day, and the page says so; "needs no more" is said only when no week is left out
 (`tests/test_first_plan.py`, `benchmarks/late_start.py --paces`).
+
+**285. The game on the lectures' pictures had become Fill the gap.** Severity: medium. Since D327 the course's definitions and theorems, a word
+hidden, were asked in the game on its figures; most courses have few figures that can be cut, so a round was ten definitions. Found by the owner on
+2026-12-25. Status: fixed (DECISIONS.md D345): the definitions are in Fill the gap, and Pictures has the lectures' own graphs and the app's
+drawings (`tests/test_pictures.py`, `tests/test_drawings.py`).
+
+**286. "11.7 s" in Italian, French and Spanish.** Severity: low. The games' seconds were written by the script with an English point. Found looking
+at a round's end in Italian. Status: fixed (`static/play.js`, `tenths`).

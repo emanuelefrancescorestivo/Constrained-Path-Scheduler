@@ -147,7 +147,8 @@ def test_words_photos_and_few_formulas_make_no_round(tmp_path):
     assert service.games_view(tmp_path, sub)["gap"] == []
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
-        assert "Not enough formulas to play yet" in web.get(f"/p/{sub.token}/play/gap").text
+        page = web.get(f"/p/{sub.token}/play/gap").text
+        assert "Not enough to play on yet" in page and "Link your Moodle" in page
 
 
 def test_a_plan_changed_meanwhile_does_not_cost_the_round(tmp_path, monkeypatch):

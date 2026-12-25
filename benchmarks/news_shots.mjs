@@ -119,9 +119,9 @@ async function ofAPlan(lang, token) {
     if (only("session")) await take(page, lang, "session");
   }
   for (const [name, path, to, gap, until] of [
-    ["figures", "/play/figures", "", 0, ".fig-card:not([hidden]) .quiz-options:not(.fig-options, .fig-words)"],
-    ["words", "/play/figures", "", 0, '.fig-card:not([hidden]) .fig-shown [aria-label*="notes"]'],
-    ["gap", "/play/gap"],
+    ["figures", "/play/figures", "", 0, '.draw-card[data-key="dprojection"][data-tap]:not([hidden])'],
+    ["words", "/play/gap?course=Algebra%203", "", 0, '.fig-card:not([hidden]) .fig-shown [aria-label*="notes"]'],
+    ["gap", "/play/gap", "", 0, '.gap-card:not([hidden]) .gap-prompt:text-matches("Taylor|quotient")'],
     ["quiz", "/play/quiz"],
     ["match", "/play/match"],
     ["day", ""],
@@ -133,8 +133,8 @@ async function ofAPlan(lang, token) {
     if (!only(name)) continue;
     await page.goto(at + path);
     await calm(page);
-    // D327: the course's drawings and its notes are two lectures to choose from.
-    const lecture = { figures: "drawings", words: "notes" }[name];
+    // D327, D345: one of the course's lectures is chosen first, for the drawings of what it is about.
+    const lecture = { figures: "orthogonality" }[name];
     if (lecture) await Promise.all([page.waitForNavigation(), page.locator(`.lecture-list a:has-text("${lecture}")`).click()]);
     if (lecture) await calm(page);
     // A game draws its questions anew at each round: the kind that reads best on its own.

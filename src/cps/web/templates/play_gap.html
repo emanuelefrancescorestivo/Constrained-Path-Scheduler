@@ -3,18 +3,22 @@
 {# D307: Fill the gap, the owner's idea: a formula of the course's cards with a piece left out, filled by
    choosing among four pieces or by typing it with the flashcards' keys (D291), whichever the student
    prefers and at any moment. What is chosen or typed shows in the gap itself. A typed piece is right
-   however it is written (`cps.formulas.same`); should the check miss a way, the student says so. Like the
-   other games it changes no card's memory and gives no points; the best round per course is kept. #}
+   however it is written (`cps.formulas.same`); should the check miss a way, the student says so. Since D345
+   the lectures' definitions and theorems are here too, a word of theirs hidden as their author set it (D327):
+   they were in the game on pictures, which had become this one. Like the other games it changes no card's
+   memory and gives no points; the best round per course is kept. #}
 {% set title = _("Fill the gap") %}
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
 {% from "_size.html" import size_key %}
+{% from "_figure.html" import drawn %}
+{% from "_mascot.html" import mascot %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
   <h1>{{ title }}</h1>
-  <p>{{ _("A piece of the formula is missing: choose it, or type it.") }}</p>
+  <p>{{ _("A piece of a formula, or of a definition from your lectures, is missing.") }}</p>
 </div>
 {% if view.courses | length > 1 %}
 <nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/gap?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
@@ -23,11 +27,11 @@
 <nav class="seg-links match-courses course-chips week-chips" aria-label="{{ _('Weeks') }}"><a href="/p/{{ token }}/play/gap?course={{ view.course | urlencode }}"{% if not view.week %} aria-current="page"{% endif %}>{{ _("Everything") }}</a>{% for w in view.weeks %}<a href="/p/{{ token }}/play/gap?course={{ view.course | urlencode }}&amp;week={{ w.value }}"{% if w.value == view.week %} aria-current="page"{% endif %}>{{ w.label }}</a>{% endfor %}</nav>
 {% endif %}
 {% if view.ready %}
-<div class="gap-modes" role="group" aria-label="{{ _('How to answer') }}" data-gap-modes hidden>
+{% if view.typed %}<div class="gap-modes" role="group" aria-label="{{ _('How to answer') }}" data-gap-modes hidden>
   <button type="button" data-mode="choose" aria-pressed="true">{{ _("Choose") }}</button>
   <button type="button" data-mode="type" aria-pressed="false">{{ _("Type it") }}</button>
-</div>
-<section class="card truth quiz gap-game" data-quiz data-gap data-mode="choose" data-post="/p/{{ token }}/play/quiz" data-check="/p/{{ token }}/play/gap/check" data-draw="/p/{{ token }}/cards/preview" data-kind="gap" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
+</div>{% endif %}
+<section class="card truth quiz gap-game" data-quiz{% if view.typed %} data-gap{% endif %} data-mode="choose" data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-check="/p/{{ token }}/play/gap/check" data-draw="/p/{{ token }}/cards/preview" data-kind="gap" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
     <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
@@ -35,6 +39,17 @@
   </div>
   <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for r in view.rounds %}
+  {% if r.form == "words" %}{% set f = r.figure %}
+  <div class="truth-card quiz-card fig-card" data-round data-key="{{ r.key }}"{% if not loop.first %} hidden{% endif %}>
+    <p class="flash-front fig-ask">{{ _("What goes in place of the question mark?") }}</p>
+    {{ drawn(token, f, r.masks) }}
+    <div class="quiz-options fig-words">
+      {% for o in r.options %}<button type="button" class="quiz-option" data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text }}</button>{% endfor %}
+    </div>
+    <p class="truth-answer fig-from" hidden>{% if f.caption %}{{ f.caption }} · {% endif %}{{ _("Page {n} of {title}", n=f.page, title=f.title) }}</p>
+    <p class="fig-tools"><button type="button" class="btn btn-sm btn-plain" data-fig-flag="{{ f.id }}">{{ _("No use as a question") }}</button></p>
+  </div>
+  {% else %}
   <div class="truth-card quiz-card gap-card" data-round data-key="{{ r.key }}" data-piece="{{ r.piece }}"{% if not loop.first %} hidden{% endif %}>
     <p class="flash-front gap-prompt" data-fit-math>{{ r.prompt | maths_inline }}</p>
     <div class="gap-formula" data-fit-math>{{ r.shown | maths }}</div>
@@ -48,6 +63,7 @@
     </form>
     <p class="gap-verdict" data-gap-verdict hidden><span class="muted">{{ _("The missing piece") }}:</span> {{ ("$" ~ r.piece ~ "$") | maths_inline }} <button type="button" class="btn btn-sm btn-plain" data-gap-mine hidden>{{ _("Mine is the same: count it") }}</button></p>
   </div>
+  {% endif %}
   {% endfor %}
   <div class="match-end" data-quiz-end hidden>
     <p class="match-score"><b data-quiz-score></b>/{{ view.count }}</p>
@@ -63,11 +79,18 @@
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
-<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("Made from the formulas on your cards, by rules and not by a model. It does not change when your cards come back.") }}</p>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("Made from the formulas on your cards and the definitions in your lectures, by rules and not by a model. It does not change when your cards come back.") }}</p>
+{% elif busy %}
+<section class="card empty fig-looking" data-looking="/p/{{ token }}/play/figures/looking?game=gap&amp;course={{ view.course | urlencode }}" aria-live="polite">
+  {{ mascot("think", "mascot-looking") }}
+  <b>{{ _("Reading the lectures of this course") }}</b>
+  <p data-looking-said>{{ look.said }}</p>
+  <p class="hint">{{ _("A few minutes, and they show here by themselves. You can leave this page and come back.") }} <a href="">{{ _("See how far it is") }}</a></p>
+</section>
 {% else %}
 <section class="card empty">
-  <b>{{ _("Not enough formulas to play yet") }}</b>
-  {{ _("A round needs {n} cards of a course with a formula, written between dollar signs or with the Formula keys.", n=view.least) }}
+  <b>{{ _("Not enough to play on yet") }}</b>
+  {{ _("A round needs {n} formulas on the cards of a course, or definitions in its lectures.", n=view.least) }}{% if not view.linked %} {{ _h('<a href="{href}">Link your Moodle</a>, and the app reads them.', href="/p/" ~ token ~ "/connections") }}{% endif %}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
 </section>
 {% endif %}

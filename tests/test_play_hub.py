@@ -31,11 +31,16 @@ def _web(tmp_path) -> TestClient:
 
 
 def test_today_and_the_end_of_a_review_offer_the_games_once_there_are_cards(tmp_path):
+    ics = SEMESTER.read_bytes()
+    for name in service.topic_courses(service.start_subscription(tz="Europe/Paris", ics=ics, now=NOW)):
+        ics = ics.replace(name.encode(), b"History of Art")
+    law = service.start_subscription(tz="Europe/Paris", ics=ics, now=NOW)
+    service.save_subscription(tmp_path, law)
     sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
     service.save_subscription(tmp_path, sub)
     with _web(tmp_path) as web:
-        assert 'class="play-strip"' not in web.get(f"/p/{sub.token}").text  # no cards, no game
-        assert service.games_view(tmp_path, sub) == {
+        assert 'class="play-strip"' not in web.get(f"/p/{law.token}").text  # no cards, no game
+        assert service.games_view(tmp_path, law) == {
             "match": [],
             "truth": [],
             "quiz": [],
@@ -44,6 +49,12 @@ def test_today_and_the_end_of_a_review_offer_the_games_once_there_are_cards(tmp_
             "figures": [],  # D308
             "any": False,
         }
+        # D345: a course of mathematics, statistics, programming or machine learning has drawings to play on
+        # from the first day, by its name.
+        games = service.games_view(tmp_path, sub)
+        assert {g["course"] for g in games["figures"]} == set(service.topic_courses(sub)) and games["any"]
+        today = unescape(web.get(f"/p/{sub.token}").text)
+        assert f'href="/p/{sub.token}/play/figures"' in today and "/play/quiz" not in today
         cards.add(
             service._store(tmp_path), sub.token, "Algebra 3", [(f"Q{n}?", f"A{n}") for n in range(3)], NOW
         )

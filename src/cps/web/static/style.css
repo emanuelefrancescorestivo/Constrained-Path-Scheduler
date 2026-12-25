@@ -9204,6 +9204,66 @@ main.site.ns { max-width: 64rem; }
 .quiz-missed-right img { display: block; max-width: 220px; height: auto; border-radius: 8px; background: #fff; }
 @media (max-width: 520px) { :is(.fig-options, .fig-words) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .fig-card .quiz-option { min-height: 48px; } }
 
+/* -- D345: Pictures: a question on a drawing of the app's own, the drawing as wide as a phone's card. ------------- */
+.draw { width: 100%; max-width: 420px; margin: 0 auto; }
+.draw-card .flash-front { font-size: 1.1rem; }
+.draw-options .quiz-option { padding: 6px; background: var(--surface); }
+.quiz .fig-options .is-picked-right { border-color: var(--ok); background: var(--ok-soft); }
+.quiz .fig-options .is-picked-wrong { border-color: var(--accent); }
+.quiz-missed .draw { max-width: 260px; margin: 4px 0; }
+.quiz-missed :is(.draw .after, .quiz-missed-right .after) { opacity: 1; }
+.quiz-missed-right .dw { max-width: 160px; }
+.draw-why { font-size: 1rem; }
+
+/* D345: the app's own drawings (cps/drawings), their lines and shapes by class, in the look's colours.
+   What is told apart by a colour has a letter, a shape or a place of its own too. */
+.dw { display: block; width: 100%; height: auto; }
+.dw .ka { --k: var(--c0); }
+.dw .kb { --k: var(--c1); }
+.dw .kc { --k: var(--c2); }
+.dw .kd { --k: var(--c6); }
+.dw .km { --k: var(--muted); }
+.dw .kt { --k: var(--text); }
+.dw .ln { fill: none; stroke: var(--k); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.dw .thin { stroke-width: 1.2; }
+.dw .thick { stroke-width: 4; }
+.dw .dash { stroke-dasharray: 6 5; }
+.dw .short { stroke-width: 1.8; }
+.dw .touch-line { stroke: transparent; stroke-width: 26; }
+.dw .grid { stroke: var(--line); stroke-width: 1; }
+.dw .open { fill: none; }
+.dw .soft { fill-opacity: 0.7; }
+.dw .wall { fill-opacity: 0.35; }
+.dw .fl { fill: var(--k); }
+.dw .wash { fill: color-mix(in srgb, var(--k) 16%, transparent); fill-rule: evenodd; }
+.dw .zone { fill: color-mix(in srgb, var(--k) 42%, transparent); fill-rule: evenodd; }
+.dw text { fill: var(--text); font-weight: 650; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--halo, var(--surface)); stroke-width: 3; stroke-linejoin: round; }
+.dw text[text-anchor="start"] { text-anchor: start; }
+.dw text[text-anchor="end"] { text-anchor: end; }
+.dw text.km { fill: var(--muted); }
+.dw text.in { stroke: none; }
+.dw text.on { fill: var(--surface); }
+.dw text.kb { fill: var(--c1); }
+.dw .it { font-style: italic; }
+.dw .mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 500; }
+.dw .node { fill: var(--surface); stroke: var(--muted); stroke-width: 1.6; }
+.dw .ka-edge { stroke: var(--c0); stroke-width: 2.4; }
+.dw .kb-edge { stroke: var(--c1); stroke-width: 2.4; }
+.dw .touch { fill: transparent; }
+.dw .mark { fill: none; stroke: var(--muted); stroke-width: 1.4; }
+.dw .faint { stroke-opacity: 0.35; }
+.dw .spot { cursor: pointer; outline: none; }
+.dw .spot:is(:hover, :focus-visible) :is(.mark, .node) { stroke: var(--text); stroke-width: 2.6; }
+.dw .after { opacity: 0; transition: opacity 0.3s; }
+:is(.is-right, .is-wrong) .dw .after { opacity: 1; }
+:is(.is-right, .is-wrong) .dw .spot { cursor: default; }
+.dw .is-picked-right :is(.mark, .node) { fill: var(--ok-soft); stroke: var(--ok); stroke-width: 4; }
+.dw .is-picked-right .edge { stroke: var(--ok); stroke-width: 6; }
+.dw .is-picked-wrong .edge { stroke: var(--accent); stroke-width: 6; }
+.dw .is-picked-right :is(.zone, .touchable) { fill: color-mix(in srgb, var(--ok) 60%, transparent); }
+.dw .is-picked-wrong :is(.mark, .node) { stroke: var(--accent); stroke-width: 4; }
+.dw .is-picked-wrong :is(.zone, .touchable) { fill: color-mix(in srgb, var(--accent) 34%, transparent); }
+
 /* -- D329: the size of text and icons on a phone: four letters, from small to large. ------------------------ */
 .size-choice { scroll-margin-top: calc(var(--topbar) + 12px); }
 .size-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }

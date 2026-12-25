@@ -1,6 +1,6 @@
 """What the game on the lectures finds in real ones (D327, AUDIT 253).
 
-    python benchmarks/lecture_pieces.py [folder] [--signs]
+    python benchmarks/lecture_pieces.py [folder] [--signs | --drawings]
 
 Downloads some forty public files of university courses, slides, notes, books' chapters and exercise sheets,
 into `folder` (a temporary one otherwise; never into the repository: they are their authors'), cuts each
@@ -11,6 +11,8 @@ site no longer has is said and left out.
 With `--signs`, instead, whether what is set again says what the page says (AUDIT 254): by another way than
 the code's own, the page's letters are looked for in the pieces they went with, and must be in one each, and
 be read in the page's order.
+
+With `--drawings`, instead, what the app would draw for each file (D345): the drawings its own words speak of.
 """
 
 from __future__ import annotations
@@ -25,7 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from cps import figures, statements
+from cps import drawings, figures, notefiles, statements
 
 STANFORD = "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/slides"
 FILES = {
@@ -124,6 +126,17 @@ def signs(path: Path) -> tuple[int, list[str]]:
     return tried, wrong
 
 
+def told(path: Path) -> tuple[str, list[str], float]:
+    """The drawings of what a file is about, and the milliseconds it took to tell, its text once read."""
+    try:
+        text = notefiles.text(path.name, path.read_bytes(), quick=True).text  # as the server reads it
+    except notefiles.NotesError:
+        return path.stem, [], 0.0
+    start = time.perf_counter()
+    found = drawings.about(text)
+    return path.stem, found, 1000 * (time.perf_counter() - start)
+
+
 def main() -> int:
     asked_for = [x for x in sys.argv[1:] if not x.startswith("--")]
     with tempfile.TemporaryDirectory() as temporary:
@@ -132,6 +145,14 @@ def main() -> int:
         named = [(name, at) for group in FILES.values() for name, at in group.items()]
         with ThreadPoolExecutor(8) as pool:
             got = dict(zip((n for n, _a in named), pool.map(lambda x: fetch(folder, *x), named), strict=True))
+        if "--drawings" in sys.argv:
+            with ProcessPoolExecutor(4) as many:
+                rows = list(many.map(told, [there for there in got.values() if there is not None]))
+            for name, found, _ms in rows:
+                print(f"{name:16} {', '.join(drawings.SCENES[k].name for k in found) or '-'}")
+            some, slowest = sum(bool(found) for _name, found, _ms in rows), max(ms for _n, _f, ms in rows)
+            print(f"{some} of {len(rows)} files have drawings; the slowest told in {slowest:.0f} ms")
+            return 0
         if "--signs" in sys.argv:
             with ProcessPoolExecutor(4) as many:
                 all_of = list(many.map(signs, [there for there in got.values() if there is not None]))

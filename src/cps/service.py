@@ -52,7 +52,7 @@ import secrets
 import sqlite3
 import threading
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
@@ -74,6 +74,7 @@ from . import coursefiles as _coursefiles
 from . import coursepages as _coursepages
 from . import crests as _crests
 from . import daylight as _daylight
+from . import drawings as _drawings
 from . import figures as _figures
 from . import focusplaces as _focusplaces
 from . import focusrhythm as _focusrhythm
@@ -17781,33 +17782,67 @@ def gap_view(
     course: str = "",
     week: str = "",
 ) -> dict:
-    """A round of Fill the gap (D307): the courses with enough formulas, the one chosen, its rounds
-    (those given longest ago first, AUDIT 201), and the best so far."""
+    """A round of Fill the gap: a formula of the cards with a piece left out (D307), a definition or a
+    theorem of the lectures with a word hidden (D327, here since D345). The courses with enough of them, the
+    one chosen, its rounds (those given longest ago first, AUDIT 201), one of each in turn while there are
+    both, and the best so far."""
     rng = random.Random(secrets.randbits(64))
-    by_course: dict[str, list[tuple[flashcards.Card, dict]]] = {}
+    names = {course_key(c): c for c in topic_courses(subscription)}
+    formulas: dict[str, list[tuple[flashcards.Card, dict]]] = {}
     for card in flashcards.of(_store(store), subscription.token):
         made = _gap_of(card, rng)
         if made:
-            by_course.setdefault(card.course, []).append((card, made))
-    courses = [name for name, found in by_course.items() if len(found) >= QUIZ_LEAST]
+            formulas.setdefault(card.course, []).append((card, made))
+    if course:
+        _named(store, subscription, course)
+    pieces: dict[str, list[dict]] = {}
+    for piece in _figure_rows(store, subscription):
+        if piece["course"] in names and piece["kind"] != "figure":
+            pieces.setdefault(names[piece["course"]], []).append(piece)
+    said = {name: _of_lectures(_said_questions(found)) for name, found in pieces.items()}
+    courses = [
+        name
+        for name in dict.fromkeys((*formulas, *said))
+        if len(formulas.get(name, ())) + len(said.get(name, ())) >= QUIZ_LEAST
+    ]
     chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
     chosen = chosen or (courses[0] if courses else "")
-    every = by_course.get(chosen, []) if chosen else []
-    weeks = _game_weeks(subscription, chosen, Counter(card.week or "" for card, _made in every), now)
+    every, words = formulas.get(chosen, []), said.get(chosen, [])
+    count = Counter(card.week or "" for card, _made in every) + Counter(p["week"] for _kind, p in words)
+    weeks = _game_weeks(subscription, chosen, count, now)
     week = week if week in {w["value"] for w in weeks} else ""
     seen = _games_seen(subscription)
-    line = sorted(
-        ((f"g{card.id}", made) for card, made in every if not week or card.week == week),
-        key=lambda item: (seen.get(item[0]) != "", seen.get(item[0], ""), rng.random()),
+
+    def longest_ago(item: tuple) -> tuple:
+        return seen.get(item[0]) != "", seen.get(item[0], ""), rng.random()
+
+    cards = sorted(((f"g{c.id}", m) for c, m in every if not week or c.week == week), key=longest_ago)
+    lines = sorted(
+        ((f"fs{kind[-1]}{p['id']}", kind, p) for kind, p in words if not week or p["week"] == week),
+        key=longest_ago,
     )
-    rounds: list[dict] = []
-    for key, made in line:
-        if len(rounds) == TRUTH_ROUNDS:
-            break
-        kind = made["gap"].kind
-        others = [m["gap"].piece for _card, m in every if m is not made and m["gap"].kind == kind]
-        if (found := _gap_round(made, others, rng)) is not None:
-            rounds.append({**found, "key": key})
+
+    def of_cards() -> Iterator[dict]:
+        for key, made in cards:
+            kind = made["gap"].kind
+            others = [m["gap"].piece for _card, m in every if m is not made and m["gap"].kind == kind]
+            if (found := _gap_round(made, others, rng)) is not None:
+                yield {**found, "key": key, "form": "formula"}
+
+    def of_lectures() -> Iterator[dict]:
+        times: Counter[str] = Counter()
+        for again in (False, True):  # each statement once, then its second word
+            for key, kind, piece in lines:
+                if bool(times[piece["id"]]) != again or key in given:
+                    continue
+                if made := _said_round(piece, SAID_KINDS.index(kind), pieces[chosen], rng):
+                    times[piece["id"]] += 1
+                    given.add(key)
+                    yield {**made, "key": key, "form": "words"}
+
+    given: set[str] = set()
+    turns = itertools.chain.from_iterable(itertools.zip_longest(of_cards(), of_lectures()))
+    rounds = list(itertools.islice((r for r in turns if r), TRUTH_ROUNDS))
     best = ((subscription.options.get("games") or {}).get("gap") or {}).get(course_key(chosen or "-"))
     return {
         "course": chosen,
@@ -17817,8 +17852,10 @@ def gap_view(
         "rounds": rounds,
         "count": len(rounds),
         "ready": len(rounds) >= QUIZ_LEAST,
+        "typed": any(r["form"] == "formula" for r in rounds),
         "best": best if best and "right" in best else None,
         "least": QUIZ_LEAST,
+        "linked": bool(subscription.options.get("moodle_courses")),
     }
 
 
@@ -17828,14 +17865,19 @@ def gap_answer(piece: str, text: str) -> dict:
     return {"right": bool(said) and _formulas.same(said, piece[:400]), "latex": said}
 
 
-# D308: Figures, a game on the graphs and diagrams of the course's own lectures: a word hidden in one, to
-# choose among the words hidden with it; the figure a title is about; what a figure is about. Made from
-# what the page itself says (`cps.figures`), with no model.
+# D308, D345: Pictures, a game on drawings alone. The graphs and diagrams of the course's own lectures: a word
+# hidden in one, to choose among the words hidden with it; the figure a title is about; what a figure is
+# about, made from what the page itself says (`cps.figures`). And the app's own drawings of what a lecture is
+# about (`cps.drawings`), new numbers each time. No model.
 FIGURE_HIDDEN = 4  # words hidden at once, one asked: seeing the others would give it away
 FIGURE_LABELS_LEAST = _figures.LABELS_LEAST
+DRAWN_AGAIN = 3  # rounds one drawing may give, its numbers new each time, when there are few of them
+DRAWN_WITH = 5  # drawings at least in a round that has the lecture's own graphs too, if there are so many
+LECTURE_SCENES_SHOWN = 3  # what a lecture's drawings are of, said by name where one is chosen
+SHEETS = ("exercises", "solutions", "exam")  # on what the lectures were on: these say what is drawn
 
-
-# D327: what the lectures say: a word hidden in a definition, the name of a theorem, a slide's title.
+# D327: what the lectures say: a word hidden in a definition, the name of a theorem, a slide's title. In Fill
+# the gap since D345: it is what that game is.
 SAID_ASKS = 2  # words asked of one statement
 SAID_KINDS = ("said0", "said1")
 
@@ -17947,6 +17989,141 @@ def _figure_round(kind: str, figure: Mapping, named: Sequence[Mapping], rng: ran
     return {"kind": kind, "figure": shown, "masks": [], "options": options}
 
 
+def _topic_items(subscription: Subscription, course: str) -> list[dict]:
+    """The topics a course (its key) is given by name, its tests and hand-ins left out."""
+    kept = (subscription.options.get("topics") or {}).get(course) or {}
+    return [x for x in kept.get("items") or () if x.get("kind") != "assessment" and x.get("title")]
+
+
+def _drawn_mark(text: str, title: str) -> str:
+    """What a file's text is about of what the app can draw (D345), as it is kept: the rules' number, then the
+    drawings' keys."""
+    return " ".join([str(_drawings.RULES), *_drawings.about(text, title)]) + " "
+
+
+def _drawn(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, list[str]]:
+    """The drawings each of a course's files is about, by the file (D345): worked out as it is read, or here
+    for one read before."""
+    where = "WHERE token = ? AND course = ?"
+    now = f"{_drawings.RULES} "
+    with _store(store).connection() as db:
+        found = dict(
+            db.execute(
+                f"SELECT item, drawn FROM course_texts {where}", (subscription.token, course)
+            ).fetchall()
+        )
+        late = [item for item, drawn in found.items() if not drawn.startswith(now)]
+        texts = [
+            (item, *db.execute(f"SELECT text, title FROM course_texts {where} AND item = ?",
+                               (subscription.token, course, item)).fetchone())
+            for item in late
+        ]  # fmt: skip
+    if late:
+        marks = {item: _drawn_mark(text, title) for item, text, title in texts}
+        with _store(store).connection() as db:
+            db.executemany(
+                f"UPDATE course_texts SET drawn = ? {where} AND item = ?",
+                [(mark, subscription.token, course, item) for item, mark in marks.items()],
+            )
+        found |= marks
+    return {item: [k for k in drawn.split()[1:] if k in _drawings.SCENES] for item, drawn in found.items()}
+
+
+def _pictures(
+    store: str | os.PathLike, subscription: Subscription, course: str, found: Sequence[dict]
+) -> list[dict]:
+    """What a course (its key) can be played on in Pictures (D345): its lectures, the versions of one together
+    (D342), each with the questions its own graphs give (`found`) and the drawings of what it is about; a
+    course whose files show nothing, its topics, week by week, with their drawings."""
+    asks: dict[str, list[tuple[str, dict]]] = {}
+    for kind, f in _figure_questions(found):
+        asks.setdefault(f["lecture"], []).append((kind, f))
+    drawn = _drawn(store, subscription, course)
+    with _store(store).connection() as db:
+        files = db.execute(
+            "SELECT item, title, week, kind FROM course_files WHERE token = ? AND course = ? ORDER BY rowid",
+            (subscription.token, course),
+        ).fetchall()
+        there = {f[0] for f in files}
+        texts = db.execute(
+            "SELECT item, title, week FROM course_texts WHERE token = ? AND course = ? ORDER BY rowid",
+            (subscription.token, course),
+        ).fetchall()
+    out: dict[tuple[str, str], dict] = {}
+    for item, title, week, kind in [*files, *((i, t, w, "") for i, t, w in texts if i not in there)]:
+        kind = kind or _coursefiles.kind_of(title)
+        if kind == "course":  # its syllabus is no lecture
+            continue
+        key = _lecture_key(item)
+        fresh = {"title": title, "week": week, "of": kind, "keys": [], "asks": [], "scenes": []}
+        entry = out.setdefault((title, week), fresh)
+        entry["keys"].append(key)
+        entry["asks"] += asks.get(key, [])
+        if kind not in SHEETS:
+            entry["scenes"] = list(dict.fromkeys([*entry["scenes"], *drawn.get(item, ())]))
+    if any(e["asks"] or e["scenes"] for e in out.values()):
+        return list(out.values())
+    topics: list[dict] = []
+    for item in _topic_items(subscription, course):
+        scenes = _drawings.about("", item["title"])
+        if scenes and item["title"] not in {t["title"] for t in topics}:
+            key = _lecture_key(f"topic {item['title']}")
+            week = item.get("monday") or ""
+            topics.append(
+                {
+                    "title": item["title"],
+                    "week": week,
+                    "of": "topic",
+                    "keys": [key],
+                    "asks": [],
+                    "scenes": scenes,
+                }
+            )
+    return [*out.values(), *topics]
+
+
+def _whole_course(pictures: Sequence[dict], course: str) -> tuple[list[tuple[str, dict]], list[str]]:
+    """What a round on the whole course has: the graphs of its lectures, not of its books while there are
+    others (D342), and the drawings of what they are about; of a course nothing was read of, its subject's,
+    told by its name."""
+    lectures = [p for p in pictures if p["of"] not in ("book", "beside")]
+    ours = lectures if any(p["asks"] or p["scenes"] for p in lectures) else pictures
+    asks = [ask for p in ours for ask in p["asks"]]
+    return asks, _drawings.together(p["scenes"] for p in ours) or _drawings.of_subject(course)
+
+
+def _drawn_rounds(
+    scenes: Sequence[str], beside: Sequence[str], seen: Mapping[str, str], most: int, rng: random.Random
+) -> list[dict]:
+    """Rounds on the app's own drawings (D345): those given longest ago first, each once and then again with
+    other numbers, never the same question twice. What a lecture is about may be too little for a round, one
+    thing asked one way: then come some `beside` it, the course's others and its subject's."""
+
+    def longest_ago(keys: Iterable[str]) -> list[str]:
+        return sorted(keys, key=lambda k: (seen.get(f"d{k}") != "", seen.get(f"d{k}", ""), rng.random()))
+
+    subject = {_drawings.SCENES[k].subjects[0] for k in scenes}
+    near = [k for k, scene in _drawings.SCENES.items() if scene.subjects[0] in subject]
+    others = longest_ago(k for k in dict.fromkeys(beside) if k not in scenes)
+    others += longest_ago(k for k in near if k not in scenes and k not in beside)
+    line = [*(longest_ago(scenes) * DRAWN_AGAIN), *others]
+    n = min(most, max(QUIZ_LEAST + 1, DRAWN_AGAIN * len(scenes)))
+    out: list[dict] = []
+    given: set[str] = set()
+    for key in line:
+        if len(out) == n:
+            break
+        for _try in range(12):
+            made = _drawings.SCENES[key].draw(rng)
+            # The same words over other small pictures are the same question: a line at another angle.
+            same = made.ask + made.svg + "".join(sorted(o.text for o in made.options))
+            if same not in given:
+                given.add(same)
+                out.append({"kind": "drawing", "key": f"d{key}", "drawing": made})
+                break
+    return out
+
+
 def figures_view(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -17955,64 +18132,60 @@ def figures_view(
     week: str = "",
     lecture: str = "",
 ) -> dict:
-    """A round on the lectures (D308): the courses with enough to ask, the one chosen, its rounds (what was
-    asked longest ago first, AUDIT 201; a figure once a round while there are others), the best so far.
-    D327: of one `lecture` when it is given, the wrong answers still from the whole course."""
+    """A round of Pictures (D308, D345): on a course, or on one `lecture` or one topic of it. The lecture's
+    own graphs (what was asked longest ago first, AUDIT 201; a figure once a round while there are others),
+    half of the round while there are drawings enough of what it is about. The best so far."""
     rng = random.Random(secrets.randbits(64))
     names = {course_key(c): c for c in topic_courses(subscription)}
-    if course:
-        _named(store, subscription, course)
-    by_course: dict[str, list[dict]] = {}
-    for figure in _figure_rows(store, subscription):
-        if figure["course"] in names:
-            by_course.setdefault(names[figure["course"]], []).append(figure)
-    questions = {name: _figure_questions(found) for name, found in by_course.items()}
-    if not lecture:
-        questions = {name: _of_lectures(asks) for name, asks in questions.items()}
-    courses = [name for name, asks in questions.items() if len(asks) >= QUIZ_LEAST]
-    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
-    chosen = chosen or (courses[0] if courses else "")
-    asks = questions.get(chosen, []) if chosen else []
-    weeks = _game_weeks(subscription, chosen, Counter(f["week"] for _kind, f in asks), now)
-    week = week if week in {w["value"] for w in weeks} else ""
-    title = next((f["title"] for _kind, f in asks if f["lecture"] == lecture), "")
-    lecture = lecture if title else ""
+    key = next((k for k, name in names.items() if name.casefold() == course.strip().casefold()), "")
+    if not key:
+        ready = [g["course"] for g in games_view(store, subscription)["figures"]]
+        key = course_key(ready[0]) if ready else ""
+    if key:
+        _named(store, subscription, names[key])
+    every = [f for f in _figure_rows(store, subscription) if f["course"] == key and f["kind"] == "figure"]
+    pictures = _pictures(store, subscription, key, every) if key else []
+    one = next((p for p in pictures if lecture and lecture in p["keys"]), None)
+    asks, scenes = (one["asks"], one["scenes"]) if one else _whole_course(pictures, names.get(key, ""))
+    if week and not one:
+        those = [p for p in pictures if p["week"] == week]
+        if those:
+            asks, scenes = _whole_course(those, "")
+        else:
+            week = ""
     seen = _games_seen(subscription)
     line = sorted(
-        (
-            (f"f{kind[2] if kind not in SAID_KINDS else 's' + kind[-1]}{f['id']}", kind, f)
-            for kind, f in asks
-            if (not week or f["week"] == week) and (not lecture or f["lecture"] == lecture)
-        ),
+        ((f"f{kind[2]}{f['id']}", kind, f) for kind, f in asks),
         key=lambda item: (seen.get(item[0]) != "", seen.get(item[0], ""), rng.random()),
     )
-    every = by_course.get(chosen, [])
-    named = [f for f in every if f["caption"] and f["kind"] == "figure"]
+    named = [f for f in every if f["caption"]]
     rounds: list[dict] = []
     times: Counter[str] = Counter()
+    most = TRUTH_ROUNDS - min(DRAWN_WITH, DRAWN_AGAIN * len(scenes))
     for again in (False, True):  # each figure once, then what is left to ask of them
-        for key, kind, figure in line:
-            if len(rounds) == TRUTH_ROUNDS or any(r["key"] == key for r in rounds):
+        for name, kind, figure in line:
+            if len(rounds) == most or any(r["key"] == name for r in rounds):
                 continue
             if bool(times[figure["id"]]) != again:
                 continue
-            if kind in SAID_KINDS:
-                made = _said_round(figure, SAID_KINDS.index(kind), every, rng)
-            else:
-                made = _figure_round(kind, figure, named, rng)
-            if made:
+            if made := _figure_round(kind, figure, named, rng):
                 times[figure["id"]] += 1
-                rounds.append({**made, "key": key})
-    best = ((subscription.options.get("games") or {}).get("figures") or {}).get(course_key(chosen or "-"))
+                rounds.append({**made, "key": name})
+    graphs = len(rounds)
+    if scenes:
+        beside = _whole_course(pictures, names.get(key, ""))[1]
+        rounds += _drawn_rounds(scenes, beside, seen, TRUTH_ROUNDS - graphs, rng)
+        rng.shuffle(rounds)
+    best = ((subscription.options.get("games") or {}).get("figures") or {}).get(key or "-")
     return {
-        "course": chosen,
-        "courses": courses,
-        "weeks": weeks,
-        "week": week,
-        "lecture": lecture,
-        "lecture_title": title,
+        "course": names.get(key, ""),
+        "week": week if not one else "",
+        "lecture": lecture if one else "",
+        "lecture_title": one["title"] if one else "",
         "rounds": rounds,
         "count": len(rounds),
+        "graphs": graphs,
+        "drawn": len(rounds) - graphs,
         "ready": len(rounds) >= QUIZ_LEAST,
         "best": best if best and "right" in best else None,
         "linked": bool(subscription.options.get("moodle_courses")),
@@ -18023,61 +18196,56 @@ def lectures_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
 ) -> dict:
     """D327 (the owner: "it should ask you the course and then the topic, or lecture, and then go and
-    retrieve from that"): what to play on. The courses with a PDF looked through or still to look through,
-    the one chosen (else the first with something to ask), its lectures, the latest week first, with how
-    many questions each gives; the files that give none, counted; the other games ready on the course."""
+    retrieve from that"): what to play Pictures on. The courses with a picture, or a PDF still to look
+    through; the one chosen (else the first that has one); its lectures or its topics, the latest week first,
+    with how many pictures each gives; the files that give none, counted; the other games ready on it."""
     names = {course_key(c): c for c in topic_courses(subscription)}
-
-    def looked() -> tuple[dict[str, list[tuple[str, dict]]], list[tuple]]:
-        pieces: dict[str, list[dict]] = {}
-        for piece in _figure_rows(store, subscription):
-            pieces.setdefault(piece["course"], []).append(piece)
-        with _store(store).connection() as db:
-            files = db.execute(
-                "SELECT course, item, title, week, kind FROM course_files WHERE token = ? ORDER BY rowid",
-                (subscription.token,),
-            ).fetchall()
-        return {key: _figure_questions(found) for key, found in pieces.items()}, files
-
-    asked, rows = looked()
+    games = games_view(store, subscription)
+    ready = [course_key(g["course"]) for g in games["figures"]]
     order = topic_courses(subscription)
     waiting = {course_key(order[i]) for i in figures_due(store, subscription)}
-    there = [key for key in names if key in waiting or any(r[0] == key for r in rows)]
+    with _store(store).connection() as db:
+        read = {
+            r[0]
+            for r in db.execute(
+                "SELECT DISTINCT course FROM course_files WHERE token = ?", (subscription.token,)
+            )
+        }
+    there = [key for key in names if key in waiting or key in ready or key in read]
     chosen = next((key for key in there if names[key].casefold() == course.strip().casefold()), "")
-    chosen = chosen or next((key for key in there if asked.get(key)), there[0] if there else "")
-    if chosen and _named(store, subscription, chosen):
-        asked, rows = looked()
-    asks = Counter(f["lecture"] for _kind, f in asked.get(chosen, []))
+    chosen = chosen or next(iter(ready), there[0] if there else "")
+    if chosen:
+        _named(store, subscription, names[chosen])
+    every = [f for f in _figure_rows(store, subscription) if f["course"] == chosen and f["kind"] == "figure"]
+    pictures = _pictures(store, subscription, chosen, every) if chosen else []
     lectures: list[dict] = []
     bare = 0
-    # A lecture's versions are one, under the first's key (D342): the syllabus is none.
-    versions: dict[tuple[str, str], list[str]] = {}
-    for _course, item, title, week, kind in (r for r in rows if r[0] == chosen):
-        if (kind or _coursefiles.kind_of(title)) != "course":
-            versions.setdefault((title, week), []).append(_lecture_key(item))
-    for (title, week), keys in versions.items():
-        key, n = max(((k, asks[k]) for k in keys), key=lambda x: x[1])
-        bare += not n
-        if n < QUIZ_LEAST:
+    for p in pictures:
+        graphs = len({f["id"] for _kind, f in p["asks"]})
+        bare += not (graphs or p["scenes"] or p["of"] in SHEETS)
+        if not p["scenes"] and len(p["asks"]) < QUIZ_LEAST:
             continue
-        dated = week if re.fullmatch(r"\d{4}-\d\d-\d\d", week or "") else ""
+        dated = p["week"] if re.fullmatch(r"\d{4}-\d\d-\d\d", p["week"] or "") else ""
+        # The version its graphs are of, else the first: the one that is there next time too.
+        own = Counter(f["lecture"] for _kind, f in p["asks"])
         lectures.append(
             {
-                "key": key,
-                "title": title,
+                "key": max(p["keys"], key=lambda k: own[k]),
+                "title": p["title"],
                 "week": dated,
                 "when": _("Week of {day}", day=format_date(date.fromisoformat(dated), "day_short"))
                 if dated
                 else "",
-                "questions": n,
+                "graphs": graphs,
+                "about": [_(_drawings.SCENES[k].name) for k in p["scenes"][:LECTURE_SCENES_SHOWN]],
             }
         )
     # The latest first; in a week, as their names number them.
     lectures.sort(key=lambda x: [int(d) if d.isdigit() else 0 for d in re.findall(r"\d+", x["title"])][:3])
     lectures.sort(key=lambda x: x["week"], reverse=True)
-    total = len(_of_lectures(asked.get(chosen, [])))
-    games = games_view(store, subscription)
-    ready = [
+    asks, scenes = _whole_course(pictures, names.get(chosen, ""))
+    total = len({f["id"] for _kind, f in asks}) + len(scenes)
+    others = [
         g
         for g in ("quiz", "gap", "match", "truth")
         if any(names.get(chosen) == x["course"] for x in games[g])
@@ -18086,11 +18254,13 @@ def lectures_view(
         "courses": [names[key] for key in there],
         "course": names.get(chosen, ""),
         "lectures": lectures,
-        "questions": total,
-        "ready": total >= QUIZ_LEAST,
+        "pictures": total,
+        "ready": bool(scenes) or len(asks) >= QUIZ_LEAST,
+        # Nothing was read of the course: its drawings are its subject's, told by its name.
+        "by_subject": bool(scenes) and not any(p["asks"] or p["scenes"] for p in pictures),
         "bare": bare,
         "waiting": chosen in waiting,
-        "games": ready,
+        "games": others,
         "linked": bool(subscription.options.get("moodle_courses")),
     }
 
@@ -18103,29 +18273,30 @@ def _of_lectures(asks: Sequence[tuple[str, dict]]) -> list[tuple[str, dict]]:
 
 
 def _figure_questions(found: Sequence[dict]) -> list[tuple[str, dict]]:
-    """What can be asked of a course's figures, statements and slides (D327): (kind, piece)."""
-    titles = {f["caption"].casefold() for f in found if f["caption"] and f["kind"] == "figure"}
-    said = Counter(
-        what
-        for what, _text in {
-            (what, text.casefold())
-            for f in found
-            if f["kind"] != "figure"
-            for what, text, _p in _said_words(f)
-        }
-    )
+    """What can be asked of a course's figures (D308): (kind, figure)."""
+    figures = [f for f in found if f["kind"] == "figure"]
+    titles = {f["caption"].casefold() for f in figures if f["caption"]}
     out: list[tuple[str, dict]] = []
-    for f in found:
-        if f["kind"] != "figure":
-            words = _said_words(f)
-            for n, (what, _text, _places) in enumerate(words[:SAID_ASKS]):
-                if said[what] - sum(1 for w in words if w[0] == what) >= 2:  # others to choose among
-                    out.append((SAID_KINDS[n], f))
-            continue
+    for f in figures:
         if len(f["labels"]) >= FIGURE_LABELS_LEAST:
             out.append(("word", f))
         if f["caption"] and len(titles) >= 3:
             out += [("which", f), ("what", f)]
+    return out
+
+
+def _said_questions(found: Sequence[dict]) -> list[tuple[str, dict]]:
+    """What can be asked of a course's statements and slides (D327): (kind, piece)."""
+    pieces = [f for f in found if f["kind"] != "figure"]
+    said = Counter(
+        what for what, _text in {(what, text.casefold()) for f in pieces for what, text, _p in _said_words(f)}
+    )
+    out: list[tuple[str, dict]] = []
+    for f in pieces:
+        words = _said_words(f)
+        for n, (what, _text, _places) in enumerate(words[:SAID_ASKS]):
+            if said[what] - sum(1 for w in words if w[0] == what) >= 2:  # others to choose among
+                out.append((SAID_KINDS[n], f))
     return out
 
 
@@ -18159,25 +18330,45 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
 
     match, truth = bests("match", MATCH_LEAST), bests("truth", TRUTH_LEAST)
     quiz, mix = bests("quiz", QUIZ_OPTIONS), bests("mix", QUIZ_OPTIONS)
-    # D307: the courses whose cards hold enough formulas; counted no further, as Today asks this too.
-    rng = random.Random(0)
-    scores = kept.get("gap") or {}
-    gap = [
-        {"course": name, **(scores.get(course_key(name)) or {})}
-        for name, cs in sorted(by_course.items(), key=lambda kv: kv[0].casefold())
-        if len(list(itertools.islice((c for c in cs if _gap_of(c, rng)), QUIZ_LEAST))) == QUIZ_LEAST
-    ]
-    # D308: the courses whose lectures gave enough figures.
     names = {course_key(c): c for c in topic_courses(subscription)}
     found: dict[str, list[dict]] = {}
-    for figure in _figure_rows(store, subscription):
-        found.setdefault(figure["course"], []).append(figure)
+    for piece in _figure_rows(store, subscription):
+        if piece["course"] in names:
+            found.setdefault(piece["course"], []).append(piece)
+    # D307: the courses whose cards hold enough formulas, or whose lectures give enough definitions (D345);
+    # counted no further, as Today asks this too.
+    rng = random.Random(0)
+    scores = kept.get("gap") or {}
+    gap = []
+    for name in sorted({*by_course, *(names[key] for key in found)}, key=str.casefold):
+        said = len(_said_questions(found.get(course_key(name), ())))
+        cards = (c for c in by_course.get(name, ()) if _gap_of(c, rng))
+        if said + len(list(itertools.islice(cards, max(0, QUIZ_LEAST - said)))) >= QUIZ_LEAST:
+            gap.append({"course": name, **(scores.get(course_key(name)) or {})})
+    # D308, D345: the courses with a picture: a graph of their lectures, or a drawing of what these, their
+    # topics or their name say they are about.
+    with _store(store).connection() as db:
+        drawn = {
+            r[0]
+            for r in db.execute(
+                "SELECT DISTINCT course FROM course_texts WHERE token = ? AND drawn LIKE ?",
+                (subscription.token, f"{_drawings.RULES} _%"),
+            )
+        }
     kept_figures = kept.get("figures") or {}
-    figures = [
-        {"course": names[key], **(kept_figures.get(key) or {})}
-        for key, rows in sorted(found.items())
-        if key in names and len(_figure_questions(rows)) >= QUIZ_LEAST
-    ]
+    figures: list[dict] = []
+    # Those the app has read a lecture of first, then those whose topics it knows: the game opens on them.
+    for told in (
+        lambda key: key in drawn or len(_figure_questions(found.get(key, ()))) >= QUIZ_LEAST,
+        lambda key: any(_drawings.about("", x["title"]) for x in _topic_items(subscription, key)),
+        lambda key: _drawings.of_subject(names[key]),
+    ):
+        listed = {x["course"] for x in figures}
+        figures += [
+            {"course": name, **(kept_figures.get(key) or {})}
+            for key, name in names.items()
+            if name not in listed and told(key)
+        ]
     return {
         "match": match,
         "truth": truth,
@@ -26440,9 +26631,12 @@ def _keep_texts(
             (token, course, DOCUMENT_ITEM + "%"),
         )
         db.executemany(
-            "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [(token, course, item, r.title, r.week, r.text, at) for r, item in zip(read, items, strict=True)],
+            "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read, drawn) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [
+                (token, course, item, r.title, r.week, r.text, at, _drawn_mark(r.text, r.title))
+                for r, item in zip(read, items, strict=True)
+            ],
         )
         db.executemany(  # the pictures cut from them, for the games, on the same week (D340)
             "UPDATE course_files SET week = ? WHERE token = ? AND course = ? AND item = ? AND week != ?",

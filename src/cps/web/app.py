@@ -5405,11 +5405,16 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/play/gap", response_class=HTMLResponse)
     def play_gap(request: Request, token: str, course: str = "", week: str = "") -> HTMLResponse:
-        """D307: Fill the gap, a formula of the course's cards with a piece left out."""
+        """D307: Fill the gap, a formula of the course's cards with a piece left out, or a definition of its
+        lectures with a word hidden (D345)."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         now = config.clock()
+        look_for_figures(subscription, course[:200])
+        subscription = load(token) or subscription  # tests read inline
+        look = service.figures_looking(store, subscription)
+        look["said"] = service.figures_looking_said(look)
         view = service.gap_view(store, subscription, now, course=course[:200], week=week[:10])
         keys = [r["key"] for r in view["rounds"]]  # AUDIT 201, as Quiz
         # Which ones were given is a convenience: a plan changing meanwhile (another device on the same
@@ -5418,14 +5423,16 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.update_subscription(
                 store, token, lambda current: service.games_served(current, keys, now)
             )
-        return page(request, "play_gap.html", token=token, view=view, tab="courses")
+        busy = bool(look["waiting"]) or cutting[token] > 0
+        return page(request, "play_gap.html", token=token, view=view, look=look, busy=busy, tab="courses")
 
     @app.get("/p/{token}/play/figures", response_class=HTMLResponse)
     def play_figures(
         request: Request, token: str, course: str = "", week: str = "", lecture: str = ""
     ) -> HTMLResponse:
-        """D308: a game on the course's own lectures, their graphs, definitions and theorems. D327: the
-        course and the lecture are chosen first; `lecture` is one's key, or "all" for the whole course."""
+        """D308, D345: Pictures, a game on the graphs of the course's own lectures and on the app's drawings
+        of what they are about. D327: the course and the lecture are chosen first; `lecture` is one's key, or
+        "all" for the whole course."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -5448,14 +5455,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         return page(request, "play_figures.html", token=token, view=view, look=look, tab="courses")
 
     @app.get("/p/{token}/play/figures/looking")
-    def play_figures_looking(token: str, course: str = "") -> Response:
+    def play_figures_looking(token: str, course: str = "", game: str = "") -> Response:
         """How far the look through the lectures is, for the page to follow; whether there is something to
-        play on in the course it shows (D327)."""
+        play on in the course it shows (D327), in Pictures or in Fill the gap (`game`, D345)."""
         subscription = load(token)
         if subscription is None:
             return JSONResponse({"message": "no such plan"}, 404)
         look = service.figures_looking(store, subscription)
-        choice = service.lectures_view(store, subscription, config.clock(), course=course[:200])
+        see = service.gap_view if game == "gap" else service.lectures_view
+        choice = see(store, subscription, config.clock(), course=course[:200])
         going = bool(look["waiting"]) or cutting[token] > 0
         said = service.figures_looking_said(look)
         return JSONResponse({"going": going, "ready": choice["ready"], "said": said})

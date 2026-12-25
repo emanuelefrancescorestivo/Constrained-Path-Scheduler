@@ -40,7 +40,7 @@ the same commit.
   AUDIT 207 Safari's own gesture events are refused over the calendar, so a pinch there should not zoom the page;
   Chromium sends none, so this too waits for an iPhone. On an iPhone the buzzes (the end of focus, a card's answer)
   are a switch's tick, which Safari 18 and later give, not checked on a device.
-- The game on the lectures (D308, D327) needs PDFs whose text can be read. Of 41 public files
+- The lectures' own graphs and definitions, in Pictures and in Fill the gap (D308, D327, D345), need PDFs whose text can be read. Of 41 public files
   (`benchmarks/lecture_pieces.py`) three decks whose pages are pictures and two exercise sheets give nothing, and the page says
   so. PowerPoint files are not cut. The words come from how the author set them: where nothing is in bold or italics there
   is nothing to hide, and a word raised for the voice may pass for a term, a table for a figure, a title may say little of
@@ -50,6 +50,10 @@ the same commit.
   has eight others. Letters whose font gives no names (a scan, some old files) are not read. Two terms for one thing, in two lectures,
   may both be offered as answers. The owner's dashboard counts the PDFs looked through, those
   with something to ask, of what kind, and those that could not be read (AUDIT 250).
+- The app's own drawings, in Pictures (D345), are of algebra, analysis, probability, programming and machine learning alone, and a lecture is told
+  by words of its first twelve thousand characters, in English, French, Italian and Spanish: of forty public files of those subjects nine get none
+  (`benchmarks/lecture_pieces.py --drawings`). A course nobody has read is told by its topics or its name, and may be drawn more, or less, than was
+  taught. The notation is the app's.
 - Fill the gap (D307) reads formulas written as LaTeX: one written in words, or in a photo, is not played. Its check
   knows algebra, not mathematics: sin²x + cos²x is not 1 to it, nor is a series its sum; the student can say theirs is
   the same. A formula wrong on a card is wrong in the game.

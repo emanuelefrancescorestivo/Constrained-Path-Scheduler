@@ -7,7 +7,7 @@
 <p class="back"><a href="/p/{{ token }}/cards">{{ _("Flashcards") }}</a></p>
 <div class="page-title">
   <h1>{{ _("Games") }}</h1>
-  <p>{{ _("Your own cards, as games: a few minutes to see what you know.") }}</p>
+  <p>{{ _("Your lectures and your cards, as games: a few minutes to see what you know.") }}</p>
 </div>
 {% if cards_due %}<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>{% endif %}
 <div class="game-tiles">
@@ -26,13 +26,13 @@
   <a class="card game-tile{% if not games.gap %} is-off{% endif %}" href="/p/{{ token }}/play/gap">
     <span class="game-icon">{{ lucide('sigma') }}</span>
     <b>{{ _("Fill the gap") }}</b>
-    <span class="muted">{{ _("A formula with a piece missing: choose it, or type it.") }}</span>
+    <span class="muted">{{ _("A formula or a definition with a piece missing.") }}</span>
     {% for g in games.gap if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
   <a class="card game-tile{% if not games.figures %} is-off{% endif %}" href="/p/{{ token }}/play/figures">
     <span class="game-icon">{{ lucide('image') }}</span>
-    <b>{{ _("From your lectures") }}</b>
-    <span class="muted">{{ _("A definition, a theorem, a graph of your own lectures, with a word to find.") }}</span>
+    <b>{{ _("Pictures") }}</b>
+    <span class="muted">{{ _("Drawings and graphs of what your lectures are about: look, then tap.") }}</span>
     {% for g in games.figures if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
   <a class="card game-tile{% if not games.match %} is-off{% endif %}" href="/p/{{ token }}/play/match">
@@ -48,6 +48,6 @@
     {% for g in games.truth if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
 </div>
-{% if not games.any %}<p class="hint">{{ _("A game needs a few cards with a short question and answer.") }} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
+{% if not games.match %}<p class="hint">{{ _("The other games need a few cards with a short question and answer.") }} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
 <p class="hint">{{ _("Games are for recognising: good for definitions and facts, they give no points and do not change when your cards come back. Reviewing does both, and a study session goes further.") }}</p>
 {% endblock %}
