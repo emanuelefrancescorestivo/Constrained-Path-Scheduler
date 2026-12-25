@@ -604,8 +604,15 @@ _ADDED_COLUMNS = (
     ("course_texts", "drawn", "TEXT NOT NULL DEFAULT ''"),
     # D346: what a file says that the games can ask, after the rules that read it; "" for not yet.
     ("course_texts", "facts", "TEXT NOT NULL DEFAULT ''"),
+    # D348: which copy of the file was read, as Moodle says it, and by which way of reading; "" unknown.
+    ("course_texts", "copy", "TEXT NOT NULL DEFAULT ''"),
+    ("course_files", "copy", "TEXT NOT NULL DEFAULT ''"),  # the same, for one that gave no text
 )
-_AFTER_COLUMNS = "CREATE UNIQUE INDEX IF NOT EXISTS study_groups_by_invite ON study_groups (invite);"
+_AFTER_COLUMNS = """
+CREATE UNIQUE INDEX IF NOT EXISTS study_groups_by_invite ON study_groups (invite);
+CREATE INDEX IF NOT EXISTS course_texts_by_copy ON course_texts (item, copy);
+CREATE INDEX IF NOT EXISTS course_files_by_copy ON course_files (item, copy);
+"""
 
 # Leaving every group (D28): the next member in line owns a group its owner left,
 # and a group nobody is left in goes, with its invitations.

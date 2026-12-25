@@ -726,3 +726,30 @@ The entries below are what a pause of the focus timer rests on (DECISIONS.md D32
 - doi: 10.1111/j.1467-9280.2009.02325.x
 - status: checked
 - checked against: PubMed's record and abstract (PMID 19320858), 2026-12-25: on passages of facts, more recalled than after rereading or note-taking, at once and a week later; on longer, more complex ones, better than rereading in multiple choice and problem solving, and equal to note-taking in less time.
+
+### vasilev2018
+- authors: Martin R. Vasilev; Julie A. Kirkby; Bernhard Angele
+- title: Auditory Distraction During Reading: A Bayesian Meta-Analysis of a Continuing Controversy
+- year: 2018
+- venue: Perspectives on Psychological Science, 13(5), pages 567–597
+- doi: 10.1177/1745691617747398
+- status: checked
+- checked against: PubMed's record and abstract (PMID 29958067), 2026-12-25: 65 studies; background noise, speech and music each had a small but reliable detrimental effect on reading, speech that can be understood and music with words the biggest. The full text was not read.
+
+### nigg2024
+- authors: Joel T. Nigg; Alisha Bruton; Michael B. Kozlowski; Jeanette M. Johnstone; Sarah L. Karalunas
+- title: Systematic Review and Meta-Analysis: Do White Noise or Pink Noise Help With Task Performance in Youth With Attention-Deficit/Hyperactivity Disorder or With Elevated Attention Problems?
+- year: 2024
+- venue: Journal of the American Academy of Child and Adolescent Psychiatry, 63(8), pages 778–788
+- doi: 10.1016/j.jaac.2023.12.014
+- status: checked
+- checked against: PubMed's record and abstract (PMID 38428577), 2026-12-25: on laboratory tasks, a small benefit with ADHD or many of its symptoms (13 studies, 335 people, g = 0.249) and a small harm without (11 studies, g = −0.212); no study of brown noise was found. The full text was not read.
+
+### bell2019
+- authors: Raoul Bell; Laura Mieth; Jan Philipp Röer; Axel Buchner
+- title: Effects of Auditory Distraction on Face Memory
+- year: 2019
+- venue: Scientific Reports, 9, article 10185
+- doi: 10.1038/s41598-019-46641-7
+- status: checked
+- checked against: PubMed's record and abstract (PMID 31308413), 2026-12-25: faces learned while ignoring speech were recognised less than in quiet, and speech that changes disrupted more than speech that repeats itself, played backwards too. The full text was not read.

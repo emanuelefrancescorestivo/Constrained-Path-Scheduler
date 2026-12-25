@@ -18,6 +18,12 @@ show its seam, and each file stays under about a megabyte, fetched only when its
 D319: an iPhone plays a sound with its screen off only as one file that goes on by itself, so there
 the page puts the loop's MP3 frames one turn after another into a file of twenty minutes
 (`sound.js`). For that a loop is a whole number of frames, and each frame is whole in itself.
+
+D347 (the owner, 2026-12-25: "you want to have soft, smooth sounds that help you focus rather
+than something that distracts you"): the stars and the library, whose own sound was music with a
+tune and a beat, have one made by a rule instead (`MADE`), long chords that turn into one another
+and a low steady hush; the forest's birds are behind a wind made the same way (`behind`). Lo-fi,
+jazz and the piano are there for who chooses them.
 """
 
 from __future__ import annotations
@@ -29,8 +35,25 @@ RATE = 44_100  # samples a second
 FRAME = 1152  # samples in an MP3 frame
 
 
+class _Loop:
+    """A loop's length in its file, in whole MP3 frames (D319)."""
+
+    key: str
+    length: float
+    rest: float
+
+    @property
+    def frames(self) -> int:
+        return round((self.length + self.rest) * RATE / FRAME)
+
+    @property
+    def loop(self) -> float:
+        """The same in seconds: the page loops from `PAD` to `PAD + loop`."""
+        return round(self.frames * FRAME / RATE, 6)
+
+
 @dataclass(frozen=True)
-class Source:
+class Source(_Loop):
     key: str  # the sound's key in `service.FOCUS_SOUNDS`
     title: str  # as its author named it
     author: str
@@ -45,16 +68,17 @@ class Source:
     # LUFS: every sound alike, but a fire's crackles, held lower than its peaks ask. As loud as a
     # phone's own volume needs (D319); where the page sets the volume, `sound.js` brings it down.
     level: float = -20.0
+    behind: float = 0.0  # D347: dB the recording is under a wind made here, 0 with none
 
-    @property
-    def frames(self) -> int:
-        """The loop's length in the file, its rest included, in whole MP3 frames (D319)."""
-        return round((self.length + self.rest) * RATE / FRAME)
 
-    @property
-    def loop(self) -> float:
-        """The same in seconds: the page loops from `PAD` to `PAD + loop`."""
-        return round(self.frames * FRAME / RATE, 6)
+@dataclass(frozen=True)
+class Made(_Loop):
+    """A sound made by a rule of `benchmarks/focus_sounds.py` (D347): no author, nothing to license."""
+
+    key: str
+    length: float
+    rest: float = 0.0
+    level: float = -20.0
 
 
 CC0 = "CC0 1.0 Universal (public domain)"
@@ -74,6 +98,7 @@ SOURCES: tuple[Source, ...] = (
         start=26,
         length=70,
         fade=5,
+        behind=6,
     ),
     Source(
         "rain",
@@ -160,3 +185,5 @@ SOURCES: tuple[Source, ...] = (
     ),
 )
 RECORDED = {s.key: s for s in SOURCES}
+MADE: tuple[Made, ...] = (Made("pads", 128), Made("hush", 60))
+LOOPS = {s.key: s.loop for s in (*SOURCES, *MADE)}  # of every file the page may play

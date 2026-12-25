@@ -71,7 +71,7 @@ def test_the_page_is_one_sentence_a_place_and_one_button(web, plan):
     assert f'name="goal" value="{suggested["goal"]}" checked' in page and "Let's go" in page
     form = page[page.index('class="card focus-start"') : page.index("</form>")]
     assert form.count('type="submit"') == 0 and form.count("<button") - form.count('class="chip"') == 1
-    assert form.count('name="scene"') == 7 and form.count('name="sound"') == 6  # D320
+    assert form.count('name="scene"') == 7 and form.count('name="sound"') == 8  # D320, D347
     assert page.count("data-why=") == 1 and '<details class="card why-row section"' in page
 
 

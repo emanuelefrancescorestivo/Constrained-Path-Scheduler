@@ -66,7 +66,7 @@ SCENES: tuple[Scene, ...] = (
     Scene(
         "stars",
         "Stars",
-        "lofi",
+        "pads",
         "under the stars",
         ("the Milky Way lights up", "stars fall", "the constellation is complete"),
         "#060817",
@@ -82,7 +82,7 @@ SCENES: tuple[Scene, ...] = (
     Scene(
         "library",
         "Library",
-        "classical",
+        "hush",
         "at the library",
         ("someone arrives", "a row of lamps lights up", "the room is full"),
         "#181215",
@@ -90,9 +90,9 @@ SCENES: tuple[Scene, ...] = (
 )
 BY_KEY = {s.key: s for s in SCENES}
 
-# The music a student may study with, "" none. A scene whose own sound is music (the stars', the
-# library's) gives way to it; every other is heard under it.
-MUSIC = ("", "lofi", "jazz", "classical", "binaural")
+# What a student may study with, "" none, the softest first (D347). A scene whose own sound is music (the
+# stars') gives way to it; every other is heard under it.
+MUSIC = ("", "pads", "hush", "lofi", "jazz", "classical", "binaural")
 
 # D207's one list of sounds, before the places: each choice kept then, as a place or as music.
 WAS_SOUND = {"rain": "rain", "sea": "sea", "nature": "forest", "cafe": "cafe", "fireplace": "fire"}

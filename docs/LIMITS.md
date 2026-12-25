@@ -374,6 +374,8 @@ the same commit.
   term, all with that day, are placed as before. The calendar is read from a file that says it is the course's syllabus or calendar, in its
   first 12,000 characters, and used when six in ten of its days are days of the timetable's classes. A course the model planned
   before keeps its topics until its files change or it is read again.
+- A file on Moodle is read once for everyone it is listed to (D348), by its address, size and date: the first of a class waits for its reading, some
+  40 to 60 seconds for twelve lectures here (`benchmarks/class_reading.py`), each one after 0.3; courses still wait their turn in one queue.
 - Reading Moodle in a queue (D215): the owner's 502 on "Plan all my courses" was on the demo's free host, not
   reproduced here; whether memory or time stopped it is in the host's logs, the owner's. One reader per process
   makes a student wait behind another's courses; the queue is lost on a restart, its courses then said stopped.
@@ -458,9 +460,11 @@ the same commit.
   Without a network Finish waits: the clock goes on until it goes through. An effort not said is in no average and
   adds no study load. Checked in Chromium only, at phone size and 1280 px, light and dark.
 - Sounds to focus (D207, D210): since D210 every sound but binaural is a recording under CC0 (Freesound, the
-  Internet Archive), chosen by its kind, downloads and steadiest minute, not by ear, here; 8.9 MB in all, each
+  Internet Archive), chosen by its kind, downloads and steadiest minute, not by ear, here; 10.9 MB in all with the two
+  the app makes (D347: the stars' chords, the library's hush, known by their measures and not by ear), each
   fetched only when played. D207's sounds made by the browser play instead before a first fetch offline.
-  Whether any sound helps focus was not measured, and the page claims nothing. Their loudness was matched
+  Whether any sound helps focus was not measured, and the page claims nothing: for reading, studies find sound a small
+  harm, voices and songs the most (D347). Their loudness was matched
   in Chromium only (LUFS, then at the output); not tried on a phone's speaker nor in Safari.
 - The places to focus in (D320): seven, what happens in each and at which thirds are choices; whether a place makes
   anyone stay longer is for the pilot, and the page claims nothing. A scene that moves costs a browser without a
