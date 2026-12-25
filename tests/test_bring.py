@@ -79,23 +79,37 @@ def test_the_first_question_is_where_the_timetable_is_and_each_answer_ends_in_it
     )
 
 
-def test_pegasus_comes_first_with_the_way_in_and_takes_a_link_or_a_file(tmp_path):
-    """D336: the portal of PSL's students. Its maker has no public help on its export: the steps say
-    the way in and what to look for, and draw nothing that was not seen."""
+def test_pegasus_comes_first_with_its_own_taps_and_takes_a_link_or_a_file(tmp_path):
+    """D336: the portal of PSL's students. The taps are those of its own pages, in their words."""
     page = "https://psl-etud.helvetius.net/pegasus/index.php"
+    link = "https://psl-etud.helvetius.net/pegasus/ical.php?v1=MadeUpForThisTest%3D"
+    asked: list[str] = []
 
     def fetch(url):
-        raise service.ServiceError("this is not a calendar")
+        asked.append(url)
+        if url != link:
+            raise service.ServiceError("this is not a calendar")
+        return SEMESTER
 
     with _web(tmp_path, fetch=fetch) as web:
         home = unescape(web.get("/").text)
         first = re.search(r'<details class="bring-way" name="bring" id="way-(\w+)">(.*?)</form>', home, re.S)
-        assert first.group(1) == "pegasus" and 'class="mk' not in first.group(2)
-        assert 'href="https://psl-etud.helvetius.net/pegasus/"' in first.group(2)
-        assert 'id="file-pegasus"' in first.group(2) and "iCal, ICS" in first.group(2)
+        steps = first.group(2)
+        assert (
+            first.group(1) == "pegasus" and steps.count('class="mk ') == 2
+        )  # its menu, the page of the link
+        taps = [
+            steps.index(x)
+            for x in ("psl-etud.helvetius.net/pegasus/", "«Vie Académique»", "«Copier le lien»")
+        ]
+        assert taps == sorted(taps) and "«Mon Emploi du Temps ICAL»" in steps
+        assert "do not send it to your class" in steps and 'id="file-pegasus"' in steps
         # The portal's own page, pasted under another answer, opens Pegasus's steps.
         wrong = unescape(web.post("/start", data={"way": "google", "link": page}).text)
         assert 'id="way-pegasus" open' in wrong and "this is not a calendar" in wrong.lower()
+        # The link its page gives, pasted as it is, starts the plan, and is what is asked again for changes.
+        pasted = web.post("/start", data={"way": "pegasus", "link": link}, follow_redirects=False)
+        assert pasted.status_code == 303 and "/p/" in pasted.headers["location"] and asked[-1] == link
         files = {"file": ("export.ics", SEMESTER, "text/calendar")}
         sent = web.post("/start", data={"way": "pegasus", "link": ""}, files=files, follow_redirects=False)
         assert sent.status_code == 303 and "/p/" in sent.headers["location"]

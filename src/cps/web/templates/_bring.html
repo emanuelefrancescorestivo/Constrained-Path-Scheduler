@@ -4,8 +4,8 @@
    (bring.html, semester.html) and, without the field, on the page to send to a class (guide.html).
 
    D336: Pegasus, the students' portal of PSL and of other schools, comes first: it is where the pilot's
-   students have their timetable. Its maker, Helvetius, has no public help on its export, so its steps say
-   the way in and what to look for, with nothing drawn that nobody here has seen.
+   students have their timetable. Its maker, Helvetius, has no public help on its export: the steps and the
+   drawings are from the owner's own screens on a phone (2026-12-25), in the words of its pages in French.
 
    The taps are each maker's own, read in its help on 2026-12-24: ADE as Paul-Valéry Montpellier 3, INSA
    Toulouse and La Réunion explain it, Index Éducation for Hyperplanning, Google, Apple and Microsoft in the
@@ -17,6 +17,25 @@
 
 {# ADE's export: a calendar with an arrow, as its help shows the button. #}
 {% macro export_icon() %}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 2v4M16 2v4M3 10h16M19 9V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-1M11 15h11M19 12l3 3-3 3"/></svg>{% endmacro %}
+
+{# Pegasus's menu, and the page with the link. #}
+{% macro pegasus_menu() %}
+<div class="mk mk-phone" aria-hidden="true">
+  <p class="mk-top">Portail Etudiant</p>
+  <p class="mk-line"><b>▾ Vie Académique</b></p>
+  <p class="mk-line"><span class="mk-in">Mon Emploi du Temps</span></p>
+  <p class="mk-line"><span class="mk-in">{% call hit() %}Mon Emploi du Temps ICAL{% endcall %}</span></p>
+  <p class="mk-line"><span class="mk-in">Mon relevé de notes</span></p>
+</div>
+{% endmacro %}
+
+{% macro pegasus_link() %}
+<div class="mk mk-phone" aria-hidden="true">
+  <p class="mk-top">Année Universitaire</p>
+  <p class="mk-url">https://…/pegasus/<mark>ical.php</mark>?v1=…</p>
+  <p class="mk-line">{% call hit("mk-box") %}Copier le lien{% endcall %}</p>
+</div>
+{% endmacro %}
 
 {% macro ade_window() %}
 <div class="mk mk-ade" aria-hidden="true">
@@ -133,9 +152,9 @@
 <div class="card bring">
 {% call(key) way("pegasus", "calendar", "Pegasus", _("PSL, ENS and other schools in France"), file=true, last=_("Paste it here. A file came instead? Choose it.")) %}
   <li><p>{{ _h('Open Pegasus and sign in: <a href="{psl}" target="_blank" rel="noopener noreferrer">PSL</a>, <a href="{ens}" target="_blank" rel="noopener noreferrer">ENS</a>, or your own school\'s.', psl="https://psl-etud.helvetius.net/pegasus/", ens="https://ens-etud.helvetius.net/pegasus/") }}</p></li>
-  <li><p>{{ _("Open your timetable and look for its export: iCal, ICS, or a calendar with an arrow.") }}</p></li>
-  <li><p>{{ _("Copy its link, or save the file it gives you.") }}</p>
-    <p class="hint">{{ _("Not there? Tap your half-days for now, and bring it another day.") }}</p></li>
+  <li><p>{{ _("Tap «Vie Académique», then «Mon Emploi du Temps ICAL».") }}</p>{{ pegasus_menu() }}</li>
+  <li><p>{{ _("Tap «Copier le lien».") }}</p>{{ pegasus_link() }}
+    <p class="hint">{{ _("The link is yours alone: do not send it to your class. Your school's menu is another one? Look for iCal or ICS, or tap your half-days for now.") }}</p></li>
 {% endcall %}
 {% call(key) way("ade", "calendar-days", "ADE", _("Many universities in France"), computer=true) %}
   <li><p>{{ _("Open ADE and choose your group in the list on the left.") }}</p></li>

@@ -338,7 +338,8 @@
 - "Change", beside your timetable in Connections, changes it (AUDIT 268).
 - What you studied for an exam you take out of the plan still counts in your week, your hours and your streak (AUDIT 269).
 - In French a line no longer begins with a colon or a question mark (AUDIT 270).
-- PSL's students find Pegasus, their portal, first among the places a timetable can be (DECISIONS.md D336, AUDIT 272).
+- PSL's students find Pegasus, their portal, first among the places a timetable can be, with its three taps drawn: Vie
+  Académique, Mon Emploi du Temps ICAL, Copier le lien (DECISIONS.md D336, AUDIT 272).
 - "Active this week", on the dashboard of whoever runs the app, counts seven days and no longer eight (AUDIT 271).
 - A link to a point of a page, "Badges" or "Show more", no longer lands with its title behind the bar at the top (AUDIT 264).
 - On a narrow phone, or with large text, the map's buttons, Community's tabs and long buttons stay on the screen, a chart's

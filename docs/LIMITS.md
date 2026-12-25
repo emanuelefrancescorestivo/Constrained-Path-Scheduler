@@ -538,7 +538,8 @@ the same commit.
   their results: the plan asks when it expects a topic to be mostly there still, after a longer gap each time, so the same
   share recalled is already progress, a rising one may be easier topics, and nobody without the app is measured. The yes is
   to the app's creator alone: not to a teacher, an office or the university.
-- Pegasus's steps (D336) say the way in and what to look for, not which button: its maker has no public help on its export.
+- Pegasus's steps (D336) are PSL's, in French, from the owner's screens of 2026-12-25; another school's menu may differ, and its
+  maker has no public help on it.
 - The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
   pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the
   demo or before the event log have not. "Saved" is an estimate: what the class's copies cost to make,
