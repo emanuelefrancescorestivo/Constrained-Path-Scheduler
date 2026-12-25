@@ -10,6 +10,8 @@
   you do not have yet; the next one is always announced, and nothing is sold. Two more rings for the focus page (DECISIONS.md D350).
 - The avatar's maker shows every choice drawn on your own face, one part at a time, and has more of them: a friend beside you, a place behind you, new
   hair, hats, glasses and clothes. Surprise me rolls through a few faces and stops on one (DECISIONS.md D351).
+- The owner's Metrics page says, for the last seven days, what new students brought (an account, a timetable by the system it is from, a Moodle's key,
+  a course read), how much of it went well and why the rest did not: counts, with nothing that says whose (DECISIONS.md D353).
 - What's new, at Christmas, unwraps nine gifts: what to do about the lectures you skipped, Spark's gifts and the new looks are among them
   (DECISIONS.md D352).
 - Quiz, True or false, Mix, Match and Pictures work on any course whose lectures the app has read from your Moodle, with no card and with AI off,
@@ -361,6 +363,11 @@
 
 ### Fixed
 
+- A PDF or a picture given for your timetable is told what it is and what the app needs, in your language (AUDIT 291).
+- If your timetable's site does not let the app in, the app says so and takes the file it gives you on a computer; it used to try the refused address
+  again (AUDIT 292).
+- What your Moodle calls a week, a file or itself is read as its page shows it: "Groups & rings", not `Groups &amp; rings`, and one language where a
+  teacher wrote two. If you are in more than eighty courses there, the latest are kept (AUDIT 290).
 - The avatar's page said that Community sees only its flag; it sees the avatar, beside your handle, and the page says so (AUDIT 289).
 - A PDF whose accents stand apart from their letters ("la c´ elula", as TeX's old fonts write them) is read as it is written (AUDIT 288).
 - "Intense", on your first plan, is three sessions a day with the hours they take, up to 27 a week: it kept to the 15 of two a day, and

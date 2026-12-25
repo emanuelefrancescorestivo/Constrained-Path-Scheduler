@@ -12343,3 +12343,20 @@ is what most need in the weeks before the January exams, and Spark's gifts with 
 ones (D349). Nine gifts to unwrap where there were seven, their screens from the app itself in the four languages (`benchmarks/news_shots.mjs`).
 
 **Rejected.** An entry for each, which would also notify who has reminders on: the owner decides when the app speaks to a phone (D286).
+
+## D353. The first minutes, counted: what new students bring, and why it is refused (2026-12-25)
+
+The owner, before a message to a class: "I prefer to send it straight to the groups and have their feedback, whether they manage to start the app or
+not". A poll says it of who answers; the Metrics page said how many had brought a timetable, not how many had tried.
+
+**Chosen.** Each step of the first minutes is counted when it is taken and when it is refused: an account, a timetable by the system it came from (D333's
+answers), a Moodle's key, a course read from Moodle. The reason is told by the sentence the student read, looked for among the app's own in their language, so
+that the steps themselves are as they were; a sentence it does not know is "something else". A timetable with no class in it, or last semester's, is
+taken, and counted as gone wrong. The owner's page has the last seven days, the commonest reason first.
+
+**What is kept.** A day, a step, a system, a reason, a number: no plan, no address, no name, no hour. For sixty days. The privacy page says so.
+
+**Rejected.** Keeping the address that was refused, which would say which university's system it was and is also somebody's own link. A line for each
+student: where setting up stopped is on the owner's list already (D334). An outside service for errors: it would see students.
+
+**Disclosed.** A count of refusals is not of students: one who tries four times counts four. Who leaves before trying is not in it.

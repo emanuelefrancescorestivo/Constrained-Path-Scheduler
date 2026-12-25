@@ -972,6 +972,10 @@ def create_app(config: Config | None = None) -> FastAPI:
     def load(token: str) -> service.Subscription | None:
         return service.load_subscription(store, token)
 
+    def brought(step: str, way: str = "", why: str = "") -> None:
+        """D353: a step of the first minutes that went well, or why it did not, counted for the owner."""
+        service.count_brought(store, step, way, why, config.clock())
+
     def noted(
         subscription: service.Subscription, change: Callable[[service.Subscription], service.Subscription]
     ) -> service.Subscription:
@@ -1214,7 +1218,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         try:
             account = service.sign_up(store, email, str(form.get("password") or ""), config.clock())
         except service.AccountRefused as error:
+            brought("account", why=service.brought_why(error))
             return home_with(request, 400, signup_error=str(error), email=email, class_code=code)
+        brought("account")
         sent = send_mail(service.confirmation_mail(store, account, base(request), config.clock()))
         carried = f"&class={code}" if code else ""
         return signed_in_to(request, account, f"/?made={1 if sent == 'sent' else 2}{carried}#start")
@@ -1772,8 +1778,16 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D333: the answer whose address was refused opens again, with its taps and why.
             given = str(form.get("link") or "").strip()
             way = "" if draw or tapped else service.timetable_way_shown(given, form.get("way"))
+            brought("timetable", way or ("draw" if draw else "tapped"), service.brought_why(error))
             return home_with(
-                request, refusal(error), error=str(error), way=way, link=given, tz=tz, class_code=code
+                request,
+                refusal(error),
+                error=str(error),
+                way=way,
+                link=given,
+                shut=service.site_shut(error),
+                tz=tz,
+                class_code=code,
             )
         # A new student's plan goes through the first run (D107): the exams once the timetable
         # is in (a drawn week is drawn first), then the plan itself (D309).
@@ -1784,6 +1798,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         drawn = link is None and ics is None
         how = "link" if link else "file" if not drawn else "draw" if draw else "tapped"
         service.log_event(store, subscription.token, "start", how)
+        by = how if drawn else service.timetable_way_shown(link, form.get("way"))
+        brought("timetable", by, service.brought_state(subscription, config.clock()))  # D353
         if drawn and draw:
             return RedirectResponse(f"/p/{subscription.token}/timetable", 303)
         return RedirectResponse(f"/p/{subscription.token}/settings?new=1", 303)
@@ -4486,10 +4502,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 )
             except service.ServiceError as error:
                 if not again:
+                    brought("course", why=service.brought_why(error))
                     service.keep_moodle_refusal(
                         store, token, index, service.moodle_refusal(error), config.clock()
                     )
                 return
+            if not again:
+                brought("course")
             if summary["pending"]:
                 service.read_moodle_files(
                     store,
@@ -4862,8 +4881,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 ),
             )
         except service.ServiceError as error:
+            brought("moodle", why=service.brought_why(error))
             return key_refused(request, token, back, str(error), site)
         service.log_event(store, token, "moodle_key", "linked")
+        brought("moodle")
         current = load(token)
         guide = service.moodle_guide_view(current, store=store, now=config.clock()) if current else None
         queued = plan_from_moodle(token, [c["index"] for c in guide["to_plan"]]) if guide else []
@@ -7903,11 +7924,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def timetable_given(form: Any) -> tuple[bytes, str | None]:
         """The timetable of a form that asks for it (_bring.html), read: its calendar, and the address
         it is read again from, None for a file. Read here, before the plan is changed, which may be
-        tried more than once (`Store.update`)."""
+        tried more than once (`Store.update`). A file goes before a link (AUDIT 292): it is chosen beside
+        the field that still has the address its site refused."""
         link, upload = str(form.get("link") or "").strip(), form.get("file")
-        if link:
-            return await run_in_threadpool(service.read_timetable, link, config.fetch)
         if not (isinstance(upload, UploadFile) and upload.filename):
+            if link:
+                return await run_in_threadpool(service.read_timetable, link, config.fetch)
             raise service.InvalidInput(service.translate("paste your timetable's link, or choose its file"))
         ics = await upload.read(MAX_UPLOAD + 1)
         if len(ics) > MAX_UPLOAD:
@@ -7960,10 +7982,14 @@ def create_app(config: Config | None = None) -> FastAPI:
         except service.ServiceError as error:
             given = str(form.get("link") or "").strip()
             way = service.timetable_way_shown(given, form.get("way"))
-            return bring_page(request, subscription, refusal(error), error=str(error), link=given, way=way)
+            brought("timetable", way, service.brought_why(error))
+            said = {"error": str(error), "link": given, "way": way, "shut": service.site_shut(error)}
+            return bring_page(request, subscription, refusal(error), **said)
         if kept is None:
             return missing(request)
         service.log_event(store, token, "timetable", "link" if link else "file")
+        by = service.timetable_way_shown(link, form.get("way"))
+        brought("timetable", by, service.brought_state(kept, config.clock()))
         running = service.first_run(kept) is not None
         return RedirectResponse(
             f"/p/{token}/settings{'?new=1' if running else '/exams?saved=timetable'}", 303
@@ -8017,6 +8043,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 error=str(error),
                 link=link,
                 way=way,
+                shut=service.site_shut(error),
             )
         if fresh is None:
             return missing(request)

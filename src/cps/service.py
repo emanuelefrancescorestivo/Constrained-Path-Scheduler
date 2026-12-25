@@ -489,6 +489,23 @@ def _row_to_dict(row: BusyRow) -> dict:
     }
 
 
+# The first characters of a picture (PNG, JPEG, GIF, WebP, a phone's HEIC) as `decode_ics` leaves them.
+_PICTURE = re.compile("\ufffdPNG|\ufffd{3}|GIF8|RIFF|.{4}ftyp", re.DOTALL)
+
+
+def _no_calendar(text: str) -> str:
+    """Why a file given for a timetable is not one (AUDIT 291): what it is, and what the app needs."""
+    if text.startswith("%PDF"):
+        return _("this is a PDF, and the app needs the calendar itself: its link, or a file ending in .ics")
+    if _PICTURE.match(text):
+        return _(
+            "this is a picture, and the app needs the calendar itself: its link, or a file ending in .ics"
+        )
+    if text.strip() and "BEGIN:VCALENDAR" not in text[:4096].upper():
+        return _("this file is not a calendar: the app needs your timetable's link, or a file ending in .ics")
+    return _("the calendar file could not be read to its end: download it again, or paste its link")
+
+
 def _events(
     ics_text: str | None, rows: Sequence[BusyRow], start: date, days: int, tz: str
 ) -> list[BusyEvent]:
@@ -506,9 +523,7 @@ def _tagged_events(
         try:
             found = expand_events(ics_text, window_start, window_start + timedelta(days=days), zone)
         except (ValueError, TypeError, KeyError) as exc:
-            raise InvalidCalendar(
-                f"the calendar file could not be read ({exc}); export it again as .ics"
-            ) from exc
+            raise InvalidCalendar(_no_calendar(ics_text)) from exc
         events += [(e, "calendar") for e in found]
     events += [(e, "typed") for e in busy_from_table(rows, start, days, tz)]
     events.sort(key=lambda pair: (pair[0].start, pair[0].end))
@@ -901,9 +916,7 @@ def _classes_said(
             ics_text, origin, origin + timedelta(days=LECTURE_LOOKBACK_DAYS + ASSESSMENT_SEARCH_DAYS), zone
         )
     except (ValueError, TypeError, KeyError) as exc:
-        raise InvalidCalendar(
-            f"the calendar file could not be read ({exc}); export it again as .ics"
-        ) from exc
+        raise InvalidCalendar(_no_calendar(ics_text)) from exc
     said = [(course, e, _lecture_change(changes, e, zone)) for course, e in find_lectures(events)]
     return [x for x in said if (x[2] or {}).get("action") not in TEST_KINDS]
 
@@ -22487,6 +22500,205 @@ METRICS_CLASSES = 10  # classes listed, the most students first
 NORTH_STAR_SESSIONS = 3  # planned sessions confirmed in 7 days that make a week "kept" (D284)
 
 
+# D353: what new students bring, a timetable or their Moodle, as it went, for the owner to see in the first
+# hours where they stop (the owner, before a message to a class: whether they manage to start the app).
+# Counted by day, by the system it came from and by why it did not go, never with a plan, an address or a
+# name. A reason is told by the sentence the student read (its key here, whatever their language), so that
+# the steps themselves know nothing of this. (why: its words for the owner, the sentences that say it)
+BROUGHT_KEPT = timedelta(days=60)
+BROUGHT_DAYS = 7  # on the owner's page
+BROUGHT_STEPS = {
+    "account": "A new account",
+    "timetable": "Timetable",
+    "moodle": "Moodle's key",
+    "course": "A course read from Moodle",
+}
+BROUGHT_WAYS = {
+    "pegasus": "Pegasus",
+    "ade": "ADE",
+    "hyperplanning": "Hyperplanning",
+    "google": "Google Calendar",
+    "iphone": "Calendar on iPhone",
+    "outlook": "Outlook",
+    "site": "Another site",
+    "have": "I have its link or its file",
+    "tapped": "Half-days tapped",
+    "draw": "A week drawn",
+}
+BROUGHT_WHY: dict[str, tuple[str, tuple[str, ...]]] = {
+    "taken": (
+        "There is an account already",
+        (
+            "An account with this e-mail address exists already: sign in, or choose a new "
+            "password if you forgot it.",
+        ),
+    ),
+    "password": (
+        "The password was refused",
+        (
+            "Choose a password of at least {n} characters: three or four words make a good one.",
+            "A password can have at most {n} characters.",
+            "That password is one of the most common: choose another.",
+            "Choose a password that does not contain your e-mail address.",
+        ),
+    ),
+    "email": ("Not an e-mail address", ("That does not look like an e-mail address.",)),
+    "sign_in": (
+        "The link opens a sign-in page",
+        (
+            "the link opens a sign-in page, not a calendar: copy the link the platform shows "
+            "for its calendar export, not the address of a page you are on",
+        ),
+    ),
+    "expired": (
+        "The link no longer works",
+        (
+            "the platform answered «{answer}»: its calendar link no longer works (it changes "
+            "when your password changes); get a new one and paste it here",
+        ),
+    ),
+    "page": (
+        "The address of a page, not of a calendar",
+        (
+            "the link does not lead to a calendar (.ics); use the export or subscription address, "
+            "not the address of the web page",
+            "the platform answered «{answer}» instead of a calendar",
+        ),
+    ),
+    "pdf": (
+        "A PDF",
+        ("this is a PDF, and the app needs the calendar itself: its link, or a file ending in .ics",),
+    ),
+    "picture": (
+        "A picture",
+        ("this is a picture, and the app needs the calendar itself: its link, or a file ending in .ics",),
+    ),
+    "file": (
+        "A file that is not a calendar",
+        (
+            "this file is not a calendar: the app needs your timetable's link, or a file ending in .ics",
+            "the calendar file could not be read to its end: download it again, or paste its link",
+        ),
+    ),
+    "empty": ("Nothing was given", ("paste your timetable's link, or choose its file",)),
+    "no_class": ("No class in it", ()),
+    "over": ("Last semester's", ()),
+    "not_key": (
+        "Not a key",
+        ("A Moodle key is 32 letters and digits: copy it from Moodle's Security keys page.",),
+    ),
+    "key": (
+        "Moodle did not accept the key",
+        ("Moodle did not accept this key: copy it again from its Security keys page.",),
+    ),
+    "service": (
+        "The key of another service",
+        ("This key cannot read courses: copy the key of the «Moodle mobile web service».",),
+    ),
+    "closed": (
+        "A Moodle closed to apps",
+        (
+            "This Moodle does not let apps read courses. A course's page saved from the browser still brings its links.",  # noqa: E501
+        ),
+    ),
+    "address": (
+        "No Moodle at that address",
+        (
+            "Type your Moodle's address with the key, so the app knows where to read.",
+            "Type your Moodle's address as your browser shows it, such as moodle.your-university.edu.",
+            "Moodle did not answer as its web service does",
+        ),
+    ),
+    "enrolled": (
+        "Not enrolled in the course",
+        ("Moodle refused this key access to the course: are you enrolled in it?",),
+    ),
+    "nothing": ("Nothing to read in the course", ()),
+    "no_site": (
+        "Not the address of a site",
+        (
+            "the link must start with https://, http:// or webcal://",
+            "the link has no host name",
+            "the host {host} could not be found",
+            "the host {host} is not on the public internet, so it is not read",
+        ),
+    ),
+    "error": (
+        "The site answered with an error",
+        ("the link answered with an error ({code} {reason})", "the link redirects too many times"),
+    ),
+    "silent": ("The site did not answer", ("the link could not be read ({reason})",)),
+    "other": ("Something else", ()),
+}
+
+
+def brought_why(error: Exception) -> str:
+    """Which of `BROUGHT_WHY` a refusal is, by the sentence it says in the request's language."""
+    if isinstance(error, MoodleNothing):
+        return "nothing"
+    said, catalogue = str(error), _i18n.catalogue(current_language())
+    for why, (_label, sentences) in BROUGHT_WHY.items():
+        for sentence in sentences:
+            words = re.sub(r"\\\{\w+\\\}", ".*", re.escape(catalogue.get(sentence, sentence)))
+            if re.fullmatch(words, said, re.DOTALL):
+                return why
+    return "other"
+
+
+def site_shut(error: Exception) -> bool:
+    """Whether a timetable was refused by its own site, which let the app read nothing (D353): its steps would
+    give the same address, so the student is told the other way, its file."""
+    return brought_why(error) in ("error", "silent")
+
+
+def brought_state(subscription: Subscription, now: datetime | None = None) -> str:
+    """How a timetable that was taken went: "" for well, or what is wrong with it (`BROUGHT_WHY`)."""
+    found = timetable_found(subscription, now) or {}
+    return {"none": "no_class", "over": "over"}.get(str(found.get("state")), "")
+
+
+def count_brought(
+    store: str | os.PathLike, step: str, way: str = "", why: str = "", now: datetime | None = None
+) -> None:
+    """One more of `BROUGHT_STEPS`, by the way it came, that went well or why not. The count is never a
+    reason for the step to fail."""
+    day = (now or datetime.now(UTC)).astimezone(UTC).date()
+    with contextlib.suppress(sqlite3.Error), _store(store).connection() as db:
+        db.execute(
+            "INSERT INTO brought (day, step, way, why, times) VALUES (?, ?, ?, ?, 1) "
+            "ON CONFLICT (day, step, way, why) DO UPDATE SET times = times + 1",
+            (day.isoformat(), step, way if way in BROUGHT_WAYS else "", why),
+        )
+        db.execute("DELETE FROM brought WHERE day < ?", ((day - BROUGHT_KEPT).isoformat(),))
+
+
+def brought_view(store: str | os.PathLike, now: datetime | None = None) -> list[dict]:
+    """What was brought in the last `BROUGHT_DAYS` days, a row for each step and way: how many went well, how
+    many did not, and why, the commonest first."""
+    first = (now or datetime.now(UTC)).astimezone(UTC).date() - timedelta(days=BROUGHT_DAYS - 1)
+    with _store(store).connection() as db:
+        found = db.execute(
+            "SELECT step, way, why, SUM(times) FROM brought WHERE day >= ? GROUP BY step, way, why",
+            (first.isoformat(),),
+        ).fetchall()
+    rows: dict[tuple[str, str], Counter[str]] = {}
+    for step, way, why, times in found:
+        rows.setdefault((step, way), Counter())[why] += int(times)
+    out = []
+    for step, words in BROUGHT_STEPS.items():
+        ways = sorted((key for key in rows if key[0] == step), key=lambda key: -rows[key].total())
+        for key in ways:
+            counts = rows[key]
+            name = f"{_(words)} · {_(BROUGHT_WAYS[key[1]])}" if key[1] in BROUGHT_WAYS else _(words)
+            whys = [
+                (_(BROUGHT_WHY[why][0] if why in BROUGHT_WHY else "Something else"), n)
+                for why, n in counts.most_common()
+                if why
+            ]
+            out.append({"name": name, "well": counts[""], "wrong": sum(n for _w, n in whys), "whys": whys})
+    return out
+
+
 def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
     """The owner's metrics page (D284): `engagement`'s measures and, beside them, the funnel,
     returns, cohorts, classes, invitations and AI's cost and savings."""
@@ -22596,6 +22808,7 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
     return {
         **base,
         "funnel": funnel,
+        "brought": brought_view(store, now),  # D353
         "kept_3": kept_3,
         "return_1": back(1),
         "cohorts": cohorts,
@@ -26823,7 +27036,10 @@ def week_materials(
 # key) and `core_course_get_contents` (a course's sections and files).
 
 MOODLE_KEY = re.compile(r"^[0-9a-fA-F]{32}$")
-MOODLE_LIST_MOST = 80  # courses kept from a student's list: years of courses, at most
+MOODLE_LIST_MOST = 80  # courses kept from a student's list: years of courses, at most, the latest
+# AUDIT 290: what Moodle's own app asks with every call, its filters on (off by default for a web service,
+# docs.moodle.org/dev/Creating_a_web_service_client): a name written in two languages comes in the student's.
+MOODLE_AS_SHOWN = {"moodlewssettingfilter": 1}
 MOODLE_READERS = 3  # a course's files downloaded and read at once (D211; 6 before D215)
 READ_AS = 1  # raised when files are read another way: those read before are then read anew (D348)
 MOODLE_KEY_PAGE = "/user/managetoken.php"  # Moodle's Security keys page, where a student copies it
@@ -26892,12 +27108,11 @@ def _address_ask() -> str:
 
 
 MOODLE_SUBFOLDER = "/moodle"  # tried when the host alone does not answer: a Moodle kept under it
-_TAGS = re.compile(r"<[^>]+>")
 
 
 def _site_name(found: Mapping) -> str:
-    """A Moodle's name as it says it, without the markup some keep in it (multilang spans)."""
-    return " ".join(_TAGS.sub(" ", str(found.get("sitename") or "")).split())[:80]
+    """A Moodle's name as its own pages show it, in one language (AUDIT 290)."""
+    return _coursepages.as_shown(found.get("sitename"), current_language())[:80]
 
 
 def _wwwroot(found: Mapping, asked: str) -> str:
@@ -27167,28 +27382,34 @@ def find_moodle_courses(
         raise InvalidInput(_("Add your Moodle key in Connections first."))
     try:
         found = (call or _sources.moodle_call)(
-            site, token, "core_enrol_get_users_courses", {"userid": int(kept["user"])}
+            site, token, "core_enrol_get_users_courses", {"userid": int(kept["user"]), **MOODLE_AS_SHOWN}
         )
     except _sources.MoodleError as exc:
         raise InvalidInput(_moodle_refusal(exc)) from exc
     except _sources.SourceError as exc:
         raise InvalidInput(str(exc)) from exc
     courses = []
+    since: dict[int, int] = {}
     for c in found if isinstance(found, list) else []:
         if not isinstance(c, Mapping) or not isinstance(c.get("id"), int) or c.get("visible") == 0:
             continue
         # AUDIT 181: Moodle sends a course's names as HTML ("Ethics &amp; Philosophy of AI");
         # kept as text, so that a page escaping them once shows "&".
-        name = " ".join(_html.unescape(str(c.get("fullname") or c.get("displayname") or "")).split())[:160]
-        short = " ".join(_html.unescape(str(c.get("shortname") or "")).split())[:60]
+        shown = [_coursepages.as_shown(c.get(x), current_language()) for x in ("fullname", "displayname")]
+        name = (shown[0] or shown[1])[:160]
+        short = _coursepages.as_shown(c.get("shortname"), current_language())[:60]
         if name:
             courses.append({"id": c["id"], "name": name, "short": short})
+            since[c["id"]] = c["startdate"] if isinstance(c.get("startdate"), int) else 0
+    if len(courses) > MOODLE_LIST_MOST:  # AUDIT 290: the latest, not the first by name
+        courses.sort(key=lambda c: -since[c["id"]])
+        del courses[MOODLE_LIST_MOST:]
     courses.sort(key=lambda c: c["name"].casefold())
     options = dict(subscription.options)
     options["moodle_list"] = {
         "site": site,
         "at": now.astimezone(UTC).isoformat(timespec="seconds"),
-        "courses": courses[:MOODLE_LIST_MOST],
+        "courses": courses,
     }
     linked = dict(options.get("moodle_courses") or {})
     declined = set(options.get("moodle_declined") or ())  # D259: unlinked by the student, left so
@@ -28153,8 +28374,9 @@ def _moodle_nothing(kinds: Mapping[str, int]) -> str:
     )
 
 
-# D316, D340: how the rules read a course's names and files; raised, their plans are made again once.
-MOODLE_READER = 3
+# D316, D340, AUDIT 290: how the rules read a course's names and files; raised, their plans are made
+# again once.
+MOODLE_READER = 4
 
 
 def _settled(
@@ -28290,15 +28512,16 @@ def read_moodle_course(
     token = _moodle_key(subscription, site)
     if token is None:
         raise InvalidInput(_("Add your Moodle key in Connections first."))
+    ask = call or _sources.moodle_call
     try:
-        contents = (call or _sources.moodle_call)(
-            site, token, "core_course_get_contents", {"courseid": number}
-        )
+        contents = ask(site, token, "core_course_get_contents", {"courseid": number})
+        if _studyplan.in_languages(contents):  # AUDIT 290: again, as the student's page shows it
+            contents = ask(site, token, "core_course_get_contents", {"courseid": number, **MOODLE_AS_SHOWN})
     except _sources.MoodleError as exc:
         raise InvalidInput(_moodle_refusal(exc)) from exc
     except _sources.SourceError as exc:
         raise InvalidInput(str(exc)) from exc
-    found = _studyplan.sections(contents, site)
+    found = _studyplan.sections(contents, site, current_language())
     if not any(sec.activities for sec in found):
         raise MoodleNothing(_studyplan.inventory(contents))
     sign = _moodle_sign(found)

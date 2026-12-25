@@ -1076,6 +1076,70 @@ def test_a_moodle_subsection_is_read_where_it_sits(shape):
     assert [(m.title, m.step, m.week) for m in reading.items] == expected
 
 
+# AUDIT 290: Moodle's web service gives a name as HTML, and in every language its teacher wrote it in, where
+# its page shows one. The student's language in the app, a section and an activity of it as Moodle answers
+# them, and as they are read.
+WS_NAMES = {
+    "an ampersand, anywhere": (
+        "en",
+        ("Week 1 &amp; 2: Groups &amp; rings", "Lecture 1: Q&amp;A on x &lt; y"),
+        ("Week 1 & 2: Groups & rings", "Lecture 1: Q&A on x < y", 1),
+    ),
+    "two languages in braces, Canada": (
+        "fr",
+        (
+            "{mlang en}Week 3{mlang}{mlang fr}Semaine 3{mlang}",
+            "{mlang en}Lecture 3: Rings{mlang}{mlang fr}Cours 3 : Anneaux{mlang} (v2)",
+        ),
+        ("Semaine 3", "Cours 3 : Anneaux (v2)", 3),
+    ),
+    "three languages and not the student's, South Tyrol": (
+        "fr",
+        (
+            "{mlang de}Woche 2{mlang}{mlang it}Settimana 2{mlang}{mlang en}Week 2{mlang}",
+            "{mlang de}Gruppen{mlang}{mlang it}Gruppi{mlang}",
+        ),
+        ("Week 2", "Gruppen", 2),
+    ),
+    "one text for all the other languages, the Basque Country": (
+        "it",
+        (
+            "{mlang eu}1. astea{mlang}{mlang other}Semana 1{mlang}",
+            "{mlang es_mx,es}Grupos{mlang} · {mlang eu}Taldeak",
+        ),
+        ("Semana 1", "Grupos ·", 1),
+    ),
+    "Moodle's own filter, Switzerland": (
+        "it",
+        (
+            '<span lang="de" class="multilang">Woche 4</span>'
+            ' <span class="multilang" lang="it">Settimana 4</span>',
+            "<b>Anelli</b> &#8211; <i>lezione</i> 4",
+        ),
+        ("Settimana 4", "Anelli – lezione 4", 4),
+    ),
+    # A text area has its first words for a name, cut wherever they end.
+    "a name cut in the middle, Finland": (
+        "en",
+        ("Week 5", "{mlang en}Slides of the lecture{mlang}{mlang fi}Luennon kalvot{mlang}{mlang s"),
+        ("Week 5", "Slides of the lecture", 5),
+    ),
+}
+
+
+@pytest.mark.parametrize("shape", WS_NAMES)
+def test_a_moodle_s_names_are_read_as_its_pages_show_them(shape):
+    from cps import coursepages, studyplan
+
+    site = "https://moodle.example.edu"
+    lang, (section, activity), (section_read, activity_read, week) = WS_NAMES[shape]
+    contents = _ws_contents(site, [(1, section, [("resource", activity)], None)])
+    found = studyplan.sections(contents, site, lang)
+    assert [(s.name, [a.name for a in s.activities]) for s in found] == [(section_read, [activity_read])]
+    named = [(s.name, s.number, [(a.name, a.page, a.kind, a.uploaded) for a in s.activities]) for s in found]
+    assert [m.week for m in coursepages.sections("Course", site, 1, named).items] == [week]
+
+
 # D316: where each file goes when its name is all there is: how teachers of several countries name them,
 # on timetables that say which classes teach and which practise, and on some that do not. A week is a
 # teaching week, from 1; "course" is the whole course.

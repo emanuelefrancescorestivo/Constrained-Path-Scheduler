@@ -14,5 +14,5 @@
 {% if found %}<p class="notice{% if found.state == 'fine' %} notice-ok{% endif %}">{{ _("The one you have:") }} {{ found.says }}</p>{% endif %}
 {% if error and not way %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 <h2>{{ _("Where is your timetable?") }}</h2>
-{{ ways("/p/" ~ token ~ "/bring", way or "", error if way else "", link or "") }}
+{{ ways("/p/" ~ token ~ "/bring", way or "", error if way else "", link or "", shut=shut or false) }}
 {% endblock %}

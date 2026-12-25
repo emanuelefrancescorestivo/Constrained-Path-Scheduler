@@ -451,7 +451,8 @@ the same commit.
   written for the tests and the demo only; the list read is kept with the plan (the privacy page's line was approved by
   the owner on 2026-12-11, C2); a reading in the background stops if the server restarts, and the page says so; six
   at once, three seconds and ten minutes are choices. Tried against a made-up Moodle only. Checked in Chromium
-  only, at 1280 px and phone size, light and dark.
+  only, at 1280 px and phone size, light and dark. Names written in two languages with Moodle's own filter come in one
+  only where the site applies its filters to names ("filter all strings"); elsewhere both, in a row (AUDIT 290).
 - Planning from Moodle step by step (D209): the guide's pictures are drawn, not Moodle's own; Moodle's menu
   words are Moodle 4.5's in the app's language. The demo's made-up Moodle leads nowhere when its links are
   opened. Checked in Chromium only, at 1280 px and phone size, light and dark.

@@ -38,6 +38,7 @@ ours inside the university's site).
 
 from __future__ import annotations
 
+import html
 import re
 import unicodedata
 from collections.abc import Iterator, Sequence
@@ -250,6 +251,39 @@ _SHORT_WORDS = 3
 def folded(text: str) -> str:
     """Lower case, accents removed."""
     return "".join(c for c in unicodedata.normalize("NFKD", text.casefold()) if not unicodedata.combining(c))
+
+
+# AUDIT 290: Moodle's web service gives a name as HTML ("Groups &amp; rings") and in every language its
+# teacher wrote it in, where a page shows one of them: `{mlang fr}…{mlang}`, a filter many Moodles add since
+# names keep no tags, and Moodle's own `<span lang="fr" class="multilang">`.
+_SAID_IN = re.compile(
+    r"\{\s*mlang\s+(?P<mlang>[^{}]+?)\s*\}(?P<braced>.*?)(?=\{\s*mlang\b|\Z)"
+    r"|<span\b(?=[^>]*\bmultilang\b)(?=[^>]*\blang\s*=\s*[\"']?(?P<span>[\w-]+))[^>]*>(?P<tagged>.*?)</span>",
+    re.IGNORECASE | re.DOTALL,
+)
+_MLANG = re.compile(r"\{\s*mlang\b[^{}]*(?:\}|\Z)", re.IGNORECASE)
+_TAG = re.compile(r"</?([a-z][a-z0-9]*)\b[^<>]*>", re.IGNORECASE)
+
+
+def _languages(said: re.Match[str]) -> set[str]:
+    listed = (said["mlang"] or said["span"] or "").casefold().replace("-", "_").split(",")
+    return {one.strip().split("_")[0] for one in listed}
+
+
+def as_shown(name: object, lang: str = "en") -> str:
+    """A name from Moodle's web service as its page shows it (AUDIT 290): characters for their HTML codes, no
+    tags, and one language of those it is written in: `lang`, the student's, else what is there for any other,
+    else English, else the first."""
+    text = str(name or "")
+    spoken = [one for said in _SAID_IN.finditer(text) for one in sorted(_languages(said))]
+    if spoken:
+        wanted = next((one for one in (lang, "other", "en") if one in spoken), spoken[0])
+        text = _SAID_IN.sub(
+            lambda said: (said["braced"] or said["tagged"] or "") if wanted in _languages(said) else "", text
+        )
+    text = _MLANG.sub("", text)
+    text = _TAG.sub(lambda tag: " " if tag[1].lower() in ("br", "p", "div", "li") else "", text)
+    return " ".join(html.unescape(text).split())
 
 
 @dataclass(frozen=True)

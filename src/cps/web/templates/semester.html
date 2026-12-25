@@ -14,7 +14,7 @@
 {# D333: the same question as a new student's. #}
 <section class="way-bring" aria-labelledby="bring-title">
   <h2 id="bring-title">{{ _("Where is your new timetable?") }}</h2>
-  {{ ways("/p/" ~ token ~ "/semester", way or "", error if way else "", link or "", go=_("Start next semester")) }}
+  {{ ways("/p/" ~ token ~ "/semester", way or "", error if way else "", link or "", go=_("Start next semester"), shut=shut or false) }}
 </section>
 <form method="post" action="/p/{{ token }}/semester" class="card way way-draw">
   <input type="hidden" name="draw" value="1">

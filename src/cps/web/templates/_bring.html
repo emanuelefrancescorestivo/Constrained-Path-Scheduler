@@ -119,8 +119,9 @@
 {% endmacro %}
 
 {# Where the timetable is: one answer opens at a time. `action` is where the address goes; without one the
-   steps end in the app (`app`, its address). `opened`, with `error`: the answer whose address was refused. #}
-{% macro ways(action="", opened="", error="", link="", go=none, tz=none, tz_chosen=false, class_code="", app="", heading="h3") %}
+   steps end in the app (`app`, its address). `opened`, with `error`: the answer whose address was refused;
+   `shut`: by its site, which let the app read nothing, so that its steps would give the same address. #}
+{% macro ways(action="", opened="", error="", link="", go=none, tz=none, tz_chosen=false, class_code="", app="", heading="h3", shut=false) %}
 {% macro way(key, icon, name, small, file=false, computer=false, last=none) %}
 <details class="bring-way" name="bring" id="way-{{ key }}"{% if opened == key %} open{% endif %}>
   <summary>{{ lucide(icon) }}<span class="grow"><b>{{ name }}</b><small>{{ small }}</small></span><span class="chev" aria-hidden="true">›</span></summary>
@@ -130,7 +131,7 @@
     {% if key != "have" %}<input type="hidden" name="tz" value="{{ tz }}" data-tz{% if tz_chosen %} data-chosen="1"{% endif %}>{% endif %}{% endif %}
     {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
   {% else %}<div class="bring-steps">{% endif %}
-    {% if error and opened == key %}<p class="alert" role="alert">{{ error[:1] | upper }}{{ error[1:] }}{% if not error.endswith(".") %}.{% endif %}{% if key != "have" %} {{ _("These steps give the right address.") }}{% endif %}</p>{% endif %}
+    {% if error and opened == key %}<p class="alert" role="alert">{{ error[:1] | upper }}{{ error[1:] }}{% if not error.endswith(".") %}.{% endif %}{% if shut %} {{ _("If that address is right, the site is not letting the app in: open it on a computer, and choose here the file it gives you.") }}{% elif key != "have" %} {{ _("These steps give the right address.") }}{% endif %}</p>{% endif %}
     {% if computer %}<p class="hint bring-phone">{{ lucide('monitor') }}<span>{% if accounts %}{{ _("On your phone? It is easier on a computer: open {host} there, sign in, and you are back at this question.", host=request.url.netloc) }}{% else %}{{ _("On your phone? It is easier on a computer: open {host} there.", host=request.url.netloc) }}{% endif %}</span></p>{% endif %}
     {% if key == "have" %}
     {% if action %}{{ address(key, link if opened == key else "", go, true) }}
@@ -143,7 +144,7 @@
     <ol class="how">
       {{ caller(key) }}
       <li><p>{{ last or _("Paste it here.") if action else _("Paste it in the app, at the question “Where is your timetable?”.") }}</p>
-        {% if action %}{{ address(key, link if opened == key else "", go, file) }}{% else %}<p><a class="btn btn-primary" href="{{ app }}">{{ _("Open the app") }}</a></p>{% endif %}</li>
+        {% if action %}{{ address(key, link if opened == key else "", go, file or (shut and opened == key)) }}{% else %}<p><a class="btn btn-primary" href="{{ app }}">{{ _("Open the app") }}</a></p>{% endif %}</li>
     </ol>
     {% endif %}
   {% if action %}</form>{% else %}</div>{% endif %}
