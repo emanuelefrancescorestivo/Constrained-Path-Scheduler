@@ -6915,7 +6915,7 @@ def story_places(first: str) -> dict:
         "pad": FOCUS_PAD,
         "volume": FOCUS_VOLUME,
         "sounds": [
-            {"key": s.sound, "name": names[s.sound], "loop": _focussounds.RECORDED[s.sound].loop}
+            {"key": s.sound, "name": names[s.sound], "loop": _focussounds.LOOPS[s.sound]}
             for s in _focusplaces.SCENES
         ],
     }
@@ -14176,6 +14176,8 @@ FOCUS_SOUNDS: tuple[tuple[str, str, str], ...] = (
     ("jazz", "Jazz", "music-2"),
     ("classical", "Classical", "piano"),
     ("fireplace", "Fireplace", "flame"),
+    ("pads", "Soft chords", "moon"),  # D347: the stars' own, and the library's
+    ("hush", "Brown noise", "book-open"),
 )
 FOCUS_PAD = _focussounds.PAD
 FOCUS_VOLUME = 50  # out of 100, the first time
@@ -14238,8 +14240,8 @@ def focus_scene(subscription: Subscription) -> dict:
             {
                 "key": key,
                 "name": names[key],
-                # D210: the recording's loop and where it comes from; None for binaural.
-                "loop": _focussounds.RECORDED[key].loop if key in _focussounds.RECORDED else None,
+                # D210: its loop, and where it comes from if it was recorded; neither for binaural.
+                "loop": _focussounds.LOOPS.get(key),
                 "credit": _focussounds.RECORDED.get(key),
             }
             for key, _name, _icon in FOCUS_SOUNDS

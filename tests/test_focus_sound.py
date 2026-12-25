@@ -3,7 +3,8 @@ Sounds to focus, and the focus page that fits full screen (DECISIONS.md D207, D2
 
 What must hold: the eight sounds the owner listed and lo-fi are offered; since D210 each but
 binaural a recording in the public domain from the app's own files, binaural made by the page's
-own script, and nothing from an address outside the app; the one tapped and its volume are
+own script, and nothing from an address outside the app; since D347 no place plays a tune by itself,
+and two of their sounds are made by a rule; the one tapped and its volume are
 saved on the plan as they change and offered again in one tap; a name this version does not
 make, or a volume outside 0 to 100, is refused. The focus page starts at the top when it is
 taller than the screen (AUDIT 137), and the clock's size follows the dial's.
@@ -16,11 +17,13 @@ byte, and only a running session's page may play media at all.
 
 from __future__ import annotations
 
+import importlib.util
 import re
 from datetime import UTC, date, datetime
 from html import unescape
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 pytest.importorskip("fastapi")
@@ -29,7 +32,8 @@ from fastapi.testclient import TestClient
 from cps import focussounds, service
 from cps.web import Config, create_app
 
-EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+ROOT = Path(__file__).resolve().parent.parent
+EXAMPLES = ROOT / "examples"
 STATIC = Path(__file__).resolve().parent.parent / "src" / "cps" / "web" / "static"
 NOW = datetime(2026, 9, 29, 16, 0, tzinfo=UTC)
 
@@ -50,14 +54,15 @@ def _plan(root: Path) -> service.Subscription:
 
 
 def test_every_sound_is_a_place_s_own_or_music_to_study_with(tmp_path):
-    """D320: the nine sounds of D207 are the places' own and the music under them, none lost; which
-    is chosen and how it is kept is tests/test_focus_places.py's."""
+    """D320: the sounds are the places' own and the music under them, none lost; which is chosen and
+    how it is kept is tests/test_focus_places.py's. D347: no place plays a tune by itself."""
     scene = service.focus_scene(_plan(tmp_path))
     keys = [s["key"] for s in scene["sounds"]]
-    assert keys == ["nature", "rain", "binaural", "sea", "cafe", "lofi", "jazz", "classical", "fireplace"]
+    assert keys[:9] == ["nature", "rain", "binaural", "sea", "cafe", "lofi", "jazz", "classical", "fireplace"]
+    assert keys[9:] == ["pads", "hush"]
     own = {p["sound"] for p in scene["places"]}
     music = {m["key"] for m in scene["musics"]} - {"", "off"}
-    assert own | music == set(keys) and own & music == {"lofi", "classical"}
+    assert own | music == set(keys) and own & music == {"pads", "hush"}
     assert scene["volume"] == service.FOCUS_VOLUME
     assert scene["pad"] == focussounds.PAD  # D210: the file's margin around each recording's loop
 
@@ -70,7 +75,10 @@ def test_each_sound_is_a_recording_in_the_public_domain_or_made_by_the_script():
     made = set(re.findall(r"^  (\w+)\(out\) \{", script, re.M))
     keys = {key for key, _name, _icon in service.FOCUS_SOUNDS}
     recorded = set(focussounds.RECORDED)
-    assert recorded == keys - {"binaural"}
+    assert recorded == keys - {"binaural", "pads", "hush"}
+    assert {s.key for s in focussounds.MADE} == {"pads", "hush"} and set(focussounds.LOOPS) == keys - {
+        "binaural"
+    }
     assert made | {"lofi"} == keys and 'STAND_IN = { lofi: "jazz" }' in script
     assert "http" not in script.replace("https://", "") and "new Audio(" not in script
     assert "createDynamicsCompressor" in script  # no sound at full volume clips
@@ -82,6 +90,27 @@ def test_each_sound_is_a_recording_in_the_public_domain_or_made_by_the_script():
         assert source.licence == focussounds.CC0 and f"## {source.key}.mp3" in notice
         assert source.page in notice and source.author in notice
         assert source.loop >= 45  # a minute or so: its seam is not heard every few seconds
+    for made in focussounds.MADE:  # D347: nobody's to credit, and as light
+        assert (STATIC / "sounds" / f"{made.key}.mp3").stat().st_size < 1_600_000 and made.loop >= 45
+        assert f"{made.key}.mp3" in notice and f"## {made.key}.mp3" not in notice
+
+
+def test_the_sounds_made_by_a_rule_go_round_and_nothing_in_them_begins_all_of_a_sudden():
+    """D347. The files are made by `benchmarks/focus_sounds.py`, which measures them; here its rules, on
+    twelve seconds: the end of a loop is its start, and its measure tells a click from a hush."""
+    spec = importlib.util.spec_from_file_location("focus_sounds", ROOT / "benchmarks" / "focus_sounds.py")
+    maker = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(maker)
+    n = 12 * focussounds.RATE // focussounds.FRAME * focussounds.FRAME
+    for make in (maker.hush, maker.wind):
+        sound = make(n)
+        assert sound.shape == (n, 2)
+        step = np.abs(np.diff(sound, axis=0))
+        assert np.abs(sound[0] - sound[-1]).max() <= step.max()  # no jump where it starts again
+        assert maker.restless(sound)[1] == 0
+    clicks = maker.hush(n) * 0.05
+    clicks[:: focussounds.RATE] += 3.0
+    assert maker.restless(clicks)[1] > 30  # one a second
 
 
 def _frames(data: bytes) -> list[bytes]:
@@ -102,7 +131,7 @@ def test_a_recording_s_turns_follow_each_other_without_a_seam():
     script = (STATIC / "sound.js").read_text(encoding="utf-8")
     first = int(re.search(r"const FIRST = (\d+);", script).group(1))
     assert f"const FRAME = {focussounds.FRAME};" in script and f"const RATE = {focussounds.RATE};" in script
-    for source in focussounds.SOURCES:
+    for source in (*focussounds.SOURCES, *focussounds.MADE):
         frames = _frames((STATIC / "sounds" / f"{source.key}.mp3").read_bytes())
         assert frames[0][36:40] == b"Xing", source.key  # the header the page writes the new length in
         assert not any(f[4] << 1 | f[5] >> 7 for f in frames), source.key
@@ -121,8 +150,9 @@ def test_an_iphone_plays_a_sound_with_the_ring_off_and_the_screen_dark(tmp_path)
     assert 'document.createElement("audio")' in phone and "deck.loop = true" in phone
     assert "navigator.maxTouchPoints > 1" in phone and "mediaSession" in phone
     assert 'navigator.audioSession.type = "playback"' in phone  # for what is still made live there
-    # Nothing new starts while the screen is dark: an element each for the place and the music, both
-    # begun in the tap, and no timer that must run on time.
+    # Nothing new starts while the screen is dark: an element each for the two sounds heard at most, both
+    # begun in the tap, and no timer that must run on time. Each takes the one that is free (D347).
+    assert "!taken.includes(d)" in phone
     assert "setInterval" not in phone and "timeupdate" not in phone
     sub = _plan(tmp_path)
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
@@ -145,9 +175,9 @@ def test_the_page_carries_the_sounds_and_saves_the_choice(tmp_path):
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/focus").text)
         box = page[page.index('<div id="sounds"') : page.index("</div>", page.index('<div id="sounds"'))]
-        assert " hidden>" in box and box.count("data-sound-key=") == 9 and 'data-pad="0.25"' in box
+        assert " hidden>" in box and box.count("data-sound-key=") == 11 and 'data-pad="0.25"' in box
         # D210: each recording from the app's own files, with its loop; binaural made by the script.
-        assert box.count('data-src="/static/v/') == 8 and "/sounds/cafe.mp3" in box
+        assert box.count('data-src="/static/v/') == 10 and "/sounds/cafe.mp3" in box
         assert re.search(r'data-sound-key="binaural" data-name="Binaural"></i>', box)
         assert "Where the recordings come from" in page and "freesound.org" in page
         # The key is shown by the script only: without it there is no sound.

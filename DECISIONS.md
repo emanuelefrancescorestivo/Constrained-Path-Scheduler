@@ -12195,3 +12195,47 @@ one student finds it of no use.
 **Disclosed.** A lecture alone makes a quiz less than half the time; it is a course, its lectures together, that has its games. Transcripts and scans
 give next to nothing. What a lecture says wrongly is asked as it says it, and a point under one title may be true of another. Easy to rule out, some
 wrong answers will be. Like the other games it changes no card's memory and gives no points.
+
+## D347. The sounds of the stars, the library and the forest: soft, with no tune (2026-12-25)
+
+The owner: "There's a little thing I don't like, which is the sounds in the focus section. Some of them are cool, but for example, the night sky
+music is disturbing. Like, you want to have soft, smooth sounds that help you focus rather than something that distracts you like that. So we
+should pay extra attention to that. Maybe propose some sound."
+
+**What was there.** The stars played a lo-fi piece, with a melody and drums, and the library Bach's prelude: chosen in D210 as music, they became two
+places' own sound in D320, heard by whoever picked the place for its picture. The forest was birds close by, over silence.
+
+**Chosen.**
+- *A place has no tune of its own.* Music is what a student adds: lo-fi, jazz and the piano are still there, a tap away.
+- *The stars: long chords* (`pads`). Four of them, D, G, B minor and A, with the same E above them all: each stands for sixteen seconds and turns into
+  the next in sixteen, what two share does not move. Dull notes, mostly their own echo, a breath of air under them; no beat, no melody.
+- *The library: a hush* (`hush`), brown noise with a little more above, so that a phone's speaker has something to say.
+- *The forest: the same birds, 6 dB behind a wind in the leaves.*
+- *Both new sounds may be heard in any place too*, first in the list, as Soft chords and Brown noise.
+- *Made here by a rule* (`benchmarks/focus_sounds.py`), the two and the wind: every wave goes round its loop a whole number of times, so there is no
+  seam; there is no licence to keep. A device offline before it fetched them hears a plainer one the browser makes.
+
+**Measured**, for nobody listens to anything here (`benchmarks/focus_sounds.py --restless`): how far the loudness goes up and down, how many times a
+minute something begins, how much the colour changes in a quarter of a second.
+
+| | up and down | begins a minute | changes |
+|---|---|---|---|
+| Stars: lo-fi, before | 8.8 dB | 17.5 | 3.71 dB |
+| Stars: long chords | 3.3 dB | 0 | 0.75 dB |
+| Library: the piano, before | 14.1 dB | 34.5 | 2.15 dB |
+| Library: the hush | 1.6 dB | 0 | 0.86 dB |
+| Forest, before | 9.7 dB | 20.5 | 1.53 dB |
+| Forest, behind the wind | 3.7 dB | 0 | 1.15 dB |
+| Sea, as it was | 5.9 dB | 0 | 1.07 dB |
+
+In Chromium each is within 1 LU of binaural at the middle volume (`benchmarks/focus_loudness.mjs`).
+
+**What is known.** Sound that changes disturbs memory more than sound that repeats itself [ref:bell2019]; on reading, noise, voices and music each do
+a little harm, words the most [ref:vasilev2018]; steady white or pink noise helps a little who has ADHD or many of its signs and harms a little who
+has not, and of brown noise there was no study [ref:nigg2024]. So the page still promises nothing, and Silence stays in the list.
+
+**Rejected.** Another lo-fi, calmer: it has a beat and a tune. A recording of pads under CC0: with these numbers in hand one can be made that has what is
+asked. Filtering the forest's highs: birds are all it has. Softening the café's cups and the fire's crackles: asked for as they are (D210).
+
+**Disclosed.** Nobody has listened to them yet: they rest on these numbers and on how such sounds are made. A phone's speaker does not play the chords'
+lowest notes. Who had chosen the stars or the library for their music finds it among the sounds.

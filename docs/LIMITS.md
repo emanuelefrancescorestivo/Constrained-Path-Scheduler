@@ -458,9 +458,11 @@ the same commit.
   Without a network Finish waits: the clock goes on until it goes through. An effort not said is in no average and
   adds no study load. Checked in Chromium only, at phone size and 1280 px, light and dark.
 - Sounds to focus (D207, D210): since D210 every sound but binaural is a recording under CC0 (Freesound, the
-  Internet Archive), chosen by its kind, downloads and steadiest minute, not by ear, here; 8.9 MB in all, each
+  Internet Archive), chosen by its kind, downloads and steadiest minute, not by ear, here; 10.9 MB in all with the two
+  the app makes (D347: the stars' chords, the library's hush, known by their measures and not by ear), each
   fetched only when played. D207's sounds made by the browser play instead before a first fetch offline.
-  Whether any sound helps focus was not measured, and the page claims nothing. Their loudness was matched
+  Whether any sound helps focus was not measured, and the page claims nothing: for reading, studies find sound a small
+  harm, voices and songs the most (D347). Their loudness was matched
   in Chromium only (LUFS, then at the output); not tried on a phone's speaker nor in Safari.
 - The places to focus in (D320): seven, what happens in each and at which thirds are choices; whether a place makes
   anyone stay longer is for the pilot, and the page claims nothing. A scene that moves costs a browser without a

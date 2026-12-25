@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 3197 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 3214 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 3198 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 3215 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -50,7 +50,7 @@ more than an impressive number.
     python benchmarks/class_pipeline.py      # a class of 30 on Moodle, no one opening the app: who calls the models, who is given what (D263)
     python benchmarks/lecture_pieces.py      # what the game on the lectures finds in 41 public files of university courses (D327; the network); --signs: is what is set again what the page says (AUDIT 254); --drawings: which of the app's drawings each gets (D345); --facts: what the rules read in each that a game can ask, --show to judge them (D346); --others: the same on 64 lectures of other subjects (AUDIT 287)
     python benchmarks/drawings.py sheet.html # a sheet of the app's own drawings, to look at them all: --only, --times, --lang, --theme, --answered (D345)
-    python benchmarks/focus_sounds.py        # the focus page's recordings cut into loops at one loudness, and their notice (D210; ffmpeg, the network)
+    python benchmarks/focus_sounds.py        # the focus page's recordings cut into loops at one loudness, and their notice (D210; ffmpeg, the network); the two sounds it makes itself, and how restful each is, --restless (D347)
     TOKEN=<alex> node benchmarks/focus_loudness.mjs   # each focus sound's loudness at the page's output, from binaural's, and with music under it (D210, D320; Node + Playwright, ffmpeg)
     python benchmarks/star_sky.py            # the Star look's sky, its faint stars and the Big Dipper, by day and by night (D328)
     python benchmarks/neuron_ink.py          # the neuron drawn with a pen, how much of it is lit in each picture (D330)

@@ -6414,4 +6414,6 @@ MESSAGES: dict[str, str] = {
     "{year}: {event}.": "{year} : {event}.",
     "“{point}” is under “{title}”.": "« {point} » est sous « {title} ».",
     "“{title}” and four branches": "« {title} » et quatre branches",
+    "Soft chords": "Accords doux",
+    "Brown noise": "Bruit brun",
 }

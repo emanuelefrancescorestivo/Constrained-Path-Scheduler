@@ -2,7 +2,9 @@
 
 Recordings in the public domain, cut into loops and brought to one loudness by
 `benchmarks/focus_sounds.py` (DECISIONS.md D210), their speed changed by less than 0.02 % so
-that a loop is a whole number of MP3 frames (D319). Nothing else of them is changed.
+that a loop is a whole number of MP3 frames (D319). Nothing else of them is changed, but where
+it says so. Two sounds are the app's own, made by a rule of that script (D347): pads.mp3 and
+hush.mp3.
 
 ## nature.mp3
 
@@ -10,6 +12,7 @@ that a loop is a whole number of MP3 frames (D319). Nothing else of them is chan
 - https://freesound.org/people/kvgarlic/sounds/427769/
 - Licence: CC0 1.0 Universal (public domain)
 - From 26 s, 70 s long, the seam crossfaded over 5 s
+- 6 dB under a wind made by the same script (D347)
 
 ## rain.mp3
 

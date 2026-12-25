@@ -25,12 +25,15 @@
 // classical are generated notes: a soft swing on four chords, and an arpeggio on the chords of
 // Pachelbel's Canon with its upper line. Lo-fi has none of its own and plays the jazz.
 //
+// D347: two of the files are not recordings but made by a rule (benchmarks/focus_sounds.py): the
+// stars' long chords and the library's hush. The browser's own of each are plainer ones.
+//
 // D319 (AUDIT 237): on an iPhone or an iPad the ring switch on silent mutes what a page plays with
 // Web Audio, and the screen going off stops it (WebKit bugs 237322 and 276016): a phone put face
 // down, which is what these sounds are for, went quiet. An <audio> element does neither, as long as
 // it goes on by itself, for nothing new may start there with the screen off. So on those devices a
 // sound is one long file put together in the page's memory ("the phone's own player" below), one
-// element for the place and one for the music. Everywhere else it stays Web Audio.
+// element for each of the two sounds heard at most. Everywhere else it stays Web Audio.
 
 const box = document.getElementById("sounds");
 const table = new Map(
@@ -303,6 +306,42 @@ const SOUNDS = {
     return () => { oscs.forEach((o) => o.stop()); bed.source.stop(); };
   },
 
+  pads(out) {
+    // D347: one long chord that breathes, D with an E above it, and a little air under it.
+    const soft = filter("lowpass", 900);
+    soft.connect(out);
+    soft.connect(reverb.input);
+    const stops = [];
+    [38, 45, 54, 57, 64].forEach((note, i) => {
+      const g = ctx.createGain();
+      g.gain.value = 0.08;
+      g.connect(panned(soft, (i - 2) / 4));
+      stops.push(lfo(0.02 + 0.007 * i, 0.03, g.gain));
+      for (const cents of [-2, 2]) {
+        const osc = ctx.createOscillator();
+        osc.type = "triangle";
+        osc.frequency.value = hz(note);
+        osc.detune.value = cents;
+        osc.connect(g);
+        osc.start();
+        stops.push(osc);
+      }
+    });
+    const air = filter("lowpass", 700);
+    air.connect(out);
+    stops.push(noise("pink", air, 0.12).source);
+    return () => stops.forEach((n) => n.stop());
+  },
+
+  hush(out) {
+    // D347: brown noise, with a little pink so that a small speaker has something to say.
+    const dark = filter("lowpass", 1500, 0.4);
+    dark.connect(out);
+    const deep = noise("brown", dark, 1);
+    const over = noise("pink", dark, 0.3);
+    return () => { deep.source.stop(); over.source.stop(); };
+  },
+
   jazz(out) {
     // A slow swing at 84 beats a minute: Dm9, G13, Cmaj9, A7(b9), a soft piano's chords on the
     // first beat and the "and" of two, a walking bass, brushes on two and four, a ride.
@@ -389,11 +428,11 @@ const SOUNDS = {
 // Each sound brought to about the same loudness, measured at its output in Chromium (D207),
 // and since D210 by the ear's weighting (benchmarks/focus_loudness.mjs): D207's balance among
 // them kept, all 2.5 dB down, so binaural meets the recordings.
-const TRIM = { nature: 0.9, rain: 0.68, binaural: 0.68, sea: 0.38, cafe: 0.75, jazz: 2.4, classical: 2.85, fireplace: 0.45 };
+const TRIM = { nature: 0.9, rain: 0.68, binaural: 0.68, sea: 0.38, cafe: 0.75, jazz: 2.4, classical: 2.85, fireplace: 0.45, pads: 0.64, hush: 0.48 };
 // D210: the recordings are all at -20 LUFS (benchmarks/focus_sounds.py; -24 before D319), the fire
 // at -24; this brings them to about -27 LUFS at the page's middle volume, as binaural.
 const RECORDED_TRIM = 1.1;
-const MUSIC = new Set(["lofi", "jazz", "classical", "binaural"]);
+const MUSIC = new Set(["pads", "lofi", "jazz", "classical", "binaural"]);
 const TOGETHER = 0.7; // of each sound when two are heard: the two are as loud as one alone
 const STAND_IN = { lofi: "jazz" }; // the browser's own version, offline before the first fetch
 const RATE = 44100;
@@ -406,8 +445,9 @@ export const onHeard = (tell) => told.add(tell);
 const tell = () => told.forEach((f) => f());
 export const heard = () => live.size + waiting.size > 0;
 
-// A place whose own sound is music (the stars', the library's) gives way to the music chosen.
-export const mix = (place, music) => (!music ? [place] : MUSIC.has(place) ? [music] : [place, music]);
+// A place whose own sound is music (the stars') gives way to the music chosen; the library's hush,
+// chosen there as music too, is one sound.
+export const mix = (place, music) => (!music || music === place ? [place] : MUSIC.has(place) ? [music] : [place, music]);
 
 const level = () => (volume / 100) ** 2 * 1.6; // the ear hears loudness as a square
 
@@ -593,10 +633,12 @@ function onLockScreen(keys) {
 
 async function playFile(key, ticket) {
   // Whether the phone's own player took it: not a sound asked for offline before its first fetch.
-  const deck = MUSIC.has(key) ? decks.music : decks.place;
   const address = await file(key);
   if (ticket !== asked) return true;
   if (!address) return false;
+  // Whichever of the two is free: a hush is a place's own sound or what is heard under another's (D347).
+  const taken = [...live.values()].map((it) => it.deck);
+  const deck = Object.values(decks).find((d) => !taken.includes(d)) || decks.place;
   if (deck.src !== address) deck.src = address;
   deck.dataset.key = key;
   deck.volume = deckLevel();
