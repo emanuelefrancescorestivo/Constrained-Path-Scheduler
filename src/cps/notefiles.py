@@ -38,6 +38,9 @@ from xml.etree import ElementTree as ET
 from . import pdftext
 
 MAX_BYTES = pdftext.MAX_BYTES  # 10 MB: a deck with pictures; the pictures are not read
+LECTURE_MOST = (
+    30 * 1024 * 1024
+)  # of a course's own files, read once from Moodle: 40 slides of photographs (D340)
 MAX_UNZIPPED = 25 * 1024 * 1024  # all the XML parts read, unzipped
 MAX_PARTS = 300  # slides of a deck read
 MAX_CHARS = 60_000  # characters kept: the card rules' own limit (cardmaker.MAX_TEXT)
@@ -69,12 +72,14 @@ def text(name: str, data: bytes, *, quick: bool = False) -> Extracted:
     """The text of a file of notes, told by its first bytes, its name helping only
     for text files. `quick` (D211, a course's files read for its study plan): a PDF's
     text as pypdf gives it, without D151's layout reading, and only its first pages."""
-    if len(data) > MAX_BYTES:
+    largest = LECTURE_MOST if quick else MAX_BYTES
+    if len(data) > largest:
         raise NotesError("large")
     head = data[:16]
     if b"%PDF-" in data[:1024]:
         try:
-            found = pdftext.text(data, maths=not quick, most=QUICK_CHARS if quick else pdftext.MAX_CHARS)
+            most = QUICK_CHARS if quick else pdftext.MAX_CHARS
+            found = pdftext.text(data, maths=not quick, most=most, largest=largest)
         except pdftext.PdfError as exc:
             raise NotesError(exc.reason) from exc
         return _done(found.text, "pdf", found.pages, found.read, indent=False)

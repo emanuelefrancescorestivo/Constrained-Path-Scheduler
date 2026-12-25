@@ -4160,7 +4160,7 @@ MESSAGES: dict[str, str] = {
     "Planned from {n} files on Moodle": "Planifié d'après {n} fichiers sur Moodle",
     "Reading your courses' files": "Lecture des fichiers de tes cours",
     "The app reads their files and plans each week: what to study, in what order, and how.": "L'app lit leurs fichiers et planifie chaque semaine : quoi étudier, dans quel ordre, et comment.",
-    "This course's Moodle does not say its weeks: each file is in the week your teacher put it on Moodle.": "Le Moodle de ce cours ne dit pas ses semaines : chaque fichier est dans la semaine où ton enseignant l'a mis sur Moodle.",
+    "This course's Moodle does not say its weeks: the app takes them from the files' first page, from the course's calendar, and from the day each was put there.": "Le Moodle de ce cours ne dit pas ses semaines : l'appli les tire de la première page des fichiers, du calendrier du cours et du jour où chacun y a été mis.",
     "Waiting for the courses before it": "En attente des cours avant lui",
     "Week {n}: what to study": "Semaine {n} : quoi étudier",
     "each file in the week it was put on Moodle": "chaque fichier dans la semaine où il a été mis sur Moodle",

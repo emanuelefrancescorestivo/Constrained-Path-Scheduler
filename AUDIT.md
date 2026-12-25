@@ -2503,3 +2503,14 @@ told by its lines, most of them people (`studyplan.of_class`), and dropped once 
 earlier release kept is deleted when the server starts (`service.forget_class_lists`), from the server's daily copies as they expire. On the
 owner's 178 files the rule on lines finds the one that is a list, and none in 113 public lecture PDFs. A list of names alone in small
 letters, with no marks and no addresses, under a name that says nothing, is not told from a list of topics.
+
+**278. On a real Moodle, the plan's topics said little and some weeks were wrong.** Severity: high, for what the app is for. Found the same
+day on the owner's seven courses, the first real ones read, 178 files. *Weeks*: five algebra lectures put on Moodle together on 24
+December were all the week of 4 January's, and the four weeks they had been given in said "td 10-students", though the syllabus on the
+same page has the course's calendar, class by class; a teacher who uploads after the class had each lecture a week late. *Names*: "cm
+09-students", "Econ_AI_03", "Lecture 12 · of Deep Learning 1", "Slides S1 · Nov", though every one of those files opens with its title;
+no topic had its points. *Not topics*: books, articles, the syllabus, solved sheets and tutorials were listed among the lectures. *Missing*: two
+lectures of 10.5 and 11 MB, over the limit for a student's notes, were in no week, with nothing said. The made-up courses these rules were
+tried on (AUDIT 231, 232) had one lecture a week, put there each week, with its title in its name. Status: fixed (DECISIONS.md D340): on the
+same files the algebra lectures fall on the weeks of the course's own calendar, every numbered lecture says its title, and the two large
+ones are in their weeks.

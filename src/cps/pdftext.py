@@ -44,11 +44,11 @@ class Extracted:
     read: int  # the pages read, at most MAX_PAGES
 
 
-def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS) -> Extracted:
+def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS, largest: int = MAX_BYTES) -> Extracted:
     """The text of a PDF's pages, a line break between two pages. With `maths` (notes
     made into cards, D151), each page as `maths_text` reads it. Reading stops once `most`
     characters are found (D211: a study plan needs a file's first pages only)."""
-    if len(data) > MAX_BYTES:
+    if len(data) > largest:
         raise PdfError("large")
     if b"%PDF-" not in data[:1024]:
         raise PdfError("not_pdf")

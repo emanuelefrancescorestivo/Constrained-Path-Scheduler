@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from icalendar import Calendar, Event
 
-from cps import cardmaker, coursepages, service, syllabus
+from cps import cardmaker, coursefiles, coursepages, service, syllabus
 from cps.calendar_io import course_of, find_assignments
 from cps.syllabus import read as read_syllabus
 
@@ -1342,7 +1342,7 @@ def test_a_topic_says_what_it_is_about_when_its_file_is_only_numbered(shape):
     from cps import studyplan
 
     (title, section, text), expected = TOPIC_NAMES[shape]
-    read = studyplan.Read(title, "2026-10-05", text, "reading", section)
+    read = coursefiles.Read(title, "2026-10-05", text, "reading", section)
     week = studyplan.rules_plan([("2026-10-05", 2)], [read], course="Linear Algebra")[0]
     assert week["topics"][0]["title"] == expected
 

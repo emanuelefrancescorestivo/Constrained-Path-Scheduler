@@ -70,6 +70,7 @@ from . import ai as _ai
 from . import ai_costs as _ai_costs
 from . import cardmaker as _cardmaker
 from . import cards as flashcards
+from . import coursefiles as _coursefiles
 from . import coursepages as _coursepages
 from . import crests as _crests
 from . import daylight as _daylight
@@ -25163,7 +25164,7 @@ def _keep_texts(
     store: str | os.PathLike,
     token: str,
     course: str,
-    read: Sequence[_studyplan.Read],
+    read: Sequence[_coursefiles.Read],
     items: Sequence[str],
     now: datetime,
 ) -> None:
@@ -25179,6 +25180,10 @@ def _keep_texts(
             "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
             [(token, course, item, r.title, r.week, r.text, at) for r, item in zip(read, items, strict=True)],
+        )
+        db.executemany(  # the pictures cut from them, for the games, on the same week (D340)
+            "UPDATE course_files SET week = ? WHERE token = ? AND course = ? AND item = ? AND week != ?",
+            [(r.week, token, course, item, r.week) for r, item in zip(read, items, strict=True)],
         )
 
 
@@ -25374,7 +25379,7 @@ def add_figures_file(
 def _lists_the_class(name: str, body: bytes) -> bool:
     """Whether a file is a list of the class or of its marks (AUDIT 277), by its text."""
     with contextlib.suppress(_notefiles.NotesError):
-        return _studyplan.of_class(_notefiles.text(name, body, quick=True).text)
+        return _coursefiles.of_class(_notefiles.text(name, body, quick=True).text)
     return False
 
 
@@ -25387,7 +25392,7 @@ def forget_class_lists(store: str | os.PathLike) -> int:
         texts = [
             tuple(row[:3])
             for row in db.execute(read, (DOCUMENT_ITEM + "%",))
-            if _coursepages.of_people(row[3]) or _studyplan.of_class(row[4])
+            if _coursepages.of_people(row[3]) or _coursefiles.of_class(row[4])
         ]
         files = [
             tuple(row[:3])
@@ -25616,7 +25621,7 @@ def course_texts(store: str | os.PathLike, subscription: Subscription, course: s
 
 
 def _plan_input(
-    read: Sequence[_studyplan.Read], weeks: Sequence[tuple[str, int]], *, every: bool = False
+    read: Sequence[_coursefiles.Read], weeks: Sequence[tuple[str, int]], *, every: bool = False
 ) -> tuple[list[dict], list[dict]]:
     """The files for the model, week by week, each cut so that the course stays within
     `studyplan.TEXT_MOST` characters. With `every` (a course read in its order, D212), the
@@ -25905,7 +25910,101 @@ def _moodle_nothing(kinds: Mapping[str, int]) -> str:
     )
 
 
-MOODLE_READER = 2  # D316: how the rules read a course's names; raised, their plans are made again once
+# D316, D340: how the rules read a course's names and files; raised, their plans are made again once.
+MOODLE_READER = 3
+
+
+def _settled(
+    subscription: Subscription,
+    course: str,
+    read: Sequence[_coursefiles.Read],
+    files: Sequence[_studyplan.File],
+    reading: _coursepages.Reading,
+    how: str,
+    now: datetime,
+) -> tuple[list[_coursefiles.Read], list[_coursefiles.Line]]:
+    """D340: the files read, each on the week that what it holds says, else where its name or the day it was
+    put on Moodle had it; and the lines of the course's own calendar, where one of its files is one."""
+    mondays = _teaching(subscription, course)[0]
+    if not mondays:
+        return list(read), []
+    zone = _zone(subscription.options["tz"])
+    classes = _classes_by_week(subscription, course)
+    met = {c.end.date() for c in classes}
+    pages = {m.url: m for m in reading.items}
+    moved = {x["url"] for x in _links(subscription, course) if x.get("moved")}
+    held = Counter(f.page for f in files)
+    dated = [
+        replace(
+            r,
+            uploaded=(datetime.fromtimestamp(f.uploaded, UTC).astimezone(zone) + UPLOAD_LEAD).date()
+            if f.uploaded
+            else None,
+        )
+        for r, f in zip(read, files, strict=True)
+    ]
+    # The files of a folder have one place, the folder's: each goes by its own name and its own day, where
+    # the teacher added to it as the course went (D213's rule, file by file).
+    inside = [r for r, f in zip(dated, files, strict=True) if held[f.page] > 1 and r.uploaded]
+    added = len({r.uploaded.isocalendar()[:2] for r in inside if r.uploaded}) >= UPLOAD_WEEKS_LEAST
+    places = []
+    most: dict[str, int] = {}
+    for f in files:
+        page, several = pages.get(f.page), held[f.page] > 1
+        name = re.sub(r"\.[a-z]{2,4}$", "", f.filename, flags=re.IGNORECASE) if several else f.activity
+        found = _coursepages.number_of(name, [f.activity, f.section] if several else [f.section])
+        fixed = f.page in moved or (page is not None and (page.week is not None or bool(page.day)))
+        put = not fixed and (
+            added if several else how == "uploaded" and page is not None and bool(page.uploaded)
+        )
+        series, number = found or ("", None)
+        if several and number and not fixed:
+            most[series] = max(most.get(series, 0), number)
+        places.append(_coursefiles.Placed(series, number, fixed, put, several))
+    paced = {}
+    for series, number in most.items():
+        counted = _counted(classes, series, number)
+        done = sum(1 for c in counted if c.end <= now)
+        if weeks := _syllabus.paced(number, [c.week for c in counted], done):
+            paced[series] = weeks
+    rows = _coursefiles.calendar(dated, met, course, topic_courses(subscription))
+    abouts = [n.about for n in _coursefiles.names(dated, course)]
+    return _coursefiles.moved(
+        dated, _coursefiles.settle(dated, abouts, places, mondays, met, rows, paced)
+    ), rows
+
+
+def _follow_files(
+    subscription: Subscription,
+    course: str,
+    read: Sequence[_coursefiles.Read],
+    files: Sequence[_studyplan.File],
+) -> Subscription:
+    """D340: a course's materials on the weeks its files were found to be of, those the student moved aside;
+    a folder whose files are of several weeks stays where it was."""
+    weeks: dict[str, set[str]] = {}
+    for r, f in zip(read, files, strict=True):
+        weeks.setdefault(f.page, set()).add(r.week)
+    links = []
+    for x in _links(subscription, course):
+        found = weeks.get(x["url"], set())
+        if len(found) == 1 and not x.get("moved") and x.get("source"):
+            where = next(iter(found))
+            shelf = where if where in _coursepages.SHELVES else ""
+            x = {**x, "week": "" if shelf else where, "shelf": shelf}
+        links.append(x)
+    options = dict(subscription.options)
+    options["materials"] = {**(options.get("materials") or {}), course_key(course): links}
+    return replace(subscription, options=options)
+
+
+def _file_read(file: _studyplan.File, title: str, week: str, text: str) -> _coursefiles.Read:
+    """A file of a course as it is read (D340): what its activity, its own name, its section and its first
+    lines say it is for."""
+    kind = _coursefiles.kind_of(file.activity, file.section, text)
+    if kind == "reading" and (more := _coursefiles.kind_of(file.filename, "", "")) != "reading":
+        kind = more
+    return _coursefiles.Read(title, week, text, kind, file.section, file.filename)
 
 
 def read_moodle_course(
@@ -26044,15 +26143,16 @@ def read_moodle_course(
         text = None
         with contextlib.suppress(_notefiles.NotesError):
             text = _notefiles.text(file.filename, body, quick=True).text[: _studyplan.TEXT_PER_FILE]
-        if text is not None and _studyplan.of_class(text):  # AUDIT 277
+        if text is not None and _coursefiles.of_class(text):  # AUDIT 277
             others.add(file.address)
             return None
         week = where_of.get(file.page, "")
         _cut_figures(store, subscription.token, key, file.address, body, titled(file), week, now)  # D308
         return text
 
-    read: list[_studyplan.Read] = []
+    read: list[_coursefiles.Read] = []
     items: list[str] = []
+    rows: list[_coursefiles.Line] = []
     failed = 0
     if files:
         texts: list[str | None] = [None] * len(to_read)
@@ -26064,17 +26164,22 @@ def read_moodle_course(
                 texts[jobs[job]] = job.result()
                 if progress is not None:
                     progress(done, len(to_read))
+        kept_files = []
         for file, text in zip(to_read, texts, strict=True):
             if file.address in others:
                 continue
             if text is None:
                 failed += 1
                 continue
-            kind = _studyplan.kind_of(f"{file.activity} {file.filename}")
             where = where_of.get(file.page, "course")
-            read.append(_studyplan.Read(titled(file), where, text, kind, file.section))
+            read.append(_file_read(file, titled(file), where, text))
+            kept_files.append(file)
             items.append(file.address)
-        _keep_texts(store, subscription.token, key, read, items, now)
+        unread = _studyplan.by_name(found, {*items, *others})
+        read += [_file_read(f, f.activity, where_of.get(f.page, "course"), "") for f in unread]
+        read, rows = _settled(subscription, course, read, kept_files + unread, reading, kept["how"], now)
+        subscription = _follow_files(subscription, course, read, kept_files + unread)
+        _keep_texts(store, subscription.token, key, read[: len(items)], items, now)
         _forget_files(
             store, subscription.token, key, keep=[f.address for f in to_read if f.address not in others]
         )
@@ -26086,10 +26191,9 @@ def read_moodle_course(
                 if activity.page in seen:
                     continue
                 seen.add(activity.page)
-                names = " ".join(f.filename for f in activity.files)
-                kind = _studyplan.kind_of(f"{activity.name} {names}")
                 where = where_of.get(activity.page, "course")
-                read.append(_studyplan.Read(activity.name, where, "", kind, sec.name))
+                kind = _coursefiles.kind_of(activity.name, sec.name)
+                read.append(_coursefiles.Read(activity.name, where, "", kind, sec.name))
     mondays = _teaching(subscription, course)[0]
     weeks = [(m.isoformat(), n) for n, m in enumerate(mondays, start=1)]
     how = kept["how"]  # D213: by the weeks named, by when each file was put on Moodle, or in order
@@ -26107,9 +26211,9 @@ def read_moodle_course(
         data = _class_plan(store, subscription.token, model, system, prompt, now)
         plan = _studyplan.checked_plan(data, weeks)
         if plan is not None:
-            by, order = "ai", _studyplan.clip((data or {}).get("order") or "", 400)
+            by, order = "ai", _coursefiles.clip((data or {}).get("order") or "", 400)
     if plan is None:
-        plan = _studyplan.rules_plan(weeks, read, continued=spread, course=course)
+        plan = _studyplan.rules_plan(weeks, read, continued=spread, course=course, rows=rows)
     options = dict(subscription.options)
     options["study_plans"] = {
         **(options.get("study_plans") or {}),
@@ -26117,7 +26221,7 @@ def read_moodle_course(
             "weeks": plan,
             "by": by,
             "order": order,
-            "files": len(read) if files else 0,
+            "files": len(items),
             "pending": 0 if files else len(to_read),  # D211: files still to read
             "failed": failed,
             "left": left,
@@ -26169,7 +26273,7 @@ def read_moodle_course(
     log_event(store, subscription.token, "moodle_read", by)
     summary = {
         "pending": 0 if files else len(to_read),
-        "files": len(read) if files else 0,
+        "files": len(items),
         "failed": failed,
         "left": left,
         "weeks": len(plan),

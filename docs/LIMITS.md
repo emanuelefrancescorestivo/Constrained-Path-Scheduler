@@ -334,14 +334,22 @@ the same commit.
   Haiku (`benchmarks/syllabus_cost.py`). The privacy page's lines were approved by the owner on 2026-12-11 (C2). Checked
   in Chromium only, at phone size and 1280 px, light and dark.
 - The backbone (D213): a file goes in the week it was put on Moodle when the course's files went up over three
-  of its weeks or more, a weekend's for the week after. These are choices, tried on a Moodle written for the
-  tests from the owner's screenshots, not on their real course: a teacher who uploads a week ahead puts files a
-  week early. Checked in Chromium only, at 1440 × 900 and phone size, light and dark.
+  of its weeks or more, a weekend's for the week after, unless the file or the course's calendar says another (D340). A
+  teacher who uploads a week ahead, on files that say no day, puts them a week early. Checked in Chromium only, at
+  1440 × 900 and phone size, light and dark.
 - A file's number (D316): it is counted on the timetable's classes of its kind when the numbers reach 70 % of them, or
   of the weeks; tried on made-up courses of seven countries, not on a real one. A timetable that names its classes in
   words the app does not know has them all counted together; a word it does not know leaves a file for the whole
   course, where the student can move it. A course the model planned before keeps its weeks until its files change or it
   is read again.
+- What a file is about and when it was taught (D340): read from the first lines of its text, tried on the owner's seven courses, all
+  of one school and one semester, and on made-up ones of other countries. Notes written by hand or scanned say nothing: they keep
+  their file's name, with what the course's calendar lists for that week. A PDF gives no sizes of type here, so a title is told from
+  what stands under it by words: one with no number, after its teacher's name in small letters, on the only file of a course, can be
+  taken for that name. A first page's day counts only when the course met that day, or near it; slides made again at the end of the
+  term, all with that day, are placed as before. The calendar is read from a file that says it is the course's syllabus or calendar, in its
+  first 12,000 characters, and used when six in ten of its days are days of the timetable's classes. A course the model planned
+  before keeps its topics until its files change or it is read again.
 - Reading Moodle in a queue (D215): the owner's 502 on "Plan all my courses" was on the demo's free host, not
   reproduced here; whether memory or time stopped it is in the host's logs, the owner's. One reader per process
   makes a student wait behind another's courses; the queue is lost on a restart, its courses then said stopped.
