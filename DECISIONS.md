@@ -12075,6 +12075,13 @@ about 100 % of it (AUDIT 283). What they had skipped was asked by the days of th
   both. The weeks go in the order taught: they are the oldest, and the others build on them.
 - *The courses take turns.* All that is behind a plan fades together, at the one rating the student gave, and the course of the first exam took
   every block. Of the topics just as faded, the next is one of the course least far on. A quiz in class takes the latest weeks, not the first.
+- *The topics first, then the past papers.* An exam's practice (D46) waits for the weeks of its course not gone over yet, as long as every
+  exam's still fits before it, with a session to spare; in its last days it is what there is. Two weeks before the exams every course was in its
+  last days, and the papers took every block: a paper on a course not looked at since September, and most of the course never. And when there
+  is not time for all of it, a block nothing else needs goes to one of those weeks before it has faded. Who began with the lectures has their
+  practice when they did.
+- *A pace has the hours it takes* (AUDIT 284): "Intense", three sessions a day, is up to 27 hours a week and not 15, and says so. Hours the
+  student wrote are theirs at any pace.
 - *What the plan has no time for is said*, by name, under the path to the exam ("No time to test you on: Bilinear forms, Inner products"), with
   the way to make room; and on the first plan, how many weeks of lectures each pace leaves out, before one is chosen.
 - *What was skipped is asked by name*: a topic to tap, its days small under it, from the course's Moodle, its program or a classmate's list, which
@@ -12090,14 +12097,17 @@ recalled. "Known" is the memory model's estimate for exam day if a session goes 
 | Begun on 25 December | Self-tests | Weeks never tested | The plan said | Known |
 |---|---|---|---|---|
 | 15 hours a week, one topic | 17 | 32 | 100 % | 81 % |
-| 15 hours a week, a week each | 32 | 34 | 79 % | 79 % |
-| 15 hours a week, two weeks | 32 | 7 | 90 % | 90 % |
+| 15 hours a week, a week each | 35 | 31 | 79 % | 79 % |
+| 15 hours a week, two weeks | 35 | 3 | 90 % | 90 % |
 | 10 hours a week, one topic | 7 | 52 | 88 % | 70 % |
-| 10 hours a week, two weeks | 15 | 36 | 77 % | 77 % |
+| 10 hours a week, two weeks | 18 | 30 | 79 % | 79 % |
 
-Begun on the day the lectures end, at 15 hours, no week is left out; begun on 5 January, 30 are, and the plan says so.
+Begun on the day the lectures end, at 15 hours, no week is left out; begun on 5 January, 23 are, and the plan says so. Begun on 11 January, two
+weeks before the first exam, "Normal" leaves out 40, "Intense" 5; within the 15 hours it had, "Intense" left out 38 (`--paces`).
 
-**Rejected.** A week a session: as many self-tests, half the weeks. Three or more: nothing says an hour and a half is enough, and three names
+**Rejected.** The course with the most left to go over per day before its exam first, as with practice: the last exams' courses had a session or
+none. Fewer past papers for who starts late: what one is worth beside a self-test is not in the model, and the student can say how many. A week
+a session: as many self-tests, half the weeks. Three or more: nothing says an hour and a half is enough, and three names
 are not read at a glance. Asking it while setting up: one more step before the plan, for a question that reads better beside it. Names guessed
 from the course's title: a topic nobody was taught, to say one skipped. Rating each week behind the plan: eleven questions a course.
 

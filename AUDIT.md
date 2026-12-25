@@ -2551,3 +2551,10 @@ Counted week by week the memory model gives 81 % (`benchmarks/late_start.py`). F
 plan of whoever starts after the lectures would change. Status: fixed (DECISIONS.md D344): those weeks are the plan's topics, two to a session,
 the forecast is theirs, and what the plan has no time for is said. Plans made before say less than they did, and are more often right
 (`tests/test_behind.py`).
+
+**284. "Intense" was "Normal" under another name.** Severity: high, close to the exams. The first plan's third pace is three sessions a day, but the
+week's limit stayed at the 15 hours of two: begun on 11 January, with exams from the 25th, it had as many sessions as "Normal" and left 38 of the
+66 weeks of lectures without a self-test, against 40, and where the two were the same the page said that for now the plan needed no more. Found
+on 2026-12-25, rehearsing the first run of a student whose exams are in January. Status: fixed (DECISIONS.md D344): a pace has the hours a week
+its sessions take, up to 27 for three a day, and the page says so; "needs no more" is said only when no week is left out
+(`tests/test_first_plan.py`, `benchmarks/late_start.py --paces`).

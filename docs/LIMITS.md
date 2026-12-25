@@ -11,12 +11,14 @@ the same commit.
   not at all with two months left (`benchmarks/missed_lectures.py`); no student was measured. Only for a course whose lectures are in the
   timetable and whose exam is in the plan. A lecture in two halves is one to tap when no more than half an hour lies between them. Checked in
   Chromium only, at 393 and 1280 px.
-- What was taught before a plan began (D344): that a session of an hour and a half goes over two weeks of lectures is a choice, and nobody was
-  measured. One rating a course stands for all its weeks behind the plan, so they fade alike and go in the order taught: what there is no time
-  for is the end of the course, not what its student knows least. A course with no lectures in the timetable is still one topic, and so are the
-  lectures given earlier in the week a plan begins in. The names to tap come from the course's Moodle, its program or a classmate's list; a week
-  with more or fewer names than lectures is one row, all of its lectures. "The last 5" counts its tutorials too. Self-tests done on "taught before
-  …" by a plan from before count for its weeks in turn, two by two, whatever they were on.
+- What was taught before a plan began (D344): that a session of an hour and a half goes over two weeks of lectures is a choice, and nobody
+  was measured; so is going over the topics before the past papers, whose worth is not in the memory model. A plan made during a day has no
+  session that day once its usual hours are past: Today offers a short one. One rating a course stands for all its weeks behind the plan, so
+  they fade alike and go in the order taught: what there is no time for is the end of the course, not what its student knows least. A course
+  with no lectures in the timetable is still one topic, and so are the lectures given earlier in the week a plan begins in. The names to tap
+  come from the course's Moodle, its program or a classmate's list; a week with more or fewer names than lectures is one row, all of its
+  lectures. "The last 5" counts its tutorials too. Self-tests done on "taught before …" by a plan from before count for its weeks in turn,
+  two by two, whatever they were on.
 - The screens shown at once (D325): from the phone's copy of the same day, so for the time of one answer a screen may lack
   what others did since, and keeps lacking it if something was pressed meanwhile, until it is opened again. Only where
   there is a service worker: a private window asks the server for every page. Timed in WebKitGTK and Chromium on a

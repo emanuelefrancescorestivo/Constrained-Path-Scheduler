@@ -51,15 +51,22 @@ A block on a rest day, or beyond the week's budget, is left free. Otherwise:
    exam-style problems, a number of blocks set per exam (`service` sizes it by the
    weeks the course was taught, D46). When several exams are in their last days,
    the one with the most practice left per day before it goes first: exams in the
-   same week take turns, and the nearest wins once it falls behind.
+   same week take turns, and the nearest wins once it falls behind. For a student who
+   started after the lectures it waits for the weeks they have not gone over yet, as
+   long as it still fits before every exam (D344): a past paper on a course not looked
+   at since September came first, and most of that course never.
 5. **Self-testing on what is being forgotten.** Among the topics taught so far whose
    exam is still ahead, the one with the lowest predicted recall (FSRS-4.5), if it
    has fallen to `review_below`. A topic just taught is reviewed first when it
    fades, a few days later, which is also what the evidence on spacing says. A
    topic of a course with quizzes in class is held higher while it is recent
-   (`ready_below` until `ready_until`, D194): a quiz can come at any class. Topics just
-   as faded, as all that was taught before a plan began is, go to the courses in turn
-   (D344): the course of the nearest exam took every block.
+   (`ready_below` until `ready_until`, D194): a quiz can come at any class. Of topics just
+   as faded, as all that was taught before a plan began is, the first is one of the course
+   least far on (D344), so that the courses take turns: the one of the nearest exam took
+   every block. Rejected: the course with the most left per day before its exam, as with
+   practice, which left the last exams' courses with a session or none. When not all of
+   what was taught before the plan can be gone over in time, a block nothing else needs
+   takes one of its weeks before it has faded.
 6. **Working ahead** on the task due soonest.
 7. Otherwise the block stays free. A plan that fills every free hour is a plan
    nobody follows; this one uses time only when something needs it.
@@ -142,6 +149,8 @@ class Topic:
     # When it was taught, before the plan's start (D344): tested from its first day on, it is not all
     # recent, and a quiz in class asks about what is.
     taught_day: float | None = None
+    # Two weeks of lectures (D344): as long as two of the shortest self-tests, never a quick one.
+    whole: bool = False
 
     @property
     def taught(self) -> float:
@@ -468,12 +477,36 @@ def schedule(
                 return None
         return min((t for t in todo if t.exam_day == exam), key=lambda t: t.available_day)
 
+    def not_gone_over(now: float) -> list[Topic]:
+        """The weeks from before the plan no session has gone over yet (D344), their exam ahead."""
+        return [t for t in known if _new_to_the_plan(t, state) and now < t.exam_day]
+
+    def pressed(block: Block, after: int, also: Sequence[Topic] = ()) -> float | None:
+        """The first exam's day before which the practice of the exams up to it, the lectures to learn
+        for them (D343) and a session on each topic of `also` do not all fit any more, once `block` is
+        spent on something else, with one to spare for a session that slips: rule 1's test, for exams
+        (D344). None while they do."""
+        now = block.start_day
+        for day in sorted(d for d in {e.day for e in exams} | {t.exam_day for t in also} if d > now):
+            owed = sum(practice[e.course] for e in exams if now < e.day <= day)
+            owed += sum(to_learn[t.name] for t in waiting.values() if t.exam_day <= day)
+            owed += sum(t.exam_day <= day for t in also)
+            if owed and room_before(day, block, after) <= owed:
+                return day
+        return None
+
     def waits(exam: Exam, block: Block, after: int) -> bool:
-        """An exam's practice waits for the lectures missed that it asks about (D343), while it
-        still fits after them."""
+        """An exam's practice waits for the lectures missed that it asks about (D343), while it still
+        fits after them; and for the weeks from before the plan not gone over yet (D344), while every
+        exam's practice still fits."""
         ours = [t for t in waiting.values() if abs(t.exam_day - exam.day) < 1e-9]
         owed = sum(to_learn[t.name] for t in ours) + practice[exam.course]
-        return bool(ours) and room_before(exam.day, block, after) >= owed
+        if ours and room_before(exam.day, block, after) >= owed:
+            return True
+        if not any(abs(t.exam_day - exam.day) < 1e-9 for t in not_gone_over(block.start_day)):
+            return False
+        first = pressed(block, after)
+        return first is None or exam.day > first
 
     def study(
         topic: Topic, block: Block, why: str = "", *, blocks: float = 1.0, pinned: bool = False
@@ -620,6 +653,10 @@ def schedule(
         if choice is None and (missed := catch_up(block, here + 1, free=True)) is not None:
             to_learn[missed.name] -= 1
             choice = study(missed, block)
+
+        # 5. again (D344): nor while there is a week from before the plan that may never have its turn.
+        if choice is None and pressed(block, here + 1, not_gone_over(now)):
+            choice = _self_test(block, known, state, reviewed, prefs, held, None, needs_full, early=True)
 
         # 6. Working ahead on the task due soonest.
         if choice is None and free_tasks:
@@ -854,6 +891,11 @@ def _quiz_why(days: int, done: int, n: int, what: str = "", recall: float = 0.0)
     )
 
 
+def _new_to_the_plan(topic: Topic, state: Mapping[str, tuple[MemoryState, float]]) -> bool:
+    """Taught before the plan began, and in no session since (D344)."""
+    return topic.taught_day is not None and state[topic.name][1] <= topic.available_day
+
+
 def _self_test(
     block: Block,
     topics: Sequence[Topic],
@@ -863,13 +905,17 @@ def _self_test(
     held: Callable[[str, str, float], bool],
     room: Quick | None = None,
     needs_full: set[str] | None = None,
+    *,
+    early: bool = False,
 ) -> Session | None:
     """Rule 5: a self-test on the taught topic being forgotten most, if one has
     faded to `prefs.review_below`; `state` and `reviewed` are updated. In `room`, a
     quick one (D48). FSRS counts a review, not its length: a quick self-test raises
     the topic's memory as much as a full one in the model, which it does not in a
     student (the limit stated in D48). A topic in `needs_full` waits for a full
-    block (D50), and leaves the set when it gets one."""
+    block (D50), and leaves the set when it gets one; one of two weeks (`whole`, D344)
+    always does. `early`: one no session has gone over yet, whether or not it has faded, for want
+    of time later (D344)."""
     now = block.start_day
     waiting = needs_full if needs_full is not None else set()
 
@@ -882,14 +928,15 @@ def _self_test(
         for t in topics
         if t.available_day <= now < t.exam_day
         and not held("review", t.name, now)
-        and not (room is not None and t.name in waiting)
+        and not (room is not None and (t.whole or t.name in waiting))
+        and (not early or _new_to_the_plan(t, state))
     ]
-    fading = [(r, t) for r, t in fading if r <= below(t)]
+    fading = [(r, t) for r, t in fading if early or r <= below(t)]
     if not fading:
         return None
     # Among the topics fading together (within `WEIGHT_TIE` of the most faded), the
     # one whose exam weighs most (D49); then the most faded; then, of those just as
-    # faded, one of the course least far on, so that the courses take turns; then the
+    # faded, one of the course least far on, so that the courses take turns (D344); then the
     # nearest exam. A weight never passes over a topic more faded than that, so no
     # course is left without self-tests. With every weight the same, the most faded, as
     # before.
@@ -898,8 +945,8 @@ def _self_test(
     courses = {t.course for _, t in close}
 
     def done(course: str) -> float:
-        """The share of a course's topics self-tested so far (D344): what was taught before a plan
-        began fades all together, and the course of the nearest exam took every block."""
+        """The share of a course's topics gone over so far (D344): what was taught before a plan began
+        fades all together, and the course of the first exam took every block."""
         if len(courses) == 1:
             return 0.0
         taught = [t for t in topics if t.course == course and t.available_day <= now]
@@ -916,7 +963,13 @@ def _self_test(
     reviewed.add(topic.name)
     if room is None:
         waiting.discard(topic.name)
-    if recall > prefs.review_below:  # held higher for quizzes in class (D194)
+    if early:
+        why = _(
+            "You have not gone over {what} since they were taught, and there is not time for everything "
+            "before the exams.",
+            what=topic.note or topic.name,
+        )
+    elif recall > prefs.review_below:  # held higher for quizzes in class (D194)
         why = _(
             "{course} has quizzes in class: a recent week is kept above {target}, and the recall "
             "of {what} is down to about {recall}.",

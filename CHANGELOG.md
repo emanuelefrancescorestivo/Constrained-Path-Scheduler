@@ -5,8 +5,8 @@
 ### Added
 
 - Starting once the lectures are over: your plan goes over each course by topic, two weeks of lectures to a session, the courses in turn,
-  where it had two or three self-tests on "what was taught before" and promised you 100 %. What it has no time for, it says by name, with the way
-  to make room (DECISIONS.md D344, AUDIT 283).
+  where it had two or three self-tests on "what was taught before" and promised you 100 %. The past papers come after the topics, in the days
+  before each exam. What it has no time for, it says by name, with the way to make room (DECISIONS.md D344, AUDIT 283).
 - "Skipped some topics?" asks by name: tap what you never studied, or the last 3, 5 or 10 lectures where the course has no names yet. Today asks it
   once if you started after the lectures, and one page has every course (DECISIONS.md D344).
 - "I missed this lecture": say it in a tap on a self-test or on a class in the calendar, or of several at once on the course's page,
@@ -335,6 +335,8 @@
 
 ### Fixed
 
+- "Intense", on your first plan, is three sessions a day with the hours they take, up to 27 a week: it kept to the 15 of two a day, and
+  close to the exams it was the same plan (AUDIT 284).
 - A course's forecast counts what was taught before your plan began for all its weeks, not as if it were one (AUDIT 280).
 - Focus on a session about an earlier week shows that week's files and plan, not this week's (AUDIT 281).
 - "Plan my exams", on the gift's page, opens the question it leads to, without the whole front page running by (AUDIT 275);

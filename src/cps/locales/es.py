@@ -5711,6 +5711,8 @@ MESSAGES: dict[str, str] = {
     "No time to test you on: {names}, and {n} more.": "No hay tiempo para preguntarte sobre: {names} y {n} más.",
     "At this pace {n} week of lectures gets no self-test before its exam.": "A este ritmo, {n} semana de clases se queda sin autoevaluación antes del examen.",
     "At this pace {n} weeks of lectures get no self-test before their exam.": "A este ritmo, {n} semanas de clases se quedan sin autoevaluación antes del examen.",
+    "Up to {hours} hours a week.": "Hasta {hours} horas por semana.",
+    "You have not gone over {what} since they were taught, and there is not time for everything before the exams.": "No has vuelto a ver {what} desde que se dieron, y no hay tiempo para todo antes de los exámenes.",
     "does not fit": "no cabe",
     "missed, does not fit": "perdida, no cabe",
     "missed, learned on {day}": "perdida, estudiada el {day}",

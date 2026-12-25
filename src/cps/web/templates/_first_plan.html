@@ -36,7 +36,7 @@
   {% if not moot or p.chosen %}
   <section class="card fp-view fp-{{ p.key }}">
     <p class="fp-says"><b>{{ p.sessions }}</b> <span>{% if view.today %}{{ _n("session in the next 7 days", "sessions in the next 7 days", p.sessions) }}{% else %}{{ _n("session in the first 7 days, from {day}", "sessions in the first 7 days, from {day}", p.sessions, day=view["from"]) }}{% endif %}</span></p>
-    {% if not moot %}<p class="hint fp-most">{{ _n("At most {n} session a day.", "At most {n} sessions a day.", p.blocks) }}{% if p.same %} {{ _("The same plan: for now it needs no more than this a day.") }}{% endif %}</p>{% endif %}
+    {% if not moot %}<p class="hint fp-most">{{ _n("At most {n} session a day.", "At most {n} sessions a day.", p.blocks) }}{% if p.up_to and p.blocks > 2 %} {{ _("Up to {hours} hours a week.", hours=p.up_to | hours) }}{% endif %}{% if p.same and not p.left %} {{ _("The same plan: for now it needs no more than this a day.") }}{% endif %}</p>{% endif %}
     {{ week(p) }}
     <p class="fp-key"><span class="fp-dot"></span>{{ _("Study") }} <span class="fp-dot is-busy"></span>{{ _("Classes and busy times") }}</p>
     {% if p.recall %}<p class="fp-recall">{{ _h("On exam day you would remember about <b>{planned}</b>. Stopping today: {stopped}.", planned=percent(p.recall), stopped=percent(p.stopped)) }}</p>

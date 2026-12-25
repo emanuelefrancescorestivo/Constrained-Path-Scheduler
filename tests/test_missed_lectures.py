@@ -336,8 +336,8 @@ def test_the_last_five_lectures_missed_are_learned_first_and_the_forecast_says_s
     was = service.exam_path(december, COURSE, LATE)
     now = service.exam_path(marked, COURSE, LATE)
     assert now["stopped"] < was["stopped"] < now["planned"]
-    # They take time from the rest of the course, which says what it has none left for (D344).
-    assert was["left"] is None and now["left"]["weeks"] == 4 and now["planned"] >= 80
+    # And at the end of the plan it is where the others are: nothing of the course is left out (D344).
+    assert was["left"] is None and now["left"] is None and now["planned"] >= 90
     # And "I was there after all" gives back exactly the plan there was.
     back = service.set_missed(marked, index_of(marked), [], now=LATE)
     assert back.plan == december.plan and back.options["lecture_changes"] == []

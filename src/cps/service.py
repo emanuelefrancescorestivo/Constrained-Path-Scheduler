@@ -5503,6 +5503,31 @@ def _pace_week(subscription: Subscription, plan: PlanReport, first: date) -> dic
     return {"boxes": boxes, "sessions": len(studies), "clear": not over, "hours": hours}
 
 
+def _pace_hours(subscription: Subscription, blocks: int) -> float | None:
+    """The most hours a week at a pace of `blocks` sessions a day (AUDIT 284): the app's own, and at three
+    a day or more what they take on every day that is not off, or the week's limit had it study as at two.
+    Hours the student wrote are theirs at any pace."""
+    options = subscription.options
+    prefs = {**DEFAULT_PREFERENCES, **options.get("preferences", {})}
+    own, hours = float(DEFAULT_PREFERENCES["weekly_hours"]), prefs["weekly_hours"]
+
+    def full(a_day: int) -> float:
+        return a_day * options["block_minutes"] / 60 * (7 - len(set(prefs["rest_days"])))
+
+    if hours is None or hours not in (own, full(int(options["blocks_per_day"]))):
+        return hours
+    return max(own, full(blocks)) if blocks > PACES[1][2] else own
+
+
+def _at_pace(subscription: Subscription, blocks: int, now: datetime) -> Subscription:
+    """The plan at `blocks` sessions a day, and the hours a week they take (`_pace_hours`)."""
+    preferences = {
+        **subscription.options.get("preferences", {}),
+        "weekly_hours": _pace_hours(subscription, blocks),
+    }
+    return revise_subscription(subscription, blocks_per_day=blocks, preferences=preferences, now=now)
+
+
 def first_plan_view(subscription: Subscription, now: datetime | None = None) -> dict | None:
     """The plan as a new student first sees it (D309): its first days with sessions, at each of
     `PACES`, made by the planner itself, and for each the recall the model expects on exam day if
@@ -5531,7 +5556,7 @@ def first_plan_view(subscription: Subscription, now: datetime | None = None) -> 
         made = subscription
         if blocks != current:
             try:
-                made = revise_subscription(subscription, blocks_per_day=blocks, now=now)
+                made = _at_pace(subscription, blocks, now)
             except ServiceError:
                 continue
         plan = PlanReport.from_dict(made.plan or subscription.plan)
@@ -5544,6 +5569,7 @@ def first_plan_view(subscription: Subscription, now: datetime | None = None) -> 
                 "key": key,
                 "name": _(name),
                 "blocks": blocks,
+                "up_to": plan.settings.preferences.get("weekly_hours"),  # hours a week
                 "chosen": blocks == current,
                 "total": len(plan.sessions),
                 "recall": (kept[0], kept[-1]) if kept else None,
@@ -5577,7 +5603,7 @@ def set_pace(subscription: Subscription, pace: str, now: datetime | None = None)
         raise InvalidInput(_("choose a pace"))
     if found["chosen"]:
         return subscription
-    return revise_subscription(subscription, blocks_per_day=found["blocks"], now=now)
+    return _at_pace(subscription, found["blocks"], now or datetime.now(UTC))
 
 
 # D227: the pledge that ends the first run, after Symmetry's ("make a promise to yourself": hold
@@ -23117,6 +23143,7 @@ def _assist(
             learn_of=int(s.get("learn_of", 0)),
             missed=str(s.get("missed_words", "")),
             taught_day=s["taught_day"] if s.get("behind") else None,
+            whole=bool(s.get("behind")) and int(s["weeks"]) > 1,
         )
         for s in specs
     ]

@@ -23,7 +23,7 @@ from pathlib import Path
 import pytest
 
 from cps import i18n, service
-from cps.assistant import Quiz, Topic, schedule
+from cps.assistant import Exam, Preferences, Quick, Quiz, Topic, schedule
 from cps.memory import MemoryState
 from cps.plan import Block
 
@@ -286,10 +286,10 @@ def test_a_quiz_next_week_is_not_prepared_for_with_the_first_lectures():
         for k in range(6)
     ]
     result = schedule(
-        blocks(5), first_weekday=0, topics=old, quizzes=[Quiz("Algebra, quiz", "Algebra", 4.9, 2)]
+        blocks(39), first_weekday=0, topics=old, quizzes=[Quiz("Algebra, quiz", "Algebra", 4.9, 2)]
     )
-    prepared = [s.title for s in result.sessions if s.kind != "practice"][:2]
-    assert prepared[0] == "w5" and "w0" not in prepared
+    prepared = [s.title for s in result.sessions if "quiz" in s.why]
+    assert prepared == ["w5", "w4"]
 
 
 def test_only_the_recent_weeks_are_kept_ready_for_a_course_with_quizzes():
@@ -636,7 +636,7 @@ def test_the_last_five_in_a_tap_and_a_wrong_number_is_refused(tmp_path, late):
 
 
 def test_the_course_s_page_says_what_the_plan_has_no_time_for(tmp_path, late):
-    sub = named(late)
+    sub = named(service.revise_subscription(late, preferences={"weekly_hours": 10.0}, now=LATE))
     left = service.exam_path(sub, COURSE, LATE)["left"]
     with open_app(tmp_path, sub) as web:
         page = read(web, f"/p/{sub.token}/courses/{index_of(sub)}")
@@ -671,3 +671,132 @@ def test_a_classmate_s_topics_give_the_names_in_a_tap(tmp_path, late):
         page = read(web, back.partition("#")[0])
     assert "Skipped some topics?" in page and "Tap what you never studied." in page
     assert "A classmate shared" not in page and "Last 5" not in page
+
+
+# --------------------------------------------------------------------------- #
+# Close to the exams: the topics first, then the past papers
+# --------------------------------------------------------------------------- #
+
+
+def behind(course: str, n: int, exam: float, **more) -> list[Topic]:
+    """`n` topics of a course from before the plan, two weeks of lectures each, none gone over yet."""
+    return [
+        Topic(
+            f"{course}-{k}",
+            course,
+            MemoryState(3.0, 5.0),
+            0.0,
+            0.0,
+            exam,
+            f"weeks {2 * k + 1} and {2 * k + 2}",
+            taught_day=-14.0 * (n - k),
+            whole=True,
+            **more,
+        )
+        for k in range(n)
+    ]
+
+
+def two_a_day(days: int, first: int = 0) -> list[Block]:
+    return [
+        Block(slot=d * 48 + 16 + 3 * k, day=d, start_day=d + (8 + 1.5 * k) / 24)
+        for d in range(first, days)
+        for k in range(2)
+    ]
+
+
+def test_past_papers_wait_for_the_topics_and_still_come_before_each_exam():
+    """Two weeks before the first exam everything is in its last days: the past papers took every block,
+    and most of each course never had one. Now each course is gone over, as far as there is time, and its
+    papers are in the days before its exam, all of them, with a session to spare."""
+    courses = {"Algebra": 12.9, "Analysis": 14.9, "Statistics": 16.9}
+    topics = [t for course, exam in courses.items() for t in behind(course, 5, exam)]
+    exams = [Exam(course, day, practice_blocks=4) for course, day in courses.items()]
+    plan = schedule(
+        two_a_day(17),
+        first_weekday=0,
+        topics=topics,
+        exams=exams,
+        preferences=Preferences(weekly_blocks=None),
+    )
+    order = [(s.course, s.kind) for s in plan.sessions]
+    assert plan.practice_left == {}
+    for course, exam in courses.items():
+        ours = [s for s in plan.sessions if s.course == course]
+        papers = [s.block.start_day for s in ours if s.kind == "practice"]
+        first_papers = min(papers)
+        gone_over = {s.title for s in ours if s.kind != "practice" and s.block.start_day < first_papers}
+        assert len(papers) == 4 and max(papers) < exam and len(gone_over) >= 3, course
+    # The courses in turn meanwhile, none of them ahead of another by more than a topic or two.
+    first = [course for course, kind in order[:9] if kind != "practice"]
+    assert set(first) == set(courses) and max(first.count(c) for c in courses) <= 4
+
+
+def test_when_the_papers_just_fit_they_come_first():
+    """Four days and eight blocks before an exam with six of practice: one may still go to a topic, and
+    one is spare; none of the papers is lost for it."""
+    plan = schedule(
+        two_a_day(4),
+        first_weekday=0,
+        topics=behind("Algebra", 5, 3.99),
+        exams=[Exam("Algebra", 3.99, practice_blocks=6)],
+        preferences=Preferences(weekly_blocks=None),
+    )
+    kinds = [s.kind for s in plan.sessions]
+    assert plan.practice_left == {} and kinds.count("practice") == 6 and len(kinds) == 8
+
+
+def test_who_began_with_the_lectures_has_the_past_papers_when_they_did():
+    """Topics the plan saw being taught do not hold their exam's practice back (D46)."""
+    late = [replace(t, taught_day=None) for t in behind("Algebra", 5, 12.9)]
+    plan = schedule(
+        two_a_day(13),
+        first_weekday=0,
+        topics=late,
+        exams=[Exam("Algebra", 12.9, practice_blocks=4)],
+        preferences=Preferences(weekly_blocks=None),
+    )
+    assert [s.kind for s in plan.sessions][:4] == ["practice"] * 4
+
+
+def test_a_block_is_not_left_free_while_a_topic_may_never_have_its_turn():
+    """Nothing has faded on the first morning. With time for every topic later, the block is left free,
+    since a self-test does more once some of it is forgotten; without, it takes the first of them."""
+    few, many = (
+        schedule(
+            two_a_day(8),
+            first_weekday=0,
+            topics=behind("Algebra", n, 7.9),
+            preferences=Preferences(weekly_blocks=None),
+        )
+        for n in (3, 20)
+    )
+    assert few.sessions[0].block.day > 0 and len(few.sessions) >= 3
+    assert many.sessions[0].block.day == 0 and many.sessions[0].title == "Algebra-0"
+    assert many.sessions[0].recall > 0.9 and "there is not time for everything" in many.sessions[0].why
+    assert len(many.sessions) == 16  # every block there is
+
+
+def test_two_weeks_of_lectures_never_fit_a_quick_self_test():
+    """Forty-five minutes between two classes are one week's (D48); a week alone still takes them."""
+    gaps = [Quick(Block(slot=d * 48 + 24, day=d, start_day=d + 0.5), 45) for d in range(5, 9)]
+    two = behind("Algebra", 2, 30.0)
+    one = [replace(t, whole=False) for t in two]
+    prefs = Preferences(weekly_blocks=None)
+    assert not schedule([], first_weekday=0, topics=two, quick=gaps, preferences=prefs).sessions
+    assert schedule([], first_weekday=0, topics=one, quick=gaps, preferences=prefs).sessions
+
+
+def test_begun_two_weeks_before_the_exams_every_course_is_gone_over_and_rehearsed():
+    """The whole way: the sample semester begun on 11 January, its exams from the 25th."""
+    now = datetime(2027, 1, 11, 8, 0, tzinfo=UTC)
+    sub = service.set_pace(service.begin_first_run(begun(now)), "intense", now)
+    sessions = sorted(plan_of(sub).sessions, key=lambda s: s.start_day)
+    for course in service.topic_courses(sub):
+        own = [s for s in sessions if s.subject == course]
+        papers = [s.start_day for s in own if s.kind == "practice"]
+        assert papers and max(papers) < exam_day(sub, course), course
+        before = {s.topic for s in own if "review" in s.kind and s.start_day < min(papers)}
+        assert len(before) >= 3, course  # of its six topics
+    left = [service.exam_path(sub, c, now)["left"] for c in service.topic_courses(sub)]
+    assert sum(x["weeks"] for x in left if x) <= 6

@@ -313,10 +313,13 @@ free block to these rules in order:
 3. **A lecture the student missed**, one block in two while that is enough before its exam,
    then every block but one of practice for each exam not rehearsed yet; the lectures in the
    order taught (DECISIONS.md D343, `benchmarks/missed_lectures.py`).
-4. **Exam practice** in the last `practice_days` before each exam, nearest exam first.
+4. **Exam practice** in the last `practice_days` before each exam, nearest exam first. For a
+   plan begun after the lectures it waits for the weeks no session has gone over yet, while the
+   practice of every exam still fits before it, by the test of rule 1 (DECISIONS.md D344).
 5. **Self-testing** on the taught topic with the lowest predicted recall, once it has
    fallen to the recall wanted at the exam. Topics just as faded, as all that was taught
-   before a plan began is, go to the courses in turn (DECISIONS.md D344).
+   before a plan began is, go to the courses in turn; when they do not all fit before the
+   exams, a block nothing else needs takes one before it has faded (D344).
 6. **Working ahead** on the task due soonest.
 7. **Free time** otherwise, within a weekly budget and never on a day off.
 

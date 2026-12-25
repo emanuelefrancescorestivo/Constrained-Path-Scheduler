@@ -21,6 +21,7 @@ counts them so for a student who had such a plan).
 
     python benchmarks/late_start.py
     python benchmarks/late_start.py --courses   # each course on its own, begun on 25 December
+    python benchmarks/late_start.py --paces     # the first plan's paces, and "Intense" as it was (AUDIT 284)
 
 Deterministic: one run, every self-test planned done and recalled, recall the model's estimate with average
 weights; no student was measured. That a session goes over two weeks of lectures and no more is a choice (45
@@ -140,7 +141,38 @@ def begun(now: datetime, hours: float) -> dict[str, dict[str, dict]]:
     }
 
 
+def paces() -> None:
+    """The weeks of lectures behind the start that no self-test goes over, and what the plan says its
+    student would recall, at each pace of the first plan; with "Intense" as it was, in two's hours."""
+    ics = (ROOT / "examples" / "sample-semester.ics").read_bytes()
+    print(f"{'begun':>8}  {'':>28}  {head_of_paces}")
+    for day, moment in {**BEGUN, "11 Jan": datetime(2027, 1, 11, 8, 0, tzinfo=UTC)}.items():
+        sub = service.start_subscription(tz="Europe/Paris", ics=ics, now=moment)
+        was = service.revise_subscription(sub, blocks_per_day=3, now=moment)
+        tried = [("three a day, 15 hours a week", was)]
+        tried += [
+            (
+                f"{name}, {service._pace_hours(sub, a_day):.0f} hours a week",
+                service.set_pace(sub, key, moment),
+            )
+            for key, name, a_day in service.PACES
+        ]
+        for k, (way, made) in enumerate(tried):
+            found = service.PlanReport.from_dict(made.plan)
+            paths = [service.exam_path(made, x.name, moment) for x in found.subjects]
+            left = sum(p["left"]["weeks"] for p in paths if p["left"])
+            said = sorted(p["planned"] for p in paths)
+            recalled = f"{said[0]} to {said[-1]} %"
+            print(f"{'' if k else day:>8}  {way:>28}  {len(found.sessions):>8}  {left:>12}  {recalled:>12}")
+
+
+head_of_paces = f"{'sessions':>8}  {'never tested':>12}  {'said':>12}"
+
+
 def main() -> None:
+    if "--paces" in sys.argv:
+        paces()
+        return
     head = f"{'self-tests':>10}  {'never tested':>12}  {'said':>8}  {'known':>8}"
     if "--courses" in sys.argv:
         for hours in HOURS:
