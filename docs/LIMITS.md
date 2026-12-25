@@ -374,6 +374,8 @@ the same commit.
   term, all with that day, are placed as before. The calendar is read from a file that says it is the course's syllabus or calendar, in its
   first 12,000 characters, and used when six in ten of its days are days of the timetable's classes. A course the model planned
   before keeps its topics until its files change or it is read again.
+- A file on Moodle is read once for everyone it is listed to (D348), by its address, size and date: the first of a class waits for its reading, some
+  40 to 60 seconds for twelve lectures here (`benchmarks/class_reading.py`), each one after 0.3; courses still wait their turn in one queue.
 - Reading Moodle in a queue (D215): the owner's 502 on "Plan all my courses" was on the demo's free host, not
   reproduced here; whether memory or time stopped it is in the host's logs, the owner's. One reader per process
   makes a student wait behind another's courses; the queue is lost on a restart, its courses then said stopped.

@@ -211,6 +211,8 @@
 
 ### Changed
 
+- Linking Moodle is quick for whoever is not the first of their class: a lecture is downloaded and read once for everybody your Moodle shows it to
+  (DECISIONS.md D348).
 - Focus: the stars and the library no longer play music with a tune by themselves. The stars have long, soft chords, the library a low steady hush,
   and the forest's birds are behind a wind in the leaves. Soft chords and Brown noise can be heard in any place; lo-fi, jazz and the piano are still
   in the list (DECISIONS.md D347).

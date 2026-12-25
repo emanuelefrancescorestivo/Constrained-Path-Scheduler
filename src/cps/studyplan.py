@@ -68,6 +68,9 @@ class File:
     number: int
     uploaded: int = 0  # D213: when it was put on Moodle (seconds since 1970, UTC), 0 when unknown
     written: bool = False  # D346: written on Moodle, not a file put there: Moodle says no size
+    # D348: what Moodle says of this very copy, its size and when it was last changed; "" if it does not say
+    # when. At the same address, the same copy is the same file for every student Moodle lists it to.
+    copy: str = ""
 
     @property
     def readable(self) -> bool:
@@ -232,7 +235,15 @@ def sections(contents: object, site: str) -> list[Section]:
                         continue
                     chapter = " ".join(str(item.get("content") or "").split())
                     written = File(
-                        title, page, f"{chapter or title}.html", address, 1, name, number, written=True
+                        title,
+                        page,
+                        f"{chapter or title}.html",
+                        address,
+                        1,
+                        name,
+                        number,
+                        written=True,
+                        copy=_copy(item),
                     )
                     if not of_people(chapter):
                         files.append(written)
@@ -250,11 +261,17 @@ def sections(contents: object, site: str) -> list[Section]:
                         name,
                         number,
                         stamp if isinstance(stamp, int) and stamp > 0 else 0,
+                        copy=_copy(item),
                     )
                 )
             activities.append(Activity(title, str(module["modname"]), page, tuple(files)))
         read.append((Section(name, number, tuple(activities)), raw, breaks))
     return _subsections_in_place(read)
+
+
+def _copy(item: Mapping) -> str:
+    changed = item.get("timemodified")
+    return f"{item.get('filesize') or 0}|{changed}" if isinstance(changed, int) and changed > 0 else ""
 
 
 def _subsections_in_place(read: Sequence[_Read]) -> list[Section]:

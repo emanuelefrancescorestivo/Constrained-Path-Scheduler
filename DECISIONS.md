@@ -12239,3 +12239,31 @@ asked. Filtering the forest's highs: birds are all it has. Softening the café's
 
 **Disclosed.** Nobody has listened to them yet: they rest on these numbers and on how such sounds are made. A phone's speaker does not play the chords'
 lowest notes. Who had chosen the stars or the library for their music finds it among the sounds.
+
+## D348. A file of a course is fetched and read once for a whole class (2026-12-25)
+
+The owner, about to share the app with a group of 172 students: "are we ready for the serious attempt?"
+
+**What was there.** Each student who links Moodle has their courses read in one queue, a course at a time (D211, D215), with their own key. A
+lecture's pictures were already cut once for everybody who has the very same file (D308); its download and its text were not: thirty classmates were
+thirty downloads and thirty readings of the same slides, one after another, and the last in the queue waited for all of them.
+
+**Chosen.**
+- *Moodle says which copy it has*: a file's address, its size and when it was last changed (`studyplan.File.copy`). A file whose very copy was read
+  before, by the student or by a classmate, is given as it was read: its text, what the games ask of it, its pictures (`service._read_already`). No
+  download, no reading.
+- *Only to who may have it.* The list of files comes from the student's own key, asked each time: Moodle lists a file to who can open it. The address
+  carries the Moodle's own, so another university's is another file.
+- *Where Moodle gives no date*, or the copy is another, it is fetched and read as before. A list of the class is still never kept (AUDIT 277), so
+  there is none to give.
+- *Nothing new is kept.* What is given is copied from the plan that has it to the plan that asks: it goes with each of them. `READ_AS`, raised when files
+  are read another way, has them all read again.
+
+**Measured** (`benchmarks/class_reading.py`: twelve public lectures, a made-up Moodle that answers at once). The first student of a class takes 40 to 60
+seconds here, mostly the cutting of pictures; each one after 0.3, where it was 6 to 9; four students ask Moodle for 12 files, where they asked for 48.
+
+**Rejected.** More readers at once: the same work, all together, on a small server. Reading for a class at night: the first evening is the one that
+counts. Asking Moodle for each file's first bytes, to be surer it is the same: thirty times the questions, to learn what Moodle says already.
+
+**Disclosed.** Whoever is first in a class still waits for it, about a minute a course here and longer on the server; students of other courses wait
+behind them, for there is one queue. A file replaced with another of the same size at the same second, at the same address, would pass for the same.

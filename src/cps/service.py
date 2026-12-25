@@ -26662,6 +26662,7 @@ def week_materials(
 MOODLE_KEY = re.compile(r"^[0-9a-fA-F]{32}$")
 MOODLE_LIST_MOST = 80  # courses kept from a student's list: years of courses, at most
 MOODLE_READERS = 3  # a course's files downloaded and read at once (D211; 6 before D215)
+READ_AS = 1  # raised when files are read another way: those read before are then read anew (D348)
 MOODLE_KEY_PAGE = "/user/managetoken.php"  # Moodle's Security keys page, where a student copies it
 moodle_call = _sources.moodle_call  # for the web app, which calls only service
 MoodleError = _sources.MoodleError
@@ -27057,10 +27058,11 @@ def _keep_texts(
     items: Sequence[str],
     now: datetime,
     say: Mapping[str, str] | None = None,
+    copies: Mapping[str, str] | None = None,
 ) -> None:
     """The text of a course's files, in place of what was read before (D208); a document the
     student uploaded (D256, its item `DOCUMENT_ITEM`...) stays. `say`: the facts of a file, by its item, where
-    more of it was read than is kept."""
+    more of it was read than is kept. `copies`: which copy of it was read (D348)."""
     at = now.astimezone(UTC).isoformat(timespec="seconds")
     marked = [  # what the games ask of them (D345, D346), told before anybody waits to write
         (
@@ -27073,6 +27075,7 @@ def _keep_texts(
             at,
             _drawn_mark(r.text, r.title, course),
             (say or {}).get(item) or _facts_mark(r.text),
+            (copies or {}).get(item, ""),
         )
         for r, item in zip(read, items, strict=True)
     ]
@@ -27083,7 +27086,8 @@ def _keep_texts(
         )
         db.executemany(
             "INSERT OR REPLACE INTO course_texts "
-            "(token, course, item, title, week, text, read, drawn, facts) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "(token, course, item, title, week, text, read, drawn, facts, copy) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             marked,
         )
         db.executemany(  # the pictures cut from them, for the games, on the same week (D340)
@@ -27099,6 +27103,39 @@ CUT_TRIES = 3  # times a file is tried whose cutting fails: kept in `cut_files.f
 PIECE_MARKS = {"figure": "", "said": "s", "slide": "t"}  # what a piece's name says it is (D327)
 
 
+def _copy_of(file: _studyplan.File) -> str:
+    """Which copy of a file Moodle has, by the way files are read now (D348); "" where it does not say."""
+    return f"{READ_AS}|{file.copy}" if file.copy else ""
+
+
+def _has_file(
+    store: str | os.PathLike,
+    token: str,
+    course: str,
+    item: str,
+    digest: str,
+    title: str,
+    week: str,
+    copy: str,
+) -> tuple[bool, int, list[str]]:
+    """A file (`digest`) noted as a student's, with which copy it is (D348). Whether its figures were cut
+    before, all of them still there; how its cutting went, how many or below zero the times it failed; and
+    their names."""
+    where = _store(store)
+    with where.connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO course_files (token, course, item, file, title, week, copy) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (token, course, item, digest, title, week, copy),
+        )
+        row = db.execute("SELECT found, rules FROM cut_files WHERE file = ?", (digest,)).fetchone()
+        kept = [r[0] for r in db.execute("SELECT id FROM file_figures WHERE file = ?", (digest,))]
+    before = int(row[0]) if row and row[1] == _figures.RULES else None  # D327: cut again by better rules
+    done = before is not None and (before >= 0 or before <= -CUT_TRIES)
+    # Again too if a picture is missing (a database put back without them).
+    return done and all((where.figures / f"{name}.png").exists() for name in kept), before or 0, kept
+
+
 def _cut_figures(
     store: str | os.PathLike,
     token: str,
@@ -27108,25 +27145,17 @@ def _cut_figures(
     title: str,
     week: str,
     now: datetime,
+    copy: str = "",
 ) -> None:
     """A file just read with the student's key, or added by them (`item`, its address): noted as
     theirs, and its figures cut if nobody's reading did before. Never a reason for the reading to fail."""
     if b"%PDF-" not in body[:1024]:
         return
     digest = hashlib.sha256(body).hexdigest()
+    done, before, kept = _has_file(store, token, course, item, digest, title, week, copy)
+    if done:
+        return
     where = _store(store)
-    with where.connection() as db:
-        db.execute(
-            "INSERT OR REPLACE INTO course_files (token, course, item, file, title, week) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (token, course, item, digest, title, week),
-        )
-        row = db.execute("SELECT found, rules FROM cut_files WHERE file = ?", (digest,)).fetchone()
-        kept = [r[0] for r in db.execute("SELECT id FROM file_figures WHERE file = ?", (digest,))]
-    before = int(row[0]) if row and row[1] == _figures.RULES else None  # D327: cut again by better rules
-    done = before is not None and (before >= 0 or before <= -CUT_TRIES)
-    if done and all((where.figures / f"{name}.png").exists() for name in kept):
-        return  # cut before; again only if a picture is missing (a database put back without them)
     found = _figures.cut(body)
     if found is None:  # AUDIT 250: a busy minute is no reason to give a file up for good
         with where.connection() as db:
@@ -27134,7 +27163,7 @@ def _cut_figures(
                 "INSERT OR REPLACE INTO cut_files (file, found, at, rules) VALUES (?, ?, ?, ?)",
                 (
                     digest,
-                    min(before or 0, 0) - 1,
+                    min(before, 0) - 1,
                     now.astimezone(UTC).isoformat(timespec="seconds"),
                     _figures.RULES,
                 ),
@@ -27358,6 +27387,44 @@ def mend_texts(store: str | os.PathLike) -> int:
                 "UPDATE course_texts SET text = ? WHERE token = ? AND course = ? AND item = ?", mended
             )
     return len(mended)
+
+
+def _read_already(
+    store: str | os.PathLike, files: Sequence[_studyplan.File]
+) -> dict[str, tuple[str | None, str, str]]:
+    """D348: of a course's files, those whose very copy was read before, for this student or for a classmate
+    Moodle lists it to at the same address: by address, the text kept (None where it gave none: a scan), what
+    the games ask of it, and the file's digest ("" where it is no PDF). They are neither fetched nor read
+    again: a class of thirty is one reading, and Moodle is asked for each file once."""
+    copies = {f.address: _copy_of(f) for f in files if f.copy}
+    if not copies:
+        return {}
+    out: dict[str, tuple[str | None, str, str]] = {}
+    one = f"item IN ({', '.join('?' * len(copies))}) AND copy != '' GROUP BY item, copy"
+    with _store(store).connection() as db:
+
+        def rows(table: str) -> list[int]:
+            found = db.execute(f"SELECT item, copy, max(rowid) FROM {table} WHERE {one}", list(copies))
+            return [row for item, copy, row in found.fetchall() if copies[item] == copy]
+
+        for row in rows("course_files"):
+            item, digest = db.execute(
+                "SELECT item, file FROM course_files WHERE rowid = ?", (row,)
+            ).fetchone()
+            out[item] = (None, "", digest)
+        for row in rows("course_texts"):
+            item, text, facts, digest = db.execute(
+                "SELECT t.item, t.text, t.facts, coalesce(f.file, '') FROM course_texts t "
+                "LEFT JOIN course_files f ON f.token = t.token AND f.course = t.course AND f.item = t.item "
+                "WHERE t.rowid = ?",
+                (row,),
+            ).fetchone()
+            if facts.startswith(f"{_facts.RULES} "):
+                out[item] = (text, facts, digest)
+            else:
+                out.pop(item, None)
+    pdfs = {f.address for f in files if f.filename.lower().endswith(".pdf")}
+    return {item: had for item, had in out.items() if had[2] or item not in pdfs}
 
 
 def _forget_files(
@@ -28106,6 +28173,7 @@ def read_moodle_course(
                         file.activity,
                         week_of.get(file.page, ""),
                         now,
+                        _copy_of(file),
                     )
             _name_files(store, subscription.token, key)
             if (got or not pdfs) and not _cut_state(store, subscription.token, key)[1]:
@@ -28150,8 +28218,16 @@ def read_moodle_course(
 
     others: set[str] = set()  # files that turned out to be lists of the class: nothing of them is kept
     say: dict[str, str] = {}  # D346: what each says that a game can ask, from more pages than are kept
+    already = _read_already(store, to_read) if files else {}
 
     def one(file: _studyplan.File) -> str | None:
+        week = where_of.get(file.page, "")
+        if (had := already.get(file.address)) is not None:
+            before, facts, digest = had
+            whose = store, subscription.token, key, file.address
+            if not digest or _has_file(*whose, digest, titled(file), week, _copy_of(file))[0]:
+                say[file.address] = facts
+                return before
         try:
             body = getter(_studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST)
         except _sources.SourceError:
@@ -28164,8 +28240,8 @@ def read_moodle_course(
                 others.add(file.address)
                 return None
             say[file.address] = _facts_mark(whole)
-        week = where_of.get(file.page, "")
-        _cut_figures(store, subscription.token, key, file.address, body, titled(file), week, now)  # D308
+        whose = store, subscription.token, key, file.address
+        _cut_figures(*whose, body, titled(file), week, now, _copy_of(file))  # D308
         return text
 
     read: list[_coursefiles.Read] = []
@@ -28197,7 +28273,8 @@ def read_moodle_course(
         read += [_file_read(f, f.activity, where_of.get(f.page, "course"), "") for f in unread]
         read, rows = _settled(subscription, course, read, kept_files + unread, reading, kept["how"], now)
         subscription = _follow_files(subscription, course, read, kept_files + unread)
-        _keep_texts(store, subscription.token, key, read[: len(items)], items, now, say)
+        copies = {f.address: _copy_of(f) for f in kept_files}
+        _keep_texts(store, subscription.token, key, read[: len(items)], items, now, say, copies)
         _forget_files(
             store, subscription.token, key, keep=[f.address for f in to_read if f.address not in others]
         )
