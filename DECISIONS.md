@@ -12074,7 +12074,9 @@ about 100 % of it (AUDIT 283). What they had skipped was asked by the days of th
   of its own. A session is called by what both weeks were on ("Groups · Vector spaces"), and has the cards, the files and the study plan of
   both. The weeks go in the order taught: they are the oldest, and the others build on them.
 - *The courses take turns.* All that is behind a plan fades together, at the one rating the student gave, and the course of the first exam took
-  every block. Of the topics just as faded, the next is one of the course least far on. A quiz in class takes the latest weeks, not the first.
+  every block. Of the topics just as faded, the next is one of the course least far on, counted in weeks: counted in topics, a course with
+  lectures missed, whose weeks are topics of their own, was taken for further on than it was, and two weeks of it were never tested. A quiz in
+  class takes the latest weeks, not the first.
 - *The topics first, then the past papers.* An exam's practice (D46) waits for the weeks of its course not gone over yet, as long as every
   exam's still fits before it, with a session to spare; in its last days it is what there is. Two weeks before the exams every course was in its
   last days, and the papers took every block: a paper on a course not looked at since September, and most of the course never. And when there

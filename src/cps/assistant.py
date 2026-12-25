@@ -62,7 +62,7 @@ A block on a rest day, or beyond the week's budget, is left free. Otherwise:
    topic of a course with quizzes in class is held higher while it is recent
    (`ready_below` until `ready_until`, D194): a quiz can come at any class. Of topics just
    as faded, as all that was taught before a plan began is, the first is one of the course
-   least far on (D344), so that the courses take turns: the one of the nearest exam took
+   least far on, in weeks (D344), so that the courses take turns: the one of the nearest exam took
    every block. Rejected: the course with the most left per day before its exam, as with
    practice, which left the last exams' courses with a session or none. When not all of
    what was taught before the plan can be gone over in time, a block nothing else needs
@@ -945,12 +945,13 @@ def _self_test(
     courses = {t.course for _, t in close}
 
     def done(course: str) -> float:
-        """The share of a course's topics gone over so far (D344): what was taught before a plan began
-        fades all together, and the course of the first exam took every block."""
+        """The share of a course's weeks gone over so far (D344), a topic of two counting twice: what was
+        taught before a plan began fades all together, and the course of the first exam took every block."""
         if len(courses) == 1:
             return 0.0
-        taught = [t for t in topics if t.course == course and t.available_day <= now]
-        return sum(state[t.name][1] > t.available_day for t in taught) / len(taught)
+        weeks = {t.name: 1 + t.whole for t in topics if t.course == course and t.available_day <= now}
+        over = sum(n for t in topics if (n := weeks.get(t.name)) and state[t.name][1] > t.available_day)
+        return over / sum(weeks.values())
 
     share = {course: done(course) for course in courses}
     recall, topic = min(

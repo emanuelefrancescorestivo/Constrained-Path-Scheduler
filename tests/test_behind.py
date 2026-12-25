@@ -777,6 +777,22 @@ def test_a_block_is_not_left_free_while_a_topic_may_never_have_its_turn():
     assert len(many.sessions) == 16  # every block there is
 
 
+def test_how_far_on_a_course_is_counts_its_weeks_and_not_its_topics():
+    """A course with lectures missed has weeks that are topics of their own (D343). Three of those gone
+    over are three weeks of nine, not half of its six topics: it goes before one that is half done."""
+
+    def topic(course: str, k: int, done: bool, whole: bool) -> Topic:
+        last = 0.5 if done else 0.0  # gone over on the plan's first day, or not yet
+        return Topic(
+            f"{course}-{k}", course, MemoryState(1.4, 6.0), last, 0.0, 30.0, taught_day=k - 90.0, whole=whole
+        )
+
+    missed = [topic("Algebra", k, k < 3, k >= 3) for k in range(6)]
+    others = [topic("Ethics", k, k < 3, True) for k in range(6)]
+    [first, *_rest] = schedule(two_a_day(4, first=3), first_weekday=0, topics=[*others, *missed]).sessions
+    assert first.title == "Algebra-3"
+
+
 def test_two_weeks_of_lectures_never_fit_a_quick_self_test():
     """Forty-five minutes between two classes are one week's (D48); a week alone still takes them."""
     gaps = [Quick(Block(slot=d * 48 + 24, day=d, start_day=d + 0.5), 45) for d in range(5, 9)]
