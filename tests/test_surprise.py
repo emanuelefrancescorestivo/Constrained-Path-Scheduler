@@ -83,6 +83,8 @@ def test_a_page_brings_every_look_there_is_and_the_script_before_the_paint(web, 
     assert set(looks["light"]) == {k for k, _n, _l in service.LIGHT_THEMES}
     assert set(looks["dark"]) == {k for k, _n, _l in service.DARK_THEMES}
     assert looks["accents"] == ACCENTS and set(looks["same"]) == set(service.OWN_ACCENT)
+    assert looks["own"] == service.THEME_COLOUR  # for the app's icon (D339), whose colour is the drawn look's
+    assert "data-icon-light" not in page and "data-icon-dark" not in page
     # Each with the colour the page would have asked the phone for, chosen by hand (D315).
     web.post(f"/p/{token}/appearance", data={"theme": "dark"})
     for theme in ("evening", "graphite", "starnight"):
@@ -176,7 +178,8 @@ def test_a_look_under_two_names_is_drawn_and_counted_once():
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page's script")
 @pytest.mark.parametrize("step", [None, 150])
 def test_the_draw_comes_at_each_opening_and_never_under_a_student_s_hands(step):
-    looks = json.dumps({**sky.looks(step), "accents": ACCENTS, "same": list(service.OWN_ACCENT)})
+    names = {"accents": ACCENTS, "same": list(service.OWN_ACCENT), "own": service.THEME_COLOUR}
+    looks = json.dumps({**sky.looks(step), **names})
     done = subprocess.run(
         ["node", str(SCENES), looks], capture_output=True, text=True, encoding="utf-8", timeout=60
     )

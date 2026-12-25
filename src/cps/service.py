@@ -12002,6 +12002,10 @@ ACCENTS: tuple[tuple[str, str], ...] = (
 PALETTE_START = {"light": "spark", "dark": "evening", "accent": "orange"}  # D222; D156 started on the sky
 # The themes whose own accent, the one "auto" shows, is one of the others: one look under two names (D338).
 OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "blue", "graphite": "blue"}
+# The accent each theme's own is nearest to, for the app's icon (D339). The sky's and the night's: the hour's.
+THEME_COLOUR = {
+    **OWN_ACCENT, "softday": "blue", "star": "blue", "dim": "amber", "contrast": "blue", "starnight": "blue",
+}  # fmt: skip
 # The themes that draw the sky of the hour, whole or in the header (D222).
 SKY_THEMES = {"sky", "spark", "night", "evening"}
 _PALETTE_CHOICES = {
@@ -12033,9 +12037,26 @@ def set_palette(subscription: Subscription, part: str, value: str, drawn: str = 
         subscription = keep_look(subscription, drawn) if drawn else set_theme(subscription, "auto")
         if part in ("light", "dark"):
             subscription = set_theme(subscription, part)
-    return replace(
-        subscription, options={**subscription.options, "palette": {**palette_of(subscription), part: value}}
-    )
+    options = {**subscription.options, "palette": {**palette_of(subscription), part: value}}
+    if part == "accent":
+        options["app_icon"] = value  # chosen, for the app's icon too (D339)
+    return replace(subscription, options=options)
+
+
+def icon_colours(subscription: Subscription | None) -> tuple[str, str]:
+    """The colour of the app's icon by day and by night (D339): the accent the student has chosen or, with
+    Automatic, the one each theme's own is nearest to. "" for the icon's own colours: on the themes of the
+    sky, whose own is the hour's; until a colour is chosen, orange too, which the app starts with; and where
+    the device draws the look, and its colour with it (D338)."""
+    if subscription is None or theme_of(subscription) == "surprise":
+        return "", ""
+    look = palette_of(subscription)
+    accent = look["accent"]
+    if accent == PALETTE_START["accent"] != subscription.options.get("app_icon"):
+        return "", ""
+    if accent != "auto":
+        return accent, accent
+    return THEME_COLOUR.get(look["light"], ""), THEME_COLOUR.get(look["dark"], "")
 
 
 def keep_look(subscription: Subscription, drawn: str) -> Subscription:

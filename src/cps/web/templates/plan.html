@@ -14,7 +14,7 @@
        a first run (D107), whose question about reminders says how. #}
     {% if not run %}
     <div class="card install-card" data-install-card hidden>
-      <img src="{{ asset('icons/icon.svg') }}" alt="">
+      <img src="{{ asset('icons/icon-192' ~ icon_end ~ '.png') }}" alt="" data-app-icon>
       <div class="grow">
         <b>{{ _("Put it on your home screen") }}</b>
         <p>{{ _("It opens like an app, full screen, and shows your plan even without a network.") }}</p>

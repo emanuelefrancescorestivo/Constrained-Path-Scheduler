@@ -10,7 +10,7 @@
 // after half an hour away. Never while something is written or a sheet is open, nor on a page that is not
 // kept: a game's round, a flashcard, a running session, which stay as they were left.
 (() => {
-  const { light, dark, accents, same } = JSON.parse(document.currentScript.dataset.looks);
+  const { light, dark, accents, same, own } = JSON.parse(document.currentScript.dataset.looks);
   const root = document.documentElement;
   const NOW = "cps:look"; // this window's, until the next opening
   const DECK = "cps:look:deck"; // the last one drawn on this device, and those not seen yet
@@ -75,13 +75,18 @@
     marks();
   }
 
-  // The app's mark is drawn for one side, or for the device's: here for the look's, on the page and on its tab.
+  // The app's mark, on the page and on its tab, is the look's: for its side, and in its colour (D339) or, where
+  // that follows the day, in the sky's of the hour. ui.js moves it on with the day, by what the body says; pwa.js
+  // has the icon to install follow.
   function marks() {
-    const mode = root.dataset.theme;
-    if (document.body) document.body.dataset.iconMode = mode; // ui.js moves it on with the day
+    const [mode, theme, accent] = root.dataset.drawn.split(" ");
+    const colour = accent === "auto" ? own[theme] || "" : accent;
+    if (document.body) Object.assign(document.body.dataset, { iconMode: mode, iconLight: colour, iconDark: colour });
     for (const mark of document.querySelectorAll("[data-live-icon]")) {
       const name = mark.matches("link") ? "href" : "src";
-      const drawn = mark.getAttribute(name).replace(/-(auto|light|dark)\.svg$/, `-${mode}.svg`);
+      const drawn = mark
+        .getAttribute(name)
+        .replace(/([^-]+)-(?:auto|light|dark)\.svg$/, (_all, was) => `${colour || root.dataset.hour || was}-${mode}.svg`);
       if (drawn !== mark.getAttribute(name)) mark.setAttribute(name, drawn);
     }
   }

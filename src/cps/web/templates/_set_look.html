@@ -52,6 +52,16 @@
   {% for a in palette_choices.accent %}<button type="submit" name="value" value="{{ a.key }}" class="accent-btn"{% if a.on %} aria-pressed="true"{% endif %}><span class="accent-dot sw-{{ a.key }}" aria-hidden="true"></span><small>{{ a.name }}</small></button>{% endfor %}
 </form>
 <p class="hint">{{ _("Automatic takes the sky's colour of the hour on the sky themes, and each theme's own on the others. Every theme and colour keeps text readable, at 4.5:1 or more.") }}</p>
+{# D339: the app's icon in this look, and what the one on this device takes to be it; pwa.js says which line. #}
+<div class="card look-preset look-icon" id="app-icon">
+  <img src="{{ asset('icons/icon-192' ~ icon_end ~ '.png') }}" alt="" width="56" height="56" data-app-icon>
+  <span class="grow"><b>{{ _("The app's icon") }}</b>
+    <small data-icon-how="add">{{ _("The colour you pick is its colour too. Add the app to your home screen or desktop and it comes with this icon.") }} <a href="/p/{{ token }}/settings/phone#app">{{ _("How") }}</a></small>
+    <small data-icon-how="again" hidden>{{ _("The one on this device stays as you added it. To have this one, add the app again from your browser, delete the old one and turn its notifications on again.") }}</small>
+    <small data-icon-how="offer" hidden>{{ _("When you pick another colour, an up-to-date Chrome offers it for the icon on this device, in the app's menu.") }}</small>
+    <small data-icon-how="drawn" hidden>{{ _("The one on this device stays as you added it while looks are drawn. Keep a look, and an up-to-date Chrome offers you its icon, in the app's menu.") }}</small>
+  </span>
+</div>
 {# D302: Today's next step in the look's colour or its course's, and an icon of the student's. #}
 {% if next_look %}
 <h3 class="look-sub" id="next-step">{{ _("Today's next step") }}</h3>

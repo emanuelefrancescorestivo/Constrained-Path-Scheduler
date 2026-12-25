@@ -26,13 +26,18 @@
    sky at this moment, D76, drawn for the plan's mode or, when it follows the device,
    for both; swapped by ui.js as the day goes on); what a phone installs is white, or
    graphite in dark mode (pwa.js asks for those when the plan follows a device in dark
-   mode). #}
+   mode). Both in the colour chosen for the app, where one is, or its theme's (D339). #}
 {% set icon_mode = theme if theme in ("light", "dark") else "auto" %}
-{% set live_icon = "/icon/week-%s-%s-%s.svg" % (weekday, painted(sun), icon_mode) if sky and weekday and sun is number else "" %}
-<link rel="manifest" href="{% if token %}/p/{{ token }}{% endif %}/manifest.webmanifest{% if theme == 'dark' %}?look=dark{% endif %}">
+{% set by_day, by_night = icon_colours or ("", "") %}
+{% set live_icon = "" %}
+{% if sky and weekday and sun is number %}
+{% set shade = "%s.%s" % (by_day or painted(sun), by_night or painted(sun)) if icon_mode == "auto" and by_day != by_night else icon_colour or painted(sun) %}
+{% set live_icon = "/icon/week-%s-%s-%s.svg" % (weekday, shade, icon_mode) %}
+{% endif %}
+<link rel="manifest" href="{% if token %}/p/{{ token }}{% endif %}/manifest.webmanifest{% if theme == 'dark' %}?look=dark{% endif %}{% if icon_colour %}{{ '&' if theme == 'dark' else '?' }}colour={{ icon_colour }}{% endif %}">
 <link rel="icon" href="{{ live_icon or '/static/icons/icon.svg' }}" type="image/svg+xml"{% if live_icon %} data-live-icon{% endif %}>
 <link rel="icon" href="{{ asset('icons/favicon-32.png') }}" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon' ~ ('-dark' if theme == 'dark' else '') ~ '.png') }}">
+<link rel="apple-touch-icon" href="{{ asset('icons/apple-touch-icon' ~ (icon_end or '') ~ '.png') }}">
 <title>{% block title %}{{ APP }}{% endblock %}</title>
 <link rel="preload" href="{{ asset('fonts/plus-jakarta-sans-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
 {% if looks %}{# D338: the look of this opening, on the page before anything is painted. #}
@@ -46,7 +51,7 @@
 <script type="module" src="{{ asset('fresh.js') }}"></script>{% endif %}
 {% block head %}{% endblock %}
 </head>
-<body class="{% if token and not (setup or new or live) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new or live) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
+<body class="{% if token and not (setup or new or live) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new or live) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if by_day %} data-icon-light="{{ by_day }}"{% endif %}{% if by_night %} data-icon-dark="{{ by_night }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
 {# The garden in the margins, grown as far as the streak (D73): drawn by the style sheet. #}
 {% block garden %}{% if sky and not new and not live %}<div class="garden" aria-hidden="true"><i class="g-sprout"></i><i class="g-vine"></i><i class="g-flower"></i></div>{% endif %}{% endblock %}
 {# The bar's places (D97, D331): Today, Calendar, Focus in the middle, Community, You; the courses are one tap

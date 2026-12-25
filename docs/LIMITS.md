@@ -719,7 +719,8 @@ the same commit.
   not with a screen reader nor on a real phone; without a script there is no tour.
   The accent's hues are a choice of taste; only their contrast is measured.
 - The live icon (D74) was checked in Chromium only. An installed icon stays as it was
-  installed (white, or graphite if the plan or the device was dark then); Safari's
+  installed, in the look's colour of that moment (D339): on an iPhone until the app is added again, and in
+  Chrome until the student accepts another in the app's menu. Neither was tried on a phone. Safari's
   tab shows the white PNG.
 - The interface polish (D37) was checked in Chromium only; continuous corners and
   the scroll-linked top bar fall back to circular corners and a solid bar elsewhere.

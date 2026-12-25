@@ -657,6 +657,11 @@ MESSAGES: dict[str, str] = {
     "Drawn when you opened the app.": "Tiré au sort à l'ouverture de l'appli.",
     "Draw another": "Un autre tirage",
     "Keep this look": "Garder ce style",
+    "The app's icon": "L'icône de l'appli",
+    "The colour you pick is its colour too. Add the app to your home screen or desktop and it comes with this icon.": "La couleur que tu choisis est aussi la sienne. Ajoute l'appli à ton écran d'accueil ou à ton bureau et elle aura cette icône.",
+    "The one on this device stays as you added it. To have this one, add the app again from your browser, delete the old one and turn its notifications on again.": "Celle de cet appareil reste comme quand tu as ajouté l'appli. Pour avoir celle-ci, ajoute de nouveau l'appli depuis ton navigateur, supprime l'ancienne et réactive ses notifications.",
+    "When you pick another colour, an up-to-date Chrome offers it for the icon on this device, in the app's menu.": "Quand tu choisis une autre couleur, un Chrome à jour te la propose pour l'icône de cet appareil, dans le menu de l'appli.",
+    "The one on this device stays as you added it while looks are drawn. Keep a look, and an up-to-date Chrome offers you its icon, in the app's menu.": "Celle de cet appareil reste comme elle est tant que le style est tiré au sort. Garde un style, et un Chrome à jour te propose son icône, dans le menu de l'appli.",
     # Trends and the exam forecast (D22 to D24)
     "12 weeks": "12 semaines",
     "4 weeks": "4 semaines",

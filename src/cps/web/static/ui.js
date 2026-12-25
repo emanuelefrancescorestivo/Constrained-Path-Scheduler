@@ -772,7 +772,10 @@ if (plan && document.body.dataset.sun) {
     body.sun = String(now.sun);
     const root = document.documentElement;
     if ("hour" in root.dataset) root.dataset.hour = String(now.hour); // skies.css has it (D325)
-    const icon = `/icon/week-${now.weekday}-${now.hour}-${body.iconMode}.svg`;
+    // In the sky's colours of now, or in the look's own, by day and by night (D339).
+    const [light, dark] = [body.iconLight || now.hour, body.iconDark || now.hour];
+    const shade = { light, dark, auto: light === dark ? light : `${light}.${dark}` }[body.iconMode];
+    const icon = `/icon/week-${now.weekday}-${shade}-${body.iconMode}.svg`;
     for (const element of document.querySelectorAll("[data-live-icon]")) {
       if (element instanceof HTMLLinkElement) element.href = icon;
       else element.src = icon;

@@ -5,11 +5,13 @@ a gold light, the days to come are faint.
 
 A plan's pages show it live, in the top bar and in the browser's tab: today's
 weekday, in the colours of the sky at that moment (`sky.py`, D76), a pale tile in
-light mode and a deep one in dark mode, and `ui.js` swaps it as the day goes on.
-What a phone keeps on its home screen cannot change once installed, so
+light mode and a deep one in dark mode, and `ui.js` swaps it as the day goes on. A
+colour chosen for the app, or drawn at this opening (D338), is the icon's too (D339).
+What a phone keeps on its home screen does not change by itself once installed, so
 the files in static/icons/ are this drawing made once, on a Friday: white for light
-mode, graphite for dark. `python -c "from cps.web import icon; icon.main()"` writes
-the SVGs there; the PNGs are those drawings rendered by a browser at their sizes.
+mode, graphite for dark, and one of each side in each colour. `python -c "from cps.web
+import icon; icon.main()"` writes the SVGs there; `benchmarks/app_icons.mjs` has a
+browser make the PNGs (`pictures`).
 
 Drawn with SVG attributes only: an SVG shown as an image runs no script and loads
 nothing. The one style element is in the drawings that hold both modes (icon.svg,
@@ -54,6 +56,19 @@ LOOKS = {
                  ((0.0, "#b4b4bc"), (0.6, "#f2f2f5"), (1.0, "#ffe39a")),
                  "#ffffff", 0.12, "#000000", 0.45),
 }  # fmt: skip
+
+# D339: the icon in the colour chosen for the app: by day a tile of that colour with white days, by night
+# a deep one whose days go from the accent to the text in it, as style.css has both in the dark. Each: the
+# tile's top and bottom by day, then the accent and that text by night.
+COLOURS = {
+    "orange": ("#ff8a54", "#cc420c", "#ff7237", "#ffaf8c"),
+    "blue": ("#5ba7ff", "#006ae0", "#5b9eff", "#9dc5ff"),
+    "teal": ("#2fb3a4", "#0f766e", "#2dd4bf", "#5eead4"),
+    "green": ("#43b869", "#15803d", "#4ade80", "#86efac"),
+    "amber": ("#e99e26", "#ad6205", "#f5b544", "#f7c873"),
+    "rose": ("#f26ba2", "#be185d", "#f474b7", "#f9acd6"),
+    "violet": ("#a486fa", "#6a2be0", "#af93fa", "#ccbdfd"),
+}
 
 CENTRE, RADIUS, WIDTH = 256, 150, 50
 SLOT = 360 / 7
@@ -156,6 +171,23 @@ def sky_look(step: int, mode: str) -> Look:
     return Look(top, bottom, glow, glow_strength, ring, faint, faint_strength, shadow, shadow_strength)
 
 
+def colour_look(colour: str, mode: str) -> Look:
+    """The icon in one of the app's colours (D339), in "light" or "dark" mode."""
+    if colour not in COLOURS or mode not in LOOKS:
+        raise ValueError(f"no icon in {colour!r} for {mode!r}")
+    top, bottom, accent, ink = COLOURS[colour]
+    if mode == "light":
+        white = ((0.0, "#ffffff"), (1.0, "#ffffff"))
+        return Look(top, bottom, "#ffffff", 0.3, white, "#ffffff", 0.34, _deep(bottom, 0.6), 0.4)
+    ring = ((0.0, accent), (1.0, ink))
+    return Look(_deep(accent, 0.62), _deep(accent, 0.92), accent, 0.2, ring, "#ffffff", 0.15, "#000000", 0.45)
+
+
+def _deep(colour: str, u: float) -> str:
+    """A colour `u` of the way to black."""
+    return _hex(tuple(int(colour[i : i + 2], 16) * (1 - u) for i in (1, 3, 5)))
+
+
 def _check(day: int, look: str) -> Look:
     if day not in DAYS:
         raise ValueError(f"a day of the week is 1 to 7, not {day!r}")
@@ -164,11 +196,12 @@ def _check(day: int, look: str) -> Look:
     return LOOKS[look]
 
 
-def week(day: int, look: str, *, rounded: bool = True) -> str:
-    """The icon for a day (1 Monday ... 7 Sunday) in a look: a sky (D73), "light" or
-    "dark". `rounded` draws the tile's corners (a tab, the top bar); a phone's home
-    screen cuts its own, so the icons it is given are square."""
-    defs, body = _drawing(day, _check(day, look), rounded, "k")
+def week(day: int, look: str, *, rounded: bool = True, colour: str = "") -> str:
+    """The icon for a day (1 Monday ... 7 Sunday) in a look, "light" or "dark": white and
+    graphite, or in one of the app's colours (D339). `rounded` draws the tile's corners (a tab,
+    the top bar); a phone's home screen cuts its own, so the icons it is given are square."""
+    drawn = _check(day, look)
+    defs, body = _drawing(day, colour_look(colour, look) if colour else drawn, rounded, "k")
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" '
         f'aria-label="{_label(day)}"><defs>{defs}</defs>{body}</svg>\n'
@@ -179,14 +212,23 @@ def _label(day: int) -> str:
     return f"The week as a ring of seven days, day {day} lit"
 
 
-def live(day: int, step: int, mode: str) -> str:
+def live(day: int, shade: int | str | tuple[int | str, ...], mode: str) -> str:
     """The icon a plan's pages show: today (1 Monday ... 7 Sunday) at a moment of the
-    sky, for "light" or "dark" mode, or "auto": both, the device's mode choosing."""
+    sky, or in one of the app's colours (D339), for "light" or "dark" mode, or "auto":
+    both, the device's mode choosing, each in its own shade where there are two."""
     if day not in DAYS:
         raise ValueError(f"a day of the week is 1 to 7, not {day!r}")
+    shades = shade if isinstance(shade, tuple) else (shade, shade)
+    if len(shades) != 2:
+        raise ValueError(f"a shade by day and one by night, not {shade!r}")
+
+    def look(side: str) -> Look:
+        its = shades[side == "dark"]
+        return colour_look(its, side) if isinstance(its, str) else sky_look(its, side)
+
     if mode == "auto":
-        return _both(day, sky_look(step, "light"), sky_look(step, "dark"))
-    defs, body = _drawing(day, sky_look(step, mode), True, "k")
+        return _both(day, look("light"), look("dark"))
+    defs, body = _drawing(day, look(mode), True, "k")
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" '
         f'aria-label="{_label(day)}"><defs>{defs}</defs>{body}</svg>\n'
@@ -212,8 +254,29 @@ def _both(day: int, light_look: Look, dark_look: Look) -> str:
     )
 
 
-# The files in static/icons/ this module writes; the PNGs are rendered from these
-# drawings (see the module's docstring).
+def tail(colour: str, dark: bool) -> str:
+    """What an installed icon's file is called by after its size: nothing for the white one, "-dark" for
+    the graphite one, "-rose" and "-rose-dark" for a colour's two (D339). `pwa.js` says the same."""
+    return (f"-{colour}" if colour else "") + ("-dark" if dark else "")
+
+
+def pictures() -> dict[str, tuple[int, str]]:
+    """The installed icons: each PNG's name in static/icons, its side in pixels and the drawing it is
+    made from. An iPhone takes `apple-touch-icon`, Android and a computer the manifest's three."""
+    made = {}
+    for colour in ("", *COLOURS):
+        for look in LOOKS:
+            end = f"{tail(colour, look == 'dark')}.png"
+            square = week(STATIC_DAY, look, rounded=False, colour=colour)
+            whole = week(STATIC_DAY, look, colour=colour)
+            made[f"apple-touch-icon{end}"] = (180, square)
+            made[f"maskable-512{end}"] = (512, square)
+            made[f"icon-192{end}"] = (192, whole)
+            made[f"icon-512{end}"] = (512, whole)
+    return made
+
+
+# The SVG files in static/icons/ this module writes; the PNGs are `pictures`.
 STATIC = {
     "icon.svg": switching,
     "maskable.svg": lambda: week(STATIC_DAY, "light", rounded=False),
