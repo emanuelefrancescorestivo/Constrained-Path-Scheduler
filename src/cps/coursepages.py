@@ -164,7 +164,27 @@ _EXAM = re.compile(
     r"\b(?:exams?|examens?|esami|esame|midterms?|mid-term|partiels?|parziali?|mocks?|quiz+|quizzes|annales|"
     r"past papers?|klausur(?:en)?|tentamens?|examenes|parcial(?:es)?|esoneri|esonero)\b"
 )
-_GRADES = re.compile(r"^(?:grades?|marks|voti|valutazioni|calificaciones|cijfers|bewertung(?:en)?|noten)\b")
+# AUDIT 277: a list of the class's marks, or of its students: other people's data, never a course's material.
+# "Results" are marks beside a test ("Results of midterm 1"), a theorem's elsewhere ("Main results"), and
+# French and Spanish have one word for marks and for notes ("Notes du partiel", "Notes de cours").
+_MARKS = r"(?:grades?|marks|voti|valutazioni|calificaciones|cijfers|bewertung(?:en)?|noten)"
+_RESULTS = r"(?:results?|resultats?|risultati|esit[io]|resultados|ergebnisse|uitslag(?:en)?)"
+_TESTED = (
+    r"(?:exams?|examens?|esam[ei]|examenes|midterms?|partiels?|parziali?|parcial(?:es)?|quizz?(?:es)?|"
+    r"klausur\w*|tentamens?|prov[ae]|controles?(?= continus?| ?\d|$)|cc ?\d*|tests? ?\d+)"
+)
+_OF = r"(?:(?:of|the|du|des?|d|del|dell[ao]?|degli|di|der|l|la|le|final|written|oral|first|second)\b[\W\d]*)"
+_SAT = r"(?:(?:session|gro?up\w*|gruppo|re(?:take|sit)|rattrapage|appello|final|written|oral|[a-z])\b[\W\d]*)"
+_PEOPLE = re.compile(
+    rf"^{_MARKS}\b|(?<!question )(?<!quotation )(?<!punctuation )\b{_MARKS}$|^esiti\b"
+    rf"|\b{_RESULTS}\b[\W\d]*{_OF}{{0,4}}{_TESTED}(?!\w)|\b{_TESTED}(?!\w)[\W\d]*{_SAT}{{0,2}}{_RESULTS}\b"
+    rf"|^(?:notes?|notas)\b[\W\d]*{_OF}{{0,4}}(?:examens?|partiels?|parcial(?:es)?|finales|cc ?\d*|"
+    r"controles?(?= continus?| ?\d|$))(?!\w)|^releves? de notes\b"
+    r"|^(?:students?|class|etudiants|studenti|alumnos)[ -]lists?$"
+    r"|^(?:list[ae]?|elenco) (?:of |de[s ] ?|degli |d.)?(?:etudiants|students|studenti|alumnos|inscrits|"
+    r"iscritti)\b"
+    r"|^(?:attendance|trombinoscope|emargement|feuilles? (?:de presence|d.emargement)|anwesenheitsliste)\b"
+)
 # D316: the number a teacher gives a file, wherever it stands in its name: "Slides séance 4", "Corrigé TD
 # 3", "2026_CM3_Convexite", "lec07_slides", "HW 5", "Foglio n. 3". Each series is counted on its own by
 # `service`: tutorials with the timetable's tutorials, labs with its labs, the rest with its lectures. A
@@ -434,6 +454,13 @@ class _Mark(NamedTuple):
     lecture: int | None = None
     day: str | None = None
     series: str = "any"
+
+
+def of_people(name: str) -> bool:
+    """Whether a name, an activity's, a file's or both ("Handouts · Quiz1_grades.pdf"), says a list of the
+    class's marks or of its students (AUDIT 277)."""
+    parts = (re.sub(r"\.[a-z]{2,4}$", "", part, flags=re.IGNORECASE) for part in name.split(" · "))
+    return any(_PEOPLE.search(folded(spaced(part))) for part in parts)
 
 
 def spaced(text: str) -> str:
@@ -759,9 +786,9 @@ def sections(
             stamp = activity[3] if len(activity) > 3 else 0
             kind = _MOODLE_KINDS.get(modtype)
             title = _clean(title)
-            if kind is None or not title or not url or _GRADES.match(folded(title)):
+            if kind is None or not title or not url or of_people(title):
                 continue
-            if section_name and _GRADES.match(folded(section_name)):
+            if section_name and of_people(section_name):
                 continue
             item = Material(title, url, kind, section_name, uploaded=int(stamp) or None)
             items.append(_placed(item, names, numbered=number != 0))
@@ -824,7 +851,7 @@ def moodle(html: str) -> Reading | None:
             url = link.get("href")
             if not re.match(r"^https?://", url, re.IGNORECASE):
                 url = urljoin(site + "/", url) if site else ""
-            if not url or _GRADES.match(folded(title)) or any(_GRADES.match(folded(n)) for n, _, _ in path):
+            if not url or of_people(title) or any(of_people(n) for n, _, _ in path):
                 continue
             general = bool(path) and path[0][1] == 0
             names = [m for _, number, m in reversed(path) if m and number != 0]

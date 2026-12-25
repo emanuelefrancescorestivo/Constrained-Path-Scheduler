@@ -2491,3 +2491,15 @@ three seconds after it opened, the page asked for "/start/Reading your courses o
 a timetable or Moodle (D333) kept what they say meanwhile in `data-reading`, where a plan's script finds the address that tells how far
 the files are. It stopped at the first refusal, and nothing was seen by the student. Status: fixed: the words have a name of
 their own (`data-while`).
+
+**277. The marks of a whole class were read as lecture notes.** Severity: high, other people's personal data. Found on 2026-12-25 going
+through the owner's own Moodle with their key, at their request: a teacher had put a quiz's marks there, a file with every student's name and
+mark, in a section called "GRADES". The app left it out of the course's materials, by the section's name, but its reader took the list of
+what to download before that: the file was downloaded each time it changed, its text kept with the plan as a lecture's, pictures cut from it as from any
+PDF, and, with AI on, its text sent with the course's to make the study plan. Nothing shown named anyone, as far as could be seen; no
+other student's Moodle was looked at. Status: fixed. A section, an activity or a file whose name says marks, results of a test
+or a list of students, in seven languages, is never downloaded (`coursepages.of_people`); one whose name says nothing is
+told by its lines, most of them people (`studyplan.of_class`), and dropped once read, before anything is kept, cut or sent; and what an
+earlier release kept is deleted when the server starts (`service.forget_class_lists`), from the server's daily copies as they expire. On the
+owner's 178 files the rule on lines finds the one that is a list, and none in 113 public lecture PDFs. A list of names alone in small
+letters, with no marks and no addresses, under a name that says nothing, is not told from a list of topics.

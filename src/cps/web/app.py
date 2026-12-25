@@ -584,6 +584,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             period = config.sweep_every.total_seconds()
 
             def sweep() -> None:
+                try:  # AUDIT 277: what an earlier release read of the class's marks goes, once
+                    service.forget_class_lists(store)
+                except Exception:
+                    LOG.exception("lists of a class not looked for")
                 while not stop.is_set():
                     try:
                         gone = service.sweep_subscriptions(store, config.clock())

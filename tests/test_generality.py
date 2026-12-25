@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from icalendar import Calendar, Event
 
-from cps import cardmaker, service, syllabus
+from cps import cardmaker, coursepages, service, syllabus
 from cps.calendar_io import course_of, find_assignments
 from cps.syllabus import read as read_syllabus
 
@@ -1368,3 +1368,58 @@ def test_a_class_says_whether_it_teaches_or_practises(title, kind):
     from cps.calendar_io import class_kind
 
     assert class_kind(title) == kind
+
+
+# AUDIT 277: a list of the class's marks or of its students, by its name, in the words of seven countries, and
+# what looks like one: a theorem's results, a sheet to revise from, notes, punctuation.
+OF_PEOPLE = {
+    "England": (
+        "Grades - Quiz 1",
+        "Midterm marks",
+        "Quiz 2 results",
+        "Results of the first midterm",
+        "Class list",
+    ),
+    "France": (
+        "Résultats du partiel 1",
+        "Résultats CC1",
+        "Notes de l'examen",
+        "Relevé de notes",
+        "Liste des étudiants",
+    ),
+    "Italy": ("Voti esame", "Esiti prova scritta", "Risultati dell'esame", "Elenco iscritti"),
+    "Spain": ("Calificaciones", "Notas del parcial 2", "Notas finales", "Resultados examen"),
+    "Germany": ("Noten Klausur", "Ergebnisse Klausur 2", "Anwesenheitsliste"),
+    "the Netherlands": ("Cijfers tentamen", "Uitslag tentamen"),
+    "a file's own name": ("Quiz1_grades", "exam_results_2026", "FinalMarks"),
+}
+NOT_OF_PEOPLE = (
+    "Main results",
+    "Important results for the exam",
+    "Exam preparation: main results",
+    "Test results of the t-statistic",
+    "Résultats de contrôle optimal",
+    "Notes de cours",
+    "Notes de TD 3",
+    "Notes for the exam",
+    "Notas de clase",
+    "Appunti esame",
+    "Prova scritta 2024",
+    "Graded assignment 2",
+    "Gradient descent",
+    "Question marks",
+    "Landmarks in vision",
+    "Linked lists",
+    "Groups and rings",
+    "Quiz 1 solutions",
+    "Mock exam 1",
+)
+
+
+@pytest.mark.parametrize("country", OF_PEOPLE)
+def test_a_list_of_the_class_is_told_by_its_name_in_any_country(country):
+    assert [name for name in OF_PEOPLE[country] if not coursepages.of_people(name)] == []
+
+
+def test_a_course_s_own_material_is_not_taken_for_a_list_of_the_class():
+    assert [name for name in NOT_OF_PEOPLE if coursepages.of_people(name)] == []
