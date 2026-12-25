@@ -522,6 +522,10 @@ the same commit.
   give them away. A session counts once reported or timed, a day is UTC's, and which parts of the app one student uses or
   what AI cost for one are not there, as they were promised as totals. It reads every plan each time, as the metrics do.
   A name is there only with a yes (D335), asked from the second day: whoever never comes back is not asked.
+  How their self-tests went, beside a name (D337), is what they said themselves, and does not show that the app improved
+  their results: the plan asks when it expects a topic to be mostly there still, after a longer gap each time, so the same
+  share recalled is already progress, a rising one may be easier topics, and nobody without the app is measured. The yes is
+  to the app's creator alone: not to a teacher, an office or the university.
 - Pegasus's steps (D336) say the way in and what to look for, not which button: its maker has no public help on its export.
 - The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
   pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the

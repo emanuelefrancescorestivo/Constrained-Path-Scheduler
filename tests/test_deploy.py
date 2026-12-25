@@ -76,6 +76,7 @@ def test_only_caddy_faces_the_internet_and_the_data_has_a_volume():
     assert "- data:/data" in app
     assert "CPS_BACKUP_DIR: /data/backups" in app  # the backups live in the volume too
     assert "CPS_BASE_URL: https://${CPS_DOMAIN" in app
+    assert "CPS_PROJECT: ${CPS_PROJECT-PSL}" in app  # D337: said to students with no change on the server
 
 
 def test_caddy_passes_requests_to_the_app_and_keeps_no_access_log():

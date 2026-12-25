@@ -29,12 +29,12 @@
   <p class="hint">{{ _("Only the part's name (Today, Focus, Flashcards…) and how many times a day, never what you write or what a page shows. The person who makes the app reads the totals of everyone who said yes, to take away what nobody uses. Kept six months; turning it off deletes it.") }}</p>
   <div class="row-end">{% if usage %}<a class="btn btn-plain" href="/p/{{ token }}/usage">{{ _("See what was counted") }}</a>{% endif %}<button type="submit" name="yes" value="{{ '0' if usage else '1' }}" class="btn{% if not usage %} btn-primary{% endif %}">{% if usage %}{{ _("Turn off and delete") }}{% else %}{{ _("Turn on") }}{% endif %}</button></div>
 </form>
-{% if name_owner %}{# D335: the name beside the student's number on the owner's list, theirs to give and to take back #}
-<h2 class="section" id="name">{{ _("Your name, for whoever makes the app") }}</h2>
+{% if name_project %}{# D335, D337: the name beside the student's number on the owner's list, theirs to give and to take back #}
+<h2 class="section" id="name">{{ _("Your name, for the app's creator") }}</h2>
 <form method="post" action="/p/{{ token }}/name" class="card">
-  <p>{% if name_shown %}{{ _("{owner} sees your name beside your number.", owner=name_owner) }}{% else %}{{ _("{owner} sees you as a number, with no name.", owner=name_owner) }}{% endif %}</p>
-  <div class="row-input"><input name="name" value="{{ name_offered }}" required maxlength="40" autocomplete="name" placeholder="{{ _('Your name') }}" aria-label="{{ _('Your name') }}"><button type="submit" class="btn{% if not name_shown %} btn-primary{% endif %}">{% if name_shown %}{{ _("Save") }}{% else %}{{ _("Yes, show it") }}{% endif %}</button></div>
-  <p class="hint">{{ _("The list says the days you open the app, how much you study and what is not set up: with a name, help can reach you. Never your courses, what you write or which parts you use.") }}</p>
+  <p>{% if name_shown %}{{ _("The app's creator sees your name beside your number.") }}{% else %}{{ _("The app's creator sees you as a number, with no name.") }}{% endif %}</p>
+  <div class="row-input"><input name="name" value="{{ name_shown }}" required maxlength="60" autocomplete="name" placeholder="{{ _('Name and surname') }}" aria-label="{{ _('Name and surname') }}"><button type="submit" class="btn{% if not name_shown %} btn-primary{% endif %}">{% if name_shown %}{{ _("Save") }}{% else %}{{ _("Yes, show it") }}{% endif %}</button></div>
+  <p class="hint">{{ _("It is for the data analysis of a project at {project}: who tried the app, whether their results improved, and how that compares with other data. With your name come the days you open the app, how much you study, what you have set up and how your self-tests go; never your courses, what you write or which parts you use.", project=name_project) }}</p>
   {% if name_shown %}<div class="row-end"><button type="submit" name="forget" value="1" class="btn btn-plain" formnovalidate>{{ _("Take it back") }}</button></div>{% endif %}
 </form>
 {% endif %}

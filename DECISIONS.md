@@ -11791,11 +11791,11 @@ The owner, told that names on the list of students (D334) take each student's ye
 i nomi" (ask for the names too).
 
 **Chosen.**
-- *Asked once, on Today, by name*: "Can <who runs the app> see your name?", with what the list says, from the day after the plan
-  was made, so that a first day is the plan and not a question about data (D106). Who runs the app is the name the privacy page
-  gives (`CPS_CONTROLLER`): on a server that names nobody, in the demo and to that person themselves, it is not asked.
-- *The yes is the name itself*, written in the card or left as offered, the handle classmates know them by. The no is a button as
-  near and as large, and is not said to anybody: on the list, who said no looks the same as who was not asked.
+- *Asked once, on Today*, with what the list says, from the day after the plan was made, so that a first day is the plan and
+  not a question about data (D106). Its words, and what the name is for, are D337's. On a server that names nobody who answers
+  for the data (`CPS_CONTROLLER`), in the demo and to the person who runs the app, it is not asked.
+- *The yes is the name itself*, written in the card. The no is a button as near and as large, and is not said to anybody: on
+  the list, who said no looks the same as who was not asked.
 - *Never in the way.* It comes before the questions that make the plan fit (D98), but only every other day, and answering it does
   not take the day's question: who leaves it there still meets "Connect your Moodle".
 - *Theirs to take back.* Settings, under AI and your data, changes the name or deletes it. It is kept in the plan, so it is in the
@@ -11822,3 +11822,32 @@ here has seen it. They wait for the owner's own screen.
 
 **Disclosed.** That Pegasus gives a calendar is known from the owner's file, not from trying it. Which button gives it, and
 whether as a link that follows the changes or only as a file, is not known here yet.
+
+## D337. The name, asked for the app's creator and for the data analysis of a project (2026-12-25)
+
+The owner, on D335's question, before it was live: ask not by name but whether "the app's creator" may see it, and say what it
+is for: data analysis, for the project at PSL. "For the university it serves to identify who tried the app and improved their
+score, and to compare it with other data."
+
+**Chosen.**
+- *Who*: "Can the app's creator see your name?" Which person that is stands at the top of the privacy page, as the law wants.
+- *What for, in the question itself*: the data analysis of a project at PSL, who tried the app, whether their results improved,
+  how that compares with other data. A yes covers what its question says, so the reason cannot come after it. The project is
+  the server's to name (`CPS_PROJECT`, PSL in the pilot's compose file, so nothing to change on the server): where none is
+  named, no name is asked for.
+- *What comes with a name, said there too*: the days they open the app, how much they study and, new on the list, how their
+  self-tests went, the first half of them beside the second, scored as on their own Progress (nothing 0, some 33, most 67, all
+  100). Only beside a name: whoever is a number was not told of it.
+- *Name and surname, to write.* The field no longer starts from the handle, which says nothing to whoever compares the list with
+  another; the phone's own suggestion fills it in with one tap.
+- *The privacy page* has a section on it in the four languages, and its "Why" no longer says that nothing is used for anything
+  else: what one says yes to is used for what its question says.
+
+**Rejected.** The marks of the exams beside the name: each was given to be read "without your name" (D56), and this yes does not
+undo that. A file to download (D334): one more copy of names, until the analysis needs it. Saying that the university sees the
+names: the owner asked whether the creator may.
+
+**Disclosed.** The yes is to the app's creator alone: before a name goes to a teacher or an office of the university, its student
+is to be asked, as the list's page says. "Other data" is as wide as that. A study at a university may have to be told to its data
+protection officer or an ethics committee: nobody was asked here. A share recalled that rises is no proof that the app did it
+(docs/LIMITS.md). The run that would have put D335's words online was stopped before it did: nobody was asked in them.

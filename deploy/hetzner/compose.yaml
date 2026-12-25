@@ -17,6 +17,9 @@ services:
     environment:
       CPS_BASE_URL: https://${CPS_DOMAIN:?set CPS_DOMAIN in deploy/hetzner/.env}
       CPS_BACKUP_DIR: /data/backups
+      # The project students' names are asked for, on Today and in Settings (DECISIONS.md D337): "a project
+      # at PSL" unless .env says another; written there empty, no name is asked for.
+      CPS_PROJECT: ${CPS_PROJECT-PSL}
     volumes:
       - data:/data
     # No `ports`: the app is reachable from Caddy only, never from the internet.

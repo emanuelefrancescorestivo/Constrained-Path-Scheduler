@@ -165,7 +165,8 @@ AUDIT 161 copied the example there) is written anew, the old one kept as `.env.b
 The file stays on the server: Git ignores it, only you can read it, and it should never
 be pasted into a chat or an issue. To change anything later (e-mail below, or AI, which
 stays off while `ANTHROPIC_API_KEY` is empty, D12): `nano deploy/hetzner/.env`, save
-with Ctrl+O, Enter, then Ctrl+X.
+with Ctrl+O, Enter, then Ctrl+X. `CPS_PROJECT` is the university whose project students
+are asked their name for (D337): PSL when the line is not there; empty, none is asked.
 
 *By hand instead*: `cp deploy/hetzner/env.example deploy/hetzner/.env`, then fill in
 `CPS_DOMAIN`, `CPS_CONTACT`, `CPS_CONTROLLER`, `CPS_ADMIN_TOKEN` (from
