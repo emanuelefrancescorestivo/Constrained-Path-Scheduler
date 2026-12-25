@@ -22998,13 +22998,20 @@ def make_schedule(
     known |= {f"Exam practice: {s['subject']}" for s in specs}
     known |= {f"Exam practice: {p['key']}" for p in partials}
     known |= {_("Quiz prep: {course}", course=q["course"]) for q in settings.preferences.get("quizzes") or ()}
-    behind = _behind_topics(specs)  # D344: a self-test on weeks grouped otherwise since is kept, and counts
-    kept = [
-        x
-        for x in done
-        if x.title in known
-        or (x.kind in (*_REVIEW_KINDS, "learn") and _regrouped(x, behind.get(x.subject, ()), {}) is not None)
-    ]
+    # D344: what the student did on weeks of lectures grouped otherwise since is kept: whether it counts,
+    # and for which topic, is `_reviews`' to say.
+    weeks: dict[str, set[str]] = {}
+    for spec in specs:
+        course = spec.get("subject", spec["name"])
+        weeks.setdefault(course, set()).update(_weeks_named(course, spec["name"]))
+
+    def on_its_weeks(x: SessionView) -> bool:
+        named = set(_weeks_named(x.subject, x.topic))
+        return bool(weeks.get(x.subject)) and (
+            bool(named & weeks[x.subject]) or x.topic.startswith(f"{x.subject} · taught before")
+        )
+
+    kept = [x for x in done if x.title in known or on_its_weeks(x)]
     history = tuple(replace(x, index=i) for i, x in enumerate(sorted(kept, key=lambda x: x.start_day)))
     after = _days_after(report.start, now.astimezone(zone)) if now is not None else -1.0
     return _assist(settings, specs, views, report.blocks + report.quick, report.events, history, after, pins)
@@ -28811,8 +28818,8 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
         "left": {
             "names": list(untested)[:PATH_LEFT_SHOWN],
             "more": max(len(untested) - PATH_LEFT_SHOWN, 0),
-            # In weeks of lectures, counted alike with names or without.
-            "weeks": len({w for name in left for w in _topic_weeks(_topic_label(name, course)) or [name]}),
+            # In weeks of lectures, counted alike with names or without; none, for a course without any.
+            "weeks": len({w for name in left for w in _topic_weeks(_topic_label(name, course))}),
         }
         if left
         else None,

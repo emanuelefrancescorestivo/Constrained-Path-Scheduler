@@ -356,6 +356,28 @@ def test_a_self_test_on_weeks_grouped_otherwise_since_still_counts(late):
     assert service._reviews(plan.specs, [answered(late, "weeks of 01 Jun, 08 Jun", 1)]) == []
 
 
+def test_a_self_test_answered_stays_done_when_both_its_weeks_are_said_missed_after(late):
+    """There was nothing to recall, so it counts for no topic; but the student was there, that day."""
+    first = next(s for s in reviews_in(late) if s.subject == COURSE)
+    sid = service.session_id(first)
+    after = datetime.fromisoformat(first.end) + timedelta(hours=1)
+    told = service.report_session(late, sid, "forgot", now=after)
+    index = index_of(told)
+    both = [x["at"] for w in service.missed_view(told, index, after)["earlier"][-2:] for x in w["lectures"]]
+    marked = service.set_missed(told, index, both, now=after)
+    assert first.topic not in {s["name"] for s in plan_of(marked).specs}
+    [kept] = [s for s in plan_of(marked).history if s.topic == first.topic]
+    assert service.session_id(kept) == sid and kept.grade == "again" and marked.outcomes[sid] == "forgot"
+    counted = {service.session_id(s) for s, _name in service._reviews(plan_of(marked).specs, [kept])}
+    assert sid not in counted
+    learnt = [s.topic for s in plan_of(marked).sessions if s.kind == "learn"]
+    assert set(learnt) == {f"{COURSE} · week of 28 Sep", f"{COURSE} · week of 05 Oct"}
+    # And back: said to have been there after all, it counts again.
+    back = service.set_missed(marked, index, [], now=after)
+    [(_s, name)] = service._reviews(plan_of(back).specs, [kept])
+    assert name == first.topic
+
+
 # --------------------------------------------------------------------------- #
 # Its names, its cards and its files
 # --------------------------------------------------------------------------- #
