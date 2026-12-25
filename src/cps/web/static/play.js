@@ -1,3 +1,9 @@
+// D346: on a phone the courses, and a course's weeks, are a row to slide: the chosen one in the middle.
+for (const row of document.querySelectorAll(".course-chips")) {
+  const on = row.querySelector('[aria-current="page"]');
+  if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+}
+
 // D308, AUDIT 250: the figures being cut out of the lectures: the page says how far, and becomes the game
 // once there is a round to play.
 const looking = document.querySelector("[data-looking]");

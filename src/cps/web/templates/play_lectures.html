@@ -15,7 +15,7 @@
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
   <h1>{{ title }}</h1>
-  <p>{{ _("Choose a lecture: its graphs, and drawings of what it is about. Look, then answer.") }}</p>
+  <p>{{ _("Choose a lecture: its graphs, and drawings of what it is about and of what it says. Look, then answer.") }}</p>
 </div>
 {% if view.courses | length > 1 %}
 <nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="{{ here }}?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
@@ -39,7 +39,7 @@
 {% elif not view.ready %}
 <section class="card empty">
   <b>{{ _("No pictures for this course yet") }}</b>
-  {% if view.bare %}{{ _n("The app read {n} file of this course: no graph in it, and nothing it knows how to draw.", "The app read {n} files of this course: no graph in them, and nothing it knows how to draw.", view.bare) }} {{ _("It draws mathematics, statistics, programming and machine learning.") }}
+  {% if view.bare %}{{ _n("The app read {n} file of this course: no graph in it, and nothing it knows how to draw.", "The app read {n} files of this course: no graph in them, and nothing it knows how to draw.", view.bare) }} {{ _("It draws a lecture's dates, the points under its titles, and much of mathematics, statistics, programming and machine learning.") }}
   {% elif view.linked %}{{ _("They come from your lectures, once the app has read them from Moodle.") }}
   {% else %}{{ _("They come from your lectures: link your Moodle and the app reads them all, or add a PDF below.") }}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/connections">{{ _("Connections") }}</a></p>{% endif %}

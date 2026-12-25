@@ -74,9 +74,9 @@ CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         "games",
         "Your slides, as six games",
-        "Connect Moodle once, then choose a lecture: its own graphs, drawings of what it is about with new "
-        "numbers every time, and its definitions with a word to find. With AI on you also get flashcards, "
-        "quizzes and formulas with a missing piece.",
+        "Connect Moodle once, whatever you study: what your lectures say becomes a quiz, pairs to match, "
+        "true or false. Their graphs, and drawings with new numbers every time, are there to tap. With AI on "
+        "you also get flashcards and formulas with a missing piece.",
         "AI is off until you turn it on. It can get things wrong: check its cards against the slides.",
         (
             ("figures", "A drawing on your lecture: tap the answer"),

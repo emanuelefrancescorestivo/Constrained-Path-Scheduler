@@ -212,5 +212,7 @@ def test_a_classmate_who_did_not_say_yes_to_ai_is_given_what_the_class_made(tmp_
     assert sorted(c.front for c in deck) == sorted(w["front"] for w in WRITTEN)
     other = service.load_subscription(tmp_path, other.token)
     assert service.week_summary(tmp_path, other, "Algebra 3", made["week"])["overview"] == SUMMARY["overview"]
-    # With two cards the class has no quiz yet (four are needed); the games say so rather than fail.
-    assert not service.quiz_view(tmp_path, other, NOW, kind="mix")["ready"]
+    # With two cards the class has no quiz of cards yet (four are needed): what the lectures say makes one
+    # (D346).
+    played = service.quiz_view(tmp_path, other, NOW, kind="mix")
+    assert played["ready"] and played["said"] and all("fact" in r for r in played["rounds"])

@@ -2574,3 +2574,9 @@ of genetics, on the "product rule", a derivative. Found on 2026-12-25, before it
 Status: fixed: a word another subject says too counts only where the lecture, or its course's name, is of mathematics, statistics or computing
 (`drawings.reading`, `drawings.terms`; `tests/test_drawings.py`). Of those files two still get one, on distributions and on standard deviations,
 which they speak of; the 31 of 40 of mathematics and computing keep theirs (`benchmarks/lecture_pieces.py --drawings`, with `--others`).
+
+**288. "La c´ elula": accents apart from their letters.** Severity: low. A PDF made with TeX's old fonts draws an accent and its letter as two
+signs, and its text was read as "c´ elula", "th´ eorie", "perch` e": no word of it was found in a list, nor could be asked in a game. Found on
+2026-12-25, reading public lectures in Spanish and French for DECISIONS.md D346. Status: fixed: where a page does it more than twice inside words, each
+accent goes back on its letter (`pdftext.accented`); an accent typed for an apostrophe ("l´uomo") and a formula's hat are left alone
+(`tests/test_facts.py`).

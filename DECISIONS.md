@@ -12153,3 +12153,45 @@ subject uses as a sign of it: a law course had drawings of sequences.
 **Disclosed.** Only the subjects above are drawn: a course of law or of biology has its own graphs, its definitions and its cards, and no drawing
 made by a rule. A lecture is told by its first pages, twelve thousand characters. What a course goes by from its name alone may be more than was
 taught, or less. The notation is the app's, not the teacher's. Like the other games it changes no card's memory and gives no points.
+
+## D346. What a lecture says, asked by rules: any subject, any Moodle (2026-12-25)
+
+The owner, on the drawings of D345: "the point is not to create a solution to this problem for this class and this course, it is to create a
+system, a dynamic and flexible pipeline able to do the same for no matter which student of which university. You link the Moodle and the pipeline
+should in theory be able to go into the lectures and make quizzes, true or false, games, pictures, minigames."
+
+**What was there.** Any Moodle could be linked and its files read, but Quiz, Mix, True or false and Match waited for cards, which a model writes for
+who said yes to AI, or a student by hand; Pictures drew mathematics and computing alone. A student of law who linked Moodle and left AI off had
+their topics, and few games or none.
+
+**Chosen.**
+- *Three kinds of fact* (`cps.facts`), read by rules from a file's text while it is read, in English, French, Italian and Spanish: what a word means
+  ("Term: what it is", "A term is a …"), a sentence with one year in it, the points under a title. No model, no cost, nobody's consent to ask, and
+  the subject does not matter.
+- *Every game has them.* Quiz asks what a word means, what a thing is called, in which year, which of four stands under a title; Mix and True or
+  false take the same; Match pairs a word with its meaning, an event with its year; Pictures draws a line of time where the event is to be put, a
+  title whose branches have one that is another's, a point to hang under its title (`drawings.told`). A wrong answer is something the lecture says
+  of another thing, never one it says of the thing asked. A student's cards and a model's questions come first, facts after.
+- *Little rather than nonsense*, for nobody reads a fact before it is played: a label that names nothing alone ("Consequences: …"), somebody
+  speaking, what a course says of itself, a publisher, a line of the contents, a stretch of years, the four answers of a multiple-choice question, a
+  sentence the page cuts, a formula out of its page make none. "No use as a question", under each, drops it for who says so.
+- *From more pages than are kept.* A file is read to 48,000 characters where it stopped at 12,000; what is kept of its text is still 12,000. When
+  the rules change, what they found on the other pages is read again from its own words (`facts.again`).
+- *What is written on Moodle itself*, pages and books, is read as files are, thirty a course at most, once its files are counted.
+- On a phone the courses, and a course's weeks, are a row to slide: every course with lectures is there now, and wrapped they would push the
+  question off the screen.
+
+**Measured** (`benchmarks/lecture_pieces.py --facts`). On 64 public lectures of other subjects than ours, from law to neuroscience, in the four
+languages: 202 meanings, 83 years and 56 titles; 45 files say one thing or more and 25 make a quiz alone. On 40 of mathematics and computing: 78,
+24 and 9; 32 and 10. Reading to 12,000 characters, 16 and 6 made one. All of them were read by eye and what made a silly question became a refusal,
+so these files flatter the rules: on others expect less. In `tests/test_facts_games.py` a course linked on a made-up Moodle, with no card and no model
+asked, has a quiz, and one of history every game.
+
+**Rejected.** A model for every file: it is what D263 does for who says yes, at a cost for each week of each course. Guessing the terms by how often
+a word comes back: a name without its meaning asks nothing. Meanings from a dictionary or an encyclopaedia: not what the teacher said, and what is
+asked at the exam is. Keeping four times the text: the disk grows with every student, for what a few facts say. A question dropped for the whole class when
+one student finds it of no use.
+
+**Disclosed.** A lecture alone makes a quiz less than half the time; it is a course, its lectures together, that has its games. Transcripts and scans
+give next to nothing. What a lecture says wrongly is asked as it says it, and a point under one title may be true of another. Easy to rule out, some
+wrong answers will be. Like the other games it changes no card's memory and gives no points.

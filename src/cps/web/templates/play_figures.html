@@ -2,7 +2,8 @@
 {# D308, D345: Pictures, a game on drawings alone. The graphs cut from the PDFs the student's Moodle key
    reads: a word hidden in one to choose among those hidden with it, the figure a title is about, what a
    figure shows; the page and the lecture are named once answered, to go back to. And the app's own drawings
-   of what the lecture is about (cps/drawings), answered by choosing or by tapping a place in them. As the
+   of what the lecture is about (cps/drawings) and of what it says, its dates on a line of time, the points
+   under its titles (D346), answered by choosing or by tapping a place in them. As the
    other games: no points, no card's memory. The course and the lecture are chosen on play_lectures.html. #}
 {% set title = _("Pictures") %}
 {% set choose = "/p/" ~ token ~ "/play/figures?course=" ~ (view.course | urlencode) %}
@@ -30,12 +31,13 @@
   {% for r in view.rounds %}
   {% if r.kind == "drawing" %}{% set d = r.drawing %}
   <div class="truth-card quiz-card draw-card" data-round data-key="{{ r.key }}"{% if d.tap %} data-tap{% endif %}{% if not loop.first %} hidden{% endif %}>
-    <p class="flash-front">{{ d.ask | maths_inline }}</p>
+    <p class="flash-front{% if r.fact and d.ask | length > 60 %} is-long{% endif %}">{{ d.ask | maths_inline }}</p>
     {% if d.svg %}<div class="draw">{{ d.svg | safe }}</div>{% endif %}
     {% if d.options %}<div class="quiz-options {% if d.options[0].svg %}fig-options draw-options{% else %}fig-words{% endif %}">
       {% for o in d.options %}<button type="button" class="quiz-option" data-pick data-right="{{ 1 if o.right else 0 }}"{% if o.svg %} aria-label="{{ _('Drawing {n}', n=loop.index) }}"{% endif %}>{% if o.svg %}{{ o.svg | safe }}{% else %}{{ o.text | maths_inline }}{% endif %}</button>{% endfor %}
     </div>{% endif %}
-    <p class="truth-answer draw-why" hidden>{{ d.why | maths_inline }}</p>
+    <p class="truth-answer draw-why" hidden>{{ d.why | maths_inline }}{% if r.fact %} <small class="muted">{{ _("From {title}", title=r["from"]) }}</small>{% endif %}</p>
+    {% if r.fact %}<p class="fig-tools"><button type="button" class="btn btn-sm btn-plain" data-fig-flag="fact:{{ r.fact }}">{{ _("No use as a question") }}</button></p>{% endif %}
   </div>
   {% else %}{% set f = r.figure %}
   <div class="truth-card quiz-card fig-card" data-round data-key="{{ r.key }}"{% if not loop.first %} hidden{% endif %}>
@@ -70,7 +72,7 @@
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
-<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{% if view.drawn %}{{ _("Drawn by the app on what your course is about, with new numbers each time.") }}{% endif %}{% if view.graphs %} {{ _("The graphs are cut from the PDFs of your course on Moodle; only students with the same file see them.") }}{% endif %}</p>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{% if view.drawn %}{{ _("Drawn by the app on what your course is about, with new numbers each time.") }}{% endif %}{% if view.said %} {{ _("The lines of time and the branches are what your lectures say, in their own words.") }}{% endif %}{% if view.graphs %} {{ _("The graphs are cut from the PDFs of your course on Moodle; only students with the same file see them.") }}{% endif %}</p>
 {% else %}
 <section class="card empty">
   <b>{{ _("Nothing to ask here yet") }}</b>

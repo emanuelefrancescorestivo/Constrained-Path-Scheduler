@@ -8321,6 +8321,10 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .quiz-missed-right::before { content: "✓ "; color: var(--ok); }
 @media (max-width: 520px) {
   .game-title p { display: none; }
+  /* D346: every course with lectures is there now, not only those with cards. A row to slide, as wide as the
+     phone, the chosen one in the middle (play.js): five long names wrapped would push the question off it. */
+  .seg-links.course-chips { flex-wrap: nowrap; margin-inline: -10px; padding-inline: 10px; overflow-x: auto; scrollbar-width: none; }
+  .seg-links.course-chips a { flex: none; max-width: 72vw; }
   .card.truth { padding: 14px; gap: 10px; }
   .truth-card { padding: 8px 0; gap: 10px; }
   .quiz-options { gap: 8px; margin-top: 4px; }
@@ -9206,7 +9210,7 @@ main.site.ns { max-width: 64rem; }
 
 /* -- D345: Pictures: a question on a drawing of the app's own, the drawing as wide as a phone's card. ------------- */
 .draw { width: 100%; max-width: 420px; margin: 0 auto; }
-.draw-card .flash-front { font-size: 1.1rem; }
+.draw-card .flash-front, .truth-card .flash-front.is-long { font-size: 1.1rem; }
 .draw-options .quiz-option { padding: 6px; background: var(--surface); }
 .quiz .fig-options .is-picked-right { border-color: var(--ok); background: var(--ok-soft); }
 .quiz .fig-options .is-picked-wrong { border-color: var(--accent); }

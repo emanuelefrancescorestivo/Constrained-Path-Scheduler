@@ -28,11 +28,13 @@ Old binary Office files (.doc, .ppt) are refused with how to save them anew.
 
 from __future__ import annotations
 
+import contextlib
 import io
 import re
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass
+from html.parser import HTMLParser
 from xml.etree import ElementTree as ET
 
 from . import pdftext
@@ -44,8 +46,10 @@ LECTURE_MOST = (
 MAX_UNZIPPED = 25 * 1024 * 1024  # all the XML parts read, unzipped
 MAX_PARTS = 300  # slides of a deck read
 MAX_CHARS = 60_000  # characters kept: the card rules' own limit (cardmaker.MAX_TEXT)
-QUICK_CHARS = 12_000  # a quick read's PDF text: `studyplan.TEXT_PER_FILE`, what a plan keeps
-KINDS = ("pdf", "docx", "pptx", "odt", "odp", "text")
+QUICK_CHARS = (
+    48_000  # a quick read's PDF text: four times what a plan keeps, for the games ask of it all (D346)
+)
+KINDS = ("pdf", "docx", "pptx", "odt", "odp", "html", "text")
 HEADING_WORDS = 10  # a whole line in bold up to this long is a heading
 TITLE_WORDS = 12  # a slide's topmost box up to this long is its title, with none marked
 
@@ -102,7 +106,70 @@ def text(name: str, data: bytes, *, quick: bool = False) -> Extracted:
         if not name.lower().endswith((".txt", ".md", ".markdown", ".text")):
             raise NotesError("unknown") from None
         plain = data.decode("cp1252", errors="replace")
-    return _done(plain.replace("\r\n", "\n").replace("\r", "\n"), "text", 0, 0)
+    plain = plain.replace("\r\n", "\n").replace("\r", "\n")
+    if name.lower().endswith((".html", ".htm")):  # D346: a page written on Moodle itself
+        return _done(_html(plain), "html", 0, 0, indent=False)
+    return _done(plain, "text", 0, 0)
+
+
+class _Page(HTMLParser):
+    """The text of a web page as notes are written: its headings, items and paragraphs a line each, bold
+    words marked, a row of two cells a term and what it is; without its scripts and its menus."""
+
+    _LINES = ("p", "div", "br", "hr", "ul", "ol", "dl", "dt", "dd", "table", "section", "article", "main",
+              "blockquote", "pre", "figure", "figcaption")  # fmt: skip
+    _DROPPED = ("script", "style", "head", "nav", "svg", "button", "form", "noscript", "template")
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.out: list[str] = []
+        self.dropped = 0
+        self.row: int | None = None  # where the row being read starts
+
+    def _line(self, start: str = "\n") -> None:
+        self.out.append(start if self.row is None else " ")
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in self._DROPPED:
+            self.dropped += 1
+        elif tag == "li":
+            self._line("\n- ")
+        elif re.fullmatch("h[1-6]", tag):
+            self._line("\n\n" + "#" * int(tag[1]) + " ")
+        elif tag in ("b", "strong"):
+            self.out.append("**")
+        elif tag == "tr":
+            self.row = len(self.out)
+        elif tag in ("td", "th"):
+            self.out.append("\0")
+        elif tag in self._LINES:
+            self._line()
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in self._DROPPED:
+            self.dropped = max(0, self.dropped - 1)
+        elif tag in ("b", "strong"):
+            self.out.append("**")
+        elif tag == "tr" and self.row is not None:
+            row = "".join(self.out[self.row :]).replace("**", "")
+            cells = [" ".join(c.split()) for c in row.split("\0") if c.strip()]
+            self.out[self.row :] = ["\n", (": " if len(cells) == 2 else " · ").join(cells), "\n"]
+            self.row = None
+        elif re.fullmatch("h[1-6]", tag) or tag in self._LINES:
+            self._line()
+
+    def handle_data(self, data: str) -> None:
+        if not self.dropped:
+            self.out.append(re.sub(r"\s+", " ", data))
+
+
+def _html(page: str) -> str:
+    parser = _Page()
+    with contextlib.suppress(AssertionError, ValueError):  # markup it cannot follow: what it read so far
+        parser.feed(page)
+        parser.close()
+    text = "".join(parser.out).replace("\0", " ")
+    return re.sub(r"\*\*\s*\*\*", "", text)  # nothing in bold
 
 
 # A bullet a PDF draws with a symbol font comes out as a character of Unicode's
@@ -114,6 +181,14 @@ _PDF_BULLET = re.compile(r"^\s*[\uf000-\uf0ff\u25aa\u25cf\u2023\u2043\u2219]\s*"
 # A line is joined to the one before when that one does not end a sentence (or a clause
 # with a colon or semicolon) and this one starts in lower case, or the one before ends
 # with a comma or a hyphen; an item, a heading or a numbered block starts its own line.
+# D346: so it is when the one before ends with an article or a preposition ("il Patto di" / "Londra"). Of two
+# letters at least: "e" and "a" end formulas too.
+_GOES_ON = re.compile(
+    r"(?:^|\s)(?:the|of|and|for|with|from|by|to|in|at|or|le|la|les|un|une|du|des|de|et|ou|en|au|aux|dans|par|pour|sur|"
+    r"avec|il|lo|gli|uno|una|di|del|dello|della|dei|degli|delle|dal|dalla|dai|al|alla|allo|ai|alle|nel|nella|nei|con|"
+    r"su|sul|sulla|per|tra|fra|ed|el|los|las|del|por|para|sobre|\w{0,4}['’])$",
+    re.I,
+)
 _NEW_LINE = re.compile(r"^\s*(?:[-*•▪◦●■➢►–—·+\uf000-\uf0ff]|\d{1,2}[.)]\s|#)")
 
 
@@ -127,7 +202,12 @@ def _joined(text: str) -> str:
             and stripped
             and not _NEW_LINE.match(line)
             and not last.endswith((".", ":", ";", "?", "!"))
-            and (stripped[0].islower() or stripped.startswith("\\frac") or last.endswith((",", "-")))
+            and (
+                stripped[0].islower()
+                or stripped.startswith("\\frac")
+                or last.endswith((",", "-"))
+                or bool(_GOES_ON.search(last))
+            )
         ):
             out[-1] = (
                 last[:-1] + stripped if last.endswith("-") and stripped[0].islower() else f"{last} {stripped}"

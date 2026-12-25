@@ -4,6 +4,11 @@
 
 ### Added
 
+- Quiz, True or false, Mix, Match and Pictures work on any course whose lectures the app has read from your Moodle, with no card and with AI off,
+  whatever you study: what a word means, the year of a thing, what stands under a title, read by rules in English, French, Italian and Spanish.
+  Pictures has a line of time to put an event on, and a title with a branch that is not its own. "No use as a question" drops one for you
+  (DECISIONS.md D346).
+- Pages and books written on Moodle itself are read with the files of a course (DECISIONS.md D346).
 - Pictures, the game on your lectures, is made of pictures again: their own graphs, and drawings the app makes of what each lecture is about, with
   new numbers every time. Tap the projection, the median, the edge that cuts a graph in two; a sentence says what to remember. Eighty-seven kinds, of
   algebra, analysis, probability, programming and machine learning, free and without AI; a course without its files goes by its topics
@@ -206,6 +211,8 @@
 
 ### Changed
 
+- In the games on a phone, your courses, and a course's weeks, are one row to slide, so a question and its answers fit on the screen
+  (DECISIONS.md D346).
 - The looks behind the focus clock, opened by 10, 25 and 50 sessions, are the seven places, open to everyone; what staying
   earns comes at each third of the length chosen instead of at 30 minutes, an hour and so on, and the sound to focus is
   chosen before a session starts (DECISIONS.md D320). Sessions of before keep their rewards.
@@ -341,6 +348,7 @@
 
 ### Fixed
 
+- A PDF whose accents stand apart from their letters ("la c´ elula", as TeX's old fonts write them) is read as it is written (AUDIT 288).
 - "Intense", on your first plan, is three sessions a day with the hours they take, up to 27 a week: it kept to the 15 of two a day, and
   close to the exams it was the same plan (AUDIT 284).
 - A course's forecast counts what was taught before your plan began for all its weeks, not as if it were one (AUDIT 280).
