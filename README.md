@@ -92,7 +92,7 @@ a standard calendar file with its time zone defined.
 
 With your own calendar: export it (Google Calendar: Settings, Import and export,
 Export; Apple Calendar: File, Export), or give its link: a university timetable
-(ADE, Hyperplanning) has an export or subscription address, and Google Calendar a
+(Pegasus, ADE, Hyperplanning) has an export or subscription address, and Google Calendar a
 "secret address in iCal format". Run `cps inspect your.ics --tz Europe/Rome` (or
 `cps inspect "https://…"`) first and check the free blocks it lists, then `cps plan`. On the web page you can also drag your
 own training, commutes, work and time off onto the week, like in a calendar app.
@@ -423,8 +423,8 @@ in a real browser are the owner's.
 
 ```bash
 pip install -e ".[dev,app,web,ai]"
-pytest                                    # 2580 passed, 17 deselected (slow), 1 xfailed, ~450 s
-pytest -m "slow or not slow" --cov=cps    # everything: 2597 passed, 1 xfailed, 94% coverage
+pytest                                    # 2592 passed, 17 deselected (slow), 1 xfailed, ~450 s
+pytest -m "slow or not slow" --cov=cps    # everything: 2609 passed, 1 xfailed, 94% coverage
 ruff check . && ruff format --check . && mypy
 python demo.py                            # the numbers in the documents
 python benchmarks/replanning.py           # the results table above

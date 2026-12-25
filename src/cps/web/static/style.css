@@ -9751,6 +9751,7 @@ button[aria-busy="true"] { opacity: 0.7; pointer-events: none; }
 .each-list .each-n small { color: inherit; font-size: 0.75rem; font-weight: 600; }
 .each-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 0; }
 .each-top small { flex: none; }
+.each-did { margin: 2px 0 0; }
 .each-days { display: grid; grid-template-columns: repeat(14, minmax(0, 16px)); gap: 4px; margin: 8px 0; }
 .each-days i { aspect-ratio: 1; }
 .each-days i, .each-key i { border-radius: 4px; background: var(--fill); }

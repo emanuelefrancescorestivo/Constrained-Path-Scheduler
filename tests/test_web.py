@@ -343,7 +343,7 @@ def test_the_week_is_a_list_of_days(web, planned):
     page = web.get(f"/p/{planned}/agenda").text  # the calendar for a browser without scripts
     assert page.count('<section class="section">') == 7
     assert "Work on: Stats report" in page and "Self-test: " in page
-    # Timetable titles as a person reads them, not as ADE writes them.
+    # Timetable titles as a person reads them, not as Pegasus writes them.
     assert "Advanced Statistics · CM · Salle 3" in page and "Grp:" not in page
     assert web.get(f"/p/{planned}/week?w=3").status_code == 200
 

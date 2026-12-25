@@ -839,7 +839,7 @@ _CANCELLED_TITLE = re.compile(
 _CONNECTIVES = ("di", "del", "della", "dello", "de", "du", "des", "of", "in", "für", "d'")
 
 # What separates the fields of a decorated title: "Course, Grp: TYPE ., Salle: Room"
-# (ADE and Hyperplanning exports), "EXAMEN - Course | Room", "Exam: Course, Room".
+# (Pegasus's export), "EXAMEN - Course | Room", "Exam: Course, Room".
 # A dash separates only with spaces around it, so "Semi-supervised learning" stays whole.
 _FIELD_SEPARATORS = re.compile(r"\s*[,;|]\s*|\s+[-–—]\s+|:\s+")
 

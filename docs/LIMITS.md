@@ -521,6 +521,8 @@ the same commit.
 - The owner's list of students (D334): a number is not anonymity in a class of fifteen, where the day somebody joined can
   give them away. A session counts once reported or timed, a day is UTC's, and which parts of the app one student uses or
   what AI cost for one are not there, as they were promised as totals. It reads every plan each time, as the metrics do.
+  A name is there only with a yes (D335), asked from the second day: whoever never comes back is not asked.
+- Pegasus's steps (D336) say the way in and what to look for, not which button: its maker has no public help on its export.
 - The owner's metrics (D284) are computed when the page is opened, reading every plan: fine for a
   pilot, slow for thousands. A cohort's weeks need the plan's "start" event, which plans made by the
   demo or before the event log have not. "Saved" is an estimate: what the class's copies cost to make,

@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 2580 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2597 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 2592 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2609 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -122,9 +122,9 @@ The app is live at repetita.eu. The owner sends feedback in batches; keep each r
     or with the fix. Known limitations are disclosed in CLI output and docs.
 11. No business logic in a UI. Streamlit, when it exists, only calls `cps.service`.
 12. Never fabricate a reference, number or result. If you cannot verify it, say so.
-13. **General, not fitted to one calendar.** The owner's own timetable is one ADE export
-    among thousands of shapes. No heuristic may be tuned to it alone: a change to how
-    titles, exams, courses or times are read comes with a case in
+13. **General, not fitted to one calendar.** The owner's own timetable is one export of
+    Pegasus, PSL's portal, among thousands of shapes. No heuristic may be tuned to it
+    alone: a change to how titles, exams, courses or times are read comes with a case in
     `tests/test_generality.py` for another system or country, and all its cases stay
     green (AUDIT item 41).
 

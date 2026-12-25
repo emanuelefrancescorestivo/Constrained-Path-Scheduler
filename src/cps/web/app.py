@@ -1739,7 +1739,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D325: Today's widgets are worked out for Today alone; the calendar comes with the days it
             # opens on, which its script drew only after asking for them.
             **(
-                panel_context(subscription)
+                panel_context(request, subscription)
                 if tab == "today"
                 else {"calendar": first_days(subscription, first)}
             ),
@@ -1762,7 +1762,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return None
         return _script_json({**view, "sun": _sun_colours(view["sun"])})
 
-    def panel_context(subscription: service.Subscription) -> dict[str, Any]:
+    def panel_context(request: Request, subscription: service.Subscription) -> dict[str, Any]:
         now = config.clock()
         # A week of the friends' league that ended, settled on the first page after it (D189).
         subscription = settle_league(subscription, now)
@@ -1833,7 +1833,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         # One message at a time on Today (D97); a question that makes the plan fit, one
         # a day from the day after it was made (D98).
         tip = context["tip"]
-        context["fit"] = service.fit_question(subscription, now)
+        asks = name_owner(request, subscription.token)
+        context["fit"] = service.fit_question(subscription, now, owner=asks)
+        if context["fit"] and context["fit"]["key"] == "name":
+            context["fit"]["name"] = service.name_offered(store, subscription)
         context["first_day"] = service.first_day(subscription, now, store)
         context["spark_line"] = service.first_run(subscription) is not None and not service.studied_once(
             store, subscription
@@ -1916,7 +1919,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        return page(request, "_panel.html", token=token, **panel_context(subscription))
+        return page(request, "_panel.html", token=token, **panel_context(request, subscription))
 
     @app.get("/p/{token}/progress")
     def progress(request: Request, token: str, saved: str = "") -> Response:
@@ -5972,6 +5975,14 @@ def create_app(config: Config | None = None) -> FastAPI:
         account = owner_here(request, token)
         return service.owner_access(account, config.owner or config.contact, mails=config.mailer is not None)
 
+    def name_owner(request: Request, token: str) -> str:
+        """Who would see a student's name beside their number (D335): the person this server says runs it,
+        named to the student who is asked; "" where nobody is named, for the owner's own plan, and in the
+        demo, whose students are made up."""
+        if not (config.accounts and config.controller) or config.show_mail:
+            return ""
+        return "" if dashboard_for(request, token) == "yes" else config.controller
+
     def dashboard_page(request: Request, token: str, name: str, **context: Any) -> HTMLResponse:
         # Not a visit (the owner would count themselves by looking), and no tour of You over it.
         return page(request, name, token=token, tab="you", tour=None, hint=None, **context)
@@ -6780,6 +6791,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             palette_choices=service.palette_view(subscription) if part == "look" else None,
             next_look=service.next_look(subscription) if part == "look" else None,  # D302
             usage=service.usage_answer(store, token),
+            name_owner=name_owner(request, token) if part == "data" else "",
+            name_shown=service.owner_sees_name(subscription),
+            name_offered=service.name_offered(store, subscription) if part == "data" else "",
             **extra,
         )
 
@@ -8293,8 +8307,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         off, back to Today. The next one comes tomorrow."""
         if load(token) is None:
             return missing(request)
-        form = await request.form(max_files=0, max_fields=3)
+        form = await request.form(max_files=0, max_fields=4)
         key, go = str(form.get("key") or ""), form.get("go") == "1"
+        if key == "name":  # D335: the yes is the name itself
+            return keep_name(token, str(form.get("name") or "") if go else "", back="today")
         try:
             service.update_subscription(
                 store, token, lambda current: service.answer_fit(current, key, go, config.clock())
@@ -8304,6 +8320,25 @@ def create_app(config: Config | None = None) -> FastAPI:
             return refused(request, token, error)
         service.log_event(store, token, "fit", f"{key} {'go' if go else 'later'}")
         return RedirectResponse(f"/p/{token}{target}" if go else f"/p/{token}", 303)
+
+    def keep_name(token: str, name: str, back: str = "") -> Response:
+        """D335: the name the owner sees beside the student's number, or none."""
+        kept = service.update_subscription(
+            store, token, lambda current: service.show_name(current, name, config.clock())
+        )
+        shown = kept is not None and bool(service.owner_sees_name(kept))
+        service.log_event(store, token, "name", "yes" if shown else "no")
+        if back == "today":
+            return RedirectResponse(f"/p/{token}{'?saved=name' if shown else ''}", 303)
+        return RedirectResponse(f"/p/{token}/settings/data?saved={'name' if shown else 'noname'}#name", 303)
+
+    @app.post("/p/{token}/name")
+    async def name_shown(request: Request, token: str) -> Response:
+        """The name the owner sees, changed or taken back in Settings (D335)."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=3)
+        return keep_name(token, "" if form.get("forget") else str(form.get("name") or ""))
 
     @app.post("/p/{token}/usage")
     async def usage_answer(request: Request, token: str) -> Response:
@@ -8629,6 +8664,10 @@ def _notice(saved: str) -> str | None:
         return service.translate("Rest well: nothing is planned on those days, and your streak waits.")
     if saved == "holiday-study":
         return service.translate("The plan keeps its sessions on those days.")
+    if saved == "name":
+        return service.translate("Thank you: your name is beside your number. Settings takes it back.")
+    if saved == "noname":
+        return service.translate("Taken back: you are a number again, and the name is deleted.")
     if saved == "usage-no":
         return service.translate("All right: nothing is counted. You can change your mind in Settings.")
     if saved == "language":

@@ -79,6 +79,28 @@ def test_the_first_question_is_where_the_timetable_is_and_each_answer_ends_in_it
     )
 
 
+def test_pegasus_comes_first_with_the_way_in_and_takes_a_link_or_a_file(tmp_path):
+    """D336: the portal of PSL's students. Its maker has no public help on its export: the steps say
+    the way in and what to look for, and draw nothing that was not seen."""
+    page = "https://psl-etud.helvetius.net/pegasus/index.php"
+
+    def fetch(url):
+        raise service.ServiceError("this is not a calendar")
+
+    with _web(tmp_path, fetch=fetch) as web:
+        home = unescape(web.get("/").text)
+        first = re.search(r'<details class="bring-way" name="bring" id="way-(\w+)">(.*?)</form>', home, re.S)
+        assert first.group(1) == "pegasus" and 'class="mk' not in first.group(2)
+        assert 'href="https://psl-etud.helvetius.net/pegasus/"' in first.group(2)
+        assert 'id="file-pegasus"' in first.group(2) and "iCal, ICS" in first.group(2)
+        # The portal's own page, pasted under another answer, opens Pegasus's steps.
+        wrong = unescape(web.post("/start", data={"way": "google", "link": page}).text)
+        assert 'id="way-pegasus" open' in wrong and "this is not a calendar" in wrong.lower()
+        files = {"file": ("export.ics", SEMESTER, "text/calendar")}
+        sent = web.post("/start", data={"way": "pegasus", "link": ""}, files=files, follow_redirects=False)
+        assert sent.status_code == 303 and "/p/" in sent.headers["location"]
+
+
 def test_every_answer_reads_in_the_words_the_student_sees_there(tmp_path):
     """The labels are Google's, Apple's and Microsoft's own, from their help in each language."""
     said = {
@@ -125,6 +147,8 @@ def test_every_answer_reads_in_the_words_the_student_sees_there(tmp_path):
         ("https://outlook.office365.com/owa/calendar/a/b/calendar.html", "outlook"),
         ("webcal://p63-caldav.icloud.com/published/2/abc", "iphone"),
         ("https://school.hyperplanning.fr/hp/etudiant", "hyperplanning"),
+        ("https://psl-etud.helvetius.net/pegasus/index.php", "pegasus"),
+        ("https://psl-week-etudiant.psl.eu/pegasus/index.php", "pegasus"),
         # Another country's, and what only looks like one of them.
         ("https://cloud.timeedit.net/uu/web/schema/x.ics", ""),
         ("https://www.adelaide.edu.au/timetable", ""),

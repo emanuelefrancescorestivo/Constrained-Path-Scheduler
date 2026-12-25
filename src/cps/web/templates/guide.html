@@ -3,7 +3,7 @@
    steps are the first run's own (_bring.html), without its fields; the last of each says where in the app it ends. #}
 {% from "_bring.html" import ways, moodle_reset, moodle_new_key with context %}
 {% set title = _("Your timetable and your Moodle, step by step") %}
-{% set about = _("Where to tap in ADE, Hyperplanning, Google, iPhone, Outlook and Moodle, with a picture of each.") %}
+{% set about = _("Where to tap in Pegasus, ADE, Hyperplanning, Google, iPhone, Outlook and Moodle.") %}
 {% set go = "/?lang=" ~ lang() ~ "#start" %}
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script>

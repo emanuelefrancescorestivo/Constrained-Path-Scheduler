@@ -76,10 +76,18 @@ def _ics(
 
 # name: (lecture titles, exam titles, the courses expected, time zone)
 SHAPES = {
-    "ADE (France)": (
+    # AUDIT 272: the owner's own, taken for ADE's until they named the portal it comes from.
+    "Pegasus (France)": (
         ["Algebra 3, Grp: CM ., Salle: Salle 4", "Analysis 3, Grp: TD ., Salle: B12"],
         ["Examen, Algebra 3, Salle: Amphi A", "Examen, Analysis 3"],
         ["Algebra 3", "Analysis 3"],
+        "Europe/Paris",
+    ),
+    # The activity's name as the school wrote it; the room and the groups are in fields of their own.
+    "ADE (France)": (
+        ["Algèbre linéaire CM", "Analyse 1 TD"],
+        ["Algèbre linéaire Examen", "Examen Analyse 1"],
+        ["Algèbre linéaire", "Analyse 1"],
         "Europe/Paris",
     ),
     "Hyperplanning (France)": (
