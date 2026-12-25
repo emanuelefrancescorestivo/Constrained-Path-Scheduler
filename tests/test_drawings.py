@@ -1355,6 +1355,17 @@ OTHERS = [
     "Economic integration in Europe: the single market, borders and the customs union.",
     "Histoire de l'art : la perspective, la composition, les images et leur réception.",
     "Anatomía: el corazón, las arterias y el sistema nervioso; la función de cada órgano.",
+    # AUDIT 287: words that public lectures of history, genetics, neuroscience and accounting share with ours.
+    "Continuità e discontinuità nello Stato italiano dal 1943 al 1948: la discontinuità delle istituzioni.",
+    "The product rule and the sum rule: the probability of an aabb offspring in a dihybrid cross.",
+    "Receptive fields of the retina: a ganglion cell's receptive field, its centre and its surround.",
+    "Valutazione delle rimanenze: LIFO, FIFO e costo medio ponderato; le scritture di assestamento.",
+    "Il punto di equilibrio del mercato; i punti critici della riforma; il diritto penale, extrema ratio.",
+    "L'œuvre dérivée et l'œuvre composite ; la loi uniforme de Genève ; la France transpose la directive.",
+    "Les accords ACP : une relation d'ordre économique, dans le pire cas une série de fonctions déléguées.",
+    "Los experimentos de Morgan, el campo receptivo y las normas equivalentes de otros países.",
+    "Colon sigmoïde, nerf médian et sous-classes d'anticorps. La sottoclasse dei teri. Subclass Theria.",
+    "Dihedral angles of a protein's backbone, its embedding in the membrane; the contour line of a map.",
 ]
 
 
@@ -1363,6 +1374,24 @@ def test_a_lecture_on_something_else_gets_no_drawing_of_mathematics(text):
     # Rejected on the way: matching any word a drawing's subject uses. "Successioni" is a law course too.
     long = " ".join([text] * 40)
     assert drawings.about(text) == [] and drawings.about(long) == []
+    assert drawings.about("", text) == [] and drawings.about(long, text) == []
+
+
+@pytest.mark.parametrize(
+    ("key", "title", "course"),
+    [
+        ("derivative", "Dérivées", "analyse 1"),
+        ("extrema", "Punti critici", "analisi matematica 2"),
+        ("stack-queue", "LIFO et FIFO", "structures de données"),
+        ("recursion", "Recursion", "introduction to programming"),
+        ("known-graphs", "Funciones elementales", ""),  # a phrase no other subject says needs no course
+    ],
+)
+def test_a_word_other_subjects_say_too_counts_in_a_course_of_mathematics(key, title, course):
+    assert key in drawings.about("", title, course)
+    assert drawings.about("", title, "histoire de l'art") == ([] if course else drawings.about("", title))
+    # So does it beside the general words of its subject, whatever the course is called.
+    assert key in drawings.about("", f"{title} : théorème, fonction")
 
 
 def test_a_book_is_not_about_what_it_names_in_passing():

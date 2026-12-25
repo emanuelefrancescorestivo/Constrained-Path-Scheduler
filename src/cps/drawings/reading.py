@@ -1,7 +1,13 @@
 """
-What a lecture is about, of what the app can draw (DECISIONS.md D345), from the words it says: a phrase that
-belongs to one subject alone (`terms.TERMS`), said often enough for a text of its length, or once in its title.
-A course nobody has read yet is told by its name, and then by its subject only.
+What a lecture is about, of what the app can draw (DECISIONS.md D345), from the words it says: a phrase of the
+drawing's subject (`terms.TERMS`), said often enough for a text of its length, or once in its title. A course
+nobody has read yet is told by its name, and then by its subject only.
+
+A phrase is not enough: "discontinuità" is of historians too, the "product rule" of geneticists, "receptive
+fields" of the eye, LIFO of stores (AUDIT 287). So the text must be at home there first (`_at_home`): it says
+the general words of mathematics, statistics or computing, of two families at least, or its course's name says
+so. Where it is not, a long text's words count for nothing, and a title's, or a topic's, only in the phrases no
+other subject has.
 
 No model, no cost, and nothing kept but the drawings' keys. Rejected: a match on any word a drawing's subject
 uses, which gave a law course on "successioni" drawings of sequences.
@@ -22,6 +28,41 @@ MOST = 8  # drawings for one lecture, those it says the most about
 LEAST = 4  # points: a phrase counts two, a word one, so two mentions of the one or four of the other
 LONG = 2500  # words of text for each point asked: a book names in passing what it is not about
 SHORT = 150  # words under which one mention is enough: a list of topics, a week of a programme
+FAMILIES = (
+    2  # of the general words below: with one alone, "function" or "probability", a text may be of anything
+)
+
+# The general words of mathematics, statistics and computing, in the four languages, as `words` leaves them.
+# A family is one idea: "funzione" and "funzioni" are not two signs.
+_GENERAL = (
+    "theorem lemma corollary proposition theoreme lemme corollaire teorema corollario proposizione lema corolario "
+    "proposicion",
+    "proof preuve demonstration dimostrazione demostracion",
+    "function fonction funzione funzioni funcion funciones",
+    "equation equazione equazioni ecuacion ecuaciones",
+    "matrix matrice matrici matriz",
+    "vector vecteur vettore vettori vectores",
+    "polynomial polynome polinomio polinomi",
+    "derivative derivee derivata derivate derivada gradient gradiente",
+    "integral integrale integrali",
+    "linear lineaire lineare lineari lineal lineales",
+    "probability probabilite probabilita probabilidad",
+    "variance varianza",
+    "random aleatoire aleatoria aleatorie aleatorio",
+    "algorithm algorithme algoritmo algoritmi",
+    "code codice codigo python java javascript compiler",
+    "array boucle loop bucle",
+    "neural neurone neuronal neuronale neuronali",
+    "training dataset entrainement apprentissage apprendimento aprendizaje addestramento entrenamiento",
+    "regression regressione regresion classifier classificateur classificatore clasificador",
+    "graph graphe grafo grafi",
+    "variable variabile variabili",
+    "logarithm logarithme logaritmo log exponential exponentielle esponenziale exponencial",
+    "convergence convergent convergente converge convergenza convergencia",
+    "infinite infini infinity infinito infinita",
+    "axiom axiome assioma axioma",
+)
+_FAMILY = {word: family for family, line in enumerate(_GENERAL) for word in line.split()}
 
 _WORD = re.compile(r"[^\W_]+")
 
@@ -41,34 +82,41 @@ def _one(word: str) -> str:
 
 
 @cache
-def _phrases() -> dict[str, list[tuple[tuple[str, ...], str]]]:
-    """Every phrase, by its first word: (its words, the drawing it speaks of)."""
-    out: dict[str, list[tuple[tuple[str, ...], str]]] = {}
+def _phrases() -> dict[str, list[tuple[tuple[str, ...], str, bool]]]:
+    """Every phrase, by its first word: (its words, the drawing it speaks of, whether another subject says it)."""
+    out: dict[str, list[tuple[tuple[str, ...], str, bool]]] = {}
     for key, scene in SCENES.items():
-        for phrase in dict.fromkeys(tuple(words(t)) for t in scene.terms.split("|")):
-            out.setdefault(phrase[0], []).append((phrase, key))
+        for phrase, shared in {tuple(words(t)): t.startswith("~") for t in scene.terms.split("|")}.items():
+            out.setdefault(phrase[0], []).append((phrase, key, shared))
     return out
 
 
-def _said(text: Sequence[str]) -> Counter[tuple[tuple[str, ...], str]]:
+def _said(text: Sequence[str], home: bool) -> Counter[tuple[tuple[str, ...], str]]:
+    """The phrases a text says, how often; at home, those other subjects say as well."""
     index = _phrases()
     out: Counter[tuple[tuple[str, ...], str]] = Counter()
     for i, word in enumerate(text):
-        for phrase, key in index.get(word, ()):
-            if len(phrase) == 1 or tuple(text[i : i + len(phrase)]) == phrase:
+        for phrase, key, shared in index.get(word, ()):
+            if (home or not shared) and (len(phrase) == 1 or tuple(text[i : i + len(phrase)]) == phrase):
                 out[phrase, key] += 1
     return out
 
 
-def about(text: str, title: str = "") -> list[str]:
-    """The drawings a lecture is about, those it speaks of most first."""
-    body = words(text)
+def _at_home(*texts: Sequence[str]) -> bool:
+    """Whether a text is of mathematics, statistics or computing, by its general words."""
+    return len({_FAMILY[word] for text in texts for word in text if word in _FAMILY}) >= FAMILIES
+
+
+def about(text: str, title: str = "", course: str = "") -> list[str]:
+    """The drawings a lecture is about, those it speaks of most first; `course` is its course's name."""
+    body, name = words(text), words(title)
+    home = _at_home(body, name) or bool(course and of_subject(course))
     least = 1.0 if len(body) < SHORT else max(LEAST, len(body) / LONG)
     points: Counter[str] = Counter()
-    for (phrase, key), n in _said(body).items():
+    for (phrase, key), n in _said(body if home or len(body) < SHORT else (), home).items():
         points[key] += min(n, 6) * min(len(phrase), 2)
     points = Counter({key: n for key, n in points.items() if n >= least})
-    for (_phrase, key), _n in _said(words(title)).items():
+    for (_phrase, key), _n in _said(name, home).items():
         points[key] += 1000
     return [key for key, _n in points.most_common(MOST)]
 

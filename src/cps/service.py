@@ -17995,10 +17995,10 @@ def _topic_items(subscription: Subscription, course: str) -> list[dict]:
     return [x for x in kept.get("items") or () if x.get("kind") != "assessment" and x.get("title")]
 
 
-def _drawn_mark(text: str, title: str) -> str:
+def _drawn_mark(text: str, title: str, course: str) -> str:
     """What a file's text is about of what the app can draw (D345), as it is kept: the rules' number, then the
-    drawings' keys."""
-    return " ".join([str(_drawings.RULES), *_drawings.about(text, title)]) + " "
+    drawings' keys. `course` is its course's key, its name in small letters."""
+    return " ".join([str(_drawings.RULES), *_drawings.about(text, title, course)]) + " "
 
 
 def _drawn(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, list[str]]:
@@ -18019,7 +18019,7 @@ def _drawn(store: str | os.PathLike, subscription: Subscription, course: str) ->
             for item in late
         ]  # fmt: skip
     if late:
-        marks = {item: _drawn_mark(text, title) for item, text, title in texts}
+        marks = {item: _drawn_mark(text, title, course) for item, text, title in texts}
         with _store(store).connection() as db:
             db.executemany(
                 f"UPDATE course_texts SET drawn = ? {where} AND item = ?",
@@ -18065,7 +18065,7 @@ def _pictures(
         return list(out.values())
     topics: list[dict] = []
     for item in _topic_items(subscription, course):
-        scenes = _drawings.about("", item["title"])
+        scenes = _drawings.about("", item["title"], course)
         if scenes and item["title"] not in {t["title"] for t in topics}:
             key = _lecture_key(f"topic {item['title']}")
             week = item.get("monday") or ""
@@ -18360,7 +18360,7 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
     # Those the app has read a lecture of first, then those whose topics it knows: the game opens on them.
     for told in (
         lambda key: key in drawn or len(_figure_questions(found.get(key, ()))) >= QUIZ_LEAST,
-        lambda key: any(_drawings.about("", x["title"]) for x in _topic_items(subscription, key)),
+        lambda key: any(_drawings.about("", x["title"], key) for x in _topic_items(subscription, key)),
         lambda key: _drawings.of_subject(names[key]),
     ):
         listed = {x["course"] for x in figures}
@@ -26634,7 +26634,7 @@ def _keep_texts(
             "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read, drawn) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [
-                (token, course, item, r.title, r.week, r.text, at, _drawn_mark(r.text, r.title))
+                (token, course, item, r.title, r.week, r.text, at, _drawn_mark(r.text, r.title, course))
                 for r, item in zip(read, items, strict=True)
             ],
         )

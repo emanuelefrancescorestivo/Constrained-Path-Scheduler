@@ -1,6 +1,6 @@
 """What the game on the lectures finds in real ones (D327, AUDIT 253).
 
-    python benchmarks/lecture_pieces.py [folder] [--signs | --drawings]
+    python benchmarks/lecture_pieces.py [folder] [--signs | --drawings] [--others]
 
 Downloads some forty public files of university courses, slides, notes, books' chapters and exercise sheets,
 into `folder` (a temporary one otherwise; never into the repository: they are their authors'), cuts each
@@ -13,6 +13,9 @@ the code's own, the page's letters are looked for in the pieces they went with, 
 be read in the page's order.
 
 With `--drawings`, instead, what the app would draw for each file (D345): the drawings its own words speak of.
+
+With `--others`, all of it on some sixty lectures of other subjects than mathematics and computing, from law to
+neuroscience, in English, French, Italian and Spanish: with `--drawings`, those that get one of ours (AUDIT 287).
 """
 
 from __future__ import annotations
@@ -80,6 +83,75 @@ FILES = {
     },
 }
 
+OCW = "https://ocw.mit.edu/courses"
+# Lectures of seventeen subjects that are not ours, in four languages (AUDIT 287, D346).
+OTHERS = {
+    "en-biology-1": f"{OCW}/7-013-introductory-biology-spring-2013/0d82fc0e2344d6e0f5c3c44314c413ec_BK1afo-GMag.pdf",
+    "en-biology-2": f"{OCW}/7-013-introductory-biology-spring-2013/82ae7ccacc898ba8cc2d8d3ad4081fd2_dKLkXQEN9XU.pdf",
+    "en-biology-3": f"{OCW}/7-013-introductory-biology-spring-2013/4aeda08132855ce681cbb60c0b4f11cc_b_lgH_ZnCmg.pdf",
+    "en-chemistry-1": f"{OCW}/5-111sc-principles-of-chemical-science-fall-2014/17f6f94e131363b64896634f206b4d02_YkYeYhXUeEE.pdf",
+    "en-chemistry-2": f"{OCW}/5-111sc-principles-of-chemical-science-fall-2014/b7a673a31ef01ff0eecfd9e20b849a36_Qg7pQ_CYaIQ.pdf",
+    "en-chemistry-3": f"{OCW}/5-111sc-principles-of-chemical-science-fall-2014/7feeca142ed80e5aa65794a41ce4b0ce_-jJz5OMmuP0.pdf",
+    "en-energy-1": f"{OCW}/22-081j-introduction-to-sustainable-energy-fall-2010/dbd59023c32a16e255cf1f12e3889647_MIT22_081JF10_midterm1_sol.pdf",
+    "en-energy-2": f"{OCW}/22-081j-introduction-to-sustainable-energy-fall-2010/9b4ffa8784b1d7d5229f48d352a2abb6_MIT22_081JF10_midterm1.pdf",
+    "en-energy-3": f"{OCW}/22-081j-introduction-to-sustainable-energy-fall-2010/ff50ecb2db48f84755b97c270f386dd0_MIT22_081JF10_lec01a_2.pdf",
+    "en-finance-1": f"{OCW}/15-401-finance-theory-i-fall-2008/96e6c52361da43630f9f2e7c52e4a7c1_P03PfYgNjmw.pdf",
+    "en-finance-2": f"{OCW}/15-401-finance-theory-i-fall-2008/27d78b80970cff3939a71f7db09de86a_JE80wLNIhjE.pdf",
+    "en-finance-3": f"{OCW}/15-401-finance-theory-i-fall-2008/bfb2918cabc110ae7dd1eaff2e744d0f_i_pLF9J3QPE.pdf",
+    "en-genetics-1": f"{OCW}/7-03-genetics-fall-2004/ed85e9623238e779d5b3826ea1a7cb90_lecture1.pdf",
+    "en-genetics-2": f"{OCW}/7-03-genetics-fall-2004/ff8e66f0e447d836b399030c1cd5161e_lecture4.pdf",
+    "en-genetics-3": f"{OCW}/7-03-genetics-fall-2004/582691e6cdd52354d8e420c583802265_lecture7.pdf",
+    "en-history-medieval-1": f"{OCW}/21h-132-the-ancient-world-rome-spring-2017/bbd6e7ec5a759c1f81d761f7c52b4857_MIT21H_132S17_Introduction.pdf",
+    "en-history-medieval-2": f"{OCW}/21h-132-the-ancient-world-rome-spring-2017/ea34bca3ad5924b20dc9fa949d1b4864_MIT21H_132S17_2PunicWarHan.pdf",
+    "en-history-medieval-3": f"{OCW}/21h-132-the-ancient-world-rome-spring-2017/a934ee6a5828ca47d849bdf0956d2329_MIT21H_132S17_CivilWar.pdf",
+    "en-history-us-1": f"{OCW}/21h-101-american-history-to-1865-fall-2010/78226afa33a4275464109306eaec2510_MIT21H_101F10_dane_tree.pdf",
+    "en-law-1": "https://www.bolton.ac.uk/assets/Contract-Law-Introductory-Lecture-v2.pdf",
+    "en-linguistics-1": f"{OCW}/24-900-introduction-to-linguistics-spring-2022/mit24_900s22_lec1.pdf",
+    "en-linguistics-2": f"{OCW}/24-900-introduction-to-linguistics-spring-2022/mit24_900s22_lec4.pdf",
+    "en-linguistics-3": f"{OCW}/24-900-introduction-to-linguistics-spring-2022/mit24_900s22_lec7.pdf",
+    "en-macro-1": f"{OCW}/14-02-principles-of-macroeconomics-spring-2023/1zBfWYDTb6TlxnUezDwGOJ1I9mpt6z6y7_transcript.pdf",
+    "en-macro-2": f"{OCW}/14-02-principles-of-macroeconomics-spring-2023/1sWJWc4iYESuo4fu0vAqT8aS-KuSosPpq_transcript.pdf",
+    "en-macro-3": f"{OCW}/14-02-principles-of-macroeconomics-spring-2023/1D2J0hZ4OOK_64efyerSmZjyoO5QN56sd_transcript.pdf",
+    "en-neuro-1": f"{OCW}/9-01-introduction-to-neuroscience-fall-2007/918a3e33ec709072082f742bdbac8c44_09_vision1.pdf",
+    "en-neuro-2": f"{OCW}/9-01-introduction-to-neuroscience-fall-2007/789180c4f020757dcec75bdab822f590_12_hearing.pdf",
+    "en-neuro-3": f"{OCW}/9-01-introduction-to-neuroscience-fall-2007/b81b265b817be0fecfb6d534bbe55588_15_motor2.pdf",
+    "en-philosophy-1": "https://spot.colorado.edu/~tooley/Introductory%20Lecture%201.pdf",
+    "en-philosophy-2": "https://users.manchester.edu/Facstaff/SSNaragon/Online/texts/201/SocratesPlato.pdf",
+    "en-physics-em-1": f"{OCW}/8-02-physics-ii-electricity-and-magnetism-spring-2007/8_02_s_07_coursetextbook.pdf",
+    "en-physics-em-2": f"{OCW}/8-02-physics-ii-electricity-and-magnetism-spring-2007/ic_w01d2_2.pdf",
+    "en-physics-em-3": f"{OCW}/8-02-physics-ii-electricity-and-magnetism-spring-2007/prs_w01d2_qonly.pdf",
+    "en-psychology-1": f"{OCW}/9-00sc-introduction-to-psychology-fall-2011/mit9_00sc_f11_coursetextbook.pdf",
+    "en-psychology-2": f"{OCW}/9-00sc-introduction-to-psychology-fall-2011/9c6b7cba180bc5d5187e9ca4e16052e5_SFPPw6sDHEI.pdf",
+    "en-psychology-3": f"{OCW}/9-00sc-introduction-to-psychology-fall-2011/9e47aef9b886932fadaa13a0487d8b4c_QvK6YdFKMY8.pdf",
+    "en-urban-1": f"{OCW}/11-001j-introduction-to-urban-design-and-development-spring-2006/imageatt.pdf",
+    "en-urban-2": f"{OCW}/11-001j-introduction-to-urban-design-and-development-spring-2006/11_001_Lecture_5.pdf",
+    "en-urban-3": f"{OCW}/11-001j-introduction-to-urban-design-and-development-spring-2006/8_bzoning.pdf",
+    "es-biology-2": "https://mmegias.webs2.uvigo.es/descargas/atlas-celula-08-ciclo-celular.pdf",
+    "es-biology-4": "https://embriologia.facmed.unam.mx/wp-content/uploads/2019/07/Fundamentosdeciclocelular.pdf",
+    "es-economics-1": "https://campusvirtual.ull.es/ocw/pluginfile.php/5821/mod_resource/content/0/Presentacion_de_Terma_1_OCW_Economia_2013.pdf",
+    "es-economics-7": "https://ocw.uniovi.es/mod/resource/view.php?id=4630",
+    "fr-biology-4": "https://www.univ-tiaret.dz/files/2404/240418-6621303f5b39e/Le%20cycle%20cellulaire.pdf",
+    "fr-biology-5": "https://elearning.univ-bejaia.dz/mod/resource/view.php?id=367454",
+    "fr-biology-6": "https://elearning.univ-bejaia.dz/mod/resource/view.php?id=435916",
+    "fr-law-1": "https://idai.pantheonsorbonne.fr/sites/default/files/inline-files/Droit%20constitutionnel%20-%20TD%201%20introduction_compressed.pdf",
+    "fr-marketing-2": "https://elearning.univ-bejaia.dz/mod/resource/view.php?id=389227",
+    "fr-marketing-3": "https://elearning.univ-bejaia.dz/mod/resource/view.php?id=389252",
+    "fr-marketing-4": "https://moodle.luniversitenumerique.fr/mod/resource/view.php?id=14230",
+    "fr-marketing-5": "https://zenodo.org/record/572381/files/fasicule%20td%20marketing.pdf",
+    "fr-sociology-1": "https://ummto.dz/fsecsg/wp-content/uploads/2020/10/Cours-final-Intro-a-la-sociologie-Dettes.pdf",
+    "fr-sociology-2": "https://www.melchior.fr/sites/melchior/files/cours/synthese/Cours%201%20Objet%20et%20m%C3%A9thode%20de%20la%20sociologie.pdf",
+    "fr-sociology-3": "https://youcefmohmed.github.io/Aminagement-du-territoire/S4/Sociologie/Cours_1_Sociologie_R_17.pdf",
+    "fr-sociology-4": "https://elearning.univ-bejaia.dz/mod/resource/view.php?id=172887",
+    "it-business-2": "https://www.economia.unicampania.it/images/didattica/FIT/lezioni_19-20/1_Economia_Aziendale_Estratto.pdf",
+    "it-business-3": "https://moodle2.units.it/pluginfile.php/389484/mod_resource/content/1/AZIENDA%20INTRO.pdf",
+    "it-history-1": "https://scienzepolitiche.uniroma2.it/wp-content/uploads/2023/10/Lezione-24-ottobre-prima-guerra-mondiale.pdf",
+    "it-history-2": "https://giurisprudenza.i-learn.unito.it/pluginfile.php/438416/mod_resource/content/8/Prima%20guerra%20mondiale%20e%20dopoguerra.pdf",
+    "it-history-3": "https://moodle2.units.it/pluginfile.php/463252/mod_resource/content/1/Slides%20del%20corso%202021-2022.pdf",
+    "it-history-4": "https://scienzepolitiche.uniroma2.it/wp-content/uploads/2023/10/Prima-guerra-mondiale.pdf",
+    "it-history-6": "https://moodle2.units.it/pluginfile.php/813794/mod_resource/content/1/Lezione_1.pdf",
+    "it-law-5": "https://stem.elearning.unipd.it/mod/resource/view.php?id=287646",
+}  # fmt: skip
+
 
 def fetch(folder: Path, name: str, address: str) -> Path | None:
     there = folder / f"{name}.pdf"
@@ -142,7 +214,8 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as temporary:
         folder = Path(asked_for[0] if asked_for else temporary)
         folder.mkdir(parents=True, exist_ok=True)
-        named = [(name, at) for group in FILES.values() for name, at in group.items()]
+        groups = {"other subjects": OTHERS} if "--others" in sys.argv else FILES
+        named = [(name, at) for group in groups.values() for name, at in group.items()]
         with ThreadPoolExecutor(8) as pool:
             got = dict(zip((n for n, _a in named), pool.map(lambda x: fetch(folder, *x), named), strict=True))
         if "--drawings" in sys.argv:
@@ -162,7 +235,7 @@ def main() -> int:
             )
             return 0
         print(f"{'':18}{'figures':>9}{'said':>6}{'for a phone':>13}{'slides':>8}{'seconds':>9}")
-        for group, files in FILES.items():
+        for group, files in groups.items():
             tried = drawn = asked = said = phone = 0
             for name in files:
                 there = got[name]

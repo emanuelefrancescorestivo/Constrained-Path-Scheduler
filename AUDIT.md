@@ -2566,3 +2566,11 @@ drawings (`tests/test_pictures.py`, `tests/test_drawings.py`).
 
 **286. "11.7 s" in Italian, French and Spanish.** Severity: low. The games' seconds were written by the script with an English point. Found looking
 at a round's end in Italian. Status: fixed (`static/play.js`, `tenths`).
+
+**287. Drawings of mathematics for lectures of history and of the eye.** Severity: medium. Pictures chose its drawings by the words of a lecture, and
+some words are of several subjects: tried on 64 public files of law, history, biology, economics, neuroscience and twelve more subjects, in four
+languages, a lecture on the Italian State's "discontinuità" was given a function's jump, one on the retina's "receptive fields" a convolution, one
+of genetics, on the "product rule", a derivative. Found on 2026-12-25, before it was published, trying the games on other subjects than ours.
+Status: fixed: a word another subject says too counts only where the lecture, or its course's name, is of mathematics, statistics or computing
+(`drawings.reading`, `drawings.terms`; `tests/test_drawings.py`). Of those files two still get one, on distributions and on standard deviations,
+which they speak of; the 31 of 40 of mathematics and computing keep theirs (`benchmarks/lecture_pieces.py --drawings`, with `--others`).

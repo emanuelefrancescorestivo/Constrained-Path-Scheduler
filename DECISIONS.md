@@ -12136,12 +12136,14 @@ cut (D308); in most courses nothing else was left of it (AUDIT 285).
   and a sentence says what to remember. Free, for everyone, with no model and no consent to ask.
 - *Of what the lecture is about*, told by its own words, in English, French, Italian and Spanish: a phrase that belongs to one subject alone, said
   often enough for a text of its length, or once in the title. The words another subject uses too are left out: "successioni" is a course of law,
-  "determinants" of health, "derivatives" of finance. A course not read yet goes by its topics, else by its name, and the page says which.
+  "determinants" of health, "derivatives" of finance; or they count only where the text, or its course's name, is of mathematics, statistics or
+  computing: "discontinuità", LIFO, a market's equilibrium (AUDIT 287). A course not read yet goes by its topics, else by its name, and the page
+  says which.
 - *A round* of ten is half drawings and half the lecture's own graphs, where there are as many of each. A lecture on one thing gets others beside
   it, the course's and then its subject's: the same question twice in a round is none.
 
-**Measured.** Of forty public files of mathematics and computing (`benchmarks/lecture_pieces.py --drawings`) thirty-one get drawings, told in 5 ms
-at most. Each kind is made forty times over in `tests/test_drawings.py`, its answer worked out there another way: reading the rules again for it
+**Measured.** Of forty public files of mathematics and computing (`benchmarks/lecture_pieces.py --drawings`) thirty-one get drawings, told in some
+ten milliseconds at most; of sixty-four of other subjects (`--others`) two, on what they speak of. Each kind is made forty times over in `tests/test_drawings.py`, its answer worked out there another way: reading the rules again for it
 found a question with two right answers, an outlier drawn where the rule for one says it is none, and a widest road that was not.
 
 **Rejected.** A model that makes images: it draws a plausible graph, not the right one. Drawings a language model describes, for these subjects: a
