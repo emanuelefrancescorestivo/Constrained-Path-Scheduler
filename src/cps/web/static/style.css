@@ -9008,6 +9008,7 @@ main.site.ns { max-width: 64rem; }
 .look-preset .swatch::after { right: 6px; bottom: 6px; width: 8px; height: 8px; }
 .look-preset .grow { flex: 1; min-width: 0; }
 .look-preset small { display: block; color: var(--muted); }
+.look-icon { align-items: flex-start; } /* D339 */
 .look-drawn { flex-wrap: wrap; } /* D338: on a phone its two buttons are under its name */
 .look-drawn .grow { flex-basis: 100%; }
 @media (min-width: 600px) { .look-drawn .grow { flex-basis: 0; } }

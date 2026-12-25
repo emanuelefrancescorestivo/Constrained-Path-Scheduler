@@ -1,12 +1,19 @@
 """D74, the app's icon: the week as a ring of seven days, live on a plan's pages
 (today's weekday in the colours of the sky at that moment, D76, light or dark),
-white or graphite where it is installed."""
+white or graphite where it is installed; both in the colour chosen for the app, or
+drawn at an opening, where there is one (D339). Which one a device is given to install,
+and when a browser is asked to change it, is played out in `icon_scenes.mjs`."""
 
 from __future__ import annotations
 
 import colorsys
+import hashlib
+import json
 import re
+import shutil
 import struct
+import subprocess
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from xml.etree import ElementTree
@@ -16,6 +23,7 @@ from fastapi.testclient import TestClient
 
 from cps import daylight, service
 from cps.web import Config, create_app, icon, sky
+from tests.test_palette import _accent, _theme
 
 
 def _unversioned(html: str) -> str:
@@ -28,6 +36,7 @@ SEMESTER = Path(__file__).resolve().parent.parent / "examples" / "sample-semeste
 ICONS = Path(service.__file__).parent / "web" / "static" / "icons"
 SVG = "{http://www.w3.org/2000/svg}"
 MORNING = datetime(2026, 9, 29, 6, 0, tzinfo=UTC)  # 08:00 in Paris, a Tuesday
+SCENES = Path(__file__).with_name("icon_scenes.mjs")
 
 
 def _days(drawing: str) -> list[ElementTree.Element]:
@@ -38,8 +47,9 @@ def _days(drawing: str) -> list[ElementTree.Element]:
 
 
 def _drawings(day: int) -> list[str]:
-    """The installed icon's two looks, and the live one at four moments of the sky."""
-    live = [icon.live(day, step, mode) for step in (0, 104, 236, 300) for mode in ("light", "dark")]
+    """The installed icon's two looks, and the live one at four moments of the sky and in every colour."""
+    shades = (0, 104, 236, 300, *icon.COLOURS)
+    live = [icon.live(day, shade, mode) for shade in shades for mode in ("light", "dark")]
     return [icon.week(day, "light"), icon.week(day, "dark"), *live]
 
 
@@ -86,8 +96,51 @@ def test_the_live_icon_takes_the_skys_colours_in_each_mode(step, mode):
     assert lightness > 0.7 if mode == "light" else lightness < 0.4
 
 
-def test_a_plan_that_follows_the_device_gets_both_drawings():
-    drawing = icon.live(3, 236, "auto")
+def _rgb(colour: str) -> tuple[int, int, int]:
+    return int(colour[1:3], 16), int(colour[3:5], 16), int(colour[5:7], 16)
+
+
+def test_every_accent_a_student_can_pick_is_the_icons_too():
+    # D339. The accent that follows the day has the sky's icon, which does too.
+    assert set(icon.COLOURS) == {name for name, _word in service.ACCENTS} - {"auto"}
+    assert len({drawing for _side, drawing in icon.pictures().values()}) == 4 * (1 + len(icon.COLOURS))
+
+
+@pytest.mark.parametrize("colour", list(icon.COLOURS))
+def test_the_icon_in_a_colour_is_the_looks_and_its_days_stand_out(colour):
+    day, night = icon.colour_look(colour, "light"), icon.colour_look(colour, "dark")
+    # By night the days go from the accent to the text in it, as the style sheet has both in the dark.
+    look = _accent(colour, "dark")
+    assert [c for _at, c in night.ring] == [look["accent"], look["accent-ink"]]
+    # A mark is asked 3:1 against what is around it (WCAG 1.4.11): the days on the middle of their tile.
+    for tile, first in ((day, "#ffffff"), (night, night.ring[0][1])):
+        top, bottom = _rgb(tile.top), _rgb(tile.bottom)
+        middle = tuple((a + b) // 2 for a, b in zip(top, bottom, strict=True))
+        assert sky.contrast(_rgb(first), middle) >= 3, (colour, tile)
+    # Of the accent's hue on both sides, so that the icon says the colour at a glance.
+    hues = [_hue(_rgb(c)) for c in (day.top, day.bottom, night.top, look["accent"])]
+    assert max(hues) - min(hues) < 0.06, (colour, hues)
+
+
+def test_each_theme_s_own_colour_is_the_icon_s_with_automatic():
+    # The accent whose hue is nearest to the theme's own, by the style sheet; the sky's and the night's follow
+    # the hour, as the live icon does.
+    themes = [("light", k) for k, _n, _l in service.LIGHT_THEMES] + [
+        ("dark", k) for k, _n, _l in service.DARK_THEMES
+    ]
+    nearest = {}
+    for mode, theme in themes:
+        if theme not in ("sky", "night"):
+            own = _hue(_rgb(_theme(mode, theme)["accent"]))
+            nearest[theme] = min(
+                icon.COLOURS, key=lambda c: abs(_hue(_rgb(_accent(c, mode)["accent"])) - own)
+            )
+    assert nearest == service.THEME_COLOUR
+
+
+@pytest.mark.parametrize("shade", [236, "teal", ("blue", "amber"), (236, "amber")])
+def test_a_plan_that_follows_the_device_gets_both_drawings(shade):
+    drawing = icon.live(3, shade, "auto")
     root = ElementTree.fromstring(drawing)
     assert {g.get("class") for g in root.findall(f"{SVG}g")} == {"light", "dark"}
     assert "@media (prefers-color-scheme: dark)" in drawing
@@ -102,11 +155,22 @@ def test_an_icon_that_does_not_exist_is_refused(day, look):
 
 
 @pytest.mark.parametrize(
-    ("day", "step", "mode"), [(8, 10, "light"), (3, 400, "dark"), (3, -1, "auto"), (3, 10, "sepia")]
+    ("day", "shade", "mode"),
+    [
+        (8, 10, "light"),
+        (3, 400, "dark"),
+        (3, -1, "auto"),
+        (3, 10, "sepia"),
+        (3, "mauve", "light"),
+        (3, "auto", "auto"),
+        (3, "rose", "sepia"),
+        (3, ("blue", "mauve"), "auto"),
+        (3, ("blue", "amber", "rose"), "auto"),
+    ],
 )
-def test_a_live_icon_that_does_not_exist_is_refused(day, step, mode):
+def test_a_live_icon_that_does_not_exist_is_refused(day, shade, mode):
     with pytest.raises(ValueError):
-        icon.live(day, step, mode)
+        icon.live(day, shade, mode)
 
 
 def test_the_installed_icons_drawings_are_the_modules(tmp_path):
@@ -136,22 +200,17 @@ def _png_size(path: Path) -> tuple[int, int]:
     return width, height
 
 
-@pytest.mark.parametrize(
-    ("name", "size"),
-    [
-        ("favicon-32.png", 32),
-        ("apple-touch-icon.png", 180),
-        ("apple-touch-icon-dark.png", 180),
-        ("icon-192.png", 192),
-        ("icon-192-dark.png", 192),
-        ("icon-512.png", 512),
-        ("icon-512-dark.png", 512),
-        ("maskable-512.png", 512),
-        ("maskable-512-dark.png", 512),
-    ],
-)
-def test_the_installed_icons_exist_at_their_sizes(name, size):
-    assert _png_size(ICONS / name) == (size, size)
+def test_the_installed_icons_are_pictures_of_todays_drawings_at_their_sizes():
+    # benchmarks/app_icons.mjs makes them, and writes down the drawing each was made from: one changed
+    # since is a picture to make again.
+    made_from = json.loads(Path(__file__).with_name("app_icons.json").read_text(encoding="utf-8"))
+    pictures = icon.pictures()
+    for name, (size, drawing) in pictures.items():
+        assert _png_size(ICONS / name) == (size, size)
+        assert made_from[name] == hashlib.sha256(drawing.encode()).hexdigest()[:16], name
+    assert made_from.keys() == pictures.keys()
+    assert _png_size(ICONS / "favicon-32.png") == (32, 32)
+    assert {p.name for p in ICONS.glob("*.png")} == {*pictures, "favicon-32.png"}  # and none besides
 
 
 @pytest.fixture
@@ -173,11 +232,16 @@ def test_the_live_icon_is_served_and_may_be_kept_a_day(web):
     assert answer.headers["content-type"] == "image/svg+xml"
     assert answer.headers["cache-control"] == "public, max-age=86400"
     assert answer.text == icon.live(3, 120, "dark")
+    assert web.get("/icon/week-3-rose-dark.svg").text == icon.live(3, "rose", "dark")
+    assert web.get("/icon/week-3-120.amber-auto.svg").text == icon.live(3, (120, "amber"), "auto")
     for missing in (
         "/icon/week-8-120-dark.svg",
         "/icon/week-3-400-dark.svg",
         "/icon/week-3-120-sepia.svg",
         "/icon/week-3-evening.svg",
+        "/icon/week-3-mauve-dark.svg",
+        "/icon/week-3-blue.amber.rose-auto.svg",
+        "/icon/week-3-.-auto.svg",
     ):
         assert web.get(missing).status_code == 404, missing
 
@@ -210,15 +274,99 @@ def test_a_plan_in_dark_mode_installs_the_graphite_icon(web):
     assert 'href="/static/icons/apple-touch-icon-dark.png"' in page
 
 
+def test_a_colour_chosen_for_the_app_is_its_icons_at_once(web):
+    # The owner, 2026-12-25: "the app's icon must change colour in the logo on the home screen or desktop".
+    token = _start(web)
+
+    def head() -> str:
+        return _unversioned(web.get(f"/p/{token}").text)
+
+    assert "data-icon-light" not in head()  # the app's own, in the sky's colours, until one is chosen
+    web.post(f"/p/{token}/palette", data={"part": "accent", "value": "rose"})
+    page = head()
+    live = "/icon/week-2-rose-auto.svg"
+    assert f'<link rel="icon" href="{live}" type="image/svg+xml" data-live-icon>' in page
+    assert re.search(rf'<img class="brand-mark" src="{live}"[^>]*data-live-icon>', page)
+    assert 'data-icon-light="rose" data-icon-dark="rose"' in page  # for ui.js, which moves the day on
+    assert f'href="/p/{token}/manifest.webmanifest?colour=rose"' in page
+    assert 'href="/static/icons/apple-touch-icon-rose.png"' in page
+    web.post(f"/p/{token}/appearance", data={"theme": "dark"})
+    page = head()
+    assert "/icon/week-2-rose-dark.svg" in page
+    assert f'href="/p/{token}/manifest.webmanifest?look=dark&amp;colour=rose"' in page
+    assert 'href="/static/icons/apple-touch-icon-rose-dark.png"' in page
+    # Another theme leaves it. Automatic is each theme's own: Dim's is amber, and the light Sky's the hour's.
+    web.post(f"/p/{token}/palette", data={"part": "dark", "value": "dim"})
+    assert "/icon/week-2-rose-dark.svg" in head()
+    web.post(f"/p/{token}/palette", data={"part": "light", "value": "sky"})
+    web.post(f"/p/{token}/palette", data={"part": "accent", "value": "auto"})
+    page = head()
+    assert "/icon/week-2-amber-dark.svg" in page and "apple-touch-icon-amber-dark.png" in page
+    web.post(f"/p/{token}/appearance", data={"theme": "auto"})
+    page = head()
+    step = re.search(r'data-hour="(\d+)"', page)[1]
+    assert f'href="/icon/week-2-{step}.amber-auto.svg"' in page and 'data-icon-dark="amber"' in page
+    assert 'href="/static/icons/apple-touch-icon.png"' in page and "data-icon-light" not in page
+    # And the Star look, by day and by night, is blue.
+    web.post(f"/p/{token}/palette/preset", data={"preset": "star"})
+    assert "/icon/week-2-blue-auto.svg" in head()
+
+
+def test_orange_is_the_icons_once_it_is_chosen(web, tmp_path):
+    token = _start(web)
+    plan = lambda: service.load_subscription(tmp_path, token)  # noqa: E731
+    assert service.palette_of(plan())["accent"] == "orange" and service.icon_colours(plan()) == ("", "")
+    web.post(f"/p/{token}/palette", data={"part": "light", "value": "paper"})
+    assert service.icon_colours(plan()) == ("", "")  # a theme chosen is no colour chosen
+    web.post(f"/p/{token}/palette", data={"part": "accent", "value": "orange"})
+    assert service.icon_colours(plan()) == ("orange", "orange")
+    # A plan from before the choice was kept: any other accent can only have been chosen.
+    for accent, by in (("orange", ("", "")), ("violet", ("violet", "violet")), ("auto", ("blue", "amber"))):
+        options = {**plan().options, "palette": {"light": "paper", "dark": "dim", "accent": accent}}
+        options.pop("app_icon")
+        assert service.icon_colours(replace(plan(), options=options)) == by
+    # Where looks are drawn the device knows the colour (D338); a look kept is its icon's.
+    web.post(f"/p/{token}/appearance", data={"theme": "surprise"})
+    assert service.icon_colours(plan()) == ("", "")
+    web.post(f"/p/{token}/look/keep", data={"drawn": "dark dim teal"})
+    assert service.icon_colours(plan()) == ("teal", "teal")
+
+
+def test_appearance_shows_the_icon_and_says_how_the_one_on_a_device_changes(web):
+    token = _start(web)
+    web.post(f"/p/{token}/palette", data={"part": "accent", "value": "green"})
+    page = _unversioned(web.get(f"/p/{token}/settings/look").text)
+    card = page.split('id="app-icon"')[1].split("</div>")[0]
+    assert 'src="/static/icons/icon-192-green.png"' in card and "data-app-icon" in card
+    # One line for a device without the app, shown with no script too, and one for each that has it.
+    assert re.findall(r'data-icon-how="(\w+)"( hidden)?', card) == [
+        ("add", ""), ("again", " hidden"), ("offer", " hidden"), ("drawn", " hidden"),
+    ]  # fmt: skip
+    assert f'href="/p/{token}/settings/phone#app"' in card
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page's script")
+def test_a_browser_is_asked_for_another_icon_only_when_the_student_has_chosen_one():
+    done = subprocess.run(["node", str(SCENES)], capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert done.returncode == 0, done.stdout + done.stderr
+
+
 @pytest.mark.parametrize("look", ["light", "dark"])
-def test_the_manifest_lists_the_icons_of_its_look_and_they_exist(web, look):
+@pytest.mark.parametrize("colour", ["", "rose", "mauve"])
+def test_the_manifest_lists_the_icons_of_its_look_and_they_exist(web, look, colour):
     token = _start(web)
     for path in ("/manifest.webmanifest", f"/p/{token}/manifest.webmanifest"):
-        body = web.get(path, params={"look": look}).json()
+        body = web.get(path, params={"look": look, "colour": colour}).json()
         sources = [i["src"] for i in body["icons"]]
         pictures = [s for s in sources if s.endswith(".png")]
         assert len(pictures) == 3, sources
         assert all(s.endswith("-dark.png") == (look == "dark") for s in pictures), sources
+        # In the colour asked for where the app has it, on a plan's; and then not the white one by it.
+        coloured = colour == "rose" and path.startswith("/p/")
+        assert all(("-rose" in s) == coloured for s in sources), sources
+        # Under their plain names: another address is another icon to Chrome, which would offer the same one
+        # as new at every release (D339).
+        assert all(s.startswith("/static/icons/") for s in sources), sources
         for source in sources:
             assert web.get(source).status_code == 200, source
         # The ground of the look a plan starts in, under the icon while the app opens (D315).

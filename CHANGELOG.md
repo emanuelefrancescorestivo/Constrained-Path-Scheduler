@@ -6,6 +6,9 @@
 
 - Surprise me, in Appearance: another look each time you open the app, light or dark, a theme and a colour, ninety-one of them, and
   none comes back before you have seen them all. Keep the one you like with a tap (DECISIONS.md D338).
+- The app's icon is in your colour: in the top bar and on the browser's tab at once, and on your home screen or desktop when you
+  add the app. An iPhone keeps the icon the app was added with; an up-to-date Chrome offers the new one in the app's menu
+  (DECISIONS.md D339, AUDIT 274).
 - Your timetable and your Moodle, step by step: say where your timetable is (Pegasus, PSL's portal, ADE, Hyperplanning,
   Google, iPhone, Outlook or another site) and see what to tap, drawn, with the field to paste its address right there; Moodle's key has its steps in
   order too. The app says at once what it found, and you can bring the timetable later, or change it, without losing

@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 2613 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 2630 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 2630 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 2647 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -51,6 +51,7 @@ more than an impressive number.
     TOKEN=<alex> node benchmarks/focus_loudness.mjs   # each focus sound's loudness at the page's output, from binaural's, and with music under it (D210, D320; Node + Playwright, ffmpeg)
     python benchmarks/star_sky.py            # the Star look's sky, its faint stars and the Big Dipper, by day and by night (D328)
     python benchmarks/neuron_ink.py          # the neuron drawn with a pen, how much of it is lit in each picture (D330)
+    node benchmarks/app_icons.mjs            # the app's icons to install, in each colour, from icon.py's drawings (D339; Node + Playwright, Pillow); run when a drawing changes
     node benchmarks/place_pictures.mjs       # the focus places' postcards and thumbnails, from their own scenes (D320; Node + Playwright); run when places.js changes a scene
     TOKEN=<alex> node benchmarks/place_cost.mjs   # what each focus place costs a device while it moves (D320; Node + Playwright)
     python extension/pack.py                 # the browser extension as the Chrome Web Store takes it (D321; extension/README.md)

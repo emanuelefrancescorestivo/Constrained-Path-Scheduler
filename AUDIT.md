@@ -2472,3 +2472,10 @@ all of them an hour half under the line of now. Status: fixed, and none is left.
 stronger, by what a test works out for the hundred skies of the day; a tint lies on a card's colour wherever its button stands; the
 words beside a title take more of the title's ink; an hour that the line of now would cover is hidden. The word "Level" on a crest wore a
 card's grey on its dark field, and wears the metal's.
+
+**274. The night asked for another icon of an app already installed.** Severity: low. Found on 2026-12-25 reading Google's page on how
+Chrome changes an installed icon since version 144, for D339. Where Appearance follows the device, the page asked for the graphite icon
+while the device was dark and for the white one by day (D74): what was meant for the moment of installing went on after it, and to an
+up-to-date Chrome another icon is an update to offer, so its menu would have had one to review every evening and every
+morning. Not seen on a device: read in the page's words and in the app's code. Status: fixed: the device remembers the side it installed,
+and only a side or a colour the student chooses asks for another (`tests/icon_scenes.mjs`).

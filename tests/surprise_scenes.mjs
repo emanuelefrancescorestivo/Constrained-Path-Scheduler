@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const looks = process.argv[2];
-const { light, dark, accents, same } = JSON.parse(looks);
+const { light, dark, accents, same, own } = JSON.parse(looks);
 const source = readFileSync(new URL("../src/cps/web/static/surprise.js", import.meta.url), "utf8");
 
 // A device: what it keeps for all its windows, its clock, its chance (mulberry32, seeded).
@@ -47,7 +47,7 @@ function phone({ seed = 338, home = false, touch = home, blocked = false } = {})
           }),
         };
       };
-      const root = element({ ...own_look, ...(kept ? { "data-page": "0123" } : {}) });
+      const root = element({ "data-hour": "100", ...own_look, ...(kept ? { "data-page": "0123" } : {}) });
       const parts = {
         scheme: element({ content: "light dark" }),
         bands: [element({ content: "#ffffff" }), element({ content: "#0e1013" })],
@@ -109,6 +109,13 @@ const scene = (name, play) => {
 };
 const MINUTE = 60_000;
 const side = (mode) => (mode === "dark" ? dark : light);
+// The app's mark in the look's colour, or in the sky's of the hour where the look's follows it (D339).
+const marks = (page) => page.parts.marks.map((m) => m.getAttribute("href") ?? m.getAttribute("src"));
+const colour = (look) => {
+  const [, theme, accent] = look.split(" ");
+  return accent === "auto" ? own[theme] || "" : accent;
+};
+const marked = (look) => Array(2).fill(`/icon/week-3-${colour(look) || 100}-${look.split(" ")[0]}.svg`);
 
 scene("each opening is another look, and none comes back before all the others have come", () => {
   const all = (Object.keys(light).length + Object.keys(dark).length) * accents.length - same.length;
@@ -147,8 +154,9 @@ scene("a window keeps its look from page to page, and says it all over the page"
   expect("the colour", first.root.dataset.accent ?? "auto", accent);
   expect("what the browser draws itself", first.parts.scheme.content, mode);
   for (const band of first.parts.bands) expect("the band behind the clock", band.content, side(mode)[theme]);
-  expect("the marks", first.parts.marks.map((m) => m.getAttribute("href") ?? m.getAttribute("src")), Array(2).fill(`/icon/week-3-100-${mode}.svg`));
-  expect("and those to come", first.parts.body.dataset.iconMode, mode);
+  expect("the marks", marks(first), marked(first.look()));
+  const { iconMode, iconLight, iconDark } = first.parts.body.dataset;
+  expect("and those to come", [iconMode, iconLight, iconDark], [mode, colour(first.look()), colour(first.look())]);
   first.go();
   const second = w.open({ own_look: { "data-light": "star", "data-dark": "starnight", "data-accent": "teal" } });
   expect("the next page", second.look(), first.look());
@@ -164,6 +172,7 @@ scene("the app on a phone's home screen is another look each time it is come bac
     p.later(3000);
     page.back();
     seen.push(page.look());
+    expect("its mark", marks(page), marked(page.look()));
   }
   expect("six looks", new Set(seen).size, 6);
 });

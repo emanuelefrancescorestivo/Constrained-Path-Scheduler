@@ -11880,3 +11880,37 @@ the glass in the draw: they are not the theme.
 **Disclosed.** Each device draws for itself. A browser that keeps nothing between pages shows the device's own light or dark. Seen
 in Chromium, as a tab and as a phone's app, and in WebKitGTK, Safari's engine; not on an iPhone. The screen a phone shows while
 the app starts is the system's, not the look's.
+
+## D339. The app's icon in the look's colour (2026-12-25)
+
+The owner, on Surprise me: "and remember that the app's icon must change colour in the logo on the home screen or desktop."
+
+**What a system allows.** An icon already on a home screen or a desktop does not change with the app.
+- *iPhone and iPad* keep the one the app was added with; a report of it to WebKit was closed as needing a fix outside WebKit
+  (bug 216197).
+- *Chrome* can change it since version 144, and asks: when the app's manifest names another icon, "Review app update" comes in the
+  app's three-dot menu, to accept or to ignore (Google, "A better way to update your web apps", January 2026).
+
+**Chosen.**
+- *At once, where the app draws it*: the mark in the top bar and the icon of the browser's tab take the colour of the look, at
+  each drawing too. By day a tile of the colour with white days, by night a deep one whose days go from the accent to the text in
+  it; the ring is still the week, with today in gold (D74).
+- *Where the app is added, in the colour of that moment*: an icon of each of the seven colours, by day and by night, for an
+  iPhone, for Android and for a computer. With Surprise me on, each student's comes as the draw has it.
+- *Once it is installed, only a choice asks for another*: a colour or a side the student picks, or a look they keep. A look drawn at
+  random does not, or Chrome's menu would have an update to review at each opening; nor does the night (AUDIT 274). The device
+  remembers which icon it took (`pwa.js`, `cps:icon`) and forgets it when the browser offers to install the app again.
+- *Appearance shows the icon* under the colours, and says in a line what the one on this device takes to be the same.
+- *Which colour*: the accent picked; with Automatic, the one the theme's own is nearest to (Star is blue, Dim is amber), and on the
+  sky's themes the sky's of the hour, as before. Until a colour is picked the icon stays the owner's of D74, live in the bar, white or
+  graphite on the phone, though the app starts with orange buttons.
+
+**Rejected.** Promising an icon that changes at each opening: no phone lets a site do it. A new one asked for at each drawing (above). Only
+the ring in the colour, on a white tile: drawn beside the other, it said the colour much less at a phone's size. Icons packed
+in 256 colours, half as heavy: rings showed around the gold light. Pictures made by the server when asked: nothing it has turns a
+drawing into a picture, and fifty-six files (2.6 MB) are no reason for a new dependency.
+
+**Disclosed.** Seen in Chromium, which finds nothing against installing the app with the coloured icons; not on an iPhone nor on
+Android, where neither the adding nor Chrome's offer has been tried. An app installed before this is taken to have the white icon, or
+the graphite one if the device is dark the first time it is opened since. Edge, Firefox and Samsung's browser have rules of their own,
+which were not read.

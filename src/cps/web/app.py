@@ -123,7 +123,7 @@ PASSING = tuple(
         r'<meta name="theme-color"[^>]*>',
         r" data-looks='[^']*'",
         r' data-(?:hour|sun|sky)="[^"]*"',
-        r"/icon/week-\d+-\d+-\w+\.svg",
+        r"/icon/week-\d+-[\w.]+-\w+\.svg",
         r'"now":\{[^}]*\}',
         r"pa\d+-round",
         r"<span data-passing[^>]*>[^<]*</span>",
@@ -759,7 +759,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 mode = request.query_params.get("theme")
                 context.setdefault("theme", mode if mode in ("light", "dark") else "auto")
         if token and any(
-            key not in context for key in ("courses", "theme", "motion", "glass", "palette", "size")
+            key not in context
+            for key in ("courses", "theme", "motion", "glass", "palette", "size", "icon_colours")
         ):
             # Every page of a plan carries the new-task sheet, which suggests courses,
             # and the plan's appearance (D21), motion (D30) and glass (D93).
@@ -771,6 +772,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             context.setdefault("size", service.size_of(subscription))  # of text and icons, on a phone (D329)
             # A theme for light, one for dark, and an accent (D156).
             context.setdefault("palette", service.palette_of(subscription))
+            context.setdefault("icon_colours", service.icon_colours(subscription))  # and the icon's (D339)
             # D198: until when a focus session runs, for the extension that blocks distractions.
             context.setdefault("focus_until", service.focus_until(subscription, config.clock()))
             # The ring around the bar's Focus while one runs (D331).
@@ -849,6 +851,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 seen = str(context.get("tab"))
                 with contextlib.suppress(service.Conflict):
                     service.update_subscription(store, token, lambda current: service.see_tour(current, seen))
+        # The icon to install: its colour on this page's side, and what its files end in (D339).
+        dark = context.get("theme") == "dark"
+        context["icon_colour"] = (context.get("icon_colours") or ("", ""))[dark]
+        context["icon_end"] = icon.tail(context["icon_colour"], dark)
         # What the phone paints behind the clock (D315): the top of the sky the page has, or its theme's.
         context.setdefault(
             "tops", sky.tops(context["sun"] if context.get("sky") else None, context.get("palette"))
@@ -856,7 +862,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         if context.get("theme") == "surprise":  # D338: what the device may draw from
             looks = sky.looks(context["sun"] if context.get("sky") else None)
             accents = [name for name, _word in service.ACCENTS]
-            context["looks"] = {**looks, "accents": accents, "same": sorted(service.OWN_ACCENT)}
+            context["looks"] = {
+                **looks, "accents": accents, "same": sorted(service.OWN_ACCENT), "own": service.THEME_COLOUR,
+            }  # fmt: skip
         response = templates.TemplateResponse(request, name, context, status_code=status)
         with_formulas(response)
         once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live", "news_here"))
@@ -1355,14 +1363,30 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- the app on a home screen (D33) ----------------------------------------
 
-    def manifest(start: str, look: str, palette: dict[str, str], opens: str | None = None) -> Response:
+    def manifest(
+        start: str, look: str, palette: dict[str, str], opens: str | None = None, colour: str = ""
+    ) -> Response:
         """The web app manifest: what a phone needs to install the site as an app.
         A plan's own (`start` its address) opens that plan from the home screen. Its
-        icons are the white ones, or the graphite ones for `look` "dark" (D74): the
-        page asks for those when the plan, or the device, is in dark mode. It opens on
-        `opens`, the plan's front door (D102), its `id` staying the plan's address so
+        icons are the white ones, or the graphite ones for `look` "dark" (D74), or those of a
+        colour (D339): the page asks for its look's (`pwa.js`). Their addresses are the files' plain
+        ones, the same from one release to the next: Chrome takes another address for another icon.
+        It opens on `opens`, the plan's front door (D102), its `id` staying the plan's address so
         that an app installed before stays the same app."""
-        dark = "-dark" if look == "dark" else ""
+        colour = colour if colour in icon.COLOURS else ""
+        end = icon.tail(colour, look == "dark")
+        icons_there = [
+            {"src": f"/static/icons/icon-192{end}.png", "sizes": "192x192", "type": "image/png"},
+            {"src": f"/static/icons/icon-512{end}.png", "sizes": "512x512", "type": "image/png"},
+            {
+                "src": f"/static/icons/maskable-512{end}.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable",
+            },
+        ]
+        if not colour:  # white or graphite by the device's own mode, whichever manifest asked
+            icons_there.append({"src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml"})
         # The look's own ground as the app opens, before a page says its top's colour (D315).
         background = sky.tops(None, palette)[1 if look == "dark" else 0]
         body = {
@@ -1376,18 +1400,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             "display": "standalone",
             "background_color": background,
             "theme_color": background,
-            "icons": [
-                {"src": f"/static/icons/icon-192{dark}.png", "sizes": "192x192", "type": "image/png"},
-                {"src": f"/static/icons/icon-512{dark}.png", "sizes": "512x512", "type": "image/png"},
-                {
-                    "src": f"/static/icons/maskable-512{dark}.png",
-                    "sizes": "512x512",
-                    "type": "image/png",
-                    "purpose": "maskable",
-                },
-                # White or graphite by the device's own mode, whichever manifest asked.
-                {"src": "/static/icons/icon.svg", "sizes": "any", "type": "image/svg+xml"},
-            ],
+            "icons": icons_there,
         }
         return Response(json.dumps(body, ensure_ascii=False), media_type="application/manifest+json")
 
@@ -1407,21 +1420,22 @@ def create_app(config: Config | None = None) -> FastAPI:
         return RedirectResponse(f"/p/{token}{where}{notice}", 303)
 
     @app.get("/p/{token}/manifest.webmanifest")
-    def plan_manifest(request: Request, token: str, look: str = "light") -> Response:
+    def plan_manifest(request: Request, token: str, look: str = "light", colour: str = "") -> Response:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        return manifest(f"/p/{token}", look, service.palette_of(subscription), f"/p/{token}/open")
+        return manifest(f"/p/{token}", look, service.palette_of(subscription), f"/p/{token}/open", colour)
 
     day_long = {"Cache-Control": "public, max-age=86400"}
 
-    @app.get("/icon/week-{day:int}-{step:int}-{mode}.svg")
-    def week_icon(day: int, step: int, mode: str) -> Response:
-        """The app's live icon (D74): a day of the week at a moment of the sky (D76),
-        for light or dark mode or both ("auto"). The same for everyone, so it may be
-        kept a day."""
+    @app.get("/icon/week-{day:int}-{shade}-{mode}.svg")
+    def week_icon(day: int, shade: str, mode: str) -> Response:
+        """The app's live icon (D74): a day of the week at a moment of the sky (D76), or in
+        one of the app's colours (D339), for light or dark mode or both ("auto"), "blue.amber"
+        where they differ. The same for everyone, so it may be kept a day."""
+        shades = [int(one) if re.fullmatch(r"[0-9]{1,3}", one) else one for one in shade.split(".")[:3]]
         try:
-            drawing = icon.live(day, step, mode)
+            drawing = icon.live(day, shades[0] if len(shades) == 1 else tuple(shades), mode)
         except ValueError:
             return Response(status_code=404)
         return Response(drawing, media_type="image/svg+xml", headers=day_long)

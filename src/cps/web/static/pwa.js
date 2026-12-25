@@ -8,7 +8,8 @@
 // - after "Delete my plan", asks the worker to forget that plan's copies;
 // - remembers, on this device only, the plan last opened, so that an invitation
 //   link can offer to join with it (D40); forgets it with the plan;
-// - asks for the graphite icon to install when the device is in dark mode (D74).
+// - asks for the icon to install: graphite when the device is in dark mode (D74), in the
+//   look's colour (D339), and the one this device has once it has the app.
 import { t } from "./i18n.js";
 
 const root = document.documentElement;
@@ -77,10 +78,12 @@ function reveal() {
 addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault(); // shown when the student asks, not by the browser at once
   prompt = event;
+  keepIcon(null); // not on this device, or no longer
   reveal();
 });
 addEventListener("appinstalled", () => {
   prompt = null;
+  keepIcon(lookIcon());
   document.querySelectorAll("[data-install-card]").forEach((c) => { c.hidden = true; });
 });
 
@@ -104,23 +107,64 @@ document.addEventListener("click", async (event) => {
 if (standalone) root.classList.add("standalone");
 reveal();
 
-// -- the icon a phone installs (D74) -----------------------------------------------
-// White, or graphite in dark mode. A plan set to Light or Dark has its own in the
-// page already; a page that follows the device asks for the graphite one here while
-// the device is dark, so that it is the one installed. Once installed it stays.
-if (!root.dataset.theme || root.dataset.drawn) {
-  const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
-  const follow = () => {
-    const manifest = document.querySelector('link[rel="manifest"]');
-    if (manifest) {
-      const url = new URL(manifest.href);
-      if (darkMode.matches) url.searchParams.set("look", "dark");
-      else url.searchParams.delete("look");
-      manifest.href = url.pathname + url.search;
-    }
-    const touch = document.querySelector('link[rel="apple-touch-icon"]');
-    if (touch) touch.href = `/static/icons/apple-touch-icon${darkMode.matches ? "-dark" : ""}.png`;
-  };
-  follow();
-  darkMode.addEventListener("change", follow);
+// -- the icon a phone installs (D74, D339) -----------------------------------------
+// White, or graphite in dark mode; in a colour chosen for the app, or drawn for this opening
+// (D338), that colour's. The page asks for its plan's already; what only the device knows is
+// added here: its dark mode, the look drawn. An iPhone keeps the icon an app is added with.
+// Chrome may change an installed one, and asks first, in the app's menu: so once the app is
+// installed another icon is asked for only when the student has chosen one, a colour or a side,
+// never because night has come or another look was drawn.
+
+const ICON = "cps:icon"; // the one this device installed: { dark, colour }
+const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
+
+// The look's icon on a side: this page's, the device's where the plan follows it.
+function lookIcon(dark = root.dataset.theme ? root.dataset.theme === "dark" : darkMode.matches) {
+  return { dark, colour: document.body.dataset[dark ? "iconDark" : "iconLight"] || "" };
 }
+
+function keptIcon() {
+  try {
+    return JSON.parse(localStorage.getItem(ICON));
+  } catch {
+    return null; // nothing kept, or storage blocked: the look's
+  }
+}
+
+function keepIcon(icon) {
+  try {
+    if (icon) localStorage.setItem(ICON, JSON.stringify(icon));
+    else localStorage.removeItem(ICON);
+  } catch {
+    /* storage blocked: the browser may offer the look's icon now and then */
+  }
+  askForIcon();
+}
+
+function askForIcon() {
+  const look = lookIcon();
+  const kept = keptIcon();
+  const { theme, drawn } = root.dataset;
+  const { dark, colour } = !kept ? look : drawn ? kept : lookIcon(theme ? look.dark : kept.dark);
+  const manifest = document.querySelector('link[rel="manifest"]');
+  if (manifest) {
+    const asked = new URLSearchParams([...(dark ? [["look", "dark"]] : []), ...(colour ? [["colour", colour]] : [])]).toString();
+    const url = new URL(manifest.href).pathname + (asked && `?${asked}`);
+    if (manifest.getAttribute("href") !== url) manifest.setAttribute("href", url);
+  }
+  // What is added by hand, on an iPhone, and what Appearance shows, is always the look's.
+  const end = (look.colour && `-${look.colour}`) + (look.dark ? "-dark" : "");
+  for (const element of document.querySelectorAll('link[rel="apple-touch-icon"], img[data-app-icon]')) {
+    const name = element.matches("link") ? "href" : "src";
+    element.setAttribute(name, element.getAttribute(name).replace(/(apple-touch-icon|icon-192)[^/]*$/, `$1${end}.png`));
+  }
+  // Appearance says what changes the one on this device.
+  const how = kept || standalone ? ("onbeforeinstallprompt" in window ? (drawn ? "drawn" : "offer") : "again") : "add";
+  for (const line of document.querySelectorAll("[data-icon-how]")) line.hidden = line.dataset.iconHow !== how;
+}
+
+// An app installed before its icon was kept has the white one, or the graphite one.
+if (standalone && !keptIcon()) keepIcon({ dark: darkMode.matches, colour: "" });
+else askForIcon();
+darkMode.addEventListener("change", askForIcon);
+new MutationObserver(askForIcon).observe(root, { attributes: true, attributeFilter: ["data-drawn"] });
