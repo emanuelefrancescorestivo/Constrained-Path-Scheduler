@@ -8344,7 +8344,7 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .game-tile b { font-size: 1.25rem; }
 .game-tile small { color: var(--accent-ink); font-weight: 650; }
 .game-tile.is-off { opacity: 0.55; }
-.game-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); }
+.game-icon { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); }
 .game-icon svg { width: 22px; height: 22px; }
 /* D280 (the owner's cleanup B3): on a phone, Flashcards' games as two by two, a name each. */
 @media (max-width: 599px) {
@@ -9189,6 +9189,7 @@ main.site.ns { max-width: 64rem; }
 .fig-looking .mascot { display: block; margin: 0 auto 6px; }
 /* D327: a course's lectures to play on, a row each. */
 .lecture-list { margin: 0 0 14px; padding: 4px 0; list-style: none; }
+.game-title .is-long { font-size: 1.35rem; }
 .lecture-list li + li { border-top: 1px solid var(--line); }
 .lecture-list a { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 16px; color: var(--text); text-decoration: none; }
 .lecture-list .grow { min-width: 0; overflow-wrap: anywhere; }

@@ -2513,3 +2513,18 @@ articles, the syllabus, solved sheets and tutorials were listed among the lectur
 student's own notes, were in no week, with nothing said. The made-up courses these rules were tried on (AUDIT 231, 232) had one lecture a week, put
 there each week, with its title in its name. Status: fixed (DECISIONS.md D340): on the same files each lecture falls on the week of the
 course's own calendar, every numbered lecture says its title, and the large ones are in their weeks.
+
+**279. On real files, words were read with letters missing, and the game on the lectures asked some odd things.** Severity: high for the
+words, which the cards, the tutor and the plan read; medium for the game. Found the same day, on the same files, looking at what the
+game cuts out of them. *Letters*: LaTeX draws "fi", "fl", "ff", "ffi" and "ffl" as one sign, and in a PDF whose font does not name its signs
+the word came out as "de nition", "coe cient", "con dence": in 22 of the 178 texts, one whole course's. *Titles*: of 281 slides asked by
+their title, 79 had another: the line chosen was the tallest, and an index or a sum makes a line of the text tall; a title over two lines
+was cut at the first; words ran together or came apart.
+*Not questions*: 17 pieces were of the courses' own papers ("By the end of the course, students will be able to"); empty frames to fill in
+during the lecture, theorems in their boxes and loose formulas passed for figures; two columns of a table were read across; on a scanned
+book, words a machine had misread ("IfQo"). *Twice*: a lecture's students' copy and its solutions, or its annotated copy, were two lectures
+with the same questions. *Lost*: a graph like another forty pages before took its place, as if a slide were building up. *Left behind*:
+a file cut again by better rules kept the pieces only the old ones had made, and a "no use" went to the piece with its number. Status: fixed
+(DECISIONS.md D342), the texts kept from before mended when the server starts (`service.mend_texts`), the files cut again by the new rules.
+On those files 314 words are whole again, none of them wrong, and the signs of the formulas are left as they were
+(`tests/test_game_material.py`, on made-up files in five languages).

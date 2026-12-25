@@ -16926,11 +16926,15 @@ def figures_view(
     D327: of one `lecture` when it is given, the wrong answers still from the whole course."""
     rng = random.Random(secrets.randbits(64))
     names = {course_key(c): c for c in topic_courses(subscription)}
+    if course:
+        _named(store, subscription, course)
     by_course: dict[str, list[dict]] = {}
     for figure in _figure_rows(store, subscription):
         if figure["course"] in names:
             by_course.setdefault(names[figure["course"]], []).append(figure)
     questions = {name: _figure_questions(found) for name, found in by_course.items()}
+    if not lecture:
+        questions = {name: _of_lectures(asks) for name, asks in questions.items()}
     courses = [name for name, asks in questions.items() if len(asks) >= QUIZ_LEAST]
     chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
     chosen = chosen or (courses[0] if courses else "")
@@ -16989,32 +16993,43 @@ def lectures_view(
     the one chosen (else the first with something to ask), its lectures, the latest week first, with how
     many questions each gives; the files that give none, counted; the other games ready on the course."""
     names = {course_key(c): c for c in topic_courses(subscription)}
-    pieces: dict[str, list[dict]] = {}
-    for piece in _figure_rows(store, subscription):
-        pieces.setdefault(piece["course"], []).append(piece)
-    asks = {
-        key: Counter(f["lecture"] for _kind, f in _figure_questions(found)) for key, found in pieces.items()
-    }
-    with _store(store).connection() as db:
-        rows = db.execute(
-            "SELECT course, item, title, week FROM course_files WHERE token = ?", (subscription.token,)
-        ).fetchall()
+
+    def looked() -> tuple[dict[str, list[tuple[str, dict]]], list[tuple]]:
+        pieces: dict[str, list[dict]] = {}
+        for piece in _figure_rows(store, subscription):
+            pieces.setdefault(piece["course"], []).append(piece)
+        with _store(store).connection() as db:
+            files = db.execute(
+                "SELECT course, item, title, week, kind FROM course_files WHERE token = ? ORDER BY rowid",
+                (subscription.token,),
+            ).fetchall()
+        return {key: _figure_questions(found) for key, found in pieces.items()}, files
+
+    asked, rows = looked()
     order = topic_courses(subscription)
     waiting = {course_key(order[i]) for i in figures_due(store, subscription)}
     there = [key for key in names if key in waiting or any(r[0] == key for r in rows)]
     chosen = next((key for key in there if names[key].casefold() == course.strip().casefold()), "")
-    chosen = chosen or next((key for key in there if asks.get(key)), there[0] if there else "")
-    lectures = []
+    chosen = chosen or next((key for key in there if asked.get(key)), there[0] if there else "")
+    if chosen and _named(store, subscription, chosen):
+        asked, rows = looked()
+    asks = Counter(f["lecture"] for _kind, f in asked.get(chosen, []))
+    lectures: list[dict] = []
     bare = 0
-    for _course, item, title, week in (r for r in rows if r[0] == chosen):
-        n = asks.get(chosen, Counter())[_lecture_key(item)]
+    # A lecture's versions are one, under the first's key (D342): the syllabus is none.
+    versions: dict[tuple[str, str], list[str]] = {}
+    for _course, item, title, week, kind in (r for r in rows if r[0] == chosen):
+        if (kind or _coursefiles.kind_of(title)) != "course":
+            versions.setdefault((title, week), []).append(_lecture_key(item))
+    for (title, week), keys in versions.items():
+        key, n = max(((k, asks[k]) for k in keys), key=lambda x: x[1])
         bare += not n
         if n < QUIZ_LEAST:
             continue
         dated = week if re.fullmatch(r"\d{4}-\d\d-\d\d", week or "") else ""
         lectures.append(
             {
-                "key": _lecture_key(item),
+                "key": key,
                 "title": title,
                 "week": dated,
                 "when": _("Week of {day}", day=format_date(date.fromisoformat(dated), "day_short"))
@@ -17026,7 +17041,7 @@ def lectures_view(
     # The latest first; in a week, as their names number them.
     lectures.sort(key=lambda x: [int(d) if d.isdigit() else 0 for d in re.findall(r"\d+", x["title"])][:3])
     lectures.sort(key=lambda x: x["week"], reverse=True)
-    total = sum(asks.get(chosen, Counter()).values())
+    total = len(_of_lectures(asked.get(chosen, [])))
     games = games_view(store, subscription)
     ready = [
         g
@@ -17044,6 +17059,13 @@ def lectures_view(
         "games": ready,
         "linked": bool(subscription.options.get("moodle_courses")),
     }
+
+
+def _of_lectures(asks: Sequence[tuple[str, dict]]) -> list[tuple[str, dict]]:
+    """What a round on the whole course asks (D342): of its lectures and its sheets, and of its books and
+    articles, which go on well beyond them, only when they are all there is. Each can be chosen by name."""
+    ours = [(kind, f) for kind, f in asks if f["of"] not in ("book", "beside")]
+    return ours if len(ours) >= QUIZ_LEAST else list(asks)
 
 
 def _figure_questions(found: Sequence[dict]) -> list[tuple[str, dict]]:
@@ -25326,17 +25348,45 @@ def _cut_figures(
             "INSERT OR REPLACE INTO cut_files (file, found, at, rules) VALUES (?, ?, ?, ?)",
             (digest, len(found), at, _figures.RULES),
         )
-        # Who said one is no use is kept when its file is cut again.
+        # A file cut again (AUDIT 279): what the rules before cut goes, as its number is another piece's now;
+        # who said one is no use is kept with the piece of the same page that has its title or its words.
+        no_use: dict[tuple, str] = {}
+        for name, page, caption, labels, flags in db.execute(
+            "SELECT id, page, caption, labels, flags FROM file_figures WHERE file = ?", (digest,)
+        ).fetchall():
+            if _flags(flags):
+                for said in _told_by(page, caption, json.loads(labels), _piece_kind(name)):
+                    no_use.setdefault(said, flags)
+        db.execute("DELETE FROM file_figures WHERE file = ?", (digest,))
         db.executemany(
-            "INSERT INTO file_figures (id, file, page, caption, labels, width, height) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET page = excluded.page, "
-            "caption = excluded.caption, labels = excluded.labels, width = excluded.width, "
-            "height = excluded.height",
+            "INSERT INTO file_figures (id, file, page, caption, labels, width, height, flags) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
             [
-                (name, digest, f.page, f.caption, json.dumps(f.labels, ensure_ascii=False), f.width, f.height)
+                (
+                    name,
+                    digest,
+                    f.page,
+                    f.caption,
+                    json.dumps(f.labels, ensure_ascii=False),
+                    f.width,
+                    f.height,
+                    next(
+                        (no_use[x] for x in _told_by(f.page, f.caption, f.labels, f.kind) if x in no_use),
+                        "[]",
+                    ),
+                )
                 for name, f in zip(names, found, strict=True)
             ],
         )
+    for name in set(kept) - set(names):
+        (where.figures / f"{name}.png").unlink(missing_ok=True)
+
+
+def _told_by(page: int, caption: str, labels: Sequence[Sequence], kind: str) -> list[tuple]:
+    """What tells a piece of a file from its others, however its rules number them: its page, with its title
+    or its words."""
+    words = frozenset(str(x[0]).casefold() for x in labels)
+    return [(kind, page, caption.casefold())] * bool(caption) + [(kind, page, words)] * bool(words)
 
 
 def _files_of(store: str | os.PathLike, token: str, course: str, *, added: bool = False) -> list[str]:
@@ -25482,6 +25532,24 @@ def forget_class_lists(store: str | os.PathLike) -> int:
     return len(texts)
 
 
+def mend_texts(store: str | os.PathLike) -> int:
+    """AUDIT 279: the texts of files read when a PDF's joined letters were lost ("de nition"), with their
+    letters again, when the server starts: cards and the tutor read them. How many."""
+    where = _store(store)
+    with where.connection() as db:
+        lost = db.execute(
+            "SELECT token, course, item, text FROM course_texts WHERE text GLOB ?",
+            ("*[\x0b-\x0f\x1b-\x1f]*",),
+        ).fetchall()
+    mended = [(text, *row[:3]) for row in lost if (text := _pdftext.mended(row[3])) != row[3]]
+    if mended:
+        with where.connection() as db:
+            db.executemany(
+                "UPDATE course_texts SET text = ? WHERE token = ? AND course = ? AND item = ?", mended
+            )
+    return len(mended)
+
+
 def _forget_files(
     store: str | os.PathLike, token: str, course: str, keep: Sequence[str] = (), *, added: bool = False
 ) -> None:
@@ -25512,12 +25580,65 @@ def tidy_figures(store: str | os.PathLike, subscription: Subscription) -> None:
             _forget_files(store, subscription.token, course, added=course not in there)
 
 
+def _name_files(store: str | os.PathLike, token: str, course: str) -> None:
+    """D342: a course's files called in the games as in its plan (D340: "Lecture 5 · Backpropagation"), the
+    versions of one lecture alike ("cm 06-students", "cm 06-solutions"), and what each is for. From the texts
+    kept, when a file is read or the game is opened on a course whose files have no kind yet."""
+    with _store(store).connection() as db:
+        files = db.execute(
+            "SELECT item, title, week FROM course_files WHERE token = ? AND course = ? ORDER BY rowid",
+            (token, course),
+        ).fetchall()
+        texts = {
+            item: (title, text)
+            for item, title, text in db.execute(
+                "SELECT item, title, text FROM course_texts WHERE token = ? AND course = ?", (token, course)
+            )
+        }
+    read = []
+    for item, title, week in files:
+        title, text = texts.get(item, (title, ""))
+        read.append(_coursefiles.Read(title, week, text, _coursefiles.kind_of(title, "", text)))
+    called = [n.called for n in _coursefiles.names(read, course)]
+    first: dict[tuple[str, str], int] = {}
+    for i in sorted(range(len(read)), key=lambda i: read[i].kind == "solutions"):
+        first.setdefault((read[i].week, _coursefiles.version_of(read[i].title)), i)
+    with _store(store).connection() as db:
+        db.executemany(
+            "UPDATE course_files SET title = ?, kind = ? WHERE token = ? AND course = ? AND item = ?",
+            [
+                (called[first[r.week, _coursefiles.version_of(r.title)]], r.kind, token, course, item)
+                for r, (item, _title, _week) in zip(read, files, strict=True)
+            ],
+        )
+
+
+def _named(store: str | os.PathLike, subscription: Subscription, course: str) -> bool:
+    """The files of the course a game is opened on, named if they were read before they were (D342):
+    whether they had to be."""
+    with _store(store).connection() as db:
+        unnamed = db.execute(
+            "SELECT 1 FROM course_files WHERE token = ? AND course = ? AND kind = '' LIMIT 1",
+            (subscription.token, course_key(course)),
+        ).fetchone()
+    if unnamed:
+        _name_files(store, subscription.token, course_key(course))
+    return bool(unnamed)
+
+
+def _same_piece(caption: str, labels: Sequence[Sequence], wide: int, high: int, kind: str) -> tuple:
+    """What a piece shows, to know it again in another version of the lecture (AUDIT 279)."""
+    words = tuple(sorted((str(x[0]).casefold(), round(x[1] / 40), round(x[2] / 40)) for x in labels))
+    return kind, caption.casefold(), words, round(math.log(max(wide, 1) / max(high, 1)) * 8)
+
+
 def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: str = "") -> list[dict]:
     """The figures the student may be asked about: of files their own key read, not said to be no use
-    by them or by `FIGURE_FLAGS_HIDE` students."""
+    by them or by `FIGURE_FLAGS_HIDE` students; not what the course says of itself, its syllabus; and what
+    two versions of a lecture both say, once (AUDIT 279)."""
     query = (
         "SELECT f.id, f.page, f.caption, f.labels, f.width, f.height, f.flags, c.course, c.title, c.week, "
-        "c.item FROM course_files c JOIN file_figures f ON f.file = c.file WHERE c.token = ?"
+        "c.item, c.kind FROM course_files c JOIN file_figures f ON f.file = c.file WHERE c.token = ?"
     )
     values: tuple = (subscription.token,)
     if course:
@@ -25525,29 +25646,37 @@ def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: s
     with _store(store).connection() as db:
         rows = db.execute(query + " ORDER BY c.rowid, f.page, f.id", values).fetchall()
     me = _flagger(subscription.token)
-    out: dict[str, dict] = {}
+    kinds: dict[str, str] = {}
+    lectures: dict[tuple[str, str, str], str] = {}
+    out: dict[tuple, dict | None] = {}
     for row in rows:
+        title, item = row[8], row[10]
+        kind = kinds.setdefault(item, row[11] or _coursefiles.kind_of(title))
+        if kind == "course":
+            continue
+        labels = [tuple(x) for x in json.loads(row[3])]
+        piece = _piece_kind(row[0])
+        same = (row[7], *_same_piece(row[2], labels, row[4], row[5], piece))
         flags = _flags(row[6])
         if me in flags or len(flags) >= FIGURE_FLAGS_HIDE:
-            continue
-        # The same file put on Moodle twice: its figures once.
-        out.setdefault(
-            f"{row[7]}\x1f{row[0]}",
-            {
+            out[same] = None  # nor in the lecture's other version
+        elif same not in out:
+            week = row[9] if re.fullmatch(r"\d{4}-\d\d-\d\d", row[9] or "") else ""
+            out[same] = {
                 "id": row[0],
                 "page": row[1],
                 "caption": row[2],
-                "labels": [tuple(x) for x in json.loads(row[3])],
+                "labels": labels,
                 "width": row[4],
                 "height": row[5],
                 "course": row[7],
-                "title": row[8],
-                "week": row[9] if re.fullmatch(r"\d{4}-\d\d-\d\d", row[9] or "") else "",
-                "lecture": _lecture_key(row[10]),
-                "kind": _piece_kind(row[0]),
-            },
-        )
-    return list(out.values())
+                "title": title,
+                "week": week,
+                "lecture": lectures.setdefault((row[7], week, title), _lecture_key(item)),
+                "kind": piece,
+                "of": kind,
+            }
+    return [x for x in out.values() if x is not None]
 
 
 def _piece_kind(name: str) -> str:
@@ -26168,6 +26297,7 @@ def read_moodle_course(
                         week_of.get(file.page, ""),
                         now,
                     )
+            _name_files(store, subscription.token, key)
             if (got or not pdfs) and not _cut_state(store, subscription.token, key)[1]:
                 plan_now["cut"] = _figures.RULES  # else, or with Moodle not answering, at the next look
         options["study_plans"] = {**plans_before, key: plan_now}
@@ -26257,6 +26387,7 @@ def read_moodle_course(
         _forget_files(
             store, subscription.token, key, keep=[f.address for f in to_read if f.address not in others]
         )
+        _name_files(store, subscription.token, key)
     else:
         # The sections' activities by their names: every activity that holds material once.
         seen: set[str] = set()

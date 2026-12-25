@@ -11981,3 +11981,28 @@ On the made-up class's phone the words fell from 114 to 54 in Today's fold, and 
 
 **Rejected.** Dropping "why now" altogether: the owner asked for it to be seen (D298). The figures on Today without a tap: the card says one
 thing, what to do now (D280). Shorter sentences instead of figures: they would still say each number twice.
+
+## D342. The game on the lectures, made of what is worth asking (2026-12-25)
+
+The owner's tour of their own Moodle again (D340): the materials the app makes should be reasonable. The game on the lectures (D308, D327) is
+made of them too, and on real files some of it was not (AUDIT 279).
+
+**Chosen.**
+- *A lecture is listed once, by what it is about*: "Lecture 5 · Backpropagation", the name it has in the plan (D340), with its versions
+  (students, solutions, annotated) in one; what two versions both say is asked once, and "no use" said of one holds for the other. The
+  round's title is the topic, the file's name under it.
+- *What a course says of itself is not asked*: its syllabus and calendar as files; as slides and paragraphs, its description, its objectives, how it
+  is marked, what to install before the session, in five languages.
+- *A round on the whole course is made of its lectures and sheets.* Its books and articles go far beyond them, and are there to be chosen by
+  name.
+- *A title is the first line of the page set nearly as large as any there*, whole over two or three lines, by the size of its letters. Not
+  the head every page has, not a sentence of the text, not a formula.
+- *A figure is something drawn*: a line that is no side of a box, a rule across it, three boxes, many small marks, or short words standing here and
+  there (an algorithm, a plane with names on it). A box with a text or nothing in it is not one.
+- *On a scanned page* only words that are surely words are asked: what the machine read there is a guess.
+
+**Rejected.** The model to choose the questions: most students have no AI, and a page is cut once for the class for nothing. Leaving scanned books
+out: half of what they gave was right. The books' pieces in every round, as before: a chapter nobody has reached is no revision.
+
+**Disclosed.** Tried on the files of the owner's seven courses and on 41 public ones (`benchmarks/lecture_pieces.py`). A slide whose title is no
+larger than its text and ends without a stop still passes for one; a word in bold for the voice may still pass for a term.

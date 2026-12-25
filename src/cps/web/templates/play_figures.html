@@ -17,8 +17,11 @@
 {%- endmacro %}
 {% block main %}
 <p class="back"><a href="{{ choose }}">{{ view.course or title }}</a></p>
+{# "Lecture 5 · Backpropagation" (D342): what it is about, then which file it is. #}
+{% set file, dot, about = view.lecture_title.partition(" · ") %}{% set name = about or file or (_("Everything in this course") if view.ready else title) %}
 <div class="page-title game-title">
-  <h1>{{ view.lecture_title or (_("Everything in this course") if view.ready else title) }}</h1>
+  <h1{% if name | length > 30 %} class="is-long"{% endif %}>{{ name }}</h1>
+  {% if about %}<p>{{ file }}</p>{% endif %}
 </div>
 {% if view.ready %}
 <section class="card truth quiz fig-game" data-quiz data-figures data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-kind="figures" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">

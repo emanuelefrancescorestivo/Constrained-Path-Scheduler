@@ -911,7 +911,7 @@ def notes_pdf(paragraphs: Sequence[str]) -> bytes:
     for first in range(0, len(paragraphs), 12):
         steps, y = [], 770
         for paragraph in paragraphs[first : first + 12]:
-            for line in paragraph.splitlines():
+            for line in paragraph.split("\n"):
                 runs = []
                 for k, part in enumerate(re.split(r"(\*\*[^*]+\*\*|\*[^*]+\*)", line.strip())):
                     if part:
