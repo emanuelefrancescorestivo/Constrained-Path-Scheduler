@@ -6529,4 +6529,6 @@ MESSAGES: dict[str, str] = {
     "The site did not answer": "Il sito non ha risposto",
     "Something else": "Altro",
     "How many accounts, timetables and Moodle keys were taken or refused each day, by the system they came from and the reason, to see where new students stop. These are counts alone: nothing in them says whose they were, not even to the owner of this service. They are kept for sixty days.": "Quanti account, orari e chiavi di Moodle sono stati accettati o rifiutati ogni giorno, per sistema da cui vengono e per motivo, per vedere dove si fermano i nuovi studenti. Sono solo conteggi: niente dice di chi erano, nemmeno a chi gestisce questo servizio. Restano per sessanta giorni.",
+    "If that address is right, the site is not letting the app in: open it on a computer, and choose here the file it gives you.": "Se l'indirizzo è giusto, il sito non lascia entrare l'app: aprilo su un computer, e scegli qui il file che ti dà.",
+    "Not the address of a site": "Non è l'indirizzo di un sito",
 }

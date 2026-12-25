@@ -295,7 +295,7 @@
 <section class="way-bring" aria-labelledby="bring-title">
   <h{{ 2 if account else 3 }} id="bring-title">{{ _("Where is your timetable?") }}</h{{ 2 if account else 3 }}>
   <p class="hint">{{ _("Your exams are found in it, and nothing is planned over a class.") }}</p>
-  {{ ways("/start", way or "", error if way else "", link or "", tz=tz or "Europe/Paris", tz_chosen=error, class_code=class_code or "") }}
+  {{ ways("/start", way or "", error if way else "", link or "", tz=tz or "Europe/Paris", tz_chosen=error, class_code=class_code or "", shut=shut or false) }}
 </section>
 
 <form method="post" action="/start" class="card way way-tap">

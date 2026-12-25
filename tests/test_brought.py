@@ -198,3 +198,36 @@ def test_a_site_that_does_not_answer_is_told_from_one_that_answers_badly():
         ),
     ):
         assert service.brought_why(service.UnreadableLink(str(error))) == why
+
+
+def test_a_site_that_lets_the_app_read_nothing_offers_the_file_instead(tmp_path):
+    """The address may be the right one: the steps would give it again, so the student is told the other way,
+    and the file goes in the same answer, whichever system it is."""
+
+    def fetch(url):
+        raise service.UnreadableLink("the link answered with an error (403 Forbidden)")
+
+    ade = "https://ade.example.fr/jsp/custom/modules/plannings/anonymous_cal.jsp?resources=5"
+    with _web(tmp_path, fetch=fetch) as web:
+        for way, link in (("pegasus", "https://x.helvetius.net/pegasus/ical.php?v1=0"), ("ade", ade)):
+            page = unescape(web.post("/start", data={"way": way, "link": link}).text)
+            opened = re.search(rf'id="way-{way}" open>(.*?)</details>', page, re.S)[1]
+            assert (
+                "The link answered with an error (403 Forbidden). If that address is right, the site is"
+                in opened
+            )
+            assert "These steps give the right address" not in opened
+            assert f'id="file-{way}" name="file"' in opened
+            assert page.count("If that address is right") == 1
+        # The field beside it still has the address that was refused: the file is read, not the address
+        # again (AUDIT 292).
+        calendar = {"file": ("cal.ics", SEMESTER, "text/calendar")}
+        taken = web.post("/start", data={"way": "ade", "link": ade}, files=calendar, follow_redirects=False)
+        token = taken.headers["location"].split("/")[2]
+        assert taken.status_code == 303
+        # The same in a plan, and for the next semester.
+        for where in ("bring", "semester"):
+            page = unescape(web.post(f"/p/{token}/{where}", data={"way": "ade", "link": ade}).text)
+            assert page.count("If that address is right") == 1 and 'id="file-ade" name="file"' in page, where
+    ade_row = next(r for r in service.brought_view(tmp_path, NOW) if r["name"] == "Timetable · ADE")
+    assert (ade_row["well"], ade_row["whys"]) == (1, [("The site answered with an error", 2)])

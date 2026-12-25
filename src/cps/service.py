@@ -22614,7 +22614,19 @@ BROUGHT_WHY: dict[str, tuple[str, tuple[str, ...]]] = {
         ("Moodle refused this key access to the course: are you enrolled in it?",),
     ),
     "nothing": ("Nothing to read in the course", ()),
-    "error": ("The site answered with an error", ("the link answered with an error ({code} {reason})",)),
+    "no_site": (
+        "Not the address of a site",
+        (
+            "the link must start with https://, http:// or webcal://",
+            "the link has no host name",
+            "the host {host} could not be found",
+            "the host {host} is not on the public internet, so it is not read",
+        ),
+    ),
+    "error": (
+        "The site answered with an error",
+        ("the link answered with an error ({code} {reason})", "the link redirects too many times"),
+    ),
     "silent": ("The site did not answer", ("the link could not be read ({reason})",)),
     "other": ("Something else", ()),
 }
@@ -22631,6 +22643,12 @@ def brought_why(error: Exception) -> str:
             if re.fullmatch(words, said, re.DOTALL):
                 return why
     return "other"
+
+
+def site_shut(error: Exception) -> bool:
+    """Whether a timetable was refused by its own site, which let the app read nothing (D353): its steps would
+    give the same address, so the student is told the other way, its file."""
+    return brought_why(error) in ("error", "silent")
 
 
 def brought_state(subscription: Subscription, now: datetime | None = None) -> str:

@@ -2600,3 +2600,9 @@ timetable, a screenshot, a page saved from the browser, was refused with "the ca
 parts: '%PDF-1.7 …'); export it again as .ics": in English whatever the language, with a piece of the file in it, on the first screen of the app. Found on
 2026-12-25, trying at that question what a class may give it. Status: fixed: the refusal says what the file is, a PDF, a picture, something else or a
 calendar cut short, and what the app needs, in the student's language (`tests/test_brought.py`).
+
+**292. A file chosen after a refused link was not read.** Severity: high for a new student. When a timetable's site refuses the app, its address stays in
+the field, and the same answer takes a file ("A file came instead? Choose it"): the file was sent and the address read again, so the same refusal came back
+however often it was chosen. The refusal also said "These steps give the right address", which the student may have had already. Found on 2026-12-25,
+walking that way with a site that answers 403. Status: fixed: a chosen file is read before the address beside it, and where the site let the app read
+nothing the refusal says to open the address on a computer and choose the file it gives, in any system's answer (`tests/test_brought.py`).

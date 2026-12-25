@@ -1780,7 +1780,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             way = "" if draw or tapped else service.timetable_way_shown(given, form.get("way"))
             brought("timetable", way or ("draw" if draw else "tapped"), service.brought_why(error))
             return home_with(
-                request, refusal(error), error=str(error), way=way, link=given, tz=tz, class_code=code
+                request,
+                refusal(error),
+                error=str(error),
+                way=way,
+                link=given,
+                shut=service.site_shut(error),
+                tz=tz,
+                class_code=code,
             )
         # A new student's plan goes through the first run (D107): the exams once the timetable
         # is in (a drawn week is drawn first), then the plan itself (D309).
@@ -7917,11 +7924,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def timetable_given(form: Any) -> tuple[bytes, str | None]:
         """The timetable of a form that asks for it (_bring.html), read: its calendar, and the address
         it is read again from, None for a file. Read here, before the plan is changed, which may be
-        tried more than once (`Store.update`)."""
+        tried more than once (`Store.update`). A file goes before a link (AUDIT 292): it is chosen beside
+        the field that still has the address its site refused."""
         link, upload = str(form.get("link") or "").strip(), form.get("file")
-        if link:
-            return await run_in_threadpool(service.read_timetable, link, config.fetch)
         if not (isinstance(upload, UploadFile) and upload.filename):
+            if link:
+                return await run_in_threadpool(service.read_timetable, link, config.fetch)
             raise service.InvalidInput(service.translate("paste your timetable's link, or choose its file"))
         ics = await upload.read(MAX_UPLOAD + 1)
         if len(ics) > MAX_UPLOAD:
@@ -7975,7 +7983,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             given = str(form.get("link") or "").strip()
             way = service.timetable_way_shown(given, form.get("way"))
             brought("timetable", way, service.brought_why(error))
-            return bring_page(request, subscription, refusal(error), error=str(error), link=given, way=way)
+            said = {"error": str(error), "link": given, "way": way, "shut": service.site_shut(error)}
+            return bring_page(request, subscription, refusal(error), **said)
         if kept is None:
             return missing(request)
         service.log_event(store, token, "timetable", "link" if link else "file")
@@ -8034,6 +8043,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 error=str(error),
                 link=link,
                 way=way,
+                shut=service.site_shut(error),
             )
         if fresh is None:
             return missing(request)

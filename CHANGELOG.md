@@ -364,6 +364,8 @@
 ### Fixed
 
 - A PDF or a picture given for your timetable is told what it is and what the app needs, in your language (AUDIT 291).
+- If your timetable's site does not let the app in, the app says so and takes the file it gives you on a computer; it used to try the refused address
+  again (AUDIT 292).
 - What your Moodle calls a week, a file or itself is read as its page shows it: "Groups & rings", not `Groups &amp; rings`, and one language where a
   teacher wrote two. If you are in more than eighty courses there, the latest are kept (AUDIT 290).
 - The avatar's page said that Community sees only its flag; it sees the avatar, beside your handle, and the page says so (AUDIT 289).
