@@ -4,6 +4,14 @@
 
 ### Added
 
+- Eight looks with a place of their own: Sakura, Riviera, Matcha, Café and Snow by day; Aurora, Deep sea and Neon by night. Six pairs, a day's and
+  a night's, in one tap; a look brings its own colour. Surprise me draws from 155 looks, on a small reel (DECISIONS.md D349).
+- Spark's gifts: a box waits after your first session timed with Focus, the third, the sixth and so on. In each there is something for your avatar
+  you do not have yet; the next one is always announced, and nothing is sold. Two more rings for the focus page (DECISIONS.md D350).
+- The avatar's maker shows every choice drawn on your own face, one part at a time, and has more of them: a friend beside you, a place behind you, new
+  hair, hats, glasses and clothes. Surprise me rolls through a few faces and stops on one (DECISIONS.md D351).
+- What's new, at Christmas, unwraps nine gifts: what to do about the lectures you skipped, Spark's gifts and the new looks are among them
+  (DECISIONS.md D352).
 - Quiz, True or false, Mix, Match and Pictures work on any course whose lectures the app has read from your Moodle, with no card and with AI off,
   whatever you study: what a word means, the year of a thing, what stands under a title, read by rules in English, French, Italian and Spanish.
   Pictures has a line of time to put an event on, and a title with a branch that is not its own. "No use as a question" drops one for you
@@ -353,6 +361,7 @@
 
 ### Fixed
 
+- The avatar's page said that Community sees only its flag; it sees the avatar, beside your handle, and the page says so (AUDIT 289).
 - A PDF whose accents stand apart from their letters ("la c´ elula", as TeX's old fonts write them) is read as it is written (AUDIT 288).
 - "Intense", on your first plan, is three sessions a day with the hours they take, up to 27 a week: it kept to the 15 of two a day, and
   close to the exams it was the same plan (AUDIT 284).

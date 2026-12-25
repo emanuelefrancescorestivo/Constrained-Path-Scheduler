@@ -51,6 +51,8 @@
   </section>
   {% endif %}
   {% if done and done.points and not first %}<p class="hint">{{ _("Share what you did: once a classmate vouches for it, {n} more.", n=done.proof) }}</p>{% endif %}
+  {# D350: a gift from Spark, after the first session and then a little further each time. #}
+  {% if done and done.gift %}<p class="run-show"><a class="btn btn-primary btn-block btn-lg run-gift" href="/p/{{ token }}/rewards#gifts">{{ lucide("gift") }}{{ _("Spark has a gift for you: open it") }}</a></p>{% endif %}
   {# D206: what this session unlocks for the focus page. #}
   {% if done and done.unlocks %}<p class="run-unlocks"><a href="/p/{{ token }}/rewards">{{ lucide("gift") }}{{ _("This session unlocks: {names}", names=done.unlocks | join(", ")) }}</a></p>{% endif %}
   {# D252 and D272: one thing to share, as wide as the page: Show off, opening on the day's recap

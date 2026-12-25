@@ -50,6 +50,11 @@ def web(tmp_path):
         yield client
 
 
+def _themes() -> list[tuple[str, str]]:
+    named = (("light", service.LIGHT_THEMES), ("dark", service.DARK_THEMES))
+    return [(kind, key) for kind, table in named for key, _name, _line in table]
+
+
 @pytest.mark.parametrize("kind", ["light", "dark"])
 def test_the_server_and_the_style_sheet_say_the_same_top(kind):
     tops = sky.LIGHT_TOPS if kind == "light" else sky.DARK_TOPS
@@ -66,19 +71,27 @@ def test_the_server_and_the_style_sheet_say_the_same_top(kind):
         t = _tokens(f':root[data-{kind}="{name}"][data-theme="{kind}"]')
         if name in sky.OF_THE_HOUR:  # the hour's sky sets it; with no sky, the page's own
             assert "top" not in t and top == t["bg"], name
-        else:
-            assert t["top"] == ("var(--bg)" if not name.startswith("star") else top), name
-            assert name.startswith("star") or t["bg"] == top, name
+        else:  # a drawn header has its own colour there (D300, D349), a flat theme its page's
+            drawn = name in service.DRAWN_THEMES
+            assert t["top"] == (top if drawn else "var(--bg)"), name
+            assert drawn or t["bg"] == top, name
 
 
-def test_the_star_s_top_is_its_header_s_own_top_edge():
-    # Along the edge: the header's first colour under its two glows; one colour stands for it.
-    for kind, name in (("light", "star"), ("dark", "starnight")):
+def test_a_drawn_look_s_top_is_its_header_s_own_top_edge():
+    # Along the edge: the header's first colour under one of its two glows; one colour stands for it.
+    themes = [(kind, k) for kind, k in _themes() if k in service.DRAWN_THEMES]
+    assert len(themes) == 10
+    for kind, name in themes:
         t = _tokens(f':root[data-{kind}="{name}"][data-theme="{kind}"]')
         top, first = _rgb(t["top"]), _rgb(t["star-top"])
-        glow = re.match(r"rgb\((\d+) (\d+) (\d+) / \d+%\)", t["star-glow-1"])
-        for own, sky_colour, lit in zip(top, first, (int(x) for x in glow.groups()), strict=True):
-            assert min(sky_colour, lit) <= own <= max(sky_colour, lit) + 8, (name, t["top"])
+        glows = [re.match(r"rgb\((\d+) (\d+) (\d+) / \d+%\)", t[f"star-glow-{i}"]) for i in (1, 2)]
+        assert any(
+            all(
+                min(sky_colour, lit) <= own <= max(sky_colour, lit) + 8
+                for own, sky_colour, lit in zip(top, first, (int(x) for x in glow.groups()), strict=True)
+            )
+            for glow in glows
+        ), (name, t["top"])
 
 
 def test_the_hour_s_top_is_in_its_sheet_and_the_clock_reads_on_it():

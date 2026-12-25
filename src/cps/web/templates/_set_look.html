@@ -13,8 +13,10 @@
   {% endfor %}
 </form>
 {% if looks %}
-{# D338: surprise.js says which look was drawn, here and among the swatches, and shows this. #}
+{# D338: surprise.js says which look was drawn, here and among the swatches, and shows this. D349: drawing
+   another one, its theme and its colour roll by in two small windows and stop on it; still where motion is. #}
 <div class="card look-preset look-drawn" data-drawn-look hidden>
+  <span class="reels" aria-hidden="true"><span class="reel"><span class="reel-strip" data-reel="theme"></span></span><span class="reel reel-dot"><span class="reel-strip" data-reel="accent"></span></span></span>
   <span class="grow" aria-live="polite"><b></b><small>{{ _("Drawn when you opened the app.") }}</small></span>
   <button type="button" class="btn btn-sm btn-plain" data-draw>{{ _("Draw another") }}</button>
   <form method="post" action="/p/{{ token }}/look/keep"><input type="hidden" name="drawn"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Keep this look") }}</button></form>
@@ -29,13 +31,12 @@
 </div>
 {# D156: a theme for light, one for dark, and an accent for both; one tap each, as the rows
    above. Each swatch shows its page, a card and its accent. #}
-{# D300: the Star look, both themes and their blue, in one tap. #}
-<form method="post" action="/p/{{ token }}/palette/preset" class="card look-preset">
-  <input type="hidden" name="preset" value="star">
-  <span class="swatch sw-star" aria-hidden="true"></span><span class="swatch sw-starnight" aria-hidden="true"></span>
-  <span class="grow"><b>{{ _("The Star look") }}</b><small>{{ _("Blue gradients and stars, by day and by night, with their royal blue.") }}</small></span>
-  <button type="submit" class="btn btn-sm btn-tinted">{{ _("Use it") }}</button>
+{# D300: a whole look in one tap; D349: six of them, a day and a night that go together in their own colours. #}
+<h3 class="look-sub" id="looks">{{ _("Whole looks, in one tap") }}</h3>
+<form method="post" action="/p/{{ token }}/palette/preset" class="swatches" aria-label="{{ _('Whole looks, in one tap') }}">
+  {% for pair in palette_choices.pairs %}<button type="submit" name="preset" value="{{ pair.key }}" class="swatch-btn"{% if pair.on %} aria-pressed="true"{% endif %}><span class="swatch-pair" aria-hidden="true"><span class="swatch sw-{{ pair.light }}"></span><span class="swatch sw-{{ pair.dark }}"></span></span><b>{{ pair.names[0] }}</b><small>{{ _("By night: {name}", name=pair.names[1]) }}</small></button>{% endfor %}
 </form>
+<p class="hint">{{ _("One for the day and one for the night, in their own colours. Or choose each on its own below.") }}</p>
 <h3 class="look-sub" id="themes">{{ _("Light theme") }}</h3>
 <form method="post" action="/p/{{ token }}/palette" class="swatches" aria-label="{{ _('Light theme') }}">
   <input type="hidden" name="part" value="light">{% if looks %}<input type="hidden" name="drawn">{% endif %}

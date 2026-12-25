@@ -74,8 +74,9 @@ def _pairs() -> list[tuple[float, str]]:
     out = []
     themes = [("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]
     themes += [("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]
-    # Since D222 Spark and Evening, flat pages that keep the sky in the header; D300 Star and Star night.
-    assert len(themes) == 10
+    # Since D222 Spark and Evening, flat pages that keep the sky in the header; D300 Star and Star night;
+    # D349 five looks by day and three by night with a place of their own.
+    assert len(themes) == 18
     for kind, name in themes:
         t = _theme(kind, name)
         for ground in (t["bg"], t["surface"]):
@@ -104,8 +105,8 @@ def _pairs() -> list[tuple[float, str]]:
 
 def test_every_text_is_readable_in_every_theme_with_every_accent():
     pairs = _pairs()
-    # Ten themes, eight pairs each; seven accents, on five light grounds and seven dark ones (D222, D300).
-    assert len(pairs) == 10 * 8 + 7 * ((1 + 5 * 3) + (1 + 7 * 3))
+    # Eighteen themes, eight pairs each; seven accents, on ten light grounds and ten dark ones (D349).
+    assert len(pairs) == 18 * 8 + 7 * ((1 + 10 * 3) + (1 + 10 * 3))
     assert all(ratio >= 4.5 for ratio, _label in pairs), [p for p in pairs if p[0] < 4.5]
     # D156 quotes the lowest: Paper's secondary text on its page (Soft day's, 4.66, until AUDIT 273).
     lowest = min(pairs)
@@ -219,7 +220,8 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     # D222: a plan starts on Spark, Evening and orange, the sky of the hour kept for the header.
     assert service.palette_of(sub) == {"light": "spark", "dark": "evening", "accent": "orange"}
     page = unescape(web.get(f"/p/{sub.token}/settings/look").text)
-    assert page.count('class="swatch-btn"') == 12 and page.count('class="accent-btn"') == 8  # D300: two more
+    # D349: twenty themes, and six whole looks above them.
+    assert page.count('class="swatch-btn"') == 20 + 6 and page.count('class="accent-btn"') == 8
     assert re.search(r'value="spark" class="swatch-btn" aria-pressed="true"', page)
     today = web.get(f"/p/{sub.token}").text
     assert 'data-light="spark" data-dark="evening" data-accent="orange"' in today
@@ -241,7 +243,7 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     look = web.get(f"/p/{sub.token}/settings/look").text
     assert re.search(r'value="teal" class="accent-btn" aria-pressed="true"', look)
     # Anything not shown is refused, and nothing changes.
-    for part, value in (("light", "neon"), ("accent", "red"), ("font", "paper")):
+    for part, value in (("light", "neon"), ("light", "plaid"), ("accent", "red"), ("font", "paper")):
         assert web.post(f"/p/{sub.token}/palette", data={"part": part, "value": value}).status_code == 400
     assert service.palette_of(service.load_subscription(tmp_path, sub.token))["accent"] == "teal"
 
@@ -288,12 +290,64 @@ def test_the_star_look_is_a_night_full_of_stars():
     assert at["Alkaid"][1] < at["Mizar"][1] < at["Alioth"][1] < at["Megrez"][1]
 
 
+PLACES = ("sakura", "riviera", "matcha", "cafe", "snow", "aurora", "deepsea", "neon")
+
+
+def test_the_looks_with_a_place_of_their_own_are_the_drawings_of_the_generator():
+    """D349: a scene for Today, a quiet sky for the other pages, a ground and a corner each, all drawn by
+    benchmarks/look_art.py, whose seeds are fixed; pictures only, nothing that runs or is fetched."""
+    art = runpy.run_path(str(ROOT / "benchmarks" / "look_art.py"))
+    assert tuple(art["LOOKS"]) == PLACES
+    for name, draw in art["LOOKS"].items():
+        for part, picture in zip(("scene", "sky", "dust", "spray"), draw(), strict=True):
+            assert (THEMES / f"{name}-{part}.svg").read_text(encoding="utf-8") == picture, (name, part)
+            assert picture.startswith("<svg") and "<script" not in picture and "href" not in picture
+            assert CSS.count(f'--star-{part}: url("themes/{name}-{part}.svg");') == 2, (name, part)
+    # What is large stands clear of Today's words wherever the header's tile falls: in the middle of the title
+    # of a phone and of a laptop there is no room for it, beside them there is.
+    clear = art["clear"]
+    assert not clear(520, 90, 8) and not clear(300, 90, 8) and clear(730, 90, 30)
+    # The scene is Today's only, on the page and in a phone's bar; a look with none keeps its sky.
+    assert "body:has(.hello) { --sky-today: var(--star-scene); }" in CSS
+    assert CSS.count("var(--sky-today, var(--star-sky))") == 5
+
+
+def test_whole_looks_come_in_pairs_and_in_their_own_colour(web, tmp_path):
+    """D349: a day and a night that go together, in one tap; and one look alone brings its own colour, until
+    the student has chosen one."""
+    sub = _plan(tmp_path)
+    page = unescape(web.get(f"/p/{sub.token}/settings/look").text)
+    assert re.findall(r'name="preset" value="(\w+)"', page) == list(service.PALETTE_PRESETS)
+    web.post(f"/p/{sub.token}/palette/preset", data={"preset": "riviera"})
+    stored = service.load_subscription(tmp_path, sub.token)
+    assert service.palette_of(stored) == {"light": "riviera", "dark": "deepsea", "accent": "auto"}
+    page = web.get(f"/p/{sub.token}/settings/look").text
+    assert re.search(r'value="riviera" class="swatch-btn" aria-pressed="true"', page)
+    assert service.icon_colours(stored) == ("teal", "blue")
+    for pair in service.PALETTE_PRESETS.values():  # each part is a theme there is
+        assert pair["light"] in dict((k, n) for k, n, _l in service.LIGHT_THEMES)
+        assert pair["dark"] in dict((k, n) for k, n, _l in service.DARK_THEMES)
+    # The orange the app starts with gives way to Sakura's own; a colour chosen, orange too, does not.
+    fresh = service.set_palette(sub, "light", "sakura")
+    assert service.palette_of(fresh)["accent"] == "auto"
+    assert service.palette_of(service.set_palette(sub, "light", "paper"))["accent"] == "orange"
+    for chosen in ("teal", "orange"):
+        kept = service.set_palette(service.set_palette(sub, "accent", chosen), "dark", "neon")
+        assert service.palette_of(kept)["accent"] == chosen
+
+
 def test_a_course_s_mark_is_a_star_in_the_star_look_and_a_dot_in_the_others():
     """D328: one rule for every mark; the look alone gives it its shape."""
     mark = next(line for line in CSS.splitlines() if line.startswith(".dot {"))
     assert "clip-path: var(--dot-shape, none); scale: var(--dot-scale, 1);" in mark
-    given = [line for line in CSS.splitlines() if "--dot-shape: polygon(" in line]
-    assert len(given) == 4 and all('"star"]' in line or '"starnight"]' in line for line in given)
+    given = [line for line in CSS.splitlines() if re.search(r"--dot-shape: (polygon|ellipse)\(", line)]
+    # D349: a flower, a sail, a leaf, a bean, a snow star, a diamond; each look twice, as its other tokens.
+    shaped = ("star", "starnight", "sakura", "riviera", "matcha", "cafe", "snow", "neon")
+    assert len(given) == 2 * len(shaped) and all(sum(f'"{k}"]' in x for x in given) == 2 for k in shaped)
+    hidden = next(line for line in CSS.splitlines() if "D328: a star has no ring" in line)
+    assert all(
+        f'="{k}"]' in hidden for k in shaped
+    )  # a course turned off is paler, not a ring cut to a shape
     # The bar's own ground stays one plain colour, which iOS 26 reads for the band behind the clock (D315):
     # its stars are a layer over it.
     assert ".topbar::before { content: var(--star-on); position: absolute; inset: 0; z-index: -1;" in CSS
@@ -348,5 +402,5 @@ def test_automatic_light_and_dark_draw_what_the_chosen_light_and_dark_draw():
         assert auto, (kind, name, mode)
         assert auto.group(1).strip() == decls.strip(), (kind, name, mode)
         twins += 1
-    # Every theme of D156 and D222 and Star's two (D300), and seven accents in two modes.
+    # Every theme of D156, D222, D300 and D349, and seven accents in two modes.
     assert twins == len(service.LIGHT_THEMES) + len(service.DARK_THEMES) - 2 + 7 * 2

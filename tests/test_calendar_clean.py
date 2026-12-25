@@ -108,9 +108,9 @@ def test_every_title_reads_on_its_tint_in_every_theme():
             # What is over: the muted text on a 6 % tint.
             under = _mix(cc, surface, 0.06)
             pairs.append((_ratio(_paint(ground["muted"], under), under), f"{mode} past {cc} on {surface}"))
-    # Eight themes (D222's two among them), the two before them and Star's two (D300), eight colours,
-    # three backgrounds each.
-    assert len(pairs) == 12 * 8 * 3
+    # Eight themes (D222's two among them), the two before them, Star's two (D300) and the eight with a
+    # place of their own (D349), eight colours, three backgrounds each.
+    assert len(pairs) == 20 * 8 * 3
     assert all(ratio >= 4.5 for ratio, _ in pairs), [p for p in pairs if p[0] < 4.5]
     lowest = min(pairs)
     # D157 quotes the lowest: an exam's title on its red in Dim.
