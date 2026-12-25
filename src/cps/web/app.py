@@ -5933,6 +5933,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         return page(request, "admin_metrics.html", key=key, view=service.metrics_view(store, config.clock()))
 
+    @app.get("/admin/{key}/students", response_class=HTMLResponse)
+    def admin_students(request: Request, key: str) -> HTMLResponse:
+        """D334: the students one by one, each a number."""
+        if not admin_key(key):
+            return missing(request)
+        view = service.students_view(store, now=config.clock())
+        return page(request, "admin_students.html", key=key, view=view)
+
     @app.get("/admin/{key}/ai", response_class=HTMLResponse)
     def admin_ai(request: Request, key: str, month: str = "") -> HTMLResponse:
         """D312: what AI costs, a month at a time, and what to look at to make it cost less."""
@@ -5953,7 +5961,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         held = {"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"}
         return Response(text, media_type="text/csv; charset=utf-8", headers=held)
 
-    # D317 (the owner: "sì", to opening it from inside the app, from their own account alone): the three
+    # D317 (the owner: "sì", to opening it from inside the app, from their own account alone): the
     # pages above that only read, under You. What acts on a student (messages, reset links, reports,
     # codes) stays behind the key.
     def dashboard_for(request: Request, token: str) -> str:
@@ -5974,6 +5982,13 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         view = service.metrics_view(store, config.clock())
         return dashboard_page(request, token, "admin_metrics.html", view=view)
+
+    @app.get("/p/{token}/dashboard/students", response_class=HTMLResponse)
+    def dashboard_students(request: Request, token: str) -> HTMLResponse:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        view = service.students_view(store, token, config.clock())
+        return dashboard_page(request, token, "admin_students.html", view=view)
 
     @app.get("/p/{token}/dashboard/usage", response_class=HTMLResponse)
     def dashboard_usage(request: Request, token: str) -> HTMLResponse:

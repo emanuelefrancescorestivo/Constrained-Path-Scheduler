@@ -13812,10 +13812,7 @@ def focus_day(
     today = now.astimezone(_zone(subscription.options["tz"])).date()
     logged = logged_sessions(store, subscription, without=without)
     sessions = _progress.merge_logged(progress_sessions(subscription), logged)
-    first = min([PlanReport.from_dict(subscription.plan).settings.start, *(x.start.date() for x in sessions)])
-    paused = _progress.pause_days(pauses_of(subscription.options.get("preferences", {})))
-    repaired = {date.fromisoformat(d) for d in subscription.options.get("repairs", {})}
-    run = _progress.streak(sessions, first, today, paused, repaired)
+    run = _streak_run(subscription, sessions, today)
     minutes = sum(x.minutes for x in sessions if x.confirmed and x.start.date() == today)
     planned = sum(
         x.minutes for x in _plan_sessions(subscription) if x.start.date() == today and x.report != "skipped"
@@ -13831,6 +13828,17 @@ def focus_day(
         "today_planned": run.today_planned,  # D295: a day with nothing planned puts no streak at risk
         "week": _streak_week(run, today),  # D220
     }
+
+
+def _streak_run(
+    subscription: Subscription, sessions: Sequence[_progress.Session], today: date
+) -> _progress.Streak:
+    """The streak those sessions make, with the student's pauses and repaired days (D8, D126)."""
+    start = PlanReport.from_dict(subscription.plan or {}).settings.start
+    paused = _progress.pause_days(pauses_of(subscription.options.get("preferences", {})))
+    repaired = {date.fromisoformat(d) for d in subscription.options.get("repairs", {})}
+    first = min([start, *(x.start.date() for x in sessions)])
+    return _progress.streak(sessions, first, today, paused, repaired)
 
 
 # D220: the week a streak's moment draws, after a gym log's flame over a row of days. Each day
@@ -20336,7 +20344,8 @@ def engagement(store: str | os.PathLike, now: datetime | None = None) -> dict:
     tokens = where.tokens()
 
     def active(since: datetime, days: dict[str, set[date]] = visits) -> int:
-        return sum(1 for t in tokens if any(d >= since.date() for d in days.get(t, ())))
+        # The days after `since`'s own: seven with today's, not eight (AUDIT 271).
+        return sum(1 for t in tokens if any(d > since.date() for d in days.get(t, ())))
 
     def returned(days: int) -> tuple[int, int]:
         eligible = [t for t in tokens if t in started and started[t] <= now - timedelta(days=days)]
@@ -20358,7 +20367,7 @@ def engagement(store: str | os.PathLike, now: datetime | None = None) -> dict:
         planned += len(recent)
         done = [x for x in recent if x.confirmed]
         confirmed += len(done)
-        logged_recent = [x for x in logged if x.start.date() >= week_ago.date()]
+        logged_recent = [x for x in logged if x.start.date() > week_ago.date()]
         if done or logged_recent:
             north += 1
         limit = {**DEFAULT_PREFERENCES, **subscription.options.get("preferences", {})}["weekly_hours"]
@@ -20478,7 +20487,11 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
         elif kind == "class opened":
             opened[t] = opened.get(t, 0) + 1
     tokens = where.tokens()
-    funnel = {"started": 0, "courses": 0, "set_up": 0, "studied": 0, "handle": 0, "sharing": 0}
+    funnel = dict.fromkeys(
+        ("started", "courses", "timetable", "moodle", "set_up", "studied", "reminders", "handle", "met"), 0
+    ) | {"sharing": 0}
+    with where.connection() as db:
+        reminded, met = _reminded_and_met(db)
     kept_3 = 0
     classes: dict[str, dict] = {}
     joined: dict[str, int] = {}  # plans started from a class link, by its code (D285)
@@ -20492,6 +20505,10 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
             funnel["courses"] += 1
         if first_run(subscription) is None:
             funnel["set_up"] += 1
+        funnel["timetable"] += subscription.ics_text is not None  # D333, D334: does the tutorial work
+        funnel["moodle"] += bool(subscription.options.get("moodle_key"))
+        funnel["reminders"] += token in reminded
+        funnel["met"] += token in met
         sessions = progress_sessions(subscription)
         logged = logged_sessions(store, subscription)
         if any(x.confirmed for x in sessions) or logged:
@@ -20501,10 +20518,10 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
         if auto_share(subscription) == "followers":
             funnel["sharing"] += 1
         recent = [x for x in sessions if week_ago <= x.start <= now and x.confirmed]
-        recent += [x for x in logged if x.start.date() >= week_ago.date()]
+        recent += [x for x in logged if x.start.date() > week_ago.date()]
         if len(recent) >= NORTH_STAR_SESSIONS:
             kept_3 += 1
-        active = any(d >= week_ago.date() for d in visits.get(token, ()))
+        active = any(d > week_ago.date() for d in visits.get(token, ()))
         for course in courses:
             klass = _class_of(subscription, course)
             if klass is None:
@@ -20586,6 +20603,135 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
         "per_active": ai_month["dollars"] / active_30 if active_30 else 0.0,
         "material": material,
         "saved": sum(m["saved"] for m in material),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# D334 (the owner: "can i have a report user by user?"): the students one by one. Each is a number and
+# never a name, as the privacy page tells them: the days they opened the app and studied, how much they
+# did, what they have set up and where setting up stopped. Which parts of the app one of them uses (D96)
+# and what AI cost for one (D312) were promised as totals, and are not here.
+# --------------------------------------------------------------------------- #
+
+STUDENT_DAYS = 14  # the days in a student's strip, today the last
+STUDENT_GROUPS = (
+    ("studied", "Did a session this week"),
+    ("opened", "Opened it, no session"),
+    ("away", "Not seen for a week"),
+)
+STUDENT_HAS = ("timetable", "exams", "Moodle", "reminders", "friends")  # what a plan may have set up
+SETTING_UP = {  # where a first run stands (`FIRST_RUN_STEPS`)
+    "exams": "Setting up: at the exams",
+    "plan": "Setting up: at the first plan",
+    "moodle": "Setting up: at Moodle",
+    "class": "Setting up: at the class",
+    "pledge": "Setting up: at the first session",
+}
+
+
+def _reminded_and_met(db: sqlite3.Connection) -> tuple[set[str], set[str]]:
+    """The plans with reminders on a device, and those with someone they follow or who follows them."""
+    pairs = db.execute("SELECT follower, followed FROM follows WHERE status = 'accepted'")
+    return {t for (t,) in db.execute("SELECT DISTINCT token FROM push_devices")}, {
+        t for p in pairs for t in p
+    }
+
+
+def students_view(store: str | os.PathLike, viewer: str = "", now: datetime | None = None) -> dict:
+    """The owner's list of students (D334), read from the plan `viewer`: who studied in the last 7
+    days, who only opened the app, who was not seen, the last seen first. `unplanned` counts the
+    accounts that have not said when they are in class yet, so have no plan and no number. Days are
+    UTC's, as a visit is logged."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    numbers = where.numbers()
+    today = now.astimezone(UTC).date()
+    since = today - timedelta(days=6)  # a week, today in it
+    visits: dict[str, set[date]] = {}
+    with where.connection() as db:
+        for token, day in db.execute("SELECT token, substr(at, 1, 10) FROM events WHERE kind = 'visit'"):
+            visits.setdefault(token, set()).add(date.fromisoformat(day))
+        answers = dict(db.execute("SELECT token, COUNT(*) FROM card_reviews GROUP BY token").fetchall())
+        reminded, met = _reminded_and_met(db)
+        unplanned = int(db.execute("SELECT COUNT(*) FROM accounts WHERE token IS NULL").fetchone()[0])
+    strip = [today - timedelta(days=k) for k in reversed(range(STUDENT_DAYS))]
+    rows: dict[str, list[tuple[date, dict]]] = {key: [] for key, _title in STUDENT_GROUPS}
+    for token, number in numbers.items():
+        subscription = load_subscription(store, token)
+        if subscription is None:
+            continue
+        zone, options = _zone(subscription.options["tz"]), subscription.options
+        joined = datetime.fromisoformat(subscription.created).astimezone(UTC).date()
+        opened = visits.get(token) or {joined}
+        sessions = _progress.merge_logged(
+            progress_sessions(subscription), logged_sessions(store, subscription)
+        )
+        done = [x for x in sessions if x.confirmed]
+        studied = {x.start.date() for x in done}
+        step = str((first_run(subscription) or {}).get("step") or "")
+        if done:
+            did = _n("{n} session", "{n} sessions", len(done))
+            did += " · " + duration_words(sum(x.minutes for x in done))
+        else:
+            did = _(SETTING_UP[step]) if step in SETTING_UP else _("No session yet")
+        days, week = (today - joined).days + 1, sum(x.start.date() >= since for x in done)
+        facts = [_("{n} this week", n=week)] if week else []
+        if days > 1:
+            facts.append(
+                _n("opened on {n} day of {days}", "opened on {n} days of {days}", len(opened), days=days)
+            )
+        if subscription.plan is not None:
+            run = _streak_run(subscription, sessions, now.astimezone(zone).date()).current
+            if run > 1:
+                facts.append(_n("{n} day in a row", "{n} days in a row", run))
+        if answers.get(token):
+            facts.append(_n("{n} flashcard answered", "{n} flashcards answered", answers[token]))
+        day = format_date(joined, "short")
+        joins = _("Joined {day} from a class link", day=day) if options.get("joined_class") else ""
+        there = (
+            subscription.ics_text is not None,
+            bool(subscription.subjects),
+            bool(options.get("moodle_key")),
+            token in reminded,
+            token in met,
+        )
+        lacks = [_(name) for name, has in zip(STUDENT_HAS, there, strict=True) if not has]
+        last = max(opened)
+        ago = (today - last).days
+        state = "studied" if any(d >= since for d in studied) else "opened" if last >= since else "away"
+        marks = ["studied" if d in studied else "opened" if d in opened else "" for d in strip]
+        row = {
+            "n": number,
+            "you": token == viewer,
+            "did": did,
+            "seen": _("Seen today")
+            if ago <= 0
+            else _("Seen yesterday")
+            if ago == 1
+            else _("Seen {n} days ago", n=ago),
+            "days": ["before" if d < joined and not m else m for d, m in zip(strip, marks, strict=True)],
+            "days_say": _(
+                "Last {days} days: studied on {studied}, opened without studying on {opened}",
+                days=STUDENT_DAYS,
+                studied=marks.count("studied"),
+                opened=marks.count("opened"),
+            ),
+            "facts": " · ".join(facts)[:1].upper() + " · ".join(facts)[1:],
+            "joined": joins or _("Joined {day}", day=day),
+            "lacks": _("Without: {what}", what=", ".join(lacks)) if lacks else "",
+        }
+        rows[state].append((last, row))
+    return {
+        "groups": [
+            {
+                "key": key,
+                "title": _(title),
+                "rows": [r for _d, r in sorted(rows[key], key=lambda x: (-x[0].toordinal(), x[1]["n"]))],
+            }
+            for key, title in STUDENT_GROUPS
+        ],
+        "total": sum(map(len, rows.values())),
+        "unplanned": unplanned,
     }
 
 

@@ -497,6 +497,13 @@ CREATE TABLE IF NOT EXISTS usage (
     n     INTEGER NOT NULL,
     PRIMARY KEY (token, day, part)
 );
+-- A student's number on the owner's list (DECISIONS.md D334), in the order they joined: theirs for
+-- good, so that who comes after does not change number when somebody leaves, and never given again.
+-- It goes with the plan (`_FORGET`) and is in its copy (`_EXPORT`).
+CREATE TABLE IF NOT EXISTS student_numbers (
+    n     INTEGER PRIMARY KEY AUTOINCREMENT,
+    token TEXT NOT NULL UNIQUE
+);
 -- Studying now (DECISIONS.md D108): while a focus session runs, for a student who said
 -- yes, the course and since when, seen by those who follow them; the row goes when
 -- the session ends, and is not shown past `until` if it never said so.
@@ -656,6 +663,7 @@ _FORGET = (
     "DELETE FROM study_rooms WHERE host = :t",
     "DELETE FROM usage WHERE token = :t",
     "DELETE FROM usage_consent WHERE token = :t",
+    "DELETE FROM student_numbers WHERE token = :t",  # D334
     # The account the plan belongs to (D94), with its devices signed in and its links.
     "DELETE FROM sessions WHERE account IN (SELECT id FROM accounts WHERE token = :t)",
     "DELETE FROM mail_links WHERE account IN (SELECT id FROM accounts WHERE token = :t)",
@@ -759,6 +767,8 @@ _EXPORT = {
     # D96: the answer about counting what is used, and what was counted.
     "usage_answer": "SELECT answer, at FROM usage_consent WHERE token = :t",
     "usage": "SELECT day, part, n FROM usage WHERE token = :t ORDER BY day, part",
+    # D334: the number the student is on the owner's list, which names nobody.
+    "number_on_the_owners_list": "SELECT n FROM student_numbers WHERE token = :t",
 }
 
 
@@ -1063,6 +1073,17 @@ class Store:
     def tokens(self) -> list[str]:
         with self._connect() as db:
             return [t for (t,) in db.execute("SELECT token FROM subscriptions ORDER BY token")]
+
+    def numbers(self) -> dict[str, int]:
+        """Every plan's number on the owner's list (DECISIONS.md D334), the first who joined first. A
+        plan without one takes the next as the list is asked for."""
+        with self._connect() as db:
+            db.execute(
+                "INSERT INTO student_numbers (token) SELECT s.token FROM subscriptions s WHERE NOT EXISTS "
+                "(SELECT 1 FROM student_numbers n WHERE n.token = s.token) "
+                "ORDER BY json_extract(s.data, '$.created'), s.token"
+            )
+            return dict(db.execute("SELECT token, n FROM student_numbers ORDER BY n").fetchall())
 
     def all_events(self, since: str) -> list[tuple[str, str, str, str]]:
         """(token, at, kind, detail) since an ISO time, for the pilot's measures."""

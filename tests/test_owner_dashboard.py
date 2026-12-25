@@ -1,7 +1,8 @@
 """
 The owner's dashboard from inside the app (DECISIONS.md D317).
 
-What must hold. Students' numbers, what they use and what AI costs open under You for one account: the one
+What must hold. Students' numbers, the list of them (D334, tests/test_students_list.py), what they use and
+what AI costs open under You for one account: the one
 whose confirmed address is the server's (`CPS_OWNER`, else its contact). For everyone else, a student signed
 in to their own plan included, those pages do not exist and nothing speaks of them; an address nobody has
 confirmed opens nothing, as anyone could have signed up with it. The pages only read, never name the review
@@ -29,7 +30,12 @@ MORNING = datetime(2026, 9, 29, 6, 0, tzinfo=UTC)
 PASSWORD = "violet tram winter pencil"
 OWNER, STUDENT = "runs.it@example.org", "ana.rossi@example.org"
 ADMIN = "the-owners-key-for-these-tests"
-PAGES = {"": "Metrics", "/usage": "What students use", "/ai": "What AI costs"}
+PAGES = {
+    "": "Metrics",
+    "/students": "Students, one by one",
+    "/usage": "What students use",
+    "/ai": "What AI costs",
+}
 
 
 def _app(root: Path, mails: list, **options):
@@ -65,7 +71,7 @@ def mails() -> list:
     return []
 
 
-def test_the_owner_s_account_opens_the_three_pages_from_you(tmp_path, mails):
+def test_the_owner_s_account_opens_its_pages_from_you(tmp_path, mails):
     web, token = _join(_app(tmp_path, mails), OWNER, mails, confirm=True)
     you = unescape(web.get(f"/p/{token}/you").text)
     assert f'href="/p/{token}/dashboard"' in you and "Dashboard" in you
@@ -73,7 +79,7 @@ def test_the_owner_s_account_opens_the_three_pages_from_you(tmp_path, mails):
         answer = web.get(f"/p/{token}/dashboard{path}")
         page = unescape(answer.text)
         assert answer.status_code == 200 and f"<h1>{title}</h1>" in page, path
-        # In the app: its tabs, a way back, and the three pages a tap apart.
+        # In the app: its tabs, a way back, and the pages a tap apart.
         assert f'<p class="back"><a href="/p/{token}/you">' in page and 'class="tabbar"' in page
         assert all(f'href="/p/{token}/dashboard{other}"' in page for other in PAGES), path
         # Nothing of the review page: neither its key nor a way to it.

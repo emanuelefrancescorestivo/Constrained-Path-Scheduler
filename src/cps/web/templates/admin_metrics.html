@@ -12,7 +12,7 @@
   <h1>{{ _("Metrics") }}</h1>
   <p>{{ _("At {time} UTC", time=m.at[11:16]) }}{% if not token %} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a> · <a href="/admin/{{ key }}/usage">{{ _("What students use") }}</a> · <a href="/admin/{{ key }}/ai">{{ _("What AI costs") }}</a> · <a href="/admin/{{ key }}/premium">{{ _("Premium codes") }}</a>{% endif %}</p>
 </div>
-{% if token %}{% set dash = "students" %}{% include "_dash_nav.html" %}{% endif %}
+{% if token %}{% set dash = "overview" %}{% include "_dash_nav.html" %}{% endif %}
 
 <dl class="recap-sums">
   <div><dt>{{ _("Students") }}</dt><dd>{{ m.plans }}</dd></div>
@@ -20,6 +20,7 @@
   <div><dt>{{ _("Active this month") }}</dt><dd>{{ share(m.active_30, m.plans) }}</dd></div>
   <div><dt>{{ _("Three sessions this week") }}</dt><dd>{{ share(m.kept_3, m.plans) }}</dd></div>
 </dl>
+<p><a class="btn btn-tinted btn-sm" href="{{ root }}/students">{{ _("See them one by one") }}</a></p>
 
 <h2 class="section">{{ _("Do they come back?") }}</h2>
 <dl class="recap-sums">
@@ -40,7 +41,7 @@
 <div class="card table-card">
 <table class="usage-table">
   <tbody>
-  {% for key_, label in (("started", _("Made a plan")), ("courses", _("Added their courses")), ("set_up", _("Finished setting up")), ("studied", _("Studied a session")), ("handle", _("Chose a handle")), ("sharing", _("Share their sessions"))) %}
+  {% for key_, label in (("started", _("Made a plan")), ("courses", _("Added their courses")), ("timetable", _("Brought their timetable")), ("moodle", _("Connected their Moodle")), ("set_up", _("Finished setting up")), ("studied", _("Studied a session")), ("reminders", _("Turned reminders on")), ("handle", _("Chose a handle")), ("met", _("Follow someone, or are followed")), ("sharing", _("Share their sessions"))) %}
   <tr><td>{{ label }}</td><td class="n">{{ share(m.funnel[key_], m.funnel.started) }}</td></tr>
   {% endfor %}
   </tbody>

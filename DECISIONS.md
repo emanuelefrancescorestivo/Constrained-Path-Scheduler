@@ -11754,3 +11754,33 @@ ADE. Asking for the university's password to fetch both: never.
 have turned the export off, and the page says so where the help does. "Three weeks" is a choice. The pictures and the pages were
 looked at in Chromium from 320 to 1280 px, by day and by night, in the four languages, and in WebKitGTK, the engine of Safari;
 not on an iPhone, where the button that pastes asks once more. How many students get through is for the pilot to say.
+
+## D334. The owner's list of students, one by one, each a number (2026-12-25)
+
+The owner, on the dashboard's fifteen students: "can i have a report user by user?"
+
+**Chosen.**
+- *One line a student*, in a tab of the dashboard (D317) and behind the review key: how many sessions and hours, two weeks
+  of days as squares (studied, opened, neither), on how many of their days they opened the app, their days in a row, their
+  flashcards, when they joined and whether by a class's link, what they have not set up, and the step where setting up
+  stands for who has not finished it.
+- *In three groups*, as one would do something different about each: studied this week; opened it, no session; not seen for a
+  week. The last seen first.
+- *A number, not a name.* Students were told that the log of their plan is kept "to count how often plans are used", that
+  which parts they use is read as totals, "never one student's counts" (D96), and what AI costs as totals or a list of numbers
+  drawn anew (D312). So the list has no name, address, handle, university or course, and neither of the last two. The privacy
+  page now says that it exists and what is in it, in the four languages.
+- *The number stays theirs* (`student_numbers`) while their plan is there, and is given to nobody after: following one student
+  from day to day is what the list is for, and a place in a list moves when somebody before it leaves. It is in the copy of
+  their data.
+- *Accounts without a plan are counted* above the list: whoever stopped at the first question has no plan to show, and that
+  question is the one D333 changed. The overview says how many brought their timetable, connected Moodle, turned reminders on
+  and have somebody they follow.
+
+**Rejected.** Names, or a number that leads to a profile, without asking: it is not what students were told, and here they
+are classmates the owner meets. It takes their yes, and is put to the owner. Which parts each one opens: promised as totals.
+A file to download: one more copy of it. A mark for each student: nothing says how much a day, a session and an hour weigh.
+
+**Disclosed.** In a class of fifteen a number can be guessed from the day somebody joined: it says less than a name, it does not
+make them anonymous. Days are UTC's. A session counts once it is reported or timed: whoever studies without saying so looks idle.
+"Not seen for a week" says that the app was not opened, not why.

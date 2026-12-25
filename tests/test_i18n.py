@@ -107,6 +107,8 @@ def indirect_sentences() -> set[str]:
         *service._PDF_ERRORS.values(),  # why a PDF gave no text (D90)
         *service._NOTES_ERRORS.values(),  # why a file of notes gave no text (D134)
         *(label for _, label in usage.PARTS),  # the parts of the app counted (D96)
+        *(title for _, title in service.STUDENT_GROUPS),  # the owner's list of students (D334)
+        *(*service.SETTING_UP.values(), *service.STUDENT_HAS),
         *service.SECTION_HINTS.values(),  # each section's line on its first visit (D97)
         *(words for _, *said in service.TODAY_WIDGETS for words in said),  # Edit Today's (D155; AUDIT 260)
         # Appearance's themes and accents (D156, D222; AUDIT 151: Spanish had none)
