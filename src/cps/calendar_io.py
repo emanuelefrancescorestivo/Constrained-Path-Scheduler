@@ -735,6 +735,7 @@ def _first_course(fields: Sequence[str]) -> str:
             continue
         if words[0].casefold().rstrip(":") in ("grp", "group", "groupe", "salle", "room"):
             return ""
+        whole = len(words)
         while words and _is_kind(words[0]):
             numbered = words.pop(0).casefold() in _NUMBERED
             if numbered and words and _NUMBER.fullmatch(words[0]):  # "TD 4 Algèbre 3"
@@ -746,7 +747,9 @@ def _first_course(fields: Sequence[str]) -> str:
                 words.pop()
             elif len(words) > 1 and words[-2].casefold() in _NUMBERED and _WHICH.fullmatch(words[-1]):
                 del words[-2:]  # "Algèbre 3 TD 4", "Algèbre 3 TD G2"
-            elif len(words) > 1 and words[-1].casefold() in _CONNECTIVES:
+            elif len(words) > 1 and (
+                words[-1].casefold() in _CONNECTIVES or (whole > len(words) and _HALF.fullmatch(words[-1]))
+            ):
                 words.pop()
             else:
                 break
@@ -814,8 +817,11 @@ _SESSION_WORD = re.compile(
 )
 # Those a number after is the class's ("TD 4"), where a lab's may be the course's ("Physics Lab 2").
 _NUMBERED = frozenset(_SESSION_WORDS) - {"lab", "laboratory", "laboratorio", "class", "workshop"}
-_NUMBER = re.compile(r"\d{1,2}")
-_WHICH = re.compile(r"\d{1,2}|G\d{1,2}")
+_NUMBER = re.compile(
+    r"(?![23]D)(?:(?:[Gg]r?\.?)?\d{1,2}[A-Za-z]?|[A-Z]\d{1,2})"
+)  # "TD 4 …", "TP B2 …", not "TP 3D"
+_WHICH = re.compile(r"(?:[Gg]r?\.?)?\d{1,2}[A-Za-z]?|[A-Z]\d{0,2}")  # "TD 4", "TP G1A", "TD B"
+_HALF = re.compile(r"(?:G|Gr|GR|gr)\.?\d{1,2}[A-Z]?")  # "TD Algorithmique G2"
 
 
 def _is_kind(word: str) -> bool:

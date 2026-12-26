@@ -2629,4 +2629,4 @@ Algèbre 3" was "magistral Algèbre 3", "TD 4 - Algèbre 3" was "4", "[TD] Algè
 owner how a title is read and trying one more. Status: fixed: labels in five languages, before a colon; kinds written out, numbered or in square brackets; a
 group or a room at the end; a field that is only a year or a class's number, passed over while another names a course (`calendar_io.course_of`); and the first
 words of a timetable's titles, where eight in ten begin with them and four courses or more come back after them (`calendar_io._programme`). Six more shapes and
-nineteen titles in `tests/test_generality.py`: made up, not seen in an export. On the sample timetables nothing is read otherwise.
+24 titles in `tests/test_generality.py`: made up, not seen in an export. On the sample timetables nothing is read otherwise.
