@@ -369,6 +369,7 @@
 - A to-do moved to another day takes its planned hours and its reminder with it, and one emptied to remove it leaves nothing in the plan (AUDIT 296).
 - In a study group, a to-do's menu can be read again: "Send to" was a panel over it, under a very large icon (AUDIT 297).
 - A to-do with **bold** in it shows its new words as soon as it is changed (AUDIT 298).
+- On an iPhone, a tap on a field of several lines no longer enlarges the page (AUDIT 299).
 - Pictures asks only about figures that show something: no more covers, empty boxes, paragraphs or handwriting among the answers, and a figure is
   called by its slide's title only where the title says what it shows (AUDIT 293).
 - Timetables that dress their titles otherwise are read too: "Matière : Algèbre 3", "Cours magistral Algèbre 3", "L3 - [TD] Algèbre 3 - Groupe 2",

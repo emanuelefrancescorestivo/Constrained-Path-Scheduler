@@ -2646,3 +2646,8 @@ the same spot as the rest of the line's menu, with its icon as wide as the panel
 **298. A line with bold in it went back to its old words.** Severity: low. The words of a line with **bold** or `code` are drawn over its field (D202), and the
 drawing was the page's from when it was loaded: a line changed showed what it had said before, until the page was opened again; what had been written was
 kept. Found on 2026-12-26, reading the page's script. Status: fixed: a line is put in place again after each change (D355).
+
+**299. A tap on a field of several lines enlarged the page on an iPhone.** Severity: medium, for who studies on one. Safari on an iPhone enlarges the page
+when a field's letters are under 16 px, and leaves it enlarged; the app's phone styles kept fields of one line and menus at 16 px, not those of several: the
+topics of a course, a text to make cards from, a comment, at 14.7 or 15 px. Found on 2026-12-26, measuring the new to-do lines before they went online.
+Status: fixed: every field a phone types in is at 16 px or more, looked at in Chromium at 393 px; the enlarging itself is Safari's, and was not seen here.

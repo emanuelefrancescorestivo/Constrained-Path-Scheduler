@@ -550,3 +550,12 @@ def test_what_the_script_looks_for_is_on_the_page(tmp_path):
             assert f"/{what}`" in script
             assert client.post(f"{base}/{item}/{what}", data=fields).status_code == 200
         assert 'class="tabbar"' in page and "nav.tabbar" in script  # what the field being written stays above
+
+
+def test_no_field_on_a_phone_is_small_enough_for_an_iphone_to_enlarge_the_page():
+    """AUDIT 299: under 16 px Safari enlarges the page at a tap on a field; those of several lines were."""
+    style = (Path(service.__file__).parent / "web/static/style.css").read_text(encoding="utf-8")
+    phone = ':is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; }'
+    assert phone in style
+    # A to-do's field takes the size of the words said again behind it, which set its height.
+    assert ":is(.todo-new, .todo-row:not(.is-heading)) .todo-grow { font-size: 16px; }" in style
