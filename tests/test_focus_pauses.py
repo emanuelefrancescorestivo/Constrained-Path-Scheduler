@@ -325,7 +325,9 @@ def test_a_page_out_of_sight_sends_no_heartbeat_at_an_edge():
     """Its sound keeps its clock going: a heartbeat then would keep back the notification above."""
     script = (ROOT / "src/cps/web/static/focus.js").read_text(encoding="utf-8")
     steps = script[script.index("function pausesStep()") : script.index("const horizon")]
-    assert "const atEdge = () => document.hidden || beat();" in script
+    # D358: nor is it out of sight while the small window is over the other apps, which says the edge itself.
+    assert "const away = () => document.hidden && clockwork === window;" in script
+    assert "const atEdge = () => away() || beat();" in script
     assert steps.count("atEdge()") == 2 and "beat()" not in steps
 
 

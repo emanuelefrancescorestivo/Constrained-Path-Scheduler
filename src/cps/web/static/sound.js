@@ -9,6 +9,7 @@
 //   hush(fade)          silence
 //   louder(volume)      0 to 100; `settable` false where only the phone's own buttons set it
 //   heard(), onHeard    whether something is heard, and a call each time that changes
+//   onAir(how)          what the phone's own player says of the session, over any other app (D358)
 //   bell(strokes)       a struck bowl over what is heard, or alone (D323)
 //   arm()               in a tap, for a bell that is to ring though nothing is heard
 //
@@ -487,7 +488,7 @@ function looping(out, buffer, loop, music) {
 
 // -- the phone's own player (D319) -----------------------------------------------------------
 // Told apart by what it is, not by its name: Apple's engine on a touch screen, whatever the browser.
-const PHONE = /^Apple/.test(navigator.vendor || "") && navigator.maxTouchPoints > 1;
+export const PHONE = /^Apple/.test(navigator.vendor || "") && navigator.maxTouchPoints > 1;
 const decks = able && PHONE ? { place: document.createElement("audio"), music: document.createElement("audio") } : null;
 const LONG = 20 * 60; // seconds of sound before the file starts again, the one moment that can be heard
 const files = new Map(); // key -> a promise of the address of its file, or of null
@@ -616,19 +617,36 @@ function wake() {
 // Once nothing is to be heard, silence is not played either: the phone would take the page for a player.
 const quiet = () => Object.values(decks || {}).forEach((deck) => silence && deck.src === silence && deck.pause());
 
+let aired = []; // what is heard, as the phone's player has it
+let own = null; // what the page says of its session there (`onAir`)
 function onLockScreen(keys) {
-  // The phone's lock screen names what plays and can pause it.
+  // The phone's lock screen names what plays and can pause it. A session running says more (D358): its course,
+  // its place and how far through it is, which the phone counts on by itself, over any other app.
+  aired = keys;
   if (!("mediaSession" in navigator) || !window.MediaMetadata) return;
   const icon = document.querySelector('link[rel="apple-touch-icon"]');
+  const names = keys.map((key) => table.get(key).name).join(" + ");
+  const { title, picture, length, at = 0, play, pause } = own?.() || {};
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: keys.map((key) => table.get(key).name).join(" + "),
-      artist: from,
-      artwork: icon ? [{ src: icon.href, sizes: "180x180", type: "image/png" }] : [],
+      title: title || names,
+      artist: title ? `${names} · ${from}` : from,
+      artwork: picture ? [{ src: picture, type: "image/webp" }] : icon ? [{ src: icon.href, sizes: "180x180", type: "image/png" }] : [],
     });
-    navigator.mediaSession.setActionHandler("play", () => hear(keys));
-    navigator.mediaSession.setActionHandler("pause", () => hush());
+    navigator.mediaSession.setActionHandler("play", () => (hear(keys), play?.()));
+    navigator.mediaSession.setActionHandler("pause", () => (hush(), onLockScreen(keys), pause?.()));
+    navigator.mediaSession.playbackState = live.size || waiting.size ? "playing" : "paused";
+    if (length) navigator.mediaSession.setPositionState({ duration: length, position: Math.min(length, Math.max(0, at)), playbackRate: 1 });
+    else navigator.mediaSession.setPositionState();
   } catch { /* named or not, it plays */ }
+}
+// What a page says of its session in the phone's own player, asked each time it may have changed: call what this
+// returns when it has.
+export function onAir(how) {
+  own = how;
+  const again = () => PHONE && live.size && onLockScreen(aired);
+  again();
+  return again;
 }
 
 async function playFile(key, ticket) {

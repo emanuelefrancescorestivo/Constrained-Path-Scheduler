@@ -12463,3 +12463,37 @@ address until it is saved: a picture of the screen would give it away. The e-mai
 A made-up plan to look at: the demo is that, and it is nobody's. Counting people instead of openings: it takes something that recognises a person.
 
 **Disclosed.** Walked in Chromium at 393 px in three languages and at 1280 px. Whether more students start, the counts will say: none was asked.
+
+---
+
+## D358. A session kept in sight over the other apps (2026-12-26)
+
+The owner: "can we allow repetita to be a pip when on focus in order to swap onto apps like chatgpt for studying and pdf readers?"
+
+The session went on already while the student was in another app (D236), and out of sight: to know where one was, one came back to the page, and the time
+spent reading a PDF was said to be time away from it (D17).
+
+**Chosen.**
+
+- **"Keep in sight", at the top of a running session.** On a computer it opens a small window that stays above every other one (Document
+  Picture-in-Picture: Chrome and Edge since 116, Firefox since 151): the place, moving, the clock, what comes next, the step to tick, and the page's
+  keys. Made smaller it says less, down to the clock and Pause. Its keys press the page's own, so nothing of a session is decided in two places; Finish
+  brings the page back to the front.
+- **In sight, the student is here.** The clock and the heartbeats go by the small window's timers, since a browser slows those of a page nobody sees
+  down to one a minute. An hour on a PDF with the window open is an hour of the session, with no time away in it.
+- **One tap.** What the tools open to study with, a file of the course or one's own ChatGPT, Claude or Gemini (D238), brings the window with it. Closed
+  while in another app, it comes back only if asked for.
+- **Safari and Android have a video in its place**, the one thing their browsers keep above the others: the same place and clock, drawn once a second;
+  the browser's pause key on it is the session's.
+- **An app opened from an iPhone's home screen may have neither** (WebKit bug 303885, open). There the phone's music controls, which stay over any other
+  app while a sound is heard, now have the course, the place's picture and how far through the session is; their pause is the session's too. They had the
+  sound's name, and the place in its loop.
+- **In Safari on an iPhone the video is the owner's to try first**, as the shield's steps were (D321): whether its clock goes on once Safari itself is out
+  of sight we found written nowhere, and a clock that stands still is worse than none.
+
+**Rejected.** A window opened with `window.open`: the next app covers it. One that opens by itself as the page is left: a thing that jumps over one's work
+unasked, which browsers allow only to calls and players. An app to install on the computer: a download, for a clock. The iPhone's own timer, started by a
+shortcut: it would be in the island without any sound, but it is one more shortcut to install, when the shield's is not out yet.
+
+**Disclosed.** Tried in Chromium alone, with the page told that it is hidden (`benchmarks/float_window.mjs`), and looked at from 240 × 300 to 560 × 340: not
+in Firefox, in Safari, on Android or on an iPhone.

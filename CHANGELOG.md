@@ -4,6 +4,9 @@
 
 ### Added
 
+- Focus: "Keep in sight" keeps your session in a small window above every other app while you study in ChatGPT or read a PDF: the place, the clock, your
+  step and the keys. It comes by itself when you open a file or your own AI from the session's tools, and the time you spend there is no longer time away.
+  In Safari on a Mac and on Android it is a small video; on an iPhone, with a sound on, the time left is in the phone's music controls (DECISIONS.md D358).
 - See your plan before making an account: type your exams, a name and a day each, and there it is. An e-mail and a password save it afterwards; not saved, it
   opens only in the browser you made it in and is deleted 7 days after you last open it. Your timetable can still come first, or later (DECISIONS.md D357).
 - The owner's Metrics page says how many times the invitation, the front page and the first question were opened in the last seven days: counts, with

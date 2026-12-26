@@ -4,11 +4,12 @@
 // The heartbeat is how the server knows the page is open and visible: browsers
 // stop timers on a hidden page, so a gap between beats is time away from it
 // (DECISIONS.md D17). This script measures nothing itself; the server decides.
+import { floats } from "./float.js";
 import { t } from "./i18n.js";
 import { buzz, jingle } from "./jingle.js";
 import { still } from "./motion.js";
 import { along, centre, stage } from "./places.js";
-import { able, arm, bell, greet, hear, heard, hush, louder, mix, onHeard, settable } from "./sound.js";
+import { able, arm, bell, greet, hear, heard, hush, louder, mix, onAir, onHeard, PHONE, settable } from "./sound.js";
 import { toast } from "./ui.js";
 
 const section = document.querySelector("main.live");
@@ -18,7 +19,14 @@ const clock = document.getElementById("focus-timer");
 let elapsed = Number(section.dataset.elapsed || 0);
 let since = performance.now();
 let beatTimer = null;
+let ticking = 0;
 let lock = null;
+let finished = false; // Finish was tapped: no more heartbeats, unless it could not be sent
+// Whose timers the clock and the heartbeats go by: this window's, or the small one's while a session is kept
+// over the other apps (D358), since a browser slows a page nobody sees down to one a minute. With it in sight the
+// student is here, whichever app they study with.
+let clockwork = window;
+const away = () => document.hidden && clockwork === window;
 
 // The break nudge (D63), in a session without a rhythm: the server says after how long; it is in the page,
 // hidden, and shown when the clock gets there. A tap takes the pause (D323).
@@ -37,7 +45,7 @@ const clockText = (s) =>
 // the server at once (a heartbeat), which keeps the same rule (focusrhythm.py) and has the last word. Not a
 // page out of sight, whose sound keeps its clock going: a heartbeat says that the student is here, and the
 // server would keep back the notification that rings for them (service.focus_edge).
-const atEdge = () => document.hidden || beat();
+const atEdge = () => away() || beat();
 const work = Number(section.dataset.work || 0); // seconds of a stretch; 0: no pause comes by itself
 const goal = Number(section.dataset.goal || 0); // the length chosen, in seconds, or 0
 const pause = Number(section.dataset.pause || 0); // seconds of a pause
@@ -64,6 +72,7 @@ function setPausing(on) {
   section.classList.toggle("is-pausing", on);
   pausePanel.hidden = !on;
   sayRound();
+  air();
 }
 
 // Which round it is, in the header and over a pause, within the length chosen; and over a pause past it, that
@@ -271,6 +280,7 @@ document.getElementById("live-where").addEventListener("toggle", () => centre(pl
 const volume = document.getElementById("sound-volume");
 volume.addEventListener("input", () => louder(volume.value));
 if (!settable) volume.closest("label").hidden = true;
+if (PHONE) document.getElementById("sound-air").hidden = false;
 
 let turned = Number(section.dataset.turned || 0);
 // Cheers (D178, the owner's 4C): who cheered the student on, said once each as it comes.
@@ -308,7 +318,7 @@ else alone();
 // The digits turn on the second itself, not up to a second late.
 function tick() {
   draw();
-  setTimeout(tick, 1000 - (now() % 1) * 1000 + 5);
+  ticking = clockwork.setTimeout(tick, 1000 - (now() % 1) * 1000 + 5);
 }
 function draw() {
   pausesStep();
@@ -317,7 +327,63 @@ function draw() {
   clock.classList.toggle("is-hours", focused >= 3600);  // D207: longer digits, a smaller size
   if (nudge && nudge.hidden && Math.floor(now()) >= Number(nudge.dataset.breakAt)) nudge.hidden = false;
   grow(focused);
+  small.say(
+    {
+      clock: (pausing ? pauseClock : clock).textContent,
+      next: pausing ? document.getElementById("pause-title").textContent : next.textContent,
+      step: (!pausing && document.querySelector("#live-step .live-tick") && document.querySelector("#live-step .live-step-words span").textContent) || "",
+    },
+    { pausing, over: ended && !pausing, heard: heard() },
+  );
 }
+
+// D358: what the phone's own player says while a sound is heard. An iPhone keeps it over any other app, on the lock
+// screen and in the island, where an app opened from the home screen may keep no window of its own. Its pause is the
+// session's too: the time it shows would stand still over one that goes on.
+const air = onAir(() => {
+  const length = pausing ? pause : Math.max(goal, more);
+  return {
+    title: pausing ? document.getElementById("pause-title").textContent : section.querySelector(".focus-course").textContent,
+    picture: picked("scene").closest("label").querySelector("img").src.replace(/\.webp$/, "-1.webp"), // the place, larger
+    length,
+    at: pausing ? length - (pauseEnds - performance.now()) / 1000 : focusedNow(),
+    play: () => pausing && press('form[action$="/focus/resume"]'),
+    pause: () => pausing || press('.live-keys form[action$="/focus/pause"]'),
+  };
+});
+
+// D358: the session over the other apps. Its keys are the page's own, pressed from there; Finish brings the page
+// back to the front, where the session is told.
+const press = (what) => section.querySelector(what)?.requestSubmit();
+const small = floats({
+  key: document.getElementById("live-float"),
+  card: document.getElementById("float-card"),
+  how: () => ({ p: along(focusedNow(), horizon), still: still() }),
+  scene: () => canvas.dataset.scene,
+  acts: {
+    sound: () => soundKey.click(),
+    pause: () => press('.live-keys form[action$="/focus/pause"]'),
+    resume: () => press('form[action$="/focus/resume"]'),
+    more: () => press("#focus-more"),
+    step: () => press("#live-step form"),
+    finish() {
+      window.focus();
+      press(".live-keys form[data-finish]");
+    },
+  },
+  moved(view) {
+    clockwork.clearTimeout(ticking);
+    clockwork.clearInterval(beatTimer);
+    beatTimer = null;
+    clockwork = view || window;
+    tick();
+    if (!away()) start();
+  },
+});
+
+document.addEventListener("cps:changed", draw); // a step ticked, there or here, is seen there at once
+// What the tools open to study with, a file of the course or one's own AI, keeps the session in sight in the same tap.
+document.getElementById("live-tools").addEventListener("click", ({ target }) => target.closest('a[target="_blank"]') && small.keep());
 
 // D241: who is in the study room now, and its minutes left, as the heartbeat says.
 function sayRoom(room) {
@@ -349,6 +415,7 @@ async function beat() {
     turned = Number(state.turned || 0);
     sayRoom(state.room);
     draw();
+    air();
     if (state.interruptions) {
       document.getElementById("focus-away").textContent = ` · ${t(state.interruptions === 1 ? "left the app {n} time ({minutes} min)" : "left the app {n} times ({minutes} min)", { n: state.interruptions, minutes: state.away_minutes })}`;
     }
@@ -358,20 +425,21 @@ async function beat() {
 }
 
 function start() {
-  if (beatTimer === null) beatTimer = setInterval(beat, beatEvery);
+  if (finished) return;
+  if (beatTimer === null) beatTimer = clockwork.setInterval(beat, beatEvery);
   beat();
   keepAwake();
 }
 
 function stop() {
-  clearInterval(beatTimer);
+  clockwork.clearInterval(beatTimer);
   beatTimer = null;
 }
 
 async function keepAwake() {
   try {
     if ("wakeLock" in navigator && !lock) {
-      lock = await navigator.wakeLock.request("screen");
+      lock = await clockwork.navigator.wakeLock.request("screen");
       lock.addEventListener("release", () => (lock = null));
     }
   } catch {
@@ -380,7 +448,7 @@ async function keepAwake() {
 }
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) return stop();
+  if (away()) return stop();
   draw();
   start();  // the beat's answer brings the server's clock, which went on meanwhile
 });
@@ -416,7 +484,7 @@ if (finishForms.length && finish) {
     if (how === "kept") return window.location.assign(`/p/${token}/log`);
     if (how === "refused") return finishForm.submit();
     finish.hidden = true;
-    going = false;
+    going = finished = false;
     sent = null;
     start();
     toast(t("No connection: the session is still running. Tap Finish again once you are online."), { bad: true });
@@ -424,7 +492,9 @@ if (finishForms.length && finish) {
   const ended = (event) => {
     event.preventDefault();
     if (going || sent) return;
-    stop(); // no more beats: the session is over
+    finished = true;
+    stop();
+    small.close();
     // After a place chosen just now, if it is still on its way: the postcard is of the last one.
     keep({});
     sent = kept.then(() => fetch(finishForm.action, { method: "POST", keepalive: true, redirect: "manual" })).then(

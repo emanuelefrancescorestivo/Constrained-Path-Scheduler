@@ -1283,16 +1283,29 @@ export function along(seconds, length) {
 // How large a scene is set up for a box: as wide as a phone when upright, wider when it lies down.
 const size = (box) => (box.width > box.height * 1.15 ? [(700 * box.width) / box.height, 700] : [390, (390 * box.height) / box.width]);
 
+// A place on a canvas of any size, painted whenever it is asked, as far through as `p`: what the video over the other
+// apps shows (float.js, D358), which is drawn once a second and so holds still.
+export function scenery(key, w, h) {
+  const [W, H] = size({ width: w, height: h });
+  const painter = PLACES[key](W, H);
+  return (c, p) => {
+    c.save();
+    c.setTransform(w / W, 0, 0, h / H, 0, 0);
+    painter(c, AT[key] || 9.4, p);
+    c.restore();
+  };
+}
+
 // Paints the place named on a canvas (`data-scene`) and goes on painting it. `how()` says how far through
 // the session it is (`p`, 0 to 1), and whether it holds `still`. It is drawn only while it can be seen, less
 // often and less sharply once nobody has touched the page for a while, and so from the start on a device that
-// cannot keep up.
-export function stage(canvas, how) {
+// cannot keep up. `view` is the window it is seen in: the page's, or the small one over the other apps (D358).
+export function stage(canvas, how, view = window) {
   let painter = null;
   let set = "";
   let t = 9; // a scene starts with things already in it
   let last = 0;
-  let dots = Math.min(2, window.devicePixelRatio || 1);
+  let dots = Math.min(2, view.devicePixelRatio || 1);
   let slow = 0;
   let touched = performance.now();
   let drawn = "";
@@ -1320,11 +1333,11 @@ export function stage(canvas, how) {
   }
 
   function step(now) {
-    requestAnimationFrame(step);
+    view.requestAnimationFrame(step);
     const { p, still } = how();
     if (still) {
       // One picture, drawn again only when something in it has changed: a hundredth of the way, a new size.
-      const same = `${canvas.dataset.scene} ${Math.round(p * 100)} ${innerWidth} ${innerHeight}`;
+      const same = `${canvas.dataset.scene} ${Math.round(p * 100)} ${view.innerWidth} ${view.innerHeight}`;
       if (same !== drawn && paint()) drawn = same;
       last = now;
       return;
@@ -1343,8 +1356,8 @@ export function stage(canvas, how) {
       slow = 0;
     }
   }
-  requestAnimationFrame(step);
-  for (const kind of ["pointerdown", "keydown"]) addEventListener(kind, () => (touched = performance.now()), { passive: true });
+  view.requestAnimationFrame(step);
+  for (const kind of ["pointerdown", "keydown"]) view.addEventListener(kind, () => (touched = performance.now()), { passive: true });
 
   return {
     // Another place takes this one's, fading in over it.

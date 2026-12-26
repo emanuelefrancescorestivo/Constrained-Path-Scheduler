@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 3416 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 3433 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 3423 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 3440 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -59,6 +59,7 @@ more than an impressive number.
     node benchmarks/app_icons.mjs            # the app's icons to install, in each colour, from icon.py's drawings (D339; Node + Playwright, Pillow); run when a drawing changes
     node benchmarks/place_pictures.mjs       # the focus places' postcards and thumbnails, from their own scenes (D320; Node + Playwright); run when places.js changes a scene
     TOKEN=<alex> node benchmarks/place_cost.mjs   # what each focus place costs a device while it moves (D320; Node + Playwright)
+    WEB=<a cps web> node benchmarks/float_window.mjs   # a session kept in sight over the other apps: the small window, its keys, the video, an iPhone's player (D358; Node + Playwright)
     python extension/pack.py                 # the browser extension as the Chrome Web Store takes it (D321; extension/README.md)
     TOKEN=<alex> node benchmarks/extension_shots.mjs   # the store's pictures of it, from the extension itself (D321; Node + Playwright)
     python benchmarks/figures.py             # the README's figures (docs/figures/*.svg), from the runs above

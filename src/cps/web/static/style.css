@@ -9758,6 +9758,10 @@ body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 .live-people-key .live-faces .avatar { box-shadow: none; }
 .live-where-key { overflow: hidden; box-shadow: 0 0 0 2px var(--place-glass); }
 .live-where-key img { width: 44px; height: 44px; }
+.live-key[hidden] { display: none; }
+.live .live-top .live-float-key { font-size: 0.9rem; font-weight: 600; }
+.live-float-key[aria-pressed="true"] { background: var(--place-ink); color: var(--place-dark); }
+.float-film { position: absolute; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
 .live-title { flex: 1; min-width: 0; margin: 0; display: grid; text-shadow: var(--place-halo); }
 .live-title b { font-size: 1.25rem; line-height: 1.2; letter-spacing: -0.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .live-title small { color: inherit; font-size: 0.85rem; font-weight: 500; }
@@ -9879,6 +9883,48 @@ body[data-sky] .live-sheet[popover] { background: color-mix(in srgb, var(--bg) 9
   .pause-body { grid-template-columns: auto minmax(0, 24em); align-content: safe center; gap: 4px 36px; }
   .live-pause .pause-air { grid-area: 1 / 1 / span 3; width: 44dvh; }
 }
+
+@media (min-width: 560px) { .live-float-key { padding: 0 16px 0 12px; } }
+/* On a phone it stands under the other keys, beside the clock: the course's name needs the room there is. */
+@media (max-width: 559px) {
+  .live-top { position: relative; }
+  .live-float-key { position: absolute; top: calc(100% + 8px); right: 0; }
+  .live-float-key span { display: none; }
+}
+
+/* D358: a session over the other apps, in a small window of the browser's (float.js). It says less as it is made
+   smaller: the next moment goes, then the step, then every key but pause. */
+body.is-float { margin: 0; overflow: hidden; background: var(--place-dark); }
+.float { position: relative; isolation: isolate; box-sizing: border-box; height: 100dvh; display: grid; grid-template-rows: 1fr auto auto; gap: 10px; padding: 12px 14px; overflow: hidden; color: var(--place-ink); text-shadow: var(--place-halo); }
+.float > canvas { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; }
+.float::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--place-shade-wide); }
+.float p { margin: 0; }
+.float [hidden] { display: none; }
+.float-words { min-height: 0; display: grid; align-content: center; justify-items: start; }
+/* Cut where it is too long, with room round it: its halo, cut too, drew a box. */
+.float .float-course, .float-step span { box-sizing: border-box; min-width: 0; padding: 10px 14px; margin: -10px -14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.float-course { max-width: calc(100% + 28px); font-weight: 700; }
+.float-clock { font-size: 3rem; font-weight: 300; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.float-next { font-size: 0.9rem; font-weight: 600; }
+.float-step { min-width: 0; display: flex; align-items: center; gap: 12px; font-size: 0.95rem; font-weight: 600; }
+.float-step .live-tick { flex: none; width: 22px; height: 22px; cursor: pointer; }
+.float-step .live-tick::before { inset: -9px; }
+.float-keys { display: flex; gap: 8px; }
+.float-keys button { flex: none; min-width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; border-radius: 22px; background: var(--place-key); color: inherit; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.float-keys svg { width: 20px; height: 20px; }
+.float-keys .float-wide { padding: 0 16px; }
+.float-keys :is([aria-pressed="true"], .float-finish, .float-resume) { background: var(--place-ink); color: var(--place-dark); }
+.float-keys .float-finish { margin-left: auto; }
+.float:not(.is-pausing) .float-resume, .float.is-pausing :is(.float-pause, .float-finish), .float:not(.is-over) .float-more, .float.is-over .float-pause { display: none; }
+.float.is-pausing::before { background: var(--place-rest); }
+.float :focus-visible { outline-color: var(--place-ink); }
+@media (max-height: 190px) { .float-step { display: none; } }
+@media (max-height: 150px) { .float-next { display: none; } }
+@media (max-height: 120px) {
+  .float { grid-template: 1fr / minmax(0, 1fr) auto; align-items: center; }
+  .float-course, .float-keys :not(.float-pause, .float-resume, .float-pause *, .float-resume *) { display: none; }
+}
+@media (max-width: 300px) { .float-keys .float-wide { padding: 0 12px; } .float-more svg { display: none; } }
 
 /* A session's postcard: a print, the same paper by day and by night. */
 .postcard { width: min(100%, 340px); box-sizing: border-box; margin: 16px auto 22px; padding: 11px 11px 12px; border-radius: 6px; background: var(--postcard); color: var(--postcard-ink); box-shadow: var(--postcard-lift); rotate: -2deg; text-align: left; }
