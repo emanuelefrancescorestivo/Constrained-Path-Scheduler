@@ -15,7 +15,9 @@ const page = (says, name = says, release = "") => new Response(`<!doctype html><
 function browser() {
   const heard = {};
   const asked = []; // every request that reached the network, as "GET /path [header]"
-  let shift = 0;
+  // Its day begins at noon: a minute later is the same day whatever the machine's clock says (a run on
+  // the stroke of midnight had copies of "yesterday", AUDIT 294).
+  let shift = new Date().setHours(12, 0, 0, 0) - Date.now();
   class Clock extends Date {
     constructor(...given) { super(...(given.length ? given : [Date.now() + shift])); }
     static now() { return Date.now() + shift; }

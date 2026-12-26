@@ -2617,3 +2617,7 @@ handwriting and what stands on the first two slides of a deck are none; a title 
 picture put on a slide takes its title's name only if it has axes. Of the same files 406 figures are left where there were 685, and 264 have a name: by eye 25
 of them still show little of it (`--sheet=page.html` lays them out, for anyone to judge). Files cut before are cut again when the game is opened or as the
 server goes round; until then their figures are asked only by the words written in them (`tests/test_game_material.py`).
+
+**294. A test failed on the stroke of midnight.** Severity: low, tests only. The scenes of the phone's worker (`tests/worker_scenes.mjs`) moved the machine's own
+clock a minute on, so a run within a minute of midnight found its copies made "yesterday", which the worker rightly does not show. Found on 2026-12-26, when a
+pull request's checks ran at 00:00; the same with the clock set to 23:59:30, seven of the scenes wrong. Status: fixed: their day begins at noon.
