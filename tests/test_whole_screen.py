@@ -126,7 +126,7 @@ def test_a_page_asks_for_the_colour_it_has_at_its_top(web, tmp_path):
     assert _metas(web.get(f"/p/{sub.token}").text) == [("", "#f2f2f7", True)]
     # Without a plan there is no sky: the page's own ground.
     assert _metas(web.get("/").text) == [("light", "#f2f2f7", True), ("dark", "#0e1015", True)]
-    assert [c for _m, c, _l in _metas(web.get("/shared/nothing").text)] == ["#ffffff", "#0e1013"]
+    assert [c for _m, c, _l in _metas(web.get("/shared/nothing").text)] == ["#f2f2f7", "#0e1015"]
 
 
 def test_the_map_s_night_goes_on_behind_the_clock_in_the_dark_only(web, tmp_path):
@@ -186,8 +186,8 @@ def test_the_scripts_keep_the_band_with_the_page(web):
 
 
 def test_the_app_opens_on_its_look_s_own_ground(web, tmp_path):
-    assert web.get("/manifest.webmanifest").json()["background_color"] == "#ffffff"
-    assert web.get("/manifest.webmanifest?look=dark").json()["theme_color"] == "#0e1013"
+    assert web.get("/manifest.webmanifest").json()["background_color"] == "#f2f2f7"
+    assert web.get("/manifest.webmanifest?look=dark").json()["theme_color"] == "#0e1015"
     sub = _plan(tmp_path)
     web.post(f"/p/{sub.token}/palette", data={"part": "light", "value": "softday"})
     assert web.get(f"/p/{sub.token}/manifest.webmanifest").json()["background_color"] == "#ebe8e3"

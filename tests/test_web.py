@@ -22,8 +22,9 @@ from cps import service
 from cps.store import Store
 from cps.web import Config, create_app
 
-# The look a plan starts on (D222), on every page's <html> until the student chooses in Appearance.
-LOOK = ' data-light="spark" data-dark="evening" data-accent="orange"'
+# The look a plan starts on, on every page's <html> until the student chooses in Appearance: the sky's, the
+# style sheet's own, which the page need not name (D356).
+LOOK = ""
 
 
 def _unversioned(html: str) -> str:
