@@ -31,7 +31,7 @@
   <button type="button" data-mode="choose" aria-pressed="true">{{ _("Choose") }}</button>
   <button type="button" data-mode="type" aria-pressed="false">{{ _("Type it") }}</button>
 </div>{% endif %}
-<section class="card truth quiz gap-game" data-quiz{% if view.typed %} data-gap{% endif %} data-mode="choose" data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-check="/p/{{ token }}/play/gap/check" data-draw="/p/{{ token }}/cards/preview" data-kind="gap" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
+<section class="card truth quiz gap-game" data-quiz{% if view.typed %} data-gap{% endif %} data-mode="choose" data-post="/p/{{ token }}/play/quiz" data-flag="/p/{{ token }}/play/figures/flag" data-check="/p/{{ token }}/play/gap/check" data-kind="gap" data-course="{{ view.course }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
   <div class="truth-top">
     <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
     <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>

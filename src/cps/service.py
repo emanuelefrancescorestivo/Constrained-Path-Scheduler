@@ -27651,6 +27651,8 @@ FIGURE_FLAGS_HIDE = 2  # students who said a figure is no use, for it to be aske
 CUT_TRIES = 3  # times a file is tried whose cutting fails: kept in `cut_files.found`, below zero
 PIECE_MARKS = {"figure": "", "said": "s", "slide": "t"}  # what a piece's name says it is (D327)
 FIGURES_NAMED_SINCE = 5  # the `figures.RULES` since which a figure's name says what it shows (AUDIT 293)
+SLIDES_TITLED_SINCE = 4  # and since which a slide's title is told by its letters: a sentence with a sum in it
+# was one before, and what was cut then of a file not read again since was asked still (AUDIT 302)
 
 
 def _copy_of(file: _studyplan.File) -> str:
@@ -28087,6 +28089,8 @@ def _figure_rows(store: str | os.PathLike, subscription: Subscription, course: s
         # AUDIT 293: a slide's title was a figure's name whatever stood there. Of a file not cut again since,
         # as one added by hand, whose PDF is not kept, only the words written in it are asked.
         caption = "" if piece == "figure" and (row[12] or 0) < FIGURES_NAMED_SINCE else row[2]
+        if piece == "slide" and (row[12] or 0) < SLIDES_TITLED_SINCE:
+            continue
         same = (row[7], *_same_piece(caption, labels, row[4], row[5], piece))
         flags = _flags(row[6])
         if me in flags or len(flags) >= FIGURE_FLAGS_HIDE:

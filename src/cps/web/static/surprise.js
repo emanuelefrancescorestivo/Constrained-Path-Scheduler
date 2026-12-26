@@ -163,7 +163,7 @@
     card.hidden = false;
   }
   document.addEventListener("click", (event) => {
-    const button = event.target.closest?.("[data-draw]");
+    const button = event.target.closest?.("[data-draw-look]"); // Appearance's, and nothing else's (AUDIT 301)
     if (button) roll(button);
   });
 
