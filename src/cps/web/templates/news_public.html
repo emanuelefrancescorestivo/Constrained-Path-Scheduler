@@ -21,7 +21,7 @@
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
 {% block main %}
 {# D311: the season's story for someone without a plan, the link a student sends to a chat. #}
-{% set go = "/?lang=" ~ lang() ~ "#start" %}
+{% set go = "/start?lang=" ~ lang() %}
 <header class="ns-band night ns-top ns-door{% if story.gift %} is-wrapped{% endif %}">
   {% if story.gift %}{{ gift.lights() }}{% endif %}
   <div class="ns-words">

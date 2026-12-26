@@ -238,9 +238,11 @@ free instance wakes up.
    week or a milestone gets a burst of confetti, once. Nothing moves if your device
    asks for reduced motion, or if you choose Motion: Reduced in Settings.
 
-A student makes an account first, with an e-mail address and a password; the plan
-then opens only for that account, on any device signed in to it, and a forgotten
-password is reset by a link sent by e-mail (D94). A passkey (the phone's face,
+A student says their exams, a name and a day each, or brings their timetable, and sees the
+plan; an e-mail address and a password then save it (D357): it opens only for that account,
+on any device signed in to it, and a forgotten password is reset by a link sent by e-mail
+(D94). One not saved opens only in the browser that made it and is deleted 7 days after it
+was last opened. A passkey (the phone's face,
 fingerprint or screen lock) or a recovery code signs in too (D35); a new semester
 starts in the same plan, keeping the streak, the progress and the network (D36); and
 a reminder can come to the phone before each session (D38). One cookie, to stay
@@ -424,8 +426,8 @@ in a real browser are the owner's.
 
 ```bash
 pip install -e ".[dev,app,web,ai]"
-pytest                                    # 3392 passed, 17 deselected (slow), 1 xfailed, ~450 s
-pytest -m "slow or not slow" --cov=cps    # everything: 3409 passed, 1 xfailed, 94% coverage
+pytest                                    # 3416 passed, 17 deselected (slow), 1 xfailed, ~450 s
+pytest -m "slow or not slow" --cov=cps    # everything: 3433 passed, 1 xfailed, 94% coverage
 ruff check . && ruff format --check . && mypy
 python demo.py                            # the numbers in the documents
 python benchmarks/replanning.py           # the results table above

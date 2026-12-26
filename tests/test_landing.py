@@ -165,7 +165,7 @@ def test_the_demo_tells_the_story_with_its_own_buttons(tmp_path):
 
 def test_a_failed_start_puts_the_form_first(tmp_path):
     failed = _web(tmp_path).post("/start", data={"tz": "Europe/Paris"}).text
-    assert 'id="story"' not in failed and "hero-short" in failed and 'id="start"' in failed
+    assert 'id="story"' not in failed and 'class="hero' not in failed and 'id="start"' in failed
 
 
 @pytest.mark.parametrize("lang", LANGS)

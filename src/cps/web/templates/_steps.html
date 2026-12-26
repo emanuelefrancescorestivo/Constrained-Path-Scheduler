@@ -1,9 +1,10 @@
 {# The onboarding progress (D98): `step` counts from 1; Today comes after. A new student's first
    run (`run`, D107) names its step with `at`: since D309 their week, their exams, the plan, Moodle
    (D216) and the first session with its promise (D227), with the class before it for whoever came
-   by a class link (`with_class`); a new semester keeps three. #}
+   by a class link (`with_class`), and without their week for whoever typed their exams first (`run_typed`,
+   D357); a new semester keeps three. #}
 {% if run %}
-{% set names = [("week", _("Your week")), ("exams", _("Your exams")), ("plan", _("Your plan")), ("moodle", _("Moodle"))] + ([("class", _("Your class"))] if with_class else []) + [("pledge", _("First session"))] %}
+{% set names = ([] if run_typed else [("week", _("Your week"))]) + [("exams", _("Your exams")), ("plan", _("Your plan")), ("moodle", _("Moodle"))] + ([("class", _("Your class"))] if with_class else []) + [("pledge", _("First session"))] %}
 {% set step = (names | map(attribute=0) | list).index(at) + 1 %}
 {% else %}{% set names = [(1, _("Timetable")), (2, _("Your exams")), (3, _("Your week"))] %}{% endif %}
 <ol class="steps{% if run %} steps-run{% endif %}" aria-label="{{ _('Setting up, step {step} of {n}', step=step, n=names | length) }}">

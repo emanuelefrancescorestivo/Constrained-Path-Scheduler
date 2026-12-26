@@ -256,7 +256,7 @@ def test_the_places_of_a_focus_session_are_there_to_try_and_to_hear(tmp_path):
 def test_anyone_opens_the_story_and_a_chat_shows_its_preview(tmp_path, lang, cover, now):
     web = _web(tmp_path, now or AFTER)
     page = unescape(web.get(f"/new?lang={lang}").text)
-    assert f'<html lang="{lang}"' in page and f'href="/?lang={lang}#start"' in page
+    assert f'<html lang="{lang}"' in page and f'href="/start?lang={lang}"' in page
     with i18n.use(lang):
         assert all(i18n._(c.title) in page for c in news.CHAPTERS)
     assert f'property="og:image" content="http://testserver/static/news/{lang}/{cover}.jpg"' in page

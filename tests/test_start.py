@@ -115,8 +115,10 @@ def _inputs(html: str) -> dict[str, str]:
 
 def test_the_home_page_offers_a_file_a_link_or_a_week_to_draw(web):
     home = unescape(web.get("/").text)
-    # D333: a form for each answer to "Where is your timetable?" (test_bring.py), and the half-days'.
-    assert home.count('action="/start"') == len(service.TIMETABLE_WAYS) + 1
+    # D357: the exams' form first (test_plan_first.py). D333: one for each answer to "Where is your
+    # timetable?" (test_bring.py), and the half-days'.
+    assert home.count('action="/start"') == 1 + len(service.TIMETABLE_WAYS) + 1
+    assert home.index('name="s0_name"') < home.index('type="file"') and 'name="exams" value="1"' in home
     # D309: with no file, the half-days in class are tapped; drawing each class is a link away.
     assert home.count('name="half"') == 14 and 'name="tap" value="1"' in home
     assert 'name="draw" value="1"' in home and "Or draw each class at its hour" in home

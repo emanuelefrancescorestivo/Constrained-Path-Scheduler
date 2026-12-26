@@ -12,6 +12,7 @@
 {% block main %}
 <div class="run run-{{ step }}">
 {% if run and step in ("plan", "moodle", "class", "pledge") and (step != "class" or with_class) %}{% with at = step %}{% include "_steps.html" %}{% endwith %}{% endif %}
+{% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if moodle is defined and moodle > 0 %}<p class="notice notice-ok" role="status">{{ _n("Moodle connected: {n} course is being planned from its files.", "Moodle connected: {n} courses are being planned from their files.", moodle) }}</p>
 {% elif moodle is defined and moodle == 0 %}<p class="notice notice-ok" role="status">{{ _h('Moodle connected. Link your courses to it in <a href="{href}">Courses</a>, and they are planned from their files.', href="/p/" ~ token ~ "/guide/moodle#step-link") }}</p>{% endif %}
 

@@ -9514,6 +9514,17 @@ body:has(.hello) { --sky-today: var(--star-scene); }
 .fire-mem i { display: block; height: 100%; border-radius: 999px; background: var(--night-tip); transform-origin: left; }
 
 .start-first { padding-top: 0; }
+/* D357: the first question on its own page, and the plan nobody has saved yet. */
+.start-page { padding-top: 20px; }
+.start-exams { max-width: 34rem; margin: 0 auto; }
+.start-exams p { margin: 14px 0 0; }
+.start-exams .hint { text-align: center; }
+.start-alert { max-width: 34rem; margin: 0 auto 14px; }
+.start-or { margin: 48px 0 20px; }
+.start-in { margin: 26px 0 0; text-align: center; }
+.unsaved { display: flex; align-items: center; gap: 12px; }
+body:has(.unsaved) .g-sprout { display: none; }
+.run-save .signup { max-width: none; margin-top: 18px; }
 .start-title { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.6vw, 2.1rem); letter-spacing: -0.03em; line-height: 1.15; }
 .halves-days { display: flex; gap: 6px; }
 .halves-day { flex: 1; min-width: 0; display: grid; gap: 6px; text-align: center; font-size: 0.85rem; font-weight: 600; }

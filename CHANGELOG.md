@@ -4,6 +4,10 @@
 
 ### Added
 
+- See your plan before making an account: type your exams, a name and a day each, and there it is. An e-mail and a password save it afterwards; not saved, it
+  opens only in the browser you made it in and is deleted 7 days after you last open it. Your timetable can still come first, or later (DECISIONS.md D357).
+- The owner's Metrics page says how many times the invitation, the front page and the first question were opened in the last seven days: counts, with
+  nothing that says whose (DECISIONS.md D357).
 - /new and What's new fill the whole window on a laptop too, a chapter a screen (DECISIONS.md D356).
 - The first plan is drawn as a calendar: days, hours, a box for each session with its course, and a key that names them (DECISIONS.md D356).
 - "Not now" is one of the answers on the first run's last step, which opens on the plan's next moment instead of on now (DECISIONS.md D356).
@@ -370,6 +374,8 @@
 
 ### Fixed
 
+- A timetable with no class in it, as in the holidays, is no longer a dead end: the page says that your exams are enough for a plan (AUDIT 303).
+- An exam's day already past is refused in your language, with the first day that would do; French writes "1er janvier" (AUDIT 304).
 - With "Surprise me" the look stays the same until you open the app again: an answer in Fill the gap was drawing another (AUDIT 301).
 - Fill the gap asks for a slide's title, no longer for a sentence cut in the middle, nor for one that says nothing of its slide (AUDIT 302).
 - On a day with nothing planned until later in the week, the first run's last step offers the plan's next session too, not "Start now" alone (AUDIT 300).

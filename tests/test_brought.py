@@ -162,7 +162,7 @@ def test_an_account_and_a_timetable_with_nothing_in_it_are_counted_and_the_old_d
         assert db.execute("SELECT COUNT(*) FROM brought").fetchone() == (3,)  # sixty days are kept
     # The page's last seven days, today the last.
     assert service.brought_view(tmp_path, NOW) == [
-        {"name": "Timetable · ADE", "well": 1, "wrong": 1, "whys": [("Last semester's", 1)]}
+        {"name": "Timetable · ADE", "well": 1, "wrong": 1, "whys": [("Its classes are over", 1)]}
     ]
     empty = service.start_subscription(
         tz="Europe/Paris", ics=b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nEND:VCALENDAR\r\n", now=NOW

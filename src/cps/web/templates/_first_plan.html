@@ -25,7 +25,7 @@
 {% set studied = [] %}{% for b in p.boxes if b.study and b.course %}{% if (b.course, b.color) not in studied %}{% set _ = studied.append((b.course, b.color)) %}{% endif %}{% endfor %}
 <ul class="fp-key">{% for name, color in studied | sort(attribute=1) %}<li><i class="fp-dot c{{ color % 7 }}"></i>{{ name }}</li>{% endfor %}{% if p.boxes | rejectattr("study") | list %}<li><i class="fp-dot is-busy"></i>{{ _("Classes and busy times") }}</li>{% endif %}</ul>
 {% endmacro %}
-<div class="run-say">{{ mascot("cheer", uid="run") }}<p>{% if view.paces[0].clear %}{{ _("Made around your week: not one session over a class.") }}{% else %}{{ _("Made around your week.") }}{% endif %}</p></div>
+<div class="run-say">{{ mascot("cheer", uid="run") }}<p>{% if not view.paces[0].boxes | rejectattr("study") | list %}{{ _("Made back from your exams.") }}{% elif view.paces[0].clear %}{{ _("Made around your week: not one session over a class.") }}{% else %}{{ _("Made around your week.") }}{% endif %}</p></div>
 <h1>{{ _("Here is your plan") }}</h1>
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {% set moot = view.paces | rejectattr("same") | list | length == 1 %}

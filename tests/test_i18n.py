@@ -212,6 +212,16 @@ def test_dates_numbers_and_plurals_in_each_language():
         assert i18n.number(1.5) == "1,5" and i18n.number(3.0) == "3"
     assert i18n._n("{n} day", "{n} days", 0) == "0 days"
     assert i18n.current() == "en"  # the language was put back
+    # With its year; French says the first of the month its own way, Spanish puts "de" before the year.
+    said = {
+        "en": "1 January 2027",
+        "fr": "1er janvier 2027",
+        "it": "1 gennaio 2027",
+        "es": "1 de enero de 2027",
+    }
+    for lang, words in said.items():
+        with i18n.use(lang):
+            assert i18n.format_date(date(2027, 1, 1), "date") == words
 
 
 def test_topic_names_stay_identifiers_and_are_shown_in_the_language():

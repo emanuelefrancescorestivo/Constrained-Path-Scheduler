@@ -210,7 +210,9 @@ def test_no_free_blocks_is_a_typed_error(subjects):
 
 
 def test_an_exam_in_the_past_is_a_typed_error(report):
-    with pytest.raises(service.ExamInPast, match="not after the start"):
+    with pytest.raises(
+        service.ExamInPast, match=r"its exam is on 1 March 2026\. Give a day after 2 March 2026"
+    ):
         service.make_plan(report, [service.SubjectSpec("Algebra", "2026-03-01", familiarity=3)])
 
 

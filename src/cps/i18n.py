@@ -154,20 +154,21 @@ def weekday_name(day: date, short: bool = False) -> str:
 
 
 def format_date(day: date, style: str = "long") -> str:
-    """A date in words: "long" is "Monday 12 October" (lundi 12 octobre), "short"
-    is "Mon 12 Oct", "day" is "12 October", "month" is "October 2026". Spanish puts
-    "de" before the month in the long forms (lunes 12 de octubre, octubre de 2026)."""
+    """A date in words: "long" is "Monday 12 October" (lundi 12 octobre), "short" is "Mon 12 Oct", "day" is
+    "12 October", "date" is "12 October 2026", "month" is "October 2026". Spanish puts "de" before the month
+    and the year in the long forms (lunes 12 de octubre, octubre de 2026); French says the first, "1er"."""
     lang = current()
     of = "de " if lang == "es" else ""
+    first = "1er" if lang == "fr" and day.day == 1 else str(day.day)
     if style == "short":
         return f"{_SHORT_DAYS[lang][day.weekday()]} {day.day} {_SHORT_MONTHS[lang][day.month - 1]}"
-    if style == "day":
-        return f"{day.day} {of}{_MONTHS[lang][day.month - 1]}"
+    if style in ("day", "date"):
+        year = f" {of}{day.year}" if style == "date" else ""
+        return f"{first} {of}{_MONTHS[lang][day.month - 1]}{year}"
     if style == "day_short":
         return f"{day.day} {_SHORT_MONTHS[lang][day.month - 1]}"
     if style == "month":
         return f"{_MONTHS[lang][day.month - 1]} {of}{day.year}"
-    first = "1er" if lang == "fr" and day.day == 1 else str(day.day)
     return f"{_DAYS[lang][day.weekday()]} {first} {of}{_MONTHS[lang][day.month - 1]}"
 
 

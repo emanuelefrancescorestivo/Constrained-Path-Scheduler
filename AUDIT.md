@@ -2673,3 +2673,14 @@ were asked one against the other. Status: fixed: what the first rules cut of sli
 document; a title is asked without its count, in four languages' ways of writing it ("(2/3)", "(cont'd)", "(suite)", "(segue)"); a line that leaves a bracket
 open is no title; and titles that say nothing of their slide ("Examples", "What is new today") are no longer asked nor offered. Every file is cut again as its
 course is looked at (`tests/test_game_material.py`).
+
+**303. An empty timetable ended the way in.** Severity: high, for who comes in the holidays. A calendar with no class in it, as a school's can be between two
+semesters, was answered "No class was found in it. Bring it again": the same calendar, as empty. The exams' fields were on the same page, and nothing said
+that they were enough; a timetable whose lectures are over was sent back in the same way. Found on 2026-12-26 in the counts of what new students bring (D353),
+from the reason of one that did not go. Status: fixed: the page says that in the holidays a timetable can be empty and that the exams, below, are enough for a
+plan, or are what counts now; and the way in begins with the exams (D357; `tests/test_plan_first.py`).
+
+**304. A day already past was refused in English, whatever the language.** Severity: low. "the exam for 'Statistics' (2026-12-20 09:00) is not after the start of
+the plan" was the planner's own sentence, on a French page too; and a date on the first of a month was "1 janvier", which French writes "1er janvier". Found on
+2026-12-26, giving the first question odd answers (D357). Status: fixed: the sentence is in the four languages, says the exam's day and the first day that
+would do, and the field offers no day before tomorrow.

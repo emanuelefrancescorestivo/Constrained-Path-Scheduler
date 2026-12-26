@@ -95,6 +95,7 @@
 {# D97 drew what a section is for in a line above the page, the first time it is opened;
    since D152 Spark's tour of the section says it, and the line pushed every page down
    (the owner, 2026-11-19). The first visit is still recorded, so the tour shows once. #}
+{% if not bare and tab not in ("calendar", "focus") %}{% include "_unsaved.html" %}{% endif %}
 {% block main %}{% endblock %}
 </main>
 {# D258: inside a plan the foot keeps only the two ways to tell the owner something (the owner: no

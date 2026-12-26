@@ -146,8 +146,8 @@ def test_the_home_page_and_health(web):
 
 def test_the_home_page_pitches_first_and_keeps_an_error_beside_the_forms(web):
     """D58: the hero carries the field of neurons that `cps.web.neural` draws, then
-    come the ways in; after a failed start the hero is short and the message sits
-    with the forms, not below a screen of pitch."""
+    come the ways in; after a failed start there is no pitch (D357), and the message sits
+    with the forms."""
     from cps.web import neural
 
     assert neural.PARTIAL.read_text(encoding="utf-8") == neural.render()
@@ -157,10 +157,12 @@ def test_the_home_page_pitches_first_and_keeps_an_error_beside_the_forms(web):
     assert home.index('class="hero') < home.index('id="start"') < home.index('action="/start"')
     assert 'href="#start"' in home  # the hero's button leads to the ways in
     failed = web.post("/start", data={"tz": "Europe/Paris"}).text
-    assert 'class="hero hero-short"' in failed
+    assert 'class="hero' not in failed and failed.count("<h1") == 1
     # Since D333 beside the field it is about, the answer that holds it open.
     assert failed.index('id="start"') < failed.index('id="way-have" open') < failed.index('role="alert"')
     assert failed.index('role="alert"') < failed.index('id="link"')
+    # And the way on that asks for no address, the exams typed, comes after it (D357).
+    assert failed.index('id="link"') < failed.index("Or type your exams") < failed.index('name="s0_name"')
 
 
 def test_every_answer_carries_the_security_headers(web):

@@ -1,0 +1,60 @@
+{# D357 (the owner: "prima il piano"): the first question, answered without an account. The exams first, a name
+   and a day: whoever comes in the holidays has a timetable with nothing left in it, or no wish to look for its
+   address, and the plan needs no more. Then the timetable, as one question whose answer opens the taps that
+   bring it (D333); then the week by its half-days (D309), for who has only a PDF. A timetable that was refused
+   (`way`) comes first, with why, and the exams after it, the way on that asks for no address. `top` is the
+   heading's tag, one above the others'. #}
+{% from "_half_days.html" import half_days %}
+{% from "_bring.html" import ways with context %}
+{% set below = {"h1": "h2", "h2": "h3"}[top] %}
+{% set given = typed or [] %}
+{% set the_exams %}
+<div class="start-head{% if way %} start-or{% endif %}">
+  {% set tag = below if way else top %}<{{ tag }} class="start-title">{% if way %}{{ _("Or type your exams") }}{% elif demo %}{{ _("Or start from zero, with your own exams") }}{% else %}{{ _("Which exams do you have?") }}{% endif %}</{{ tag }}>
+  <p class="hint">{% if way %}{{ _("A name and a day are enough for a plan.") }}{% elif demo %}{{ _("kept on this demo server until it restarts") }}{% elif account %}{{ _("A name and a day, and you see your plan.") }}{% else %}{{ _("A name and a day, and you see your plan. No account needed.") }}{% endif %}</p>
+</div>
+{% if error and not way %}<p class="alert start-alert" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/start" class="start-exams">
+  <input type="hidden" name="lang" value="{{ lang() }}">
+  <input type="hidden" name="exams" value="1">
+  {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
+  <input type="hidden" name="tz" value="{{ tz or 'Europe/Paris' }}" data-tz>
+  <ul class="card run-exams">
+    {% for i in range([exam_rows, given | length + 1] | max) %}{% set e = given[i] if i < given | length else {} %}
+    <li class="run-exam run-new">
+      <div class="run-typed">
+        {% if not i %}<small aria-hidden="true">{{ _("Exam") }}</small><small aria-hidden="true">{{ _("Day") }}</small>{% endif %}
+        <input name="s{{ i }}_name" maxlength="80" value="{{ e.name or '' }}" autocomplete="off" placeholder="{% if i %}{{ _('Another exam') }}{% else %}{{ _('Statistics') }}{% endif %}" aria-label="{{ _('Add an exam: course') }}"{% if not i %} required{% endif %}>
+        <input name="s{{ i }}_exam" type="date" value="{{ (e.exam or '')[:10] }}" min="{{ exams_from }}" aria-label="{{ _('Exam date') }}"{% if not i and not e.suggested %} required{% endif %}>
+        {% if e.suggested %}<input type="hidden" name="s{{ i }}_suggested" value="1">{% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p><button type="submit" class="btn btn-primary btn-lg btn-block">{{ _("See my plan") }}</button></p>
+  <p class="hint">{{ _("Not sure of the day yet? Put the likely one and change it later.") }}</p>
+</form>
+{% endset %}
+{% set the_timetable %}
+<div class="start-head{% if not way %} start-or{% endif %}">
+  {% set tag = top if way else below %}<{{ tag }} class="start-title">{% if way %}{{ _("Where is your timetable?") }}{% else %}{{ _("Or bring your timetable") }}{% endif %}</{{ tag }}>
+  <p class="hint">{{ _("Your exams are found in it, and nothing is planned over a class.") }}</p>
+</div>
+<div class="ways">
+<section class="way-bring" aria-label="{{ _('Where is your timetable?') }}">
+  {{ ways("/start", way or "", error if way else "", link or "", tz=tz or "Europe/Paris", tz_chosen=error, class_code=class_code or "", shut=shut or false) }}
+</section>
+
+<form method="post" action="/start" class="card way way-tap">
+  <input type="hidden" name="lang" value="{{ lang() }}">
+  {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
+  <input type="hidden" name="tz" value="{{ tz or 'Europe/Paris' }}" data-tz>
+  <h3>{{ _("No address, or only a PDF? Tap your half-days") }}</h3>
+  {{ half_days(halves) }}
+  <p><button type="submit" name="tap" value="1" class="btn btn-block">{{ _("Go on") }}</button></p>
+  <p class="way-else"><button type="submit" name="draw" value="1" class="btn btn-plain btn-sm">{{ _("Or draw each class at its hour") }}</button></p>
+</form>
+</div>
+{% endset %}
+{% if way %}{{ the_timetable }}{{ the_exams }}{% else %}{{ the_exams }}{{ the_timetable }}{% endif %}
+<p class="hint ways-note">{% if accounts and account %}{{ _("Your plan belongs to your account. In Settings, add a passkey to sign in with your face or fingerprint.") }}{% elif accounts %}{{ _h("You save it once you have seen it, with your e-mail. By making a plan you accept the <a href=\"{terms}\">terms</a>; the <a href=\"{privacy}\">privacy notice</a> says what is kept.", terms="/terms?lang=" ~ lang(), privacy="/privacy?lang=" ~ lang()) }}{% else %}{{ _("No e-mail, no password: your plan lives at a private address, like a calendar subscription link. Add a passkey to open it on any device.") }}{% endif %}</p>

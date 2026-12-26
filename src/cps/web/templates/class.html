@@ -30,6 +30,6 @@
     <li><span class="grow"><b>{{ c.course }}</b><small>{% if c.count %}{{ _n("{n} topic", "{n} topics", c.count) }}{% endif %}{% if c.count and c.facts %} · {% endif %}{% if c.facts %}{{ _("its assessment and credits") }}{% endif %}</small>{% if c.titles %}<small class="muted">{{ c.titles | join(" · ") }}{% if c.more %} · …{% endif %}</small>{% endif %}</span></li>
     {% endfor %}
   </ul>
-  {{ ways(_("Take it with my plan"), _("No plan yet? Start one: your class comes with it"), _("Your plan is on another device? Open it there, go to Courses, and paste this link."), "/?class=" ~ view.code ~ "#start") }}
+  {{ ways(_("Take it with my plan"), _("No plan yet? Start one: your class comes with it"), _("Your plan is on another device? Open it there, go to Courses, and paste this link."), "/start?class=" ~ view.code) }}
 </div>
 {% endblock %}
