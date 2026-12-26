@@ -173,3 +173,17 @@ def test_bare_brackets_keep_a_letters_size_beside_something_tall():
     # A fraction typed between bare brackets still has them as tall as itself.
     assert "<mo>(</mo><mfrac>" in mathml.to_mathml(r"(\frac{a}{b})")
     assert '<mo stretchy="false" lspace="0" rspace="0">|</mo>' in mathml.to_mathml("|q| < 1")
+
+
+def test_a_norm_has_its_two_bars():
+    """AUDIT 305: "\\|x\\|" was drawn as the absolute value |x|: a question that asks to tell the two apart
+    had two answers alike."""
+
+    def bars(formula: str) -> str:
+        return "".join(re.findall(r">([|‖])<", mathml.to_mathml(formula)))
+
+    for norm in (r"\|x\|", r"\lVert x \rVert", r"\Vert x \Vert", r"\left\| x \right\|", r"\bigl\| x \bigr\|"):
+        assert bars(norm) == "‖‖", norm
+    for size in (r"|x|", r"\lvert x \rvert", r"\vert x \vert", r"\left| x \right|"):
+        assert bars(size) == "||", size
+    assert '<mo stretchy="false" lspace="0" rspace="0">‖</mo>' in mathml.to_mathml(r"\|x\| < 1")

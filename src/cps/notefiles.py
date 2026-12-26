@@ -46,9 +46,10 @@ LECTURE_MOST = (
 MAX_UNZIPPED = 25 * 1024 * 1024  # all the XML parts read, unzipped
 MAX_PARTS = 300  # slides of a deck read
 MAX_CHARS = 60_000  # characters kept: the card rules' own limit (cardmaker.MAX_TEXT)
-QUICK_CHARS = (
-    48_000  # a quick read's PDF text: four times what a plan keeps, for the games ask of it all (D346)
-)
+# A course's own file, read once for the whole class (D360): a lecture to its end, and a semester's notes in
+# one PDF, as French courses often have them. Its first 48,000 characters (D346) were a quarter of such.
+QUICK_CHARS = 400_000
+QUICK_PAGES = 300
 KINDS = ("pdf", "docx", "pptx", "odt", "odp", "html", "text")
 HEADING_WORDS = 10  # a whole line in bold up to this long is a heading
 TITLE_WORDS = 12  # a slide's topmost box up to this long is its title, with none marked
@@ -69,26 +70,30 @@ class Extracted:
     kind: str  # one of KINDS
     parts: int  # pages or slides in the file; 0 for a text
     read: int  # those read
-    cut: bool  # the text was longer than MAX_CHARS
+    cut: bool  # the text was longer than what is kept (MAX_CHARS, QUICK_CHARS)
 
 
-def text(name: str, data: bytes, *, quick: bool = False) -> Extracted:
+def text(name: str, data: bytes, *, quick: bool = False, most: int = 0) -> Extracted:
     """The text of a file of notes, told by its first bytes, its name helping only
     for text files. `quick` (D211, a course's files read for its study plan): a PDF's
-    text as pypdf gives it, without D151's layout reading, and only its first pages."""
+    text as pypdf gives it, without D151's layout reading, and far more of it (D360). `most`:
+    the characters wanted, where fewer are enough."""
     largest = LECTURE_MOST if quick else MAX_BYTES
+    most = most or (QUICK_CHARS if quick else MAX_CHARS)
     if len(data) > largest:
         raise NotesError("large")
     head = data[:16]
     if b"%PDF-" in data[:1024]:
         try:
-            most = QUICK_CHARS if quick else pdftext.MAX_CHARS
-            found = pdftext.text(data, maths=not quick, most=most, largest=largest)
+            if quick:
+                found = pdftext.text(data, most=most, pages_most=QUICK_PAGES, largest=largest)
+            else:
+                found = pdftext.text(data, maths=True, largest=largest)
         except pdftext.PdfError as exc:
             raise NotesError(exc.reason) from exc
-        return _done(found.text, "pdf", found.pages, found.read, indent=False)
+        return _done(found.text, "pdf", found.pages, found.read, most, indent=False)
     if head.startswith(b"PK\x03\x04"):
-        return _zipped(data)
+        return _zipped(data, most)
     if head.startswith(b"\xd0\xcf\x11\xe0"):  # an OLE2 file: Word 97 to 2003, PowerPoint the same
         raise NotesError("old_office")
     if head.startswith((b"\xff\xd8\xff", b"\x89PNG", b"GIF8", b"RIFF")) or head[4:12] in (
@@ -108,8 +113,8 @@ def text(name: str, data: bytes, *, quick: bool = False) -> Extracted:
         plain = data.decode("cp1252", errors="replace")
     plain = plain.replace("\r\n", "\n").replace("\r", "\n")
     if name.lower().endswith((".html", ".htm")):  # D346: a page written on Moodle itself
-        return _done(_html(plain), "html", 0, 0, indent=False)
-    return _done(plain, "text", 0, 0)
+        return _done(_html(plain), "html", 0, 0, most, indent=False)
+    return _done(plain, "text", 0, 0, most)
 
 
 class _Page(HTMLParser):
@@ -217,7 +222,9 @@ def _joined(text: str) -> str:
     return "\n".join(out)
 
 
-def _done(found: str, kind: str, parts: int, read: int, *, indent: bool = True) -> Extracted:
+def _done(
+    found: str, kind: str, parts: int, read: int, most: int = MAX_CHARS, *, indent: bool = True
+) -> Extracted:
     """The text as the card rules read it: blanks inside a line made one, no more than
     one empty line in a row; a nested item's indent kept, except in a PDF, whose
     leading blanks are the layout's and whose symbol bullets become items."""
@@ -230,7 +237,7 @@ def _done(found: str, kind: str, parts: int, read: int, *, indent: bool = True) 
     out = re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip("\n")
     if not out:
         raise NotesError("empty")
-    return Extracted(out[:MAX_CHARS], kind, parts, read, len(out) > MAX_CHARS)
+    return Extracted(out[:most], kind, parts, read, len(out) > most)
 
 
 # --------------------------------------------------------------------------- #
@@ -269,20 +276,20 @@ class _Parts:
             raise NotesError("unreadable") from exc
 
 
-def _zipped(data: bytes) -> Extracted:
+def _zipped(data: bytes, most: int) -> Extracted:
     parts = _Parts(data)
     if "word/document.xml" in parts.names:
-        return _done(_docx(parts), "docx", 0, 0)
+        return _done(_docx(parts), "docx", 0, 0, most)
     if "ppt/presentation.xml" in parts.names:
         found, total, read = _pptx(parts)
-        return _done(found, "pptx", total, read)
+        return _done(found, "pptx", total, read, most)
     if "content.xml" in parts.names and "mimetype" in parts.names:
         mime = parts.read("mimetype")[:100]
         if mime.endswith(b"opendocument.text"):
-            return _done(_odf(parts.xml("content.xml"), parts, False)[0], "odt", 0, 0)
+            return _done(_odf(parts.xml("content.xml"), parts, False)[0], "odt", 0, 0, most)
         if mime.endswith(b"opendocument.presentation"):
             found, total, read = _odf(parts.xml("content.xml"), parts, True)
-            return _done(found, "odp", total, read)
+            return _done(found, "odp", total, read, most)
     raise NotesError("unknown")
 
 

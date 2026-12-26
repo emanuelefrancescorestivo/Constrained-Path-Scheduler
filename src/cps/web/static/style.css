@@ -8508,8 +8508,16 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 .seg-links.course-chips a[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
 /* D292: a wrong answer waits for Next under its correction; the end lists what was missed, each with the
    right answer and why, left-aligned so a long answer reads as text. */
-.quiz-next { margin-top: 4px; }
+.quiz-next { margin-top: 4px; scroll-margin-bottom: 16px; }
+@media (max-width: 900px) {
+  body.has-tabs .quiz-next { scroll-margin-bottom: calc(var(--tabbar) + var(--floor) + 34px); } /* AUDIT 307 */
+}
 .week-chips { margin-top: -4px; }
+/* D360: what the game is on, one line: all the lectures, one, or the student's own cards. */
+.game-on { display: flex; gap: 8px; margin: 0 0 14px; }
+.game-on select { flex: 1; min-width: 0; max-width: 34rem; text-overflow: ellipsis; }
+.game-more > svg { width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+.game-more form { margin: 10px 0 0; }
 .quiz-missed { width: 100%; margin: 6px 0 4px; text-align: left; }
 .quiz-missed h2 { margin: 0 0 8px; font-size: 1.05rem; }
 .quiz-missed ol { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
@@ -9383,6 +9391,7 @@ body:has(.hello) { --sky-today: var(--star-scene); }
 .gap-card .gap-prompt { color: var(--muted); }
 .gap-formula { padding: 10px 0; font-size: var(--read); line-height: 1.7; overflow-x: auto; overflow-y: hidden; }
 .gap { padding: 0.12em 0.34em; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); }
+.gap-blank { display: inline-block; min-width: 2.6em; text-align: center; }
 .is-right .gap { background: var(--ok-soft); color: var(--ok); }
 .is-wrong .gap { background: var(--ok-soft); color: var(--ok); }
 .gap-options .quiz-option { text-align: center; }
@@ -9685,9 +9694,11 @@ label.check.check-long, .row + .pills { margin-top: 10px; }
 /* A note under a card starts where the card's words do, as the heading over it does. */
 .site :where(.card, .tiles, .game-tiles, .crests, .ways, .section, .library, .av-maker, .map-tools) + .hint:where(:not(.card *, fieldset *, .sheet *)),
 .site .saved-line + .hint:where(:not(.card *, fieldset *)) { margin-inline: 16px; }
+.site .card ~ .game-more { margin-inline: 16px; }
 @media (max-width: 520px) {
   .site :where(.card, .tiles, .game-tiles, .crests, .ways, .section, .library, .av-maker, .map-tools) + .hint:where(:not(.card *, fieldset *, .sheet *)),
   .site .saved-line + .hint:where(:not(.card *, fieldset *)) { margin-inline: 14px; }
+  .site .card ~ .game-more { margin-inline: 14px; }
   .show-bgs { margin-inline: 14px; }
 }
 /* A long title ends before the header's sprout, as the line under it does (AUDIT 184). */

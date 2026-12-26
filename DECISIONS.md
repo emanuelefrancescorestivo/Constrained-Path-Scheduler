@@ -12532,3 +12532,48 @@ stranger. Deleting the cards in the students' decks: they are studied, edited an
 course without deleting: what was asked is that the files not be used.
 
 **Disclosed.** docs/LIMITS.md says what the button cannot reach. No teacher has asked yet.
+
+---
+
+## D360. The games' questions by the strongest model, from the whole lecture (2026-12-26)
+
+The owner, after playing: "comunque le "mix&match", "true or false", "quiz" ecc escono male come è possibile visto che usiamo opus 5.5".
+
+Because Opus 5.5 wrote almost none of them. For each course it wrote the latest week's quiz (D271, D289); all the rest of Quiz, Mix, True or false and Match
+was cut from the slides by rules (D346), or was a card with three other cards' answers drawn at random. On public lectures the rules asked what "BART" is and
+gave "A Bayesian Method", which is the title of its slide. And what the model did write, it wrote from each file's first 12,000 characters, the pages a plan keeps
+(AUDIT 306): the title, the outline and the introduction.
+
+**Chosen.**
+
+- **One lecture, one call, all of its text.** The class's model (D270) reads a lecture to its end and writes what the four games of words need: ten questions
+  with three wrong answers that a student who half understood would give, each with its why; ten sentences, half of them false for one precise reason; eight
+  notions with what tells them apart; eight sentences without the piece that carries the idea. It is told what is worth asking (when a result holds and what
+  breaks without a condition, why a step works, what sets two notions apart) and what is not (who, when, the name of an example, what a picture shows), and that
+  each item stands on its own (`cps/questions.py`).
+- **What comes back is looked at before it is kept**: an item with an answer missing or twice, half a formula, a right answer told by its length, "None of
+  these", or a question that points at the slide, is dropped.
+- **Once for everybody who has the lecture**, by the digest of its text: a classmate is given them with AI on or off, and the second to play costs nothing.
+- **When somebody first plays on it.** The latest week's lectures are written as they are read, within the share of the cap that is for this; any other as its
+  game is opened: "Writing the questions of «Lecture 5»", and they open by themselves. The page asks once it is on screen, so a page fetched ahead asks for
+  nothing; two who open it together wait for one call. While one lecture is written, a round on the others can be played.
+- **What to play on, in one list**: all the lectures so far, one of them, one still to come, or one's own flashcards. A card's wrong answers are now the ones that
+  could pass for its own, a formula among formulas, and no longer any three.
+- **No rule writes a question any more.** Without a model, or with AI off and nothing written yet, the page says so, and turns AI on in one tap. The rules of D346
+  stay for Pictures: its lines of time and its branches.
+- **Files are read to their end**, to 300 pages and 400,000 characters: in some courses one PDF holds the whole semester. The text is kept once for everybody
+  who has the file, and the cards and the summary of a week are made from the whole of its files too. A course read before is read again, once, as a game is
+  opened or on the server's look; its plan stays as it is, and the page says what is being done.
+
+**What it costs.** For 26 public slide decks a call is at most 0.30 $ and about 0.10 $ (`benchmarks/lecture_pieces.py --read`, at the prices and the assumptions
+`syllabus_cost.py` states); a course of 12 lectures at most 3.54 $, once for its class, and a course's week, with its summary and cards, at most 0.933 $
+(`benchmarks/class_pipeline.py`). The month's cap is the owner's, 10 $ unless set, which is 34 lectures at the most a lecture can cost, with nothing else made.
+The page on what AI costs says how many lectures wait and about what they would come to.
+
+**Rejected.** Better rules: they tell what a line looks like, not whether it is worth knowing. A cheaper model, at half the price: the quality was the complaint,
+and a class pays once; `CPS_AI_CLASS_MODEL` changes it. Writing every lecture of every course as it is read: most would be paid for and never played. Keeping the
+rules' questions until the model's are there: they are what came out badly. A second call to check the first, as cards have (D138): twice the price, before
+one real question has been seen; "No use as a question" drops one, and is counted.
+
+**Disclosed.** The real model has not written one yet: its key is on the server alone. The pages were tried with a set written by hand on one public lecture, in
+Chromium at 393 and 1280 px, by day and by night, in English and Italian.

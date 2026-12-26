@@ -4,6 +4,11 @@
 
 ### Added
 
+- Quiz, Mix, True or false, Match and Fill the gap ask what an exam would: Claude reads each lecture of your Moodle from the first page to the last
+  and writes the questions, with why the right answer is right, once for your whole class. A lecture nobody has played yet takes about a minute, and opens by itself. Choose
+  all your lectures so far, one of them, or your own flashcards. The questions cut from the slides by rules are gone; Pictures is as it was
+  (DECISIONS.md D360).
+- The owner's page on what AI costs says how many lectures have no questions yet and about what writing them would cost (DECISIONS.md D360).
 - If whoever teaches a course asks that its files not be used, the owner keeps the course out with one button: it is read for nobody any more, and what was
   taken from it is deleted for everyone. Its students are told why; their sessions, notes and cards stay. The privacy page says where a teacher can write
   (DECISIONS.md D359).
@@ -380,6 +385,11 @@
 
 ### Fixed
 
+- Cards and summaries made from a course's files are made from all of them, no longer from each one's first pages; a semester's notes in one PDF are read to
+  300 pages (AUDIT 306).
+- Settings names the text of your courses' files among what is sent to Anthropic when AI is on, as the privacy page did (AUDIT 306).
+- On a phone, after a wrong answer in a game, "Next" stops above the bar, and the next question starts where the last one did (AUDIT 307).
+- A norm, ‖x‖, is no longer drawn as an absolute value (AUDIT 305).
 - A timetable with no class in it, as in the holidays, is no longer a dead end: the page says that your exams are enough for a plan (AUDIT 303).
 - An exam's day already past is refused in your language, with the first day that would do; French writes "1er janvier" (AUDIT 304).
 - With "Surprise me" the look stays the same until you open the app again: an answer in Fill the gap was drawing another (AUDIT 301).

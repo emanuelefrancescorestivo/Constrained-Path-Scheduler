@@ -48,6 +48,7 @@ def test_today_and_the_end_of_a_review_offer_the_games_once_there_are_cards(tmp_
             "gap": [],  # D307
             "figures": [],  # D308
             "any": False,
+            "consent": False,  # D360: no lecture either, whose questions would wait for a yes to AI
         }
         # D345: a course of mathematics, statistics, programming or machine learning has drawings to play on
         # from the first day, by its name.

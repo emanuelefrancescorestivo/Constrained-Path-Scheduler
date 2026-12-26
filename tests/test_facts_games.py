@@ -1,7 +1,9 @@
 """
-D346: the games on what the lectures say, for a course of any subject whose cards nobody has made: Quiz, Mix,
-True or false, Match, and in Pictures the line of time and the branches of a title. What is asked is what the
-lecture says, one answer is right, and what a student finds of no use is not asked to them again.
+D346, D360: what the lectures say, read by rules for a course of any subject whose cards nobody has made, is
+asked in Pictures alone: the line of time and the branches of a title. What is asked is what the lecture says,
+one answer is right, and what a student finds of no use is not asked to them again. The games of words had
+their questions from here too, until the model wrote them from the whole lecture
+(`test_lecture_questions.py`).
 """
 
 from __future__ import annotations
@@ -100,87 +102,47 @@ SAID = {f.key: f for f in facts.read(WAR)} | {f.key: f for f in facts.read(CELL)
 # -- the questions -------------------------------------------------------------------------------------
 
 
-def test_a_course_without_a_card_has_every_game(war):
+def test_a_course_without_a_card_has_pictures_and_no_game_of_words(war):
     root, sub = war
     games = service.games_view(root, sub)
-    for name in ("quiz", "mix", "truth", "match", "figures"):
-        assert COURSE in [g["course"] for g in games[name]], name
+    assert COURSE in [g["course"] for g in games["figures"]]
+    assert service.figures_view(root, sub, NOW, COURSE, lecture="all")["said"] >= 5
+    assert not any(COURSE in [g["course"] for g in games[name]] for name in ("quiz", "mix", "truth", "match"))
     assert not cards.of(service._store(root), sub.token)
 
 
-def _right(front: str, answer: str) -> bool:
-    """Whether the lecture says so, told from its facts by another way than the game's."""
-    if front in SAID:
-        return answer in SAID[front].said
-    return any(f.said == (front,) and f.key == answer for f in SAID.values())  # what is called so
+def _asked(root: Path, sub: service.Subscription, times: int = 1, lecture: str = "all") -> list[dict]:
+    views = [service.figures_view(root, sub, NOW, COURSE, lecture=lecture) for _again in range(times)]
+    return [r for view in views for r in view["rounds"]]
 
 
-def test_a_quiz_asks_what_the_lecture_says_and_one_answer_is_right(war):
+def test_what_a_picture_asks_is_what_the_lecture_says_and_one_answer_is_right(war):
     root, sub = war
-    asked: Counter[str] = Counter()
-    for _again in range(25):
-        view = service.quiz_view(root, sub, NOW, COURSE)
-        assert view["ready"] and view["said"] and view["count"] == 10
-        assert len({r["fact"] for r in view["rounds"]}) == 10  # a thing once a round
-        for r in view["rounds"]:
-            rights = [o["text"] for o in r["options"] if o["right"]]
-            assert len(rights) == 1 and 3 <= len(r["options"]) <= 4 and rights[0] == r["back"]
-            assert [o["text"] for o in r["options"] if _right(r["front"], o["text"])] == rights
-            assert len({o["text"] for o in r["options"]}) == len(r["options"]) and r["from"].startswith(
-                "Lect"
-            )
-            asked[r["ask"]] += 1
-            if r["ask"] == "In which year?":
-                years = [int(o["text"]) for o in r["options"]]
-                assert years == sorted(years) and len(years) == 4 and facts.GAP in r["front"]
-    assert set(asked) == {
-        "What is it?", "What is it called?", "In which year?", "Which of these is under this title?",
-    }  # fmt: skip
-
-
-def test_true_or_false_and_mix_say_true_of_what_is_said_alone(war):
-    root, sub = war
-    for _again in range(25):
-        view = service.truth_view(root, sub, NOW, COURSE)
-        assert view["ready"] and view["rounds"] == 10
-        mixed = service.quiz_view(root, sub, NOW, COURSE, kind="mix")["rounds"]
-        says = [*view["statements"], *(r for r in mixed if r["kind"] == "truth")]
-        assert len(says) > 12
-        for s in says:
-            assert s["true"] == _right(s["front"], s["shown"]), s
-            assert set(s["back"].split("; ")) <= set(SAID[s["front"]].said)
-
-
-def test_match_pairs_terms_and_events_with_no_side_twice(war):
-    root, sub = war
-    for _again in range(25):
-        view = service.match_view(root, sub, NOW, COURSE)
-        assert view["ready"] and view["pairs"] == 6
-        front, back = ({t["key"]: t["text"] for t in view[side]} for side in ("fronts", "backs"))
-        assert len(set(front.values())) == len(set(back.values())) == 6
-        events = {f.event: f.said[0] for f in SAID.values() if f.event}
-        assert all(events.get(front[k]) == back[k] or _right(front[k], back[k]) for k in front)
-        assert 2 <= sum(back[k].isdigit() for k in back) <= 4  # terms and dates in turn
-
-
-def test_the_students_cards_come_first_and_a_week_is_a_round(war):
-    root, sub = war
-    store = service._store(root)
-    cards.add(store, sub.token, COURSE, [(f"Question {k}", f"Answer {k}") for k in range(5)], NOW)
-    view = service.quiz_view(root, sub, NOW, COURSE)
-    assert sum("fact" not in r for r in view["rounds"]) == 5 and view["count"] == 10
-    assert {w["value"] for w in view["weeks"]} == {"2026-11-02"}  # the other week says too little for one
-    one = service.quiz_view(root, sub, NOW, COURSE, week="2026-11-02")
-    assert {r["from"] for r in one["rounds"]} == {"Lecture 4"}
+    by_id = {f.id: f for f in SAID.values()}
+    kinds: Counter[str] = Counter()
+    for r in _asked(root, sub, 15):
+        fact, kind = by_id[r["fact"]], r["key"][1]
+        rights = [name for right, name in _spots(r["drawing"].svg) if right]
+        assert len(rights) == 1, r
+        if kind == "e":  # between the years around it, and the year itself said only after
+            assert fact.event in r["drawing"].ask and fact.said[0] not in r["drawing"].ask
+            assert r["drawing"].why.startswith(fact.said[0])
+        else:
+            [title] = [f for f in SAID.values() if f.kind == "group" and rights[0] in (f.key, *f.said)]
+            if kind == "b":  # the branch to cut is under another title
+                assert title.key != fact.key
+            else:  # the point goes under its own
+                assert title.key == fact.key == rights[0]
+        kinds[kind] += 1
+    assert set(kinds) == set("ebr")
 
 
 def test_what_was_asked_last_comes_back_last(war):
     root, sub = war
-    first = service.quiz_view(root, sub, NOW, COURSE)
-    keys = [r["key"] for r in first["rounds"]]
-    sub = service.games_served(sub, keys, NOW)
-    second = service.quiz_view(root, sub, NOW, COURSE)
-    assert len({r["key"] for r in second["rounds"]} & set(keys)) < 5
+    first = [r["key"] for r in _asked(root, sub)]
+    sub = service.games_served(sub, first, NOW)
+    second = {r["key"] for r in _asked(root, sub)}
+    assert first and len(second & set(first)) < len(first)
 
 
 def test_a_syllabus_and_a_sheet_of_exercises_ask_nothing(tmp_path):
@@ -188,14 +150,15 @@ def test_a_syllabus_and_a_sheet_of_exercises_ask_nothing(tmp_path):
     _read(tmp_path, sub, ("Syllabus", "", WAR), ("Exercise sheet 3", "2026-11-02", WAR))
     key = service.course_key(COURSE)
     assert service._lecture_facts(tmp_path, sub, key) == [] and key not in service._fact_counts(tmp_path, sub)
-    assert not service.quiz_view(tmp_path, sub, NOW, COURSE)["ready"]
+    assert not service.figures_view(tmp_path, sub, NOW, COURSE, lecture="all")["said"]
 
 
 def test_a_general_document_is_of_no_week(tmp_path):
     sub = _new(tmp_path)
     _read(tmp_path, sub, ("Glossary", "course", WAR), ("Lecture 5", "2026-11-09", CELL))
-    view = service.quiz_view(tmp_path, sub, NOW, COURSE)
-    assert view["ready"] and view["weeks"] == []
+    found = service._lecture_facts(tmp_path, sub, service.course_key(COURSE))
+    assert {(x["title"], x["week"]) for x in found} == {("Glossary", ""), ("Lecture 5", "2026-11-09")}
+    assert service.figures_view(tmp_path, sub, NOW, COURSE, lecture="all")["ready"]
 
 
 def test_the_versions_of_a_lecture_are_counted_once(tmp_path):
@@ -208,16 +171,7 @@ def test_the_versions_of_a_lecture_are_counted_once(tmp_path):
     assert len(found) == len(facts.read(WAR)) == count["term"] + count["year"] + count["group"]
 
 
-def test_made_up_years_are_near_and_never_the_right_one():
-    rng = random.Random(4)
-    for year in (1215, 1492, 1789, 1917, 2019):
-        for _again in range(200):
-            three = service._other_years(year, [year, year + 1], rng)
-            assert len(set(three)) == 3 and year not in three and max(three) < 2030
-            assert all(abs(y - year) <= (9 if year >= 1850 else 36 if year >= 1500 else 135) for y in three)
-
-
-def test_a_course_linked_on_moodle_has_its_games_and_from_more_pages_than_are_kept(tmp_path):
+def test_a_course_linked_on_moodle_has_pictures_and_from_more_pages_than_are_kept(tmp_path):
     """The whole way, as a student's own link goes: the files read, no card, no model asked."""
     sub = service.finish_first_run(_new(tmp_path))
     call, now = showcase.demo_moodle_call, datetime(2026, 10, 7, 8, 0, tzinfo=UTC)
@@ -241,10 +195,13 @@ def test_a_course_linked_on_moodle_has_its_games_and_from_more_pages_than_are_ke
     with service._store(tmp_path).connection() as db:
         kept = [r[0] for r in db.execute("SELECT text FROM course_texts WHERE token = ?", (sub.token,))]
     assert kept and all(len(text) == studyplan.TEXT_PER_FILE and "Caporetto" not in text for text in kept)
-    view = service.quiz_view(tmp_path, sub, now, "Algebra 3")
-    assert view["ready"] and view["said"] and not cards.of(service._store(tmp_path), sub.token)
-    assert any("Caporetto" in str(r) or "Verdun" in str(r) for _again in range(20)
-               for r in service.quiz_view(tmp_path, sub, now, "Algebra 3")["rounds"])  # fmt: skip
+    assert not cards.of(service._store(tmp_path), sub.token)
+    rounds = [
+        r
+        for _again in range(12)
+        for r in service.figures_view(tmp_path, sub, now, "Algebra 3", lecture="all")["rounds"]
+    ]
+    assert any("Caporetto" in str(r) or "Verdun" in str(r) for r in rounds)
 
 
 # -- no use, and what was read before --------------------------------------------------------------------
@@ -253,9 +210,10 @@ def test_a_course_linked_on_moodle_has_its_games_and_from_more_pages_than_are_ke
 def test_what_is_of_no_use_is_not_asked_again_to_who_said_so(war):
     root, sub = war
     with _web(root) as web:
-        page = unescape(web.get(f"/p/{sub.token}/play/quiz?course={COURSE.replace('&', '%26')}").text)
+        course = COURSE.replace("&", "%26")
+        page = unescape(web.get(f"/p/{sub.token}/play/figures?course={course}&lecture=all").text)
         flags = re.findall(r'data-fig-flag="(fact:[0-9a-f]{10})"', page)
-        assert len(flags) == 10 and f'data-flag="/p/{sub.token}/play/figures/flag"' in page
+        assert len(flags) >= 5 and f'data-flag="/p/{sub.token}/play/figures/flag"' in page
         address = f"/p/{sub.token}/play/figures/flag"
         assert web.post(address, data={"figure": flags[0]}).json() == {"flagged": True}
         assert web.post(address, data={"figure": "fact:nonsense"}).status_code == 400
@@ -273,10 +231,11 @@ def test_a_store_from_before_is_told_when_the_server_starts(war, tmp_path_factor
         db.execute("ALTER TABLE course_texts DROP COLUMN facts")
     path = tmp_path_factory.mktemp("again")
     (path / "cps.sqlite").write_bytes((root / "cps.sqlite").read_bytes())
-    assert COURSE not in [g["course"] for g in service.games_view(path, sub)["quiz"]]
+    key = service.course_key(COURSE)
+    assert key not in service._fact_counts(path, sub)
     assert service.mark_texts(path) == 2 and service.mark_texts(path) == 0
-    assert COURSE in [g["course"] for g in service.games_view(path, sub)["quiz"]]
-    assert service.quiz_view(path, sub, NOW, COURSE)["ready"]
+    assert sum(service._fact_counts(path, sub)[key].values()) >= 10
+    assert service.figures_view(path, sub, NOW, COURSE, lecture="all")["said"] >= 5
 
 
 # -- pictures of what a lecture says ----------------------------------------------------------------------

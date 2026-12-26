@@ -401,6 +401,34 @@ CREATE TABLE IF NOT EXISTS file_plans (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- D360: the whole text of a course's file, kept once for everybody whose course has it, under its digest:
+-- each student's row (`course_texts`) has its first pages, for the plan, and names this one (`whole`) when
+-- there is more. What writes questions, cards and summaries reads it all. It names no student, and goes when
+-- no course has the file any more (`drop_figures`).
+CREATE TABLE IF NOT EXISTS whole_texts (
+    sign    TEXT PRIMARY KEY,
+    text    TEXT NOT NULL,
+    created TEXT NOT NULL
+);
+-- D360: the games' questions, written by the model from one lecture, or a part of a long one, once for
+-- everybody whose course has the same file: `sign` is that file's (`course_texts.whole`), `made` the
+-- questions as JSON (`cps.questions`), the four numbers how many of each, to be counted without reading
+-- them. It goes with the plan of who had it written (`_FORGET`), and with the course (D359).
+CREATE TABLE IF NOT EXISTS file_games (
+    key        TEXT PRIMARY KEY,
+    sign       TEXT NOT NULL,
+    token      TEXT NOT NULL,
+    model      TEXT NOT NULL,
+    made       TEXT NOT NULL,
+    quiz       INTEGER NOT NULL,
+    statements INTEGER NOT NULL,
+    pairs      INTEGER NOT NULL,
+    gaps       INTEGER NOT NULL,
+    created    TEXT NOT NULL,
+    uses       INTEGER NOT NULL DEFAULT 0,
+    class      TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS file_games_by_sign ON file_games (sign);
 -- D276: a class's deck, the cards its students chose to share, each kept as its words, not its
 -- memory: a classmate who wants them gets their own copies, scheduled for them. `class` is a digest
 -- of the course's page on Moodle (its site and number), so only its own students meet; `token` who
@@ -630,6 +658,9 @@ _ADDED_COLUMNS = (
     ("file_cards", "class", "TEXT NOT NULL DEFAULT ''"),
     ("file_summaries", "class", "TEXT NOT NULL DEFAULT ''"),
     ("file_plans", "class", "TEXT NOT NULL DEFAULT ''"),
+    # D360: the digest of a file's whole text, its own or `whole_texts`'; "" for a file of which only the
+    # first pages were read, before that.
+    ("course_texts", "whole", "TEXT NOT NULL DEFAULT ''"),
 )
 _AFTER_COLUMNS = """
 CREATE UNIQUE INDEX IF NOT EXISTS study_groups_by_invite ON study_groups (invite);
@@ -695,6 +726,7 @@ _FORGET = (
     "DELETE FROM file_cards WHERE token = :t",  # D248
     "DELETE FROM file_summaries WHERE token = :t",  # D260
     "DELETE FROM file_plans WHERE token = :t",  # D263
+    "DELETE FROM file_games WHERE token = :t",  # D360
     "DELETE FROM class_cards WHERE token = :t",  # D276
     "DELETE FROM course_files WHERE token = :t",  # D308; the figures nobody has the file of, after
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
@@ -787,6 +819,9 @@ _EXPORT = {
     "cards_shared_with_the_class": "SELECT course, front, back, week, topic, created FROM class_cards "
     "WHERE token = :t ORDER BY created",  # D276
     "plans_made_for_classmates": "SELECT model, plan, created, uses FROM file_plans "
+    "WHERE token = :t ORDER BY created",
+    # D360: the games' questions written from a course's lectures, given to classmates with the same files.
+    "questions_made_for_classmates": "SELECT model, made, created, uses FROM file_games "
     "WHERE token = :t ORDER BY created",
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "
@@ -950,7 +985,9 @@ class Store:
         return self.path.parent / "figures"
 
     def drop_figures(self, db: sqlite3.Connection) -> None:
-        """The figures of files no student has any more: their rows and their pictures (D308)."""
+        """The figures of files no student has any more, their rows and their pictures (D308), and the whole
+        texts of such files (D360)."""
+        db.execute("DELETE FROM whole_texts WHERE sign NOT IN (SELECT whole FROM course_texts)")
         orphan = "file NOT IN (SELECT file FROM course_files)"
         gone = [row[0] for row in db.execute(f"SELECT id FROM file_figures WHERE {orphan}")]
         db.execute(f"DELETE FROM file_figures WHERE {orphan}")

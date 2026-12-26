@@ -369,7 +369,8 @@ DEFAULT_DAILY_CALLS = 20  # per student
 # D260: the cards and summaries made on their own after a course's files are read are counted by
 # their caller (a few of a plan's weeks a day, within a share of the month's cap), not against the
 # student's own day of calls, which stays whole for what they ask.
-OWN_ALLOWANCE = frozenset({"coach", "auto-cards", "auto-cards-check", "auto-summary"})
+# D360: the lectures a student's playing has written are counted by their caller too (`GAMES_A_DAY`).
+OWN_ALLOWANCE = frozenset({"coach", "auto-cards", "auto-cards-check", "auto-summary", "games"})
 
 
 class AIError(Exception):
@@ -588,7 +589,7 @@ def _record(store: Store, token: str, feature: str, answer: Answer | None, model
 
 # D312: made once from a class's files, with nothing a student wrote in the prompt; its digest tells
 # whether two classmates asked for the same thing.
-OF_A_CLASS = frozenset({"auto-cards", "auto-cards-check", "auto-summary", "study-plan"})
+OF_A_CLASS = frozenset({"auto-cards", "auto-cards-check", "auto-summary", "study-plan", "games"})
 
 
 def refused(
@@ -1203,14 +1204,10 @@ def materials_from_answer(data: dict, topics: Sequence[str]) -> list[tuple[str, 
 # --------------------------------------------------------------------------- #
 SUMMARY_POINTS = 8  # key points one summary may give
 SUMMARY_WORDS = 8  # terms one summary may define
-# D289 (the owner, after Quiz and Mix ran out: "make more versions from the start, not a 'make more' that
-# costs more"): twelve, not D271's six. The files are read once for the summary anyway; six more questions
-# are only their words out, about 2,000 tokens more under the cap at most.
-SUMMARY_QUIZ = 12  # the questions one week's quiz may have
 SUMMARY_CURIOSITIES = 3  # D271: the curiosities one week may give
-SUMMARY_MAX_TOKENS = (
-    7000  # the answer's cap: a summary, a quiz, curiosities and low-effort thinking (a choice; 5000 for six)
-)
+# The answer's cap: a summary, curiosities and low-effort thinking (a choice; 7,000 while the week's quiz was
+# here too, D271, D289: since D360 each lecture's questions are a call of their own, `cps.questions`).
+SUMMARY_MAX_TOKENS = 3500
 
 SUMMARY_SCHEMA = {
     "type": "object",
@@ -1227,24 +1224,10 @@ SUMMARY_SCHEMA = {
             },
         },
     },
-    "required": ["overview", "points", "words", "quiz", "curiosities"],
+    "required": ["overview", "points", "words", "curiosities"],
     "additionalProperties": False,
 }
 _SUMMARY_PROPERTIES: dict[str, Any] = SUMMARY_SCHEMA["properties"]  # type: ignore[assignment]
-_SUMMARY_PROPERTIES["quiz"] = {  # D271
-    "type": "array",
-    "items": {
-        "type": "object",
-        "properties": {
-            "question": {"type": "string"},
-            "options": {"type": "array", "items": {"type": "string"}},
-            "answer": {"type": "integer"},
-            "why": {"type": "string"},
-        },
-        "required": ["question", "options", "answer", "why"],
-        "additionalProperties": False,
-    },
-}
 _SUMMARY_PROPERTIES["curiosities"] = {"type": "array", "items": {"type": "string"}}  # D271
 
 
@@ -1257,12 +1240,7 @@ def summary_prompt(materials: str, language: str, course: str, week: str) -> tup
         f"sentences on what the week was about. 'points': at most {SUMMARY_POINTS} key points, each one "
         "sentence of at most 200 characters, in the order the files teach them: definitions, results, "
         f"methods, formulas. 'words': at most {SUMMARY_WORDS} terms the week defines, each with its "
-        f"meaning in at most 160 characters. 'quiz': at most {SUMMARY_QUIZ} multiple-choice questions on the "
-        "week's main ideas, each on a point of its own, no two asking the same thing, each with exactly four "
-        "'options' of at most 160 characters that each read on their own (never 'all of the above' or "
-        "'both'), one of them right ('answer' is its index, from 0) and three that a student who half-learnt "
-        "the week could pick, each plainly wrong by the files; 'why' says in one sentence why the right one "
-        "is right. "
+        "meaning in at most 160 characters. "
         f"'curiosities': at most {SUMMARY_CURIOSITIES} things in the files that make the week memorable (a "
         "striking result, a counter-intuitive example, a piece of history they tell), each one sentence of "
         "at most 200 characters; none if the files have none. Write each formula in LaTeX between $ signs. "
@@ -1290,25 +1268,6 @@ def summary_from_answer(data: dict | None) -> dict | None:
     ][:SUMMARY_WORDS]
     if not overview and not points:
         return None
-    # D271: a question is kept only whole: four different options and the index of the right one.
-    quiz = []
-    for q in data.get("quiz") or ():
-        if not isinstance(q, dict):
-            continue
-        question = " ".join(str(q.get("question") or "").split())[:300]
-        options = [" ".join(str(o).split())[:200] for o in q.get("options") or () if isinstance(o, str)]
-        answer = q.get("answer")
-        if (
-            question
-            and len(options) == 4
-            and all(options)
-            and len({o.casefold() for o in options}) == 4
-            and isinstance(answer, int)
-            and not isinstance(answer, bool)
-            and 0 <= answer < 4
-        ):
-            why = " ".join(str(q.get("why") or "").split())[:300]
-            quiz.append({"question": question, "options": options, "answer": answer, "why": why})
     curiosities = [
         " ".join(c.split())[:240] for c in data.get("curiosities") or () if isinstance(c, str) and c.strip()
     ][:SUMMARY_CURIOSITIES]
@@ -1316,7 +1275,6 @@ def summary_from_answer(data: dict | None) -> dict | None:
         "overview": overview,
         "points": points,
         "words": words,
-        "quiz": quiz[:SUMMARY_QUIZ],
         "curiosities": curiosities,
     }
 

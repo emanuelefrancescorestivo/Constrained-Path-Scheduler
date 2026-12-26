@@ -141,13 +141,20 @@ def _waiting(text: str, font: str) -> str:
 class Extracted:
     text: str
     pages: int  # the PDF's pages
-    read: int  # the pages read, at most MAX_PAGES
+    read: int  # the pages read, at most `pages_most`
 
 
-def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS, largest: int = MAX_BYTES) -> Extracted:
+def text(
+    data: bytes,
+    *,
+    maths: bool = False,
+    most: int = MAX_CHARS,
+    pages_most: int = MAX_PAGES,
+    largest: int = MAX_BYTES,
+) -> Extracted:
     """The text of a PDF's pages, an empty line between two. With `maths` (notes made into cards,
-    D151), each page as `maths_text` reads it, a line break between two. Reading stops once `most`
-    characters are found (D211: a study plan needs a file's first pages only)."""
+    D151), each page as `maths_text` reads it, a line break between two. Reading stops at `pages_most`
+    pages, or once `most` characters are found."""
     if len(data) > largest:
         raise PdfError("large")
     if b"%PDF-" not in data[:1024]:
@@ -164,18 +171,18 @@ def text(data: bytes, *, maths: bool = False, most: int = MAX_CHARS, largest: in
         count = len(pages)
         out: list[str] = []
         size = 0
-        for page in list(pages)[:MAX_PAGES]:
+        for page in list(pages)[:pages_most]:
             found = maths_text(page) if maths else accented(mended(page.extract_text() or ""))
             out.append(found)
             size += len(found)
-            if size >= min(most, MAX_CHARS):
+            if size >= most:
                 break
     except PdfError:
         raise
     except Exception as exc:  # pypdf raises many kinds on a damaged file
         raise PdfError("unreadable") from exc
     # D346: a course's file keeps an empty line between two pages, so that a title is known by its place.
-    joined = ("\n" if maths else "\n\n").join(out)[: min(most, MAX_CHARS)]
+    joined = ("\n" if maths else "\n\n").join(out)[:most]
     if not joined.strip():
         raise PdfError("empty")
     return Extracted(joined, count, len(out))

@@ -4,11 +4,13 @@ True or false, the second mini-game (DECISIONS.md D261). The owner: "maybe we ca
 
 What must hold: a course's cards become ten statements, each a card's question with its own answer or
 another card's, and the page knows which; a course needs four cards to play; the best round is the one
-with the most right, then the fastest, kept per course; no card's memory changed, no points given.
+with the most right, then the fastest, kept per course; no card's memory changed, no points given. On a
+deck here; on the lectures, whose sentences the model writes (D360), in `test_lecture_questions.py`.
 """
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, datetime
 from html import unescape
 from pathlib import Path
@@ -56,7 +58,8 @@ def test_the_best_is_the_most_right_then_the_fastest_and_no_card_changes(tmp_pat
     assert result["new_best"] and result["best"] == {"right": 8, "time": 9.0}
     assert service.truth_view(tmp_path, third, NOW)["best"]["right"] == 8
     assert [(c.id, c.due, c.reps) for c in cards.of(service._store(tmp_path), sub.token)] == before
-    for bad in ((11, 10, 5.0), (5, 9, 5.0), (5, 10, 0.0)):
+    # A lecture's statements alone may make a round shorter than ten, of four at least (D271, D360).
+    for bad in ((11, 10, 5.0), (5, 11, 5.0), (3, 3, 5.0), (5, 10, 0.0)):
         with pytest.raises(service.InvalidInput):
             service.finish_truth(sub, "Algebra 3", *bad)
 
@@ -71,12 +74,9 @@ def test_the_page_shows_one_statement_and_keeps_a_round(tmp_path):
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/play/truth").text)
-        assert page.count("data-statement") == 10 and page.count('data-statement data-true="') == 10
-        assert (
-            page.count('data-statement data-true="0" hidden')
-            + page.count('data-statement data-true="1" hidden')
-            == 9
-        )
+        assert page.count("data-statement") == 10
+        shown = re.findall(r'data-statement data-key="c[^"]+t" data-true="[01]"( hidden)?', page)
+        assert len(shown) == 10 and shown.count(" hidden") == 9
         assert 'data-row="{n} in a row"' in page and "gives no points" in page
         assert f'href="/p/{sub.token}/play/truth"' in unescape(web.get(f"/p/{sub.token}/play").text)
         kept = web.post(

@@ -90,6 +90,7 @@ from . import news as _news
 from . import notefiles as _notefiles
 from . import pdftext as _pdftext
 from . import progress as _progress
+from . import questions as _questions
 from . import reminders as _reminders
 from . import sealed as _sealed
 from . import shield as _shield
@@ -3932,7 +3933,7 @@ def catch_up_view(
 ) -> dict | None:
     """What a session of catching up works on, from the class's own material for that week, so that a
     student who was not there has the lecture at hand: questions to try before reading (the week's
-    quiz, D271, else its cards), its files on Moodle and the parts the course's plan names in them
+    questions, D271, D360, else its cards), its files on Moodle and the parts the course's plan names in them
     (D214, D340). None for any other session."""
     session = find_session(subscription, sid)
     if session is None or session.kind != "learn":
@@ -3942,11 +3943,7 @@ def catch_up_view(
     begin = datetime.fromisoformat(session.start).astimezone(zone).date()
     week = _topic_monday(session.topic.removeprefix(f"{course} · "), begin) or ""
     place, _of = _learn_place(PlanReport.from_dict(subscription.plan or {}), session)
-    written = [
-        {"front": q["front"], "back": next((o["text"] for o in q["options"] if o["right"]), "")}
-        for q in _week_questions(store, subscription, course)
-        if q.get("week") == week
-    ]
+    written = week_questions(store, subscription, course).get(week, {}).get("asks", [])
     cards = [
         {"front": c.front, "back": c.back}
         for c in flashcards.of_week(_store(store), subscription.token, course, week)
@@ -17728,17 +17725,33 @@ def _card_groups(cards: list[flashcards.Card], now: datetime, zone: ZoneInfo) ->
     ]
 
 
-# D257 (the owner, 2026-12-16: "test themselves as a mini-game, maybe we can make more mini-games!"):
-# Match, the first mini-game. Up to MATCH_PAIRS of the student's own flashcards, their questions and
-# answers shuffled in two columns, to pair against the clock; a wrong pair adds MATCH_PENALTY seconds.
-# Cards already reviewed come first (a game of what was learned), new ones fill in; a side longer than
-# MATCH_SIDE_MOST characters is no tile. A round needs MATCH_LEAST pairs. Pairing an answer seen beside
-# others is recognition, not recall: a round changes no card's memory, and gives no points (the league
-# counts recall and sessions, D249, D158); its best time per course is kept.
+# --------------------------------------------------------------------------- #
+# The games (D257, D261, D262, D264, D307), and the questions they ask (D360).
+#
+# The owner, 2026-12-26: "mix & match, true or false, quiz come out badly: how is that possible, since we use
+# Opus 5.5?". It wrote the questions of each course's latest week alone, from each file's first pages; every
+# other question was cut out of the slides by rules (D346), or was a card's with another card's answer drawn
+# at random. Now the model reads each lecture whole and writes what the games ask (`cps.questions`), once
+# for everybody whose course has it (`file_games`): when a student first plays on it, or as the latest
+# lectures are read. No rule writes a question any more. A deck of cards is still a ground to play on, its
+# wrong answers those of the nearest cards. A round changes no card's memory and gives no points: to
+# recognise is not to recall.
+
 MATCH_PAIRS = 6
 MATCH_LEAST = 3
 MATCH_SIDE_MOST = 90
 MATCH_PENALTY = 5.0
+TRUTH_ROUNDS = 10  # a round of every game but Match, at most
+TRUTH_LEAST = 4  # cards a round needs, so that a false answer can come from three others
+QUIZ_KINDS = ("quiz", "mix")
+QUIZ_OPTIONS = 4
+QUIZ_LEAST = 4  # D271: the questions that make a round
+GAMES_SEEN_KEPT = 600  # AUDIT 201: the questions whose last round a plan remembers, every course together
+GAMES_FEATURE = "games"  # the model's calls for them, in the ledger
+GAMES_A_DAY = 8  # lectures one student's playing may have written in a day
+MY_CARDS = "cards"  # a round on the student's own deck, where a lecture's id would stand
+COMING_SESSIONS = 6  # of a course, whose lectures are written first
+_BARE_NUMBER = re.compile(r"[\d\s.,:%/^+-]+")
 
 
 def _match_usable(cards: Sequence[flashcards.Card]) -> list[flashcards.Card]:
@@ -17760,311 +17773,334 @@ def _match_usable(cards: Sequence[flashcards.Card]) -> list[flashcards.Card]:
     return out
 
 
-def match_view(
-    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
-) -> dict:
-    """A round of Match (D257): the courses with enough cards to play, or enough in their lectures
-    (D346), the one chosen (the first when none is), its tiles in two shuffled columns, each tile's pair
-    a random key, and the best time on it so far."""
-    now = now or datetime.now(UTC)
-    every = flashcards.of(_store(store), subscription.token)
+def _decks(store: str | os.PathLike, subscription: Subscription) -> dict[str, list[flashcards.Card]]:
+    """The cards a game can show, by course."""
     by_course: dict[str, list[flashcards.Card]] = {}
-    for c in every:
+    for c in flashcards.of(_store(store), subscription.token):
         by_course.setdefault(c.course, []).append(c)
-    playable = {name: _match_usable(cs) for name, cs in by_course.items()}
-    courses = [name for name, cs in playable.items() if len(cs) >= MATCH_LEAST]
-    courses += _courses_that_say(store, subscription, lambda n: n["pair"] >= MATCH_LEAST, courses)
-    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
-    chosen = chosen or (courses[0] if courses else "")
-    pool = playable.get(chosen, [])
-    rng = random.Random(secrets.randbits(64))
-    seen = [c for c in pool if c.reps]
-    rng.shuffle(seen)
-    fresh = [c for c in pool if not c.reps]
-    rng.shuffle(fresh)
-    picked = [(c.front, c.back) for c in (seen + fresh)[:MATCH_PAIRS]]
-    if chosen and len(picked) < MATCH_PAIRS:
-        said = [x["fact"] for x in _lecture_facts(store, subscription, course_key(chosen))]
-        picked += _more_pairs(picked, said, rng)
-    keys = [secrets.token_hex(4) for _ in picked]
-    fronts = [{"key": k, "text": front} for k, (front, _back) in zip(keys, picked, strict=True)]
-    backs = [{"key": k, "text": back} for k, (_front, back) in zip(keys, picked, strict=True)]
-    rng.shuffle(fronts)
-    rng.shuffle(backs)
-    games = (subscription.options.get("games") or {}).get("match") or {}
-    best = (games.get(course_key(chosen)) or {}).get("best") if chosen else None
-    return {
-        "course": chosen,
-        "courses": courses,
-        "fronts": fronts,
-        "backs": backs,
-        "pairs": len(picked),
-        "ready": len(picked) >= MATCH_LEAST,
-        "best": best,
-        "penalty": MATCH_PENALTY,
-        "least": MATCH_LEAST,
-        "linked": bool(subscription.options.get("moodle_courses")),
-    }
+    return {name: _match_usable(cards) for name, cards in by_course.items()}
 
 
-def _more_pairs(
-    picked: Sequence[tuple[str, str]], said: Sequence[_facts.Fact], rng: random.Random
-) -> list[tuple[str, str]]:
-    """What a course's lectures say to fill a round of Match (D346): no side twice, terms, dates in turn."""
-    pairs = _fact_pairs(said)
-    rng.shuffle(pairs)
-    dates = [p for p in pairs if p[1].isdigit()]
-    turns = itertools.zip_longest([p for p in pairs if not p[1].isdigit()], dates)
-    there = {side.casefold() for pair in picked for side in pair}
-    out: list[tuple[str, str]] = []
-    for pair in itertools.chain.from_iterable(turns):
-        if pair is None or len(picked) + len(out) == MATCH_PAIRS:
+def _pass_for(
+    card: flashcards.Card, deck: Sequence[flashcards.Card], n: int, rng: random.Random
+) -> list[flashcards.Card]:
+    """The cards of a deck whose answers could most pass for this one's (D360): as much a formula, a number
+    or words, about as long, and of its topic or its week. Any other card's, as it was, gave wrong answers
+    that nobody would choose; with two of its sort, two do, sooner than a third that tells itself apart."""
+
+    def sort(text: str) -> str:
+        bare = re.sub(r"\$[^$]*\$", "", text).strip(" .,;:=≈")
+        return (
+            "formula" if "$" in text and len(bare) < 4 else "number" if _BARE_NUMBER.fullmatch(text) else ""
+        )
+
+    def far(other: flashcards.Card) -> float:
+        a, b = len(card.back), len(other.back)
+        return (
+            2.0 * (sort(other.back) != sort(card.back))
+            + (not card.topic or other.topic != card.topic)
+            + 0.5 * (other.week != card.week)
+            + abs(a - b) / max(a, b, 1)
+            + 0.7 * rng.random()
+        )
+
+    near = sorted((c for c in deck if c.id != card.id), key=far)[:n]
+    alike = [c for c in near if sort(c.back) == sort(card.back)]
+    return alike if len(alike) >= 2 else near
+
+
+# -- the lectures, and what the model wrote from each
+
+
+def _lecture_counts(store: str | os.PathLike, subscription: Subscription) -> dict[str, Counter[str]]:
+    """The courses (their keys) with a lecture the games can be of, and how many questions of each sort are
+    there already (D360), without reading them: Today asks this too. Where the server has no model, those
+    with some."""
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT t.course, t.title, g.quiz, g.statements, g.pairs, g.gaps FROM course_texts t "
+            "LEFT JOIN file_games g ON g.sign = t.whole WHERE t.token = ? AND t.whole != ''",
+            (subscription.token,),
+        ).fetchall()
+    out: dict[str, Counter[str]] = {}
+    for course, title, *counts in rows:
+        if _coursefiles.kind_of(title) not in (*SHEETS, "course"):
+            made = zip(("quiz", "statements", "pairs", "gaps"), counts, strict=True)
+            out.setdefault(course, Counter()).update({k: n for k, n in made if n})
+    writes = _ai.class_from_env() is not None
+    return {course: counts for course, counts in out.items() if writes or counts}
+
+
+def _game_lectures(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:
+    """The lectures of a course (its key) that questions are written from, in its order (D360), each with
+    what was written (`made`, None for not yet): its slides and notes, the versions of one as the longest of
+    them, a long one in its parts; a book, or what stands beside the lectures, only where there are none. No
+    sheet of exercises, no exam, no syllabus. Without what the student said is no use."""
+    kinds = {item: kind for item, _t, _w, kind in _files_read(store, subscription, course)}
+    where = _store(store)
+    with where.connection() as db:
+        rows = db.execute(
+            "SELECT t.item, t.title, t.week, t.whole, length(coalesce(w.text, t.text)) FROM course_texts t "
+            "LEFT JOIN whole_texts w ON w.sign = t.whole "
+            "WHERE t.token = ? AND t.course = ? AND t.whole != '' ORDER BY t.rowid",
+            (subscription.token, course),
+        ).fetchall()
+    longest: dict[tuple[str, str], dict] = {}
+    for item, title, week, sign, chars in rows:
+        kind = kinds.get(item, "")
+        if kind in (*SHEETS, "course") or chars < _questions.PART_LEAST:
             continue
-        sides = {side.casefold() for side in pair}
-        if not sides & there:
-            there |= sides
-            out.append(pair)
-    return out
+        there = longest.get((title, week))
+        if there is None or chars > there["chars"]:
+            longest[title, week] = {"title": title, "week": week, "sign": sign, "chars": chars, "kind": kind}
+    files = list(longest.values())
+    files = [f for f in files if f["kind"] not in ("book", "beside")] or files
+    out: dict[str, dict] = {}
+    for f in files:
+        n = 1 if f["chars"] <= _questions.PART_MOST else len(_questions.parts(_whole_text(where, f["sign"])))
+        for part in range(n):
+            key = _questions.key(f["sign"], part)
+            out.setdefault(
+                key,
+                {
+                    "key": key,
+                    "id": key[:10],
+                    "label": f"{f['title']} ({part + 1}/{n})" if n > 1 else f["title"],
+                    "week": f["week"] if re.fullmatch(r"\d{4}-\d\d-\d\d", f["week"] or "") else "",
+                    "sign": f["sign"],
+                    "part": part,
+                    "chars": f["chars"] // max(n, 1),
+                    "made": None,
+                    "by": "",
+                },
+            )
+    if not out:
+        return []
+    with where.connection() as db:
+        marks = ", ".join("?" * len(out))
+        found = db.execute(
+            f"SELECT key, made, token FROM file_games WHERE key IN ({marks})", list(out)
+        ).fetchall()
+    off = set(subscription.options.get("facts_off") or ())
+    for key, made, token in found:
+        kept = json.loads(made)
+        out[key]["made"] = {sort: [x for x in kept[sort] if x["id"] not in off] for sort in kept}
+        out[key]["by"] = token
+    return list(out.values())
 
 
-def finish_match(
-    subscription: Subscription, course: str, seconds: float, mistakes: int, pairs: int
-) -> tuple[Subscription, dict]:
-    """A round of Match played (D257): its score, the seconds plus MATCH_PENALTY a wrong pair, kept
-    as the course's best when lower; the rounds played counted. Returns the plan and the score, the
-    best and whether it is a new one."""
-    if not course.strip():
-        raise InvalidInput(_("choose a course to play"))
-    if not (MATCH_LEAST <= pairs <= MATCH_PAIRS) or not (0 < seconds < 3600) or not (0 <= mistakes < 1000):
-        raise InvalidInput(_("this round could not be counted"))
-    score = round(seconds + MATCH_PENALTY * mistakes, 1)
-    games = dict(subscription.options.get("games") or {})
-    match = dict(games.get("match") or {})
+def _whole_text(where: Store, sign: str) -> str:
+    """The whole text kept under a digest (D360): the class's, or the row's own when it is all of it."""
+    with where.connection() as db:
+        row = (
+            db.execute("SELECT text FROM whole_texts WHERE sign = ?", (sign,)).fetchone()
+            or db.execute("SELECT text FROM course_texts WHERE whole = ? LIMIT 1", (sign,)).fetchone()
+        )
+    return str(row[0]) if row else ""
+
+
+def _coming_weeks(subscription: Subscription, course: str, now: datetime) -> list[str]:
+    """The Mondays of the lectures a course's next sessions are on, the nearest first."""
+    if subscription.plan is None:
+        return []
     key = course_key(course)
-    entry = dict(match.get(key) or {})
-    before = entry.get("best")
-    new_best = before is None or score < float(before)
-    entry["best"] = score if before is None or new_best else float(before)
-    entry["played"] = int(entry.get("played", 0)) + 1
-    match[key] = entry
-    games["match"] = match
-    changed = replace(subscription, options={**subscription.options, "games": games})
-    return changed, {"score": score, "best": entry["best"], "new_best": new_best, "played": entry["played"]}
+    coming = sorted(
+        (
+            x
+            for x in PlanReport.from_dict(subscription.plan).sessions
+            if course_key(x.subject) == key and datetime.fromisoformat(x.end) > now
+        ),
+        key=lambda x: x.start_day,
+    )[:COMING_SESSIONS]
+    weeks = (w for x in coming for w in _session_weeks(subscription, session_id(x)))
+    return list(dict.fromkeys(weeks))
 
 
-# D261: True or false, the second mini-game. A course's cards become statements, a question with an
-# answer, its own or another card's; the student says true or false, as fast as they can. Like Match it
-# is recognising: no points, no change to when a card comes back; the best (most right, then fastest)
-# is kept per course.
-TRUTH_ROUNDS = 10
-TRUTH_LEAST = 4  # cards a round needs, so that a false answer can come from three others
-
-
-def truth_view(
-    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
-) -> dict:
-    """A round of True or false (D261): the courses with enough cards, or enough in their lectures
-    (D346), the one chosen, its statements (each a card's question with its own answer or, about half
-    the time, another card's), and the best so far."""
-    every = flashcards.of(_store(store), subscription.token)
-    by_course: dict[str, list[flashcards.Card]] = {}
-    for c in every:
-        by_course.setdefault(c.course, []).append(c)
-    playable = {name: _match_usable(cs) for name, cs in by_course.items()}
-    courses = [name for name, cs in playable.items() if len(cs) >= TRUTH_LEAST]
-    courses += _courses_that_say(store, subscription, lambda n: _askable(n) >= TRUTH_LEAST, courses)
-    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
-    chosen = chosen or (courses[0] if courses else "")
-    pool = list(playable.get(chosen, []))
-    pool = pool if len(pool) >= TRUTH_LEAST else []
-    rng = random.Random(secrets.randbits(64))
-    rng.shuffle(pool)
-    said = _lecture_facts(store, subscription, course_key(chosen)) if chosen else []
-    says = _fact_asks(said) if len(pool) < TRUTH_ROUNDS else []
-    rng.shuffle(says)
-    statements: list[dict] = []
-    for i in range(TRUTH_ROUNDS if len(pool) + len(says) >= TRUTH_LEAST else 0):
-        i %= len(pool) + len(says)  # a course that has few goes round them again
-        if i >= len(pool):
-            how, x = says[i - len(pool)]
-            statements.append(_fact_truth(how, x, said, rng))
-            continue
-        card = pool[i]
-        true = rng.random() < 0.5
-        other = rng.choice([c for c in pool if c.id != card.id]) if not true else card
-        statements.append({"front": card.front, "shown": other.back, "true": true, "back": card.back})
-    games = (subscription.options.get("games") or {}).get("truth") or {}
-    best = games.get(course_key(chosen)) if chosen else None
-    return {
-        "course": chosen,
-        "courses": courses,
-        "statements": statements,
-        "rounds": len(statements),
-        "ready": bool(statements),
-        "best": best if best and "right" in best else None,
-        "least": TRUTH_LEAST,
-        "linked": bool(subscription.options.get("moodle_courses")),
-    }
-
-
-def finish_truth(
-    subscription: Subscription, course: str, right: int, rounds: int, seconds: float
-) -> tuple[Subscription, dict]:
-    """A round of True or false played (D261): kept as the course's best when it has more right,
-    or as many in less time. Returns the plan and the round, the best and whether it is a new one."""
-    if not course.strip():
-        raise InvalidInput(_("choose a course to play"))
-    return _finish_scored(subscription, "truth", course, right, rounds, seconds)
-
-
-def _finish_scored(
-    subscription: Subscription,
-    game: str,
+def write_questions(
+    store: str | os.PathLike,
+    token: str,
     course: str,
-    right: int,
-    rounds: int,
-    seconds: float,
-    least: int = TRUTH_ROUNDS,
-) -> tuple[Subscription, dict]:
-    """A round of a game scored by answers right then time (D261, D264), kept as the course's
-    best when better."""
-    if not course.strip():
-        raise InvalidInput(_("choose a course to play"))
-    if not (least <= rounds <= TRUTH_ROUNDS) or not (0 <= right <= rounds) or not (0 < seconds < 3600):
-        raise InvalidInput(_("this round could not be counted"))
-    games = dict(subscription.options.get("games") or {})
-    truth = dict(games.get(game) or {})
-    key = course_key(course)
-    entry = dict(truth.get(key) or {})
-    before = (int(entry["right"]), float(entry["time"])) if "right" in entry else None
-    new_best = before is None or right > before[0] or (right == before[0] and seconds < before[1])
-    if new_best:
-        entry["right"], entry["time"] = right, round(seconds, 1)
-        entry.pop("of", None)
-        if rounds != TRUTH_ROUNDS:
-            entry["of"] = rounds  # a round of few questions is shorter than ten (AUDIT 217)
-    entry["played"] = int(entry.get("played", 0)) + 1
-    truth[key] = entry
-    games[game] = truth
-    changed = replace(subscription, options={**subscription.options, "games": games})
-    return changed, {
-        "right": right,
-        "rounds": rounds,
-        "time": round(seconds, 1),
-        "best": {k: entry[k] for k in ("right", "time", "of") if k in entry},
-        "new_best": new_best,
-        "played": entry["played"],
-    }
+    key: str,
+    now: datetime | None = None,
+    *,
+    provider: _ai.Provider | None = None,
+    cap: float | None = None,
+) -> bool:
+    """The questions of one lecture written by the strongest model from all of it, and kept for everybody who
+    has it (D360), for a student who said yes to AI. True when they are there, a classmate's too; a lecture
+    that gave nothing to ask is kept as that, not to be asked again."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    subscription = load_subscription(store, token)
+    if subscription is None:
+        return False
+    lectures = _game_lectures(store, subscription, course_key(course))
+    lecture = next((x for x in lectures if x["key"] == key), None)
+    if lecture is None or lecture["made"] is not None:
+        return lecture is not None
+    writer = (provider or _ai.class_from_env()) if ai_on(subscription) else None
+    if writer is None:
+        return False
+    parts = _questions.parts(_whole_text(where, lecture["sign"]))
+    if lecture["part"] >= len(parts):
+        return False
+    system, prompt = _questions.prompt(parts[lecture["part"]], CLASS_LANGUAGE, course, lecture["label"])
+    data = _ai.ask(
+        where,
+        token,
+        writer,
+        GAMES_FEATURE,
+        system=system,
+        prompt=prompt,
+        schema=_questions.SCHEMA,
+        max_tokens=_questions.MAX_TOKENS,
+        now=now,
+        cap=cap,
+    )
+    made = _questions.read(data)
+    if made is None:
+        return False
+    counts = [len(made[sort]) for sort in ("quiz", "statements", "pairs", "gaps")]
+    with where.connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO file_games "
+            "(key, sign, token, model, made, quiz, statements, pairs, gaps, created, class) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                key,
+                lecture["sign"],
+                token,
+                writer.model,
+                json.dumps(made, ensure_ascii=False),
+                *counts,
+                now.astimezone(UTC).isoformat(timespec="seconds"),
+                _class_of(subscription, course) or "",
+            ),
+        )
+    log_event(store, token, "questions written", str(sum(counts)))
+    return True
 
 
-# D264: Quiz, a question with four answers to choose from, its own and three of other cards of the same
-# course; and Mix, quiz questions and true-or-false statements in one round. Both are made from the
-# cards (themselves made once a class from the files, D248, D260), so a round costs no call.
-QUIZ_KINDS = ("quiz", "mix")
-QUIZ_OPTIONS = 4
+def questions_there(store: str | os.PathLike, key: str) -> bool:
+    """Whether a lecture's questions are written (D360), or it gave none."""
+    with _store(store).connection() as db:
+        return db.execute("SELECT 1 FROM file_games WHERE key = ?", (key,)).fetchone() is not None
 
 
-def quiz_view(
+def questions_wait(
+    store: str | os.PathLike, subscription: Subscription, course: str, key: str, now: datetime | None = None
+) -> str:
+    """Why a lecture's questions are not to be written for this student now (`_why_waits`), "there" when they
+    are, "unknown" for no lecture of theirs; "" when they are to be."""
+    lectures = _game_lectures(store, subscription, course_key(course))
+    lecture = next((x for x in lectures if x["key"] == key), None)
+    if lecture is None:
+        return "unknown"
+    if lecture["made"] is not None:
+        return "there"
+    return _why_waits(store, subscription, lecture, now or datetime.now(UTC))
+
+
+def _why_waits(store: str | os.PathLike, subscription: Subscription, lecture: Mapping, now: datetime) -> str:
+    """Why a lecture's questions cannot be written for this student now (D360): "none" (the server has no
+    model), "consent" (they did not say yes to AI), "month" (the cap for everybody), "day" (their own
+    share); "" when they can."""
+    writer = _ai.class_from_env()
+    if writer is None:
+        return "none"
+    if not ai_on(subscription):
+        return "consent"
+    where = _store(store)
+    # As `_ai.ask` counts it, a byte a token, accents and instructions with it: said here, not after asking.
+    worst = _ai.cost(writer.model, round(1.1 * int(lecture["chars"])) + 5_000, _questions.MAX_TOKENS)
+    if _ai.spent_this_month(where, now) + worst > _ai.monthly_cap():
+        return "month"
+    return "day" if _ai.calls_today(where, subscription.token, now, GAMES_FEATURE) >= GAMES_A_DAY else ""
+
+
+def _ground(
     store: str | os.PathLike,
     subscription: Subscription,
-    now: datetime | None = None,
-    course: str = "",
-    kind: str = "quiz",
+    sorts: Sequence[str],
+    decks: Mapping[str, Sequence[flashcards.Card]],
+    least: int,
+    now: datetime,
+    course: str,
+    on: str,
     week: str = "",
 ) -> dict:
-    """A round of Quiz or Mix (D264): the courses with enough cards, or enough in their lectures
-    (D346), the one chosen, its ten rounds (each a question with four answers, or in Mix about half of
-    them a true-or-false statement, from every week and card, least recently given first: AUDIT 201),
-    and the best so far. Each round has its `key`, for `games_served`."""
-    kind = kind if kind in QUIZ_KINDS else "quiz"
-    every = flashcards.of(_store(store), subscription.token)
-    by_course: dict[str, list[flashcards.Card]] = {}
-    for c in every:
-        by_course.setdefault(c.course, []).append(c)
-    playable = {name: _match_usable(cs) for name, cs in by_course.items()}
-    # D271: the questions the model wrote from a week's files, the latest weeks first, for each course.
-    written = {name: _week_questions(store, subscription, name) for name in topic_courses(subscription)}
-    courses = [name for name, cs in playable.items() if len(cs) >= QUIZ_OPTIONS]
-    courses += [name for name, qs in written.items() if len(qs) >= QUIZ_LEAST and name not in courses]
-    courses += _courses_that_say(store, subscription, lambda n: _askable(n) >= QUIZ_LEAST, courses)
-    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
-    chosen = chosen or (courses[0] if courses else "")
-    rng = random.Random(secrets.randbits(64))
-    every_written = list(written.get(chosen, []))
-    every_card = list(playable.get(chosen, [])) if len(playable.get(chosen, [])) >= QUIZ_OPTIONS else []
-    said = _lecture_facts(store, subscription, course_key(chosen)) if chosen else []
-    every_fact = _fact_asks(said)
-    count: Counter[str] = Counter(str(q.get("week") or "") for q in every_written)
-    count.update(c.week or "" for c in every_card)
-    count.update(x["week"] or "" for _how, x in every_fact)
-    weeks = _game_weeks(subscription, chosen, count, now)
-    week = week if week in {w["value"] for w in weeks} else ""
-    rounds = _quiz_rounds(
-        [q for q in every_written if not week or q.get("week") == week],
-        [c for c in every_card if not week or c.week == week],
-        kind,
-        _games_seen(subscription),
-        rng,
-        distractors=every_card,
-        asks_said=[(how, x) for how, x in every_fact if not week or x["week"] == week],
-        said=said,
+    """What a round is played on (D360): the courses there are for this game, by their lectures or by a deck
+    of `least` cards, and the one chosen; in it, all the lectures given so far, one of them (`on` its id, or
+    its `week`), or the student's own deck (`MY_CARDS`, and wherever nothing is written yet). `items`: what
+    was written there of each of `sorts`, with its lecture; `choices`: the course's lectures and its deck, to
+    choose from; `waits`: the lecture to be written next, why it cannot be, and how many are left."""
+    read = _lecture_counts(store, subscription)
+    dealt = {name for name, cards in decks.items() if len(cards) >= least}
+    names = topic_courses(subscription)
+    courses = [n for n in names if n in dealt or course_key(n) in read]
+    courses += [n for n in decks if n in dealt and n not in courses]
+    chosen = next((n for n in courses if n.casefold() == course.strip().casefold()), "")
+    if not chosen:
+        full = (n for n in courses if any(read.get(course_key(n), Counter())[sort] for sort in sorts))
+        chosen = next(full, "") or next((n for n in courses if n in dealt), "") or next(iter(courses), "")
+    key = course_key(chosen) if chosen else ""
+    lectures = _game_lectures(store, subscription, key) if key in read else []
+    if _ai.class_from_env() is None:
+        lectures = [x for x in lectures if x["made"] is not None]
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    this_week = (today - timedelta(days=today.weekday())).isoformat()
+    picked = next((x for x in lectures if x["id"] == on), None)
+    if picked is None and week and on != MY_CARDS:
+        those = [x for x in lectures if x["week"] == week]
+        picked = next((x for x in those if x["made"]), None) or next(iter(those), None)
+    given = [picked] if picked else [x for x in lectures if x["week"] <= this_week]
+    items = {s: [(x, item) for x in given for item in (x["made"] or {}).get(s, ())] for s in sorts}
+    cards = chosen in dealt and (on == MY_CARDS or (picked is None and not any(items.values())))
+    coming = _coming_weeks(subscription, chosen, now) if lectures else []
+    unwritten = sorted(
+        (x for x in given if x["made"] is None),
+        key=lambda x: (coming.index(x["week"]) if x["week"] in coming else len(coming), _latest(x["week"])),
     )
-    best = (
-        ((subscription.options.get("games") or {}).get(kind) or {}).get(course_key(chosen))
-        if chosen
-        else None
-    )
+    waits = unwritten[0] if unwritten else None
+    choices = [
+        {
+            "value": x["id"],
+            "label": x["label"],
+            "ready": x["made"] is not None,
+            "ahead": x["week"] > this_week,
+        }
+        for x in lectures
+    ]
     return {
-        "kind": kind,
         "course": chosen,
         "courses": courses,
-        "weeks": weeks,
-        "week": week,
-        "rounds": rounds,
-        "count": len(rounds),
-        "ready": bool(rounds),
-        "best": best if best and "right" in best else None,
-        "least": QUIZ_OPTIONS,
-        "said": any("fact" in r for r in rounds),
+        "lectures": given,
+        "items": {s: [] for s in sorts} if cards else items,
+        "deck": list(decks.get(chosen, ())) if cards else [],
+        "on": MY_CARDS if cards else picked["id"] if picked else "",
+        "choices": choices,
+        "cards": len(decks.get(chosen, ())) if chosen in dealt else 0,
+        "waits": {
+            "key": waits["key"] if waits else "",
+            "title": waits["label"] if waits else "",
+            "why": _why_waits(store, subscription, waits, now) if waits else "",
+            "left": len(unwritten),
+            "back": format_date(_ai_costs.next_month(today.replace(day=1)), "day"),
+        },
         "linked": bool(subscription.options.get("moodle_courses")),
     }
 
 
-def _game_weeks(
-    subscription: Subscription, course: str, count: Mapping[str, int], now: datetime | None
-) -> list[dict]:
-    """D292 (the owner: "choose to train on everything or the subtopics only"): the weeks of a course a
-    round can be of, those with QUIZ_LEAST questions or cards at least; the wrong answers still come from
-    the whole course. A week is offered only when it narrows the round: one week holding everything
-    offers nothing. `count` is how many each week has, "" for those of none."""
-    total = sum(count.values())
-    narrow = sorted(w for w in count if w and QUIZ_LEAST <= count[w] < total)
-    if not narrow:
-        return []
-    choice = _week_choice(subscription, course, now or datetime.now(UTC), "")["weeks"]
-    names = {o["value"]: o["label"] for o in choice}
-    return [
-        {
-            "value": w,
-            "label": names.get(w) or _("Week of {day}", day=format_date(date.fromisoformat(w), "day_short")),
-        }
-        for w in narrow
-    ]
+def _latest(week: str) -> int:
+    """For sorting the latest week first; a lecture of no week after them all."""
+    return -date.fromisoformat(week).toordinal() if week else 0
 
 
-QUIZ_LEAST = 4  # D271: the model's questions of a course that make a round on their own
-GAMES_SEEN_KEPT = 600  # AUDIT 201: the questions whose last round a plan remembers, every course together
-# An answer that points at the others ("all of the above", "both") means nothing alone: such a question
-# is not played as true or false. The words of the languages the app speaks; another's may slip through.
-_LEANS_ON_OTHERS = re.compile(
-    r"\b(above|below|both|none of|all of|sopra|entramb\w*|nessuna delle|tutte le precedenti|ci-dessus|"
-    r"aucune des|toutes les|les deux|anteriores|ninguna de|todas las|ambas)\b",
-    re.IGNORECASE,
-)
+# -- the rounds
 
 
 def _games_seen(subscription: Subscription) -> dict[str, str]:
-    """AUDIT 201: when each question of Quiz and Mix was last given, by its key."""
+    """AUDIT 201: when each question of the games was last given, by its key."""
     seen = subscription.options.get("games_seen")
     return seen if isinstance(seen, dict) else {}
 
@@ -18093,249 +18129,377 @@ def games_missed(subscription: Subscription, keys: Iterable[str]) -> Subscriptio
     return replace(subscription, options={**subscription.options, "games_seen": seen})
 
 
-def _quiz_rounds(
-    written: list[dict],
-    cards: list[flashcards.Card],
-    kind: str,
-    seen: Mapping[str, str],
-    rng: random.Random,
-    distractors: list[flashcards.Card] | None = None,
-    asks_said: Sequence[tuple[str, dict]] = (),
-    said: Sequence[dict] = (),
+def played_on(store: str | os.PathLike, token: str, round_: Mapping, now: datetime) -> None:
+    """A round given to a student: its questions are asked last from now on (AUDIT 201), and a lecture that
+    a classmate had written is counted as given again (D360), once a student."""
+    keys, given = list(round_.get("keys") or ()), dict(round_.get("given") or {})
+    fresh: list[str] = []
+
+    def note(current: Subscription) -> Subscription:
+        had = [str(x) for x in current.options.get("games_from") or ()]
+        fresh[:] = [k for k, by in given.items() if k not in had and by != token]
+        if fresh:
+            options = {**current.options, "games_from": [*had, *fresh][-GAMES_SEEN_KEPT:]}
+            current = replace(current, options=options)
+        return games_served(current, keys, now)
+
+    if keys:
+        update_subscription(store, token, note)
+    if fresh:
+        with _store(store).connection() as db:
+            db.executemany("UPDATE file_games SET uses = uses + 1 WHERE key = ?", [(k,) for k in fresh])
+
+
+def _in_turn(
+    items: Sequence[tuple[dict, dict]], seen: Mapping[str, str], rng: random.Random
+) -> list[tuple[dict, dict]]:
+    """Questions with their lectures, in the order a round takes them: those missed last time (D292), those
+    never given, from one lecture after the other, then those given longest ago (AUDIT 201); each once."""
+    once = {item["id"]: (lecture, item) for lecture, item in rng.sample(list(items), len(items))}
+    of_lecture: Counter[str] = Counter()
+    nth: dict[str, int] = {}
+    for name, (lecture, _item) in once.items():
+        nth[name] = of_lecture[lecture["key"]]
+        of_lecture[lecture["key"]] += 1
+
+    def order(name: str) -> tuple[int, str, int]:
+        last = seen.get(name)
+        return (0, "", 0) if last == "" else (1, "", nth[name]) if last is None else (2, last, 0)
+
+    return [once[name] for name in sorted(once, key=order)]
+
+
+def _asks(lecture: Mapping, q: Mapping, rng: random.Random) -> dict:
+    """A question the model wrote, as a round of Quiz: the right answer not always in the same place."""
+    options = [{"text": q["right"], "right": True}, *({"text": w, "right": False} for w in q["wrong"])]
+    rng.shuffle(options)
+    asked = {"kind": "quiz", "key": q["id"], "front": q["question"], "options": options, "back": q["why"]}
+    return {**asked, "from": lecture["label"], "ai": True}
+
+
+def _states(lecture: Mapping, s: Mapping) -> dict:
+    """A sentence the model wrote, to be judged true or false."""
+    said = {"kind": "truth", "key": s["id"], "front": s["statement"], "shown": "", "true": s["true"]}
+    return {**said, "back": s["why"], "from": lecture["label"], "ai": True}
+
+
+def _card_asks(card: flashcards.Card, deck: Sequence[flashcards.Card], rng: random.Random) -> dict:
+    options = [{"text": card.back, "right": True}]
+    options += [{"text": c.back, "right": False} for c in _pass_for(card, deck, QUIZ_OPTIONS - 1, rng)]
+    rng.shuffle(options)
+    key = f"c{card.id}q"
+    return {"kind": "quiz", "key": key, "front": card.front, "options": options, "back": card.back}
+
+
+def _card_states(card: flashcards.Card, deck: Sequence[flashcards.Card], rng: random.Random) -> dict:
+    true = rng.random() < 0.5
+    shown = card if true else rng.choice(_pass_for(card, deck, QUIZ_OPTIONS - 1, rng))
+    said = {"kind": "truth", "key": f"c{card.id}t", "front": card.front, "shown": shown.back, "true": true}
+    return {**said, "back": card.back}
+
+
+def _turns(*lines: Iterable[dict]) -> list[dict]:
+    """The first ten of several lines of rounds, one of each in turn while there are."""
+    each = itertools.chain.from_iterable(itertools.zip_longest(*lines))
+    return list(itertools.islice((r for r in each if r), TRUTH_ROUNDS))
+
+
+def _of_deck(
+    deck: Sequence[flashcards.Card], seen: Mapping[str, str], rng: random.Random, kind: str
 ) -> list[dict]:
-    """AUDIT 201: a round of Quiz or Mix from every question a course has, not only the latest week's
-    first ten. What the student was given longest ago comes first (never given, first of all), the
-    model's questions before the cards' among equals, and those last that rules make of what the lectures
-    say (`asks_said`, D346); one question at most once in a round. In Mix
-    the model's questions are also played as true or false: the question with one of its four answers,
-    the right one or one the model wrote as plainly wrong by the files, so each gives five rounds. A
-    round of fewer than ten goes round the cards again, as before; the model's alone may be shorter."""
+    """A round on a deck: "quiz", "truth" or "mix" (both, no card twice while there are others); a short deck
+    goes round again, so a round of cards is always ten."""
 
-    def key(text: str) -> str:
-        return hashlib.sha256(text.encode()).hexdigest()[:12]
+    def order(mark: str) -> list[flashcards.Card]:
+        def last(c: flashcards.Card) -> tuple[bool, str, float]:
+            at = seen.get(f"c{c.id}{mark}")
+            return at != "", at or "", rng.random()
 
-    def written_quiz(q: dict) -> dict:
-        # a model tends to put the right answer in the same place: not shown so
-        return {**q, "options": rng.sample(q["options"], len(q["options"]))}
+        return sorted(deck, key=last)
 
-    def written_truth(q: dict, shown: dict) -> dict:
-        right = next((o["text"] for o in q["options"] if o["right"]), "")
-        return {
-            "kind": "truth",
-            "front": q["front"],
-            "shown": shown["text"],
-            "true": shown["right"],
-            "back": right,
-        }
-
-    pool = distractors if distractors and len(distractors) >= QUIZ_OPTIONS else cards
-
-    def card_quiz(card: flashcards.Card) -> dict:
-        others = [c for c in pool if c.id != card.id]
-        options = [{"text": card.back, "right": True}] + [
-            {"text": c.back, "right": False} for c in rng.sample(others, QUIZ_OPTIONS - 1)
-        ]
-        rng.shuffle(options)
-        return {"kind": "quiz", "front": card.front, "options": options, "back": card.back}
-
-    def card_truth(card: flashcards.Card) -> dict:
-        true = rng.random() < 0.5
-        shown = card if true else rng.choice([c for c in pool if c.id != card.id])
-        return {"kind": "truth", "front": card.front, "shown": shown.back, "true": true, "back": card.back}
-
-    # Its key, its question's, whose it is (0 the model's, 1 a card's, 2 a rule's), the round.
-    Item = tuple[str, str, int, Callable[[], dict | None]]
-    asks: list[Item] = []
-    says: list[Item] = []  # true or false
-    for q in written:
-        family = "w" + key(q["front"])
-        asks.append((family + "q", family, 0, functools.partial(written_quiz, q)))
-        if kind == "mix" and not any(_LEANS_ON_OTHERS.search(o["text"]) for o in q["options"]):
-            for i, o in enumerate(q["options"]):
-                says.append((f"{family}t{i}", family, 0, functools.partial(written_truth, q, o)))
-    for card in cards:
-        family = f"c{card.id}"
-        asks.append((family + "q", family, 1, functools.partial(card_quiz, card)))
-        if kind == "mix":
-            says.append((family + "t", family, 1, functools.partial(card_truth, card)))
-    for how, x in asks_said:
-        family = "s" + x["fact"].id
-        asks.append((family + how, family, 2, functools.partial(_fact_quiz, how, x, said, rng)))
-        if kind == "mix" and how != "w":
-            says.append((family + "v", family, 2, functools.partial(_fact_truth, how, x, said, rng)))
-
-    def order(items: list) -> list:
-        # D292: a question missed last time ("" kept) first, then those never given, then the oldest given.
-        return sorted(items, key=lambda it: (seen.get(it[0]) != "", seen.get(it[0], ""), it[2], rng.random()))
-
-    lists = [order(asks), order(says)] if kind == "mix" else [order(asks)]
-    rng.shuffle(lists)
+    lines = {"q": order("q"), "t": order("t")} if kind == "mix" else {"t" if kind == "truth" else "q": []}
+    if kind != "mix":
+        mark = next(iter(lines))
+        lines[mark] = order(mark)
     rounds: list[dict] = []
     used: set[str] = set()
-    turn = 0
-    while len(rounds) < TRUTH_ROUNDS and any(lists):
-        line = lists[turn % len(lists)] or next(x for x in lists if x)
-        turn += 1
-        while line:
-            item, family, _first, make = line.pop(0)
-            if family not in used and (made := make()) is not None:
-                used.add(family)
-                rounds.append({**made, "key": item})
-                break
-    i = 0
-    while cards and len(rounds) < TRUTH_ROUNDS:  # a course of few cards: round them again
-        card = cards[i % len(cards)]
-        i += 1
-        rounds.append(
-            {**(card_truth(card) if kind == "mix" and rng.random() < 0.5 else card_quiz(card)), "key": ""}
-        )
+    marks = rng.sample(list(lines), len(lines))
+    while len(rounds) < TRUTH_ROUNDS:
+        mark = marks[len(rounds) % len(marks)]
+        left = [c for c in lines[mark] if c.id not in used]
+        if not left:
+            used.clear()  # every card given once: round them again
+            left = lines[mark]
+        card = left[0]
+        used.add(card.id)
+        lines[mark] = [c for c in lines[mark] if c.id != card.id] + [card]
+        rounds.append((_card_asks if mark == "q" else _card_states)(card, deck, rng))
     return rounds
 
 
-def _courses_that_say(
+def _round_of(ground: Mapping, game: str, subscription: Subscription, rounds: list[dict]) -> dict:
+    """What every game's page needs beside its rounds: what they are on, the best so far, and for
+    `played_on` which questions and lectures were given."""
+    course = ground["course"]
+    kept = ((subscription.options.get("games") or {}).get(game) or {}).get(course_key(course)) or {}
+    asked = {r.get("from") for r in rounds}
+    return {
+        **{k: ground[k] for k in ("course", "courses", "on", "choices", "cards", "waits", "linked")},
+        "best": kept if course and "right" in kept else None,
+        "keys": [r["key"] for r in rounds if r.get("key")],
+        "given": {x["key"]: x["by"] for x in ground["lectures"] if x["label"] in asked and x["made"]},
+    }
+
+
+def quiz_view(
     store: str | os.PathLike,
     subscription: Subscription,
-    enough: Callable[[Counter[str]], bool],
-    listed: Sequence[str],
-) -> list[str]:
-    """The courses not `listed` whose lectures say enough for a game (D346)."""
-    counts = _fact_counts(store, subscription)
-    names = {name for name in listed}
+    now: datetime | None = None,
+    course: str = "",
+    kind: str = "quiz",
+    week: str = "",
+    on: str = "",
+) -> dict:
+    """A round of Quiz or Mix (D264, D360): ten questions with four answers, or in Mix half of them
+    sentences to judge true or false, on what `_ground` says; the best so far. `week` is one of the deck's
+    weeks (D292), or a lecture's."""
+    now = now or datetime.now(UTC)
+    kind = kind if kind in QUIZ_KINDS else "quiz"
+    sorts = ("quiz", "statements") if kind == "mix" else ("quiz",)
+    decks = _decks(store, subscription)
+    ground = _ground(store, subscription, sorts, decks, QUIZ_OPTIONS, now, course, on, week)
+    rng, seen = random.Random(secrets.randbits(64)), _games_seen(subscription)
+    weeks: list[dict] = []
+    if ground["deck"]:
+        deck = ground["deck"]
+        weeks = _game_weeks(subscription, ground["course"], Counter(c.week or "" for c in deck), now)
+        week = week if week in {w["value"] for w in weeks} else ""
+        of_week = [c for c in deck if not week or c.week == week]
+        rounds = _of_deck(of_week, seen, rng, kind)
+        if week:  # the wrong answers still come from the whole course (D292)
+            rounds = [_again(r, of_week, deck, rng) for r in rounds]
+    else:
+        week = ""
+        asks = [_asks(x, q, rng) for x, q in _in_turn(ground["items"]["quiz"], seen, rng)]
+        says = [_states(x, s) for x, s in _in_turn(ground["items"].get("statements", ()), seen, rng)]
+        lines = [asks, says] if rng.random() < 0.5 else [says, asks]
+        rounds = _turns(*lines) if kind == "mix" else asks[:TRUTH_ROUNDS]
+        rounds = rounds if len(rounds) >= QUIZ_LEAST else []
+    return {
+        **_round_of(ground, kind, subscription, rounds),
+        "kind": kind,
+        "weeks": weeks,
+        "week": week,
+        "rounds": rounds,
+        "count": len(rounds),
+        "ready": bool(rounds),
+        "least": QUIZ_OPTIONS,
+    }
+
+
+def _again(
+    round_: dict, some: Sequence[flashcards.Card], deck: Sequence[flashcards.Card], rng: random.Random
+) -> dict:
+    """A round on a week's cards with its wrong answers from the whole deck (D292)."""
+    card = next(c for c in some if f"c{c.id}" == round_["key"][:-1])
+    return (_card_asks if round_["kind"] == "quiz" else _card_states)(card, deck, rng)
+
+
+def _game_weeks(
+    subscription: Subscription, course: str, count: Mapping[str, int], now: datetime | None
+) -> list[dict]:
+    """D292 (the owner: "choose to train on everything or the subtopics only"): the weeks of a course a
+    round can be of, those with QUIZ_LEAST questions or cards at least; the wrong answers still come from
+    the whole course. A week is offered only when it narrows the round: one week holding everything
+    offers nothing. `count` is how many each week has, "" for those of none."""
+    total = sum(count.values())
+    narrow = sorted(w for w in count if w and QUIZ_LEAST <= count[w] < total)
+    if not narrow:
+        return []
+    choice = _week_choice(subscription, course, now or datetime.now(UTC), "")["weeks"]
+    names = {o["value"]: o["label"] for o in choice}
     return [
-        name
-        for name in topic_courses(subscription)
-        if name not in names and enough(counts.get(course_key(name), Counter()))
+        {
+            "value": w,
+            "label": names.get(w) or _("Week of {day}", day=format_date(date.fromisoformat(w), "day_short")),
+        }
+        for w in narrow
     ]
 
 
-def _fact_pairs(said: Iterable[_facts.Fact]) -> list[tuple[str, str]]:
-    """The facts with two sides short enough for a tile of Match (D346): a term and what it is, an event and
-    its year."""
-    pairs = [(f.key, f.said[0]) for f in said if f.kind == "term"]
-    pairs += [(f.event, f.said[0]) for f in said if f.event]
-    return [(a, b) for a, b in pairs if max(len(a), len(b)) <= MATCH_SIDE_MOST]
-
-
-def _fact_asks(said: Sequence[dict]) -> list[tuple[str, dict]]:
-    """What can be asked of a course's facts (D346): (how, fact). "t" what a term is, "w" what is called so,
-    "y" the year, "g" which point is under a title. A question whose answers must come from others is asked
-    where there are enough."""
-    kinds = Counter(x["fact"].kind for x in said)
-    out: list[tuple[str, dict]] = []
-    for x in said:
-        kind = x["fact"].kind
-        if kind == "term" and kinds["term"] >= QUIZ_OPTIONS:
-            out += [("t", x), ("w", x)]
-        elif kind == "year":
-            out.append(("y", x))
-        elif kind == "group" and kinds["group"] >= FACT_TITLES_LEAST:
-            out.append(("g", x))
-    return out
-
-
-def _other_years(year: int, there: Iterable[int], rng: random.Random) -> list[int]:
-    """Three years to choose among beside the right one: the lectures' own near it, else some made up as near
-    as its century is known."""
-    near = sorted({y for y in there if y != year and abs(y - year) <= 60}, key=lambda y: abs(y - year))
-    out = near[:3]
-    step = 1 if year >= 1850 else 4 if year >= 1500 else 15
-    while len(out) < 3:
-        made = year + step * rng.choice((-9, -7, -5, -3, -2, 2, 3, 5, 7, 9))
-        if made not in (*out, year) and made < 2030:
-            out.append(made)
-    return out
-
-
-def _fact_wrong(how: str, x: Mapping, said: Sequence[Mapping], rng: random.Random) -> list[str]:
-    """Wrong answers to a question on a fact (D346), from the same course's others of its kind: as long as the
-    right one, none of them right as well."""
-    fact: _facts.Fact = x["fact"]
-    same = [y["fact"] for y in said if y["fact"].kind == fact.kind and y["fact"].id != fact.id]
-    if how == "y":
-        years = [int(f.said[0]) for f in same]
-        return [str(y) for y in _other_years(int(fact.said[0]), years, rng)]
-    if how == "g":
-        mine = set(_facts.heavy(" ".join((fact.key, *fact.said))))
-        points = [p for f in same for p in f.said if not mine & set(_facts.heavy(p))]
-        return rng.sample(points, min(len(points), QUIZ_OPTIONS - 1))
-    right = fact.said[0] if how == "t" else fact.key
-    asked = set(_facts.heavy(fact.key))
-    others = [(f.said[0] if how == "t" else f.key) for f in same]
-    others = [o for o in dict.fromkeys(others) if o != right and not asked <= set(_facts.heavy(o))]
-    others.sort(key=lambda o: abs(len(o) - len(right)))
-    near = others[: 2 * QUIZ_OPTIONS]
-    return rng.sample(near, min(len(near), QUIZ_OPTIONS - 1))
-
-
-def _fact_ask(how: str) -> str:
+def truth_view(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    now: datetime | None = None,
+    course: str = "",
+    on: str = "",
+) -> dict:
+    """A round of True or false (D261, D360): sentences on the lectures, each true, or false for one reason;
+    or a deck's questions, each with its own answer or, half the time, one that could pass for it."""
+    now = now or datetime.now(UTC)
+    decks = _decks(store, subscription)
+    ground = _ground(store, subscription, ("statements",), decks, TRUTH_LEAST, now, course, on)
+    rng, seen = random.Random(secrets.randbits(64)), _games_seen(subscription)
+    if ground["deck"]:
+        statements = _of_deck(ground["deck"], seen, rng, "truth")
+    else:
+        said = [_states(x, s) for x, s in _in_turn(ground["items"]["statements"], seen, rng)]
+        statements = said[:TRUTH_ROUNDS] if len(said) >= QUIZ_LEAST else []
     return {
-        "t": _("What is it?"),
-        "w": _("What is it called?"),
-        "y": _("In which year?"),
-        "g": _("Which of these is under this title?"),
-    }[how]
-
-
-def _fact_quiz(how: str, x: Mapping, said: Sequence[Mapping], rng: random.Random) -> dict | None:
-    """A question of Quiz on a fact (D346), its answers and the lecture it is from; None without two wrong."""
-    fact: _facts.Fact = x["fact"]
-    wrong = _fact_wrong(how, x, said, rng)
-    if len(wrong) < 2:
-        return None
-    right = rng.choice(fact.said) if how == "g" else fact.key if how == "w" else fact.said[0]
-    options = [{"text": right, "right": True}, *({"text": w, "right": False} for w in wrong)]
-    rng.shuffle(options)
-    if how == "y":
-        options.sort(key=lambda o: str(o["text"]))
-    front = fact.said[0] if how == "w" else fact.key
-    return {
-        "kind": "quiz",
-        "ask": _fact_ask(how),
-        "front": front,
-        "options": options,
-        "back": right,
-        "fact": fact.id,
-        "from": x["title"],
+        **_round_of(ground, "truth", subscription, statements),
+        "statements": statements,
+        "rounds": len(statements),
+        "ready": bool(statements),
+        "least": TRUTH_LEAST,
     }
 
 
-def _fact_truth(how: str, x: Mapping, said: Sequence[Mapping], rng: random.Random) -> dict:
-    """A statement of True or false on a fact (D346): with what the lecture says, or another of its kind."""
-    fact: _facts.Fact = x["fact"]
-    how = "t" if how == "w" else how
-    right = rng.choice(fact.said) if how == "g" else fact.said[0]
-    wrong = _fact_wrong(how, x, said, rng)
-    true = not wrong or rng.random() < 0.5
+def match_view(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    now: datetime | None = None,
+    course: str = "",
+    on: str = "",
+) -> dict:
+    """A round of Match (D257, D360): six notions of a lecture and what each is, or six cards' questions and
+    answers, in two shuffled columns, each tile's pair a random key; and the best time so far. A round is of
+    one lecture while it has enough: a meaning is told apart from the others of its own list."""
+    now = now or datetime.now(UTC)
+    decks = _decks(store, subscription)
+    ground = _ground(store, subscription, ("pairs",), decks, MATCH_LEAST, now, course, on)
+    rng, seen = random.Random(secrets.randbits(64)), _games_seen(subscription)
+    picked: list[dict] = []
+    if ground["deck"]:
+        known = [c for c in ground["deck"] if c.reps]
+        fresh = [c for c in ground["deck"] if not c.reps]
+        dealt = [*rng.sample(known, len(known)), *rng.sample(fresh, len(fresh))][:MATCH_PAIRS]
+        picked = [{"front": c.front, "back": c.back, "key": ""} for c in dealt]
+    else:
+        turn = _in_turn(ground["items"]["pairs"], seen, rng)
+        first = turn[0][0]["key"] if turn else ""
+        there: set[str] = set()
+        for lecture, pair in sorted(turn, key=lambda t: t[0]["key"] != first):
+            sides = {pair["term"].casefold(), pair["meaning"].casefold()}
+            if len(picked) < MATCH_PAIRS and not sides & there:
+                there |= sides
+                asked = {"front": pair["term"], "back": pair["meaning"], "key": pair["id"]}
+                picked.append({**asked, "from": lecture["label"]})
+        picked = picked if len(picked) >= MATCH_LEAST else []
+    tiles = [secrets.token_hex(4) for _ in picked]
+    fronts = [{"key": k, "text": p["front"]} for k, p in zip(tiles, picked, strict=True)]
+    backs = [{"key": k, "text": p["back"]} for k, p in zip(tiles, picked, strict=True)]
+    rng.shuffle(fronts)
+    rng.shuffle(backs)
+    games = (subscription.options.get("games") or {}).get("match") or {}
+    best = (games.get(course_key(ground["course"])) or {}).get("best") if ground["course"] else None
     return {
-        "kind": "truth",
-        "ask": _("Under this title, in your lecture?") if how == "g" else "",
-        "front": fact.key,
-        "shown": right if true else rng.choice(wrong),
-        "true": true,
-        "back": "; ".join(fact.said) if how == "g" else right,
-        "fact": fact.id,
-        "from": x["title"],
+        **_round_of(ground, "match", subscription, picked),
+        "fronts": fronts,
+        "backs": backs,
+        "pairs": len(picked),
+        "ready": len(picked) >= MATCH_LEAST,
+        "best": best,
+        "penalty": MATCH_PENALTY,
+        "least": MATCH_LEAST,
+        "from": next((p["from"] for p in picked if p.get("from")), ""),
     }
 
 
-def _week_questions(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:
-    """D271: a course's questions written by the model from its weeks' files, as rounds of Quiz, the
-    latest week's first; each knows why its answer is right."""
-    out = []
-    for _week, summary in sorted(week_summaries(store, subscription, course).items(), reverse=True):
-        for q in summary.get("quiz") or ():
-            options = [{"text": text, "right": i == q["answer"]} for i, text in enumerate(q["options"])]
-            out.append(
-                {
-                    "kind": "quiz",
-                    "front": q["question"],
-                    "options": options,
-                    "back": q["why"],
-                    "ai": True,
-                    "week": _week,  # D292: a round of one week
-                }
-            )
+def finish_match(
+    subscription: Subscription, course: str, seconds: float, mistakes: int, pairs: int
+) -> tuple[Subscription, dict]:
+    """A round of Match played (D257): its score, the seconds plus MATCH_PENALTY a wrong pair, kept
+    as the course's best when lower; the rounds played counted. Returns the plan and the score, the
+    best and whether it is a new one."""
+    if not course.strip():
+        raise InvalidInput(_("choose a course to play"))
+    if not (MATCH_LEAST <= pairs <= MATCH_PAIRS) or not (0 < seconds < 3600) or not (0 <= mistakes < 1000):
+        raise InvalidInput(_("this round could not be counted"))
+    score = round(seconds + MATCH_PENALTY * mistakes, 1)
+    games = dict(subscription.options.get("games") or {})
+    match = dict(games.get("match") or {})
+    key = course_key(course)
+    entry = dict(match.get(key) or {})
+    before = entry.get("best")
+    new_best = before is None or score < float(before)
+    entry["best"] = score if before is None or new_best else float(before)
+    entry["played"] = int(entry.get("played", 0)) + 1
+    match[key] = entry
+    games["match"] = match
+    changed = replace(subscription, options={**subscription.options, "games": games})
+    return changed, {"score": score, "best": entry["best"], "new_best": new_best, "played": entry["played"]}
+
+
+def finish_truth(
+    subscription: Subscription, course: str, right: int, rounds: int, seconds: float
+) -> tuple[Subscription, dict]:
+    """A round of True or false played (D261): kept as the course's best when it has more right,
+    or as many in less time. Returns the plan and the round, the best and whether it is a new one."""
+    return _finish_scored(subscription, "truth", course, right, rounds, seconds)
+
+
+def _finish_scored(
+    subscription: Subscription, game: str, course: str, right: int, rounds: int, seconds: float
+) -> tuple[Subscription, dict]:
+    """A round of a game scored by answers right then time (D261, D264), kept as the course's
+    best when better. One lecture's questions alone may make a round shorter than ten (D271)."""
+    if not course.strip():
+        raise InvalidInput(_("choose a course to play"))
+    if not (QUIZ_LEAST <= rounds <= TRUTH_ROUNDS) or not (0 <= right <= rounds) or not (0 < seconds < 3600):
+        raise InvalidInput(_("this round could not be counted"))
+    games = dict(subscription.options.get("games") or {})
+    scores = dict(games.get(game) or {})
+    key = course_key(course)
+    entry = dict(scores.get(key) or {})
+    before = (int(entry["right"]), float(entry["time"])) if "right" in entry else None
+    new_best = before is None or right > before[0] or (right == before[0] and seconds < before[1])
+    if new_best:
+        entry["right"], entry["time"] = right, round(seconds, 1)
+        entry.pop("of", None)
+        if rounds != TRUTH_ROUNDS:
+            entry["of"] = rounds  # a round of few questions is shorter than ten (AUDIT 217)
+    entry["played"] = int(entry.get("played", 0)) + 1
+    scores[key] = entry
+    games[game] = scores
+    changed = replace(subscription, options={**subscription.options, "games": games})
+    return changed, {
+        "right": right,
+        "rounds": rounds,
+        "time": round(seconds, 1),
+        "best": {k: entry[k] for k in ("right", "time", "of") if k in entry},
+        "new_best": new_best,
+        "played": entry["played"],
+    }
+
+
+def week_questions(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, dict]:
+    """The questions there are on each week of a course (D271, D360), by its Monday, for its pages to lead to:
+    how many (0 where they are written when first played), the lecture's id, and the first ones."""
+    lectures = _game_lectures(store, subscription, course_key(course))
+    if _ai.class_from_env() is None:
+        lectures = [x for x in lectures if x["made"]]
+    out: dict[str, dict] = {}
+    for x in lectures:
+        if x["week"]:
+            entry = out.setdefault(x["week"], {"on": x["id"], "n": 0, "asks": []})
+            quiz = (x["made"] or {}).get("quiz") or []
+            entry["n"] += len(quiz)
+            entry["asks"] += [{"front": q["question"], "back": q["right"]} for q in quiz]
     return out
+
+
+def leave_out_question(store: str | os.PathLike, token: str, name: str) -> None:
+    """A question the model wrote that a student said is no use (D360): not asked to them again; and counted,
+    for the owner to see how good they are."""
+    if not re.fullmatch(r"[qtpg][0-9a-f]{10}", name):
+        raise InvalidInput(_("Not found"))
+
+    def note(current: Subscription) -> Subscription:
+        off = [x for x in current.options.get("facts_off") or () if x != name]
+        return replace(current, options={**current.options, "facts_off": [*off, name][-FACTS_OFF_KEPT:]})
+
+    update_subscription(store, token, note)
+    log_event(store, token, "question no use", name)
 
 
 # What the pages draw a card's formulas from (`web/mathml.py`, which imports the service alone).
@@ -18410,12 +18574,14 @@ def gap_view(
     now: datetime | None = None,
     course: str = "",
     week: str = "",
+    on: str = "",
 ) -> dict:
-    """A round of Fill the gap: a formula of the cards with a piece left out (D307), a definition or a
-    theorem of the lectures with a word hidden (D327, here since D345). The courses with enough of them, the
-    one chosen, its rounds (those given longest ago first, AUDIT 201), one of each in turn while there are
-    both, and the best so far."""
-    rng = random.Random(secrets.randbits(64))
+    """A round of Fill the gap: sentences on the lectures with the piece that carries the idea missing, which
+    the model wrote (D360); or a formula of the cards with a piece left out (D307) and a definition or a
+    theorem of the lectures with a word hidden, as its author set it (D327, here since D345), one of each in
+    turn. Those given longest ago first (AUDIT 201), and the best so far."""
+    now = now or datetime.now(UTC)
+    rng, seen = random.Random(secrets.randbits(64)), _games_seen(subscription)
     names = {course_key(c): c for c in topic_courses(subscription)}
     formulas: dict[str, list[tuple[flashcards.Card, dict]]] = {}
     for card in flashcards.of(_store(store), subscription.token):
@@ -18429,30 +18595,61 @@ def gap_view(
         if piece["course"] in names and piece["kind"] != "figure":
             pieces.setdefault(names[piece["course"]], []).append(piece)
     said = {name: _of_lectures(_said_questions(found)) for name, found in pieces.items()}
-    courses = [
-        name
-        for name in dict.fromkeys((*formulas, *said))
-        if len(formulas.get(name, ())) + len(said.get(name, ())) >= QUIZ_LEAST
-    ]
-    chosen = next((name for name in courses if name.casefold() == course.strip().casefold()), None)
-    chosen = chosen or (courses[0] if courses else "")
-    every, words = formulas.get(chosen, []), said.get(chosen, [])
-    count = Counter(card.week or "" for card, _made in every) + Counter(p["week"] for _kind, p in words)
-    weeks = _game_weeks(subscription, chosen, count, now)
-    week = week if week in {w["value"] for w in weeks} else ""
-    seen = _games_seen(subscription)
+    decks = {n: [*formulas.get(n, ()), *said.get(n, ())] for n in dict.fromkeys((*formulas, *said))}
+    ground = _ground(store, subscription, ("gaps",), decks, QUIZ_LEAST, now, course, on, week)
+    chosen = ground["course"]
+    weeks: list[dict] = []
+    if ground["deck"]:
+        every, words = formulas.get(chosen, []), said.get(chosen, [])
+        count = Counter(card.week or "" for card, _made in every) + Counter(p["week"] for _kind, p in words)
+        weeks = _game_weeks(subscription, chosen, count, now)
+        week = week if week in {w["value"] for w in weeks} else ""
+        cards = [(card, made) for card, made in every if not week or card.week == week]
+        lines = [(kind, piece) for kind, piece in words if not week or piece["week"] == week]
+        rounds = _gaps_of_deck(cards, every, lines, pieces.get(chosen, []), seen, rng)
+    else:
+        week = ""
+        rounds = [_fills(x, g, rng) for x, g in _in_turn(ground["items"]["gaps"], seen, rng)][:TRUTH_ROUNDS]
+        rounds = rounds if len(rounds) >= QUIZ_LEAST else []
+    return {
+        **_round_of(ground, "gap", subscription, rounds),
+        "weeks": weeks,
+        "week": week,
+        "rounds": rounds,
+        "count": len(rounds),
+        "ready": len(rounds) >= QUIZ_LEAST,
+        "typed": any(r["form"] == "formula" for r in rounds),
+        "least": QUIZ_LEAST,
+    }
+
+
+def _fills(lecture: Mapping, g: Mapping, rng: random.Random) -> dict:
+    """A sentence the model wrote with a piece missing, to choose among four."""
+    before, _gap, after = str(g["sentence"]).partition(_questions.GAP)
+    options = [{"text": g["missing"], "right": True}, *({"text": o, "right": False} for o in g["others"])]
+    rng.shuffle(options)
+    asked = {"form": "text", "key": g["id"], "before": before, "after": after, "options": options}
+    return {**asked, "from": lecture["label"], "ai": True}
+
+
+def _gaps_of_deck(
+    cards: Sequence[tuple[flashcards.Card, dict]],
+    every: Sequence[tuple[flashcards.Card, dict]],
+    said: Sequence[tuple[str, dict]],
+    pieces: Sequence[dict],
+    seen: Mapping[str, str],
+    rng: random.Random,
+) -> list[dict]:
+    """A round on the cards' formulas and the lectures' definitions, one of each in turn while there are."""
 
     def longest_ago(item: tuple) -> tuple:
         return seen.get(item[0]) != "", seen.get(item[0], ""), rng.random()
 
-    cards = sorted(((f"g{c.id}", m) for c, m in every if not week or c.week == week), key=longest_ago)
-    lines = sorted(
-        ((f"fs{kind[-1]}{p['id']}", kind, p) for kind, p in words if not week or p["week"] == week),
-        key=longest_ago,
-    )
+    formulas = sorted(((f"g{c.id}", m) for c, m in cards), key=longest_ago)
+    lines = sorted(((f"fs{kind[-1]}{p['id']}", kind, p) for kind, p in said), key=longest_ago)
 
     def of_cards() -> Iterator[dict]:
-        for key, made in cards:
+        for key, made in formulas:
             kind = made["gap"].kind
             others = [m["gap"].piece for _card, m in every if m is not made and m["gap"].kind == kind]
             if (found := _gap_round(made, others, rng)) is not None:
@@ -18460,32 +18657,17 @@ def gap_view(
 
     def of_lectures() -> Iterator[dict]:
         times: Counter[str] = Counter()
+        given: set[str] = set()
         for again in (False, True):  # each statement once, then its second word
             for key, kind, piece in lines:
                 if bool(times[piece["id"]]) != again or key in given:
                     continue
-                if made := _said_round(piece, SAID_KINDS.index(kind), pieces[chosen], rng):
+                if made := _said_round(piece, SAID_KINDS.index(kind), pieces, rng):
                     times[piece["id"]] += 1
                     given.add(key)
                     yield {**made, "key": key, "form": "words"}
 
-    given: set[str] = set()
-    turns = itertools.chain.from_iterable(itertools.zip_longest(of_cards(), of_lectures()))
-    rounds = list(itertools.islice((r for r in turns if r), TRUTH_ROUNDS))
-    best = ((subscription.options.get("games") or {}).get("gap") or {}).get(course_key(chosen or "-"))
-    return {
-        "course": chosen,
-        "courses": courses,
-        "weeks": weeks,
-        "week": week,
-        "rounds": rounds,
-        "count": len(rounds),
-        "ready": len(rounds) >= QUIZ_LEAST,
-        "typed": any(r["form"] == "formula" for r in rounds),
-        "best": best if best and "right" in best else None,
-        "least": QUIZ_LEAST,
-        "linked": bool(subscription.options.get("moodle_courses")),
-    }
+    return _turns(of_cards(), of_lectures())
 
 
 def gap_answer(piece: str, text: str) -> dict:
@@ -18642,14 +18824,14 @@ _MARKS_NOW = (f"{_drawings.RULES} %", f"{_facts.RULES} %")
 
 def _facts_mark(text: str, before: str = "") -> str:
     """The facts of a file's text as they are kept (D346): the rules' number; how many terms, years, years
-    with an event, titles, and pairs short enough for Match, to be counted without reading on; the facts.
+    with an event and titles (and a 0, once Match's pairs), to be counted without reading on; the facts.
     With those older rules found (`before`), what they found on pages that are not kept is told again too."""
     found = _facts.read(text)
     if before:
         found += _facts.again(_facts.unpack(json.loads(before.split(" ", 6)[6])), text)
     n = Counter(f.kind for f in found)
     events = len({f.said for f in found if f.event})
-    counts = (n["term"], n["year"], events, n["group"], len(_fact_pairs(found)))
+    counts = (n["term"], n["year"], events, n["group"], 0)
     kept = json.dumps(_facts.pack(found), ensure_ascii=False, separators=(",", ":"))
     return " ".join((str(_facts.RULES), *map(str, counts), kept))
 
@@ -18732,16 +18914,6 @@ def _enough_drawn(count: Mapping[str, int]) -> bool:
     """Whether a course's lectures say enough for a round of Pictures (D346): a line of time, or titles."""
     events, titles = count.get("event", 0), count.get("group", 0)
     return events >= _drawings.told.EVENTS_LEAST or titles >= _drawings.told.ROOTS
-
-
-def _askable(count: Mapping[str, int]) -> int:
-    """How many questions of Quiz a course's facts give: a term is asked among terms, a point among others."""
-    terms, groups = count.get("term", 0), count.get("group", 0)
-    return (
-        (terms if terms >= QUIZ_OPTIONS else 0)
-        + count.get("year", 0)
-        + (groups if groups >= FACT_TITLES_LEAST else 0)
-    )
 
 
 def _lecture_facts(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:
@@ -19181,34 +19353,36 @@ def finish_quiz(
     many in less time. D271: a round of the model's questions alone may be shorter than ten."""
     if kind not in (*QUIZ_KINDS, "gap", "figures"):
         raise InvalidInput(_("this round could not be counted"))
-    return _finish_scored(subscription, kind, course, right, rounds, seconds, least=QUIZ_LEAST)
+    return _finish_scored(subscription, kind, course, right, rounds, seconds)
 
 
 def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
     """D262: the mini-games a student can play now, for Today, the end of a review and the games'
-    page: each game ready when a course has enough short cards for it, or enough in its lectures (D346),
-    and its best rounds by course."""
-    by_course: dict[str, list[flashcards.Card]] = {}
-    for c in flashcards.of(_store(store), subscription.token):
-        by_course.setdefault(c.course, []).append(c)
-    usable = {name: len(_match_usable(cs)) for name, cs in by_course.items()}
+    page: each game ready when a course has enough short cards for it, or lectures whose questions are
+    written, or can be for this student (D360), and its best rounds by course."""
+    whole: dict[str, list[flashcards.Card]] = {}
+    for card in flashcards.of(_store(store), subscription.token):
+        whole.setdefault(card.course, []).append(card)
+    decks = {name: _match_usable(cards) for name, cards in whole.items()}
     kept = subscription.options.get("games") or {}
     names = {course_key(c): c for c in topic_courses(subscription)}
     says = {names[key]: n for key, n in _fact_counts(store, subscription).items() if key in names}
+    read = {names[k]: n for k, n in _lecture_counts(store, subscription).items() if k in names}
+    willing = ai_on(subscription)
 
-    def bests(game: str, least: int) -> list[dict]:
+    def written(*sorts: str) -> set[str]:
+        return {name for name, n in read.items() if willing or any(n[sort] for sort in sorts)}
+
+    def bests(game: str, least: int, *sorts: str) -> list[dict]:
         scores = kept.get(game) or {}
-        enough = {name for name, n in usable.items() if n >= least}
-        enough |= {
-            name for name, n in says.items() if (n["pair"] if game == "match" else _askable(n)) >= least
-        }
+        enough = {name for name, deck in decks.items() if len(deck) >= least} | written(*sorts)
         return [
             {"course": name, **(scores.get(course_key(name)) or {})}
             for name in sorted(enough, key=str.casefold)
         ]
 
-    match, truth = bests("match", MATCH_LEAST), bests("truth", TRUTH_LEAST)
-    quiz, mix = bests("quiz", QUIZ_OPTIONS), bests("mix", QUIZ_OPTIONS)
+    match, truth = bests("match", MATCH_LEAST, "pairs"), bests("truth", TRUTH_LEAST, "statements")
+    quiz, mix = bests("quiz", QUIZ_OPTIONS, "quiz"), bests("mix", QUIZ_OPTIONS, "quiz", "statements")
     found: dict[str, list[dict]] = {}
     for piece in _figure_rows(store, subscription):
         if piece["course"] in names:
@@ -19218,10 +19392,14 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
     rng = random.Random(0)
     scores = kept.get("gap") or {}
     gap = []
-    for name in sorted({*by_course, *(names[key] for key in found)}, key=str.casefold):
+    filled = written("gaps")
+    for name in sorted({*whole, *(names[key] for key in found), *filled}, key=str.casefold):
         said = len(_said_questions(found.get(course_key(name), ())))
-        cards = (c for c in by_course.get(name, ()) if _gap_of(c, rng))
-        if said + len(list(itertools.islice(cards, max(0, QUIZ_LEAST - said)))) >= QUIZ_LEAST:
+        cards = (c for c in whole.get(name, ()) if _gap_of(c, rng))
+        if (
+            name in filled
+            or said + len(list(itertools.islice(cards, max(0, QUIZ_LEAST - said)))) >= QUIZ_LEAST
+        ):
             gap.append({"course": name, **(scores.get(course_key(name)) or {})})
     # D308, D345: the courses with a picture: a graph of their lectures, or a drawing of what these, their
     # topics or their name say they are about.
@@ -19259,6 +19437,8 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
         "gap": gap,
         "figures": figures,
         "any": bool(match or truth or quiz or gap or figures),
+        # D360: lectures there are whose questions wait for this student's yes to AI
+        "consent": bool(read) and not willing and not quiz,
     }
 
 
@@ -19807,6 +19987,12 @@ def manage_cards(
 
 # -- flashcards from notes (D84) -------------------------------------------------------
 
+# D101: what a course's materials may give the model at once, in characters: under
+# Claude Haiku 5.5's price step of 100K tokens (`ai.LONG_PROMPTS`) even at two
+# characters a token (dense formulas; prose runs at three to four), with the
+# instructions and the topics' list besides.
+MATERIALS_MOST = 150_000
+
 CARDS_TEXT_MOST = _cardmaker.MAX_TEXT
 CARDS_MADE_MOST = _cardmaker.MAX_CARDS
 CARD_KINDS = {
@@ -19885,6 +20071,7 @@ def card_maker_view(
     chosen: Sequence[str] = (),
     feature: str = "cards",
     cap: float | None = None,
+    most: int = MATERIALS_MOST,
 ) -> dict:
     """The page that makes flashcards from notes (D84): the text (pasted, or a note's),
     and the cards read from it for the student to pick. By rules; by the model too
@@ -19898,7 +20085,7 @@ def card_maker_view(
     now = now or datetime.now(UTC)
     note = _note_source(store, subscription, note_id)
     materials = (
-        course_materials(store, subscription, course, of_week or None, chosen) if from_course else None
+        course_materials(store, subscription, course, of_week or None, chosen, most) if from_course else None
     )
     if materials is not None:
         text = materials["notes"]
@@ -20069,13 +20256,6 @@ def card_maker_view(
     }
 
 
-# D101: what a course's materials may give the model at once, in characters: under
-# Claude Haiku 5.5's price step of 100K tokens (`ai.LONG_PROMPTS`) even at two
-# characters a token (dense formulas; prose runs at three to four), with the
-# instructions and the topics' list besides.
-MATERIALS_MOST = 150_000
-
-
 def courses_with_materials(store: str | os.PathLike, subscription: Subscription) -> list[str]:
     """D101: the plan's courses with topics kept or a note with text the student may
     read, in the plan's order."""
@@ -20096,18 +20276,33 @@ def courses_with_materials(store: str | os.PathLike, subscription: Subscription)
     return [c for c in course_names(subscription) if course_key(c) in kept | noted | read]
 
 
+def _room_each(lengths: Sequence[int], most: int) -> int:
+    """The characters each of several texts may have for all of them to fit in `most` (D360): the short ones
+    are whole, and what they leave is shared alike by the long."""
+    left = most
+    for i, n in enumerate(sorted(lengths)):
+        share = left // (len(lengths) - i)
+        if n > share:
+            return share
+        left -= n
+    return most
+
+
 def course_materials(
     store: str | os.PathLike,
     subscription: Subscription,
     course: str,
     week: str | None = None,
     chosen: Sequence[str] = (),
+    most: int = MATERIALS_MOST,
 ) -> dict:
     """D101: what a course gives to make cards from: its topics (a week's, when `week`
     names one of its Mondays), the text of its files read from Moodle (D208; the week's,
     or those of the whole course), then the notes of the course the student may read,
     theirs and their groups', newest first, each note's text and its PDFs'. Cut at
-    `MATERIALS_MOST` characters, which the view says.
+    `most` characters, which the view says. D360: each file whole (its first pages alone
+    until then), or as much of each as there is room for: the rest of a long one is lost
+    before a whole lecture is.
 
     D247: each source has a `key`; `chosen` keys keep those sources alone (a file picked to
     make cards from), all of them when none is known. A file read twice (the same text,
@@ -20127,7 +20322,7 @@ def course_materials(
     sources: list[dict] = []
     seen: set[str] = set()
     # AUDIT.md item 171: the course's own files, read from Moodle, which cards were made without.
-    for f in course_texts(store, subscription, course):
+    for f in course_texts(store, subscription, course, whole=True):
         text = f["text"].strip()
         if not text or (week is not None and f["week"] != week):
             continue  # a week's materials are that week's files
@@ -20167,11 +20362,13 @@ def course_materials(
     for s in sources:
         s["picked"] = s["key"] in picked
     listed = "\n".join(f"- {t['title']}" for t in topics)
+    bodies = [s["body"] for s in used]
+    room = _room_each([len(b) for b in bodies], most)
     whole = "\n\n".join(
-        x for x in ((f"## {_('Topics')}\n\n{listed}" if topics else ""), *(s["body"] for s in used)) if x
+        x for x in ((f"## {_('Topics')}\n\n{listed}" if topics else ""), *(b[:room] for b in bodies)) if x
     )
     return {
-        "text": whole[:MATERIALS_MOST],
+        "text": whole[:most],
         "notes": "\n\n".join(s["body"] for s in used if not s.get("moodle")),
         # D248: the files' texts, when files alone are read, for cards made once a class.
         "files_sign": hashlib.sha256("\n".join(sorted(s["sign"] for s in used)).encode()).hexdigest()
@@ -20180,8 +20377,8 @@ def course_materials(
         "picked": picked,
         "topics": topics,
         "sources": sources,
-        "chars": min(len(whole), MATERIALS_MOST),
-        "cut": len(whole) > MATERIALS_MOST,
+        "chars": min(len(whole), most),
+        "cut": len(whole) > most or any(len(b) > room for b in bodies),
         "files": sum(1 for x in sources if x.get("moodle")),
         "week": week or "",
         "index": _course_index(subscription, course),
@@ -20231,6 +20428,7 @@ def add_made_cards(
 # `file_cards`), so a class pays once a week a course.
 AUTO_SHARE = 0.5  # made on their own only while the month's AI spending is under half its cap
 AUTO_WEEKS_A_DAY = 4  # a plan's weeks given cards and a summary on their own in a day, at most
+AUTO_TEXT_MOST = 60_000  # characters of a week's files they are made from, whole since D360
 
 
 def _summary_key(system: str, files_sign: str) -> str:
@@ -20273,10 +20471,12 @@ def study_on_its_own(
     *,
     cards_model: _ai.Provider | None = None,
     summary_model: _ai.Provider | None = None,
+    games_model: _ai.Provider | None = None,
 ) -> dict:
     """D260: a course's latest week taught with files, summarised and turned into cards, on their
     own, for a student who said yes to AI: the cards checked (D138) and added to the week's deck,
-    those already there by their question left out. Nothing when the week's files are those last
+    those already there by their question left out; and the questions of its lectures, for the games
+    (D360). Nothing when the week's files are those last
     used, past `AUTO_WEEKS_A_DAY` weeks in a day, or past `AUTO_SHARE` of the month's cap; what
     could not be made is tried again at the next reading. D263: a student who did not say yes is
     given what a classmate's reading of the same files made, with no call (nothing of theirs is
@@ -20296,7 +20496,7 @@ def study_on_its_own(
         return {}
     every = course_materials(store, subscription, course, week)
     files = [x["key"] for x in every["sources"] if x.get("moodle")]
-    materials = course_materials(store, subscription, course, week, files) if files else every
+    materials = course_materials(store, subscription, course, week, files, AUTO_TEXT_MOST) if files else every
     sign = materials["files_sign"]
     if not sign:
         return {}
@@ -20369,6 +20569,7 @@ def study_on_its_own(
             provider=cards_model or _ai.class_from_env(),  # D270: made once a class, by the strongest
             feature="auto-cards",
             cap=cap,
+            most=AUTO_TEXT_MOST,
         )
         written = [c for c in view["candidates"] if c["kind"] == "ai"]
         got = bool(view["ai_used"] or view["ai_shared"])
@@ -20411,7 +20612,14 @@ def study_on_its_own(
 
     update_subscription(store, token, keep)
     log_event(store, token, "auto study", f"{added} cards, summary {'yes' if summarised else 'no'}")
-    return {"week": week, "summary": summarised, "cards": added}
+    asked = 0
+    if consents:
+        for lecture in _game_lectures(store, subscription, course_key(course)):
+            if lecture["week"] == week and lecture["made"] is None:
+                asked += write_questions(
+                    store, token, course, lecture["key"], now, provider=games_model, cap=cap
+                )
+    return {"week": week, "summary": summarised, "cards": added, "lectures": asked}
 
 
 def _class_cards(
@@ -20455,7 +20663,6 @@ def week_summary(store: str | os.PathLike, subscription: Subscription, course: s
         "overview": (kept or {}).get("overview", ""),
         "points": (kept or {}).get("points", []),
         "words": (kept or {}).get("words", []),
-        "quiz": (kept or {}).get("quiz", []),  # D271
         "curiosities": (kept or {}).get("curiosities", []),  # D271
         "cards": int(entry.get("cards") or 0),
         "week": week,
@@ -23319,6 +23526,34 @@ def usd(value: float) -> str:
     return f"${value:.2f}" if value >= 0.1 or value == 0 else f"${value:.3f}"
 
 
+def lectures_unasked(where: Store) -> tuple[int, float]:
+    """The lectures of every student's courses with no question written yet (D360), each once however many
+    have it and a long one in its parts; and what writing one costs: the calls made so far on average, or,
+    before the first, a guess (three characters a token, an answer of a third of its cap)."""
+    with where.connection() as db:
+        read = db.execute(
+            "SELECT t.whole, t.title, max(length(coalesce(w.text, t.text))) FROM course_texts t "
+            "LEFT JOIN whole_texts w ON w.sign = t.whole WHERE t.whole != '' GROUP BY t.whole"
+        ).fetchall()
+        made = dict(db.execute("SELECT sign, count(*) FROM file_games GROUP BY sign").fetchall())
+        (spent, calls) = db.execute(
+            "SELECT coalesce(sum(cost), 0), count(*) FROM ai_usage WHERE feature = ? AND ok = 1",
+            (GAMES_FEATURE,),
+        ).fetchone()
+    left, chars = 0, 0
+    for sign, title, long in read:
+        if (
+            _coursefiles.kind_of(title) in (*SHEETS, "course", "book", "beside")
+            or long < _questions.PART_LEAST
+        ):
+            continue
+        some = max(0, math.ceil(long / _questions.PART_MOST) - made.get(sign, 0))
+        left, chars = left + some, chars + (long if some else 0)
+    if calls or not left:
+        return left, spent / calls if calls else 0.0
+    return left, _ai.cost(_ai.CLASS_MODEL, round((chars / left + 3_500) / 3), _questions.MAX_TOKENS // 3)
+
+
 def ai_costs_view(store: str | os.PathLike, month: str = "", now: datetime | None = None) -> dict:
     """The owner's page on what AI costs (D312): a month of the ledger (`ai_costs.report`), in
     words where a number alone says little, and what to look at first."""
@@ -23386,6 +23621,19 @@ def ai_costs_view(store: str | os.PathLike, month: str = "", now: datetime | Non
                     cost=usd(rest[other]),
                 )
             )
+    left, each = lectures_unasked(where)
+    if left:
+        look.append(
+            _n(
+                "{n} lecture of students' courses has no questions for the games yet. They are written when "
+                "somebody first plays on it: about {total}.",
+                "{n} lectures of students' courses have no questions for the games yet. They are written "
+                "when somebody first plays on one, at about {each}: about {total} for all of them.",
+                left,
+                each=usd(each),
+                total=usd(left * each),
+            )
+        )
     lost = r["calls"] - r["ok"]
     if r["calls"] and lost / r["calls"] >= COSTS_LOST:
         look.append(
@@ -27753,11 +28001,23 @@ def _keep_texts(
     now: datetime,
     say: Mapping[str, str] | None = None,
     copies: Mapping[str, str] | None = None,
+    wholes: Mapping[str, str] | None = None,
+    signs: Mapping[str, str] | None = None,
 ) -> None:
     """The text of a course's files, in place of what was read before (D208); a document the
     student uploaded (D256, its item `DOCUMENT_ITEM`...) stays. `say`: the facts of a file, by its item, where
-    more of it was read than is kept. `copies`: which copy of it was read (D348)."""
+    more of it was read than is kept. `copies`: which copy of it was read (D348). `wholes`: each file's whole
+    text, by its item, kept once for everybody who has it (D360); `signs`: the digest it is kept under
+    already, for a file a classmate's reading gave."""
     at = now.astimezone(UTC).isoformat(timespec="seconds")
+    known = dict(signs or {})
+    longer: dict[str, str] = {}  # by its digest, a text of which a student's row has the first pages
+    for r, item in zip(read, items, strict=True):
+        text = (wholes or {}).get(item) or ("" if item in known or _first_pages(r.text) else r.text)
+        if text:
+            known[item] = _text_sign(text)
+            if len(text) > len(r.text):
+                longer[known[item]] = text
     marked = [  # what the games ask of them (D345, D346), told before anybody waits to write
         (
             token,
@@ -27770,6 +28030,7 @@ def _keep_texts(
             _drawn_mark(r.text, r.title, course),
             (say or {}).get(item) or _facts_mark(r.text),
             (copies or {}).get(item, ""),
+            known.get(item, ""),
         )
         for r, item in zip(read, items, strict=True)
     ]
@@ -27780,14 +28041,53 @@ def _keep_texts(
         )
         db.executemany(
             "INSERT OR REPLACE INTO course_texts "
-            "(token, course, item, title, week, text, read, drawn, facts, copy) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            "(token, course, item, title, week, text, read, drawn, facts, copy, whole) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             marked,
+        )
+        db.executemany(
+            "INSERT OR IGNORE INTO whole_texts (sign, text, created) VALUES (?, ?, ?)",
+            [(sign, text, at) for sign, text in longer.items()],
         )
         db.executemany(  # the pictures cut from them, for the games, on the same week (D340)
             "UPDATE course_files SET week = ? WHERE token = ? AND course = ? AND item = ? AND week != ?",
             [(r.week, token, course, item, r.week) for r, item in zip(read, items, strict=True)],
         )
+
+
+def _text_sign(text: str) -> str:
+    """A file's whole text as the digest it is kept under, once for everybody (D360)."""
+    return hashlib.sha256(text.strip().encode()).hexdigest()[:32]
+
+
+def _first_pages(text: str) -> bool:
+    """Whether a text read from Moodle may be only a file's first pages, as a plan keeps it (D208)."""
+    return len(text) >= _studyplan.TEXT_PER_FILE
+
+
+def sign_texts(store: str | os.PathLike) -> int:
+    """D360: the texts kept before each named its whole one, when the server starts: a short file's, and a
+    document's a student added, are whole as they are. The others wait to be read again. How many."""
+    done = 0
+    while True:
+        with _store(store).connection() as db:
+            rows = db.execute(
+                "SELECT rowid, text FROM course_texts WHERE whole = '' AND text != '' "
+                "AND (length(text) < ? OR item LIKE ?) LIMIT 50",
+                (_studyplan.TEXT_PER_FILE, DOCUMENT_ITEM + "%"),
+            ).fetchall()
+            db.executemany(
+                "UPDATE course_texts SET whole = ? WHERE rowid = ?", [(_text_sign(t), r) for r, t in rows]
+            )
+        done += len(rows)
+        if not rows:
+            return done
+
+
+def _wholes_unread(plan: Mapping) -> bool:
+    """Whether a course's files were read from Moodle before they were kept whole (D360): its questions, cards
+    and summaries were then written from each lecture's first pages."""
+    return bool(plan.get("files")) and not plan.get("whole")
 
 
 # D308: the figures of a course's lectures, for the games. Cut once for the class: classmates whose
@@ -27963,7 +28263,10 @@ def figures_due(store: str | os.PathLike, subscription: Subscription) -> list[in
     linked = subscription.options.get("moodle_courses") or {}
     keys = [course_key(name) for name in topic_courses(subscription)]
     return [
-        index for index, key in enumerate(keys) if key in linked and _figures_unseen(plans.get(key) or {})
+        index
+        for index, key in enumerate(keys)
+        if key in linked
+        and (_figures_unseen(plans.get(key) or {}) or _wholes_unread(plans.get(key) or {}))  # D360
     ]
 
 
@@ -28038,8 +28341,8 @@ def add_figures_file(
 def _lists_the_class(name: str, body: bytes) -> bool:
     """Whether a file is a list of the class or of its marks (AUDIT 277), by its text."""
     with contextlib.suppress(_notefiles.NotesError):
-        text = _notefiles.text(name, body, quick=True).text
-        return _coursefiles.of_class(text[: _studyplan.TEXT_PER_FILE])
+        text = _notefiles.text(name, body, quick=True, most=_studyplan.TEXT_PER_FILE).text
+        return _coursefiles.of_class(text)
     return False
 
 
@@ -28088,15 +28391,16 @@ def mend_texts(store: str | os.PathLike) -> int:
 
 def _read_already(
     store: str | os.PathLike, files: Sequence[_studyplan.File]
-) -> dict[str, tuple[str | None, str, str]]:
+) -> dict[str, tuple[str | None, str, str, str]]:
     """D348: of a course's files, those whose very copy was read before, for this student or for a classmate
     Moodle lists it to at the same address: by address, the text kept (None where it gave none: a scan), what
-    the games ask of it, and the file's digest ("" where it is no PDF). They are neither fetched nor read
-    again: a class of thirty is one reading, and Moodle is asked for each file once."""
+    the games ask of it, the file's digest ("" where it is no PDF) and its whole text's (D360; one of which
+    the first pages alone were read is read again). They are neither fetched nor read again: a class of
+    thirty is one reading, and Moodle is asked for each file once."""
     copies = {f.address: _copy_of(f) for f in files if f.copy}
     if not copies:
         return {}
-    out: dict[str, tuple[str | None, str, str]] = {}
+    out: dict[str, tuple[str | None, str, str, str]] = {}
     one = f"item IN ({', '.join('?' * len(copies))}) AND copy != '' GROUP BY item, copy"
     with _store(store).connection() as db:
 
@@ -28108,16 +28412,16 @@ def _read_already(
             item, digest = db.execute(
                 "SELECT item, file FROM course_files WHERE rowid = ?", (row,)
             ).fetchone()
-            out[item] = (None, "", digest)
+            out[item] = (None, "", digest, "")
         for row in rows("course_texts"):
-            item, text, facts, digest = db.execute(
-                "SELECT t.item, t.text, t.facts, coalesce(f.file, '') FROM course_texts t "
+            item, text, facts, digest, sign = db.execute(
+                "SELECT t.item, t.text, t.facts, coalesce(f.file, ''), t.whole FROM course_texts t "
                 "LEFT JOIN course_files f ON f.token = t.token AND f.course = t.course AND f.item = t.item "
                 "WHERE t.rowid = ?",
                 (row,),
             ).fetchone()
-            if facts.startswith(f"{_facts.RULES} "):
-                out[item] = (text, facts, digest)
+            if facts.startswith(f"{_facts.RULES} ") and (sign or not _first_pages(text)):
+                out[item] = (text, facts, digest, sign or _text_sign(text))
             else:
                 out.pop(item, None)
     pdfs = {f.address for f in files if f.filename.lower().endswith(".pdf")}
@@ -28353,9 +28657,9 @@ def add_course_document(
     at = now.astimezone(UTC).isoformat(timespec="seconds")
     with _store(store).connection() as db:
         db.execute(
-            "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (subscription.token, key, DOCUMENT_ITEM + digest, title, "course", text, at),
+            "INSERT OR REPLACE INTO course_texts (token, course, item, title, week, text, read, whole) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (subscription.token, key, DOCUMENT_ITEM + digest, title, "course", text, at, _text_sign(text)),
         )
     topics = 0
     before = (subscription.options.get("topics") or {}).get(key) or {}
@@ -28393,11 +28697,17 @@ def remove_course_document(
     return bool(gone)
 
 
-def course_texts(store: str | os.PathLike, subscription: Subscription, course: str) -> list[dict]:
-    """The text read from a course's files on Moodle (D208), file by file."""
+def course_texts(
+    store: str | os.PathLike, subscription: Subscription, course: str, *, whole: bool = False
+) -> list[dict]:
+    """The text read from a course's files on Moodle (D208), file by file: its first pages, or, `whole`, all
+    of it (D360)."""
+    text = "coalesce(w.text, t.text)" if whole else "t.text"
     with _store(store).connection() as db:
         rows = db.execute(
-            "SELECT title, week, text, read FROM course_texts WHERE token = ? AND course = ? ORDER BY rowid",
+            f"SELECT t.title, t.week, {text}, t.read FROM course_texts t "
+            "LEFT JOIN whole_texts w ON w.sign = t.whole "
+            "WHERE t.token = ? AND t.course = ? ORDER BY t.rowid",
             (subscription.token, course_key(course)),
         ).fetchall()
     return [{"title": t, "week": w, "text": x, "read": r} for t, w, x, r in rows]
@@ -28799,6 +29109,94 @@ def _file_read(file: _studyplan.File, title: str, week: str, text: str) -> _cour
     return _coursefiles.Read(title, week, text, kind, file.section, file.filename)
 
 
+def _look_again(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    files: Sequence[_studyplan.File],
+    earlier: Mapping,
+    fetched: Callable[[_studyplan.File], bytes],
+    now: datetime,
+) -> dict:
+    """The files of a course whose plan stands as it is, looked at once more for what was not looked for when
+    they were read: their figures (D308), and their text to its end (D360), a classmate's where it is there.
+    What of it is done, for the plan to keep; the rest, or with Moodle not answering, at the next look."""
+    key, token = course_key(course), subscription.token
+    figures, wholes = _figures_unseen(earlier), _wholes_unread(earlier)
+    week_of = {x["url"]: x.get("week") or "" for x in _links(subscription, course)}
+    already = _read_already(store, files) if wholes else {}
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT item FROM course_texts WHERE token = ? AND course = ? AND whole = '' AND text != ''",
+            (token, key),
+        ).fetchall()
+    first_pages = {item for (item,) in rows} if wholes else set()
+
+    def a_pdf(file: _studyplan.File) -> bool:
+        return file.filename.lower().endswith(".pdf")
+
+    def one(file: _studyplan.File) -> bool:
+        item = file.address
+        cut = figures and a_pdf(file) and not _cut_state(store, token, key, item)[0]
+        short = item in first_pages
+        if short and (had := already.get(item)) is not None and had[3]:
+            _keep_whole(store, token, key, item, had[1], had[3], "", now)
+            short = False
+        if not cut and not short:
+            return True  # looked through already, in a look that did not get to the end
+        try:
+            body = fetched(file)
+        except _sources.SourceError:
+            return False
+        if _lists_the_class(file.filename, body):
+            return True
+        if cut:
+            week = week_of.get(file.page, "")
+            _cut_figures(store, token, key, item, body, file.activity, week, now, _copy_of(file))
+        if short:
+            with contextlib.suppress(_notefiles.NotesError):
+                text = _notefiles.text(file.filename, body, quick=True).text
+                _keep_whole(store, token, key, item, _facts_mark(text), _text_sign(text), text, now)
+        return True
+
+    looked = [f for f in files if wholes or a_pdf(f)]
+    with ThreadPoolExecutor(max_workers=MOODLE_READERS) as pool:
+        done = [file for file, ok in zip(looked, pool.map(one, looked), strict=True) if ok]
+    out: dict = {}
+    if figures:
+        _name_files(store, token, key)
+        pdfs = any(map(a_pdf, files))
+        if (any(map(a_pdf, done)) or not pdfs) and not _cut_state(store, token, key)[1]:
+            out["cut"] = _figures.RULES
+    if wholes and (done or not files):
+        out["whole"] = True
+    return out
+
+
+def _keep_whole(
+    store: str | os.PathLike,
+    token: str,
+    course: str,
+    item: str,
+    facts: str,
+    sign: str,
+    text: str,
+    now: datetime,
+) -> None:
+    """A file's whole text, for a student whose plan has its first pages (D360); no `text` where a classmate's
+    reading keeps it already."""
+    with _store(store).connection() as db:
+        if text:
+            at = now.astimezone(UTC).isoformat(timespec="seconds")
+            db.execute(
+                "INSERT OR IGNORE INTO whole_texts (sign, text, created) VALUES (?, ?, ?)", (sign, text, at)
+            )
+        db.execute(
+            "UPDATE course_texts SET whole = ?, facts = ? WHERE token = ? AND course = ? AND item = ?",
+            (sign, facts, token, course, item),
+        )
+
+
 def read_moodle_course(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -28824,8 +29222,8 @@ def read_moodle_course(
     D211 (the owner: "it's taking ages to plan this"): `files` False makes the plan from the
     course's sections and the files' names alone, in the time of one call to Moodle, and says
     how many files are still to read (`pending`); the web app shows it at once and reads the
-    files after, in the background. Files are downloaded and read several at a time, a PDF's
-    first pages only (`notefiles.text(quick=True)`); `progress(done, total)` follows them.
+    files after, in the background. Files are downloaded and read several at a time, to their end
+    (`notefiles.text(quick=True)`); `progress(done, total)` follows them.
 
     D214: `again`, the daily look (`moodle_due`), keeps the plan as it is when the course's
     files are those it was made from (`_moodle_sign`), and says so (`unchanged`)."""
@@ -28863,36 +29261,15 @@ def read_moodle_course(
     if again and earlier.get("sign") == sign and not earlier.get("pending") and current:
         options = dict(subscription.options)
         plan_now = {**earlier, "checked": stamp}
-        if _figures_unseen(earlier):
-            # D308: a course read before its figures were looked for: its PDFs, once, for them alone.
-            pdfs = [f for f in _studyplan.to_read(found)[0] if f.filename.lower().endswith(".pdf")]
-            week_of = {x["url"]: x.get("week") or "" for x in _links(subscription, course)}
-            got = 0
-            for file in pdfs:
-                if _cut_state(store, subscription.token, key, file.address)[0]:
-                    got += 1  # looked through already, in a look that did not get to the end
-                    continue
-                with contextlib.suppress(_sources.SourceError):
-                    body = (fetch or _sources.fetch_file)(
-                        _studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST
-                    )
-                    got += 1
-                    if _lists_the_class(file.filename, body):
-                        continue
-                    _cut_figures(
-                        store,
-                        subscription.token,
-                        key,
-                        file.address,
-                        body,
-                        file.activity,
-                        week_of.get(file.page, ""),
-                        now,
-                        _copy_of(file),
-                    )
-            _name_files(store, subscription.token, key)
-            if (got or not pdfs) and not _cut_state(store, subscription.token, key)[1]:
-                plan_now["cut"] = _figures.RULES  # else, or with Moodle not answering, at the next look
+        if _figures_unseen(earlier) or _wholes_unread(earlier):
+            files_now = _studyplan.to_read(found)[0]
+
+            def fetched(file: _studyplan.File) -> bytes:
+                return (fetch or _sources.fetch_file)(
+                    _studyplan.with_key(file.address, token), limit=_studyplan.FILE_MOST
+                )
+
+            plan_now |= _look_again(store, subscription, course, files_now, earlier, fetched, now)
         options["study_plans"] = {**plans_before, key: plan_now}
         unchanged = {
             "unchanged": True,
@@ -28933,12 +29310,14 @@ def read_moodle_course(
 
     others: set[str] = set()  # files that turned out to be lists of the class: nothing of them is kept
     say: dict[str, str] = {}  # D346: what each says that a game can ask, from more pages than are kept
+    wholes: dict[str, str] = {}  # D360: each one's whole text, or the digest it is kept under already
+    signs: dict[str, str] = {}
     already = _read_already(store, to_read) if files else {}
 
     def one(file: _studyplan.File) -> str | None:
         week = where_of.get(file.page, "")
         if (had := already.get(file.address)) is not None:
-            before, facts, digest = had
+            before, facts, digest, signs[file.address] = had
             whose = store, subscription.token, key, file.address
             if not digest or _has_file(*whose, digest, titled(file), week, _copy_of(file))[0]:
                 say[file.address] = facts
@@ -28954,7 +29333,7 @@ def read_moodle_course(
             if _coursefiles.of_class(text):  # AUDIT 277
                 others.add(file.address)
                 return None
-            say[file.address] = _facts_mark(whole)
+            say[file.address], wholes[file.address] = _facts_mark(whole), whole
         whose = store, subscription.token, key, file.address
         _cut_figures(*whose, body, titled(file), week, now, _copy_of(file))  # D308
         return text
@@ -28989,7 +29368,9 @@ def read_moodle_course(
         read, rows = _settled(subscription, course, read, kept_files + unread, reading, kept["how"], now)
         subscription = _follow_files(subscription, course, read, kept_files + unread)
         copies = {f.address: _copy_of(f) for f in kept_files}
-        _keep_texts(store, subscription.token, key, read[: len(items)], items, now, say, copies)
+        _keep_texts(
+            store, subscription.token, key, read[: len(items)], items, now, say, copies, wholes, signs
+        )
         _forget_files(
             store, subscription.token, key, keep=[f.address for f in to_read if f.address not in others]
         )
@@ -29055,6 +29436,7 @@ def read_moodle_course(
             **(
                 {"cut": _figures.RULES} if files and not _cut_state(store, subscription.token, key)[1] else {}
             ),
+            **({"whole": True} if files else {}),  # D360: each file's text kept to its end
             "skipped": sum(1 for sec in found for a in sec.activities for f in a.files if not f.readable),
         },
     }
@@ -29328,7 +29710,8 @@ def moodle_readings(
 # is theirs and stays: notes, topics typed by hand, documents, and the cards in their own deck.
 # --------------------------------------------------------------------------- #
 
-_MADE_FOR_CLASS = ("file_cards", "file_summaries", "file_plans")
+_MADE_BEFORE = ("file_cards", "file_summaries", "file_plans")  # which did not always keep their course
+_MADE_FOR_CLASS = (*_MADE_BEFORE, "file_games")
 
 
 def _kept_out_words() -> str:
@@ -29438,6 +29821,7 @@ def keep_course_out(store: str | os.PathLike, address: str, now: datetime | None
         db.execute("DELETE FROM class_cards WHERE class = ?", (klass,))
         for table in _MADE_FOR_CLASS:
             db.execute(f"DELETE FROM {table} WHERE class = ?", (klass,))
+        for table in _MADE_BEFORE:
             db.executemany(  # made before each kept its course: every one that these students' files made
                 f"DELETE FROM {table} WHERE class = '' AND token = ?", [(t,) for t, _k, _n in linked]
             )
