@@ -2651,3 +2651,8 @@ kept. Found on 2026-12-26, reading the page's script. Status: fixed: a line is p
 when a field's letters are under 16 px, and leaves it enlarged; the app's phone styles kept fields of one line and menus at 16 px, not those of several: the
 topics of a course, a text to make cards from, a comment, at 14.7 or 15 px. Found on 2026-12-26, measuring the new to-do lines before they went online.
 Status: fixed: every field a phone types in is at 16 px or more, looked at in Chromium at 393 px; the enlarging itself is Safari's, and was not seen here.
+
+**300. On a weekend the only way to start was now.** Severity: medium, for who comes on a day without sessions. The last step of the first run offers the
+plan's moments of today and of tomorrow (D227); with none on either, as on the Saturday after Christmas with the sessions from Monday, "Start now, 25 minutes" was
+the one choice, already taken, and "Not now" was small letters under a paragraph. Found by the owner on 2026-12-26, on their own first plan. Status: fixed: the
+plan's next session is offered on its day, and it is the one the page opens on (D356).

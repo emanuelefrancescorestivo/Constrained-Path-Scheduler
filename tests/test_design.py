@@ -58,13 +58,23 @@ def test_no_new_value_typed_by_hand():
     assert not over, f"values typed by hand in rules, (now, ceiling): {over}; use a token"
 
 
-def test_a_new_plan_starts_on_the_notebook():
-    assert service.PALETTE_START == {"light": "spark", "dark": "evening", "accent": "orange"}
-    assert service.LIGHT_THEMES[0][0] == "spark"
-    assert service.DARK_THEMES[0][0] == "evening"
-    assert service.ACCENTS[0][0] == "orange"
-    # Both keep the sky of the hour, drawn in the header only.
-    assert {"spark", "evening"} <= service.SKY_THEMES
+def test_a_new_plan_starts_on_the_sky_and_one_from_before_keeps_the_notebook():
+    """D356: the sky by day and by night, as the device is set, for whoever comes now and on the pages
+    without a plan. The choice is kept with the plan as it begins, so one from before D356 with none kept
+    stays on D222's notebook: its look does not change by itself."""
+    sky = {"light": "sky", "dark": "night", "accent": "auto"}
+    assert service.PALETTE_START == service.palette_of(None) == sky
+
+    def plan(options: dict) -> service.Subscription:
+        return service.Subscription("t", "2026-12-26", None, None, (), (), options)
+
+    new = service.begin_first_run(plan({}))
+    assert service.palette_of(new) == sky and service.theme_of(new) == "auto"
+    assert service.icon_colours(new) == ("", "")  # the icon's own colours, the hour's
+    before = service.palette_of(plan({}))
+    assert before == service.PALETTE_BEFORE == {"light": "spark", "dark": "evening", "accent": "orange"}
+    # Both keep the sky of the hour, the notebook in its header only.
+    assert {*sky.values(), *before.values()} - {"auto", "orange"} <= service.SKY_THEMES
 
 
 def test_a_plan_that_chose_keeps_its_look():
@@ -76,7 +86,7 @@ def test_a_plan_that_chose_keeps_its_look():
 
     before = {"light": "sky", "dark": "night", "accent": "auto"}
     assert service.palette_of(plan({"palette": before})) == before
-    assert service.palette_of(plan({})) == service.PALETTE_START
+    assert service.palette_of(plan({})) == service.PALETTE_BEFORE
     chose = service.set_palette(plan({}), "accent", "teal")
     assert service.palette_of(chose) == {"light": "spark", "dark": "evening", "accent": "teal"}
 

@@ -4,20 +4,26 @@
    The recall is the model's estimate for exam day (exam_path, D297), beside stopping today. The
    week it was made from (D154's sentence) is under it: what is not right is changed where its
    effect shows. #}
-{% set top = 22 %}{% set hour = 15 %}{% set left = 24 %}{% set wide = 42 %}
 {% macro percent(pair) %}{% if pair[0] != pair[1] %}{{ pair[0] }}–{% endif %}{{ pair[1] }}&nbsp;%{% endmacro %}
+{# D356: the week as a calendar: the days above, the hours beside with a line each, every box apart from
+   the next. Its words keep their size however wide the page is: only what is across is a share of the
+   width. A phone's columns are too narrow for a name, which the key says by its colour. #}
+{% set col = 100 / 7 %}
 {% macro week(p) %}
-{% set h0 = view.hours[0] %}{% set h1 = view.hours[1] %}{% set high = (h1 - h0) * hour %}
-<svg class="fp-week" viewBox="0 0 {{ left + wide * 7 }} {{ top + high + 6 }}" role="img" aria-label="{{ _n('{n} session in 7 days', '{n} sessions in 7 days', p.sessions) }}">
-  {% for d in view.days %}{% set x = left + wide * loop.index0 %}
-  <text class="fp-day{% if loop.first and view.today %} is-today{% endif %}" x="{{ x + wide / 2 }}" y="13" text-anchor="middle">{{ d.name[:1] | upper }} {{ d.date }}</text>
-  <rect class="fp-col" x="{{ x + 1.5 }}" y="{{ top }}" width="{{ wide - 3 }}" height="{{ high }}" rx="6"></rect>
-  {% endfor %}
-  {% for h in range(h0, h1 + 1) if h % 4 == 0 and h > h0 %}<text class="fp-hour" x="{{ left - 5 }}" y="{{ top + (h - h0) * hour + 4 }}" text-anchor="end">{{ h }}</text>{% endfor %}
-  {% for b in p.boxes | sort(attribute="study") %}{% set y = top + (b.start / 60 - h0) * hour %}
-  <rect class="{% if b.study %}fp-study d{{ b.day }} c{{ b.color % 7 }}{% else %}fp-busy{% endif %}" x="{{ left + wide * b.day + 3 }}" y="{{ y | round(1) }}" width="{{ wide - 6 }}" height="{{ [((b.end - b.start) / 60 * hour) | round(1), 5] | max }}" rx="4"><title>{{ b.label }}</title></rect>
-  {% endfor %}
-</svg>
+{% set h0 = view.hours[0] %}{% set high = (view.hours[1] - h0) * view.hour %}
+<div class="fp-cal">
+  <ol class="fp-days" aria-hidden="true">{% for d in view.days %}<li{% if d.today %} class="is-today"{% endif %}><small>{{ d.name }}</small><b>{{ d.date }}</b></li>{% endfor %}</ol>
+  <svg class="fp-hours" width="40" height="{{ high }}" aria-hidden="true" focusable="false">{% for h in view.marks %}<text x="33" y="{{ (h - h0) * view.hour + 4 }}" text-anchor="end">{{ "%02d:00" | format(h) }}</text>{% endfor %}</svg>
+  <svg class="fp-week" height="{{ high }}" role="img" aria-label="{{ _n('{n} session in 7 days', '{n} sessions in 7 days', p.sessions) }}">
+    {% for h in view.marks %}<line class="fp-line" x1="0" x2="100%" y1="{{ (h - h0) * view.hour }}" y2="{{ (h - h0) * view.hour }}"></line>{% endfor %}
+    {% for d in view.days %}{% if d.off and not p.boxes | selectattr("day", "equalto", loop.index0) | list %}<text class="fp-off" x="{{ (col * (loop.index0 + 0.5)) | round(2) }}%" y="{{ high / 2 }}" text-anchor="middle">{{ _("free") }}</text>{% endif %}{% endfor %}
+    {% for b in p.boxes | sort(attribute="study") %}{% set y = (b.start / 60 - h0) * view.hour %}{% set tall = [(b.end - b.start) / 60 * view.hour - 3, 6] | max %}
+    <g class="{% if b.study %}fp-study d{{ b.day }} c{{ b.color % 7 }}{% else %}fp-busy{% endif %}"><svg x="{{ (col * b.day + 0.4) | round(2) }}%" y="{{ (y + 1.5) | round(1) }}" width="{{ (col - 0.8) | round(2) }}%" height="{{ tall | round(1) }}"><title>{{ b.label }}, {{ "%02d:%02d" | format(b.start // 60, b.start % 60) }}</title><rect class="fp-fill" width="100%" height="100%" rx="7"></rect>{% if b.study %}<rect class="fp-edge" width="4" height="100%"></rect>{% endif %}{% if tall >= 17 %}<text class="fp-name" x="10" y="{{ 16 if tall >= 24 else (tall / 2 + 4) | round(1) }}">{{ b.short }}</text>{% endif %}{% if tall >= 36 %}<text class="fp-at" x="10" y="31">{{ "%02d:%02d" | format(b.start // 60, b.start % 60) }}</text>{% endif %}</svg></g>
+    {% endfor %}
+  </svg>
+</div>
+{% set studied = [] %}{% for b in p.boxes if b.study and b.course %}{% if (b.course, b.color) not in studied %}{% set _ = studied.append((b.course, b.color)) %}{% endif %}{% endfor %}
+<ul class="fp-key">{% for name, color in studied | sort(attribute=1) %}<li><i class="fp-dot c{{ color % 7 }}"></i>{{ name }}</li>{% endfor %}{% if p.boxes | rejectattr("study") | list %}<li><i class="fp-dot is-busy"></i>{{ _("Classes and busy times") }}</li>{% endif %}</ul>
 {% endmacro %}
 <div class="run-say">{{ mascot("cheer", uid="run") }}<p>{% if view.paces[0].clear %}{{ _("Made around your week: not one session over a class.") }}{% else %}{{ _("Made around your week.") }}{% endif %}</p></div>
 <h1>{{ _("Here is your plan") }}</h1>
@@ -38,7 +44,6 @@
     <p class="fp-says"><b>{{ p.sessions }}</b> <span>{% if view.today %}{{ _n("session in the next 7 days", "sessions in the next 7 days", p.sessions) }}{% else %}{{ _n("session in the first 7 days, from {day}", "sessions in the first 7 days, from {day}", p.sessions, day=view["from"]) }}{% endif %}</span></p>
     {% if not moot %}<p class="hint fp-most">{{ _n("At most {n} session a day.", "At most {n} sessions a day.", p.blocks) }}{% if p.up_to and p.blocks > 2 %} {{ _("Up to {hours} hours a week.", hours=p.up_to | hours) }}{% endif %}{% if p.same and not p.left %} {{ _("The same plan: for now it needs no more than this a day.") }}{% endif %}</p>{% endif %}
     {{ week(p) }}
-    <p class="fp-key"><span class="fp-dot"></span>{{ _("Study") }} <span class="fp-dot is-busy"></span>{{ _("Classes and busy times") }}</p>
     {% if p.recall %}<p class="fp-recall">{{ _h("On exam day you would remember about <b>{planned}</b>. Stopping today: {stopped}.", planned=percent(p.recall), stopped=percent(p.stopped)) }}</p>
     <p class="hint">{{ _("An estimate by the memory model, if every planned self-test is done and recalled: not a promise.") }}{% if p.left %} {{ _n("At this pace {n} week of lectures gets no self-test before its exam.", "At this pace {n} weeks of lectures get no self-test before their exam.", p.left) }}{% endif %}</p>{% endif %}
   </section>

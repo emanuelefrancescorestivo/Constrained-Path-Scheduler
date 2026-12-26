@@ -14,6 +14,7 @@ from __future__ import annotations
 import re
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -114,6 +115,20 @@ def test_after_a_class_is_a_class_that_ends_just_before():
     )
 
 
+def test_a_weekend_with_nothing_planned_offers_the_next_session_on_its_day():
+    """AUDIT 300: on a Saturday, with the plan's sessions from Monday, "Start now" was all there was."""
+    sub = _plan()
+    starts = sorted(datetime.fromisoformat(s.start) for s in service.PlanReport.from_dict(sub.plan).sessions)
+    days = [t.astimezone(PARIS).date() for t in starts]
+    after = starts[next(i for i, (a, b) in enumerate(pairwise(days), 1) if (b - a).days > 2)]
+    at = after - timedelta(days=2)
+    view = service.pledge_view(sub, at)
+    assert [s["key"] for s in view["starts"]] == ["now", "next"]
+    said, there = view["starts"][1]["label"], after.astimezone(PARIS)
+    assert said.startswith(f"{there:%A} at {there:%H:%M} · ")
+    assert service.sign_pledge(sub, "next", at).options["pledge"]["start"] == "next"
+
+
 def test_signing_keeps_the_pledge_and_refuses_a_start_not_offered():
     sub = _plan()
     signed = service.sign_pledge(sub, "now", MONDAY)
@@ -175,7 +190,12 @@ def test_the_first_run_ends_on_the_pledge_and_start_now_opens_focus(tmp_path):
     web = _web(tmp_path, MONDAY)
     page = unescape(web.get(f"/p/{sub.token}/start/pledge").text)
     assert "A promise to yourself" in page and 'data-hold="1500"' in page
-    assert 'name="start" value="now" checked' in page
+    # D356: the page opens on the plan's own moment, not on now, and "Not now" is an answer to it.
+    first = next(s["key"] for s in service.pledge_view(sub, MONDAY)["starts"] if s["key"] != "now")
+    assert re.findall(r'name="start" value="(\w+)" checked', page) == [first]
+    assert re.search(r'<button type="submit" form="pledge-later"[^>]*><span><b>Not now</b>', page)
+    later = page[page.index('<form id="pledge-later"') :].split("</form>")[0]
+    assert f'action="/p/{sub.token}/start/pledge"' in later and 'name="skip" value="1"' in later
     assert ">Sign</span>" in page  # without the script one tap signs; the script asks to hold
     assert "Gollwitzer &amp; Sheeran" in page or "Gollwitzer & Sheeran" in page
     answer = web.post(f"/p/{sub.token}/start/pledge", data={"start": "now"}, follow_redirects=False)

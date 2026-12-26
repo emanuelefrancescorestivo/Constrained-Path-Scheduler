@@ -219,6 +219,44 @@ def test_a_session_over_a_class_would_not_be_called_clear():
     assert not service._pace_week(sub, replace(plan, events=(*plan.events, lab)), date(2026, 9, 29))["clear"]
 
 
+def test_the_week_is_drawn_as_a_calendar_whose_words_keep_their_size(tmp_path):
+    """D356: drawn to scale with the page, its letters were 22 pixels high on a laptop, with one hour named,
+    boxes that touched and one three-coloured square for every course."""
+    with _web(tmp_path, Clock(MORNING)) as web:
+        token = _start(web).split("/")[2]
+        _exams(web, token)
+        page = unescape(web.get(f"/p/{token}/start/plan").text)
+        view = service.first_plan_view(service.load_subscription(web.root, token), MORNING)
+        week = page[page.index('<section class="card fp-view fp-normal">') :]
+        week = week[: week.index("</section>")]
+        boxes = view["paces"][1]["boxes"]
+        assert "viewBox" not in week and week.count('class="is-today"') == 1
+        first, last = view["hours"]
+        assert view["marks"][0] == first and len(view["marks"]) >= 4 and view["marks"][-1] <= last
+        said = re.findall(r'<text x="33"[^>]*>(\d\d:00)</text>', week)
+        assert said == [f"{h:02d}:00" for h in view["marks"]]
+        # A box for each, those of study named and edged in their course's colour; the key names each once.
+        assert week.count('class="fp-fill"') == len(boxes)
+        assert week.count('class="fp-edge"') == sum(b["study"] for b in boxes) > 0
+        key = week[week.index('class="fp-key"') :]
+        for course, color in {(b["course"], b["color"]) for b in boxes if b["study"]}:
+            assert key.count(f'c{color % 7}"></i>{course}</li>') == 1
+        assert "Classes and busy times" in key
+    # An hour's height keeps a short day from being a strip and a long one from being a wall.
+    assert 18 <= view["hour"] <= 44 and 150 <= view["hour"] * (last - first) <= 460
+    assert [d["off"] for d in view["days"]] == [False] * 5 + [True, False]  # Sunday, unless told otherwise
+
+
+def test_a_course_s_name_in_a_box_ends_at_a_word():
+    for name, said in (
+        ("Analysis 1", "Analysis 1"),
+        ("Computer Programming 1", "Computer…"),
+        ("Droit des obligations", "Droit des…"),
+        ("Microeconomics", "Microecono…"),
+    ):
+        assert service._in_a_box(name) == said and len(said) <= 11
+
+
 def test_the_pace_chosen_is_planned_and_the_week_can_be_corrected_under_it(tmp_path):
     with _web(tmp_path, Clock(MORNING)) as web:
         token = _start(web).split("/")[2]

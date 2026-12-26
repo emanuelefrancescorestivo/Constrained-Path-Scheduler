@@ -5337,7 +5337,7 @@ def begin_first_run(subscription: Subscription, code: object = "") -> Subscripti
     """A plan a new student just made starts its first run (D107); the class link
     they came with, if any, is what the class step offers."""
     state = {"step": "exams", "class": class_code(code)}
-    options = {**subscription.options, "first_run": state}
+    options = {"palette": dict(PALETTE_START), **subscription.options, "first_run": state}  # D356: the sky
     if state["class"]:
         options["joined_class"] = state["class"]  # D285: the class link that brought them, for the measures
     return replace(subscription, options=options)
@@ -5500,6 +5500,8 @@ def _pace_week(subscription: Subscription, plan: PlanReport, first: date) -> dic
             "end": i["end"],
             "study": i["kind"] == "study",
             "label": i["label"],
+            "course": str(i.get("course") or ""),
+            "short": _in_a_box(str(i.get("course") or i["label"])),
             "color": colours.get(str(i.get("course") or "").casefold(), 0),
         }
         for i in items
@@ -5516,6 +5518,15 @@ def _pace_week(subscription: Subscription, plan: PlanReport, first: date) -> dic
         max([-(-b["end"] // 60) for b in boxes], default=20),
     )
     return {"boxes": boxes, "sessions": len(studies), "clear": not over, "hours": hours}
+
+
+def _in_a_box(name: str, room: int = 11) -> str:
+    """A course's name in a box of the first plan's week (D356): the whole words that fit, the first cut
+    where even that does not."""
+    if len(name) <= room:
+        return name
+    words, _space, _rest = name[: room + 1].rpartition(" ")
+    return f"{words.rstrip(' ,:;-–(') or name[: room - 1]}…"
 
 
 def _pace_hours(subscription: Subscription, blocks: int) -> float | None:
@@ -5600,10 +5611,24 @@ def first_plan_view(subscription: Subscription, now: datetime | None = None) -> 
         )
     hours = (min(p["hours"][0] for p in paces), max(p["hours"][1] for p in paces))
     days = [first + timedelta(days=d) for d in range(PACE_DAYS)]
+    off = set((subscription.options.get("preferences") or DEFAULT_PREFERENCES).get("rest_days") or ())
+    long = hours[1] - hours[0]
     return {
         "paces": paces,
         "hours": hours,
-        "days": [{"name": _i18n.weekday_name(d, short=True), "date": d.day} for d in days],
+        # D356: an hour's height on the page, so that a short day is not a strip and a long one not a wall,
+        # and the hours named beside it.
+        "hour": max(18, min(44, 264 // long)),
+        "marks": list(range(hours[0], hours[1] + 1, 1 if long <= 6 else 2 if long <= 12 else 3)),
+        "days": [
+            {
+                "name": _i18n.weekday_name(d, short=True),
+                "date": d.day,
+                "today": d == today,
+                "off": WEEKDAY_NAMES[d.weekday()] in off,
+            }
+            for d in days
+        ],
         "today": first == today,
         "from": format_date(first, "long"),
         "exams": len(PlanReport.from_dict(subscription.plan).subjects),
@@ -5634,7 +5659,7 @@ PLEDGE_WHY = (
     "Deciding when you will start helps you start: across 94 tests, plans of the form "
     "“when this happens, I will do that” helped people reach their goals."
 )
-PLEDGE_STARTS = ("now", "later", "tomorrow")
+PLEDGE_STARTS = ("now", "later", "tomorrow", "next")
 
 
 def _pledge_week(subscription: Subscription, local: datetime) -> tuple[date, list[_progress.Session]]:
@@ -5668,7 +5693,8 @@ def pledge_view(subscription: Subscription, now: datetime | None = None) -> dict
     """The pledge to sign (D227): how many of the plan's sessions the week has from now, and
     when to start, each moment the plan's own: now for `PLEDGE_START_MINUTES` minutes, the
     plan's next session later today, its first tomorrow (after a class when one ends just
-    before it). None when the plan has nothing to pledge."""
+    before it), or, with neither, the next on its day (D356). The page opens on the plan's own moment, not on
+    now. None when the plan has nothing to pledge."""
     if subscription.plan is None:
         return None
     now = now or datetime.now(UTC)
@@ -5712,6 +5738,14 @@ def pledge_view(subscription: Subscription, now: datetime | None = None) -> dict
             else _("Tomorrow at {time} · {course}", time=f"{start:%H:%M}", course=tomorrow[0].subject)
         )
         starts.append({"key": "tomorrow", "label": label})
+    if len(starts) == 1 and upcoming:
+        # D356: nothing today nor tomorrow (a weekend, a feast) left "Start now" the only answer: the plan's
+        # next session, on its day.
+        start = datetime.fromisoformat(upcoming[0].start).astimezone(zone)
+        near = start.date() - local.date() < timedelta(days=7)
+        day = _i18n.weekday_name(start.date()) if near else format_date(start.date(), "long")
+        label = _("{day} at {time} · {course}", day=day, time=f"{start:%H:%M}", course=upcoming[0].subject)
+        starts.append({"key": "next", "label": _capital(label)})
     source = _tips.SOURCES[PLEDGE_SOURCE]
     signed = subscription.options.get("pledge") or {}
     return {
@@ -13254,7 +13288,12 @@ ACCENTS: tuple[tuple[str, str], ...] = (
     ("rose", "Rose"),
     ("violet", "Violet"),
 )
-PALETTE_START = {"light": "spark", "dark": "evening", "accent": "orange"}  # D222; D156 started on the sky
+# What a new plan starts on, and the pages without one (D356; the owner, 2026-12-26: "when opening it for the
+# first time the theme should be automatic sky for system settings so light or dark"): the sky by day and by
+# night, as the device is set. `begin_first_run` keeps it with the plan, so a plan with none kept is from
+# before, when they started on Spark, Evening and orange (D222), and its look does not change by itself.
+PALETTE_START = {"light": "sky", "dark": "night", "accent": "auto"}
+PALETTE_BEFORE = {"light": "spark", "dark": "evening", "accent": "orange"}
 # The themes whose own accent, the one "auto" shows, is one of the others: one look under two names (D338).
 OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "blue", "graphite": "blue"}
 # The accent each theme's own is nearest to, for the app's icon (D339). The sky's and the night's: the hour's.
@@ -13273,10 +13312,10 @@ _PALETTE_CHOICES = {
 
 
 def palette_of(subscription: Subscription | None) -> dict[str, str]:
-    """A plan's light theme, dark theme and accent (D156); since D222 Spark, Evening and orange
-    until the student chooses."""
+    """A plan's light theme, dark theme and accent (D156): what it started on (D356) until the student
+    chooses."""
     chosen = (subscription.options.get("palette") if subscription else None) or {}
-    out = dict(PALETTE_START)
+    out = dict(PALETTE_BEFORE if subscription else PALETTE_START)
     for part, names in _PALETTE_CHOICES.items():
         value = chosen.get(part)
         if isinstance(value, str) and value in names:
@@ -13296,7 +13335,7 @@ def set_palette(subscription: Subscription, part: str, value: str, drawn: str = 
         if part in ("light", "dark"):
             subscription = set_theme(subscription, part)
     options = {**subscription.options, "palette": {**palette_of(subscription), part: value}}
-    started_with = options["palette"]["accent"] == PALETTE_START["accent"] and "app_icon" not in options
+    started_with = options["palette"]["accent"] == PALETTE_BEFORE["accent"] and "app_icon" not in options
     if value in DRAWN_THEMES and started_with:  # the app's orange, which the student did not choose (D339)
         options["palette"]["accent"] = "auto"
     if part == "accent":
@@ -13307,13 +13346,13 @@ def set_palette(subscription: Subscription, part: str, value: str, drawn: str = 
 def icon_colours(subscription: Subscription | None) -> tuple[str, str]:
     """The colour of the app's icon by day and by night (D339): the accent the student has chosen or, with
     Automatic, the one each theme's own is nearest to. "" for the icon's own colours: on the themes of the
-    sky, whose own is the hour's; until a colour is chosen, orange too, which the app starts with; and where
-    the device draws the look, and its colour with it (D338)."""
+    sky, whose own is the hour's; until a colour is chosen, orange too, which the app started with (D222); and
+    where the device draws the look, and its colour with it (D338)."""
     if subscription is None or theme_of(subscription) == "surprise":
         return "", ""
     look = palette_of(subscription)
     accent = look["accent"]
-    if accent == PALETTE_START["accent"] != subscription.options.get("app_icon"):
+    if accent == PALETTE_BEFORE["accent"] != subscription.options.get("app_icon"):
         return "", ""
     if accent != "auto":
         return accent, accent

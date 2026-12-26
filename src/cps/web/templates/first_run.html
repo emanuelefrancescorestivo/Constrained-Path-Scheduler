@@ -127,8 +127,8 @@
 {% elif step == "pledge" %}
 {# D227: the first run ends on a promise and a start, the moments from the plan. #}
 <h1>{{ _("A promise to yourself") }}</h1>
-{% if pledge %}{{ pledge_form(pledge, token, "/p/" ~ token ~ "/start/pledge", error) }}{% endif %}
-<form method="post" action="/p/{{ token }}/start/pledge" class="run-later"><input type="hidden" name="skip" value="1"><button type="submit" class="btn btn-plain btn-block">{{ _("Not now") }}</button></form>
+{% if pledge %}{{ pledge_form(pledge, token, "/p/" ~ token ~ "/start/pledge", error, later=true) }}
+{% else %}<form method="post" action="/p/{{ token }}/start/pledge" class="run-later"><input type="hidden" name="skip" value="1"><button type="submit" class="btn btn-block">{{ _("Not now") }}</button></form>{% endif %}
 
 {% else %}
 <div class="run-hero">{{ mascot("wave", uid="run") }}</div>

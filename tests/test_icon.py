@@ -315,6 +315,9 @@ def test_a_colour_chosen_for_the_app_is_its_icons_at_once(web):
 def test_orange_is_the_icons_once_it_is_chosen(web, tmp_path):
     token = _start(web)
     plan = lambda: service.load_subscription(tmp_path, token)  # noqa: E731
+    # A plan from before D356, which began on orange with nothing kept.
+    old = lambda s: replace(s, options={k: v for k, v in s.options.items() if k != "palette"})  # noqa: E731
+    service.update_subscription(tmp_path, token, old)
     assert service.palette_of(plan())["accent"] == "orange" and service.icon_colours(plan()) == ("", "")
     web.post(f"/p/{token}/palette", data={"part": "light", "value": "paper"})
     assert service.icon_colours(plan()) == ("", "")  # a theme chosen is no colour chosen
@@ -369,5 +372,5 @@ def test_the_manifest_lists_the_icons_of_its_look_and_they_exist(web, look, colo
         assert all(s.startswith("/static/icons/") for s in sources), sources
         for source in sources:
             assert web.get(source).status_code == 200, source
-        # The ground of the look a plan starts in, under the icon while the app opens (D315).
-        assert body["background_color"] == ("#0e1013" if look == "dark" else "#ffffff")
+        # The ground of the look a plan starts in, the sky (D356), under the icon while the app opens (D315).
+        assert body["background_color"] == ("#0e1015" if look == "dark" else "#f2f2f7")
