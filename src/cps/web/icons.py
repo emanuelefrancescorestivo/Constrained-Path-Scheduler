@@ -122,6 +122,7 @@ PLACES: tuple[str, ...] = (
     "pause",  # the focus page's sound, playing or not (D207)
     "music",
     "volume-2",
+    "picture-in-picture-2",  # a session kept over the other apps (D358)
 )
 
 _NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")

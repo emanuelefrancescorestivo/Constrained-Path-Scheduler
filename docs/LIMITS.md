@@ -489,6 +489,12 @@ the same commit.
   switch on silent and goes on with the screen dark is WebKit's bug reports' word (237322, 276016, 198277, 173332,
   read on 2026-12-24). The file starts again every twenty minutes (binaural ten), which may be heard; it takes 9 to
   23 MB of memory; the volume is the phone's. A sound first asked for offline is made live, and stops with the screen.
+- The small window over the other apps (D358) is the browser's: it goes with the page it came from, so going on to another page of
+  the app closes it while the session runs on, and where it stands and how large it is are the browser's to remember. It was tried in
+  Chromium alone, with the page told that it is hidden: not in Firefox 151, in Safari, on Android or on an iPhone. The video of Safari
+  and Android shows no step and no key but pause, and whether a phone goes on drawing it for long with its browser out of sight is
+  not known; on an iPhone it is offered to the owner alone until they have seen it. The music controls of an iPhone have the time left
+  only while a sound is heard, and what they show was not seen on one.
 - The blocking extension (D198, D321) is not published: the owner's to do (`extension/README.md`). Checked by loading it
   in Chromium, but for the browser's question when YouTube, X or Reddit is ticked; Firefox and Safari not tried. A block
   that cannot be undone on a phone needs native apps (Apple's Screen Time API, Android's usage access): the owner's

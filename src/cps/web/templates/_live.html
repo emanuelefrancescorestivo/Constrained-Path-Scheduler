@@ -15,6 +15,8 @@
   <header class="live-top">
     <a class="live-key" href="/p/{{ token }}" aria-label="{{ _('Back to the app: the clock goes on') }}">{{ lucide("chevron-left") }}</a>
     <p class="live-title"><b class="focus-course">{{ focus.course }}</b><small>{% if focus.what %}{{ focus.what }}{% else %}{{ _("Started at {time}", time=focus.started_local) }}{% endif %}<span id="live-round" data-words=" · {{ _('Round {n} of {total}', n='{n}', total='{total}') }}"{% if not focus.rounds %} hidden{% endif %}>{% if focus.rounds %} · {{ _("Round {n} of {total}", n=focus.round, total=focus.rounds) }}{% endif %}</span></small></p>
+    {# D358: shown by the script where the browser can keep a window over the others. #}
+    <button type="button" class="live-key live-float-key" id="live-float" aria-pressed="false"{% if dashboard == "yes" %} data-try{% endif %} hidden>{{ lucide("picture-in-picture-2") }}<span>{{ _("Keep in sight") }}</span></button>
     <button type="button" class="live-key live-where-key" popovertarget="live-where" aria-label="{{ _('Where') }}"><img src="{{ asset('places/' ~ sc.key ~ '.webp') }}" alt="" id="live-where-now"></button>
     <button type="button" class="live-key live-people-key" popovertarget="live-people" aria-label="{% if alongside %}{{ _n('{n} classmate studying with you', '{n} classmates studying with you', alongside | length) }}{% else %}{{ _('Study together') }}{% endif %}">{% if alongside %}<span class="live-faces">{% for s in alongside[:3] %}{{ avatar(s, "sm") }}{% endfor %}</span>{% if alongside | length > 3 %}<b>+{{ alongside | length - 3 }}</b>{% endif %}{% else %}{{ lucide("users") }}{% endif %}</button>
   </header>
@@ -102,6 +104,8 @@
     <form method="post" action="/p/{{ token }}/focus/scene" class="sheet-body" id="place-form" data-music="{{ scene.music }}">
       {{ tiles(scene, sc.key, titled=true) }}
       {{ sounds(scene) }}
+      {# D358: what an iPhone has in place of a window over the other apps; shown there by the script. #}
+      <p class="hint" id="sound-air" hidden>{{ _("With a sound on, the time left is in your phone's music controls, over any other app.") }}</p>
       {{ bells(scene) }}
       <label class="sound-volume">{{ lucide('volume-2') }}<span class="visually-hidden">{{ _("Volume") }}</span><input type="range" name="volume" id="sound-volume" min="0" max="100" step="5" value="{{ scene.volume }}"></label>
       <noscript><button type="submit" class="btn btn-primary btn-block">{{ _("Save") }}</button></noscript>
@@ -236,6 +240,28 @@
       <form method="post" action="/p/{{ token }}/focus/cancel" class="focus-cancel"><button class="btn btn-sm btn-plain">{{ _("Stop without saving") }}</button></form>
     </div>
   </div>
+
+  {# D358 (the owner: "to be a pip when on focus in order to swap onto apps like chatgpt for studying and pdf
+     readers"): the card of the small window over the other apps, which float.js puts in it. `data-says`: what
+     the page says there; `data-act`: the page's key it presses. #}
+  <template id="float-card" data-title="{{ focus.course }} · {{ APP }}">
+    <main class="float" aria-label="{{ _('Focus session') }}">
+      <canvas aria-hidden="true"></canvas>
+      <div class="float-words">
+        <p class="float-course">{{ focus.course }}</p>
+        <time class="float-clock" data-says="clock"></time>
+        <p class="float-next" data-says="next"></p>
+      </div>
+      <p class="float-step" data-with="step"><button type="button" class="live-tick" data-act="step" aria-label="{{ _('Done') }}"></button><span data-says="step"></span></p>
+      <div class="float-keys">
+        <button type="button" data-act="sound" aria-pressed="false" aria-label="{{ _('Sound') }}" title="{{ _('Sound') }}">{{ lucide("volume-2") }}</button>
+        <button type="button" class="float-pause" data-act="pause" aria-label="{{ _('Pause') }}" title="{{ _('Pause') }}">{{ lucide("pause") }}</button>
+        <button type="button" class="float-wide float-resume" data-act="resume">{{ _("Back to work now") }}</button>
+        <button type="button" class="float-wide float-more" data-act="more">{{ lucide("plus") }}{{ _("10 more minutes") }}</button>
+        <button type="button" class="float-wide float-finish" data-act="finish">{{ _("Finish") }}</button>
+      </div>
+    </main>
+  </template>
 
   {{ recordings(scene) }}
   {# D296: Spark's moment when a session ends, shown by the page's script from the tap on Finish

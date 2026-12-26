@@ -6447,4 +6447,6 @@ MESSAGES: dict[str, str] = {
     "An exam without its day, or with one that is past": "Un examen sin su día, o con uno que ya pasó",
     "A plan you have not saved yet opens only in the browser you made it in, and is deleted {n} day after you last open it.": "Un plan que aún no has guardado solo se abre en el navegador en el que lo hiciste, y se borra {n} día después de la última vez que lo abres.",
     "A plan you have not saved yet opens only in the browser you made it in, and is deleted {n} days after you last open it.": "Un plan que aún no has guardado solo se abre en el navegador en el que lo hiciste, y se borra {n} días después de la última vez que lo abres.",
+    "Keep in sight": "Siempre a la vista",
+    "With a sound on, the time left is in your phone's music controls, over any other app.": "Con un sonido puesto, el tiempo que queda está en los controles de música del móvil, por encima de cualquier otra app.",
 }
