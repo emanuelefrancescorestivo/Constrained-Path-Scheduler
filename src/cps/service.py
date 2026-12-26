@@ -9674,8 +9674,19 @@ def plan_mind_item(
     today = now.astimezone(_zone(subscription.options["tz"])).date()
     items = _mind(subscription)
     i = _mind_index(items, item)
-    items[i] = {**items[i], "day": _mind_day(when, today)}
-    return _with_mind(subscription, items)
+    day = _mind_day(when, today)
+    items[i] = {**items[i], "day": day}
+    # Its reminder keeps its hour on the new day, and its planned task goes with it, as when a line is
+    # moved to tomorrow (AUDIT 296).
+    at = items[i].pop("at", "")
+    if at and day:
+        items[i]["at"] = f"{day}T{at[11:16]}"
+    changed = _with_mind(subscription, items)
+    names = {t["name"].casefold() for t in subscription.options.get("tasks", ())}
+    task = str(items[i].get("task", ""))
+    if day and task and task.casefold() in names:
+        return _move_task_due(changed, task, date.fromisoformat(day), now)
+    return changed
 
 
 def close_day(
@@ -9875,8 +9886,8 @@ def add_todo(
     course: str = "",
     now: datetime | None = None,
 ) -> Subscription:
-    """A line written on the to-do page, after the line `after` (else at the end). A line that
-    names a day and hours is planned at once. `course` gives it a course when it names none
+    """A line written on the to-do page, after the line `after` ("top": before them all; else at the
+    end). A line that names a day and hours is planned at once. `course` gives it a course when it names none
     (a line written on a course's page, D202)."""
     now = now or datetime.now(UTC)
     item, task = _todo_line(subscription, line, now)
@@ -9886,12 +9897,101 @@ def add_todo(
         if task is not None:
             task = replace(task, course=item["course"])
     items = _mind(subscription)
-    at = _mind_index(items, after) + 1 if after else len(items)
+    at = 0 if after == "top" else _mind_index(items, after) + 1 if after else len(items)
     if item["indent"] and not any(x["kind"] == "todo" for x in items[:at]):
         item["indent"] = 0  # a step needs a line above it
     items.insert(at, item)
     changed = _with_mind(subscription, _kept(items))
     return add_task(changed, task, now=now) if task is not None else changed
+
+
+# D355 (the owner, 2026-12-26: "leveraging the principle of creating something people are already
+# acquainted to, like Notion to-do lists or iPhone notes, so that it feels effortless to switch"). A
+# list copied from Notes, Reminders, Notion, WhatsApp or a page is pasted as it is: each app marks its
+# lines its own way, and what is read is the mark: a box, open or ticked, a bullet, a number, a "#",
+# the space a step is set in by.
+TODO_PASTED = 60  # the lines read from one paste: a list of things to do, not a document
+_PASTED_LINE = re.compile(
+    r"(?P<in>[ \t\u00a0]*)"
+    r"(?P<mark>(?:[-*+•◦▪▫‣⁃·–—]|\d{1,2}[.)])[ \t\u00a0]+)?"
+    r"(?P<box>\[[ xX✓✔]?\]|[☐☑☒✅✓✔○◯⬜])?[ \t\u00a0\ufe0f]*"
+    r"(?P<text>.*)"
+)
+_PASTED_DONE = frozenset("xX✓✔☑☒✅")
+
+
+class _Pasted(NamedTuple):
+    indent: int
+    marked: bool  # a box, a bullet or a number stands before it
+    done: bool
+    head: bool
+    text: str
+
+
+def pasted_lines(text: str) -> list[str]:
+    """The lines of a list copied from another app, each as this page writes it: "# " before a
+    heading, "- " before a step, "[x] " before what is done. A line without a mark above lines that
+    have one is their heading, as in Notes and Notion; where no line has a mark, each is a to-do."""
+    found: list[_Pasted] = []
+    gap = True
+    for raw in str(text or "").splitlines():
+        m = _PASTED_LINE.match(raw)
+        words = m["text"].strip() if m else ""
+        if m is None or not words.strip("-–—_*="):
+            gap = True  # an empty line, or a rule drawn across the page
+            continue
+        marked = bool(m["mark"] or m["box"])
+        if not marked and not gap and found[-1].marked and words[0].islower():
+            # The rest of the line above, cut where it was copied.
+            found[-1] = found[-1]._replace(text=f"{found[-1].text} {words}")
+            continue
+        head = None if marked else re.match(r"#{1,6}\s+(.+)", words)
+        found.append(
+            _Pasted(
+                indent=len(m["in"].replace("\t", "    ")),
+                marked=marked,
+                done=not _PASTED_DONE.isdisjoint(m["box"] or ""),
+                head=head is not None,
+                text=head[1] if head else words,
+            )
+        )
+        gap = False
+    found = found[:TODO_PASTED]
+    if len(found) < 2:
+        return [str(text).strip()] if found else []  # one line is read as one typed here
+    base = min((x.indent for x in found if x.marked), default=0)
+    out = []
+    for x, after in zip(found, [*found[1:], None], strict=True):
+        title = not x.marked and after is not None and after.marked and not x.text.startswith(">")
+        if x.head or title:
+            out.append(f"# {x.text.rstrip(': ')}")
+        else:
+            step = "- " if x.marked and x.indent > base else ""
+            out.append(f"{step}{'[x] ' if x.done else ''}{x.text}")
+    return out
+
+
+def add_todo_lines(
+    subscription: Subscription,
+    text: str,
+    *,
+    after: str = "",
+    course: str = "",
+    now: datetime | None = None,
+) -> Subscription:
+    """What is written or pasted on the to-do page: a line, or a list of them, each under the one
+    before (D355)."""
+    lines = pasted_lines(text)
+    if len(lines) < 2:
+        return add_todo(subscription, text, after=after, course=course, now=now)
+    for line in lines:
+        known = {x["id"] for x in _mind(subscription)}
+        try:
+            subscription = add_todo(subscription, line, after=after, course=course, now=now)
+        except InvalidInput:
+            continue  # a mark with no words after it
+        after = next((x["id"] for x in _mind(subscription) if x["id"] not in known), after)
+    return subscription
 
 
 def add_template(
@@ -9968,16 +10068,29 @@ def tick_todo(
     return add_task(changed, task, now=now) if task is not None else changed
 
 
-def edit_todo(subscription: Subscription, item: str, text: str) -> Subscription:
-    """A line's words changed; an empty line is removed."""
+def edit_todo(
+    subscription: Subscription, item: str, text: str, *, now: datetime | None = None
+) -> Subscription:
+    """A line's words changed; an empty line is removed. A line without a day whose new words name
+    one takes it, and its hours and course, as a line just written does (D355)."""
+    now = now or datetime.now(UTC)
     items = _mind(subscription)
     i = _mind_index(items, item)
+    was = items[i]
     words = " ".join(str(text or "").split())[:MIND_TEXT]
     if not words:
-        del items[i]
-    else:
-        items[i] = {**items[i], "text": words}
-    return _with_mind(subscription, items)
+        return change_todo(subscription, item, "delete", now=now)  # with its planned task, as the bin does
+    items[i] = {**was, "text": words}
+    if was["kind"] != "todo" or was["day"] or was["task"] or was["done"] or words == was["text"]:
+        return _with_mind(subscription, items)
+    read, task = _todo_line(subscription, words, now)
+    if read["kind"] != "todo" or not read["day"]:
+        return _with_mind(subscription, items)
+    course = was["course"] or read["course"]
+    items[i] = {**was, **read, "id": was["id"], "indent": was["indent"], "course": course,
+                "links": [*(was.get("links") or ()), *read["links"]]}  # fmt: skip
+    changed = _with_mind(subscription, items)
+    return add_task(changed, replace(task, course=course), now=now) if task is not None else changed
 
 
 def _move_task_due(subscription: Subscription, name: str, day: date, now: datetime) -> Subscription:
@@ -10040,6 +10153,16 @@ def change_todo(
 def clear_done(subscription: Subscription) -> Subscription:
     """The lines done, taken off the page (their tasks stay done in the plan's history)."""
     return _with_mind(subscription, [x for x in _mind(subscription) if not x["done"]])
+
+
+def drop_todo(
+    subscription: Subscription, lines: Sequence[str], *, now: datetime | None = None
+) -> Subscription:
+    """The lines named, taken off the list, their planned tasks with them: a list pasted by mistake,
+    taken back in one tap (D355)."""
+    for item in [x["id"] for x in _mind(subscription) if x["id"] in set(lines)]:
+        subscription = change_todo(subscription, item, "delete", now=now)
+    return subscription
 
 
 def _note_card(text: str) -> tuple[str, str] | None:
@@ -10196,8 +10319,13 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
             "pos": pos,
         }
         (done if parent_done else rows).append(row)
-    # A heading counts the open lines under it, to the next heading (steps apart).
+    # A heading counts the open lines under it, to the next heading (steps apart). A line under a
+    # heading that names its course does not say the course again (D355).
+    heading = ""
     for i, r in enumerate(rows):
+        if r["kind"] == "heading":
+            heading = r["text"].casefold()
+        r["course_said"] = bool(r["course"]) and r["course"].casefold() in heading
         if r["kind"] == "heading":
             under = []
             for x in rows[i + 1 :]:
@@ -10273,6 +10401,7 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
         move = next((r for r in reversed(due_today) if r["task"]), None) if over else None
         fit = {
             "lines": len(due_today),
+            "planned": work > 0,
             "work": format_number(work),
             "free": format_number(free) if free is not None else None,
             "over": format_number(over) if over else "",
@@ -10288,6 +10417,7 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
             {"key": key, "label": label, "rows": board[key], "drop": drop[key]} for key, label in columns
         ],
         "fit": fit,
+        "days": {"today": today.isoformat(), "tomorrow": (today + timedelta(days=1)).isoformat()},
         "templates": [{"key": k, "title": t} for k, (t, _lines) in _todo_templates().items()],
         "courses": course_names(subscription),
     }

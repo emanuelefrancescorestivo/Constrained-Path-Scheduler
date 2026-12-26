@@ -62,10 +62,13 @@ function leave(node) {
 async function send(form, submitter, data = new FormData(form, submitter)) {
   const response = await fetch(form.action, { method: "POST", body: new URLSearchParams(data) });
   const page = new DOMParser().parseFromString(await response.text(), "text/html");
+  // A page that puts an answer in place itself, line by line, so that the line being written is not taken
+  // away with its keyboard (the to-do list, D355), says so and is left to it.
+  const left = !document.dispatchEvent(new CustomEvent("cps:page", { detail: { page }, cancelable: true }));
   const swaps = [];
   // A form's data-region names one part, or several with commas (AUDIT 132: a count in a
   // page's title, outside its list, is put in place with the list).
-  const regions = form.dataset.region ? form.dataset.region.split(",").map((s) => s.trim()) : REGIONS;
+  const regions = left ? [] : form.dataset.region ? form.dataset.region.split(",").map((s) => s.trim()) : REGIONS;
   for (const selector of regions) {
     const here = document.querySelector(selector);
     const there = page.querySelector(selector);
@@ -165,7 +168,7 @@ document.addEventListener("submit", async (event) => {
     await understand(form, event.submitter);
     return;
   }
-  const task = form.closest(".task, .todo-now > li");
+  const task = form.closest(".task, .todo-now > li, .todo-row");
   const isTask = form.action.endsWith("/tasks/done");
   const finishing = (isTask || "tick" in form.dataset) && form.elements.done && form.elements.done.value === "1";
   if (task && finishing) task.classList.add("ticking"); // the tick shows at once
@@ -176,14 +179,19 @@ document.addEventListener("submit", async (event) => {
   // soon as this one is read, the keyboard still open; a refusal puts the words back (AUDIT 168). Here and not a
   // moment later: the next line's first letter could come before (AUDIT 261). Its button stays on, or Enter
   // would send nothing while the last line is on its way.
-  const line = "lines" in form.dataset ? form.querySelector("input:not([type=hidden])") : null;
+  const line = "lines" in form.dataset ? form.querySelector("input:not([type=hidden]), textarea") : null;
   const words = line?.value;
+  const changed = () => line.dispatchEvent(new Event("input", { bubbles: true })); // a field as tall as its words (D355)
   const refused = () => {
-    if (line && !line.value) line.value = words;
+    if (line && !line.value) {
+      line.value = words;
+      changed();
+    }
     if (task) task.classList.remove("ticking");
   };
   if (line) {
     line.value = "";
+    changed();
     line.focus();
   } else form.querySelectorAll("button").forEach((b) => (b.disabled = true));
   // The button pressed shows a spinner if the answer takes more than a moment (D57).

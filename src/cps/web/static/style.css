@@ -1666,7 +1666,8 @@ label.check.check-long input { margin-top: 3px; flex: none; }
   .sheet[popover]:popover-open { animation: sheet-in 0.5s var(--ease-sheet); }
   .toast { bottom: calc(var(--tabbar) + var(--floor) + 18px); }
   body:has(.sheet:popover-open) .toast { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); } /* off the field typed in */
-  input:not([type="checkbox"]):not([type="radio"]), select { font-size: 16px; }
+  /* Under 16 px an iPhone enlarges the page at every tap on a field, and leaves it so (AUDIT 299). */
+  :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; }
   .topbar { gap: 4px; }
   .topbar .icon-link { width: 40px; height: 40px; place-items: center; justify-content: center; align-items: center; margin-right: -6px; }
   .page-title h1 { font-size: 1.9rem; }
@@ -6825,15 +6826,12 @@ math .m-ddot { padding-top: 0.24em; background: radial-gradient(circle, currentC
 .todo-cmd { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 4px 0 14px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px; }
 .todo-cmd:focus-within { border-color: var(--accent); }
 .todo-cmd-plus { color: var(--muted); font-weight: 700; }
-.todo-cmd input#todo-line { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0; border: 0; border-radius: 0; background-color: transparent; }
-.todo-cmd input#todo-line:focus { box-shadow: none; }
 .todo-enter { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
 .todo-cmd kbd, .todo-keys kbd { font: inherit; font-size: 12px; font-weight: 700; color: color-mix(in srgb, var(--text) 85%, transparent); border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 1px 6px; background: var(--fill-4); }
-.todo-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 9px 2px 18px; font-size: 13px; color: var(--muted); }
+.todo-keys { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 4px 0; font-size: 13px; color: var(--muted); }
 /* Tab makes a step on a keyboard; a phone types "- ". */
 .todo-key-dash { display: none; }
 @media (pointer: coarse) { .todo-key-tab { display: none; } .todo-key-dash { display: inline; } }
-.todo-sheet { container: todo / inline-size; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 2px 12px 8px; }
 .todo-head, .todo-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 96px 56px minmax(0, 170px) 28px; column-gap: 10px; align-items: center; }
 .todo-head { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 12px 0 8px; border-bottom: 1px solid var(--line-strong); }
 .todo-head .r, .todo-row .r { text-align: right; }
@@ -6844,25 +6842,19 @@ math .m-ddot { padding-top: 0.24em; background: radial-gradient(circle, currentC
 .todo-row.is-heading:hover { background: none; }
 .todo-row.is-heading .todo-body { grid-column: 1 / 6; display: flex; align-items: baseline; gap: 10px; }
 .todo-row.is-heading .todo-edit { flex: 1 1 auto; min-width: 0; }
-.todo-row.is-heading h2 { flex: 1 1 auto; margin: 0; padding: 6px 4px; font-size: 15px; font-weight: 800; }
 .todo-n { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .todo-tick { margin: 0; display: grid; place-items: center; }
-.todo-box { position: relative; display: grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 1.5px solid var(--faint); border-radius: 3px; background: transparent; cursor: pointer; }
-.todo-box::after { content: ""; position: absolute; inset: -14px; } /* a 44px tap area */
+.todo-box { position: relative; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 2px solid var(--faint); border-radius: 50%; background: transparent; cursor: pointer; }
+.todo-box::after { content: ""; position: absolute; inset: -13px; } /* a 44px tap area */
 .todo-box:hover { border-color: var(--accent); }
-.todo-box svg { width: 12px; height: 12px; fill: none; stroke: var(--surface); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
-.todo-box.is-done { background: var(--text); border-color: var(--text); }
-.todo-box.is-done svg { opacity: 1; }
+.todo-box svg { width: 13px; height: 13px; fill: none; stroke: var(--on-accent); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; }
+:is(.todo-box.is-done, .todo-row.ticking .todo-box) { background: var(--accent); border-color: var(--accent); }
+:is(.todo-box.is-done, .todo-row.ticking .todo-box) svg { opacity: 1; }
 .todo-dash { color: var(--faint); text-align: center; }
 .todo-body { grid-column: 2; min-width: 0; }
 .todo-edit { margin: 0; }
-.todo-sheet .todo-row .todo-edit input[name="text"][data-line] { width: 100%; min-height: 38px; padding: 6px 4px; border: 0; border-radius: 0; background-color: transparent; color: var(--text); font: inherit; }
-.todo-sheet .todo-row .todo-edit input[name="text"][data-line]:focus { box-shadow: inset 0 -2px 0 var(--accent); }
-.todo-sheet .todo-row.is-heading .todo-edit input[name="text"][data-line] { font-size: 15px; font-weight: 800; }
-.todo-sheet .todo-row.is-note .todo-edit input[name="text"][data-line] { color: var(--muted); font-style: italic; }
-.todo-sheet .todo-row.is-done .todo-edit input[name="text"][data-line] { color: var(--faint); text-decoration: line-through; }
-.todo-row.is-step .todo-body { position: relative; padding-left: 18px; }
-.todo-row.is-step .todo-body::before { content: ""; position: absolute; left: 4px; top: 0; height: 50%; width: 9px; border-left: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.todo-row.is-step > :is(.todo-tick, .todo-ring) { position: relative; left: 28px; } /* a step is set in, its box with it */
+.todo-row.is-step > .todo-body { padding-left: 28px; }
 .todo-due, .todo-work, .todo-course { min-width: 0; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .todo-work a { color: var(--accent-ink); font-weight: 650; text-decoration: none; }
 .todo-course .sq { display: inline-block; width: 7px; height: 7px; margin-right: 7px; vertical-align: 1px; background: var(--cc, var(--c-none)); }
@@ -6873,12 +6865,12 @@ math .m-ddot { padding-top: 0.24em; background: radial-gradient(circle, currentC
 .todo-sub .todo-w { color: var(--accent-ink); font-weight: 650; }
 .todo-text { display: block; padding: 6px 4px; }
 .todo-menu { grid-column: 6; position: relative; justify-self: end; }
-.todo-menu > summary { list-style: none; margin: 0; padding: 10px 4px; color: var(--faint); cursor: pointer; }
+.todo-menu > summary { list-style: none; display: grid; place-items: center; min-width: 32px; min-height: 32px; margin: 0; padding: 0 4px; border-radius: 6px; color: var(--faint); font-size: 12px; cursor: pointer; }
 .todo-menu > summary::before { content: none; }
 .todo-menu > summary::-webkit-details-marker { display: none; }
-.todo-menu > summary svg { display: block; width: 15px; height: 15px; }
-.todo-menu[open] > summary svg { transform: rotate(90deg); }
 .todo-menu .menu-items { position: absolute; right: 0; top: 100%; z-index: 20; display: grid; min-width: 210px; padding: 4px; border-radius: 6px; background: var(--elevated); border: 1px solid var(--line-strong); box-shadow: 0 10px 28px rgb(0 0 0 / 16%); }
+.todo-menu .menu-items form { display: grid; margin: 0; }
+.todo-menu .menu-items svg { width: 16px; height: 16px; margin-right: 4px; vertical-align: -3px; }
 .todo-menu .menu-items button { text-align: left; min-height: 40px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .todo-menu .menu-items button:hover { background: var(--fill-3); }
 .todo-menu .menu-items .is-danger { color: var(--danger-text); }
@@ -6888,14 +6880,11 @@ math .m-ddot { padding-top: 0.24em; background: radial-gradient(circle, currentC
 .todo-done .todo-row { grid-template-columns: 26px minmax(0, 1fr); }
 .todo-done .todo-text { color: var(--faint); text-decoration: line-through; }
 .todo-clear { margin: 8px 0 0; }
-.todo-empty { padding: 14px 4px; }
-@container todo (max-width: 600px) {
+.todo-empty { margin: 0; padding: 14px 4px 10px; }
+@container todo (max-width: 680px) {
   .todo-head { display: none; }
-  .todo-row { grid-template-columns: 26px minmax(0, 1fr) 28px; }
   .todo-due, .todo-work, .todo-course { display: none; }
   .todo-sub { display: block; }
-  .todo-menu { grid-column: 3; }
-  .todo-row.is-heading .todo-body { grid-column: 1 / 3; }
 }
 
 /* D202: the to-do page takes the window (the owner: "EMPLOY THE WHOLE PAGE SPACE like a notion
@@ -6911,7 +6900,13 @@ main.site.todo-wide { max-width: none; }
 .todo-views a { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px; border-radius: 6px; color: var(--muted); font-size: 14px; font-weight: 600; text-decoration: none !important; }
 .todo-views a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 12%); }
 .todo-views svg { width: 16px; height: 16px; }
-.todo-head, .todo-row { grid-template-columns: 16px 26px minmax(0, 1fr) 104px 60px minmax(0, 190px) 68px; }
+@media (max-width: 640px) { /* the view is two small pictures beside the title (D355) */
+  .todo-top { flex-wrap: nowrap; align-items: center; }
+  :is(.todo-new, .todo-row:not(.is-heading)) .todo-grow { font-size: 16px; }
+  .todo-views a { justify-content: center; min-width: 44px; padding: 0; }
+  .todo-views a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+.todo-head, .todo-row { grid-template-columns: 16px 26px minmax(0, 1fr) 104px 60px minmax(0, 0.45fr) 68px; }
 .todo-row.is-heading .todo-body { grid-column: 3 / 7; }
 .todo-acts { grid-column: 7; display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .todo-menu { grid-column: auto; }
@@ -6922,14 +6917,13 @@ main.site.todo-wide { max-width: none; }
 .todo-bin svg { width: 16px; height: 16px; }
 .todo-bin:hover, .todo-bin:focus-visible { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 :is(.todo-row, .todo-cardrow):is(:hover, :focus-within) :is(.todo-bin, .todo-grip) { opacity: 1; }
-@media (hover: none) { .todo-bin { opacity: 0.6; } .todo-grip { visibility: hidden; } }
+@media (hover: none) { .todo-bin { opacity: 1; } .todo-grip { visibility: hidden; } }
 .todo-row.is-dragging, .todo-cardrow.is-dragging { opacity: 0.45; }
 .todo-row.is-drop-above { box-shadow: inset 0 2px 0 var(--accent); }
 .todo-body { grid-column: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
-.todo-edit { position: relative; flex: 1 1 8rem; min-width: 0; }
-.todo-fmt { position: absolute; inset: 0; display: flex; align-items: center; gap: 0.25em; padding: 6px 4px; overflow: hidden; white-space: pre; pointer-events: none; color: var(--text); }
-.todo-sheet .todo-row .todo-edit:not(:focus-within) input.is-fmt[data-line] { color: transparent; }
-.todo-edit:focus-within .todo-fmt { display: none; }
+.todo-edit { position: relative; flex: 1 1 14rem; min-width: 0; }
+.todo-head > :nth-child(3) { padding-left: 4px; }
+.todo-edit:focus-within .todo-fmt { visibility: hidden; }
 :is(.todo-fmt, .todo-text) code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 0.88em; padding: 1px 5px; border-radius: 4px; background: var(--fill-3); }
 :is(.todo-fmt, .todo-text) s { color: var(--muted); }
 .todo-q { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); font-weight: 800; font-size: 13px; }
@@ -6943,8 +6937,7 @@ main.site.todo-wide { max-width: none; }
 .todo-chip.is-at, .todo-chip.is-card { color: var(--accent-ink); }
 .todo-chip.is-make { color: var(--accent-ink); border-style: dashed; cursor: pointer; }
 .todo-card-form { display: inline; margin: 0; }
-.todo-done .todo-row { grid-template-columns: 16px 26px minmax(0, 1fr); }
-.todo-done .todo-body { grid-column: 3; }
+.todo-done .todo-body { grid-column: 2; }
 /* The column beside the list. */
 .todo-side h2 { display: flex; align-items: center; gap: 8px; }
 .todo-side h2 svg { width: 16px; height: 16px; color: var(--accent-ink); }
@@ -6959,7 +6952,7 @@ main.site.todo-wide { max-width: none; }
 .todo-side .ctx-list small { display: block; color: var(--muted); }
 .todo-side .ctx-list .sq { display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: var(--cc, var(--c-none)); }
 /* The board: a column a day, a card a line. */
-.todo-sheet.is-board { padding: 0; background: transparent; border: 0; }
+
 .todo-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
 .todo-col { min-height: 220px; padding: 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); }
 .todo-col.is-over { outline: 2px dashed var(--accent); outline-offset: -2px; }
@@ -6987,14 +6980,86 @@ main.site.todo-wide { max-width: none; }
 .todo-slash button { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .todo-slash button:is(:hover, :focus-visible) { background: var(--fill-3); }
 .todo-slash kbd { font: inherit; font-size: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 6px; }
-@container todo (max-width: 600px) {
-  .todo-row { grid-template-columns: 26px minmax(0, 1fr) 68px; }
-  .todo-grip { display: none; }
+
+/* D355: the list as a note (the owner, 2026-12-26: "like Notion to-do lists or iPhone notes"). One
+   paper holds the lines, the next one to write under them, and what is done. A line's words wrap: the
+   field lies over the same words said again (`data-words`), which give it its height, so nothing jumps
+   when the script starts and nothing is cut without it. On a narrow paper a line is its box and its
+   words; its day, the bin and the rest come under the line tapped, and only there. */
+.todo-paper { container: todo / inline-size; padding: 4px 14px 6px; }
+.todo-paper.is-board { padding: 0; }
+.todo-grow { display: grid; min-width: 0; }
+.todo-grow::after { content: attr(data-words) " "; visibility: hidden; }
+.todo-grow::after, .todo-fmt, .todo-grow.todo-grow > textarea.todo-words[name][rows][maxlength] { grid-area: 1 / 1; min-width: 0; padding: 8px 4px; font: inherit; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; }
+.todo-grow.todo-grow > textarea.todo-words[name][rows][maxlength] { display: block; width: 100%; min-height: 0; height: 100%; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: inherit; resize: none; overflow: hidden; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.todo-grow.todo-grow::after { padding-right: 10px; } /* a phone's field has a little less room than its words */
+.todo-words::placeholder { color: var(--muted); opacity: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.todo-edit:not(:focus-within) .todo-grow.todo-grow > textarea.is-fmt[name][rows][maxlength][data-line] { color: transparent; }
+.todo-fmt { pointer-events: none; }
+.todo-edit noscript .btn { margin: 0 4px 8px; }
+.todo-row { position: relative; }
+.todo-row.is-heading .todo-edit { font-size: 1.05rem; font-weight: 800; }
+.todo-row.is-note .todo-edit { color: var(--muted); font-style: italic; }
+:is(.todo-row.is-done, .todo-row.ticking) .todo-edit { color: var(--muted); text-decoration: line-through; }
+.todo-days { display: none; }
+.todo-ring { display: block; box-sizing: border-box; width: 22px; height: 22px; margin: auto; border: 2px dashed var(--line-strong); border-radius: 50%; }
+.todo-new { display: grid; grid-template-columns: 26px minmax(0, 1fr) 44px; column-gap: 10px; align-items: center; min-height: 46px; margin: 0; }
+.todo-paper .todo-new { padding-left: 26px; } /* under the lines' boxes, past the grip's column */
+.list-col > .todo-new { margin-bottom: 14px; padding: 0 4px 0 14px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); }
+.todo-new .todo-grow { grid-area: 1 / 2 / 2 / 4; } /* the whole line, until its button shows */
+.todo-new .todo-enter { grid-area: 1 / 3; visibility: hidden; }
+.todo-new:is(:focus-within, :has(textarea:not(:placeholder-shown))) .todo-grow { grid-area: 1 / 2; }
+.todo-new:is(:focus-within, :has(textarea:not(:placeholder-shown))) .todo-enter { visibility: visible; }
+.todo-new:focus-within .todo-ring, .todo-row.is-new .todo-ring { border-style: solid; border-color: var(--accent); }
+.todo-new kbd { font: inherit; font-size: 12px; font-weight: 700; padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--fill-4); }
+:is(.todo-new, .todo-row).is-head-line .todo-grow { font-size: 1.05rem; font-weight: 800; }
+:is(.todo-new, .todo-row).is-note-line .todo-grow { color: var(--muted); font-style: italic; }
+.todo-row.is-sent { opacity: 0.7; }
+.todo-row.is-left { opacity: 0; transition: opacity 0.2s; }
+.todo-templates > summary { list-style: none; color: var(--text); cursor: pointer; }
+.todo-templates > summary::-webkit-details-marker { display: none; }
+.todo-templates > summary::before { content: none; }
+.todo-templates > summary h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
+.todo-templates > summary h2::after { content: "›"; margin-left: auto; color: var(--muted); }
+.todo-templates[open] > summary h2::after { transform: rotate(90deg); }
+.todo-templates[open] > summary { margin-bottom: 10px; }
+@media (hover: none), (pointer: coarse) { .todo-keys { display: none; } } /* a phone has "/" and each line's menu */
+@container todo (max-width: 680px) {
+  .todo-row { grid-template-columns: 26px minmax(0, 1fr); align-items: start; border-bottom: 0; }
+  .todo-row::after { content: ""; position: absolute; left: 36px; right: 0; bottom: 0; border-bottom: 0.5px solid var(--line); }
+  .todo-row.is-step::after { left: 64px; }
+  .todo-row:hover { background: none; }
+  .todo-grip { position: absolute; left: -14px; top: 12px; }
   .todo-body { grid-column: 2; }
-  .todo-acts { grid-column: 3; }
-  .todo-row.is-heading .todo-body { grid-column: 1 / 3; }
-  .todo-done .todo-row { grid-template-columns: 26px minmax(0, 1fr); }
-  .todo-done .todo-body { grid-column: 2; }
+  .todo-row.is-heading { padding-top: 12px; }
+  .todo-row.is-heading:first-child { padding-top: 0; }
+  .todo-row.is-heading::after { left: 0; }
+  .todo-row.is-heading .todo-body { grid-column: 1 / 3; align-items: baseline; }
+  .todo-tick, .todo-dash { min-height: 40px; }
+  .todo-dash { display: grid; place-items: center; }
+  .todo-row .todo-q { margin-top: 1px; }
+  .todo-paper .todo-new { padding-left: 0; }
+  :is(.todo-sub, .todo-chips) { flex: 1 0 100%; }
+  .todo-sub { margin-top: -6px; }
+  .todo-chips { padding: 0 0 8px 4px; }
+  .todo-acts { position: absolute; top: 3px; right: 0; grid-column: 2; opacity: 0; background: var(--surface); }
+  .todo-row:is(:hover, .is-open, :focus-within) .todo-acts { opacity: 1; }
+  .todo-acts:has(.todo-menu[open]) { opacity: 1; z-index: 2; }
+}
+/* By touch: under the line tapped, with its day in a tap. */
+@media (hover: none) {
+@container todo (max-width: 680px) {
+  .todo-grip { display: none; }
+  .todo-acts { display: none; position: static; justify-content: flex-start; gap: 6px; padding: 0 0 8px 4px; opacity: 1; background: none; }
+  .todo-row.is-heading .todo-acts { grid-column: 1 / 3; }
+  .todo-row.is-step .todo-acts { padding-left: 32px; }
+  .todo-row:is(.is-open, :focus-within) .todo-acts { display: flex; }
+  .todo-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+  .todo-days button { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 99px; background: var(--fill-4); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .todo-days button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); }
+  .todo-acts .todo-bin-form { margin-left: auto; }
+  .todo-bin, .todo-menu > summary { min-width: 40px; min-height: 40px; color: var(--muted); }
+}
 }
 
 /* D195: the sheet opens on a line of the to-do page; the deadline field by field folds under it. */

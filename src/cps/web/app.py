@@ -6700,7 +6700,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.update_subscription(
                 store,
                 token,
-                lambda current: service.add_todo(
+                lambda current: service.add_todo_lines(
                     current, line, after=after, course=course, now=config.clock()
                 ),
             )
@@ -6715,8 +6715,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         form = await request.form(max_files=0, max_fields=4)
         fields = {k: str(v) for k, v in form.items()}
-        if what == "clear":
-            service.update_subscription(store, token, service.clear_done)
+        if what == "clear":  # the lines done, or a list just pasted, taken back (D355)
+            lines = fields.get("lines", "").split()
+            service.update_subscription(
+                store,
+                token,
+                lambda current: (
+                    service.drop_todo(current, lines, now=config.clock())
+                    if lines
+                    else service.clear_done(current)
+                ),
+            )
         else:  # D202: a template's lines at once
             try:
                 service.update_subscription(
@@ -6753,7 +6762,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             if what == "tick":
                 return service.tick_todo(current, item, fields.get("done") == "1", now=now)
             if what == "edit":
-                return service.edit_todo(current, item, fields.get("text", ""))
+                return service.edit_todo(current, item, fields.get("text", ""), now=now)
             if what == "card":  # D202: a note's flashcard
                 return service.todo_card(store, current, item, now)
             if what == "day":  # D202: a card dropped on the board's column

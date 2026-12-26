@@ -4,6 +4,9 @@
 
 ### Added
 
+- The to-do list is written like a note: Return opens the next line wherever you are, Backspace in an empty one takes it away, words wrap, and on a phone a
+  line is only its box and its words until you tap it. Copy a list from Notes, Reminders or Notion and paste it: boxes, headings and steps come with it, and
+  a day and hours in a line are planned (DECISIONS.md D355).
 - Six looks with a place of their own: Sakura, Riviera, Matcha, Café and Snow by day, Aurora by night. Six pairs, a day's and a night's, in one
   tap; a look brings its own colour. Surprise me draws from 139 looks, on a small reel (DECISIONS.md D349, D354).
 - Spark's gifts: a box waits after your first session timed with Focus, the third, the sixth and so on. In each there is something for your avatar
@@ -363,6 +366,10 @@
 
 ### Fixed
 
+- A to-do moved to another day takes its planned hours and its reminder with it, and one emptied to remove it leaves nothing in the plan (AUDIT 296).
+- In a study group, a to-do's menu can be read again: "Send to" was a panel over it, under a very large icon (AUDIT 297).
+- A to-do with **bold** in it shows its new words as soon as it is changed (AUDIT 298).
+- On an iPhone, a tap on a field of several lines no longer enlarges the page (AUDIT 299).
 - Pictures asks only about figures that show something: no more covers, empty boxes, paragraphs or handwriting among the answers, and a figure is
   called by its slide's title only where the title says what it shows (AUDIT 293).
 - Timetables that dress their titles otherwise are read too: "Matière : Algèbre 3", "Cours magistral Algèbre 3", "L3 - [TD] Algèbre 3 - Groupe 2",
