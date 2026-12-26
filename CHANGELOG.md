@@ -370,6 +370,8 @@
 
 ### Fixed
 
+- With "Surprise me" the look stays the same until you open the app again: an answer in Fill the gap was drawing another (AUDIT 301).
+- Fill the gap asks for a slide's title, no longer for a sentence cut in the middle, nor for one that says nothing of its slide (AUDIT 302).
 - On a day with nothing planned until later in the week, the first run's last step offers the plan's next session too, not "Start now" alone (AUDIT 300).
 - A to-do moved to another day takes its planned hours and its reminder with it, and one emptied to remove it leaves nothing in the plan (AUDIT 296).
 - In a study group, a to-do's menu can be read again: "Send to" was a panel over it, under a very large icon (AUDIT 297).

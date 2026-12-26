@@ -2656,3 +2656,20 @@ Status: fixed: every field a phone types in is at 16 px or more, looked at in Ch
 plan's moments of today and of tomorrow (D227); with none on either, as on the Saturday after Christmas with the sessions from Monday, "Start now, 25 minutes" was
 the one choice, already taken, and "Not now" was small letters under a paragraph. Found by the owner on 2026-12-26, on their own first plan. Status: fixed: the
 plan's next session is offered on its day, and it is the one the page opens on (D356).
+
+**301. With "Surprise me", each answer in Fill the gap was another look.** Severity: high for whoever has it on. The script that draws a look listens to the
+whole page for the button "Draw another" (D349), which it knew by an attribute, `data-draw`; the round of Fill the gap had one of the same name since D307, an
+address that no script ever read. So every tap in a round drew another theme and another colour, where the look is to stay until the app is opened again (D338).
+Found by the owner on 2026-12-26, playing: the tests opened, left and came back to pages, and tapped nothing. Status: fixed: the button has a name of its own,
+the game's unused one is gone, a scene of taps in `tests/surprise_scenes.mjs` and a test that one button of one page has the name. The six games were played
+through in Chromium with it on, five of them at a phone's size too: the look stays.
+
+**302. A sentence of a slide was asked as its title.** Severity: medium. Fill the gap hides a slide's title and asks for it. In the owner's round of 2026-12-26
+the first line of the slide's text was hidden instead, and the right answer was that line up to an open bracket, among three real titles. That slide was cut
+by the first rules, which took the tallest line for the title, so one with a hat or a sum in it; they read letters since (AUDIT 279), but what they had cut stayed
+for a file not read again since. Looking for the same on public decks found it under today's rules too: a title over several slides that counts them,
+"(1)", "(2)", "(3)", passed for a page's head with the page's own number, and the first line of the text was taken in its place; and two slides of one series
+were asked one against the other. Status: fixed: what the first rules cut of slides is not asked; a page's number is one of a count that runs through the
+document; a title is asked without its count, in four languages' ways of writing it ("(2/3)", "(cont'd)", "(suite)", "(segue)"); a line that leaves a bracket
+open is no title; and titles that say nothing of their slide ("Examples", "What is new today") are no longer asked nor offered. Every file is cut again as its
+course is looked at (`tests/test_game_material.py`).

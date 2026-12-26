@@ -32,6 +32,7 @@ from cps.web.app import page_name
 from tests.test_palette import NOW, _accent, _plan, _theme
 
 SCENES = Path(__file__).with_name("surprise_scenes.mjs")
+WEB = Path(__file__).resolve().parents[1] / "src" / "cps" / "web"
 ACCENTS = [name for name, _word in service.ACCENTS]
 
 
@@ -121,6 +122,19 @@ def test_appearance_offers_it_beside_automatic_light_and_dark(web, plan):
         web.post(f"/p/{plan}/appearance", data={"theme": other})
         page = web.get(f"/p/{plan}/settings/look").text
         assert "data-drawn-look" not in page and 'name="drawn"' not in page and "surprise.js" not in page
+
+
+def test_only_appearance_s_button_draws_another(web, plan):
+    """AUDIT 301: the script listens to the whole page, and the round of Fill the gap had the same name in it:
+    each answer was another look. The name is one button's, on one page."""
+    script = (WEB / "static" / "surprise.js").read_text("utf-8")
+    heard = re.findall(r"closest\?\.\([\"']\[([\w-]+)\]", script)
+    assert heard == ["data-draw-look"]
+    named = re.compile(rf"\b{heard[0]}\b")
+    carry = {p.name: len(named.findall(p.read_text("utf-8"))) for p in (WEB / "templates").glob("*.html")}
+    assert {name: n for name, n in carry.items() if n} == {"_set_look.html": 1}
+    page = web.get(f"/p/{plan}/settings/look").text
+    assert re.search(rf"<button[^>]* {heard[0]}>Draw another<", page)
 
 
 def test_a_look_that_pleases_is_kept_with_one_tap(web, plan, tmp_path):

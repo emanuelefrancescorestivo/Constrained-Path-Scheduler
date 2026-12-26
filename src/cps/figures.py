@@ -41,7 +41,7 @@ import numpy as np
 from . import pdftext
 from . import statements as _statements
 
-RULES = 5  # raised when the rules find more or less: a file cut by the ones before is cut again (D327)
+RULES = 6  # raised when the rules find more or less: a file cut by the ones before is cut again (D327)
 MOST = 40  # figures of one file
 LOST_MOST = 0.004  # of a statement's ink that setting it again may leave behind: specks at the edges
 SET_WIDE = 780  # pixels of a statement set again for a phone, two and a half to each of its points
@@ -393,10 +393,31 @@ def _parts(row: _statements.Row) -> list[_statements.Row]:
     return out
 
 
+# AUDIT 302: how a title says it goes on over several slides: "(2)", "(1/3)", "2/3", "(cont'd)", "(suite)".
+# After a word, or "SO(3)" and "f(2)" would lose theirs; no "(I)" nor "(V)", a current's and a voltage's.
+_ONE_OF = re.compile(
+    r"(?<=[^\W\d_]{3})\s+(?:\(\s*(?:\d{1,2}(?:\s*/\s*\d{1,2})?|II|III|IV|VI{1,3}|IX|ii|iii|iv|vi{1,3}|ix|"
+    r"(?i:(?:cont|ctd|continu\w*|suite|suite et fin|segue|seguito|sigue|fin)[.'’]?d?\.?|"
+    r"(?:part|parte|partie|pt\.?)\s*(?:\d{1,2}|[ivx]{1,4})))\s*\)|\d{1,2}\s?/\s?\d{1,2})$"
+)
+
+
+def _left_open(text: str) -> bool:
+    """Whether a bracket is open at its end: a line cut from a sentence, or a title from its second line."""
+    deep = 0
+    for ch in text:
+        if ch == "(":
+            deep += 1
+        elif deep and ch in ")]}":  # "(0, 1]" is whole
+            deep -= 1
+    return deep > 0
+
+
 def _title(rows: Sequence[_statements.Row], high: float, common: Collection[str] = ()) -> _Title | None:
     """The page's title: the first line of its top set nearly as large as anything there, and the lines that
     go on with it. By the letters' size: by a line's height, one with an index or a sum in it passed for the
-    title (AUDIT 279). Not the head every page has (`common`), nor a sentence of the text."""
+    title (AUDIT 279). Not the head every page has (`common`), nor a sentence of the text; and without the
+    count of its own slides (AUDIT 302), or a slide would be asked among its own next ones."""
     top: list[tuple[float, _statements.Row]] = []
     for row in rows:
         for part in _parts(row) if row.base > 0.68 * high else ():
@@ -423,7 +444,8 @@ def _title(rows: Sequence[_statements.Row], high: float, common: Collection[str]
     of_text = size <= 1.04 * _statements.size([r for r in rows if r.signs]) and (
         len(text) > CAPTION_MOST or text[:1].islower() or text.endswith((".", ",", ":", ";"))
     )
-    return None if len(kept) > 3 or of_text else _Title(_around(boxes), text, boxes)
+    text = _ONE_OF.sub("", text) or text
+    return None if len(kept) > 3 or of_text or _left_open(text) else _Title(_around(boxes), text, boxes)
 
 
 def _bare(text: str) -> str:
@@ -433,15 +455,20 @@ def _bare(text: str) -> str:
 
 def _heads(pages: Sequence[Sequence[_statements.Row]], high: Sequence[float]) -> set[str]:
     """The heads of a document's pages, which are no title of any: on most of them, or with the page's own
-    number ("34  2. Statistical Learning"). A title may be on several slides, and count them ("Quiz 3")."""
+    number ("34  2. Statistical Learning"). A title may be on several slides, and count them ("Quiz 3",
+    "Heuristics (2)"): a page's number is one of a count that runs through the document (AUDIT 302)."""
     seen: collections.Counter[str] = collections.Counter()
     numbered: collections.Counter[tuple[str, int]] = collections.Counter()
+    count: collections.Counter[int] = collections.Counter()
     for i, rows in enumerate(pages):
         top = [p.text for r in rows if r.base > 0.68 * high[i] for p in _parts(r)]
         seen.update({_bare(t) for t in top})
-        numbered.update({(_bare(t), int(n) - i) for t in top for n in re.findall(r"\d{1,4}", t)})
-    often = {b for b, n in seen.items() if n > max(3, 0.6 * len(pages))}
-    return (often | {b for (b, _far), n in numbered.items() if n >= 3}) - {""}
+        here = {(_bare(t), int(n) - i) for t in top for n in re.findall(r"\d{1,4}", t)}
+        numbered.update(here)
+        count.update({far for _b, far in here})
+    most = 0.6 * len(pages)
+    often = {b for b, n in seen.items() if n > max(3, most)}
+    return (often | {b for (b, far), n in numbered.items() if n >= 3 and count[far] > most}) - {""}
 
 
 def _around(boxes: Sequence[Box]) -> Box:
@@ -751,7 +778,11 @@ def _points(marks: Sequence[_Mark], box: Box) -> bool:
 _NO_NAMES = frozenset(
     """
     an the of and to in for on this our your more some other very last next first new short quick bit main
+    what which why how is are do does we it here there about all things thing say said know now new
     un une le la les des du de et en ce cette nos plus autre autres
+    qu est que quoi quel quelle quels quelles pourquoi comment qui sont on y a t il où neuf nouveau
+    che cosa come perché quale quali è sono si fa qui nuovo nuovi novità
+    qué cómo por cuál cuáles es son hay nuevo nuevos
     uno il lo gli di del della dei per altri altro el los las una unos otros y
     example examples exemple exemples esempio esempi ejemplo ejemplos
     definition definitions définition définitions definizione definizioni definición definiciones
@@ -971,7 +1002,8 @@ def _what_it_says(
         if here and _scanned(book[i], raw):
             here = [sure for s in here if (sure := _statements.read_by_a_machine(s)) is not None]
         found += here
-        if wide > high and i + 1 not in asked and (title := _title(lines, high, common)) is not None:
+        title = _title(lines, high, common) if wide > high and i + 1 not in asked else None
+        if title is not None and not _names_nothing(title.text):  # no slide is known by "What is new today"
             slides.append(_statements.Slide(i + 1, title.lines, title.text, tuple(lines), len(marks), size))
     kept = [("said", s) for s in _statements.spread(found)]
     if len(figures) + len(kept) < ENOUGH:

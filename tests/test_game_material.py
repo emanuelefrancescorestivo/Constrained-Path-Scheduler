@@ -155,6 +155,93 @@ def test_the_head_every_page_has_is_no_title():
     assert found is not None and [f.caption for f in found] == titles
 
 
+# What a slide's text often is: long lines in letters nearly as large as its title's, which pass for one.
+BODY = (
+    "Usually the model is taken to be a good one",
+    "and what is left is to find the value it was made with",
+    "from a sample of a size as large as one can pay for",
+)
+
+
+def _series(title: str, *counts: str) -> list[tuple[str, list[tuple]]]:
+    """A title over several slides, as its author counts them."""
+    lines = [("text", 80, 400 - 44 * k, 26, line) for k, line in enumerate(BODY)]
+    return [(f"{title} {count}".strip(), lines) for count in counts]
+
+
+@pytest.mark.parametrize(
+    "counts",
+    [
+        ("(1)", "(2)", "(3)"),
+        ("(1/3)", "(2/3)", "(3/3)"),
+        ("1/3", "2/3", "3/3"),
+        ("", "(II)", "(III)"),
+        ("", "(cont'd)", "(cont.)"),
+        ("", "(suite)", "(suite et fin)"),
+        ("(parte 1)", "(parte 2)", "(segue)"),
+    ],
+)
+def test_a_title_over_several_slides_is_one_title(counts):
+    """AUDIT 302: its count ran as a page's number does, so the title was the head of three pages, and the
+    slide was asked by the first line of its text; two slides of a series were asked one against the other."""
+    titles = ["Statistical model", "Confidence intervals", "Heuristics", "Likelihood"]
+    found = figures.cut(showcase.slides_pdf([slide for title in titles for slide in _series(title, *counts)]))
+    assert found is not None and [(f.page, f.caption) for f in found] == [
+        (3 * (k + 1), title) for k, title in enumerate(titles)
+    ]
+
+
+def test_a_count_that_runs_through_the_document_is_its_pages():
+    titles = ["Least squares", "Ridge regression", "The lasso", "Cross-validation", "Model choice"]
+    slides = [
+        (f"Section 1A  {k + 4}", [("text", 80, 430, 25, t), *_series("", "")[0][1]])
+        for k, t in enumerate(titles)
+    ]
+    found = figures.cut(showcase.slides_pdf([("Linear models", []), *slides]))
+    assert found is not None and [f.caption for f in found] == titles
+
+
+def test_a_title_that_says_nothing_of_its_slide_is_not_asked():
+    """ "What is new today" stood among the answers for a slide on something."""
+    real = [
+        "Statistical model",
+        "Confidence intervals",
+        "What is a likelihood?",
+        "Heuristics",
+        "Why it converges",
+    ]
+    none = [
+        "What is new today",
+        "Examples",
+        "Definition 2",
+        "Quoi de neuf ?",
+        "Che cosa sono?",
+        "¿Qué es?",
+        "Why?",
+    ]
+    deck = showcase.slides_pdf([slide for title in [*real, *none] for slide in _series(title, "")])
+    found = figures.cut(deck)
+    assert found is not None and [f.caption for f in found] == real
+
+
+def test_a_line_that_leaves_a_bracket_open_is_no_title():
+    """A sentence of the text, cut where its formula begins or its line ends."""
+    after = [_at(60, 400 - 44 * k, 26, line) for k, line in enumerate(BODY)]
+    assert (
+        _title_of(_drawn(_at(60, 480, 30, "The rule of the last lecture gives h, namely h("), *after)) is None
+    )
+    assert _title_of(_drawn(_at(60, 480, 30, "What a sample says (and what it"), *after)) is None
+    for whole in (
+        "1) What a sample says",
+        "The uniform law on (0, 1]",
+        "Fonctions sur ]0, 1[",
+        "The group SO(3)",
+    ):
+        assert _title_of(_drawn(_at(60, 480, 30, whole), *after)) == whole
+    over_two = [_at(60, 490, 30, "The law of large numbers (weak"), _at(60, 454, 30, "and strong)"), *after]
+    assert _title_of(_drawn(*over_two)) == "The law of large numbers (weak and strong)"
+
+
 def test_the_course_s_own_slides_and_formulas_are_not_asked():
     said = [("text", 80, 400 - 40 * k, 20, "some words that say something here") for k in range(4)]
     real = ["Momentum", "Weight decay", "Learning rates", "Batch normalisation"]
@@ -641,6 +728,25 @@ def test_a_figure_the_rules_before_named_is_asked_only_by_the_words_in_it(tmp_pa
     assert {kind for kind, _f in service._figure_questions(drawn)} == {"word"}
     # A statement is named by its own words, as it always was.
     assert all(f["caption"] == now[f["id"]]["caption"] for f in then if f["kind"] != "figure")
+
+
+def test_a_title_the_first_rules_took_is_not_asked(tmp_path):
+    """AUDIT 302: a line with a hat or a sum in it was taller than the title, and passed for it. The rules
+    read letters since (AUDIT 279), but a file that was not read again kept what they had cut."""
+    sub = _student(tmp_path)
+    titles = ["Statistical model", "Confidence intervals", "Heuristics", "Likelihood"]
+    deck = showcase.slides_pdf([slide for title in titles for slide in _series(title, "")])
+    key = service.course_key(COURSE)
+    service._cut_figures(tmp_path, sub.token, key, "deck", deck, "Lecture 9", "2026-11-09", NOW)
+    now = service._figure_rows(tmp_path, sub)
+    slides = [f for f in now if f["kind"] == "slide"]
+    assert [f["caption"] for f in slides] == titles
+    for rules, asked in ((3, []), (4, slides)):
+        with service._store(tmp_path).connection() as db:
+            db.execute("UPDATE cut_files SET rules = ?", (rules,))
+        then = service._figure_rows(tmp_path, sub)
+        assert [f["id"] for f in then if f["kind"] == "slide"] == [f["id"] for f in asked]
+        assert {f["id"] for f in then if f["kind"] == "said"} == {f["id"] for f in now if f["kind"] == "said"}
 
 
 def test_files_read_before_they_had_a_name_get_it_when_the_game_is_opened(tmp_path):

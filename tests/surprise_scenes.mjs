@@ -88,6 +88,8 @@ function phone({ seed = 338, home = false, touch = home, blocked = false } = {})
         // Another page of the app opened: this one goes, and is out of sight, in the order browsers say it.
         go: () => { happen("pagehide"); page.hidden = true; happen("visibilitychange"); },
         again: () => { page.hidden = false; happen("pageshow", { persisted: true }); },
+        // A tap on something that has these attributes, or stands in what has them.
+        tap: (...names) => happen("click", { target: { closest: (what) => (names.some((name) => what === `[${name}]`) ? element() : null) } }),
       });
     };
     return { open, own };
@@ -249,6 +251,18 @@ scene("nothing changes under what is being done", () => {
   page.leave();
   page.back();
   expect("then it does", page.reloads, 0);
+});
+
+scene("a tap draws another look on Appearance's own button, and nowhere else", () => {
+  const page = phone().window().open({ kept: false });
+  const first = page.look();
+  // What the games, the cards and the lists carry: a round of Fill the gap was "data-draw" once (AUDIT 301).
+  for (const names of [["data-draw", "data-quiz", "data-gap"], ["data-pick"], ["data-round"], ["data-answer"], ["data-drawn-look"], []]) {
+    page.tap(...names);
+    expect(`a tap on ${names.join(", ") || "the page"}`, page.look(), first);
+  }
+  page.tap("data-draw-look");
+  expect("Draw another", page.look() !== first, true);
 });
 
 scene("what a script has drawn is drawn anew with its page", () => {

@@ -18,7 +18,7 @@
 <div class="card look-preset look-drawn" data-drawn-look hidden>
   <span class="reels" aria-hidden="true"><span class="reel"><span class="reel-strip" data-reel="theme"></span></span><span class="reel reel-dot"><span class="reel-strip" data-reel="accent"></span></span></span>
   <span class="grow" aria-live="polite"><b></b><small>{{ _("Drawn when you opened the app.") }}</small></span>
-  <button type="button" class="btn btn-sm btn-plain" data-draw>{{ _("Draw another") }}</button>
+  <button type="button" class="btn btn-sm btn-plain" data-draw-look>{{ _("Draw another") }}</button>
   <form method="post" action="/p/{{ token }}/look/keep"><input type="hidden" name="drawn"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Keep this look") }}</button></form>
 </div>
 {% endif %}
