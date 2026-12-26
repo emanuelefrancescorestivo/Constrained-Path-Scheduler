@@ -571,6 +571,43 @@ def test_a_course_read_before_is_read_to_its_end_as_a_game_is_opened(tmp_path, m
         )
 
 
+def test_moodle_refusing_the_key_is_said_and_no_page_waits_for_ever(tmp_path, monkeypatch):
+    monkeypatch.setattr(showcase, "demo_fetch_file", _long)
+    monkeypatch.setattr(ai, "class_from_env", lambda: Teacher())
+    sub, index = _student(tmp_path)
+    course = service.topic_courses(sub)[index]
+    key = service.course_key(course)
+
+    def as_before(current: service.Subscription) -> service.Subscription:
+        current.options["study_plans"][key].pop("whole")
+        return current
+
+    with Store(tmp_path).connection() as db:
+        db.execute("UPDATE course_texts SET whole = ''")
+        db.execute("DELETE FROM whole_texts")
+    service.update_subscription(tmp_path, sub.token, as_before)
+
+    def refused(site: str, token: str, function: str, params: dict | None = None) -> object:
+        raise service.MoodleError("Invalid token - token not found", "invalidtoken")
+
+    config = Config(
+        store=tmp_path, clock=lambda: OCTOBER, background=False, sweep_every=None, remind_every=None,
+        moodle_call=refused, fetch_file=_long,
+    )  # fmt: skip
+    deck = [(f"Question {n}?", f"Answer {n}") for n in range(5)]
+    with TestClient(create_app(config)) as web:
+        for with_cards in (False, True):
+            if with_cards:
+                cards.add(Store(tmp_path), sub.token, course, deck, OCTOBER)
+            for game in ("quiz", "truth", "match"):
+                page = unescape(web.get(f"/p/{sub.token}/play/{game}?course={course}").text)
+                assert "Moodle did not answer just now" in page and "Connections</a>" in page, game
+                assert "Reading the lectures" not in page and "data-looking" not in page
+                assert ("Question 1?" in page) is with_cards
+        state = web.get(f"/p/{sub.token}/play/figures/looking?game=quiz&course={course}").json()
+        assert not state["going"]
+
+
 def test_a_lecture_that_gives_nothing_to_ask_says_so_and_is_not_paid_for_again(tmp_path, monkeypatch):
     teacher = Teacher(0)  # a timetable, a list of readings: empty lists, as it is told
     monkeypatch.setattr(ai, "class_from_env", lambda: teacher)

@@ -8,7 +8,7 @@
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
 {% from "_size.html" import size_key %}
-{% from "_game_on.html" import ground, waits, reading, nothing, more, written %}
+{% from "_game_on.html" import ground, waits, reading, nothing, more, unread, written %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
@@ -75,11 +75,11 @@
 {% elif look.busy %}
 {{ reading(token, view, look, "quiz") }}
 {% elif view.choices %}
-{{ nothing(token, view) }}
+{{ nothing(token, view, look) }}
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough cards to play yet") }}</b>
-  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %}
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %} {{ unread(token, look) }}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a>{% if not view.linked %} <a class="btn btn-plain" href="/p/{{ token }}/connections">{{ _("Connections") }}</a>{% endif %}</p>
 </section>
 {% endif %}

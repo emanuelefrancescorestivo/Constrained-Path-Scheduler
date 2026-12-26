@@ -76,11 +76,16 @@ data-write="/p/{{ token }}/play/write" data-writing="/p/{{ token }}/play/writing
 </section>
 {%- endmacro %}
 
+{# Lectures still to be read, and Moodle not answering: a key made again there, or a bad hour of its. #}
+{% macro unread(token, look) -%}
+{% if look.unread %}{{ _h('Some of your lectures are still to be read, and Moodle did not answer just now. If it goes on, <a href="{href}">check your key in Connections</a>.', href="/p/" ~ token ~ "/connections") }}{% endif %}
+{%- endmacro %}
+
 {# The lectures chosen are written, and gave too little for a round of this game. #}
-{% macro nothing(token, view) -%}
+{% macro nothing(token, view, look) -%}
 <section class="card empty">
   <b>{{ _("Too little to ask here") }}</b>
-  <p>{{ _("What was read here does not make a round of this game: an introduction, a list or a scan gives little to ask. Try another lecture or another game, or make a few cards.") }}</p>
+  <p>{{ _("What was read here does not make a round of this game: an introduction, a list or a scan gives little to ask. Try another lecture or another game, or make a few cards.") }} {{ unread(token, look) }}</p>
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
 </section>
 {%- endmacro %}
@@ -93,6 +98,8 @@ data-write="/p/{{ token }}/play/write" data-writing="/p/{{ token }}/play/writing
 <div class="hint game-more">{{ _("These are your cards. Claude can write questions from your lectures too, once for your whole class.") }} {{ consent(token, view, game) }}</div>
 {% elif look.busy and view.on == "cards" %}
 <p class="hint game-more">{{ lucide('sparkles') }}{{ _("These are your cards: your lectures are being read, and questions written from them come in a few minutes.") }}</p>
+{% elif look.unread and view.on == "cards" %}
+<p class="hint game-more">{{ unread(token, look) }}</p>
 {% endif %}
 {%- endmacro %}
 

@@ -5604,12 +5604,15 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     def how_far(subscription: service.Subscription) -> dict:
         """How far the reading of a student's lectures is (AUDIT 250, D360): `busy` while some are being read,
-        the first time too, or are still to be looked through."""
+        the first time too; `unread` where some are still to be and none is being, for Moodle did not answer
+        or refused the key, which nothing would say."""
         look = service.figures_looking(store, subscription)
         read = service.moodle_readings(store, subscription, config.clock())
-        busy = bool(look["waiting"]) or cutting[subscription.token] > 0 or read["reading"]
+        with reading_lock:
+            running = any(token == subscription.token for token, _index in reading_now)
+        busy = running or cutting[subscription.token] > 0 or read["reading"]
         said = read["said"] if read["reading"] else service.figures_looking_said(look)
-        return {**look, "busy": busy, "said": said}
+        return {**look, "busy": busy, "unread": bool(look["waiting"]) and not busy, "said": said}
 
     def looking(subscription: service.Subscription, course: str) -> tuple[service.Subscription, dict]:
         """The student as a game finds them, their lectures being read to their end where they were not."""
@@ -5747,7 +5750,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             store, subscription, config.clock(), course=course[:200]
         )
         ready = choice["ready"] or bool((choice.get("waits") or {}).get("key"))
-        return JSONResponse({"going": look["busy"], "ready": ready, "said": look["said"]})
+        going = look["busy"] if game else bool(look["waiting"]) or cutting[token] > 0
+        return JSONResponse({"going": going, "ready": ready, "said": look["said"]})
 
     @app.post("/p/{token}/play/figures/add")
     async def play_figures_add(request: Request, token: str, background: BackgroundTasks) -> Response:

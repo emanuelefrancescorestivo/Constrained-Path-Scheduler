@@ -15,7 +15,7 @@
 {% block footer %}{% endblock %}
 {% from "_size.html" import size_key %}
 {% from "_figure.html" import drawn %}
-{% from "_game_on.html" import ground, waits, reading, nothing, more, written %}
+{% from "_game_on.html" import ground, waits, reading, nothing, more, unread, written %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
@@ -98,11 +98,11 @@
 {% elif look.busy %}
 {{ reading(token, view, look, "gap") }}
 {% elif view.choices %}
-{{ nothing(token, view) }}
+{{ nothing(token, view, look) }}
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough to play on yet") }}</b>
-  {{ _("A round needs {n} formulas on the cards of a course, or definitions in its lectures.", n=view.least) }}{% if not view.linked %} {{ _h('<a href="{href}">Link your Moodle</a>, and the app reads them.', href="/p/" ~ token ~ "/connections") }}{% endif %}
+  {{ _("A round needs {n} formulas on the cards of a course, or definitions in its lectures.", n=view.least) }}{% if not view.linked %} {{ _h('<a href="{href}">Link your Moodle</a>, and the app reads them.', href="/p/" ~ token ~ "/connections") }}{% endif %} {{ unread(token, look) }}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
 </section>
 {% endif %}
