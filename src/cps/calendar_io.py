@@ -54,6 +54,7 @@ import functools
 import html
 import math
 import re
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta, tzinfo
@@ -86,6 +87,12 @@ DEADLINE_KEYWORDS: tuple[str, ...] = (
     "partiel",
     "épreuve",
     "devoir surveillé",
+    *(
+        "ctrl",
+        "cc1",
+        "cc2",
+        "cc3",
+    ),  # an engineering school's "ABC-1102 - CTRL", a contrôle continu by its number
 )
 # Words that name an assessment only when nothing in the title says it is a class:
 # "Final Cut Pro workshop" and "Test lab" are not exams; "CS 101 Final" is.
@@ -198,6 +205,13 @@ def _expanded(
     ics_text: str, window_start: datetime, window_end: datetime, zone: tzinfo, max_occurrences: int
 ) -> tuple[BusyEvent, ...]:
     calendar = Calendar.from_ical(ics_text.lstrip("\ufeff"))
+    timed = [
+        each
+        for each in calendar.walk("VEVENT")
+        if "DTSTART" in each and isinstance(cast(Any, each["DTSTART"]).dt, datetime)
+    ]
+    beside = _told_beside(timed)
+    programme = _programme([(_title_of(each, beside), "RRULE" in each) for each in timed])
     out: list[BusyEvent] = []
     # One time of a series moved or cancelled alone (RFC 5545 RECURRENCE-ID) is an event of
     # its own; the series no longer has it at its old hour (AUDIT.md item 212).
@@ -225,7 +239,10 @@ def _expanded(
         start, was_date = _as_datetime(component["DTSTART"].dt, zone)
         end = _event_end(component, start, was_date, zone)
         length = max(end - start, timedelta(0))
-        summary = str(component.get("SUMMARY", "")).strip()
+        summary = _title_of(component, beside)
+        if programme and summary.startswith(programme):
+            cut = _AFTER_IT.match(summary, len(programme))
+            summary = (cut and summary[cut.end() :].strip()) or summary
         # Only for whole days: a class a university export marks as free is still a class.
         free = was_date and str(component.get("TRANSP", "")).strip().upper() == "TRANSPARENT"
 
@@ -708,23 +725,42 @@ def course_of(title: str) -> str:
     The same reading of a title as `_course_name`, without an assessment keyword:
     the first field that contains a letter, "Algebra 3" in "Algebra 3, Grp: CM .,
     Salle: 4", less a word that only says what kind of session it is, "Analysis"
-    in "Analysis lecture" or "Fisica" in "Lezione di Fisica". A lecture belongs to
+    in "Analysis lecture" or "Fisica" in "Lezione di Fisica". A field that is only the
+    student's year or the class's number ("L3 - Algèbre 3", "Séance 4: Algèbre 3") is
+    passed over while another names a course (AUDIT 295). A lecture belongs to
     a subject when this equals the subject's name, ignoring case.
     """
-    for field in _FIELD_SEPARATORS.split(_drop_parentheticals(title)):
-        words = field.strip(" .-–—:·").split()
+    fields = _fields(title)
+    return _first_course([f for f in fields if not _RANK.fullmatch(f)]) or _first_course(fields)
+
+
+def _first_course(fields: Sequence[str]) -> str:
+    for field in fields:
+        words = field.split()
         if not any(c.isalpha() for c in "".join(words)):
             continue
         if words[0].casefold().rstrip(":") in ("grp", "group", "groupe", "salle", "room"):
             return ""
-        while words and words[-1].casefold() in _SESSION_WORDS:
-            words.pop()
-        while words and words[0].casefold() in _SESSION_WORDS:
-            words.pop(0)
+        whole = len(words)
+        while words and _is_kind(words[0]):
+            numbered = words.pop(0).casefold() in _NUMBERED
+            if numbered and words and _NUMBER.fullmatch(words[0]):  # "TD 4 Algèbre 3"
+                words.pop(0)
             if len(words) > 1 and words[0].casefold() in _CONNECTIVES:
                 words.pop(0)
-        if words:
-            return " ".join(words)
+        while words:
+            if _is_kind(words[-1]):
+                words.pop()
+            elif len(words) > 1 and words[-2].casefold() in _NUMBERED and _WHICH.fullmatch(words[-1]):
+                del words[-2:]  # "Algèbre 3 TD 4", "Algèbre 3 TD G2"
+            elif len(words) > 1 and (
+                words[-1].casefold() in _CONNECTIVES or (whole > len(words) and _HALF.fullmatch(words[-1]))
+            ):
+                words.pop()
+            else:
+                break
+        if name := " ".join(words).strip(" .-–—:·"):  # "Algebra 3 · Lecture 2"
+            return name
     return ""
 
 
@@ -785,6 +821,19 @@ _SESSION_WORDS = (
 _SESSION_WORD = re.compile(
     r"(?<!\w)(" + "|".join(re.escape(w) for w in _SESSION_WORDS) + r")(?!\w)", re.IGNORECASE
 )
+# Those a number after is the class's ("TD 4"), where a lab's may be the course's ("Physics Lab 2").
+_NUMBERED = frozenset(_SESSION_WORDS) - {"lab", "laboratory", "laboratorio", "class", "workshop"}
+_NUMBER = re.compile(
+    r"(?![23]D)(?:(?:[Gg]r?\.?)?\d{1,2}[A-Za-z]?|[A-Z]\d{1,2})"
+)  # "TD 4 …", "TP B2 …", not "TP 3D"
+_WHICH = re.compile(r"(?:[Gg]r?\.?)?\d{1,2}[A-Za-z]?|[A-Z]\d{0,2}")  # "TD 4", "TP G1A", "TD B"
+_HALF = re.compile(r"(?:G|Gr|GR|gr)\.?\d{1,2}[A-Z]?")  # "TD Algorithmique G2"
+
+
+def _is_kind(word: str) -> bool:
+    """Whether a word says only what kind of session it is, with its number or without: "TD", "TD4"."""
+    return word.casefold().rstrip("0123456789") in _SESSION_WORDS
+
 
 # D316: which classes practise what a lecture taught, by the word their title gives, and which are labs:
 # a course's "TD 3" is its third tutorial, not its third class. A lecture says "CM", "Lecture",
@@ -823,7 +872,7 @@ _QUALIFIERS = frozenset(
         "final", "finale", "finals", "terminal", "terminale", "parcial", "parziale", "partial",
         "intermediate", "intermédiaire", "written", "écrit", "écrite", "oral", "orale", "scritto",
         "schriftlich", "schriftliche", "mündlich", "mündliche", "retake", "resit", "rattrapage",
-        "makeup", "make-up",
+        "makeup", "make-up", "continu", "continue", "continuo", "continua",
     }
 )  # fmt: skip
 
@@ -843,18 +892,109 @@ _CONNECTIVES = ("di", "del", "della", "dello", "de", "du", "des", "of", "in", "f
 # A dash separates only with spaces around it, so "Semi-supervised learning" stays whole.
 _FIELD_SEPARATORS = re.compile(r"\s*[,;|]\s*|\s+[-–—]\s+|:\s+")
 
+# AUDIT 295: what a portal may write around a course's name. A label, with a colon, says only that the
+# name follows; before it was known, every class of such a timetable was of one course, "Matière".
+_NAMED = (
+    r"(?:mati[èe]re|module|modulo|módulo|modul|course|corso|curso|kurs|insegnamento|enseignement|asignatura|"
+    r"materia|disciplina|fach|vak|(?:lehr)?veranstaltung|unit[éy]?|ue|ec|ecue|subject|intitul[ée]|libell[ée]|"
+    r"titre|title|activit[éy]|attività(?: didattica)?)(?:\s?\d[\d.]*)?"
+)
+_LABEL = re.compile(rf"(^|[,;|]\s*|\s[-–—]\s+){_NAMED}\s*:\s+(?=\w)", re.IGNORECASE)
+# The same in an event's description, a line of its own.
+_BESIDE = re.compile(rf"^\s*(?:{_NAMED}|cours)\s*:\s*(\S.*?)\s*$", re.IGNORECASE | re.MULTILINE)
+# A kind of class in two words, as the one that stands for it.
+_WRITTEN_OUT = (
+    (re.compile(r"(?<!\w)cours magistr(?:al|aux)(?!\w)", re.IGNORECASE), "CM"),
+    (re.compile(r"(?<!\w)travaux dirig[ée]s(?!\w)", re.IGNORECASE), "TD"),
+    (re.compile(r"(?<!\w)travaux pratiques(?!\w)", re.IGNORECASE), "TP"),
+)
+_GROUP = r"(?:grp|gr|group|groupe|gruppo|grupo|gruppe)(?:\.?\s?(?:n[°o.]\s?)?\d{1,2}|(?:\.\s?|\s)[A-Z])"
+_ROOM = r"(?:salle|room|raum|aula|amphi\w*|h[öo]rsaal|sala|zaal|lokaal)"
+# A group at a field's end, a group or a room after a stroke: "Algèbre 3 TD Groupe 2", "Algebra 3 / Raum 12".
+_WHOSE = re.compile(rf"\s+(?:/\s+)?(?i:{_GROUP})$|\s+/\s+(?i:{_ROOM})\b.*$")
+# The student's year alone, or a class's number alone: no course's name while something else is.
+_RANK = re.compile(
+    r"[LM][1-3]|[1-5]A|S(?:10|[1-9])|"
+    r"(?i:licence|master|bachelor|cpes|year|ann[ée]e|anno|semest(?:er|re)|s[ée]ance|session|sesi[óo]n|"
+    r"sitzung|semaine|week|woche|settimana|semana)\s?(?:n[°o.]\s?)?\d{1,2}"
+)
+_PLACE = re.compile(
+    rf"(?i:{_ROOM}|{_GROUP}|b[âa]t\w*|building|hall|campus|online|zoom|teams)\b.*|[A-Z]{{0,3}}[-. ]?\d[\w.-]*"
+)
+_AFTER_IT = re.compile(r"\s*[,;|]\s*|\s+[-–—]\s+|\s*:\s+")
+PROGRAMME_SHARE = 0.8  # of a timetable's titles that begin alike, for that to be the programme's name
+PROGRAMME_COURSES = 4  # courses that come back after it: fewer may be one course's own sessions
+
+
+def _fields(title: str) -> list[str]:
+    """What a decorated title is made of, less labels, brackets that say a kind of event, and groups."""
+    for kind, short in _WRITTEN_OUT:
+        title = kind.sub(short, title)
+    title = _LABEL.sub(r"\1", _LABEL.sub(r"\1", _drop_parentheticals(title)))  # "UE 3 : Matière : …" has two
+    fields = [f.strip(" .-–—:·") for f in _FIELD_SEPARATORS.split(title)]
+    return [short for f in fields if (short := _WHOSE.sub("", f).strip())]
+
+
+def _told_beside(events: Sequence[Any]) -> bool:
+    """Whether a timetable names its courses in its events' descriptions ("Matière : Algèbre 3") and not in
+    their titles, which are all "CM", or the group's name: so exports a portal called Educ-Horus, as those
+    who mend it for themselves write (AUDIT 295). Where titles name two courses or more, they are read."""
+    titles = {str(e.get("SUMMARY", "")).strip() for e in events}
+    if (
+        len(
+            {_course_name(x, exam) if (exam := _assessment_match(x)) else course_of(x) for x in titles} - {""}
+        )
+        > 1
+    ):
+        return False
+    named = {found[1].casefold() for e in events if (found := _BESIDE.search(str(e.get("DESCRIPTION", ""))))}
+    return len(named) > 1
+
+
+def _title_of(event: Any, beside: bool) -> str:
+    """An event's title; with the course its description names first, where the titles name none."""
+    title = str(event.get("SUMMARY", "")).strip()
+    named = _BESIDE.search(str(event.get("DESCRIPTION", ""))) if beside else None
+    return " - ".join(x for x in (named[1], title) if x) if named else title
+
+
+def _programme(titles: Sequence[tuple[str, bool]]) -> str:
+    """What nearly every title of a timetable begins with while what follows it is another course each
+    time, coming back week after week: the name of the programme ("M1 Data - Optimisation - CM"), which is
+    no course (AUDIT 295). "" when there is none: titles that begin with their course begin otherwise, and
+    one course's own sessions are not four. `titles`: each event's, and whether it is a weekly series."""
+    begins: Counter[str] = Counter()
+    then: dict[str, Counter[str]] = defaultdict(Counter)
+    for title, series in titles:
+        times = 3 if series else 1
+        cut = _FIELD_SEPARATORS.search(title)
+        first = title[: cut.start()].strip() if cut else ""
+        begins[first] += times
+        if cut and first and (course := course_of(title[cut.end() :])) and not _PLACE.fullmatch(course):
+            then[first][course.casefold()] += times
+    if not begins:
+        return ""
+    first, times = max(begins.items(), key=lambda x: x[1])
+    courses = sum(1 for seen in then[first].values() if seen >= 3)
+    shared = times >= PROGRAMME_SHARE * sum(begins.values()) and courses >= PROGRAMME_COURSES
+    return (
+        first if first and shared and _first_course([first]) else ""
+    )  # "TD" says a kind, and is read as one
+
 
 def _drop_parentheticals(title: str) -> str:
     """A title without the brackets that say only what kind of event it is:
-    "Algebra 3 (Lecture)", "Probability (Exam)", "Analysis ( )". A bracket that
+    "Algebra 3 (Lecture)", "[TD] Algebra 3", "Probability (Exam)", "Analysis ( )". A bracket that
     says something else, "Physics (Honours)", stays."""
 
     def keep(match: re.Match[str]) -> str:
-        words = [w.casefold() for w in re.findall(r"[^\W\d_][\w'-]*", match.group(1))]
+        words = [w.casefold().rstrip("0123456789") for w in re.findall(r"[^\W\d_][\w'-]*", match.group(1))]
         noise = set(_SESSION_WORDS) | _QUALIFIERS | {k.casefold() for k in DEADLINE_KEYWORDS}
+        if not words and match.group(0).startswith("["):
+            return match.group(0)
         return " " if all(w.rstrip("s") in noise or w in noise for w in words) else match.group(0)
 
-    return re.sub(r"\(([^()]*)\)", keep, title)
+    return re.sub(r"[(\[]([^()\[\]]*)[)\]]", keep, title)
 
 
 def _course_name(title: str, keyword: re.Match[str]) -> str:
@@ -873,9 +1013,10 @@ def _course_name(title: str, keyword: re.Match[str]) -> str:
     remainder = title
     for pattern in _keyword_patterns(DEADLINE_KEYWORDS):
         remainder = pattern.sub(" ", remainder)
-    remainder = _drop_parentheticals(remainder)
+    fields = _fields(remainder)
     trim = _QUALIFIERS | set(_CONNECTIVES) | set(_SESSION_WORDS)
-    for field in _FIELD_SEPARATORS.split(remainder):
+    named = [f for f in fields if not _RANK.fullmatch(f) and any(c.isalpha() for c in f)]
+    for field in named or fields:
         field = field.strip(" .-–—:·'")
         if not any(c.isalpha() for c in field):
             continue

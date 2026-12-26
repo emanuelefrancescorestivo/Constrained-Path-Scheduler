@@ -2621,3 +2621,15 @@ server goes round; until then their figures are asked only by the words written 
 **294. A test failed on the stroke of midnight.** Severity: low, tests only. The scenes of the phone's worker (`tests/worker_scenes.mjs`) moved the machine's own
 clock a minute on, so a run within a minute of midnight found its copies made "yesterday", which the worker rightly does not show. Found on 2026-12-26, when a
 pull request's checks ran at 00:00; the same with the clock set to 23:59:30, seven of the scenes wrong. Status: fixed: their day begins at noon.
+
+**295. "Matière : Algèbre 3" was a course called "Matière".** Severity: high for whoever has such a timetable. A class's course is the first field of its title,
+so where a portal labels its fields ("Matière : …", "Insegnamento: …", "Kurs: …"), puts the student's year first ("L3 - Algèbre 3 - CM") or the name of the
+programme ("M1 Data - Optimisation - CM"), every class of the semester was of one course. A kind of class written out or numbered left its rest: "Cours magistral
+Algèbre 3" was "magistral Algèbre 3", "TD 4 - Algèbre 3" was "4", "[TD] Algèbre 3" another course than "[CM] Algèbre 3". Found on 2026-12-26, writing for the
+owner how a title is read and trying one more; then reading how open projects that mend such exports for themselves quote them: one portal writes "CM" for
+every class and the course in the description, one school's exams are "ABC-1102 - CTRL", and "Contrôle continu - Latin" was an exam of a course called
+"continu". Status: fixed: labels in five languages, before a colon; kinds written out, numbered or in square brackets; a group or a room at the end; a field
+that is only a year or a class's number, passed over while another names a course (`calendar_io.course_of`); the first words of a timetable's titles, where
+eight in ten begin with them and four courses or more come back after them (`_programme`); and the description, where the titles name no course or one
+(`_told_beside`). Ten more shapes, four as those projects quote them and six made up, and 24 titles in `tests/test_generality.py`. On the sample timetables
+nothing is read otherwise.
