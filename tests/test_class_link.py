@@ -146,7 +146,7 @@ def test_the_pages_make_open_take_and_paste_a_class_link(tmp_path):
         assert f'data-invite="{code}" data-join-path="class"' in public and "@ada" not in public
         # D322: most who open it have no plan yet: what the app is, and theirs is the button that stands out.
         assert "Repetita plans your revision around your classes." in public
-        assert f'<a class="btn btn-primary btn-block" href="/?class={code}#start"' in public
+        assert f'<a class="btn btn-primary btn-block" href="/start?class={code}"' in public
         assert web.get("/c/" + "x" * 12).status_code == 404
         # Taken with Ben's plan.
         take = web.get(f"/p/{ben.token}/class/{code}").text

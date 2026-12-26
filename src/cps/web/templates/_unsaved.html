@@ -1,0 +1,3 @@
+{# D357: a plan nobody could open again elsewhere: until when it is kept, and the way to keep it, on each page
+   but the calendar's and Focus's, which are whole screens. #}
+{% if unsaved %}<p class="notice unsaved"><span class="grow">{{ _("Not saved yet: deleted on {day}.", day=unsaved.until) }}</span><a class="btn btn-primary btn-sm" href="/p/{{ token }}/save">{{ _("Save it") }}</a></p>{% endif %}

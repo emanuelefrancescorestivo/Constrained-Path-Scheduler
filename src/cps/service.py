@@ -1165,8 +1165,12 @@ def _resolve(
         exam_day = _days_after(report.start, exam)
         if exam_day <= 0:
             raise ExamInPast(
-                f"the exam for {spec.name} ({exam:%Y-%m-%d %H:%M}) is not after the start of the "
-                f"plan ({report.start}); change the date or the start"
+                _(
+                    "{name}: its exam is on {day}. Give a day after {start}, when the plan starts",
+                    name=spec.name.strip(),
+                    day=format_date(exam.date(), "date"),
+                    start=format_date(report.start, "date"),
+                )
             )
         resolved.append(
             {
@@ -2602,6 +2606,12 @@ def _spec_dict(spec: SubjectSpec) -> dict:
     }
 
 
+DAY_HOURS = (8.0, 22.0)  # study is planned between them, until the student says otherwise (D69)
+# A plan made from its exams alone (D357) knows of no class: nothing kept its sessions from the first hour of
+# the day, and each was at eight in the morning, on New Year's Day too. Its day starts at ten.
+NO_CLASS_HOURS = (10.0, 22.0)
+
+
 def new_subscription(
     *,
     subjects: Sequence[SubjectSpec],
@@ -2610,7 +2620,7 @@ def new_subscription(
     source_url: str | None = None,
     ics: bytes | None = None,
     busy_rows: Iterable[BusyRow | Mapping] = (),
-    study_window: tuple[float, float] = (8.0, 22.0),
+    study_window: tuple[float, float] = DAY_HOURS,
     blocks_per_day: int = 2,
     block_minutes: int = 90,
     retention: float = 0.9,
@@ -5045,7 +5055,7 @@ def sweep_subscriptions(store: str | os.PathLike, now: datetime | None = None) -
     """Delete every subscription past its expiry (`subscription_expiry`), the
     sessions, links and plan-less accounts past theirs (D94), and what was counted of
     the app's use more than six months ago (D96)."""
-    gone = _store(store).sweep(now, expiry=_expiry_of)
+    gone = _store(store).sweep(now, expiry=_expiry_of) + sweep_unsaved(store, now)
     _accounts.sweep_accounts(_store(store), now or datetime.now(UTC))
     _usage.sweep(_store(store), now or datetime.now(UTC))  # counts past six months (D96)
     social.settle_universities(_store(store))  # "PSL" under the list's name (AUDIT 267)
@@ -5201,7 +5211,8 @@ def account_view(store: str | os.PathLike, subscription: Subscription, now: date
     ]
     recovery = _accounts.recovery_made(_store(store), subscription.token)
     later = subscription.options.get("account_later")
-    deleted = subscription_expiry(subscription).astimezone(zone).date()
+    guests = subscription.token in _accounts.unsaved(_store(store))  # D357
+    deleted = (_unsaved_expiry if guests else subscription_expiry)(subscription).astimezone(zone).date()
     # A plan of an e-mail account (D94) is found again by signing in: no nudge.
     owned = _accounts.owner_of(_store(store), subscription.token) is not None
     return {
@@ -5211,7 +5222,7 @@ def account_view(store: str | os.PathLike, subscription: Subscription, now: date
         "owned": owned,
         "nudge": not (keys or recovery or owned)
         and (not later or now - datetime.fromisoformat(later) >= ACCOUNT_LATER),
-        "deleted": format_date(deleted, "day") + f" {deleted.year}",
+        "deleted": format_date(deleted, "date"),
     }
 
 
@@ -5333,10 +5344,13 @@ def class_code(value: object) -> str:
     return text if _CLASS_CODE.fullmatch(text) else ""
 
 
-def begin_first_run(subscription: Subscription, code: object = "") -> Subscription:
+def begin_first_run(subscription: Subscription, code: object = "", *, typed: bool = False) -> Subscription:
     """A plan a new student just made starts its first run (D107); the class link
-    they came with, if any, is what the class step offers."""
-    state = {"step": "exams", "class": class_code(code)}
+    they came with, if any, is what the class step offers. `typed`: they gave their exams first,
+    and were not asked for their week (D357)."""
+    state: dict[str, Any] = {"step": "exams", "class": class_code(code)}
+    if typed:
+        state["typed"] = True
     options = {"palette": dict(PALETTE_START), **subscription.options, "first_run": state}  # D356: the sky
     if state["class"]:
         options["joined_class"] = state["class"]  # D285: the class link that brought them, for the measures
@@ -6228,6 +6242,71 @@ def sign_up(store: str | os.PathLike, email: str, password: str, now: datetime |
         return _accounts.create_account(_store(store), normal, password, now or datetime.now(UTC))
     except _accounts.AccountError as error:
         raise _refused(error.reason) from error
+
+
+# D357 (the owner: "prima il piano"): a plan is made before its account, and saved once seen. Until then it
+# belongs to a guest and opens in the browser that made it; nobody could find it again elsewhere, so it goes
+# this long after it was last opened, where a saved one stays `RETENTION`.
+UNSAVED_LIFE = timedelta(days=7)
+
+
+def start_as_guest(
+    store: str | os.PathLike, token: str, now: datetime | None = None, device: str = ""
+) -> str:
+    """A plan just made without an account: the value its browser's cookie keeps, which opens it."""
+    now = now or datetime.now(UTC)
+    account = _accounts.create_guest(_store(store), token, now)
+    return _accounts.open_session(_store(store), account.id, now, device)
+
+
+def _unsaved_expiry(subscription: Subscription) -> datetime:
+    return datetime.fromisoformat(subscription.seen or subscription.created) + UNSAVED_LIFE
+
+
+def unsaved_view(store: str | os.PathLike, account: Account | None, token: str) -> dict | None:
+    """What a plan nobody saved says of itself, to the guest it belongs to: until when it is kept. None
+    for any other, and for one with a passkey or a recovery code, which are ways back to it too."""
+    if account is None or not account.guest or account.token != token:
+        return None
+    subscription = load_subscription(store, token)
+    if subscription is None or token not in _accounts.unsaved(_store(store)):
+        return None
+    until = _unsaved_expiry(subscription).astimezone(_zone(subscription.options["tz"])).date()
+    return {"until": format_date(until, "day")}
+
+
+def save_plan(
+    store: str | os.PathLike, account: Account, email: str, password: str, now: datetime | None = None
+) -> Account:
+    """A guest's plan saved with an address and a password: the account it belongs to now, which is another
+    one than the guest's when the address had an account without a plan."""
+    normal = _accounts.normal_email(email)
+    if normal is None:
+        raise _refused("email")
+    try:
+        saved = _accounts.save_guest(_store(store), account, normal, password, now or datetime.now(UTC))
+    except _accounts.AccountError as error:
+        if error.reason == "bound":
+            raise AccountRefused(
+                _(
+                    "There is a plan with this address already: sign in to open it, or save this one with "
+                    "another address."
+                )
+            ) from error
+        raise _refused(error.reason) from error
+    if saved.token:
+        log_event(store, saved.token, "account", "saved")
+    return saved
+
+
+def sweep_unsaved(store: str | os.PathLike, now: datetime | None = None) -> int:
+    """The plans nobody saved, `UNSAVED_LIFE` after they were last opened."""
+    now, gone = now or datetime.now(UTC), 0
+    for token in _accounts.unsaved(_store(store)):
+        subscription = load_subscription(store, token)
+        if subscription is not None and _unsaved_expiry(subscription) < now:
+            gone += delete_subscription(store, token)
+    return gone
 
 
 def sign_in_with_password(
@@ -7444,13 +7523,15 @@ def start_subscription(
     lang: str | None = None,
     draw: bool = False,
     halves: Sequence[str] = (),
+    typed: bool = False,
 ) -> Subscription:
     """The hosted product's first step: a timetable and nothing else. The link is
     read once; every exam found in it becomes a subject; the week starts from the
     stated defaults; and the plan is made if there is anything to plan for yet.
     With `draw` and neither a link nor a file, the timetable starts empty: the
     student draws their classes on the calendar, then gives the exams (D32); `halves`
-    are the half-days they said they are in class (D309, `half_day_rows`)."""
+    are the half-days they said they are in class (D309, `half_day_rows`); `typed`, they
+    say their exams and no class (D357, `NO_CLASS_HOURS`)."""
     now = now or datetime.now(UTC)
     if source_url and ics is None:
         ics = fetch(source_url.strip())
@@ -7472,8 +7553,26 @@ def start_subscription(
         lang=lang,
         blank=ics is None,
         quick_tests=True,  # new plans use the gaps between classes (D48)
+        study_window=NO_CLASS_HOURS if typed else DAY_HOURS,
     )
     return replace(made, busy_rows=_rows(rows)) if rows else made  # with their kind: classes
+
+
+def plan_typed_exams(
+    subscription: Subscription,
+    exams: Mapping[str, Any],
+    now: datetime | None = None,
+    fetch: Callable[[str], bytes] = fetch_calendar,
+) -> Subscription:
+    """The plan of a student who said their exams and nothing else (D357), `exams` as `revise_subscription`
+    takes them. The day of rest is kept unless it leaves nothing before them, as the Sunday does for who
+    comes on a Saturday with an exam on Monday: the first plan seen is not an empty one."""
+    now = now or datetime.now(UTC)
+    made = revise_subscription(subscription, now=now, fetch=fetch, **exams)
+    if made.plan is None or made.plan["sessions"]:
+        return made
+    opened = revise_subscription(made, preferences={"rest_days": []}, now=now, fetch=fetch)
+    return opened if opened.plan and opened.plan["sessions"] else made
 
 
 # D333 (the owner: "let them import the calendar and Moodle themselves, with a tutorial done well"):
@@ -22673,6 +22772,7 @@ NORTH_STAR_SESSIONS = 3  # planned sessions confirmed in 7 days that make a week
 BROUGHT_KEPT = timedelta(days=60)
 BROUGHT_DAYS = 7  # on the owner's page
 BROUGHT_STEPS = {
+    "page": "Page opened",  # D357: who came, to tell a message nobody taps from a page nobody passes
     "account": "A new account",
     "timetable": "Timetable",
     "moodle": "Moodle's key",
@@ -22689,6 +22789,10 @@ BROUGHT_WAYS = {
     "have": "I have its link or its file",
     "tapped": "Half-days tapped",
     "draw": "A week drawn",
+    "exams": "Exams typed",
+    "new": "The invitation",
+    "front": "The front page",
+    "begin": "The first question",
 }
 BROUGHT_WHY: dict[str, tuple[str, tuple[str, ...]]] = {
     "taken": (
@@ -22745,9 +22849,19 @@ BROUGHT_WHY: dict[str, tuple[str, tuple[str, ...]]] = {
             "the calendar file could not be read to its end: download it again, or paste its link",
         ),
     ),
-    "empty": ("Nothing was given", ("paste your timetable's link, or choose its file",)),
+    "empty": (
+        "Nothing was given",
+        ("paste your timetable's link, or choose its file", "Type at least one exam: a name and a day."),
+    ),
+    "exam_day": (
+        "An exam without its day, or with one that is past",
+        (
+            "{name}: give the exam's date",
+            "{name}: its exam is on {day}. Give a day after {start}, when the plan starts",
+        ),
+    ),
     "no_class": ("No class in it", ()),
-    "over": ("Last semester's", ()),
+    "over": ("Its classes are over", ()),
     "not_key": (
         "Not a key",
         ("A Moodle key is 32 letters and digits: copy it from Moodle's Security keys page.",),
@@ -23016,7 +23130,8 @@ STUDENT_GROUPS = (
     ("opened", "Opened it, no session"),
     ("away", "Not seen for a week"),
 )
-STUDENT_HAS = ("timetable", "exams", "Moodle", "reminders", "friends")  # what a plan may have set up
+# What a plan may have set up; without an account, it is deleted (`UNSAVED_LIFE`, D357).
+STUDENT_HAS = ("account", "timetable", "exams", "Moodle", "reminders", "friends")
 SETTING_UP = {  # where a first run stands (`FIRST_RUN_STEPS`)
     "exams": "Setting up: at the exams",
     "plan": "Setting up: at the first plan",
@@ -23065,7 +23180,7 @@ def students_view(store: str | os.PathLike, viewer: str = "", now: datetime | No
     the students who gave their name. Days are UTC's, as a visit is logged."""
     now = now or datetime.now(UTC)
     where = _store(store)
-    numbers = where.numbers()
+    numbers, unsaved = where.numbers(), _accounts.unsaved(where)
     today = now.astimezone(UTC).date()
     since = today - timedelta(days=6)  # a week, today in it
     visits: dict[str, set[date]] = {}
@@ -23110,6 +23225,7 @@ def students_view(store: str | os.PathLike, viewer: str = "", now: datetime | No
         day = format_date(joined, "short")
         joins = _("Joined {day} from a class link", day=day) if options.get("joined_class") else ""
         there = (
+            token not in unsaved,
             subscription.ics_text is not None,
             bool(subscription.subjects),
             bool(options.get("moodle_key")),

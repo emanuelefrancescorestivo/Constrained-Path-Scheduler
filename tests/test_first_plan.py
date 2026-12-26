@@ -330,4 +330,4 @@ def test_the_neuron_tells_the_model_s_own_days(tmp_path):
         web.post("/account/signup", data={"email": "alex@example.org", "password": "a long walk in the park"})
         start = unescape(web.get("/").text)
         assert "data-fire" not in start and 'id="story"' not in start and start.count("<h1") == 1
-        assert "When are you in class?" in start and "Setting up, step 1 of 5" in start
+        assert "Which exams do you have?" in start and 'name="s0_exam" type="date"' in start  # D357

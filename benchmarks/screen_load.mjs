@@ -4,9 +4,9 @@
 // first session done.
 //
 // Two walks:
-// - a new student on an empty `cps web`: the home page, an account made (D94), a
-//   timetable imported, every setup screen accepted as it comes (the defaults), up to
-//   Today; then each section once;
+// - a new student on an empty `cps web`: the home page, an exam typed and the plan it makes,
+//   then an account (D357; before it an account first, D94, then a timetable imported), every
+//   setup screen accepted as it comes (the defaults), up to Today; then each section once;
 // - a student eight weeks in, @alex of `cps demo`: every page of the app.
 //
 // Counts are of what is visible: what a closed fold holds (its summary aside), a closed
@@ -23,7 +23,8 @@
 //   WEB=http://localhost:8831 DEMO=http://localhost:8830 TOKEN=<alex> \
 //     ICS=<demo folder>/sample-semester.ics node benchmarks/screen_load.mjs [shots folder]
 //
-// ICS is a timetable whose weeks include today: the demo's copy of the sample semester.
+// ICS is a timetable whose weeks include today: the demo's copy of the sample semester. Only an app
+// from before D357, which asks for one first, needs it: the same script measures both.
 // Without TOKEN, only the new student is walked, and only as far as their first session.
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
@@ -32,7 +33,6 @@ const DEMO = process.env.DEMO || "http://localhost:8830";
 const TOKEN = process.env.TOKEN;
 const ICS = process.env.ICS;
 const SHOTS = process.argv[2];
-if (!ICS) throw new Error("ICS (a timetable) is required; TOKEN (@alex's plan in the demo) for the second walk");
 
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const context = await browser.newContext({
@@ -122,8 +122,11 @@ const rows = [];
 // are there); since D107 a new plan's first run goes: who is
 // studying, the courses, Moodle (D216), the class, who sees the sessions, the pledge (D227),
 // Today. Since D309: the exams, the plan itself, Moodle, the pledge, Today; who is studying,
-// the class and who sees the sessions come once a session is done.
+// the class and who sees the sessions come once a session is done. Since D357 an exam and its day,
+// the plan, and only then the account.
 let taps = 0;
+let toPlan = null; // when the plan itself is first on the screen
+let plan = "";
 await page.goto(`${WEB}/?lang=en`);
 await measure("new", "home");
 if (await page.locator(".welcome-actions a.btn-primary").isVisible()) {
@@ -131,41 +134,58 @@ if (await page.locator(".welcome-actions a.btn-primary").isVisible()) {
   await page.click(".welcome-actions a.btn-primary");
 }
 let account = 0;
-if (await page.locator("form.signup").count()) {
+async function makeAccount(then) {
   await page.fill("form.signup input[name=email]", `walk${Date.now()}@example.org`);
   await page.fill("form.signup input[name=password]", "a long walk through the app");
   account = 3; // the two fields, then the button
-  await Promise.all([page.waitForURL(/made=/, { timeout: 60_000 }), page.click("form.signup button[type=submit]")]);
+  taps += account;
+  await Promise.all([page.waitForURL(then, { timeout: 60_000 }), page.click("form.signup button[type=submit]")]);
 }
-taps += account;
-await measure("new", "0-the-start");
-// Since D333 the file's field is under its answer, "I have its link or its file": a tap opens it.
-if (await page.locator("#way-have > summary").count()) {
+if (await page.locator(".start-exams").count()) {
+  // D357: an exam's name, its day, "See my plan".
+  taps += 3;
+  await page.fill(".start-exams [name=s0_name]", "Algebra 3");
+  await page.fill(".start-exams [name=s0_exam]", new Date(Date.now() + 21 * 864e5).toISOString().slice(0, 10));
+  await Promise.all([page.waitForURL(/\/p\//, { timeout: 120_000 }), page.click(".start-exams button[type=submit]")]);
+  plan = new URL(page.url()).pathname.split("/")[2];
+} else {
+  if (!ICS) throw new Error("ICS (a timetable) is required: this app asks for one before the plan");
+  if (await page.locator("form.signup").count()) await makeAccount(/made=/);
+  await measure("new", "0-the-start");
+  // Since D333 the file's field is under its answer, "I have its link or its file": a tap opens it.
+  if (await page.locator("#way-have > summary").count()) {
+    taps += 1;
+    await page.locator("#way-have > summary").click();
+  }
+  // Since D309 the file chosen is sent by itself; before, a button sent it.
+  const sends = (await page.locator("#file[data-send]").count()) > 0;
+  taps += sends ? 1 : 2; // the file chooser, then the button if there is one to tap
+  await Promise.all([
+    page.waitForURL(/\/p\//, { timeout: 120_000 }),
+    page.setInputFiles("#file", ICS).then(() => sends || page.click("form.way:not(.way-draw) button[type=submit]")),
+  ]);
+  plan = new URL(page.url()).pathname.split("/")[2];
+  // D107's first run: who is studying (skipped, as accepting every default does), then the courses.
+  if (/\/start\/you/.test(page.url())) {
+    await measure("new", "1-who-is-studying");
+    taps += 1;
+    await Promise.all([page.waitForURL(/settings\?new=1/, { timeout: 120_000 }), page.click(".run-actions button[name=skip]")]);
+  }
+  await measure("new", "1-your-exams");
   taps += 1;
-  await page.locator("#way-have > summary").click();
+  await Promise.all([page.waitForURL(/\/(week|routine)\?new=1|\/start\/(plan|moodle|class)/, { timeout: 120_000 }), page.click("main .btn-primary:visible")]);
 }
-// Since D309 the file chosen is sent by itself; before, a button sent it.
-const sends = (await page.locator("#file[data-send]").count()) > 0;
-taps += sends ? 1 : 2; // the file chooser, then the button if there is one to tap
-await Promise.all([
-  page.waitForURL(/\/p\//, { timeout: 120_000 }),
-  page.setInputFiles("#file", ICS).then(() => sends || page.click("form.way:not(.way-draw) button[type=submit]")),
-]);
-const plan = new URL(page.url()).pathname.split("/")[2];
-// D107's first run: who is studying (skipped, as accepting every default does), then the courses.
-if (/\/start\/you/.test(page.url())) {
-  await measure("new", "1-who-is-studying");
-  taps += 1;
-  await Promise.all([page.waitForURL(/settings\?new=1/, { timeout: 120_000 }), page.click(".run-actions button[name=skip]")]);
-}
-await measure("new", "1-your-exams");
-taps += 1;
-await Promise.all([page.waitForURL(/\/(week|routine)\?new=1|\/start\/(plan|moodle|class)/, { timeout: 120_000 }), page.click("main .btn-primary:visible")]);
 // D309: the plan itself, at the pace it has.
 if (/\/start\/plan/.test(page.url())) {
   await measure("new", "1-your-plan");
+  toPlan = taps;
   taps += 1;
-  await Promise.all([page.waitForURL(/\/start\/(moodle|class|pledge)/, { timeout: 120_000 }), page.click("main .run-go .btn-primary")]);
+  await Promise.all([page.waitForURL(/\/start\/(moodle|class|pledge)|\/save/, { timeout: 120_000 }), page.click("main .run-go .btn-primary")]);
+}
+// D357: the account, once the plan has been seen.
+if (/\/save/.test(page.url())) {
+  await measure("new", "1-save-your-plan");
+  await makeAccount(/\/start\/(moodle|class|pledge)/);
 }
 // D216: Moodle after the courses; skipped, as the student without one would (its default is a
 // key from a Moodle, which a walk has not got).
@@ -266,6 +286,7 @@ for (const [name, path] of TOKEN ? Object.entries(PAGES) : []) {
 }
 
 console.table(rows.map(({ walk, page, words, controls, first_screen, fields, screens, sections, tour, spark, floating }) => ({ walk, page, words, controls, first_screen, fields, screens, sections, tour, spark, floating })));
+if (toPlan !== null) console.log(`taps from the home page to the plan: ${toPlan}`);
 console.log(`taps from the home page to Today, accepting every default: ${toToday} (${account} of them for the account)`);
 if (toSession !== null) console.log(`taps from the home page to a first session done and saved (D107): ${toSession}`);
 console.log(`pages with a script error: ${errors.length}`);

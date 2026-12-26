@@ -788,6 +788,12 @@ the same commit.
   confirmed. A plan without an account (the demo's students, any made before D94) still
   opens by its address, which its calendar feed carries (AUDIT 76). The blocklist of
   obvious passwords is short and written by hand.
+- A plan not saved yet (D357) is lost with the browser's cookies: a private window, another app's own browser, a
+  phone changed; the line on each page says the day it goes, not this. Its day starts at ten also once a timetable
+  comes, until changed in Settings. An exam tomorrow leaves nothing to plan, so its student goes on without having seen a
+  plan. The openings counted are of pages, not of people: one person who comes back is two, a browser that does not say
+  why it asks for a page (`Sec-Fetch-Mode`, older than 2023 on an iPhone) is none, and a class is not told from anybody else. In the
+  owner's list a plan not saved is "Without: account".
 - Notes as PDFs (D95) were tried on PDFs made by the tests and by pypdf, not on files from
   note-taking apps; they are downloaded, not shown in the site; there is no limit on a
   student's total storage.

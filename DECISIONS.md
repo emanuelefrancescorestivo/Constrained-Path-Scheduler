@@ -12429,3 +12429,37 @@ session (D309), when there is one to be reminded of; the calendar and Settings h
 
 **Disclosed.** Looked at in Chromium at 393, 900, 1280, 1440 and 2000 px, light and dark. The pictures of the first plan on /new are taken again; those on the
 front page still show the notebook's look, which a student may choose.
+
+---
+
+## D357. The plan before the account (2026-12-26)
+
+The owner, a few hours after the link went to a group of students: "ok nessuno si iscrive per ora...". Asked whether to put the plan before the account:
+"Sì, prima il piano".
+
+D94 had put the account first, by the owner's choice. Walked again as a newcomer on a phone, "Plan my exams" on the invitation opened a form for an e-mail and a
+password of twelve characters, and after it a timetable to fetch from another site: nothing of the app had been seen by then. And in the last week of December a
+school's calendar can be empty, which ended the way in (AUDIT 303).
+
+**Chosen.**
+
+- **The exams first, and nothing else.** /start asks which exams, a name and a day each, and "See my plan" shows it. Three taps from the front page, none for
+  an account; it took six, with the timetable's file already in hand (`benchmarks/screen_load.mjs`, run on the app before and after). The timetable is under
+  it, by the ways of D333, and can come any time after; a class's link brings its courses' names, each waiting for its day.
+- **The plan is theirs at once, a guest's.** The server makes an account without an address ("guest:" and a random id where the e-mail goes, and no password,
+  so nothing typed opens it), and the browser gets the cookie of whoever is signed in. A plan not saved keeps D94's rule: its address alone opens nothing.
+- **Saved once it has been seen.** After "I like it", an e-mail and a password, by D94's rules, make that account theirs, in place. An address whose account
+  never made a plan takes this one, with its password, there or by signing in; one with a plan keeps its own. "Look around first" opens the whole app; a line
+  on each page says the day the plan goes, and leads there. A passkey or a recovery code keeps it as well.
+- **Not saved, it goes 7 days after it was last opened**, where a saved one goes after 12 months (D36): what nobody can come back to is not kept of a student.
+- **A first plan to believe.** With no class known, every session was at eight in the morning, New Year's Day included: such a plan starts its day at ten, until
+  the student says otherwise. Its day of rest is given up when it leaves nothing before the exams, as on a Saturday with an exam on Monday.
+- **How many times the pages before a plan are opened is counted**: the invitation, the front page, the first question, by day, beside the counts of D353, to
+  tell a message nobody taps from a page nobody passes. An opening is a browser asking for the page: not a chat's preview, not a page fetched ahead, not
+  whoever is signed in; and nothing says whose. The privacy page and the terms say what is new here.
+
+**Rejected.** Keeping the plan in the browser until there is an account: the planner is the server's, and every page would be two. A plan open to whoever has its
+address until it is saved: a picture of the screen would give it away. The e-mail alone, with a link to sign in: a link lost in the spam is a plan lost.
+A made-up plan to look at: the demo is that, and it is nobody's. Counting people instead of openings: it takes something that recognises a person.
+
+**Disclosed.** Walked in Chromium at 393 px in three languages and at 1280 px. Whether more students start, the counts will say: none was asked.

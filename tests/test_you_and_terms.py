@@ -3,7 +3,7 @@ You (DECISIONS.md D265, D332) and the terms brought up to date (D266). The owner
 "repetita.eu/terms … need to update this".
 
 What must hold: You opens on the student's numbers (D332), its two tabs lit each on its own page, Settings and
-sharing beside the name, and the pages reached from it lead back; the terms are dated 16 December 2026 and
+sharing beside the name, and the pages reached from it lead back; the terms are dated 26 December 2026 and
 say how Moodle is read and what AI makes for a class; the privacy page says that what is made from a course's
 files is given to classmates without a name, and that nothing of a student's is sent for what they are given.
 """
@@ -128,11 +128,11 @@ def test_the_terms_and_the_privacy_page_say_what_the_app_does_today(tmp_path):
         terms = unescape(web.get("/terms").text)
         privacy = unescape(web.get("/privacy").text)
         italian = unescape(web.get("/terms?lang=it").text)
-    assert "A draft of 16 December 2026" in terms and "13 October" not in terms
+    assert "A draft of 26 December 2026" in terms and "13 October" not in terms
     assert "There is no account with a password" not in terms
     assert "Your Moodle" in terms and "also on its own about once a day" in terms
     assert "does not publish them" in terms
     assert "What AI makes for your class" in terms and "their AI on or off" in terms
     assert "given, without your name, to classmates whose Moodle has the same files" in privacy
     assert "nothing of yours is sent for it" in privacy
-    assert "Una bozza del 16 dicembre 2026" in italian and "Cosa crea l'IA per la tua classe" in italian
+    assert "Una bozza del 26 dicembre 2026" in italian and "Cosa crea l'IA per la tua classe" in italian

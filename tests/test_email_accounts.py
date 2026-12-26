@@ -107,31 +107,27 @@ def _link(mail, kind):
 # --------------------------------------------------------------------------- #
 
 
-def test_the_home_page_asks_for_an_account_before_the_plan(web):
-    home = web.get("/")
-    assert 'action="/account/signup?lang=en"' in home.text and 'action="/start"' not in home.text
-    assert "set-cookie" not in home.headers  # nobody is signed in by looking
-    refused = web.post(
-        "/start",
-        data={"tz": "Europe/Paris"},
-        files={"file": ("t.ics", SEMESTER.read_bytes(), "text/calendar")},
-        follow_redirects=False,
-    )
-    assert refused.status_code == 401 and "Make your account first" in refused.text
-    assert web.store.count() == 0
+def test_no_page_asks_for_an_account_before_the_plan(web):
+    """D94 did, the owner's choice; since D357, theirs too, the plan is first (tests/test_plan_first.py)."""
+    for place in ("/", "/start"):
+        page = web.get(place)
+        assert 'action="/start"' in page.text and "/account/signup" not in page.text
+        assert 'type="password"' not in page.text
+        assert "set-cookie" not in page.headers  # nobody is signed in by looking
 
 
 def test_signing_up_signs_this_device_in_and_mails_a_link_to_confirm(web, mails):
     answer = _signup(web, email="  Ana.Rossi@Example.ORG ")
-    assert answer.status_code == 303 and answer.headers["location"] == "/?made=1#start"
+    assert answer.status_code == 303 and answer.headers["location"] == "/start?made=1"
     cookie = answer.headers["set-cookie"]
     assert cookie.startswith("cps_session=") and "HttpOnly" in cookie and "SameSite=lax" in cookie
     assert f"Max-Age={90 * 86400}" in cookie and "Path=/" in cookie
     assert "Secure" not in cookie  # plain http, as here: a Secure cookie would never come back
     assert [m.to for m in mails] == [EMAIL] and mails[0].subject == "Confirm your e-mail address"
-    home = web.get("/?made=1").text
-    assert f"Signed in as {EMAIL}" in home and 'action="/start"' in home
-    assert 'action="/account/signup' not in home
+    for place in ("/?made=1", "/start?made=1"):
+        home = web.get(place).text
+        assert f"Signed in as {EMAIL}" in home and 'action="/start"' in home
+        assert "Your account is made. An e-mail to confirm your address is on its way" in home
 
 
 def test_over_https_the_cookie_is_secure(tmp_path, clock, mails):
@@ -346,8 +342,8 @@ def test_a_reset_link_chooses_a_new_password_once_signs_out_everywhere_and_expir
 
 def test_without_a_mail_service_nothing_is_promised_and_the_owner_makes_the_link(tmp_path, clock):
     with TestClient(_app(tmp_path, clock, [], mailer=None)) as client:
-        assert _signup(client).headers["location"] == "/?made=2#start"
-        assert "confirm your address later" in client.get("/?made=2").text
+        assert _signup(client).headers["location"] == "/start?made=2"
+        assert "confirm your address later" in client.get("/start?made=2").text
         token = _start(client)
         forgot = TestClient(client.app).post("/account/forgot", data={"email": EMAIL})
         assert forgot.status_code == 503 and "cannot send e-mail yet" in forgot.text

@@ -583,6 +583,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["demo"] = config.demo is not None
     templates.env.globals["accounts"] = config.accounts
     templates.env.globals["password_min"] = service.PASSWORD_MIN
+    templates.env.globals["unsaved_days"] = service.UNSAVED_LIFE.days  # D357
     templates.env.globals["password_max"] = service.PASSWORD_MAX
     templates.env.filters["linkify"] = _linkify
     templates.env.filters["maths"] = _maths
@@ -772,12 +773,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         context.setdefault("can_point", can_point(request))  # D268
         if token:
             context.setdefault("dashboard", dashboard_for(request, token))  # D317: the way in, the owner's
+            context.setdefault("unsaved", unsaved_here(request, token))  # D357
         subscription = None
         if not token:
             # The front page and the account's pages (D193): Spanish among their languages,
             # and light or dark as the top bar's switch asked, carried in the address.
             path = request.url.path
-            context.setdefault("front", path in ("/", "/new", "/guide") or path.startswith("/account/"))
+            context.setdefault(
+                "front", path in ("/", "/new", "/guide", "/start") or path.startswith("/account/")
+            )
             if context["front"]:
                 mode = request.query_params.get("theme")
                 context.setdefault("theme", mode if mode in ("light", "dark") else "auto")
@@ -863,6 +867,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             state = service.first_run(subscription) if subscription is not None else None
             context["run"] = state is not None
             context["with_class"] = bool(state and state.get("class"))
+            context["run_typed"] = bool(state and state.get("typed"))  # D357
         if token and "hint" not in context and not (context.get("setup") or context.get("new")):
             # A section's first visit (D97): remembered as the page goes out, so its
             # tour (D141) shows once. Its line is no longer drawn (D152).
@@ -1028,6 +1033,19 @@ def create_app(config: Config | None = None) -> FastAPI:
             request.state.renew = bool(found and found[1])
         return request.state.signed
 
+    def unsaved_here(request: Request, token: str) -> dict | None:
+        """D357: what a plan its student has not saved yet says of itself; None for any other."""
+        return service.unsaved_view(store, signed(request), token) if config.accounts else None
+
+    def came(request: Request, way: str) -> None:
+        """D357: one more opening of a page that comes before a plan, counted for the owner with nothing
+        of whose it was. A browser that goes to a page says so (Sec-Fetch-Mode); a chat reading a link for
+        its preview, a robot and this server's own checks do not; nor is whoever has a plan counted."""
+        going = request.headers.get("sec-fetch-mode") == "navigate"
+        ahead = "prefetch" in (request.headers.get("sec-purpose") or request.headers.get("purpose") or "")
+        if going and not ahead and (not config.accounts or signed(request) is None):
+            brought("page", way)
+
     def gate(request: Request) -> Response | None:
         """A plan that belongs to an account opens only for that account: any other
         visitor, with its address or without, is asked to sign in. Its manifest is
@@ -1042,7 +1060,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         account = signed(request)
         if account is not None and account.id == owner:
             return None
-        return RedirectResponse(f"/account/signin?next={quote(request.url.path)}", 303)
+        held = service.account_of(store, owner)
+        why = "&unsaved=1" if held is not None and held.guest else ""  # D357: no password opens it
+        return RedirectResponse(f"/account/signin?next={quote(request.url.path)}{why}", 303)
 
     def keep_signed_in(response: Response, request: Request, value: str) -> Response:
         response.set_cookie(
@@ -1077,7 +1097,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return wanted
         if account.token and load(account.token) is not None:
             return f"/p/{account.token}/open"
-        return "/#start"
+        return "/start"
 
     def send_mail(message: Any) -> str:
         """Hand an e-mail to the mailer: "sent", or "shown" (the demo shows it on
@@ -1178,8 +1198,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         account = signed(request) if config.accounts else None
         if account is not None and account.token and load(account.token) is not None:
             return RedirectResponse(f"/p/{account.token}/open", 303)  # signed in: straight in (D102)
+        came(request, "front")
         # A class link opened with no plan yet (D104) sends its code here, to be
-        # carried through the account to the plan's first run (D107).
+        # carried to the plan's first run (D107).
         code = service.class_code(request.query_params.get("class"))
         return page(
             request,
@@ -1193,8 +1214,36 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
 
     def start_choices() -> dict[str, Any]:
-        """D309: the half-days to tap, and what the front page's neuron says at each tap."""
-        return {"halves": service.half_days_view(), "firing": service.firing_says()}
+        """D309: the half-days to tap, and what the front page's neuron says at each tap. D357: the rows to
+        type exams in."""
+        return {
+            "halves": service.half_days_view(),
+            "firing": service.firing_says(),
+            "exam_rows": forms.TYPED_EXAMS,
+            # From tomorrow by this server's clock; the plan says what is wrong with a day it cannot take.
+            "exams_from": (config.clock().date() + timedelta(days=1)).isoformat(),
+        }
+
+    def begin(request: Request, status: int = 200, **context: Any) -> HTMLResponse:
+        """D357: the first question alone, before any account: the exams, or where the timetable is."""
+        code = str(context.setdefault("class_code", service.class_code(request.query_params.get("class"))))
+        if code and "typed" not in context:  # the class's courses wait for their day alone (D309)
+            shared = service.class_page_view(store, code)
+            courses = shared["courses"] if shared else []
+            context["typed"] = [{"name": c["course"], "exam": "", "suggested": True} for c in courses]
+        context = {"tz": "Europe/Paris", **start_choices(), **context}
+        account = signed(request) if config.accounts else None
+        if account is not None and account.guest:
+            account = None  # their plan was deleted from this very browser: as a newcomer
+        return page(request, "start.html", status, account=account, **context)
+
+    @app.get("/start", response_class=HTMLResponse)
+    def first_question(request: Request, made: int = 0) -> Response:
+        account = signed(request) if config.accounts else None
+        if account is not None and account.token and load(account.token) is not None:
+            return RedirectResponse(f"/p/{account.token}/open", 303)
+        came(request, "begin")
+        return begin(request, made=made)
 
     # -- e-mail accounts (D94) ---------------------------------------------------
 
@@ -1219,18 +1268,72 @@ def create_app(config: Config | None = None) -> FastAPI:
             account = service.sign_up(store, email, str(form.get("password") or ""), config.clock())
         except service.AccountRefused as error:
             brought("account", why=service.brought_why(error))
-            return home_with(request, 400, signup_error=str(error), email=email, class_code=code)
+            return page(request, "save.html", 400, error=str(error), email=email, class_code=code)
         brought("account")
         sent = send_mail(service.confirmation_mail(store, account, base(request), config.clock()))
         carried = f"&class={code}" if code else ""
-        return signed_in_to(request, account, f"/?made={1 if sent == 'sent' else 2}{carried}#start")
+        return signed_in_to(request, account, f"/start?made={1 if sent == 'sent' else 2}{carried}")
+
+    @app.get("/p/{token}/save", response_class=HTMLResponse)
+    def save_page(request: Request, token: str) -> Response:
+        """D357: the account, asked once the plan has been seen."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if unsaved_here(request, token) is None:
+            return RedirectResponse(f"/p/{token}", 303)
+        return page(request, "save.html", token=token, tab="settings", new=True)
+
+    def running(subscription: service.Subscription) -> bool:
+        return service.first_run(subscription) is not None
+
+    @app.post("/p/{token}/save", response_class=HTMLResponse)
+    async def save_plan(request: Request, token: str) -> Response:
+        """The plan saved: its guest gets the address and the password, and stays signed in."""
+        subscription, guest = load(token), owner_here(request, token)
+        if subscription is None or guest is None:
+            return missing(request)
+        if not guest.guest:
+            return RedirectResponse(f"/p/{token}", 303)  # saved a moment ago, or in another tab
+        if not signups.allow(client(request)):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        email = str(form.get("email") or "")
+        try:
+            account = await run_in_threadpool(
+                service.save_plan, store, guest, email, str(form.get("password") or ""), config.clock()
+            )
+        except service.AccountRefused as error:
+            brought("account", why=service.brought_why(error))
+            return page(
+                request,
+                "save.html",
+                400,
+                token=token,
+                tab="settings",
+                new=True,
+                error=str(error),
+                email=email,
+            )
+        brought("account")
+        sent = "sent"
+        if account.confirmed is None:
+            sent = send_mail(service.confirmation_mail(store, account, base(request), config.clock()))
+        # The first run goes on where it was; saved later, from the bar, Today says so.
+        step = (service.first_run(subscription) or {}).get("step", "today")
+        on = f"/p/{token}/start/{step}" if step in FIRST_RUN_PAGES else f"/p/{token}"
+        go = f"{on}?saved={'kept' if sent == 'sent' else 'kept_only'}"
+        if account.id != guest.id:  # the address had an account without a plan: it has this one now
+            return signed_in_to(request, account, go)
+        return RedirectResponse(go, 303)
 
     @app.get("/account/signin", response_class=HTMLResponse)
-    def signin_page(request: Request, next: str = "") -> Response:
+    def signin_page(request: Request, next: str = "", unsaved: int = 0) -> Response:
         account = signed(request)
-        if account is not None:
+        if account is not None and not account.guest:
             return RedirectResponse(where_next(account, next), 303)
-        return page(request, "signin.html", next=next if NEXT_PATH.fullmatch(next) else "")
+        wanted = next if NEXT_PATH.fullmatch(next) else ""
+        return page(request, "signin.html", next=wanted, unsaved_plan=bool(unsaved))
 
     @app.post("/account/signin", response_class=HTMLResponse)
     async def signin_password(request: Request) -> Response:
@@ -1238,10 +1341,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
         email, wanted = str(form.get("email") or ""), str(form.get("next") or "")
+        password, here = str(form.get("password") or ""), signed(request)
         try:
-            account = service.sign_in_with_password(
-                store, email, str(form.get("password") or ""), config.clock()
-            )
+            account = service.sign_in_with_password(store, email, password, config.clock())
+            if account.token is None and here is not None and here.guest:
+                # D357: the plan made here before signing in is their account's first.
+                account = service.save_plan(store, here, email, password, config.clock())
         except service.AccountRefused as error:
             return page(
                 request,
@@ -1256,6 +1361,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.post("/account/signout", response_class=HTMLResponse)
     def signout(request: Request) -> Response:
         account = signed(request)
+        if account is not None and account.guest and account.token:
+            return RedirectResponse(f"/p/{account.token}/save", 303)  # out, nothing would open it again
         cookie = request.cookies.get(SESSION_COOKIE, "")
         if cookie:
             service.sign_out(store, cookie)
@@ -1349,7 +1456,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.post("/p/{token}/account/confirm", response_class=HTMLResponse)
     def confirm_again(request: Request, token: str) -> Response:
         account = owner_here(request, token)
-        if account is None:
+        if account is None or account.guest:
             return missing(request)
         if not works.allow(token):
             return too_many(request)
@@ -1742,27 +1849,29 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def start(request: Request) -> Response:
         if int(request.headers.get("content-length") or 0) > MAX_UPLOAD + 64 * 1024:
             return home_with(request, 413, error=service.translate("That file is too large for a timetable."))
+        # D94 asked for an account first; since D357 the plan comes first, a guest's until it is saved.
         account = signed(request) if config.accounts else None
-        if config.accounts:
-            # D94: the account first, then the plan, which becomes the account's.
-            if account is None:
-                return home_with(
-                    request,
-                    401,
-                    signup_error=service.translate("Make your account first: it keeps your plan."),
-                )
-            if account.token and load(account.token) is not None:
+        before = ""
+        if account is not None and account.token and (made := load(account.token)) is not None:
+            if not account.guest or not running(made):
                 return RedirectResponse(f"/p/{account.token}/open", 303)
+            # Back from their first plan to say it otherwise: the one they get now takes its place.
+            before = account.token
+            account = None
         if not starts.allow(client(request)):
             return too_many(request)
         form = await request.form(max_files=1, max_fields=26)
         tz = str(form.get("tz") or "Europe/Paris").strip()
         code = service.class_code(form.get("class"))
-        # No file: the half-days in class, tapped (D309), or the week drawn by hand (D32).
-        draw, tapped = form.get("draw") == "1", form.get("tap") == "1"
+        # No file: the exams typed (D357), the half-days in class, tapped (D309), or the week drawn (D32).
+        typed, draw, tapped = (form.get(k) == "1" for k in ("exams", "draw", "tap"))
         halves = [str(h) for h in form.getlist("half")][:14] if draw or tapped else []
+        bare = typed or draw or tapped
+        exams = forms.settings_values({k: str(v) for k, v in form.items()}, [])["subjects"] if typed else []
         try:
-            ics, link = (None, None) if draw or tapped else await timetable_given(form)
+            if typed and not exams:
+                raise service.InvalidInput(service.translate("Type at least one exam: a name and a day."))
+            ics, link = (None, None) if bare else await timetable_given(form)
             subscription = await run_in_threadpool(
                 service.start_subscription,
                 tz=tz,
@@ -1771,38 +1880,55 @@ def create_app(config: Config | None = None) -> FastAPI:
                 now=config.clock(),
                 fetch=config.fetch,
                 lang=str(form.get("lang") or "") or None,
-                draw=draw or tapped,
+                draw=bare,
                 halves=halves,
+                typed=typed,
             )
+            if typed:
+                subscription = await run_in_threadpool(
+                    service.plan_typed_exams,
+                    subscription,
+                    forms.exam_revision([], exams),
+                    now=config.clock(),
+                    fetch=config.fetch,
+                )
         except service.ServiceError as error:
             # D333: the answer whose address was refused opens again, with its taps and why.
             given = str(form.get("link") or "").strip()
-            way = "" if draw or tapped else service.timetable_way_shown(given, form.get("way"))
-            brought("timetable", way or ("draw" if draw else "tapped"), service.brought_why(error))
-            return home_with(
+            way = "" if bare else service.timetable_way_shown(given, form.get("way"))
+            by = way or ("exams" if typed else "draw" if draw else "tapped")
+            brought("timetable", by, service.brought_why(error))
+            return begin(
                 request,
                 refusal(error),
                 error=str(error),
+                asked=by,
                 way=way,
                 link=given,
                 shut=service.site_shut(error),
                 tz=tz,
                 class_code=code,
+                typed=exams,
             )
         # A new student's plan goes through the first run (D107): the exams once the timetable
-        # is in (a drawn week is drawn first), then the plan itself (D309).
-        subscription = service.begin_first_run(subscription, code)
+        # is in (a drawn week is drawn first), then the plan itself (D309), at once if they were typed.
+        subscription = service.begin_first_run(subscription, code, typed=typed)
+        token = subscription.token
         service.save_subscription(store, subscription)
-        if account is not None:
-            service.give_plan(store, account, subscription.token)
-        drawn = link is None and ics is None
-        how = "link" if link else "file" if not drawn else "draw" if draw else "tapped"
-        service.log_event(store, subscription.token, "start", how)
-        by = how if drawn else service.timetable_way_shown(link, form.get("way"))
+        how = "exams" if typed else "draw" if draw else "tapped" if tapped else "link" if link else "file"
+        service.log_event(store, token, "start", how)
+        by = how if bare else service.timetable_way_shown(link, form.get("way"))
         brought("timetable", by, service.brought_state(subscription, config.clock()))  # D353
-        if drawn and draw:
-            return RedirectResponse(f"/p/{subscription.token}/timetable", 303)
-        return RedirectResponse(f"/p/{subscription.token}/settings?new=1", 303)
+        go = run_on(token, "exams") if typed else f"/p/{token}/{'timetable' if draw else 'settings?new=1'}"
+        answer = RedirectResponse(go, 303)
+        if account is not None:
+            service.give_plan(store, account, token)
+        elif config.accounts:
+            value = service.start_as_guest(store, token, config.clock(), _device(request))
+            keep_signed_in(answer, request, value)
+        if before:
+            service.delete_subscription(store, before)
+        return answer
 
     def plan_page(
         request: Request,
@@ -6939,12 +7065,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             "settings.html",
             token=token,
             new=False,
-            rows=settings_rows(bool(owner)),
+            rows=settings_rows(bool(owner and not owner.guest)),
             # D161: what each part is set to, on its card.
             overview=service.settings_overview(
                 store,
                 subscription,
-                login=service.email_account_view(store, owner) if owner else None,
+                login=service.email_account_view(store, owner) if owner and not owner.guest else None,
                 now=config.clock(),
             ),
             tab="settings",
@@ -6961,7 +7087,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     ) -> HTMLResponse:
         token = subscription.token
         owner = owner_here(request, token)
-        row = next(r for r in settings_rows(bool(owner)) if r["part"] == part)
+        row = next(r for r in settings_rows(bool(owner and not owner.guest)) if r["part"] == part)
         return page(
             request,
             "settings_part.html",
@@ -6976,7 +7102,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             ai={"available": service.ai_available(), "on": service.ai_on(subscription)},
             premium=service.premium_view(subscription),
             account=service.account_view(store, subscription, config.clock()),
-            login=service.email_account_view(store, owner) if owner else None,
+            login=service.email_account_view(store, owner) if owner and not owner.guest else None,
             show_mail=config.show_mail,
             reminders=service.reminders_view(store, subscription),
             tips_on=service.tips_on(subscription),
@@ -7154,11 +7280,11 @@ def create_app(config: Config | None = None) -> FastAPI:
                     400,
                     token=token,
                     new=False,
-                    rows=settings_rows(bool(owner)),
+                    rows=settings_rows(bool(owner and not owner.guest)),
                     overview=service.settings_overview(
                         store,
                         subscription,
-                        login=service.email_account_view(store, owner) if owner else None,
+                        login=service.email_account_view(store, owner) if owner and not owner.guest else None,
                         now=config.clock(),
                     ),
                     error=str(error),
@@ -7326,7 +7452,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         return step in service.FIRST_RUN_PEOPLE and service.first_run_people(subscription)
 
     @app.get("/p/{token}/start/{step}", response_class=HTMLResponse)
-    def first_run_step(request: Request, token: str, step: str, moodle: int = -1) -> Response:
+    def first_run_step(
+        request: Request, token: str, step: str, moodle: int = -1, saved: str = ""
+    ) -> Response:
         subscription = load(token)
         if subscription is None or step not in FIRST_RUN_PAGES:
             return missing(request)
@@ -7334,7 +7462,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return RedirectResponse(f"/p/{token}", 303)  # over, or a plan made before it
         if step == "plan" and service.first_plan_view(subscription, config.clock()) is None:
             return RedirectResponse(run_on(token, "plan"), 303)  # nothing planned to show yet
-        return first_run_page(request, subscription, step, moodle=moodle)
+        return first_run_page(request, subscription, step, moodle=moodle, saved=_notice(saved))
 
     @app.post("/p/{token}/start/{step}", response_class=HTMLResponse)
     async def first_run_answer(request: Request, token: str, step: str) -> Response:
@@ -7359,7 +7487,9 @@ def create_app(config: Config | None = None) -> FastAPI:
                 except service.ServiceError as error:
                     return first_run_page(request, subscription, "plan", 400, error=str(error))
             service.log_event(store, token, "first run", f"plan, {pace}")
-            return RedirectResponse(run_on(token, "plan"), 303)
+            on = run_on(token, "plan")
+            # D357: seen, it is worth an account; saving it goes on from here.
+            return RedirectResponse(f"/p/{token}/save" if unsaved_here(request, token) else on, 303)
         if step == "you":
             if not skipped:
                 before = service.profile_of(store, token)
@@ -8177,6 +8307,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     def news_for_anyone(request: Request) -> HTMLResponse:
         """D311: what is new, to scroll, for someone without a plan: the link a student sends."""
         here = base(request)
+        came(request, "new")
         story = service.news_story(now=config.clock())
         cover = "cover-gift" if story["gift"] else "cover"  # D313
         answer = page(
@@ -8885,6 +9016,12 @@ def _notice(saved: str) -> str | None:
         return service.translate("Saved in your diary.")
     if saved == "exam":
         return service.translate("Thank you. Good luck with the next one.")
+    if saved == "kept":
+        return service.translate(
+            "Your plan is saved. An e-mail to confirm your address is on its way; you can confirm it later."
+        )
+    if saved == "kept_only":
+        return service.translate("Your plan is saved. You can confirm your address later, in Settings.")
     if saved in NETWORK_NOTICES:
         return service.translate(NETWORK_NOTICES[saved])
     if saved in ("ai", "theme", "usage", "pause"):

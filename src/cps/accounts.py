@@ -9,6 +9,10 @@ random value in a cookie, kept here as its SHA-256). Links sent by e-mail confir
 address or choose a new password; each works once. A plan made before D94, or a demo
 student, is still its private address, as a calendar's secret link is.
 
+Since D357 the plan comes first: it belongs to a guest, an account without an address
+that opens in the browser it was made in, until the student saves it with an e-mail
+and a password.
+
 D35 gave two ways back to a plan's address when it is lost (a new phone, a cleared
 browser), which stay as ways to sign in:
 
@@ -40,7 +44,7 @@ import re
 import secrets
 import sqlite3
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from . import APP_NAME
@@ -322,6 +326,10 @@ SESSION_TOUCH = timedelta(days=1)  # how often a session's last use is written d
 CONFIRM_LIFE = timedelta(days=7)
 RESET_LIFE = timedelta(hours=2)
 UNFINISHED_LIFE = timedelta(days=30)  # an account that never made a plan
+# D357: the plan comes before the account. Until its student saves it, a plan belongs to a guest: an
+# account with no password and, where the address goes, this and its own id, with no @, by which every
+# question here tells it from an address: nothing opens it but the browser that made it.
+GUEST = "guest:"
 # Wrong passwords in a row before an account waits: at most 40 tries an hour, where
 # ASVS V2.2.1 allows 100. Counted per account, so it holds whatever addresses try.
 FAILURES = 10
@@ -386,6 +394,11 @@ class Account:
     token: str | None  # the plan it owns, once made
     created: str
     confirmed: str | None
+
+    @property
+    def guest(self) -> bool:
+        """Whether it has no address yet: its plan is not saved (D357)."""
+        return "@" not in self.email
 
 
 def normal_email(text: str) -> str | None:
@@ -486,6 +499,67 @@ def create_account(store: Store, email: str, password: str, now: datetime) -> Ac
     except sqlite3.IntegrityError as error:
         raise AccountError("taken") from error
     return account
+
+
+def create_guest(store: Store, token: str, now: datetime) -> Account:
+    """The account of a plan just made and not saved yet (D357): it opens in one browser alone."""
+    ident = secrets.token_urlsafe(12)
+    account = Account(ident, GUEST + ident, token, _stamp(now), None)
+    with store.connection() as db:
+        db.execute(
+            "INSERT INTO accounts (id, email, password, token, created) VALUES (?, ?, '', ?, ?)",
+            (account.id, account.email, token, account.created),
+        )
+    return account
+
+
+def save_guest(store: Store, guest: Account, email: str, password: str, now: datetime) -> Account:
+    """A guest's plan saved (D357): the address, normal, and the password become its account's, which keeps
+    its devices signed in. An address with an account that never made a plan (`token` None, its password
+    right) takes the plan, and the guest goes: the caller signs this browser in to it. "bound" when that
+    account has a plan already."""
+    reason = password_problem(password, email)
+    if reason:
+        raise AccountError(reason)
+    other = account_by_email(store, email)
+    if other is not None:
+        try:
+            other = check_password(store, email, password, now)
+        except AccountError as error:
+            raise AccountError("taken" if error.reason == "wrong" else error.reason) from error
+        with store.connection() as db:
+            row = db.execute("SELECT token FROM accounts WHERE id = ?", (guest.id,)).fetchone()
+            if other.token is not None or row is None or row[0] is None:
+                raise AccountError("bound")
+            db.execute("DELETE FROM sessions WHERE account = ?", (guest.id,))
+            db.execute("DELETE FROM accounts WHERE id = ?", (guest.id,))
+            db.execute("UPDATE accounts SET token = ? WHERE id = ? AND token IS NULL", (row[0], other.id))
+        return replace(other, token=row[0])
+    try:
+        with store.connection() as db:
+            done = db.execute(
+                "UPDATE accounts SET email = ?, password = ?, created = ? WHERE id = ? AND email = ?",
+                (email, hash_password(password), _stamp(now), guest.id, guest.email),
+            ).rowcount
+    except sqlite3.IntegrityError as error:
+        raise AccountError("taken") from error
+    if not done:
+        raise AccountError("bound")  # saved a moment ago, from another tab
+    return replace(guest, email=email, created=_stamp(now))
+
+
+def unsaved(store: Store) -> set[str]:
+    """The plans nobody could open again without the browser that made them: a guest's, with neither a
+    passkey nor a recovery code."""
+    with store.connection() as db:
+        return {
+            token
+            for (token,) in db.execute(
+                "SELECT token FROM accounts WHERE instr(email, '@') = 0 AND token IS NOT NULL "
+                "AND token NOT IN (SELECT token FROM passkeys) "
+                "AND token NOT IN (SELECT token FROM recovery_codes)"
+            )
+        }
 
 
 def check_password(store: Store, email: str, password: str, now: datetime) -> Account:

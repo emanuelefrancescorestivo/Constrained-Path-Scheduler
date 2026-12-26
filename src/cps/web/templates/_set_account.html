@@ -25,8 +25,14 @@
   {% if login.devices > 1 %}<form method="post" action="/p/{{ token }}/account/elsewhere"><button type="submit" class="btn btn-plain btn-sm">{{ _n("Sign out the other device", "Sign out the {n} other devices", login.devices - 1) }}</button></form>{% endif %}
 </div>
 {% endif %}
-<h2 class="section" id="account">{% if login %}{{ _("Other ways to sign in") }}{% else %}{{ _("Keep your plan") }}{% endif %}</h2>
-<p>{% if login %}{{ _("Add a passkey to sign in with your face, fingerprint or screen lock instead of your password, and keep a recovery code in case you lose your phone and your e-mail.") }}{% else %}{{ _("Your plan has no password: its address is its key. Add a passkey to open it on any device with your face, fingerprint or screen lock, and keep a recovery code in case you lose your phone.") }}{% endif %}</p>
+{% if unsaved %}
+{# D357: not saved yet: the account is a page away; what follows keeps the plan as well. #}
+<h2 class="section" id="login">{{ _("Save your plan") }}</h2>
+<p>{{ _("With your e-mail it opens on your phone, your laptop, anywhere. Not saved, it stays in this browser until {day}.", day=unsaved.until) }}</p>
+<p><a class="btn btn-primary btn-sm" href="/p/{{ token }}/save">{{ _("Save my plan") }}</a></p>
+{% endif %}
+<h2 class="section" id="account">{% if login or account.owned %}{{ _("Other ways to sign in") }}{% else %}{{ _("Keep your plan") }}{% endif %}</h2>
+<p>{% if account.owned and not login %}{{ _("A passkey, your face, fingerprint or screen lock, or a recovery code keeps it too, without an e-mail.") }}{% elif login %}{{ _("Add a passkey to sign in with your face, fingerprint or screen lock instead of your password, and keep a recovery code in case you lose your phone and your e-mail.") }}{% else %}{{ _("Your plan has no password: its address is its key. Add a passkey to open it on any device with your face, fingerprint or screen lock, and keep a recovery code in case you lose your phone.") }}{% endif %}</p>
 {% if account.passkeys %}
 <ul class="list passkeys">
   {% for k in account.passkeys %}

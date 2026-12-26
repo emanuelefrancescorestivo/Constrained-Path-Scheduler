@@ -10,9 +10,11 @@
   <aside class="panel" aria-label="{{ _('Today') }}">
     {% if reported %}<p class="notice notice-ok" role="status">{{ _("Recorded: {word}. The plan has changed to match.", word=reported) }}</p>{% endif %}
     {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
+    {% include "_unsaved.html" %}
     {# Shown by pwa.js where the app can be installed and is not yet (D33); not during
-       a first run (D107), whose question about reminders says how. #}
-    {% if not run %}
+       a first run (D107), whose question about reminders says how; nor before the plan is
+       saved (D357), as an iPhone's home screen has cookies of its own and would not open it. #}
+    {% if not run and not unsaved %}
     <div class="card install-card" data-install-card hidden>
       <img src="{{ asset('icons/icon-192' ~ icon_end ~ '.png') }}" alt="" data-app-icon>
       <div class="grow">

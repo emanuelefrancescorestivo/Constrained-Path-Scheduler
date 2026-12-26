@@ -111,7 +111,8 @@ def test_a_subject_without_an_exam_date_is_refused_with_a_remedy(calendar, capsy
 
 def test_an_exam_date_before_the_plan_is_refused(calendar, capsys):
     assert main(["plan", str(calendar), *BASE, "--subject", "Algebra:4:5@2026-03-01"]) == 1
-    assert "is not after" in capsys.readouterr().err
+    said = capsys.readouterr().err
+    assert "Algebra: its exam is on 1 March 2026. Give a day after 2 March 2026" in said
 
 
 def test_a_malformed_exam_date_is_rejected(calendar):

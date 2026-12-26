@@ -2,15 +2,17 @@
 {% block title %}{{ _("Terms of use") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# A draft (D43): the rules of the pilot in plain words, for the owner and a lawyer to
-   read before the app opens to everyone; brought up to date on 2026-12-16. #}
+   read before the app opens to everyone; brought up to date on 2026-12-16 and, for a plan not saved
+   yet (D357), on 2026-12-26. #}
 <h1>{{ _("Terms of use") }}</h1>
-<p class="notice" role="note">{{ _("A draft of 16 December 2026, written for the pilot and not yet read by a lawyer. It will change before the app opens to everyone; a change that matters will be shown on Today.") }}</p>
+<p class="notice" role="note">{{ _("A draft of 26 December 2026, written for the pilot and not yet read by a lawyer. It will change before the app opens to everyone; a change that matters will be shown on Today.") }}</p>
 
 <h2>{{ _("What this is") }}</h2>
 <p>{{ _("A study planner, free to use, run as a pilot by the person who makes it. It reads your timetable, plans when to study, and keeps the plan up to date as you say what you did.") }}</p>
 
 <h2>{{ _("Your plan's address") }}</h2>
 <p>{{ _("Your plan is at a secret address, which works like a key: anyone who has it can open and change your plan, so keep it private. A passkey or a recovery code brings you back to it; without either, a lost address cannot be found again. If you made an account with your e-mail and a password, your plan opens only when you are signed in to it.") }}</p>
+{% if accounts %}<p>{{ _n("A plan you have not saved yet opens only in the browser you made it in, and is deleted {n} day after you last open it.", "A plan you have not saved yet opens only in the browser you made it in, and is deleted {n} days after you last open it.", unsaved_days) }}</p>{% endif %}
 
 <h2>{{ _("A plan is advice") }}</h2>
 <p>{{ _("The plan is made by rules and a memory model from what you entered. It can be wrong: a date misread, a session at a bad time, an estimate that is off. You stay in charge of your studies: check exam dates with your university, and move or skip any session that does not suit you.") }}</p>

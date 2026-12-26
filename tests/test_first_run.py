@@ -253,9 +253,14 @@ def test_a_class_link_opened_before_the_plan_brings_the_class(tmp_path):
         )
         code = service.make_class_link(web.root, service.load_subscription(web.root, maker))
         public = unescape(web.get(f"/c/{code}").text)
-        assert f'href="/?class={code}#start"' in public
-        home = web.get(f"/?class={code}").text
-        assert f'name="class" value="{code}"' in home
+        assert f'href="/start?class={code}"' in public
+        for place in ("/start", "/"):
+            assert f'name="class" value="{code}"' in web.get(f"{place}?class={code}").text
+        # D357: the class's courses wait there for their day alone.
+        shared = [c["course"] for c in service.class_page_view(web.root, code)["courses"]]
+        begun = unescape(web.get(f"/start?class={code}").text)
+        assert shared and all(f'maxlength="80" value="{name}"' in begun for name in shared)
+        assert begun.count('_suggested" value="1"') == len(shared)  # one left without a day is left out
         token = _start(web, **{"class": code}).split("/")[2]
         web.post(f"/p/{token}/start/you", data={"skip": "1"})
         _courses(web, token)
@@ -300,9 +305,9 @@ def test_the_story_is_the_first_visit_of_every_screen(tmp_path):
         home = unescape(web.get("/").text)
         assert 'class="welcome"' not in home and 'id="story"' in home
         assert "Plan my semester" in home and 'href="#start"' in home
-        # After a failed start the pitch is short and the story steps aside.
+        # After a failed start there is no pitch at all: the question, with what went wrong (D357).
         failed = unescape(web.post("/start", data={"tz": "Europe/Paris"}).text)
-        assert 'id="story"' not in failed and "hero-short" in failed
+        assert 'id="story"' not in failed and 'class="hero' not in failed and 'role="alert"' in failed
     with _web(tmp_path, Clock(MORNING), demo=lambda year: "") as demo:
         assert 'id="story"' in demo.get("/").text
     css = (ROOT / "src/cps/web/static/style.css").read_text(encoding="utf-8")

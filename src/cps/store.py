@@ -784,8 +784,8 @@ _EXPORT = {
     # which is the link itself.
     "class_link": "SELECT created, uses FROM class_links WHERE token = :t",
     # D94: the address and when it was confirmed, not the password's digest; the
-    # devices signed in, not their cookies' digests.
-    "account": "SELECT email, created, confirmed FROM accounts WHERE token = :t",
+    # devices signed in, not their cookies' digests. A plan not saved yet has no address (D357).
+    "account": "SELECT email, created, confirmed FROM accounts WHERE token = :t AND instr(email, '@') > 0",
     "signed_in": "SELECT s.device, s.created, s.seen FROM sessions s JOIN accounts a ON a.id = s.account "
     "WHERE a.token = :t ORDER BY s.created",
     # D96: the answer about counting what is used, and what was counted.

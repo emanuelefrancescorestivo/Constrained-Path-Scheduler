@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{# D357: the account, asked once the plan has been seen: what it is for is on the page before. Passing it by
+   opens the app all the same, where a line on each page says until when the plan is kept. Without a plan
+   (`token`), the account made first, as D94 had it, by whoever comes from a page kept since then. #}
+{% block title %}{{ _("Save your plan") if token else _("Make your account") }} · {{ APP }}{% endblock %}
+{% block main %}
+<div class="run run-save">
+{% if token and run %}{% with at = "plan" %}{% include "_steps.html" %}{% endwith %}{% endif %}
+<h1>{{ _("Save your plan") if token else _("Make your account") }}</h1>
+{% if token and unsaved %}<p class="muted">{{ _("With your e-mail it opens on your phone, your laptop, anywhere. Not saved, it stays in this browser until {day}.", day=unsaved.until) }}</p>{% endif %}
+{% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="{% if token %}/p/{{ token }}/save{% else %}/account/signup?lang={{ lang() }}{% endif %}" class="card way account-form signup">
+  {% if not token %}<input type="hidden" name="lang" value="{{ lang() }}">{% endif %}
+  {% if class_code %}<input type="hidden" name="class" value="{{ class_code }}">{% endif %}
+  <label for="email">{{ _("E-mail address") }}</label>
+  <input id="email" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" maxlength="254" value="{{ email or '' }}" required>
+  <label for="password">{{ _("Password") }}</label>
+  <input id="password" name="password" type="password" autocomplete="new-password" minlength="{{ password_min }}" maxlength="{{ password_max }}" aria-describedby="password-hint" required>
+  <p class="hint" id="password-hint">{{ _("At least {n} characters. Three or four words make a good one.", n=password_min) }}</p>
+  <p><button type="submit" class="btn btn-primary btn-block">{{ _("Save my plan") if token else _("Create my account") }}</button></p>
+  <p class="hint">{{ _h("By making an account you accept the <a href=\"{terms}\">terms</a>; the <a href=\"{privacy}\">privacy notice</a> says what is kept.", terms="/terms?lang=" ~ lang(), privacy="/privacy?lang=" ~ lang()) }}</p>
+</form>
+{% if token %}<p class="run-later"><a class="btn btn-plain btn-block" href="/p/{{ token }}">{{ _("Look around first") }}</a></p>{% endif %}
+</div>
+{% endblock %}

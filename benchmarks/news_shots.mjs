@@ -203,10 +203,7 @@ async function studying(tokens) {
 
 async function ofANewStudent(lang) {
   const page = await phone(lang);
-  await page.goto(`${BASE}/?lang=${lang}`);
-  await page.fill("form.signup input[name=email]", `new-${lang}@example.org`);
-  await page.fill("form.signup input[name=password]", "a long walk through the app");
-  await Promise.all([page.waitForURL(/made=/), page.click("form.signup button[type=submit]")]);
+  await page.goto(`${BASE}/start?lang=${lang}`);
   await page.waitForTimeout(600);
   await Promise.all([page.waitForURL(/settings/), page.setInputFiles("#file", join(ROOT, "examples/sample-semester.ics"))]);
   await Promise.all([page.waitForURL(/start\/plan/), page.click(".run-go button")]);
