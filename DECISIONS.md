@@ -12387,7 +12387,7 @@ was over the list, with a row of keys to learn; and a card explained that nothin
 - a round box, words that wrap, the next line written under the last one, in the same paper;
 - Return in a line opens one under it, wherever the line is, and takes down the words after the caret; Backspace in an empty one takes it away and goes up; Tab
   makes a step; the arrows go from line to line. Each is seen at once and kept in the background; what the server answers is put in place line by line,
-  so the line being written keeps its words and the keyboard;
+  so the line being written keeps its words and the keyboard, and one left half written is kept when the page is closed or the phone put away;
 - on a phone a line is its box and its words. "Today", "Tomorrow", the bin and the rest come under the line tapped;
 - a line ticked off stays a moment, struck through, and goes with those ticked after it, as in Reminders: the next one to tick is still under the finger;
 - **a list copied from another app is pasted as it is**: boxes open or ticked, bullets, numbers, headings and steps are read by their marks, a day and hours in

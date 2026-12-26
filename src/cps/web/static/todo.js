@@ -8,6 +8,7 @@
 // - A list copied from another app and pasted is written line by line, and one tap takes it back.
 // - "/" in a new line offers the kinds (read from the line of keys under the list, so the words are the
 //   page's own); Ctrl+Enter ticks the line being edited; Ctrl+B and Ctrl+I wrap the selection in ** and *.
+// - A line half written is kept when a link is tapped, the page is closed or the phone is put away.
 // - A line is dragged by its grip to another place, and a card on the board to another day's column (D202).
 // - On a phone a line shows its box and its words; its day, the bin and the rest come under the line tapped.
 //
@@ -133,11 +134,12 @@ document.addEventListener("cps:page", (event) => {
 // One change after another, each made on the list the one before it left. `fields` is read when its turn
 // comes: the line above may have had no name of its own when Return was pressed.
 let queue = Promise.resolve();
-let away = false; // the page is being left: what is sent now outlives it
 function post(action, fields, { mine = null, then = null, undo = null } = {}) {
   queue = queue.then(async () => {
     try {
-      const answer = await fetch(action, { method: "POST", body: new URLSearchParams(fields()), keepalive: away });
+      if (mine && mine.classList.contains("is-left-behind")) return; // sent as the page was left
+      if (mine) mine.classList.add("is-on-its-way");
+      const answer = await fetch(action, { method: "POST", body: new URLSearchParams(fields()) });
       const page = new DOMParser().parseFromString(await answer.text(), "text/html");
       if (!answer.ok) throw new Error(page.querySelector(".alert, .error")?.textContent.trim() || "");
       put(page, mine);
@@ -157,9 +159,12 @@ function save(words) {
   const text = words.value;
   post(`${place()}/${words.dataset.line}/edit`, () => ({ text }), { undo: () => kept.delete(words) });
 }
-document.addEventListener("change", (event) => {
-  if (event.target.matches && event.target.matches("textarea[data-line]")) save(event.target);
-});
+// On leaving the field, and not only when it says it changed: what a lost connection did not take is tried again.
+for (const when of ["change", "focusout"]) {
+  document.addEventListener(when, (event) => {
+    if (event.target.matches && event.target.matches("textarea[data-line]") && event.target.isConnected) save(event.target);
+  });
+}
 
 // -- a new line, where it is wanted -----------------------------------------------------------
 const above = (row) => {
@@ -177,6 +182,10 @@ function open(row, { before = false, words = "", step = false, note = false } = 
   caret(it, note ? 2 : 0);
   return fresh;
 }
+const written = (row) => {
+  const words = field(row).value;
+  return (row.classList.contains("is-step") && !/\n|^\s*[-#>?*]\s/.test(words) ? "- " : "") + words;
+};
 const empty = (text) => !text.trim() || /^\s*(\/|[-#>?]\s*)$/.test(text);
 function commit(row) {
   const it = field(row);
@@ -185,8 +194,7 @@ function commit(row) {
     row.remove();
     return;
   }
-  const step = row.classList.contains("is-step") && !/\n|^\s*[-#>?*]\s/.test(it.value);
-  const text = (step ? "- " : "") + it.value;
+  const text = written(row);
   row.classList.add("is-sent");
   it.readOnly = true;
   const known = names();
@@ -194,7 +202,7 @@ function commit(row) {
     mine: row,
     then: () => /\n/.test(text.trim()) && said(known),
     undo: () => {
-      row.classList.remove("is-sent");
+      row.classList.remove("is-sent", "is-on-its-way");
       it.readOnly = false;
     },
   });
@@ -204,15 +212,42 @@ document.addEventListener("focusout", (event) => {
   // A tap on "/"'s choices leaves the field for a moment and comes back.
   if (row) setTimeout(() => row.isConnected && !row.contains(document.activeElement) && commit(row), 150);
 });
-addEventListener("pagehide", () => {
-  away = true;
-  document.querySelectorAll(".todo-row.is-new").forEach(commit);
-});
-addEventListener("pageshow", () => (away = false));
+// The page left, or the phone put away, with a line half written: it is sent at once, in a way that outlives the
+// page (a fetch does not), and the list is asked again if the page comes back. The last first: each goes under
+// the same line.
+function leave() {
+  const beacon = (action, fields) => navigator.sendBeacon(action, new URLSearchParams(fields));
+  for (const row of [...document.querySelectorAll(".todo-row.is-new:not(.is-on-its-way, .is-left-behind)")].reverse()) {
+    if (!empty(field(row).value) && beacon(place(), { line: written(row), after: above(row) })) row.classList.add("is-left-behind");
+  }
+  const it = document.activeElement;
+  if (it && it.matches("textarea[data-line]") && it.value !== (kept.get(it) ?? it.defaultValue)) {
+    if (beacon(`${place()}/${it.dataset.line}/edit`, { text: it.value })) kept.set(it, it.value);
+  }
+}
+async function back() {
+  const behind = [...document.querySelectorAll(".todo-row.is-left-behind")];
+  if (!behind.length) return;
+  const answer = await fetch(place()).catch(() => null);
+  if (!answer || !answer.ok) return;
+  behind.forEach((row) => row.remove());
+  put(new DOMParser().parseFromString(await answer.text(), "text/html"));
+}
+// A link tapped sends it before the page begins to go: what is sent at the very end may not arrive.
+document.addEventListener("click", (event) => {
+  if (!event.target.closest || !event.target.closest("a[href]") || !document.querySelector(".todo-row.is-new")) return;
+  leave();
+  setTimeout(back, 1500); // still here: the link opened something else
+}, true);
+addEventListener("beforeunload", leave);
+addEventListener("pagehide", leave);
+addEventListener("pageshow", back);
+document.addEventListener("visibilitychange", () => (document.hidden ? leave() : back()));
 
 function remove(row) {
   const [next, of] = [row.nextElementSibling, row.parentElement];
   const id = row.dataset.id;
+  kept.set(field(row), field(row).value); // taken away, not rewritten
   row.remove();
   if (!id) return;
   post(`${place()}/${id}/change`, () => ({ how: "delete" }), { undo: () => (next ? next.before(row) : of.append(row)) });
