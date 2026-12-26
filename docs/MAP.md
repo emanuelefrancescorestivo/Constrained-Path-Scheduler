@@ -12,7 +12,7 @@ fast and cheap updates). Read the row of the module you change; keep it up to da
 | `legacy.py` | the January 2026 model, verbatim, so its defect stays a failing test |
 | `timegrid.py` | calendar as one immutable, hashable integer bitmask; local wall-clock slots |
 | `daylight.py` | D76: where the sun is for a plan (its time zone's main city from tzdata, NOAA's equations), folded into the day's position, 0 night to 4, behind the sky's colours |
-| `calendar_io.py` | `.ics` in (RRULE, EXDATE, DST, BOM, cancellations), exam detection, course of each event, `.ics` out; an expanded timetable kept for the same text and window (D106); a learning platform's deadlines in Moodle's own words, eight languages (D148); whether a class teaches, practises or is a lab, by its title (`class_kind`, D316) |
+| `calendar_io.py` | `.ics` in (RRULE, EXDATE, DST, BOM, cancellations), exam detection, course of each event, `.ics` out; an expanded timetable kept for the same text and window (D106); a learning platform's deadlines in Moodle's own words, eight languages (D148); whether a class teaches, practises or is a lab, by its title (`class_kind`, D316); what a portal writes around a course's name (`_fields`, `_programme`, AUDIT 295) |
 | `ssp.py` | SSP-MMC value iteration: reference optimum and admissible heuristic; the table after each sweep, on request (D112) |
 | `clock.py` | `V(D, S, t)` and `W(D, S, e, t)`: cost to reach a subject's target before its exam |
 | `budget.py` | `V(D, S, b)`: cost with a finite block budget. Superseded by `clock.py` (AUDIT item 20) |

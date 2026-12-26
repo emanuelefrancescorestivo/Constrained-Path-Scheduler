@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from icalendar import Calendar, Event
 
-from cps import cardmaker, coursefiles, coursepages, service, syllabus
+from cps import calendar_io, cardmaker, coursefiles, coursepages, service, syllabus
 from cps.calendar_io import course_of, find_assignments
 from cps.syllabus import read as read_syllabus
 
@@ -150,7 +150,98 @@ SHAPES = {
         ["Linear Algebra", "Statistics"],
         "Asia/Tokyo",
     ),
+    # AUDIT 295: ways a portal may dress a title, tried before a whole group brings its own; made up from
+    # what the fields are called in each language, not seen in an export.
+    "Labelled fields (France)": (
+        ["Matière : Algèbre 3 - TD", "UE 4 : Matière : Analyse 1 - CM"],
+        ["Examen - Matière : Algèbre 3", "Matière : Analyse 1 - Partiel"],
+        ["Algèbre 3", "Analyse 1"],
+        "Europe/Paris",
+    ),
+    "Kinds written out (France)": (
+        ["Cours magistral : Droit civil", "Travaux dirigés - Histoire du droit - Groupe 3"],
+        ["Examen terminal : Droit civil", "Examen - Histoire du droit"],
+        ["Droit civil", "Histoire du droit"],
+        "Europe/Paris",
+    ),
+    "The year first, kinds in square brackets (France)": (
+        ["L3 - [CM] Optimisation", "L3 - [TD] Algorithmique"],
+        ["L3 - Examen - Optimisation", "L3 - Partiel - Algorithmique"],
+        ["Optimisation", "Algorithmique"],
+        "Europe/Paris",
+    ),
+    "Labelled fields, a room after a stroke (Germany)": (
+        ["Kurs: Lineare Algebra / Raum 12", "Kurs: Analysis I / Raum 3"],
+        ["Klausur: Lineare Algebra / Raum 12", "Klausur - Kurs: Analysis I"],
+        ["Lineare Algebra", "Analysis I"],
+        "Europe/Berlin",
+    ),
+    "Labelled fields (Italy)": (
+        ["Insegnamento: Analisi 1 - Aula 3", "Insegnamento: Fisica 1 - Esercitazione"],
+        ["Esame - Insegnamento: Analisi 1", "Appello: Fisica 1"],
+        ["Analisi 1", "Fisica 1"],
+        "Europe/Rome",
+    ),
+    "Labelled fields (Spain)": (
+        ["Asignatura: Cálculo - Aula 2", "Asignatura: Álgebra - Clase"],
+        ["Examen final - Asignatura: Cálculo", "Asignatura: Álgebra - Examen parcial"],
+        ["Cálculo", "Álgebra"],
+        "Europe/Madrid",
+    ),
 }
+
+# AUDIT 295: a title whose class is numbered, its group named, its kind joined to its number.
+TITLES_NUMBERED = {
+    "TD 4 - Algèbre 3": "Algèbre 3",
+    "TD4 Algèbre 3": "Algèbre 3",
+    "Séance 3 : Algèbre 3": "Algèbre 3",
+    "Algèbre 3 (TD2)": "Algèbre 3",
+    "Algèbre linéaire TD gr.3": "Algèbre linéaire",
+    "Algèbre TD G2": "Algèbre",
+    "Linear Algebra Lecture 5": "Linear Algebra",
+    "Algebra 3 / Gruppe B": "Algebra 3",
+    "Algebra 3 · Lecture 2": "Algebra 3",
+    "CM 13 · Algèbre 3": "Algèbre 3",
+    # What looks like one of these and is the course's own name.
+    "Physics Lab 2": "Physics Lab 2",
+    "Lie Groups 2": "Lie Groups 2",
+    "Probability / Statistics": "Probability / Statistics",
+    "M1 Statistics - Dupont": "M1 Statistics",
+    "Master Thesis - Meeting": "Master Thesis",
+    "Materia - Aula 3": "Materia",
+    "Algebra 3: Groups and rings": "Algebra 3",
+    "Séance 3": "Séance 3",
+    "UE 3": "UE 3",
+}
+
+
+@pytest.mark.parametrize("title", list(TITLES_NUMBERED))
+def test_a_class_s_number_and_its_group_are_not_its_course(title):
+    assert course_of(title) == TITLES_NUMBERED[title]
+
+
+def test_a_programme_s_name_before_every_title_is_no_course():
+    """AUDIT 295: "M1 Data - Optimisation - CM": the same words first in every title are the programme's.
+    Every class was of one course, "M1 Data". A course's own sessions, or a year of one, are left alone."""
+    tz = "Europe/Paris"
+    courses = ["Optimisation", "Statistics", "Language models", "Graphs", "Ethics"]
+    lectures = [f"M1 Data - {c} - {'TD' if n % 2 else 'CM'}" for n, c in enumerate(courses)]
+    exams = [f"M1 Data - Examen - {c}" for c in courses[:4]] + ["Examen : Ethics"]
+    now = datetime(2026, 9, 28, 6, 0, tzinfo=ZoneInfo(tz)).astimezone(UTC)
+    sub = service.start_subscription(tz=tz, ics=_ics(lectures, exams, tz), now=now)
+    assert sorted(s["name"] for s in sub.subjects) == sorted(courses)
+    assert sorted(service.topic_courses(sub)) == sorted(courses)
+    # With a life of their own beside it, a student's timetable is still read so.
+    sub = service.start_subscription(tz=tz, ics=_ics(lectures, exams, tz, club="Judo"), now=now)
+    assert sorted(s["name"] for s in sub.subjects) == sorted(courses)
+    for own in (
+        [f"Algebra 3 - {x}" for x in ("Lecture", "Tutorial", "Amphi 2", "B204", "Lab")],
+        ["Algebra 3 - Groups", "Algebra 3 - Rings", "Algebra 3 - Fields"],
+        ["TD - Algebra 3", "TD - Analysis 3", "TD - Optimisation", "TD - Statistics", "TD - Ethics"],
+    ):
+        begins = datetime(2026, 9, 28, tzinfo=ZoneInfo(tz))
+        events = calendar_io.expand_events(_ics(own, [], tz).decode(), begins, begins + timedelta(days=30))
+        assert {e.summary for e in events} == set(own)
 
 
 @pytest.mark.parametrize("shape", list(SHAPES))
