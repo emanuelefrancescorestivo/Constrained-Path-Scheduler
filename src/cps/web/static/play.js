@@ -4,6 +4,63 @@ for (const row of document.querySelectorAll(".course-chips")) {
   if (on) row.scrollLeft = on.offsetLeft - row.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
 }
 
+// AUDIT 307: a wrong answer is read under its question, with its "why" (D292, D360), so on a phone the button to
+// go on was below the screen, or under the floating bar: it comes above it, and the next question stands where
+// this one did.
+function goOn(next, card, then) {
+  const from = scrollY;
+  next.onclick = () => {
+    next.remove();
+    then();
+    scrollTo({ top: from, behavior: "instant" });
+  };
+  card.append(next);
+  next.focus({ preventScroll: true });
+  next.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+
+// D360: what a game is played on, a native list: chosen, the page goes there.
+for (const list of document.querySelectorAll("select[data-go]")) {
+  list.addEventListener("change", () => list.form.requestSubmit());
+}
+
+// D360: a lecture's questions are written by the model when somebody first plays on it. Asked for here, once
+// the page is on screen, not by the page itself, which may be fetched ahead; then followed. In the game's
+// place they open the round; under a round on something else, a line says they are there.
+const lecture = document.querySelector("[data-write]");
+if (lecture) followWriting(lecture);
+
+async function followWriting(box) {
+  const { write, writing, course, lecture: key } = box.dataset;
+  const show = (part, on) => {
+    const said = box.querySelector(`[data-write-${part}]`);
+    if (said) said.hidden = !on;
+  };
+  const seen = () =>
+    document.visibilityState === "visible"
+      ? Promise.resolve()
+      : new Promise((go) => document.addEventListener("visibilitychange", go, { once: true }));
+  const asked = async (address, options) => {
+    try {
+      const answer = await fetch(address, { cache: "no-store", ...options });
+      return answer.ok ? await answer.json() : null;
+    } catch {
+      return null; // offline for a moment
+    }
+  };
+  await seen();
+  let now = await asked(write, { method: "POST", body: new URLSearchParams({ course, lecture: key }) });
+  while (!now || now.going) {
+    await new Promise((go) => setTimeout(go, 3000));
+    await seen();
+    now = (await asked(`${writing}?lecture=${key}`)) || { going: true };
+  }
+  show("going", false);
+  if (!now.there) show("failed", true);
+  else if (box.querySelector("[data-write-there]")) show("there", true);
+  else location.reload();
+}
+
 // D308, AUDIT 250: the figures being cut out of the lectures: the page says how far, and becomes the game
 // once there is a round to play.
 const looking = document.querySelector("[data-looking]");
@@ -139,6 +196,7 @@ if (truth) {
   let run = 0;
   let waiting = false;
   let stopped = 0;
+  const wrong = []; // back first in the next round (D292)
   const next = document.createElement("button");
   next.type = "button";
   next.className = "btn btn-primary btn-block quiz-next";
@@ -160,6 +218,7 @@ if (truth) {
           right: String(right),
           rounds: String(cards.length),
           seconds: seconds.toFixed(2),
+          missed: wrong.join(","),
         }),
       });
       if (!answer.ok) return;
@@ -187,6 +246,7 @@ if (truth) {
       card.classList.add("is-right");
     } else {
       run = 0;
+      wrong.push(card.dataset.key || "");
       card.classList.add("is-wrong");
       card.querySelector(".truth-answer").hidden = false;
     }
@@ -212,15 +272,12 @@ if (truth) {
       return;
     }
     const halted = performance.now();
-    next.onclick = () => {
+    buttons.hidden = true; // True and False wait under the Next that takes their place
+    goOn(next, card, () => {
       stopped += performance.now() - halted;
-      next.remove();
       buttons.hidden = false;
       advance();
-    };
-    buttons.hidden = true; // True and False wait under the Next that takes their place
-    card.append(next);
-    next.focus({ preventScroll: true });
+    });
   }
 
   buttons.addEventListener("click", (event) => {
@@ -372,6 +429,13 @@ if (quiz) {
 
   // D307: what was chosen or typed, in the formula's gap.
   function fill(card, from) {
+    const blank = card.querySelector("[data-blank]"); // D360: a piece of a sentence, in words
+    if (blank) {
+      blank.replaceChildren(...[...from.childNodes].map((n) => n.cloneNode(true)));
+      blank.querySelectorAll("[style]").forEach((n) => n.removeAttribute("style"));
+      blank.classList.add("is-filled");
+      return;
+    }
     const gap = card.querySelector(".gap");
     const drawn = from.querySelector("math");
     if (!gap || !drawn) return;
@@ -430,14 +494,10 @@ if (quiz) {
       };
     }
     const halted = performance.now();
-    next.onclick = () => {
+    goOn(next, card, () => {
       stopped += performance.now() - halted;
-      next.remove();
       advance();
-    };
-    card.append(next);
-    next.focus({ preventScroll: true });
-    next.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
   }
 
   quiz.addEventListener("click", (event) => {

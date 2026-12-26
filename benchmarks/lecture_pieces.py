@@ -1,6 +1,7 @@
 """What the game on the lectures finds in real ones (D327, AUDIT 253).
 
-    python benchmarks/lecture_pieces.py [folder] [--signs | --sheet=page.html | --drawings | --facts [--show]] [--others]
+    python benchmarks/lecture_pieces.py [folder] [--signs | --sheet=page.html | --drawings | --facts [--show] | --read]
+        [--others]
 
 Downloads some forty public files of university courses, slides, notes, books' chapters and exercise sheets,
 into `folder` (a temporary one otherwise; never into the repository: they are their authors'), cuts each
@@ -17,9 +18,16 @@ eye: the game asks which figure that name is of, so the figure has to show it (A
 
 With `--drawings`, instead, what the app would draw for each file (D345): the drawings its own words speak of.
 
-With `--facts`, instead, what the rules read in each file that a game can ask with no card and no model (D346):
-what a word means, the year of a thing, what is under a title; and how many files alone make a quiz. With
-`--show`, each of them, to be judged by eye: the rules were written on these files, so on others expect less.
+With `--facts`, instead, what the rules read in each file with no model (D346): what a word means, the year of a
+thing, what is under a title; and how many files alone give Pictures a round, the one game that asks from them
+since D360. With `--show`, each of them, to be judged by eye: the rules were written on these files, so on
+others expect less.
+
+With `--read`, instead, how much of each file the model that writes the games' questions is given (D360): all of
+it, a part at a time; how much it was before, the first pages a plan keeps (AUDIT 306); and what a call for each
+part costs. At most: two characters a token and the answer's whole cap. About: three characters a token (between
+the two and four `syllabus_cost.py` assumes) and an answer of `ANSWER` characters, the size of a whole one written
+by hand. No answer of the model's was measured.
 
 With `--others`, all of it on some sixty lectures of other subjects than mathematics and computing, from law to
 neuroscience, in English, French, Italian and Spanish: with `--drawings`, those that get one of ours (AUDIT 287).
@@ -30,6 +38,7 @@ from __future__ import annotations
 import base64
 import collections
 import html
+import statistics
 import sys
 import tempfile
 import time
@@ -39,7 +48,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
-from cps import drawings, facts, figures, notefiles, service, statements, studyplan
+from cps import ai, drawings, facts, figures, notefiles, questions, service, statements, studyplan
+
+ANSWER = 9_200  # characters of ten questions, ten sentences, eight pairs and eight gaps, written by hand once
 
 STANFORD = "https://web.stanford.edu/class/archive/cs/cs224n/cs224n.1246/slides"
 FILES = {
@@ -221,13 +232,26 @@ def words(path: Path) -> str:
 
 
 def tells(path: Path) -> tuple[str, list[facts.Fact], float, bool]:
-    """What a game can ask of a file, the milliseconds it took to tell, its text once read, and whether the
-    pages that are kept would make a quiz by themselves."""
+    """What the rules read in a file, the milliseconds it took to tell, its text once read, and whether it
+    gives Pictures a round by itself."""
     text = words(path)
     start = time.perf_counter()
     found = facts.read(text)
     took = 1000 * (time.perf_counter() - start)
-    return path.stem, found, took, len(facts.read(text[: studyplan.TEXT_PER_FILE])) >= service.QUIZ_LEAST
+    count = collections.Counter(f.kind for f in found) + collections.Counter(
+        event=sum(bool(f.event) for f in found)
+    )
+    return path.stem, found, took, service._enough_drawn(count)
+
+
+def reads(path: Path) -> tuple[str, int, int, float, float]:
+    """A file's characters, the calls that read all of it, and what they cost at most and about."""
+    text = words(path)
+    parts = questions.parts(text)
+    system = len(questions.prompt("", "English", "", "")[0])
+    most = [ai.cost(ai.CLASS_MODEL, round((system + len(p)) / 2), questions.MAX_TOKENS) for p in parts]
+    about = [ai.cost(ai.CLASS_MODEL, round((system + len(p)) / 3), round(ANSWER / 3)) for p in parts]
+    return path.stem, len(text), len(parts), sum(most), sum(about)
 
 
 def told(path: Path) -> tuple[str, list[str], float]:
@@ -256,11 +280,41 @@ def main() -> int:
                 for f in found if "--show" in sys.argv else ():
                     print(f"      {f.key} => {'; '.join(f.said)}")
             every = collections.Counter(f.kind for r in read for f in r[1])
-            alone = sum(len(r[1]) >= service.QUIZ_LEAST for r in read)
             print(", ".join(f"{every[k]} {k}s" for k in facts.KINDS), f"in {len(read)} files;", end=" ")
-            print(f"{sum(bool(r[1]) for r in read)} say one or more, {alone} make a quiz alone", end=" ")
-            print(f"({sum(r[3] for r in read)} from the pages kept);", end=" ")
+            print(f"{sum(bool(r[1]) for r in read)} say one or more,", end=" ")
+            print(f"{sum(r[3] for r in read)} give Pictures a round alone;", end=" ")
             print(f"the slowest read in {max(r[2] for r in read):.0f} ms")
+            return 0
+        if "--read" in sys.argv:
+            with ProcessPoolExecutor(4) as many:
+                sizes = dict(
+                    (r[0], r[1:]) for r in many.map(reads, [there for there in got.values() if there])
+                )
+            before = studyplan.TEXT_PER_FILE
+            for group, files in groups.items():
+                of = {name: sizes[name] for name in files if name in sizes and sizes[name][1]}
+                for name, (chars, calls, most, about) in of.items():
+                    share = min(1.0, before / chars)
+                    print(f"{name:24}{chars:9,} characters, {share:4.0%} of them read before;", end=" ")
+                    print(
+                        f"{calls} call{'s' if calls > 1 else ' '} at most {most:.2f} $, about {about:.2f} $"
+                    )
+                long = sum(chars > before for chars, *_rest in of.values())
+                lost = 1 - sum(min(c, before) for c, *_rest in of.values()) / sum(
+                    c for c, *_rest in of.values()
+                )
+                print(
+                    f"{group}: {len(of)} files with enough to ask about, {long} longer than what was read before,",
+                    end=" ",
+                )
+                print(f"{lost:.0%} of all their text not read; the middle one", end=" ")
+                print(f"{statistics.median(c for c, *_rest in of.values()):,.0f} characters;", end=" ")
+                calls = sum(n for _c, n, *_rest in of.values())
+                print(
+                    f"{calls} calls, each at most {sum(m for *_r, m, _a in of.values()) / calls:.2f} $",
+                    end=" ",
+                )
+                print(f"and about {sum(a for *_r, a in of.values()) / calls:.2f} $\n")
             return 0
         if sheet := next((x.partition("=")[2] for x in sys.argv if x.startswith("--sheet=")), ""):
             with ProcessPoolExecutor(4) as many:

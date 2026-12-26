@@ -5,9 +5,9 @@ downloads the material and makes the quizzes, the flashcards and so on for the w
 spend too much".
 
 What must hold, through the server itself and its hourly look: with one student of the class saying yes
-to AI, every classmate has each course's plan, the week's summary, its cards and a quiz and a mix to play
-the same day; the models are called once a course for each kind (plan, summary, cards, their check),
-however many students; and as many calls when all of them said yes.
+to AI, every classmate has each course's plan, the week's summary, its cards and, on its lecture, a quiz and
+a mix to play the same day; the models are called once a course for each kind (plan, summary, cards, their
+check, the lecture's questions), however many students; and as many calls when all of them said yes.
 """
 
 from __future__ import annotations
@@ -38,8 +38,9 @@ def test_one_reading_gives_the_whole_class_its_plan_summary_cards_and_quizzes(ye
         f"{course}: {what}": 5 for course in bench.COURSES for what in ("summary", "cards", "quiz and mix")
     }
     assert result["days"][0] == everything  # the same day
-    two_courses = {"study-plan": 2, "auto-summary": 2, "auto-cards": 2, "auto-cards-check": 2}
-    assert {feature: n for feature, (n, _cost) in result["calls"].items()} == two_courses
-    # The worst case of eight calls, whoever made them; D270: the class's material by Opus 5.5; D289: twelve
-    # questions a week, the summary's cap 7000 tokens. DECISIONS.md D270 and docs/LIMITS.md quote it.
-    assert round(result["total_cost"], 3) == 1.118
+    kinds = ("study-plan", "auto-summary", "auto-cards", "auto-cards-check", "games")
+    assert {feature: n for feature, (n, _cost) in result["calls"].items()} == dict.fromkeys(kinds, 2)
+    # The worst case of ten calls, whoever made them: the class's material by Opus 5.5 (D270) from lectures as
+    # long as real ones, their questions a call of their own (D360). DECISIONS.md D360 and docs/LIMITS.md
+    # quote it.
+    assert round(result["total_cost"], 3) == 1.866

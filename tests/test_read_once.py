@@ -127,7 +127,7 @@ def _kept(root: Path, token: str) -> dict[str, list[tuple]]:
     with service._store(root).connection() as db:
         return {
             "texts": db.execute(
-                "SELECT course, item, title, week, text, drawn, facts, copy FROM course_texts "
+                "SELECT course, item, title, week, text, drawn, facts, copy, whole FROM course_texts "
                 "WHERE token = ? ORDER BY item",
                 (token,),
             ).fetchall(),
@@ -153,7 +153,10 @@ def test_a_classmate_has_all_of_it_with_no_file_asked_of_moodle(tmp_path):
     assert said[0] == said[1] and len(said[0]) >= 5
     figures = [len(service._figure_rows(tmp_path, s)) for s in (first, second)]
     assert figures[0] == figures[1] >= 1
-    assert service.quiz_view(tmp_path, second, NOW, "Algebra 3")["ready"]
+    # D360: and each lecture whole, by the same digest, for the same questions to be the class's.
+    assert all(row[8] for row in has["texts"])
+    lectures = [[x["key"] for x in service._game_lectures(tmp_path, s, key)] for s in (first, second)]
+    assert lectures[0] == lectures[1]
 
 
 def test_a_file_its_teacher_changed_is_read_again_and_it_alone(tmp_path):

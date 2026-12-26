@@ -1,20 +1,23 @@
 {% extends "base.html" %}
-{# D261: True or false, the second mini-game: a course's cards as statements, a question with its own
-   answer or another card's, said true or false as fast as one can (play.js). Like Match, it changes no
-   card's memory and gives no points; the best round per course is kept. #}
+{# D261: True or false, the second mini-game: sentences on the course's lectures, written by the model once a
+   class (D360, `_game_on.html`), or its cards as statements, a question with its own answer or another
+   card's, said true or false as fast as one can (play.js). Like Match, it changes no card's memory and
+   gives no points; the best round per course is kept. #}
 {% block title %}{{ _("True or false") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
 {% from "_size.html" import size_key %}
+{% from "_game_on.html" import ground, waits, reading, nothing, more, unread, written %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
   <h1>{{ _("True or false") }}</h1>
-  <p>{{ _("Is this the answer to the question? {n} in a row, as fast as you can.", n=view.rounds or 10) }}</p>
+  <p>{{ _("Is it true? {n} in a row, as fast as you can.", n=view.rounds or 10) }}</p>
 </div>
 {% if view.courses | length > 1 %}
 <nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/truth?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
 {% endif %}
+{{ ground(token, view, "truth") }}
 {% if view.ready %}
 <section class="card truth" data-truth data-post="/p/{{ token }}/play/truth" data-course="{{ view.course }}" data-rounds="{{ view.rounds }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
   <div class="truth-top">
@@ -24,11 +27,10 @@
   </div>
   <p class="review-combo" data-truth-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for st in view.statements %}
-  <div class="truth-card" data-statement data-true="{{ 1 if st.true else 0 }}"{% if not loop.first %} hidden{% endif %}>
-    <p class="flash-front{% if st.fact and st.front | length > 60 %} is-long{% endif %}" data-fit-math>{{ st.front | maths }}</p>
-    {% if st.ask %}<p class="quiz-label muted">{{ st.ask }}</p>{% endif %}
-    <p class="truth-shown" data-fit-math>{{ st.shown | maths }}</p>
-    <p class="truth-answer" hidden><span class="muted">{{ _("The answer") }}:</span> {{ st.back | maths }}{% if st.fact %} <small class="muted">{{ _("From {title}", title=st["from"]) }}</small>{% endif %}</p>
+  <div class="truth-card" data-statement data-key="{{ st.key }}" data-true="{{ 1 if st.true else 0 }}"{% if not loop.first %} hidden{% endif %}>
+    <p class="flash-front{% if st.front | length > 90 %} is-long{% endif %}" data-fit-math>{{ st.front | maths }}</p>
+    {% if not st.ai %}<p class="truth-shown" data-fit-math>{{ st.shown | maths }}</p>{% endif %}
+    <p class="truth-answer" hidden><span class="muted">{% if st.ai %}{{ _("Why") }}{% else %}{{ _("The answer") }}{% endif %}:</span> {{ st.back | maths }}{% if st.ai %} <small class="muted">{{ _("From {title}", title=st["from"]) }}</small>{% endif %}</p>
   </div>
   {% endfor %}
   <div class="truth-buttons" data-truth-buttons>
@@ -40,15 +42,22 @@
     <p class="muted" data-truth-time></p>
     <p class="match-new" data-truth-new hidden>{{ _("A new best!") }}</p>
     <p class="muted" data-truth-before hidden>{{ _("Your best") }}: <b data-truth-best></b></p>
-    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/truth?course={{ view.course | urlencode }}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play/match?course={{ view.course | urlencode }}">{{ _("Match") }}</a></p>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/truth?course={{ view.course | urlencode }}{% if view.on %}&amp;on={{ view.on }}{% endif %}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/play/match?course={{ view.course | urlencode }}">{{ _("Match") }}</a></p>
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
-<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
+<p class="hint">{% if view.best %}{{ _("Your best") }}: {{ view.best.right }}/{{ view.best.of or 10 }} · {{ "%.1f" | format(view.best.time) }} s. {% endif %}{{ written(view) }}{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
+{{ more(token, view, "truth", look) }}
+{% elif view.waits.key %}
+{{ waits(token, view, "truth", "truth") }}
+{% elif look.busy %}
+{{ reading(token, view, look, "truth") }}
+{% elif view.choices %}
+{{ nothing(token, view, look) }}
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough cards to play yet") }}</b>
-  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %}
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %} {{ unread(token, look) }}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a>{% if not view.linked %} <a class="btn btn-plain" href="/p/{{ token }}/connections">{{ _("Connections") }}</a>{% endif %}</p>
 </section>
 {% endif %}

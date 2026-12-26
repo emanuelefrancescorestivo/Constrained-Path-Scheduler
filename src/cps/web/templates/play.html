@@ -26,7 +26,7 @@
   <a class="card game-tile{% if not games.gap %} is-off{% endif %}" href="/p/{{ token }}/play/gap">
     <span class="game-icon">{{ lucide('sigma') }}</span>
     <b>{{ _("Fill the gap") }}</b>
-    <span class="muted">{{ _("A formula or a definition with a piece missing.") }}</span>
+    <span class="muted">{{ _("A sentence or a formula with a piece missing.") }}</span>
     {% for g in games.gap if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
   <a class="card game-tile{% if not games.figures %} is-off{% endif %}" href="/p/{{ token }}/play/figures">
@@ -38,16 +38,17 @@
   <a class="card game-tile{% if not games.match %} is-off{% endif %}" href="/p/{{ token }}/play/match">
     <span class="game-icon">{{ lucide('layers') }}</span>
     <b>{{ _("Match") }}</b>
-    <span class="muted">{{ _("Pair each question with its answer, against the clock.") }}</span>
+    <span class="muted">{{ _("Pair each notion with what it is, against the clock.") }}</span>
     {% for g in games.match if g.best is defined %}<small>{{ g.course }}: {{ "%.1f" | format(g.best) }} s</small>{% endfor %}
   </a>
   <a class="card game-tile{% if not games.truth %} is-off{% endif %}" href="/p/{{ token }}/play/truth">
     <span class="game-icon">{{ lucide('circle-check') }}</span>
     <b>{{ _("True or false") }}</b>
-    <span class="muted">{{ _("Is this the answer? Ten in a row, as fast as you can.") }}</span>
+    <span class="muted">{{ _("Is it true? Ten in a row, as fast as you can.") }}</span>
     {% for g in games.truth if g.right is defined %}<small>{{ g.course }}: {{ g.right }}/{{ g.of or 10 }} · {{ "%.1f" | format(g.time) }} s</small>{% endfor %}
   </a>
 </div>
-{% if not games.match %}<p class="hint">{% if linked %}{{ _("The other games need a few cards with a short question and answer.") }}{% else %}{{ _h('The games ask what your lectures say: <a href="{href}">link your Moodle</a>. Or make a few cards.', href="/p/" ~ token ~ "/connections") }}{% endif %} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
+{% if games.consent %}<p class="hint">{{ _("Claude can write the questions of these games from your lectures, once for your whole class: open one to say yes.") }}</p>
+{% elif not games.match %}<p class="hint">{% if linked %}{{ _("The games open once your lectures are read, or with a few cards that have a short question and answer.") }}{% else %}{{ _h('The games ask what your lectures say: <a href="{href}">link your Moodle</a>. Or make a few cards.', href="/p/" ~ token ~ "/connections") }}{% endif %} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
 <p class="hint">{{ _("Games are for recognising: good for definitions and facts, they give no points and do not change when your cards come back. Reviewing does both, and a study session goes further.") }}</p>
 {% endblock %}

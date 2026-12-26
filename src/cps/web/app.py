@@ -45,7 +45,7 @@ import threading
 import time
 import traceback
 from collections import Counter
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
@@ -608,6 +608,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                     service.mark_texts(store)
                 except Exception:
                     LOG.exception("texts read before not told to the games")
+                try:  # D360: which of them are whole as they are, for questions to be written from them
+                    service.sign_texts(store)
+                except Exception:
+                    LOG.exception("texts read before not signed")
                 while not stop.is_set():
                     try:
                         gone = service.sweep_subscriptions(store, config.clock())
@@ -4575,6 +4579,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             room=service.course_room(store, subscription, view["course"], config.clock()),
             documents=service.course_documents(store, subscription, view["course"]),  # D256
             summaries=service.week_summaries(store, subscription, view["course"]),  # D260
+            questions=service.week_questions(store, subscription, view["course"]),  # D360
             ai_paused=service.ai_paused_note(store, subscription, config.clock()),  # D312
             tab="courses",
             exam_row=exam,
@@ -4731,9 +4736,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         looked_at[token] = day
         plan_from_moodle(token, due, again=True)
 
-    # D308, AUDIT 250: the Figures game opened with courses whose PDFs were never looked at for figures
-    # starts that look itself, once in ten minutes; and a PDF added by hand is cut after the answer, so
-    # that no request waits on it. Both are followed by the page (`play_figures_looking`).
+    # D308, AUDIT 250: a game opened with courses whose PDFs were never looked at for figures, or whose
+    # lectures were read by their first pages alone (D360), starts that look itself, once in ten minutes;
+    # and a PDF added by hand is cut after the answer, so that no request waits on it. Both are followed by
+    # the page (`play_figures_looking`).
     figures_asked: dict[str, datetime] = {}
     cutting: Counter[str] = Counter()
 
@@ -5527,14 +5533,110 @@ def create_app(config: Config | None = None) -> FastAPI:
             request, "play.html", token=token, games=games, cards_due=cards_due, linked=linked, tab="courses"
         )
 
+    # D360: a lecture's questions are written by the model after the page has answered, a few lectures at once
+    # at most, and the page follows them. One call a lecture, whoever asked: two classmates who open a game
+    # on the same one wait for the same. Kept here, not in the store: a server that starts again asks again.
+    writing: dict[str, datetime | None] = {}  # by the lecture's key: None while written, else when it failed
+    writing_lock = threading.Lock()
+    writers = threading.BoundedSemaphore(3)
+
+    def write_lecture(token: str, course: str, key: str) -> None:
+        there = False
+        try:
+            with writers:
+                there = service.write_questions(store, token, course, key, config.clock())
+        except Exception as error:
+            LOG.warning("a lecture's questions were not written: %s", type(error).__name__)
+            service.record_error(
+                store,
+                source="server",
+                route="games",
+                kind=type(error).__name__,
+                message=str(error)[:300],
+                detail="",
+                now=config.clock(),
+            )
+        with writing_lock:
+            if there:
+                writing.pop(key, None)
+            else:
+                writing[key] = config.clock()
+
+    def writing_state(key: str) -> dict:
+        with writing_lock:
+            going, failed = key in writing and writing[key] is None, writing.get(key) is not None
+        there = service.questions_there(store, key)
+        return {"going": going, "there": there, "failed": failed and not there}
+
+    @app.post("/p/{token}/play/write")
+    async def play_write(request: Request, token: str) -> Response:
+        """D360: the questions of a lecture asked for by the page of a game, once it is on screen (a page
+        fetched ahead asks for nothing). Where they stand, as JSON."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        form = await request.form(max_files=0, max_fields=2)
+        course, key = str(form.get("course") or "")[:200], str(form.get("lecture") or "")[:40]
+        now = config.clock()
+        if service.questions_wait(store, subscription, course, key, now):
+            return JSONResponse(writing_state(key))
+        with writing_lock:
+            failed = writing.get(key)
+            start = key not in writing or (failed is not None and now - failed > timedelta(minutes=2))
+            if start:
+                if len(writing) > 500:
+                    writing.clear()
+                writing[key] = None
+        if start and read_inline:  # tests: written at once
+            write_lecture(token, course, key)
+        elif start:
+            threading.Thread(target=write_lecture, args=(token, course, key), daemon=True).start()
+        return JSONResponse(writing_state(key))
+
+    @app.get("/p/{token}/play/writing")
+    def play_writing(token: str, lecture: str = "") -> Response:
+        """Whether a lecture's questions are there yet, for the page of a game to follow (D360)."""
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        return JSONResponse(writing_state(lecture[:40]))
+
+    def how_far(subscription: service.Subscription) -> dict:
+        """How far the reading of a student's lectures is (AUDIT 250, D360): `busy` while some are being read,
+        the first time too; `unread` where some are still to be and none is being, for Moodle did not answer
+        or refused the key, which nothing would say."""
+        look = service.figures_looking(store, subscription)
+        read = service.moodle_readings(store, subscription, config.clock())
+        with reading_lock:
+            running = any(token == subscription.token for token, _index in reading_now)
+        busy = running or cutting[subscription.token] > 0 or read["reading"]
+        said = read["said"] if read["reading"] else service.figures_looking_said(look)
+        return {**look, "busy": busy, "unread": bool(look["waiting"]) and not busy, "said": said}
+
+    def looking(subscription: service.Subscription, course: str) -> tuple[service.Subscription, dict]:
+        """The student as a game finds them, their lectures being read to their end where they were not."""
+        look_for_figures(subscription, course[:200])
+        current = load(subscription.token) or subscription  # tests read inline
+        return current, how_far(current)
+
+    def given(token: str, view: Mapping, now: datetime) -> None:
+        """A round put on a page. Which questions were given is a convenience: a plan changing meanwhile
+        (another device on the same page) must not cost the round (AUDIT 216)."""
+        with contextlib.suppress(service.Conflict):
+            service.played_on(store, token, view, now)
+
     @app.get("/p/{token}/play/truth", response_class=HTMLResponse)
-    def play_truth(request: Request, token: str, course: str = "") -> HTMLResponse:
+    def play_truth(request: Request, token: str, course: str = "", on: str = "") -> HTMLResponse:
         """D261: True or false, the second mini-game."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        view = service.truth_view(store, subscription, config.clock(), course=course[:200])
-        return page(request, "play_truth.html", token=token, view=view, tab="courses")
+        now = config.clock()
+        subscription, look = looking(subscription, course)
+        view = service.truth_view(store, subscription, now, course=course[:200], on=on[:12])
+        given(token, view, now)
+        return page(request, "play_truth.html", token=token, view=view, look=look, tab="courses")
 
     @app.post("/p/{token}/play/truth")
     async def play_truth_done(request: Request, token: str) -> Response:
@@ -5552,12 +5654,13 @@ def create_app(config: Config | None = None) -> FastAPI:
             seconds = float(str(form.get("seconds") or 0))
         except ValueError:
             return JSONResponse({"message": "not a round"}, 400)
+        missed = str(form.get("missed") or "")[:400].split(",")  # D292, as Quiz: back first next time
         found: dict = {}
 
         def done(current: service.Subscription) -> service.Subscription:
             changed, result = service.finish_truth(current, course, right, rounds, seconds)
             found.update(result)
-            return changed
+            return service.games_missed(changed, missed)
 
         try:
             saved = service.update_subscription(store, token, done)
@@ -5570,48 +5673,35 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/play/quiz", response_class=HTMLResponse)
     def play_quiz(
-        request: Request, token: str, course: str = "", kind: str = "quiz", week: str = ""
+        request: Request, token: str, course: str = "", kind: str = "quiz", week: str = "", on: str = ""
     ) -> HTMLResponse:
         """D264: Quiz (four answers to choose from) or Mix (quiz and true or false in one round);
-        D292: of the whole course or one of its weeks."""
+        D292, D360: of the whole course, one of its lectures, or the student's own cards."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         now = config.clock()
+        subscription, look = looking(subscription, course)
         view = service.quiz_view(
-            store, subscription, now, course=course[:200], kind=kind[:10], week=week[:10]
+            store, subscription, now, course=course[:200], kind=kind[:10], week=week[:10], on=on[:12]
         )
-        keys = [r.get("key", "") for r in view["rounds"]]  # AUDIT 201: the next rounds give the others first
-        # Which ones were given is a convenience: a plan changing meanwhile (another device on the same
-        # page) must not cost the round (AUDIT 216).
-        with contextlib.suppress(service.Conflict):
-            service.update_subscription(
-                store, token, lambda current: service.games_served(current, keys, now)
-            )
-        return page(request, "play_quiz.html", token=token, view=view, tab="courses")
+        given(token, view, now)
+        return page(request, "play_quiz.html", token=token, view=view, look=look, tab="courses")
 
     @app.get("/p/{token}/play/gap", response_class=HTMLResponse)
-    def play_gap(request: Request, token: str, course: str = "", week: str = "") -> HTMLResponse:
-        """D307: Fill the gap, a formula of the course's cards with a piece left out, or a definition of its
-        lectures with a word hidden (D345)."""
+    def play_gap(
+        request: Request, token: str, course: str = "", week: str = "", on: str = ""
+    ) -> HTMLResponse:
+        """D307: Fill the gap, a sentence on the course's lectures with a piece missing (D360), a formula of
+        its cards with a piece left out, or a definition of its lectures with a word hidden (D345)."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         now = config.clock()
-        look_for_figures(subscription, course[:200])
-        subscription = load(token) or subscription  # tests read inline
-        look = service.figures_looking(store, subscription)
-        look["said"] = service.figures_looking_said(look)
-        view = service.gap_view(store, subscription, now, course=course[:200], week=week[:10])
-        keys = [r["key"] for r in view["rounds"]]  # AUDIT 201, as Quiz
-        # Which ones were given is a convenience: a plan changing meanwhile (another device on the same
-        # page) must not cost the round (AUDIT 216).
-        with contextlib.suppress(service.Conflict):
-            service.update_subscription(
-                store, token, lambda current: service.games_served(current, keys, now)
-            )
-        busy = bool(look["waiting"]) or cutting[token] > 0
-        return page(request, "play_gap.html", token=token, view=view, look=look, busy=busy, tab="courses")
+        subscription, look = looking(subscription, course)
+        view = service.gap_view(store, subscription, now, course=course[:200], week=week[:10], on=on[:12])
+        given(token, view, now)
+        return page(request, "play_gap.html", token=token, view=view, look=look, tab="courses")
 
     @app.get("/p/{token}/play/figures", response_class=HTMLResponse)
     def play_figures(
@@ -5644,16 +5734,24 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.get("/p/{token}/play/figures/looking")
     def play_figures_looking(token: str, course: str = "", game: str = "") -> Response:
         """How far the look through the lectures is, for the page to follow; whether there is something to
-        play on in the course it shows (D327), in Pictures or in Fill the gap (`game`, D345)."""
+        play on in the course it shows (D327), in Pictures or in another game (`game`, D345), or a lecture
+        whose questions can be written now (D360)."""
         subscription = load(token)
         if subscription is None:
             return JSONResponse({"message": "no such plan"}, 404)
-        look = service.figures_looking(store, subscription)
-        see = service.gap_view if game == "gap" else service.lectures_view
-        choice = see(store, subscription, config.clock(), course=course[:200])
-        going = bool(look["waiting"]) or cutting[token] > 0
-        said = service.figures_looking_said(look)
-        return JSONResponse({"going": going, "ready": choice["ready"], "said": said})
+        look = how_far(subscription)
+        views: dict[str, Callable[..., dict]] = {
+            "gap": service.gap_view,
+            "quiz": service.quiz_view,
+            "truth": service.truth_view,
+            "match": service.match_view,
+        }
+        choice = views.get(game, service.lectures_view)(
+            store, subscription, config.clock(), course=course[:200]
+        )
+        ready = choice["ready"] or bool((choice.get("waits") or {}).get("key"))
+        going = look["busy"] if game else bool(look["waiting"]) or cutting[token] > 0
+        return JSONResponse({"going": going, "ready": ready, "said": look["said"]})
 
     @app.post("/p/{token}/play/figures/add")
     async def play_figures_add(request: Request, token: str, background: BackgroundTasks) -> Response:
@@ -5689,8 +5787,8 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/play/figures/flag")
     async def figure_flag(request: Request, token: str) -> Response:
-        """D308: a figure said to be no use as a question, or a thing a lecture says (D346, "fact:" and its
-        name); JSON, for the page's script."""
+        """D308: a figure said to be no use as a question, a thing a lecture says (D346, "fact:" and its
+        name) or a question on it (D360, "ask:" and its name); JSON, for the page's script."""
         subscription = load(token)
         if subscription is None:
             return JSONResponse({"message": "no such plan"}, 404)
@@ -5699,7 +5797,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=1)
         name = str(form.get("figure") or "")[:80]
         try:
-            if name.startswith("fact:"):
+            if name.startswith("ask:"):
+                service.leave_out_question(store, token, name.removeprefix("ask:"))
+            elif name.startswith("fact:"):
                 off = name.removeprefix("fact:")
                 service.update_subscription(
                     store, token, lambda current: service.leave_out_fact(current, off)
@@ -5755,12 +5855,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         return JSONResponse(found)
 
     @app.get("/p/{token}/play/match", response_class=HTMLResponse)
-    def play_match(request: Request, token: str, course: str = "") -> HTMLResponse:
+    def play_match(request: Request, token: str, course: str = "", on: str = "") -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        view = service.match_view(store, subscription, config.clock(), course=course[:200])
-        return page(request, "play_match.html", token=token, view=view, tab="courses")
+        now = config.clock()
+        subscription, look = looking(subscription, course)
+        view = service.match_view(store, subscription, now, course=course[:200], on=on[:12])
+        given(token, view, now)
+        return page(request, "play_match.html", token=token, view=view, look=look, tab="courses")
 
     @app.post("/p/{token}/play/match")
     async def play_match_done(request: Request, token: str) -> Response:
@@ -8767,7 +8870,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def ai_setting(request: Request, token: str) -> Response:
         if load(token) is None:
             return missing(request)
-        form = await request.form(max_files=0, max_fields=4)
+        form = await request.form(max_files=0, max_fields=6)
         on = form.get("on") == "1"
         try:
             service.update_subscription(store, token, lambda current: service.set_ai(current, on))
@@ -8776,6 +8879,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "ai", "on" if on else "off")
         # D138: turned on from the cards' pages, back where the student was.
         back = {"cards": "cards", "make": "cards/make"}.get(str(form.get("back") or ""))
+        if (game := str(form.get("back") or "")) in ("quiz", "mix", "truth", "match", "gap"):
+            # D360: said on a game's page, whose lectures wait for it: back there, and they are written.
+            on_what = {
+                "course": str(form.get("course") or "")[:200],
+                "on": str(form.get("lecture") or "")[:12],
+            }
+            where = "quiz" if game == "mix" else game
+            query = urlencode({**on_what, **({"kind": game} if where == "quiz" else {})})
+            return RedirectResponse(f"/p/{token}/play/{where}?{query}", 303)
         if back:
             return RedirectResponse(f"/p/{token}/{back}?saved=ai", 303)
         return RedirectResponse(f"/p/{token}/settings/data?saved=ai#ai", 303)

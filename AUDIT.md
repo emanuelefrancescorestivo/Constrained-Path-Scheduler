@@ -2684,3 +2684,19 @@ plan, or are what counts now; and the way in begins with the exams (D357; `tests
 the plan" was the planner's own sentence, on a French page too; and a date on the first of a month was "1 janvier", which French writes "1er janvier". Found on
 2026-12-26, giving the first question odd answers (D357). Status: fixed: the sentence is in the four languages, says the exam's day and the first day that
 would do, and the field offers no day before tomorrow.
+
+**305. A norm was drawn as an absolute value.** Severity: medium, for who studies mathematics. LaTeX's `\|x\|`, two bars, came out |x|, on cards, in games and in
+summaries: "$\|x\|$ or $|x|$?" had two answers alike. Found on 2026-12-26 in a picture of a question on strong convexity. Status: fixed: the two bars, by
+sign or by name (`\Vert`, `\lVert`, `\left\|`), as wide as those typed (`tests/test_formula_gap.py`).
+
+**306. The models read the first pages of a lecture.** Severity: high. A plan keeps the first 12,000 characters of each file read from Moodle, enough to say what
+it is about (D208); the class's cards, its summaries and their quiz (D260, D263, D271) were made from the same text, and docs/LIMITS.md alone said it. Of 26 public slide
+decks 21 are longer, and 60 % of all their text was never read; of ten sets of notes, 94 % (`benchmarks/lecture_pieces.py --read`). And Settings said of what is sent
+to Anthropic "Nothing else", with the text of a course's files not in its list, though the privacy page had it. Found on 2026-12-26, looking for why the games came
+out badly (D360). Status: fixed: a file is read to its end and kept whole, once for everybody who has it; courses read before are read again, once, as the server or
+their student comes by, their plan left as it is; Settings names the files.
+
+**307. After a wrong answer the way on was under the phone's bar.** Severity: medium, for who plays on a phone. The page brought "Next" to the edge of the
+screen, where the floating bar covers it (D331): of 96 wrong answers given on purpose in five rounds, at 393 × 852 and at 375 × 620, it could not be tapped after 22,
+and after 16 the next question began above the screen's top. A "why" under every question (D360) makes both likelier. Found on 2026-12-26 in a picture of one.
+Status: fixed: it stops above the bar, and the next question stands where the last one did; of the same 96, none (Chromium).

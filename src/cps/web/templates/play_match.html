@@ -1,20 +1,22 @@
 {% extends "base.html" %}
-{# D257: Match, the first mini-game: the student's own flashcards, questions and answers in two
-   shuffled columns, paired against the clock (play.js). A round changes no card's memory and gives
-   no points; its best time per course is kept. #}
+{# D257: Match, the first mini-game: a lecture's notions and what each is, written by the model once a class
+   (D360, `_game_on.html`), or the student's own flashcards, in two shuffled columns, paired against the
+   clock (play.js). A round changes no card's memory and gives no points; its best time per course is kept. #}
 {% block title %}{{ _("Match") }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
 {% from "_size.html" import size_key %}
+{% from "_game_on.html" import ground, waits, reading, nothing, more, unread, written %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title">
   <h1>{{ _("Match") }}</h1>
-  <p>{{ _("Pair each question with its answer, against the clock. A wrong pair adds {n} seconds.", n=view.penalty | int) }}</p>
+  <p>{{ _("Pair them two by two, against the clock. A wrong pair adds {n} seconds.", n=view.penalty | int) }}</p>
 </div>
 {% if view.courses | length > 1 %}
 <nav class="seg-links match-courses course-chips" aria-label="{{ _('Courses') }}">{% for c in view.courses %}<a href="/p/{{ token }}/play/match?course={{ c | urlencode }}"{% if c == view.course %} aria-current="page"{% endif %}>{{ c }}</a>{% endfor %}</nav>
 {% endif %}
+{{ ground(token, view, "match") }}
 {% if view.ready %}
 <section class="card match" data-match data-post="/p/{{ token }}/play/match" data-course="{{ view.course }}" data-pairs="{{ view.pairs }}" data-penalty="{{ view.penalty }}">
   <div class="match-bar"><span><b data-match-time>0.0</b> s</span><span>{{ _("Mistakes") }} <b data-match-mistakes>0</b></span>{% if view.best is not none %}<span>{{ _("Your best") }} <b>{{ "%.1f" | format(view.best) }}</b> s</span>{% endif %}{{ size_key(token, size) }}</div>
@@ -26,15 +28,22 @@
     <p class="match-score"><b data-match-score></b> s</p>
     <p class="match-new" data-match-new hidden>{{ _("A new best!") }}</p>
     <p class="muted" data-match-before hidden>{{ _("Your best") }}: <b data-match-best></b> s</p>
-    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/match?course={{ view.course | urlencode }}">{{ _("Play again") }}</a> <a class="btn btn-tinted" href="/p/{{ token }}/cards/review?course={{ view.course | urlencode }}">{{ _("Review your cards") }}</a></p>
+    <p class="row-buttons"><a class="btn btn-primary" href="/p/{{ token }}/play/match?course={{ view.course | urlencode }}{% if view.on %}&amp;on={{ view.on }}{% endif %}">{{ _("Play again") }}</a> {% if view.cards %}<a class="btn btn-tinted" href="/p/{{ token }}/cards/review?course={{ view.course | urlencode }}">{{ _("Review your cards") }}</a>{% else %}<a class="btn btn-tinted" href="/p/{{ token }}/play">{{ _("All games") }}</a>{% endif %}</p>
   </div>
   <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
 </section>
-<p class="hint">{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
+<p class="hint">{% if view["from"] %}{{ _("From {title}", title=view["from"]) }}. {% endif %}{{ written(view) }}{{ _("A game of recognising, not of recalling: it does not change when your cards come back, and gives no points.") }}</p>
+{{ more(token, view, "match", look) }}
+{% elif view.waits.key %}
+{{ waits(token, view, "match", "match") }}
+{% elif look.busy %}
+{{ reading(token, view, look, "match") }}
+{% elif view.choices %}
+{{ nothing(token, view, look) }}
 {% else %}
 <section class="card empty">
   <b>{{ _("Not enough cards to play yet") }}</b>
-  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %}
+  {{ _("A round needs {n} cards with a short question and answer.", n=view.least) }}{% if not view.linked %} {{ _("Link your Moodle, and the questions come from your lectures too.") }}{% endif %} {{ unread(token, look) }}
   <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a>{% if not view.linked %} <a class="btn btn-plain" href="/p/{{ token }}/connections">{{ _("Connections") }}</a>{% endif %}</p>
 </section>
 {% endif %}

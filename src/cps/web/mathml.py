@@ -426,6 +426,10 @@ class _Reader:
             return f"<mi>{name}</mi>", ""
         if name in _LETTERS:
             return f"<mi>{_LETTERS[name]}</mi>", ""
+        if (bar := {"\\|": "‖"}.get(token) or _OPERATORS.get(name)) in ("|", "‖"):
+            # AUDIT 305: a norm's two bars, "\\|", were read as an absolute value's one. The bars by name too
+            # are a letter's size, with no room of their own, as those typed are (AUDIT 214).
+            return f'<mo stretchy="false" lspace="0" rspace="0">{bar}</mo>', ""
         if name in _OPERATORS:
             return f"<mo>{_OPERATORS[name]}</mo>", ""
         if len(name) == 1 and not name.isalpha():

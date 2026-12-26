@@ -1,0 +1,109 @@
+{# D360: what a game is played on, and what stands between a student and a lecture's questions. The model
+   writes them once for everybody whose course has the lecture, when somebody first plays on it.
+   `ground`: one line under the courses, all the lectures, one of them, or the student's own cards. A native
+   list: thirty lectures in one tap on a phone; without the script its button shows.
+   `waits`: in the game's place, while there is nothing else to play on; `more`: under a game that can be
+   played meanwhile. play.js asks for the questions once the page is on screen, and follows them. #}
+{% from "_mascot.html" import mascot %}
+
+{% macro ground(token, view, path, keep={}, cards="") -%}
+{% if view.choices and (view.choices | length > 1 or view.cards) %}
+<form class="game-on" method="get" action="/p/{{ token }}/play/{{ path }}">
+  {% for name, value in keep.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+  <input type="hidden" name="course" value="{{ view.course }}">
+  <label for="game-on" class="visually-hidden">{{ _("What to play on") }}</label>
+  <select id="game-on" name="on" data-go>
+    <option value="">{{ _("All the lectures so far") }}</option>
+    {% for c in view.choices %}<option value="{{ c.value }}"{% if c.value == view.on %} selected{% endif %}>{{ c.label }}{% if c.ahead %} · {{ _("to come") }}{% endif %}</option>{% endfor %}
+    {% if view.cards %}<option value="cards"{% if view.on == "cards" %} selected{% endif %}>{{ cards or _("My flashcards") }}</option>{% endif %}
+  </select>
+  <noscript><button class="btn btn-sm">{{ _("Show") }}</button></noscript>
+</form>
+{% endif %}
+{%- endmacro %}
+
+{% macro consent(token, view, game) -%}
+<form method="post" action="/p/{{ token }}/ai">
+  <input type="hidden" name="on" value="1"><input type="hidden" name="back" value="{{ game }}">
+  <input type="hidden" name="course" value="{{ view.course }}"><input type="hidden" name="lecture" value="{{ view.waits.key[:10] }}">
+  <button class="btn btn-primary">{{ lucide('sparkles') }}{{ _("Turn AI on and write them") }}</button>
+</form>
+{%- endmacro %}
+
+{% macro asking(token, view) -%}
+data-write="/p/{{ token }}/play/write" data-writing="/p/{{ token }}/play/writing" data-course="{{ view.course }}" data-lecture="{{ view.waits.key }}"
+{%- endmacro %}
+
+{% macro waits(token, view, game, path) -%}
+{% set w = view.waits %}
+{% if w.why == "" %}
+<section class="card empty fig-looking" {{ asking(token, view) }} aria-live="polite">
+  {{ mascot("think", "mascot-looking") }}
+  <b>{{ _("Writing the questions of «{title}»", title=w.title) }}</b>
+  <p data-write-going>{{ _("Claude reads the whole lecture and writes them once, for your whole class. About a minute: they open here by themselves.") }}</p>
+  <p data-write-failed hidden>{{ _("They could not be written now.") }} <a href="">{{ _("Try again") }}</a></p>
+  <noscript><p><a href="">{{ _("See whether they are there") }}</a></p></noscript>
+  {% if view.cards %}<p><a class="btn btn-tinted" href="/p/{{ token }}/play/{{ path }}{{ "&" if "?" in path else "?" }}course={{ view.course | urlencode }}&amp;on=cards">{{ _("Play on my cards meanwhile") }}</a></p>{% endif %}
+</section>
+{% elif w.why == "consent" %}
+<section class="card empty fig-looking">
+  {{ mascot("think", "mascot-looking") }}
+  <b>{{ _("No questions on «{title}» yet", title=w.title) }}</b>
+  <p>{{ _("Claude, Anthropic's AI, can read the lecture and write them, once for your whole class.") }}</p>
+  {{ consent(token, view, game) }}
+  <p class="hint"><a href="/p/{{ token }}/settings/data#ai">{{ _("What is sent when AI is on") }}</a></p>
+</section>
+{% elif w.why == "month" %}
+<section class="card empty">
+  <b>{{ _("No questions on «{title}» yet", title=w.title) }}</b>
+  <p>{{ _("This month's AI, shared by everyone here, is used up: they can be written from {day}.", day=w.back) }}</p>
+</section>
+{% else %}
+<section class="card empty">
+  <b>{{ _("No questions on «{title}» yet", title=w.title) }}</b>
+  <p>{{ _("You had many lectures written today: this one can be tomorrow.") }}</p>
+</section>
+{% endif %}
+{%- endmacro %}
+
+{# Its lectures are being read, the first time or, those read before D360, to their end. #}
+{% macro reading(token, view, look, game) -%}
+<section class="card empty fig-looking" data-looking="/p/{{ token }}/play/figures/looking?game={{ game }}&amp;course={{ view.course | urlencode }}" aria-live="polite">
+  {{ mascot("think", "mascot-looking") }}
+  <b>{{ _("Reading the lectures of this course") }}</b>
+  <p data-looking-said>{{ look.said }}</p>
+  <p class="hint">{{ _("A few minutes, and they show here by themselves. You can leave this page and come back.") }} <a href="">{{ _("See how far it is") }}</a></p>
+</section>
+{%- endmacro %}
+
+{# Lectures still to be read, and Moodle not answering: a key made again there, or a bad hour of its. #}
+{% macro unread(token, look) -%}
+{% if look.unread %}{{ _h('Some of your lectures are still to be read, and Moodle did not answer just now. If it goes on, <a href="{href}">check your key in Connections</a>.', href="/p/" ~ token ~ "/connections") }}{% endif %}
+{%- endmacro %}
+
+{# The lectures chosen are written, and gave too little for a round of this game. #}
+{% macro nothing(token, view, look) -%}
+<section class="card empty">
+  <b>{{ _("Too little to ask here") }}</b>
+  <p>{{ _("What was read here does not make a round of this game: an introduction, a list or a scan gives little to ask. Try another lecture or another game, or make a few cards.") }} {{ unread(token, look) }}</p>
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>
+</section>
+{%- endmacro %}
+
+{% macro more(token, view, game, look) -%}
+{% set w = view.waits %}
+{% if w.key and w.why == "" %}
+<p class="hint game-more" {{ asking(token, view) }} role="status">{{ lucide('sparkles') }}<span data-write-going>{{ _("Claude is writing the questions of «{title}»: they are in your next round.", title=w.title) }}</span><span data-write-there hidden>{{ _("The questions of «{title}» are ready.", title=w.title) }} <a href="">{{ _("Play on them") }}</a></span></p>
+{% elif w.key and w.why == "consent" and view.on == "cards" %}
+<div class="hint game-more">{{ _("These are your cards. Claude can write questions from your lectures too, once for your whole class.") }} {{ consent(token, view, game) }}</div>
+{% elif look.busy and view.on == "cards" %}
+<p class="hint game-more">{{ lucide('sparkles') }}{{ _("These are your cards: your lectures are being read, and questions written from them come in a few minutes.") }}</p>
+{% elif look.unread and view.on == "cards" %}
+<p class="hint game-more">{{ unread(token, look) }}</p>
+{% endif %}
+{%- endmacro %}
+
+{# Under a round: who wrote it. #}
+{% macro written(view) -%}
+{% if view.on != "cards" and view.choices %}{{ _("Written by Claude from your lectures, for your whole class: check it against them.") }} {% endif %}
+{%- endmacro %}

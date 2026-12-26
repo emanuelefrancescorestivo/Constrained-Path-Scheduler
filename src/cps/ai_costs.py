@@ -31,7 +31,8 @@ from .store import Store
 PARTS: dict[str, str] = {
     "auto-cards": "A class's flashcards, made on their own",
     "auto-cards-check": "The check of a class's flashcards",
-    "auto-summary": "Week summaries and their quizzes",
+    "auto-summary": "Week summaries",
+    "games": "The games' questions, a lecture at a time",
     "study-plan": "Course plans from Moodle",
     "cards": "Flashcards a student asked for",
     "cards-check": "The check of the flashcards asked for",
@@ -44,6 +45,7 @@ PARTS: dict[str, str] = {
 MATERIAL = (
     ("file_cards", ("auto-cards", "auto-cards-check"), "Flashcards from the files"),
     ("file_summaries", ("auto-summary",), "Week summaries"),
+    ("file_games", ("games",), "The games' questions"),
     ("file_plans", ("study-plan",), "Course plans"),
 )
 PACE_DAYS = 7  # the pace is the last week's

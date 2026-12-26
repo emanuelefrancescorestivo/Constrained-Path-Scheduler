@@ -7,6 +7,7 @@ What must hold: a quiz round is ten questions from a course with four cards, eac
 which one, its own, is right; a mix round holds quiz questions and true-or-false statements; the page
 marks the one right button of each round; the best round is the most right then the fastest, kept per
 course and per kind; no card's memory changes; the page says it does not replace a study session.
+On a deck here; on the lectures, whose questions the model writes (D360), in `test_lecture_questions.py`.
 """
 
 from __future__ import annotations
@@ -18,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from cps import cards, service
+from cps import cards, questions, service
 
 SEMESTER = Path(__file__).resolve().parent.parent / "examples" / "sample-semester.ics"
 NOW = datetime(2026, 9, 29, 6, 0, tzinfo=UTC)
@@ -120,27 +121,18 @@ def test_the_page_marks_one_right_button_a_round_and_keeps_a_round(tmp_path):
 # --------------------------------------------------------------------------- #
 
 
-def _written(n: int, lean: bool = False) -> list[dict]:
-    """The model's questions as `_week_questions` gives them: four answers, the first right."""
-    rounds = []
-    for i in range(n):
-        texts = [f"Right {i}", f"Wrong {i}a", f"Wrong {i}b", "All of the above" if lean else f"Wrong {i}c"]
-        options = [{"text": t, "right": k == 0} for k, t in enumerate(texts)]
-        rounds.append(
-            {"kind": "quiz", "front": f"Week question {i}?", "options": options, "back": "Why", "ai": True}
-        )
-    return rounds
-
-
-def _model_only(monkeypatch, written: list[dict]) -> None:
-    monkeypatch.setattr(service, "topic_courses", lambda sub: ["Algebra 3"])
-    monkeypatch.setattr(service, "_week_questions", lambda store, sub, course: [dict(q) for q in written])
-
-
-def test_rounds_give_every_question_before_one_comes_back(tmp_path, monkeypatch):
+def _dealt(tmp_path, weeks: dict[str | None, int]) -> service.Subscription:
+    """A plan with a deck on one course, `weeks` giving each Monday (None for no week) its number of cards."""
     sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
     service.save_subscription(tmp_path, sub)
-    _model_only(monkeypatch, _written(18))  # three weeks of six
+    for monday, n in weeks.items():
+        pairs = [(f"{monday} question {i}?", f"{monday} answer {i}") for i in range(n)]
+        cards.add(service._store(tmp_path), sub.token, "Algebra 3", pairs, NOW, week=monday)
+    return sub
+
+
+def test_rounds_give_every_question_before_one_comes_back(tmp_path):
+    sub = _dealt(tmp_path, {None: 18})
     given: list[str] = []
     for minute in range(2):
         view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")
@@ -153,10 +145,8 @@ def test_rounds_give_every_question_before_one_comes_back(tmp_path, monkeypatch)
     assert set(given[:10]) - set(given[10:]) <= again  # then the ones given longest ago
 
 
-def test_mix_plays_the_models_questions_as_true_or_false_too(tmp_path, monkeypatch):
-    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
-    service.save_subscription(tmp_path, sub)
-    _model_only(monkeypatch, _written(12))
+def test_mix_plays_a_card_either_way_and_once_a_round(tmp_path):
+    sub = _dealt(tmp_path, {None: 12})
     seen_truth = set()
     for _ in range(6):
         view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", kind="mix")
@@ -164,20 +154,20 @@ def test_mix_plays_the_models_questions_as_true_or_false_too(tmp_path, monkeypat
         assert len(fronts) == len(set(fronts))  # one question at most once a round, either way
         for r in view["rounds"]:
             if r["kind"] == "truth":
-                n = r["front"].split()[-1].rstrip("?")
-                assert r["back"] == f"Right {n}" and r["true"] is (r["shown"] == f"Right {n}")
-                seen_truth.add(r["shown"])
+                own = r["front"].replace("question", "answer").rstrip("?")
+                assert r["back"] == own and r["true"] is (r["shown"] == own)
+                seen_truth.add(r["shown"] == own)
         sub = service.games_served(sub, [r["key"] for r in view["rounds"]], NOW)
-    assert any(s.startswith("Wrong") for s in seen_truth) and any(s.startswith("Right") for s in seen_truth)
+    assert seen_truth == {True, False}
 
 
-def test_an_answer_that_leans_on_the_others_is_not_played_alone(tmp_path, monkeypatch):
-    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
-    service.save_subscription(tmp_path, sub)
-    _model_only(monkeypatch, _written(8, lean=True))
-    for _ in range(5):
-        view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", kind="mix")
-        assert {r["kind"] for r in view["rounds"]} == {"quiz"}  # "All of the above" means nothing alone
+def test_an_answer_that_leans_on_the_others_is_not_asked():
+    """AUDIT 201 kept "All of the above" out of a statement of its own; D360 out of Quiz too, where the
+    answers are shuffled and there is no "above"."""
+    ask = {"question": "What holds?", "right": "The first", "wrong": ["One", "Two", "Three"], "why": ""}
+    for q in ({**ask, "wrong": ["One", "Two", "All of the above"]}, {**ask, "right": "All of the above"}):
+        assert questions.read({"quiz": [q]})["quiz"] == []
+    assert len(questions.read({"quiz": [ask]})["quiz"]) == 1
 
 
 def test_the_page_remembers_what_it_gave_and_forgets_the_oldest(tmp_path):
@@ -201,36 +191,27 @@ def test_the_page_remembers_what_it_gave_and_forgets_the_oldest(tmp_path):
 # --------------------------------------------------------------------------- #
 
 
-def _weeks_of(monkeypatch, weeks: dict[str, int]) -> None:
-    """The model's questions over several weeks, `weeks` giving each Monday its number of questions."""
-    written = []
-    for monday, n in weeks.items():
-        for q in _written(n):
-            written.append({**q, "front": f"{monday} {q['front']}", "week": monday})
-    _model_only(monkeypatch, written)
-
-
-def test_a_round_can_be_one_week_and_a_week_too_small_is_not_offered(tmp_path, monkeypatch):
-    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
-    service.save_subscription(tmp_path, sub)
-    _weeks_of(monkeypatch, {"2026-09-14": 6, "2026-09-21": 8, "2026-09-28": 2})
-    view = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")
+def test_a_round_can_be_one_week_and_a_week_too_small_is_not_offered(tmp_path):
+    sub = _dealt(tmp_path / "three", {"2026-09-14": 6, "2026-09-21": 8, "2026-09-28": 2})
+    view = service.quiz_view(tmp_path / "three", sub, NOW, course="Algebra 3")
     assert [w["value"] for w in view["weeks"]] == ["2026-09-14", "2026-09-21"]  # two questions are no round
     assert all(w["label"] for w in view["weeks"]) and view["week"] == ""
-    assert {r["front"][:10] for r in view["rounds"]} >= {"2026-09-14", "2026-09-21"}
-    one = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", week="2026-09-21")
-    assert one["week"] == "2026-09-21" and one["count"] == 8
+    one = service.quiz_view(tmp_path / "three", sub, NOW, course="Algebra 3", week="2026-09-21")
+    assert one["week"] == "2026-09-21" and one["count"] == service.TRUTH_ROUNDS  # eight, and two again
     assert {r["front"][:10] for r in one["rounds"]} == {"2026-09-21"}
-    assert service.quiz_view(tmp_path, sub, NOW, course="Algebra 3", week="2026-09-28")["week"] == ""
+    assert len({r["front"] for r in one["rounds"]}) == 8
+    answers = {o["text"][:10] for r in one["rounds"] for o in r["options"] if not o["right"]}
+    assert answers <= {"2026-09-14", "2026-09-21", "2026-09-28"}  # from the whole course
+    assert (
+        service.quiz_view(tmp_path / "three", sub, NOW, course="Algebra 3", week="2026-09-28")["week"] == ""
+    )
     # One week holding everything offers no choice.
-    _weeks_of(monkeypatch, {"2026-09-14": 12})
-    assert service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")["weeks"] == []
+    sub = _dealt(tmp_path / "one", {"2026-09-14": 12})
+    assert service.quiz_view(tmp_path / "one", sub, NOW, course="Algebra 3")["weeks"] == []
 
 
-def test_what_a_round_missed_comes_back_first(tmp_path, monkeypatch):
-    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
-    service.save_subscription(tmp_path, sub)
-    _model_only(monkeypatch, _written(30))
+def test_what_a_round_missed_comes_back_first(tmp_path):
+    sub = _dealt(tmp_path, {None: 30})
     first = service.quiz_view(tmp_path, sub, NOW, course="Algebra 3")
     sub = service.games_served(sub, [r["key"] for r in first["rounds"]], NOW)
     wrong = [r["key"] for r in first["rounds"][:3]]
@@ -240,21 +221,19 @@ def test_what_a_round_missed_comes_back_first(tmp_path, monkeypatch):
     assert set(wrong) <= second  # ahead of the twenty never given; the seven right ones wait
 
 
-def test_the_page_offers_the_weeks_and_takes_what_was_missed(tmp_path, monkeypatch):
+def test_the_page_offers_the_weeks_and_takes_what_was_missed(tmp_path):
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
 
     from cps.web import Config, create_app
 
-    sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
-    service.save_subscription(tmp_path, sub)
-    _weeks_of(monkeypatch, {"2026-09-14": 6, "2026-09-21": 8})
+    sub = _dealt(tmp_path, {"2026-09-14": 6, "2026-09-21": 8})
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/play/quiz?course=Algebra 3&week=2026-09-14").text)
         assert "week-chips" in page and "Everything" in page and 'week=2026-09-21"' in page
         assert 'aria-current="page">' + "Week" in page or "2026-09-14" in page
-        assert page.count("data-round") == 6 and page.count('data-key="') == 6
+        assert page.count("data-round") == 10 and page.count('data-key="') == 10
         assert "data-quiz-missed" in page and 'data-next="Next"' in page
         assert '&week=2026-09-14">Play again' in page  # the same week again
         key = page.split('data-key="')[1].split('"')[0]

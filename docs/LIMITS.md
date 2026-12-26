@@ -52,12 +52,17 @@ the same commit.
   has eight others. Letters whose font gives no names (a scan, some old files) are not read. Two terms for one thing, in two lectures,
   may both be offered as answers. The owner's dashboard counts the PDFs looked through, those
   with something to ask, of what kind, and those that could not be read (AUDIT 250).
-- What a lecture says is asked by rules (D346), in English, French, Italian and Spanish, from its first 48,000 characters: of 64 public lectures of other
-  subjects 25 make a quiz alone, of 40 of mathematics and computing 10 (`benchmarks/lecture_pieces.py --facts`). A transcript gives next to
-  nothing, a scan nothing, and a lecture whose slides are single words little. It is asked as the lecture says it, right or wrong; a point under one
-  title may be true of another; a slide's title with its subtitle may pass for a word and its meaning. "No use as a question" is for the student who
-  taps it, not for the class. PowerPoint files are read, not cut into pictures; .doc and .ppt of before 2007 are not read, nor files on another site
-  than the Moodle's, nor its lessons and quizzes.
+- The games' questions (D360) are written by a model and checked by nobody before they are played; what comes back is only looked at for its shape. The real
+  model had not written one when this was released, and what a call costs is an estimate until the owner's page on AI has an average of its own. A lecture is
+  its text: what is only in a picture, on the board or said aloud is not asked, and a scan has none. A file is read to 300 pages and 400,000 characters; one
+  that holds a whole semester makes parts with a number, not a name and not a week, so "all the lectures so far" has the chapters to come in it. A lecture
+  has ten questions and ten sentences at most: who plays one every day soon sees them again. Eight lectures a day may be written for one student, and none for
+  anybody once the month's cap is used; those written before go on being played. PowerPoint files are read, not cut into pictures; .doc and .ppt of before
+  2007 are not read, nor files on another site than the Moodle's, nor its lessons and quizzes.
+- What a lecture says is read by rules (D346) for Pictures alone since D360: its years and what is under its titles, in English, French, Italian and Spanish. Of 64
+  public lectures of other subjects 8 give a round by themselves, of 40 of mathematics and computing 2 (`benchmarks/lecture_pieces.py --facts`). It is asked as
+  the lecture says it, right or wrong; a point under one title may be true of another. What a word means is still read and kept, and asked by no game. "No use as
+  a question", there as in the other games, is for the student who taps it, not for the class.
 - The app's own drawings, in Pictures (D345), are of algebra, analysis, probability, programming and machine learning alone, and a lecture is told
   by words of its first twelve thousand characters, in English, French, Italian and Spanish: of forty public files of those subjects nine get none
   (`benchmarks/lecture_pieces.py --drawings`). A course nobody has read is told by its topics or its name, and may be drawn more, or less, than was
@@ -81,12 +86,13 @@ the same commit.
   free is still busy, because a university's export may mark its classes that way.
 - Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
   checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
-  every classmate with the same files (D263); within half the month's AI cap. Tried with fake models only.
+  every classmate with the same files (D263); within half the month's AI cap. From all of the week's files since D360, 60,000
+  characters of them together. Tried with fake models only.
 - One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
   as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`
-  uses stand-in models and the demo's Moodle, so its 8 calls and 1.118 $ (by Opus 5.5, D270, D289) are the pipeline's worst
-  case under an assumed two characters a token, not a bill. A class of 6 courses can need more than the month's
-  share of the default cap; what the cap stopped waits for the next month.
+  uses stand-in models and the demo's Moodle, so its 10 calls and 1.866 $ (by Opus 5.5, D270, D360) are the pipeline's worst
+  case for lectures of 24,000 characters under an assumed two characters a token, not a bill. A class of 6 courses can need
+  more than the month's share of the default cap; what the cap stopped waits for the next month.
 - Lighter pages (D279): measured in bytes (`benchmarks/page_weight.py`); the time a phone takes was measured on a
   slowed Chromium and varied by a third between runs, so no time is claimed. What is below the screen is drawn
   once scrolled near on browsers with `content-visibility` (Chromium, Safari 18); others draw it at once, as before.
@@ -100,7 +106,7 @@ the same commit.
 - Moodle's subsections (AUDIT 197): read from the web service's `component` and `itemid`, else by name; tried on
   made-up courses of Moodle 4.5's shape only.
 - Busy now (D275): from now to five minutes, today only, past midnight cut at midnight.
-- A week's quiz and curiosities (D271): only weeks summarised since; a model's, checked against the files by no one.
+- A week's curiosities (D271): only weeks summarised since; a model's, checked against the files by no one.
 - Formulas on a phone (AUDIT 188): a formula set apart is made smaller to fit down to two thirds of its size, then
   scrolls; a formula within a line cannot break and can still run past a narrow card. On a touch screen the panes
   are solid, not frosted; that this ends the blank panes seen on an iPhone is not verified here.
@@ -108,8 +114,8 @@ the same commit.
   buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
 - Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
 - A profile's achievements (D269): seen by its owner and their accepted followers only.
-- Quiz and Mix (D264): recognising, no points; a wrong answer is another card's, so two cards that say the same can
-  make two right answers, the card's own taken as the only one.
+- Quiz and Mix (D264): recognising, no points; on a deck a wrong answer is another card's, the most like it since D360, so two
+  cards that say the same can make two right answers, the card's own taken as the only one.
 - Moodle on its own (D259): the server looks once a day per course, so a file put on Moodle reaches the plan within
   a day, not at once; a key Moodle stops accepting is said at the next tap, not by the round; a new file's
   flashcards are still made by a tap (D248's cost). Tried against the demo's made-up Moodle only.
@@ -128,7 +134,7 @@ the same commit.
   only when the text read from their Moodle is the same to the character; a teacher's file posted again with one
   change is a new call. The pilot's month (`benchmarks/syllabus_cost.py`) bills every answer's whole cap and
   assumes three new files a course a week and cards from every one by everyone: an upper bound, not a forecast.
-  The cards of a file come from its first 12,000 characters (`studyplan.TEXT_PER_FILE`), as read from Moodle.
+  The cards of a file come from all of it since D360, 150,000 characters at most of what is chosen together.
 - Flashcards from the file picked (D247): the runs of a proof and the check ran against a fake provider only. The
   rules read the notes, never a course's files (AUDIT 177). Checked in Chromium only, at phone size and 1280 px.
 - The day of an exam (D246): a free block before it goes to it, which costs other exams a little on the benchmark
@@ -551,10 +557,9 @@ the same commit.
   ("Lecture 3: Rings") makes the topic a course.
 - The looks with a place of their own (D349, D354): the scene in Today's header stands clear of its words at the eleven widths
   measured, in English, with the greeting as it is today; a longer one may reach it on a phone. Seen in Chromium only.
-- Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as the weeks and
-  cards made: a student who plays a course every day sees them again within days. Mix plays the model's questions
-  as true or false unless an answer leans on the others, told by a few words in the app's four languages; such an
-  answer in another language, or worded otherwise, may still be played alone and read oddly.
+- Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as its lectures and
+  cards have. An answer that leans on the others ("None of these") is told by its words, in five languages, and its
+  question dropped; worded otherwise it may still be asked, among answers that are shuffled (D360).
 - What's new (D286) tells only what the owner writes in `news.py`, on the day written there: an entry
   merged after its day is told on Today but never notified. Its notification goes to a phone with
   reminders on unless the student turned it off, once per entry (a sent mark kept three days, the window

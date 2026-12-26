@@ -116,7 +116,7 @@ def test_a_read_week_gets_a_summary_and_its_cards_once_and_a_classmate_both_with
     assert (
         week
         and date.fromisoformat(week) <= NOW.date()
-        and made == {"week": week, "summary": True, "cards": 2}
+        and made == {"week": week, "summary": True, "cards": 2, "lectures": 0}  # D360: too short to ask on
     )
     assert (writer.calls, summariser.calls) == (2, 1)  # the cards, their check; the summary
     deck = cards.of(Store(tmp_path), sub.token, "Algebra 3")
@@ -139,7 +139,7 @@ def test_a_read_week_gets_a_summary_and_its_cards_once_and_a_classmate_both_with
     again = service.study_on_its_own(
         tmp_path, other.token, index, NOW, cards_model=writer, summary_model=summariser
     )
-    assert again == {"week": week, "summary": True, "cards": 2} and (writer.calls, summariser.calls) == (2, 1)
+    assert again == made and (writer.calls, summariser.calls) == (2, 1)
     # The calls made on their own are not counted against the student's own day of calls.
     assert ai.calls_today(Store(tmp_path), sub.token, NOW) == 0
     assert ai.calls_today(Store(tmp_path), sub.token, NOW, "auto-summary") == 1
@@ -205,14 +205,14 @@ def test_a_classmate_who_did_not_say_yes_to_ai_is_given_what_the_class_made(tmp_
     given = service.study_on_its_own(
         tmp_path, other.token, index, NOW, cards_model=writer, summary_model=summariser
     )
-    assert given == {"week": made["week"], "summary": True, "cards": 2}
+    assert given == made and given["summary"] and given["cards"] == 2
     assert (writer.calls, summariser.calls) == (2, 1)  # no call for the classmate
     assert ai.calls_today(Store(tmp_path), other.token, NOW, "auto-summary") == 0
     deck = cards.of(Store(tmp_path), other.token, "Algebra 3")
     assert sorted(c.front for c in deck) == sorted(w["front"] for w in WRITTEN)
     other = service.load_subscription(tmp_path, other.token)
     assert service.week_summary(tmp_path, other, "Algebra 3", made["week"])["overview"] == SUMMARY["overview"]
-    # With two cards the class has no quiz of cards yet (four are needed): what the lectures say makes one
-    # (D346).
-    played = service.quiz_view(tmp_path, other, NOW, kind="mix")
-    assert played["ready"] and played["said"] and all("fact" in r for r in played["rounds"])
+    # With two cards the class has no quiz of cards yet (four are needed); one on the lectures is written when
+    # somebody who said yes to AI first plays it, and theirs too then (D360).
+    played = service.quiz_view(tmp_path, other, NOW, course="Algebra 3", kind="mix")
+    assert not played["ready"] and played["cards"] == 0

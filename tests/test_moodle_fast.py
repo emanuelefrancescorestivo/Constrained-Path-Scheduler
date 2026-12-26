@@ -386,13 +386,22 @@ def test_the_pages_show_the_reading_and_plan_every_course_in_one_tap(tmp_path):
             assert keys in unescape(web.get(f"/p/{token}/guide/moodle").text)
 
 
-def test_a_quick_reading_of_a_pdf_stops_at_its_first_pages():
+def test_a_course_s_file_is_read_to_its_end_and_no_further_than_asked():
+    """D360: a semester's notes in one PDF, read once for the class; before, its first 48,000 characters."""
     pytest.importorskip("pypdf")
-    pages = [[f"Page {p}, line {n}: a sentence of the course's notes." for n in range(40)] for p in range(30)]
-    data = pdf(pages)
-    whole = notefiles.text("notes.pdf", data)
+    line = "Page {p}, line {n}: a sentence of the course's notes."
+    data = pdf([[line.format(p=p, n=n) for n in range(40)] for p in range(90)])
+    notes = notefiles.text("notes.pdf", data)  # a student's own, for cards: with the layout's reading
     quick = notefiles.text("notes.pdf", data, quick=True)
-    assert len(whole.text) > notefiles.QUICK_CHARS >= len(quick.text) > notefiles.QUICK_CHARS - 2000
-    # Its first pages only, read as plain text (the layout's reading, for mathematics, is for cards).
-    assert quick.text.startswith("Page 0, line 0") and "Page 29" not in quick.text and "Page 29" in whole.text
+    assert notes.cut and len(notes.text) == notefiles.MAX_CHARS
+    assert (quick.parts, quick.read, quick.cut) == (
+        90,
+        90,
+        False,
+    )  # more than the 80 pages read of a syllabus
+    assert quick.text.startswith("Page 0, line 0") and "Page 89, line 39" in quick.text
+    some = notefiles.text("notes.pdf", data, quick=True, most=5_000)
+    assert some.read < 5 and len(some.text) <= 5_000
     assert pdftext.text(data, most=100).read == 1  # pages after the limit are not even read
+    many = pdf([[f"Slide {p}"] for p in range(notefiles.QUICK_PAGES + 5)])
+    assert notefiles.text("slides.pdf", many, quick=True).read == notefiles.QUICK_PAGES
