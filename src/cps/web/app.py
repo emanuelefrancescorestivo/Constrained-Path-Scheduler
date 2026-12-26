@@ -6306,7 +6306,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # D359: a course kept out because whoever teaches it asked. Inside the app too, unlike what acts on a
     # student: the owner answers a teacher from wherever they are, and it can be undone.
-    COURSE_NOTICES = {
+    COURSES_OUT_NOTICES = {
         "out": "Kept out: nothing of it is read any more, and what the app had of it is deleted.",
         "back": "Let back: its students' next look at Moodle, within the hour, reads it again.",
     }
@@ -6328,7 +6328,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         shown: dict[str, Any] = {
             "view": view,
             "error": error,
-            "saved": service.translate(COURSE_NOTICES[saved]) if saved in COURSE_NOTICES else None,
+            "saved": service.translate(COURSES_OUT_NOTICES[saved]) if saved in COURSES_OUT_NOTICES else None,
         }
         if token:
             return dashboard_page(request, token, "admin_courses.html", **shown)
