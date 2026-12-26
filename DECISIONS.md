@@ -12497,3 +12497,38 @@ shortcut: it would be in the island without any sound, but it is one more shortc
 
 **Disclosed.** Tried in Chromium alone, with the page told that it is hidden (`benchmarks/float_window.mjs`), and looked at from 240 × 300 to 560 × 340: not
 in Firefox, in Safari, on Android or on an iPhone.
+
+---
+
+## D359. A course kept out when its teacher asks (2026-12-26)
+
+The owner, about to write to the teachers of their university: "maybe i can send an email to all professors". Asked whether they wanted a button to take a
+course away if whoever teaches it asked: "Costruisci il tasto".
+
+A student's own key reads the files of the courses they linked (D208), and what is made of them is the whole class's (D263, D348). A teacher had no way to
+say no but to write, and the owner none to answer but to change the server by hand.
+
+**Chosen.**
+
+- **One button, the owner's.** Under Courses, in the review and in the dashboard inside the app, the course's address on Moodle is looked up (or one of the
+  owner's own courses is tapped), and the page says what is held of it, in totals: students, files read, pieces cut, what was made for the class. "Keep this
+  course out" does it for everybody at once; "Let it back" undoes it, and the course is read again as if for the first time.
+- **By the course's page on Moodle**, its site and its number, and not by its name, which every student writes their own way and two universities can share.
+  It can be done before any student links it.
+- **What was taken goes, what is the student's stays.** Gone for every student: the text of its files, the pieces and pictures cut from them, the plan by
+  week, the topics read from them, the links, the class's deck and all that the models made of them. Kept: their sessions, notes, topics typed by hand,
+  documents and links they added themselves, and the cards already in their own decks.
+- **It is not read again**: neither by a tap, nor by the server's hourly look, nor from the course's page saved by hand; a reading under way when the button
+  is pressed leaves nothing behind. Moodle is not even asked.
+- **The student is told why**, in their language and as what it is, not as a failure, with the two ways on: write its topics, or go by the lectures of the
+  timetable. No button that would only refuse them.
+- **The privacy page tells a teacher** where to write, and what happens then.
+
+**The page is inside the app too**, where D317 had left behind the review key whatever acts on a student: this acts on a course, is undone with a tap, and a
+teacher's message is answered from wherever the owner is.
+
+**Rejected.** A form for teachers to press it themselves: the app cannot tell a teacher from anybody else, and a course would be taken from a class by a
+stranger. Deleting the cards in the students' decks: they are studied, edited and mixed with their own, and FSRS holds weeks of answers on them. Hiding the
+course without deleting: what was asked is that the files not be used.
+
+**Disclosed.** docs/LIMITS.md says what the button cannot reach. No teacher has asked yet.

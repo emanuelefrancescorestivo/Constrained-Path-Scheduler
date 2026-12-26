@@ -668,12 +668,14 @@ def keep_made(
     checked: bool,
     cards: Sequence[tuple[str, str, str]],
     now: datetime,
+    klass: str = "",
 ) -> None:
-    """Keep the cards made under `key`, in place of any kept before (a stronger model's)."""
+    """Keep the cards made under `key`, in place of any kept before (a stronger model's); `klass`, the
+    course on Moodle their files are of (D359)."""
     with store.connection() as db:
         db.execute(
-            "INSERT OR REPLACE INTO file_cards (key, token, model, checked, cards, created, uses)"
-            " VALUES (?, ?, ?, ?, ?, ?, 0)",
+            "INSERT OR REPLACE INTO file_cards (key, token, model, checked, cards, created, uses, class)"
+            " VALUES (?, ?, ?, ?, ?, ?, 0, ?)",
             (
                 key,
                 token,
@@ -681,6 +683,7 @@ def keep_made(
                 int(checked),
                 json.dumps([list(c) for c in cards], ensure_ascii=False),
                 _stamp(now),
+                klass,
             ),
         )
 

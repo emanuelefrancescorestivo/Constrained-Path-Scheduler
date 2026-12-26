@@ -4,6 +4,16 @@
    course is read. Without the script, the link shows how far it is now. `r` is
    service.moodle_reading, `index` the course's. #}
 {% macro reading(token, index, r, back="", choices=None, current=None) -%}
+{% if r.out %}
+{# D359: kept out because whoever teaches it asked: said as that, not as a failure, with what is left to do. #}
+<div class="moodle-reading" data-reading-course="{{ index }}" role="status">
+  <p>{{ r.error }}</p>
+  <div class="reading-exits">
+    <a class="btn btn-sm btn-tinted" href="/p/{{ token }}/topics/{{ index }}">{{ _("Write its topics yourself") }}</a>
+    <form method="post" action="/p/{{ token }}/courses/{{ index }}/moodle"><input type="hidden" name="action" value="unlink"><button type="submit" class="btn btn-sm btn-plain">{{ _("Only the lectures of my timetable") }}</button></form>
+  </div>
+</div>
+{% else %}
 <div class="moodle-reading{% if r.error %} is-error{% elif r.stopped %} is-stopped{% endif %}" data-reading-course="{{ index }}" role="status">
   {% if r.error %}
   <p class="error">{{ r.error }}</p>
@@ -38,4 +48,5 @@
   </div>
   {% endif %}
 </div>
+{% endif %}
 {%- endmacro %}

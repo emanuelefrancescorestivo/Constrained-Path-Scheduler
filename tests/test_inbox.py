@@ -262,6 +262,7 @@ TABLES = {
     "file_figures": "",  # D308: the course's own figures, no student named
     "cut_files": "",  # D308: which files were looked at for figures, no student named
     "brought": "",  # D353: how many timetables and keys were taken or refused, no plan named
+    "courses_out": "",  # D359: the courses kept out at their teacher's request, no student named
     "class_cards": "cards_shared_with_the_class",  # D276: a student's cards in their class's deck
     "accounts": "account",
     "sessions": "signed_in",

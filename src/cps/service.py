@@ -200,6 +200,13 @@ class MoodleNothing(InvalidInput):
         super().__init__(_moodle_nothing(self.kinds))
 
 
+class MoodleKeptOut(InvalidInput):
+    """A course whose teacher asked that it not be read (D359)."""
+
+    def __init__(self) -> None:
+        super().__init__(_kept_out_words())
+
+
 class InvalidCalendar(ServiceError):
     code = "invalid_calendar"
 
@@ -19517,8 +19524,12 @@ def _class_of(subscription: Subscription, course: str) -> str | None:
     entry = (subscription.options.get("moodle_courses") or {}).get(course_key(course))
     if not entry or entry.get("id") is None:
         return None
-    site = _host(str(entry.get("site") or ""))
-    return hashlib.sha256(f"class\x1f{site}\x1f{int(entry['id'])}".encode()).hexdigest()[:20]
+    return _class_digest(str(entry.get("site") or ""), int(entry["id"]))
+
+
+def _class_digest(site: str, number: int) -> str:
+    """A course's page on Moodle, by its site and number, as a digest."""
+    return hashlib.sha256(f"class\x1f{_host(site)}\x1f{number}".encode()).hexdigest()[:20]
 
 
 def _class_state(subscription: Subscription, course: str) -> dict:
@@ -19561,6 +19572,8 @@ def class_deck_view(store: str | os.PathLike, subscription: Subscription, course
     klass = _class_of(subscription, course)
     if klass is None:
         return {"linked": False}
+    if klass in courses_out(store):
+        return None  # D359: a course kept out has no deck
     where = _store(store)
     state = _class_state(subscription, course)
     got = state.get("got") or {}
@@ -19595,6 +19608,8 @@ def share_with_class(
     klass = _class_of(subscription, course)
     if klass is None:
         raise InvalidInput(_("Link this course to its page on Moodle first: its class is who shares it."))
+    if klass in courses_out(store):
+        raise MoodleKeptOut
     where = _store(store)
     received = set((_class_state(subscription, course).get("got") or {}).values())
     mine = [
@@ -19996,6 +20011,7 @@ def card_maker_view(
                     checked,
                     [(f, b, t) for f, b, _w, t in written],
                     now,
+                    _class_of(subscription, course) or "",
                 )
         if written:
             used_ai = True
@@ -20326,9 +20342,16 @@ def study_on_its_own(
         if made is not None:
             with where.connection() as db:
                 db.execute(
-                    "INSERT OR REPLACE INTO file_summaries (key, token, model, summary, created, uses)"
-                    " VALUES (?, ?, ?, ?, ?, 0)",
-                    (key, token, writer.model, json.dumps(made, ensure_ascii=False), now.isoformat()),
+                    "INSERT OR REPLACE INTO file_summaries (key, token, model, summary, created, uses, class)"
+                    " VALUES (?, ?, ?, ?, ?, 0, ?)",
+                    (
+                        key,
+                        token,
+                        writer.model,
+                        json.dumps(made, ensure_ascii=False),
+                        now.isoformat(),
+                        _class_of(subscription, course) or "",
+                    ),
                 )
             summary_key, summarised = key, True
     # The week's cards: the card maker's own way (D101, D138, D248), on the week's files alone; for a
@@ -27049,6 +27072,7 @@ def import_course_materials(
     address: str | None = None,
     fetch: Callable[[str], tuple[bytes, str]] | None = None,
     now: datetime | None = None,
+    out: Collection[str] = (),
 ) -> tuple[Subscription, dict]:
     """A course's materials read from where its teacher keeps them (D174): a page saved
     from Moodle or from the teacher's site (`page`, the file's bytes), or the address of
@@ -27057,7 +27081,8 @@ def import_course_materials(
     exam practice. Reading the same source again replaces what it gave, keeping where
     the student moved an item. A Moodle page links the course to its page there (D163)
     when it was not; a Moodle address alone links it and asks for the page, which Moodle
-    shows only after its own sign-in."""
+    shows only after its own sign-in. `out`: the courses kept out (`courses_out`), whose pages are not
+    read either (D359)."""
     course = _topic_course(subscription, index)
     key = course_key(course)
     options = dict(subscription.options)
@@ -27071,7 +27096,9 @@ def import_course_materials(
         with contextlib.suppress(InvalidInput):
             moodle_address = read_moodle_address(address)
         if moodle_address is not None and moodle_address[1] is not None:
-            site, number = moodle_address
+            site, number = moodle_address[0], int(moodle_address[1])
+            if _class_digest(site, number) in out:
+                raise MoodleKeptOut
             options["moodle_courses"] = {
                 **(options.get("moodle_courses") or {}),
                 key: {"site": site, "id": number},
@@ -27095,6 +27122,8 @@ def import_course_materials(
     reading = _coursepages.read(html, base)
     if reading.source == "moodle" and not reading.items and not reading.course_id:
         raise InvalidInput(_("this is not a course's page on Moodle: open the course, then save its page"))
+    if reading.site and reading.course_id and _class_digest(reading.site, reading.course_id) in out:
+        raise MoodleKeptOut
     return _keep_reading(subscription, options, course, reading, label, now=now)
 
 
@@ -28446,6 +28475,7 @@ def _class_plan(
     system: str,
     prompt: str,
     now: datetime,
+    klass: str = "",
 ) -> dict | None:
     """D263: a course's plan from its files (D247), asked once for a class. A classmate whose
     reading would send the same instructions and input (the same files by week, the same course
@@ -28476,9 +28506,9 @@ def _class_plan(
     if data and data.get("weeks"):
         with where.connection() as db:
             db.execute(
-                "INSERT OR REPLACE INTO file_plans (key, token, model, plan, created, uses) "
-                "VALUES (?, ?, ?, ?, ?, 0)",
-                (key, token, model.model, json.dumps(data, ensure_ascii=False), now.isoformat()),
+                "INSERT OR REPLACE INTO file_plans (key, token, model, plan, created, uses, class) "
+                "VALUES (?, ?, ?, ?, ?, 0, ?)",
+                (key, token, model.model, json.dumps(data, ensure_ascii=False), now.isoformat(), klass),
             )
     return data
 
@@ -28506,6 +28536,7 @@ def moodle_round(
     to be looked at as before; the refusal is the next tap's to say."""
     now = now or datetime.now(UTC)
     out = []
+    kept_out = courses_out(store)  # D359
     for token in _store(store).tokens():
         subscription = load_subscription(store, token)
         if subscription is not None:
@@ -28530,6 +28561,7 @@ def moodle_round(
             for index, name in enumerate(topic_courses(subscription))
             if course_key(name) in linked
             and not plans.get(course_key(name))
+            and _class_of(subscription, name) not in kept_out
             and _moodle_waits(reading.get(course_key(name)), now)
         ]
         again = sorted({*moodle_due(subscription, now), *figures_due(store, subscription)})
@@ -28586,12 +28618,15 @@ def queue_moodle_course(store: str | os.PathLike, token: str, index: int, now: d
 # network gave is kept as it was said.
 _REFUSAL_STOPPED = "cps:stopped"
 _REFUSAL_NOTHING = "cps:nothing "
+_REFUSAL_OUT = "cps:out"  # D359
 
 
 def moodle_refusal(error: ServiceError) -> str:
     """How a refusal to read a course is kept (`keep_moodle_refusal`)."""
     if isinstance(error, MoodleNothing):
         return _REFUSAL_NOTHING + json.dumps(error.kinds)  # in Moodle's order, which breaks ties
+    if isinstance(error, MoodleKeptOut):
+        return _REFUSAL_OUT
     return str(error)
 
 
@@ -28599,6 +28634,8 @@ def _refusal_words(kept: str) -> str:
     """A kept refusal in the reader's language (AUDIT 180)."""
     if kept == _REFUSAL_STOPPED:
         return _("The reading stopped: read it again.")
+    if kept == _REFUSAL_OUT:
+        return _kept_out_words()
     if kept.startswith(_REFUSAL_NOTHING):
         try:
             kinds = json.loads(kept[len(_REFUSAL_NOTHING) :])
@@ -28799,6 +28836,8 @@ def read_moodle_course(
     if not entry:
         raise InvalidInput(_("First link this course to its page on Moodle."))
     site, number = str(entry["site"]), int(entry["id"])
+    if _class_digest(site, number) in courses_out(store):
+        raise MoodleKeptOut  # D359: before anything is asked of Moodle
     token = _moodle_key(subscription, site)
     if token is None:
         raise InvalidInput(_("Add your Moodle key in Connections first."))
@@ -28954,6 +28993,9 @@ def read_moodle_course(
         _forget_files(
             store, subscription.token, key, keep=[f.address for f in to_read if f.address not in others]
         )
+        if _class_digest(site, number) in courses_out(store):  # D359: kept out while it was being read
+            _forget_moodle_rows(_store(store), [(subscription.token, key)])
+            raise MoodleKeptOut
         _name_files(store, subscription.token, key)
     else:
         # The sections' activities by their names: every activity that holds material once.
@@ -28980,7 +29022,8 @@ def read_moodle_course(
         # once on them (D248), are the same for everyone.
         by_week, whole = _plan_input(read, weeks, every=spread)
         system, prompt = _ai.plan_prompt(course, CLASS_LANGUAGE, by_week, whole, how=how)  # D293
-        data = _class_plan(store, subscription.token, model, system, prompt, now)
+        klass = _class_digest(site, number)
+        data = _class_plan(store, subscription.token, model, system, prompt, now, klass)
         plan = _studyplan.checked_plan(data, weeks)
         if plan is not None:
             by, order = "ai", _coursefiles.clip((data or {}).get("order") or "", 400)
@@ -29196,6 +29239,7 @@ def _reading_state(state: dict | None, now: datetime) -> dict | None:
             "stopped": False,
             "percent": 0,
             "queued": False,
+            "out": state["error"] == _REFUSAL_OUT,  # D359: its teacher's wish, not a failure
         }
     total = int(state.get("total") or 0)
     done = int(state.get("done") or 0)
@@ -29272,6 +29316,216 @@ def moodle_readings(
         # D213: every course's files together, for Courses' card
         "said": _n("{done} of {n} file read", "{done} of {n} files read", total, done=done),
         "percent": round(100 * done / total) if total else 0,
+    }
+
+
+# --------------------------------------------------------------------------- #
+# D359: a course kept out because whoever teaches it asked (the owner, on 26 December: "Costruisci il
+# tasto"). A course is its page on Moodle, by its site and number, as a class is (`_class_digest`). Kept
+# out, nothing of it is read for anybody, and what was taken from it goes for every student: the text of
+# its files, the pieces cut from them, its plan by week and the topics it gave, its links, and what was
+# made of it once for the class (summaries, plans, cards, the shared deck). What a student wrote or added
+# is theirs and stays: notes, topics typed by hand, documents, and the cards in their own deck.
+# --------------------------------------------------------------------------- #
+
+_MADE_FOR_CLASS = ("file_cards", "file_summaries", "file_plans")
+
+
+def _kept_out_words() -> str:
+    return _(
+        "Whoever teaches this course asked that its files not be used here, so nothing of it is read. "
+        "Your sessions, your notes and your cards stay."
+    )
+
+
+def courses_out(store: str | os.PathLike) -> frozenset[str]:
+    """The courses kept out, each by its digest (`_class_digest`)."""
+    with _store(store).connection() as db:
+        return frozenset(row[0] for row in db.execute("SELECT class FROM courses_out"))
+
+
+def _source_class(source: str) -> str:
+    """The course on Moodle a course's links came from (`_source_key`), as its digest; "" for another page."""
+    site, _hash, number = source.removeprefix("moodle:").rpartition("#")
+    return _class_digest(site, int(number)) if source.startswith("moodle:") and number.isdecimal() else ""
+
+
+def _linked_to(store: str | os.PathLike, klass: str) -> list[tuple[str, str, str]]:
+    """The plans with a course linked to that one on Moodle: each plan's token, its course's key and what
+    the course is called, there if the plan knows it."""
+    out = []
+    for token in _store(store).tokens():
+        plan = load_subscription(store, token)
+        for key, entry in ((plan.options.get("moodle_courses") if plan else None) or {}).items():
+            site, number = str(entry.get("site") or ""), entry.get("id")
+            if plan is None or number is None or _class_digest(site, int(number)) != klass:
+                continue
+            there = {int(c["id"]): c["name"] for c in moodle_list(plan)}
+            called = {course_key(name): name for name in topic_courses(plan)}
+            out.append((token, key, there.get(int(number)) or called.get(key, "")))
+    return out
+
+
+def _forget_moodle_rows(where: Store, courses: Sequence[tuple[str, str]]) -> None:
+    """The text and the pieces read from Moodle for these courses, each a plan's token and the course's
+    key; a document the student added stays."""
+    values = [(token, key, DOCUMENT_ITEM + "%") for token, key in courses]
+    with where.connection() as db:
+        for table in ("course_texts", "course_files"):
+            db.executemany(f"DELETE FROM {table} WHERE token = ? AND course = ? AND item NOT LIKE ?", values)
+        where.drop_figures(db)
+
+
+def _without_course(subscription: Subscription, key: str, klass: str) -> Subscription:
+    """A plan without what a course on Moodle gave it."""
+    options = dict(subscription.options)
+    for kind in ("study_plans", "auto_study"):
+        options[kind] = {k: v for k, v in (options.get(kind) or {}).items() if k != key}
+    topics = dict(options.get("topics") or {})
+    if (mine := topics.get(key) or {}).get("source") == "moodle":
+        del topics[key]
+        if mine.get("facts"):  # how the course is assessed, from its programme: the student's own
+            topics[key] = {**mine, "items": [], "source": None}
+    links = [x for x in (options.get("materials") or {}).get(key) or () if not _from_class(x, klass)]
+    pages = (options.get("material_sources") or {}).get(key) or {}
+    options["topics"] = topics
+    options["materials"] = {**(options.get("materials") or {}), key: links}
+    options["material_sources"] = {
+        **(options.get("material_sources") or {}),
+        key: {source: page for source, page in pages.items() if _source_class(source) != klass},
+    }
+    return replace(subscription, options=options)
+
+
+def _from_class(link: Mapping, klass: str) -> bool:
+    return _source_class(str(link.get("source") or "")) == klass
+
+
+def _course_asked(address: str) -> tuple[str, int]:
+    """A course's page on Moodle, from its address as it was sent: its site and number."""
+    site, number = read_moodle_address(address)
+    if number is None:
+        raise InvalidInput(
+            _("a course's address on Moodle, such as https://moodle.example.edu/course/view.php?id=123")
+        )
+    return site, number
+
+
+def keep_course_out(store: str | os.PathLike, address: str, now: datetime | None = None) -> str:
+    """The course at that address on Moodle kept out for everybody, from now, and what the app took from
+    it deleted. Its digest."""
+    site, number = _course_asked(address)
+    klass, where = _class_digest(site, number), _store(store)
+    at = (now or datetime.now(UTC)).astimezone(UTC).isoformat(timespec="seconds")
+    linked = _linked_to(store, klass)
+    name = Counter(name for _token, _key, name in linked if name).most_common(1)
+    with where.connection() as db:  # first of all, so that nothing is read again meanwhile
+        db.execute(
+            "INSERT OR IGNORE INTO courses_out (class, site, number, name, at) VALUES (?, ?, ?, ?, ?)",
+            (klass, site, number, name[0][0] if name else "", at),
+        )
+    for token, key, _name in linked:
+        _set_reading(store, token, key, {"error": _REFUSAL_OUT, "at": at})
+        for attempt in range(3):  # a student writing at the same moment: again, as nothing may be left
+            try:
+                update_subscription(store, token, functools.partial(_without_course, key=key, klass=klass))
+                break
+            except Conflict:
+                if attempt == 2:
+                    raise
+    _forget_moodle_rows(where, [(token, key) for token, key, _name in linked])
+    with where.connection() as db:
+        db.execute("DELETE FROM class_cards WHERE class = ?", (klass,))
+        for table in _MADE_FOR_CLASS:
+            db.execute(f"DELETE FROM {table} WHERE class = ?", (klass,))
+            db.executemany(  # made before each kept its course: every one that these students' files made
+                f"DELETE FROM {table} WHERE class = '' AND token = ?", [(t,) for t, _k, _n in linked]
+            )
+    return klass
+
+
+def let_course_back(store: str | os.PathLike, klass: str) -> None:
+    """A course kept out may be read again: its students' next look at Moodle, within the hour, reads it."""
+    linked = _linked_to(store, klass)
+    with _store(store).connection() as db:
+        db.execute("DELETE FROM courses_out WHERE class = ?", (klass,))
+        db.executemany(
+            "DELETE FROM moodle_reading WHERE token = ? AND course = ? AND error = ?",
+            [(token, key, _REFUSAL_OUT) for token, key, _name in linked],
+        )
+
+
+def courses_out_view(store: str | os.PathLike, address: str = "", token: str = "") -> dict:
+    """The owner's page of the courses kept out: those there are; what the app has of the one asked for by
+    its `address`, as totals that name nobody; and the owner's own courses on Moodle (`token`), to choose
+    one without its address."""
+    page = "{site}/course/view.php?id={number}"
+    with _store(store).connection() as db:
+        rows = db.execute("SELECT class, site, number, name, at FROM courses_out ORDER BY at DESC").fetchall()
+    out = [
+        {
+            "class": klass,
+            "name": name or _("Course {n}", n=number),
+            "host": _host(site),
+            "since": format_date(datetime.fromisoformat(at).date(), "date"),
+            "address": page.format(site=site, number=number),
+        }
+        for klass, site, number, name, at in rows
+    ]
+    kept = {c["class"] for c in out}
+    own = []
+    mine = load_subscription(store, token) if token else None
+    if mine is not None:
+        for course in topic_courses(mine):
+            entry = (mine.options.get("moodle_courses") or {}).get(course_key(course))
+            if entry and _class_of(mine, course) not in kept:
+                own.append({"name": course, "address": page.format(site=entry["site"], number=entry["id"])})
+    asked = _course_held(store, *_course_asked(address), kept) if address.strip() else None
+    return {"out": out, "own": own, "asked": asked, "address": address}
+
+
+def _course_held(store: str | os.PathLike, site: str, number: int, kept: Collection[str]) -> dict:
+    """What the app has of a course on Moodle, over all its students."""
+    klass = _class_digest(site, number)
+    linked = _linked_to(store, klass)
+    texts: set[str] = set()
+    pieces: set[str] = set()
+    with _store(store).connection() as db:
+        for token, key, _name in linked:
+            whose = (token, key, DOCUMENT_ITEM + "%")
+            texts |= {
+                row[0]
+                for row in db.execute(
+                    "SELECT item FROM course_texts WHERE token = ? AND course = ? AND item NOT LIKE ?", whose
+                )
+            }
+            pieces |= {
+                row[0]
+                for row in db.execute(
+                    "SELECT f.id FROM file_figures f JOIN course_files c ON c.file = f.file "
+                    "WHERE c.token = ? AND c.course = ? AND c.item NOT LIKE ?",
+                    whose,
+                )
+            }
+        made = sum(
+            db.execute(f"SELECT count(*) FROM {table} WHERE class = ?", (klass,)).fetchone()[0]
+            for table in _MADE_FOR_CLASS
+        )
+    names = Counter(name for _token, _key, name in linked if name).most_common(1)
+    return {
+        "class": klass,
+        "name": names[0][0] if names else _("Course {n}", n=number),
+        "host": _host(site),
+        "address": f"{site}/course/view.php?id={number}",
+        "out": klass in kept,
+        "held": [
+            {"title": _("Students"), "n": len({token for token, _key, _name in linked})},
+            {"title": _("Files read"), "n": len(texts)},
+            {"title": _("Pieces for the games"), "n": len(pieces)},
+            {"title": _("Made for the class"), "n": made},
+        ]
+        if linked
+        else [],
     }
 
 
@@ -29435,6 +29689,7 @@ def plan_hub(store: str | os.PathLike, subscription: Subscription, now: datetime
             # D214: this week's unit, design C's card: what, how, when, and how it was made
             "unit": course_week(subscription, c["index"], now, recalls) if kept else None,
             "error": (c["reading"] or {}).get("error"),
+            "out": bool((c["reading"] or {}).get("out")),  # D359
         }
     moving = [c["reading"] for c in guide["courses"] if _moving(c["reading"])]
     return {
@@ -29625,6 +29880,7 @@ def semester_view(
                 "course": course,
                 "cells": cells,
                 "error": reading.get("error") if reading else None,
+                "out": bool((reading or {}).get("out")),  # D359
                 "planned": bool(kept),
             }
         )
@@ -29691,7 +29947,11 @@ def moodle_guide_view(
         "read": any(c["planned"] for c in courses),
     }
     site = moodle_site(subscription)
-    first = next((c for c in courses if c["linked"] and not c["planned"]), None)
+
+    def kept_out(c: Mapping) -> bool:  # D359: nothing to read there, so nothing to ask for
+        return bool((c["reading"] or {}).get("out"))
+
+    first = next((c for c in courses if c["linked"] and not c["planned"] and not kept_out(c)), None)
     return {
         "steps": [{"key": step, "done": done[step]} for step in MOODLE_GUIDE_STEPS],
         "done": sum(done.values()),
@@ -29709,7 +29969,10 @@ def moodle_guide_view(
         "to_plan": [
             c
             for c in courses
-            if c["linked"] and (not c["planned"] or c["by_names"]) and not _moving(c["reading"])
+            if c["linked"]
+            and (not c["planned"] or c["by_names"])
+            and not _moving(c["reading"])
+            and not kept_out(c)
         ],
         "planned": [c for c in courses if c["planned"]],
         "to_read": first,  # the first course linked and not yet read

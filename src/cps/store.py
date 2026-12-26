@@ -454,6 +454,16 @@ CREATE TABLE IF NOT EXISTS file_figures (
     flags   TEXT NOT NULL DEFAULT '[]'
 );
 CREATE INDEX IF NOT EXISTS file_figures_by_file ON file_figures (file);
+-- D359: the courses kept out because whoever teaches them asked: each course's page on Moodle, by its
+-- site and number (`class` their digest, as `class_cards`'), its name there and since when. Nothing of
+-- these is read for anybody. No student is named, nor who asked.
+CREATE TABLE IF NOT EXISTS courses_out (
+    class  TEXT PRIMARY KEY,
+    site   TEXT NOT NULL,
+    number INTEGER NOT NULL,
+    name   TEXT NOT NULL,
+    at     TEXT NOT NULL
+);
 -- E-mail accounts (D94): one per student, made before the plan, the password kept
 -- only as its scrypt digest. A plan made while signed in belongs to its account
 -- (`token`) and opens only for that account. A session is a device signed in: only
@@ -615,6 +625,11 @@ _ADDED_COLUMNS = (
     # D348: which copy of the file was read, as Moodle says it, and by which way of reading; "" unknown.
     ("course_texts", "copy", "TEXT NOT NULL DEFAULT ''"),
     ("course_files", "copy", "TEXT NOT NULL DEFAULT ''"),  # the same, for one that gave no text
+    # D359: the course on Moodle whose files each was made from (`class_cards.class`), so that they go when
+    # the course is kept out; "" for one made before this was kept.
+    ("file_cards", "class", "TEXT NOT NULL DEFAULT ''"),
+    ("file_summaries", "class", "TEXT NOT NULL DEFAULT ''"),
+    ("file_plans", "class", "TEXT NOT NULL DEFAULT ''"),
 )
 _AFTER_COLUMNS = """
 CREATE UNIQUE INDEX IF NOT EXISTS study_groups_by_invite ON study_groups (invite);

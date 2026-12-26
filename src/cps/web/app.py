@@ -5272,6 +5272,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 address=None if data is not None else address,
                 fetch=config.fetch_page,
                 now=config.clock(),
+                out=service.courses_out(store),
             )
             found.update(summary)
             return changed
@@ -6302,6 +6303,76 @@ def create_app(config: Config | None = None) -> FastAPI:
         if dashboard_for(request, token) != "yes":
             return missing(request)
         return ai_file(month)
+
+    # D359: a course kept out because whoever teaches it asked. Inside the app too, unlike what acts on a
+    # student: the owner answers a teacher from wherever they are, and it can be undone.
+    COURSE_NOTICES = {
+        "out": "Kept out: nothing of it is read any more, and what the app had of it is deleted.",
+        "back": "Let back: its students' next look at Moodle, within the hour, reads it again.",
+    }
+
+    def courses_out_page(
+        request: Request,
+        token: str = "",
+        key: str = "",
+        *,
+        address: str = "",
+        saved: str = "",
+        error: str = "",
+    ) -> HTMLResponse:
+        try:
+            view = service.courses_out_view(store, address[:600], token)
+        except service.ServiceError as refusal:
+            error = error or str(refusal)
+            view = {**service.courses_out_view(store, token=token), "address": address[:600]}
+        shown: dict[str, Any] = {
+            "view": view,
+            "error": error,
+            "saved": service.translate(COURSE_NOTICES[saved]) if saved in COURSE_NOTICES else None,
+        }
+        if token:
+            return dashboard_page(request, token, "admin_courses.html", **shown)
+        return page(request, "admin_courses.html", key=key, **shown)
+
+    async def course_out_or_back(request: Request, root: str) -> str:
+        """What the page's button asked, done; where to go after."""
+        form = await request.form(max_files=0, max_fields=4)
+        if form.get("action") == "back":
+            await run_in_threadpool(service.let_course_back, store, str(form.get("class") or "")[:40])
+            return f"{root}/courses?saved=back"
+        address = str(form.get("address") or "")[:600]
+        await run_in_threadpool(service.keep_course_out, store, address, config.clock())
+        return f"{root}/courses?saved=out"
+
+    @app.get("/admin/{key}/courses", response_class=HTMLResponse)
+    def admin_courses(request: Request, key: str, address: str = "", saved: str = "") -> HTMLResponse:
+        if not admin_key(key):
+            return missing(request)
+        return courses_out_page(request, key=key, address=address, saved=saved)
+
+    @app.post("/admin/{key}/courses", response_class=HTMLResponse)
+    async def admin_course(request: Request, key: str) -> Response:
+        if not admin_key(key):
+            return missing(request)
+        try:
+            return RedirectResponse(await course_out_or_back(request, f"/admin/{key}"), 303)
+        except service.ServiceError as error:
+            return courses_out_page(request, key=key, error=str(error))
+
+    @app.get("/p/{token}/dashboard/courses", response_class=HTMLResponse)
+    def dashboard_courses(request: Request, token: str, address: str = "", saved: str = "") -> HTMLResponse:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        return courses_out_page(request, token, address=address, saved=saved)
+
+    @app.post("/p/{token}/dashboard/courses", response_class=HTMLResponse)
+    async def dashboard_course(request: Request, token: str) -> Response:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        try:
+            return RedirectResponse(await course_out_or_back(request, f"/p/{token}/dashboard"), 303)
+        except service.ServiceError as error:
+            return courses_out_page(request, token, error=str(error))
 
     # D234: before the launch, what the server is set to send and to ask, each tried in one tap.
 

@@ -574,6 +574,10 @@ the same commit.
 - The owner's dashboard inside the app (D317) opens for whoever reads the mail of the address the server names. It needs
   a server that sends e-mail, to confirm that address; without one, and in the demo, there is the review key only. Not
   tried on a real iPhone.
+- A course kept out because its teacher asked (D359) is known by its address on Moodle: the same files on another page, a teacher's own site, or a PDF a
+  student adds by hand are still read. Cards already in a student's deck stay there, and so do topics a classmate took through a class's link, which do not
+  say where they came from. The server's daily copies keep what was deleted for the seven days they are kept. What was made before 2026-12-26 did not say
+  its course: all that a student of the course had made goes then, other courses' too, and is made again when wanted.
 - The owner's list of students (D334): a number is not anonymity in a class of fifteen, where the day somebody joined can
   give them away. A session counts once reported or timed, a day is UTC's, and which parts of the app one student uses or
   what AI cost for one are not there, as they were promised as totals. It reads every plan each time, as the metrics do.
