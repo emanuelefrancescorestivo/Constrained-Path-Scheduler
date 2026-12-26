@@ -9,7 +9,7 @@ import json
 import re
 import struct
 import sys
-from datetime import date
+from datetime import date, timedelta
 from html import unescape
 from pathlib import Path
 
@@ -35,6 +35,10 @@ PICTURES = (
 def _web(tmp_path, **extra) -> TestClient:
     config = Config(store=tmp_path, background=False, sweep_every=None, remind_every=None, **extra)
     return TestClient(create_app(config))
+
+
+def _soon() -> str:
+    return (date.today() + timedelta(days=14)).isoformat()
 
 
 def _jpeg_size(path: Path) -> tuple[int, int]:
@@ -172,7 +176,7 @@ def test_a_failed_start_puts_the_form_first(tmp_path):
 def test_each_language_has_every_picture_in_light_and_dark_and_stays_light(lang):
     folder = STATIC / "landing" / lang
     names = [*PICTURES, *(f"{name}-dark" for name in PICTURES)]
-    assert sorted(p.stem for p in folder.glob("*.jpg")) == sorted(names)
+    assert sorted(p.stem for p in folder.glob("*.jpg")) == sorted([*names, "link"])
     # A laptop's 1280 × 800, a phone's 390 × 664 at 1.5 (benchmarks/landing_shots.mjs).
     for name in names:
         width, height = _jpeg_size(folder / f"{name}.jpg")
@@ -183,6 +187,28 @@ def test_each_language_has_every_picture_in_light_and_dark_and_stays_light(lang)
     for dark in (False, True):
         theme = [folder / f"{name}{'-dark' if dark else ''}.jpg" for name in PICTURES]
         assert sum(p.stat().st_size for p in theme) < 800_000, dark
+
+
+@pytest.mark.parametrize("lang", sorted(i18n.LANGUAGES))
+def test_the_app_s_address_sent_in_a_chat_shows_what_it_is(tmp_path, lang):
+    """AUDIT 308: the front page and the first question, the two addresses the app is passed around
+    with, give a chat app the page's own heading, a sentence and a picture; a plan's page, sent by
+    mistake, gives it nothing."""
+    web = _web(tmp_path)
+    for path in ("/", "/start"):
+        page = web.get(f"{path}?lang={lang}").text
+        told = dict(re.findall(r'<meta property="og:([a-z:_]+)" content="([^"]*)">', page))
+        heading = re.sub(r"<[^>]+>", "", re.search(r"<h1[^>]*>(.*?)</h1>", page, re.S)[1]).strip()
+        assert unescape(told["title"]) == unescape(heading), path
+        assert 40 < len(unescape(told["description"])) < 160, path
+        assert told["url"] == f"http://testserver{path}"  # in the reader's own language, not the sender's
+        assert told["image"] == f"http://testserver/static/landing/{lang}/link.jpg"
+        assert web.get(told["image"]).headers["content-type"] == "image/jpeg"
+        assert 'name="twitter:card" content="summary_large_image"' in page
+    picture = STATIC / "landing" / lang / "link.jpg"
+    assert _jpeg_size(picture) == (1200, 630) and picture.stat().st_size < 300_000
+    made = web.post("/start", data={"lang": lang, "exams": "1", "s0_name": "Algebra", "s0_exam": _soon()})
+    assert "/p/" in str(made.url) and "og:" not in made.text
 
 
 def test_without_scroll_timelines_every_part_is_in_place():

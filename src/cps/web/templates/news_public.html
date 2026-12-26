@@ -1,21 +1,12 @@
 {% extends "base.html" %}
+{% from "_preview.html" import preview with context %}
 {% import "_gift.html" as gift with context %}
 {% set title = _("A Christmas gift for your exams") if story.gift else _("Your exam revision, planned around your classes") %}
 {% set about = _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games.") %}
 {% block title %}{{ _("What's new in {app}", app=APP) }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}
 {# The preview a chat app reads (Open Graph), as a class's link has (D285). #}
-<meta name="description" content="{{ about }}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="{{ APP }}">
-<meta property="og:title" content="{{ title }}">
-<meta property="og:description" content="{{ about }}">
-<meta property="og:url" content="{{ url }}">
-<meta property="og:image" content="{{ picture }}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{ title }}">
-<meta name="twitter:card" content="summary_large_image">
+{{ preview(title, about, url, picture) }}
 {% endblock %}
 {% block site_class %} ns{% if story.gift %} is-gift{% endif %}{% endblock %}
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}

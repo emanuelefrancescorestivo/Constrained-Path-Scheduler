@@ -385,6 +385,8 @@
 
 ### Fixed
 
+- The app's address, sent in WhatsApp or another chat, shows what it is: a picture of three exams and the plan they make, a title and a sentence, in four languages
+  (AUDIT 308).
 - Cards and summaries made from a course's files are made from all of them, no longer from each one's first pages; a semester's notes in one PDF are read to
   300 pages (AUDIT 306).
 - Settings names the text of your courses' files among what is sent to Anthropic when AI is on, as the privacy page did (AUDIT 306).
