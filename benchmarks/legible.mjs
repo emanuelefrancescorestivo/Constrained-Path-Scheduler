@@ -21,7 +21,7 @@ const DEMO = process.env.DEMO || "http://localhost:8830";
 const TOKEN = process.env.TOKEN;
 if (!TOKEN) throw new Error("TOKEN (@alex's plan in the demo) is required");
 const ACCENT = process.env.ACCENT || "auto";
-const ALL = "light spark,light sky,light paper,light softday,light star,light sakura,light riviera,light matcha,light cafe,light snow,dark evening,dark night,dark calm,dark graphite,dark dim,dark contrast,dark starnight,dark aurora,dark deepsea,dark neon";
+const ALL = "light spark,light sky,light paper,light softday,light star,light sakura,light riviera,light matcha,light cafe,light snow,dark evening,dark night,dark calm,dark graphite,dark dim,dark contrast,dark starnight,dark aurora";
 const THEMES = (process.env.THEMES || ALL).split(",").map((theme) => theme.trim().split(" "));
 const PAGES = ["", "/week", "/courses", "/you", "/cards", "/community", "/todo", "/tips", "/focus"];
 const HOURS = Array.from({ length: 11 }, (_x, n) => n * 36); // of the hundred skies in skies.css

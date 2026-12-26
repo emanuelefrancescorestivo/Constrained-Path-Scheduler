@@ -1,6 +1,6 @@
 """What the game on the lectures finds in real ones (D327, AUDIT 253).
 
-    python benchmarks/lecture_pieces.py [folder] [--signs | --drawings | --facts [--show]] [--others]
+    python benchmarks/lecture_pieces.py [folder] [--signs | --sheet=page.html | --drawings | --facts [--show]] [--others]
 
 Downloads some forty public files of university courses, slides, notes, books' chapters and exercise sheets,
 into `folder` (a temporary one otherwise; never into the repository: they are their authors'), cuts each
@@ -11,6 +11,9 @@ site no longer has is said and left out.
 With `--signs`, instead, whether what is set again says what the page says (AUDIT 254): by another way than
 the code's own, the page's letters are looked for in the pieces they went with, and must be in one each, and
 be read in the page's order.
+
+With `--sheet=page.html`, instead, every figure that has a name, laid out under it on one page, to be judged by
+eye: the game asks which figure that name is of, so the figure has to show it (AUDIT 293).
 
 With `--drawings`, instead, what the app would draw for each file (D345): the drawings its own words speak of.
 
@@ -24,7 +27,9 @@ neuroscience, in English, French, Italian and Spanish: with `--drawings`, those 
 
 from __future__ import annotations
 
+import base64
 import collections
+import html
 import sys
 import tempfile
 import time
@@ -202,6 +207,11 @@ def signs(path: Path) -> tuple[int, list[str]]:
     return tried, wrong
 
 
+def shown(path: Path) -> tuple[str, list[figures.Figure]]:
+    """The figures of a file, statements and slides left out."""
+    return path.stem, [f for f in figures.cut(path.read_bytes()) or [] if f.kind == "figure"]
+
+
 def words(path: Path) -> str:
     """A file's text as the server reads it, before it keeps the first pages (`studyplan.TEXT_PER_FILE`)."""
     try:
@@ -251,6 +261,29 @@ def main() -> int:
             print(f"{sum(bool(r[1]) for r in read)} say one or more, {alone} make a quiz alone", end=" ")
             print(f"({sum(r[3] for r in read)} from the pages kept);", end=" ")
             print(f"the slowest read in {max(r[2] for r in read):.0f} ms")
+            return 0
+        if sheet := next((x.partition("=")[2] for x in sys.argv if x.startswith("--sheet=")), ""):
+            with ProcessPoolExecutor(4) as many:
+                cut = list(many.map(shown, [there for there in got.values() if there is not None]))
+            cards = [
+                f"<figure><img src='data:image/png;base64,{base64.b64encode(f.png).decode()}'><figcaption>"
+                f"<b>{html.escape(f.caption)}</b> {name}, page {f.page}</figcaption></figure>"
+                for name, some in cut
+                for f in some
+                if f.caption
+            ]
+            Path(sheet).write_text(
+                "<!doctype html><meta charset=utf-8><title>Named figures</title><style>body{display:grid;"
+                "grid-template-columns:repeat(auto-fill,170px);gap:6px;font:11px sans-serif;background:#888}"
+                "figure{margin:0;padding:4px;background:#fff}img{width:100%;height:110px;object-fit:contain}"
+                f"</style>{''.join(cards)}",
+                encoding="utf-8",
+            )
+            every = sum(len(some) for _name, some in cut)
+            print(
+                f"{every} figures in {sum(bool(some) for _name, some in cut)} of {len(cut)} files;", end=" "
+            )
+            print(f"{len(cards)} have a name, laid out in {sheet}")
             return 0
         if "--drawings" in sys.argv:
             with ProcessPoolExecutor(4) as many:

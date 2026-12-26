@@ -4,8 +4,8 @@
 
 ### Added
 
-- Eight looks with a place of their own: Sakura, Riviera, Matcha, Café and Snow by day; Aurora, Deep sea and Neon by night. Six pairs, a day's and
-  a night's, in one tap; a look brings its own colour. Surprise me draws from 155 looks, on a small reel (DECISIONS.md D349).
+- Six looks with a place of their own: Sakura, Riviera, Matcha, Café and Snow by day, Aurora by night. Six pairs, a day's and a night's, in one
+  tap; a look brings its own colour. Surprise me draws from 139 looks, on a small reel (DECISIONS.md D349, D354).
 - Spark's gifts: a box waits after your first session timed with Focus, the third, the sixth and so on. In each there is something for your avatar
   you do not have yet; the next one is always announced, and nothing is sold. Two more rings for the focus page (DECISIONS.md D350).
 - The avatar's maker shows every choice drawn on your own face, one part at a time, and has more of them: a friend beside you, a place behind you, new
@@ -363,6 +363,9 @@
 
 ### Fixed
 
+- Pictures asks only about figures that show something: no more covers, empty boxes, paragraphs or handwriting among the answers, and a figure is
+  called by its slide's title only where the title says what it shows (AUDIT 293).
+- A test of the phone's worker no longer fails when it runs within a minute of midnight (AUDIT 294).
 - A PDF or a picture given for your timetable is told what it is and what the app needs, in your language (AUDIT 291).
 - If your timetable's site does not let the app in, the app says so and takes the file it gives you on a computer; it used to try the refused address
   again (AUDIT 292).

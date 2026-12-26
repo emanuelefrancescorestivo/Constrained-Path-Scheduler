@@ -41,7 +41,7 @@ import numpy as np
 from . import pdftext
 from . import statements as _statements
 
-RULES = 4  # raised when the rules find more: a file cut by the ones before is cut again (D327)
+RULES = 5  # raised when the rules find more or less: a file cut by the ones before is cut again (D327)
 MOST = 40  # figures of one file
 LOST_MOST = 0.004  # of a statement's ink that setting it again may leave behind: specks at the edges
 SET_WIDE = 780  # pixels of a statement set again for a phone, two and a half to each of its points
@@ -57,6 +57,14 @@ CAPTION_MOST = 90
 LABELS_LEAST = 3  # words written in a figure, for one of them to be hidden and asked
 BUILDS = 2  # pages over which a slide builds up: two graphs alike farther apart are two (AUDIT 279)
 SHADES_MOST = 20  # colours of most of a picture: more, and with no words in it, it is a photograph
+LOOKED_AT = 300  # points of a picture's longer side, to look for what is drawn in it (AUDIT 293)
+EDGE = 20  # of 255: how much a colour changes from one point to the next, where something is drawn
+LONG = 0.35  # of a picture's side: a straight line of it is an axis, a frame or a rule, and no drawing
+SHAPE = 0.15  # of a picture's sides: the least a line that is a drawing goes, both ways
+PROSE = 4  # words of a line that is a sentence's, and no part's name
+STROKES = 25  # small strokes, each unlike the others, that are somebody's handwriting
+COVERS = 2  # first slides of a deck of `DECK` or more, dressed with a picture that shows nothing of it
+DECK = 10
 
 
 @dataclass(frozen=True)
@@ -356,7 +364,9 @@ def _place(box: Box) -> tuple[int, ...]:
 
 
 _CALLED = re.compile(
-    r"^\s*(?:fig(?:ure|ura|\.)?|abb(?:ildung|\.)?|schéma|table|tableau)\s*[\dIVX.\-–]*\s*[:.–—-]?\s*", re.I
+    r"^\s*(?:fig(?:ure|ura|\.)?|abb(?:ildung|\.)?|schéma|table|tableau)\s*"
+    r"(?:\d[\d.\-–\s]*|[IVX]+\b[.\-–\s]*)?[:.–—-]?\s*",
+    re.I,
 )
 _LETTERS = re.compile(r"[^\W\d_]")
 # Words on a figure that name no part of it: small ones, and pieces of a formula or of the text around it.
@@ -451,9 +461,12 @@ def _part_of(line: _Line, title: _Line | None) -> bool:
     return title.box[0] - 2 <= x <= title.box[2] + 2 and title.box[1] - 1 <= y <= title.box[3] + 1
 
 
-def _named(figure: Box, lines: list[_Line], title: _Line | None, high: float, slide: bool) -> str:
-    """What the page calls the figure: its caption, just under or over it, or on a slide its title.
-    Nothing when those words stand inside the figure, where they would give the answer away."""
+def _named(
+    figure: Box, lines: list[_Line], title: _Line | None, high: float, slide: bool
+) -> tuple[str, bool]:
+    """What the page calls the figure: its caption, just under or over it, or on a slide its title; and
+    whether it is its caption. Nothing when those words stand inside the figure, where they would give the
+    answer away, nor when a title says only what kind of slide it is (AUDIT 293)."""
     for line in lines:
         near = (
             -0.02 * high < figure[1] - line.box[3] < 0.1 * high or 0 <= line.box[1] - figure[3] < 0.08 * high
@@ -461,19 +474,20 @@ def _named(figure: Box, lines: list[_Line], title: _Line | None, high: float, sl
         if near and _is_caption(line.text):
             said = _CALLED.sub("", line.text, count=1).strip()
             if len(_LETTERS.findall(said)) >= 6:
-                return _short(said)
-    if slide and title:
+                return _short(said), True
+    if slide and title and not _names_nothing(title.text):
         over = title.box[1] + 0.25 * (
             title.box[3] - title.box[1]
         )  # its letters stand higher than their boxes
         if over >= figure[3] - 1 or title.box[0] >= figure[2] or title.box[2] <= figure[0]:
-            return _short(title.text)
-    return ""
+            return _short(title.text), False
+    return "", False
 
 
 def _short(text: str) -> str:
-    """The words as a question can use them; none when the file does not give them whole."""
-    if not _readable(text):
+    """The words as a question can use them; none when the file does not give them whole, nor when they go on
+    from others ("consider a second, green filter"), but for one that a letter starts ("k-means")."""
+    if not _readable(text) or re.match(r"\s*(?:\(|[^\W\d_A-Z](?<![^a-zà-ÿ])(?!\W?[-–]))", text):
         return ""
     text = " ".join(text.split()).strip(" .:;–—-")
     if len(text) <= CAPTION_MOST:
@@ -583,12 +597,228 @@ def _a_listing(inside: Sequence[_Line]) -> bool:
     return len(told) >= 5 and short >= 0.8 * len(told) and len({round(x.box[0] / 4) for x in told}) >= 3
 
 
+def _prose(inside: Sequence[_Line]) -> bool:
+    """Whether what stands there is mostly sentences: a theorem in its box, a definition with a pen's
+    highlights over it, a list (AUDIT 293). A graph's words are its axes' and its parts' names."""
+    told = [len(x.text.split()) for x in inside if len(_LETTERS.findall(x.text)) >= 4]
+    long = [n for n in told if n >= PROSE]
+    return sum(long) >= 12 and (len(long) >= 2 or sum(long) > 0.6 * sum(told)) and len(told) - len(long) < 6
+
+
+def _handwritten(marks: Sequence[_Mark], box: Box) -> bool:
+    """Whether a pen went over it: many small strokes, each unlike the others, where a graph's points are all
+    alike and a diagram's parts nearly so."""
+    side = 0.12 * max(box[2] - box[0], box[3] - box[1])
+    small = [
+        (round(m.box[2] - m.box[0]), round(m.box[3] - m.box[1]))
+        for m in marks
+        if not m.picture and not m.frame and max(m.box[2] - m.box[0], m.box[3] - m.box[1]) < side
+    ]
+    return len(small) >= STROKES and len(set(small)) > 0.55 * len(small)
+
+
+def _outlines(pixels: np.ndarray, box: Box, lines: Sequence[_Line], pictures: Sequence[_Mark]) -> np.ndarray:
+    """Where the colours of a picture change, `LOOKED_AT` points along its longer side: its lines, and the
+    sides of what is filled; not where a line of text stands, nor along the sides of the `pictures` put
+    there, which are no lines of theirs."""
+    v = pixels.astype(np.int16)
+    edges = np.zeros(v.shape[:2], dtype=bool)
+    edges[:, 1:] |= np.abs(np.diff(v, axis=1)).max(axis=2) > EDGE
+    edges[1:, :] |= np.abs(np.diff(v, axis=0)).max(axis=2) > EDGE
+    high, wide = edges.shape
+
+    def clear(x0: float, y0: float, x1: float, y1: float) -> None:
+        left, right = ((x - box[0]) / (box[2] - box[0]) * wide for x in (x0, x1))
+        top, low = ((box[3] - y) / (box[3] - box[1]) * high for y in (y1, y0))
+        if right > 0 and low > 0:
+            edges[max(int(top), 0) : int(low) + 1, max(int(left), 0) : int(right) + 1] = False
+
+    for line in lines:
+        x0, y0, x1, y1 = line.box
+        about = 0.35 * (y1 - y0)
+        clear(x0 - about, y0 - about, x1 + about, y1 + about)
+    near = 0.008 * max(box[2] - box[0], box[3] - box[1])
+    for x0, y0, x1, y1 in (m.box for m in pictures):
+        for x in (x0, x1):
+            clear(x - near, y0, x + near, y1)
+        for y in (y0, y1):
+            clear(x0, y - near, x1, y + near)
+    step = max(1, -(-max(high, wide) // LOOKED_AT))
+    rows = np.logical_or.reduceat(edges, np.arange(0, high, step), axis=0)
+    return np.logical_or.reduceat(rows, np.arange(0, wide, step), axis=1)
+
+
+def _runs(edges: np.ndarray) -> list[list[tuple[int, int]]]:
+    """The stretches of each row that are lines, from where to where."""
+    steps = np.diff(np.pad(edges.astype(np.int8), ((0, 0), (1, 1))), axis=1)
+    out: list[list[tuple[int, int]]] = [[] for _ in range(edges.shape[0])]
+    for (row, a), (_row, b) in zip(np.argwhere(steps == 1), np.argwhere(steps == -1), strict=True):
+        out[int(row)].append((int(a), int(b)))
+    return out
+
+
+def _dashed(runs: Sequence[tuple[int, int]], least: float) -> tuple[int, int] | None:
+    """Where a row is a line of dashes, its gaps small: from where to where."""
+    first = last = -1
+    pieces = 0
+    for a, b in [*runs, (10**6, 10**6)]:
+        if pieces and a - last <= 5 and b - a <= 0.3 * least:
+            last, pieces = b, pieces + 1
+            continue
+        if pieces >= 8 and last - first >= least:
+            return first, last
+        first, last, pieces = a, b, 1
+    return None
+
+
+def _wider(row: np.ndarray) -> np.ndarray:
+    """A row with each of its points a point wider on both sides."""
+    out = row.copy()
+    out[1:] |= row[:-1]
+    out[:-1] |= row[1:]
+    return out
+
+
+def _unruled(edges: np.ndarray) -> tuple[np.ndarray, bool]:
+    """The outlines without their long straight lines, a frame's, a table's, an axis's, but where another
+    line crosses them; and whether there were both, across and down, inside the picture and not at its sides,
+    as a graph's axes are. A line of dashes with nothing beside it is one too: the frame a teacher leaves
+    empty, to fill in."""
+    left = edges.copy()
+    both = []
+    for turned in (False, True):
+        seen = edges.T if turned else edges
+        out = left.T if turned else left
+        high, wide = seen.shape
+        lines = []
+        for row, runs in enumerate(_runs(seen)):
+            long = [(row, a, b) for a, b in runs if b - a >= LONG * wide]
+            lines += long
+            if not long and (at := _dashed(runs, LONG * wide)):
+                a, b = at
+                beside = [seen[r, a:b].mean() for r in (row - 4, row + 4) if 0 <= r < high]
+                if max(beside, default=0) < 0.15:
+                    lines.append((row, a, b))
+        both.append(any(0.04 * high < row < 0.96 * high - 1 for row, _a, _b in lines))
+        for row, a, b in lines:
+            crossed = _wider(seen[max(row - 2, 0), a:b]) & _wider(seen[min(row + 2, high - 1), a:b])
+            out[max(row - 1, 0) : row + 2, a:b] &= crossed
+    return left, all(both)
+
+
+def _a_shape(edges: np.ndarray) -> bool:
+    """Whether what is left is a drawing's: one line of it, or lines that meet, going `SHAPE` of the picture
+    both ways, or right across it. Letters, points and the ticks of an axis do not."""
+    high, wide = edges.shape
+    grown = edges.copy()  # lines a point apart meet
+    grown[1:] |= edges[:-1]
+    grown[:, 1:] |= grown[:, :-1].copy()
+    waiting = grown
+    for y, x in np.argwhere(grown):
+        if not waiting[y, x]:
+            continue
+        waiting[y, x] = False
+        line = [(int(y), int(x))]
+        x0 = x1 = int(x)
+        y0 = y1 = int(y)
+        while line:
+            a, b = line.pop()
+            x0, x1, y0, y1 = min(x0, b), max(x1, b), min(y0, a), max(y1, a)
+            for c in range(max(a - 1, 0), min(a + 2, high)):
+                for d in range(max(b - 1, 0), min(b + 2, wide)):
+                    if waiting[c, d]:
+                        waiting[c, d] = False
+                        line.append((c, d))
+        w, h = (x1 - x0) / wide, (y1 - y0) / high
+        if min(w, h) >= SHAPE or (w >= 0.45 and h >= 0.07):
+            return True
+    return False
+
+
+def _points(marks: Sequence[_Mark], box: Box) -> bool:
+    """Whether many marks of one size stand all over it: the points of a graph."""
+    side = 0.05 * max(box[2] - box[0], box[3] - box[1])
+    of = collections.defaultdict(set)
+    for m in marks:
+        w, h = m.box[2] - m.box[0], m.box[3] - m.box[1]
+        if not m.picture and max(w, h) < side and min(w, h) > 0.4 * max(w, h):
+            of[round(w), round(h)].add((round(m.box[0] / 6), round(m.box[1] / 6)))
+    return any(len(at) >= 10 and len({y for _x, y in at}) >= 6 for at in of.values())
+
+
+# The words of a slide's title that say only what kind of slide it is, in English, French, Italian and
+# Spanish, with the small ones between them: "Example 3", "Rappel de cours", "The main ideas".
+_NO_NAMES = frozenset(
+    """
+    an the of and to in for on this our your more some other very last next first new short quick bit main
+    un une le la les des du de et en ce cette nos plus autre autres
+    uno il lo gli di del della dei per altri altro el los las una unos otros y
+    example examples exemple exemples esempio esempi ejemplo ejemplos
+    definition definitions définition définitions definizione definizioni definición definiciones
+    theorem theorems théorème théorèmes teorema teoremi teoremas lemma lemmas lemme lemmes lema
+    proof proofs preuve preuves démonstration dimostrazione dimostrazioni demostración
+    property properties propriété propriétés proprietà propiedad propiedades
+    remark remarks remarque remarques osservazione osservazioni observación observaciones
+    note notes nota notas exercise exercises exercice exercices esercizio esercizi ejercicio ejercicios
+    solution solutions soluzione soluzioni solución soluciones corrigé corrigés
+    problem problems problème problèmes problema problemi problemas
+    outline plan agenda overview content contents sommaire indice índice summary résumé riassunto resumen
+    recap reminder reminders rappel rappels richiamo richiami riepilogo repaso review
+    introduction introduzione introducción conclusion conclusions conclusione conclusioni conclusión
+    motivation motivations motivazione motivazioni motivación history histoire storia historia
+    goal goals objective objectives objectif objectifs obiettivo obiettivi objetivo objetivos
+    question questions domanda domande pregunta preguntas quiz idea ideas idée idées idee
+    general generally général générale generale result results résultat résultats risultato risultati
+    resultado resultados topic topics sujet sujets thème thèmes argomento argomenti tema temi temas
+    continued input inputs output outputs entrée entrées sortie sorties data données dati datos
+    element elements resource resources lecture lectures course cours corso curso session séance class classe
+    lezione lección clase part partie parte chapter chapitre capitolo capítulo section time today aujourd hui
+    oggi hoy thank thanks you merci grazie gracias try it yourself reference references référence références
+    """.split()  # noqa: SIM905
+)
+# What a title begins with that says what its slide is for in the lecture, whatever comes after.
+_NO_NAME = re.compile(
+    r"(?:recap|last (?:time|lecture|week)|next|preview|teaser|review|rappel|richiam[io]|repaso|riepilogo)\b",
+    re.IGNORECASE,
+)
+
+
+def _names_nothing(title: str) -> bool:
+    """Whether a slide's title says nothing of what is drawn on it (AUDIT 293)."""
+    words = re.findall(r"[^\W\d_]+", title.casefold())
+    return bool(_NO_NAME.match(title.strip())) or all(len(w) == 1 or w in _NO_NAMES for w in words)
+
+
+def _colours(pixels: np.ndarray) -> np.ndarray:
+    """How many points of a picture are of each colour in it, of sixteen levels of red, green and blue."""
+    small = pixels[::3, ::3].reshape(-1, 3).astype(np.int32) // 16
+    return np.unique(small[:, 0] * 256 + small[:, 1] * 16 + small[:, 2], return_counts=True)[1]
+
+
 def _shades(pixels: np.ndarray) -> int:
     """How many colours most of the picture is made of: a graph has a few, a photograph dozens."""
-    small = pixels[::3, ::3].reshape(-1, 3).astype(np.int32) // 16
-    counts = np.unique(small[:, 0] * 256 + small[:, 1] * 16 + small[:, 2], return_counts=True)[1]
+    counts = _colours(pixels)
     share = np.cumsum(np.sort(counts)[::-1]) / counts.sum()
     return int(np.searchsorted(share, 0.95)) + 1
+
+
+def _a_photograph(pixels: np.ndarray) -> bool:
+    """Whether a picture is of more colours than a graph, or, black and white, has no ground most of it is."""
+    counts = _colours(pixels)
+    return _shades(pixels) > SHADES_MOST or (len(counts) > 9 and counts.max() < 0.3 * counts.sum())
+
+
+def _seen(pixels: np.ndarray, box: Box, lines: Sequence[_Line], marks: Sequence[_Mark]) -> tuple[bool, bool]:
+    """Whether something is seen to be drawn there, and whether it is a graph or a diagram, which shows what
+    its slide's title says (AUDIT 293). A picture put on the slide is one when it has axes and is no
+    photograph: the others, a statue, a robot, a tick, dress it."""
+    put = [m for m in marks if m.picture]
+    left, ruled = _unruled(_outlines(pixels, box, lines, put))
+    if not _a_shape(left) and not _points(marks, box):
+        return False, False
+    share = sum((m.box[2] - m.box[0]) * (m.box[3] - m.box[1]) for m in put)
+    mostly = share > 0.4 * (box[2] - box[0]) * (box[3] - box[1])
+    return True, not mostly or (ruled and not _a_photograph(pixels))
 
 
 def _draw(page: Any, box: Box, side: int) -> np.ndarray:
@@ -673,13 +903,22 @@ def find(data: bytes) -> list[Figure]:
                     x0, y0 = min(x0, x.box[0]), min(y0, x.box[1])
                     x1, y1 = max(x1, x.box[2]), max(y1, x.box[3])
             box = (max(x0 - 4, 0), max(y0 - 4, 0), min(x1 + 4, wide), min(y1 + 4, high))
-            named = _named(box, lines, title, high, slide=wide > high)
+            named, captioned = _named(box, lines, title, high, slide=wide > high)
             labels = tuple(_labels(box, lines))
-            if not named and len(labels) < LABELS_LEAST:
-                continue  # nothing to ask about it
+            cover = i < COVERS and count >= DECK and wide > high and not captioned
+            if cover or (not named and len(labels) < LABELS_LEAST):
+                continue  # what a cover is dressed with (AUDIT 293); nothing to ask about it
             pixels = _draw(page, box, WIDE)
             if not _worth_it(pixels) or (len(labels) < LABELS_LEAST and _shades(pixels) > SHADES_MOST):
                 continue  # a blank box; a photograph, a cover, a page of logos
+            if not captioned and not _a_listing(inside):
+                held = [m for m in marks if _within(m.box, (x0 - 1, y0 - 1, x1 + 1, y1 + 1))]
+                if _prose(inside) or _handwritten(held, box):
+                    continue
+                shape, graph = _seen(pixels, box, texts[i], held)
+                named = named if graph else ""
+                if not shape or (not named and len(labels) < LABELS_LEAST):
+                    continue
             picture = png(pixels)
             if len(picture) > WEIGHT:
                 pixels = _draw(page, box, WIDE * 3 // 5)

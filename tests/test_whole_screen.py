@@ -80,7 +80,7 @@ def test_the_server_and_the_style_sheet_say_the_same_top(kind):
 def test_a_drawn_look_s_top_is_its_header_s_own_top_edge():
     # Along the edge: the header's first colour under one of its two glows; one colour stands for it.
     themes = [(kind, k) for kind, k in _themes() if k in service.DRAWN_THEMES]
-    assert len(themes) == 10
+    assert len(themes) == 8
     for kind, name in themes:
         t = _tokens(f':root[data-{kind}="{name}"][data-theme="{kind}"]')
         top, first = _rgb(t["top"]), _rgb(t["star-top"])

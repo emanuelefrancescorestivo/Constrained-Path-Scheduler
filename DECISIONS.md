@@ -12270,6 +12270,8 @@ behind them, for there is one queue. A file replaced with another of the same si
 
 ## D349. Eight looks with a place of their own, in pairs, and a reel to draw one (2026-12-25)
 
+(D354 took two of them away, Deep sea and Neon: six looks, and 139 to draw from.)
+
 The owner: "i want more themes, propose them because it gets people hooked dopaminely by having such a slot machine behaviour in aesthetic terms".
 
 **What was there.** Five themes by day and seven by night; only the Star look (D300) had drawings of its own, the others were colours. "Surprise
@@ -12360,3 +12362,13 @@ taken, and counted as gone wrong. The owner's page has the last seven days, the 
 student: where setting up stopped is on the owner's list already (D334). An outside service for errors: it would see students.
 
 **Disclosed.** A count of refusals is not of students: one who tries four times counts four. Who leaves before trying is not in it.
+
+## D354. Deep sea and Neon taken away (2026-12-25)
+
+The owner, an hour after D349 went online: "i don't like abyss nor neon" (Deep sea is "Abisso" in Italian).
+
+**Chosen.** Both looks out, with their drawings: eighteen themes instead of twenty, six of them with a place of their own, and 139 looks for Surprise me to
+draw from. The two pairs they were in go on with a night of their colours: Sakura with Evening, Riviera with Star night. Who was wearing one sees Evening
+from the next page and may choose again; a look drawn for the day is drawn anew. What's new shows Snow, Aurora, Sakura and Riviera.
+
+**Rejected.** Leaving them to who had chosen them, out of the list: two looks to keep right on every page, for the hour they were there.
