@@ -134,7 +134,9 @@ def test_the_owner_reads_where_the_money_goes(tmp_path):
         for key, uses in (("k1", 0), ("k2", 29)):
             cards = json.dumps([[f"What is {key} {n}?", "a", ""] for n in range(12)])
             db.execute(
-                "INSERT INTO file_cards VALUES (?, ?, ?, 1, ?, ?, ?)", (key, ada.token, OPUS, cards, "", uses)
+                "INSERT INTO file_cards (key, token, model, checked, cards, created, uses) "
+                "VALUES (?, ?, ?, 1, ?, ?, ?)",
+                (key, ada.token, OPUS, cards, "", uses),
             )
             for n in range(12):  # a quarter of them studied
                 db.execute(
