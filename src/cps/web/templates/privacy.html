@@ -96,6 +96,11 @@
 <h2>{{ _("For how long") }}</h2>
 <p>{{ _("Until {months} months after you last open your plan, then deleted automatically, with everything kept under it: your next semesters go on in the same plan. Your calendar app reading the feed does not count as opening it. You can delete everything at once from Settings, \"Delete my plan and all my data\". Backups of the server's data are kept for at most 7 days.", months=retention) }}{% if accounts %} {{ _("An account that never made a plan is deleted 30 days after it was made.") }}{% endif %}</p>
 
+{% if contact %}
+<h2>{{ _("If you teach a course") }}</h2>
+<p>{{ _("If you would rather the app did not use your course's files, write to {contact} with the course's address on Moodle. From then on nothing of it is read, for any student, and what the app took from it is deleted: the text of its files, its pictures, its plan by week, and the summaries and cards made for the class. What students wrote or added themselves stays theirs, the cards in their own decks included. Only the course's address, its name and the day are kept, so that it stays out; backups go within 7 days.", contact=contact) }}</p>
+{% endif %}
+
 <h2>{{ _("Your rights") }}</h2>
 <p>{{ _("You can see everything kept about you on your plan's pages, download a copy of it in one file, change it in Settings and delete it at any time.") }}{% if contact %} {{ _("For any question, or to exercise another right under the GDPR, write to {contact}.", contact=contact) }}{% endif %}</p>
 {% endblock %}

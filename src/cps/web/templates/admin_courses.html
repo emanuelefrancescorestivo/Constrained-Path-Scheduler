@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Courses kept out") }}{% endblock %}
+{% block main %}
+{# D359 (the owner: "Costruisci il tasto"): a teacher asks that their course not be used here. Its address on
+   Moodle shows what the app has of it, as totals; one press stops its reading for every student and deletes
+   what was taken from it. Inside the app for the owner's account (`token`, D317) or behind the review key
+   (`key`): it acts on a course, and tells nothing about any student. #}
+{% set root = "/p/" ~ token ~ "/dashboard" if token else "/admin/" ~ key %}
+{% if token %}<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+{% endif %}<div class="page-title">
+  <h1>{{ _("Courses kept out") }}</h1>
+  <p>{{ _("When a teacher asks that their course not be used here.") }}{% if not token %} · <a href="/admin/{{ key }}">{{ _("Reports to review") }}</a>{% endif %}</p>
+</div>
+{% if token %}{% set dash = "courses" %}{% include "_dash_nav.html" %}{% endif %}
+{% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
+
+<form method="get" action="{{ root }}/courses" class="card">
+  <label for="course-address">{{ _("The course's address on Moodle") }}</label>
+  <div class="row-input">
+    <input id="course-address" name="address" type="url" inputmode="url" autocomplete="off" required maxlength="500" value="{{ view.address }}" placeholder="https://moodle.example.edu/course/view.php?id=123">
+    <button type="submit" class="btn">{{ _("Look") }}</button>
+  </div>
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  {% if view.own %}
+  <p class="hint">{{ _("Or one of yours:") }}</p>
+  <nav class="seg-links course-chips" aria-label="{{ _('Your courses') }}">{% for c in view.own %}<a href="{{ root }}/courses?address={{ c.address | urlencode }}"{% if view.asked and c.address == view.asked.address %} aria-current="page"{% endif %}>{{ c.name }}</a>{% endfor %}</nav>
+  {% endif %}
+</form>
+
+{% if view.asked %}{% set a = view.asked %}
+<section class="card" aria-labelledby="asked-title">
+  <h2 id="asked-title">{{ a.name }}</h2>
+  <p class="muted">{{ a.host }}</p>
+  {% if a.held %}<dl class="recap-sums">{% for h in a.held %}<div><dt>{{ h.title }}</dt><dd>{{ h.n }}</dd></div>{% endfor %}</dl>
+  {% else %}<p>{{ _("Nobody has linked it, so the app has nothing of it.") }}</p>{% endif %}
+  {% if a.out %}
+  <p class="hint">{{ _("Already kept out: nothing of it is read.") }}</p>
+  {% else %}
+  <p class="hint">{{ _("Kept out, the app reads nothing of it for anybody, and deletes the text of its files, its pictures, its plan by week, its topics, and the summaries and cards made for the class. What students wrote or added stays theirs, the cards in their own decks included. Backups go within 7 days.") }}</p>
+  <form method="post" action="{{ root }}/courses" class="row-end">
+    <input type="hidden" name="address" value="{{ a.address }}">
+    <button type="submit" name="action" value="out" class="btn btn-danger">{{ _("Keep this course out") }}</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<h2 class="section">{{ _("Kept out now") }}</h2>
+{% if view.out %}
+<ul class="card list premium-list">
+  {% for c in view.out %}
+  <li><span class="grow"><b>{{ c.name }}</b><small>{{ c.host }} · {{ _("kept out on {day}", day=c.since) }}</small></span>
+    <form method="post" action="{{ root }}/courses"><input type="hidden" name="class" value="{{ c.class }}"><button type="submit" name="action" value="back" class="btn btn-sm btn-plain">{{ _("Let it back") }}</button></form></li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="card empty"><b>{{ _("No course") }}</b>{{ _("Every course a student links can be read.") }}</div>
+{% endif %}
+{% endblock %}

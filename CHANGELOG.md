@@ -4,6 +4,9 @@
 
 ### Added
 
+- If whoever teaches a course asks that its files not be used, the owner keeps the course out with one button: it is read for nobody any more, and what was
+  taken from it is deleted for everyone. Its students are told why; their sessions, notes and cards stay. The privacy page says where a teacher can write
+  (DECISIONS.md D359).
 - Focus: "Keep in sight" keeps your session in a small window above every other app while you study in ChatGPT or read a PDF: the place, the clock, your
   step and the keys. It comes by itself when you open a file or your own AI from the session's tools, and the time you spend there is no longer time away.
   In Safari on a Mac and on Android it is a small video; on an iPhone, with a sound on, the time left is in the phone's music controls (DECISIONS.md D358).

@@ -5,8 +5,9 @@ What must hold. Students' numbers, the list of them (D334, tests/test_students_l
 what AI costs open under You for one account: the one
 whose confirmed address is the server's (`CPS_OWNER`, else its contact). For everyone else, a student signed
 in to their own plan included, those pages do not exist and nothing speaks of them; an address nobody has
-confirmed opens nothing, as anyone could have signed up with it. The pages only read, never name the review
-key, and lead to nothing that acts on a student: that stays behind the key.
+confirmed opens nothing, as anyone could have signed up with it. The pages never name the review key, and
+lead to nothing that acts on a student: that stays behind the key. They only read, but for a course that its
+teacher asks to keep out (D359, tests/test_course_out.py).
 """
 
 from __future__ import annotations
@@ -35,6 +36,7 @@ PAGES = {
     "/students": "Students, one by one",
     "/usage": "What students use",
     "/ai": "What AI costs",
+    "/courses": "Courses kept out",
 }
 
 

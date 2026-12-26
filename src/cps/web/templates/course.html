@@ -170,7 +170,10 @@
   </details>
   {# D208: the course's files read with the student's key, and a study plan made from them. #}
   <div class="moodle-read">
-    {% if moodle_key.linked and plan and plan.reading and not plan.reading.error and not plan.reading.stopped %}
+    {% if moodle_state and moodle_state.out %}
+    {# D359: kept out because whoever teaches it asked: why, and what is left to do; no button to be refused by. #}
+    {{ reading(token, v.index, moodle_state) }}
+    {% elif moodle_key.linked and plan and plan.reading and not plan.reading.error and not plan.reading.stopped %}
     {# D211: the files being read in the background, said at the head of the plan above (D213). #}
     <p class="hint">{{ _("Its files are being read: the plan above gets fuller as they are.") }}</p>
     {% elif moodle_key.linked %}
@@ -208,7 +211,7 @@
   <p class="hint">{% if not m.find %}{{ _("Or paste your Moodle's address alone, such as moodle.example.edu, and the app searches it for this course.") }} {% endif %}{{ _("Moodle keeps your sign-in: the app keeps only the address.") }}</p>
   {% endif %}
   {# D209: the whole way, step by step, from wherever the student is. #}
-  <p class="guide-link"><a href="/p/{{ token }}/guide/moodle">{{ lucide('message-circle-question') }}{% if plan %}{{ _("How the plan is made, step by step") }}{% else %}{{ _("Plan this course from Moodle: step by step") }}{% endif %}</a></p>
+  {% if not (moodle_state and moodle_state.out) %}<p class="guide-link"><a href="/p/{{ token }}/guide/moodle">{{ lucide('message-circle-question') }}{% if plan %}{{ _("How the plan is made, step by step") }}{% else %}{{ _("Plan this course from Moodle: step by step") }}{% endif %}</a></p>{% endif %}
 </section>
 
 

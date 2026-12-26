@@ -7669,6 +7669,7 @@ main.site.todo-wide { max-width: none; }
 .sem-m.mem-fading i { background: var(--mem-fading); }
 .sem-none { min-width: 76px; }
 .sem-error a { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 9px; background: var(--danger-soft); color: var(--danger-text); text-decoration: none; font-weight: 600; }
+.sem-error.is-out a { background: var(--fill-3); color: var(--text); font-weight: 500; }
 .sem-key { margin: 8px 4px 0; }
 /* the semester takes the page's whole width: the courses' grid needs it more than the context */
 .with-context.is-wide { grid-template-columns: minmax(0, 1fr); grid-template-areas: "list"; }
