@@ -366,7 +366,8 @@
 - Pictures asks only about figures that show something: no more covers, empty boxes, paragraphs or handwriting among the answers, and a figure is
   called by its slide's title only where the title says what it shows (AUDIT 293).
 - Timetables that dress their titles otherwise are read too: "Matière : Algèbre 3", "Cours magistral Algèbre 3", "L3 - [TD] Algèbre 3 - Groupe 2",
-  the programme's name before every class. They were all of one course, or one course was several (AUDIT 295).
+  the programme's name before every class, the course in the description and not in the title. They were all of one course, or one course was several.
+  "Contrôle continu" and a school's "CTRL" are exams of the course they name (AUDIT 295).
 - A test of the phone's worker no longer fails when it runs within a minute of midnight (AUDIT 294).
 - A PDF or a picture given for your timetable is told what it is and what the app needs, in your language (AUDIT 291).
 - If your timetable's site does not let the app in, the app says so and takes the file it gives you on a computer; it used to try the refused address

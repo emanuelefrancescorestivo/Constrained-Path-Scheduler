@@ -538,9 +538,11 @@ the same commit.
   "See-through" chosen, text on glass still depends on what is behind it. What a page draws itself, a chart or a map, is not read.
 - Surprise me (D338): each device draws for itself, and an update that adds a theme starts no new deck, the new looks come with
   the next. Where a browser keeps nothing between pages, the device's own light or dark stays. Not seen on an iPhone.
-- A class's course is told from its title by rules (AUDIT 41, 295), tried on eighteen shapes, six of them made up: a portal that writes otherwise may
-  give a wrong name, seen at once in the list of courses the first run shows. A programme's name before every title is known for one only where four
-  courses or more come after it; a title that says a lecture's topic and not its course ("Lecture 3: Rings") makes the topic a course.
+- A class's course is told from its title by rules (AUDIT 41, 295), tried on twenty-two shapes, each a synthetic
+  semester (six of them made up; the only real export read whole is the owner's): a portal that writes otherwise may
+  give a wrong name, seen at once in the list of courses the first run shows. A programme's name before every title is
+  known for one only where four courses or more come after it; a title that says a lecture's topic and not its course
+  ("Lecture 3: Rings") makes the topic a course.
 - The looks with a place of their own (D349, D354): the scene in Today's header stands clear of its words at the eleven widths
   measured, in English, with the greeting as it is today; a longer one may reach it on a phone. Seen in Chromium only.
 - Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as the weeks and

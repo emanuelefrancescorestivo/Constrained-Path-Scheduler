@@ -87,6 +87,12 @@ DEADLINE_KEYWORDS: tuple[str, ...] = (
     "partiel",
     "épreuve",
     "devoir surveillé",
+    *(
+        "ctrl",
+        "cc1",
+        "cc2",
+        "cc3",
+    ),  # an engineering school's "ABC-1102 - CTRL", a contrôle continu by its number
 )
 # Words that name an assessment only when nothing in the title says it is a class:
 # "Final Cut Pro workshop" and "Test lab" are not exams; "CS 101 Final" is.
@@ -199,13 +205,13 @@ def _expanded(
     ics_text: str, window_start: datetime, window_end: datetime, zone: tzinfo, max_occurrences: int
 ) -> tuple[BusyEvent, ...]:
     calendar = Calendar.from_ical(ics_text.lstrip("\ufeff"))
-    programme = _programme(
-        [
-            (str(each.get("SUMMARY", "")).strip(), "RRULE" in each)
-            for each in calendar.walk("VEVENT")
-            if "DTSTART" in each and isinstance(cast(Any, each["DTSTART"]).dt, datetime)
-        ]
-    )
+    timed = [
+        each
+        for each in calendar.walk("VEVENT")
+        if "DTSTART" in each and isinstance(cast(Any, each["DTSTART"]).dt, datetime)
+    ]
+    beside = _told_beside(timed)
+    programme = _programme([(_title_of(each, beside), "RRULE" in each) for each in timed])
     out: list[BusyEvent] = []
     # One time of a series moved or cancelled alone (RFC 5545 RECURRENCE-ID) is an event of
     # its own; the series no longer has it at its old hour (AUDIT.md item 212).
@@ -233,7 +239,7 @@ def _expanded(
         start, was_date = _as_datetime(component["DTSTART"].dt, zone)
         end = _event_end(component, start, was_date, zone)
         length = max(end - start, timedelta(0))
-        summary = str(component.get("SUMMARY", "")).strip()
+        summary = _title_of(component, beside)
         if programme and summary.startswith(programme):
             cut = _AFTER_IT.match(summary, len(programme))
             summary = (cut and summary[cut.end() :].strip()) or summary
@@ -866,7 +872,7 @@ _QUALIFIERS = frozenset(
         "final", "finale", "finals", "terminal", "terminale", "parcial", "parziale", "partial",
         "intermediate", "intermédiaire", "written", "écrit", "écrite", "oral", "orale", "scritto",
         "schriftlich", "schriftliche", "mündlich", "mündliche", "retake", "resit", "rattrapage",
-        "makeup", "make-up",
+        "makeup", "make-up", "continu", "continue", "continuo", "continua",
     }
 )  # fmt: skip
 
@@ -888,13 +894,14 @@ _FIELD_SEPARATORS = re.compile(r"\s*[,;|]\s*|\s+[-–—]\s+|:\s+")
 
 # AUDIT 295: what a portal may write around a course's name. A label, with a colon, says only that the
 # name follows; before it was known, every class of such a timetable was of one course, "Matière".
-_LABEL = re.compile(
-    r"(^|[,;|]\s*|\s[-–—]\s+)(?:mati[èe]re|module|modulo|módulo|modul|course|corso|curso|kurs|insegnamento|"
-    r"enseignement|asignatura|materia|disciplina|fach|vak|(?:lehr)?veranstaltung|unit[éy]?|ue|ec|ecue|"
-    r"subject|intitul[ée]|libell[ée]|titre|title|activit[éy]|attività(?: didattica)?)"
-    r"(?:\s?\d[\d.]*)?\s*:\s+(?=\w)",
-    re.IGNORECASE,
+_NAMED = (
+    r"(?:mati[èe]re|module|modulo|módulo|modul|course|corso|curso|kurs|insegnamento|enseignement|asignatura|"
+    r"materia|disciplina|fach|vak|(?:lehr)?veranstaltung|unit[éy]?|ue|ec|ecue|subject|intitul[ée]|libell[ée]|"
+    r"titre|title|activit[éy]|attività(?: didattica)?)(?:\s?\d[\d.]*)?"
 )
+_LABEL = re.compile(rf"(^|[,;|]\s*|\s[-–—]\s+){_NAMED}\s*:\s+(?=\w)", re.IGNORECASE)
+# The same in an event's description, a line of its own.
+_BESIDE = re.compile(rf"^\s*(?:{_NAMED}|cours)\s*:\s*(\S.*?)\s*$", re.IGNORECASE | re.MULTILINE)
 # A kind of class in two words, as the one that stands for it.
 _WRITTEN_OUT = (
     (re.compile(r"(?<!\w)cours magistr(?:al|aux)(?!\w)", re.IGNORECASE), "CM"),
@@ -926,6 +933,29 @@ def _fields(title: str) -> list[str]:
     title = _LABEL.sub(r"\1", _LABEL.sub(r"\1", _drop_parentheticals(title)))  # "UE 3 : Matière : …" has two
     fields = [f.strip(" .-–—:·") for f in _FIELD_SEPARATORS.split(title)]
     return [short for f in fields if (short := _WHOSE.sub("", f).strip())]
+
+
+def _told_beside(events: Sequence[Any]) -> bool:
+    """Whether a timetable names its courses in its events' descriptions ("Matière : Algèbre 3") and not in
+    their titles, which are all "CM", or the group's name: so exports a portal called Educ-Horus, as those
+    who mend it for themselves write (AUDIT 295). Where titles name two courses or more, they are read."""
+    titles = {str(e.get("SUMMARY", "")).strip() for e in events}
+    if (
+        len(
+            {_course_name(x, exam) if (exam := _assessment_match(x)) else course_of(x) for x in titles} - {""}
+        )
+        > 1
+    ):
+        return False
+    named = {found[1].casefold() for e in events if (found := _BESIDE.search(str(e.get("DESCRIPTION", ""))))}
+    return len(named) > 1
+
+
+def _title_of(event: Any, beside: bool) -> str:
+    """An event's title; with the course its description names first, where the titles name none."""
+    title = str(event.get("SUMMARY", "")).strip()
+    named = _BESIDE.search(str(event.get("DESCRIPTION", ""))) if beside else None
+    return " - ".join(x for x in (named[1], title) if x) if named else title
 
 
 def _programme(titles: Sequence[tuple[str, bool]]) -> str:

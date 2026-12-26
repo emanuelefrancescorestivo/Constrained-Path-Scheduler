@@ -150,8 +150,34 @@ SHAPES = {
         ["Linear Algebra", "Statistics"],
         "Asia/Tokyo",
     ),
-    # AUDIT 295: ways a portal may dress a title, tried before a whole group brings its own; made up from
-    # what the fields are called in each language, not seen in an export.
+    # AUDIT 295: titles as open projects that read these systems quote them (github.com/UmeSiyah/edt-uvsq-ics,
+    # github.com/timecalendar/timecalendar, pull request 752), the courses' names changed.
+    "Celcat, the kind first (France)": (
+        ["TD - Histoire ancienne 2", "CM - Latin"],
+        ["Examen - Histoire ancienne 2", "Contrôle continu - Latin"],
+        ["Histoire ancienne 2", "Latin"],
+        "Europe/Paris",
+    ),
+    "Celcat, codes in brackets (France)": (
+        ["Systèmes [INF103]", "Réseaux [INF104]"],
+        ["Examen Systèmes [INF103]", "Réseaux [INF104] - Partiel"],
+        ["Systèmes [INF103]", "Réseaux [INF104]"],
+        "Europe/Paris",
+    ),
+    "ADE, codes alone (France)": (
+        ["ABC-1101 - CM", "ABC-1102 - TP"],
+        ["ABC-1101 - CTRL", "ABC-1102 - CTRL"],
+        ["ABC-1101", "ABC-1102"],
+        "Europe/Paris",
+    ),
+    "Hyperplanning, the teacher and the groups after (France)": (
+        ["droit maritime - Enseignant 1 - M1 - GROUPE A, M1 - GROUPE B", "droit fiscal - Enseignant 2 - M1"],
+        ["droit maritime - Examen - M1 - GROUPE A", "Examen - droit fiscal - M1"],
+        ["droit maritime", "droit fiscal"],
+        "Europe/Paris",
+    ),
+    # Ways a portal may dress a title, tried before a whole group brings its own; made up from what the
+    # fields are called in each language, not seen in an export.
     "Labelled fields (France)": (
         ["Matière : Algèbre 3 - TD", "UE 4 : Matière : Analyse 1 - CM"],
         ["Examen - Matière : Algèbre 3", "Matière : Analyse 1 - Partiel"],
@@ -223,6 +249,33 @@ TITLES_NUMBERED = {
 @pytest.mark.parametrize("title", list(TITLES_NUMBERED))
 def test_a_class_s_number_and_its_group_are_not_its_course(title):
     assert course_of(title) == TITLES_NUMBERED[title]
+
+
+def test_a_course_named_in_the_description_alone_is_found_there():
+    """AUDIT 295: a portal whose titles say "CM" for every class, and "Matière : ..." in the description."""
+    tz, now = "Europe/Paris", datetime(2026, 9, 28, 5, 0, tzinfo=UTC)
+    courses = ["Algèbre 3", "Analyse 3", "Droit civil"]
+
+    def told(ics: bytes, title: str) -> bytes:
+        cal = Calendar.from_ical(ics)
+        for event in cal.walk("VEVENT"):
+            name = str(event["SUMMARY"])
+            exam = name.startswith("Examen")
+            event["SUMMARY"] = "Examen" if exam else title
+            event.add("description", f"Matière : {name.removeprefix('Examen - ')}\nEnseignant : X\nSalle : 4")
+        return cal.to_ical()
+
+    ics = _ics(courses, [f"Examen - {c}" for c in courses], tz)
+    for title in ("CM", "L3 MATH", ""):
+        sub = service.start_subscription(tz=tz, ics=told(ics, title), now=now)
+        assert sorted(s["name"] for s in sub.subjects) == sorted(service.topic_courses(sub)) == courses, title
+    # Titles that name the courses are read, whatever stands beside.
+    begins = datetime(2026, 9, 28, tzinfo=ZoneInfo(tz))
+    both = Calendar.from_ical(ics)
+    for event in both.walk("VEVENT"):
+        event.add("description", "Matière : MAT-301")
+    events = calendar_io.expand_events(both.to_ical().decode(), begins, begins + timedelta(days=6))
+    assert sorted({e.summary for e in events}) == courses
 
 
 def test_a_programme_s_name_before_every_title_is_no_course():
