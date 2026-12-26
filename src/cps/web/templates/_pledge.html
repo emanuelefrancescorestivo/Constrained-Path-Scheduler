@@ -1,8 +1,11 @@
 {# The pledge (D227), after Symmetry's "make a promise to yourself": the week's sessions as the
    plan has them, signed by holding the circle for a second and a half (ui.js's `data-hold`;
    without the script, one tap signs), and when to start, each moment the plan's own. Why the
-   "when" helps is the only claim, with its checked source (D62's rules). #}
-{% macro pledge_form(p, token, action, error=none) -%}
+   "when" helps is the only claim, with its checked source (D62's rules). D356 (the owner: "give the
+   chance not to have a study session immediately"): the plan's own moment is the one chosen as the page
+   opens, now for whoever says so, and in the first run (`later`) "Not now" is the last answer to the
+   question, in sight without scrolling: a form of its own, so that Enter does not send it. #}
+{% macro pledge_form(p, token, action, error=none, later=false) -%}
 <form method="post" action="{{ action }}" class="pledge" data-hold-form>
   <div class="card pledge-card">
     <p class="pledge-kicker">{{ _("Your pledge") }}</p>
@@ -12,9 +15,11 @@
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   <fieldset class="card run-choices pledge-start">
     <legend>{{ _("When do you start?") }}</legend>
+    {% set first = (p.starts | rejectattr("key", "equalto", "now") | list or p.starts)[0].key %}
     {% for s in p.starts %}
-    <label class="run-choice"><input type="radio" name="start" value="{{ s.key }}"{% if loop.first %} checked{% endif %}><span><b>{{ s.label }}</b></span></label>
+    <label class="run-choice"><input type="radio" name="start" value="{{ s.key }}"{% if s.key == first %} checked{% endif %}><span><b>{{ s.label }}</b></span></label>
     {% endfor %}
+    {% if later %}<button type="submit" form="pledge-later" class="run-choice pledge-later"><span><b>{{ _("Not now") }}</b><small>{{ _("Your plan is saved: you find it in Today, whenever you like.") }}</small></span>{{ lucide('chevron-right') }}</button>{% endif %}
   </fieldset>
   <div class="pledge-sign">
     <button type="submit" class="pledge-hold" data-hold="1500" aria-describedby="pledge-how">
@@ -25,4 +30,5 @@
   </div>
   <p class="hint pledge-why">{{ p.why }} <a href="{{ p.source.url }}" rel="noopener noreferrer" target="_blank">{{ p.source.cite }}</a>, <i>{{ p.source.venue }}</i>.</p>
 </form>
+{% if later %}<form id="pledge-later" method="post" action="{{ action }}" class="run-later"><input type="hidden" name="skip" value="1"></form>{% endif %}
 {%- endmacro %}

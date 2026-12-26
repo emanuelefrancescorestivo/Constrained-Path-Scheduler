@@ -12404,3 +12404,28 @@ one more key to make, for what a copy does. A new entry in What's new: the owner
 
 **Disclosed.** The page was written on in Chromium at phone and laptop size, with a slow line and with none, and in WebKitGTK, which has an iPhone's engine and
 not its keyboard; nobody has tried it on an iPhone yet.
+
+## D356. The first screens, for whoever opens the link (2026-12-26)
+
+The owner, on the morning the link goes to the whole intake, with three screens of a laptop: /new, "perché non e' a schermo intero ed avvolgente?"; "aggiusta
+solo un po' la grafica quando fai il piano"; "give the chance not to have a study session immediately, maybe a student that opens the message is not able to at
+the moment"; "when opening it for the first time the theme should be automatic sky for system settings so light or dark".
+
+**Chosen.**
+
+- **/new and What's new fill the window at any width.** Each chapter is a band from edge to edge, as it was on a phone, and on a wide screen as high as the window
+  up to 60 rem, larger letters and screens with it; its words and pictures stay in the middle 76 rem.
+- **The first plan is drawn as a calendar.** Days above, today's date in a disc, hours beside with a line each, every box apart from the next. On a wide
+  screen a box says its course and its hour, tinted as on the calendar; a phone's columns, 43 px, take the whole colour. The key names each course instead
+  of a square of three colours, and an empty day off says "free". Letters no longer grow with the drawing: they were 22 px on a laptop.
+- **"Not now" is an answer to "When do you start?"**, the last one, in sight without scrolling and with where the plan is kept; and the choice the page opens
+  on is the plan's own next moment, not "Start now". Where nothing is planned today or tomorrow, the plan's next session is offered on its day (AUDIT 300).
+- **A new plan starts on Sky by day and Night sky by night, as the device is set**, in the sky's own colour, as before D222; so do the pages without a plan and
+  the ground under the icon. The look is kept with the plan as it begins: one from before today, with none chosen, stays on Spark, Evening and orange,
+  since a look does not change by itself.
+
+**Rejected.** Taking the promise away (D227): who can start is asked to, and one tap declines it. Asking for reminders on "Not now": the question comes after the first
+session (D309), when there is one to be reminded of; the calendar and Settings have it before. Moving everybody to the sky: a look chosen by use is a choice too.
+
+**Disclosed.** Looked at in Chromium at 393, 900, 1280, 1440 and 2000 px, light and dark. The pictures of the first plan on /new are taken again; those on the
+front page still show the notebook's look, which a student may choose.

@@ -6527,4 +6527,6 @@ MESSAGES: dict[str, str] = {
     "If that address is right, the site is not letting the app in: open it on a computer, and choose here the file it gives you.": "Se l'indirizzo è giusto, il sito non lascia entrare l'app: aprilo su un computer, e scegli qui il file che ti dà.",
     "Not the address of a site": "Non è l'indirizzo di un sito",
     "Aurora, by night": "Aurora, di notte",
+    "{day} at {time} · {course}": "{day} alle {time} · {course}",
+    "Your plan is saved: you find it in Today, whenever you like.": "Il tuo piano è salvato: lo trovi in Oggi, quando vuoi.",
 }

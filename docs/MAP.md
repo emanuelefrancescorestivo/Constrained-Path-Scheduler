@@ -68,7 +68,7 @@ fast and cheap updates). Read the row of the module you change; keep it up to da
 | `cli.py`, `console.py` | `cps inspect` / `plan` / `serve` / `web` / `demo` / `sweep` / `backup` / `metrics`; UTF-8 output hardening |
 
 The hosted app's front end is `web/static/`, in the manner of Apple's interface
-guidelines, under calm glass (D73; since D222 its own look, "Il quaderno di Spark" (docs/DESIGN.md): a plain page, the sky of the hour in the header under a grid, solid cards, orange to act, the values typed by hand in rules counted by `tests/test_design.py`; since D139 one face, Plus Jakarta Sans, shipped in `fonts/` (and since D200 Latin Modern Math for a card's mathematics, since D228 Caveat for what Spark writes by hand, `--font-hand`)
+guidelines, under calm glass (D73), the look a new plan starts on again since D356; since D222 also the notebook's own ("Il quaderno di Spark", docs/DESIGN.md: a plain page, the sky of the hour in the header under a grid, solid cards, orange to act, the values typed by hand in rules counted by `tests/test_design.py`; since D139 one face, Plus Jakarta Sans, shipped in `fonts/` (and since D200 Latin Modern Math for a card's mathematics, since D228 Caveat for what Spark writes by hand, `--font-hand`)
 with its licence, and Lucide's icons drawn inline by `web/icons.py` from `vendor/lucide/` with theirs, a sky that follows the sun behind a plan's pages (D76), glass tinted by default (D132; See-through keeps D73's clear glass), a garden in
 `garden/` that grows with the streak), with grouped lists, translucent bars, sheets, switches, the "+"
 in the bar, continuous corners where the browser draws them, D37): `style.css`

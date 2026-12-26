@@ -188,7 +188,7 @@ if (/\/start\/class/.test(page.url())) {
 if (/\/start\/pledge/.test(page.url())) {
   await measure("new", "2-your-pledge");
   taps += 1;
-  await Promise.all([page.waitForURL(new RegExp(`/p/${plan}$`), { timeout: 120_000 }), page.click("form.run-later button")]);
+  await Promise.all([page.waitForURL(new RegExp(`/p/${plan}$`), { timeout: 120_000 }), page.click(".pledge-later")]);
 }
 // Before D98 the questions about the week came next, one card at a time (D70), and
 // the calendar's links after the week: walked as they come, so that the same script

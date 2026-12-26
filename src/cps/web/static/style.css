@@ -8071,6 +8071,13 @@ body.is-immersive main.site { padding-top: 0; }
 .pledge.is-signed .pledge-signature path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.6s ease-out; }
 .pledge-start legend { padding: 8px 2px 0; font-weight: 700; }
 .pledge-sign { display: grid; justify-items: center; gap: 4px; }
+.pledge-later { justify-content: space-between; align-items: center; width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+.pledge-later svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.pledge > .card { margin: 0; }
+@media (min-width: 700px) { /* D356: the signature beside the words, so that the circle is in sight on a laptop */
+  .pledge-card { grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 24px; }
+  .pledge-kicker { grid-column: 1 / -1; }
+}
 .pledge-sign .hint { margin: 0; text-align: center; }
 .pledge-hold { position: relative; display: grid; place-items: center; width: 132px; height: 132px; padding: 0; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-weight: 800; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .pledge-hold:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
@@ -8676,17 +8683,22 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
    one or two phones with real screens. The colours are the page's own, the same in light and dark but
    for the plain bands, which are the theme's. */
 :root { --ns-teal: #0b5f56; --ns-blue: #1d3f9e; --ns-coral: #8f3a24; --ns-plum: #54308f; }
-main.site.ns { max-width: 64rem; }
-.ns-band { display: grid; gap: 30px; margin: 0 0 14px; padding: 46px clamp(20px, 5vw, 56px); border-radius: 26px; background: var(--surface); color: var(--text); }
-.ns-band.night { padding: 46px clamp(20px, 5vw, 56px); border-radius: 26px; background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); color: var(--night-ink); }
+main.site.ns { max-width: none; padding: 0 0 56px; }
+/* D356 (the owner, of the page on a laptop: "perché non e' a schermo intero ed avvolgente?"): every chapter
+   from edge to edge at any width, as on a phone, as high as the window on a wide one, its words and screens
+   kept to the middle. */
+.ns { --ns-side: max(clamp(20px, 5vw, 72px), calc((100% - 76rem) / 2)); --ns-h1: clamp(2.3rem, 6vw, 5.4rem); --ns-h2: clamp(1.8rem, 4.4vw, 3.8rem); }
+.ns > :not(.ns-band) { margin-inline: var(--ns-side); }
+.ns-band { display: grid; gap: 30px; margin: 0; padding: 46px var(--ns-side); background: var(--surface); color: var(--text); }
+.ns-band.night { padding: 46px var(--ns-side); border-radius: 0; background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); color: var(--night-ink); }
 .ns-games { background: var(--ns-teal); color: var(--night-ink); }
 .ns-catch { background: var(--ns-coral); color: var(--night-ink); } /* D352 */
 .ns-gifts { background: var(--ns-plum); color: var(--night-ink); }
 .ns-friends { background: var(--night-tip); color: var(--night); }
 .ns-words { display: grid; align-content: center; gap: 12px; }
 .ns-words p { margin: 0; max-width: 46ch; line-height: 1.5; }
-.ns-band h1 { margin: 0; font-size: clamp(2.3rem, 6vw, 3.6rem); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
-.ns-band h2 { margin: 0; font-size: clamp(1.8rem, 4.4vw, 2.8rem); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
+.ns-band h1 { margin: 0; font-size: var(--ns-h1); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
+.ns-band h2 { margin: 0; font-size: var(--ns-h2); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
 .ns-band .ns-small { font-size: 0.9rem; opacity: 0.82; }
 .ns-try { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 999px; color: inherit; font-weight: 700; text-decoration: none !important; }
 .ns-start { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--night-tip); color: var(--night); font-size: 1.1rem; font-weight: 800; text-decoration: none !important; }
@@ -8696,7 +8708,7 @@ main.site.ns { max-width: 64rem; }
 .ns-phones figure + figure { margin-top: 44px; }
 .ns-phones img { display: block; width: 100%; height: auto; border: 6px solid var(--night); border-radius: 30px; background: var(--night); box-shadow: var(--shadow-sm); }
 .ns-phones figcaption { margin-top: 10px; font-size: 0.875rem; line-height: 1.35; text-align: center; text-wrap: balance; opacity: 0.86; }
-.ns-band.ns-top { justify-items: center; gap: 10px; max-width: none; margin: 0 0 14px; text-align: center; }
+.ns-band.ns-top { justify-items: center; gap: 10px; text-align: center; }
 .ns-month { margin: 0; color: var(--night-soft); font-weight: 600; }
 .ns-door .ns-words { justify-items: center; }
 .ns-door .ns-words > p { color: var(--night-soft); }
@@ -8755,18 +8767,22 @@ main.site.ns { max-width: 64rem; }
   :is(.ns-calendar, .ns-games, .ns-catch) .ns-words { order: 2; }
   .ns-band.ns-focus { align-items: start; }
   .ns-focus .ns-phones, .ns-band:has(.ns-row) .ns-phones { grid-column: 1 / -1; order: 3; justify-content: center; }
-  .ns-row figure { flex-basis: 210px; }
   .ns-band.ns-door { text-align: left; }
   .ns-door .ns-words { justify-items: start; }
   .ns-door .ns-show { text-align: center; }
   .ns-door .ns-peek { width: 260px; height: 380px; }
+  /* D356: a chapter is the window, up to a height its words still fill */
+  .ns-band:not(.ns-send) { min-height: min(100svh, 60rem); align-content: center; padding-block: 72px; }
+  .ns-band.ns-top { min-height: calc(100svh - var(--topbar)); }
+  .ns-words { gap: 18px; }
+  .ns-words p:not(.ns-small, .ns-gift, .ns-go) { font-size: 1.25rem; }
+  .ns-phones:not(.ns-row) figure { flex-basis: 300px; }
+  .ns-row figure { flex: 0 1 270px; }
+  .ns-door .gift-stage { zoom: 1.4; }
 }
 @media (max-width: 700px) {
-  .ns-band, .ns-band.night, .ns-band.ns-top { margin: 0 calc(50% - 50vw); border-radius: 0; }
   .ns-phones figure:not(:only-child) img { border-width: 5px; border-radius: 24px; }
   .ns-all { margin-top: 18px; }
-  main.site.ns:has(> .ns-door:first-child) { padding-top: 0; }
-  html:has(main.ns) { overflow-x: clip; }
 }
 
 /* -- D313: What's new as a gift, over the holidays: snow over the night, a string of lights along the
@@ -9534,21 +9550,39 @@ body:has(.hello) { --sky-today: var(--star-scene); }
 .fp-most { margin: 0 0 8px; }
 .fp-view:only-of-type { display: block; }
 .fp:has(#pace-light:checked) .fp-light, .fp:has(#pace-normal:checked) .fp-normal, .fp:has(#pace-intense:checked) .fp-intense { display: block; }
-.fp-view { max-width: 34rem; }
 .fp-says { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
 .fp-says b { font-family: var(--font-display); font-size: 1.6rem; line-height: 1; }
-.fp-week { display: block; width: 100%; height: auto; }
-.fp-day, .fp-hour { fill: var(--muted); font-size: 0.8rem; font-weight: 600; }
-.fp-day.is-today { fill: var(--accent-ink); }
-.fp-col { fill: var(--fill-4); }
-.fp-busy { fill: var(--line-strong); }
-.fp-study { fill: var(--cc, var(--accent)); animation: fp-in 0.45s var(--ease-out) both; }
+/* D356: the week as a calendar: days above, hours beside, a line for each, every box apart from the next.
+   Words at their own size however wide the page; on a wide one the boxes say their course, tinted as the
+   calendar's are, and a phone's narrow columns take the whole colour, which the key names. */
+.fp-cal { display: grid; grid-template-columns: 40px minmax(0, 1fr); row-gap: 8px; margin: 14px 0 0; }
+.fp-days { grid-column: 2; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; text-align: center; }
+.fp-days small { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+.fp-days b { display: inline-grid; place-items: center; min-width: 28px; height: 28px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fp-days .is-today small { color: var(--accent-ink); }
+.fp-days .is-today b { background: var(--accent); color: var(--on-accent); }
+.fp-hours, .fp-week { display: block; overflow: visible; }
+.fp-week { width: 100%; }
+.fp-hours text, .fp-off { fill: var(--muted); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.fp-line { stroke: var(--line); stroke-width: 1; }
+.fp-busy .fp-fill { fill: var(--fill-1, var(--line-strong)); }
+.fp-study { animation: fp-in 0.45s var(--ease-out) both; }
+.fp-study .fp-fill, .fp-edge { fill: var(--cc, var(--accent)); }
+.fp-edge, .fp-name, .fp-at { display: none; }
 .fp-study.d1 { animation-delay: 0.08s; } .fp-study.d2 { animation-delay: 0.16s; } .fp-study.d3 { animation-delay: 0.24s; }
 .fp-study.d4 { animation-delay: 0.32s; } .fp-study.d5 { animation-delay: 0.4s; } .fp-study.d6 { animation-delay: 0.48s; }
 @keyframes fp-in { from { opacity: 0; transform: translateY(-10px); } }
-.fp-key { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--muted); font-size: 0.8rem; }
-.fp-dot { width: 12px; height: 12px; border-radius: 3px; background: linear-gradient(90deg, var(--c0) 0 34%, var(--c1) 34% 67%, var(--c2) 67%); }
-.fp-dot.is-busy { margin-left: 8px; background: var(--line-strong); }
+.fp-key { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.875rem; }
+.fp-key li { display: inline-flex; align-items: center; gap: 6px; }
+.fp-dot { flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--cc, var(--accent)); }
+.fp-dot.is-busy { background: var(--line-strong); }
+@media (min-width: 860px) {
+  .run-plan { max-width: 46rem; }
+  .fp-study .fp-fill { fill: color-mix(in srgb, var(--cc, var(--accent)) var(--tint), var(--surface)); }
+  .fp-edge, .fp-name, .fp-at { display: inline; }
+  .fp-name { fill: var(--text); font-size: 0.75rem; font-weight: 650; }
+  .fp-at, .fp-busy .fp-name { fill: var(--muted); font-size: 0.75rem; }
+}
 .fp-recall { margin: 12px 0 0; }
 .fp-paces { margin: 0 0 12px; }
 .fp-paces .pill { flex: 1; }

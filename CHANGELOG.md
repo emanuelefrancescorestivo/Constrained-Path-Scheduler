@@ -4,6 +4,10 @@
 
 ### Added
 
+- /new and What's new fill the whole window on a laptop too, a chapter a screen (DECISIONS.md D356).
+- The first plan is drawn as a calendar: days, hours, a box for each session with its course, and a key that names them (DECISIONS.md D356).
+- "Not now" is one of the answers on the first run's last step, which opens on the plan's next moment instead of on now (DECISIONS.md D356).
+- A new plan starts on the Sky look, light or dark as the device is set; plans from before keep the look they have (DECISIONS.md D356).
 - The to-do list is written like a note: Return opens the next line wherever you are, Backspace in an empty one takes it away, words wrap, and on a phone a
   line is only its box and its words until you tap it. Copy a list from Notes, Reminders or Notion and paste it: boxes, headings and steps come with it, and
   a day and hours in a line are planned (DECISIONS.md D355).
@@ -366,6 +370,7 @@
 
 ### Fixed
 
+- On a day with nothing planned until later in the week, the first run's last step offers the plan's next session too, not "Start now" alone (AUDIT 300).
 - A to-do moved to another day takes its planned hours and its reminder with it, and one emptied to remove it leaves nothing in the plan (AUDIT 296).
 - In a study group, a to-do's menu can be read again: "Send to" was a panel over it, under a very large icon (AUDIT 297).
 - A to-do with **bold** in it shows its new words as soon as it is changed (AUDIT 298).

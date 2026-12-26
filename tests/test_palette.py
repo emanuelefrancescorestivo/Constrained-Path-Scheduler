@@ -218,7 +218,7 @@ def web(tmp_path):
 
 def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     sub = _plan(tmp_path)
-    # D222: a plan starts on Spark, Evening and orange, the sky of the hour kept for the header.
+    # A plan from before D356 with no look kept: Spark, Evening and orange, the sky of the hour in the header.
     assert service.palette_of(sub) == {"light": "spark", "dark": "evening", "accent": "orange"}
     page = unescape(web.get(f"/p/{sub.token}/settings/look").text)
     # D349, D354: eighteen themes, and six whole looks above them.
