@@ -626,6 +626,9 @@ the same commit.
   owner on 2026-12-11, C2); no notice when a line is added; 100 lines and 200 characters are choices; a line sent from
   one's own list then lives apart. Checked in Chromium only, at 1280 px and phone size, light and dark.
 - The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; dragging needs a pointer and the script. Checked in Chromium only, at 1800 px dark, the board and phone size.
+- The to-do list as a note (D355): of a list pasted, the first 60 lines and 160 characters of each; one level of steps, where Notes and Notion have
+  several; what is read is the mark before a line (a box, a bullet, a number, "#"), so a list copied without marks gives a to-do a line, its title too. The
+  columns need 680 px of list. Written on in Chromium at phone and laptop size, with a slow connection and with none, and in WebKitGTK; not on an iPhone.
 - The to-do page (D195) reads each line by rules (D12): "6 h" is work, "6h" alone a time, as "18h" is in
   French; editing a line does not rename its task; 200 lines are a choice. Its table is the owner's pick of
   three mock-ups. Checked in Chromium only, at 1280 px and phone size, light and dark.

@@ -180,7 +180,7 @@ def test_the_page_writes_ticks_changes_and_clears_without_a_script(tmp_path):
             assert answer.status_code == 303 and answer.headers["location"] == base
         page = unescape(client.get(base).text)
         # The table (the owner's pick): a heading with its open lines, the task's columns, a step.
-        assert 'value="Week 5"' in page and "1 open" in page and "is-step" in page
+        assert ">Week 5</textarea>" in page and "1 open" in page and "is-step" in page
         assert re.search(rf'class="todo-work r"><a href="/p/{sub.token}/tasks">6 h</a>', page)
         assert "Advanced Statistics" in page and 'class="todo-head"' in page
         assert page.count('class="todo-tick"') == 2  # a heading has no box
@@ -190,7 +190,8 @@ def test_the_page_writes_ticks_changes_and_clears_without_a_script(tmp_path):
         # D202 the column beside the list too.
         assert re.search(r'id="todo-count">2 to do<', page)
         assert page.count('data-region="#todo"') == 0
-        assert page.count('data-region="#todo, #todo-count, #todo-side"') == page.count('data-region="#todo')
+        regions = 'data-region="#todo, #todo-count, #todo-done, #todo-side"'
+        assert page.count(regions) == page.count('data-region="#todo')
         stored = service.load_subscription(tmp_path, sub.token)
         report = _id(stored, "Stats report")
         client.post(f"{base}/{report}/tick", data={"done": "1"})
@@ -377,3 +378,175 @@ def test_the_page_draws_the_whole_width_the_bin_the_board_and_a_course_s_box(tmp
         assert any(
             x["text"] == "Exercises 5 to 9" and x["course"] == "Algebra 3" for x in stored.options["mind"]
         )
+
+
+# D355: the list as a note, like those of Notes and Notion (the owner, 2026-12-26).
+
+
+@pytest.mark.parametrize(
+    ("pasted", "lines"),
+    [
+        # Notes and Notion copy a list as Markdown; a title stands above its boxes.
+        (
+            "Exam prep\n- [ ] Past papers\n- [x] Read chapter 1\n    - [ ] the proofs\n",
+            ["# Exam prep", "Past papers", "[x] Read chapter 1", "- the proofs"],
+        ),
+        ("## Week 5\n\n- one\n\t- two\n---\n* three", ["# Week 5", "one", "- two", "three"]),
+        # Boxes drawn, bullets and numbers, as other apps and pages copy them.
+        ("☐ Email the tutor\n☑ Print the notes", ["Email the tutor", "[x] Print the notes"]),
+        ("1. First\n2) Second\n10. Tenth", ["First", "Second", "Tenth"]),
+        (
+            "Courses :\n• Lait\n• Pain\n\nFac :\n◦ Rapport",
+            ["# Courses", "Lait", "Pain", "# Fac", "Rapport"],
+        ),
+        # No mark anywhere: each line is a to-do, as from a message.
+        ("Milk\r\nBread\r\n\r\nEggs", ["Milk", "Bread", "Eggs"]),
+        ("> a note to keep\n- a to-do", ["> a note to keep", "a to-do"]),
+        # A line cut where it was copied, as from a PDF or an e-mail, is one line.
+        (
+            "- Read the chapter on\nvector spaces\n- Exercise 4",
+            ["Read the chapter on vector spaces", "Exercise 4"],
+        ),
+        # One line is read as one typed here, its marks too.
+        ("- a step", ["- a step"]),
+        ("  \n", []),
+    ],
+)
+def test_a_list_from_another_app_is_read_by_its_marks(pasted, lines):
+    assert service.pasted_lines(pasted) == lines
+
+
+def test_a_pasted_list_is_written_in_its_place_and_taken_back_whole(tmp_path):
+    sub = _plan(tmp_path)
+    for line in ("First", "Last"):
+        sub = service.add_todo(sub, line, now=NOW)
+    before = {x["id"] for x in sub.options["mind"]}
+    pasted = "This week\n- [ ] Stats report Friday 6 h\n  - [ ] the data\n- [x] Buy index cards\n"
+    sub = service.add_todo_lines(sub, pasted, after=_id(sub, "First"), now=NOW)
+    assert [(x["text"], x["kind"], x["indent"], x["done"]) for x in sub.options["mind"]] == [
+        ("First", "todo", 0, False),
+        ("This week", "heading", 0, False),
+        ("Stats report", "todo", 0, False),
+        ("the data", "todo", 1, False),
+        ("Buy index cards", "todo", 0, True),
+        ("Last", "todo", 0, False),
+    ]
+    assert [t["name"] for t in sub.options["tasks"]] == ["Stats report"]  # its day and hours are planned
+    made = [x["id"] for x in sub.options["mind"] if x["id"] not in before]
+    back = service.drop_todo(sub, made, now=NOW)
+    assert [x["text"] for x in back.options["mind"]] == ["First", "Last"] and not back.options["tasks"]
+    # A document pasted by mistake does not fill the list.
+    long = service.add_todo_lines(sub, "\n".join(f"line {n}" for n in range(500)), now=NOW)
+    assert len(long.options["mind"]) == len(sub.options["mind"]) + service.TODO_PASTED
+
+
+def test_a_line_rewritten_with_a_day_takes_it_as_a_new_one_does(tmp_path):
+    sub = service.add_todo(_plan(tmp_path), "Report", now=NOW)
+    item = _id(sub, "Report")
+    sub = service.edit_todo(sub, item, "Statistics report", now=NOW)
+    assert sub.options["mind"][0]["day"] == ""
+    sub = service.edit_todo(sub, item, "Statistics report Friday 6 h", now=NOW)
+    line = sub.options["mind"][0]
+    assert (line["id"], line["text"], line["day"]) == (item, "Statistics report", "2026-10-02")
+    assert [(t["name"], t["hours"]) for t in sub.options["tasks"]] == [("Statistics report", 6.0)]
+    # A line that has its day keeps it: its words are only words from then on.
+    kept = service.edit_todo(sub, item, "Statistics report, Monday's version", now=NOW)
+    assert kept.options["mind"][0]["day"] == "2026-10-02"
+    assert kept.options["mind"][0]["text"] == "Statistics report, Monday's version"
+
+
+def test_a_day_given_from_the_page_takes_the_task_and_the_reminder_with_it(tmp_path):
+    """AUDIT 296: a card dropped on another day left its planned work and its reminder on the old one."""
+    sub = service.add_todo(_plan(tmp_path), "Stats report Friday 6 h", now=NOW)
+    sub = service.plan_mind_item(sub, _id(sub, "Stats report"), "2026-10-05", now=NOW)
+    assert sub.options["tasks"][0]["due"].startswith("2026-10-05")
+    sub = service.add_todo(sub, "Call the library Thursday at 10:00", now=NOW)
+    call = next(x for x in sub.options["mind"] if x.get("at"))
+    assert call["at"] == "2026-10-01T10:00"
+    moved = service.plan_mind_item(sub, call["id"], "2026-10-02", now=NOW)
+    assert next(x for x in moved.options["mind"] if x["id"] == call["id"])["at"] == "2026-10-02T10:00"
+    free = service.plan_mind_item(sub, call["id"], "none", now=NOW)
+    assert "at" not in next(x for x in free.options["mind"] if x["id"] == call["id"])
+
+
+def test_the_page_reads_as_a_note_and_every_line_is_where_it_was_written(tmp_path):
+    sub = _plan(tmp_path)
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as client:
+        base = f"/p/{sub.token}/todo"
+        empty = unescape(client.get(base).text)
+        assert "paste a list from Notes, Reminders or Notion" in empty
+        assert '<details class="card context-card todo-templates" open>' in empty  # a way to begin
+        # Several lines sent at once, as a list pasted is; one before them all; one under another.
+        client.post(base, data={"line": "Algebra 3, the exam\n- [ ] Past papers\n- [ ] A mock exam"})
+        client.post(base, data={"line": "First of all", "after": "top"})
+        stored = service.load_subscription(tmp_path, sub.token)
+        client.post(base, data={"line": "with a clock", "after": _id(stored, "A mock exam")})
+        stored = service.load_subscription(tmp_path, sub.token)
+        assert [x["text"] for x in stored.options["mind"]] == [
+            "First of all",
+            "Algebra 3, the exam",
+            "Past papers",
+            "A mock exam",
+            "with a clock",
+        ]
+        page = unescape(client.get(base).text)
+        # The next line is written under the last, in the same paper, and what is done comes after it.
+        paper = page[page.index('class="todo-paper') : page.index('id="todo-keys"')]
+        assert paper.index('id="todo-rows"') < paper.index('id="todo-line"') < paper.index('id="todo-done"')
+        # A line's words wrap: the field and the words that give it its height.
+        assert 'data-words="Past papers"><textarea' in paper and "todo-input" not in paper
+        # What the script opens under a line is on the page, in the page's language.
+        assert '<template id="todo-blank"><li class="todo-row is-new">' in paper
+        # The course is not said again under a heading that names it, and is said elsewhere.
+        client.post(f"{base}/{_id(stored, 'Past papers')}/edit", data={"text": "Past papers of Algebra 3"})
+        rows = service.todo_view(service.load_subscription(tmp_path, sub.token), NOW)["rows"]
+        assert not any(r["course_said"] for r in rows if not r["course"])
+        # A day in a tap, and the same tap takes it away; no card about today where no work is due.
+        mock = _id(stored, "A mock exam")
+        client.post(f"{base}/{mock}/day", data={"day": "2026-09-29"})
+        page = unescape(client.get(base).text)
+        row = page[page.index(f'id="t-{mock}"') :].split("</li>", 1)[0]
+        assert re.search(r'name="day" value="none" aria-pressed="true">Today<', row)
+        assert "todo-fit" not in page and "open>" not in page[page.index("todo-templates") :][:40]
+        # A list pasted by mistake goes in one tap, and nothing else with it.
+        client.post(f"{base}/clear", data={"lines": f"{mock} nobody"})
+        left = [x["text"] for x in service.load_subscription(tmp_path, sub.token).options["mind"]]
+        assert len(left) == 4 and "A mock exam" not in left
+
+
+def test_a_line_s_course_is_said_once(tmp_path):
+    sub = _plan(tmp_path)
+    sub = service.add_todo(sub, "Past papers of Algebra 3", now=NOW)
+    sub = service.add_template(sub, "exam", "Algebra 3", now=NOW)
+    rows = service.todo_view(sub, NOW)["rows"]
+    assert [r["course_said"] for r in rows if r["kind"] != "heading"] == [False, True, True, True, True]
+
+
+def test_the_group_s_button_is_in_the_line_s_one_menu():
+    """AUDIT 297: "Send to «group»" was a panel over the rest of the line's menu, its icon as wide as both."""
+    page = (Path(service.__file__).parent / "web/templates/todo.html").read_text(encoding="utf-8")
+    assert (
+        page.count('<div class="menu-items">') == 1 and 'class="menu-items">\n            <input' not in page
+    )
+    style = (Path(service.__file__).parent / "web/static/style.css").read_text(encoding="utf-8")
+    assert ".todo-menu .menu-items svg { width: 16px" in style
+
+
+def test_what_the_script_looks_for_is_on_the_page(tmp_path):
+    """A name changed on one side only would leave Return, a pasted list and "/" without effect, unsaid."""
+    sub = _plan(tmp_path)
+    script = (Path(service.__file__).parent / "web/static/todo.js").read_text(encoding="utf-8")
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as client:
+        base = f"/p/{sub.token}/todo"
+        client.post(base, data={"line": "A line"})
+        page = client.get(base).text
+        for name in ("line", "new", "blank", "rows", "count", "done", "side", "keys"):
+            assert f"todo-{name}" in script and f'id="todo-{name}"' in page
+        # The names of the actions it sends are the server's own.
+        item = _id(service.load_subscription(tmp_path, sub.token), "A line")
+        for what, fields in (("edit", {"text": "A line"}), ("change", {"how": "up"})):
+            assert f"/{what}`" in script
+            assert client.post(f"{base}/{item}/{what}", data=fields).status_code == 200
+        assert 'class="tabbar"' in page and "nav.tabbar" in script  # what the field being written stays above

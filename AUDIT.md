@@ -2633,3 +2633,16 @@ that is only a year or a class's number, passed over while another names a cours
 eight in ten begin with them and four courses or more come back after them (`_programme`); and the description, where the titles name no course or one
 (`_told_beside`). Ten more shapes, four as those projects quote them and six made up, and 24 titles in `tests/test_generality.py`. On the sample timetables
 nothing is read otherwise.
+
+**296. A line's planned work stayed where the line had been.** Severity: medium. On the to-do page's board (D202) a card dropped on another day took the day, and
+the task planned for it kept the old one: the list said Monday and the plan worked for Friday; a reminder at an hour stayed on the old day too. A line emptied
+to remove it left its task in the plan, where the bin takes both. Found on 2026-12-26, giving a line its day in a tap (D355). Status: fixed:
+`plan_mind_item` takes the task's deadline and the reminder with the day, `edit_todo` removes an emptied line as the bin does.
+
+**297. A line's menu under a drawing of two people.** Severity: medium, for who is in a study group. "Send to «group»" (D204) was a panel of its own, opened on
+the same spot as the rest of the line's menu, with its icon as wide as the panel: moving a line, or making it a note, could not be reached. Found on
+2026-12-26 in a picture of the page. Status: fixed: one menu, the icon at the size of its words.
+
+**298. A line with bold in it went back to its old words.** Severity: low. The words of a line with **bold** or `code` are drawn over its field (D202), and the
+drawing was the page's from when it was loaded: a line changed showed what it had said before, until the page was opened again; what had been written was
+kept. Found on 2026-12-26, reading the page's script. Status: fixed: a line is put in place again after each change (D355).

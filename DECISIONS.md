@@ -12372,3 +12372,35 @@ draw from. The two pairs they were in go on with a night of their colours: Sakur
 from the next page and may choose again; a look drawn for the day is drawn anew. What's new shows Snow, Aurora, Sakura and Riviera.
 
 **Rejected.** Leaving them to who had chosen them, out of the list: two looks to keep right on every page, for the hour they were there.
+
+## D355. The to-do list as a note (2026-12-26)
+
+The owner, with a picture of the page on their phone: "can we make the to-do lists as streamlined, frictionless, intuitive as possible, leveraging the
+principle of creating something people are already acquainted to, like Notion to-do lists or iPhone notes, so that it feels effortless to switch onto
+using our app's to-do list".
+
+In that picture the lines' words were cut, each line said its course under a heading that said it, and had a bin and an arrow of its own; the field to write in
+was over the list, with a row of keys to learn; and a card explained that nothing was due.
+
+**Chosen.** What Notes, Reminders and Notion do, since a student's hands know it already:
+
+- a round box, words that wrap, the next line written under the last one, in the same paper;
+- Return in a line opens one under it, wherever the line is, and takes down the words after the caret; Backspace in an empty one takes it away and goes up; Tab
+  makes a step; the arrows go from line to line. Each is seen at once and kept in the background; what the server answers is put in place line by line,
+  so the line being written keeps its words and the keyboard;
+- on a phone a line is its box and its words. "Today", "Tomorrow", the bin and the rest come under the line tapped;
+- a line ticked off stays a moment, struck through, and goes with those ticked after it, as in Reminders: the next one to tick is still under the finger;
+- **a list copied from another app is pasted as it is**: boxes open or ticked, bullets, numbers, headings and steps are read by their marks, a day and hours in
+  a line are planned as if typed, and one tap takes the whole list back. The empty page says so;
+- a line rewritten with a day takes it, as a new one does; it was read only the first time.
+
+The keys stay in a line under the list where there is a keyboard. The templates are folded once there is a list, and open when there is none. The card about
+today shows when hours are due today. The table's columns (the owner's pick of 2026-11-25, D195) stay where the list has the room, from 680 px; under that the
+day, the hours and the course are a small line under the words, without the course where the heading names it.
+
+**Rejected.** An editor of one long text, as Notion's page is: a line here has a day, hours in the plan, a course and a box, and a mistake in a text would lose
+them. Swiping a line to delete it, as in Reminders: a page that is also swept sideways to go back would do both. Importing from Notion with an account:
+one more key to make, for what a copy does. A new entry in What's new: the owner decides when the app speaks to a phone (D286).
+
+**Disclosed.** The page was written on in Chromium at phone and laptop size, with a slow line and with none, and in WebKitGTK, which has an iPhone's engine and
+not its keyboard; nobody has tried it on an iPhone yet.

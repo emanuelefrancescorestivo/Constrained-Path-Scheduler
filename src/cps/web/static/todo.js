@@ -1,16 +1,426 @@
-// D195: the to-do page as a document. The new line empties and keeps the focus as it is
-// sent (`data-lines`, ui.js, which puts the list in place); Tab makes it a step of the line above;
-// Enter in a line saves it (data-autosave, on change) and goes to the new line. Without this
-// script every form is sent as it is, and the page comes back.
+// The to-do page written as a note is (D195, D355; the owner, 2026-12-26: "like Notion to-do lists or
+// iPhone notes"). Without this script every form is sent as it is, and the page comes back.
 //
-// D202: "/" at the start of the new line offers the kinds (read from the line of keys under
-// it, so the words are the page's own); Ctrl+Enter ticks the line being edited; Ctrl+B and
-// Ctrl+I wrap the selection in ** and *; a line is dragged by its grip to another place, and
-// a card on the board to another day's column. Each change is a form sent as ui.js sends
-// them, so the page is put in place the same way.
+// - Return in a line saves it and opens one under it, wherever the line is; the words after the caret go
+//   down with it. Return in a new line that is empty ends the list, Backspace in an empty one takes it away
+//   and goes up; Tab makes it a step of the line above, Shift+Tab or Backspace undoes that; the arrows go
+//   from line to line.
+// - A list copied from another app and pasted is written line by line, and one tap takes it back.
+// - "/" in a new line offers the kinds (read from the line of keys under the list, so the words are the
+//   page's own); Ctrl+Enter ticks the line being edited; Ctrl+B and Ctrl+I wrap the selection in ** and *.
+// - A line is dragged by its grip to another place, and a card on the board to another day's column (D202).
+// - On a phone a line shows its box and its words; its day, the bin and the rest come under the line tapped.
+//
+// What a line means is read by the server. Its answers are put in place line by line (`put`), so the line
+// being written keeps its field, its words and the keyboard whatever comes back in the meantime.
+import { t } from "./i18n.js";
+import { offer, toast } from "./ui.js";
+
 const line = document.getElementById("todo-line");
 const form = document.getElementById("todo-new");
+const blank = document.getElementById("todo-blank");
+const typing = matchMedia("(hover: hover)").matches; // a keyboard at hand, not one that comes up with a field
+const list = () => document.getElementById("todo-rows");
+const place = () => `/p/${document.getElementById("todo").dataset.token}/todo`;
+const field = (row) => row && row.querySelector("textarea.todo-words");
 
+// A field is as tall as its words: they are said again behind it (`data-words`).
+function grow(words) {
+  words.parentElement.dataset.words = words.value;
+  const row = words.closest(".todo-row.is-new, .todo-new");
+  if (!row) return;
+  row.classList.toggle("is-head-line", /^#\s/.test(words.value));
+  row.classList.toggle("is-note-line", /^>\s/.test(words.value));
+}
+document.addEventListener("input", (event) => {
+  if (event.target.matches && event.target.matches(".todo-words")) grow(event.target);
+});
+
+function caret(words, at = words.value.length) {
+  words.focus();
+  words.setSelectionRange(at, at);
+}
+
+// -- the server's answers, put in place line by line --------------------------------------
+const editing = (row) => row.contains(document.activeElement) && document.activeElement.matches("textarea");
+
+function put(page, mine = null) {
+  for (const id of ["todo-count", "todo-done", "todo-side"]) {
+    const [here, there] = [document.getElementById(id), page.getElementById(id)];
+    if (!here || !there) continue;
+    const [open, again] = [here.querySelector(".todo-done[open]"), there.querySelector(".todo-done")];
+    if (open && again) again.open = true;
+    here.replaceWith(document.adoptNode(there));
+    offer(there);
+  }
+  const [here, there] = [list(), page.getElementById("todo-rows")];
+  if (!here || !there) {
+    // The first line, the last one gone, or the board: the whole of it.
+    const [old, now] = [document.getElementById("todo"), page.getElementById("todo")];
+    if (old && now) old.replaceWith(document.adoptNode(now));
+    seen();
+    return;
+  }
+  const old = new Map([...here.children].filter((r) => r.dataset.id).map((r) => [r.dataset.id, r]));
+  const said = new Set([...there.children].map((r) => r.dataset.id));
+  const follows = (row) => {
+    let next = row ? row.nextElementSibling : here.firstElementChild;
+    while (next && !said.has(next.dataset.id)) next = next.nextElementSibling; // a line being written stays where it is
+    return next;
+  };
+  let last = null;
+  for (const row of [...there.children]) {
+    let now = old.get(row.dataset.id);
+    old.delete(row.dataset.id);
+    if (!now && mine && mine.isConnected) {
+      now = document.adoptNode(row);
+      mine.replaceWith(now);
+      mine = null;
+    } else if (!now || (!editing(now) && now.outerHTML !== row.outerHTML)) {
+      const fresh = document.adoptNode(row);
+      if (now) {
+        fresh.classList.toggle("is-open", now.classList.contains("is-open"));
+        now.replaceWith(fresh);
+      }
+      now = fresh;
+    }
+    if (follows(last) !== now) last ? last.after(now) : here.prepend(now);
+    last = now;
+  }
+  for (const gone of old.values()) {
+    if (gone.classList.contains("ticking")) go(gone);
+    else if (!editing(gone)) gone.remove();
+  }
+  if (mine) mine.remove();
+  seen();
+}
+
+// A line ticked off stays where it was for a moment, struck through, and goes with those ticked after it: the
+// next one to tick is still under the finger. Its box tapped again in the meantime opens it again.
+let leaving = 0;
+function go(row) {
+  const done = row.querySelector(".todo-tick input[name=done]");
+  if (done) done.value = "0";
+  row.classList.add("is-gone");
+  clearTimeout(leaving);
+  leaving = setTimeout(() => {
+    const all = [...document.querySelectorAll(".todo-row.is-gone")];
+    all.forEach((r) => r.classList.add("is-left"));
+    setTimeout(() => all.forEach((r) => r.classList.contains("is-left") && r.remove()), 220);
+  }, 1500);
+}
+
+// The line being written stays in sight, over a phone's keyboard and the bar, as the list grows above it.
+function seen() {
+  const it = document.activeElement;
+  if (!it || !it.matches("textarea.todo-words")) return;
+  const view = window.visualViewport;
+  let bottom = view ? view.offsetTop + view.height : innerHeight;
+  const bar = document.querySelector("nav.tabbar")?.getBoundingClientRect();
+  if (bar && bar.height && bar.top < bottom) bottom = bar.top;
+  const over = it.getBoundingClientRect().bottom + 12 - bottom;
+  if (over > 0) scrollBy({ top: over, behavior: "instant" });
+}
+
+// What ui.js sends (a tick, a line's menu, the new line at the end) comes back the same way.
+document.addEventListener("cps:page", (event) => {
+  const [here, there] = [document.getElementById("todo"), event.detail.page.getElementById("todo")];
+  if (!here || !there || here.className !== there.className) return; // another page, or the other view of this one
+  event.preventDefault();
+  put(event.detail.page);
+});
+
+// One change after another, each made on the list the one before it left. `fields` is read when its turn
+// comes: the line above may have had no name of its own when Return was pressed.
+let queue = Promise.resolve();
+let away = false; // the page is being left: what is sent now outlives it
+function post(action, fields, { mine = null, then = null, undo = null } = {}) {
+  queue = queue.then(async () => {
+    try {
+      const answer = await fetch(action, { method: "POST", body: new URLSearchParams(fields()), keepalive: away });
+      const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+      if (!answer.ok) throw new Error(page.querySelector(".alert, .error")?.textContent.trim() || "");
+      put(page, mine);
+      if (then) then();
+    } catch (error) {
+      toast((!(error instanceof TypeError) && error.message) || t("That did not work. Try again."), { bad: true });
+      if (undo) undo();
+    }
+  });
+}
+
+// -- a line's words ------------------------------------------------------------------------
+const kept = new WeakMap(); // the words last sent for a field
+function save(words) {
+  if (words.value === (kept.get(words) ?? words.defaultValue)) return;
+  kept.set(words, words.value);
+  const text = words.value;
+  post(`${place()}/${words.dataset.line}/edit`, () => ({ text }), { undo: () => kept.delete(words) });
+}
+document.addEventListener("change", (event) => {
+  if (event.target.matches && event.target.matches("textarea[data-line]")) save(event.target);
+});
+
+// -- a new line, where it is wanted -----------------------------------------------------------
+const above = (row) => {
+  let up = row.previousElementSibling;
+  while (up && !up.dataset.id) up = up.previousElementSibling;
+  return up ? up.dataset.id : "top";
+};
+function open(row, { before = false, words = "", step = false, note = false } = {}) {
+  const fresh = blank.content.firstElementChild.cloneNode(true);
+  before ? row.before(fresh) : row.after(fresh);
+  fresh.classList.toggle("is-step", step);
+  const it = field(fresh);
+  it.value = note ? `> ${words}` : words;
+  grow(it);
+  caret(it, note ? 2 : 0);
+  return fresh;
+}
+const empty = (text) => !text.trim() || /^\s*(\/|[-#>?]\s*)$/.test(text);
+function commit(row) {
+  const it = field(row);
+  if (row.classList.contains("is-sent")) return;
+  if (empty(it.value)) {
+    row.remove();
+    return;
+  }
+  const step = row.classList.contains("is-step") && !/\n|^\s*[-#>?*]\s/.test(it.value);
+  const text = (step ? "- " : "") + it.value;
+  row.classList.add("is-sent");
+  it.readOnly = true;
+  const known = names();
+  post(place(), () => ({ line: text, after: above(row) }), {
+    mine: row,
+    then: () => /\n/.test(text.trim()) && said(known),
+    undo: () => {
+      row.classList.remove("is-sent");
+      it.readOnly = false;
+    },
+  });
+}
+document.addEventListener("focusout", (event) => {
+  const row = event.target.closest && event.target.closest(".todo-row.is-new");
+  // A tap on "/"'s choices leaves the field for a moment and comes back.
+  if (row) setTimeout(() => row.isConnected && !row.contains(document.activeElement) && commit(row), 150);
+});
+addEventListener("pagehide", () => {
+  away = true;
+  document.querySelectorAll(".todo-row.is-new").forEach(commit);
+});
+addEventListener("pageshow", () => (away = false));
+
+function remove(row) {
+  const [next, of] = [row.nextElementSibling, row.parentElement];
+  const id = row.dataset.id;
+  row.remove();
+  if (!id) return;
+  post(`${place()}/${id}/change`, () => ({ how: "delete" }), { undo: () => (next ? next.before(row) : of.append(row)) });
+}
+
+// A list pasted: how many lines it made, and one tap to take them back.
+const names = () => new Set([...document.querySelectorAll("#todo-rows > li, #todo-done li")].map((r) => r.dataset.id));
+function said(known) {
+  const made = [...names()].filter((id) => id && !known.has(id));
+  if (!made.length) return;
+  toast(t("{n} lines added.", { n: made.length }), {
+    action: { label: t("Undo"), run: () => post(`${place()}/clear`, () => ({ lines: made.join(" ") })) },
+  });
+}
+document.addEventListener("paste", (event) => {
+  const it = event.target.closest && event.target.closest("textarea.todo-words");
+  const text = (event.clipboardData && event.clipboardData.getData("text/plain")) || "";
+  if (!it || !blank || !/\S[^\n]*\n\s*\S/.test(text)) return; // one line goes where the caret is
+  const row = it.closest(".todo-row");
+  if (it.id === "todo-line" && !it.value) {
+    event.preventDefault();
+    const known = names();
+    post(place(), () => ({ line: text }), { then: () => said(known) });
+  } else if (row && (it.dataset.line || !it.value)) {
+    event.preventDefault();
+    const fresh = row.classList.contains("is-new") ? row : open(row);
+    field(fresh).value = text;
+    commit(fresh);
+  }
+});
+
+// -- the keys ---------------------------------------------------------------------------------
+const STEP = /^[-*]\s/;
+function ret(it, row) {
+  const [from, to] = [it.value.slice(0, it.selectionStart), it.value.slice(it.selectionEnd)];
+  const fresh = row.classList.contains("is-new");
+  if (fresh && empty(it.value)) {
+    // Return on an empty line ends what it began: the step, then the list; a phone puts its keyboard away.
+    if (row.classList.contains("is-step")) row.classList.remove("is-step");
+    else if (typing) line.focus();
+    else it.blur();
+    return;
+  }
+  const under = row.nextElementSibling;
+  const step = row.classList.contains("is-step") || Boolean(under && under.classList.contains("is-step"));
+  const note = row.classList.contains("is-note") || /^>\s/.test(it.value);
+  if (!fresh && !from.trim() && to.trim()) {
+    open(row, { before: true, step: row.classList.contains("is-step") }); // at the start of a line: one above it
+    return;
+  }
+  if (to.trim()) {
+    it.value = from.trimEnd();
+    grow(it);
+  }
+  const next = open(row, { words: to.trim() ? to.trimStart() : "", step, note });
+  if (fresh) commit(row);
+  else save(it);
+  return next;
+}
+
+document.addEventListener("keydown", (event) => {
+  const it = event.target.closest && event.target.closest("textarea.todo-words");
+  if (!it || event.isComposing || event.keyCode === 229) return;
+  const row = it.closest(".todo-row");
+  const mod = event.ctrlKey || event.metaKey;
+  // Ctrl+B, Ctrl+I: the selection between ** or *.
+  if (mod && (event.key === "b" || event.key === "i")) {
+    event.preventDefault();
+    const mark = event.key === "b" ? "**" : "*";
+    const [a, z] = [it.selectionStart, it.selectionEnd];
+    it.value = it.value.slice(0, a) + mark + it.value.slice(a, z) + mark + it.value.slice(z);
+    it.setSelectionRange(a + mark.length, z + mark.length);
+    grow(it);
+    return;
+  }
+  if (event.key === "Enter" && !event.shiftKey) {
+    event.preventDefault();
+    if (mod && row) row.querySelector(".todo-tick button")?.click(); // Ctrl+Enter: the line done
+    else if (row) ret(it, row);
+    else if (it.value.trim()) form.requestSubmit();
+    else it.blur();
+    return;
+  }
+  if (event.key === "Backspace" && it.selectionStart === 0 && it.selectionEnd === 0 && row) {
+    if (row.classList.contains("is-step")) {
+      event.preventDefault();
+      level(row, false);
+    } else if (!it.value) {
+      event.preventDefault();
+      const up = field(row.previousElementSibling);
+      remove(row);
+      if (up) caret(up);
+      else line.focus();
+    }
+    return;
+  }
+  if (event.key === "Tab" && !row) {
+    // In the last line a step is typed "- ": Tab writes it, Shift+Tab takes it away, and past that they go on.
+    if (event.shiftKey ? !STEP.test(it.value) : STEP.test(it.value)) return;
+    event.preventDefault();
+    it.value = event.shiftKey ? it.value.slice(2) : `- ${it.value}`;
+    grow(it);
+    return;
+  }
+  if (event.key === "Tab" && row) {
+    const [step, todo] = [row.classList.contains("is-step"), !row.matches(".is-heading, .is-note")];
+    if (event.shiftKey ? !step : step || !todo || !row.previousElementSibling) return;
+    event.preventDefault();
+    level(row, !event.shiftKey);
+    return;
+  }
+  if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !mod && !event.shiftKey && !event.altKey) {
+    const down = event.key === "ArrowDown";
+    if (down && !menu.hidden && menu.contains(menu.firstElementChild)) {
+      event.preventDefault();
+      menu.querySelector("button").focus();
+      return;
+    }
+    const one = it.clientHeight - 16 < 1.6 * parseFloat(getComputedStyle(it).lineHeight);
+    if (!one && it.selectionStart !== (down ? it.value.length : 0)) return;
+    const all = [...document.querySelectorAll("#todo-rows textarea.todo-words, #todo-line")];
+    const to = all[all.indexOf(it) + (down ? 1 : -1)];
+    if (!to) return;
+    event.preventDefault();
+    caret(to, Math.min(it.selectionStart, to.value.length));
+  }
+  if (event.key === "Escape") {
+    if (menu.hidden) it.blur();
+    menu.hidden = true;
+  }
+});
+
+// A step of the line above, or a line of its own again: seen at once, then kept.
+function level(row, step) {
+  row.classList.toggle("is-step", step);
+  if (!row.dataset.id) return;
+  const [id, how] = [row.dataset.id, step ? "indent" : "outdent"];
+  post(`${place()}/${id}/change`, () => ({ how }), { undo: () => row.classList.toggle("is-step", !step) });
+}
+
+// -- "/": the kinds, one button each -----------------------------------------------------------
+const menu = document.createElement("div");
+menu.className = "todo-slash";
+menu.hidden = true;
+menu.setAttribute("role", "listbox");
+let asked = line; // the field "/" was typed in
+for (const key of document.querySelectorAll("#todo-keys > span")) {
+  const kbd = key.querySelector("kbd");
+  const mark = kbd ? kbd.textContent.trim() : "";
+  const prefix = { "#": "# ", ">": "> ", "?": "? ", "-": "- " }[mark];
+  if (!prefix) continue;
+  const b = document.createElement("button");
+  b.type = "button";
+  b.setAttribute("role", "option");
+  const k = document.createElement("kbd");
+  k.textContent = mark;
+  b.append(k, document.createTextNode(" " + key.textContent.replace(mark, "").trim()));
+  b.addEventListener("click", () => {
+    const row = asked.closest(".todo-row");
+    asked.value = row && prefix === "- " ? "" : prefix;
+    if (row && prefix === "- ") row.classList.add("is-step");
+    grow(asked);
+    menu.hidden = true;
+    caret(asked);
+  });
+  menu.append(b);
+}
+document.addEventListener("input", (event) => {
+  const it = event.target;
+  if (!it.matches || !it.matches("#todo-line, .is-new .todo-words")) return;
+  menu.hidden = it.value !== "/";
+  if (menu.hidden) return;
+  asked = it;
+  const body = it.closest(".todo-body");
+  if (body) body.append(menu);
+  else form.after(menu);
+});
+document.addEventListener("focusout", (event) => {
+  if (event.target === asked) setTimeout(() => !menu.contains(document.activeElement) && (menu.hidden = true), 150);
+});
+
+// -- the line tapped: what it can do shows under it (style.css), until another is tapped ----------
+let closing = 0;
+function show(row) {
+  clearTimeout(closing);
+  document.querySelectorAll(".todo-row.is-open").forEach((r) => r !== row && r.classList.remove("is-open"));
+  if (row) row.classList.add("is-open");
+}
+document.addEventListener("focusin", (event) => {
+  const row = event.target.closest && event.target.closest(".todo-row[data-id]");
+  if (row ? event.target.matches("textarea, summary") : event.target.matches("textarea")) show(row);
+});
+document.addEventListener("pointerup", (event) => {
+  if (!document.querySelector(".todo-row.is-open") || event.target.closest?.(".todo-row.is-open, .toast")) return;
+  // Not before the tap has done what it was for: the lines below would move from under the finger.
+  clearTimeout(closing);
+  closing = setTimeout(() => show(null), 400);
+});
+
+// Come from a line on Today: that line, open.
+if (/^#t-\w+$/.test(location.hash)) show(document.getElementById(location.hash.slice(1)));
+
+// A keyboard at hand starts on the new line, when it can be seen without moving the page.
+if (line && typing && line.getBoundingClientRect().bottom < innerHeight && !location.hash) {
+  line.focus({ preventScroll: true });
+}
+
+// -- dragging (D202) --------------------------------------------------------------------------------
 function send(action, fields) {
   // A form like the page's own, sent in the background by ui.js.
   const f = document.createElement("form");
@@ -18,7 +428,7 @@ function send(action, fields) {
   f.action = action;
   f.dataset.async = "";
   f.dataset.quiet = "";
-  f.dataset.region = "#todo, #todo-count, #todo-side";
+  f.dataset.region = "#todo, #todo-count, #todo-done, #todo-side";
   f.hidden = true;
   for (const [name, value] of Object.entries(fields)) {
     const input = document.createElement("input");
@@ -31,80 +441,10 @@ function send(action, fields) {
   f.requestSubmit();
   setTimeout(() => f.remove(), 4000);
 }
-
-if (line && form) {
-  // The "/" menu: one button per kind, from the keys the page lists.
-  const menu = document.createElement("div");
-  menu.className = "todo-slash";
-  menu.hidden = true;
-  menu.setAttribute("role", "listbox");
-  for (const key of document.querySelectorAll("#todo-keys > span")) {
-    const kbd = key.querySelector("kbd");
-    const mark = kbd ? kbd.textContent.trim() : "";
-    const prefix = { "#": "# ", ">": "> ", "?": "? ", "-": "- " }[mark];
-    if (!prefix) continue;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("role", "option");
-    b.innerHTML = "";
-    const k = document.createElement("kbd");
-    k.textContent = mark;
-    b.append(k, document.createTextNode(" " + key.textContent.replace(mark, "").trim()));
-    b.addEventListener("click", () => {
-      line.value = prefix;
-      menu.hidden = true;
-      line.focus();
-    });
-    menu.appendChild(b);
-  }
-  form.after(menu);
-  line.addEventListener("input", () => {
-    menu.hidden = line.value !== "/";
-  });
-  line.addEventListener("blur", () => setTimeout(() => (menu.hidden = true), 150));
-
-  line.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") menu.hidden = true;
-    if (event.key === "ArrowDown" && !menu.hidden) {
-      event.preventDefault();
-      menu.querySelector("button")?.focus();
-    }
-    if (event.key !== "Tab") return;
-    event.preventDefault();
-    line.value = line.value.startsWith("- ") ? line.value.slice(2) : `- ${line.value}`;
-  });
-}
-
-document.addEventListener("keydown", (event) => {
-  const field = event.target.closest && event.target.closest("input[data-line], #todo-line");
-  if (!field) return;
-  const mod = event.ctrlKey || event.metaKey;
-  // Ctrl+B, Ctrl+I: the selection between ** or *.
-  if (mod && (event.key === "b" || event.key === "i")) {
-    event.preventDefault();
-    const mark = event.key === "b" ? "**" : "*";
-    const [a, z] = [field.selectionStart, field.selectionEnd];
-    field.value = field.value.slice(0, a) + mark + field.value.slice(a, z) + mark + field.value.slice(z);
-    field.setSelectionRange(a + mark.length, z + mark.length);
-    return;
-  }
-  if (field.id === "todo-line" || event.key !== "Enter") return;
-  event.preventDefault();
-  if (mod) {
-    // Ctrl+Enter: the line done.
-    const row = field.closest(".todo-row");
-    row?.querySelector(".todo-tick button")?.click();
-    return;
-  }
-  field.blur(); // the change saves it
-  if (line) line.focus();
-});
-
-// Dragging: a line by its grip to another place; a card on the board to another column.
 let dragged = null;
 document.addEventListener("pointerdown", (event) => {
   const grip = event.target.closest && event.target.closest(".todo-grip");
-  if (grip) grip.closest(".todo-row").draggable = true;
+  if (grip && grip.closest(".todo-row[data-pos]")) grip.closest(".todo-row").draggable = true;
 });
 document.addEventListener("dragstart", (event) => {
   const item = event.target.closest && event.target.closest(".todo-row[data-pos], .todo-cardrow");
@@ -135,8 +475,6 @@ document.addEventListener("dragover", (event) => {
 });
 document.addEventListener("drop", (event) => {
   if (!dragged) return;
-  const sheet = document.getElementById("todo");
-  const token = sheet && sheet.dataset.token;
   const row = event.target.closest && event.target.closest(".todo-row[data-pos]");
   const col = event.target.closest && event.target.closest(".todo-col[data-drop]");
   event.preventDefault();
@@ -144,9 +482,9 @@ document.addEventListener("drop", (event) => {
     const from = Number(dragged.dataset.pos);
     const at = Number(row.dataset.pos);
     // Before the line it is dropped on.
-    send(`/p/${token}/todo/${dragged.dataset.id}/change`, { how: "to", to: String(from < at ? at - 1 : at) });
+    send(`${place()}/${dragged.dataset.id}/change`, { how: "to", to: String(from < at ? at - 1 : at) });
   } else if (dragged.classList.contains("todo-cardrow") && col && col.dataset.drop) {
-    send(`/p/${token}/todo/${dragged.dataset.id}/day`, { day: col.dataset.drop, back: "board" });
+    send(`${place()}/${dragged.dataset.id}/day`, { day: col.dataset.drop, back: "board" });
   }
 });
 document.addEventListener("pointerdown", (event) => {
