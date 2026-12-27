@@ -51,6 +51,7 @@ const SHELL_FILES = [
   "/static/i18n.js",
   "/static/pwa.js",
   "/static/fresh.js",
+  "/static/keyboard.js",
   "/static/icons/icon.svg",
   "/static/icons/icon-192.png",
   "/static/fonts/plus-jakarta-sans-latin.woff2",

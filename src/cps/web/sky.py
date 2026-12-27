@@ -105,11 +105,13 @@ ON_DARK = (8, 12, 22)  # D288: the letters on a bright button in the dark, near-
 LIGHT_TOPS = {
     "sky": "#f2f2f7", "spark": "#ffffff", "paper": "#f2f2f7", "softday": "#ebe8e3", "star": "#b9c7fa",
     "sakura": "#f6c6d3", "riviera": "#a6dce3", "matcha": "#cddbab", "cafe": "#dcc3a3", "snow": "#b5d5e8",
+    "neurons": "#c2dbd0",
 }  # fmt: skip
 DARK_TOPS = {
     "night": "#0e1015", "evening": "#0e1013", "calm": "#10151e", "graphite": "#161618",
     "dim": "#1c1b19", "contrast": "#000000", "starnight": "#283c8a",
-    "aurora": "#134a4d",
+    "aurora": "#134a4d", "neuronsnight": "#2c2d6b", "sakuranight": "#54284e",
+    "rivieranight": "#17506b", "matchanight": "#33502a", "cafenight": "#583a24",
 }  # fmt: skip
 OF_THE_HOUR = {"sky", "spark", "night", "evening"}  # they draw the sky of the hour, whole or in a header
 

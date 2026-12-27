@@ -561,7 +561,9 @@ the same commit.
   give a wrong name, seen at once in the list of courses the first run shows. A programme's name before every title is
   known for one only where four courses or more come after it; a title that says a lecture's topic and not its course
   ("Lecture 3: Rings") makes the topic a course.
-- The looks with a place of their own (D349, D354): the scene in Today's header stands clear of its words at the eleven widths
+- The bar after an iPhone's keyboard (AUDIT 311) is worked around, not cured: the fault is iOS's, the remedy was played with an iPhone's
+  numbers in Chromium and not seen on one. If the phone draws the bar elsewhere than its numbers say, nothing in a page can tell.
+- The looks with a place of their own (D349, D354, D364): the scene in Today's header stands clear of its words at the eleven widths
   measured, in English, with the greeting as it is today; a longer one may reach it on a phone. Seen in Chromium only.
 - Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as its lectures and
   cards have. An answer that leans on the others ("None of these") is told by its words, in five languages, and its

@@ -31,7 +31,7 @@
 </div>
 {# D156: a theme for light, one for dark, and an accent for both; one tap each, as the rows
    above. Each swatch shows its page, a card and its accent. #}
-{# D300: a whole look in one tap; D349: six of them, a day and a night that go together in their own colours. #}
+{# D300: a whole look in one tap; D349, D364: a day and a night that go together in their own colours. #}
 <h3 class="look-sub" id="looks">{{ _("Whole looks, in one tap") }}</h3>
 <form method="post" action="/p/{{ token }}/palette/preset" class="swatches" aria-label="{{ _('Whole looks, in one tap') }}">
   {% for pair in palette_choices.pairs %}<button type="submit" name="preset" value="{{ pair.key }}" class="swatch-btn"{% if pair.on %} aria-pressed="true"{% endif %}><span class="swatch-pair" aria-hidden="true"><span class="swatch sw-{{ pair.light }}"></span><span class="swatch sw-{{ pair.dark }}"></span></span><b>{{ pair.names[0] }}</b><small>{{ _("By night: {name}", name=pair.names[1]) }}</small></button>{% endfor %}

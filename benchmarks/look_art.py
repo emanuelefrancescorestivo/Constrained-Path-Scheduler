@@ -1,11 +1,11 @@
 """
-The drawings of the six looks with a place of their own (DECISIONS.md D349, D354): the scene in Today's header, the
+The drawings of the looks with a place of their own (DECISIONS.md D349, D354, D364): the scene in Today's header, the
 quiet sky in every other page's, the faint marks a page's whole ground lies on, and the corner of Today's next
 step.
 
     python benchmarks/look_art.py [folder]
 
-Twenty-four SVG files in src/cps/web/static/themes/, four a look. The seeds are fixed, so a second run writes the
+Four SVG files a look in src/cps/web/static/themes/. The seeds are fixed, so a second run writes the
 same files. A header is a tile of 1200 by 300, its middle on the page's middle: a phone shows 393 of it, a laptop
 about a thousand. Today writes a title and one button on its header, always in the same places, and what the scene
 draws stands clear of them at every width (`WORDS`). The other pages write whole lines there: their sky is the
@@ -19,6 +19,7 @@ import math
 import random
 import sys
 from collections.abc import Callable
+from itertools import pairwise
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[1] / "src/cps/web/static/themes"
@@ -219,6 +220,121 @@ def tent(x: float, y: float, size: float) -> str:
         x, y, 0, size,
         '<ellipse cy="1" rx="46" ry="8" fill="#ffcf7a" fill-opacity=".22"/><path fill="#e88b45" d="M0-31 33 0H-33Z"/><path fill="#ffd98e" d="M0-31 10 0H-10Z"/><path stroke="#8a4a22" stroke-width="1.6" d="M0-31V0"/>',
     )  # fmt: skip
+
+
+def glow(key: str, colour: str, strong: float) -> str:
+    """A light that thins out around itself: a moon's, a lamp's."""
+    return (
+        f'<radialGradient id="{key}"><stop stop-color="{colour}" stop-opacity="{strong}"/><stop offset=".45" '
+        f'stop-color="{colour}" stop-opacity="{strong * 0.4:.2f}"/><stop offset="1" stop-color="{colour}" stop-opacity="0"/></radialGradient>'
+    )
+
+
+def moon(x: float, y: float, r: float, colour: str, shade: str, around: str = "h") -> str:
+    """A full moon with its seas, in the light `around` it."""
+    seas = "".join(
+        f'<ellipse cx="{n(x + r * a)}" cy="{n(y + r * b)}" rx="{n(r * c)}" ry="{n(r * d)}"/>'
+        for a, b, c, d in ((-0.3, -0.28, 0.26, 0.2), (0.3, 0.02, 0.2, 0.26), (-0.22, 0.42, 0.3, 0.16))
+    )
+    return (
+        f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r * 2.6)}" fill="url(#{around})"/><circle cx="{n(x)}" cy="{n(y)}" r="{n(r)}" fill="{colour}"/>'
+        f'<g fill="{shade}" fill-opacity=".35">{seas}</g>'
+    )
+
+
+def lantern(x: float, y: float, size: float, paper: str = "#ff9d6b") -> str:
+    return at(
+        x, y, 0, size,
+        f'<circle cy="12" r="26" fill="url(#l)"/><path stroke="#8a5a62" stroke-width="1.4" d="M0-12V1M0 23V31"/>'
+        f'<path fill="{paper}" d="M-6 1H6C13 6 13 18 6 23H-6C-13 18-13 6-6 1Z"/>'
+        '<path fill="#ffe3b0" fill-opacity=".75" d="M-3 3H3C6.6 8 6.6 16 3 21H-3C-6.6 16-6.6 8-3 3Z"/>'
+        '<path stroke="#b5523d" stroke-opacity=".5" stroke-width=".9" d="M-10.4 8H10.4M-11 12H11M-10.4 16H10.4"/><path fill="#6d3140" d="M-6-1H6V2H-6ZM-6 22H6V25H-6Z"/>',
+    )  # fmt: skip
+
+
+def lighthouse(x: float, y: float, size: float) -> str:
+    return at(
+        x, y, 0, size,
+        '<path fill="url(#b)" d="M-4-50-84-74V-40Z"/><circle cy="-49" r="16" fill="url(#l)"/>'
+        '<path fill="#e6eef2" d="M-6-42H6L9 0H-9Z"/><path fill="#d9705a" d="M-7-29H7L7.8-19H-7.8ZM-8.4-10H8.4L9 0H-9Z"/>'
+        '<path fill="#23404f" d="M-8-44H8V-41H-8ZM-5-56 0-61 5-56Z"/><path fill="#ffe08a" d="M-4.4-56H4.4V-44H-4.4Z"/>',
+    )  # fmt: skip
+
+
+def bulbs(line: tuple[tuple[float, float], ...], each: int) -> str:
+    """A string of lights hung between nails, a bulb at every even step of each sag."""
+    wire, lit = "", ""
+    for (ax, ay), (bx, by) in pairwise(line):
+        cx, cy = (ax + bx) / 2, max(ay, by) + 26
+        wire += f"M{n(ax)} {n(ay)}Q{n(cx)} {n(cy)} {n(bx)} {n(by)}"
+        for k in range(1, each + 1):
+            t = k / (each + 1)
+            x = (1 - t) ** 2 * ax + 2 * t * (1 - t) * cx + t * t * bx
+            y = (1 - t) ** 2 * ay + 2 * t * (1 - t) * cy + t * t * by
+            lit += f'<circle cx="{n(x)}" cy="{n(y + 5)}" r="13" fill="url(#l)"/><path fill="#ffd98e" d="M{n(x - 2.6)} {n(y + 2)}h5.2c1.8 4-.2 8-2.6 8.6-2.4-.6-4.4-4.6-2.6-8.6Z"/>'
+    return f'<path stroke="#8a6748" stroke-width="1.4" d="{wire}"/>{lit}'
+
+
+def cell(
+    seed: int, x: float, y: float, reach: float, ink: str, seen: float = 1, nib: float = 1, arms: int = 6, fire: str = "", heart: str = "", forks: int = 3
+) -> str:  # fmt: skip
+    """A neuron as Ramón y Cajal drew his, by one pen: a body drawn out into its arms, which wander, thin out and
+    fork until they are hairs; `fire` is the colour of the ends that are lit."""
+    rng = random.Random(seed)
+    lines: dict[str, list[str]] = {}
+    ends: list[tuple[float, float]] = []
+    roots: list[tuple[float, float]] = []
+
+    def grow(px: float, py: float, way: float, long: float, wide: float, forks: int) -> None:
+        bend = rng.uniform(-0.5, 0.5)
+        ax, ay = px + math.cos(way + bend) * long * 0.4, py + math.sin(way + bend) * long * 0.4
+        way += rng.uniform(-0.22, 0.22)
+        bx, by = px + math.cos(way) * long, py + math.sin(way) * long
+        lines.setdefault(n(max(0.5, wide)), []).append(f"M{n(px)} {n(py)}Q{n(ax)} {n(ay)} {n(bx)} {n(by)}")
+        if not forks:
+            ends.append((bx, by))
+            return
+        spread = rng.uniform(0.32, 0.6)
+        for side, share in ((-1, rng.uniform(0.62, 0.8)), (1, rng.uniform(0.5, 0.72))):
+            grow(bx, by, way + side * spread, long * share, wide * 0.6, forks - 1)
+
+    body = reach * 0.15
+    for k in range(arms):
+        way = math.tau * (k + rng.uniform(-0.2, 0.2)) / arms
+        roots.append((way, body * rng.uniform(1.7, 2.3)))
+        grow(
+            math.cos(way) * body, math.sin(way) * body, way, reach * rng.uniform(0.34, 0.42), nib * 2.6, forks
+        )
+    outline = ""
+    for k, (way, far) in enumerate(roots):
+        after = roots[(k + 1) % arms][0] + (math.tau if k == arms - 1 else 0)
+        mid = (way + after) / 2
+        tip, low = (math.cos(way) * far, math.sin(way) * far), body * 0.8
+        outline += f"{'L' if outline else 'M'}{n(tip[0])} {n(tip[1])}Q{n(math.cos(mid) * low)} {n(math.sin(mid) * low)} "
+        outline += (
+            f"{n(math.cos(after) * roots[(k + 1) % arms][1])} {n(math.sin(after) * roots[(k + 1) % arms][1])}"
+        )
+    drawn_ = "".join(
+        f'<path stroke-width="{w}" d="{"".join(d)}"/>' for w, d in sorted(lines.items(), reverse=True)
+    )
+    core = f'<circle r="{n(body * 0.42)}" fill="{heart}"/>' if heart else ""
+    lit = ""
+    if fire:
+        for ex, ey in ends[:: max(1, len(ends) // 9)]:
+            lit += f'<circle cx="{n(ex)}" cy="{n(ey)}" r="4.6" fill="{fire}" fill-opacity=".25"/><circle cx="{n(ex)}" cy="{n(ey)}" r="1.7" fill="{fire}"/>'
+    return (
+        f'<g transform="translate({n(x)} {n(y)})"><g stroke="{ink}" stroke-opacity="{seen}">{drawn_}</g>'
+        f'<path fill="{ink}" fill-opacity="{seen}" d="{outline}Z"/>{core}{lit}</g>'
+    )
+
+
+def axon(way: str, ink: str, sheath: str, fire: str, seen: float = 1) -> str:
+    """The long arm from one cell to the next: a line in its sheath, and a signal on its way."""
+    return (
+        f'<g stroke-opacity="{seen}"><path stroke="{ink}" stroke-width="1.4" d="{way}"/><path stroke="{sheath}" stroke-width="5" stroke-dasharray="15 10" d="{way}"/></g>'
+        f'<path stroke="{fire}" stroke-opacity=".3" stroke-width="10" pathLength="100" stroke-dasharray="1 200" stroke-dashoffset="-58" d="{way}"/>'
+        f'<path stroke="{fire}" stroke-width="4" pathLength="100" stroke-dasharray="3 200" stroke-dashoffset="-57" d="{way}"/>'
+    )
 
 
 # -- the looks -------------------------------------------------------------------------------------------------
@@ -468,9 +584,233 @@ def aurora() -> Drawn:
     return drawn(stars + lights + hills + trees, stars + lights + hills, ground, corner, defs, calm)
 
 
+def neurons(night: bool) -> Drawn:
+    """D364: the app's own subject. By day in teal ink on paper, by night in pale ink on a violet sky; what is lit
+    is gold in both, as in the pictures of an answer (D330)."""
+    ink, sheath, pale, fire, heart = (
+        ("#e4e2ff", "#a7a3e6", "#a7a3e6", "#ffcf5c", "#2a2c63") if night else ("#0e5a60", "#4f9aa0", "#2f7f86", "#e39a12", "#f7e2ad")
+    )  # fmt: skip
+    far = "".join(
+        cell(seed, x, y, reach, pale, seen, 0.62)
+        for seed, x, y, reach, seen in (
+            (11, 70, 186, 62, 0.3), (12, 250, 206, 48, 0.24), (13, 440, 192, 54, 0.24), (14, 610, 206, 44, 0.3), (15, 1096, 168, 66, 0.34),
+        )
+    )  # fmt: skip
+    links = "".join(
+        f'<path stroke="{pale}" stroke-opacity=".28" stroke-width="1.1" d="{way}"/>'
+        for way in ("M70 186C130 150 190 236 250 206S380 172 440 192 560 236 610 206", "M1096 168C1140 190 1170 196 1200 190M0 190C24 186 44 180 70 186")
+    )  # fmt: skip
+    main = (
+        axon("M744 98C770 122 800 152 838 146S886 118 912 136", ink, sheath, fire)
+        + cell(5, 738, 94, 50, ink, 1, 0.95, 7, fire, heart)
+        + cell(8, 922, 140, 40, ink, 0.95, 0.8, 6, fire, heart)
+    )
+    specks = dots(71, 60, "#ffffff" if night else "#0e5a60", 0.3 if night else 0.08, (6, 6, 1194, 236), 40)
+    ground = "".join(
+        cell(80 + k, x, y, r, pale, 0.13 if night else 0.12, 0.6, 5, forks=2)
+        for k, (x, y, r, _rng) in enumerate(scatter(47, 11, (40, 270, 600, 790), 150, (26, 40), words=False))
+    )
+    corner = (
+        axon("M118 122C140 100 150 118 176 92", ink, sheath, fire, 0.9)
+        + cell(5, 190, 72, 46, ink, 0.95, 0.95, 7, fire, heart)
+        + cell(9, 104, 126, 22, ink, 0.8, 0.6, 5)
+    )
+    return drawn(specks + links + far + main, specks + links + far, ground, corner)
+
+
+def sakura_night() -> Drawn:
+    defs = glow("h", "#ffe3ea", 0.5) + glow("l", "#ffb27a", 0.6)
+    colours = ("#f7a8c1", "#d9799c", "#fbd3df", "#b95f86")
+    fall = "".join(
+        petal(x, y, r, rng.uniform(0, 360), rng.choice(colours), round(rng.uniform(0.45, 0.9), 2))
+        for x, y, r, rng in scatter(5, 34, (14, 8, 1186, 214), 66, (4, 8.5))
+    )
+    branch = (
+        '<g stroke="#6d3a4a"><path stroke-width="4.6" d="M862 22C842 54 812 62 782 72"/><path stroke-width="3" d="M784 71C754 82 734 80 706 104 694 114 684 114 672 126"/>'
+        '<path stroke-width="1.9" d="M742 84C738 98 730 106 722 118M790 69C784 86 782 94 776 106M812 60C822 74 826 82 828 96"/></g>'
+    )
+    flowers = "".join(
+        blossom(x, y, r, turn, colour, "#a83a63")
+        for x, y, r, turn, colour in (
+            (672, 126, 11, 10, "#f7a8c1"), (706, 102, 11, 40, "#fbd3df"), (722, 88, 9, 20, "#f29bb8"), (748, 80, 12, 50, "#fbd3df"),
+            (786, 70, 10, 30, "#f7a8c1"), (806, 62, 9, 12, "#fbd3df"), (829, 52, 11, 60, "#f29bb8"),
+        )
+    )  # fmt: skip
+    lights = lantern(776, 118, 0.95) + lantern(722, 130, 0.8, "#ff8a80") + lantern(829, 108, 0.85, "#ffb27a")
+    sky = dots(6, 70, "#ffffff", 0.25, (4, 4, 1196, 130), 34)
+    ground = "".join(
+        petal(x, y, r, rng.uniform(0, 360), "#f7a8c1", 0.13)
+        for x, y, r, rng in scatter(41, 30, (12, 250, 628, 808), 88, (3, 5), words=False)
+    )
+    corner = (
+        '<g stroke="#7d4557"><path stroke-width="4" d="M246 40C222 32 206 44 184 34"/><path stroke-width="2.4" d="M185 34C170 28 160 38 146 34"/></g>'
+        + "".join(
+            blossom(x, y, r, turn, colour, "#a83a63")
+            for x, y, r, turn, colour in ((146, 34, 9, 0, "#fbd3df"), (178, 32, 12, 20, "#f7a8c1"), (206, 40, 10, 45, "#fbd3df"), (232, 36, 12, 10, "#f29bb8"))
+        )
+        + lantern(166, 62, 1.15) + lantern(214, 70, 1.35, "#ff8a80") + petal(120, 96, 6, 70, "#f7a8c1", 0.7) + petal(136, 118, 5, 130, "#d9799c", 0.8)
+    )  # fmt: skip
+    pale = "".join(
+        petal(x, y, r, rng.uniform(0, 360), "#f7a8c1", round(rng.uniform(0.25, 0.5), 2))
+        for x, y, r, rng in scatter(24, 30, (14, 8, 1186, 214), 78, (4, 8), words=False)
+    )
+    return drawn(
+        sky + moon(904, 128, 25, "#ffeef2", "#e6b9c8") + fall + branch + lights + flowers,
+        sky + pale,
+        ground,
+        corner,
+        defs,
+        "",
+        glow("l", "#ffb27a", 0.55),
+    )
+
+
+def riviera_night() -> Drawn:
+    def sea_of(strong: float) -> str:
+        return bands(
+            ("a", "#1d5a74", strong, 118, 250),
+            ("b", "#164a62", strong, 134, 268),
+            ("c", "#0f3a50", strong, 156, 288),
+        )
+
+    lights = glow("h", "#fff0cf", 0.5) + glow("l", "#ffd58a", 0.75)
+    defs, calm = sea_of(0.9) + lights, sea_of(0.6)
+    sky = dots(7, 90, "#ffffff", 0.3, (4, 4, 1196, 112), 28)
+    sea = "".join(
+        f'<path fill="url(#{key})" d="{rolling(seed, y, 3.5, 100)}"/>'
+        for key, seed, y in (("a", 8, 122), ("b", 9, 138), ("c", 10, 160))
+    )
+    path = '<g stroke="#ffeec7" stroke-width="2"><path stroke-opacity=".9" d="M700 127H730M705 134H725"/><path stroke-opacity=".6" d="M697 141H717M712 148H736"/><path stroke-opacity=".35" d="M703 156H722M711 163H728"/></g>'
+    # A village on its hill: windows lit, and their light on the water.
+    coast = '<path fill="#0b2534" d="M962 126C986 104 1014 110 1036 92S1092 84 1120 104 1176 112 1200 126ZM0 126C18 118 30 116 46 122L58 126Z"/>'
+    rng = random.Random(51)
+    windows = "".join(
+        f'<path fill="#ffd58a" fill-opacity="{rng.uniform(0.6, 1):.2f}" d="M{n(x)} {n(y)}h2.6v3.4h-2.6Z"/>'
+        for x, y in ((rng.uniform(996, 1150), rng.uniform(106, 120)) for _ in range(26))
+    )
+    boats = boat(772, 134, 0.86, "#ff9d7d", "#ffe9cf", "#3b2a2a") + boat(
+        872, 146, 1.02, "#ffe9cf", "#ffb199", "#3b2a2a"
+    )
+    ground = "".join(
+        f'<path stroke="#8fd3e6" stroke-opacity=".12" stroke-width="1.6" d="M{n(x)} {n(y)}q8-7 16 0t16 0"/>'
+        for x, y, _r, _rng in scatter(42, 26, (10, 250, 596, 808), 98, (1, 2), words=False)
+    )
+    corner = (
+        '<path fill="#1d5a74" fill-opacity=".9" d="M96 112C112 100 128 106 144 100S178 96 196 100 226 94 240 97V130H84Z"/><path fill="#134a62" d="M66 130C90 114 122 120 146 114S206 116 240 110V130Z"/>'
+        '<path fill="#0b2534" d="M186 104C198 92 216 90 240 88V130H172C176 118 180 110 186 104Z"/>'
+        + lighthouse(216, 92, 1.05) + boat(140, 108, 1.1, "#ff9d7d", "#ffe9cf", "#3b2a2a")
+    )  # fmt: skip
+    beam = (
+        '<linearGradient id="b" gradientUnits="userSpaceOnUse" x1="-4" y1="0" x2="-84" y2="0"><stop stop-color="#fff0c2" stop-opacity=".5"/>'
+        '<stop offset="1" stop-color="#fff0c2" stop-opacity="0"/></linearGradient>'
+    )
+    return drawn(
+        sky + moon(716, 90, 24, "#fff4dc", "#e0cda2") + coast + windows + sea + path + boats,
+        sky + sea,
+        ground,
+        corner,
+        defs,
+        calm,
+        glow("l", "#ffe3a3", 0.8) + beam,
+    )
+
+
+def matcha_night() -> Drawn:
+    def hills(strong: float) -> str:
+        return bands(
+            ("a", "#3b5a2c", strong, 112, 236),
+            ("b", "#2d4a22", strong, 128, 262),
+            ("c", "#20381a", strong, 150, 290),
+        )
+
+    lights = glow("h", "#eaf3c4", 0.45) + glow("l", "#e8f58a", 0.8)
+    defs, calm = hills(1) + lights, hills(0.7) + lights
+    sky = dots(8, 70, "#f4f9e4", 0.28, (4, 4, 1196, 110), 32)
+    fields = "".join(
+        f'<path fill="url(#{key})" d="{rolling(seed, y, tall, 150)}"/>'
+        for key, seed, y, tall in (("a", 6, 120, 11), ("b", 14, 142, 11), ("c", 15, 172, 9))
+    )
+    # The rows of bushes, by the moon.
+    rows = "".join(
+        f'<path stroke="#a5c26a" stroke-opacity="{seen}" stroke-width="1.6" stroke-dasharray="1 7" d="M0 {y}C200 {y - 14} 400 {y + 12} 600 {y}S1000 {y - 12} 1200 {y}"/>'
+        for y, seen in ((146, 0.34), (160, 0.3), (176, 0.24), (194, 0.18))
+    )
+    flies = "".join(
+        f'<circle cx="{n(x)}" cy="{n(y)}" r="{n(r * 4)}" fill="url(#l)"/><circle cx="{n(x)}" cy="{n(y)}" r="{n(r * 0.6)}" fill="#f6ffc0"/>'
+        for x, y, r, _rng in scatter(27, 26, (14, 60, 1186, 206), 70, (2, 3.4))
+    )
+    leaves = "".join(
+        leaf(x, y, r, rng.uniform(-80, 80), rng.choice(("#6f9038", "#8fb14f", "#557a2c")), "#dbe8b6", 0.8)
+        for x, y, r, rng in scatter(23, 12, (14, 10, 1186, 130), 110, (6, 10))
+    )
+    ground = "".join(
+        leaf(x, y, r, rng.uniform(0, 360), "#a5c26a", "#0c130b", 0.12)
+        for x, y, r, rng in scatter(43, 25, (14, 250, 626, 806), 98, (5, 7), words=False)
+    )
+    corner = (
+        '<path stroke="#7ea043" stroke-width="2.6" d="M246 124C214 118 190 96 172 60"/>'
+        + "".join(
+            leaf(x, y, r, turn, colour, "#dbe8b6", 0.95)
+            for x, y, r, turn, colour in ((168, 44, 17, -14, "#8fb14f"), (161, 76, 14, -72, "#6f9038"), (197, 74, 15, 48, "#7ea043"), (184, 104, 15, -84, "#6f9038"), (222, 98, 16, 30, "#8fb14f"))
+        )
+        + "".join(f'<circle cx="{x}" cy="{y}" r="{r * 5}" fill="url(#l)"/><circle cx="{x}" cy="{y}" r="{r}" fill="#f6ffc0"/>' for x, y, r in ((128, 58, 2.2), (146, 112, 1.8), (214, 52, 2.4), (106, 98, 1.6)))
+    )  # fmt: skip
+    return drawn(
+        sky + moon(736, 88, 25, "#f4f7dc", "#c9d3a0") + fields + rows + leaves + flies,
+        sky + fields + rows,
+        ground,
+        corner,
+        defs,
+        calm,
+        glow("l", "#e8f58a", 0.8),
+    )
+
+
+def cafe_night() -> Drawn:
+    lights = glow("l", "#ffc26b", 0.7) + glow("h", "#ffc26b", 0.34)
+    hung = bulbs(((656, 40), (760, 48), (866, 34), (990, 34), (1120, 34), (1230, 34)), 4)
+    warm = '<ellipse cx="730" cy="118" rx="96" ry="66" fill="url(#h)"/>'
+    beans = "".join(
+        bean(
+            x,
+            y,
+            r,
+            rng.uniform(0, 360),
+            rng.choice(("#a87447", "#8a5a33", "#c98b56")),
+            "#2a1c12",
+            round(rng.uniform(0.4, 0.75), 2),
+        )
+        for x, y, r, rng in scatter(12, 26, (16, 120, 1184, 224), 72, (6, 10))
+        if math.hypot(x - 730, y - 116) > 62
+    )
+    ground = "".join(
+        bean(x, y, r, rng.uniform(0, 360), "#c98b56", "#15100c", 0.12)
+        for x, y, r, rng in scatter(44, 23, (14, 250, 626, 806), 102, (5, 7), words=False)
+    )
+    corner = (
+        '<ellipse cx="184" cy="78" rx="70" ry="60" fill="url(#h)"/>' + bulbs(((128, 4), (190, 10), (250, 2)), 2)
+        + cup(186, 92, 1.12, "#e7c39a", "#a87447") + bean(120, 112, 9, 60, "#a87447", "#2a1c12", 0.95)
+        + bean(136, 119, 8, 10, "#8a5a33", "#2a1c12", 0.95) + bean(228, 116, 8, 100, "#c98b56", "#2a1c12", 0.95)
+    )  # fmt: skip
+    pale = "".join(
+        bean(x, y, r, rng.uniform(0, 360), "#c98b56", "#4b3220", 0.3)
+        for x, y, r, rng in scatter(32, 30, (16, 12, 1184, 190), 78, (6, 9.5), words=False)
+    )
+    return drawn(
+        warm + hung + beans + cup(730, 118, 0.9, "#e7c39a", "#a87447"),
+        pale,
+        ground,
+        corner,
+        lights,
+        "",
+        lights,
+    )
+
+
 LOOKS: dict[str, Callable[[], Drawn]] = {
     "sakura": sakura, "riviera": riviera, "matcha": matcha, "cafe": cafe, "snow": snow,
-    "aurora": aurora,
+    "neurons": lambda: neurons(False), "aurora": aurora, "neuronsnight": lambda: neurons(True),
+    "sakuranight": sakura_night, "rivieranight": riviera_night, "matchanight": matcha_night, "cafenight": cafe_night,
 }  # fmt: skip
 
 

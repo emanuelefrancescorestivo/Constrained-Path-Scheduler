@@ -113,8 +113,8 @@ CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         "look",
         "Dress it as you like",
-        "Cherry blossom, the Riviera, tea fields, a warm café or snow for the day; the northern lights or "
-        "a sky of stars for the night. Take a pair in one tap, or let it surprise you at each opening.",
+        "Cherry blossom, the Riviera, tea fields, a warm café, snow, stars or neurons drawn with a pen, each "
+        "with a night of its own. Take a pair in one tap, or let it surprise you at each opening.",
         "",
         (
             ("snow", "Snow, by day"),
