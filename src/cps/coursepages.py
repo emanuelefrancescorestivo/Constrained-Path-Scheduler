@@ -45,9 +45,10 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, replace
 from html.parser import HTMLParser
 from typing import NamedTuple
-from urllib.parse import parse_qs, urljoin, urlsplit
+from urllib.parse import parse_qs, urljoin
 
 from . import syllabus
+from .sources import parts_of
 
 MAX_ITEMS = 200  # one course's materials: the largest of the six courses had 79
 MAX_CHARACTERS = 4_000_000  # a saved course page: the largest of the six was 363 KB
@@ -625,7 +626,7 @@ def _exam(text: str) -> bool:
 
 
 def _kind_of(url: str) -> str:
-    parts = urlsplit(url)
+    parts = parts_of(url)
     ending = parts.path.rsplit(".", 1)[-1].lower() if "." in parts.path.rsplit("/", 1)[-1] else ""
     if ending in _FILE_ENDINGS:
         return "file"
@@ -1052,8 +1053,11 @@ def _address(href: str, base: str | None) -> str | None:
     if not re.match(r"^https?://", href, re.IGNORECASE):
         if base is None:
             return None
-        href = urljoin(base, href)
-    parts = urlsplit(href)
+        try:
+            href = urljoin(base, href)
+        except ValueError:  # "//[x" (AUDIT 310)
+            return None
+    parts = parts_of(href)
     if (parts.hostname or "").endswith("google.com") and parts.path == "/url":
         target = parse_qs(parts.query).get("q", [""])[0]
         return target if re.match(r"^https?://", target, re.IGNORECASE) else None

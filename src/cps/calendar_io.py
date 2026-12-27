@@ -80,6 +80,11 @@ DEADLINE_KEYWORDS: tuple[str, ...] = (
     "test",
     "controllo",
     "prova",
+    "preappello",
+    "esonero",  # an Italian midterm, by three of its names
+    "parziale",
+    "compitino",
+    "parcial",
     "klausur",
     "prüfung",
     "tentamen",
@@ -605,7 +610,12 @@ def _assessment_match(title: str, keywords: tuple[str, ...] = DEADLINE_KEYWORDS)
         return strong[0]
     if matches and not _SESSION_WORD.search(title):
         return matches[0]
-    return None
+    return _BY_HOW.match(title)
+
+
+# "Scritto Fisica 1", "Orale di Fisica 1": an Italian exam by how it is taken, first in the title alone, as
+# "Italiano scritto" is a course, and so is "Scritto e parlato".
+_BY_HOW = re.compile(r"\s*(?:scritto|orale)(?=\s*[-–—:]?\s+(?!ed?\s)\w)", re.IGNORECASE)
 
 
 # What a learning platform names its deadlines. Moodle's calendar export
@@ -803,6 +813,8 @@ _SESSION_WORDS = (
     "seminario",
     "esercitazione",
     "esercitazioni",
+    "tutorato",
+    "tutorati",
     "laboratorio",
     "laboratory",
     "hoorcollege",
@@ -839,7 +851,7 @@ def _is_kind(word: str) -> bool:
 # a course's "TD 3" is its third tutorial, not its third class. A lecture says "CM", "Lecture",
 # "Vorlesung"; a title that says neither, or both, is counted with the lectures.
 _PRACTISES = re.compile(
-    r"(?<!\w)(?:t\.?d|travaux dirig[ée]s|tutorials?|tutori(?:um|en|a)|seminars?|seminari[oe]?s?|"
+    r"(?<!\w)(?:t\.?d|travaux dirig[ée]s|tutorials?|tutori(?:um|en|a)|tutorat[oi]|seminars?|seminari[oe]?s?|"
     r"s[ée]minaires?|(?:ü|ue)bung(?:en)?|esercitazion[ei]|exercises?(?: class(?:es)?)?|exercices|"
     r"werkcolleges?|discussions?|recitations?|problem class(?:es)?|problemas)(?!\w)",
     re.IGNORECASE,
@@ -873,6 +885,7 @@ _QUALIFIERS = frozenset(
         "intermediate", "intermédiaire", "written", "écrit", "écrite", "oral", "orale", "scritto",
         "schriftlich", "schriftliche", "mündlich", "mündliche", "retake", "resit", "rattrapage",
         "makeup", "make-up", "continu", "continue", "continuo", "continua",
+        "scritta", "intermedia", "intermedio", "itinere", "straordinario", "straordinaria",
     }
 )  # fmt: skip
 
@@ -907,11 +920,30 @@ _WRITTEN_OUT = (
     (re.compile(r"(?<!\w)cours magistr(?:al|aux)(?!\w)", re.IGNORECASE), "CM"),
     (re.compile(r"(?<!\w)travaux dirig[ée]s(?!\w)", re.IGNORECASE), "TD"),
     (re.compile(r"(?<!\w)travaux pratiques(?!\w)", re.IGNORECASE), "TP"),
+    (re.compile(r"(?<!\w)(?:didattica|lezion[ei]|attività) frontal[ei](?!\w)", re.IGNORECASE), "Lezione"),
+    (re.compile(r"(?<!\w)recupero (?:della )?lezion[ei](?!\w)", re.IGNORECASE), "Lezione"),
 )
-_GROUP = r"(?:grp|gr|group|groupe|gruppo|grupo|gruppe)(?:\.?\s?(?:n[°o.]\s?)?\d{1,2}|(?:\.\s?|\s)[A-Z])"
+# Which of them, before the word that says of what: "I appello", "Seconda prova", "1er partiel", "First
+# midterm", "2° canale".
+_NTH = (
+    r"(?:\d{1,2}\s?[°ªº]|\d{1,2}(?:st|nd|rd|th|er|[èe]re|[èe]me|e)|[IVX]{1,4}|prim[oa]|second[oa]|terz[oa]|"
+    r"first|second|third|premi(?:er|ère)|deuxième|primera?|segund[oa]|tercera?|erste[rs]?|zweite[rs]?)"
+)
+# Italy's groups are halves of the alphabet and shifts, and a course in modules has one exam (AUDIT 309).
+_GROUP = (
+    r"(?:(?:grp|gr|group|groupe|gruppo|grupo|gruppe|canale|turno|modulo|mod|squadra)"
+    r"(?:\.?\s?(?:n[°o.]\s?)?\d{1,2}|(?:\.\s?|\s)[A-Z](?:\s?[-–]\s?[A-Z])?)|"
+    rf"{_NTH}\s+(?:canale|turno|modulo|gruppo))"
+)
 _ROOM = r"(?:salle|room|raum|aula|amphi\w*|h[öo]rsaal|sala|zaal|lokaal)"
 # A group at a field's end, a group or a room after a stroke: "Algèbre 3 TD Groupe 2", "Algebra 3 / Raum 12".
 _WHOSE = re.compile(rf"\s+(?:/\s+)?(?i:{_GROUP})$|\s+/\s+(?i:{_ROOM})\b.*$")
+# A bracket that says whose class it is, where, or the course's number, not its name: "(Canale A-L)",
+# "(A-L)", "(Aula 3)", "(cod. 12345)", an Italian degree's class "(LM-18)".
+_ASIDE = re.compile(
+    rf"\s*(?:(?i:{_GROUP}|{_ROOM}\b.*|cod(?:ice|e)?\b\.?:?\s*[\w./-]+)|[A-Z]\s?[-–]\s?[A-Z]|"
+    r"L(?:M(?:G|CU|R)?)?[-/]\d{1,2})\s*"
+)
 # The student's year alone, or a class's number alone: no course's name while something else is.
 _RANK = re.compile(
     r"[LM][1-3]|[1-5]A|S(?:10|[1-9])|"
@@ -990,11 +1022,32 @@ def _drop_parentheticals(title: str) -> str:
     def keep(match: re.Match[str]) -> str:
         words = [w.casefold().rstrip("0123456789") for w in re.findall(r"[^\W\d_][\w'-]*", match.group(1))]
         noise = set(_SESSION_WORDS) | _QUALIFIERS | {k.casefold() for k in DEADLINE_KEYWORDS}
+        if _ASIDE.fullmatch(match.group(1)):
+            return " "
         if not words and match.group(0).startswith("["):
             return match.group(0)
         return " " if all(w.rstrip("s") in noise or w in noise for w in words) else match.group(0)
 
     return re.sub(r"[(\[]([^()\[\]]*)[)\]]", keep, title)
+
+
+_WHICH_TEST = re.compile(
+    rf"(?<!\w)({_NTH})\s+(?=(?:{'|'.join(re.escape(k) for k in DEADLINE_KEYWORDS)})(?!\w))", re.IGNORECASE
+)
+_ROMAN = re.compile(r"[IVX]{1,4}", re.IGNORECASE)
+
+
+def _less_which(title: str) -> str:
+    """A title less which test it is: "Seconda prova Chimica" is Chimica's. A Roman number may be the course's
+    own, "Analysis II Klausur", and is only the test's where a field begins or after the course's number:
+    "II appello Fisica", "Fisica I II appello"."""
+
+    def less(match: re.Match[str]) -> str:
+        before = title[: match.start()].split()
+        its_own = _ROMAN.fullmatch(match[1]) and before and before[-1][-1].isalpha()
+        return match[0] if its_own and not _ROMAN.fullmatch(before[-1]) else ""
+
+    return _WHICH_TEST.sub(less, title)
 
 
 def _course_name(title: str, keyword: re.Match[str]) -> str:
@@ -1010,7 +1063,7 @@ def _course_name(title: str, keyword: re.Match[str]) -> str:
     field. A course name that itself contains a comma loses its tail, a visible
     mistake the user can correct in the subjects table.
     """
-    remainder = title
+    remainder = _less_which(title)
     for pattern in _keyword_patterns(DEADLINE_KEYWORDS):
         remainder = pattern.sub(" ", remainder)
     fields = _fields(remainder)

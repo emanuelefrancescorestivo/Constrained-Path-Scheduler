@@ -37,7 +37,7 @@ def _plan(where, handle):
     )
     sub = service.finish_first_run(sub)
     service.save_subscription(where, sub)
-    form = {"handle": handle, "university": "University of Bologna", "year": "2", "old_enough": "1"}
+    form = {"handle": handle, "university": "Università di Bologna", "year": "2", "old_enough": "1"}
     service.save_profile(where, sub.token, form, tz=sub.options["tz"])
     return sub
 

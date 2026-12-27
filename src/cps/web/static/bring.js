@@ -7,6 +7,15 @@
 const asked = /^#way-[a-z]+$/.test(location.hash) && document.querySelector(location.hash);
 if (asked) asked.open = true;
 
+// D363: a device whose clock is Italy's finds Italy's universities first, whatever its language; another's,
+// after the French ones.
+const italy = document.querySelector("#way-italy");
+if (italy) {
+  const home = Intl.DateTimeFormat().resolvedOptions().timeZone === "Europe/Rome";
+  const before = document.querySelector(home ? ".bring-way:not(#way-italy)" : "#way-google");
+  if (before) before.before(italy);
+}
+
 const SHAPES = { address: /^(?:https?|webcal):\/\/\S+$/i, key: /^[0-9a-f]{32}$/i };
 
 for (const field of document.querySelectorAll("input[data-paste-send]")) {

@@ -48,7 +48,7 @@ def _plan(root: Path, handle: str = "", tasks: tuple = (), first_run: bool = Fal
     sub = service.begin_first_run(sub) if first_run else service.finish_first_run(sub)
     service.save_subscription(root, sub)
     if handle:
-        profile = {"handle": handle, "university": "University of Bologna", "old_enough": "1"}
+        profile = {"handle": handle, "university": "Università di Bologna", "old_enough": "1"}
         service.save_profile(root, sub.token, profile)
     return service.load_subscription(root, sub.token)
 

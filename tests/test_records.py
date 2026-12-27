@@ -95,7 +95,7 @@ def test_the_show_off_page_and_its_cards(tmp_path):
     service.save_profile(
         tmp_path,
         sub.token,
-        {"handle": "ada_b", "university": "University of Bologna", "year": "2", "old_enough": "1"},
+        {"handle": "ada_b", "university": "Università di Bologna", "year": "2", "old_enough": "1"},
     )
     at = START + timedelta(days=1, hours=8)
     form = {"course": "Algebra 3", "minutes": "40", "effort": "5", "progress": "3", "visibility": "me"}

@@ -98,7 +98,7 @@ def test_the_cards_page_shares_and_gives_in_one_tap_never_naming_who(tmp_path):
     first, _ = _student(tmp_path, ai_on=False)
     second, _ = _student(tmp_path, ai_on=False)
     service.save_profile(
-        tmp_path, first.token, {"handle": "sam_c", "university": "University of Bologna", "old_enough": "1"}
+        tmp_path, first.token, {"handle": "sam_c", "university": "Università di Bologna", "old_enough": "1"}
     )
     service.add_cards(
         tmp_path,

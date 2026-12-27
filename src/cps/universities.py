@@ -4,10 +4,18 @@ The universities a student can choose from (DECISIONS.md D39).
 `data/universities.tsv` is trimmed from Hipo's university-domains-list (MIT, the
 notice in `data/UNIVERSITIES-LICENSE.txt`): about ten thousand universities, each
 with its country and web domains. Names are mostly in English ("University of
-Bologna", "Polytechnic Institute of Milan"), so a search also matches the domains
-("unibo", "polimi"), and a student may always type a name the list does not have:
-choosing from the list only makes it likelier that classmates write it the same way.
-`MORE` and `SHARED` are ours: universities the list lacks (AUDIT 267).
+Barcelona"), so a search also matches the domains ("unimi", "ub"), and a student may
+always type a name the list does not have: choosing from the list only makes it
+likelier that classmates write it the same way. `MORE` and `SHARED` are ours:
+universities the list lacks (AUDIT 267).
+
+`data/universities-it.tsv` is ours too (D363): Italy's, each under the name its students
+call it by and its site gives, with the domain it is at now, the other names it goes by,
+the list's among them, and its Moodle where the usual addresses would miss it. Names:
+the list of the universities in Italy on Italian Wikipedia, 2026-12-27; domains: each
+one's home page, opened the same day, but for four whose site did not answer here
+(Parthenope, Politecnica delle Marche, Stranieri di Perugia, IUL); Moodles: a page of
+each university that names it.
 
 The student's own country comes first, from the plan's time zone (the time-zone
 database's own table, in `tzdata`, a dependency already).
@@ -18,7 +26,7 @@ from __future__ import annotations
 import functools
 import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib import resources
 
 
@@ -27,6 +35,8 @@ class University:
     name: str
     country: str  # ISO 3166 code, "IT"
     domains: tuple[str, ...]
+    also: tuple[str, ...] = ()  # the other names it goes by: "La Statale", "University of Milan"
+    moodle: str = ""  # the address of its Moodle, less "https://", when it is not a usual one
 
     @property
     def flag(self) -> str:
@@ -72,20 +82,43 @@ def fold(text: str) -> str:
     return " ".join(re.sub(r"[^\w]+", " ", plain).split())
 
 
+# An Italian university's name in full and for short, whatever its site calls it: "Università degli Studi
+# di Padova" is the Università di Padova.
+_IN_FULL = re.compile(r"^universita (?:degli studi )?")
+_FULL_AND_SHORT = ("universita degli studi ", "universita ")
+
+
+def _italian() -> list[University]:
+    text = (resources.files("cps") / "data" / "universities-it.tsv").read_text(encoding="utf-8")
+    rows = (line.split("\t") for line in text.splitlines())
+    return [
+        University(name, "IT", tuple(own.split(",")), tuple(a for a in also.split(";") if a), moodle)
+        for name, own, also, moodle in rows
+    ]
+
+
 @functools.cache
-def _all() -> tuple[tuple[University, frozenset[str], str, str], ...]:
-    """Every university, with the words a search matches (name and domain labels), its name
+def _all() -> tuple[tuple[University, frozenset[str], frozenset[str], str], ...]:
+    """Every university, with the words a search matches (its names' and domain labels), its names
     without accents, and what it is called for short: its first domain's first word ("unibo")."""
     text = (resources.files("cps") / "data" / "universities.tsv").read_text(encoding="utf-8")
-    listed = []
+    italian = _italian()
+    known = {fold(n) for uni in italian for n in (uni.name, *uni.also)}
+    listed = [University(name, country, own) for country, name, own in MORE]
     for line in text.splitlines():
         country, name, domains = [*line.split("\t"), "", ""][:3]
-        listed.append((country, name, tuple(d for d in domains.split(",") if d)))
+        if country != "IT" or fold(name) not in known:  # under its own name, above
+            listed.append(University(name, country, tuple(d for d in domains.split(",") if d)))
     out = []
-    for country, name, own in (*MORE, *listed):
-        uni = University(name, country, (*own, *SHARED.get(name, ())))
+    for uni in (*italian, *listed):
+        if uni.name in SHARED:
+            uni = replace(uni, domains=(*uni.domains, *SHARED[uni.name]))
         labels = [fold(d.split(".")[0]) for d in uni.domains]
-        out.append((uni, frozenset([*fold(name).split(), *labels]), fold(name), (*labels, "")[0]))
+        names = {fold(n) for n in (uni.name, *uni.also)}
+        if uni.also:
+            names |= {_IN_FULL.sub(way, n) for n in names if _IN_FULL.match(n) for way in _FULL_AND_SHORT}
+        words = frozenset([*labels, *(w for n in names for w in n.split())])
+        out.append((uni, words, frozenset(names), (*labels, "")[0]))
     return tuple(out)
 
 
@@ -98,21 +131,20 @@ def search(query: str, country: str | None = None, limit: int = 8) -> list[Unive
         return []
     whole = " ".join(terms)
     found = []
-    for uni, words, folded, _short in _all():
+    for uni, words, names, _short in _all():
         if all(any(w.startswith(t) for w in words) for t in terms):
             exact = all(t in words for t in terms)  # "unibo" is Bologna's own domain, not Bocconi's start
-            found.append(
-                ((uni.country != country, not exact, not folded.startswith(whole), len(uni.name)), uni)
-            )
+            begins = any(n.startswith(whole) for n in names)
+            found.append(((uni.country != country, not exact, not begins, len(uni.name)), uni))
     found.sort(key=lambda x: x[0])
     return [uni for _key, uni in found[:limit]]
 
 
 def canonical(name: str, country: str | None = None) -> University | None:
-    """The list's university with this name (ignoring case and accents), if any;
+    """The list's university with this name, or going by it (ignoring case and accents), if any;
     one in the student's country first."""
     folded = fold(name)
-    matches = [uni for uni, _words, f, _short in _all() if f == folded]
+    matches = [uni for uni, _words, names, _short in _all() if folded in names]
     matches.sort(key=lambda u: u.country != country)
     return matches[0] if matches else None
 
@@ -128,8 +160,9 @@ def called(name: str, country: str | None = None) -> University | None:
     for near in (True, False):
         meant = [
             (uni, own)
-            for uni, _words, folded, own in _all()
-            if (uni.country == country or not near) and (own == short or short in folded.split())
+            for uni, _words, names, own in _all()
+            if (uni.country == country or not near)
+            and (own == short or any(short in n.split() for n in names))
         ]
         if meant:
             return meant[0][0] if len(meant) == 1 and meant[0][1] == short else None

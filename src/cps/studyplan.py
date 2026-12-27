@@ -29,11 +29,12 @@ from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import timedelta
 from html.parser import HTMLParser
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote
 
 from . import notefiles, syllabus
 from .coursefiles import Line, Named, Read, clauses, clip, kind_of, names, points
 from .coursepages import as_shown, folded, of_people
+from .sources import parts_of
 
 # What is downloaded and read: notes' kinds (`notefiles`), within the limits below. A
 # course of twelve weeks of slides is usually 20 to 60 files; a video or an archive is
@@ -149,7 +150,7 @@ def _text_files(
     seen = set()
     for href, words in parser.links:
         found = _PLUGINFILE.match(href.strip())
-        if not found or (urlsplit(href).hostname or "").lower() != host:
+        if not found or (parts_of(href).hostname or "").lower() != host:
             continue
         base, path = found.group(1), found.group(2)
         filename = unquote(path.rsplit("/", 1)[-1])
@@ -206,7 +207,7 @@ def sections(contents: object, site: str, lang: str = "en") -> list[Section]:
     elsewhere). Anything not shaped as Moodle answers is left out; so is what its name, its
     section's or its file's says is a list of the class or of its marks, never fetched (AUDIT 277).
     Names are read as its page shows them, in `lang` where they are in several (AUDIT 290)."""
-    host = (urlsplit(site).hostname or "").lower()
+    host = (parts_of(site).hostname or "").lower()
     read: list[_Read] = []
     for raw in contents if isinstance(contents, list) else []:
         if not isinstance(raw, Mapping):
@@ -244,7 +245,7 @@ def sections(contents: object, site: str, lang: str = "en") -> list[Section]:
                 if not isinstance(item, Mapping) or item.get("type") != "file":
                     continue
                 address = str(item.get("fileurl") or "")
-                if (urlsplit(address).hostname or "").lower() != host or not address.startswith("http"):
+                if (parts_of(address).hostname or "").lower() != host or not address.startswith("http"):
                     continue
                 if of_people(str(item.get("filename") or "")):
                     continue

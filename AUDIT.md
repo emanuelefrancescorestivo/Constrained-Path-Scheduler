@@ -2707,3 +2707,18 @@ addresses the app is passed around with, in a class's chat, a video or a page to
 the link of a message for a class. Status: fixed: both give their own heading, a sentence and a picture of three exams and the plan they make, taken from the app in
 each language (`SHOTS=link node benchmarks/landing_shots.mjs`); one macro writes these lines for all six pages; a plan's pages still give none
 (`tests/test_landing.py`). Read by the tests as a chat app would read it; not seen in WhatsApp itself.
+
+**309. An Italian timetable was half read, and which test it is passed for its course.** Severity: medium, for who studies in Italy. A midterm called "esonero",
+"parziale" or "compitino" was no exam at all, nor was "Scritto Fisica 1"; "Prova scritta Analisi 1" was an exam of a course called "scritta Analisi 1", "I appello
+Fisica" of "I Fisica", with none of its lectures; and "(Canale A-L)", "Turno 1", "Modulo 2" or "(cod. 12345)" made two courses of one. The number of a test was read as
+badly elsewhere: "1er partiel Algèbre", "First midterm Calculus II", "Segundo parcial de Física II". Found on 2026-12-27, trying titles as they are written in Italy
+(D363). Status: fixed: those words are known, a class's half of the alphabet, shift, module and code are no part of its course, and first, second or a Roman
+number is the test's own unless it can only be the course's, "Analysis II Klausur" (`tests/test_generality.py`, in five languages). "Laboratorio di Fisica"
+is still read as Fisica's laboratory, right at most universities and wrong where it is a course of its own.
+
+**310. A broken address stopped the page it was typed on.** Severity: high for whoever typed one, which nobody is known to have done. Python's `urlsplit` stops with an error at
+what cannot be an address, "https://[x" or a port of 99999, and so does the search of a host with an empty part in its name. Pasted as a timetable's link, each
+was the app's error page in place of a sentence; written in a line of the to-do, as a Markdown link around a DOI can be, it shut the to-do's page for good, since
+the page that shows the line is the one that takes it away. Found on 2026-12-27, trying odd addresses on the readers of D363. Status: fixed: every address that a student
+types, or that a course's page holds, is taken apart in one way that answers "no address" (`sources.parts_of`), and the page says so
+(`tests/test_sources.py`, `tests/test_todo.py`, `tests/test_bring.py`).

@@ -270,9 +270,9 @@ def test_a_course_page_keeps_its_assessment_and_credits_with_the_topics(tmp_path
 
 
 def test_classmates_take_a_shared_list_in_one_tap(tmp_path):
-    ada = _plan(tmp_path, "University of Bologna", "ada")
+    ada = _plan(tmp_path, "Università di Bologna", "ada")
     bea = _plan(tmp_path, "university of bologna", "bea")
-    cyd = _plan(tmp_path, "University of Milan", "cyd")
+    cyd = _plan(tmp_path, "Università degli Studi di Milano", "cyd")
     assert service.topics_nudge(tmp_path, bea) is None
     _save(tmp_path, ada, TWELVE, share=True)
     assert service.topics_overview(tmp_path, bea)[0]["offers"] == 1
@@ -292,7 +292,7 @@ def test_classmates_take_a_shared_list_in_one_tap(tmp_path):
         assert db.execute("SELECT uses FROM course_topics").fetchall() == [(1,)]
     # Ada stops sharing: the list is no longer offered; Bea keeps her copy.
     _save(tmp_path, ada, TWELVE, share=False)
-    dan = _plan(tmp_path, "University of Bologna", "dan")
+    dan = _plan(tmp_path, "Università di Bologna", "dan")
     assert service.topics_overview(tmp_path, dan)[0]["offers"] == 0
     assert len(service.course_topics_view(tmp_path, bea, 0)["rows"]) == 12
     with pytest.raises(service.InvalidInput):
@@ -300,13 +300,13 @@ def test_classmates_take_a_shared_list_in_one_tap(tmp_path):
 
 
 def test_a_shared_list_is_in_the_plan_s_copy_and_goes_with_the_plan(tmp_path):
-    ada = _plan(tmp_path, "University of Bologna", "ada")
+    ada = _plan(tmp_path, "Università di Bologna", "ada")
     _save(tmp_path, ada, TWELVE, share=True)
     store = Store(tmp_path)
     shared = store.export(ada.token)["shared_topics"]
     assert len(shared) == 1 and shared[0]["name"] == "Algebra 3"
     service.delete_subscription(tmp_path, ada.token)
-    bea = _plan(tmp_path, "University of Bologna", "bea")
+    bea = _plan(tmp_path, "Università di Bologna", "bea")
     assert service.topics_overview(tmp_path, bea)[0]["offers"] == 0
 
 

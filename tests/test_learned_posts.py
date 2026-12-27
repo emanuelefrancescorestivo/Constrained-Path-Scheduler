@@ -68,7 +68,7 @@ def test_a_session_saved_keeps_what_it_taught_and_says_it_in_the_reader_s_langua
     service.save_profile(
         tmp_path,
         sub.token,
-        {"handle": "marco", "university": "Polytechnic Institute of Turin", "year": "2", "old_enough": "1"},
+        {"handle": "marco", "university": "Politecnico di Torino", "year": "2", "old_enough": "1"},
     )
     sub = service.start_focus(sub, "Algebra 3", goal=25, now=after)
     sub = service.finish_focus(sub, now=after + timedelta(minutes=26))
@@ -131,7 +131,7 @@ def test_the_feed_shows_what_a_session_taught_and_study_like_this(tmp_path):
             token,
             {
                 "handle": handle,
-                "university": "Polytechnic Institute of Turin",
+                "university": "Politecnico di Torino",
                 "year": "2",
                 "old_enough": "1",
             },

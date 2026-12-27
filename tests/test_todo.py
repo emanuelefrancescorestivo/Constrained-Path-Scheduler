@@ -254,6 +254,18 @@ def test_a_question_a_link_and_formatting_are_read_from_the_line(tmp_path):
     ]  # fmt: skip
 
 
+def test_a_line_with_a_broken_address_does_not_shut_the_page(tmp_path):
+    """AUDIT 310: "https://[x" is no address, and the page of the list did not open any more."""
+    sub = _plan(tmp_path)
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as web:
+        line = {"line": "Read [the paper](https://[doi]) and https://x:99999/y"}
+        assert web.post(f"/p/{sub.token}/todo", data=line).status_code == 200
+        for where in ("todo", "todo?view=board", ""):
+            page = web.get(f"/p/{sub.token}/{where}")
+            assert page.status_code == 200 and "the paper" in page.text, where
+
+
 def test_a_line_that_comes_back_and_a_reminder_at_an_hour(tmp_path, monkeypatch):
     sub = _plan(tmp_path)
     sub = service.add_todo(sub, "every Monday analysis exercises 1 h", now=NOW)

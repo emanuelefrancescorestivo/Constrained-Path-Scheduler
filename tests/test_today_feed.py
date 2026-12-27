@@ -43,7 +43,7 @@ def _plan(root: Path, handle: str) -> service.Subscription:
     sub = service.finish_first_run(sub)
     service.save_subscription(root, sub)
     service.save_profile(
-        root, sub.token, {"handle": handle, "university": "University of Bologna", "old_enough": "1"}
+        root, sub.token, {"handle": handle, "university": "Università di Bologna", "old_enough": "1"}
     )
     return sub
 

@@ -12620,3 +12620,35 @@ under You).
 - **Hidden is not gone**: every one of those pages is still reached from You, or from Settings.
 
 **Rejected.** Sorting by hand, by dragging: an order to keep up, where the one that matters is known. Fewer rows for everybody by default: the owner asked to choose.
+
+---
+
+## D363. Italy's universities, first part: the way in (2026-12-27)
+
+The owner: "dobbiamo estenderla alle universita' italiane". The plan is already anyone's (invariant 13); what stopped a student in Italy was the way in. The list
+of universities had theirs in English, so that "Padova" found nothing; its Moodle was looked for at addresses that several do not use; and the question "Where is
+your timetable?" had the steps of French systems, while the sites that show a timetable in Italy seldom show a calendar to copy.
+
+**Chosen.**
+
+- **Each university by the name it goes by**, ninety-nine of them (`data/universities-it.tsv`), found by its other names too: in full, for short, its city, the English
+  one. Whoever had chosen an English name is moved to the new one, with the topics they shared, so that one class stays one class. Eight have a Moodle where the usual
+  addresses miss it: that one is tried first.
+- **The page is enough.** What every student has is the page their timetable is on, and its address in the browser's bar. Three systems are told from it
+  (`cps/timetables.py`): EasyStaff's portals ("Portale Studenti", "Agenda Web"), which several universities use, whose page has a calendar beside it at the same
+  address written another way, asked for the whole year and not for the week the page is open on; the courses of the University of Bologna; and Cineca's University Planner. The plan goes on following it, as it does any link. The last
+  two are read at most once in three hours for everyone who gives the same page, and a teacher's name in what they answer is not kept.
+- **One answer, "A university in Italy"**, not one for each system: a student knows their university, not who made its software. It comes first in Italian and
+  where the device's clock is Italy's, after the French ones elsewhere.
+- **Titles as they are written there**: AUDIT 309.
+
+**Rejected.** A list of courses with the address of each one's timetable: thousands, to be mended every year, when the right one is on the student's screen. Reading any
+university's page by what it looks like: each is another, and changes. Trying the three on real pages now: no university has been asked whether a program may, and a
+student who pastes their own page is the use it is made for.
+
+**Disclosed.** None of the three has been tried on a real page. What they answer was read on 2026-12-27 in the code of open-source projects that use them:
+<https://github.com/raffaelecalza/unimi-calendar> and <https://github.com/fgaz/unitncal> (EasyStaff), <https://github.com/cartabinaria/unibo-go> (Bologna),
+<https://github.com/UniPi-Orari/api-wrapper> (University Planner; its own page says that it may no longer work); the tests answer in that shape. A page that has changed says
+so to the student, and is counted for the owner under its own reason. On the public pages of Sapienza, the Politecnico di Milano and the Politecnico di Torino no calendar to
+copy was found: half-days, or the exams typed. An Italian timetable has no exams in it: its courses are offered, and the student gives each one's day. An exam there
+is held on several days of a session, the "appelli", and the student chooses one: a plan knows one day for each exam, and that is for the next part.

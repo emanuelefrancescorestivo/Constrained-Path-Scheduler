@@ -89,6 +89,14 @@
 </div>
 {% endmacro %}
 
+{# D363: the page itself, its address lit: what a student in Italy has when there is no iCal to find. #}
+{% macro page_window() %}
+<div class="mk" aria-hidden="true">
+  <p class="mk-line">{% call hit("mk-box") %}https://…/orario?corso=…&amp;anno=1{% endcall %}</p>
+  <div class="mk-week"><i class="c0 at0 h2"></i><i class="c1 at3 h2"></i><i class="c2 at1 h3"></i><i class="c0 at4 h2"></i><i class="c3 at2 h2"></i></div>
+</div>
+{% endmacro %}
+
 {# Moodle's Security keys, in Moodle's own words for the student's language (AUDIT 139): the row's Reset,
    then the new key it shows once, above the list. #}
 {% macro moodle_reset(kw) %}
@@ -150,7 +158,15 @@
   {% if action %}</form>{% else %}</div>{% endif %}
 </details>
 {% endmacro %}
+{# D363: many universities, three systems, one thing to do: the address of the page is enough. First in Italian,
+   and wherever the device's clock is Italy's (bring.js). #}
+{% set italy %}{% call(key) way("italy", "map-pin", _("A university in Italy"), "Statale, Bologna, Padova, Pisa, Bari, Genova…") %}
+  <li><p>{{ _("Open your course's timetable on your university's site and choose your year.") }}</p></li>
+  <li><p>{{ _("When you see your lectures, copy the page's address from the browser's bar.") }}</p>{{ page_window() }}
+    <p class="hint">{{ _("Made for Portale Studenti, Agenda Web, University Planner and corsi.unibo.it. On another site look for iCal, or tap your half-days.") }}</p></li>
+{% endcall %}{% endset %}
 <div class="card bring">
+{% if lang() == "it" %}{{ italy }}{% endif %}
 {% call(key) way("pegasus", "calendar", "Pegasus", _("PSL, ENS and other schools in France"), file=true, last=_("Paste it here. A file came instead? Choose it.")) %}
   <li><p>{{ _h('Open Pegasus and sign in: <a href="{psl}" target="_blank" rel="noopener noreferrer">PSL</a>, <a href="{ens}" target="_blank" rel="noopener noreferrer">ENS</a>, or your own school\'s.', psl="https://psl-etud.helvetius.net/pegasus/", ens="https://ens-etud.helvetius.net/pegasus/") }}</p></li>
   <li><p>{{ _("Tap «Vie Académique», then «Mon Emploi du Temps ICAL».") }}</p>{{ pegasus_menu() }}</li>
@@ -186,6 +202,7 @@
   <li><p>{{ _("Copy the ICS link, not the HTML one.") }}</p>{{ outlook_window() }}
     <p class="hint">{{ _("Not there? Your university may have turned it off.") }}</p></li>
 {% endcall %}
+{% if lang() != "it" %}{{ italy }}{% endif %}
 {% call(key) way("site", "graduation-cap", _("Another site"), _("Your university's own, or its app"), file=true, last=_("Paste it here. A file came instead? Choose it.")) %}
   <li><p>{{ _("Open your timetable and look for one of these words: iCal, ICS, Export, Subscribe.") }}</p></li>
   <li><p>{{ _("Copy that link: hold it down on a phone, right-click it on a computer.") }}</p></li>
