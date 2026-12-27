@@ -332,13 +332,10 @@ the same commit.
   Since D283 its outlines are smooth curves, a point kept where a style has one, checked by the angles
   where curves meet for eight hair styles and the beard only; "Surprise me" draws at random among the
   parts, with no taste of its own, and a browser without `:has` shows the surprise only once saved.
-- The front page's story (D188): its scenes follow the scroll where the browser ties animations to it,
-  with motion on; elsewhere every part is in place. Its pictures are the demo's made-up class, in
-  light and dark as the device asks, taken again by hand (`benchmarks/landing_shots.mjs`) when the
-  screens change; its curves are
-  FSRS-6's estimate with average weights. Whether movement tied to scrolling unsettles anyone here
-  (D132) was not measured. Its wording is the owner's to review. Checked in Chromium only, at 1440 ×
-  900 and phone size, light and dark, in English, French and Italian.
+- The front page (D365): its picture is the demo's made-up class, in light and dark as the device asks, taken again by hand (`benchmarks/landing_shots.mjs`)
+  when the screens change; its curves and the session it explains are FSRS-6's estimate with average weights; the example question, the classmates and their
+  avatars are made up. The marks' study is an average over 222 classrooms, not a promise, and the app never sees marks. Looked at in Chromium only, at 393 and 1280 px,
+  light and dark, in four languages. How many start from it is counted in opens, not in people (D357).
 - Crests and the league (D189): every threshold, the 50 and 100 points, the level's step, three up and
   three down, three days, three diary sessions a day and Today's three days are choices, not measured.
   A league is among friends who follow each other back, on until left; the privacy page's line was approved by the
@@ -346,21 +343,7 @@ the same commit.
   studied. A friend's level counts their badges as their You last computed them. Whether a league
   brings more sessions or more anxious ones is for the pilot. Checked in Chromium only, at 1440 × 900
   and phone size, light and dark, in English, French and Italian.
-- The front page's scenes (D203): their people, days and courses are made up; the marks are a study's average over
-  222 classrooms (Φ of g = 0.499), not a promise, and the app never sees marks; the tube is FSRS-6's estimate with
-  average weights. Without the script or with motion off each scene stands complete. Checked in Chromium only, at
-  1440 × 900 and phone size, light and dark, in English, French, Italian and Spanish.
-- The front page's films (D205): the marks are Φ of Yang et al.'s g (Cohen's U3), assuming bell-shaped marks with equal spread,
-  against studying without tests; the Moodle page, people, session and notes are made up; the front page now fetches the
-  mathematics font (391 KB) once. Checked in Chromium only, at 1440 × 900 and phone size, light and dark, in four languages.
-- The front page's course (D190): twelve weeks, an exam two weeks later, four cramming days and the 80 %
-  line are choices; another shape gives other numbers. "Holds" is FSRS-6's estimate with average
-  weights.
-- The front page as a launch (D191): its scenes follow the scroll where the browser ties animations to it,
-  with motion on; elsewhere the week has a real switch and Today's last session a real tick. The week is the
-  planner's on the sample timetable, kept as data and checked against the planner by a test; the streak and
-  the league's points are made up. Checked in Chromium only, at 1440 × 900 and phone size, light and dark,
-  in English, French and Italian.
+- The front page's week (D191) is the planner's on the sample timetable, kept as data and checked against the planner by a test; its day off is a real switch.
 - Rewards to unlock (D206, D350): the thresholds (5 to 120 sessions timed with Focus for the rings, 1 to 105 for the
   fourteen gifts, levels 2, 4 and 6) and the looks are choices; whether they bring more timed sessions is for the pilot, and
   a reward for time on the clock may reward leaving it running. The demo's students log without the timer, so theirs start
@@ -645,7 +628,7 @@ the same commit.
   session is kept; four blocks, a first week, two weeks and a week before the last exam are choices. A last pass
   before each exam was measured (`benchmarks/last_pass.py`) and rejected: on the benchmark semester
   it never fired over 3 to 21 days, and lost a topic over 28. Checked in Chromium only.
-- A study group's list (D204), also an eighth scene on the front page: members see who wrote and ticked each line, said on the page and the privacy page (approved by the
+- A study group's list (D204): members see who wrote and ticked each line, said on the page and the privacy page (approved by the
   owner on 2026-12-11, C2); no notice when a line is added; 100 lines and 200 characters are choices; a line sent from
   one's own list then lives apart. Checked in Chromium only, at 1280 px and phone size, light and dark.
 - The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; dragging needs a pointer and the script. Checked in Chromium only, at 1800 px dark, the board and phone size.

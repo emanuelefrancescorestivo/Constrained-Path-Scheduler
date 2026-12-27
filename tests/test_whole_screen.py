@@ -124,8 +124,10 @@ def test_a_page_asks_for_the_colour_it_has_at_its_top(web, tmp_path):
     assert _metas(web.get(f"/p/{sub.token}").text) == [("", dark, True)]
     web.post(f"/p/{sub.token}/appearance", data={"theme": "light"})
     assert _metas(web.get(f"/p/{sub.token}").text) == [("", "#f2f2f7", True)]
-    # Without a plan there is no sky: the page's own ground.
-    assert _metas(web.get("/").text) == [("light", "#f2f2f7", True), ("dark", "#0e1015", True)]
+    # The front page wears a look of the app's (D365); elsewhere no plan is no sky: the page's own ground.
+    front = (sky.LIGHT_TOPS[service.FRONT_LOOK["light"]], sky.DARK_TOPS[service.FRONT_LOOK["dark"]])
+    assert _metas(web.get("/").text) == [("light", front[0], True), ("dark", front[1], True)]
+    assert _metas(web.get("/start").text) == [("light", "#f2f2f7", True), ("dark", "#0e1015", True)]
     assert [c for _m, c, _l in _metas(web.get("/shared/nothing").text)] == ["#f2f2f7", "#0e1015"]
 
 

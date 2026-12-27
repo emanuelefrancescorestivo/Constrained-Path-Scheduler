@@ -56,5 +56,6 @@
 </form>
 </div>
 {% endset %}
-{% if way %}{{ the_timetable }}{{ the_exams }}{% else %}{{ the_exams }}{{ the_timetable }}{% endif %}
-<p class="hint ways-note">{% if accounts and account %}{{ _("Your plan belongs to your account. In Settings, add a passkey to sign in with your face or fingerprint.") }}{% elif accounts %}{{ _h("You save it once you have seen it, with your e-mail. By making a plan you accept the <a href=\"{terms}\">terms</a>; the <a href=\"{privacy}\">privacy notice</a> says what is kept.", terms="/terms?lang=" ~ lang(), privacy="/privacy?lang=" ~ lang()) }}{% else %}{{ _("No e-mail, no password: your plan lives at a private address, like a calendar subscription link. Add a passkey to open it on any device.") }}{% endif %}</p>
+{# D365: the front page asks for the exams on its first screen and for the timetable at its end (`only`). #}
+{% if only == "exams" %}{{ the_exams }}{% elif only == "timetable" %}{{ the_timetable }}{% elif way %}{{ the_timetable }}{{ the_exams }}{% else %}{{ the_exams }}{{ the_timetable }}{% endif %}
+{% if only != "exams" %}<p class="hint ways-note">{% if accounts and account %}{{ _("Your plan belongs to your account. In Settings, add a passkey to sign in with your face or fingerprint.") }}{% elif accounts %}{{ _h("You save it once you have seen it, with your e-mail. By making a plan you accept the <a href=\"{terms}\">terms</a>; the <a href=\"{privacy}\">privacy notice</a> says what is kept.", terms="/terms?lang=" ~ lang(), privacy="/privacy?lang=" ~ lang()) }}{% else %}{{ _("No e-mail, no password: your plan lives at a private address, like a calendar subscription link. Add a passkey to open it on any device.") }}{% endif %}</p>{% endif %}

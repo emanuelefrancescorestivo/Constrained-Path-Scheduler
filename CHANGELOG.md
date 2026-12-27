@@ -4,6 +4,8 @@
 
 ### Added
 
+- The front page is new: the exams are typed on its first screen and the plan is the answer; then why a session is where it is, what is proven and what is not,
+  and what is kept of a student. Half as long on a phone, by day and by night (DECISIONS.md D365).
 - Neurons, a look drawn with a pen, by day and by night; and Sakura, Riviera, Matcha and Café have a night of their own. Seven pairs in one tap, and Surprise me
   draws from 187 looks (DECISIONS.md D364).
 - In Italy a student finds their university by the name it goes by, "Padova", "Statale", "Università degli Studi di Genova", ninety-nine of them, and brings the timetable with

@@ -1271,6 +1271,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             made=made,
             class_code=code,
             landing=service.landing_view(),
+            palette=dict(service.FRONT_LOOK),
             **start_choices(),
         )
 
@@ -1312,6 +1313,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         context = {**start_choices(), **context}
         context.setdefault("tz", "Europe/Paris")
         context.setdefault("landing", service.landing_view())
+        context.setdefault("palette", dict(service.FRONT_LOOK))
         return page(
             request, "home.html", status, account=signed(request) if config.accounts else None, **context
         )

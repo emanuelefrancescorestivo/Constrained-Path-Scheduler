@@ -145,19 +145,15 @@ def test_the_home_page_and_health(web):
 
 
 def test_the_home_page_pitches_first_and_keeps_an_error_beside_the_forms(web):
-    """D58: the hero carries the field of neurons that `cps.web.neural` draws, then
-    come the ways in; after a failed start there is no pitch (D357), and the message sits
-    with the forms."""
-    from cps.web import neural
-
-    assert neural.PARTIAL.read_text(encoding="utf-8") == neural.render()
+    """D58, D365: the first screen says what the app does and asks for the exams, and the timetable's ways
+    in are at the page's end; after a failed start there is no pitch (D357), and the message sits with
+    the forms."""
     home = web.get("/").text
-    assert '<svg class="neural"' in home and '<div class="hero-field" aria-hidden="true">' in home
-    # Since D188 the story comes between the hero and the ways in (tests/test_landing.py).
-    assert home.index('class="hero') < home.index('id="start"') < home.index('action="/start"')
-    assert 'href="#start"' in home  # the hero's button leads to the ways in
+    # The story comes between the first screen and the ways in (tests/test_landing.py).
+    assert home.index('class="fr-hero"') < home.index('action="/start"') < home.index('id="start"')
+    assert 'href="#start"' in home  # the first screen leads to the ways in
     failed = web.post("/start", data={"tz": "Europe/Paris"}).text
-    assert 'class="hero' not in failed and failed.count("<h1") == 1
+    assert 'class="fr-hero' not in failed and failed.count("<h1") == 1
     # Since D333 beside the field it is about, the answer that holds it open.
     assert failed.index('id="start"') < failed.index('id="way-have" open') < failed.index('role="alert"')
     assert failed.index('role="alert"') < failed.index('id="link"')
@@ -1075,7 +1071,7 @@ def test_a_visit_is_counted_once_a_day(web, planned, clock):
 
 def test_a_plan_started_in_french_is_french_and_can_switch(web, clock):
     home = web.get("/", headers={"Accept-Language": "fr-FR,fr;q=0.9,en;q=0.8"}).text
-    assert '<html lang="fr">' in home and "Planifier mon semestre" in home
+    assert '<html lang="fr"' in home and "Voir mon plan" in home
     assert 'value="fr"' in home  # the start form carries the language
     files = {"file": ("timetable.ics", SEMESTER.read_bytes(), "text/calendar")}
     started = web.post(
@@ -1124,7 +1120,7 @@ def test_pages_without_a_plan_follow_the_browser_or_the_address(web):
     assert '<html lang="en">' in web.get("/privacy").text
     french = unescape(web.get("/privacy?lang=fr").text)
     assert '<html lang="fr">' in french and "Ce qui est conservé" in french
-    assert '<html lang="fr">' in web.get("/", headers={"Accept-Language": "fr"}).text
+    assert '<html lang="fr"' in web.get("/", headers={"Accept-Language": "fr"}).text
     # Nothing is remembered: no cookie is set to carry the choice.
     assert "set-cookie" not in web.get("/?lang=fr").headers
 
@@ -1656,7 +1652,7 @@ def test_every_endless_animation_rests_while_the_page_is_read():
     glass does not move at all: a drift there made every pane blur again on every
     frame."""
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    resting = (".mascot", ".garden", ".neural", ".hero", ".pulse")
+    resting = (".mascot", ".garden", ".pulse")
     loading = (".busy", ".spinner", "spin ")
     for rule in re.finditer(r"([^{}]+)\{([^{}]*\binfinite\b[^{}]*)\}", css):
         selector, body = rule[1].strip().splitlines()[-1], rule[2]
