@@ -31,7 +31,7 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from . import APP_NAME
 from .store import Store
@@ -355,6 +355,14 @@ PLAN_MODEL = "claude-haiku-5-5"
 # and given to every classmate (D260, D263), is written by the strongest model, Opus 5.5, unless the server
 # names another (`CPS_AI_CLASS_MODEL`). benchmarks/class_pipeline.py gives what it costs a class.
 CLASS_MODEL = "claude-opus-5-5"
+# D368 (the owner, 2026-12-27, "You had many lectures written today: this one can be tomorrow" before them:
+# "either we find an open model, so we don't care how much we spend and we keep producing, or else we need to
+# perfect this pipeline"): when the strongest model may not write, for its part of the month is spent or it
+# gave nothing usable, the smallest writes in its place, forty times cheaper, and what it writes is checked
+# again. So that it always can, a part of the month's cap is kept for models as cheap as it (`RESERVE`):
+# the strong ones stop before it. `CPS_AI_SPARE_MODEL` names another, or "off" for none and no reserve.
+SPARE_MODEL = "claude-haiku-5-5"
+RESERVE = 0.25  # of the month's cap
 # D176: the coach is answered by the smallest model too, unless the server names another
 # (`CPS_AI_COACH_MODEL`). Its answer keeps to the tips' summaries and the plan's facts
 # sent with the question, and is checked by rules before it is shown
@@ -370,7 +378,17 @@ DEFAULT_DAILY_CALLS = 20  # per student
 # their caller (a few of a plan's weeks a day, within a share of the month's cap), not against the
 # student's own day of calls, which stays whole for what they ask.
 # D360: the lectures a student's playing has written are counted by their caller too (`GAMES_A_DAY`).
-OWN_ALLOWANCE = frozenset({"coach", "auto-cards", "auto-cards-check", "auto-summary", "games"})
+# D368: what the server has written on its own is not counted as their playing ("auto-games"), nor is the
+# check of what the small model wrote; "trial" is the owner's, from their page.
+OWN_ALLOWANCE = frozenset(
+    {
+        *("coach", "auto-cards", "auto-cards-check", "auto-summary"),
+        *("games", "games-check", "auto-games", "trial"),
+    }
+)
+
+
+Effort = Literal["low", "medium", "high"]
 
 
 class AIError(Exception):
@@ -393,12 +411,15 @@ class Provider(Protocol):
 
 class AnthropicProvider:
     """Claude through the official SDK: an answer constrained by a JSON schema
-    (structured outputs), at low effort, with a short timeout and one retry."""
+    (structured outputs), at low effort unless told otherwise, with a short timeout and one retry."""
 
-    def __init__(self, api_key: str, model: str = DEFAULT_MODEL, timeout: float = 20.0) -> None:
+    def __init__(
+        self, api_key: str, model: str = DEFAULT_MODEL, timeout: float = 20.0, effort: Effort = "low"
+    ) -> None:
         import anthropic  # the optional `ai` extra; only imported when a key is set
 
         self.model = model
+        self.effort = effort
         self._errors: tuple[type[Exception], ...] = (anthropic.APIError,)
         self._client = anthropic.Anthropic(api_key=api_key, timeout=timeout, max_retries=1)
 
@@ -409,7 +430,7 @@ class AnthropicProvider:
                 max_tokens=max_tokens,
                 system=system,
                 messages=[{"role": "user", "content": prompt}],
-                output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
+                output_config={"effort": self.effort, "format": {"type": "json_schema", "schema": schema}},
             )
         except self._errors as error:
             raise AIError(api_said(error)) from None
@@ -484,6 +505,22 @@ def class_from_env() -> Provider | None:
 
 
 @functools.lru_cache(maxsize=1)
+def spare_from_env() -> Provider | None:
+    """The provider that writes when the strong ones may not (D368): `CPS_AI_SPARE_MODEL`, else `SPARE_MODEL`,
+    thinking a little longer than they do; None when it is "off", or no cheaper than the class's."""
+    found = _provider("CPS_AI_SPARE_MODEL", SPARE_MODEL, CARDS_TIMEOUT, "medium")
+    strong = class_from_env()
+    return found if found and strong and strength(found.model) < strength(strong.model) else None
+
+
+def writers_from_env() -> list[Provider]:
+    """Every model that could write a class's questions, for the owner to compare them (D368): the one that
+    does, the middle one, and the small one that takes over; each as it would be asked."""
+    found = [class_from_env(), _provider("CPS_AI_CARDS_MODEL", CARDS_MODEL, CARDS_TIMEOUT), spare_from_env()]
+    return list({p.model: p for p in found if p is not None}.values())
+
+
+@functools.lru_cache(maxsize=1)
 def plan_from_env() -> Provider | None:
     """The provider that plans a course from its files on Moodle (D208, D247): the same key,
     the model named by `CPS_AI_PLAN_MODEL`, else `PLAN_MODEL`."""
@@ -497,13 +534,13 @@ def coach_from_env() -> Provider | None:
     return _provider("CPS_AI_COACH_MODEL", COACH_MODEL, 20.0)
 
 
-def _provider(variable: str, default: str, timeout: float) -> Provider | None:
+def _provider(variable: str, default: str, timeout: float, effort: Effort = "low") -> Provider | None:
     key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
     model = os.environ.get(variable, "").strip() or default
     if not key or model not in PRICES:
         return None
     try:
-        return AnthropicProvider(key, model, timeout=timeout)
+        return AnthropicProvider(key, model, timeout=timeout, effort=effort)
     except ImportError:
         return None
 
@@ -513,6 +550,15 @@ def monthly_cap() -> float:
         return float(os.environ.get("CPS_AI_MONTHLY_CAP_USD") or DEFAULT_MONTHLY_CAP)
     except ValueError:
         return DEFAULT_MONTHLY_CAP
+
+
+def cap_of(model: str) -> float:
+    """What the month's spending may reach by a call to a model (D368): the whole cap for the spare one and
+    those as cheap; for a stronger one, what is left of it without the spare one's reserve."""
+    spare = spare_from_env()
+    if spare is None or strength(model) <= strength(spare.model):
+        return monthly_cap()
+    return monthly_cap() * (1 - RESERVE)
 
 
 def cost(model: str, input_tokens: int, output_tokens: int) -> float:
@@ -558,6 +604,18 @@ def calls_today(
     return sum(n for name, n in counts.items() if name not in OWN_ALLOWANCE)
 
 
+def made_today(store: Store, token: str, now: datetime, feature: str, model: str | None = None) -> int:
+    """A plan's calls of one part in the last 24 hours that gave something (AUDIT 313), by one model or by
+    any: what failed is not something a student had."""
+    with store.connection() as db:
+        (n,) = db.execute(
+            "SELECT COUNT(*) FROM ai_usage WHERE token = ? AND feature = ? AND ok = 1 AND created >= ? "
+            "AND (? IS NULL OR model = ?)",
+            (token, feature, (now - timedelta(days=1)).astimezone(UTC).isoformat(), model, model),
+        ).fetchone()
+    return int(n)
+
+
 def usage(store: Store, since: datetime) -> dict:
     """Calls, answers used and dollars since `since`, for the pilot's measures."""
     with store.connection() as db:
@@ -589,7 +647,9 @@ def _record(store: Store, token: str, feature: str, answer: Answer | None, model
 
 # D312: made once from a class's files, with nothing a student wrote in the prompt; its digest tells
 # whether two classmates asked for the same thing.
-OF_A_CLASS = frozenset({"auto-cards", "auto-cards-check", "auto-summary", "study-plan", "games"})
+OF_A_CLASS = frozenset(
+    {"auto-cards", "auto-cards-check", "auto-summary", "study-plan", "games", "games-check", "auto-games"}
+)
 
 
 def refused(
@@ -620,6 +680,14 @@ def refused_since(store: Store, token: str, features: Sequence[str], since: date
     return str(row[0]) if row else None
 
 
+def room(
+    store: Store, model: str, asked: int, max_tokens: int, now: datetime, cap: float | None = None
+) -> bool:
+    """Whether the month has room for a call of `asked` bytes at the most it can cost, as `ask` counts it."""
+    most = cap_of(model) if cap is None else min(cap, cap_of(model))
+    return spent_this_month(store, now) + cost(model, asked, max_tokens) <= most
+
+
 def ask(
     store: Store,
     token: str,
@@ -644,7 +712,7 @@ def ask(
     worst = cost(provider.model, len((system + prompt).encode()), max_tokens)
     spent = spent_this_month(store, now)
     why = ""
-    if spent + worst > monthly_cap():
+    if spent + worst > cap_of(provider.model):
         why = "month"
     elif cap is not None and spent + worst > cap:
         why = "share"

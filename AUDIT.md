@@ -2737,3 +2737,11 @@ second and the signal moved 16 times, on a page that scrolls at 60. Status: fixe
 device moves by itself, and with the page's own thread held for a second and a half 59 to 60 pictures a second go on being drawn (Chromium). The signal therefore goes
 down by itself as a band is reached, and no longer follows the finger (D367). Neurons also passed behind the words of the last band on a phone: they are rubbed out there, and behind the first
 heading. Held by `tests/test_landing.py`; **not seen on an iPhone**, which is the owner's to say. The places of the focus band are still painted frame by frame.
+
+**313. A student's day of lectures was used up by what they had not asked for.** Severity: high, for it shut the games on the evening a student studies. The owner's picture of 2026-12-27:
+Quiz on a lecture never written, "You had many lectures written today: this one can be tomorrow". Eight a day were allowed, and every call of that part in the ledger was
+counted: the latest lectures of each course, which the server has written on its own as it reads Moodle and with six or eight courses can be eight before the student opens
+a game, and every call that had failed, by a slow answer or an overloaded model. And eight is itself fewer than one course has, the week before its exam. Found by
+reading the code; the server's own ledger was not looked at, so which of these used up the owner's day is not known. Status: fixed: only what a student's playing had written, and was
+written, counts, and past it the lecture is written all the same, by a smaller model (D368). Twenty lectures asked for in a row in one day are all written
+(`tests/test_writers_ladder.py`, with stand-in models).

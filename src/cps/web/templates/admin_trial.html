@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Who writes the questions") }}{% endblock %}
+{% block head %}{% if going %}<meta http-equiv="refresh" content="6">{% endif %}{% endblock %}
+{% block main %}
+{# D368: the owner's comparison of the models that can write a lecture's questions, each unnamed until opened. #}
+{% from "_mascot.html" import mascot %}
+<p class="back"><a href="/p/{{ token }}/dashboard/ai">{{ _("What AI costs") }}</a></p>
+<div class="page-title"><h1>{{ _("Who writes the questions") }}</h1>
+<p>{{ _("The same lecture of yours, given to each model. Read what they wrote before you look at who it is.") }}</p></div>
+{% if going %}
+<section class="card empty fig-looking" aria-live="polite">{{ mascot("think", "mascot-looking") }}<b>{{ _("They are writing: one to three minutes.") }}</b><p>{{ _("This page looks again by itself.") }}</p></section>
+{% elif not ai_on %}
+<p class="card">{{ _("Turn AI on in your settings first.") }}</p>
+{% elif not lectures %}
+<p class="card">{{ _("None of your courses has a lecture that was read yet.") }}</p>
+{% else %}
+<form class="card" method="post">
+  <label for="trial-lecture">{{ _("Lecture") }}</label>
+  <select id="trial-lecture" name="lecture">{% for x in lectures %}<option value="{{ x.key }}">{{ x.label }}</option>{% endfor %}</select>
+  <p><button class="btn btn-primary">{{ _("Compare them, about {cost}", cost=usd(about)) }}</button></p>
+</form>
+{% endif %}
+{% if found and not going %}
+{% if not found.writers %}<p class="card">{{ _("Nothing came back. Messages and errors says why.") }}</p>{% endif %}
+{% for w in found.writers %}
+<section class="card" aria-labelledby="trial-{{ loop.index }}">
+  <h2 id="trial-{{ loop.index }}">{{ _("Writer {letter}", letter="ABCDE"[loop.index0]) }} <small class="muted">{{ found.label }}</small></h2>
+  {% if w.made %}
+  {% for q in w.made.quiz %}<details><summary>{{ q.question | maths }}</summary><ul><li><b>{{ q.right | maths }}</b></li>{% for x in q.wrong %}<li>{{ x | maths }}</li>{% endfor %}</ul><p class="muted">{{ q.why | maths }}</p></details>{% endfor %}
+  {% for s in w.made.statements %}<details><summary>{{ s.statement | maths }}</summary><p><b>{{ _("True") if s.true else _("False") }}</b> <span class="muted">{{ s.why | maths }}</span></p></details>{% endfor %}
+  {% else %}<p>{{ _("It gave nothing usable, or the month has no room for it.") }}</p>{% endif %}
+  <details><summary><b>{{ _("Who is it?") }}</b></summary><p>{{ w.model }} · {{ usd(w.cost) }} · {{ w.seconds }} s{% if w.made %} · {{ _("{quiz} questions, {statements} true or false, {pairs} pairs, {gaps} gaps kept", **w.counts) }}{% endif %}{% if w.checked %} · {{ _("answered again, and only what agreed is kept") }}{% endif %}</p></details>
+</section>
+{% endfor %}
+{% endif %}
+{% endblock %}

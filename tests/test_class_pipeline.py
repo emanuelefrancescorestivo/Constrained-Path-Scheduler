@@ -38,7 +38,7 @@ def test_one_reading_gives_the_whole_class_its_plan_summary_cards_and_quizzes(ye
         f"{course}: {what}": 5 for course in bench.COURSES for what in ("summary", "cards", "quiz and mix")
     }
     assert result["days"][0] == everything  # the same day
-    kinds = ("study-plan", "auto-summary", "auto-cards", "auto-cards-check", "games")
+    kinds = ("study-plan", "auto-summary", "auto-cards", "auto-cards-check", "auto-games")
     assert {feature: n for feature, (n, _cost) in result["calls"].items()} == dict.fromkeys(kinds, 2)
     # The worst case of ten calls, whoever made them: the class's material by Opus 5.5 (D270) from lectures as
     # long as real ones, their questions a call of their own (D360). DECISIONS.md D360 and docs/LIMITS.md
