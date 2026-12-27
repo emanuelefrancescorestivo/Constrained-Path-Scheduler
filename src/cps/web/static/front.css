@@ -1,6 +1,6 @@
 /* The front page's own style sheet (DECISIONS.md D365, D366): no other page carries it. One thread runs through it, the
-   signal a neuron sends: it leaves the first screen, goes down an axon beside the page as it is scrolled, and lights
-   each band it reaches. Every band has a ground of its own, made of the look the page wears, so that a look tried at
+   signal a neuron sends: it leaves the first screen, goes down an axon beside the page, and lights each band
+   that is reached. Every band has a ground of its own, made of the look the page wears, so that a look tried at
    its middle changes them all. Complete without a script; what front.js plays starts from here and ends here. */
 :root {
   --net-ink: #3f7f84; --net-fire: #e8960c; --net-core: #f7dfa0; --net-seen: 0.42; --fr-gold: #e8960c;
@@ -19,9 +19,13 @@
 }
 .fr-hero::before, .fr-hero > .fr-net { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--topbar)) calc(50% - 50vw) 0; width: 100vw; pointer-events: none; }
 .fr-hero::before { z-index: -2; background: var(--star-scene, none) 50% 0 / cover no-repeat; opacity: 0.35; }
-.fr-net { height: calc(100% + var(--topbar)); opacity: 0; transition: opacity 1.2s; }
+.fr-net { height: calc(100% + var(--topbar)); overflow: hidden; opacity: 0; transition: opacity 1.2s; }
 .fr-net.is-on { opacity: 1; }
-.fr-hero > .fr-net { -webkit-mask-image: linear-gradient(#000 74%, transparent); mask-image: linear-gradient(#000 74%, transparent); }
+/* What net.js puts there: the drawing, a cell's arms in gold in rings, points of light, a glow round a cell that fires. */
+.fr-net canvas, .fr-dot, .fr-halo { position: absolute; }
+.fr-gold { opacity: 0; }
+.fr-dot { top: 0; left: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; background: radial-gradient(closest-side, var(--net-fire) 24%, color-mix(in srgb, var(--net-fire) 34%, transparent) 42%, transparent); }
+.fr-halo { top: 0; left: 0; width: 150px; height: 150px; margin: -75px 0 0 -75px; background: radial-gradient(closest-side, var(--net-fire), transparent); }
 .fr-ask .lead { max-width: 32rem; margin: 18px 0 0; font-size: clamp(1.08rem, 1.9vw, 1.28rem); line-height: 1.45; color: var(--muted); }
 .fr-exams { max-width: 32rem; margin: 26px 0 0; }
 .fr-exams .start-head { margin: 0 0 10px; text-align: left; }
@@ -86,16 +90,21 @@
 :is(.is-top, .is-looks) .fr-words p { color: color-mix(in srgb, var(--text) 84%, var(--top)); }  /* --muted is for the page's own ground */
 .fr-mid { max-width: 42rem; margin: 0 auto 36px; text-align: center; }
 
-/* The axon: drawn by front.js down the side of each band, lit as far as the page has been read. */
-.fr-axon { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* The axon: drawn by front.js down the side of each band, lit behind the signal that goes down it. The lit one stands in a
+   box of its own, which the device moves; it is all there, still, where nothing may move. */
+.fr-axon, .fr-axon > svg { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .fr-axon path { fill: none; stroke-linecap: round; }
 .fr-axon .is-dim { stroke: currentColor; stroke-width: 2; opacity: 0.16; }
 .fr-axon .is-sheath { stroke: currentColor; stroke-width: 7; stroke-dasharray: 26 11; opacity: 0.1; }
+.fr-lit { position: absolute; top: 0; height: 100%; overflow: hidden; visibility: hidden; }
+.is-reached .fr-lit { visibility: visible; }
+.fr-lit svg { position: absolute; top: 0; height: 100%; }
 .fr-axon .is-lit { stroke: var(--fr-gold); stroke-width: 3; }
-.fr-axon .is-head { fill: var(--fr-gold); } .fr-axon .is-halo { fill: var(--fr-gold); opacity: 0.28; }
+.fr-head { position: absolute; top: 0; left: 0; width: 44px; height: 44px; margin: -22px 0 0 -22px; opacity: 0; background: radial-gradient(closest-side, var(--fr-gold) 27%, color-mix(in srgb, var(--fr-gold) 42%, transparent) 31%, transparent); }
+.fr-head.k1 { width: 32px; height: 32px; margin: -16px 0 0 -16px; } .fr-head.k2 { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
 .fr-axon .fr-cell { stroke: currentColor; stroke-width: 2.4; fill: currentColor; opacity: 0.35; transition: opacity 0.4s, stroke 0.4s, fill 0.4s; }
 .is-reached .fr-axon .fr-cell { stroke: var(--fr-gold); fill: var(--fr-gold); opacity: 1; }
-.fr-axon .fr-ring { fill: none; stroke: var(--fr-gold); stroke-width: 3; opacity: 0; }
+.fr-ring { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border: 4px solid var(--fr-gold); border-radius: 50%; opacity: 0; }
 
 /* A lecture in the memory: the neuron large, on the band's own night. */
 .fr-band .fire { width: 100%; margin: 0; padding: 0; }
@@ -243,9 +252,14 @@
 
 /* A week that stays lit, its missed day repaired. */
 .fr-streak { display: grid; justify-items: center; gap: 26px; }
-.fr-flame { position: relative; display: grid; place-items: center; width: 190px; height: 190px; margin: 0; }
-.fr-flame svg { grid-area: 1 / 1; width: 190px; height: 190px; color: var(--fr-gold); fill: color-mix(in srgb, var(--fr-gold) 30%, transparent); stroke-width: 1.2; transform-origin: 50% 90%; transition: transform 0.5s cubic-bezier(0.3, 1.7, 0.5, 1); }
-.fr-flame b { grid-area: 1 / 1; padding: 46px 0 0; font-family: var(--font-display); font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.fr-streak { position: relative; }
+.fr-flame { position: relative; width: 224px; height: 251px; margin: 0; }
+.fr-blaze, .fr-breath, .fr-tongue { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: 50% 96%; }
+.fr-blaze { transition: transform 0.5s cubic-bezier(0.3, 1.7, 0.5, 1), opacity 0.4s; }
+.fr-blaze.is-out { opacity: 0.35; }
+.fr-flame b { position: absolute; top: 72%; left: 50%; font-family: var(--font-display); font-size: 3.6rem; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; color: #5a1f0a; transform: translate(-50%, -50%); }
+.fr-ember, .fr-give { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--fr-gold); pointer-events: none; }
+.fr-ember { bottom: 40px; left: 50%; } .fr-give { top: 0; left: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; }
 .fr-days { display: flex; gap: clamp(6px, 2vw, 18px); margin: 0; padding: 0; list-style: none; }
 .fr-days li { display: grid; justify-items: center; gap: 8px; font-weight: 700; font-size: 0.9rem; }
 .fr-days i { display: grid; place-items: center; width: clamp(38px, 10vw, 64px); height: clamp(38px, 10vw, 64px); border: 3px solid var(--fr-gold); border-radius: 50%; color: var(--fr-paper); background: var(--fr-gold); transition: background 0.3s, border-color 0.3s; }
@@ -343,7 +357,7 @@
 .fr-made { margin-top: 84px; }
 .fr-go { display: inline-flex; align-items: center; min-height: 60px; padding: 0 38px; border-radius: 999px; font-size: 1.25rem; font-weight: 800; color: var(--night); background: var(--night-tip); text-decoration: none !important; box-shadow: var(--fr-pop); transition: transform 0.2s var(--ease-out); }
 @media (hover: hover) { .fr-go:hover { transform: scale(1.05); } }
-.is-last .fr-net { position: absolute; inset: 0; width: 100%; height: 100%; }
+.is-last .fr-net { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
 .is-last .fr-mid { margin-bottom: 0; }
 .fr-story + * { margin-top: 64px; }
 
@@ -353,7 +367,6 @@
 
 @media (max-width: 860px) {
   .fr-hero { grid-template-columns: minmax(0, 1fr); gap: 36px; min-height: 0; padding: 28px 0 84px; }
-  .fr-hero > .fr-net { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
   .fr-phone { width: min(66%, 260px); margin: 0 auto; }
   .fr-band { padding: 84px 20px 100px; border-radius: 30px 30px 0 0; }
   .fr-band.is-night { padding-block: 84px 100px; }

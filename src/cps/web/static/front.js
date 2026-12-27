@@ -1,7 +1,8 @@
 // The front page, alive (DECISIONS.md D366). One thread runs through it: a signal leaves the neurons of the first screen
-// and goes down an axon beside the page, as far as it has been read; each band it reaches lights up and does what the app
-// does, once, and then is the visitor's to touch. Everything is on the page before this script, complete and still: what
+// and goes down an axon beside the page; each band that is reached lights up and does what the app does, once, and then
+// is the visitor's to touch. Everything is on the page before this script, complete and still: what
 // is played starts from there and ends there, so with motion off, or without the script, nothing is missing.
+// Nothing here follows the scroll or paints frame by frame: what moves is handed to the device whole (AUDIT 312).
 import { celebrate as confetti, countUp, still } from "./motion.js";
 import { buzz } from "./jingle.js";
 import { net } from "./net.js";
@@ -76,10 +77,16 @@ const HERO = (w, h) =>
     ? [[w * 0.99, h * 0.045, 104, 0.85], [w * 0.98, h - 420, 170], [w * 0.02, h - 330, 140], [w * 0.92, h - 130, 130, 0.8], [w * 0.1, h - 70, 110, 0.8]]
     : [[w / 2 + 330, h * 0.36, 270], [w * 0.95, h * 0.2, 150, 0.8], [w * 0.05, h * 0.2, 170, 0.8], [w / 2 + 40, h * 0.13, 105, 0.6], [w * 0.03, h * 0.72, 180], [w * 0.94, h * 0.8, 200], [w / 2 - 90, h * 0.97, 130, 0.7], [w / 2 + 130, h * 0.72, 110, 0.6]];
 const LAST = (w, h) => (narrow(w) ? [[w * 0.05, h * 0.12, 130], [w * 0.95, h * 0.3, 130], [w * 0.05, h * 0.85, 150], [w * 0.92, h * 0.95, 140]] : [[w * 0.1, h * 0.25, 210], [w * 0.3, h * 0.92, 180], [w * 0.88, h * 0.2, 220], [w * 0.7, h * 0.95, 190], [w * 0.98, h * 0.8, 150], [w * 0.02, h * 0.95, 150]]);
-const nets = $$("[data-net]").map((canvas) => {
-  const live = net(canvas, canvas.dataset.net ? LAST : HERO, { still, fired: (k, on, x) => chime.pluck(k * 2 + on, { level: on ? 0.13 : 0.07, pan: x * 1.6 - 0.8 }) });
-  canvas.classList.add("is-on");
-  const stage = canvas.parentElement;
+const nets = $$("[data-net]").map((host) => {
+  const last = Boolean(host.dataset.net);
+  const stage = host.parentElement;
+  const live = net(host, last ? LAST : HERO, {
+    still,
+    fired: (k, on, x) => chime.pluck(k * 2 + on, { level: on ? 0.13 : 0.07, pan: x * 1.6 - 0.8 }),
+    quiet: () => $$(last ? ":is(h2, p)" : ":is(h1, .lead)", stage), // nothing is drawn behind these words
+    fade: (w) => (last ? 1 : narrow(w) ? 0.88 : 0.74),
+  });
+  host.classList.add("is-on");
   stage.addEventListener("pointerdown", (event) => {
     if (event.target.closest("a, button, input, label, form")) return;
     live.touch(event.clientX, event.clientY, 4);
@@ -141,27 +148,35 @@ if (tilt && !still()) {
 // -- the axon ---------------------------------------------------------------------------------------------------
 
 const SVG = "http://www.w3.org/2000/svg";
-const made = (name, to, className) => {
+const drawn = (name, to, className) => {
   const node = document.createElementNS(SVG, name);
   if (className) node.setAttribute("class", className);
   to.append(node);
   return node;
 };
+const made = (name, to, className) => {
+  const node = Object.assign(document.createElement(name), { className });
+  to.append(node);
+  return node;
+};
 const ARMS = [[0, -30, 6, -14], [27, -15, 14, -4], [30, 12, 12, 10], [2, 30, -6, 15], [-28, 15, -12, 12], [-27, -16, -14, -4]];
+const STEPS = 40;
 const bands = $$("[data-band]").map((band, n) => {
-  const svg = document.createElementNS(SVG, "svg");
-  svg.setAttribute("class", "fr-axon");
-  svg.setAttribute("aria-hidden", "true");
-  const [dim, sheath, lit] = ["is-dim", "is-sheath", "is-lit"].map((name) => made("path", svg, name));
-  const cell = made("g", svg, "fr-cell");
-  for (const [x, y, a, b] of ARMS) made("path", cell).setAttribute("d", `M0 0Q${a} ${b} ${x} ${y}`);
-  made("circle", cell).setAttribute("r", "9");
-  const ring = made("circle", svg, "fr-ring");
-  ring.setAttribute("r", "12");
-  const head = made("g", svg);
-  for (const [r, name] of [[15, "is-halo"], [6, "is-head"]]) made("circle", head, name).setAttribute("r", r);
-  band.prepend(svg);
-  const one = { band, svg, dim, sheath, lit, cell, ring, head, n, long: 0, height: 0, reached: false };
+  const axon = document.createElement("div");
+  axon.className = "fr-axon";
+  axon.setAttribute("aria-hidden", "true");
+  const svg = drawn("svg", axon);
+  const paths = ["is-dim", "is-sheath"].map((name) => drawn("path", svg, name));
+  const cell = drawn("g", svg, "fr-cell");
+  for (const [x, y, a, b] of ARMS) drawn("path", cell).setAttribute("d", `M0 0Q${a} ${b} ${x} ${y}`);
+  drawn("circle", cell).setAttribute("r", "9");
+  const lit = made("div", axon, "fr-lit");
+  const inner = drawn("svg", lit);
+  paths.push(drawn("path", inner, "is-lit"));
+  const ring = made("i", axon, "fr-ring");
+  const heads = [2, 1, 0].map((k) => made("i", axon, `fr-head k${k}`));
+  band.prepend(axon);
+  const one = { band, paths, cell, lit, inner, ring, heads, n, going: [], reached: false, done: false };
   new ResizeObserver(() => lay(one)).observe(band);
   return one;
 });
@@ -174,46 +189,86 @@ function lay(one) {
   const x = one.n % 2 ? w - edge : edge;
   const cy = wide ? 50 : 42;
   const way = `M${w / 2} ${cy}C${w / 2 + (x - w / 2) * 0.55} ${cy + 6} ${x} ${cy + 12} ${x} ${cy + 130}L${x} ${h - 150}C${x} ${h - 44} ${w / 2} ${h - 70} ${w / 2} ${h}`;
-  for (const path of [one.dim, one.sheath, one.lit]) path.setAttribute("d", way);
-  one.long = one.lit.getTotalLength();
+  for (const path of one.paths) path.setAttribute("d", way);
+  one.cell.setAttribute("transform", `translate(${w / 2} ${cy})`);
+  one.ring.style.left = `${w / 2}px`;
+  one.ring.style.top = `${cy}px`;
+  // The lit axon is as wide as it needs to be: half the band, not all of it, is what the device has to keep.
+  const left = Math.min(x, w / 2) - 14;
+  one.lit.style.left = `${left}px`;
+  one.lit.style.width = `${Math.abs(x - w / 2) + 28}px`;
+  one.inner.style.left = `${-left}px`;
+  one.inner.style.width = `${w}px`;
   one.height = h;
-  one.lit.style.strokeDasharray = `${one.long}`;
-  for (const node of [one.cell, one.ring]) node.setAttribute("transform", `translate(${w / 2} ${cy})`);
-  one.now = -1;
-  follow();
+  one.points = null;
+  if (one.going.length) {
+    one.done = true; // laid out again under a signal on its way: it has arrived
+    rest(one);
+  }
 }
 
-let asked = false;
-function follow() {
-  if (asked) return;
-  asked = true;
-  requestAnimationFrame(() => {
-    asked = false;
-    const reading = innerHeight * 0.62;
-    for (const one of bands) {
-      const box = one.band.getBoundingClientRect();
-      if (!one.long || box.bottom < -200 || box.top > innerHeight + 200) continue;
-      const k = still() ? 1 : Math.max(0, Math.min(1, (reading - box.top) / one.height));
-      if (k !== one.now) {
-        one.now = k;
-        one.lit.style.strokeDashoffset = `${one.long * (1 - k)}`;
-        const { x, y } = one.lit.getPointAtLength(one.long * k);
-        one.head.setAttribute("transform", `translate(${x} ${y})`);
-        one.head.style.opacity = k > 0 && k < 1 && !still() ? 1 : 0;
-      }
-      if (k > 0.02 && !one.reached) reach(one);
-    }
+/** Where a signal is at each step of its way, a little slower as it leaves and as it arrives. */
+function steps(one) {
+  if (one.points) return one.points;
+  const path = one.paths[2];
+  const long = path.getTotalLength();
+  one.time = Math.max(1300, Math.min(2600, long * 1.7));
+  one.points = Array.from({ length: STEPS + 1 }, (_, i) => {
+    const t = i / STEPS;
+    return path.getPointAtLength(long * (0.5 * t + 0.5 * t * t * (3 - 2 * t)));
   });
+  return one.points;
 }
-addEventListener("scroll", follow, { passive: true });
-addEventListener("resize", follow, { passive: true });
+const rest = (one) => {
+  for (const going of one.going) going.cancel();
+  one.going = [];
+};
+/** The point of light goes down the axon, its tail after it; `share` of `time` is the way, and then nothing. */
+function send(one, time, share = 1, how = {}) {
+  const at = steps(one).map(({ x, y }, i) => ({ transform: `translate(${x}px, ${y}px)`, opacity: i % STEPS ? 1 : 0, offset: (i / STEPS) * share }));
+  if (share < 1) at.push({ ...at.at(-1), offset: 1 });
+  one.heads.forEach((head, i) => one.going.push(head.animate(at, { duration: time, delay: (how.delay || 0) + (2 - i) * 30, iterations: how.times || 1 })));
+}
 
+/** A band is reached: its cell takes light, and the signal goes down its axon, which stays lit behind it. */
 function reach(one) {
+  if (one.reached) return;
   one.reached = true;
   one.band.classList.add("is-reached");
-  move(one.ring, [{ opacity: 1, r: "12px" }, { opacity: 0, r: "70px" }], { duration: 900 });
   chime.pluck(one.n);
+  if (still() || !one.band.animate || !one.height) return;
+  const points = steps(one);
+  const { time } = one;
+  move(one.ring, [{ transform: "scale(0.15)", opacity: 1 }, { transform: "none", opacity: 0 }], { duration: 900 });
+  // The lit axon comes out from behind an edge that goes down with the signal: a box that moves, and what is in it moved back.
+  const how = { duration: time, fill: "backwards" };
+  one.going.push(
+    one.lit.animate(points.map(({ y }) => ({ transform: `translateY(${y - one.height}px)` })), how),
+    one.inner.animate(points.map(({ y }) => ({ transform: `translateY(${one.height - y}px)` })), how),
+  );
+  send(one, time);
+  one.going[0].onfinish = () => {
+    one.done = true;
+    const next = bands[one.n + 1];
+    if (next && next.band.getBoundingClientRect().top < innerHeight - 60) reach(next);
+    again(one);
+  };
 }
+/** While a band is read, another signal goes by now and then: four times, then it rests until it is come back to. */
+function again(one) {
+  rest(one);
+  if (one.done && one.near && !still()) send(one, one.time * 2.6, 1 / 2.6, { delay: 900, times: 4 });
+}
+const reading = new IntersectionObserver((seen) => {
+  for (const { target, isIntersecting } of seen) {
+    const one = bands.find((b) => b.band === target);
+    one.near = isIntersecting;
+    if (!isIntersecting) one.done && rest(one);
+    else if (one.reached) one.done && again(one);
+    else reach(one);
+  }
+}, { rootMargin: "0px 0px -38% 0px" });
+for (const one of bands) reading.observe(one.band);
 
 // -- what each band does ---------------------------------------------------------------------------------------------
 
@@ -443,42 +498,68 @@ if (live) {
   }, 0.6);
 }
 
-// The streak: a day at a time, one missed, and repaired; the flame grows with them, and the badge comes.
+// The streak: a day at a time, one missed, and repaired. Each day sends its light to the fire, which grows with it; the
+// number grows with the fire, inside it. Then the badge comes.
 const streak = $("[data-streak]");
 if (streak && !still()) {
   const days = $$(".fr-days li", streak);
-  const [flame, count, prize] = [$(".fr-flame svg", streak), $("[data-days]", streak), $(".fr-won", streak)];
+  const [blaze, count, prize] = [$(".fr-blaze", streak), $("[data-days]", streak), $(".fr-won", streak)];
   const set = (n) => {
     count.textContent = String(n);
-    flame.style.transform = `scale(${0.45 + (0.55 * n) / days.length})`;
+    blaze.style.transform = `scale(${0.6 + (0.4 * n) / days.length})`;
+    blaze.classList.toggle("is-out", !n);
+  };
+  const swell = (much, how) => move($(".fr-breath", blaze), [{ transform: "none" }, { transform: `scale(${much})`, offset: 0.35 }, { transform: "none" }], { duration: 460, ...how });
+  /** A day's light goes up to the fire, in an arc. */
+  const give = async (day) => {
+    const [[x0, y0], [x1, y1], box] = [middle(day.firstElementChild), middle(count), streak.getBoundingClientRect()];
+    const spark = made("i", streak, "fr-give");
+    const at = (k) => `translate(${x0 - box.left + (x1 - x0) * k}px, ${y0 - box.top + (y1 - y0) * k - Math.sin(Math.PI * k) * 40}px)`;
+    await spark.animate(Array.from({ length: 13 }, (_, i) => ({ transform: at(i / 12), opacity: i < 11 ? 1 : 0.3 })), { duration: 360, easing: "linear" }).finished.catch(() => {});
+    spark.remove();
   };
   days.forEach((d) => d.classList.add("is-off"));
   set(0);
   prize.classList.add("is-waiting");
   whenSeen(streak, async () => {
+    // The tongues sway, each at its own pace, and embers go up; for a minute, then the fire stands still.
+    $$(".fr-tongue", blaze).forEach((tongue, i) => {
+      const [lean, tall] = [[1.6, 1.02], [-2.4, 1.05], [3, 1.08]][i];
+      move(tongue, [{ transform: `skewX(${-lean}deg) scaleY(${2 - tall})` }, { transform: `skewX(${lean}deg) scaleY(${tall})` }], { duration: 1150 - i * 240, iterations: 54, direction: "alternate", easing: "ease-in-out" });
+    });
+    for (let i = 0; i < 6; i++) {
+      const ember = made("i", blaze.parentElement, "fr-ember");
+      const [x, drift] = [-52 + i * 21, i % 2 ? 16 : -16];
+      move(ember, [{ transform: `translate(${x}px, 0) scale(1)`, opacity: 0 }, { transform: `translate(${x + drift}px, -90px) scale(0.8)`, opacity: 1, offset: 0.4 }, { transform: `translate(${x - drift}px, -210px) scale(0.2)`, opacity: 0 }], { duration: 2100 + i * 230, delay: 1400 + i * 420, iterations: 24 }).onfinish = () => ember.remove();
+    }
     await wait(300);
     let lit = 0;
     for (const day of days) {
       day.classList.remove("is-off");
+      move(day.firstElementChild, [{ transform: "scale(0.3)" }, { transform: "none" }], { duration: 420, easing: SPRING });
       if (day.classList.contains("is-fixed")) {
         day.classList.add("is-lost");
         chime.wrong();
+        swell(0.8);
+        await wait(420);
       } else {
+        await give(day);
         set(++lit);
+        swell(1.09);
         chime.pluck(lit + 1);
-        sparks(...middle(day.firstElementChild), 8, 46);
       }
-      move(day.firstElementChild, [{ transform: "scale(0.3)" }, { transform: "none" }], { duration: 420, easing: SPRING });
-      await wait(330);
+      await wait(110);
     }
     await wait(500);
     const missed = days.find((d) => d.classList.contains("is-lost"));
     missed.classList.remove("is-lost");
     move(missed.firstElementChild, [{ transform: "scale(2) rotate(-200deg)" }, { transform: "none" }], { duration: 640, easing: SPRING });
-    sparks(...middle(missed.firstElementChild), 26, 120);
-    set(days.length);
     chime.right(2);
-    await wait(700);
+    await wait(420);
+    await give(missed);
+    set(days.length);
+    swell(1.22, { duration: 620 });
+    await wait(500);
     prize.classList.add("is-come");
     prize.classList.remove("is-waiting");
     celebrate(prize);
@@ -539,4 +620,3 @@ $("[data-go]")?.addEventListener("click", () => {
   chime.chord(4);
   setTimeout(() => $('#exams [name="s0_name"]')?.focus({ preventScroll: true }), 900);
 });
-follow();

@@ -8,3 +8,14 @@
 <button type="button" class="fire-tap" data-fire-tap aria-label="{{ _('Review it') }}">{{ neuron(1, large=true) }}</button>
 <p class="fire-mem" aria-hidden="true"><span>{{ _("Monday's lecture") }}</span><b><i data-fire-bar></i></b></p>
 {% endmacro %}
+
+{# D367: the fire of a week's streak, for the front page. Three tongues, one inside the other, each a picture of its
+   own so that the device sways them by itself; the number stands in the pale one, which is wide enough for it. #}
+{% macro blaze(n) %}
+<p class="fr-flame" aria-hidden="true"><span class="fr-blaze"><span class="fr-breath">
+  <svg class="fr-tongue" viewBox="0 0 200 224"><defs><linearGradient id="fr-blaze-a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb02e"/><stop offset="1" stop-color="#f4511e"/></linearGradient></defs><path fill="url(#fr-blaze-a)" d="M108 6c6 40 34 58 50 88 10 18 16 34 16 52 0 42-32 72-74 72s-74-30-74-71c0-31 16-49 27-73 5 12 11 20 21 26-3-36 6-68 34-94Z"/></svg>
+  <svg class="fr-tongue" viewBox="0 0 200 224"><defs><linearGradient id="fr-blaze-b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd54a"/><stop offset="1" stop-color="#ff9d1f"/></linearGradient></defs><path fill="url(#fr-blaze-b)" d="M106 58c4 28 28 42 40 64 6 11 9 20 9 31 0 32-24 55-55 55s-55-22-55-54c0-22 10-36 19-53 5 9 10 14 18 18-2-24 5-44 24-61Z"/></svg>
+  <svg class="fr-tongue" viewBox="0 0 200 224"><path fill="#fff3c9" d="M103 96c3 18 20 26 29 41 4 7 6 14 6 21 0 23-17 39-38 39s-38-16-38-38c0-15 7-25 13-36 4 6 7 9 13 12-1-16 3-28 15-39Z"/></svg>
+  <b data-days>{{ n }}</b></span></span></p>
+{% endmacro %}
+{% macro flamelet() %}<svg viewBox="26 6 148 212"><path fill="currentColor" d="M108 6c6 40 34 58 50 88 10 18 16 34 16 52 0 42-32 72-74 72s-74-30-74-71c0-31 16-49 27-73 5 12 11 20 21 26-3-36 6-68 34-94Z"/></svg>{% endmacro %}

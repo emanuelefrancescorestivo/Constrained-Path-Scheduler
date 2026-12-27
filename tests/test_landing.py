@@ -283,12 +283,40 @@ def test_the_page_is_whole_and_still_without_its_script_or_without_motion():
         for rule, body in re.findall(r"([^{}]+)\{([^{}]*)\}", plain)
         if re.search(r"(?<![-\w])opacity: 0(?![.\d])", body)
     }
-    ours = (".fr-net", ".fr-shot", ".fr-chip", ".is-waiting", ".is-armed", ".fr-ring", ".lw-")
+    ours = (
+        ".fr-net",
+        ".fr-shot",
+        ".fr-chip",
+        ".is-waiting",
+        ".is-armed",
+        ".fr-ring",
+        ".fr-head",
+        ".fr-gold",
+        ".lw-",
+    )
     assert hidden and all(any(o in rule for o in ours) for rule in hidden), hidden
     front = (STATIC / "front.js").read_text(encoding="utf-8")
     assert "still() || !node.animate ? null" in front  # `move`, which plays them
     home = (ROOT / "src/cps/web/templates/home.html").read_text(encoding="utf-8")
     assert "is-waiting" not in home and "is-armed" not in home
+
+
+def test_what_moves_on_the_front_page_is_moved_by_the_device_not_painted_by_the_script():
+    """AUDIT 312: a phone that saves power gives a script half its frames, or fewer. The neurons ask for none,
+    and the signal down the axon follows no scroll: both are handed over whole."""
+    neurons = (STATIC / "net.js").read_text(encoding="utf-8")
+    assert "requestAnimationFrame" not in neurons and "clearRect" not in neurons
+    front = (STATIC / "front.js").read_text(encoding="utf-8")
+    axon = front[front.index("// -- the axon") : front.index("// -- what each band does")]
+    assert "requestAnimationFrame" not in axon and '"scroll"' not in axon and "strokeDash" not in axon
+
+
+def test_the_number_of_the_streak_stands_inside_its_fire(tmp_path):
+    """D367: the number grows with the fire, over its pale tongue, the last drawn; no line crosses it."""
+    page = _web(tmp_path).get("/?lang=en").text
+    fire = re.search(r'<p class="fr-flame".*?</p>', page, re.S)[0]
+    assert fire.count('class="fr-tongue"') == 3 and "stroke" not in fire
+    assert re.search(r'fill="#fff3c9"[^>]*/></svg>\s*<b data-days>7</b></span></span></p>$', fire)
 
 
 # --------------------------------------------------------------------------- #
