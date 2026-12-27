@@ -12652,3 +12652,24 @@ student who pastes their own page is the use it is made for.
 so to the student, and is counted for the owner under its own reason. On the public pages of Sapienza, the Politecnico di Milano and the Politecnico di Torino no calendar to
 copy was found: half-days, or the exams typed. An Italian timetable has no exams in it: its courses are offered, and the student gives each one's day. An exam there
 is held on several days of a session, the "appelli", and the student chooses one: a plan knows one day for each exam, and that is for the next part.
+
+---
+
+## D364. Neurons, by day and by night, and a night for each look (2026-12-27)
+
+The owner, with a picture of the dark themes: "improve the theme neurons and create it both light and dark, then i want dark themes for coffee matcha sakura
+seaside".
+
+**Chosen.**
+
+- **Neurons is a look of the app.** There was none: neurons were the front page's ground (D58) and the picture of an answer (D330). It is drawn as those of an answer are,
+  with a pen, after Ramón y Cajal: a cell whose arms wander, thin out and fork, a sheathed axon to the next one, and gold where a signal is. Teal ink on
+  paper by day, pale ink on violet by night.
+- **Sakura, Riviera, Matcha and Café each have their own night**, the same place some hours later: paper lanterns in the branch, the moon and a village on
+  the sea, fireflies over the tea, a cup under a string of lights. In one tap each comes with its own; until now they borrowed Evening, Star night, Aurora and Dim.
+- **Whoever wears a pair keeps it**: a look is changed by its student alone. Surprise me draws from 187 looks.
+
+**Rejected.** The day's drawings darkened: petals and sails on a dark ground lose what they are lit by. A picture from a photograph: heavier, and not the app's hand.
+
+**Disclosed.** Contrast is held by the tests of every theme (`tests/test_palette.py`) and was measured on nine pages at a phone's size, in Chromium: no text under what
+it needs (`benchmarks/legible.mjs`).

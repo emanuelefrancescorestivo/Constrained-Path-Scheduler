@@ -13398,6 +13398,8 @@ LIGHT_THEMES: tuple[tuple[str, str, str], ...] = (
     ("matcha", "Matcha", "Tea fields in the morning, green leaves."),
     ("cafe", "Café", "A warm cup, coffee beans, cream and brown."),
     ("snow", "Snow", "White hills, firs and a snowman."),
+    # D364 (the owner: "improve the theme neurons and create it both light and dark").
+    ("neurons", "Neurons", "Cells drawn with a pen, gold where they fire."),
 )
 DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("evening", "Evening", "Near-black, the evening sky in its header."),  # D222
@@ -13409,9 +13411,18 @@ DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("starnight", "Star night", "Deep blue, a night of stars in its header."),  # D300
     # D349; its deep sea and its neon beach were taken away (D354: "i don't like abyss nor neon").
     ("aurora", "Aurora", "Northern lights over the firs, and a tent."),
+    # D364 (the owner: "i want dark themes for coffee matcha sakura seaside").
+    ("neuronsnight", "Neurons by night", "Pale ink on violet, a signal on its way."),
+    ("sakuranight", "Sakura by night", "Paper lanterns in the branch, a full moon."),
+    ("rivieranight", "Riviera by night", "The moon on the sea, a village lit up."),
+    ("matchanight", "Matcha by night", "Tea fields by the moon, and fireflies."),
+    ("cafenight", "Café by night", "A cup under a string of lights."),
 )
 # The looks drawn with a place or a sky of their own (D300, D349): their own colour belongs to them.
-DRAWN_THEMES = {"star", "sakura", "riviera", "matcha", "cafe", "snow", "starnight", "aurora"}
+DRAWN_THEMES = {
+    "star", "sakura", "riviera", "matcha", "cafe", "snow", "neurons", "starnight", "aurora",
+    "neuronsnight", "sakuranight", "rivieranight", "matchanight", "cafenight",
+}  # fmt: skip
 ACCENTS: tuple[tuple[str, str], ...] = (
     ("orange", "Orange"),  # D222: one colour to act, as Strava's
     ("auto", "Automatic"),
@@ -13434,7 +13445,8 @@ OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "
 THEME_COLOUR = {
     **OWN_ACCENT, "softday": "blue", "star": "blue", "dim": "amber", "contrast": "blue", "starnight": "blue",
     "sakura": "rose", "riviera": "teal", "matcha": "green", "cafe": "amber", "snow": "blue",
-    "aurora": "teal",
+    "aurora": "teal", "neurons": "teal", "neuronsnight": "amber", "sakuranight": "rose",
+    "rivieranight": "orange", "matchanight": "green", "cafenight": "amber",
 }  # fmt: skip
 # The themes that draw the sky of the hour, whole or in the header (D222).
 SKY_THEMES = {"sky", "spark", "night", "evening"}
@@ -13502,14 +13514,15 @@ def keep_look(subscription: Subscription, drawn: str) -> Subscription:
 
 
 # Whole looks in one tap, a day and a night that go together, in their own colours. D300: Star by day,
-# Star night by night; D349: a look with a place of its own beside another, or beside a night of its colour.
+# Star night by night; D349: a look with a place of its own; D364: each beside its own night.
 PALETTE_PRESETS = {
+    "neurons": {"light": "neurons", "dark": "neuronsnight", "accent": "auto"},
     "star": {"light": "star", "dark": "starnight", "accent": "auto"},
-    "sakura": {"light": "sakura", "dark": "evening", "accent": "auto"},
-    "riviera": {"light": "riviera", "dark": "starnight", "accent": "auto"},
+    "sakura": {"light": "sakura", "dark": "sakuranight", "accent": "auto"},
+    "riviera": {"light": "riviera", "dark": "rivieranight", "accent": "auto"},
     "snow": {"light": "snow", "dark": "aurora", "accent": "auto"},
-    "cafe": {"light": "cafe", "dark": "dim", "accent": "auto"},
-    "matcha": {"light": "matcha", "dark": "aurora", "accent": "auto"},
+    "cafe": {"light": "cafe", "dark": "cafenight", "accent": "auto"},
+    "matcha": {"light": "matcha", "dark": "matchanight", "accent": "auto"},
 }
 
 

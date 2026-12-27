@@ -76,8 +76,8 @@ def _pairs() -> list[tuple[float, str]]:
     themes = [("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]
     themes += [("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]
     # Since D222 Spark and Evening, flat pages that keep the sky in the header; D300 Star and Star night;
-    # D349, D354 five looks by day and one by night with a place of their own.
-    assert len(themes) == 16
+    # D349, D354, D364 six looks by day and six by night with a place of their own.
+    assert len(themes) == 22
     for kind, name in themes:
         t = _theme(kind, name)
         for ground in (t["bg"], t["surface"]):
@@ -106,8 +106,8 @@ def _pairs() -> list[tuple[float, str]]:
 
 def test_every_text_is_readable_in_every_theme_with_every_accent():
     pairs = _pairs()
-    # Sixteen themes, eight pairs each; seven accents, on ten light grounds and eight dark ones (D349, D354).
-    assert len(pairs) == 16 * 8 + 7 * ((1 + 10 * 3) + (1 + 8 * 3))
+    # Twenty-two themes, eight pairs each; seven accents, on eleven light grounds and thirteen dark (D364).
+    assert len(pairs) == 22 * 8 + 7 * ((1 + 11 * 3) + (1 + 13 * 3))
     assert all(ratio >= 4.5 for ratio, _label in pairs), [p for p in pairs if p[0] < 4.5]
     # D156 quotes the lowest: Paper's secondary text on its page (Soft day's, 4.66, until AUDIT 273).
     lowest = min(pairs)
@@ -221,8 +221,8 @@ def test_a_choice_is_one_tap_kept_and_carried_by_every_page(web, tmp_path):
     # A plan from before D356 with no look kept: Spark, Evening and orange, the sky of the hour in the header.
     assert service.palette_of(sub) == {"light": "spark", "dark": "evening", "accent": "orange"}
     page = unescape(web.get(f"/p/{sub.token}/settings/look").text)
-    # D349, D354: eighteen themes, and six whole looks above them.
-    assert page.count('class="swatch-btn"') == 18 + 6 and page.count('class="accent-btn"') == 8
+    # D364: twenty-four themes, and seven whole looks above them.
+    assert page.count('class="swatch-btn"') == 24 + 7 and page.count('class="accent-btn"') == 8
     assert re.search(r'value="spark" class="swatch-btn" aria-pressed="true"', page)
     today = web.get(f"/p/{sub.token}").text
     assert 'data-light="spark" data-dark="evening" data-accent="orange"' in today
@@ -296,7 +296,10 @@ def test_the_star_look_is_a_night_full_of_stars():
     assert at["Alkaid"][1] < at["Mizar"][1] < at["Alioth"][1] < at["Megrez"][1]
 
 
-PLACES = ("sakura", "riviera", "matcha", "cafe", "snow", "aurora")
+PLACES = (
+    "sakura", "riviera", "matcha", "cafe", "snow", "neurons", "aurora",
+    "neuronsnight", "sakuranight", "rivieranight", "matchanight", "cafenight",
+)  # fmt: skip
 
 
 def test_the_looks_with_a_place_of_their_own_are_the_drawings_of_the_generator():
@@ -326,11 +329,15 @@ def test_whole_looks_come_in_pairs_and_in_their_own_colour(web, tmp_path):
     assert re.findall(r'name="preset" value="(\w+)"', page) == list(service.PALETTE_PRESETS)
     web.post(f"/p/{sub.token}/palette/preset", data={"preset": "riviera"})
     stored = service.load_subscription(tmp_path, sub.token)
-    assert service.palette_of(stored) == {"light": "riviera", "dark": "starnight", "accent": "auto"}
+    assert service.palette_of(stored) == {"light": "riviera", "dark": "rivieranight", "accent": "auto"}
     page = web.get(f"/p/{sub.token}/settings/look").text
     assert re.search(r'value="riviera" class="swatch-btn" aria-pressed="true"', page)
-    assert service.icon_colours(stored) == ("teal", "blue")
-    for pair in service.PALETTE_PRESETS.values():  # each part is a theme there is
+    assert service.icon_colours(stored) == ("teal", "orange")
+    for (
+        key,
+        pair,
+    ) in service.PALETTE_PRESETS.items():  # each part is a theme there is, and D364: its own night
+        assert pair["dark"] == {"star": "starnight", "snow": "aurora"}.get(key, f"{key}night")
         assert pair["light"] in dict((k, n) for k, n, _l in service.LIGHT_THEMES)
         assert pair["dark"] in dict((k, n) for k, n, _l in service.DARK_THEMES)
     # The orange the app starts with gives way to Sakura's own; a colour chosen, orange too, does not.
@@ -348,7 +355,10 @@ def test_a_course_s_mark_is_a_star_in_the_star_look_and_a_dot_in_the_others():
     assert "clip-path: var(--dot-shape, none); scale: var(--dot-scale, 1);" in mark
     given = [line for line in CSS.splitlines() if re.search(r"--dot-shape: (polygon|ellipse)\(", line)]
     # D349: a flower, a sail, a leaf, a bean, a snow star; each look twice, as its other tokens.
-    shaped = ("star", "starnight", "sakura", "riviera", "matcha", "cafe", "snow")
+    shaped = (
+        "star", "starnight", "sakura", "riviera", "matcha", "cafe", "snow",
+        "sakuranight", "rivieranight", "matchanight", "cafenight",
+    )  # fmt: skip
     assert len(given) == 2 * len(shaped) and all(sum(f'"{k}"]' in x for x in given) == 2 for k in shaped)
     hidden = next(line for line in CSS.splitlines() if "D328: a star has no ring" in line)
     assert all(

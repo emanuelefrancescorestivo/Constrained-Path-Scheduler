@@ -4,6 +4,8 @@
 
 ### Added
 
+- Neurons, a look drawn with a pen, by day and by night; and Sakura, Riviera, Matcha and Café have a night of their own. Seven pairs in one tap, and Surprise me
+  draws from 187 looks (DECISIONS.md D364).
 - In Italy a student finds their university by the name it goes by, "Padova", "Statale", "Università degli Studi di Genova", ninety-nine of them, and brings the timetable with
   the address of the page it is on: Portale Studenti, Agenda Web, University Planner, corsi.unibo.it (DECISIONS.md D363).
 - The courses come in the order of their exams, the soonest first, in the sidebar and on Courses (DECISIONS.md D362).
@@ -391,6 +393,7 @@
 
 ### Fixed
 
+- On an iPhone the bar no longer stays halfway up the screen once the keyboard has closed; while you type it is out of the way (AUDIT 311).
 - Exams and classes as Italian universities write them are read right: "Esonero", "Primo parziale", "Prova scritta", "Canale A-L", "Turno 1", "Modulo 2"; and in every
   language, which test it is, first or second, is no longer part of the course's name (AUDIT 309).
 - A broken address, "https://[x", is said to be one, where a timetable's link was the app's error page and a to-do line with one shut the list for good

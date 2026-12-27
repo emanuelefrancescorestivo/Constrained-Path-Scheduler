@@ -2722,3 +2722,10 @@ was the app's error page in place of a sentence; written in a line of the to-do,
 the page that shows the line is the one that takes it away. Found on 2026-12-27, trying odd addresses on the readers of D363. Status: fixed: every address that a student
 types, or that a course's page holds, is taken apart in one way that answers "no address" (`sources.parts_of`), and the page says so
 (`tests/test_sources.py`, `tests/test_todo.py`, `tests/test_bring.py`).
+
+**311. On an iPhone the bar stood halfway up the screen.** Severity: high. The owner's picture of 2026-12-27, in the app on the home screen, "when scrolling up": the bar 336 points too
+high, which is the height of the iPhone's keyboard. Since iOS 26 WebKit may go on taking the keyboard's height off the screen after it has closed, on that page and on those
+opened after it (<https://bugs.webkit.org/show_bug.cgi?id=297779>, <https://developer.apple.com/forums/thread/800125>; reported again in iOS 27, where a page loaded again does not cure
+it). Nothing in the app was wrong by itself, and nothing in it was ready for that. Status: worked around, in three steps (`static/keyboard.js`): while words are typed the bar is away; once
+the keyboard has gone the page is scrolled by a pixel and back and the bar laid out again, which makes the phone measure its screen; and if its numbers still say so, the bar
+is moved down by what is missing. Played in Chromium with the numbers an iPhone gives, and its arithmetic held by `tests/test_keyboard.py`; **not seen on an iPhone**, which is the owner's to say.

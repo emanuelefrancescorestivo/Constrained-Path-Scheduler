@@ -53,7 +53,8 @@
 <script type="module" src="{{ asset('motion.js') }}"></script>
 <script type="module" src="{{ asset('pwa.js') }}"></script>
 {% if token %}<script type="module" src="{{ asset('ui.js') }}"></script>
-<script type="module" src="{{ asset('fresh.js') }}"></script>{% endif %}
+<script type="module" src="{{ asset('fresh.js') }}"></script>
+<script type="module" src="{{ asset('keyboard.js') }}"></script>{% endif %}
 {% block head %}{% endblock %}
 </head>
 <body class="{% if token and not (setup or new or live) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new or live) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if by_day %} data-icon-light="{{ by_day }}"{% endif %}{% if by_night %} data-icon-dark="{{ by_night }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
