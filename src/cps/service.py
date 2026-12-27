@@ -5355,14 +5355,21 @@ def class_code(value: object) -> str:
     return text if _CLASS_CODE.fullmatch(text) else ""
 
 
-def begin_first_run(subscription: Subscription, code: object = "", *, typed: bool = False) -> Subscription:
+def begin_first_run(
+    subscription: Subscription, code: object = "", *, typed: bool = False, look: object = ""
+) -> Subscription:
     """A plan a new student just made starts its first run (D107); the class link
     they came with, if any, is what the class step offers. `typed`: they gave their exams first,
-    and were not asked for their week (D357)."""
+    and were not asked for their week (D357). `look`: the look they tried on the front page (D366), one of
+    `PALETTE_PRESETS`, which their plan wears; without one, the sky (D356)."""
     state: dict[str, Any] = {"step": "exams", "class": class_code(code)}
     if typed:
         state["typed"] = True
-    options = {"palette": dict(PALETTE_START), **subscription.options, "first_run": state}  # D356: the sky
+    options = {
+        "palette": dict(PALETTE_PRESETS.get(str(look), PALETTE_START)),
+        **subscription.options,
+        "first_run": state,
+    }  # D356: the sky
     if state["class"]:
         options["joined_class"] = state["class"]  # D285: the class link that brought them, for the measures
     return replace(subscription, options=options)
@@ -31783,6 +31790,10 @@ def landing_view() -> dict:
         "kept_months": round(RETENTION / timedelta(days=365) * 12),
         "week": landing_week(),
         "friends": LANDING_FRIENDS,
+        "league": [
+            {**r, "points": n} for r, n in zip((*LANDING_FRIENDS, None), (240, 205, 160), strict=False) if r
+        ],
+        **_landing_play(),
         "session": _landing_session(),
         "testing": {"studies": studies, "students": _thousands(students)},
     }
@@ -31792,6 +31803,143 @@ LANDING_FROM = 0.72  # the recall a topic seen once has fallen to when it is tes
 # Yang, Luo, Vadillo, Yu and Shanks (2021), docs/REFERENCES.md yang2021: 222 classroom studies,
 # 48,478 students, testing raised achievement by g = 0.499.
 LANDING_TESTING = (222, 48478)
+
+
+def _landing_play() -> dict:
+    """What the front page lets a visitor touch (D366): a round of the games, its drawings the app's own; a
+    week's streak with the day it repairs and the badge it gives; the looks, each with its colour at the
+    page's top; the places of a focus session; and some avatars."""
+    made = {
+        key: _drawings.SCENES[key].draw(random.Random(f"{key} {seed}"))
+        for key, seed in (("convexity", 1), ("shortest-path", 1))
+    }
+    asked = [
+        {
+            "ask": d.ask,
+            "svg": d.svg,
+            "options": [{"text": o.text, "svg": o.svg, "right": o.right} for o in d.options],
+            "why": d.why,
+        }
+        for d in made.values()
+    ]
+
+    def words(ask: str, why: str, *options: str) -> dict:
+        """A question in words, the right answer the one that starts with a star."""
+        return {
+            "ask": ask,
+            "svg": "",
+            "options": [{"text": o.lstrip("*"), "svg": "", "right": o.startswith("*")} for o in options],
+            "why": why,
+        }
+
+    eigen = words(
+        _("A matrix has an eigenvalue twice. Can it still be diagonalised?"),
+        _(
+            "The identity has one eigenvalue, repeated, and is already diagonal. "
+            "Different eigenvalues are enough, not needed."
+        ),
+        _("No: its eigenvalues must all be different"),
+        "*" + _("Yes, if it has enough independent eigenvectors"),
+        _("Only if it is triangular"),
+    )
+    chance = words(
+        _("X and Y are uncorrelated. Are they independent?"),
+        _("Take X even on both sides of 0, and Y = X²: no correlation, and Y is known as soon as X is."),
+        _("Yes, always"),
+        "*" + _("Not necessarily"),
+    )
+    monday = date(2026, 1, 5)
+    family = next(f for f in _crests.FAMILIES if f.key == "streak")
+    tier = sum(1 for t in family.thresholds if t <= LANDING_DAYS)
+    return {
+        "rounds": [asked[0], eigen, asked[1], chance],
+        "days": [
+            {
+                "name": _i18n.weekday_name(monday + timedelta(days=k), short=True),
+                "missed": k == LANDING_MISSED,
+            }
+            for k in range(LANDING_DAYS)
+        ],
+        "repair": REPAIR_MINUTES,
+        "points": {"done": POINTS_DONE, "proof": POINTS_PROOF},
+        "badge": {
+            "name": _(family.name),
+            "icon": family.icon,
+            "metal": _crests.TIERS[tier - 1],
+            "roman": _crests.TIER_ROMAN[tier - 1],
+        },
+        "looks": [
+            {
+                "key": key,
+                "light": pair["light"],
+                "dark": pair["dark"],
+                "name": _(next(n for k, n, _l in LIGHT_THEMES if k == pair["light"])),
+            }
+            for key, pair in PALETTE_PRESETS.items()
+        ],
+        "places": story_places("sea"),
+        "faces": LANDING_FACES,
+    }
+
+
+LANDING_DAYS = 7
+LANDING_MISSED = 3  # its Thursday, missed and then repaired
+LANDING_FACES: tuple[dict[str, str], ...] = (
+    {
+        "skin": "s1",
+        "hair": "waves",
+        "colour": "auburn",
+        "eyes": "happy",
+        "outfit": "varsity",
+        "top": "c4",
+        "bg": "b4",
+    },
+    {
+        "skin": "s6",
+        "hair": "locs",
+        "colour": "black",
+        "mouth": "grin",
+        "outfit": "hoodie",
+        "top": "c2",
+        "bg": "b1",
+    },
+    {
+        "skin": "s3",
+        "hair": "curly",
+        "colour": "dark",
+        "glasses": "round",
+        "outfit": "jacket",
+        "top": "c0",
+        "bg": "b5",
+    },
+    {
+        "skin": "s4",
+        "hair": "bob",
+        "colour": "black",
+        "eyes": "lashes",
+        "outfit": "overalls",
+        "top": "c3",
+        "bg": "b2",
+    },
+    {
+        "skin": "s2",
+        "hair": "ponytail",
+        "colour": "blonde",
+        "head": "headphones",
+        "outfit": "tee",
+        "top": "c1",
+        "bg": "b3",
+    },
+    {
+        "skin": "s5",
+        "hair": "fade",
+        "colour": "black",
+        "face": "beard",
+        "outfit": "turtleneck",
+        "top": "k1",
+        "bg": "b0",
+    },
+)
 
 
 def _landing_session() -> dict:

@@ -12702,3 +12702,31 @@ expect: there are none to show. A day filled in for whoever has not typed one: i
 
 **Disclosed.** Looked at in Chromium only, at 393 and 1280 px, by day and by night, in four languages. Whether more visitors start, the counts of D357 will say: the first question is
 now on the front page, so its own opens will fall for that reason alone. They count opens, not people.
+
+---
+
+## D366. The front page alive: follow the spark (2026-12-27)
+
+The owner, an hour after D365 went live: "the new landing page is so boring tho it needs to be as captivating as the prior one !!!! even more!!! animations,
+images, sounds, effects to frame the super features of our app".
+
+**Chosen.** One thread through the page instead of a scene here and there: the signal a neuron sends, which is what the app is about.
+
+- **The first screen fires.** Neurons drawn with a pen on a canvas (`net.js`): the signal runs out along the arms in gold and down an axon to the next cell, by
+  itself now and then and wherever the page is touched. The phone beside the exams goes through six of the app's screens. The exams stay where D365 put them.
+- **An axon goes down the page**, lit as far as it has been read, and each band it reaches does something of the app's, once, and then is the visitor's:
+  a lecture in the memory that takes light at each tap; a week whose sessions fall into their gaps, then fly to others when Tuesday is taken off; four
+  questions as the games ask them, with points; the seven places of a focus session, as wide as the window, from the sunset to the night; a classmate to
+  join, and the league climbed; a week's streak, its missed day repaired.
+- **The looks are tried on the page itself**, all of it, and the plan made there starts with the one worn.
+- **Sound, off until asked for**, by a button always in reach: notes made by the browser, all in one scale, so that anything touched in any order goes together.
+  Each place has its own recording, by its own button (D326).
+- **What D365 was for is kept**, after them: why a session is there, what is proven and what is not, what is kept of a student.
+- **A style sheet of its own**, `front.css`, which no other page loads.
+
+**Rejected.** The scenes of D203 back as they were: eleven films to watch, where these are to be touched. Sound from the first tap: whoever opens a link in a lecture hall has
+not asked for it. A video: heavy, in one language and one mode, and nothing in it answers. A 3D library: hundreds of kilobytes for what a canvas draws.
+
+**Disclosed.** Longer again: 14.4 screens at a phone's size in English against D365's 10.1; the exams are on the first one. Without a script, or with motion reduced, every part stands
+complete. Neurons and phone come to rest by themselves. Played through in Chromium at 393 and 1280 px, by day and by night, in four languages; on an iPhone, neither
+seen nor heard. Whether it brings more students to begin, the counts of D357 will say.

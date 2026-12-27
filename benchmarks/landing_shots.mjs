@@ -5,6 +5,7 @@
 //   LANGS=es node benchmarks/landing_shots.mjs   (only these languages' pictures)
 //   SHOTS=today-phone node benchmarks/landing_shots.mjs   (only these pictures)
 //   SHOTS=link node benchmarks/landing_shots.mjs   (only link.jpg, below)
+//   SHOTS=alive node benchmarks/landing_shots.mjs   (only the screens the page's phone goes through, D366; ffmpeg)
 //
 // It starts benchmarks/landing_server.py on an empty store with the app's clock held
 // on a Tuesday morning (2026-11-24, 10:40 in Paris), so the pictures are the same
@@ -18,7 +19,7 @@
 // `link` is the picture a chat app shows beside the address of the front page and of the first question
 // (AUDIT 308): three exams typed on the real page, and the plan they make. 1200 × 630, the shape a chat gives
 // the whole width of the message to; seen there at a quarter of its size, so nothing small has to be read.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -74,6 +75,74 @@ for (let i = 0; i < 120; i++) {
 
 const browser = await chromium.launch();
 
+// D366: the screens the front page's phone goes through, each as a student finds it. A lecture's pictures are
+// those of a lecture of the plan; the focus session is one under way by the sea, the same by day and by night.
+const ALIVE = {
+  week: async (page, at) => page.goto(`${at}/week`),
+  session: async (page, at) => {
+    const week = await (await page.request.get(`${at}/calendar.json?start=2026-11-24&days=5`)).json();
+    const next = week.items.find((i) => i.kind === "study" && /review/.test(i.session_kind));
+    await page.goto(`${at.replace("/p/", "/s/")}/${next.id}`);
+  },
+  game: async (page, at) => {
+    await page.goto(`${at}/play/figures`);
+    await calm(page);
+    await Promise.all([page.waitForNavigation(), page.locator('.lecture-list a:has-text("orthogonality")').click()]);
+    const wanted = '.draw-card[data-key="dprojection"]:not([hidden])';
+    for (let i = 0; i < 20 && !(await page.locator(wanted).first().isVisible()); i++) await page.reload();
+  },
+  league: async (page, at) => {
+    await page.goto(`${at}/community`);
+    await calm(page);
+    for (let i = 0; i < 2; i++) {
+      await page.locator("#league").first().evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 66));
+      await page.waitForTimeout(400);
+    }
+  },
+  focus: async (page, at) => {
+    await page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", rhythm_set: "1", rhythm: "0", scene: "sea", sound: "off" }, maxRedirects: 0 });
+    await page.goto(`${at}/focus`);
+  },
+};
+
+/** What a first opening shows once put away as a student would: Spark's tour, then a badge's moment. */
+async function calm(page) {
+  await page.waitForTimeout(700);
+  for (const [away, wait] of [["[data-tour-skip]", 500], ["[data-cheer-open]", 2600], ["[data-cheer-close]", 500]]) {
+    const button = page.locator(away).first();
+    if (await button.isVisible().catch(() => false)) {
+      await button.click();
+      await page.waitForTimeout(wait);
+    }
+  }
+}
+
+async function alive(lang, token) {
+  const at = `${BASE}/p/${token}`;
+  for (const [name, go] of Object.entries(ALIVE)) {
+    for (const scheme of name === "focus" ? ["light"] : ["light", "dark"]) {
+      const context = await browser.newContext({ ...SCREENS.phone, reducedMotion: "reduce", locale: lang, colorScheme: scheme, timezoneId: "Europe/Paris" });
+      await context.addInitScript(() => {
+        try {
+          localStorage.setItem("cps:install-dismissed", "1");
+        } catch {
+          /* private browsing: the card may show */
+        }
+      });
+      const page = await context.newPage();
+      await go(page, at);
+      await calm(page);
+      const png = join(store, `${lang}-${name}-${scheme}.png`);
+      const file = `${name}${scheme === "dark" ? "-dark" : ""}.webp`;
+      await page.screenshot({ path: png });
+      execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-vf", "scale=468:-2", "-c:v", "libwebp", "-quality", "74", join(OUT, lang, file)]);
+      console.log(lang, file);
+      if (name === "focus") await page.request.post(`${at}/focus/cancel`, { maxRedirects: 0 });
+      await context.close();
+    }
+  }
+}
+
 /** What a link shows: the exams as they are typed, an arrow, and the plan's own card. */
 async function link(lang) {
   const phone = await browser.newContext({ viewport: { width: 390, height: 1000 }, deviceScaleFactor: 3, reducedMotion: "reduce", locale: lang, colorScheme: "light", timezoneId: "Europe/Paris", bypassCSP: true });
@@ -124,6 +193,7 @@ try {
     if (only && !only.includes(lang)) continue;
     mkdirSync(join(OUT, lang), { recursive: true });
     if (wanted("link")) await link(lang);
+    if (wanted("alive")) await alive(lang, byYear["2"]);
     for (const [[name, screen, year, path], scheme] of SHOTS.flatMap((shot) => [[shot, "light"], [shot, "dark"]])) {
       const context = await browser.newContext({ ...SCREENS[screen], reducedMotion: "reduce", locale: lang, colorScheme: scheme });
       await context.addInitScript(() => {

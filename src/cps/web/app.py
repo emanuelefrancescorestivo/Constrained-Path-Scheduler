@@ -1263,7 +1263,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         # A class link opened with no plan yet (D104) sends its code here, to be
         # carried to the plan's first run (D107).
         code = service.class_code(request.query_params.get("class"))
-        return page(
+        answer = page(
             request,
             "home.html",
             tz="Europe/Paris",
@@ -1274,6 +1274,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             palette=dict(service.FRONT_LOOK),
             **start_choices(),
         )
+        answer.headers.update(SOUND_HEADERS)  # D366: a place of a focus session is heard here too
+        return answer
 
     def start_choices() -> dict[str, Any]:
         """D309: the half-days to tap, and what the front page's neuron says at each tap. D357: the rows to
@@ -1923,7 +1925,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             account = None
         if not starts.allow(client(request)):
             return too_many(request)
-        form = await request.form(max_files=1, max_fields=26)
+        form = await request.form(max_files=1, max_fields=27)
         tz = str(form.get("tz") or "Europe/Paris").strip()
         code = service.class_code(form.get("class"))
         # No file: the exams typed (D357), the half-days in class, tapped (D309), or the week drawn (D32).
@@ -1975,7 +1977,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             )
         # A new student's plan goes through the first run (D107): the exams once the timetable
         # is in (a drawn week is drawn first), then the plan itself (D309), at once if they were typed.
-        subscription = service.begin_first_run(subscription, code, typed=typed)
+        subscription = service.begin_first_run(subscription, code, typed=typed, look=form.get("look"))
         token = subscription.token
         service.save_subscription(store, subscription)
         how = "exams" if typed else "draw" if draw else "tapped" if tapped else "link" if link else "file"
