@@ -4,6 +4,10 @@
 
 ### Added
 
+- The courses come in the order of their exams, the soonest first, in the sidebar and on Courses (DECISIONS.md D362).
+- Settings, Language and appearance: each row the laptop's sidebar lists under You can be shown or hidden with a tap (DECISIONS.md D362).
+- The front page, the first question, What's new and the guide can be found with a search engine, in the four languages. Nothing of a student's can: plans, shared
+  sessions, a class's or a group's link still ask not to be listed, and so do the privacy page and the terms, where the owner's address is (DECISIONS.md D361).
 - Quiz, Mix, True or false, Match and Fill the gap ask what an exam would: Claude reads each lecture of your Moodle from the first page to the last
   and writes the questions, with why the right answer is right, once for your whole class. A lecture nobody has played yet takes about a minute, and opens by itself. Choose
   all your lectures so far, one of them, or your own flashcards. The questions cut from the slides by rules are gone; Pictures is as it was

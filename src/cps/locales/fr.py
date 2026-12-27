@@ -12,7 +12,7 @@ timetable), réglages (settings), progression (progress).
 MESSAGES: dict[str, str] = {
     # -- the app's frame ------------------------------------------------------------
     "Study plan": "Plan de révision",
-    "Repetita: your timetable, your deadlines, your week": "Repetita : ton emploi du temps, tes échéances, ta semaine",
+    "Repetita: a study planner for your exams": "Repetita : ton planning de révisions pour les examens",
     "Your plan": "Ton plan",
     "Plan": "Plan",
     "Today": "Aujourd'hui",
@@ -2157,7 +2157,7 @@ MESSAGES: dict[str, str] = {
     "Each exam, deadlines from your learning platform, your timetable": "Chaque examen, les échéances de ta plateforme de cours, ton emploi du temps",
     "How we measure these": "Comment on les mesure",
     "Language and appearance": "Langue et apparence",
-    "Language, light or dark, motion, glass, tips, Spark's tour": "Langue, clair ou sombre, animations, verre, conseils, la visite de Spark",
+    "Language, light or dark, motion, glass, tips, the sidebar": "Langue, clair ou sombre, animations, verre, conseils, la barre latérale",
     "More detail": "Plus de détails",
     "No date yet": "Pas encore de date",
     "No exam yet: add one below, or a deadline.": "Pas encore d'examen : ajoutes-en un ci-dessous, ou une échéance.",
@@ -6638,4 +6638,9 @@ MESSAGES: dict[str, str] = {
     "What was read here does not make a round of this game: an introduction, a list or a scan gives little to ask. Try another lecture or another game, or make a few cards.": "Ce qui a été lu ici ne suffit pas pour une partie de ce jeu : une introduction, une liste ou un scan donnent peu à demander. Essaie un autre cours ou un autre jeu, ou fais quelques cartes.",
     "These are your cards: your lectures are being read, and questions written from them come in a few minutes.": "Ce sont tes cartes : tes cours sont en train d'être lus, et les questions écrites à partir d'eux arrivent dans quelques minutes.",
     'Some of your lectures are still to be read, and Moodle did not answer just now. If it goes on, <a href="{href}">check your key in Connections</a>.': "Certains de tes cours sont encore à lire, et Moodle n'a pas répondu à l'instant. Si ça continue, <a href=\"{href}\">vérifie ta clé dans Connexions</a>.",
+    "The sidebar, on a computer": "La barre latérale, sur ordinateur",
+    "Its rows under You. Tap one to show or hide it: its page stays, reached from You or from Settings.": "Ses lignes sous Toi. Touche une ligne pour l'afficher ou la masquer : sa page reste, depuis Toi ou les Réglages.",
+    "{value} is not a row of the sidebar": "{value} n'est pas une ligne de la barre latérale",
+    "Shown": "Visible",
+    "Hidden": "Masquée",
 }

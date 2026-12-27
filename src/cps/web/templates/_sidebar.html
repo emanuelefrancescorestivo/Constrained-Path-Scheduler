@@ -69,15 +69,9 @@
       {{ sub("/groups", _("Groups")) }}
     {% endcall %}
     {% call group("you", "/you", _("You"), "circle-user") %}
-      {% if dashboard == "yes" %}{{ sub("/dashboard", _("Dashboard"), also=("/dashboard/students", "/dashboard/usage", "/dashboard/ai")) }}{% endif %}
-      {{ sub("/you/activities", _("Activities")) }}
-      {{ sub("/trends", _("Trends")) }}
-      {{ sub("/sky", _("Map")) }}
-      {{ sub("/rewards", _("Rewards")) }}
-      {{ sub("/methods", _("Study methods")) }}
-      {{ sub("/tips", _("Study tips")) }}
-      {{ sub("/settings", _("Settings")) }}
-      {{ sub("/connections", _("Connections")) }}
+      {# D362: each of these but Settings can be left out, from Settings. #}
+      {% for r in sidebar.you if r.key != "dashboard" or dashboard == "yes" %}{{ sub(r.path, r.label, also=("/dashboard/students", "/dashboard/usage", "/dashboard/ai") if r.key == "dashboard" else ()) }}
+      {% endfor %}{{ sub("/settings", _("Settings")) }}
     {% endcall %}
   </nav>
   <nav class="side-nav" aria-label="{{ _('More') }}">

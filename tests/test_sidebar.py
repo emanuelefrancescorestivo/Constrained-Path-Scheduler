@@ -70,6 +70,31 @@ def test_the_courses_with_their_colours_and_exams(tmp_path):
     assert algebra["exam"] == exam["says"] and algebra["soon"] == (0 <= exam["days"] <= 14)
 
 
+def test_the_courses_come_in_the_order_of_their_exams(tmp_path):
+    """D362 (the owner: "sort by deadline"): the soonest first, on every page that lists the courses; one
+    whose exam is over, or that has none, after them; each still opens its own page."""
+    far, soon, over = datetime(2026, 12, 10, 9), datetime(2026, 10, 27, 9), datetime(2026, 10, 13, 9)
+    subjects = [("Far", far), ("Over", over), ("Soon", soon), ("Between", datetime(2026, 11, 20, 9))]
+    sub = service.new_subscription(
+        subjects=[service.SubjectSpec(name, exam, familiarity=3) for name, exam in subjects],
+        start=date(2026, 9, 29),
+        tz="Europe/Paris",
+        preferences=service.DEFAULT_PREFERENCES,
+        blank=True,
+        now=datetime(2026, 10, 1, 8, tzinfo=UTC),
+    )
+    service.save_subscription(tmp_path, service.finish_first_run(sub))
+    sub = service.load_subscription(tmp_path, sub.token)
+    ordered = ["Soon", "Between", "Far", "Over"]
+    side = service.sidebar_view(tmp_path, sub, NOW)["courses"]
+    assert [c["name"] for c in side] == ordered
+    assert [c["exam"] for c in side] == ["in 13 days", "in 37 days", "in 57 days", ""] and side[0]["soon"]
+    assert [c["course"] for c in service.courses_view(tmp_path, sub, NOW)] == ordered
+    assert [r["course"] for r in service.semester_view(tmp_path, sub, NOW)["rows"]] == ordered
+    # The number in the address is the course's place in the plan, which has not moved.
+    assert [service.topic_courses(sub)[c["index"]] for c in side] == ordered
+
+
 @pytest.fixture
 def web(tmp_path):
     pytest.importorskip("fastapi")
@@ -170,3 +195,46 @@ def test_a_place_with_more_in_it_is_a_fold_and_the_page_s_place_is_open(web, tmp
     community = unescape(web.get(f"/p/{token}/community").text)
     for nested in ("/community?tab=explore", "/notes", "/groups"):
         assert f'href="/p/{token}{nested}"' in community
+
+
+def _under_you(page: str) -> list[str]:
+    opens = page.index('data-side="you"')
+    return re.findall(r'<span class="grow">([^<]+)</span>', page[opens : page.index("</details>", opens)])[1:]
+
+
+def test_each_row_under_you_is_shown_or_hidden_from_settings(web, tmp_path):
+    """D362 (the owner: "toggle from settings")."""
+    token = _plan(tmp_path).token
+    every = [
+        "Activities",
+        "Trends",
+        "Map",
+        "Rewards",
+        "Study methods",
+        "Study tips",
+        "Connections",
+        "Settings",
+    ]
+    assert _under_you(web.get(f"/p/{token}").text) == every
+    page = web.get(f"/p/{token}/settings/look").text
+    rows = page[page.index('id="sidebar"') :].split("</ul>")[0]
+    # The owner's dashboard is not offered to a student, and Settings, the way back, to nobody.
+    assert re.findall(r'<span class="grow">([^<]+)</span>', rows) == every[:-1]
+    assert rows.count('aria-pressed="true"') == len(every) - 1
+
+    done = web.post(f"/p/{token}/sidebar", data={"row": "map", "on": "0"}, follow_redirects=False)
+    assert done.status_code == 303 and done.headers["location"].endswith("/settings/look?saved=1#sidebar")
+    web.post(f"/p/{token}/sidebar", data={"row": "tips", "on": "0"})
+    web.post(f"/p/{token}/sidebar", data={"row": "tips", "on": "0"})  # the same tap sent twice says the same
+    without = [name for name in every if name not in ("Map", "Study tips")]
+    for path in ("", "/week", "/settings/look"):
+        assert _under_you(web.get(f"/p/{token}{path}").text) == without, path
+    assert web.get(f"/p/{token}/sky").status_code == 200  # its page is still there
+    page = web.get(f"/p/{token}/settings/look").text
+    assert page[page.index('id="sidebar"') :].split("</ul>")[0].count("Hidden") == 2
+
+    web.post(f"/p/{token}/sidebar", data={"row": "map", "on": "1"})
+    assert "Map" in _under_you(web.get(f"/p/{token}").text)
+    for wrong in ("settings", "nothing", ""):
+        assert web.post(f"/p/{token}/sidebar", data={"row": wrong, "on": "0"}).status_code == 400
+    assert "Settings" in _under_you(web.get(f"/p/{token}").text)

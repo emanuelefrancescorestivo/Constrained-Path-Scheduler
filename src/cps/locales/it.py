@@ -12,7 +12,7 @@ impegni (busy times).
 
 MESSAGES: dict[str, str] = {
     "Study plan": "Piano di studio",
-    "Repetita: your timetable, your deadlines, your week": "Repetita: il tuo orario, le tue scadenze, la tua settimana",
+    "Repetita: a study planner for your exams": "Repetita: il piano di studio per i tuoi esami",
     "Your plan": "Il tuo piano",
     "Plan": "Piano",
     "Today": "Oggi",
@@ -2130,7 +2130,7 @@ MESSAGES: dict[str, str] = {
     "Each exam, deadlines from your learning platform, your timetable": "Ogni esame, le scadenze della tua piattaforma dei corsi, il tuo orario",
     "How we measure these": "Come li misuriamo",
     "Language and appearance": "Lingua e aspetto",
-    "Language, light or dark, motion, glass, tips, Spark's tour": "Lingua, chiaro o scuro, animazioni, vetro, consigli, il tour di Spark",
+    "Language, light or dark, motion, glass, tips, the sidebar": "Lingua, chiaro o scuro, animazioni, vetro, consigli, la barra laterale",
     "More detail": "Più dettagli",
     "No date yet": "Ancora nessuna data",
     "No exam yet: add one below, or a deadline.": "Ancora nessun esame: aggiungine uno qui sotto, o una scadenza.",
@@ -6611,4 +6611,9 @@ MESSAGES: dict[str, str] = {
     "What was read here does not make a round of this game: an introduction, a list or a scan gives little to ask. Try another lecture or another game, or make a few cards.": "Quello che si è letto qui non basta per un giro di questo gioco: un'introduzione, un elenco o una scansione danno poco da chiedere. Prova un'altra lezione o un altro gioco, oppure fai qualche carta.",
     "These are your cards: your lectures are being read, and questions written from them come in a few minutes.": "Queste sono le tue carte: le tue lezioni si stanno leggendo, e le domande scritte da quelle arrivano tra qualche minuto.",
     'Some of your lectures are still to be read, and Moodle did not answer just now. If it goes on, <a href="{href}">check your key in Connections</a>.': 'Alcune tue lezioni sono ancora da leggere, e adesso Moodle non ha risposto. Se continua, <a href="{href}">controlla la tua chiave in Collegamenti</a>.',
+    "The sidebar, on a computer": "La barra laterale, sul computer",
+    "Its rows under You. Tap one to show or hide it: its page stays, reached from You or from Settings.": "Le sue voci sotto Tu. Tocca una voce per mostrarla o nasconderla: la sua pagina resta, e ci arrivi da Tu o dalle Impostazioni.",
+    "{value} is not a row of the sidebar": "{value} non è una voce della barra laterale",
+    "Shown": "Visibile",
+    "Hidden": "Nascosta",
 }

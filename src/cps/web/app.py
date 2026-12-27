@@ -49,6 +49,7 @@ from collections.abc import AsyncIterator, Callable, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
+from html import escape
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote, urlencode, urlsplit
@@ -182,6 +183,10 @@ MAP_HEADERS = {
 SOUND_HEADERS = {
     "Content-Security-Policy": SECURITY_HEADERS["Content-Security-Policy"] + "; media-src blob:",
 }
+
+# What a search engine may list (D361): the pages for someone without a plan, which hold nothing of a
+# student. The privacy page and the terms are left out: the owner's name and address are on them.
+IN_SEARCH = ("/", "/start", "/new", "/guide")
 
 OUTCOME_WORDS = {
     "done": "Done",
@@ -390,8 +395,8 @@ def settings_rows(signed_in: bool) -> list[dict[str, Any]]:
             "part": "look",
             "art": "palette",
             "title": service.translate("Language and appearance"),
-            "line": service.translate("Language, light or dark, motion, glass, tips, Spark's tour"),
-            "anchors": ["language", "appearance", "tour-again"],
+            "line": service.translate("Language, light or dark, motion, glass, tips, the sidebar"),
+            "anchors": ["language", "appearance", "sidebar", "tour-again"],
         },
         {
             "part": "data",
@@ -759,7 +764,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             response.headers.setdefault("Cache-Control", "no-cache")
         else:
             response.headers.setdefault("Cache-Control", "no-store")
-            response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
+            if response.status_code != 200 or not in_search(request):
+                response.headers.setdefault("X-Robots-Tag", "noindex, nofollow")
         route = request.scope.get("route")
         LOG.info(
             "%s %s %d %.0fms",
@@ -772,8 +778,29 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # ---------------------------------------------------------------- helpers
 
+    def in_search(request: Request) -> bool:
+        """D361: whether a search engine may list this page as it is asked for: on the app's own public
+        address, not on a demo or a computer at home; as a stranger reads it, with no class's code in its
+        address and nobody signed in. Every other page says not to."""
+        return (
+            config.base_url is not None
+            and config.demo is None
+            and request.method in ("GET", "HEAD")
+            and request.url.path in IN_SEARCH
+            and set(request.query_params) <= {"lang", "theme"}
+            and SESSION_COOKIE not in request.cookies
+        )
+
+    def in_each_language(path: str) -> dict[str, str]:
+        """D361: a page's address in each language; the plain one is English, which is what a robot, naming
+        no language, is given."""
+        here = f"{(config.base_url or '').rstrip('/')}{path}"
+        return {code: here if code == "en" else f"{here}?lang={code}" for code in service.LANGUAGES}
+
     def page(request: Request, name: str, status: int = 200, **context: Any) -> HTMLResponse:
         token = context.get("token")
+        if status == 200 and in_search(request):
+            context["found_at"] = in_each_language(request.url.path)
         context.setdefault("can_point", can_point(request))  # D268
         if token:
             context.setdefault("dashboard", dashboard_for(request, token))  # D317: the way in, the owner's
@@ -1176,6 +1203,31 @@ def create_app(config: Config | None = None) -> FastAPI:
         return request.client.host if request.client else "unknown"
 
     # ---------------------------------------------------------------- pages
+
+    @app.get("/robots.txt")
+    def robots(request: Request) -> Response:
+        """D361: nothing is shut to a robot here: a page shut in this file can still be listed from a link
+        to it, and its own line asking not to be would never be read."""
+        if config.base_url is None or config.demo is not None:
+            return missing(request)
+        said = f"User-agent: *\nDisallow:\n\nSitemap: {base(request)}/sitemap.xml\n"
+        return PlainTextResponse(said, headers={"X-Robots-Tag": "noindex"})
+
+    @app.get("/sitemap.xml")
+    def sitemap(request: Request) -> Response:
+        """D361: the pages to list, in each language: the front page has no link to the others."""
+        if config.base_url is None or config.demo is not None:
+            return missing(request)
+        found = "".join(
+            f"<url><loc>{escape(address)}</loc></url>\n"
+            for path in IN_SEARCH
+            for address in in_each_language(path).values()
+        )
+        body = (
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{found}</urlset>\n'
+        )
+        return Response(body, media_type="application/xml", headers={"X-Robots-Tag": "noindex"})
 
     @app.get("/health")
     def health() -> Response:
@@ -7288,6 +7340,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             why_tip=service.tip_here(subscription, "week", config.clock()) if part == "week" else None,
             palette_choices=service.palette_view(subscription) if part == "look" else None,
             next_look=service.next_look(subscription) if part == "look" else None,  # D302
+            side_you=service.side_you(subscription) if part == "look" else None,  # D362
             usage=service.usage_answer(store, token),
             name_project=name_project(request, token) if part == "data" else "",
             name_shown=service.owner_sees_name(subscription),
@@ -8538,6 +8591,20 @@ def create_app(config: Config | None = None) -> FastAPI:
             return refused(request, token, error)
         service.log_event(store, token, "nudges", f"{kind} {'on' if on else 'off'}")
         return RedirectResponse(f"/p/{token}/settings/phone?saved=1#nudges", 303)
+
+    @app.post("/p/{token}/sidebar")
+    async def sidebar_switch(request: Request, token: str) -> Response:
+        """D362: one row of the sidebar shown or left out, in one tap."""
+        if load(token) is None:
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        key, on = str(form.get("row") or "")[:20], form.get("on") == "1"
+        try:
+            service.update_subscription(store, token, lambda current: service.set_side_you(current, key, on))
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "sidebar", f"{key} {'on' if on else 'off'}")
+        return RedirectResponse(f"/p/{token}/settings/look?saved=1#sidebar", 303)
 
     @app.post("/p/{token}/push/test")
     def push_test(request: Request, token: str) -> Response:
