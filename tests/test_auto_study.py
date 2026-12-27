@@ -109,14 +109,12 @@ def _student(root: Path, *, ai_on: bool = True) -> tuple[service.Subscription, i
 def test_a_read_week_gets_a_summary_and_its_cards_once_and_a_classmate_both_without_a_call(tmp_path):
     sub, algebra = _student(tmp_path)
     writer, summariser = Writer(), Summariser()
-    made = service.study_on_its_own(
-        tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser
-    )
+    made = service.make_week(tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser)
     week = made["week"]
     assert (
         week
         and date.fromisoformat(week) <= NOW.date()
-        and made == {"week": week, "summary": True, "cards": 2, "lectures": 0}  # D360: too short to ask on
+        and made == {"week": week, "summary": True, "cards": 2}
     )
     assert (writer.calls, summariser.calls) == (2, 1)  # the cards, their check; the summary
     deck = cards.of(Store(tmp_path), sub.token, "Algebra 3")
@@ -128,17 +126,13 @@ def test_a_read_week_gets_a_summary_and_its_cards_once_and_a_classmate_both_with
     assert service.week_summaries(tmp_path, sub, "Algebra 3") == {week: shown}
     # The same files again: nothing made, no call.
     assert (
-        service.study_on_its_own(
-            tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser
-        )
+        service.make_week(tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser)
         == {}
     )
     assert (writer.calls, summariser.calls) == (2, 1)
     # A classmate reading the same files is given both without a call; the calls were not theirs.
     other, index = _student(tmp_path)
-    again = service.study_on_its_own(
-        tmp_path, other.token, index, NOW, cards_model=writer, summary_model=summariser
-    )
+    again = service.make_week(tmp_path, other.token, index, NOW, cards_model=writer, summary_model=summariser)
     assert again == made and (writer.calls, summariser.calls) == (2, 1)
     # The calls made on their own are not counted against the student's own day of calls.
     assert ai.calls_today(Store(tmp_path), sub.token, NOW) == 0
@@ -149,31 +143,25 @@ def test_nothing_without_ai_and_what_the_cap_stopped_is_tried_again(tmp_path, mo
     sub, algebra = _student(tmp_path, ai_on=False)
     writer, summariser = Writer(), Summariser()
     assert (
-        service.study_on_its_own(
-            tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser
-        )
+        service.make_week(tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser)
         == {}
     )
     assert (writer.calls, summariser.calls) == (0, 0)
     # With AI on but the month's cap spent, nothing is made and the files are not marked done.
     service.update_subscription(tmp_path, sub.token, lambda s: service.set_ai(s, True))
     monkeypatch.setenv("CPS_AI_MONTHLY_CAP_USD", "0")
-    made = service.study_on_its_own(
-        tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser
-    )
+    made = service.make_week(tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser)
     assert made["cards"] == 0 and not made["summary"] and (writer.calls, summariser.calls) == (0, 0)
     sub = service.load_subscription(tmp_path, sub.token)
     assert sub.options["auto_study"][service.course_key("Algebra 3")][made["week"]]["sign"] == ""
     monkeypatch.setenv("CPS_AI_MONTHLY_CAP_USD", "10")
-    made = service.study_on_its_own(
-        tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser
-    )
+    made = service.make_week(tmp_path, sub.token, algebra, NOW, cards_model=writer, summary_model=summariser)
     assert made["cards"] == 2 and made["summary"]
 
 
 def test_the_course_page_shows_the_summary_and_says_who_wrote_it(tmp_path):
     sub, algebra = _student(tmp_path)
-    made = service.study_on_its_own(
+    made = service.make_week(
         tmp_path, sub.token, algebra, NOW, cards_model=Writer(), summary_model=Summariser()
     )
     config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
@@ -197,14 +185,12 @@ def test_a_classmate_who_did_not_say_yes_to_ai_is_given_what_the_class_made(tmp_
     the same files, AI on or not, with no call; nothing of theirs is sent anywhere."""
     first, algebra = _student(tmp_path)
     writer, summariser = Writer(), Summariser()
-    made = service.study_on_its_own(
+    made = service.make_week(
         tmp_path, first.token, algebra, NOW, cards_model=writer, summary_model=summariser
     )
     assert made["cards"] == 2 and (writer.calls, summariser.calls) == (2, 1)
     other, index = _student(tmp_path, ai_on=False)
-    given = service.study_on_its_own(
-        tmp_path, other.token, index, NOW, cards_model=writer, summary_model=summariser
-    )
+    given = service.make_week(tmp_path, other.token, index, NOW, cards_model=writer, summary_model=summariser)
     assert given == made and given["summary"] and given["cards"] == 2
     assert (writer.calls, summariser.calls) == (2, 1)  # no call for the classmate
     assert ai.calls_today(Store(tmp_path), other.token, NOW, "auto-summary") == 0

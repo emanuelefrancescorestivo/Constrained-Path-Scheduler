@@ -85,9 +85,10 @@ the same commit.
   held by touch was checked in Chromium with touch events, not on a phone.
 - Whole days marked as free (AUDIT 209): only whole-day events are read so; a timed event its calendar marks as
   free is still busy, because a university's export may mark its classes that way.
-- Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
+- A week's summary and flashcards (D260, D369): made when a student asks, twelve weeks a day each at most; made by models and
   checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
-  every classmate with the same files (D263); by the class's model within half the month's AI cap, by the small one after it (D368). From all of the week's files since D360, 60,000
+  every classmate with the same files (D263); within the month's AI cap (D368). A classmate is one whose course has one of the same files: without Moodle or an uploaded file nothing
+  reaches them. Who asks a second time while the first is being made waits for it on that server alone: started again, it is asked again. From all of the week's files since D360, 60,000
   characters of them together. Tried with fake models only.
 - One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
   as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`

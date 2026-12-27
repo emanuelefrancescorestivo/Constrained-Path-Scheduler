@@ -14,7 +14,10 @@
   <label for="game-on" class="visually-hidden">{{ _("What to play on") }}</label>
   <select id="game-on" name="on" data-go>
     <option value="">{{ _("All the lectures so far") }}</option>
-    {% for c in view.choices %}<option value="{{ c.value }}"{% if c.value == view.on %} selected{% endif %}>{{ c.label }}{% if c.ahead %} · {{ _("to come") }}{% endif %}</option>{% endfor %}
+    {% set there = view.choices | selectattr("ready") | list %}{% set left = view.choices | rejectattr("ready") | list %}
+    {% for name, some in ((_("Ready to play"), there), (_("To create"), left)) if some %}<optgroup label="{{ name }}">
+    {% for c in some %}<option value="{{ c.value }}"{% if c.value == view.on %} selected{% endif %}>{{ c.label }}{% if c.ahead %} · {{ _("to come") }}{% endif %}</option>{% endfor %}
+    </optgroup>{% endfor %}
     {% if view.cards %}<option value="cards"{% if view.on == "cards" %} selected{% endif %}>{{ cards or _("My flashcards") }}</option>{% endif %}
   </select>
   <noscript><button class="btn btn-sm">{{ _("Show") }}</button></noscript>
@@ -34,9 +37,22 @@
 data-write="/p/{{ token }}/play/write" data-writing="/p/{{ token }}/play/writing" data-course="{{ view.course }}" data-lecture="{{ view.waits.key }}"
 {%- endmacro %}
 
+{# The game on the lecture to be written next: opened, it has its questions written (play.js). #}
+{% macro create(token, view, path) -%}
+/p/{{ token }}/play/{{ path }}{{ "&" if "?" in path else "?" }}course={{ view.course | urlencode }}&on={{ view.waits.key[:10] }}
+{%- endmacro %}
+
 {% macro waits(token, view, game, path) -%}
 {% set w = view.waits %}
-{% if w.why == "" %}
+{% if w.why == "" and not view.on %}
+{# D369: nothing is written until a lecture is chosen: here, or in the list above. #}
+<section class="card empty">
+  <b>{{ _("No questions yet") }}</b>
+  <p>{{ _("Choose a lecture in the list above, or start from «{title}». They are written once, for your whole class.", title=w.title) }}</p>
+  <p><a class="btn btn-primary" href="{{ create(token, view, path) }}">{{ lucide('sparkles') }}{{ _("Create its questions") }}</a></p>
+  {% if view.cards %}<p><a class="btn btn-tinted" href="/p/{{ token }}/play/{{ path }}{{ "&" if "?" in path else "?" }}course={{ view.course | urlencode }}&amp;on=cards">{{ _("Play on my cards") }}</a></p>{% endif %}
+</section>
+{% elif w.why == "" %}
 <section class="card empty fig-looking" {{ asking(token, view) }} aria-live="polite">
   {{ mascot("think", "mascot-looking") }}
   <b>{{ _("Writing the questions of «{title}»", title=w.title) }}</b>
@@ -93,7 +109,7 @@ data-write="/p/{{ token }}/play/write" data-writing="/p/{{ token }}/play/writing
 {% macro more(token, view, game, look) -%}
 {% set w = view.waits %}
 {% if w.key and w.why == "" %}
-<p class="hint game-more" {{ asking(token, view) }} role="status">{{ lucide('sparkles') }}<span data-write-going>{{ _("Claude is writing the questions of «{title}»: they are in your next round.", title=w.title) }}</span><span data-write-there hidden>{{ _("The questions of «{title}» are ready.", title=w.title) }} <a href="">{{ _("Play on them") }}</a></span></p>
+<p class="hint game-more">{{ lucide('sparkles') }}<a href="{{ create(token, view, "quiz?kind=" ~ game if game in ("quiz", "mix") else game) }}">{{ _("Create the questions of «{title}»", title=w.title) }}</a></p>
 {% elif w.key and w.why == "consent" and view.on == "cards" %}
 <div class="hint game-more">{{ _("These are your cards. Claude can write questions from your lectures too, once for your whole class.") }} {{ consent(token, view, game) }}</div>
 {% elif look.busy and view.on == "cards" %}

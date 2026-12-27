@@ -1210,3 +1210,19 @@ document.querySelectorAll("[data-emoji-for]").forEach((row) => {
   });
 });
 
+// D369: a week's summary and flashcards being made because they were asked for: the page looks every few
+// seconds, only while it is on screen, and shows them once they are there.
+const making = document.querySelector("[data-making]");
+if (making) {
+  const timer = setInterval(async () => {
+    if (document.hidden) return;
+    try {
+      const answer = await fetch(making.dataset.making, { cache: "no-store" });
+      if (!answer.ok || (await answer.json()).going) return;
+    } catch {
+      return; // offline for a moment: asked again
+    }
+    clearInterval(timer);
+    location.reload();
+  }, 3000);
+}

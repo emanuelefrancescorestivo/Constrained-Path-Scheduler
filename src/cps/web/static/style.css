@@ -7463,6 +7463,8 @@ main.site.home .hero { padding-bottom: 32px; }
 }
 
 /* -- D260: a week's summary, made on its own from its files ------------------------------------------- */
+.week-make { margin: 0 0 12px; }
+.week-make .hint { margin: 6px 0 0; }
 .week-summary { margin: 0 0 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--accent-soft); }
 .week-summary > p { margin: 0 0 8px; }
 .week-summary-head { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--accent-ink); }

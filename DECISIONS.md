@@ -12773,3 +12773,27 @@ has compared them since. A higher cap: it is the owner's money, and only moves t
 
 **Disclosed.** No real model was asked here: the ladder was tried with stand-ins, and what Haiku 5.5's questions are worth is for the owner's comparison to say. A check by the model that wrote them
 can miss what it does not know. A lecture the small one wrote stays as it wrote it.
+
+---
+
+## D369. Made when somebody asks, for the whole class (2026-12-27)
+
+The owner: "can't the student start with no flash cards nor games and only create the ones they need then they are sent to their class (recognised by where they study and
+program and year as well as the calendar matching exactly) so once they are created then they are shared by the class"; their yes to the proposal.
+
+**Chosen.**
+
+- **Nothing is made by itself.** Since D260 the server made the latest week's summary and flashcards as it read a course, and since D360 its lectures' questions, wanted or not: the
+  month's AI went to courses nobody was studying, and decks filled with cards nobody had asked for. Reading a course still makes its plan by week, which the timetable needs.
+- **A button on each week with files**, past ones too: "Create summary and flashcards". Without a yes to AI it says so and asks for it in the same tap. The page follows the making and
+  shows it by itself. In the games, a lecture's questions are written when it is chosen, no longer as "All the lectures so far" is opened or while another round is played; the
+  list says which are ready and which are to create.
+- **The class has it at once.** Everybody whose course has one of the same files is offered what was made, with no call: the summary is on their page, the cards wait for a tap, "Take the class's
+  14 flashcards", so that nobody's deck fills by itself. Who joins later is offered it as their files are read. Their phones say "A classmate had a week's summary and flashcards made", or
+  that a lecture's questions are ready, within the day's few notifications (D295); never the phone of who asked, and never who it was.
+- **Files that changed** since are said: "make them again".
+
+**Rejected.** Cards put in every classmate's deck as they are made: a student who joins in December would find a semester of them due. Making ahead what an exam is near for: it is the same guess, dearer.
+
+**Disclosed.** A class is still known by its files: the timetable, the programme and the year, the owner's way for who has no Moodle, come next. The first to ask waits a minute or two; before, the
+latest week was often there already. A class of 30 costs what it did, once somebody has asked for everything (`benchmarks/class_pipeline.py`: 1.866 $ at the most for two courses' week).

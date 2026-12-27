@@ -79,10 +79,13 @@ def test_the_course_page_shows_the_curiosities_and_quiz_plays_the_questions(tmp_
     monkeypatch.setattr(ai, "class_from_env", lambda: examiner)
     sub, algebra = _student(tmp_path)
     teacher = Teacher()
-    made = service.study_on_its_own(
-        tmp_path, sub.token, algebra, NOW, cards_model=Writer(), summary_model=teacher, games_model=examiner
-    )
-    assert made["summary"] and teacher.calls == 1 and made["lectures"] == len(examiner.read) >= 1
+    made = service.make_week(tmp_path, sub.token, algebra, NOW, cards_model=Writer(), summary_model=teacher)
+    assert made["summary"] and teacher.calls == 1 and not examiner.read  # its questions are asked for apart
+    asked = service.week_questions(tmp_path, sub, "Algebra 3")[made["week"]]
+    assert asked["n"] == 0
+    lectures = service._game_lectures(tmp_path, sub, service.course_key("Algebra 3"))
+    [lecture] = [x["key"] for x in lectures if x["id"] == asked["on"]]
+    assert service.write_questions(tmp_path, sub.token, "Algebra 3", lecture, NOW)
     sub = service.load_subscription(tmp_path, sub.token)
     shown = service.week_summary(tmp_path, sub, "Algebra 3", made["week"])
     assert shown["curiosities"] == CURIOSITIES and "quiz" not in shown

@@ -25,7 +25,7 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 from test_auto_study import NOW as OCTOBER
-from test_auto_study import SITE, Summariser, Writer, _student
+from test_auto_study import SITE, _student
 
 from cps import ai, cards, coursefiles, questions, service, showcase, studyplan
 from cps.sources import SourceError
@@ -498,7 +498,10 @@ def test_a_game_has_its_lecture_written_once_it_is_on_screen_and_a_classmate_has
     now = [NOW]
     with _web(tmp_path, now) as web:
         address = f"/p/{first.token}/play/quiz?course={COURSE}"
-        page = unescape(web.get(address).text)
+        page = unescape(web.get(address).text)  # D369: nothing is written until a lecture is chosen
+        assert "or start from «Lecture 1»" in page and "data-write" not in page
+        chosen = re.search(r'href="([^"]+)">(?:(?!</a>).)*Create its questions', page, re.S)[1]
+        page = unescape(web.get(chosen).text)
         assert "Writing the questions of «Lecture 1»" in page and not teacher.read  # a page asks for nothing
         key = re.search(r'data-lecture="([0-9a-f]{32})"', page).group(1)
         theirs = unescape(web.get(f"/p/{second.token}/play/truth?course={COURSE}").text)
@@ -550,7 +553,6 @@ def test_a_course_read_before_is_read_to_its_end_as_a_game_is_opened(tmp_path, m
         db.execute("UPDATE course_texts SET whole = ''")
         db.execute("DELETE FROM whole_texts")
     service.update_subscription(tmp_path, sub.token, as_before)
-    monkeypatch.setattr(service, "study_on_its_own", lambda *a, **k: {})  # nothing left running after this
     config = Config(
         store=tmp_path, clock=lambda: OCTOBER, background=False, sweep_every=None, remind_every=None,
         moodle_inline=False, moodle_call=showcase.demo_moodle_call, fetch_file=_long,
@@ -559,16 +561,14 @@ def test_a_course_read_before_is_read_to_its_end_as_a_game_is_opened(tmp_path, m
         for game in ("quiz", "truth", "match", "gap"):
             page = unescape(web.get(f"/p/{sub.token}/play/{game}?course={course}").text)
             reading = "Reading the lectures of this course" in page and f"looking?game={game}" in page
-            assert reading or "Writing the questions of" in page, game
+            assert reading or "Create its questions" in page, game
         for _again in range(200):
             state = web.get(f"/p/{sub.token}/play/figures/looking?game=quiz&course={course}").json()
             if state["ready"] and not state["going"]:
                 break
             threading.Event().wait(0.05)
         assert state["ready"] and not state["going"]  # one can be written: the page opens on it
-        assert "Writing the questions of" in unescape(
-            web.get(f"/p/{sub.token}/play/quiz?course={course}").text
-        )
+        assert "Create its questions" in unescape(web.get(f"/p/{sub.token}/play/quiz?course={course}").text)
 
 
 def test_moodle_refusing_the_key_is_said_and_no_page_waits_for_ever(tmp_path, monkeypatch):
@@ -614,9 +614,8 @@ def test_a_lecture_that_gives_nothing_to_ask_says_so_and_is_not_paid_for_again(t
     sub = _new(tmp_path)
     _reads(tmp_path, sub, ("Lecture 1", WEEKS[0], _lecture(1)))
     with _web(tmp_path, [NOW]) as web:
-        page = unescape(web.get(f"/p/{sub.token}/play/quiz?course={COURSE}").text)
-        key = re.search(r'data-lecture="([0-9a-f]{32})"', page).group(1)
-        asked = {"course": COURSE, "lecture": key}
+        [lecture] = service._game_lectures(tmp_path, sub, service.course_key(COURSE))
+        asked = {"course": COURSE, "lecture": lecture["key"]}
         assert web.post(f"/p/{sub.token}/play/write", data=asked).json()["there"]
         for game in ("quiz", "quiz?kind=mix", "truth", "match", "gap"):
             joint = "&" if "?" in game else "?"
@@ -689,29 +688,12 @@ def test_what_is_no_use_is_not_asked_again_and_what_was_missed_comes_back(played
     assert service.truth_view(root, sub, NOW, COURSE)["statements"][0]["key"] == missed
 
 
-def test_the_latest_lectures_are_written_as_they_are_read(tmp_path, monkeypatch):
-    monkeypatch.setattr(showcase, "demo_fetch_file", _long)
-    sub, index = _student(tmp_path)
-    teacher = Teacher()
-    done = service.study_on_its_own(
-        tmp_path, sub.token, index, OCTOBER, cards_model=Writer(), summary_model=Summariser(),
-        games_model=teacher,
-    )  # fmt: skip
-    assert done["lectures"] == len(teacher.read) >= 1
-    sub = service.load_subscription(tmp_path, sub.token)
-    weeks = service.week_questions(tmp_path, sub, "Algebra 3")
-    assert weeks[done["week"]]["n"] == 10 * done["lectures"]
-    asked = {(q["front"], q["back"]) for q in weeks[done["week"]]["asks"]}
-    assert all(front.startswith("What follows") and back.startswith("Right") for front, back in asked)
-
-
 def test_they_go_with_the_course_and_with_who_had_them_written(tmp_path, monkeypatch):
     monkeypatch.setattr(showcase, "demo_fetch_file", _long)
     sub, index = _student(tmp_path)
-    service.study_on_its_own(
-        tmp_path, sub.token, index, OCTOBER, cards_model=Writer(), summary_model=Summariser(),
-        games_model=Teacher(),
-    )  # fmt: skip
+    course = service.topic_courses(sub)[index]
+    first = service._game_lectures(tmp_path, sub, service.course_key(course))[0]["key"]
+    assert service.write_questions(tmp_path, sub.token, course, first, OCTOBER, provider=Teacher())
     assert _rows(tmp_path, "file_games") >= 1
     copy = service.export_data(tmp_path, sub.token)
     assert "What follows from" in json.dumps(copy["questions_made_for_classmates"])

@@ -4601,6 +4601,74 @@ def create_app(config: Config | None = None) -> FastAPI:
             return program_page(request, subscription, 400, error=message)
         return program_page(request, subscription, text=text, note=note)
 
+    # D369: a week's summary and flashcards, made because the student asked, after the page has answered; the
+    # page follows them. Kept here, not in the store: a server that starts again is asked again.
+    making: dict[tuple[str, int, str], datetime | None] = {}  # None while made, else when it failed
+    making_lock = threading.Lock()
+
+    def making_weeks(token: str, index: int) -> list[str]:
+        with making_lock:
+            return [week for who, course, week in making if (who, course) == (token, index)]
+
+    def making_state(token: str, index: int, week: str) -> str:
+        """ "going", "failed", or "" for a week that nobody asked for or that is there."""
+        with making_lock:
+            asked = making.get((token, index, week), "")
+        return "" if asked == "" else "going" if asked is None else "failed"
+
+    def make_week(token: str, index: int, week: str) -> None:
+        made: dict = {}
+        try:
+            with writers:
+                made = service.make_week(store, token, index, config.clock(), week=week)
+        except Exception as error:
+            LOG.warning("a week's summary and cards were not made: %s", type(error).__name__)
+            service.record_error(
+                store,
+                source="server",
+                route="week",
+                kind=type(error).__name__,
+                message=str(error)[:300],
+                detail="",
+                now=config.clock(),
+            )
+        with making_lock:
+            if made.get("summary") or made.get("cards"):
+                making.pop((token, index, week), None)
+            else:
+                making[token, index, week] = config.clock()
+
+    @app.post("/p/{token}/courses/{index}/create")
+    async def course_create(request: Request, token: str, index: int) -> Response:
+        """D369: a week's summary and cards asked for, or the class's taken; `on` says yes to AI first."""
+        subscription = load(token)
+        if subscription is None or not 0 <= index < len(service.topic_courses(subscription)):
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=3)
+        week = str(form.get("week") or "")[:10]
+        makes = service.weeks_to_make(store, subscription, service.topic_courses(subscription)[index])
+        if week not in makes:
+            return RedirectResponse(f"/p/{token}/courses/{index}", 303)
+        if form.get("on") == "1":
+            service.update_subscription(store, token, lambda current: service.set_ai(current, True))
+        with making_lock:
+            start = making.get((token, index, week), "") is not None
+            if start:
+                making[token, index, week] = None
+        if start and (read_inline or makes[week]["kind"] == "class"):  # the class's: no call, at once
+            await run_in_threadpool(make_week, token, index, week)
+        elif start:
+            threading.Thread(target=make_week, args=(token, index, week), daemon=True).start()
+        return RedirectResponse(f"/p/{token}/courses/{index}?week={week}#m{week}", 303)
+
+    @app.get("/p/{token}/courses/{index}/creating")
+    def course_creating(token: str, index: int, week: str = "") -> Response:
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        return JSONResponse({"going": making_state(token, index, week[:10]) == "going"})
+
     def course_page(
         request: Request, subscription: service.Subscription, index: int, status: int = 200, **extra: Any
     ) -> HTMLResponse:
@@ -4642,6 +4710,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             summaries=service.week_summaries(store, subscription, view["course"]),  # D260
             questions=service.week_questions(store, subscription, view["course"]),  # D360
             ai_paused=service.ai_paused_note(store, subscription, config.clock()),  # D312
+            makes=service.weeks_to_make(store, subscription, view["course"]),  # D369
+            making={
+                w: making_state(subscription.token, index, w) for w in making_weeks(subscription.token, index)
+            },
+            willing=service.ai_on(subscription),
             tab="courses",
             exam_row=exam,
             values=values,
@@ -4662,12 +4735,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     reader_started = threading.Event()
 
     def study_after(token: str, index: int) -> None:
-        """D260: the latest week's summary and cards, on their own, once a course's files are read; a
-        failure here is the owner's to read, not a reading that stopped."""
+        """D369: what the class already had made of a course's weeks, offered once its files are read; nothing
+        is made here. A failure is the owner's to read, not a reading that stopped."""
         try:
-            service.study_on_its_own(store, token, index, config.clock())
+            service.offers_of_class(store, token, index, config.clock())
         except Exception as error:
-            LOG.warning("a week's cards and summary were not made: %s", type(error).__name__)
+            LOG.warning("the class's summaries and cards were not offered: %s", type(error).__name__)
             service.record_error(
                 store,
                 source="server",
@@ -5152,7 +5225,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         return RedirectResponse(f"/p/{token}/courses/{index}?saved=document_off#material", 303)
 
     @app.get("/p/{token}/courses/{index}", response_class=HTMLResponse)
-    def course(request: Request, token: str, index: int, saved: str = "", missed: str = "") -> HTMLResponse:
+    def course(
+        request: Request, token: str, index: int, saved: str = "", missed: str = "", week: str = ""
+    ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -5160,7 +5235,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         # D343: the list of its lectures opened, for a student who came to say which they missed;
         # Spark's tour of the page waits for another visit.
         came: dict[str, Any] = {"open_missed": True, "tour": None, "hint": None} if missed else {}
-        return course_page(request, subscription, index, saved=notice, **came)
+        return course_page(request, subscription, index, saved=notice, open_week=week[:10] or None, **came)
 
     async def course_change(
         request: Request, token: str, index: int, change: Callable[..., service.Subscription], done: str

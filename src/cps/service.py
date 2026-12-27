@@ -7344,7 +7344,8 @@ def _nudge_university(where: Store, sub: Subscription, now: datetime) -> list:
 
 
 def _nudge_material(where: Store, sub: Subscription, now: datetime) -> list:
-    """A week's summary, quiz or cards from a course's files, made in the last day (D260, D263)."""
+    """What a classmate had made of a course's files in the last day, the student's too now (D369): a week's
+    summary and cards, or a lecture's questions. Nothing they made themselves."""
     names = {course_key(n): (i, n) for i, n in enumerate(topic_courses(sub))}
     since = now - timedelta(days=1)
     fresh = []
@@ -7353,13 +7354,38 @@ def _nudge_material(where: Store, sub: Subscription, now: datetime) -> list:
             continue
         for week, entry in (weeks or {}).items():
             made = entry.get("at")
-            if not made or not (entry.get("summary") or entry.get("cards")):
+            if not made or not entry.get("offered"):
                 continue
             if datetime.fromisoformat(made) < since:
                 continue
             seen = f"seen-material-{key}-{week}"
             if not _reminders.sent_since(where, sub.token, seen, now - timedelta(days=3)):
                 fresh.append((names[key], seen))
+    with where.connection() as db:
+        written = db.execute(
+            "SELECT t.course, t.title, g.key FROM file_games g JOIN course_texts t ON t.whole = g.sign "
+            "WHERE t.token = ? AND g.token != ? AND g.created >= ? AND g.quiz + g.statements > 0 "
+            "ORDER BY g.created DESC",
+            (sub.token, sub.token, since.astimezone(UTC).isoformat(timespec="seconds")),
+        ).fetchall()
+    asked = [
+        (key, title, game, f"seen-questions-{game[:12]}")
+        for key, title, game in written
+        if key in names
+        and not _reminders.sent_since(
+            where, sub.token, f"seen-questions-{game[:12]}", now - timedelta(days=3)
+        )
+    ]
+    if asked and not fresh:
+        key, title, game, _seen = asked[0]
+        address = {"course": names[key][1], "kind": "mix", "on": game[:10]}
+        payload = {
+            "title": _("New for {course}", course=names[key][1]),
+            "body": _("The questions of «{title}» are ready: a classmate had them written.", title=title),
+            "url": f"/p/{sub.token}/play/quiz?{urlencode(address)}",
+            "tag": "material",
+        }
+        return [(f"push-questions-{game[:12]}", payload, [a[3] for a in asked])]
     if not fresh:
         return []
     (index, course), _seen = fresh[0]
@@ -7368,7 +7394,7 @@ def _nudge_material(where: Store, sub: Subscription, now: datetime) -> list:
         "title": _("New for {course}", course=course)
         if len(courses) == 1
         else _("New material for {n} courses", n=len(courses)),
-        "body": _("This week's summary, quiz and cards from the files, ready to play."),
+        "body": _("A classmate had a week's summary and flashcards made: they are yours too, in one tap."),
         "url": f"/p/{sub.token}/courses/{index}" if len(courses) == 1 else f"/p/{sub.token}/play",
         "tag": "material",
     }
@@ -17990,7 +18016,6 @@ def _write_from(
     now: datetime,
     *,
     feature: str,
-    cap: float | None = None,
     checks: bool = False,
 ) -> dict[str, list[dict]] | None:
     """What one model writes from a lecture's text, looked at (`_questions.read`); with `checks`, for the
@@ -18000,7 +18025,7 @@ def _write_from(
     most = _questions.SPARE_TOKENS if checks else _questions.MAX_TOKENS
     data = _ai.ask(
         where, token, writer, feature,
-        system=system, prompt=prompt, schema=_questions.SCHEMA, max_tokens=most, now=now, cap=cap,
+        system=system, prompt=prompt, schema=_questions.SCHEMA, max_tokens=most, now=now,
     )  # fmt: skip
     made = _questions.read(data)
     if made is None or not checks or not any(made[sort] for sort in ("quiz", "statements", "gaps")):
@@ -18009,7 +18034,7 @@ def _write_from(
     answers = _ai.ask(
         where, token, writer, "trial" if feature == "trial" else "games-check",
         system=system, prompt=prompt, schema=_questions.CHECK_SCHEMA, max_tokens=_questions.CHECK_TOKENS,
-        now=now, cap=cap,
+        now=now,
     )  # fmt: skip
     # A check that says nothing usable leaves them as written, as the cards' does (D138).
     return _questions.checked(made, answers) or made
@@ -18024,13 +18049,11 @@ def write_questions(
     *,
     provider: _ai.Provider | None = None,
     spare: _ai.Provider | None = None,
-    cap: float | None = None,
 ) -> bool:
     """The questions of one lecture written from all of it, and kept for everybody who has it (D360), for a
-    student who said yes to AI: by the strongest model while it may, by the small one otherwise (D368). With a
-    `cap`, on the server's own account, by the strongest alone: the rest waits for who plays on it. True when
-    they are there, a classmate's too; a lecture that gave nothing to ask is kept as that, not to be asked
-    again."""
+    student who said yes to AI: by the strongest model while it may, by the small one otherwise (D368). True
+    when they are there, a classmate's too; a lecture that gave nothing to ask is kept as that, not to be
+    asked again."""
     now = now or datetime.now(UTC)
     where = _store(store)
     subscription = load_subscription(store, token)
@@ -18046,16 +18069,11 @@ def write_questions(
     if lecture["part"] >= len(parts):
         return False
     strong, small = provider or _ai.class_from_env(), spare or _ai.spare_from_env()
-    if (
-        cap is None
-        and strong
-        and _ai.made_today(where, token, now, GAMES_FEATURE, strong.model) >= GAMES_A_DAY
-    ):
+    if strong and _ai.made_today(where, token, now, GAMES_FEATURE, strong.model) >= GAMES_A_DAY:
         strong = None
-    text, feature = parts[lecture["part"]], GAMES_FEATURE if cap is None else "auto-games"
-    made, writer = None, strong
+    text, made, writer = parts[lecture["part"]], None, strong
     # The small one is asked where the strongest may not write, and where it gave nothing usable.
-    for writer in (strong, small if cap is None else None):
+    for writer in (strong, small):
         if writer is not None and (writer is small or small is None or _room(where, writer, text, now)):
             checks = small is not None and writer.model == small.model
             made = _write_from(
@@ -18066,8 +18084,7 @@ def write_questions(
                 course,
                 lecture["label"],
                 now,
-                feature=feature,
-                cap=cap,
+                feature=GAMES_FEATURE,
                 checks=checks,
             )
             if made is not None:
@@ -20636,13 +20653,13 @@ def add_made_cards(
     return added
 
 
-# D260: cards and summaries on their own. After a course's files are read from Moodle (D211, D259),
-# its latest week taught with files gets a summary (by the plan's model, Haiku 5.5) and cards (by
-# the cards' model, D248), for a student who said yes to AI; again only when that week's files
-# change. A classmate's of the same files is given again without a call (`file_summaries`,
-# `file_cards`), so a class pays once a week a course.
-AUTO_SHARE = 0.5  # made on their own only while the month's AI spending is under half its cap
-AUTO_WEEKS_A_DAY = 4  # a plan's weeks given cards and a summary on their own in a day, at most
+# D260, D369: a week's summary and flashcards from a course's files, made when a student asks and by nobody
+# else (the owner, 2026-12-27: "can't the student start with no flash cards nor games and only create the ones
+# they need", then "shared by the class"). Until then the server made the latest week's on its own, wanted or
+# not. A classmate with the same files has what was made at once: the summary on the course's page, the cards
+# in one tap, with no call (`file_summaries`, `file_cards`), so a class pays once a week a course.
+AUTO_SHARE = 0.5  # of the cap, what was made on its own could use: said of the months before D369
+WEEKS_A_DAY = 12  # a course's weeks one student may have made in a day, at most
 AUTO_TEXT_MOST = 60_000  # characters of a week's files they are made from, whole since D360
 
 
@@ -20678,24 +20695,22 @@ def _latest_taught_week(
     return max(weeks) if weeks else ""
 
 
-def study_on_its_own(
+def make_week(
     store: str | os.PathLike,
     token: str,
     index: int,
     now: datetime | None = None,
     *,
+    week: str = "",
     cards_model: _ai.Provider | None = None,
     summary_model: _ai.Provider | None = None,
-    games_model: _ai.Provider | None = None,
 ) -> dict:
-    """D260: a course's latest week taught with files, summarised and turned into cards, on their
-    own, for a student who said yes to AI: the cards checked (D138) and added to the week's deck,
-    those already there by their question left out; and the questions of its lectures, for the games
-    (D360). Nothing when the week's files are those last
-    used, past `AUTO_WEEKS_A_DAY` weeks in a day, or past `AUTO_SHARE` of the month's cap; what
-    could not be made is tried again at the next reading. D263: a student who did not say yes is
-    given what a classmate's reading of the same files made, with no call (nothing of theirs is
-    sent anywhere), so the whole class has it. Returns what was made or given."""
+    """D260, D369: a course's week (the latest taught with files, unless `week` names another), summarised and
+    turned into cards because the student asked, for one who said yes to AI: the cards checked (D138) and
+    added to the week's deck, those already there by their question left out. Nothing when the week's files
+    are those last used, or past `WEEKS_A_DAY`; what could not be made can be asked again. D263: what a
+    classmate had made from the same files is given with no call, to a student who did not say yes too
+    (nothing of theirs is sent anywhere). The class is told (`offer_class`). Returns what was given."""
     now = now or datetime.now(UTC)
     where = _store(store)
     subscription = load_subscription(store, token)
@@ -20706,29 +20721,24 @@ def study_on_its_own(
     if not 0 <= index < len(names):
         return {}
     course = names[index]
-    week = _latest_taught_week(store, subscription, course, now)
-    if not week:
-        return {}
-    every = course_materials(store, subscription, course, week)
-    files = [x["key"] for x in every["sources"] if x.get("moodle")]
-    materials = course_materials(store, subscription, course, week, files, AUTO_TEXT_MOST) if files else every
+    week = week or _latest_taught_week(store, subscription, course, now)
+    materials = _week_materials(store, subscription, course, week) if week else {"files_sign": ""}
     sign = materials["files_sign"]
     if not sign:
         return {}
     study = subscription.options.get("auto_study") or {}
     before = (study.get(course_key(course)) or {}).get(week) or {}
-    if before.get("sign") == sign:
+    if before.get("sign") == sign and not before.get("offered"):
         return {}
     day_ago = now - timedelta(days=1)
     made_today = sum(
         1
         for weeks in study.values()
         for entry in (weeks or {}).values()
-        if entry.get("at") and datetime.fromisoformat(entry["at"]) > day_ago
+        if entry.get("at") and not entry.get("offered") and datetime.fromisoformat(entry["at"]) > day_ago
     )
-    if made_today >= AUTO_WEEKS_A_DAY:
+    if made_today >= WEEKS_A_DAY:
         return {}
-    cap = _ai.monthly_cap() * AUTO_SHARE
     label = f"week of {week}"  # D293: no word of the student's language in what the class is given
     # The week's summary: a classmate's of the same files, or one call (for a student who said yes).
     summary_key = str(before.get("summary") or "")
@@ -20737,13 +20747,13 @@ def study_on_its_own(
     system, prompt = _ai.summary_prompt(materials["text"], CLASS_LANGUAGE, course, label)  # D293
     key = _summary_key(system, sign)
     if _kept_summary(where, key) is not None:
-        with where.connection() as db:
-            db.execute("UPDATE file_summaries SET uses = uses + 1 WHERE key = ?", (key,))
+        if summary_key != key:
+            _summary_given(where, key)
         summary_key, summarised = key, True
     elif writer is not None:
         data, writer = _asked(
             store, token, writer, _ai.spare_from_env(), "auto-summary", system, prompt,
-            _ai.SUMMARY_SCHEMA, _ai.SUMMARY_MAX_TOKENS, now, cap,
+            _ai.SUMMARY_SCHEMA, _ai.SUMMARY_MAX_TOKENS, now,
         )  # fmt: skip
         made = _ai.summary_from_answer(data)
         if made is not None:
@@ -20771,11 +20781,10 @@ def study_on_its_own(
             from_course=True,
             of_week=week,
             use_ai=True,
-            chosen=files,
+            chosen=materials["picked"],
             now=now,
             provider=cards_model or _ai.class_from_env(),  # D270: made once a class, by the strongest
             feature="auto-cards",
-            cap=cap,
             most=AUTO_TEXT_MOST,
         )
         written = [c for c in view["candidates"] if c["kind"] == "ai"]
@@ -20810,30 +20819,151 @@ def study_on_its_own(
         "summary": summary_key,
         "cards": int(before.get("cards") or 0) + added,
         "at": now.astimezone(UTC).isoformat(timespec="seconds"),
+        "mark": _week_marks(where, token, course).get(week, ""),
     }
+    _keep_week(store, token, course, week, entry)
+    log_event(store, token, "auto study", f"{added} cards, summary {'yes' if summarised else 'no'}")
+    if whole:
+        offer_class(store, token, course, week, now)
+    return {"week": week, "summary": summarised, "cards": added}
 
+
+def _week_materials(store: str | os.PathLike, subscription: Subscription, course: str, week: str) -> dict:
+    """A week's files alone, as its summary and cards are made from them."""
+    every = course_materials(store, subscription, course, week)
+    files = [x["key"] for x in every["sources"] if x.get("moodle")]
+    return course_materials(store, subscription, course, week, files, AUTO_TEXT_MOST) if files else every
+
+
+def _week_marks(where: Store, token: str, course: str) -> dict[str, str]:
+    """The weeks of a course with files that were read, by their Monday, each with a mark that changes with
+    the files, without reading them."""
+    with where.connection() as db:
+        rows = db.execute(
+            "SELECT week, whole, title, length(text) FROM course_texts WHERE token = ? AND course = ? "
+            "AND length(text) > 0 ORDER BY whole, title",
+            (token, course_key(course)),
+        ).fetchall()
+    of: dict[str, list[str]] = {}
+    for week, whole, title, long in rows:
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(week or "")):
+            of.setdefault(week, []).append(whole or f"{title} {long}")
+    return {w: hashlib.sha256("\n".join(x).encode()).hexdigest()[:16] for w, x in of.items()}
+
+
+def _keep_week(store: str | os.PathLike, token: str, course: str, week: str, entry: dict) -> None:
     def keep(current: Subscription) -> Subscription:
         kept = dict(current.options.get("auto_study") or {})
         kept[course_key(course)] = {**(kept.get(course_key(course)) or {}), week: entry}
         return replace(current, options={**current.options, "auto_study": kept})
 
     update_subscription(store, token, keep)
-    log_event(store, token, "auto study", f"{added} cards, summary {'yes' if summarised else 'no'}")
-    asked = 0
-    if consents:
-        for lecture in _game_lectures(store, subscription, course_key(course)):
-            if lecture["week"] == week and lecture["made"] is None:
-                asked += write_questions(
-                    store, token, course, lecture["key"], now, provider=games_model, cap=cap
-                )
-    return {"week": week, "summary": summarised, "cards": added, "lectures": asked}
+
+
+def _summary_given(where: Store, key: str) -> None:
+    with where.connection() as db:
+        db.execute("UPDATE file_summaries SET uses = uses + 1 WHERE key = ?", (key,))
+
+
+def offer_week(
+    store: str | os.PathLike, token: str, course: str, week: str, now: datetime | None = None
+) -> bool:
+    """D369: what the class had made of a week, offered to a student with the same files, with no call: the
+    summary is on the course's page, and `offered` cards wait for their tap, so that nobody's deck fills by
+    itself. True when there was something new to offer."""
+    now, where = now or datetime.now(UTC), _store(store)
+    subscription = load_subscription(store, token)
+    if subscription is None:
+        return False
+    materials = _week_materials(store, subscription, course, week)
+    sign = materials["files_sign"]
+    before = ((subscription.options.get("auto_study") or {}).get(course_key(course)) or {}).get(week) or {}
+    if not sign or before.get("sign") == sign:
+        return False
+    label = f"week of {week}"
+    system, _prompt = _ai.summary_prompt(materials["text"], CLASS_LANGUAGE, course, label)
+    key = _summary_key(system, sign)
+    summary = key if _kept_summary(where, key) is not None else ""
+    have = {" ".join(c.front.casefold().split()) for c in flashcards.of(where, token, course)}
+    cards = _class_cards(where, subscription, course, week, materials, taken=False)
+    waiting = sum(1 for c in cards if " ".join(c["front"].casefold().split()) not in have)
+    if not summary and not waiting:
+        return False
+    if summary and before.get("summary") != summary:
+        _summary_given(where, summary)
+    entry = {
+        "sign": sign if summary and cards else "",
+        "summary": summary or str(before.get("summary") or ""),
+        "cards": int(before.get("cards") or 0),
+        "offered": waiting,
+        "at": now.astimezone(UTC).isoformat(timespec="seconds"),
+        "mark": _week_marks(where, token, course).get(week, ""),
+    }
+    if all(entry[k] == before.get(k) for k in ("sign", "summary", "cards", "offered", "mark")):
+        return False
+    _keep_week(store, token, course, week, entry)
+    return True
+
+
+def offer_class(
+    store: str | os.PathLike, token: str, course: str, week: str, now: datetime | None = None
+) -> int:
+    """D369: a week just made, offered to every other student whose course has one of its files; how many."""
+    where = _store(store)
+    with where.connection() as db:
+        others = db.execute(
+            "SELECT DISTINCT o.token, o.course FROM course_texts t JOIN course_texts o ON o.whole = t.whole "
+            "WHERE t.token = ? AND t.course = ? AND t.week = ? AND t.whole != '' AND o.token != t.token",
+            (token, course_key(course), week),
+        ).fetchall()
+    told = 0
+    for other, key in others:
+        theirs = load_subscription(store, other)
+        name = next((n for n in topic_courses(theirs) if course_key(n) == key), "") if theirs else ""
+        with contextlib.suppress(Conflict):  # their plan changing meanwhile: offered at the next reading
+            told += bool(name) and offer_week(store, other, name, week, now)
+    return told
+
+
+def offers_of_class(store: str | os.PathLike, token: str, index: int, now: datetime | None = None) -> int:
+    """D369: once a student's files are read, every week of the course the class had made before them."""
+    subscription = load_subscription(store, token)
+    names = topic_courses(subscription) if subscription else []
+    if not 0 <= index < len(names):
+        return 0
+    weeks = _week_marks(_store(store), token, names[index])
+    return sum(offer_week(store, token, names[index], week, now) for week in sorted(weeks))
+
+
+def weeks_to_make(store: str | os.PathLike, subscription: Subscription, course: str) -> dict[str, dict]:
+    """What a course's page offers to make of each week with files (D369), by its Monday: `class` cards that
+    a classmate had made and wait for a tap, `again` for files that changed since, or a first time. Without a
+    model on the server, what the class has alone."""
+    kept = (subscription.options.get("auto_study") or {}).get(course_key(course)) or {}
+    able = _ai.class_from_env() is not None
+    out: dict[str, dict] = {}
+    for week, mark in _week_marks(_store(store), subscription.token, course).items():
+        entry = kept.get(week) or {}
+        changed = bool(entry.get("mark")) and entry["mark"] != mark
+        if entry.get("offered") and not changed:
+            out[week] = {"kind": "class", "cards": int(entry["offered"])}
+        elif able and (changed or not entry.get("sign")):
+            out[week] = {"kind": "again" if changed else "new", "cards": 0}
+    return out
 
 
 def _class_cards(
-    where: Store, subscription: Subscription, course: str, week: str, materials: dict
+    where: Store,
+    subscription: Subscription,
+    course: str,
+    week: str,
+    materials: dict,
+    *,
+    taken: bool = True,
 ) -> list[dict]:
     """D263: the cards a classmate's reading made from the same week's files, in the files' language
-    (D293), with this plan's topics of the same title (D248's key); none when none were made."""
+    (D293), with this plan's topics of the same title (D248's key); none when none were made. `taken`
+    counts them as given once more."""
     topics = materials["topics"]
     only = bool(week and topics)
     system, _prompt = _ai.materials_prompt(
@@ -20843,7 +20973,8 @@ def _class_cards(
     made = flashcards.made_from_files(where, key) if key else None
     if made is None or not made.cards:
         return []
-    flashcards.made_used(where, key)
+    if taken:
+        flashcards.made_used(where, key)
     by_title = {t["title"].casefold(): t for t in topics}
     out = []
     for front, back, title in made.cards:
@@ -23907,7 +24038,7 @@ def ai_costs_file(store: str | os.PathLike, month: str = "", now: datetime | Non
     return f"ai-{first:%Y-%m}.csv", _ai_costs.calls_csv(_store(store), first)
 
 
-# The parts made on their own after Moodle is read (D260), as the ledger names them.
+# The parts of a week's summary and cards (D260), as the ledger names them.
 _ON_ITS_OWN = ("auto-cards", "auto-cards-check", "auto-summary")
 AI_PAUSED_FOR = timedelta(days=2)  # Moodle's files are looked at once a day: older, the pause is over
 
@@ -23934,19 +24065,12 @@ def ai_paused_note(
         return None
     month = now.astimezone(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     why = _ai.refused_since(_store(store), subscription.token, _ON_ITS_OWN, max(now - AI_PAUSED_FOR, month))
-    if why not in ("month", "share"):
+    if why != "month":
         return None
-    back = format_date(_ai_costs.next_month(month.date()), "day")
-    if why == "month":
-        return _(
-            "This week's summary and cards wait: this month's AI, shared by everyone here, is used up. It "
-            "comes back on {day}.",
-            day=back,
-        )
     return _(
-        "This week's summary and cards wait until {day}: what is made on its own has used its share of the "
-        "month's AI. You can still ask for cards yourself.",
-        day=back,
+        "This week's summary and cards wait: this month's AI, shared by everyone here, is used up. It "
+        "comes back on {day}.",
+        day=format_date(_ai_costs.next_month(month.date()), "day"),
     )
 
 

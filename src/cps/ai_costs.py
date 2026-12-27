@@ -29,12 +29,12 @@ from .store import Store
 
 # The parts of the app that ask a model, in the ledger's words and the owner's.
 PARTS: dict[str, str] = {
-    "auto-cards": "A class's flashcards, made on their own",
+    "auto-cards": "A class's flashcards",
     "auto-cards-check": "The check of a class's flashcards",
     "auto-summary": "Week summaries",
     "games": "The games' questions, a lecture at a time",
     "games-check": "The check of the questions by the small model",
-    "auto-games": "The latest lectures' questions, made on their own",
+    "auto-games": "The latest lectures' questions, as the server made them until 27 December",
     "trial": "Your trials of who writes the questions",
     "study-plan": "Course plans from Moodle",
     "cards": "Flashcards a student asked for",

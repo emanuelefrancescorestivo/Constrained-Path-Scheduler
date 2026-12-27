@@ -4,6 +4,9 @@
 
 ### Added
 
+- Everybody starts with no flashcard, summary or question, and makes the ones they need: a button on each week of a course, and on each lecture in the games. What
+  one student has made is their whole class's at once: the summary on the course's page, the cards in one tap, a notification on their phones. The server
+  makes none of them by itself any more (DECISIONS.md D369).
 - The games' questions, the week's summary and its flashcards no longer stop when the strongest model has used its part of the month: a small one, forty times
   cheaper, goes on, and its questions are answered again before they are kept (DECISIONS.md D368).
 - The owner's dashboard, AI: the same lecture given to each model that can write its questions, to be read without knowing which is which (DECISIONS.md D368).
