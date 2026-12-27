@@ -335,8 +335,9 @@ the same commit.
 - The front page (D365, D366): its pictures are the demo's made-up class, in light and dark as the device asks, taken again by hand (`benchmarks/landing_shots.mjs`)
   when the screens change; its curves and the session it explains are FSRS-6's estimate with average weights; the round's questions are examples written by hand or drawn by
   the app's rules, not read from a lecture; the classmates, the league and the avatars are made up. The marks' study is an average over 222 classrooms, not a promise, and the
-  app never sees marks. Played through in Chromium only, at 393 and 1280 px, light and dark, in four languages: its sounds were never heard on a phone, and what it costs a real one
-  was not measured. How many start from it is counted in opens, not in people (D357).
+  app never sees marks. Played through in Chromium only, at 393 and 1280 px, light and dark, in four languages: its sounds were never heard on a phone. On an
+  iPhone it moved in jerks; since AUDIT 312 the device moves the neurons and the signal by itself, not seen there again yet, while the places of a focus session are painted frame
+  by frame, slower on a phone that saves power. How many start from it is counted in opens, not in people (D357).
 - Crests and the league (D189): every threshold, the 50 and 100 points, the level's step, three up and
   three down, three days, three diary sessions a day and Today's three days are choices, not measured.
   A league is among friends who follow each other back, on until left; the privacy page's line was approved by the

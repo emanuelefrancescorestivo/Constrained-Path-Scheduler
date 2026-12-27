@@ -2729,3 +2729,11 @@ opened after it (<https://bugs.webkit.org/show_bug.cgi?id=297779>, <https://deve
 it). Nothing in the app was wrong by itself, and nothing in it was ready for that. Status: worked around, in three steps (`static/keyboard.js`): while words are typed the bar is away; once
 the keyboard has gone the page is scrolled by a pixel and back and the bar laid out again, which makes the phone measure its screen; and if its numbers still say so, the bar
 is moved down by what is missing. Played in Chromium with the numbers an iPhone gives, and its arithmetic held by `tests/test_keyboard.py`; **not seen on an iPhone**, which is the owner's to say.
+
+**312. The front page's neuron moved in jerks on an iPhone.** Severity: medium. The owner, with a picture of 2026-12-27, its battery yellow: a phone that saves power gives a script
+thirty frames a second, and its timers a beat of their own. The page painted its neurons again at each frame, asked for by a timer, and moved the signal of its axon from the
+scroll, painting a drawing as large as the band each time. Played in Chromium with frames and timers given that way, an estimate of what the phone does: the neurons were painted 20 times a
+second and the signal moved 16 times, on a page that scrolls at 60. Status: fixed: neither is painted by the script any more; both are opacity and transform handed over whole, which the
+device moves by itself, and with the page's own thread held for a second and a half 59 to 60 pictures a second go on being drawn (Chromium). The signal therefore goes
+down by itself as a band is reached, and no longer follows the finger (D367). Neurons also passed behind the words of the last band on a phone: they are rubbed out there, and behind the first
+heading. Held by `tests/test_landing.py`; **not seen on an iPhone**, which is the owner's to say. The places of the focus band are still painted frame by frame.

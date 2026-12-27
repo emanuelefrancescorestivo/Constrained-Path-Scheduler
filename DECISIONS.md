@@ -12730,3 +12730,19 @@ not asked for it. A video: heavy, in one language and one mode, and nothing in i
 **Disclosed.** Longer again: 14.4 screens at a phone's size in English against D365's 10.1; the exams are on the first one. Without a script, or with motion reduced, every part stands
 complete. Neurons and phone come to rest by themselves. Played through in Chromium at 393 and 1280 px, by day and by night, in four languages; on an iPhone, neither
 seen nor heard. Whether it brings more students to begin, the counts of D357 will say.
+
+---
+
+## D367. The signal goes by itself, and a fire with the number in it (2026-12-27)
+
+The owner, of D366 on their iPhone: the neuron moves in jerks, "e la streak ha la fiamma che copre i numeri, facciamo meglio".
+
+**Chosen.** *The signal* leaves a band's neuron as the band is reached, goes down the axon at its own pace with a tail of light, leaves it lit, and wakes the next neuron
+if that is in sight; while the band is read another goes by now and then, four times. It followed the scroll before, which a phone cannot do smoothly (AUDIT 312).
+*The streak's fire* is a drawing of our own, three tongues one inside the other, the number in the pale one; number and fire grow together. Each day sends its light up to
+it, the missed one makes it shrink, the repair makes it flare; the days wear the same shape, small.
+
+**Rejected.** The scroll itself as the clock (`animation-timeline: view()`): iPhones have had it only since iOS 26, and a browser may still work it out on the page's own thread.
+Fewer neurons, painted as before: still in jerks. The icon's flame made larger, the number under its hook: a line drawn for 24 pixels, with no room for a number.
+
+**Disclosed.** How far the page has been read is no longer told by the axon, only which parts have been reached. Looked at in Chromium at 393 and 1280 px, by day and by night.

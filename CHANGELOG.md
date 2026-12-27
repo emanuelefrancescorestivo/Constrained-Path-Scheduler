@@ -4,6 +4,8 @@
 
 ### Added
 
+- The front page's streak is a fire of our own, with the number inside it: each day sends it its light and it grows, the missed day makes it shrink until it is
+  repaired (DECISIONS.md D367).
 - The front page is alive: neurons that fire where they are touched, a signal that goes down the page and lights each part, a week that fills itself, a round of the
   games, the places of a focus session as wide as the window, a league to climb, the looks to try on the page itself, and sounds for whoever turns them on
   (DECISIONS.md D366).
@@ -398,6 +400,9 @@
 
 ### Fixed
 
+- On an iPhone, more so with the battery saver on, the front page's neurons and the signal that goes down it moved in jerks. The device moves them by itself now
+  (AUDIT.md 312).
+- No neuron is drawn behind the front page's first and last words any more (AUDIT.md 312).
 - On an iPhone the bar no longer stays halfway up the screen once the keyboard has closed; while you type it is out of the way (AUDIT 311).
 - Exams and classes as Italian universities write them are read right: "Esonero", "Primo parziale", "Prova scritta", "Canale A-L", "Turno 1", "Modulo 2"; and in every
   language, which test it is, first or second, is no longer part of the course's name (AUDIT 309).
