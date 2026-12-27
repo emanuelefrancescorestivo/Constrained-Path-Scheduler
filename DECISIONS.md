@@ -12636,7 +12636,7 @@ your timetable?" had the steps of French systems, while the sites that show a ti
   addresses miss it: that one is tried first.
 - **The page is enough.** What every student has is the page their timetable is on, and its address in the browser's bar. Three systems are told from it
   (`cps/timetables.py`): EasyStaff's portals ("Portale Studenti", "Agenda Web"), which several universities use, whose page has a calendar beside it at the same
-  address written another way; the courses of the University of Bologna; and Cineca's University Planner. The plan goes on following it, as it does any link. The last
+  address written another way, asked for the whole year and not for the week the page is open on; the courses of the University of Bologna; and Cineca's University Planner. The plan goes on following it, as it does any link. The last
   two are read at most once in three hours for everyone who gives the same page, and a teacher's name in what they answer is not kept.
 - **One answer, "A university in Italy"**, not one for each system: a student knows their university, not who made its software. It comes first in Italian and
   where the device's clock is Italy's, after the French ones elsewhere.

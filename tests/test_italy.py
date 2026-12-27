@@ -124,8 +124,8 @@ def test_who_had_the_lists_old_name_is_at_the_same_university_as_who_joins_now(t
 
 
 def test_an_easystaff_page_gives_its_calendar_with_what_the_student_ticked_then_with_all():
-    ticked, whole = timetables.calendar_addresses(STATALE)
-    for address in (ticked, whole):
+    ticked, dated, whole = timetables.calendar_addresses(STATALE)
+    for address in (ticked, dated, whole):
         parts = urlsplit(address)
         assert parts.netloc == "easystaff.example"
         assert parts.path == "/PortaleStudenti/export/ec_download_ical_list.php"
@@ -133,6 +133,8 @@ def test_an_easystaff_page_gives_its_calendar_with_what_the_student_ticked_then_
         assert asked["corso"] == ["F1X"] and asked["anno"] == ["2026"] and asked["anno2[]"] == ["F1X|1"]
         assert "only_grid" not in asked and "highlighted_date" not in asked  # how it is drawn
     assert "ar_codes_=EC1%7CEC2" in ticked and "ar_codes_" not in whole
+    # The week the page was open on would keep the calendar to its semester.
+    assert "date=" not in ticked and "date=05-10-2026" in dated and "date=" not in whole
 
 
 def test_another_address_is_left_as_it_is_and_a_page_with_no_course_is_said():
@@ -166,7 +168,7 @@ def test_the_first_address_that_answers_is_the_one_kept():
         return _lessons()
 
     body, link = service.read_timetable(STATALE, fetch)
-    assert len(asked) == 2 and link == asked[1] and "ar_codes_" not in link and body == _lessons()
+    assert len(asked) == 3 and link == asked[2] and "ar_codes_" not in link and body == _lessons()
     # Both refused: what the last one said.
     with pytest.raises(service.UnreadableLink, match="500"):
         service.read_timetable(STATALE, lambda url: fetch(STATALE))
@@ -174,6 +176,25 @@ def test_the_first_address_that_answers_is_the_one_kept():
         service.read_timetable("https://easystaff.example/PortaleStudenti/", fetch)
     with pytest.raises(service.UnreadableLink):  # no address at all: refused, not an error of the app's
         service.read_timetable("https://[broken")
+
+
+def test_a_calendar_with_nothing_in_it_gives_way_to_one_with_lessons():
+    ticked, dated, whole = timetables.calendar_addresses(STATALE)
+    empty = b"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nEND:VCALENDAR\r\n"
+    assert service.read_timetable(STATALE, lambda url: _lessons() if url == dated else empty) == (
+        _lessons(),
+        dated,
+    )
+    # In the holidays all are empty: the first is kept, and followed until the lessons are there.
+    assert service.read_timetable(STATALE, lambda url: empty) == (empty, ticked)
+
+    def one_refuses(url):
+        if url == whole:
+            raise service.UnreadableLink("the link answered with an error (500 Server Error)")
+        return empty
+
+    assert service.read_timetable(STATALE, one_refuses) == (empty, ticked)
+    assert service.read_timetable("https://x.example/cal.ics", lambda url: empty)[0] == empty
 
 
 # -- Bologna and University Planner: their page's own answers, as a calendar --------------------------

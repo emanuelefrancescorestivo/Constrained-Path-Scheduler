@@ -7643,10 +7643,19 @@ def read_timetable(link: str, fetch: Callable[[str], bytes] = fetch_calendar) ->
         addresses = _timetables.calendar_addresses(link) or [link]
     except SourceError as exc:
         raise UnreadableLink(str(exc)) from exc
-    for address in addresses[:-1]:
-        with contextlib.suppress(UnreadableLink):
-            return fetch(address), address
-    return fetch(addresses[-1]), addresses[-1]
+    empty: tuple[bytes, str] | None = None
+    for address in addresses:
+        try:
+            body = fetch(address)
+        except UnreadableLink:
+            if address == addresses[-1] and empty is None:
+                raise
+            continue
+        if b"BEGIN:VEVENT" in body:
+            return body, address
+        empty = empty or (body, address)  # a calendar with nothing in it yet: the first, should all be so
+    assert empty is not None
+    return empty
 
 
 SHORT_TIMETABLE_DAYS = 21  # a timetable that stops sooner may stop before the exams

@@ -52,12 +52,14 @@ _PORTAL = re.compile(
 _ON_THE_PAGE = frozenset(  # how the page draws the lessons, not which
     ("highlighted_date", "list", "col_cells", "empty_box", "only_grid", "week_grid_type", "all_events")
 )
-_TICKED = frozenset(("ar_codes_", "ar_select_"))  # the lessons ticked on the page
+# The week the page is open on. A calendar asked with it may stop at that semester, so unitncal leaves it out.
+_DATED = _ON_THE_PAGE | {"date"}
+_TICKED = _DATED | {"ar_codes_", "ar_select_"}  # and the lessons ticked on the page
 
 
 def calendar_addresses(link: str) -> list[str]:
-    """Where the calendar of an EasyStaff page may be read, best first; [] for any other address. With
-    what the student ticked on the page, then, should the portal refuse that, with all its lessons."""
+    """Where the calendar of an EasyStaff page may be read, best first; [] for any other address: what the
+    student ticked on the page, the whole year; the same as the page has it, its week too; all the lessons."""
     parts = parts_of(link)
     asked = parse_qsl(parts.query, keep_blank_values=True)
     said = dict(asked)
@@ -68,7 +70,7 @@ def calendar_addresses(link: str) -> list[str]:
         raise SourceError(_not_chosen())
     folder = parts.path.rpartition("/")[0]
     out = []
-    for less in (_ON_THE_PAGE, _ON_THE_PAGE | _TICKED):
+    for less in (_DATED, _ON_THE_PAGE, _TICKED):
         query = urlencode([(name, value) for name, value in asked if name not in less])
         address = urlunsplit(
             (parts.scheme, parts.netloc, f"{folder}/export/ec_download_ical_list.php", query, "")
