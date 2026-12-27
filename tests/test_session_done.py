@@ -96,7 +96,7 @@ def test_the_log_page_celebrates_each_session_once_and_today_shows_community_nex
 
         # With a handle and someone followed who shared, Community shows them.
         service.save_profile(
-            tmp_path, sub.token, {"handle": "sam_c", "university": "University of Bologna", "old_enough": "1"}
+            tmp_path, sub.token, {"handle": "sam_c", "university": "Università di Bologna", "old_enough": "1"}
         )
         quiet = unescape(web.get(f"/p/{sub.token}").text)
         assert "Nothing yet from the people you follow" in quiet  # D278: the feed, empty for now
@@ -104,7 +104,7 @@ def test_the_log_page_celebrates_each_session_once_and_today_shows_community_nex
         service.save_profile(
             tmp_path,
             mate.token,
-            {"handle": "lea_m", "university": "University of Bologna", "old_enough": "1"},
+            {"handle": "lea_m", "university": "Università di Bologna", "old_enough": "1"},
         )
         service.follow(tmp_path, sub.token, "lea_m")  # a request, which Lea accepts
         service.answer_follow(tmp_path, mate.token, "sam_c", True)

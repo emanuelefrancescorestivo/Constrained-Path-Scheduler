@@ -59,7 +59,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 from pathlib import Path
 from typing import Any, NamedTuple
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import numpy as np
@@ -99,6 +99,7 @@ from . import sources as _sources
 from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
+from . import timetables as _timetables
 from . import tips as _tips
 from . import trends as _trends
 from . import universities as _universities
@@ -147,7 +148,9 @@ from .memory import (
 from .plan import Block, short_gaps, tile_free_time
 from .rolling import DEFAULT_FAILURE_PENALTY, Subject, run_rolling, solve_deadlines
 from .sources import SourceError
+from .sources import ask as _ask
 from .sources import fetch_calendar as _fetch
+from .sources import parts_of as _parts_of
 from .store import Conflict, Store
 from .store import connections_kept as connections_kept
 from .timegrid import SLOTS_PER_DAY
@@ -2505,12 +2508,16 @@ LINKS_MAY_BE_PRIVATE = os.environ.get("CPS_ALLOW_PRIVATE_LINKS") == "1"
 
 def fetch_calendar(url: str, *, allow_private: bool | None = None) -> bytes:
     """The calendar behind a link (an ADE export address, Google's secret iCal
-    address, a `webcal://` link), as bytes for `analyse_calendar`. The link must be
+    address, a `webcal://` link), as bytes for `analyse_calendar`; or made from the page
+    a university shows its timetable on (D363, `cps.timetables`). The link must be
     on the public internet unless `allow_private`, which defaults to the
     `CPS_ALLOW_PRIVATE_LINKS` environment variable; see `cps.sources`."""
     if allow_private is None:
         allow_private = LINKS_MAY_BE_PRIVATE
+    private = allow_private
     try:
+        if _timetables.is_page(url):
+            return _timetables.read(url, lambda site, body: _ask(site, body, allow_private=private))
         return _fetch(url, allow_private=allow_private)
     except SourceError as exc:
         raise UnreadableLink(str(exc)) from exc
@@ -4311,7 +4318,7 @@ def revise_subscription(
                 **changed.options,
                 "deadlines_url": _sealed.seal(url) if url else None,
                 "deadlines_site": site.group(1) if site else None,  # a Moodle's, for its pages
-                "deadlines_host": (urlsplit(url).hostname or "") if url else None,
+                "deadlines_host": (_parts_of(url).hostname or "") if url else None,
                 "deadlines_error": None,
                 "deadlines_read": None,
             },
@@ -4489,7 +4496,7 @@ def link_own_calendar(
     url = str(url or "").strip()
     if not url:
         raise InvalidInput(_("paste your calendar's address"))
-    host = (urlsplit(url).hostname or "").removeprefix("www.")
+    host = (_parts_of(url).hostname or "").removeprefix("www.")
     fresh: dict[str, Any] = {"url": _sealed.seal(url), "host": host, "busy": [], "read": None, "error": None}
     linked = replace(subscription, options={**subscription.options, "own_calendar": fresh})
     linked = sync_own_calendar(linked, now=now, fetch=fetch)
@@ -4526,7 +4533,7 @@ def _deadlines_host(options: Mapping) -> str:
     """Where the calendar link leads, to say it is linked without showing it."""
     if options.get("deadlines_host"):
         return str(options["deadlines_host"])
-    return (urlsplit(_deadlines_link(options) or "").hostname or "").removeprefix("www.")
+    return (_parts_of(_deadlines_link(options) or "").hostname or "").removeprefix("www.")
 
 
 # What a student can block out on the calendar. Every kind is busy time to the
@@ -7583,27 +7590,34 @@ def plan_typed_exams(
 # where a student's timetable is, as the first question asks it; each opens the taps that bring its
 # address, as its maker's own help gives them (_bring.html). "have" is whoever has the address or the
 # file already.
-TIMETABLE_WAYS = ("pegasus", "ade", "hyperplanning", "google", "iphone", "outlook", "site", "have")
+TIMETABLE_WAYS = ("pegasus", "ade", "hyperplanning", "google", "iphone", "outlook", "italy", "site", "have")
 
 _WAY_HOSTS = (
     ("google", re.compile(r"(^|\.)calendar\.google\.com$|^calendar\.app\.google$")),
     ("outlook", re.compile(r"(^|\.)outlook\.(live|office|office365)\.com$|^outlook\.cloud\.microsoft$")),
     ("iphone", re.compile(r"(^|\.)icloud\.com$")),
     ("pegasus", re.compile(r"(^|\.)helvetius\.net$")),  # D336: PSL's, by its maker's name
+    # D363: EasyStaff's portals, Cineca's University Planner, Bologna's own.
+    ("italy", re.compile(r"easystaff|easyacademy|easycourse|\.up\.cineca\.it$|(^|\.)unibo\.it$")),
     ("hyperplanning", re.compile(r"hyperplanning|hplanning|pronote")),
     ("ade", re.compile(r"(^|[.-])ade(web|lb|\d*)([.-]|$)")),  # not adelaide.edu.au
 )
-_WAY_PATHS = (("ade", "/jsp/"), ("ade", "/direct/"), ("hyperplanning", "/hp/"), ("pegasus", "/pegasus/"))
+_WAY_PATHS = (
+    ("ade", "/jsp/"),
+    ("ade", "/direct/"),
+    ("hyperplanning", "/hp/"),
+    ("pegasus", "/pegasus/"),
+    ("italy", "/portalestudenti"),
+    ("italy", "/agendastudenti"),
+    ("italy", "/agendaweb"),
+)
 
 
 def timetable_way(link: str) -> str:
     """Whose address a link pasted for a timetable is, among `TIMETABLE_WAYS`; "" when it does not
     say. A link that is not a calendar's opens the steps of the system it came from (D333)."""
-    try:
-        parts = urlsplit(link.strip())
-        host, path = (parts.hostname or "").lower(), parts.path.lower()
-    except ValueError:
-        return ""
+    parts = _parts_of(link)
+    host, path = (parts.hostname or "").lower(), parts.path.lower()
     for way, pattern in _WAY_HOSTS:
         if pattern.search(host):
             return way
@@ -7620,11 +7634,19 @@ def timetable_way_shown(link: str | None, asked: object) -> str:
 def read_timetable(link: str, fetch: Callable[[str], bytes] = fetch_calendar) -> tuple[bytes, str]:
     """The calendar behind a timetable's link, and the address to read it from again. Outlook gives
     two for a calendar it publishes, a page (`calendar.html`) and the calendar (`calendar.ics`):
-    the first is taken for the second (D333)."""
+    the first is taken for the second (D333); so is the page of an EasyStaff portal, of many
+    universities in Italy (D363)."""
     link = link.strip()
     if timetable_way(link) == "outlook" and link.lower().endswith("/calendar.html"):
         link = link[: -len("html")] + "ics"
-    return fetch(link), link
+    try:
+        addresses = _timetables.calendar_addresses(link) or [link]
+    except SourceError as exc:
+        raise UnreadableLink(str(exc)) from exc
+    for address in addresses[:-1]:
+        with contextlib.suppress(UnreadableLink):
+            return fetch(address), address
+    return fetch(addresses[-1]), addresses[-1]
 
 
 SHORT_TIMETABLE_DAYS = 21  # a timetable that stops sooner may stop before the exams
@@ -9923,7 +9945,7 @@ def _link_label(subscription: Subscription, url: str) -> dict:
         for m in links or ():
             if isinstance(m, Mapping) and m.get("url") == url and m.get("title"):
                 return {"href": url, "label": str(m["title"])[:60], "kind": ""}
-    parts = urlsplit(url)
+    parts = _parts_of(url)
     name = parts.path.rstrip("/").rsplit("/", 1)[-1]
     ext = name.rsplit(".", 1)[-1].casefold() if "." in name else ""
     if ext in _TODO_FILE_KINDS:
@@ -10885,7 +10907,7 @@ def read_moodle_address(text: str) -> tuple[str, int | None]:
 
 
 def _host(site: str | None) -> str:
-    return (urlsplit(site).hostname or "") if site else ""
+    return (_parts_of(site).hostname or "") if site else ""
 
 
 def moodle_course(subscription: Subscription, course: str) -> dict:
@@ -11207,7 +11229,7 @@ def workspace_view(subscription: Subscription, now: datetime | None = None) -> d
                 "links": [
                     {
                         **x,
-                        "host": (urlsplit(x["url"]).hostname or "").removeprefix("www."),
+                        "host": (_parts_of(x["url"]).hostname or "").removeprefix("www."),
                         "this_week": x.get("week") == monday,
                     }
                     for x in links[:WORKSPACE_LINKS]
@@ -23015,6 +23037,7 @@ BROUGHT_WAYS = {
     "google": "Google Calendar",
     "iphone": "Calendar on iPhone",
     "outlook": "Outlook",
+    "italy": "A university in Italy",
     "site": "Another site",
     "have": "I have its link or its file",
     "tapped": "Half-days tapped",
@@ -23062,7 +23085,14 @@ BROUGHT_WHY: dict[str, tuple[str, tuple[str, ...]]] = {
             "the link does not lead to a calendar (.ics); use the export or subscription address, "
             "not the address of the web page",
             "the platform answered «{answer}» instead of a calendar",
+            "That page shows no timetable yet: choose your course and your year on it, then copy its "
+            "address again",
         ),
+    ),
+    # D363: nobody promised it would stay as it is; here the owner sees that a reader needs mending.
+    "changed": (
+        "A university's page that no longer answers as it did",
+        ("{host} no longer answers as its timetable's page did, so it cannot be read",),
     ),
     "pdf": (
         "A PDF",
@@ -23127,6 +23157,7 @@ BROUGHT_WHY: dict[str, tuple[str, tuple[str, ...]]] = {
         "Not the address of a site",
         (
             "the link must start with https://, http:// or webcal://",
+            "That is not an address: copy it again, whole.",
             "the link has no host name",
             "the host {host} could not be found",
             "the host {host} is not on the public internet, so it is not read",
@@ -27500,7 +27531,7 @@ def _material_row(x: Mapping) -> dict:
         "kind": x.get("kind") or "link",
         "group": x.get("group") or "",
         "where": x.get("week") or x.get("shelf") or "course",
-        "host": (urlsplit(x["url"]).hostname or "").removeprefix("www."),
+        "host": (_parts_of(x["url"]).hostname or "").removeprefix("www."),
     }
 
 
@@ -27709,7 +27740,7 @@ def moodle_where(text: str, probe: Callable[[str], Mapping]) -> dict:
             "says": _address_ask(),
         }
     tries = [site]
-    if not urlsplit(site).path:
+    if not _parts_of(site).path:
         tries.append(site + MOODLE_SUBFOLDER)
     for asked in tries:
         try:
@@ -27803,10 +27834,12 @@ def _university_moodles(name: str, tz: str) -> list[str]:
     else:
         near = []
     return [
-        f"https://{shape.format(d=domain.lower())}"
+        f"https://{site}"
         for u in near
-        for domain in u.domains[:2]
-        for shape in MOODLE_GUESSES
+        for site in (
+            *([u.moodle] if u.moodle else []),  # known, where the usual ones miss it (D363)
+            *(shape.format(d=domain.lower()) for domain in u.domains[:2] for shape in MOODLE_GUESSES),
+        )
     ]
 
 
@@ -30516,7 +30549,7 @@ def connections_view(
     source = subscription.source_url
     timetable = {
         "kind": "link" if source else "file" if subscription.ics_text is not None else "drawn",
-        "host": (urlsplit(source).hostname or "").removeprefix("www.") if source else "",
+        "host": (_parts_of(source).hostname or "").removeprefix("www.") if source else "",
         "read": _when_read(subscription.refreshed, zone, now) if source else "",
         "error": subscription.error if source else None,
     }

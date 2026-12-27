@@ -742,18 +742,19 @@ _PROFILE = "token, handle, university, programme, bio, created, year, country, f
 
 def settle_universities(store: Store) -> int:
     """AUDIT 267: a university written its short way before the list knew it ("PSL") takes the
-    list's name, so that its students and those who join now are at the same one; so do the
-    topics they shared. How many profiles changed: none, once done."""
+    list's name, so that its students and those who join now are at the same one; so does one the
+    list has by another name since ("University of Bologna", D363); and so do the topics they
+    shared. How many profiles changed: none, once done."""
     changed = 0
     with store.connection() as db:
-        written = db.execute("SELECT DISTINCT university FROM profiles WHERE country = ''").fetchall()
-        for (name,) in written:
-            listed = universities.called(name)
-            if listed is None:
+        written = db.execute("SELECT DISTINCT university, country FROM profiles").fetchall()
+        for name, country in written:
+            listed = universities.called(name, country or None)
+            if listed is None or (listed.name, listed.country) == (name, country):
                 continue
             changed += db.execute(
-                "UPDATE profiles SET university = ?, country = ? WHERE university = ? AND country = ''",
-                (listed.name, listed.country, name),
+                "UPDATE profiles SET university = ?, country = ? WHERE university = ? AND country = ?",
+                (listed.name, listed.country, name, country),
             ).rowcount
             db.execute(
                 "UPDATE OR IGNORE course_topics SET university = ? WHERE university = ?", (listed.name, name)

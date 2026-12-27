@@ -177,6 +177,16 @@ def test_an_address_says_which_system_it_is_from(link, way):
     assert service.timetable_way_shown(link, "../x") == (way or "have")
 
 
+@pytest.mark.parametrize("link", ["https://[broken", "https://x:99999/cal.ics", "https://a..b/cal.ics"])
+def test_what_is_no_address_is_said_in_words(tmp_path, link):
+    """AUDIT 310: each of these was an error page."""
+    with _web(tmp_path) as web:
+        answer = web.post("/start", data={"way": "site", "link": link})
+        page = unescape(answer.text)
+    assert answer.status_code == 400 and page.count('role="alert"') == 1
+    assert "That is not an address: copy it again, whole." in page or "could not be found" in page
+
+
 def test_an_address_refused_comes_back_to_its_own_steps_with_why(tmp_path):
     def fetch(url):
         raise service.InvalidCalendar("the link opens a sign-in page, not a calendar")
@@ -433,7 +443,10 @@ def test_the_guide_is_for_anyone_and_asks_for_nothing(tmp_path, lang):
     page = unescape(answer.text)
     assert answer.status_code == 200 and f'<html lang="{lang}"' in page
     ways = re.findall(r'id="way-(\w+)"', page)
-    assert ways == [w for w in WAYS if w != "have"]  # who has the address needs no steps
+    first = ["italy"] if lang == "it" else []  # D363: its students' own comes first
+    assert ways == first + [
+        w for w in WAYS if w not in ("have", *first)
+    ]  # who has the address needs no steps
     assert "<form" not in page and "<input" not in page  # nothing to paste here
     assert page.count(f'href="/start?lang={lang}"') == len(ways) + 1  # each ends in the app
     assert 'id="moodle"' in page and "Moodle mobile web service" in page
@@ -465,8 +478,8 @@ def test_the_universities_the_list_lacked_are_in_it():
     [
         ("PSL", "FR", "Université PSL"),
         ("psl", "IT", "Université PSL"),  # a student home for the holidays
-        ("unibo", "IT", "University of Bologna"),
-        ("polimi", "IT", "Polytechnic Institute of Milan"),
+        ("unibo", "IT", "Università di Bologna"),
+        ("polimi", "IT", "Politecnico di Milano"),
         ("Dauphine", "FR", "Université Paris-Dauphine (Paris IX)"),
         ("université psl", "FR", "Université PSL"),
         ("mines", "FR", None),  # several schools' word

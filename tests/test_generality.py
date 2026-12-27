@@ -214,6 +214,19 @@ SHAPES = {
         ["Cálculo", "Álgebra"],
         "Europe/Madrid",
     ),
+    # AUDIT 309: classes by halves of the alphabet, modules and shifts, and a midterm by its Italian names.
+    "Halves of the alphabet and modules (Italy)": (
+        ["ANALISI MATEMATICA 1 (Canale A-L)", "PROGRAMMAZIONE II - Modulo 2"],
+        ["Prova scritta ANALISI MATEMATICA 1", "Esonero PROGRAMMAZIONE II"],
+        ["ANALISI MATEMATICA 1", "PROGRAMMAZIONE II"],
+        "Europe/Rome",
+    ),
+    "Shifts and tutoring (Italy)": (
+        ["FISICA GENERALE - Turno 1", "Tutorato di Statistica (LM-18)"],
+        ["FISICA GENERALE - I appello", "Prova in itinere Statistica"],
+        ["FISICA GENERALE", "Statistica"],
+        "Europe/Rome",
+    ),
 }
 
 # AUDIT 295: a title whose class is numbered, its group named, its kind joined to its number.
@@ -243,12 +256,55 @@ TITLES_NUMBERED = {
     "Algebra 3: Groups and rings": "Algebra 3",
     "Séance 3": "Séance 3",
     "UE 3": "UE 3",
+    # AUDIT 309: whose class it is, in Italy: half of the alphabet, a shift, a module; the course's number.
+    "Analisi Matematica 1 (A-L)": "Analisi Matematica 1",
+    "Analisi Matematica 1 - Canale M-Z": "Analisi Matematica 1",
+    "Fisica generale (Turno A)": "Fisica generale",
+    "Programmazione 2 - Mod. B": "Programmazione 2",
+    "Istituzioni di diritto pubblico 1° canale": "Istituzioni di diritto pubblico",
+    "Diritto privato (cod. 12345)": "Diritto privato",
+    "Machine Learning [LM-32]": "Machine Learning",
+    "Tutorato di Analisi Matematica 1": "Analisi Matematica 1",
+    "Didattica frontale - Biochimica": "Biochimica",
+    "Algebra lineare - Recupero lezione": "Algebra lineare",
+    "Modulo Jean Monnet": "Modulo Jean Monnet",
+    "Gruppi e anelli": "Gruppi e anelli",
+}
+
+# AUDIT 309: which test it is and how it is taken are not the course's name; the course's own number is.
+TITLES_OF_EXAMS = {
+    "I appello Fisica 1": "Fisica 1",
+    "Fisica I II appello": "Fisica I",
+    "Analisi II esame": "Analisi II",
+    "Seconda prova Chimica": "Chimica",
+    "Chimica 1 primo esonero": "Chimica 1",
+    "Prova intermedia di Fisica 1": "Fisica 1",
+    "Compitino di Fisica 1": "Fisica 1",
+    "Preappello Fisica 1": "Fisica 1",
+    "Analisi Matematica 1 - Appello straordinario": "Analisi Matematica 1",
+    "Scritto Fisica 1": "Fisica 1",
+    "Orale di Fisica 1": "Fisica 1",
+    "Analysis II Klausur": "Analysis II",
+    "Zweite Klausur Analysis II": "Analysis II",
+    "World War II exam": "World War II",
+    "First midterm Calculus II": "Calculus II",
+    "Biology 2nd exam": "Biology",
+    "1er partiel Algèbre": "Algèbre",
+    "Physique II examen": "Physique II",
+    "Segundo parcial de Física II": "Física II",
+    "Matemáticas II examen parcial": "Matemáticas II",
 }
 
 
 @pytest.mark.parametrize("title", list(TITLES_NUMBERED))
 def test_a_class_s_number_and_its_group_are_not_its_course(title):
     assert course_of(title) == TITLES_NUMBERED[title]
+
+
+@pytest.mark.parametrize("title", list(TITLES_OF_EXAMS))
+def test_which_test_it_is_is_not_its_course(title):
+    report = service.analyse_calendar(_ics([], [title]), start=START, tz="Europe/Rome")
+    assert [a.subject for a in report.assessments] == [TITLES_OF_EXAMS[title]]
 
 
 def test_a_course_named_in_the_description_alone_is_found_there():
@@ -451,7 +507,16 @@ def test_a_personal_calendar_s_holidays_do_not_take_the_days_they_name():
 def test_words_that_only_look_like_exams_are_not_exams():
     """A course whose name contains an exam word is not an exam."""
     report = service.analyse_calendar(
-        _ics(["Testing and Verification - Lecture", "Final Cut Pro workshop"], []),
+        _ics(
+            [
+                "Testing and Verification - Lecture",
+                "Final Cut Pro workshop",
+                "Italiano scritto - Lezione",
+                "Scritto e parlato",
+                "Equazioni alle derivate parziali",
+            ],
+            [],
+        ),
         start=START,
         tz="Europe/Paris",
     )

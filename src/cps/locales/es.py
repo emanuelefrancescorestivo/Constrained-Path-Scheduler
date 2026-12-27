@@ -5586,7 +5586,7 @@ MESSAGES: dict[str, str] = {
     "Tap «Copier le lien».": "Toca «Copier le lien».",
     "The link is yours alone: do not send it to your class. Your school's menu is another one? Look for iCal or ICS, or tap your half-days for now.": "El enlace es solo tuyo: no lo mandes a tu clase. ¿El menú de tu escuela es otro? Busca iCal o ICS, o por ahora toca tus medias jornadas.",
     "PSL, ENS and other schools in France": "PSL, ENS y otras escuelas de Francia",
-    "Where to tap in Pegasus, ADE, Hyperplanning, Google, iPhone, Outlook and Moodle.": "Dónde tocar en Pegasus, ADE, Hyperplanning, Google, iPhone, Outlook y Moodle.",
+    "Where to tap in Pegasus, ADE, Hyperplanning, an Italian university's site, Google, iPhone, Outlook and Moodle.": "Dónde tocar en Pegasus, ADE, Hyperplanning, las webs de las universidades italianas, Google, iPhone, Outlook y Moodle.",
     # D341: a session in fewer words
     "Write down what you remember, without notes": "Escribe lo que recuerdas, sin apuntes",
     "Check your notes and fill the gaps": "Comprueba tus apuntes y completa lo que falta",
@@ -6501,4 +6501,11 @@ MESSAGES: dict[str, str] = {
     "{value} is not a row of the sidebar": "{value} no es una fila de la barra lateral",
     "Shown": "Visible",
     "Hidden": "Oculta",
+    "A university in Italy": "Una universidad en Italia",
+    "Open your course's timetable on your university's site and choose your year.": "Abre el horario de tu carrera en la web de tu universidad y elige tu curso.",
+    "When you see your lectures, copy the page's address from the browser's bar.": "Cuando veas tus clases, copia la dirección de la página en la barra del navegador.",
+    "Made for Portale Studenti, Agenda Web, University Planner and corsi.unibo.it. On another site look for iCal, or tap your half-days.": "Hecho para Portale Studenti, Agenda Web, University Planner y corsi.unibo.it. En otra web busca iCal, o toca tus medios días.",
+    "That page shows no timetable yet: choose your course and your year on it, then copy its address again": "Esa página todavía no muestra un horario: elige tu carrera y tu curso, y copia de nuevo su dirección",
+    "{host} no longer answers as its timetable's page did, so it cannot be read": "{host} ya no responde como lo hacía su página del horario, así que no se puede leer",
+    "A university's page that no longer answers as it did": "La página de una universidad que ya no responde como antes",
 }

@@ -35,7 +35,7 @@ def _plan(where):
     service.save_profile(
         where,
         sub.token,
-        {"handle": "ada", "university": "University of Bologna", "year": "2", "old_enough": "1"},
+        {"handle": "ada", "university": "Università di Bologna", "year": "2", "old_enough": "1"},
     )
     return sub
 
@@ -108,7 +108,7 @@ def test_the_profile_switch_and_the_profile_page(tmp_path):
         assert "days in a row" not in unescape(web.get(f"/p/{sub.token}/u/ada").text)
         fields = {
             "handle": "ada",
-            "university": "University of Bologna",
+            "university": "Università di Bologna",
             "year": "2",
             "old_enough": "1",
             "league": "1",

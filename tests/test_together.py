@@ -27,7 +27,7 @@ def _plan(where, tz: str = "Europe/Rome") -> service.Subscription:
     return sub
 
 
-def _join(where, sub, handle, university="University of Bologna", programme="Physics", year="2"):
+def _join(where, sub, handle, university="Università di Bologna", programme="Physics", year="2"):
     form = {
         "handle": handle,
         "university": university,
@@ -44,10 +44,10 @@ def _join(where, sub, handle, university="University of Bologna", programme="Phy
 
 
 def test_a_university_is_found_by_its_name_its_city_or_its_domain():
-    assert universities.search("unibo", "IT")[0].name == "University of Bologna"
-    assert universities.search("polimi", "IT")[0].name == "Polytechnic Institute of Milan"
+    assert universities.search("unibo", "IT")[0].name == "Università di Bologna"
+    assert universities.search("polimi", "IT")[0].name == "Politecnico di Milano"
     milan = [u.name for u in universities.search("milan", "IT")]
-    assert "University of Milan" in milan and all(
+    assert "Università degli Studi di Milano" in milan and all(
         u.country == "IT" for u in universities.search("milan", "IT")[:3]
     )
     assert universities.search("Universite Lyon", "FR")[0].country == "FR"  # accents ignored
@@ -60,7 +60,7 @@ def test_the_students_country_comes_from_the_plans_time_zone():
     assert universities.country_of_zone("UTC") is None
     assert universities.search("sorbonne", "FR")[0].country == "FR"
     assert service.university_suggestions("bologna", "Europe/Rome")[0] == {
-        "name": "University of Bologna",
+        "name": "Università di Bologna",
         "flag": "\U0001f1ee\U0001f1f9",
         "domain": "unibo.it",
     }
@@ -69,7 +69,7 @@ def test_the_students_country_comes_from_the_plans_time_zone():
 def test_a_profile_keeps_the_lists_name_its_country_and_a_year(tmp_path):
     sub = _plan(tmp_path)
     profile = _join(tmp_path, sub, "ada", university="  university of BOLOGNA ")
-    assert profile["university"] == "University of Bologna" and profile["flag"] == "\U0001f1ee\U0001f1f9"
+    assert profile["university"] == "Università di Bologna" and profile["flag"] == "\U0001f1ee\U0001f1f9"
     assert profile["year"] == "2" and service.year_words("2") == "2nd year"
     typed = _join(tmp_path, sub, "ada", university="Scuola Normale di Esempio", year="")
     assert typed["university"] == "Scuola Normale di Esempio" and typed["flag"] == ""  # not in the list: kept
@@ -82,9 +82,9 @@ def test_classmates_are_those_at_the_same_university(tmp_path):
     _join(tmp_path, ada, "ada", programme="Physics", year="2")
     _join(tmp_path, bea, "bea", university="university of bologna", programme="Law", year="1")
     _join(tmp_path, cyd, "cyd", programme="physics", year="3")
-    _join(tmp_path, dan, "dan", university="University of Milan")
+    _join(tmp_path, dan, "dan", university="Università degli Studi di Milano")
     view = service.people_view(tmp_path, ada)
-    assert view["university"] == "University of Bologna"
+    assert view["university"] == "Università di Bologna"
     assert [p["handle"] for p in view["classmates"]] == ["cyd", "bea"]  # same programme first
     service.block(tmp_path, ada.token, "cyd") if hasattr(service, "block") else social.block(
         Store(tmp_path), ada.token, cyd.token
@@ -270,7 +270,7 @@ def test_the_profile_suggests_universities_and_asks_the_year(web):
     assert 'list="universities"' in page and f'data-suggest="/p/{token}/universities"' in page
     assert 'name="year"' in page and "2nd year" in page
     found = web.get(f"/p/{token}/universities", params={"q": "unibo"}).json()
-    assert found[0]["name"] == "University of Bologna"
+    assert found[0]["name"] == "Università di Bologna"
     assert web.get("/p/" + "x" * 32 + "/universities", params={"q": "unibo"}).status_code == 404
 
 

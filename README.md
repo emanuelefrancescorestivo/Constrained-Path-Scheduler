@@ -403,11 +403,12 @@ in a real browser are the owner's.
 | `src/cps/i18n.py`, `locales/` | English, French and Italian: one catalogue per language, keyed by the English sentence |
 | `src/cps/web/` | the hosted app (`cps web`): the plan screen and its calendar (`static/calendar.js`), setup, feeds, one-tap reports |
 | `src/cps/store.py` | the SQLite store: one document per plan, versioned updates, expiry, backups |
-| `src/cps/universities.py`, `data/` | the list of universities the profile suggests (Hipo's, MIT) |
+| `src/cps/universities.py`, `data/` | the list of universities the profile suggests (Hipo's, MIT; Italy's by their own names) |
 | `src/cps/reminders.py` | reminders before each session, by Web Push |
 | `src/cps/passkeys.py`, `accounts.py` | passkeys checked on the server (WebAuthn, with `cryptography`), the recovery code |
 | `src/cps/cli.py` | `cps inspect`, `plan`, `serve`, `web`, `sweep` and `backup` |
 | `src/cps/sources.py` | calendars from a link, with the refusals a server needs |
+| `src/cps/timetables.py` | a timetable from the page a university in Italy shows it on |
 | `src/cps/feed.py` | the feed server calendar apps subscribe to, and background refresh |
 | `src/cps/memory.py` | FSRS-4.5 and FSRS-6, checked against py-fsrs 2.5.1 and 6.3.2 |
 | `src/cps/fitting.py` | a student's own FSRS-6 parameters, fitted to their flashcard answers with NumPy |
@@ -426,8 +427,8 @@ in a real browser are the owner's.
 
 ```bash
 pip install -e ".[dev,app,web,ai]"
-pytest                                    # 3482 passed, 17 deselected (slow), 1 xfailed, ~450 s
-pytest -m "slow or not slow" --cov=cps    # everything: 3499 passed, 1 xfailed, 94% coverage
+pytest                                    # 3577 passed, 17 deselected (slow), 1 xfailed, ~450 s
+pytest -m "slow or not slow" --cov=cps    # everything: 3594 passed, 1 xfailed, 94% coverage
 ruff check . && ruff format --check . && mypy
 python demo.py                            # the numbers in the documents
 python benchmarks/replanning.py           # the results table above

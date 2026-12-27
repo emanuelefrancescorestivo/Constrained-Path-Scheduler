@@ -153,7 +153,7 @@ def test_a_university_s_moodle_is_guessed_from_its_domains(tmp_path):
     sub = _plan(tmp_path)
     assert service.moodle_guesses(tmp_path, sub.token, "Europe/Rome") == []  # no profile yet
     service.save_profile(
-        tmp_path, sub.token, {**ALEX, "university": "Polytechnic Institute of Turin"}, tz="Europe/Rome"
+        tmp_path, sub.token, {**ALEX, "university": "Politecnico di Torino"}, tz="Europe/Rome"
     )
     sites = service.moodle_guesses(tmp_path, sub.token, "Europe/Rome")
     assert sites[:4] == [
@@ -197,7 +197,7 @@ def test_a_university_s_name_finds_its_moodle_where_the_address_is_asked(tmp_pat
     """D309: who is studying is asked after the first session, so the university is not known yet
     when the first run asks for Moodle: its name, chosen from the list, is an answer."""
     probe = Probe({"https://elearning.polito.it": {**OPEN, "sitename": "eLearning"}})
-    name = "Polytechnic Institute of Turin"
+    name = "Politecnico di Torino"
     found = service.moodle_of_university(name, "Europe/Rome", probe)
     assert found["site"] == "https://elearning.polito.it" and found["page"].endswith("managetoken.php")
     silent = service.moodle_of_university(name, "Europe/Rome", Probe({}))

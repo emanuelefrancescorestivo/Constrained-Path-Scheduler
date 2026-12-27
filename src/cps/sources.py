@@ -36,7 +36,9 @@ import socket
 import urllib.error
 import urllib.parse
 import urllib.request
-from urllib.parse import urlsplit, urlunsplit
+from collections.abc import Mapping
+from typing import Any
+from urllib.parse import SplitResult, urlsplit, urlunsplit
 
 from .i18n import _
 
@@ -50,11 +52,23 @@ class SourceError(Exception):
     """The link cannot be read. The message says why, in words a person can act on."""
 
 
+def parts_of(url: str) -> SplitResult:
+    """An address in its parts, all empty for one that cannot be: "https://[x", a port of 99999. `urlsplit`
+    stops at those, and what a student types or a course's page holds is not always an address (AUDIT 310)."""
+    try:
+        parts = urlsplit(url.strip())
+        _port = parts.port  # read here, as one out of range stops whoever reads it
+    except ValueError:
+        return urlsplit("")
+    return parts
+
+
 def normalise(url: str) -> str:
     """`webcal://` is `https://` by another name; anything but http(s) is refused."""
-    url = url.strip()
-    parts = urlsplit(url)
+    parts = parts_of(url)
     scheme = parts.scheme.lower()
+    if not scheme and re.match(r"\s*(?:https?|webcal)://", url, re.IGNORECASE):
+        raise SourceError(_("That is not an address: copy it again, whole."))
     if scheme == "webcal":
         parts = parts._replace(scheme="https")
     elif scheme not in ("http", "https"):
@@ -71,7 +85,7 @@ def check_public(url: str) -> None:
     port = parts.port or (443 if parts.scheme == "https" else 80)
     try:
         infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
-    except socket.gaierror as exc:
+    except (socket.gaierror, UnicodeError) as exc:  # a name too long, or with an empty part, is no name
         raise SourceError(_("the host {host} could not be found", host=repr(host))) from exc
     for info in infos:
         address = ipaddress.ip_address(str(info[4][0]).split("%", 1)[0])
@@ -128,6 +142,39 @@ def fetch_page(url: str, *, allow_private: bool = False, timeout: float = TIMEOU
     if kind and not kind.startswith("text/") and kind != "application/xhtml+xml":
         raise SourceError(_("the link does not lead to a web page"))
     return body, final
+
+
+def ask(
+    url: str, body: Mapping[str, Any] | None = None, *, allow_private: bool = False, timeout: float = TIMEOUT
+) -> Any:
+    """What an address answers in JSON (D363): asked for, or sent `body` as JSON. The same refusals as a
+    calendar's link."""
+    url = normalise(url)
+    if not allow_private:
+        check_public(url)
+    opener = urllib.request.build_opener(_Redirects(allow_private))
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+    data = None
+    if body is not None:
+        data, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+    request = urllib.request.Request(url, data=data, headers=headers)
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            answer = response.read(MAX_BYTES + 1)
+    except SourceError:
+        raise
+    except urllib.error.HTTPError as exc:
+        raise SourceError(
+            _("the link answered with an error ({code} {reason})", code=exc.code, reason=exc.reason)
+        ) from exc
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        reason = getattr(exc, "reason", exc)
+        raise SourceError(_("the link could not be read ({reason})", reason=reason)) from exc
+    if len(answer) > MAX_BYTES:
+        raise SourceError(
+            _("the calendar behind the link is larger than {mb} MB", mb=MAX_BYTES // (1024 * 1024))
+        )
+    return json.loads(answer)  # a ValueError is the caller's to put in words
 
 
 MOODLE_CONFIG_BYTES = 256 * 1024  # what a Moodle says about itself is a few kilobytes

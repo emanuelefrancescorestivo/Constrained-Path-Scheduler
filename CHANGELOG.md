@@ -4,6 +4,8 @@
 
 ### Added
 
+- In Italy a student finds their university by the name it goes by, "Padova", "Statale", "Università degli Studi di Genova", ninety-nine of them, and brings the timetable with
+  the address of the page it is on: Portale Studenti, Agenda Web, University Planner, corsi.unibo.it (DECISIONS.md D363).
 - The courses come in the order of their exams, the soonest first, in the sidebar and on Courses (DECISIONS.md D362).
 - Settings, Language and appearance: each row the laptop's sidebar lists under You can be shown or hidden with a tap (DECISIONS.md D362).
 - The front page, the first question, What's new and the guide can be found with a search engine, in the four languages. Nothing of a student's can: plans, shared
@@ -389,6 +391,10 @@
 
 ### Fixed
 
+- Exams and classes as Italian universities write them are read right: "Esonero", "Primo parziale", "Prova scritta", "Canale A-L", "Turno 1", "Modulo 2"; and in every
+  language, which test it is, first or second, is no longer part of the course's name (AUDIT 309).
+- A broken address, "https://[x", is said to be one, where a timetable's link was the app's error page and a to-do line with one shut the list for good
+  (AUDIT 310).
 - The app's address, sent in WhatsApp or another chat, shows what it is: a picture of three exams and the plan they make, a title and a sentence, in four languages
   (AUDIT 308).
 - Cards and summaries made from a course's files are made from all of them, no longer from each one's first pages; a semester's notes in one PDF are read to

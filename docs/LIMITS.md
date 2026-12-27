@@ -276,11 +276,17 @@ the same commit.
   The questions about the people come later, so fewer students may choose a handle: for the pilot to say. Checked in
   Chromium only, at 360, 393 and 1280px, light and dark, not on a real phone.
 - The timetable and Moodle step by step (D333): the taps are from each maker's help, read on 2026-12-24, not tried on
-  each system; a university may show them otherwise or have turned the export off. CELCAT, TimeEdit, the Italian
-  universities' sites and others have no steps of their own, only what to look for. Which system an address is from is read
+  each system; a university may show them otherwise or have turned the export off. CELCAT, TimeEdit and others have no
+  steps of their own, only what to look for. Which system an address is from is read
   from its host and folder. Brought in the middle of a semester, an exam the student had typed under another name than the
   timetable's is there twice until one is taken out. A date typed by hand gives way to the timetable's when there was no
   timetable. Pasting in one tap was tried in Chromium, not on an iPhone, which asks once more.
+- Italy's universities (D363): the three systems read from a page's address (EasyStaff's portals, corsi.unibo.it, University
+  Planner) were never tried on a real one; what they answer was read in open-source projects, one of which says it may no longer
+  work, and nobody promises it stays so. Sapienza and the Politecnici di Milano and Torino have no calendar that was found. Of the
+  ninety-nine universities four did not answer when their site was looked at (named in `cps/universities.py`), and a Moodle with an address of its
+  own is known for eight; one split by school or by year is found only by its address. An exam has one day in a plan: of several "appelli" the student gives
+  the one they aim at, and changes it by hand if they put it off.
 - How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
   evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
   themselves only where the browser ties animations to scrolling (Chrome, Edge, Safari 26);

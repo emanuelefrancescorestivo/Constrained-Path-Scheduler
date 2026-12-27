@@ -74,3 +74,17 @@ def test_a_calendar_that_is_too_large_is_refused(timetable_server, monkeypatch):
     monkeypatch.setattr(sources, "MAX_BYTES", 100)
     with pytest.raises(SourceError, match="larger than"):
         fetch_calendar(f"{timetable_server}/sample-timetable.ics", allow_private=True)
+
+
+@pytest.mark.parametrize("url", ["https://[broken", " https://x:99999/cal.ics ", "webcal://[x]y/"])
+def test_what_cannot_be_an_address_is_refused_in_words(url):
+    """AUDIT 310: Python's `urlsplit` stops at these with an error of its own, and the page with it."""
+    assert sources.parts_of(url).hostname is None and sources.parts_of(url).path == ""
+    with pytest.raises(SourceError, match="That is not an address"):
+        normalise(url)
+
+
+@pytest.mark.parametrize("host", ["a..b", "a" * 70 + ".it"])
+def test_a_name_no_host_can_have_is_not_found(host):
+    with pytest.raises(SourceError, match="could not be found"):
+        fetch_calendar(f"https://{host}/cal.ics")

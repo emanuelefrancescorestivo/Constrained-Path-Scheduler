@@ -31,7 +31,7 @@ def _plan(where) -> service.Subscription:
 def _join(where, sub, handle):
     form = {
         "handle": handle,
-        "university": "University of Bologna",
+        "university": "Università di Bologna",
         "programme": "Physics",
         "old_enough": "1",
     }
@@ -338,7 +338,7 @@ def test_community_shows_the_league_with_each_friend_s_avatar(tmp_path, web, lea
     assert 'id="league"' not in web.get(f"/p/{ada.token}/community").text
     profile = web.get(f"/p/{ada.token}/profile").text
     assert 'name="league" value="1">' in profile  # unticked
-    form = {"handle": "ada", "university": "University of Bologna", "programme": "Physics", "old_enough": "1"}
+    form = {"handle": "ada", "university": "Università di Bologna", "programme": "Physics", "old_enough": "1"}
     web.post(f"/p/{ada.token}/profile", data={**form, "league": "1"}, follow_redirects=False)
     assert 'id="league"' in web.get(f"/p/{ada.token}/community").text
 

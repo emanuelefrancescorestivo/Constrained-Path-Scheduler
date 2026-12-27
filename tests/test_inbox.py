@@ -305,10 +305,10 @@ def test_the_copy_holds_the_plan_and_everything_kept_under_it(web):
     token = _start(web)
     other = _start(web)
     service.save_profile(
-        web.path, token, {"handle": "sam_c", "university": "University of Bologna", "old_enough": "1"}
+        web.path, token, {"handle": "sam_c", "university": "Università di Bologna", "old_enough": "1"}
     )
     service.save_profile(
-        web.path, other, {"handle": "lea_m", "university": "University of Bologna", "old_enough": "1"}
+        web.path, other, {"handle": "lea_m", "university": "Università di Bologna", "old_enough": "1"}
     )
     service.follow(web.path, token, "lea_m")
     subscription = service.load_subscription(web.path, token)
