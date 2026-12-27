@@ -12746,3 +12746,30 @@ it, the missed one makes it shrink, the repair makes it flare; the days wear the
 Fewer neurons, painted as before: still in jerks. The icon's flame made larger, the number under its hook: a line drawn for 24 pixels, with no room for a number.
 
 **Disclosed.** How far the page has been read is no longer told by the axon, only which parts have been reached. Looked at in Chromium at 393 and 1280 px, by day and by night.
+
+---
+
+## D368. Whoever may write, somebody writes (2026-12-27)
+
+The owner, before a lecture whose questions were put off to the next day: "the flash card pipeline doesn't work so either we find an open model so we don't care about how much
+we spend and we keep producing [...] or else we need to perfect this paramount pipeline, because it's kind of what the whole app is based on, apart from the planning. So we need to make
+1000% sure that it works, and it is within cap costs."
+
+**Chosen.** Two writers instead of one and a closed door.
+
+- **The strongest model writes while it may** (Opus 5.5, D270): eight lectures a day for one student, and three quarters of the month's cap for all it does.
+- **Then the small one** (Haiku 5.5, at a fortieth of the price), also when the strongest gave nothing usable. A quarter of the cap is kept for it and for what
+  is as cheap, so no stronger call can take its place away. At the most a lecture can cost it is 0.024 $, its check included: the quarter of 10 $ pays for 105 of the longest lectures
+  if nothing else uses it (`tests/test_writers_ladder.py`).
+- **What the small one writes is answered again**, by a second call that is given the lecture and the questions but not which answer was meant. What it does not answer as it was
+  meant is dropped: a wrong key, two right answers, a sentence that can be read both ways.
+- **The same ladder for a week's summary and flashcards**, asked for or made on their own, which used to wait for the next month past half the cap.
+- **The cap still holds**, for every call, at the most it can cost. When all of it is used the page says so, as before.
+- **The owner compares them** on a lecture of their own, from the dashboard: each model's questions under a letter, its name, price and time one tap away.
+
+**Rejected.** An open model: the cheapest found on 2026-12-24 costs no less than Haiku 5.5 does, and brings another company that reads the lectures, another key and another contract; on our own server
+one good enough took 8 to 12 minutes a short lecture (2026-12-11). The small model for everything: its flashcards were the owner's complaint once (D101), and nobody
+has compared them since. A higher cap: it is the owner's money, and only moves the door. Writing every lecture ahead at night by the batch, at half the price: most are never played (D360).
+
+**Disclosed.** No real model was asked here: the ladder was tried with stand-ins, and what Haiku 5.5's questions are worth is for the owner's comparison to say. A check by the model that wrote them
+can miss what it does not know. A lecture the small one wrote stays as it wrote it.

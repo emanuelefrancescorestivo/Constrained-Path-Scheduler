@@ -52,12 +52,13 @@ the same commit.
   has eight others. Letters whose font gives no names (a scan, some old files) are not read. Two terms for one thing, in two lectures,
   may both be offered as answers. The owner's dashboard counts the PDFs looked through, those
   with something to ask, of what kind, and those that could not be read (AUDIT 250).
-- The games' questions (D360) are written by a model and checked by nobody before they are played; what comes back is only looked at for its shape. The real
-  model had not written one when this was released, and what a call costs is an estimate until the owner's page on AI has an average of its own. A lecture is
+- The games' questions (D360) are written by a model. The strongest one's are checked by nobody before they are played, only looked at for their shape; the small
+  one's (D368) are answered again by the same model, which can be wrong twice in the same way. How good the small one's are had not been seen when it was released: the owner
+  compares them on their page. The real model had not written one when D360 was released, and what a call costs is an estimate until the owner's page on AI has an average of its own. A lecture is
   its text: what is only in a picture, on the board or said aloud is not asked, and a scan has none. A file is read to 300 pages and 400,000 characters; one
   that holds a whole semester makes parts with a number, not a name and not a week, so "all the lectures so far" has the chapters to come in it. A lecture
-  has ten questions and ten sentences at most: who plays one every day soon sees them again. Eight lectures a day may be written for one student, and none for
-  anybody once the month's cap is used; those written before go on being played. PowerPoint files are read, not cut into pictures; .doc and .ppt of before
+  has ten questions and ten sentences at most: who plays one every day soon sees them again. Eight lectures a day are written for one student by the strongest model, sixty
+  in all, and none for anybody once the whole of the month's cap is used; a lecture the small model wrote is not written again by the strongest; those written before go on being played. PowerPoint files are read, not cut into pictures; .doc and .ppt of before
   2007 are not read, nor files on another site than the Moodle's, nor its lessons and quizzes.
 - What a lecture says is read by rules (D346) for Pictures alone since D360: its years and what is under its titles, in English, French, Italian and Spanish. Of 64
   public lectures of other subjects 8 give a round by themselves, of 40 of mathematics and computing 2 (`benchmarks/lecture_pieces.py --facts`). It is asked as
@@ -86,13 +87,13 @@ the same commit.
   free is still busy, because a university's export may mark its classes that way.
 - Cards and summaries on their own (D260): the latest week taught only, not the weeks before; made by models and
   checked (the cards) against the files, never by a teacher; made by a student who said yes to AI and given to
-  every classmate with the same files (D263); within half the month's AI cap. From all of the week's files since D360, 60,000
+  every classmate with the same files (D263); by the class's model within half the month's AI cap, by the small one after it (D368). From all of the week's files since D360, 60,000
   characters of them together. Tried with fake models only.
 - One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
   as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`
   uses stand-in models and the demo's Moodle, so its 10 calls and 1.866 $ (by Opus 5.5, D270, D360) are the pipeline's worst
   case for lectures of 24,000 characters under an assumed two characters a token, not a bill. A class of 6 courses can need
-  more than the month's share of the default cap; what the cap stopped waits for the next month.
+  more than the month's share of the default cap; the small model goes on after it (D368), and only the whole cap stops it.
 - Lighter pages (D279): measured in bytes (`benchmarks/page_weight.py`); the time a phone takes was measured on a
   slowed Chromium and varied by a third between runs, so no time is claimed. What is below the screen is drawn
   once scrolled near on browsers with `content-visibility` (Chromium, Safari 18); others draw it at once, as before.

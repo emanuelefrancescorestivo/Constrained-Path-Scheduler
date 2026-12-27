@@ -58,6 +58,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
 from pathlib import Path
+from time import monotonic
 from typing import Any, NamedTuple
 from urllib.parse import quote, urlencode
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -17801,7 +17802,11 @@ QUIZ_OPTIONS = 4
 QUIZ_LEAST = 4  # D271: the questions that make a round
 GAMES_SEEN_KEPT = 600  # AUDIT 201: the questions whose last round a plan remembers, every course together
 GAMES_FEATURE = "games"  # the model's calls for them, in the ledger
-GAMES_A_DAY = 8  # lectures one student's playing may have written in a day
+# D368: the lectures one student's playing has written by the strongest model in a day, and in all: past the
+# first the small one writes, which costs next to nothing. What failed, and what the server had written on its
+# own, count for neither (AUDIT 313).
+GAMES_A_DAY = 8
+GAMES_MOST = 60
 MY_CARDS = "cards"  # a round on the student's own deck, where a lecture's id would stand
 COMING_SESSIONS = 6  # of a course, whose lectures are written first
 _BARE_NUMBER = re.compile(r"[\d\s.,:%/^+-]+")
@@ -17969,6 +17974,47 @@ def _coming_weeks(subscription: Subscription, course: str, now: datetime) -> lis
     return list(dict.fromkeys(weeks))
 
 
+def _room(where: Store, writer: _ai.Provider, text: str, now: datetime) -> bool:
+    """Whether the month has room for a lecture written by this model at the most it can cost (D368): asked
+    before the call, for with a smaller model to write instead nothing is refused."""
+    return _ai.room(where, writer.model, len(text.encode()) + 5_000, _questions.MAX_TOKENS, now)
+
+
+def _write_from(
+    where: Store,
+    token: str,
+    writer: _ai.Provider,
+    text: str,
+    course: str,
+    title: str,
+    now: datetime,
+    *,
+    feature: str,
+    cap: float | None = None,
+    checks: bool = False,
+) -> dict[str, list[dict]] | None:
+    """What one model writes from a lecture's text, looked at (`_questions.read`); with `checks`, for the
+    small model (D368), given back to it to be answered, and what it does not answer as meant is dropped.
+    None when it gave nothing usable, or may not be asked."""
+    system, prompt = _questions.prompt(text, CLASS_LANGUAGE, course, title)
+    most = _questions.SPARE_TOKENS if checks else _questions.MAX_TOKENS
+    data = _ai.ask(
+        where, token, writer, feature,
+        system=system, prompt=prompt, schema=_questions.SCHEMA, max_tokens=most, now=now, cap=cap,
+    )  # fmt: skip
+    made = _questions.read(data)
+    if made is None or not checks or not any(made[sort] for sort in ("quiz", "statements", "gaps")):
+        return made
+    system, prompt = _questions.check_prompt(made, text, course)
+    answers = _ai.ask(
+        where, token, writer, "trial" if feature == "trial" else "games-check",
+        system=system, prompt=prompt, schema=_questions.CHECK_SCHEMA, max_tokens=_questions.CHECK_TOKENS,
+        now=now, cap=cap,
+    )  # fmt: skip
+    # A check that says nothing usable leaves them as written, as the cards' does (D138).
+    return _questions.checked(made, answers) or made
+
+
 def write_questions(
     store: str | os.PathLike,
     token: str,
@@ -17977,11 +18023,14 @@ def write_questions(
     now: datetime | None = None,
     *,
     provider: _ai.Provider | None = None,
+    spare: _ai.Provider | None = None,
     cap: float | None = None,
 ) -> bool:
-    """The questions of one lecture written by the strongest model from all of it, and kept for everybody who
-    has it (D360), for a student who said yes to AI. True when they are there, a classmate's too; a lecture
-    that gave nothing to ask is kept as that, not to be asked again."""
+    """The questions of one lecture written from all of it, and kept for everybody who has it (D360), for a
+    student who said yes to AI: by the strongest model while it may, by the small one otherwise (D368). With a
+    `cap`, on the server's own account, by the strongest alone: the rest waits for who plays on it. True when
+    they are there, a classmate's too; a lecture that gave nothing to ask is kept as that, not to be asked
+    again."""
     now = now or datetime.now(UTC)
     where = _store(store)
     subscription = load_subscription(store, token)
@@ -17991,27 +18040,39 @@ def write_questions(
     lecture = next((x for x in lectures if x["key"] == key), None)
     if lecture is None or lecture["made"] is not None:
         return lecture is not None
-    writer = (provider or _ai.class_from_env()) if ai_on(subscription) else None
-    if writer is None:
+    if not ai_on(subscription):
         return False
     parts = _questions.parts(_whole_text(where, lecture["sign"]))
     if lecture["part"] >= len(parts):
         return False
-    system, prompt = _questions.prompt(parts[lecture["part"]], CLASS_LANGUAGE, course, lecture["label"])
-    data = _ai.ask(
-        where,
-        token,
-        writer,
-        GAMES_FEATURE,
-        system=system,
-        prompt=prompt,
-        schema=_questions.SCHEMA,
-        max_tokens=_questions.MAX_TOKENS,
-        now=now,
-        cap=cap,
-    )
-    made = _questions.read(data)
-    if made is None:
+    strong, small = provider or _ai.class_from_env(), spare or _ai.spare_from_env()
+    if (
+        cap is None
+        and strong
+        and _ai.made_today(where, token, now, GAMES_FEATURE, strong.model) >= GAMES_A_DAY
+    ):
+        strong = None
+    text, feature = parts[lecture["part"]], GAMES_FEATURE if cap is None else "auto-games"
+    made, writer = None, strong
+    # The small one is asked where the strongest may not write, and where it gave nothing usable.
+    for writer in (strong, small if cap is None else None):
+        if writer is not None and (writer is small or small is None or _room(where, writer, text, now)):
+            checks = small is not None and writer.model == small.model
+            made = _write_from(
+                where,
+                token,
+                writer,
+                text,
+                course,
+                lecture["label"],
+                now,
+                feature=feature,
+                cap=cap,
+                checks=checks,
+            )
+            if made is not None:
+                break
+    if made is None or writer is None:
         return False
     counts = [len(made[sort]) for sort in ("quiz", "statements", "pairs", "gaps")]
     with where.connection() as db:
@@ -18032,6 +18093,70 @@ def write_questions(
         )
     log_event(store, token, "questions written", str(sum(counts)))
     return True
+
+
+TRIAL_LECTURES = 80  # to choose from, on the owner's page
+
+
+def trial_lectures(store: str | os.PathLike, subscription: Subscription) -> list[dict]:
+    """The owner's own lectures, one of which the writers are compared on (D368): its key, and its name."""
+    out = [
+        {"course": name, "key": x["key"], "label": f"{name} · {x['label']}", "chars": x["chars"]}
+        for name in topic_courses(subscription)
+        for x in _game_lectures(store, subscription, course_key(name))
+    ]
+    return out[:TRIAL_LECTURES]
+
+
+def trial_cost(chars: int) -> float:
+    """About what comparing the writers on a lecture costs: three characters a token, an answer of a third of
+    its cap, as `lectures_unasked` guesses it."""
+    read, most = round((chars + 6_000) / 3), _questions.MAX_TOKENS // 3
+    return sum(_ai.cost(p.model, read, most) for p in _ai.writers_from_env())
+
+
+def try_writers(
+    store: str | os.PathLike,
+    token: str,
+    key: str,
+    now: datetime | None = None,
+    *,
+    writers: Sequence[_ai.Provider] | None = None,
+) -> dict | None:
+    """The same lecture of the owner's given to every model that could write its questions (D368), in an order
+    drawn anew: what each wrote as a student would be asked it, how much of it was kept, how long it took and
+    what it cost. For the owner alone, and kept nowhere. None for no lecture of theirs, or without their yes
+    to AI."""
+    now, where = now or datetime.now(UTC), _store(store)
+    subscription = load_subscription(store, token)
+    if subscription is None or not ai_on(subscription):
+        return None
+    lecture = next((x for x in trial_lectures(store, subscription) if x["key"] == key), None)
+    if lecture is None:
+        return None
+    of_course = _game_lectures(store, subscription, course_key(lecture["course"]))
+    [there] = [x for x in of_course if x["key"] == key]
+    text = _questions.parts(_whole_text(where, there["sign"]))[there["part"]]
+    asked = list(writers if writers is not None else _ai.writers_from_env())
+    small = min(asked, key=lambda p: _ai.strength(p.model), default=None)
+    out = []
+    for writer in random.SystemRandom().sample(asked, len(asked)):
+        before, began = _ai.spent_this_month(where, now), monotonic()
+        made = _write_from(
+            where, token, writer, text, lecture["course"], there["label"], now,
+            feature="trial", checks=writer is small and len(asked) > 1,
+        )  # fmt: skip
+        out.append(
+            {
+                "model": MODEL_NAMES.get(writer.model, writer.model),
+                "seconds": round(monotonic() - began),
+                "cost": _ai.spent_this_month(where, now) - before,
+                "counts": {sort: len(made[sort]) for sort in made} if made else {},
+                "made": made,
+                "checked": writer is small and len(asked) > 1,
+            }
+        )
+    return {"label": lecture["label"], "writers": out}
 
 
 def questions_there(store: str | os.PathLike, key: str) -> bool:
@@ -18058,17 +18183,20 @@ def _why_waits(store: str | os.PathLike, subscription: Subscription, lecture: Ma
     """Why a lecture's questions cannot be written for this student now (D360): "none" (the server has no
     model), "consent" (they did not say yes to AI), "month" (the cap for everybody), "day" (their own
     share); "" when they can."""
-    writer = _ai.class_from_env()
-    if writer is None:
+    strong, small = _ai.class_from_env(), _ai.spare_from_env()
+    if strong is None:
         return "none"
     if not ai_on(subscription):
         return "consent"
-    where = _store(store)
+    where, token = _store(store), subscription.token
     # As `_ai.ask` counts it, a byte a token, accents and instructions with it: said here, not after asking.
-    worst = _ai.cost(writer.model, round(1.1 * int(lecture["chars"])) + 5_000, _questions.MAX_TOKENS)
-    if _ai.spent_this_month(where, now) + worst > _ai.monthly_cap():
-        return "month"
-    return "day" if _ai.calls_today(where, subscription.token, now, GAMES_FEATURE) >= GAMES_A_DAY else ""
+    asked = round(1.1 * int(lecture["chars"])) + 5_000
+    if _ai.made_today(where, token, now, GAMES_FEATURE) >= (GAMES_MOST if small else GAMES_A_DAY):
+        return "day"
+    theirs = _ai.made_today(where, token, now, GAMES_FEATURE, strong.model)
+    if theirs < GAMES_A_DAY and _ai.room(where, strong.model, asked, _questions.MAX_TOKENS, now):
+        return ""
+    return "" if small and _ai.room(where, small.model, asked, _questions.SPARE_TOKENS, now) else "month"
 
 
 def _ground(
@@ -20104,6 +20232,52 @@ def cards_provider(subscription: Subscription) -> _ai.Provider | None:
     return (_ai.cards_premium_from_env() if premium(subscription) else None) or _ai.cards_from_env()
 
 
+def _who_writes(
+    where: Store,
+    writer: _ai.Provider,
+    spare: _ai.Provider | None,
+    asked: str,
+    max_tokens: int,
+    now: datetime,
+    cap: float | None = None,
+) -> _ai.Provider:
+    """The writer, or the small model where the writer's part of the month is spent (D368)."""
+    fits = spare is None or _ai.room(where, writer.model, len(asked.encode()), max_tokens, now, cap)
+    return writer if fits or spare is None else spare
+
+
+def _asked(
+    store: str | os.PathLike,
+    token: str,
+    writer: _ai.Provider,
+    spare: _ai.Provider | None,
+    feature: str,
+    system: str,
+    prompt: str,
+    schema: dict,
+    max_tokens: int,
+    now: datetime,
+    cap: float | None = None,
+) -> tuple[dict | None, _ai.Provider]:
+    """One call to the writer, and to the small model where the writer may not or gave nothing (D368); the
+    answer, and whose it is. The small one's is within the whole month's cap, not within `cap`."""
+    where = _store(store)
+    first = _who_writes(where, writer, spare, system + prompt, max_tokens, now, cap)
+    data = None
+    for who in (first, spare):
+        if who is None or (who is spare and who is not first and spare.model == writer.model):
+            continue
+        most = None if spare is not None and who is spare else cap
+        data = _ai.ask(
+            where, token, who, feature, system=system, prompt=prompt, schema=schema,
+            max_tokens=2 * max_tokens if who is spare else max_tokens,  # it thinks longer
+            now=now, cap=most,
+        )  # fmt: skip
+        if data is not None or who is spare:
+            return data, who
+    return data, first
+
+
 def card_maker_view(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -20160,6 +20334,7 @@ def card_maker_view(
         if use_ai and ai_on(subscription) and source.strip()
         else None
     )
+    spare = _ai.spare_from_env() if model is not None else None  # D368
     if model is not None:
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         written: list[tuple[str, str, str, str]] = []  # question, answer, week, topic (D239)
@@ -20178,6 +20353,9 @@ def card_maker_view(
             # again without a call; their topics are this student's of the same title.
             kept_key = _file_cards_key(system, materials, only)
             made = flashcards.made_from_files(_store(store), kept_key) if kept_key else None
+            model = _who_writes(
+                _store(store), model, spare, system + prompt, _ai.MATERIALS_MAX_TOKENS, now, cap
+            )
             if made is not None and made.cards and _ai.strength(made.model) >= _ai.strength(model.model):
                 by_title = {t["title"].casefold(): t for t in topics}
                 for front, back, title in made.cards:
@@ -20187,18 +20365,10 @@ def card_maker_view(
                 shared, checked = True, made.checked
                 flashcards.made_used(_store(store), kept_key)
         if materials is not None and not shared:
-            data = _ai.ask(
-                _store(store),
-                subscription.token,
-                model,
-                feature,
-                system=system,
-                prompt=prompt,
-                schema=_ai.MATERIALS_SCHEMA,
-                max_tokens=_ai.MATERIALS_MAX_TOKENS,
-                now=now,
-                cap=cap,
-            )
+            data, model = _asked(
+                store, subscription.token, model, spare, feature, system, prompt,
+                _ai.MATERIALS_SCHEMA, _ai.MATERIALS_MAX_TOKENS, now, cap,
+            )  # fmt: skip
             weeks_of = {t["id"]: t["monday"] for t in topics}
             titles = {t["id"]: t["title"] for t in topics}
             written = [
@@ -20207,18 +20377,10 @@ def card_maker_view(
             ]
         elif materials is None:
             system, prompt = _ai.cards_prompt(text, language, course)
-            data = _ai.ask(
-                _store(store),
-                subscription.token,
-                model,
-                feature,
-                system=system,
-                prompt=prompt,
-                schema=_ai.CARDS_SCHEMA,
-                max_tokens=_ai.CARDS_MAX_TOKENS,
-                now=now,
-                cap=cap,
-            )
+            data, model = _asked(
+                store, subscription.token, model, spare, feature, system, prompt,
+                _ai.CARDS_SCHEMA, _ai.CARDS_MAX_TOKENS, now, cap,
+            )  # fmt: skip
             written = [(f, b, "", "") for f, b in (_ai.cards_from_answer(data) if data else [])]
             titled = _ai.notes_title(data)
         if written and not shared:
@@ -20236,7 +20398,7 @@ def card_maker_view(
                 schema=_ai.CHECK_SCHEMA,
                 max_tokens=_ai.CHECK_MAX_TOKENS,
                 now=now,
-                cap=cap,
+                cap=None if spare is not None and model.model == spare.model else cap,
             )
             kept_ai = _ai.checked_cards(verdicts, pairs)
             if kept_ai is not None:
@@ -20579,18 +20741,10 @@ def study_on_its_own(
             db.execute("UPDATE file_summaries SET uses = uses + 1 WHERE key = ?", (key,))
         summary_key, summarised = key, True
     elif writer is not None:
-        data = _ai.ask(
-            where,
-            token,
-            writer,
-            "auto-summary",
-            system=system,
-            prompt=prompt,
-            schema=_ai.SUMMARY_SCHEMA,
-            max_tokens=_ai.SUMMARY_MAX_TOKENS,
-            now=now,
-            cap=cap,
-        )
+        data, writer = _asked(
+            store, token, writer, _ai.spare_from_env(), "auto-summary", system, prompt,
+            _ai.SUMMARY_SCHEMA, _ai.SUMMARY_MAX_TOKENS, now, cap,
+        )  # fmt: skip
         made = _ai.summary_from_answer(data)
         if made is not None:
             with where.connection() as db:
@@ -23599,7 +23753,8 @@ def lectures_unasked(where: Store) -> tuple[int, float]:
         ).fetchall()
         made = dict(db.execute("SELECT sign, count(*) FROM file_games GROUP BY sign").fetchall())
         (spent, calls) = db.execute(
-            "SELECT coalesce(sum(cost), 0), count(*) FROM ai_usage WHERE feature = ? AND ok = 1",
+            "SELECT coalesce(sum(cost), 0), sum(feature != 'games-check') FROM ai_usage "
+            "WHERE feature IN (?, 'auto-games', 'games-check') AND ok = 1",
             (GAMES_FEATURE,),
         ).fetchone()
     left, chars = 0, 0

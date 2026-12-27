@@ -5599,7 +5599,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     # on the same one wait for the same. Kept here, not in the store: a server that starts again asks again.
     writing: dict[str, datetime | None] = {}  # by the lecture's key: None while written, else when it failed
     writing_lock = threading.Lock()
-    writers = threading.BoundedSemaphore(3)
+    writers = threading.BoundedSemaphore(6)
 
     def write_lecture(token: str, course: str, key: str) -> None:
         there = False
@@ -6461,6 +6461,48 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         view = service.ai_costs_view(store, month[:7], config.clock())
         return dashboard_page(request, token, "admin_ai.html", view=view)
+
+    # D368: the owner compares who writes the questions, on a lecture of their own: from inside the app alone,
+    # for it is their lecture. Minutes long, so it is made while the page waits; kept while the server runs.
+    trials: dict[str, dict | None] = {}  # by the owner's plan: None while it is made
+    trial_lock = threading.Lock()
+
+    def run_trial(token: str, key: str) -> None:
+        found: dict | None = None
+        try:
+            found = service.try_writers(store, token, key, config.clock())
+        except Exception as error:
+            LOG.warning("the writers were not compared: %s", type(error).__name__)
+        with trial_lock:
+            trials[token] = found or {"label": "", "writers": []}
+
+    @app.get("/p/{token}/dashboard/ai/try", response_class=HTMLResponse)
+    def dashboard_trial(request: Request, token: str) -> HTMLResponse:
+        subscription = load(token) if dashboard_for(request, token) == "yes" else None
+        if subscription is None:
+            return missing(request)
+        with trial_lock:
+            going, found = token in trials and trials[token] is None, trials.get(token)
+        lectures = service.trial_lectures(store, subscription)
+        about = service.trial_cost(max((x["chars"] for x in lectures), default=0))
+        shown = {"lectures": lectures, "going": going, "found": found, "about": about}
+        return dashboard_page(request, token, "admin_trial.html", **shown, ai_on=service.ai_on(subscription))
+
+    @app.post("/p/{token}/dashboard/ai/try")
+    async def dashboard_try(request: Request, token: str) -> Response:
+        if dashboard_for(request, token) != "yes":
+            return missing(request)
+        form = await request.form(max_files=0, max_fields=2)
+        key = str(form.get("lecture") or "")[:40]
+        with trial_lock:
+            start = key != "" and not (token in trials and trials[token] is None)
+            if start:
+                trials[token] = None
+        if start and read_inline:  # tests
+            run_trial(token, key)
+        elif start:
+            threading.Thread(target=run_trial, args=(token, key), daemon=True).start()
+        return RedirectResponse(f"/p/{token}/dashboard/ai/try", 303)
 
     @app.get("/p/{token}/dashboard/ai.csv")
     def dashboard_ai_file(request: Request, token: str, month: str = "") -> Response:

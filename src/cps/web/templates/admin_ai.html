@@ -22,6 +22,8 @@
   {% if not m.available %}<p class="hint">{{ _("AI is off on this server.") }}</p>{% endif %}
 </section>
 
+{% if token %}<p><a class="btn btn-tinted" href="{{ root }}/ai/try">{{ _("Compare who writes the questions") }}</a></p>{% endif %}
+
 {% if m.look %}
 <h2 class="section">{{ _("Where to look first") }}</h2>
 <ul class="card costs-look">{% for line in m.look %}<li>{{ line }}</li>{% endfor %}</ul>

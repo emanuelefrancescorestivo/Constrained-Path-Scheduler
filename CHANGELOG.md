@@ -4,6 +4,9 @@
 
 ### Added
 
+- The games' questions, the week's summary and its flashcards no longer stop when the strongest model has used its part of the month: a small one, forty times
+  cheaper, goes on, and its questions are answered again before they are kept (DECISIONS.md D368).
+- The owner's dashboard, AI: the same lecture given to each model that can write its questions, to be read without knowing which is which (DECISIONS.md D368).
 - The front page's streak is a fire of our own, with the number inside it: each day sends it its light and it grows, the missed day makes it shrink until it is
   repaired (DECISIONS.md D367).
 - The front page is alive: neurons that fire where they are touched, a signal that goes down the page and lights each part, a week that fills itself, a round of the
@@ -400,6 +403,8 @@
 
 ### Fixed
 
+- "You had many lectures written today: this one can be tomorrow" came after eight lectures counted with those the server had written on its own and those that
+  had failed (AUDIT.md 313).
 - On an iPhone, more so with the battery saver on, the front page's neurons and the signal that goes down it moved in jerks. The device moves them by itself now
   (AUDIT.md 312).
 - No neuron is drawn behind the front page's first and last words any more (AUDIT.md 312).

@@ -33,6 +33,9 @@ PARTS: dict[str, str] = {
     "auto-cards-check": "The check of a class's flashcards",
     "auto-summary": "Week summaries",
     "games": "The games' questions, a lecture at a time",
+    "games-check": "The check of the questions by the small model",
+    "auto-games": "The latest lectures' questions, made on their own",
+    "trial": "Your trials of who writes the questions",
     "study-plan": "Course plans from Moodle",
     "cards": "Flashcards a student asked for",
     "cards-check": "The check of the flashcards asked for",
@@ -45,7 +48,7 @@ PARTS: dict[str, str] = {
 MATERIAL = (
     ("file_cards", ("auto-cards", "auto-cards-check"), "Flashcards from the files"),
     ("file_summaries", ("auto-summary",), "Week summaries"),
-    ("file_games", ("games",), "The games' questions"),
+    ("file_games", ("games", "games-check", "auto-games"), "The games' questions"),
     ("file_plans", ("study-plan",), "Course plans"),
 )
 PACE_DAYS = 7  # the pace is the last week's

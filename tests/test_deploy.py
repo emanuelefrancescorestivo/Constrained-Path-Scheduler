@@ -146,6 +146,7 @@ LEFT_OUT = {
     "CPS_AI_PLAN_MODEL": "as above",
     "CPS_AI_CARDS_PREMIUM_MODEL": "as above",
     "CPS_AI_CLASS_MODEL": "as above (D270)",
+    "CPS_AI_SPARE_MODEL": "as above (D368); named in env.example, as it can be turned off",
     "CPS_VAPID_PRIVATE_KEY": "made once and kept in the store (D38); given only to move reminders elsewhere",
 }
 
