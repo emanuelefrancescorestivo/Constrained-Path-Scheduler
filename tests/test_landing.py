@@ -24,7 +24,7 @@ from cps.web import Config, create_app
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "src/cps/web/static"
-CSS = (STATIC / "style.css").read_text(encoding="utf-8")
+CSS = (STATIC / "front.css").read_text(encoding="utf-8")  # D366: the front page's own sheet
 LANGS = ("en", "fr", "it")
 PICTURES = ("today-phone",)
 
@@ -123,7 +123,7 @@ def test_the_front_page_asks_the_exams_first_and_says_what_it_rests_on(tmp_path,
     for curve in view["curves"]:
         assert f"{curve['end']} %" in page
     told = view["session"]
-    assert f"{told['before']}\u00a0%" in page and f"<b>+{told['days']}</b>" in page
+    assert f"{told['before']}\u00a0%" in page and f"<b data-up>+{told['days']}</b>" in page
     with i18n.use(lang):
         testing = service.landing_view()["testing"]
     assert testing["studies"] == 222 and re.sub(r"\D", "", testing["students"]) == "48478"
@@ -151,11 +151,73 @@ def test_the_exams_typed_on_the_front_page_make_the_plan(tmp_path):
     assert made.status_code == 200 and "/start/plan" in str(made.url) and "Algebra" in made.text
 
 
-def test_the_example_question_has_one_right_answer_and_needs_no_script(tmp_path):
-    page = _web(tmp_path).get("/?lang=en").text
-    quiz = page[page.index('<fieldset class="fr-quiz">') : page.index("</fieldset>")]
-    assert quiz.count('type="radio"') == 3 and quiz.count("is-right") == 1 and "<script" not in quiz
+@pytest.mark.parametrize("lang", sorted(i18n.LANGUAGES))
+def test_the_round_of_games_has_one_right_answer_each_and_needs_no_script(tmp_path, lang):
+    """D366: four questions, two of them on drawings the app makes itself, an answer a radio button."""
+    page = _web(tmp_path).get(f"/?lang={lang}").text
+    rounds = re.findall(r'<fieldset class="fr-quiz" data-round>.*?</fieldset>', page, re.S)
+    with i18n.use(lang):
+        asked = service.landing_view()["rounds"]
+    assert (
+        len(rounds) == len(asked) == 4 and sum(bool(r["svg"] or r["options"][0]["svg"]) for r in asked) == 2
+    )
+    for shown, said in zip(rounds, asked, strict=True):
+        assert shown.count('type="radio"') == len(said["options"]) >= 2
+        assert shown.count("is-right") == 1 == sum(o["right"] for o in said["options"])
+        assert " hidden" not in shown and "<script" not in shown and " style=" not in shown
+        assert 'class="fr-because"' in shown and said["why"]
     assert ".fr-quiz:has(input:checked) .is-right + label" in CSS
+
+
+def test_what_the_visitor_touches_is_the_app_s_own(tmp_path):
+    """D366: the looks to try are the app's pairs, the places the focus page's seven with their sounds, the
+    points of a session done and vouched for the community's, and what repairs a day its make-up session."""
+    page = unescape(_web(tmp_path).get("/?lang=en").text)
+    view = service.landing_view()
+    for key, pair in service.PALETTE_PRESETS.items():
+        assert f'data-look="{key}" data-light="{pair["light"]}" data-dark="{pair["dark"]}"' in page
+    assert page.count("data-pick=") == 7 == len(view["places"]["places"]) and 'id="sounds"' in page
+    assert (view["points"]["done"], view["points"]["proof"]) == (service.POINTS_DONE, service.POINTS_PROOF)
+    # The league shown ends as it does once both are won: from one place below to one place up.
+    mine = view["league"][-1]["points"] + service.POINTS_DONE
+    others = sorted((r["points"] for r in view["league"]), reverse=True)
+    assert mine - service.POINTS_DONE - service.POINTS_PROOF < others[-1] < mine < others[-2]
+    assert view["repair"] == service.REPAIR_MINUTES and f"of {view['repair']} minutes repairs it" in page
+    assert len(view["days"]) == 7 and sum(d["missed"] for d in view["days"]) == 1
+    assert view["badge"]["metal"] == "silver"  # seven days: the streak's second tier (3, 7, 30, 100)
+    for face in view["faces"]:
+        assert all(value in service.AVATAR_PARTS[part] for part, value in face.items())
+
+
+def test_the_look_tried_on_the_front_page_is_the_plan_s(tmp_path):
+    """D366: the plan made there wears it; a name no pair has, or none, leaves the sky (D356)."""
+    for look, worn in (("sakura", service.PALETTE_PRESETS["sakura"]), ("nope", None), (None, None)):
+        web = _web(tmp_path / str(look))
+        data = {"lang": "en", "exams": "1", "s0_name": "Algebra", "s0_exam": _soon()}
+        made = web.post("/start", data=data | ({"look": look} if look else {}))
+        token = str(made.url).split("/p/")[1].split("/")[0]
+        kept = service.palette_of(service.load_subscription(tmp_path / str(look), token))
+        assert kept == (worn or service.PALETTE_START), look
+
+
+def test_a_place_is_heard_on_the_front_page_and_no_sound_starts_by_itself(tmp_path):
+    web = _web(tmp_path)
+    assert "media-src blob:" in web.get("/").headers["content-security-policy"]
+    assert "media-src" not in web.get("/start").headers["content-security-policy"]
+    assert 'data-sound-toggle aria-pressed="false" hidden' in web.get("/").text  # shown by the script alone
+    chime = (STATIC / "chime.js").read_text(encoding="utf-8")
+    assert "let on = false;" in chime and chime.count("if (!on) return;") == 2  # each of its two voices
+    front = (STATIC / "front.js").read_text(encoding="utf-8")
+    assert front.count("chime.turn(") == 1  # by its own button and nothing else
+
+
+def test_the_phone_s_screens_are_in_each_language_by_day_and_by_night():
+    names = ("session", "focus", "game", "league", "week")
+    for lang in sorted(i18n.LANGUAGES):
+        folder = STATIC / "landing" / lang
+        kept = {p.name for p in folder.glob("*.webp")}
+        assert kept == {f"{n}.webp" for n in names} | {f"{n}-dark.webp" for n in names if n != "focus"}
+        assert all((folder / name).stat().st_size < 45_000 for name in kept), lang
 
 
 def test_the_demo_tells_the_story_with_its_own_buttons(tmp_path):
@@ -207,15 +269,26 @@ def test_the_app_s_address_sent_in_a_chat_shows_what_it_is(tmp_path, lang):
     assert "/p/" in str(made.url) and "og:" not in made.text
 
 
-def test_without_scroll_timelines_every_part_is_in_place():
-    """The chart's lines are drawn as they are reached; elsewhere, and with motion off, they are simply there,
-    and nothing else on the page moves by itself (D365)."""
+def test_the_page_is_whole_and_still_without_its_script_or_without_motion():
+    """D366: what is played starts from the page as it stands and ends there. The sheet hides nothing but
+    what the script itself adds or takes away, and every movement asks first whether there may be any."""
     plain = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
     assert "@keyframes landing-draw { from { stroke-dashoffset: 1; } }" in plain
     tied = [x for x in CSS.splitlines() if "landing-line" in x and "animation" in x]
     assert len(tied) == 4 and all(':root:not([data-motion="reduce"])' in x for x in tied)
-    block = CSS[CSS.index("/* -- the front page (D365)") : CSS.index("/* The ways in. */")]
-    assert "infinite" not in block
+    # One thing goes on for ever, the bars of the sound while it is on, and it rests with the page (D93).
+    assert plain.count("infinite") == 1 and ":root[data-rest] .fr-sound i" in plain
+    hidden = {
+        rule.strip()
+        for rule, body in re.findall(r"([^{}]+)\{([^{}]*)\}", plain)
+        if re.search(r"(?<![-\w])opacity: 0(?![.\d])", body)
+    }
+    ours = (".fr-net", ".fr-shot", ".fr-chip", ".is-waiting", ".is-armed", ".fr-ring", ".lw-")
+    assert hidden and all(any(o in rule for o in ours) for rule in hidden), hidden
+    front = (STATIC / "front.js").read_text(encoding="utf-8")
+    assert "still() || !node.animate ? null" in front  # `move`, which plays them
+    home = (ROOT / "src/cps/web/templates/home.html").read_text(encoding="utf-8")
+    assert "is-waiting" not in home and "is-armed" not in home
 
 
 # --------------------------------------------------------------------------- #
@@ -255,18 +328,6 @@ def test_the_week_is_drawn_whole_and_its_day_off_needs_no_script(tmp_path):
     assert page.count('class="lw-sess from') == week["count"]
     assert page.count('class="lw-sess to') == week["moved"]
     assert '<input type="checkbox" id="lw-off" class="lw-toggle visually-hidden">' in page
-
-
-def test_the_ground_is_drawn_by_the_generator():
-    """D365: the first screen's neurons, by day and by night, from benchmarks/look_art.py."""
-    spec = importlib.util.spec_from_file_location("look_art", ROOT / "benchmarks" / "look_art.py")
-    art = importlib.util.module_from_spec(spec)
-    sys.modules["look_art"] = art
-    spec.loader.exec_module(art)
-    for name, night in art.FRONTS.items():
-        drawn = (STATIC / "themes" / f"{name}-front.svg").read_text(encoding="utf-8")
-        assert drawn == art.front(night) and len(drawn) < 45_000, name
-        assert f"/static/themes/{name}-front.svg" in CSS
 
 
 # D193: the front page's language and its light or dark.

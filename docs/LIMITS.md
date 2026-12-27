@@ -332,10 +332,11 @@ the same commit.
   Since D283 its outlines are smooth curves, a point kept where a style has one, checked by the angles
   where curves meet for eight hair styles and the beard only; "Surprise me" draws at random among the
   parts, with no taste of its own, and a browser without `:has` shows the surprise only once saved.
-- The front page (D365): its picture is the demo's made-up class, in light and dark as the device asks, taken again by hand (`benchmarks/landing_shots.mjs`)
-  when the screens change; its curves and the session it explains are FSRS-6's estimate with average weights; the example question, the classmates and their
-  avatars are made up. The marks' study is an average over 222 classrooms, not a promise, and the app never sees marks. Looked at in Chromium only, at 393 and 1280 px,
-  light and dark, in four languages. How many start from it is counted in opens, not in people (D357).
+- The front page (D365, D366): its pictures are the demo's made-up class, in light and dark as the device asks, taken again by hand (`benchmarks/landing_shots.mjs`)
+  when the screens change; its curves and the session it explains are FSRS-6's estimate with average weights; the round's questions are examples written by hand or drawn by
+  the app's rules, not read from a lecture; the classmates, the league and the avatars are made up. The marks' study is an average over 222 classrooms, not a promise, and the
+  app never sees marks. Played through in Chromium only, at 393 and 1280 px, light and dark, in four languages: its sounds were never heard on a phone, and what it costs a real one
+  was not measured. How many start from it is counted in opens, not in people (D357).
 - Crests and the league (D189): every threshold, the 50 and 100 points, the level's step, three up and
   three down, three days, three diary sessions a day and Today's three days are choices, not measured.
   A league is among friends who follow each other back, on until left; the privacy page's line was approved by the

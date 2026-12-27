@@ -4,6 +4,9 @@
 
 ### Added
 
+- The front page is alive: neurons that fire where they are touched, a signal that goes down the page and lights each part, a week that fills itself, a round of the
+  games, the places of a focus session as wide as the window, a league to climb, the looks to try on the page itself, and sounds for whoever turns them on
+  (DECISIONS.md D366).
 - The front page is new: the exams are typed on its first screen and the plan is the answer; then why a session is where it is, what is proven and what is not,
   and what is kept of a student. Half as long on a phone, by day and by night (DECISIONS.md D365).
 - Neurons, a look drawn with a pen, by day and by night; and Sakura, Riviera, Matcha and Café have a night of their own. Seven pairs in one tap, and Surprise me
