@@ -2700,3 +2700,10 @@ their student comes by, their plan left as it is; Settings names the files.
 screen, where the floating bar covers it (D331): of 96 wrong answers given on purpose in five rounds, at 393 × 852 and at 375 × 620, it could not be tapped after 22,
 and after 16 the next question began above the screen's top. A "why" under every question (D360) makes both likelier. Found on 2026-12-26 in a picture of one.
 Status: fixed: it stops above the bar, and the next question stands where the last one did; of the same 96, none (Chromium).
+
+**308. The app's own address said nothing in a chat.** Severity: medium, for who is sent it. WhatsApp and the others show a link with the title, the sentence and the
+picture its page gives them (Open Graph). What's new, the guide, a class's link and a shared session gave theirs; the front page and the first question (D357), the two
+addresses the app is passed around with, in a class's chat, a video or a page to print, gave nothing, and came out as a bare address. Found on 2026-12-26, looking at
+the link of a message for a class. Status: fixed: both give their own heading, a sentence and a picture of three exams and the plan they make, taken from the app in
+each language (`SHOTS=link node benchmarks/landing_shots.mjs`); one macro writes these lines for all six pages; a plan's pages still give none
+(`tests/test_landing.py`). Read by the tests as a chat app would read it; not seen in WhatsApp itself.

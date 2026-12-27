@@ -4,6 +4,7 @@
 //   node benchmarks/landing_shots.mjs            (Node + Playwright, not a dependency)
 //   LANGS=es node benchmarks/landing_shots.mjs   (only these languages' pictures)
 //   SHOTS=today-phone node benchmarks/landing_shots.mjs   (only these pictures)
+//   SHOTS=link node benchmarks/landing_shots.mjs   (only link.jpg, below)
 //
 // It starts benchmarks/landing_server.py on an empty store with the app's clock held
 // on a Tuesday morning (2026-11-24, 10:40 in Paris), so the pictures are the same
@@ -14,6 +15,10 @@
 // 1280 × 800, a phone's whole screen (an iPhone 13's, 390 × 844, since D205) at 1.5
 // pixels to the point. JPEG at 78: what the page shows is a picture of the app, not
 // its text, which stays on the page itself.
+//
+// `link` is the picture a chat app shows beside the address of the front page and of the first question
+// (AUDIT 308): three exams typed on the real page, and the plan they make. 1200 × 630, the shape a chat gives
+// the whole width of the message to; seen there at a quarter of its size, so nothing small has to be read.
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -30,17 +35,26 @@ const PORT = Number(process.env.PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}`;
 const PYTHON = process.env.PYTHON || (process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/bin/python");
 
+const wanted = (name) => !process.env.SHOTS || process.env.SHOTS.split(",").includes(name);
 // Each picture: its name, the screen it is taken on, and the page of whose plan
 // ("2" the second year's, "1" the first year's).
 const SHOTS = [
   ["today-laptop", "laptop", "2", ""],
   ["today-phone", "phone", "2", ""],
-].filter(([name]) => !process.env.SHOTS || process.env.SHOTS.split(",").includes(name));
+].filter(([name]) => wanted(name));
 const SCREENS = {
   laptop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   // D205: the whole screen, as the installed app fills it (the owner: "the phone can be taller").
   phone: { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 },
 };
+
+const EXAMS = {
+  en: ["Statistics", "Algebra", "Physics"],
+  fr: ["Statistiques", "Algèbre", "Physique"],
+  it: ["Statistica", "Algebra", "Fisica"],
+  es: ["Estadística", "Álgebra", "Física"],
+};
+const EXAM_DAYS = ["2026-12-04", "2026-12-08", "2026-12-11"];
 
 const store = mkdtempSync(join(tmpdir(), "cps-landing-"));
 const server = spawn(PYTHON, [join(ROOT, "benchmarks/landing_server.py"), store, String(PORT)], {
@@ -61,11 +75,57 @@ for (let i = 0; i < 120; i++) {
 }
 
 const browser = await chromium.launch();
+
+/** What a link shows: the exams as they are typed, an arrow, and the plan's own card. */
+async function link(lang) {
+  const phone = await browser.newContext({ viewport: { width: 390, height: 1000 }, deviceScaleFactor: 3, reducedMotion: "reduce", locale: lang, colorScheme: "light", timezoneId: "Europe/Paris", bypassCSP: true });
+  const page = await phone.newPage();
+  await page.goto(`${BASE}/start?lang=${lang}`, { waitUntil: "networkidle" });
+  for (const [i, name] of EXAMS[lang].entries()) {
+    await page.fill(`[name="s${i}_name"]`, name);
+    await page.fill(`[name="s${i}_exam"]`, EXAM_DAYS[i]);
+  }
+  await Promise.all([page.waitForURL(/start\/plan/), page.click(".start-exams button[type=submit]")]);
+  // The week alone: what one would remember is an estimate, said on the page with what it rests on.
+  await page.addStyleTag({ content: ".fp-recall, .fp-recall + .hint { display: none !important }" });
+  await page.waitForTimeout(900);
+  const card = page.locator(".fp-view:visible").first();
+  const colours = await card.evaluate((view) => Object.fromEntries([...view.querySelectorAll(".fp-key li")].map((li) => {
+    const drop = [...li.querySelectorAll("*")].map((e) => getComputedStyle(e)).find((s) => s.backgroundColor !== "rgba(0, 0, 0, 0)" || (s.fill && s.fill !== "none" && s.fill !== "rgb(0, 0, 0)"));
+    return [li.innerText.trim(), drop && (drop.backgroundColor !== "rgba(0, 0, 0, 0)" ? drop.backgroundColor : drop.fill)];
+  })));
+  const plan = (await card.screenshot({ animations: "disabled" })).toString("base64");
+  await phone.close();
+  const wide = await browser.newContext({ viewport: { width: 1200, height: 630 }, bypassCSP: true });
+  const sheet = await wide.newPage();
+  await sheet.goto(`${BASE}/start?lang=${lang}`);
+  const chips = EXAMS[lang].map((name, i) => `<li style="background:${colours[name]}"><b>${Number(EXAM_DAYS[i].slice(-2))}</b>${name}</li>`).join("");
+  await sheet.setContent(`<!doctype html><style>
+    @font-face { font-family: J; font-weight: 200 800; src: url(${BASE}/static/fonts/plus-jakarta-sans-latin.woff2) }
+    * { box-sizing: border-box; margin: 0; padding: 0 }
+    body { width: 1200px; height: 630px; overflow: hidden; font: 800 64px J; letter-spacing: -.035em; color: #fff;
+      background: linear-gradient(rgb(70 130 190 / .13) 2px, transparent 2px) 0 0 / 60px 60px, linear-gradient(90deg, rgb(70 130 190 / .13) 2px, transparent 2px) 0 0 / 60px 60px, linear-gradient(150deg, #bfe0fb, #d6e9fd 50%, #cdf0ea) }
+    ul { position: absolute; left: 44px; top: 0; height: 630px; display: grid; align-content: center; gap: 26px; justify-items: start; list-style: none }
+    li { height: 132px; border-radius: 38px; padding: 0 34px 0 20px; display: flex; align-items: center; gap: 22px; white-space: nowrap; box-shadow: 0 14px 30px rgb(10 30 70 / .22) }
+    li:nth-child(odd) { rotate: -2deg } li:nth-child(even) { rotate: 1.6deg; margin-left: 18px }
+    b { width: 98px; height: 92px; display: grid; place-items: center; font-size: 54px; border-radius: 22px; background: rgb(255 255 255 / .24); border-top: 14px solid rgb(255 255 255 / .5) }
+    svg { position: absolute; left: 520px; top: 262px }
+    img { position: absolute; left: 650px; top: 31px; width: 520px; border-radius: 34px; box-shadow: 0 26px 60px rgb(20 50 100 / .28) }
+  </style><ul>${chips}</ul>
+  <svg width="104" height="106" viewBox="0 0 104 106" fill="none" stroke="#0058aa" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"><path d="M10 58C34 44 60 42 90 50M62 20l30 30-34 32"/></svg>
+  <img src="data:image/png;base64,${plan}" alt="">`, { waitUntil: "networkidle" });
+  await sheet.evaluate(() => document.fonts.ready);
+  await sheet.screenshot({ path: join(OUT, lang, "link.jpg"), type: "jpeg", quality: 86 });
+  await wide.close();
+  console.log(lang, "link.jpg", JSON.stringify(colours));
+}
+
 try {
   const only = process.env.LANGS ? process.env.LANGS.split(",") : null;
   for (const [lang, byYear] of Object.entries(plans)) {
     if (only && !only.includes(lang)) continue;
     mkdirSync(join(OUT, lang), { recursive: true });
+    if (wanted("link")) await link(lang);
     for (const [[name, screen, year, path], scheme] of SHOTS.flatMap((shot) => [[shot, "light"], [shot, "dark"]])) {
       const context = await browser.newContext({ ...SCREENS[screen], reducedMotion: "reduce", locale: lang, colorScheme: scheme });
       await context.addInitScript(() => {

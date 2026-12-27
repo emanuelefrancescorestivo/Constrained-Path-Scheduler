@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% from "_preview.html" import preview with context %}
 {% block title %}{{ _("Repetita: your timetable, your deadlines, your week") }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script><script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('scenes.js') }}"></script>
-<script type="module" src="{{ asset('passkeys.js') }}"></script>{% endblock %}
+<script type="module" src="{{ asset('passkeys.js') }}"></script>
+{{ preview(_("Your semester, planned around your life."), _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games."), here ~ "/", link_picture) }}{% endblock %}
 {% block site_class %} home{% endblock %}
 {% block body_class %} home{% endblock %}
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}

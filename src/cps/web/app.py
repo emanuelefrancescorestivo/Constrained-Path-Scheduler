@@ -789,6 +789,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             if context["front"]:
                 mode = request.query_params.get("theme")
                 context.setdefault("theme", mode if mode in ("light", "dark") else "auto")
+                # What a chat app shows beside these addresses (AUDIT 308): a whole address, as it asks.
+                here = base(request)
+                context.setdefault("here", here)
+                shown = f"{here}/static/landing/{service.current_language()}/link.jpg"
+                context.setdefault("link_picture", shown)
         if token and any(
             key not in context
             for key in ("courses", "theme", "motion", "glass", "palette", "size", "icon_colours")

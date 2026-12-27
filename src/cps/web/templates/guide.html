@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_preview.html" import preview with context %}
 {# D333: the timetable and Moodle, step by step, for anyone: the page a student sends to their class's chat. The
    steps are the first run's own (_bring.html), without its fields; the last of each says where in the app it ends. #}
 {% from "_bring.html" import ways, moodle_reset, moodle_new_key with context %}
@@ -8,17 +9,7 @@
 {% block title %}{{ title }} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script>
 {# The preview a chat app reads (Open Graph), as /new has (D311). #}
-<meta name="description" content="{{ about }}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="{{ APP }}">
-<meta property="og:title" content="{{ title }}">
-<meta property="og:description" content="{{ about }}">
-<meta property="og:url" content="{{ url }}">
-<meta property="og:image" content="{{ picture }}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="{{ title }}">
-<meta name="twitter:card" content="summary_large_image">
+{{ preview(title, about, url, picture) }}
 {% endblock %}
 {% block site_class %} guide-page{% endblock %}
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}

@@ -1,7 +1,9 @@
 {% extends "base.html" %}
+{% from "_preview.html" import preview with context %}
 {# D357: the first question on a page of its own: where an invitation leads, with no story to pass before it. #}
 {% block title %}{{ _("Which exams do you have?") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script>{% endblock %}
+{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script>
+{{ preview(_("Which exams do you have?"), _("A name and a day, and you see your plan. No account needed."), here ~ "/start", link_picture) }}{% endblock %}
 {% block site_class %} home{% endblock %}
 {% block body_class %} home{% endblock %}
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
