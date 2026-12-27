@@ -618,6 +618,23 @@ def neurons(night: bool) -> Drawn:
     return drawn(specks + links + far + main, specks + links + far, ground, corner)
 
 
+def front(night: bool) -> str:
+    """D365: the ground of the front page's first screen, 1600 by 1000: two large cells and the axon between them."""
+    ink, sheath, pale, fire, heart = (
+        ("#cfccff", "#8f8bdc", "#8f8bdc", "#ffcf5c", "#2a2c63") if night else ("#0e5a60", "#4f9aa0", "#2f7f86", "#e39a12", "#f7e2ad")
+    )  # fmt: skip
+    seen = 0.62 if night else 0.55
+    far = "".join(
+        cell(seed, x, y, reach, pale, 0.2, 1, 6)
+        for seed, x, y, reach in ((21, 110, 150, 150), (22, 520, 60, 120), (23, 900, 900, 170), (24, 60, 640, 130), (25, 1540, 860, 170), (26, 820, 330, 90))
+    )  # fmt: skip
+    return picture(
+        1600, 1000,
+        far + axon("M1180 330C1130 560 1050 780 860 880S420 1000 130 915", ink, sheath, fire, seen)
+        + cell(5, 1200, 300, 270, ink, seen, 2.6, 7, fire, heart, 4) + cell(8, 95, 900, 170, ink, seen * 0.8, 1.8, 6, fire, heart, 4),
+    )  # fmt: skip
+
+
 def sakura_night() -> Drawn:
     defs = glow("h", "#ffe3ea", 0.5) + glow("l", "#ffb27a", 0.6)
     colours = ("#f7a8c1", "#d9799c", "#fbd3df", "#b95f86")
@@ -813,9 +830,13 @@ LOOKS: dict[str, Callable[[], Drawn]] = {
     "sakuranight": sakura_night, "rivieranight": riviera_night, "matchanight": matcha_night, "cafenight": cafe_night,
 }  # fmt: skip
 
+FRONTS = {"neurons": False, "neuronsnight": True}
+
 
 def main() -> None:
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else OUT
+    for name, night in FRONTS.items():
+        (out / f"{name}-front.svg").write_text(front(night), encoding="utf-8", newline="\n")
     for name, draw in LOOKS.items():
         sizes = []
         for part, picture_ in zip(("scene", "sky", "dust", "spray"), draw(), strict=True):

@@ -1,197 +1,144 @@
 {% extends "base.html" %}
 {% from "_preview.html" import preview with context %}
 {% block title %}{{ _("Repetita: a study planner for your exams") }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script><script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('scenes.js') }}"></script>
+{% block head %}<script type="module" src="{{ asset('home.js') }}"></script><script type="module" src="{{ asset('bring.js') }}"></script><script type="module" src="{{ asset('fire.js') }}"></script>
 <script type="module" src="{{ asset('passkeys.js') }}"></script>
 {{ preview(_("Your semester, planned around your life."), _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games."), here ~ "/", link_picture) }}{% endblock %}
 {% block site_class %} home{% endblock %}
-{% block body_class %} home{% endblock %}
+{% block body_class %} home{% if not (error or signin_error or account or made) %} front{% endif %}{% endblock %}
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
 {% block main %}
-{% import "_landing_scenes.html" as scenes with context %}
+{% from "_avatar.html" import face %}
 {% import "_fire.html" as fire with context %}
-{# D188: the front page tells the app's story as it is scrolled: what it changes for a
-   student, how it was made and why, and how to use it, in eight questions, each
-   beside a picture of the real app in the page's language (benchmarks/landing_shots.mjs
-   takes them from the demo's made-up class). Its numbers come from service.landing_view.
-   After a failed start or sign-in the story steps aside, so the form and its message
-   are in view. It replaces D107's three cards on a phone: the story is the first look
-   on every screen. Every part reads the same without a script or without motion. #}
+{# D365 (the owner: "restyle the landing page according to our latest updates focusing on interpretability and
+   trustworthiness as well as impeccable ux and ui"): one thing to do on the first screen, the exams, whose answer
+   is a plan before any account (D357); then what a visitor would ask before believing it: why a session is where
+   it is, what is proven and what is not, what is kept. D188's eight questions were nineteen screens of a phone.
+   Its numbers come from service.landing_view. After a failed start or sign-in the story steps aside, so the form
+   and its message are in view. Every part reads the same without a script or without motion. #}
 {% set story = not (error or signin_error or account or made) %}
-{% set shots = "landing/" ~ (lang() if lang() in ("en", "fr", "it", "es") else "en") ~ "/" %}
 {% set l = landing %}
+{% set shots = "landing/" ~ (lang() if lang() in ("en", "fr", "it", "es") else "en") ~ "/" %}
 {# Each picture in light and in dark: the page shows the one the reader's device asks for,
    or the one the top bar's switch chose (D193), which home.js can change in place. #}
 {% set dark_media = {"dark": "all", "light": "not all"}.get(theme, "(prefers-color-scheme: dark)") %}
 {# Signed in, the pitch is over (D309): the page is the first question alone. #}
-{% if not account %}
-<section class="hero{% if not story %} hero-short{% endif %}">
-  <div class="hero-field" aria-hidden="true">{% include "_neural.html" %}</div>
-  {% if story %}<p class="landing-kicker">{{ _("Study habits that last, with your class beside you") }}</p>{% endif %}
+{% if not account and not story %}
+<section class="hero hero-short">
   <h1>{{ _("Your semester, planned around your life.") }}</h1>
-  <p class="lead">{{ _("Bring your timetable. Every week of lectures comes back for a short self-test just before you would forget it, in the gaps between your classes, your job and your sport.") }}</p>
-  {% if demo %}
-  {# D182: a student in the first year, on a real first year's timetable without its people, or the second. #}
-  <form method="post" action="/demo?lang={{ lang() }}" class="hero-actions">{% if theme in ("light", "dark") %}<input type="hidden" name="theme" value="{{ theme }}" data-front-mode>{% endif %}
-    <button type="submit" name="year" value="1" class="btn btn-primary btn-lg">{{ _("Start the demo: first year") }}</button>
-    <button type="submit" name="year" value="2" class="btn btn-lg">{{ _("Second year") }}</button>
-    <a class="hero-more" href="#start">{{ _("Or start from zero, with your own exams") }}</a>
-  </form>
-  {% else %}
-  <p class="hero-actions"><a class="btn btn-primary btn-lg" href="#start">{{ _("Plan my semester") }}</a>{% if story %} <a class="hero-more" href="#story">{{ _("See how it works") }}</a>{% endif %}</p>
-  {% endif %}
-  {% if story %}
-  <ul class="landing-gains">
-    <li>{{ lucide('flame') }}{{ _("A streak that forgives a day off") }}</li>
-    <li>{{ lucide('users') }}{{ _("Friends who study beside you") }}</li>
-    <li>{{ lucide('trophy') }}{{ _("Levels, badges and a league with friends") }}</li>
-  </ul>
-  <figure class="landing-devices">
-    <div class="landing-laptop"><picture><source srcset="{{ asset(shots ~ 'today-laptop-dark.jpg') }}" media="{{ dark_media }}" data-dark><img src="{{ asset(shots ~ 'today-laptop.jpg') }}" width="1280" height="800" alt="{{ _('Today on a laptop: the next session, the to-do, the flashcards and the games.') }}" fetchpriority="high" decoding="async"></picture></div>
-    <div class="landing-phone"><picture><source srcset="{{ asset(shots ~ 'today-phone-dark.jpg') }}" media="{{ dark_media }}" data-dark><img src="{{ asset(shots ~ 'today-phone.jpg') }}" width="585" height="1266" alt="{{ _('Today on a phone.') }}" decoding="async"></picture></div>
-    <figcaption>{{ _("Today, the screen the app opens on. The demo's screens: every student in it is made up.") }}</figcaption>
-  </figure>
-  {% endif %}
-  {% if demo %}
-  <p class="hero-note"><span class="badge badge-accent">{{ _("Demo") }}</span> <b>{{ _("Try it as a student, in a few seconds") }}.</b> {{ _("You get a student of your own, partway through a sample semester of their first or second year: a plan with its sessions, a streak, trends, classmates at five universities, notes, a study group and flashcards. Everyone in it is made up.") }}</p>
-  <p class="hero-note hint">{% if accounts %}{{ _("The made-up student needs no account. To start from zero, make one with made-up details: the demo starts again from scratch whenever it restarts, and it sleeps when nobody uses it, so the first visit can take about a minute.") }}{% else %}{{ _("Nothing to sign up for. Please use made-up details: the demo starts again from scratch whenever it restarts, and it sleeps when nobody uses it, so the first visit can take about a minute.") }}{% endif %}</p>
-  {% endif %}
 </section>
 {% endif %}
-
 {% if story %}
-{% set questions = [
-  _("What will it change for me?"),
-  _("What do I do each day?"),
-  _("What keeps me going?"),
-  _("Can I do it with my friends?"),
-  _("What do I get for it?"),
-  _("Why was it made?"),
-  _("Does it really work?"),
-  _("How do I start, and can I trust it?"),
-] %}
-<section class="landing-story" id="story" aria-labelledby="story-title">
-  {# D191: the neurons go on behind the whole story, their signals firing as it is scrolled. #}
-  <div class="landing-neurons" aria-hidden="true">{% include "_neural_story.html" %}</div>
-  <div class="landing-progress" aria-hidden="true"><span></span></div>
-  <header class="landing-head">
-    <p class="landing-eyebrow">{{ _("The story") }}</p>
-    <h2 id="story-title">{{ _("What it gives you, how it was made, and how to use it, in eight questions.") }}</h2>
-  </header>
-  <ol class="landing-index">
-    {% for q in questions %}<li><a href="#q{{ loop.index }}"><span class="landing-n">{{ loop.index }}</span>{{ q }}</a></li>{% endfor %}
-  </ol>
-  <nav class="landing-rail" aria-label="{{ _('The eight questions') }}">
-    <ol>{% for q in questions %}<li><a href="#q{{ loop.index }}"><span class="visually-hidden">{{ loop.index }}. </span><span class="landing-rail-label">{{ q }}</span></a></li>{% endfor %}</ol>
-  </nav>
+<section class="fr-hero">
+  <div class="fr-ask">
+    <h1>{{ _("Your semester, planned around your life.") }}</h1>
+    <p class="lead">{{ _("Type your exams: you see what to study each day, and why.") }}</p>
+    {% if demo %}
+    {# D182: a student in the first year, on a real first year's timetable without its people, or the second. #}
+    <form method="post" action="/demo?lang={{ lang() }}" class="hero-actions">{% if theme in ("light", "dark") %}<input type="hidden" name="theme" value="{{ theme }}" data-front-mode>{% endif %}
+      <button type="submit" name="year" value="1" class="btn btn-primary btn-lg">{{ _("Start the demo: first year") }}</button>
+      <button type="submit" name="year" value="2" class="btn btn-lg">{{ _("Second year") }}</button>
+      <a class="hero-more" href="#start">{{ _("Or start from zero, with your own exams") }}</a>
+    </form>
+    <p class="hero-note"><span class="badge badge-accent">{{ _("Demo") }}</span> <b>{{ _("Try it as a student, in a few seconds") }}.</b> {{ _("You get a student of your own, partway through a sample semester of their first or second year: a plan with its sessions, a streak, trends, classmates at five universities, notes, a study group and flashcards. Everyone in it is made up.") }}</p>
+    <p class="hero-note hint">{% if accounts %}{{ _("The made-up student needs no account. To start from zero, make one with made-up details: the demo starts again from scratch whenever it restarts, and it sleeps when nobody uses it, so the first visit can take about a minute.") }}{% else %}{{ _("Nothing to sign up for. Please use made-up details: the demo starts again from scratch whenever it restarts, and it sleeps when nobody uses it, so the first visit can take about a minute.") }}{% endif %}</p>
+    {% else %}
+    <div class="fr-exams" id="exams">{% with top = "h2", only = "exams" %}{% include "_start.html" %}{% endwith %}</div>
+    <ul class="fr-facts">
+      <li>{{ lucide('circle-check') }}{{ _("No account to see it") }}</li>
+      <li>{{ lucide('circle-check') }}{{ _("Free of charge") }}</li>
+      <li>{{ lucide('circle-check') }}{{ _("No ads, no trackers") }}</li>
+    </ul>
+    <p class="fr-or"><a href="#start">{{ _("Or bring your timetable") }}</a>{% if accounts %}<a href="/account/signin?lang={{ lang() }}">{{ _("Sign in") }}</a>{% endif %}</p>
+    {% endif %}
+  </div>
+  <figure class="fr-phone">
+    <div class="landing-phone"><picture><source srcset="{{ asset(shots ~ 'today-phone-dark.jpg') }}" media="{{ dark_media }}" data-dark><img src="{{ asset(shots ~ 'today-phone.jpg') }}" width="585" height="1266" alt="{{ _('Today on a phone.') }}" fetchpriority="high" decoding="async"></picture></div>
+    <figcaption>{{ _("The real app, with a made-up student.") }}</figcaption>
+  </figure>
+</section>
 
-  <article class="landing-q pin" id="q1">
-    <div class="landing-stage">
-    <div class="landing-words">
-      <p class="landing-num">1 · {{ questions[0] }}</p>
-      <h3>{{ _("Studying becomes a habit: a little every day, in the gaps you already have.") }}</h3>
-      <p>{{ _("Your timetable goes in, and the plan fits short sessions around your classes, your job and your sport. Each week of lectures comes back before it fades, so fewer nights before an exam go on learning it all again.") }}</p>
-      <p>{{ _("Life gets in the way? Take a day off: its sessions move to your next free gaps, on their own.") }}</p>
-    </div>
-    {% include "_landing_week.html" %}
-    </div>
-  </article>
+<div class="fr-story" id="story">
+<section class="fr-part fr-two">
+  <div class="fr-words">
+    <h2>{{ _("A lecture starts to fade the day you hear it.") }}</h2>
+    <p>{{ _("Trying to recall it, just before it is gone, makes it last longer each time. Repetita finds that moment for every lecture. Try: tap the neuron.") }}</p>
+  </div>
+  <div class="night fire" data-fire>{{ fire.memory() }}</div>
+</section>
 
-  <article class="landing-q flip pin" id="q2">
-    <div class="landing-stage">
-    <div class="landing-words">
-      <p class="landing-num">2 · {{ questions[1] }}</p>
-      <h3>{{ _("Open Today, start the next step, tap how it went.") }}</h3>
-      <p>{{ _("Each session says what to do in it: recall first, then check your notes. Focus times it, with a pause every {n} minutes. Missed one? Tap it, and the plan moves the rest for you.", n=l.rhythm) }}</p>
+{# What a session says of itself (D298), in the app's own numbers: `tube` is a topic seen once and then recalled. #}
+{% set t = l.session %}
+<section class="fr-part">
+  <div class="fr-words fr-mid">
+    <h2>{{ _("Every session says why it is there.") }}</h2>
+    <p>{{ _("Open any of them and read what it rests on, and what it cannot know.") }}</p>
+  </div>
+  <figure class="fr-why" aria-labelledby="why-cap">
+    <div class="fr-card">
+      <p class="fr-card-top"><span class="dot c0"></span><b>{{ _("Linear algebra · lecture 6") }}</b><small>{{ _("Today, {time}", time="15:30") }}</small></p>
+      <p class="fr-meter"><span>{{ _("What you probably still recall") }}</span><b>{{ t.before }} %</b><i class="fr-bar"><i class="fr-w72"></i></i></p>
+      <p class="fr-meter is-after"><span>{{ _("After this session") }}</span><b>+{{ t.days }}</b><small>{{ _n("day above {p} %", "days above {p} %", t.days, p=t.target) }}</small></p>
     </div>
-    {% include "_landing_today.html" %}
-    </div>
-  </article>
+    <ol class="fr-reasons">
+      <li><b>{{ _("Why today") }}</b>{{ _("You saw it once, {n} days ago. A model of memory puts your chance of recalling it at {p} %, and calls it an estimate.", n=t.after_days, p=t.before) }}</li>
+      <li><b>{{ _("What it buys") }}</b>{{ _("Recall it now and it stays above {p} % for {n} days. Then it comes back, further and further apart.", p=t.target, n=t.days) }}</li>
+      <li><b>{{ _("Why at 15:30") }}</b>{{ _("It is a free gap between your classes. Move it, and the rest of the plan follows.") }}</li>
+      <li><b>{{ _("What it cannot know") }}</b>{{ _("How you slept, or how hard that lecture was. Your answer after each session corrects it, and each course shows what was forecast beside what you recalled.") }}</li>
+    </ol>
+    <figcaption id="why-cap">{{ _("An example, with the model's own numbers: FSRS-6, average weights.") }}</figcaption>
+  </figure>
+</section>
 
-  <article class="landing-q" id="q3">
-    <div class="landing-words">
-      <p class="landing-num">3 · {{ questions[2] }}</p>
-      <h3>{{ _("A streak that grows with you, and forgives a day off.") }}</h3>
-      <p>{{ _("Every day you study lights up your week. A rest day keeps your streak; miss a day, and a {n}-minute session repairs it. A plant grows for each day you focus, and each exam shows how ready you are.", n=l.repair) }}</p>
-      {{ scenes.focus(l) }}
-    </div>
-    {{ scenes.streak(l) }}
-  </article>
+<section class="fr-part">
+  <div class="fr-words fr-mid">
+    <h2>{{ _("It fits the week you already have.") }}</h2>
+    <p>{{ _("Classes, a job, sport: short sessions go in the gaps, never on top. Take {day} off and see them move.", day=l.week.off_day) }}</p>
+  </div>
+  {% include "_landing_week.html" %}
+</section>
 
-  <article class="landing-q flip" id="q4">
-    <div class="landing-words">
-      <p class="landing-num">4 · {{ questions[3] }}</p>
-      <h3>{{ _("Yes: your class studies beside you.") }}</h3>
-      <p>{{ _("Share your sessions and your notes. See who is studying now and join them, send a cheer, keep a streak going as a pair, set a goal as a study group, play a weekly league with friends. Who sees what is always your choice.") }}</p>
-      <p>{{ _("New for group work: one to-do list for the whole study group. Anyone writes what has to be done, anyone ticks it off for everyone, and a line from your own list goes to the group in one tap.") }}</p>
-      {{ scenes.group(l) }}
-    </div>
-    <div class="landing-figs">{{ scenes.now(l) }}{{ scenes.avatar(l) }}</div>
-  </article>
+<section class="fr-part fr-two">
+  <div class="fr-words">
+    <h2>{{ _("Your own lectures ask the questions.") }}</h2>
+    <p>{{ _("Link your Moodle and turn AI on: Claude reads each lecture to the end and writes what an exam would ask, and why the right answer is right. Once, for the whole class.") }}</p>
+  </div>
+  {# An answer is a radio button: the reader's own tap shows which is right, with no script. #}
+  <fieldset class="fr-quiz">
+    <legend>{{ _("A matrix has an eigenvalue twice. Can it still be diagonalised?") }}</legend>
+    <input type="radio" name="fr-q" id="fr-a" class="visually-hidden"><label for="fr-a">{{ _("No: its eigenvalues must all be different") }}</label>
+    <input type="radio" name="fr-q" id="fr-b" class="visually-hidden is-right"><label for="fr-b">{{ _("Yes, if it has enough independent eigenvectors") }}</label>
+    <input type="radio" name="fr-q" id="fr-c" class="visually-hidden"><label for="fr-c">{{ _("Only if it is triangular") }}</label>
+    <p class="fr-because">{{ _("The identity has one eigenvalue, repeated, and is already diagonal. Different eigenvalues are enough, not needed.") }}</p>
+    <p class="fr-example">{{ _("An example: tap an answer.") }}</p>
+  </fieldset>
+</section>
 
-  <article class="landing-q pin" id="q5">
-    <div class="landing-stage">
-    <div class="landing-words">
-      <p class="landing-num">5 · {{ questions[4] }}</p>
-      <h3>{{ _("A friendly league that keeps you and your friends going.") }}</h3>
-      <p>{{ _("A session done is worth {done} points; once a classmate vouches for it, {proof} more. Each week, Monday to Sunday, you play a league with the friends who follow you back: the top {move} move up a league, and nobody moves down for a week in which they studied on {floor} days.", done=l.points_done, proof=l.points_proof, move=l.league_move, floor=l.league_floor) }}</p>
-      <p>{{ _("Every point also adds to your level, which never goes down. {count} badges, each in {tiers} tiers from bronze to ice, reward the habits that make study stick: never hours, and what you study stays yours.", count=l.badge_count, tiers=l.tiers) }}</p>
-    </div>
-    <figure class="landing-rewards">
-      {% from "_crest.html" import level_chip, badge_crest %}{% from "_people.html" import avatar %}
-      <div class="landing-league">
-        <p class="landing-league-head"><span class="crest metal-silver" aria-hidden="true"></span><b>{{ l.league_name }}</b><span class="muted">{{ _("this week") }}</span></p>
-        <ol class="league-rows">
-          <li class="league-zone zone-up">{{ _("Moving up to {league}", league=l.league_up) }}<span class="lg-burst" aria-hidden="true">{% for _i in range(8) %}<i></i>{% endfor %}</span></li>
-          {% for r in l.league %}
-          {% if r.rank == l.league_move + 1 %}<li class="league-zone">{{ _("Staying in {league}", league=l.league_name) }}</li>{% endif %}
-          <li class="league-row{% if r.me %} me lg-up{% elif r.rank == l.league_move + 1 %} lg-down{% endif %}">
-            <span class="league-rank">{{ r.rank }}</span>
-            <span class="league-face">{{ avatar(r) }}{{ level_chip(r.level, r.metal) }}</span>
-            <span class="league-name">{% if r.me %}{{ _("You") }}{% else %}@{{ r.handle }}{% endif %}</span>
-            {% if r.me %}<b class="league-points"><span class="lg-was">{{ l.climb.before }}</span><span class="lg-now">{{ l.climb.after }}</span><span class="lg-tap">{{ l.climb.tap }}</span></b><span class="lg-gain" aria-hidden="true">+{{ l.climb.gain }}</span><span class="lg-tapped" aria-hidden="true">+{{ l.points_done }}</span>{% else %}<b class="league-points">{{ r.points }}</b>{% endif %}
-          </li>
-          {% endfor %}
-        </ol>
-      </div>
-      <div class="landing-points">
-        <p class="landing-point"><b>+{{ l.points_done }}</b><span>{{ _("Session done") }}</span></p>
-        <p class="landing-point proof"><b>+{{ l.points_proof }}</b><span>{{ _("Vouched for by a classmate") }}</span></p>
-      </div>
-      <ul class="landing-crests">
-        {% for b in l.crests %}<li>{{ badge_crest(b.icon, b.metal, b.roman) }}<b>{{ b.name }}</b></li>{% endfor %}
-      </ul>
-      <figcaption>{{ _("A league of made-up classmates, each with their avatar and their level on a crest: a session done and vouched for takes you into the top three. Ticked the session above? It counts here too.") }} {{ _("A few of the {n} badges, at the tier they reached.", n=l.badge_count) }}</figcaption>
-    </figure>
-    </div>
-  </article>
+<section class="fr-part fr-two fr-flip">
+  <div class="fr-words">
+    <h2>{{ _("Your class studies beside you.") }}</h2>
+    <p>{{ _("See who is studying now and join them, share notes, play a weekly league with friends. You choose who sees what.") }}</p>
+  </div>
+  <figure class="fr-now">
+    <ul>
+      {% for f in l.friends %}<li>{{ face(f.face, uid="fr" ~ loop.index) }}<span><b>@{{ f.handle }}</b><small>{{ _(f.course) }} · {{ _("{n} min", n=f.minutes) }}</small></span><span class="fr-join">{{ _("Join") }}</span></li>{% endfor %}
+    </ul>
+    <figcaption>{{ _("Made-up classmates, studying now.") }}</figcaption>
+  </figure>
+</section>
 
-  <article class="landing-q flip" id="q6">
-    <div class="landing-words">
-      <p class="landing-num">6 · {{ questions[5] }}</p>
-      <h3>{{ _("Because your memory app does not know you have a lecture at nine.") }}</h3>
-      <p>{{ _("Revision apps time their reviews as if your whole day were free. A student's week has classes, a job, sport, a trip to campus: a plan has to start from that week.") }}</p>
-      <p>{{ _("It began as a research question, asked by a student about their own semester: can a model of memory and an exact search over every free hour plan revision better than a simple rule? Barely: about one session in twenty. So the app plans with clear rules, in a hundredth of a second, and keeps the search as the yardstick.") }}</p>
-    </div>
-    {{ scenes.clash(l) }}
-  </article>
-
-  <article class="landing-q" id="q7">
-    <div class="landing-words">
-      <p class="landing-num">7 · {{ questions[6] }}</p>
-      <h3>{{ _("Fewer sessions, never {n} in a day, and it holds {ratio} times as long.", n=l.course.crammed_day, ratio=l.holds_ratio) }}</h3>
-      <p>{{ _("Cramming can get you through an exam, and it costs more than it seems. A review of ten study techniques rated two of high utility: spreading study over time, and testing yourself (Dunlosky and colleagues, 2013). The app plans both. Here is a course of {weeks} weeks of lectures, its exam two weeks after the last.", weeks=l.course.weeks) }}</p>
-      <p><a href="/science?lang={{ lang() }}">{{ _("The science behind it: how the engine plans, and why") }} ›</a></p>
-      {{ scenes.tube(l) }}
-      {{ scenes.grades(l) }}
-    </div>
-    <figure class="landing-chart">
-      <div class="landing-tiles">
-        <p class="landing-tile"><b>{{ l.course.spaced }}</b><span>{{ _("short self-tests, spread over the semester, instead of {n} sessions crammed", n=l.course.crammed) }}</span></p>
-        <p class="landing-tile"><b>{{ l.course.spaced_week }}</b><span>{{ _("at most in a week, instead of {n} a day in the exam's last {days} days", n=l.course.crammed_day, days=l.course.cram_days) }}</span></p>
-        <p class="landing-tile"><b>{{ _("{n}×", n=l.holds_ratio) }}</b><span>{{ _("as long above {p} % after the exam: {spaced} days instead of {crammed}", p=l.hold_percent, spaced=l.holds.spaced, crammed=l.holds.crammed) }}</span></p>
-      </div>
-      <p class="landing-chart-title">{{ _("One of those weeks, its exam four weeks after its lecture") }}</p>
+{% set g = l.testing %}
+<section class="fr-part">
+  <div class="fr-words fr-mid">
+    <h2>{{ _("What is proven, and what is not.") }}</h2>
+  </div>
+  <div class="fr-proof">
+    <div class="card"><p class="fr-tag is-yes">{{ lucide('circle-check') }}{{ _("Proven") }}</p><h3>{{ _("Testing yourself works") }}</h3><p>{{ _("In {studies} classroom studies with {students} students, it raised results by about half a standard deviation over studying without tests.", studies=g.studies, students=g.students) }}</p><small>Yang et al., 2021</small></div>
+    <div class="card"><p class="fr-tag is-yes">{{ lucide('circle-check') }}{{ _("Proven") }}</p><h3>{{ _("Spreading it out works") }}</h3><p>{{ _("Of ten study techniques, two were rated of high utility: this one, and testing yourself. Repetita plans both.") }}</p><small>Dunlosky et al., 2013</small></div>
+    <div class="card"><p class="fr-tag is-open">{{ lucide('hourglass') }}{{ _("Not yet") }}</p><h3>{{ _("That Repetita raises marks") }}</h3><p>{{ _("It is new, and nobody has measured it. The research is about the methods, not about this app.") }}</p></div>
+  </div>
+  <figure class="landing-chart fr-chart">
+    <p class="landing-chart-title">{{ _("The same lecture, prepared in three ways") }}</p>
       <svg viewBox="0 0 300 126" role="img" aria-label="{{ _('Recall {weeks} weeks after the exam: {spaced} % spaced, {crammed} % crammed, {once} % studied once.', weeks=l.weeks_after, spaced=l.spacing.spaced.end, crammed=l.spacing.crammed.end, once=l.spacing.once.end) }}">
         <g transform="translate(38 8)">
           <line class="landing-grid" x1="0" y1="0" x2="{{ l.width }}" y2="0"></line>
@@ -212,57 +159,49 @@
         <li class="crammed">{{ _n("{n} session in the exam's last days", "{n} sessions in the exam's last days", l.spacing.crammed.sessions) }}</li>
         <li class="once">{{ _("Studied once") }}</li>
       </ul>
-      <figcaption>{{ _("Recall as the memory model predicts it (FSRS-6, average weights, every recall a success): an estimate, not a measurement of students. Crammed or spaced, it passes the exam; spaced, it is still there for the next course that needs it.") }}</figcaption>
-    </figure>
-  </article>
-
-  <article class="landing-q flip" id="q8">
-    <div class="landing-words">
-      <p class="landing-num">8 · {{ questions[7] }}</p>
-      <h3>{{ _("Three steps, about two minutes, and your data stays yours.") }}</h3>
-      <ol class="landing-steps">
-        <li><b>{{ _("Bring your timetable") }}</b>{{ _("Its file or its link, or tap the half-days you are in class.") }}</li>
-        <li><b>{{ _("Check your exams") }}</b>{{ _("They are found for you; add one the timetable does not have.") }}</li>
-        <li><b>{{ _("Follow Today") }}</b>{{ _("The sessions land in the calendar you already use.") }}</li>
-      </ol>
-      <ul class="landing-trust">
-        <li>{{ lucide('shield-check') }}{{ _("Every number it shows is computed by code you can read; a forecast says it is an estimate.") }}</li>
-        <li>{{ lucide('hourglass') }}{{ _("Your plan is deleted {n} months after your last visit.", n=l.kept_months) }}</li>
-        <li>{{ lucide('sparkles') }}{{ _("AI is optional: without it, clear rules answer.") }}</li>
-      </ul>
-      {{ scenes.cards(l) }}
-    </div>
-    <div class="landing-figs">{{ scenes.steps(l) }}{{ scenes.moodle(l) }}</div>
-  </article>
+    <figcaption>{{ _("Recall as the memory model predicts it (FSRS-6, average weights, every recall a success): an estimate, not a measurement of students.") }} <a href="/science?lang={{ lang() }}">{{ _("How the engine plans, and why") }}</a></figcaption>
+  </figure>
 </section>
 
-<section class="landing-close" aria-labelledby="close-title">
-  <h2 id="close-title">{{ _("Bring your timetable. The plan follows.") }}</h2>
-  <p>{{ _("Two minutes to start. Every week of your semester kept, in the time you have.") }}</p>
-  {% if demo %}
-  <form method="post" action="/demo?lang={{ lang() }}" class="hero-actions">{% if theme in ("light", "dark") %}<input type="hidden" name="theme" value="{{ theme }}" data-front-mode>{% endif %}
-    <button type="submit" name="year" value="1" class="btn btn-primary btn-lg">{{ _("Start the demo: first year") }}</button>
-    <button type="submit" name="year" value="2" class="btn btn-lg">{{ _("Second year") }}</button>
-  </form>
-  {% endif %}
-  <p class="hero-actions"><a class="btn{% if not demo %} btn-primary{% endif %} btn-lg" href="#start">{{ _("Plan my semester") }}</a> <a class="hero-more" href="{% if accounts %}/account/signin?lang={{ lang() }}{% else %}#signin{% endif %}">{% if accounts %}{{ _("I already have an account") }}{% else %}{{ _("I already have a plan") }}{% endif %}</a></p>
+<section class="fr-part">
+  <div class="fr-words fr-mid">
+    <h2>{{ _("Your data, in plain words.") }}</h2>
+  </div>
+  <dl class="fr-data">
+    <div><dt>{{ lucide('pencil-line') }}{{ _("What it asks for") }}</dt><dd>{% if accounts %}{{ _("Your exams; an e-mail address if you want to save the plan. Never your university's password.") }}{% else %}{{ _("Your exams, no e-mail address. Never your university's password.") }}{% endif %}</dd></div>
+    <div><dt>{{ lucide('users') }}{{ _("Who sees your data") }}</dt><dd>{{ _("You. Classmates see only what you choose to share.") }}</dd></div>
+    <div><dt>{{ lucide('sparkles') }}{{ _("AI") }}</dt><dd>{{ _("Off until you turn it on. Then Claude, made by Anthropic, is sent what each request needs, never your timetable.") }}</dd></div>
+    <div><dt>{{ lucide('hourglass') }}{{ _("How long") }}</dt><dd>{{ _("Until {n} months after your last visit, or until you delete it, in Settings.", n=l.kept_months) }}</dd></div>
+  </dl>
+  <p class="fr-more"><a href="/privacy?lang={{ lang() }}">{{ _("The whole privacy notice") }}</a></p>
 </section>
-{% endif %}
 
-<section class="start{% if account %} start-first{% endif %}" id="start">
-{% if story %}
-<div class="night fire" data-fire>
-  {{ fire.memory() }}
-  <p class="fire-end">{{ _("I tell you when to review. You bring your exams.") }}</p>
+<section class="fr-part fr-made">
+  <h2>{{ _("Made by a student.") }}</h2>
+  <p>{{ _("It began as a question about one semester: can a model of memory and an exact search plan revision better than a simple rule? Barely: about one session in twenty. So the app plans with clear rules, and keeps the search to check them.") }}</p>
+  <div class="fr-faq">
+    <details><summary>{{ _("Does it work with my university?") }}</summary><p>{{ _("If you can type an exam, yes. Timetables come from Pegasus, ADE, Hyperplanning, universities in Italy, Google, Apple and Outlook calendars, or from a few taps; courses come from Moodle.") }}</p></details>
+    <details><summary>{{ _("What if I miss a day?") }}</summary><p>{{ _("Nothing breaks: what you missed moves to your next free gaps.") }}</p></details>
+    <details><summary>{{ _("And on my phone?") }}</summary><p>{{ _("It opens in the browser. Add it to your home screen and it opens like any app, with reminders if you want them.") }}</p></details>
+  </div>
+</section>
 </div>
 {% endif %}
+
+{% if story and demo %}
+<form method="post" action="/demo?lang={{ lang() }}" class="hero-actions fr-close">{% if theme in ("light", "dark") %}<input type="hidden" name="theme" value="{{ theme }}" data-front-mode>{% endif %}
+  <button type="submit" name="year" value="1" class="btn btn-primary btn-lg">{{ _("Start the demo: first year") }}</button>
+  <button type="submit" name="year" value="2" class="btn btn-lg">{{ _("Second year") }}</button>
+</form>
+{% endif %}
+<section class="start{% if account %} start-first{% endif %}" id="start">
 {% if account %}
 <div class="signed-as">
   {% if made %}<p class="notice notice-ok" role="status">{% if made == 1 %}{{ _("Your account is made. An e-mail to confirm your address is on its way; you can confirm it later.") }}{% else %}{{ _("Your account is made. You can confirm your address later, in Settings.") }}{% endif %}</p>{% endif %}
   <form method="post" action="/account/signout" class="signed-as-row"><span>{{ _("Signed in as {address}", address=account.email) }}</span> <button type="submit" class="btn btn-plain btn-sm">{{ _("Sign out") }}</button></form>
 </div>
 {% endif %}
-{% with top = "h1" if account else "h2" %}{% include "_start.html" %}{% endwith %}
+{% with top = "h1" if account else "h2", only = "timetable" if story and not demo else "" %}{% include "_start.html" %}{% endwith %}
 </section>
 
 {% if not account %}
@@ -270,7 +209,6 @@
   {% if accounts %}
   <h2>{{ _("Already have an account?") }}</h2>
   <p><a class="btn btn-primary" href="/account/signin?lang={{ lang() }}">{{ _("Sign in") }}</a></p>
-  <p class="hint">{{ _("Or open your plan with a passkey or your recovery code.") }}</p>
   {% else %}
   <h2>{{ _("Already have a plan?") }}</h2>
   <p class="hint">{{ _("Open it with the passkey you added, or with your recovery code.") }}</p>
@@ -278,13 +216,15 @@
   <p><button type="button" class="btn{% if not accounts %} btn-primary{% endif %}" data-passkey-signin hidden>{{ _("Sign in with a passkey") }}</button></p>
   <p class="alert" data-passkey-status role="status" aria-live="polite" hidden></p>
   {% if signin_error %}<p class="alert" role="alert">{{ signin_error }}</p>{% endif %}
+  <details class="fr-code"{% if signin_error %} open{% endif %}><summary>{{ _("Recovery code") }}</summary>
   <form method="post" action="/recover" class="recover">
-    <label for="code">{{ _("Recovery code") }}</label>
+    <label for="code" class="visually-hidden">{{ _("Recovery code") }}</label>
     <div class="recover-row">
       <input id="code" name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" translate="no" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" required>
       <button type="submit" class="btn">{{ _("Open my plan") }}</button>
     </div>
   </form>
+  </details>
   {% if accounts %}<p class="hint"><a href="/account/forgot?lang={{ lang() }}">{{ _("Forgot your password?") }}</a></p>
   {% else %}<p class="hint">{{ _("Neither? A plan cannot be found again without its address: there is no e-mail to send a link to.") }}</p>{% endif %}
 </section>

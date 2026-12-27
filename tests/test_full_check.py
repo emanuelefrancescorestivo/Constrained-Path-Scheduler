@@ -302,8 +302,9 @@ def test_buttons_links_and_grey_text_read_at_4_5_to_1():
 
 
 def test_the_home_pages_glow_stays_inside_the_screen():
-    """AUDIT 86: the glow behind the sign-up spilled 30 % past each side, and a phone
+    """AUDIT 86: the glow behind the sign-up, gone with D365, spilled 30 % past each side, and a phone
     widened the whole page to fit it (91px on a 390px screen, measured in Chromium)."""
     css = CSS.read_text(encoding="utf-8")
-    assert "inset: -60px max(-30%, calc(50% - 50vw)) 0" in css
+    # What is as wide as the window now, the front page's ground, ends at its edges.
+    assert "inset: calc(-1 * var(--topbar)) calc(50% - 50vw) 0" in css
     assert "html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }" in css

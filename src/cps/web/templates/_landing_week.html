@@ -1,16 +1,13 @@
 {# D191: the front page's week, the app's own plan (service.landing_week): a week of the
    sample second year, its classes, the self-tests the plan fitted around them, and where
-   each went once Tuesday was taken off. As the page is scrolled, the classes come in, the
-   sessions drop into the gaps, then Tuesday turns into a day off and its sessions move;
-   without scroll timelines or with motion off, the switch shows the change. Each block's
-   place is a class (no style attribute): its day, its first quarter hour, its length. #}
+   each went once Tuesday was taken off, by a switch that is the reader's (D365; scrolling
+   used to play it). Each block's place is a class (no style attribute): its day, its first quarter hour, its length. #}
 {% set w = l.week %}
 <figure class="landing-week" aria-labelledby="lw-cap">
   <input type="checkbox" id="lw-off" class="lw-toggle visually-hidden">
   <div class="lw-bar">
     <b class="lw-title">{{ _("Your week") }}</b>
     <label for="lw-off" class="lw-switch"><span class="lw-knob" aria-hidden="true"></span>{{ _("Take {day} off", day=w.off_day) }}</label>
-    <span class="lw-auto" aria-hidden="true"><span class="lw-knob"></span>{{ _("{day} off", day=w.off_day) }}</span>
   </div>
   <div class="lw-grid" role="img" aria-label="{{ _('A week of classes with {n} self-tests fitted in the gaps; with {day} off, {moved} of them move to the next free gaps and {later} to the week after.', n=w.count, day=w.off_day, moved=w.moved, later=w.later) }}">
     {% for h in w.hours %}<span class="lw-hour lw-r{{ loop.index0 * 8 + 1 }}">{{ h }}</span>{% endfor %}

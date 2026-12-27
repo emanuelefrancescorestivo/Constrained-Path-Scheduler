@@ -13439,6 +13439,8 @@ ACCENTS: tuple[tuple[str, str], ...] = (
 # before, when they started on Spark, Evening and orange (D222), and its look does not change by itself.
 PALETTE_START = {"light": "sky", "dark": "night", "accent": "auto"}
 PALETTE_BEFORE = {"light": "spark", "dark": "evening", "accent": "orange"}
+# The front page wears the app's own subject (D365); a plan starts on the sky all the same (D356).
+FRONT_LOOK = {"light": "neurons", "dark": "neuronsnight", "accent": "auto"}
 # The themes whose own accent, the one "auto" shows, is one of the others: one look under two names (D338).
 OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "blue", "graphite": "blue"}
 # The accent each theme's own is nearest to, for the app's icon (D339). The sky's and the night's: the hour's.
@@ -31513,33 +31515,13 @@ LANDING_EXAM = 28.0
 LANDING_AFTER = 84.0  # twelve weeks after the exam
 LANDING_CRAM = (24.0, 25.0, 26.0, 27.0)  # four sessions in the exam's last days
 LANDING_WIDTH = 220  # the plot's width in its 300-unit drawing, labels and their 12-unit text around it
-LANDING_HOLD = 0.8  # "holds": recall stays above this after the exam
-# A course (D190): twelve weeks of lectures, its exam two weeks after the last week's,
-# each week of lectures prepared by the plan's rule or crammed in the exam's last days.
-LANDING_COURSE_WEEKS = 12
-LANDING_COURSE_GAP = 14.0
-# The badges the story shows (D189, D190), each at the tier a student partway through a
-# semester might have reached; and a made-up league of the demo's classmates, as the
-# crests board drew it (their avatars, `showcase.FACES`).
-LANDING_CRESTS = (
-    ("streak", 3),
-    ("recall", 2),
-    ("focus", 2),
-    ("buddy", 2),
-    ("cards", 1),
-    ("teacher", 1),
-    ("full_week", 1),
-    ("deep_focus", 4),
-)
-LANDING_STREAK = 12  # D191: the made-up student's streak on the morning of the week shown
-# Each friend's own league, on the small crest at their avatar's corner.
-LANDING_LEAGUE_METALS = ("gold", "silver", "silver", "bronze", "silver", "bronze")
-LANDING_LEAGUE = (
-    (
-        "lena",
-        6,
-        240,
-        {
+# The made-up classmates the front page shows studying now (D365): the demo's own (`showcase.FACES`).
+LANDING_FRIENDS = (
+    {
+        "handle": "lena",
+        "course": "Statistics",
+        "minutes": 7,
+        "face": {
             "skin": "s1",
             "hair": "ponytail",
             "colour": "blonde",
@@ -31548,12 +31530,12 @@ LANDING_LEAGUE = (
             "top": "k1",
             "bg": "b4",
         },
-    ),
-    (
-        "marco",
-        5,
-        205,
-        {
+    },
+    {
+        "handle": "marco",
+        "course": "Algebra",
+        "minutes": 18,
+        "face": {
             "skin": "s3",
             "hair": "curtains",
             "colour": "dark",
@@ -31562,13 +31544,12 @@ LANDING_LEAGUE = (
             "top": "c2",
             "bg": "b2",
         },
-    ),
-    ("", 4, 170, None),
-    (
-        "sofia",
-        3,
-        150,
-        {
+    },
+    {
+        "handle": "sofia",
+        "course": "Analysis",
+        "minutes": 24,
+        "face": {
             "skin": "s4",
             "hair": "curly",
             "colour": "black",
@@ -31577,39 +31558,10 @@ LANDING_LEAGUE = (
             "top": "c5",
             "bg": "b1",
         },
-    ),
-    (
-        "noah",
-        2,
-        120,
-        {
-            "skin": "s6",
-            "hair": "fade",
-            "colour": "black",
-            "head": "headphones",
-            "outfit": "hoodie",
-            "top": "c4",
-            "bg": "b5",
-        },
-    ),
-    (
-        "chloe",
-        3,
-        95,
-        {
-            "skin": "s2",
-            "hair": "bob",
-            "colour": "auburn",
-            "detail": "freckles",
-            "eyes": "happy",
-            "top": "c1",
-            "bg": "b3",
-        },
-    ),
+    },
 )
 
 
-@functools.cache
 def _landing_curves() -> tuple[dict, ...]:
     """The three ways of preparing the exam, each a polyline in a box `LANDING_WIDTH` by 100 over
     the exam's four weeks and the twelve after, its sessions, and its recall at the
@@ -31636,16 +31588,9 @@ def _landing_curves() -> tuple[dict, ...]:
                 memory, last = model.review(memory, day - last, Grade.GOOD), day
                 points.append((day, 1.0))
             points.append((t, model.retrievability(t - last, memory.stability)))
-        hold, day = 0, LANDING_EXAM
-        while model.retrievability(day + 1 - last, memory.stability) > LANDING_HOLD and hold < 3 * 365:
-            day += 1
-            hold += 1
-        if model.retrievability(LANDING_EXAM - last, memory.stability) <= LANDING_HOLD:
-            hold = 0
         out.append(
             {
                 "name": name,
-                "holds": hold,
                 "points": " ".join(
                     f"{LANDING_WIDTH * x / horizon:.1f},{100 - 100 * y:.1f}" for x, y in points
                 ),
@@ -31656,37 +31601,6 @@ def _landing_curves() -> tuple[dict, ...]:
             }
         )
     return tuple(out)
-
-
-@functools.cache
-def _landing_course() -> dict:
-    """A course of `LANDING_COURSE_WEEKS` weeks of lectures (D190), every week "seen once
-    and shaky" and prepared two ways for an exam `LANDING_COURSE_GAP` days after the last:
-    by the plan's rule (a self-test when recall falls to the target, as `_landing_curves`)
-    or crammed, four sessions in the exam's last four days. The sessions each way, the
-    most spaced self-tests in a week, and the crammed ones in a day."""
-    model = FSRS_6
-    exam = 7.0 * (LANDING_COURSE_WEEKS - 1) + LANDING_COURSE_GAP
-    weekly: dict[int, int] = {}
-    spaced = 0
-    for k in range(LANDING_COURSE_WEEKS):
-        taught = 7.0 * k
-        memory, last, t = model.initial_state(Grade.HARD), taught, taught
-        while t < exam - 1:
-            t += 0.25
-            if model.retrievability(t - last, memory.stability) <= flashcards.RETENTION:
-                memory, last = model.review(memory, t - last, Grade.GOOD), t
-                spaced += 1
-                weekly[int(t // 7)] = weekly.get(int(t // 7), 0) + 1
-    crammed = len(LANDING_CRAM) * LANDING_COURSE_WEEKS
-    return {
-        "weeks": LANDING_COURSE_WEEKS,
-        "spaced": spaced,
-        "spaced_week": max(weekly.values()),
-        "crammed": crammed,
-        "cram_days": len(LANDING_CRAM),
-        "crammed_day": crammed // len(LANDING_CRAM),
-    }
 
 
 # D191: the front page's week, planned by the app's own rules on the sample second year
@@ -31844,28 +31758,14 @@ def landing_week() -> dict:
         "moved": len([s for s in sessions if isinstance(s["to"], dict)]),
         "later": len([s for s in sessions if s["to"] is None]),
         "count": len(sessions),
-        "today": [
-            {**block(x), "kind": _(KIND_LABELS.get(x["kind"], "Self-test")), "minutes": x["end"] - x["start"]}
-            for x in data["sessions"]
-            if x["day"] == 0
-        ],
-        "today_name": format_date(monday, "long"),
-        "courses": [
-            {"course": course, "color": color % 7}
-            for course, color in dict((x["course"], x["color"]) for x in data["sessions"]).items()
-        ],
     }
 
 
 def landing_view() -> dict:
-    """The front page's story (D188): its numbers from the app's own rules and model,
-    so the pitch and the app cannot disagree. Recall twelve weeks after the exam for a
-    week of lectures spaced, crammed or studied once (FSRS-6, average weights); a
-    session's points (D158); the badges, some shown; the make-up session's length
-    (D126); focus's rhythm (D178); how long a plan is kept (D36); the coach's free
-    answers (D176)."""
-    families = {f.key: f for f in _crests.FAMILIES}
-    me_points = next(points for handle, _level, points, _face in LANDING_LEAGUE if not handle)
+    """The front page's numbers (D188, D365), from the app's own rules and model, so the page and the
+    app cannot disagree: recall twelve weeks after an exam for a week of lectures spaced, crammed or
+    studied once (FSRS-6, average weights); a topic seen once and then recalled, as its session's page
+    would say it; the week the planner made; how long a plan is kept (D36)."""
     curves = [dict(c) for c in _landing_curves()]
     # Each curve's end is labelled beside it, kept 14 units (its text and a gap) clear of
     # the label above.
@@ -31873,314 +31773,44 @@ def landing_view() -> dict:
     for curve in sorted(curves, key=lambda c: c["end_y"]):
         curve["label_y"] = round(max(curve["end_y"] + 4, below + 14), 1)
         below = curve["label_y"]
+    studies, students = LANDING_TESTING
     return {
         "curves": curves,
         "spacing": {c["name"]: c for c in curves},
         "width": LANDING_WIDTH,
         "exam_x": round(LANDING_WIDTH * LANDING_EXAM / (LANDING_EXAM + LANDING_AFTER), 1),
         "weeks_after": round(LANDING_AFTER / 7),
-        "target": round(100 * flashcards.RETENTION),
-        "points_done": POINTS_DONE,
-        "points_proof": POINTS_PROOF,
-        "points_all": POINTS_DONE + POINTS_PROOF,
-        "badge_count": len(_crests.FAMILIES),
-        "rare_count": len(_crests.RARES),
-        "tiers": len(_crests.TIERS),
-        "tier_points": _crests.TIER_POINTS,
-        "crests": [
-            {
-                "key": key,
-                "name": _(families[key].name),
-                "icon": families[key].icon,
-                "metal": _crests.TIERS[tier - 1],
-                "roman": _crests.TIER_ROMAN[tier - 1],
-                "ladder": _ladder_words(families[key]),
-            }
-            for key, tier in LANDING_CRESTS
-        ],
-        "league": [
-            {
-                "handle": handle,
-                "me": not handle,
-                "initial": handle[:1].upper() if handle else _("You")[:1],
-                "hue": "c0",
-                "face": face,
-                "rank": rank,
-                "level": level,
-                "points": points,
-                "metal": LANDING_LEAGUE_METALS[rank - 1],
-                "zone": "up" if rank <= _crests.LEAGUE_MOVE else "stay",
-            }
-            for rank, (handle, level, points, face) in enumerate(LANDING_LEAGUE, start=1)
-        ],
-        "league_name": _league_words(1)["league_name"],
-        "league_up": _league_words(2)["league_name"],
-        "league_move": _crests.LEAGUE_MOVE,
-        "league_floor": _crests.LEAGUE_FLOOR_DAYS,
-        "level_names": [_(n) for n in _crests.LEVEL_NAMES],
-        "course": _landing_course(),
-        "holds": {c["name"]: c["holds"] for c in curves},
-        "hold_percent": round(100 * LANDING_HOLD),
-        "holds_ratio": format_number(
-            next(c["holds"] for c in curves if c["name"] == "spaced")
-            / next(c["holds"] for c in curves if c["name"] == "crammed"),
-            1,
-        ),
-        "repair": REPAIR_MINUTES,
-        "rhythm": RHYTHM_WORK // 60,
         "kept_months": round(RETENTION / timedelta(days=365) * 12),
-        "coach_free": COACH_FREE_A_DAY,
         "week": landing_week(),
-        "streak": LANDING_STREAK,
-        "scenes": _landing_scenes(),  # D203
-        # D191: you climb into the top three as the story is scrolled, from the points before
-        # a session done and vouched for; the reader's own tick above adds one more session.
-        "climb": {
-            "before": me_points - POINTS_DONE - POINTS_PROOF,
-            "after": me_points,
-            "tap": me_points + POINTS_DONE,
-            "gain": POINTS_DONE + POINTS_PROOF,
-        },
+        "friends": LANDING_FRIENDS,
+        "session": _landing_session(),
+        "testing": {"studies": studies, "students": _thousands(students)},
     }
 
 
-# D203: the front page's scenes (the owner: "more animations like the ones that fill the
-# calendar", then "even more dopaminergic and motivating"). Their numbers come from the app's
-# own rules and model, and the marks scene's from one study, so the pitch and the app agree.
-LANDING_SCENE_DAYS = 7  # the made-up week of the streak scene
-LANDING_SCENE_MISSED = 3  # its day missed, then repaired (Thursday)
-LANDING_SCENE_TOPICS = 11  # the made-up course's topics, all on track at the end
-LANDING_TUBE_FROM = 0.72  # the recall a topic seen once has fallen to when it is tested
+LANDING_FROM = 0.72  # the recall a topic seen once has fallen to when it is tested
 # Yang, Luo, Vadillo, Yu and Shanks (2021), docs/REFERENCES.md yang2021: 222 classroom studies,
 # 48,478 students, testing raised achievement by g = 0.499.
-LANDING_TESTING = (0.499, 222, 48478)
-LANDING_EXAM_DAYS = (date(2027, 2, 2), date(2027, 2, 4))  # the made-up exams of the steps scene
+LANDING_TESTING = (222, 48478)
+
+
+def _landing_session() -> dict:
+    """A topic seen once, tested when its recall has fallen to about 72 %, and recalled ("good")."""
+    first = FSRS_6.initial_state(Grade.GOOD)
+    after_days = round(FSRS_6.interval(first.stability, LANDING_FROM))
+    again = FSRS_6.review(first, after_days, Grade.GOOD)
+    return {
+        "before": round(100 * FSRS_6.retrievability(after_days, first.stability)),
+        "after_days": after_days,
+        "days": math.floor(FSRS_6.interval(again.stability, flashcards.RETENTION)),
+        "target": round(100 * flashcards.RETENTION),
+    }
 
 
 def _thousands(n: int) -> str:
     """A whole number with its thousands marked as the language does."""
-    text = f"{n:,}"
-    lang = current_language()
-    return (
-        text.replace(",", " ") if lang == "fr" else text.replace(",", ".") if lang in ("it", "es") else text
-    )
-
-
-def _landing_notes() -> list[str]:
-    """The notes of the cards scene, in the page's language."""
-    return [
-        _("Linear algebra · lecture 6"),
-        # D205: mathematics in the notes, read by D84's rules and drawn as MathML (D199).
-        _("Eigenvalue: a number $\\lambda$ such that $Av = \\lambda v$ for a vector $v \\neq 0$."),
-        _("Eigenvectors of distinct eigenvalues are independent."),
-        _("Characteristic polynomial: $p(\\lambda) = \\det(A - \\lambda I)$"),
-        _("Trace: $\\mathrm{tr}\\,A = \\sum_{i=1}^{n} a_{ii}$, the sum of the eigenvalues."),
-    ]
-
-
-# D205: the front page's films of the avatar, Moodle and Focus. The avatar's steps are its own
-# parts' names (AVATAR_PARTS); the course page is read by `coursepages.moodle`, as one saved
-# from Moodle would be; Focus's minutes and points are the app's constants.
-LANDING_AVATAR_STEPS: tuple[tuple[str, dict[str, str]], ...] = (
-    ("", {}),
-    ("Hair", {"hair": "curly", "colour": "auburn"}),
-    ("Glasses", {"glasses": "round"}),
-    ("On your head", {"head": "headphones"}),
-    ("Clothes", {"outfit": "hoodie", "top": "c3", "bg": "b3"}),
-)
-LANDING_MOODLE_SITE = "https://moodle.example.edu"  # a reserved name (RFC 2606): no real university
-
-
-def _landing_avatar() -> dict:
-    spec = dict(AVATAR_START)
-    steps: list[dict] = []
-    for k, (label, change) in enumerate(LANDING_AVATAR_STEPS):
-        spec = {**spec, **change}
-        steps.append({"label": _(label) if label else "", "spec": dict(spec), "at": 200 + 700 * k})
-    return {
-        "steps": steps,
-        "post_at": 200 + 700 * len(steps) + 100,
-        "skins": len(AVATAR_PARTS["skin"]),
-        "hairs": len(AVATAR_PARTS["hair"]),
-        "clothes": len(AVATAR_PARTS["outfit"]),
-    }
-
-
-def _landing_moodle() -> dict:
-    """A course page in Moodle 4's markup, made up, read by the app's own rules: each file
-    lands on the week its section names, in the page's language."""
-    from html import escape
-
-    slides = _("Slides, lecture {n}")
-    weeks = [
-        (
-            1,
-            _("Vectors"),
-            [(slides.format(n=1), "resource", "l1.pdf"), (_("Exercise sheet 1"), "resource", "e1.pdf")],
-        ),
-        (
-            2,
-            _("Matrices"),
-            [(slides.format(n=2), "resource", "l2.pdf"), (_("Recorded lecture"), "url", "rec")],
-        ),
-        (
-            3,
-            _("Eigenvalues"),
-            [(slides.format(n=3), "resource", "l3.pdf"), (_("Exercise sheet 3"), "resource", "e3.pdf")],
-        ),
-    ]
-    sections = []
-    for n, topic, files in weeks:
-        acts = "".join(
-            f'<li class="activity modtype_{mod}">'
-            f'<a href="{LANDING_MOODLE_SITE}/mod/{mod}/view.php?id={n}{k}&amp;f={f}">'
-            f'<span class="instancename">{escape(title)}</span></a></li>'
-            for k, (title, mod, f) in enumerate(files)
-        )
-        name = escape(_("Week {n}: {topic}", n=n, topic=topic))
-        sections.append(
-            f'<li class="section" id="section-{n}" data-sectionname="{name}"><ul>{acts}</ul></li>'
-        )
-    course = _("Linear algebra")
-    html = (
-        f"<html><head><title>{escape(_('Course'))}: {escape(course)}</title></head>"
-        f'<body class="course-7"><ul>{"".join(sections)}</ul></body></html>'
-    )
-    reading = _coursepages.moodle(html)
-    assert reading is not None
-    at = 900
-    placed = []
-    for item in reading.items:
-        placed.append({"title": item.title, "kind": item.kind, "week": item.week, "at": at})
-        at += 380
-    return {
-        "course": course,
-        "sections": [
-            {"n": n, "name": _("Week {n}: {topic}", n=n, topic=topic), "files": [t for t, _m, _f in files]}
-            for n, topic, files in weeks
-        ],
-        "weeks": [n for n, _t, _f in weeks],
-        "placed": placed,  # not "items": a template reads that as the dict's own method
-        "done_at": at + 200,
-    }
-
-
-def _landing_focus() -> dict:
-    return {
-        "work": RHYTHM_WORK // 60,
-        "pause": RHYTHM_PAUSE // 60,
-        "points": POINTS_DONE,
-        "steps": [_("Read the worked example"), _("Exercises 1 to 3"), _("Exercises 4 and 5")],
-    }
-
-
-def _landing_scenes() -> dict:
-    """The scenes' numbers: the streak's week (the badge the app gives for it), the marks of
-    those who test themselves (Phi of the study's g), a self-test's refill (FSRS-6), and the
-    cards the notes give by D84's rules."""
-    family = next(f for f in _crests.FAMILIES if f.key == "streak")
-    tier = sum(1 for t in family.thresholds if t <= LANDING_SCENE_DAYS)
-    metal = _crests.TIERS[tier - 1]
-    monday = date(2026, 1, 5)
-    times = [300, 700, 1100, 3000, 3400, 3800, 4200]
-    days = [
-        {"name": _i18n.weekday_name(monday + timedelta(days=k), short=True), "at": times[k],
-         "fixed": k == LANDING_SCENE_MISSED}
-        for k in range(LANDING_SCENE_DAYS)
-    ]  # fmt: skip
-    # The marks (D205): where the average student who tests themselves stands in a class that does
-    # not, if marks are bell-shaped: Cohen's U3 of Yang et al.'s g, Phi(g).
-    g, studies, students = LANDING_TESTING
-    beats = round(100 * 0.5 * (1 + math.erf(g / math.sqrt(2))))
-    # A topic seen once, tested when its recall has fallen to about 72 %, recalled ("good").
-    first = FSRS_6.initial_state(Grade.GOOD)
-    after_days = round(FSRS_6.interval(first.stability, LANDING_TUBE_FROM))
-    before = round(100 * FSRS_6.retrievability(after_days, first.stability))
-    again = FSRS_6.review(first, after_days, Grade.GOOD)
-    target = flashcards.RETENTION
-    holds = math.floor(FSRS_6.interval(again.stability, target))
-    # The notes and the cards D84's rules read in them.
-    lines, cards = [], []
-    at = 600
-    for text in _landing_notes():
-        found = _cardmaker.read(text)
-        if found and text.startswith(found[0].front):
-            rest = text[len(found[0].front) :].lstrip(" :\u00a0\u202f")
-            lines.append({"term": found[0].front, "rest": rest, "at": at})
-            cards.append({"front": found[0].front, "back": found[0].back, "at": at + 450})
-            at += 900
-        else:
-            lines.append({"text": text})
-    return {
-        "streak": {
-            "days": LANDING_SCENE_DAYS,
-            "days_list": days,
-            "per_day": POINTS_DONE,
-            "points": POINTS_DONE * LANDING_SCENE_DAYS,
-            "repair": REPAIR_MINUTES,
-            "topics": LANDING_SCENE_TOPICS,
-            "course": "Algebra",
-            "badge_at": times[-1] + 500,
-            "badge": {
-                "name": _(family.name),
-                "icon": family.icon,
-                "metal": metal,
-                "roman": _crests.TIER_ROMAN[tier - 1],
-                "tier": {"bronze": _("Bronze"), "silver": _("Silver"), "gold": _("Gold"), "ice": _("Ice")}[
-                    metal
-                ],
-            },
-        },
-        "grades": {
-            "before": 50,  # the middle of the class
-            "gain": beats - 50,
-            "g": format_number(g, 3),
-            "studies": studies,
-            "students": _thousands(students),
-            "beats": beats,
-        },
-        "tube": {
-            "before": before,
-            "after": 100,
-            "after_days": after_days,
-            "days": holds,
-            "target": round(100 * target),
-        },
-        "cards": {"lines": lines, "cards": cards, "done_at": at + 300},
-        # D204: a study group's list, each line ticked off by someone other than who wrote it.
-        "group": {
-            "name": _("Thursday library"),
-            "members": social.GROUP_SIZE,
-            "done_at": 3700,
-            "lines": [
-                {
-                    "text": _("Book a room for Thursday"),
-                    "by": "@maya",
-                    "at": 300,
-                    "tick": 2500,
-                    "ticked": _("ticked off by @{handle}", handle="tom"),
-                },
-                {
-                    "text": _("Ask the teacher about exercise 4"),
-                    "by": "@tom",
-                    "at": 650,
-                    "tick": 3100,
-                    "ticked": _("ticked off by you"),
-                },
-                {
-                    "text": _("Bring the past paper"),
-                    "by": _("you, from your list"),
-                    "at": 1800,
-                    "tick": 3700,
-                    "ticked": _("ticked off by @{handle}", handle="maya"),
-                },
-            ],
-        },
-        "exam_days": [_i18n.format_date(d, "day_short") for d in LANDING_EXAM_DAYS],
-        "avatar": _landing_avatar(),
-        "moodle": _landing_moodle(),
-        "focus": _landing_focus(),
-    }
+    mark = {"fr": "\u202f", "it": ".", "es": "."}.get(current_language(), ",")
+    return f"{n:,}".replace(",", mark)
 
 
 def garden_view() -> dict:

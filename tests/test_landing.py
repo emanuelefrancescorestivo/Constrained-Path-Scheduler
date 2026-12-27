@@ -1,11 +1,12 @@
-"""The front page's story (D188): eight questions beside the real app, its numbers the
-model's, its pictures in each language, still without a script or without motion."""
+"""The front page (D188, D365): the exams asked on its first screen, then why a session is where it is, what
+is proven and what is not; its numbers the model's, its pictures in each language, whole without a script."""
 
 from __future__ import annotations
 
 import importlib.util
 import itertools
 import json
+import math
 import re
 import struct
 import sys
@@ -18,18 +19,14 @@ import pytest
 pytest.importorskip("fastapi")
 from fastapi.testclient import TestClient
 
-from cps import cards, crests, i18n, memory, service, social
+from cps import cards, i18n, memory, service
 from cps.web import Config, create_app
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "src/cps/web/static"
 CSS = (STATIC / "style.css").read_text(encoding="utf-8")
 LANGS = ("en", "fr", "it")
-# D203: the four other screens became drawn scenes (_landing_scenes.html).
-PICTURES = (
-    "today-laptop",
-    "today-phone",
-)
+PICTURES = ("today-phone",)
 
 
 def _web(tmp_path, **extra) -> TestClient:
@@ -79,55 +76,41 @@ def test_the_story_s_numbers_are_the_app_s_own():
     # The ends' labels never sit on one another.
     labels = sorted(c["label_y"] for c in view["curves"])
     assert all(b - a >= 14 for a, b in itertools.pairwise(labels))
-    assert (view["points_done"], view["points_proof"]) == (service.POINTS_DONE, service.POINTS_PROOF)
-    # D189, D190: the crests and the league shown are the app's own families, tiers and rules.
-    assert (view["badge_count"], view["tiers"]) == (len(crests.FAMILIES), len(crests.TIERS))
-    families = {f.key for f in crests.FAMILIES}
-    assert {c["key"] for c in view["crests"]} <= families and len(view["crests"]) == 8
-    assert {c["metal"] for c in view["crests"]} <= set(crests.TIERS)
-    assert (view["league_move"], view["league_floor"]) == (crests.LEAGUE_MOVE, crests.LEAGUE_FLOOR_DAYS)
-    points = [r["points"] for r in view["league"]]
-    assert points == sorted(points, reverse=True) and sum(r["me"] for r in view["league"]) == 1
-    assert [r["zone"] for r in view["league"]] == ["up"] * crests.LEAGUE_MOVE + ["stay"] * (len(points) - 3)
-    assert all(crests.level_of(0)["n"] <= r["level"] <= len(crests.LEVEL_NAMES) for r in view["league"])
-    assert view["repair"] == service.REPAIR_MINUTES
-    assert view["rhythm"] * 60 == service.RHYTHM_WORK
     assert view["kept_months"] == 12 and service.RETENTION.days == 365
 
 
-def test_the_course_is_spaced_by_the_app_s_rule_and_crammed_in_the_last_days():
-    """D190's chart C: a course of twelve weeks prepared by the plan's rule (a self-test
-    when recall falls to the target) or crammed, four sessions a week of lectures in the
-    exam's last four days; and how long one week's topic stays above 80 % after its exam."""
-    view = service.landing_view()
-    course = view["course"]
-    weeks, days = service.LANDING_COURSE_WEEKS, len(service.LANDING_CRAM)
-    assert (course["weeks"], course["cram_days"]) == (weeks, days) == (12, 4)
-    assert course["crammed"] == days * weeks and course["crammed_day"] == weeks
-    assert course["spaced"] < course["crammed"] and course["spaced_week"] < course["crammed_day"]
-    # The rule replayed here on its own: each week's topic, seen once and shaky, reviewed
-    # each time its recall falls to the target, until the day before the exam.
-    model, exam, spaced = memory.FSRS_6, 7.0 * (weeks - 1) + service.LANDING_COURSE_GAP, 0
-    for k in range(weeks):
-        state, last, t = model.initial_state(memory.Grade.HARD), 7.0 * k, 7.0 * k
-        while t < exam - 1:
-            t += 0.25
-            if model.retrievability(t - last, state.stability) <= cards.RETENTION:
-                state, last, spaced = model.review(state, t - last, memory.Grade.GOOD), t, spaced + 1
-    assert course["spaced"] == spaced
-    holds = view["holds"]
-    assert holds["spaced"] > 2 * holds["crammed"] > 0 == holds["once"]
-    assert view["holds_ratio"] == f"{holds['spaced'] / holds['crammed']:.1f}" and view["hold_percent"] == 80
+def test_the_session_explained_is_the_model_s_own():
+    """D365: the session that says why it is there: a topic seen once, tested when its recall has fallen to
+    about 72 %, and the days it then stays above the app's target."""
+    told = service.landing_view()["session"]
+    first = service.FSRS_6.initial_state(memory.Grade.GOOD)
+    again = service.FSRS_6.review(first, told["after_days"], memory.Grade.GOOD)
+    assert (
+        told["before"]
+        == 72
+        == round(100 * service.FSRS_6.retrievability(told["after_days"], first.stability))
+    )
+    assert told["days"] == math.floor(service.FSRS_6.interval(again.stability, cards.RETENTION))
+    assert told["target"] == round(100 * cards.RETENTION)
+    assert ".fr-w72 { width: 72%; }" in CSS  # the bar drawn is that number
 
 
 @pytest.mark.parametrize("lang", LANGS)
-def test_the_front_page_tells_the_story_in_eight_questions(tmp_path, lang):
+def test_the_front_page_asks_the_exams_first_and_says_what_it_rests_on(tmp_path, lang):
     page = unescape(_web(tmp_path).get(f"/?lang={lang}").text)
     view = service.landing_view()
-    assert [f"q{n}" for n in range(1, 9)] == re.findall(r'<article class="landing-q[^"]*" id="(q\d)"', page)
-    # The index and the rail name the same eight questions, each a link to its place.
-    assert page.count('href="#q1"') == 2 and page.count('href="#q8"') == 2
-    # Every picture is the real app in the page's own language, its size given.
+    # The exams are the first screen's, before any of the story; the timetable is the last thing asked.
+    exams, story, start = (page.index(f'id="{i}"') for i in ("exams", "story", "start"))
+    assert (
+        exams
+        < page.index('name="s0_name"')
+        < page.index("landing-phone")
+        < story
+        < start
+        < page.index('id="signin"')
+    )
+    assert page.count('name="s0_name"') == 1 and page.count('class="card way way-tap"') == 1
+    # The picture is the real app in the page's own language, its size given.
     for name in PICTURES:
         shown = rf'src="(/static/v/[^/]+/landing/{lang}/{name}\.jpg)" width="(\d+)" height="(\d+)"'
         found = re.search(shown, page)
@@ -136,28 +119,43 @@ def test_the_front_page_tells_the_story_in_eight_questions(tmp_path, lang):
         # The same screen in dark, shown where the reader's device is dark.
         dark = f'srcset="{found[1][: -len(".jpg")]}-dark.jpg" media="(prefers-color-scheme: dark)"'
         assert dark in page, name
-    # Only the first screen's pictures are fetched at once.
-    assert page.count('loading="lazy"') == len(PICTURES) - 2
-    # The numbers are the model's and the app's.
+    # The numbers are the model's, the study's and the app's.
     for curve in view["curves"]:
         assert f"{curve['end']} %" in page
-    assert f"+{view['points_done']}" in page and f"+{view['points_proof']}" in page
-    # D190: the course's three tiles, and the friends' league with each one's avatar.
-    course = view["course"]
-    assert f"<b>{course['spaced']}</b>" in page and f"<b>{course['spaced_week']}</b>" in page
-    assert f"{view['holds']['spaced']}" in page and f"{view['holds']['crammed']}" in page
-    assert (
-        len(re.findall(r'class="league-row(?: me)?(?: lg-up| lg-down)?"', page)) == len(view["league"])
-        and page.count('class="crest-badge"') == 8 + 1  # D203: the streak scene's badge
-    )
-    # One main heading, levels never skipped, no id twice.
-    assert page.count("<h1") == 1
+    told = view["session"]
+    assert f"{told['before']}\u00a0%" in page and f"<b>+{told['days']}</b>" in page
+    with i18n.use(lang):
+        testing = service.landing_view()["testing"]
+    assert testing["studies"] == 222 and re.sub(r"\D", "", testing["students"]) == "48478"
+    assert testing["students"] in page and "Yang et al., 2021" in page and "Dunlosky et al., 2013" in page
+    # What nobody has measured is said as plainly as what is proven.
+    assert page.count('class="fr-tag is-yes"') == 2 and page.count('class="fr-tag is-open"') == 1
+    # One main heading, levels never skipped, no id twice, no style attribute (CSP).
+    assert page.count("<h1") == 1 and " style=" not in page
     levels = [int(n) for n in re.findall(r"<h([1-6])\b", page)]
     assert all(b <= a + 1 for a, b in itertools.pairwise(levels)), levels
     ids = re.findall(r'\sid="([^"]+)"', page)
     assert len(ids) == len(set(ids))
-    # The ways in are still there, after the story.
-    assert page.index('id="story"') < page.index('id="start"') < page.index('id="signin"')
+    # It wears the app's own look, by day and by night (D364).
+    assert (
+        f'data-light="{service.FRONT_LOOK["light"]}"' in page
+        and f'data-dark="{service.FRONT_LOOK["dark"]}"' in page
+    )
+    assert service.PALETTE_PRESETS["neurons"] == service.FRONT_LOOK
+
+
+def test_the_exams_typed_on_the_front_page_make_the_plan(tmp_path):
+    """The first screen's form is the first question's own (D357): its answer is the plan, with no account."""
+    web = _web(tmp_path, accounts=True, show_mail=True)
+    made = web.post("/start", data={"lang": "en", "exams": "1", "s0_name": "Algebra", "s0_exam": _soon()})
+    assert made.status_code == 200 and "/start/plan" in str(made.url) and "Algebra" in made.text
+
+
+def test_the_example_question_has_one_right_answer_and_needs_no_script(tmp_path):
+    page = _web(tmp_path).get("/?lang=en").text
+    quiz = page[page.index('<fieldset class="fr-quiz">') : page.index("</fieldset>")]
+    assert quiz.count('type="radio"') == 3 and quiz.count("is-right") == 1 and "<script" not in quiz
+    assert ".fr-quiz:has(input:checked) .is-right + label" in CSS
 
 
 def test_the_demo_tells_the_story_with_its_own_buttons(tmp_path):
@@ -177,16 +175,14 @@ def test_each_language_has_every_picture_in_light_and_dark_and_stays_light(lang)
     folder = STATIC / "landing" / lang
     names = [*PICTURES, *(f"{name}-dark" for name in PICTURES)]
     assert sorted(p.stem for p in folder.glob("*.jpg")) == sorted([*names, "link"])
-    # A laptop's 1280 × 800, a phone's 390 × 664 at 1.5 (benchmarks/landing_shots.mjs).
+    # A whole phone, 390 × 844 at 1.5 (benchmarks/landing_shots.mjs).
     for name in names:
         width, height = _jpeg_size(folder / f"{name}.jpg")
-        assert (width, height) == ((1280, 800) if "laptop" in name else (585, 1266)), (
-            name
-        )  # D205: a whole phone
-    # A reader downloads one theme's pictures: under 0.8 MB.
+        assert (width, height) == (585, 1266), name
+    # A reader downloads one theme's pictures: under 150 kB.
     for dark in (False, True):
         theme = [folder / f"{name}{'-dark' if dark else ''}.jpg" for name in PICTURES]
-        assert sum(p.stat().st_size for p in theme) < 800_000, dark
+        assert sum(p.stat().st_size for p in theme) < 150_000, dark
 
 
 @pytest.mark.parametrize("lang", sorted(i18n.LANGUAGES))
@@ -212,22 +208,18 @@ def test_the_app_s_address_sent_in_a_chat_shows_what_it_is(tmp_path, lang):
 
 
 def test_without_scroll_timelines_every_part_is_in_place():
-    """Each scene's keyframes give only where a part starts from: where the browser does
-    not tie animations to scrolling, or motion is off, every part is simply where it is.
-    The rail and the reading line are shown only where they can follow the scroll."""
+    """The chart's lines are drawn as they are reached; elsewhere, and with motion off, they are simply there,
+    and nothing else on the page moves by itself (D365)."""
     plain = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
-    frames = dict(re.findall(r"@keyframes (landing-[a-z]+)\s*\{(.*?\})\s*\}", plain, flags=re.S))
-    assert frames
-    for name, body in frames.items():
-        if name in ("landing-fill", "landing-lit"):
-            continue  # the reading line and the rail, hidden where they cannot follow
-        words = re.sub(r"from|transform|translate", "", body)
-        assert body.strip().startswith("from") and "to" not in words, name
-    assert ".landing-rail, .landing-progress { display: none; }" in plain
+    assert "@keyframes landing-draw { from { stroke-dashoffset: 1; } }" in plain
+    tied = [x for x in CSS.splitlines() if "landing-line" in x and "animation" in x]
+    assert len(tied) == 4 and all(':root:not([data-motion="reduce"])' in x for x in tied)
+    block = CSS[CSS.index("/* -- the front page (D365)") : CSS.index("/* The ways in. */")]
+    assert "infinite" not in block
 
 
 # --------------------------------------------------------------------------- #
-# The front page as a launch (D191)
+# The front page's week (D191)
 # --------------------------------------------------------------------------- #
 
 
@@ -246,7 +238,7 @@ def test_the_front_page_s_week_is_the_app_s_own_plan():
     moved = [s for s in week["sessions"] if s["to"] != "stay"]
     assert moved and all(s["day"] >= week["off"] for s in moved)
     assert all(s["to"] is None or s["to"]["day"] > week["off"] for s in moved)
-    assert week["moved"] + week["later"] == len(moved) and week["today"]
+    assert week["moved"] + week["later"] == len(moved)
     # A block never sits on a class of the same day, before or after the change.
     busy = {(b["day"], r) for b in week["busy"] for r in range(b["row"], b["row"] + b["span"])}
     for s in week["sessions"]:
@@ -256,51 +248,25 @@ def test_the_front_page_s_week_is_the_app_s_own_plan():
             )
 
 
-@pytest.mark.parametrize("lang", LANGS)
-def test_the_scenes_are_the_app_s_and_work_without_a_script(tmp_path, lang):
-    page = unescape(_web(tmp_path).get(f"/?lang={lang}").text)
-    view = service.landing_view()
-    week = view["week"]
-    # The week: every session where the plan put it, those that move a second time.
+def test_the_week_is_drawn_whole_and_its_day_off_needs_no_script(tmp_path):
+    page = _web(tmp_path).get("/?lang=en").text
+    week = service.landing_view()["week"]
+    # Every session where the plan put it, those that move a second time.
     assert page.count('class="lw-sess from') == week["count"]
     assert page.count('class="lw-sess to') == week["moved"]
     assert '<input type="checkbox" id="lw-off" class="lw-toggle visually-hidden">' in page
-    # Today: the last session is the reader's to tick, a real checkbox with its label.
-    assert page.count('class="lt-card') == len(week["today"])
-    assert '<input type="checkbox" id="lt-done"' in page and '<label for="lt-done" class="lt-check"' in page
-    # The league: from below the friend in fourth to the top three, with the reader's tick.
-    climb = view["climb"]
-    fourth = next(r["points"] for r in view["league"] if r["rank"] == view["league_move"] + 1)
-    assert climb["before"] < fourth < climb["after"] < climb["tap"]
-    assert climb["after"] - climb["before"] == service.POINTS_DONE + service.POINTS_PROOF
-    assert all(f">{n}<" in page for n in (climb["before"], climb["after"], climb["tap"]))
-    # The neurons run behind the whole story.
-    assert '<div class="landing-neurons" aria-hidden="true">' in page and '<svg class="neurons"' in page
-    # The scenes' places are classes, never a style attribute (CSP).
-    assert " style=" not in page
 
 
-def test_the_story_s_neurons_are_drawn_by_the_generator():
-    from cps.web import neural
-
-    assert neural.STORY_PARTIAL.read_text(encoding="utf-8") == neural.render_story()
-    assert neural.PARTIAL.read_text(encoding="utf-8") == neural.render()  # the hero's, unchanged
-    # Each of the story's stretches fires its own signals, and lights the neurons they reach.
-    for k in range(1, neural.STORY_WINDOWS + 1):
-        assert f".landing-neurons .ns-signals .k{k} {{ animation: ns-fire" in CSS
-        assert f".landing-neurons .glow.k{k} {{ animation: ns-glow" in CSS
-
-
-def test_the_scenes_move_only_with_motion_on_and_nothing_loops():
-    scenes = (".landing-week", ".landing-today", ".landing-league", ".landing-neurons")
-    tied = [
-        line for line in CSS.splitlines() if "animation-timeline" in line and any(s in line for s in scenes)
-    ]
-    assert len(tied) > 40
-    assert all(':root:not([data-motion="reduce"])' in line for line in tied)
-    block = CSS[CSS.index("/* -- D191: the front page as a launch") :]
-    block = block[: block.index("/* 8: three steps and three promises. */")]
-    assert "infinite" not in block
+def test_the_ground_is_drawn_by_the_generator():
+    """D365: the first screen's neurons, by day and by night, from benchmarks/look_art.py."""
+    spec = importlib.util.spec_from_file_location("look_art", ROOT / "benchmarks" / "look_art.py")
+    art = importlib.util.module_from_spec(spec)
+    sys.modules["look_art"] = art
+    spec.loader.exec_module(art)
+    for name, night in art.FRONTS.items():
+        drawn = (STATIC / "themes" / f"{name}-front.svg").read_text(encoding="utf-8")
+        assert drawn == art.front(night) and len(drawn) < 45_000, name
+        assert f"/static/themes/{name}-front.svg" in CSS
 
 
 # D193: the front page's language and its light or dark.
@@ -423,66 +389,3 @@ def test_the_demo_student_keeps_the_mode_chosen_on_the_front_page(tmp_path):
     )
     assert answer.status_code == 303
     assert service.theme_of(service.load_subscription(tmp_path, made[0])) == "dark"
-
-
-@pytest.mark.parametrize("lang", ("en", "fr", "it", "es"))
-def test_the_scenes_are_drawn_complete_with_the_app_s_numbers(tmp_path, lang):
-    """D203: seven scenes drawn complete (scenes.js only sets their parts back and brings them
-    in), with the app's numbers: a session's points, the repair's minutes, the badge the
-    week earns, FSRS-6's refill, the cards D84's rules read, and the share of rereaders the
-    average self-tester beats, from Yang et al.'s g."""
-    import math
-
-    with i18n.use(lang):
-        view = service.landing_view()
-    page = unescape(_web(tmp_path).get(f"/?lang={lang}").text)
-    scenes = view["scenes"]
-    assert page.count("data-scene") == 11 and "scenes.js" in page and " style=" not in page
-    s = scenes["streak"]
-    assert s["points"] == 7 * service.POINTS_DONE and s["repair"] == service.REPAIR_MINUTES
-    assert s["badge"]["metal"] == "silver"  # 7 days: the streak's second tier (3, 7, 30, 100)
-    assert scenes["grades"]["beats"] == round(100 * 0.5 * (1 + math.erf(0.499 / math.sqrt(2)))) == 69
-    # D205: the class of 100, its middle and the 19 a self-tester passes, one dot each.
-    assert (scenes["grades"]["before"], scenes["grades"]["gain"]) == (50, 19)
-    assert page.count('class="is-now"') == 19 and page.count('class="is-was"') == 50
-    t = scenes["tube"]
-    first = service.FSRS_6.initial_state(memory.Grade.GOOD)
-    again = service.FSRS_6.review(first, t["after_days"], memory.Grade.GOOD)
-    assert t["days"] == math.floor(service.FSRS_6.interval(again.stability, 0.9)) and t["before"] == 72
-    cards = scenes["cards"]["cards"]
-    assert len(cards) == 3 and all(f"<b>{c['front']}</b>" in page for c in cards)
-    # D205: the notes' mathematics, read into the cards and drawn as MathML.
-    assert (
-        all("$" in c["back"] for c in cards[1:])
-        and page.count("<math") >= 6
-        and "$" not in page.split("ls-notes")[1].split("</figure>")[0]
-    )
-    # The Moodle page is read by the app's rules: each file on the week its section names.
-    m = scenes["moodle"]
-    assert [x["week"] for x in m["placed"]] == [1, 1, 2, 2, 3, 3] and all(
-        x["title"] in page for x in m["placed"]
-    )
-    assert all(x["kind"] in ("file", "link") for x in m["placed"]) and "example.edu" not in page
-    # The avatar's steps are the avatar page's own parts, each a face drawn.
-    for step in scenes["avatar"]["steps"]:
-        assert all(step["spec"][part] in service.AVATAR_PARTS[part] for part in service.AVATAR_PARTS)
-    assert page.count('class="ls-avv"') == len(scenes["avatar"]["steps"]) == 5
-    f = scenes["focus"]
-    assert (f["work"], f["pause"], f["points"]) == (
-        service.RHYTHM_WORK // 60,
-        service.RHYTHM_PAUSE // 60,
-        service.POINTS_DONE,
-    )
-    # D204: the study group's list, every line drawn ticked, by someone other than who wrote it,
-    # its members as many as a group holds.
-    g = scenes["group"]
-    assert g["members"] == social.GROUP_SIZE and len(g["lines"]) == 3
-    assert all(x["text"] in page for x in g["lines"]) and page.count('class="ls-box"') == 3 + len(
-        scenes["focus"]["steps"]
-    )
-    assert [x["tick"] for x in g["lines"]] == sorted(x["tick"] for x in g["lines"])
-    assert g["done_at"] == g["lines"][-1]["tick"]
-    # D205: white cards on a light page, dark ones on a dark page.
-    assert "--ls-bg: #ffffff" in CSS and ':root[data-theme="dark"] .ls-card' in CSS
-    # Without the script, every part is in its place: nothing is hidden by the page itself.
-    assert not re.search(r"\.ls-card \[data-at\]\s*\{[^}]*opacity:\s*0", CSS)

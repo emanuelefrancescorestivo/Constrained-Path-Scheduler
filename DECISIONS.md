@@ -12673,3 +12673,32 @@ seaside".
 
 **Disclosed.** Contrast is held by the tests of every theme (`tests/test_palette.py`) and was measured on nine pages at a phone's size, in Chromium: no text under what
 it needs (`benchmarks/legible.mjs`).
+
+---
+
+## D365. The front page redone: ask first, then say why it can be believed (2026-12-27)
+
+The owner: "we should restyle the landing page according to our latest updates focusing on interpretability and trustworthiness as well as impeccable ux and ui";
+and, with the counts of those days, "conversion rate così così, dobbiamo renderlo ancora più veloce?".
+
+The page of D188, D191, D203 and D205 told the app in eight questions, with eleven scenes that played: 16,505 px at a phone's size, more than nineteen of its
+screens, in the colours of before. What it asked for came after a tap and a second page. And what makes the app worth believing was near its end, among points and badges.
+
+**Chosen.**
+
+- **The exams are asked on the first screen.** The form is the first question's own (D357), and its answer is the plan: one page and one tap fewer. The timetable's
+  ways are at the page's end, and Sign in is on the first screen too.
+- **Every session says why it is there.** One session as the app explains it (D298), with the model's own numbers beside the four things it says: why today, what it buys, why at that
+  hour, and what it cannot know.
+- **What is proven, and what is not**, side by side: testing oneself and spreading study out, each with its source; and that Repetita raises marks, which nobody has
+  measured. The curve of three ways to prepare stays, called what it is, an estimate.
+- **Your data, in plain words**: what is asked for, who sees it, when AI is sent something, how long it is kept. Four lines, and the notice for the rest.
+- **Two things to try**, neither with a script: a day taken off the week, which the planner had worked out, and a question of the kind the games ask. The neuron to tap stays (D314).
+- **It wears Neurons** (D364), by day and by night, with a ground drawn for it (`look_art.py`'s `front`), and so does its picture of the app. A new plan still starts on the sky (D356).
+- **Still, but for the curve's lines.** It is 8,632 px at a phone's size in English, 10.1 screens, its forms included.
+
+**Rejected.** A page of the first question alone: it is there already, /start, and says nothing to who asks what this is. Quotes from students, a count of them, a mark to
+expect: there are none to show. A day filled in for whoever has not typed one: it would be a plan for a date nobody gave. Keeping the scenes under a fold: a second page to look after, for whoever opens it.
+
+**Disclosed.** Looked at in Chromium only, at 393 and 1280 px, by day and by night, in four languages. Whether more visitors start, the counts of D357 will say: the first question is
+now on the front page, so its own opens will fall for that reason alone. They count opens, not people.

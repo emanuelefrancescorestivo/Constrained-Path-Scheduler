@@ -304,10 +304,10 @@ def test_the_story_is_the_first_visit_of_every_screen(tmp_path):
     with _web(tmp_path, Clock(MORNING)) as web:
         home = unescape(web.get("/").text)
         assert 'class="welcome"' not in home and 'id="story"' in home
-        assert "Plan my semester" in home and 'href="#start"' in home
+        assert "See my plan" in home and 'href="#start"' in home
         # After a failed start there is no pitch at all: the question, with what went wrong (D357).
         failed = unescape(web.post("/start", data={"tz": "Europe/Paris"}).text)
-        assert 'id="story"' not in failed and 'class="hero' not in failed and 'role="alert"' in failed
+        assert 'id="story"' not in failed and 'class="fr-hero' not in failed and 'role="alert"' in failed
     with _web(tmp_path, Clock(MORNING), demo=lambda year: "") as demo:
         assert 'id="story"' in demo.get("/").text
     css = (ROOT / "src/cps/web/static/style.css").read_text(encoding="utf-8")

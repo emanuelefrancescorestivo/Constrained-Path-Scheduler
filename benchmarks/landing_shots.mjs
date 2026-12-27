@@ -11,8 +11,7 @@
 // whenever they are taken, waits for its students, and takes each screen as a student
 // sees it: Spark's tours skipped and a badge's moment closed as a student would, the card
 // offering to install the app put away, motion reduced so nothing is caught half way; each in
-// light and in dark, the page showing the one the reader's device asks for. A laptop's screen at
-// 1280 × 800, a phone's whole screen (an iPhone 13's, 390 × 844, since D205) at 1.5
+// light and in dark, the page showing the one the reader's device asks for. A phone's whole screen (an iPhone 13's, 390 × 844, since D205) at 1.5
 // pixels to the point. JPEG at 78: what the page shows is a picture of the app, not
 // its text, which stays on the page itself.
 //
@@ -39,11 +38,9 @@ const wanted = (name) => !process.env.SHOTS || process.env.SHOTS.split(",").incl
 // Each picture: its name, the screen it is taken on, and the page of whose plan
 // ("2" the second year's, "1" the first year's).
 const SHOTS = [
-  ["today-laptop", "laptop", "2", ""],
   ["today-phone", "phone", "2", ""],
 ].filter(([name]) => wanted(name));
 const SCREENS = {
-  laptop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 },
   // D205: the whole screen, as the installed app fills it (the owner: "the phone can be taller").
   phone: { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 },
 };
@@ -60,6 +57,7 @@ const store = mkdtempSync(join(tmpdir(), "cps-landing-"));
 const server = spawn(PYTHON, [join(ROOT, "benchmarks/landing_server.py"), store, String(PORT)], {
   cwd: ROOT,
   stdio: ["ignore", "pipe", "inherit"],
+  env: { ...process.env, CPS_SHOTS_LOOK: "neurons" }, // D365: the look the front page wears
 });
 const plans = await new Promise((done, fail) => {
   server.on("exit", (code) => fail(new Error(`the server stopped (${code})`)));

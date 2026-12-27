@@ -107,6 +107,10 @@ def main() -> None:
     if os.environ.get("CPS_SHOTS_LATER"):  # the story's pictures, not the front page's
         for lang, face in FACES.items():
             dress(where, plans[lang]["2"], face)
+    look = os.environ.get("CPS_SHOTS_LOOK")
+    if look:  # D365: the front page's pictures wear the look the page itself wears
+        for token in (t for by_year in plans.values() for t in by_year.values()):
+            service.update_subscription(where, token, lambda plan: service.set_palette_preset(plan, look))
     print(json.dumps(plans), flush=True)
     config = Config.from_env()
     config.store = where
