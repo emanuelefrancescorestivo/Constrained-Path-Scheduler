@@ -9,7 +9,12 @@
 {# D329: the student's size of text and icons, by the scale a phone shows the page at. #}
 <meta name="viewport" content="{{ viewport(size) }}">
 <meta name="referrer" content="no-referrer">
-<meta name="robots" content="noindex, nofollow">
+{% if found_at %}{# D361: a page a search engine may list: its address, and the same page in each language. #}
+<link rel="canonical" href="{{ found_at[lang()] }}">
+{% for code, address in found_at.items() %}<link rel="alternate" hreflang="{{ code }}" href="{{ address }}">
+{% endfor %}<link rel="alternate" hreflang="x-default" href="{{ found_at.en }}">
+{% else %}<meta name="robots" content="noindex, nofollow">
+{% endif %}
 <meta name="color-scheme" content="{{ theme if theme in ("light", "dark") else "light dark" }}">
 {# D315: the band behind the phone's clock in the colour at this page's very top (web/sky.py `tops`),
    from the first paint on; ui.js moves it on with the sky. A page that starts on the maps' night says so

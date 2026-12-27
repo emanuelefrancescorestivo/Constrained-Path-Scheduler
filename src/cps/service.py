@@ -27143,6 +27143,17 @@ def _exam_of(plan: PlanReport, course: str, now: datetime) -> dict | None:
     }
 
 
+def _by_exam(plan: PlanReport | None, courses: list[str], now: datetime) -> list[int]:
+    """D362: the courses' places in the plan, in the order their exams come; those with none to come after
+    them, as they were."""
+
+    def wait(index: int) -> float:
+        exam = _exam_of(plan, courses[index], now) if plan is not None else None
+        return exam["days"] if exam and exam["days"] >= 0 else math.inf
+
+    return sorted(range(len(courses)), key=wait)
+
+
 def _links(subscription: Subscription, course: str) -> list[dict]:
     return list(((subscription.options.get("materials") or {}).get(course_key(course))) or [])
 
@@ -30235,7 +30246,10 @@ def semester_view(
     readings = _readings(store, subscription.token)
     rows: list[dict[str, Any]] = []
     columns: set[date] = set()
-    for index, course in enumerate(topic_courses(subscription)):
+    plan = PlanReport.from_dict(subscription.plan) if subscription.plan else None
+    named = topic_courses(subscription)
+    for index in _by_exam(plan, named, now):
+        course = named[index]
         key = course_key(course)
         mondays = _teaching(subscription, course)[0]
         columns.update(mondays)
@@ -30575,6 +30589,32 @@ def _course_notes(store: str | os.PathLike, subscription: Subscription, course: 
 SIDEBAR_COURSES = 8  # courses listed; the rest are on Courses
 
 
+def side_you(subscription: Subscription) -> list[dict]:
+    """D362: what the laptop's sidebar lists under You, each shown unless the student turned it off in
+    Settings. Settings itself is not one of them: it is where they come back."""
+    off = subscription.options.get("side_off") or ()
+    rows = (
+        ("dashboard", "/dashboard", _("Dashboard")),  # the owner's alone
+        ("activities", "/you/activities", _("Activities")),
+        ("trends", "/trends", _("Trends")),
+        ("map", "/sky", _("Map")),
+        ("rewards", "/rewards", _("Rewards")),
+        ("methods", "/methods", _("Study methods")),
+        ("tips", "/tips", _("Study tips")),
+        ("connections", "/connections", _("Connections")),
+    )
+    return [{"key": key, "path": path, "label": label, "on": key not in off} for key, path, label in rows]
+
+
+def set_side_you(subscription: Subscription, key: str, on: bool) -> Subscription:
+    if key not in {row["key"] for row in side_you(subscription)}:
+        raise InvalidInput(_("{value} is not a row of the sidebar", value=repr(key)))
+    off = [k for k in (subscription.options.get("side_off") or ()) if k != key]
+    if not on:
+        off.append(key)
+    return replace(subscription, options={**subscription.options, "side_off": off})
+
+
 def sidebar_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
     """What the laptop's sidebar shows on every page of a plan (D136), as Notion
     Calendar's does: this month, each day marked if the plan studies or has an exam or a
@@ -30628,7 +30668,9 @@ def sidebar_view(store: str | os.PathLike, subscription: Subscription, now: date
             }
         )
     courses = []
-    for index, course in enumerate(topic_courses(subscription)[:SIDEBAR_COURSES]):
+    named = topic_courses(subscription)
+    for index in _by_exam(plan, named, now)[:SIDEBAR_COURSES]:
+        course = named[index]
         exam = _exam_of(plan, course, now) if plan is not None else None
         courses.append(
             {
@@ -30650,7 +30692,8 @@ def sidebar_view(store: str | os.PathLike, subscription: Subscription, now: date
         ],
         "weeks": [days[k : k + 7] for k in range(0, len(days), 7)],
         "courses": courses,
-        "more_courses": max(0, len(topic_courses(subscription)) - SIDEBAR_COURSES),
+        "more_courses": max(0, len(named) - SIDEBAR_COURSES),
+        "you": [row for row in side_you(subscription) if row["on"]],
         "moodle": moodle_home(subscription),  # D163
         "cards_due": cards_due(store, subscription, now),
         # D331: the open lines for today and those left from before.
@@ -30665,8 +30708,9 @@ def sidebar_view(store: str | os.PathLike, subscription: Subscription, now: date
 def courses_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> list[dict]:
-    """The Courses section (D88): each course of the plan with how far its teaching
-    has gone, how much of it was reviewed, its next exam and its cards."""
+    """The Courses section (D88): each course of the plan, the one whose exam comes first
+    first (D362), with how far its teaching has gone, how much of it was reviewed, its next
+    exam and its cards."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
     today = now.astimezone(zone).date()
@@ -30676,7 +30720,9 @@ def courses_view(
     cards = flashcards.of(_store(store), subscription.token)
     due_stamp = now.astimezone(UTC).isoformat(timespec="seconds")
     out = []
-    for index, course in enumerate(topic_courses(subscription)):
+    named = topic_courses(subscription)
+    for index in _by_exam(plan, named, now):
+        course = named[index]
         mondays = _teaching(subscription, course)[0]
         weeks = _week_states(subscription, course, mondays, today, now) if plan else []
         taught = [w for w in weeks if w["state"] != "ahead"]

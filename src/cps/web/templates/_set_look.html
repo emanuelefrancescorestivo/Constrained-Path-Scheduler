@@ -77,6 +77,14 @@
 </form>
 <p class="hint">{{ _("The look's colour keeps Today calm; its course's tells the courses apart at a glance. The course's colour stays on its dot either way.") }}</p>
 {% endif %}
+{# D362 (the owner, of the sidebar's rows under You: "toggle from settings"): each a switch saved by its tap. #}
+<h3 class="look-sub" id="sidebar">{{ _("The sidebar, on a computer") }}</h3>
+<ul class="card list nudge-list">
+  {% for r in side_you if r.key != "dashboard" or dashboard == "yes" %}
+  <li><form method="post" action="/p/{{ token }}/sidebar"><input type="hidden" name="row" value="{{ r.key }}"><input type="hidden" name="on" value="{{ '0' if r.on else '1' }}"><button type="submit" class="nudge-toggle" aria-pressed="{{ 'true' if r.on else 'false' }}"><span class="grow">{{ r.label }}</span><span class="nudge-state">{% if r.on %}{{ _("Shown") }}{% else %}{{ _("Hidden") }}{% endif %}</span></button></form></li>
+  {% endfor %}
+</ul>
+<p class="hint">{{ _("Its rows under You. Tap one to show or hide it: its page stays, reached from You or from Settings.") }}</p>
 <form method="post" action="/p/{{ token }}/motion" class="pills motion-choice" aria-label="{{ _('Motion') }}">
   <span class="pills-label">{{ _("Motion") }}</span>
   {% for value, word in (("auto", _("Automatic")), ("reduce", _("Reduced"))) %}

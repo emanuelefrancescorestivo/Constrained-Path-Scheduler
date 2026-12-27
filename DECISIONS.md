@@ -12577,3 +12577,46 @@ one real question has been seen; "No use as a question" drops one, and is counte
 
 **Disclosed.** The real model has not written one yet: its key is on the server alone. The pages were tried with a set written by hand on one public lecture, in
 Chromium at 393 and 1280 px, by day and by night, in English and Italian.
+
+---
+
+## D361. The public pages can be found with a search engine (2026-12-26)
+
+The owner, asked whether the front page should be found on Google: "Mettila su Google". Every page had asked search engines not to list it since the first
+hosted version, so whoever heard of the app and looked for it found nothing.
+
+**Chosen.**
+
+- **Four pages may be listed**: the front page, the first question, What's new and the guide to bring the timetable and Moodle, as a stranger reads them. Each says
+  its own address and the same page's in the other languages (canonical, `hreflang`); `/robots.txt` and `/sitemap.xml` say where they are, as the front page has no
+  link to the other three.
+- **Everything else still says not to**, on the page and in its header: plans, shared sessions, the links of a class, a group or a room, the account's pages, the
+  owner's; and these same four with a class's code in the address, or in a browser that is signed in. A new page says no unless it is added to the list
+  (`IN_SEARCH`).
+- **Only on the app's own public address** (`CPS_BASE_URL`): a demo and a server at home stay out.
+- **The front page's title**, which is the link a search engine shows, says what the app is: "a study planner for your exams". It was "your timetable, your deadlines,
+  your week", which says it to no one who does not know it yet.
+
+**Rejected.** The privacy page and the terms, though public: the owner's name and e-mail are on them, and a search for the name would find them there. Shutting the
+plans in `/robots.txt`: a page shut there can still be listed from a link to it, by its address, which for a plan without an account is its key, and its own line asking
+not to be is never read (Google's documentation, <https://developers.google.com/search/docs/crawling-indexing/block-indexing>, read on 2026-12-26).
+
+**Disclosed.** This lets a search engine list the pages; it does not make one come. Google says a few days to a few weeks once asked, and promises nothing. Asking is
+for the owner, in Search Console, with their own account.
+
+---
+
+## D362. The courses by their exams, and the sidebar's rows from Settings (2026-12-27)
+
+The owner, of two screenshots of the laptop's sidebar: "sort by deadline" (the course with an exam in 13 days came last) and "toggle from settings" (the nine rows
+under You).
+
+**Chosen.**
+
+- **The courses come in the order of their exams**, the soonest first, in the sidebar, on Courses and in its semester. A course whose exam is over, or that has none, comes
+  after them, in the order it was added. The sidebar lists eight, now the eight soonest. A course's number in its address is still its place in the plan.
+- **Each row under You is shown or hidden from Settings**, in Language and appearance, by a tap that saves itself. Settings is not one of them: it is where the others come
+  back. The owner's Dashboard is offered to the owner alone.
+- **Hidden is not gone**: every one of those pages is still reached from You, or from Settings.
+
+**Rejected.** Sorting by hand, by dragging: an order to keep up, where the one that matters is known. Fewer rows for everybody by default: the owner asked to choose.

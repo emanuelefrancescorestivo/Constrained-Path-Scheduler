@@ -809,6 +809,8 @@ the same commit.
   plan. The openings counted are of pages, not of people: one person who comes back is two, a browser that does not say
   why it asks for a page (`Sec-Fetch-Mode`, older than 2023 on an iPhone) is none, and a class is not told from anybody else. In the
   owner's list a plan not saved is "Without: account".
+- The public pages may be listed by a search engine (D361), which comes when it likes, if at all, and shows the page's own sentence or another it picks. That nothing
+  else is listed rests on the search engine doing as each page asks; a plan of an account shows a stranger only the page to sign in.
 - Notes as PDFs (D95) were tried on PDFs made by the tests and by pypdf, not on files from
   note-taking apps; they are downloaded, not shown in the site; there is no limit on a
   student's total storage.
