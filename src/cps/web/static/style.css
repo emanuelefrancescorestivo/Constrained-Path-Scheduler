@@ -5329,7 +5329,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 @media (prefers-color-scheme: dark) { :root[data-dark="evening"]:not([data-theme="light"]) { --grid-line: rgb(255 255 255 / 5%); --lit-high: 34%; } }
 :root[data-dark="evening"][data-theme="dark"] { --grid-line: rgb(255 255 255 / 5%); --lit-high: 34%; }
 @media (prefers-color-scheme: light) {
-:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { --lit: ""; position: relative; isolation: isolate; background: var(--bg); }
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg); --lit: ""; }
 :root[data-light="spark"]:not([data-theme="dark"]) body[data-sky]::before {
   position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -5343,7 +5343,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 }
 }
 @media (prefers-color-scheme: dark) {
-:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { --lit: ""; position: relative; isolation: isolate; background: var(--bg); }
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg); --lit: ""; }
 :root[data-dark="evening"]:not([data-theme="light"]) body[data-sky]::before {
   position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -5356,7 +5356,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
     var(--sky-base);
 }
 }
-:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] { --lit: ""; position: relative; isolation: isolate; background: var(--bg); }
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg); --lit: ""; }
 :root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky]::before {
   position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8464,7 +8464,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
    its scene, in glass (D394), beside the title. ----------------------------------------------------------------------- */
 :root { --header-fade: linear-gradient(to bottom, rgb(0 0 0) 46%, transparent); }
 @media (prefers-color-scheme: light) {
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8476,7 +8476,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
 }
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8488,7 +8488,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
 @media (prefers-color-scheme: dark) {
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8500,7 +8500,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
 }
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);

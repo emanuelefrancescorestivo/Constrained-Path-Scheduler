@@ -60,7 +60,9 @@ def test_the_bar_has_five_places_focus_in_the_middle_and_the_courses_are_on_top(
         bar = _bar(page)
         assert _words(bar) == ["Today", "Calendar", "Focus", "Community", "You"], path
         assert f'<a href="/p/{token}/focus" class="tab-focus">' in bar
-        lit = re.findall(r'aria-current="page"[^>]*>\s*<svg.*?</svg>(\w+)', bar, re.S)
+        lit = re.findall(
+            r'aria-current="page"[^>]*>(?:<i class="tab-drop"></i>)?\s*<svg.*?</svg>(\w+)', bar, re.S
+        )
         assert lit == ([name] if name else []), path
         top = re.search(r'<a class="icon-link phone-only topbar-courses"[^>]*>', page).group(0)
         assert f'href="/p/{token}/courses"' in top and 'aria-label="Courses"' in top

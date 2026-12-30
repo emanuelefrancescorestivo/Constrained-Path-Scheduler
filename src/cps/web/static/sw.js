@@ -39,6 +39,7 @@ const SETTLING = 1500; // ms after something was sent in which an answer may sti
 const ROUND = 60000; // ms between two rounds of asking for the screens a tab away
 // Sent without changing what any screen says: an error's report, a running timer's heartbeat.
 const SILENT = /^\/(errors|speed)$|\/focus\/beat$/;
+// Of the garden only the seedling: what grows with a streak is fetched when it has grown (D394).
 const SHELL_FILES = [
   OFFLINE,
   "/static/style.css",
@@ -55,7 +56,7 @@ const SHELL_FILES = [
   "/static/icons/icon.svg",
   "/static/icons/icon-192.png",
   "/static/fonts/plus-jakarta-sans-latin.woff2",
-  "/static/garden/seedling.webp", // what grows with a streak is fetched when it has grown
+  "/static/garden/seedling.webp",
 ];
 
 self.addEventListener("install", (event) => {
