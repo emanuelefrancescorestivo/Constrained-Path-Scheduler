@@ -2753,3 +2753,6 @@ know arrows with words over them, nor `\overset`, `\underbrace` and a few signs,
 **315. A climb of the league went by without a word.** Severity: low. The owner, on the Monday they reached Silver: "i received no animation of climbing up to silver league". The climb was a card on Today,
 shown only when nothing else had Today's one place for a message, and on three days alone. Status: fixed: it is announced as a badge is, with its emblem, sound and confetti, once, on the
 first page opened of Today, Progress or You (`tests/test_crests.py`).
+
+**316. Settings did not say that Spark is told how the student studies.** Severity: medium, for it is what somebody reads before turning AI on. Since D382 the answers to the six questions go with a message to Spark; the privacy page said so, the sentence beside
+the switch in Settings did not. Found while adding the to-dos and the projects to both (D383), a gap of the same kind as AUDIT 306. Status: fixed in the four languages; `tests/test_spark_talk.py` now holds both pages to what is sent of the open work.

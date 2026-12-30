@@ -12850,7 +12850,7 @@ They said yes on 27 December to building it on Haiku first.
 - **A tutor, not the tips read aloud.** It explains from the course's files, says when something is not in them, and for an exercise gives the idea and the next step before the solution: a chatbot with no such guard
   raised the grades of practice and lowered those of the exam, one told to guide did not [ref:bastani2025]. How to study still rests on the tips, each with its evidence one tap away.
 - **It does things**, when asked: questions to tap one after the other, flashcards to add, a session moved, a line on the to-do, each of the last two with Undo; what the plan refuses is said in the plan's words.
-- **Thirty answers a day** for everyone, not five: the longest costs at most 0.0074 USD and one to a line 0.0020 (`benchmarks/syllabus_cost.py`). After them, with AI off or the model down, the tips answer and it says why.
+- **Thirty answers a day** for everyone, not five: the longest costs at most 0.0080 USD and one to a line 0.0026 (`benchmarks/syllabus_cost.py`; 0.0074 and 0.0020 before D383). After them, with AI off or the model down, the tips answer and it says why.
 - **Kept on the device alone**, and sent again with the next message; the server keeps neither side of it. AI is asked for in the conversation, with what is sent, the first time it is needed.
 - **It speaks first, seldom**: on Today, once a day, when an exam is three days away or less.
 
@@ -13026,3 +13026,24 @@ filling it in: a diary written for points is not true. A goal for each part: the
 once, when signing up: nobody knows yet what they are for. An answer guessed from the student's data: that comes after, as a proposal.
 
 **Disclosed.** 15 minutes, 93 %, three weeks and six hours are choices, not results: that the plan fits better is what the student says, not something measured. "Alone" hides friends on Today and their notifications, it does not leave the community.
+
+## D383 Spark is told the open work: to-dos, deadlines and projects
+
+**Status:** accepted (2026-12-30). **Asked of the owner first, in five lines, and answered yes:** the titles and the deadlines of the to-dos and the projects go to Anthropic with what the student writes to Spark, for who has AI on; the notes stay out; the
+privacy page says so at the same time.
+
+**Decision.**
+
+- **What it is told**: the open lines of the to-do, the deadlines the plan has that no line stands for, and the projects not put away, each by its words, its course, the project it is of and its day, the nearest first. "What do I do tonight?" had an answer
+  from the sessions alone, and the report due on Friday was not in it.
+- **What it is not told**: notes, a project's own and those among the lines; headings, steps, questions for a teacher; the addresses in a line; how far a piece is and its hours; what is done or put away. Titles and days are what was asked for and agreed.
+- **Forty lines and twelve projects at most**, and the number of those left out, so that Spark does not take a part for the whole.
+- **On a project's page "it" is the project**: Spark opens with its name and three questions about it, and can show the button to the Headquarters.
+- **A line that is not about studying is the student's**: Spark is told to speak of it only when they do.
+- **The privacy page and Settings say it**, in the four languages. Nothing new is kept.
+
+**Rejected.** Sending them only when the words of the message ask for it: "I am lost" asks for it too, and rules that guess fail silently. Leaving out the lines that are not about studying: no rule tells them apart, and who
+reads the privacy page must be able to believe it to the letter.
+
+**Disclosed.** A line is sent as it is written, a private errand with the others: who does not want it sent keeps it elsewhere or leaves AI off. An answer costs more, at most 0.0026 USD to a line where it was 0.0020 (`benchmarks/syllabus_cost.py`).
+Never tried with the real model from here.

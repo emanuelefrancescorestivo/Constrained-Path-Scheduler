@@ -17,7 +17,8 @@ names; for the review, its numbers and the course and exam names; for the coach,
 the question, the tips' text and, since D176, what the plan says about now (the next
 exams and their days left, the topics the memory model gives the least chance, today's
 sessions); for Spark's conversation (D374), its last messages, the page it is asked from,
-those facts with the sessions of ten days, and the text of the course's files it is about;
+those facts with the sessions of ten days, the words and days of the open to-dos and projects
+(D383), and the text of the course's files it is about;
 for flashcards (D84), the notes and the course's name. Never the plan's token, its
 timetable, or anything from the network.
 """
@@ -367,8 +368,8 @@ SPARE_MODEL = "claude-haiku-5-5"
 RESERVE = 0.25  # of the month's cap
 # D176: the coach is answered by the smallest model too, unless the server names another
 # (`CPS_AI_COACH_MODEL`); since D374 this is Spark in its conversation. At Haiku 5.5's prices its longest
-# answer costs at most 0.0074 USD at the highest estimate, 0.2972 with Opus, and one to a line about no file
-# 0.0020 (benchmarks/syllabus_cost.py), so a free allowance a day can be given to everyone.
+# answer costs at most 0.0080 USD at the highest estimate, 0.3208 with Opus, and one to a line about no file
+# 0.0026 (benchmarks/syllabus_cost.py), so a free allowance a day can be given to everyone.
 COACH_MODEL = "claude-haiku-5-5"
 DEFAULT_MONTHLY_CAP = 10.0  # USD
 DEFAULT_DAILY_CALLS = 20  # per student
