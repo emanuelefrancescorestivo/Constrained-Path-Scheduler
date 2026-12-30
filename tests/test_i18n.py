@@ -137,6 +137,7 @@ def indirect_sentences() -> set[str]:
         *(name for _, name in service.ACCENTS),
         service.JOINED_HINT,  # Community's for a student with a handle (AUDIT 82)
         *(words for q in service.FIT_QUESTIONS for words in (q[1], q[2], q[4])),  # Today's questions (D98)
+        *service.FOCUS_HOWS.values(),  # the ways offered before the timer (D377)
         *(idea for ideas in service._AIM_IDEAS.values() for idea in ideas),  # aims to tap (D178)
         *service._FOCUS_VERBS.values(),  # the focus page's sentence (D169; AUDIT 239: Spanish had none)
         # The sounds, the rings and the avatar's accessories (D206, D207).

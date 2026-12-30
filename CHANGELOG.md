@@ -4,6 +4,9 @@
 
 ### Added
 
+- Before the timer: one screen over the place asks what you want to finish and how, and offers a minute to breathe with a circle; the clock starts after it. All of
+  it can be skipped, and it stops asking when told to, or after three sessions started at once. At the end one tap says if the aim was finished, and from the fourth
+  one an insight says how many are, and with which way of working (DECISIONS.md D377).
 - Share: what was studied as one card, drawn on the device. Its picture is a neuron grown from the minutes, a segment each, with a light for each thing
   recalled, as a run has its route; a name, three figures, and a line in gold for a best of one's own. For the last session, its day, its week, or a course on
   its way to the exam; dark, on paper, on a photo, or as a sticker to paste in a story. It grows at the end of every session, where one tap shares it

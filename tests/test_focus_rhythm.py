@@ -205,11 +205,12 @@ def test_the_pages_start_with_an_aim_and_the_rhythm_and_show_the_pause(tmp_path)
     config = Config(store=tmp_path, clock=lambda: clock[0], background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
         start = unescape(web.get(f"/p/{sub.token}/focus").text)
-        assert 'name="aim"' in start and 'name="rhythm" value="25" checked' in start
-        # The plan's session is a first review: aims for one, to tap.
-        assert 'data-fills="focus-aim-in" hidden' in start and 'data-fill="10 flashcards"' in start
+        assert 'name="rhythm" value="25" checked' in start
+        # The aim is asked before the timer now (D377), unless the student starts at once.
+        assert 'name="ritual" value="ask" checked' in start and 'name="aim"' not in start
         form = {"course": "Algebra 3", "goal": "60", "aim": "chapter 4", "rhythm": "1", "rhythm_set": "1"}
         web.post(f"/p/{sub.token}/focus/start", data=form)
+        web.post(f"/p/{sub.token}/focus/begin", data={"aim": "chapter 4"})
         web.post(f"/p/{sub.token}/focus/step", data={"step": "Read 4.1"})
         web.post(f"/p/{sub.token}/focus/step/0", data={"done": "1"})
         clock[0] = NOW + timedelta(minutes=10)
@@ -234,7 +235,9 @@ def test_the_pages_start_with_an_aim_and_the_rhythm_and_show_the_pause(tmp_path)
         web.post(f"/p/{sub.token}/focus/finish")
         log = unescape(web.get(f"/p/{sub.token}/log").text)
         assert "Did you finish chapter 4?" in log and 'value="chapter 4"' in log
-        assert 'name="finished" value="yes" checked' in log and "1 of 1 step ticked" in log
+        # One tap where the end is celebrated (D377), the ticked steps' guess already pressed.
+        assert re.search(r'value="yes" class="btn btn-sm btn-primary" aria-pressed="true"', log)
+        assert "1 of 1 step ticked" in log
         saved = web.post(
             f"/p/{sub.token}/log",
             data={

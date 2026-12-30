@@ -12231,7 +12231,7 @@ def _crest_events(
         )
         counts["streak"] = run.best
     out["full_week"] = counted("full_week", _progress.full_week_ends(sessions, today))
-    starts, timed, _tests = _insight_inputs(store, subscription, local)
+    starts, timed, _tests, _aims = _insight_inputs(store, subscription, local)
     on_time = _insights.ON_TIME / timedelta(minutes=1)
     out["on_time"] = counted("on_time", (s.started.date() for s in starts if s.late <= on_time))
     out["comeback"] = counted(
@@ -14689,7 +14689,7 @@ def wear_gift(subscription: Subscription, part: str, name: str) -> Subscription:
 def _timed_sessions(store: str | os.PathLike, subscription: Subscription, now: datetime) -> int:
     """How many sessions the student timed with Focus and saved in the diary."""
     local = now.astimezone(_zone(subscription.options["tz"]))
-    _starts, timed, _tests = _insight_inputs(store, subscription, local)
+    _starts, timed, _tests, _aims = _insight_inputs(store, subscription, local)
     return len(timed)
 
 
@@ -14882,6 +14882,7 @@ def start_focus(
     rhythm: bool | int | str = False,
     method: str = "",
     shared: Mapping | None = None,
+    ritual: bool = False,
     now: datetime | None = None,
 ) -> Subscription:
     """Start the timer for `course`, or for the plan's session `sid`, meant to last
@@ -14891,7 +14892,8 @@ def start_focus(
     the place on the map it is studied at (D133), checked by the caller. D178: `aim` is
     what the student means to finish, in a line; `rhythm` is the minutes of work after which a
     pause comes by itself (`focusrhythm.RHYTHMS`; True for 25), or 0. D229: `shared` is a student's method as
-    `method_of` gives it, followed when `method` is its key."""
+    `method_of` gives it, followed when `method` is its key. `ritual`: the session opens on what comes before
+    the timer (D377), which `begin_focus` ends."""
     now = now or datetime.now(UTC)
     goal = focus_goal(goal)
     aim = " ".join(str(aim or "").split())[:FOCUS_AIM_MOST]
@@ -14933,8 +14935,11 @@ def start_focus(
         "pause_from": "",
         "pause_for": 0,
         "more": 0,
+        "how": "",
     }
     focus["beats"] = 0
+    if ritual:
+        focus["ritual"] = True
     chosen = _methods.BY_KEY.get(method)
     if sid and session is not None and session.kind == "learn":
         # D343: what to do, on the clock and to tick off, with the lecture's own parts when they are known.
@@ -15752,6 +15757,99 @@ def focus_rests(subscription: Subscription, focus: Mapping, now: datetime) -> li
     ]
 
 
+# -- D377: what comes before the timer ---------------------------------------------------------
+#
+# The owner: "before starting the timer: what do they want to accomplish in this session? how? breathing or
+# focus exercises to get in the attention mood". One screen over the place, every part of it to skip: an aim
+# (D178's), a way to get there, and a minute of breathing. The clock starts after it.
+
+FOCUS_HOWS = {
+    "recall": "From memory first, then the notes",
+    "problems": "Doing exercises",
+    "explain": "Explaining it aloud",
+    "read": "Reading, with questions to answer",
+    "piece": "One small piece at a time",
+}
+# The ways offered first, by the kind of the plan's session.
+_HOWS_FOR = {
+    "learn": ("read", "explain", "problems"),
+    "practice": ("problems", "recall", "explain"),
+    "task": ("piece", "read", "explain"),
+}
+_HOWS_USUAL = ("recall", "problems", "explain", "read")
+RITUAL_BREATH = 60  # seconds: a minute, to arrive; a choice, not a dose
+RITUAL_SKIPS = 3  # sessions started at once, one after another, before it stops asking
+RITUAL_MOST = timedelta(minutes=10)  # left open for longer, the session had begun without it
+
+
+def ritual_on(subscription: Subscription) -> bool:
+    """Whether a session opens on what comes before the timer (D377): from the second one on, and not for who
+    said no, or started `RITUAL_SKIPS` sessions at once."""
+    return (
+        bool((subscription.options.get("ritual") or {}).get("on", True)) and first_run(subscription) is None
+    )
+
+
+def set_ritual(subscription: Subscription, on: bool) -> Subscription:
+    return replace(subscription, options={**subscription.options, "ritual": {"on": on, "skipped": 0}})
+
+
+def _ritual_view(subscription: Subscription, focus: Mapping) -> dict | None:
+    """What the screen before the timer offers, by what the session is."""
+    if not focus.get("ritual"):
+        return None
+    session = find_session(subscription, str(focus["sid"])) if focus.get("sid") else None
+    kind = session.kind if session is not None else ""
+    return {
+        "ideas": aim_ideas({"kind": kind}),
+        "hows": [{"key": k, "words": _(FOCUS_HOWS[k])} for k in _HOWS_FOR.get(kind, _HOWS_USUAL)],
+        "breath": RITUAL_BREATH,
+    }
+
+
+def begin_focus(
+    subscription: Subscription,
+    *,
+    aim: str = "",
+    how: str = "",
+    breathed: bool = False,
+    never: bool = False,
+    now: datetime | None = None,
+) -> Subscription:
+    """The timer after what comes before it (D377): the aim and the way as the student left them, and the
+    clock from now, unless the page had been left open and the session gone on without it. Starting at once
+    `RITUAL_SKIPS` times in a row, or `never`, and the next sessions do not ask."""
+    now = now or datetime.now(UTC)
+    focus = subscription.options.get("focus")
+    if not focus:
+        raise InvalidInput(_("there is no session running"))
+    if not focus.get("ritual"):
+        return subscription  # a second tap
+    focus = {k: v for k, v in focus.items() if k != "ritual"}
+    focus["aim"] = " ".join(str(aim or "").split())[:FOCUS_AIM_MOST]
+    focus["how"] = how if how in FOCUS_HOWS else ""
+    if now - datetime.fromisoformat(focus["started"]) <= RITUAL_MOST:
+        focus.update(started=_instant(now), last=_instant(now), away=0, interruptions=0, beats=0)
+    said = subscription.options.get("ritual") or {}
+    skipped = 0 if focus["aim"] or focus["how"] or breathed else int(said.get("skipped") or 0) + 1
+    ritual = {"on": not never and skipped < RITUAL_SKIPS, "skipped": skipped}
+    return replace(subscription, options={**subscription.options, "focus": focus, "ritual": ritual})
+
+
+def answer_aim(store: str | os.PathLike, subscription: Subscription, answer: str) -> Subscription:
+    """Whether the session just ended finished what it meant to (D178), said in one tap where its end is
+    celebrated (D377): kept with it in the diary at once."""
+    draft = subscription.options.get("focus_draft") or {}
+    if answer not in FOCUS_FINISHED:
+        raise InvalidInput(_("choose one of the options shown"))
+    if not draft.get("aim"):
+        return subscription
+    if draft.get("post"):
+        social.change_data(_store(store), subscription.token, str(draft["post"]), finished=answer)
+    draft = {**draft, "finished": answer}
+    return replace(subscription, options={**subscription.options, "focus_draft": draft})
+
+
 def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
     """Stop the timer; what it measured becomes the draft of the session's log.
     Without a single heartbeat (a browser without the script), the time is the time
@@ -15784,6 +15882,7 @@ def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> 
         # aim is the diary's "What did you do?" unless the student writes otherwise.
         "aim": str(focus.get("aim") or ""),
         "title": str(focus.get("aim") or ""),
+        "how": str(focus.get("how") or ""),  # D377
         "steps": steps,
         "finished": _finished_guess(steps),
         "rounds": int(focus.get("rounds", 0)),
@@ -15916,6 +16015,9 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             # and its rhythm: at work or pausing, the seconds left of a pause, the work
             # block so far, the blocks done and those its length makes.
             aim=str(focus.get("aim") or ""),
+            # D377: what comes before the timer, while it does; the way chosen there.
+            ritual=_ritual_view(subscription, focus),
+            how_words=_(FOCUS_HOWS[focus["how"]]) if focus.get("how") in FOCUS_HOWS else "",
             # D238: the session's course and aim, opened in the student's own AI as a tutor.
             elsewhere=ask_elsewhere(
                 ": ".join(x for x in (str(focus["course"]), str(focus.get("aim") or "")) if x)
@@ -16252,6 +16354,7 @@ def session_done_view(
         "proof": POINTS_PROOF,
         "unlocks": unlocks_next(store, subscription, now),  # D206
         "gift": gift_earned(store, subscription, now),  # D350
+        "aim": {"text": draft["aim"], "answer": draft.get("finished") or ""} if draft.get("aim") else None,
         "instead": _instead_words(subscription, draft.get("instead")),
         # D218: what today's self-tests of the course showed, the best rank raised among it.
         "learned": _learned_words(
@@ -16451,6 +16554,8 @@ def log_session(
         data["aim"] = draft["aim"]
         data["finished"] = finished if finished in FOCUS_FINISHED else ""
         data["steps"] = [{"text": x["text"], "done": bool(x.get("done"))} for x in draft.get("steps") or []]
+    if draft.get("how"):
+        data["how"] = draft["how"]  # D377
     if timed and (
         draft.get("method") in _methods.BY_KEY
         or str(draft.get("method") or "").startswith(SHARED_METHOD_PREFIX)
@@ -16759,6 +16864,8 @@ def keep_finished_session(
             data.update(
                 aim=draft["aim"], finished=draft.get("finished") or "", steps=draft.get("steps") or []
             )
+        if draft.get("how"):
+            data["how"] = draft["how"]  # D377
         if draft.get("method"):
             data["method"] = draft["method"]  # D225, D229
         if draft.get("scene"):
@@ -25629,14 +25736,17 @@ def climb_view(trend: dict) -> dict | None:
 
 def _insight_inputs(
     store: str | os.PathLike, subscription: Subscription, local: datetime
-) -> tuple[list[_insights.Start], list[_insights.Timed], list[_insights.SelfTest]]:
-    """What the insights are computed from: the diary's timed sessions (and, for those
-    started from the plan, the planned start), and the self-tests answered."""
+) -> tuple[list[_insights.Start], list[_insights.Timed], list[_insights.SelfTest], list[_insights.Aim]]:
+    """What the insights are computed from: the diary's timed sessions (for those started from the plan the
+    planned start, and for those with an aim whether it was finished), and the self-tests answered."""
     zone = local.tzinfo
     planned = {s.sid: s.start for s in progress_sessions(subscription) if s.sid}
-    starts, timed = [], []
+    starts, timed, aims = [], [], []
     for post in social.posts_of(_store(store), subscription.token, "session"):
         d = post.data
+        if d.get("aim") and d.get("finished") in _insights.AIM_SCORE:
+            day = date.fromisoformat(post.day)
+            aims.append(_insights.Aim(day, d["finished"], str(d.get("how") or "")))
         if not d.get("timed") or not d.get("checked"):
             continue
         timed.append(
@@ -25657,7 +25767,7 @@ def _insight_inputs(
                 tests.append(
                     _insights.SelfTest(datetime.fromisoformat(s.start).astimezone(zone), s.recall, s.grade)
                 )
-    return starts, timed, tests
+    return starts, timed, tests, aims
 
 
 def insights_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
@@ -25670,7 +25780,7 @@ def insights_view(store: str | os.PathLike, subscription: Subscription, now: dat
     zone = _zone(subscription.options["tz"])
     local = now.astimezone(zone)
     today = local.date()
-    starts, timed, tests = _insight_inputs(store, subscription, local)
+    starts, timed, tests, aims = _insight_inputs(store, subscription, local)
     mondays = [
         _progress.monday(today) - timedelta(weeks=k) for k in range(_insights.SERIES_WEEKS - 1, -1, -1)
     ]
@@ -25686,6 +25796,7 @@ def insights_view(store: str | os.PathLike, subscription: Subscription, now: dat
         _insights.focus(timed, mondays, today),
         _insights.recall_by_part(tests),
         _insights.against_forecast(tests),
+        _insights.aims_met(aims),
     ]
     # When each measure's data came: an insight unlocked in the last two days is new.
     recent = today - timedelta(days=1)
@@ -25694,6 +25805,7 @@ def insights_view(store: str | os.PathLike, subscription: Subscription, now: dat
         "focus": [x.day for x in timed],
         "recall_time": [x.start.date() for x in tests],
         "forecast": [x.start.date() for x in tests],
+        "aims": [x.day for x in aims],
     }
     cards = [_pace_card(pace, subscription.token)]
     for m in measures:
@@ -25755,6 +25867,7 @@ _INSIGHT_TITLES = {
     "focus": "Focus",
     "recall_time": "When you remember best",
     "forecast": "Your memory against the forecast",
+    "aims": "What you set out to do",
 }
 _INSIGHT_HOW = {
     "on_time": (
@@ -25772,6 +25885,10 @@ _INSIGHT_HOW = {
     "forecast": (
         "How often your self-tests found something remembered (any answer but nothing), against how often "
         "the plan expected. The plan predicts with an average memory, so a gap is a hint, not a grade."
+    ),
+    "aims": (
+        "Your last 20 sessions with an aim, and your answer at the end: finished, in part or not. Two ways "
+        "of working are compared once each has 3 sessions; what you study with each may differ too."
     ),
 }
 _PARTS = {"morning": "Morning", "afternoon": "Afternoon", "evening": "Evening"}
@@ -25805,6 +25922,11 @@ def _insight_card(m: dict) -> dict:
             ),
             "forecast": _n(
                 "Answer {n} more self-test to see this.", "Answer {n} more self-tests to see this.", more
+            ),
+            "aims": _n(
+                "Give {n} more session an aim, and say at the end if you finished it, to see this.",
+                "Give {n} more sessions an aim, and say at the end if you finished it, to see this.",
+                more,
             ),
         }[key]
         return card
@@ -25846,7 +25968,12 @@ def _insight_card(m: dict) -> dict:
             else _("No clear difference yet between the parts of the day.")
         )
         card["rows"] = [
-            {"part": _(_PARTS[p]), "percent": v["percent"], "n": v["n"]} for p, v in parts.items()
+            {
+                "part": _(_PARTS[p]),
+                "percent": v["percent"],
+                "count": _n("{n} self-test", "{n} self-tests", v["n"]),
+            }
+            for p, v in parts.items()
         ]
     elif key == "forecast":
         gap = m["gap"]
@@ -25862,6 +25989,24 @@ def _insight_card(m: dict) -> dict:
         elif gap < 0:
             said += " " + _("Lower answers bring your next self-test sooner.")
         card["says"] = said
+    elif key == "aims":
+        card["value"] = f"{m['met']}/{m['of']}"
+        card["caption"] = _("aims finished")
+        if m["best"]:
+            card["says"] = _("You finish them most often this way: «{how}».", how=_(FOCUS_HOWS[m["best"]]))
+        elif 2 * m["met"] < m["of"]:
+            card["says"] = _("Try a smaller aim: something you can finish in one session.")
+        else:
+            card["says"] = _("Your aims fit your sessions.")
+        card["rows_caption"] = _("Finished, by the way you chose") if m["ways"] else ""
+        card["rows"] = [
+            {
+                "part": _(FOCUS_HOWS[w]),
+                "percent": v["percent"],
+                "count": _n("{n} session", "{n} sessions", v["n"]),
+            }
+            for w, v in m["ways"].items()
+        ]
     series = [v for v in m.get("series", []) if v is not None]
     if len(series) >= 2:
         card["series"] = series

@@ -12909,3 +12909,28 @@ makes of a card a comparison. Posting to Instagram for the student: it needs the
 
 **Disclosed.** The figures are the app's: minutes timed or written by hand (these are called study, not focus), and recalled is the student's own answer. "Copy" is there only where the browser lets a page copy a picture. Instagram's own
 way of putting a sticker straight into a story is for apps from a store: here it is copied and pasted.
+
+## D377 Before the timer: what to finish, how, and a minute to arrive
+
+**Status:** accepted (2026-12-30). **Asked by the owner:** a task before the focus that gathers all of a student's attention on what they study: "before starting the timer: what do they want to
+accomplish in this session? how? breathing or focus exercises to get in the attention mood"; and insights "about their focus, progress, intentions" to unlock.
+
+An aim could already be given (D178), in a fold of the Focus page that a session started from Today, a course or the headquarters never showed.
+
+**Decision.**
+
+- **One screen over the place, wherever the session is started from**: what to finish (typed, or tapped among three ideas for that kind of session), how (from memory first, exercises, aloud, reading with questions, a piece at a
+  time), and two buttons: a minute of breath, then start; or start now. Nothing is required.
+- **The clock starts after it**, from zero. A page left there for more than ten minutes keeps its time: the session had begun without it.
+- **The breath** is a circle that opens for four seconds and closes for six, as in the pauses (D323), with the words for who cannot follow it; the aim stays under it.
+- **It leaves by itself**: "Don't ask before sessions", or three sessions in a row started at once with nothing said, and it is gone; "An aim and a breath" on the Focus page brings it back. The first pillar (D165) is that a tap that
+  need not be is not there, and only the student knows which this is.
+- **Not in a first run**, whose session is one tap from the plan, and not in a room studied in together, whose clock is everyone's.
+- **The aim is answered where the end is celebrated**, in one tap that saves itself, no longer among the diary's fields.
+- **An insight it unlocks** (D80): from the fourth aim answered, how many of the last twenty were finished; and, once two ways of working have three sessions each and differ by 15 points or more, the one they are finished with most.
+
+**Rejected.** A step for each question, one screen after the other: three taps where one is enough. Making it compulsory, or giving points for it: an aim written for the points is not one. Saying that the breath makes one study better:
+the study read (Balban et al. 2023) is of five minutes a day for a month, and of mood.
+
+**Disclosed.** A minute, four seconds and six, three sessions and ten minutes are choices, not results. The insight compares sessions that also differ in what was studied, and says so. Questions to make the plan more personal, the last part
+of what the owner asked, come after this.

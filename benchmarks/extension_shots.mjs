@@ -36,6 +36,7 @@ try {
   await page.click('.pill:has(input[name="sound"][value="off"])');
   await page.click(".focus-go");
   await page.waitForSelector("main.live");
+  await page.locator("[data-arrive-start]").click({ timeout: 2000 }).catch(() => {}); // what comes before the timer (D377)
   await page.waitForTimeout(2000);
   await take(page, "2-session");
   const paused = await browser.newPage();

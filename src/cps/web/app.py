@@ -2732,7 +2732,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D241: the room the session is studied in, with its link to send.
             room=service.study_room_view(store, subscription, config.clock()) if running else None,
             room_url=f"{base(request)}/r/{running.get('room')}" if running.get("room") else "",
-            aim_ideas=service.aim_ideas(focus_now.get("suggested")),
+            ritual=service.ritual_on(subscription),  # D377
             # D225: the study method to start with; D229 a student's, while it may be seen.
             method=service.method_of(method[:40], store, subscription),
             # D323: the rhythm and the pact, as last chosen; what the student's own sessions say.
@@ -2918,6 +2918,10 @@ def create_app(config: Config | None = None) -> FastAPI:
     def focus_ways(current: service.Subscription, form: Any) -> service.Subscription:
         """D323: the bell and the pact, if a form says them."""
         said = {k: str(form[k])[:20] for k in ("bell", "pact") if k in form}
+        if form.get("ritual") in ("ask", "never"):  # D377
+            asked = form["ritual"] == "ask"
+            if asked != service.ritual_on(current):
+                current = service.set_ritual(current, asked)
         return service.set_focus_ways(current, **said) if said else current
 
     @app.post("/p/{token}/focus/start")
@@ -2935,8 +2939,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             current = service.keep_finished_session(store, current, config.clock())
             # D320: where it is spent and what is heard there, as the page says, or as last chosen.
             said = {k: str(form[k])[:20] for k in ("scene", "sound") if k in form}
+            current = focus_ways(service.set_focus_scene(current, **said) if said else current, form)
             return service.start_focus(
-                focus_ways(service.set_focus_scene(current, **said) if said else current, form),
+                current,
                 course,
                 sid=sid,
                 goal=goal,
@@ -2955,11 +2960,41 @@ def create_app(config: Config | None = None) -> FastAPI:
                 rhythm=str(form.get("rhythm") or "")[:3]
                 if form.get("rhythm_set")
                 else service.focus_rhythm_default(current),
+                ritual=service.ritual_on(current),  # D377: the aim, the way and a breath, before the clock
                 now=config.clock(),
             )
 
         done = await focus_change(request, token, change, "focus")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
+
+    @app.post("/p/{token}/focus/begin")
+    async def focus_begin(request: Request, token: str) -> Response:
+        """The timer, after what comes before it (D377)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.begin_focus(
+                current,
+                aim=str(form.get("aim") or ""),
+                how=str(form.get("how") or ""),
+                breathed=form.get("breathed") == "1",
+                never=form.get("never") == "1",
+                now=config.clock(),
+            ),
+            "focus begun",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
+
+    @app.post("/p/{token}/log/aim")
+    async def log_aim(request: Request, token: str) -> Response:
+        """Whether the session just ended finished its aim, in one tap (D377)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.answer_aim(store, current, str(form.get("finished") or "")),
+            "aim answered",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log", 303)
 
     @app.post("/p/{token}/focus/step")
     async def focus_step(request: Request, token: str) -> Response:

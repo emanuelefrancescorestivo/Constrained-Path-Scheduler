@@ -9,7 +9,7 @@
 {% macro mmss(seconds) %}{{ '%d:%02d' % (seconds // 60, seconds % 60) }}{% endmacro %}
 {% macro clock(seconds) %}{% if seconds >= 3600 %}{{ '%d:%02d:%02d' % (seconds // 3600, (seconds % 3600) // 60, seconds % 60) }}{% else %}{{ mmss(seconds) }}{% endif %}{% endmacro %}
 {% set sc = focus.scene %}
-<main class="live{% if focus.pausing %} is-pausing{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-begun="{{ focus.begun }}" data-more="{{ focus.more }}" data-goal="{{ focus.goal * 60 }}" data-round="{{ focus.round }}" data-rounds="{{ focus.rounds }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
+<main class="live{% if focus.pausing %} is-pausing{% endif %}{% if focus.ritual %} is-arriving{% endif %}" data-token="{{ token }}" data-elapsed="{{ focus.elapsed }}" data-away="{{ focus.away }}" data-beat="{{ focus.beat }}" data-grace="{{ focus.grace }}" data-work="{{ focus.work }}" data-pause="{{ focus.pause }}" data-pause-left="{{ focus.pause_left }}" data-begun="{{ focus.begun }}" data-more="{{ focus.more }}" data-goal="{{ focus.goal * 60 }}" data-round="{{ focus.round }}" data-rounds="{{ focus.rounds }}" data-horizon="{{ sc.length }}" data-cheers="{{ cheers | map(attribute='handle') | join(' ') }}" data-turned="{{ focus.shield.turned }}" aria-label="{{ _('Focus session') }}">
   <div class="live-scene" aria-hidden="true"><img src="{{ asset(sc.picture) }}" alt=""><canvas id="live-scene" data-scene="{{ sc.key }}"></canvas></div>
 
   <header class="live-top">
@@ -63,10 +63,10 @@
     {% if tip and not focus.work %}<form method="post" action="/p/{{ token }}/focus/pause" class="focus-break" data-does data-break-at="{{ tip.break_after }}"{% if focus.elapsed < tip.break_after %} hidden{% endif %}><button type="submit" class="live-pane">{{ mascot(tip.break_mood, "mascot-break") }}<span class="grow">{{ _("A short break now?") }}</span>{{ lucide("chevron-right") }}</button></form>{% endif %}
     {# The step to do now (D178, the owner's 1A and 1B), ticked here; all of them under Tools. #}
     {% set ns = namespace(now=-1) %}{% for st in focus.steps %}{% if ns.now < 0 and not st.done %}{% set ns.now = loop.index0 %}{% endif %}{% endfor %}
-    <div class="live-pane live-step" id="live-step"{% if not focus.steps and not focus.aim %} hidden{% endif %}>
+    <div class="live-pane live-step" id="live-step"{% if not focus.steps and not focus.aim and not focus.how_words %} hidden{% endif %}>
       {% if ns.now >= 0 %}<form method="post" action="/p/{{ token }}/focus/step/{{ ns.now }}" data-async data-quiet data-region="#focus-aim,#live-step"><input type="hidden" name="done" value="1"><button type="submit" class="live-tick" aria-label="{{ _('Done: {step}', step=focus.steps[ns.now].text) }}"></button></form>
       <button type="button" class="live-step-words" popovertarget="live-tools"><span>{{ focus.steps[ns.now].text }}</span><small>{{ _("{done} of {n}", done=ns.now + 1, n=focus.steps | length) }}</small></button>
-      {% else %}<button type="button" class="live-step-words" popovertarget="live-tools">{% if focus.steps %}{{ lucide("circle-check") }}<span>{{ _("Every step done") }}</span>{% else %}{{ lucide("target") }}<span>{{ focus.aim }}</span>{% endif %}</button>{% endif %}
+      {% else %}<button type="button" class="live-step-words" popovertarget="live-tools">{% if focus.steps %}{{ lucide("circle-check") }}<span>{{ _("Every step done") }}</span>{% else %}{{ lucide("target") }}<span>{{ focus.aim or focus.how_words }}</span>{% if focus.aim and focus.how_words %}<small>{{ focus.how_words }}</small>{% endif %}{% endif %}</button>{% endif %}
     </div>
     <div class="live-keys">
       <button type="button" id="live-sound" aria-pressed="false" hidden><i>{{ lucide("volume-2") }}</i><span>{{ _("Sound") }}</span></button>
@@ -98,6 +98,35 @@
     <form method="post" action="/p/{{ token }}/focus/finish" data-finish><button class="live-link">{{ _("Finish") }}</button></form></div>
     </div>
   </div>
+
+  {# D377 (the owner: "before starting the timer: what do they want to accomplish in this session? how? breathing"):
+     what gathers the attention, over the place, in one screen, all of it to skip; the clock starts after it. #}
+  {% if focus.ritual %}{% set rit = focus.ritual %}
+  <form method="post" action="/p/{{ token }}/focus/begin" class="live-arrive" id="live-arrive" data-async data-quiet data-region="#live-step,#focus-aim" aria-label="{{ _('Before the timer') }}">
+    <input type="hidden" name="breathed" value="">
+    <div class="arrive-aim">
+      <h1><label for="arrive-aim">{{ _("What do you want to finish?") }}</label></h1>
+      <input id="arrive-aim" name="aim" maxlength="120" autocomplete="off" enterkeyhint="done" value="{{ focus.aim }}" placeholder="{{ _('In a few words') }}">
+      <p class="arrive-ideas" hidden>{% for idea in rit.ideas %}<button type="button" data-fill="{{ idea }}">{{ idea }}</button>{% endfor %}</p>
+      <h2 id="arrive-how">{{ _("How?") }}</h2>
+      <div class="arrive-hows" role="radiogroup" aria-labelledby="arrive-how">
+        {% for h in rit.hows %}<label><input type="radio" name="how" value="{{ h.key }}"><span>{{ h.words }}</span></label>{% endfor %}
+      </div>
+    </div>
+    <div class="arrive-air" data-breath="{{ rit.breath }}" data-in="{{ _('Breathe in') }}" data-out="{{ _('Breathe out, slowly') }}" hidden>
+      <h2>{{ _("A minute to arrive") }}</h2>
+      <p>{{ _("Phone face down, shoulders loose. Follow the circle.") }}</p>
+      <p class="arrive-circle" aria-hidden="true"></p>
+      <p class="arrive-now" aria-live="polite"></p>
+      <p class="arrive-said"></p>
+    </div>
+    <div class="arrive-foot">
+      <button type="button" class="live-go" data-arrive-breathe hidden>{{ _("A minute of breath, then start") }}</button>
+      <button type="submit" class="live-go is-plain" data-arrive-start data-ready="{{ _('I am ready') }}">{{ _("Start now") }}</button>
+      <button type="submit" class="live-link" name="never" value="1">{{ _("Don't ask before sessions") }}</button>
+    </div>
+  </form>
+  {% endif %}
 
   <div id="live-where" class="sheet live-sheet" popover aria-label="{{ _('Where') }}">
     <div class="sheet-head"><span></span><h2>{{ _("Where") }}</h2><button type="button" class="btn btn-plain" popovertarget="live-where" popovertargetaction="hide"><b>{{ _("Close") }}</b></button></div>

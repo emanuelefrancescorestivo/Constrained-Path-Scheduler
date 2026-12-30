@@ -4454,6 +4454,10 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
 .run-kept svg { width: 18px; height: 18px; flex: none; }
 .run-test { margin: 0 0 14px; scroll-margin-top: 72px; }
 .run-test > .hint { margin: 8px 0 0; }
+.run-aim { margin: 0 0 14px; }
+.run-aim p { margin: 0 0 10px; }
+.run-aim .row-buttons { justify-content: center; }
+.run-aim .row-buttons + .hint { margin: 10px 0 0; }
 .log-drop { margin: 6px 0 0; text-align: center; }
 /* The study map (D133): a solid pane (no glass over moving tiles), pins that count */
 .study-map { height: min(58vh, 460px); border-radius: 22px; overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
@@ -9015,6 +9019,35 @@ body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 .pause-clock { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .live .live-go { min-height: 54px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--place-ink); color: var(--place-dark); font-weight: 700; }
 .live .live-link { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+/* D377: what comes before the timer, over the place: the aim, the way, then a circle to breathe with. */
+.live-arrive {
+  position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; gap: 22px; margin: 0; overflow: auto; background: var(--place-rest);
+  padding: calc(28px + env(safe-area-inset-top, 0px)) calc(24px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(24px + env(safe-area-inset-left, 0px));
+}
+.live-arrive[hidden], .live-arrive [hidden] { display: none; }
+.live.is-arriving > :is(.live-top, .live-work, .live-foot) { visibility: hidden; }
+.live-arrive > * { width: min(100%, 460px); margin-inline: auto; }
+.arrive-aim, .arrive-air { flex: 1 0 auto; display: grid; align-content: center; gap: 16px; }
+.live-arrive :is(h1, h2, p) { margin: 0; }
+.live-arrive :is(h1, h2) { font-size: 1.9rem; line-height: 1.15; letter-spacing: -0.02em; text-wrap: balance; }
+.live-arrive h1 label { font: inherit; }
+.live-arrive #arrive-aim { width: 100%; min-height: 54px; padding: 0 18px; border: 0; border-radius: var(--radius); background: var(--place-key); color: inherit; font-size: 1.1rem; }
+.live-arrive #arrive-aim::placeholder { color: inherit; opacity: 0.75; }
+.arrive-ideas, .arrive-hows { display: flex; flex-wrap: wrap; gap: 8px; }
+.live-arrive .arrive-aim h2 { margin-top: 8px; font-size: 1.15rem; letter-spacing: 0; }
+.arrive-ideas button, .arrive-hows label { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: 999px; background: var(--place-key); color: inherit; font: inherit; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+.arrive-hows input { position: absolute; opacity: 0; pointer-events: none; }
+.arrive-hows label:has(:checked) { background: var(--place-ink); color: var(--place-dark); }
+.arrive-hows label:has(:focus-visible) { outline: 2px solid var(--place-ink); outline-offset: 2px; }
+.arrive-foot { flex: none; display: grid; justify-items: stretch; gap: 10px; }
+.live .live-go.is-plain { background: var(--place-key); color: inherit; }
+.arrive-air { justify-items: center; text-align: center; }
+.arrive-air .arrive-circle { width: min(230px, 30dvh); aspect-ratio: 1; margin: 26px 0 20px; border-radius: 50%; background: var(--place-key); }
+.arrive-now { font-size: 1.3rem; font-weight: 700; }
+.arrive-said { min-height: 1.5em; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .is-breathing .arrive-circle { animation: in-out 10s ease-in-out 6; }
+}
 /* Its sheets, over a place that stays in view: from below on a phone, beside the clock on a wide screen. */
 .live-sheet[popover] { max-height: 74dvh; }
 body[data-sky] .live-sheet[popover] { background: color-mix(in srgb, var(--bg) 94%, var(--text)); } /* no glass: the keys under it showed through */
