@@ -13222,3 +13222,28 @@ versions of Python and two systems, 26 to 77 minutes a job (GitHub's own times, 
 beside: the maintainer's computer runs it, and four defects showed there alone (AUDIT 21).
 
 **Disclosed.** A defect of the older versions alone is known after the deploy, not before; the server has none of them.
+
+## D394 Liquid glass in every look, and the looks' things made of it
+
+**Status:** accepted (2026-12-30). The owner, that day: "i want liquid glass in every theme, and the themes updates to accomodate the liquid glass, like the boat the sakura the tent the stars
+everything becomes liquidy glassy", and "it shouldn't feel like a flat plain html page but rather a dynamic, alive app". It ends D222's solid cards; the notebook keeps its page, its header and its grid.
+
+**Decision.**
+
+- **One rule makes every look's panes.** A pane is a part of its look's own card colour, more at its top, less at its foot, with a sheen from the top left, a bright edge, its accent gathered at the foot
+  and a shadow under it. Each look has four lights behind its page, in its own colours, which come through; the notebook's are the hour's.
+- **No pane blurs.** Nothing sharp is behind one, only those lights, which stand still. So a card costs a phone what a flat one did (D93) and Safari leaves no words unpainted under it (AUDIT 188). The
+  bars, and what opens over a page, blur as before.
+- **Tinted, as D132 chose.** Clear glass made the owner nauseous: through a bar, a sheet and the calendar's own head what scrolls barely shows, and nothing is tied to the scroll. See-through, Solid
+  and High contrast, which has no glass at all, are where they were.
+- **It answers the hand.** Light gathers in a pane where a finger or the mouse is; what is pressed gives and comes back past its size; the drop on the phone's bar goes from one place to the next; the lights
+  and the look's scene drift a little after each touch, and rest six seconds later (D93). With less motion asked for, none of it moves.
+- **The things in glass.** The boat, the blossoms, the tent, the cup, the stars, the nerve cell, the garden of the streak: modelled by our own code and rendered by Blender (`benchmarks/glass_art.py`), so
+  nothing is anyone else's. A page fetches the two pictures of the look it wears.
+- **The calendar is made of it too**: a class is a clear drop, a session to study a drop of its colour, an exam a red one.
+
+**Rejected.** A blur behind every card, as in Apple's own: it is work on every frame, which this app gave up once (D93), and it needs something sharp behind it to show. Glass that bends what is behind it, drawn
+by the browser: Safari does not draw that filter behind an element. The pictures in WebGL, live: a scene of its own for a corner of a card, and a battery for it.
+
+**Disclosed.** Seen in Chromium only, at phone and laptop sizes; how it moves on an iPhone was not tried. The least contrast of the looks' words on their glass is worked out over their strongest lights (`tests/test_palette.py`:
+4.5:1 or more as it comes, 4:1 under a finger with See-through) and looked at in nine pages (`benchmarks/legible.mjs`). The pages that explain, the public ones and High contrast have no glass.

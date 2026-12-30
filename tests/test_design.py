@@ -103,10 +103,7 @@ def test_the_notebook_page_in_both_modes_and_both_ways():
     ):
         rules = [line for line in block.splitlines() if line.startswith(selector)]
         assert any("body[data-sky]::before" in line for line in rules), selector  # the header's sky
-        solid = next(line for line in rules if ".card" in line and ":is(" in line)
-        body = block[block.index(solid) :]
-        body = body[: body.index("}")]
-        assert "backdrop-filter: none" in body and "border: 1px solid var(--line)" in body, selector
+        assert not any(".card" in line for line in rules), selector  # its panes are every look's (D394)
     # The header is a band of the page, not the whole background, and has the grid.
     assert "height: 300px" in block and "var(--grid-line)" in block
 
@@ -123,15 +120,15 @@ def test_every_theme_and_accent_has_its_swatch():
 def test_a_bare_fieldset_is_no_pane_of_its_own():
     """AUDIT 157: the notebook's solid panes (D222) gave every fieldset a border and a background,
     the bare ones too, which group a few controls inside a card (AUDIT 80): the course's chips on
-    the share forms, a study method's steps (D229)."""
+    the share forms, a study method's steps (D229). One rule makes every look's panes since D394."""
     css = re.sub(r"/\*.*?\*/", "", STYLE.read_text(encoding="utf-8"), flags=re.S)
-    notebook = [
+    panes = [
         rule
         for rule in re.findall(r"([^{}]*\{[^{}]*\})", css)
-        if re.search(r'data-(light="spark"|dark="evening")', rule) and "fieldset" in rule.split("{")[0]
+        if re.search(r"fieldset[^{}]*\{[^}]*background:[^;]*var\(--(pane|glass-field)\)", rule)
     ]
-    assert notebook, "the notebook's panes"
-    assert all("fieldset:not(.bare)" in rule.split("{")[0] for rule in notebook), notebook
+    assert len(panes) == 2, "a pane, and one inside another"
+    assert all(rule.split("{")[0].count("fieldset:not(.bare)") == 1 for rule in panes), panes
 
 
 def test_rows_of_choices_keep_no_form_labels_margin_and_a_posts_numbers_wrap():

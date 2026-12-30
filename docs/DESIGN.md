@@ -12,13 +12,14 @@ The words the screens are made of, so a new one looks like the rest:
 
 | word | what it is | tokens |
 |---|---|---|
-| **page** | plain: white by day (Spark), near-black by night (Evening) | `--bg` |
+| **page** | white by day (Spark), near-black by night (Evening), with four still lights behind it in the look's own colours (D394) | `--bg`, `--sky-1` … `--sky-4`, `--lit-high`, `--lit-low` |
 | **header** | the sky of the hour (D76) as a band across the top of each page, under a 16 px grid, fading into the page | `--sky-base`, `--sky-1`, `--sky-2`, `--grid-line` |
-| **card** | solid, a hairline round it, no blur, no shadow | `--surface`, `--line`, `--radius` |
+| **card** | glass (D394): a part of the look's card colour, a sheen from the top left, a bright edge, the accent gathered at its foot; never a blur | `--pane`, `--pane-light`, `--g-top`, `--g-low` |
+| **drop** | what can be pressed: light on its top, its colour under it; it gives under the finger and comes back | `--drop-shine`, `--drop-top`, `--spring` |
 | **field** | a step darker than the card | `--surface-2` |
 | **act** | orange: buttons, links, the selected tab | `--accent`, `--accent-ink` (text), `--on-accent` |
 | **meaning** | red for exams and today, green for done, the course colours for courses | `--danger`, `--ok`, `--c0` … `--c6` |
-| **bars** | the top bar and the tab bar solid, with a hairline | `--bar-shadow` (the tab bar's) |
+| **bars** | the top bar, the tab bar and what opens over a page: the same glass, tinted, and the only one that blurs | `--glass-bar`, `--glass-solid`, `--g-bar`, `--g-sheet` |
 | **Spark** | the mascot speaks where the app explains itself | |
 | **hand** | Caveat (D228): what Spark says, Today's date, the pledge's sentence; never advice, explanations or numbers to compare | `--font-hand` |
 | **stage** | the league's podium (D223): warm by day, dark at night, a cone of light over each step; a step's metal names the league it leads to | `--stage`, `--step-1` … `--step-3`, `--cone` |

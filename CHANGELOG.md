@@ -4,6 +4,9 @@
 
 ### Added
 
+- Liquid glass in every look, the calendar and the laptop's sidebar too: panes with a sheen and a bright edge over each look's own lights, buttons and pills that give under the finger, a light that
+  follows it, a drop that moves along the phone's bar. The boat, the blossoms, the tent, the cup, the stars and the garden of the streak are of glass. High contrast stays without; Settings, Appearance,
+  Glass has Solid for who wants none (DECISIONS.md D394).
 - Flashcards go to Anki and come from it. One file with a course's cards or every deck: questions, answers, photos, topics, formulas and what is remembered of each. The other way, the
   text Anki exports, pasted whole. A course of more than 60 cards lists its topics closed (DECISIONS.md D391, AUDIT 320, 321).
 - A page for each timetable system, Pegasus, ADE, Hyperplanning, Italy's universities and Moodle's deadlines, for anyone and in four languages: the steps to the link, then an iPhone's,

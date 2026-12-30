@@ -84,7 +84,9 @@ def test_each_page_is_in_one_section(web, path, current):
     assert marked == [{"Today": "Plan", "Calendar": "Plan"}.get(current, current)]
     # On a phone: a place in the bar, or the courses in the top bar; Focus's place is the button that starts.
     bar = re.search(r'<nav class="tabbar".*?</nav>', page, re.S)[0]
-    lit = re.findall(r'aria-current="page"[^>]*>\s*<svg.*?</svg>([^<]+)</a>', bar, re.S)
+    lit = re.findall(
+        r'aria-current="page"[^>]*>(?:<i class="tab-drop"></i>)?\s*<svg.*?</svg>([^<]+)</a>', bar, re.S
+    )
     lit += ["Courses"] * len(re.findall(r'topbar-courses"[^>]* aria-current="page"', page))
     lit += ["Focus"] * bar.count('class="tab-focus is-go"')
     assert lit == [current]

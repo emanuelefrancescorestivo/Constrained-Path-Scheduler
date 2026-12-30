@@ -14771,10 +14771,10 @@ def set_theme(subscription: Subscription, theme: str) -> Subscription:
 # both. The sky (D73, D76) stays the start; the others are flat. Their colours are in style.css.
 LIGHT_THEMES: tuple[tuple[str, str, str], ...] = (
     # D222 (the owner chose "Il quaderno di Spark": Notion's page, Strava's activity, Symmetry's
-    # evening, a notebook's gestures): a white page, the sky of the hour in the header only, solid cards.
+    # evening, a notebook's gestures): a white page, the sky of the hour in the header; solid cards, to D394.
     ("spark", "Spark", "A white page, the sky of the hour in its header."),
     ("sky", "Sky", "The sky of the hour behind glass cards."),
-    ("paper", "Paper", "A flat grey page and white cards, no sky."),
+    ("paper", "Paper", "A pale grey page and clear glass, no sky."),
     ("softday", "Soft day", "Less glare: warm grey and off-white."),
     # D300 (the owner: "design like PSL"): blue gradients and stars of the app's own, no university's mark.
     ("star", "Star", "Blue gradients and stars in its header, navy ink."),
@@ -14790,7 +14790,7 @@ LIGHT_THEMES: tuple[tuple[str, str, str], ...] = (
 DARK_THEMES: tuple[tuple[str, str, str], ...] = (
     ("evening", "Evening", "Near-black, the evening sky in its header."),  # D222
     ("night", "Night sky", "The night's sky behind glass cards."),
-    ("calm", "Calm night", "A flat page, lighter cards, clear edges."),
+    ("calm", "Calm night", "A quiet page, lighter cards, clear edges."),
     ("graphite", "Graphite", "Neutral greys, as a phone's own dark mode."),
     ("dim", "Dim", "Warm and dim, for late evenings."),
     ("contrast", "High contrast", "Black, white and outlined edges."),

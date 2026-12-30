@@ -267,7 +267,7 @@ def test_the_star_look_is_one_tap_and_draws_its_own_stars(web, tmp_path):
     page = web.get(f"/p/{sub.token}").text
     assert 'data-light="star"' in page and 'data-dark="starnight"' in page
     assert web.post(f"/p/{sub.token}/palette/preset", data={"preset": "nonsense"}).status_code == 400
-    for what in ("sky", "dust", "spray", "dipper"):
+    for what in ("sky", "dust"):
         for mode in ("light", "dark"):
             art = (THEMES / f"star-{what}-{mode}.svg").read_text(encoding="utf-8")
             assert art.startswith("<svg") and "<script" not in art and "href" not in art
@@ -275,21 +275,16 @@ def test_the_star_look_is_one_tap_and_draws_its_own_stars(web, tmp_path):
 
 
 def test_the_star_look_is_a_night_full_of_stars():
-    """D328: hundreds of stars in its header, some behind the whole page, the real Big Dipper by a page's
-    title; all of it drawn by benchmarks/star_sky.py, whose seeds are fixed."""
+    """D328: hundreds of stars in its header, some behind the whole page, the real Big Dipper on the gifts'
+    page; all of it drawn by benchmarks/star_sky.py, whose seeds are fixed."""
     drawn = runpy.run_path(str(ROOT / "benchmarks" / "star_sky.py"))
     for mode, look in drawn["LOOKS"].items():
-        day = mode == "light"
-        for what, art in (
-            ("sky", drawn["sky"](look)),
-            ("dust", drawn["dust"](look, day)),
-            ("spray", drawn["spray"](look, day)),
-            ("dipper", drawn["dipper"](look, day)),
-        ):
-            assert (THEMES / f"star-{what}-{mode}.svg").read_text(encoding="utf-8") == art, (what, mode)
+        art = dict(drawn["pictures"](mode, look))
+        for what, picture in art.items():
+            assert (THEMES / f"star-{what}-{mode}.svg").read_text(encoding="utf-8") == picture, (what, mode)
         # A dot is a line of no length: the header has over three hundred, the page's ground fifty or more.
-        assert drawn["sky"](look).count("h.01") > 300 and drawn["dust"](look, day).count("h.01") >= 50
-        assert drawn["dipper"](look, day).count("Z") == 7
+        assert art["sky"].count("h.01") > 300 and art["dust"].count("h.01") >= 50
+        assert ("dipper" in art) == (mode == "dark") and art.get("dipper", "Z" * 7).count("Z") == 7
     # The Dipper as it stands in the sky: the two stars of its bowl's end point north, the handle bends down.
     at = {name: (ra, dec) for name, ra, dec, _bright in drawn["DIPPER"]}
     assert abs(at["Dubhe"][0] - at["Merak"][0]) < 1 and 5 < at["Dubhe"][1] - at["Merak"][1] < 6
@@ -303,22 +298,106 @@ PLACES = (
 
 
 def test_the_looks_with_a_place_of_their_own_are_the_drawings_of_the_generator():
-    """D349: a scene for Today, a quiet sky for the other pages, a ground and a corner each, all drawn by
-    benchmarks/look_art.py, whose seeds are fixed; pictures only, nothing that runs or is fetched."""
+    """D349: a quiet sky for a page's header and a ground each, drawn by benchmarks/look_art.py, whose seeds
+    are fixed; pictures only, nothing that runs or is fetched."""
     art = runpy.run_path(str(ROOT / "benchmarks" / "look_art.py"))
     assert tuple(art["LOOKS"]) == PLACES
     for name, draw in art["LOOKS"].items():
-        for part, picture in zip(("scene", "sky", "dust", "spray"), draw(), strict=True):
+        for part, picture in zip(("sky", "dust"), draw(), strict=True):
             assert (THEMES / f"{name}-{part}.svg").read_text(encoding="utf-8") == picture, (name, part)
             assert picture.startswith("<svg") and "<script" not in picture and "href" not in picture
             assert CSS.count(f'--star-{part}: url("themes/{name}-{part}.svg");') == 2, (name, part)
-    # What is large stands clear of Today's words wherever the header's tile falls: in the middle of the title
-    # of a phone and of a laptop there is no room for it, beside them there is.
-    clear = art["clear"]
-    assert not clear(520, 90, 8) and not clear(300, 90, 8) and clear(730, 90, 30)
-    # The scene is Today's only, on the page and in a phone's bar; a look with none keeps its sky.
-    assert "body:has(.hello) { --sky-today: var(--star-scene); }" in CSS
-    assert CSS.count("var(--sky-today, var(--star-sky))") == 5
+
+
+def test_each_of_those_looks_has_its_two_things_in_glass():
+    """D394: what stands by Today's title and in the corner of its next step is a picture of glass, clear all
+    round, rendered by benchmarks/glass_art.py (Blender's own module, which the app does not need)."""
+    made = (ROOT / "benchmarks" / "glass_art.py").read_text(encoding="utf-8")
+    weigh = 0
+    for name in ("star", "starnight", *PLACES):
+        for part, size in (("scene", (480, 412)), ("spray", (540, 378))):
+            picture = (THEMES / f"{name}-{part}.webp").read_bytes()
+            assert picture[:4] == b"RIFF" and picture[8:16] == b"WEBPVP8X" and picture[20] & 0x10, name
+            wide, high = (int.from_bytes(picture[k : k + 3], "little") + 1 for k in (24, 27))
+            assert (wide, high) == size and len(picture) < 36_000, (name, part, len(picture))
+            assert CSS.count(f'--star-{part}: url("themes/{name}-{part}.webp");') == 2, (name, part)
+            assert f"def {name}_{part}():" in made
+            weigh += len(picture)
+    # A page fetches the two of its own look, by day or by night, some fifty kilobytes; the scene only Today.
+    assert weigh / 14 < 60_000
+    assert "body[data-sky] .look-scene { display: var(--scene, none); }" in CSS
+    shown = [
+        p.name for p in (STATIC.parent / "templates").rglob("*.html") if "look-scene" in p.read_text("utf-8")
+    ]
+    assert shown == ["_panel.html"]
+
+
+def _shares_of(selector: str, holds: str = "--g-top:") -> dict[str, float]:
+    """What one rule says in per cent, as parts of one: how much glass there is, how strong a light (D394)."""
+    plain = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
+    rules = re.findall(r"([^{}]*)\{([^{}]*)\}", plain)
+    block = next(body for sel, body in rules if sel.strip() == selector and holds in body)
+    return {name: float(share) / 100 for name, share in re.findall(r"--([a-z-]+): ([\d.]+)%;", block)}
+
+
+def _lights_of(mode: str, look: str) -> list[tuple[tuple[float, ...], float]]:
+    """The lights behind a look's page, each with how strong it is in its middle."""
+    t, chosen = _theme(mode, look), {"light": ":root", "dark": ':root[data-theme="dark"]'}[mode]
+    if look in service.SKY_THEMES:  # the notebook's are the hour's (D222), a hundred skies
+        skies = (STATIC / "skies.css").read_text(encoding="utf-8")
+        hours = [
+            {k: tuple(map(float, v.split())) for k, v in re.findall(r"--(\w+):([\d ]+)", hour)}
+            for hour in re.findall(r':root\[data-hour="\d+"\] \{([^}]*)\}', skies)
+        ]
+        assert len(hours) == 100
+        lights = [[hour[f"{mode[0]}{n}"] for n in (1, 2, 3, 4)] for hour in hours]
+    else:
+        lights = [[tuple(map(float, t[f"sky-{n}"].split())) for n in (1, 2, 3, 4)]]
+    if look in service.DRAWN_THEMES or look in service.SKY_THEMES:
+        shares, high, low = _shares_of(chosen), "lit-high", "lit-low"
+        own = re.search(
+            rf':root\[data-{mode}="{look}"\]\[data-theme="{mode}"\] \{{[^}}]*--lit-high: (\d+)%', CSS
+        )
+        shares[high] = float(own.group(1)) / 100 if own else shares[high]
+    else:  # behind a plain look the page itself paints them, at the sky's own strength (AUDIT 273)
+        rule = {"light": "body[data-sky]", "dark": ':root[data-theme="dark"] body[data-sky]'}[mode]
+        shares, high, low = _shares_of(rule, "--sky-high:"), "sky-high", "sky-low"
+        shares |= {k: float(t[k].rstrip("%")) / 100 for k in (high, low) if k in t}
+    return [(light, shares[low if n else high]) for four in lights for n, light in enumerate(four)]
+
+
+def test_words_read_on_the_glass_of_every_look_over_its_strongest_lights():
+    """D394: a pane is a part of its look's own card colour, and the look's four lights come through. In the
+    middle of each light, at the top of a pane, at its foot, where it is thinnest, on the page itself, and
+    under the light a finger leaves: the look's ink, its secondary text and its links."""
+
+    def rgb(colour: str, under: tuple[float, ...] = ()) -> tuple[float, ...]:
+        if colour.startswith("#"):
+            return tuple(int(colour[i : i + 2], 16) for i in (1, 3, 5))
+        r, g, b, share = (float(x) for x in re.findall(r"[\d.]+", colour))
+        return _over((r, g, b), share / 100, under)
+
+    clear, worst = _shares_of(':root[data-glass="clear"]'), {}
+    looks = [("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]  # the sky's and the night's
+    looks += [("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]  # words are the test above's
+    for mode, look in looks:
+        t, tinted = (
+            _theme(mode, look),
+            _shares_of({"light": ":root", "dark": ':root[data-theme="dark"]'}[mode]),
+        )
+        for light, strong in _lights_of(mode, look):
+            ground = _over(light, strong, rgb(t["bg"]))
+            for glass, shares in (("tinted", tinted), ("clear", clear)):
+                grounds = [("rest", ground)]
+                for part in ("g-top", "g-low"):
+                    pane = _over(rgb(t["surface"]), shares[part], ground)
+                    grounds += [("rest", pane), ("touched", _over((255.0,) * 3, tinted["spot"], pane))]
+                for how, under in grounds:
+                    for ink in ("text", "muted", "accent-ink"):
+                        seen = _ratio(_hex(rgb(t[ink], under)), _hex(under)), f"{look} {ink} over {light}"
+                        worst[glass, how] = min(worst.get((glass, how), seen), seen)
+    assert worst["tinted", "rest"][0] >= 4.5 and worst["tinted", "touched"][0] >= 4.5, worst
+    assert worst["clear", "rest"][0] >= 4.5 and worst["clear", "touched"][0] >= 4.0, worst
 
 
 def test_whole_looks_come_in_pairs_and_in_their_own_colour(web, tmp_path):
