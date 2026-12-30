@@ -493,7 +493,7 @@ def test_the_privacy_page_names_what_the_app_keeps_since_the_study_map(web):
         "A course's materials: the name, kind and address of each",
         "the calendar link you paste from it, kept encrypted",
         "If you use a premium code",
-        "with what it is told of your plan: today's date, your next exams",
+        "the page you are on, today's date, your next exams",
         "Each call is noted with your plan",
     ):
         assert words in page, words
@@ -1653,7 +1653,7 @@ def test_every_endless_animation_rests_while_the_page_is_read():
     frame."""
     css = (STATIC / "style.css").read_text(encoding="utf-8")
     resting = (".mascot", ".garden", ".pulse")
-    loading = (".busy", ".spinner", "spin ")
+    loading = (".busy", ".spinner", "spin ", ".chat-dots")  # D374: while Spark thinks
     for rule in re.finditer(r"([^{}]+)\{([^{}]*\binfinite\b[^{}]*)\}", css):
         selector, body = rule[1].strip().splitlines()[-1], rule[2]
         if "@keyframes" in selector:

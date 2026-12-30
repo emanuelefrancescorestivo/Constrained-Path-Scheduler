@@ -229,6 +229,13 @@ const FR = {
   "No lunch": "Pas de déjeuner",
   "Another lunch, or none, on {n} days to come.": "Un autre déjeuner, ou aucun, sur {n} jours à venir.",
   "Put them back": "Les rétablir",
+  "Add to my deck": "Ajouter à mon paquet",
+  "Today's answers are used: until midnight I answer from the study tips.": "Les réponses d'aujourd'hui sont utilisées : jusqu'à minuit, je réponds avec les conseils.",
+  "You are offline. Spark answers when you are back.": "Tu es hors ligne. Spark répond dès ton retour.",
+  "{n} answers left today.": "Encore {n} réponses aujourd'hui.",
+  "{n} flashcards": "{n} cartes",
+  "{n} questions": "{n} questions",
+  "{right} of {n} right": "{right} sur {n} justes",
 };
 
 
@@ -459,6 +466,13 @@ const IT = {
   "No lunch": "Niente pranzo",
   "Another lunch, or none, on {n} days to come.": "Un altro pranzo, o nessuno, in {n} giorni a venire.",
   "Put them back": "Rimettili come prima",
+  "Add to my deck": "Aggiungi al mio mazzo",
+  "Today's answers are used: until midnight I answer from the study tips.": "Le risposte di oggi sono finite: fino a mezzanotte rispondo con i consigli di studio.",
+  "You are offline. Spark answers when you are back.": "Sei offline. Spark risponde quando torni online.",
+  "{n} answers left today.": "Ancora {n} risposte per oggi.",
+  "{n} flashcards": "{n} flashcard",
+  "{n} questions": "{n} domande",
+  "{right} of {n} right": "{right} su {n} giuste",
 };
 
 
@@ -681,6 +695,13 @@ const ES = {
   "No lunch": "Sin comida",
   "Another lunch, or none, on {n} days to come.": "Otra comida, o ninguna, en {n} días próximos.",
   "Put them back": "Restablecerlos",
+  "Add to my deck": "Añadir a mi mazo",
+  "Today's answers are used: until midnight I answer from the study tips.": "Las respuestas de hoy se han acabado: hasta medianoche respondo con los consejos de estudio.",
+  "You are offline. Spark answers when you are back.": "Estás sin conexión. Spark responde cuando vuelvas.",
+  "{n} answers left today.": "Quedan {n} respuestas hoy.",
+  "{n} flashcards": "{n} tarjetas",
+  "{n} questions": "{n} preguntas",
+  "{right} of {n} right": "{right} de {n} correctas",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

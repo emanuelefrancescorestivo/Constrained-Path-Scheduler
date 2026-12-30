@@ -3,7 +3,7 @@ The coach on Haiku, its answers a day, premium codes, and the plan it is told of
 (DECISIONS.md D176).
 
 What must hold: the coach asks Claude Haiku unless the server names another model; a
-student has five answers with AI a day (their own day, from midnight in the plan's time
+student has thirty answers with AI a day (D374) (their own day, from midnight in the plan's time
 zone), then the tips answer and the page says why; the coach's calls do not use up the
 other features' day, nor theirs the coach's; a premium code, made by the owner and
 shown once, is kept as a digest, gives two hundred a day, and is used no more times than
@@ -79,7 +79,7 @@ def test_the_coach_runs_on_haiku_unless_the_server_names_another(monkeypatch):
             cached.cache_clear()
 
 
-def test_five_answers_a_day_then_the_tips_and_other_features_keep_their_own_day(tmp_path):
+def test_thirty_answers_a_day_then_the_tips_and_other_features_keep_their_own_day(tmp_path):
     sub = _plan(tmp_path)
     model = Fake(GOOD)
     for left in range(service.COACH_FREE_A_DAY, 0, -1):
@@ -90,24 +90,24 @@ def test_five_answers_a_day_then_the_tips_and_other_features_keep_their_own_day(
         tmp_path, sub, "I keep rereading my notes but I forget everything", now=NOW, provider=model
     )
     assert spent["by"] == "rules" and spent["spent"] and spent["tips"]  # the tips still answer
-    assert len(model.calls) == service.COACH_FREE_A_DAY == 5
+    assert len(model.calls) == service.COACH_FREE_A_DAY == 30
     store = Store(tmp_path)
-    assert ai.calls_today(store, sub.token, NOW, "coach") == 5 and ai.calls_today(store, sub.token, NOW) == 0
+    assert ai.calls_today(store, sub.token, NOW, "coach") == 30 and ai.calls_today(store, sub.token, NOW) == 0
     # The tasks' reader keeps its own day: the coach's calls did not use it, and its own
     # twenty do not use the coach's.
     task = Fake(
         {"name": "Essay", "due": "2026-10-12T23:59", "hours": 4, "course": ""}, model=ai.DEFAULT_MODEL
     )
     assert service.understand_task(tmp_path, sub, "essay due 12/10", now=NOW, provider=task)["by"] == "ai"
-    # The student's day starts at midnight in Paris (22:00 UTC in October): five again.
+    # The student's day starts at midnight in Paris (22:00 UTC in October): thirty again.
     before, after = NOW + timedelta(hours=15, minutes=55), NOW + timedelta(hours=16, minutes=5)
     assert service.coach_allowance(tmp_path, sub, before)["left"] == 0
-    assert service.coach_allowance(tmp_path, sub, after)["left"] == 5
+    assert service.coach_allowance(tmp_path, sub, after)["left"] == 30
     assert service.coach(tmp_path, sub, QUESTION, now=after, provider=model)["by"] == "ai"
     # AI off: nothing is sent and nothing is counted.
     off = service.set_ai(sub, False)
     assert service.coach(tmp_path, off, QUESTION, now=after, provider=model)["spent"] is False
-    assert len(model.calls) == 6
+    assert len(model.calls) == 31
 
 
 def test_premium_codes_are_shown_once_kept_as_digests_and_used_no_more_than_they_allow(tmp_path):
@@ -191,11 +191,11 @@ def test_the_pages_say_what_is_left_and_premium_comes_from_the_owners_page(tmp_p
     with TestClient(create_app(config)) as web:
         token = _plan(tmp_path).token
         page = unescape(web.get(f"/p/{token}/coach").text)
-        assert "5 answers with AI left today." in page and "what your plan says today" in page
+        assert "30 answers with AI left today." in page and "what your plan says today" in page
         asked = unescape(web.post(f"/p/{token}/coach", data={"question": QUESTION}).text)
-        assert "The coach, with AI" in asked and "4 answers with AI left today." in asked
+        assert "The coach, with AI" in asked and "29 answers with AI left today." in asked
         data = unescape(web.get(f"/p/{token}/settings/data").text)
-        assert "Free: the coach answers with AI 5 times a day, then from the tips." in data
+        assert "Free: the coach answers with AI 30 times a day, then from the tips." in data
         assert 'action="/p/' + token + '/premium"' in data and "your next exams and their dates" in data
 
         assert web.get("/admin/wrong-key-" + "y" * 20 + "/premium").status_code == 404

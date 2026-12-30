@@ -1,8 +1,7 @@
 {% extends "base.html" %}
 {% from "_mascot.html" import mascot %}
 {% block title %}{{ _("Ask the coach") }} · {{ APP }}{% endblock %}
-{% block spark %}{% endblock %}{# the coach's own page: Spark is here already #}
-{% block spark_button %}{% endblock %}
+{# D374: without a script, a question and its answer on this page; with one, Spark's conversation opens over it. #}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/tips">{{ _("Study tips") }}</a></p>
 <div class="page-title">
@@ -10,7 +9,7 @@
   <p>{{ _("A question about a lecture, a topic or how to study. The coach sums up what matters and quizzes you, from your course's files when it has them, and gives the research behind its advice.") }}</p>
 </div>
 
-<form method="post" action="/p/{{ token }}/coach" class="card coach-form">
+<form method="post" action="/p/{{ token }}/coach" class="card coach-form"{% if not answer and not error %} data-spark-open{% endif %}>
   <label for="coach-question">{{ _("Your question") }}</label>
   <textarea id="coach-question" name="question" rows="3" maxlength="{{ limit }}" required placeholder="{{ _('I have a quiz on lectures 10 and 11 tomorrow: what matters most?') }}">{{ asked or "" }}</textarea>
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}

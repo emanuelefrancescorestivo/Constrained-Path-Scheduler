@@ -12836,3 +12836,25 @@ The owner: "we need the option to write for longer in 'in simple words' as well 
 explanation for the community 5,000; each has the flashcards' keys of formulas and their preview (D291), and a post draws its formulas. A long one is folded in the feed, "Read all" opens it. The
 summary of a week is asked for in one shape whatever the course: five to eight points, each the idea's name and what it says, then four to eight terms. **Disclosed:** the summaries made before keep the
 shape they had.
+
+## D374. A conversation with Spark (2026-12-30)
+
+The owner, of the coach's page: "it freezes for the time it writes the answer whereas it should feel more dynamic and alive like a real chatbot and also it answers with our rules but i want to embed an llm here".
+They said yes on 27 December to building it on Haiku first.
+
+**Chosen.**
+
+- **The answer is shown as the model writes it**, drawn: formulas, lists, programs; a formula or a bold word once it is whole. The question stays above it, Stop ends it, and the page never waits still.
+- **Spark opens over every page and knows which.** On a lecture it has the lecture's own text, on a session its week's files, on Today the next exam; "this" is what is on the screen. It is told the exams, the topics
+  least likely to be recalled and the sessions of ten days; never the timetable's other events, a place, a note or a classmate.
+- **A tutor, not the tips read aloud.** It explains from the course's files, says when something is not in them, and for an exercise gives the idea and the next step before the solution: a chatbot with no such guard
+  raised the grades of practice and lowered those of the exam, one told to guide did not [ref:bastani2025]. How to study still rests on the tips, each with its evidence one tap away.
+- **It does things**, when asked: questions to tap one after the other, flashcards to add, a session moved, a line on the to-do, each of the last two with Undo; what the plan refuses is said in the plan's words.
+- **Thirty answers a day** for everyone, not five: the longest costs at most 0.0074 USD and one to a line 0.0020 (`benchmarks/syllabus_cost.py`). After them, with AI off or the model down, the tips answer and it says why.
+- **Kept on the device alone**, and sent again with the next message; the server keeps neither side of it. AI is asked for in the conversation, with what is sent, the first time it is needed.
+- **It speaks first, seldom**: on Today, once a day, when an exam is three days away or less.
+
+**Rejected.** A second call after each act, so that the model may comment on it: twice the wait and the cost to say what the page shows. An open model: weighed and left in D368, for its price, another company that reads the lectures, and what our
+server can run. A rule that reads the answer before it is shown, as the coach had: nothing could then be shown until the end.
+
+**Disclosed.** Tried with a stand-in only: no real answer of Haiku's has been read. The privacy page and Settings say what is sent.

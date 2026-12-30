@@ -153,10 +153,10 @@ def test_spark_waits_in_the_top_bar_but_not_while_setting_up_or_focusing(tmp_pat
         assert today.index("spark-top") < today.index("</header>")
         assert 'id="spark-help" class="sheet spark-sheet" popover' in today
         assert (
-            f'action="/p/{token}/coach" class="spark-ask"' in today and f'href="/p/{token}/routine"' in today
+            f'action="/p/{token}/coach" class="chat-bar"'
+            in today  # D374: a conversation; the page without it
         )
-        for quiet in (f"/p/{token}/routine?new=1", f"/p/{token}/coach"):
-            assert "spark-top" not in web.get(quiet).text, quiet
+        assert "spark-top" not in web.get(f"/p/{token}/routine?new=1").text
         assert "spark-top" in web.get(f"/p/{token}/focus").text
         web.post(f"/p/{token}/focus/start", data={"course": "Algebra 3"})
         assert "spark-top" not in web.get(f"/p/{token}/focus").text  # nothing beside the clock

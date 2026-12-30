@@ -459,13 +459,46 @@ async function reopen(form, name) {
 // -- Spark, floating (D71) --------------------------------------------------------
 // The bubble is a link to the coach; where the browser knows popovers, it opens
 // Spark's sheet instead.
-const spark = document.querySelector("[data-spark]");
 const sparkSheet = document.getElementById("spark-help");
-if (spark && sparkSheet && "popover" in HTMLElement.prototype) {
-  spark.addEventListener("click", (event) => {
-    event.preventDefault();
+if (sparkSheet && "popover" in HTMLElement.prototype) {
+  // D374: the conversation's script comes with its first opening; `words` are asked at once.
+  const talk = async (words = "") => {
     sparkSheet.showPopover();
-  });
+    const chat = await import(sparkSheet.dataset.src);
+    if (words) chat.ask(words);
+  };
+  document.querySelectorAll("[data-spark]").forEach((link) =>
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      talk(link.dataset.ask);
+    }),
+  );
+  // Spark speaks first when an exam is near: once a day on this device, and never again once waved away.
+  const says = document.querySelector("[data-spark-says]");
+  if (says) {
+    let told = "";
+    try {
+      told = localStorage.getItem("cps-spark-says") || "";
+    } catch {
+      told = says.dataset.sparkSays; // nowhere to remember it: it would be said on every page
+    }
+    if (told !== says.dataset.sparkSays) {
+      setTimeout(() => {
+        says.hidden = false;
+        try {
+          localStorage.setItem("cps-spark-says", says.dataset.sparkSays);
+        } catch {
+          // As above.
+        }
+      }, 1800);
+      setTimeout(() => (says.hidden = true), 14000);
+    }
+    says.addEventListener("click", () => {
+      says.hidden = true;
+      talk(says.dataset.ask);
+    });
+  }
+  if (document.querySelector("[data-spark-open]")) talk();
 }
 
 // -- the new-task sheet --------------------------------------------------------

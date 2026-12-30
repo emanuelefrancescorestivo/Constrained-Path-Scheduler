@@ -97,6 +97,7 @@ from . import sealed as _sealed
 from . import shield as _shield
 from . import social as social
 from . import sources as _sources
+from . import sparktalk as _sparktalk
 from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
@@ -23000,12 +23001,12 @@ def ask_elsewhere(subject: str) -> dict:
     return {"words": words, "links": links}
 
 
-# The coach's answers with AI a day (D176): five for everyone, the owner paying for the
-# model during the pilot (a university project); two hundred with premium, which the
-# owner gives by a code made on the admin page (nothing is sold yet). A day is the
-# student's own, from midnight in the plan's time zone. Every call counts, a failed one
-# too: it may have cost. The month's cap (`ai.monthly_cap`) still stops every call.
-COACH_FREE_A_DAY = 5
+# The coach's answers with AI a day (D176): thirty for everyone (D374; five before Spark's conversation),
+# the owner paying for the model during the pilot (a university project); two hundred with premium, which
+# the owner gives by a code made on the admin page (nothing is sold yet). A day is the student's own, from
+# midnight in the plan's time zone. Every call counts, a failed one too: it may have cost. The month's cap
+# (`ai.monthly_cap`) still stops every call.
+COACH_FREE_A_DAY = 30
 COACH_PREMIUM_A_DAY = 200
 
 
@@ -23035,6 +23036,429 @@ def coach_allowance(
         "used": min(used, most),
         "left": max(most - used, 0),
         "premium": bool(premium(subscription)),
+    }
+
+
+# --------------------------------------------------------------------------- #
+# D374: a conversation with Spark, from every page. The owner, of the coach's page: "it freezes for the
+# time it writes the answer whereas it should feel more dynamic and alive like a real chatbot and also it
+# answers with our rules but i want to embed an llm here". The answer is shown as the model writes it; it
+# knows what is on the screen, the student's coming sessions and the lecture they are on; and it does what
+# it is asked: questions to tap, flashcards, a session moved, a line on the to-do, a page to open. The
+# conversation is the device's: it comes with each message and is not kept here, as the coach's question
+# never was (D65). Without AI, without answers left, or with a model that says nothing, the tips answer as
+# they did.
+# --------------------------------------------------------------------------- #
+
+SPARK_MATERIALS = 40_000  # characters of a course's files given with a message
+SPARK_SESSIONS_DAYS = 10  # the days ahead whose sessions Spark knows, and may move
+SPARK_SAYS_EXAM_DAYS = 3  # an exam this near is what Spark opens with
+
+
+def spark_here(
+    store: str | os.PathLike, subscription: Subscription, path: str, query: Mapping[str, str]
+) -> dict:
+    """What the student is looking at, from the page's address: the page's name; its course, the course's
+    lecture or week, the session, when it is about one."""
+    names = topic_courses(subscription)
+    parts = [x for x in path.split("/") if x]
+    here: dict[str, Any] = {"page": "today", "course": "", "week": "", "lecture": None, "session": None}
+    if len(parts) >= 3 and parts[0] == "s":
+        session = find_session(subscription, parts[2])
+        if session is not None:
+            here |= {"page": "session", "course": session.subject, "session": session}
+            here["week"] = next(iter(_session_weeks(subscription, parts[2])), "")
+        return here
+    if len(parts) < 3 or parts[0] != "p":
+        return here
+    here["page"] = {"week": "calendar", "play": "games"}.get(parts[2], parts[2])
+    said = str(query.get("course") or "")[:200]
+    if parts[2] == "courses" and len(parts) > 3 and parts[3].isdigit() and int(parts[3]) < len(names):
+        here["course"] = names[int(parts[3])]
+    elif parts[2] == "focus":
+        running = subscription.options.get("focus") or {}
+        here["course"] = str(running.get("course") or said)
+        here["aim"] = str(running.get("aim") or "")
+        sid = str(running.get("sid") or query.get("sid") or "")
+        here["week"] = next(iter(_session_weeks(subscription, sid)), "")
+    else:
+        here["course"] = next((n for n in names if course_key(n) == course_key(said)), "") if said else ""
+    week = str(query.get("week") or "")
+    if re.fullmatch(r"\d{4}-\d\d-\d\d", week):
+        here["week"] = week
+    if here["course"] and (on := str(query.get("on") or "")):
+        lectures = _game_lectures(store, subscription, course_key(here["course"]))
+        here["lecture"] = next((x for x in lectures if x["id"] == on[:10]), None)
+    return here
+
+
+def _spark_materials(
+    store: str | os.PathLike, subscription: Subscription, here: Mapping, words: str, now: datetime
+) -> list[dict]:
+    """The text of the course's files a message is about: the lecture on the screen, then what the words
+    name (D238), then the files of the week on the screen, else of the latest week taught of its course."""
+    out: list[dict] = []
+    left = SPARK_MATERIALS
+    where = _store(store)
+
+    def give(title: str, course: str, text: str) -> None:
+        nonlocal left
+        if left > 500 and text and title not in {m["title"] for m in out}:
+            out.append({"course": course, "title": title, "text": text[:left]})
+            left -= len(out[-1]["text"])
+
+    course, lecture = str(here.get("course") or ""), here.get("lecture")
+    if lecture:
+        parts = _questions.parts(_whole_text(where, lecture["sign"]))
+        if lecture["part"] < len(parts):
+            give(lecture["label"], course, parts[lecture["part"]])
+    named = _coach_materials(store, subscription, words)
+    asked = set(_MATERIAL_WORDS.findall(words.casefold()))
+    for m in named:
+        # A file the words name; a course's latest files, when it is the course that they name, come after.
+        if asked & set(_MATERIAL_WORDS.findall(m["title"].casefold())):
+            give(m["title"], m["course"], m["text"])
+    if course and not out:
+        week = str(here.get("week") or "") or _latest_taught_week(store, subscription, course, now)
+        with where.connection() as db:
+            rows = db.execute(
+                "SELECT title, text FROM course_texts WHERE token = ? AND course = ? AND week = ? "
+                "ORDER BY rowid",
+                (subscription.token, course_key(course), week),
+            ).fetchall()
+        for title, text in rows:
+            give(str(title), course, str(text))
+    for m in named:
+        give(m["title"], m["course"], m["text"])
+    return out
+
+
+def _spark_sessions(subscription: Subscription, now: datetime) -> list[tuple[str, SessionView]]:
+    """The study sessions of the coming days, each with the short name Spark knows it by."""
+    if subscription.plan is None:
+        return []
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    today = now.astimezone(zone).date()
+    coming = [
+        x
+        for x in plan.history + plan.sessions
+        if today <= _local(x.start, zone).date() <= today + timedelta(days=SPARK_SESSIONS_DAYS)
+        and session_id(x) not in subscription.outcomes
+    ]
+    return [(f"s{i}", x) for i, x in enumerate(sorted(coming, key=lambda x: x.start), 1)]
+
+
+def _spark_context(
+    store: str | os.PathLike, subscription: Subscription, here: Mapping, words: str, now: datetime
+) -> dict:
+    """What Spark is told with a message: the plan as the coach is told it (D176), the coming sessions, the
+    page and the materials. Never the timetable's other events, a place, a note or a classmate."""
+    zone = _zone(subscription.options["tz"])
+    local = now.astimezone(zone)
+    plan = _coach_plan(subscription, now) or {
+        "today": f"{local:%Y-%m-%d} ({_WEEKDAY_NAMES[local.weekday()]})"
+    }
+    plan.pop("today_sessions", None)
+    index = _syllabus_index(subscription)
+    sessions = [
+        {
+            "id": name,
+            "what": session_label(x),
+            "topics": list(_syllabus_of(x, index))[:4],
+            "start": f"{_local(x.start, zone):%A %Y-%m-%dT%H:%M}",
+            "end": f"{_local(x.end, zone):%H:%M}",
+        }
+        for name, x in _spark_sessions(subscription, now)
+    ]
+    on: dict[str, Any] = {"page": here["page"]}
+    if here.get("course"):
+        on["course"] = here["course"]
+    if here.get("lecture"):
+        on["lecture"] = here["lecture"]["label"]
+    if here.get("session"):
+        on["session"] = session_label(here["session"])
+        on["topics"] = list(_syllabus_of(here["session"], index))[:6]
+    if here.get("aim"):
+        on["aim"] = here["aim"]
+    return {
+        "today": plan.pop("today"),
+        "now": f"{local:%H:%M}",
+        "here": on,
+        "courses": topic_courses(subscription) or course_names(subscription),
+        **plan,
+        "sessions": sessions,
+        "materials": _spark_materials(store, subscription, here, words, now),
+    }
+
+
+def _spark_does(
+    store: str | os.PathLike, token: str, act: _ai.Act, sessions: Mapping[str, str], now: datetime
+) -> dict | None:
+    """What Spark asked the app to do, done, or offered to the student's tap: an event for the page. A
+    session is moved and a line written at once, for the student asked for them, each with its way back;
+    what the plan refuses is said in its own words."""
+    given = act.given or {}
+    subscription = load_subscription(store, token)
+    if subscription is None:
+        return None
+    names = course_names(subscription)
+    named = str(given.get("course") or "")
+    course = next((n for n in names if course_key(n) == course_key(named)), "") if named else ""
+    if act.name == "quiz":
+        asked = _sparktalk.quiz(given)
+        return {"quiz": asked} if asked else None
+    if act.name == "flashcards":
+        made = _sparktalk.cards(given)
+        return {"cards": made, "course": course or named[:80]} if made else None
+    if act.name == "open_page":
+        return _spark_page(subscription, str(given.get("page") or ""), course)
+    try:
+        if act.name == "add_todo":
+            line = " ".join(str(given.get("line") or "").split())[:160]
+            before = {x["id"] for x in _mind(subscription)}
+            changed = update_subscription(store, token, lambda s: add_todo(s, line, now=now))
+            new = [x["id"] for x in _mind(changed) if x["id"] not in before] if changed else []
+            log_event(store, token, "todo", "spark")
+            return {
+                "did": _("On your to-do: {line}", line=line),
+                "undo": {"url": f"/p/{token}/todo/clear", "form": {"lines": " ".join(new)}},
+            }
+        if act.name == "move_session":
+            sid = sessions.get(str(given.get("session") or ""), "")
+            session = find_session(subscription, sid) if sid else None
+            if session is None:
+                raise InvalidInput(_("this session is no longer in your plan; the plan has changed since"))
+            zone = _zone(subscription.options["tz"])
+            try:
+                to = _local(str(given.get("to") or ""), zone)
+            except ValueError:
+                raise InvalidInput(_("say at what time")) from None
+            old = _local(session.start, zone)
+            update_subscription(store, token, lambda s: move_session(s, sid, to, now=now))
+            log_event(store, token, "move", "spark")
+            fresh = _session_name(_iso(to), session.title)
+            back = {"to": f"{old:%Y-%m-%dT%H:%M}"} if old > now else None
+            return {
+                "did": _(
+                    "{session} is now on {day} at {time}.",
+                    session=session_label(session),
+                    day=format_date(to.date()),
+                    time=f"{to:%H:%M}",
+                ),
+                "undo": {
+                    "url": f"/p/{token}/sessions/{fresh}/{'move' if back else 'unpin'}",
+                    "json": back or {},
+                },
+            }
+    except (ServiceError, Conflict) as error:
+        why = str(error)
+        return {"failed": why[:1].upper() + why[1:]}
+    return None
+
+
+def _spark_page(subscription: Subscription, page: str, course: str) -> dict | None:
+    """A page of the app, as a button in the conversation."""
+    token = subscription.token
+    index = next((i for i, n in enumerate(topic_courses(subscription)) if n == course), None)
+    on = f"?course={quote(course)}" if course else ""
+    pages = {
+        "today": (_("Today"), ""),
+        "calendar": (_("Calendar"), "/week"),
+        "focus": (_("Start a focus session"), f"/focus{on}"),
+        "todo": (_("To-do"), "/todo"),
+        "courses": (_("Courses"), "/courses"),
+        "course": (course or _("Courses"), f"/courses/{index}" if index is not None else "/courses"),
+        "games": (_("Play on your lectures"), f"/play/quiz{on}" if course else "/play"),
+        "cards": (_("Flashcards"), "/cards"),
+        "tips": (_("Study tips"), "/tips"),
+        "progress": (_("Progress"), "/you"),
+    }
+    if page not in pages:
+        return None
+    label, path = pages[page]
+    return {"open": {"label": label, "url": f"/p/{token}{path}"}}
+
+
+def spark_talk(
+    store: str | os.PathLike,
+    token: str,
+    said: Sequence[Mapping[str, str]],
+    path: str = "",
+    query: Mapping[str, str] | None = None,
+    *,
+    now: datetime | None = None,
+    provider: Any = None,
+) -> Iterator[dict]:
+    """Spark's answer to the conversation `said` (`sparktalk.turns`), an event at a time: `say`, words as
+    they are written; `begun`, an act it is still writing; `quiz`, `cards`, `open`, `did`, `failed`, what
+    it asked for, done or to be tapped; `tips`, the coach's answer without AI (D65); and `end`, with the
+    answers left today and why there was none by the model, if so."""
+    now = now or datetime.now(UTC)
+    subscription = load_subscription(store, token)
+    if subscription is None or not said:
+        return
+    question = said[-1]["text"]
+    model = (provider or _ai.coach_from_env()) if ai_on(subscription) else None
+    left = coach_allowance(store, subscription, now)["left"] if model is not None else 0
+    if model is not None and left <= 0:
+        _ai.refused(_store(store), token, "coach", model.model, "day", now)
+    answered = False
+    if model is not None and left > 0:
+        mine = [t["text"] for t in said if t["who"] == "me"]
+        here = spark_here(store, subscription, path, query or {})
+        context = _spark_context(store, subscription, here, " ".join(mine[-2:]), now)
+        sessions = {name: session_id(x) for name, x in _spark_sessions(subscription, now)}
+        library = [{"key": t.key, "advice": t.advice, "why": t.why, "limits": t.limits} for t in _tips.TIPS]
+        for piece in _ai.talk(
+            _store(store),
+            token,
+            model,
+            "coach",
+            system=_sparktalk.rules(library),
+            messages=_sparktalk.messages(said, context),
+            tools=_sparktalk.TOOLS,
+            max_tokens=_sparktalk.TALK_MAX_TOKENS,
+            now=now,
+        ):
+            if isinstance(piece, str):
+                answered = True
+                yield {"say": piece}
+            elif piece.given is None:
+                yield {"begun": piece.name}
+            elif event := _spark_does(store, token, piece, sessions, now):
+                answered = True
+                yield event
+        if answered:
+            log_event(store, token, "coach", "ai")
+    why = ""
+    if not answered:
+        # The tips answer, as the coach's page does without AI.
+        if model is not None:
+            why = ai_stopped_note(store, subscription, ("coach",), now) or (
+                _("Today's answers with AI are used: until midnight I answer from the study tips.")
+                if left <= 0
+                else _(
+                    "I could not think it through just now. Try again in a moment; here is what the tips say."
+                )
+            )
+        keys = _coach_rules(question)
+        log_event(store, token, "coach", "rules")
+        by_key = {t.key: t for t in _tips.TIPS}
+        yield {"tips": [_tip(by_key[k]) for k in keys]}
+    yield {"end": {"left": max(left - answered, 0), "why": why, "ai": answered}}
+
+
+SPARK_SAY_MOST = _sparktalk.SAY_MOST
+spark_turns, spark_blocks, spark_settled = _sparktalk.turns, _sparktalk.blocks, _sparktalk.settled
+
+
+def spark_tip(key: str) -> dict | None:
+    """A tip Spark rests an advice on, as the tips' page says it."""
+    found = next((t for t in _tips.TIPS if t.key == key), None)
+    return _tip(found) if found else None
+
+
+def spark_cards(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    pairs: Sequence[tuple[str, str]],
+    now: datetime | None = None,
+) -> str:
+    """The flashcards of a conversation in the student's deck, and the words that say so."""
+    names = course_names(subscription)
+    name = next((n for n in names if course_key(n) == course_key(course)), "") or next(iter(names), "")
+    fronts, backs = [f for f, _b in pairs], [b for _f, b in pairs]
+    n = add_made_cards(store, subscription, name, fronts, backs, [str(i) for i in range(len(pairs))], now)
+    return _n(
+        "{n} card is in your deck of {course}.", "{n} cards are in your deck of {course}.", n, course=name
+    )
+
+
+def spark_hello(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    path: str = "",
+    query: Mapping[str, str] | None = None,
+    now: datetime | None = None,
+) -> dict:
+    """How Spark opens on this page, by rules, with no call to a model: a sentence on what is near or on the
+    screen, and the few things asked most from here, to send with a tap."""
+    now = now or datetime.now(UTC)
+    here = spark_here(store, subscription, path, query or {})
+    near = spark_near(subscription, now)
+    course, about = here["course"], (here["lecture"] or {}).get("label") or here["course"]
+    study = [
+        _("Explain it to me simply"),
+        _("Quiz me: five questions"),
+        _("Make flashcards of it"),
+        _("What matters most for the exam?"),
+    ]
+    if here["page"] == "session" and here["session"] is not None:
+        words, chips = _("Ready for {what}? I can go through it with you.", what=about), study
+    elif here["page"] == "focus" and course:
+        words = _("I am here while you study {course}. Stuck on something?", course=course)
+        chips = [_("Quiz me: five questions"), _("I am stuck: help me with the next step"), study[0]]
+    elif course:
+        words, chips = _("{what}: ask me anything about it.", what=about), study
+    elif near:
+        words = near["words"]
+        chips = [
+            _("Quiz me on {course}: five questions", course=near["course"]),
+            _("What should I study first for {course}?", course=near["course"]),
+            _("What do I study today?"),
+        ]
+    else:
+        words = _("Ask me anything: a lecture, an exercise, your plan.")
+        chips = [
+            _("What do I study today?"),
+            _("What am I about to forget?"),
+            _("How do I prepare for an exam?"),
+        ]
+    able = _ai.coach_from_env() is not None
+    return {
+        "words": words,
+        "chips": chips,
+        "ai": "none" if not able else "on" if ai_on(subscription) else "off",
+        "left": coach_allowance(store, subscription, now)["left"],
+    }
+
+
+def spark_near(subscription: Subscription, now: datetime | None = None) -> dict | None:
+    """The exam so near that Spark speaks of it first, on Today, once a day: its course, the days left and
+    the sentence; None when there is none within `SPARK_SAYS_EXAM_DAYS`."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    today = now.astimezone(zone).date()
+    ahead = [
+        (when, x.name)
+        for x in plan.subjects
+        if x.exam and (when := _local(x.exam, zone)) > now.astimezone(zone)
+    ]
+    if not ahead:
+        return None
+    when, course = min(ahead)
+    days = (when.date() - today).days
+    if days > SPARK_SAYS_EXAM_DAYS:
+        return None
+    words = (
+        _("{course} is today. A quick round of questions first?", course=course)
+        if days == 0
+        else _("{course} is tomorrow. Five questions together?", course=course)
+        if days == 1
+        else _("{course} is in {n} days. Five questions together?", course=course, n=days)
+    )
+    ask = _("Quiz me on {course}: five questions", course=course)
+    return {
+        "course": course,
+        "days": days,
+        "words": words,
+        "ask": ask,
+        "key": f"{today}-{course_key(course)}",
     }
 
 
