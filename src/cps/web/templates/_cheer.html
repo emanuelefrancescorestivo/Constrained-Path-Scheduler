@@ -6,7 +6,7 @@
 {% from "_crest.html" import badge_crest %}
 <div class="cheer" data-cheer hidden role="dialog" aria-modal="true" aria-labelledby="cheer-title">
   <div class="cheer-stage">
-    <p class="cheer-kicker" data-cheer-before>{{ _("New achievement!") }}</p>
+    <p class="cheer-kicker" data-cheer-before>{% if cheer.league %}{{ _("Last week's league is over") }}{% else %}{{ _("New achievement!") }}{% endif %}</p>
     <button type="button" class="cheer-seal" data-cheer-open aria-label="{{ _('Tap to reveal') }}">
       <span class="cheer-rays" aria-hidden="true"></span>
       <span class="cheer-ring" aria-hidden="true"></span>
@@ -14,7 +14,7 @@
     </button>
     <p class="cheer-hint" data-cheer-before>{{ _("Tap to reveal") }}</p>
     <div class="cheer-words" data-cheer-after hidden>
-      <p class="cheer-kicker">{{ _("Achievement unlocked!") }}</p>
+      <p class="cheer-kicker">{% if cheer.league %}{{ _("You moved up!") }}{% else %}{{ _("Achievement unlocked!") }}{% endif %}</p>
       <h2 id="cheer-title">{{ cheer.name }}{% if cheer.roman %} {{ cheer.roman }}{% endif %}</h2>
       <p class="cheer-how">{{ cheer.how }}</p>
       <p class="cheer-well">{{ _("Well done!") }}</p>

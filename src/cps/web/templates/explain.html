@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% from "_share_course.html" import course_pick with context %}
 {% block title %}{{ _("Explain it simply") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('log.js') }}"></script>{% endblock %}
+{% from "_card_side.html" import maths_field with context %}
+{% block head %}<script type="module" src="{{ asset('log.js') }}"></script><script type="module" src="{{ asset('cardedit.js') }}"></script>{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/community">{{ _("Community") }}</a></p>
 <div class="page-title">
@@ -12,13 +13,13 @@
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {# D141: the course already picked, the optional sketch folded, and the button where the
    form ends, not over its fields. #}
-<form method="post" action="/p/{{ token }}/explain" enctype="multipart/form-data" class="log-form with-photos share-form">
+<form method="post" action="/p/{{ token }}/explain" enctype="multipart/form-data" class="log-form with-photos share-form" data-preview="/p/{{ token }}/cards/preview">
   <div class="card">
     <label for="ex-concept">{{ _("The idea") }}</label>
     <input id="ex-concept" name="concept" value="{{ draft.concept or '' }}" required maxlength="120" placeholder="{{ _('Eigenvalues, opportunity cost, the Krebs cycle…') }}">
     {{ course_pick("ex", draft.course) }}
     <label for="ex-text">{{ _("In simple words") }}</label>
-    <textarea id="ex-text" name="text" rows="6" required maxlength="1200" placeholder="{{ _('No jargon. An example from everyday life helps.') }}">{{ draft.text or '' }}</textarea>
+    {{ maths_field("ex-text", "text", draft.text or "", 6, post_limits.text, _("No jargon. An example from everyday life helps."), required=true) }}
     <details class="more-fields">
       <summary>{{ _("Add a sketch or a diagram") }}</summary>
       <label for="ex-photos">{{ _("Photos (up to 4)") }}</label>

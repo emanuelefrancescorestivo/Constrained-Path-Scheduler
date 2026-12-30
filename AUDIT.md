@@ -2745,3 +2745,11 @@ a game, and every call that had failed, by a slow answer or an overloaded model.
 reading the code; the server's own ledger was not looked at, so which of these used up the owner's day is not known. Status: fixed: only what a student's playing had written, and was
 written, counts, and past it the lecture is written all the same, by a smaller model (D368). Twenty lectures asked for in a row in one day are all written
 (`tests/test_writers_ladder.py`, with stand-in models).
+
+**314. A week's summary showed "\xrightarrowdN(0, 1)".** Severity: medium: the one formula the point was about could not be read. The owner's picture of 2026-12-29. The reader of LaTeX did not
+know arrows with words over them, nor `\overset`, `\underbrace` and a few signs, and a command it does not know is shown as typed. Status: fixed for these
+(`tests/test_formula_gap.py`), in what was already written too, for formulas are drawn when they are shown. Another command unknown to it would still be shown as typed.
+
+**315. A climb of the league went by without a word.** Severity: low. The owner, on the Monday they reached Silver: "i received no animation of climbing up to silver league". The climb was a card on Today,
+shown only when nothing else had Today's one place for a message, and on three days alone. Status: fixed: it is announced as a badge is, with its emblem, sound and confetti, once, on the
+first page opened of Today, Progress or You (`tests/test_crests.py`).

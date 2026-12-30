@@ -187,3 +187,15 @@ def test_a_norm_has_its_two_bars():
     for size in (r"|x|", r"\lvert x \rvert", r"\vert x \vert", r"\left| x \right|"):
         assert bars(size) == "||", size
     assert '<mo stretchy="false" lspace="0" rspace="0">‖</mo>' in mathml.to_mathml(r"\|x\| < 1")
+
+
+def test_arrows_with_words_over_them_and_marks_over_a_sign():
+    # AUDIT 314: a summary read "\xrightarrowdN(0, 1)".
+    drawn = mathml.to_mathml(r"\sqrt{n}(\hat\theta-\theta)\xrightarrow{d}N(0,1)")
+    assert "xrightarrow" not in drawn and '<mover><mo stretchy="true">→</mo>' in drawn
+    both = mathml.to_mathml(r"X_n\xrightarrow[n\to\infty]{P}X")
+    assert "<munderover>" in both and "∞" in both
+    assert "<mover><mrow><mo>=</mo></mrow>" in mathml.to_mathml(r"X\overset{d}{=}Y")
+    assert "<munder><mi>arg min</mi>" in mathml.to_mathml(r"\operatorname*{arg\,min}_\theta f")
+    assert "⏟" in mathml.to_mathml(r"\underbrace{a+b}_{c}") and "ℕ" in mathml.to_mathml(r"\mathbbm{N}")
+    assert "≜" in mathml.to_mathml(r"a \triangleq b") and "⟹" in mathml.to_mathml(r"a \Longrightarrow b")

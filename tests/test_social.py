@@ -193,8 +193,8 @@ def test_a_session_says_in_simple_words_what_was_done(tmp_path, people):
     assert post.data["simple"] == "A matrix stretches some directions\nwithout turning them."
     assert service.post_view(tmp_path, bob, post.id)["post"]["simple"].startswith("A matrix")
     assert _post(tmp_path, ada, "me").data["simple"] == ""  # optional
-    with pytest.raises(service.InvalidInput, match="at most 400 characters"):
-        _post(tmp_path, ada, "me", simple="x" * 401)
+    with pytest.raises(service.InvalidInput, match="at most 5000 characters"):
+        _post(tmp_path, ada, "me", simple="x" * 5001)
 
 
 def test_kudos_and_comments(tmp_path, people):
@@ -247,7 +247,7 @@ def test_an_explanation_is_for_everyone_by_default(tmp_path, people):
     with pytest.raises(service.InvalidInput):
         service.post_explanation(tmp_path, ada, {**form, "concept": ""}, now=NOW)
     with pytest.raises(service.InvalidInput):
-        service.post_explanation(tmp_path, ada, {**form, "text": "x" * 1201}, now=NOW)
+        service.post_explanation(tmp_path, ada, {**form, "text": "x" * 5001}, now=NOW)
 
 
 def test_leaving_the_network_keeps_the_diary(tmp_path, people):

@@ -59,8 +59,15 @@ _OPERATORS = _pairs(
     "langle ⟨ rangle ⟩ lfloor ⌊ rfloor ⌋ lceil ⌈ rceil ⌉ vert | Vert ‖ lvert | rvert | lVert ‖ "
     "rVert ‖ colon : models ⊨ vdash ⊢ triangle △ square □ degree ° backslash ∖ top ⊤ bot ⊥ "
     "sqcup ⊔ sqcap ⊓ uplus ⊎ preceq ⪯ succeq ⪰ prec ≺ succ ≻ lesssim ≲ gtrsim ≳ dagger † "
-    "therefore ∴ because ∵"
+    "therefore ∴ because ∵ Longrightarrow ⟹ Longleftrightarrow ⟺ longleftrightarrow ⟷ leadsto ⇝ "
+    "rightsquigarrow ⇝ rightharpoonup ⇀ rightleftharpoons ⇌ nearrow ↗ searrow ↘ twoheadrightarrow ↠ "
+    "triangleq ≜ doteq ≐ asymp ≍ ltimes ⋉ rtimes ⋊ trianglelefteq ⊴ blacksquare ■ lbrace { rbrace } "
+    "lbrack [ rbrack ] nsubseteq ⊈ nleq ≰ ngeq ≱ coloneqq ≔ ldotp ."
 )
+# AUDIT 314: arrows that grow with what is written over them, "converges in distribution": the owner's
+# summary of a week read "\\xrightarrowdN(0, 1)".
+_LONG_ARROWS = _pairs("xrightarrow → xleftarrow ← xRightarrow ⇒ xLeftarrow ⇐ xleftrightarrow ↔ xmapsto ↦")
+_BRACES = {"overbrace": ("mover", "⏞"), "underbrace": ("munder", "⏟")}
 # Big operators: their limits go above and below, in display; at their side, in a line.
 _BIG = _pairs("sum ∑ prod ∏ coprod ∐ bigcup ⋃ bigcap ⋂ bigoplus ⨁ bigotimes ⨂ bigvee ⋁ bigwedge ⋀")
 _INTEGRALS = _pairs("int ∫ iint ∬ iiint ∭ oint ∮")
@@ -371,15 +378,37 @@ class _Reader:
             look, sign = _DRAWN[name]
             tag, kind = ("munder", "accentunder") if name == "underline" else ("mover", "accent")
             return f'<{tag} {kind}="true" class="{look}">{self.argument()}<mo>{sign}</mo></{tag}>', ""
-        if name in ("mathrm", "operatorname", "mathsf", "mathtt"):
+        if name in _LONG_ARROWS:
+            under = None
+            if self.peek() == "[":
+                self.take()
+                under = self.row(("]",))
+                self.take()
+            over = f'<mpadded lspace="0.3em" width="+0.6em">{self.argument()}</mpadded>'
+            arrow = f'<mo stretchy="true">{_LONG_ARROWS[name]}</mo>'
+            if under:
+                return f"<munderover>{arrow}<mrow>{under}</mrow>{over}</munderover>", ""
+            return f"<mover>{arrow}{over}</mover>", ""
+        if name in ("overset", "stackrel", "underset"):
+            mark, body = self.argument(), self.argument()
+            tag = "munder" if name == "underset" else "mover"
+            return f"<{tag}>{body}{mark}</{tag}>", ""
+        if name in _BRACES:
+            tag, sign = _BRACES[name]
+            return f'<{tag}>{self.argument()}<mo stretchy="true">{sign}</mo></{tag}>', "big"
+        if name in ("mathop", "mathbin", "mathrel", "mathord", "boxed"):
+            return self.argument(), ("limit" if name == "mathop" else "")
+        if name == "tag":
+            return f'<mspace width="2em"></mspace><mtext>({escape(self.raw_group())})</mtext>', ""
+        if name in ("operatorname*", "mathrm", "operatorname", "mathsf", "mathtt"):
             words = re.sub(r"\\,|\\ |\s+", " ", self.raw_group()).strip()
-            return f"<mi>{escape(words)}</mi>", ("limit" if words in _LIMITS else "")
+            return f"<mi>{escape(words)}</mi>", ("limit" if words in _LIMITS or name[-1] == "*" else "")
         if name in ("mathbf", "boldsymbol", "bm", "textbf"):
             return f'<mrow class="mbf">{self.argument()}</mrow>', ""
         if name in ("mathit",):
             return self.argument(), ""
-        if name in ("mathbb", "mathcal", "mathscr", "mathfrak"):
-            table = {"mathbb": _DOUBLE, "mathcal": _SCRIPT, "mathscr": _SCRIPT, "mathfrak": _FRAKTUR}[name]
+        if name in ("mathbb", "mathbbm", "mathds", "mathcal", "mathscr", "mathfrak"):
+            table = _FRAKTUR if name == "mathfrak" else _DOUBLE if name[4:] in ("bb", "bbm", "s") else _SCRIPT
             letters = self.raw_group().strip()
             each = [f"<mi>{escape(table.get(c, c))}</mi>" for c in letters if not c.isspace()]
             return each[0] if len(each) == 1 else f"<mrow>{''.join(each)}</mrow>", ""

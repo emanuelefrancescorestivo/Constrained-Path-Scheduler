@@ -83,7 +83,7 @@ const shiftMonth = (iso, months) => {
 };
 // In a month's day, what tells most comes first: exams and tests, study, then classes.
 const MONTH_RANK = { exam: 0, partial: 0, quiz: 1, mock: 1, study: 2, calendar: 3 };
-const MONTH_LOOK = { exam: "exam", partial: "exam", quiz: "test", mock: "test", study: "study", calendar: "class" };
+const MONTH_LOOK = { exam: "exam", partial: "exam", quiz: "test", mock: "test", study: "study", studied: "study", calendar: "class" };
 // D192: calm colours unless the student asked for the courses' on this device.
 const COLOUR_KEY = "cps-cal-colour";
 function savedColour() {
@@ -447,11 +447,11 @@ export class Calendar {
   }
 
   // A change sent to the server; the calendar it answers with is drawn.
-  async change(path, body, done) {
+  async change(path, body, done, action = null) {
     this.closePop();
     try {
       this.draw(await this.request(path, body), true);
-      if (done) this.toast(done);
+      if (done) this.toast(done, false, action);
       this.onChanged();
     } catch (error) {
       this.toast(error.message, true);
@@ -917,6 +917,7 @@ export class Calendar {
       if (box.reported) cls += ` reported-${box.reported}`;
       if (box.movable) cls += " movable";
     } else if (["calendar", "skipped", "quiz", "mock"].includes(box.kind)) cls += colour;
+    else if (box.kind === "studied") cls += colour || " cn";
     else if (box.kind === "partial") cls += ` ev-exam${colour}`;
     // What is over fades, as in Notion Calendar (D157): a class once it began, a session
     // once it ended (above).
@@ -933,7 +934,7 @@ export class Calendar {
       short = box.label;
     } else if (box.kind === "study") {
       short = box.session_kind === "task" ? box.title : box.course || box.title;
-    } else if (["calendar", "skipped", "quiz", "mock", "partial"].includes(box.kind) && box.course) {
+    } else if (["calendar", "skipped", "quiz", "mock", "partial", "studied"].includes(box.kind) && box.course) {
       short = box.course;
     }
     const span = `${toClock(box.start)}–${toClock(box.end)}`;
@@ -951,7 +952,7 @@ export class Calendar {
     // D157: the title first, the time under it, smaller; D59 to D156 had the time first.
     h("span", {
       class: "l",
-      "data-glyph": box.kind === "study" ? (DONE.includes(box.reported) ? "✓" : GLYPHS[box.session_kind] || null) : null,
+      "data-glyph": box.kind === "study" ? (DONE.includes(box.reported) ? "✓" : GLYPHS[box.session_kind] || null) : box.kind === "studied" ? "✓" : null,
     }, label),
     h("span", { class: "t" }, h("span", { class: "tm" }, span), this.pointsMark(box.points)));
     node.style.top = `${(from - this.top) * px()}px`;
@@ -1194,8 +1195,13 @@ export class Calendar {
         this.change(`sessions/${box.id}/move`, { to: `${day.date}T${toClock(start)}` },
           t("Moved. It stays there; the rest of the plan has made room."));
       } else if (box.kind === "lunch") {
-        this.change("routine.json", { lunch_start: toClock(start), lunch_end: toClock(end) },
-          t("Lunch is {start}–{end} every day now.", { start: toClock(start), end: toClock(end) }));
+        // D371: that day's lunch alone, as one time of a repeated event; every day in a tap more.
+        const hours = { lunch: "free", lunch_start: toClock(start), lunch_end: toClock(end) };
+        const said = { start: toClock(start), end: toClock(end), day: day.label };
+        this.change("routine.json", { ...hours, on: day.date }, t("Lunch is {start}–{end} on {day}.", said), {
+          label: t("Every day"),
+          run: () => this.change("routine.json", { ...hours, on: "" }, t("Lunch is {start}–{end} every day now.", said)),
+        });
       } else {
         const rows = this.data.activities.map((r) => ({ ...r }));
         const row = rows[box.row];
@@ -1481,7 +1487,7 @@ export class Calendar {
 
   openInfo(box, d, anchor) {
     if (box.kind === "lunch" || box.kind === "commute") {
-      this.openRoutine(anchor, box.kind);
+      this.openRoutine(anchor, box.kind, box.kind === "lunch" ? { ...box, date: this.data.days[d].date, day: this.data.days[d].label } : null);
       return;
     }
     const day = this.data.days[d];
@@ -1493,7 +1499,9 @@ export class Calendar {
         h("div", { class: "grow" },
           h("p", { class: "kicker" }, box.all_day ? `${day.label}${until} · ${t("All day")}` : `${day.label} · ${toClock(box.start)}–${toClock(box.end)}`),
           h("h3", {}, box.label))),
-      h("p", { class: "muted" }, box.kind === "personal"
+      h("p", { class: "muted" }, box.kind === "studied"
+        ? t("Studied with the timer, {length}: your own choice, beside the plan.", { length: lasts(box.minutes) })
+        : box.kind === "personal"
         ? t("You are busy in your own calendar. What it is stays there: only the time is read.")
         : box.all_day && box.kind === "calendar"
         ? (box.free ? t("From your timetable, marked as free: sessions can be planned on it.") : t("From your timetable. Nothing is planned on it."))
@@ -1515,6 +1523,7 @@ export class Calendar {
       box.catch_up && box.kind === "skipped" ? h("p", { class: "hint" }, t("Its catch-up is in your tasks: {name}.", { name: box.catch_up })) : null,
       box.missed?.sid ? h("p", { class: "hint" }, h("a", { href: `/s/${this.token}/${box.missed.sid}` }, t("Open its session"))) : null,
       ...this.lectureActions(box),
+      box.kind === "studied" ? h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/post/${box.post}` }, t("Open it in your diary"))) : null,
       box.kind === "personal" ? h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/connections#cx-calendar` }, t("Connections"))) : null,
     ], box.label);
   }
@@ -1843,8 +1852,8 @@ export class Calendar {
 
   // The student's day and trip, where they are drawn (D303): lunch or the trip alone when
   // tapped, all of it from "Your day". Only what the sheet shows is sent.
-  openRoutine(anchor, only = "") {
-    const now = this.data.routine;
+  openRoutine(anchor, only = "", box = null) {
+    const now = box ? { ...this.data.routine, lunch: "free", lunch_start: toClock(box.start), lunch_end: toClock(box.end) } : this.data.routine;
     const time = (id, value, label) => {
       const input = h("input", { id, type: "time", step: "900", value: value === "24:00" ? "00:00" : value, "aria-label": label, required: true });
       input.setAttribute("data-clock", "");
@@ -1866,7 +1875,27 @@ export class Calendar {
       const [from, to] = [time("day-lunch-from", now.lunch_start, t("Lunch from")), time("day-lunch-to", now.lunch_end, t("Lunch to"))];
       const free = h("input", { type: "checkbox", checked: now.lunch === "free" });
       Object.assign(read, { lunch_start: () => from.value, lunch_end: () => to.value, lunch: () => (free.checked ? "free" : "study") });
-      parts.push(pair(t("Lunch from"), from, t("Lunch to"), to), h("label", { class: "check" }, free, ` ${t("Keep it free every day")}`));
+      parts.push(pair(t("Lunch from"), from, t("Lunch to"), to));
+      if (box) {
+        // D371: for that day, up to another, or every day; and no lunch at all, from the same sheet.
+        const when = h("select", { id: "day-lunch-when" }, [["day", t("Only {day}", { day: box.day })], ["until", t("From {day} until…", { day: box.day })], ["every", t("Every day")]]
+          .map(([value, words]) => h("option", { value }, words)));
+        const last = new Date(`${box.date}T12:00`);
+        last.setDate(last.getDate() + 6);
+        const pad = (n) => String(n).padStart(2, "0");
+        const until = h("input", { id: "day-lunch-until", type: "date", min: box.date, value: `${last.getFullYear()}-${pad(last.getMonth() + 1)}-${pad(last.getDate())}`, "aria-label": t("The last day") });
+        until.hidden = true;
+        when.addEventListener("change", () => (until.hidden = when.value !== "until"));
+        read.on = () => (when.value === "every" ? "" : box.date);
+        read.until = () => (when.value === "until" ? until.value : "");
+        parts.push(h("label", { for: "day-lunch-when", class: "lunch-when" }, t("For which days")), when, until);
+      } else {
+        parts.push(h("label", { class: "check" }, free, ` ${t("Keep it free every day")}`));
+        if (now.lunch_apart) {
+          parts.push(h("p", { class: "hint" }, t("Another lunch, or none, on {n} days to come.", { n: now.lunch_apart }), " ",
+            h("button", { type: "button", class: "btn btn-sm btn-plain", onclick: () => this.change("routine.json", { lunch_back: true }, t("Saved. The plan has moved around it.")) }, t("Put them back"))));
+        }
+      }
     }
     if (only !== "lunch") {
       const trip = pick("day-trip", t("Your trip to university, one way"),
@@ -1881,17 +1910,19 @@ export class Calendar {
       parts.push(...best);
     }
     const title = only === "lunch" ? t("Lunch") : only === "commute" ? t("Your trip") : t("Your day");
+    const send = (more = {}) => this.change("routine.json", { ...Object.fromEntries(Object.entries(read).map(([key, value]) => [key, value()])), ...more },
+      t("Saved. The plan has moved around it."));
     const save = (event) => {
       event.preventDefault();
-      this.change("routine.json", Object.fromEntries(Object.entries(read).map(([key, value]) => [key, value()])),
-        t("Saved. The plan has moved around it."));
+      send();
     };
     this.openPop(anchor, h("form", { onsubmit: save },
       h("div", { class: "pop-head" }, h("div", { class: "grow" }, h("h3", {}, title))),
       ...parts,
       h("div", { class: "pop-actions" },
         only ? h("button", { type: "button", class: "btn btn-ghost left", onclick: () => this.openRoutine(anchor) }, t("Your whole day")) : null,
-        h("button", { type: "button", class: "btn", onclick: () => this.closePop() }, t("Cancel")),
+        box ? h("button", { type: "button", class: "btn btn-ghost", onclick: () => send({ lunch: "study" }) }, t("No lunch")) : null,
+        box ? null : h("button", { type: "button", class: "btn", onclick: () => this.closePop() }, t("Cancel")),
         h("button", { type: "submit", class: "btn btn-primary" }, t("Save")))), title);
   }
 

@@ -382,7 +382,7 @@ DEFAULT_DAILY_CALLS = 20  # per student
 # check of what the small model wrote; "trial" is the owner's, from their page.
 OWN_ALLOWANCE = frozenset(
     {
-        *("coach", "auto-cards", "auto-cards-check", "auto-summary"),
+        *("coach", "auto-cards", "auto-cards-check", "auto-summary", "cards-more", "cards-more-check"),
         *("games", "games-check", "auto-games", "trial"),
     }
 )
@@ -1305,10 +1305,14 @@ def summary_prompt(materials: str, language: str, course: str, week: str) -> tup
         "You summarise one week of a university course from its own files (slides, notes, exercise "
         "sheets), so that a student can keep up with the program. Write in "
         f"{language} unless the files are in another language, then in theirs. 'overview': two or three "
-        f"sentences on what the week was about. 'points': at most {SUMMARY_POINTS} key points, each one "
-        "sentence of at most 200 characters, in the order the files teach them: definitions, results, "
-        f"methods, formulas. 'words': at most {SUMMARY_WORDS} terms the week defines, each with its "
-        "meaning in at most 160 characters. "
+        f"sentences on what the week was about, with no formula. 'points': five to {SUMMARY_POINTS} key "
+        "points (fewer only when the files teach fewer), each one sentence of at most 200 characters, in "
+        "the order the files teach them. Every point is written the same way: the name of the idea in two "
+        "to five words, a colon, then what it says or what it is for, with its formula if it has one: "
+        "'Wald interval: $\\hat\\theta \\pm 1.96\\,SE$ holds for any MLE when $n$ is large'. "
+        f"'words': four to {SUMMARY_WORDS} terms the week defines, not those the points already name, each "
+        "a noun phrase with a capital first letter, and its meaning in at most 160 characters, a phrase "
+        "without the term in it, starting with a capital letter and ending with a full stop. "
         f"'curiosities': at most {SUMMARY_CURIOSITIES} things in the files that make the week memorable (a "
         "striking result, a counter-intuitive example, a piece of history they tell), each one sentence of "
         "at most 200 characters; none if the files have none. Write each formula in LaTeX between $ signs. "

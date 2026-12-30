@@ -36,10 +36,10 @@ from dataclasses import dataclass
 
 from . import syllabus
 
-# Characters read at once: about 20 pages of notes, a file's (D134) as a pasted text;
-# the rules read a line at a time, so a long text costs little.
-MAX_TEXT = 60_000
-MAX_CARDS = 200  # candidates offered at once: the flashcards' own paste limit
+# Characters read: a semester's notes in one file (D372; 60,000, about 30 pages, before it: the owner's
+# 62 pages were cut in the middle); the rules read a line at a time, so a long text costs little.
+MAX_TEXT = 300_000
+MAX_CARDS = 300  # candidates offered at once: the flashcards' own paste limit
 FRONT_MOST, BACK_MOST = 300, 600  # the flashcards' own limits (cards.LIMITS)
 TERM_WORDS = 8  # a term is a name, not a sentence
 LIST_ITEMS = (2, 8)  # a list card asks for two to eight items

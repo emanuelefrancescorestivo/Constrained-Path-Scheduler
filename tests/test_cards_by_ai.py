@@ -295,3 +295,41 @@ def test_a_slow_model_does_not_hold_up_other_students(tmp_path, monkeypatch):
     made, healthy = asyncio.run(race())
     assert made >= 2.0  # the cards and their check, a second each
     assert healthy < 1.0  # answered while the model was still writing
+
+
+def test_long_notes_are_read_to_their_end_the_rest_by_the_small_model(tmp_path, monkeypatch):
+    # D372 (the owner, 62 pages of notes: "it makes good cards but it stops at 60k characters").
+    chapters = [f"# Chapter {n}\n\n" + f"Idea {n} is explained here at length. " * 900 for n in range(1, 6)]
+    notes = "\n\n".join(chapters)
+    parts = service.notes_parts(notes)
+    assert len(parts) == 5 and [p[:11] for p in parts] == [f"# Chapter {n}" for n in range(1, 6)]
+    assert "".join("".join(parts).split()) == "".join(notes.split())  # nothing lost, nothing twice
+    assert service.notes_parts("One idea.") == ["One idea."] and service.notes_parts("  ") == []
+    # A text with no line to cut at is cut all the same.
+    assert [len(p) for p in service.notes_parts("x" * 100_000)] == [45_000, 45_000, 10_000]
+
+    class Reader(Writer):
+        def __init__(self, model):
+            super().__init__([])
+            self.model = model
+
+        def ask(self, system, prompt, schema, max_tokens):
+            told = json.loads(prompt)
+            if schema is not ai.CHECK_SCHEMA:
+                chapter = told["notes"][:11]
+                self.cards = [{"front": f"What does {chapter} explain?", "back": "One idea."}]
+            else:
+                assert told["cards"][0]["front"][10:21] == told["notes"][:11]  # checked against its part
+            return super().ask(system, prompt, schema, max_tokens)
+
+    writer, small = Reader(ai.CARDS_MODEL), Reader(ai.SPARE_MODEL)
+    monkeypatch.setattr(ai, "spare_from_env", lambda: small)
+    sub = _plan(tmp_path)
+    view = service.card_maker_view(tmp_path, sub, text=notes, use_ai=True, now=NOW, provider=writer)
+    assert [c["front"] for c in view["candidates"]] == [f"What does {p[:11]} explain?" for p in parts]
+    assert len(writer.calls) == 2 and len(small.calls) == 8  # each part written, then checked
+    from cps.store import Store
+
+    assert ai.calls_today(Store(tmp_path), sub.token, NOW) == 2  # the student's own day: as for short notes
+    # A long file is read whole too, not its first thirty pages.
+    assert notefiles.text("notes.md", notes.encode()).cut is False

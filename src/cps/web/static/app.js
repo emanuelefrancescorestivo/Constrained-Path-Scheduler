@@ -42,7 +42,7 @@ const calendar = board && new Calendar(board, {
   token,
   first: plan.dataset.first,
   today: plan.dataset.today,
-  toast: (text, bad) => toast(text, { bad }),
+  toast: (text, bad, action) => toast(text, { bad, action }),
   onChanged: refreshPanel,
   setup: plan.dataset.setup === "classes",
   onRange: (text, view, week) => {

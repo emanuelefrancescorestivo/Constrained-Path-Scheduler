@@ -12796,4 +12796,43 @@ program and year as well as the calendar matching exactly) so once they are crea
 **Rejected.** Cards put in every classmate's deck as they are made: a student who joins in December would find a semester of them due. Making ahead what an exam is near for: it is the same guess, dearer.
 
 **Disclosed.** A class is still known by its files: the timetable, the programme and the year, the owner's way for who has no Moodle, come next. The first to ask waits a minute or two; before, the
-latest week was often there already. A class of 30 costs what it did, once somebody has asked for everything (`benchmarks/class_pipeline.py`: 1.866 $ at the most for two courses' week).
+latest week was often there already. A class of 30 costs what it did, once somebody has asked for everything (`benchmarks/class_pipeline.py`: 1.868 $ at the most for two courses' week).
+
+## D370. What was studied counts, where it was studied (2026-12-30)
+
+The owner, after a day of one course where the plan had two others: "the calendar should update and show the sessions i have worked instead and re-plan accordingly".
+
+**Chosen.**
+
+- **A session timed on a course of the student's own choosing is work the plan had ahead.** At Finish it becomes the next session the plan has of that course, today's first or one of the next seven days;
+  the one whose topic the session's aim names, when it names one. That session is moved to when the work was done, its old time is free again and the plan is made again at once. A
+  self-test moved so still asks how much came back: the plan never guesses it.
+- **Two thirds of its length** are enough, and the minutes of one day on one course add up: three times forty minutes are not three times nothing.
+- **What it took the place of** is planned again: a session of another course that the work covered half of, and of which the student has said nothing, is said skipped.
+- **The page of the session's end says all of it**, in two lines, with one tap for "It was something else": the diary keeps the hour, the plan has its session ahead again.
+- **The calendar shows every session timed**, those the plan has nothing of too, with a tick and a dotted edge.
+
+**Rejected.** Asking which session it was before starting: a question more, at the moment that must have none. Counting it only as time: the plan would then ask for the same work again tomorrow.
+
+**Disclosed.** Nothing checks that the topic studied is the topic the plan moved; the student's words choose it when they name it, and the tap undoes it. The two thirds and the seven days are choices, not
+results. A session the student pinned to its time is never moved so, nor one written by hand, whose hour is not known.
+
+## D371. Lunch for a day, for a holiday, or none (2026-12-30)
+
+The owner: "maybe i want to change lunch for today, or for a week of holidays but there is no option to delete". Lunch was one time for every day. Tapped on the calendar it now asks for which
+days: that one, from it until another, or every day; and "No lunch" takes it away from them. Dragged, it moves on that day alone, and the line that says so offers every day in a tap. Kept by
+date, forgotten once past. **Rejected:** lunch as a busy time like the others, repeated by hand: every other place that reads the student's day would have had to look for it.
+
+## D372. Long notes read to their end (2026-12-30)
+
+The owner, with 62 pages of notes: "it makes good cards but it stops at 60k characters". Notes are read up to 300,000 characters. The model reads them a part of about 45,000 at a time, cut before a heading
+where there is one, all at once so that the page does not wait longer; each part's cards are checked against that part (D138). The first is written by the student's model, the others by the
+small one (D368), twenty times cheaper than Sonnet. **Rejected:** the student's model for all of it: one student's semester would take as much of the month as several classes' weeks. **Disclosed:** a student's day of
+calls counts the first part alone; the month's cap counts them all, and past it the cards are those of the parts read so far.
+
+## D373. Room to explain, and mathematics to do it with (2026-12-30)
+
+The owner: "we need the option to write for longer in 'in simple words' as well as having mathematical calculator to write". "In simple words" takes 5,000 characters, not 400, the notes for oneself 3,000 and an
+explanation for the community 5,000; each has the flashcards' keys of formulas and their preview (D291), and a post draws its formulas. A long one is folded in the feed, "Read all" opens it. The
+summary of a week is asked for in one shape whatever the course: five to eight points, each the idea's name and what it says, then four to eight terms. **Disclosed:** the summaries made before keep the
+shape they had.

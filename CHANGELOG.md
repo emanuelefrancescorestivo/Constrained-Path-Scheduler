@@ -4,6 +4,13 @@
 
 ### Added
 
+- What a student studies with the timer on a course of their own choosing counts in the plan: it is the next session of that course, whose time is free again, what it took the
+  place of is planned again, and the calendar shows it where it was (DECISIONS.md D370).
+- Lunch can change for one day, until a day, or every day, or go (DECISIONS.md D371).
+- Flashcards from long notes: up to 300,000 characters are read, not the first 60,000 (DECISIONS.md D372).
+- "In simple words" has room for 5,000 characters and the keys to write formulas, which the diary and the feed draw; a week's summary has the same shape in every course
+  (DECISIONS.md D373).
+- A climb to a higher league is celebrated as a badge is (AUDIT 315).
 - Everybody starts with no flashcard, summary or question, and makes the ones they need: a button on each week of a course, and on each lecture in the games. What
   one student has made is their whole class's at once: the summary on the course's page, the cards in one tap, a notification on their phones. The server
   makes none of them by itself any more (DECISIONS.md D369).
@@ -406,6 +413,7 @@
 
 ### Fixed
 
+- Formulas with words over an arrow, `\xrightarrow{d}`, and marks over or under a sign are drawn, not shown as typed (AUDIT 314).
 - "You had many lectures written today: this one can be tomorrow" came after eight lectures counted with those the server had written on its own and those that
   had failed (AUDIT.md 313).
 - On an iPhone, more so with the battery saver on, the front page's neurons and the signal that goes down it moved in jerks. The device moves them by itself now

@@ -456,6 +456,8 @@ class CalendarReport:
     lecture_changes: tuple[Mapping, ...] = ()
     # Lunch, kept free every day (D69): its start and end, "12:30" and "13:30".
     lunch: tuple[str, str] | None = None
+    # The days it is another time, or none (D371), by their date: `options["lunch_days"]`.
+    lunch_days: Mapping[str, Sequence[str] | None] = field(default_factory=dict)
     # When the student is busy in their own calendar (D305), as (start, end), ISO.
     own_busy: tuple[tuple[str, str], ...] = ()
 
@@ -487,6 +489,7 @@ class CalendarReport:
             "study_on_the_way": self.study_on_the_way,
             "lecture_changes": [dict(c) for c in self.lecture_changes],
             "lunch": list(self.lunch) if self.lunch else None,
+            "lunch_days": dict(self.lunch_days),
         }
 
 
@@ -670,18 +673,22 @@ def commute_events(campus: Iterable[BusyEvent], minutes: int, zone: ZoneInfo, la
 
 
 def lunch_events(
-    lunch: tuple[str, str], start: date, days: int, zone: ZoneInfo, label: str
+    lunch: tuple[str, str] | None,
+    start: date,
+    days: int,
+    zone: ZoneInfo,
+    label: str,
+    apart: Mapping[str, Sequence[str] | None] | None = None,
 ) -> list[BusyEvent]:
-    """Lunch on each day of the horizon (D69), at the same wall-clock time."""
-    begin, end = (time.fromisoformat(x) for x in lunch)
-    return [
-        BusyEvent(
-            datetime.combine(start + timedelta(days=k), begin, tzinfo=zone),
-            datetime.combine(start + timedelta(days=k), end, tzinfo=zone),
-            label,
-        )
-        for k in range(days)
-    ]
+    """Lunch on each day of the horizon (D69), at the same wall-clock time; on the days `apart`
+    names (D371), at their own, or not at all."""
+    out = []
+    for day in (start + timedelta(days=k) for k in range(days)):
+        hours = (apart or {}).get(day.isoformat(), lunch)
+        if hours:
+            begin, end = (datetime.combine(day, time.fromisoformat(x), tzinfo=zone) for x in hours)
+            out.append(BusyEvent(begin, end, label))
+    return out
 
 
 def slots_for(minutes: int, slots_per_day: int) -> int:
@@ -707,6 +714,7 @@ def analyse_calendar(
     study_on_the_way: bool = False,
     lecture_changes: Sequence[Mapping] = (),
     lunch: tuple[str, str] | None = None,
+    lunch_days: Mapping[str, Sequence[str] | None] | None = None,
     own_busy: Sequence[Sequence[str]] = (),
 ) -> CalendarReport:
     """Read a calendar (an `.ics`, typed rows, or both) and find the free blocks.
@@ -716,7 +724,8 @@ def analyse_calendar(
     day's events of the timetable and classes drawn by hand (`commute_events`).
     `lecture_changes` names classes of the timetable the student will not attend
     (D60): they stay in `events` as "skipped", and their time is free. `lunch`,
-    a start and an end, is busy every day (D69). `own_busy` is when the student is
+    a start and an end, is busy every day (D69), but on the days `lunch_days` gives
+    another time, or None (D371). `own_busy` is when the student is
     busy in their own calendar (D305), busy here too, as "personal".
 
     Without `days` the horizon runs to the latest assessment found in the next year,
@@ -792,8 +801,8 @@ def analyse_calendar(
         tagged = sorted(
             tagged + [(e, "commute") for e in trips], key=lambda pair: (pair[0].start, pair[0].end)
         )
-    if lunch:
-        meals = lunch_events(lunch, start, days, _zone(tz), _("Lunch"))
+    if lunch or lunch_days:
+        meals = lunch_events(lunch, start, days, _zone(tz), _("Lunch"), lunch_days)
         tagged = sorted(tagged + [(e, "lunch") for e in meals], key=lambda pair: (pair[0].start, pair[0].end))
     if own_busy:
         zone_ = _zone(tz)
@@ -906,6 +915,7 @@ def analyse_calendar(
         study_on_the_way=study_on_the_way,
         lecture_changes=tuple(dict(c) for c in lecture_changes),
         lunch=(str(lunch[0]), str(lunch[1])) if lunch else None,
+        lunch_days=dict(lunch_days or {}),
         own_busy=tuple((str(a), str(b)) for a, b in own_busy),
     )
 
@@ -1685,6 +1695,7 @@ def _extend(report: CalendarReport, days: int) -> CalendarReport:
         study_on_the_way=report.study_on_the_way,
         lecture_changes=report.lecture_changes,
         lunch=report.lunch,
+        lunch_days=report.lunch_days,
         own_busy=report.own_busy,
     )
 
@@ -2753,6 +2764,7 @@ def _refresh(
             study_on_the_way=bool(options.get("study_on_the_way", False)),
             lecture_changes=tuple(options.get("lecture_changes", ())),
             lunch=lunch_hours(options),
+            lunch_days=options.get("lunch_days") or {},
             own_busy=own_busy_of(options),
         )
         done: tuple[SessionView, ...] = ()
@@ -4728,8 +4740,21 @@ def change_routine(
     """The student's day and trip changed from the calendar (D303), only what `changes`
     names of `calendar_view`'s "routine": getting up and going to bed ("wake", "bed"),
     lunch ("lunch", "lunch_start", "lunch_end"), the trip ("commute", "on_the_way") and
-    the part of the day that suits studying ("study_time"). Planned around at once."""
+    the part of the day that suits studying ("study_time"). Planned around at once.
+    Lunch with a day, "on", and maybe a last one, "until", changes on those days alone (D371)."""
     named = ("wake", "bed", "lunch", "lunch_start", "lunch_end")
+    if changes.get("on"):
+        return _change_lunch_days(subscription, changes, now or datetime.now(UTC))
+    if changes.get("lunch_back") or "on" in changes:
+        # Every day again, all of them, or, said from one day's lunch, but those without any.
+        without = {
+            d: None
+            for d, hours in (subscription.options.get("lunch_days") or {}).items()
+            if hours is None and not changes.get("lunch_back")
+        }
+        subscription = replace(subscription, options={**subscription.options, "lunch_days": without})
+        if changes.get("lunch_back"):
+            return refresh_subscription(subscription, now=now, reread=False)
     day = {k: changes[k] for k in named if changes.get(k) is not None}
     kept = {k: v for k, v in day_view(subscription).items() if k in named}
     try:
@@ -4747,6 +4772,35 @@ def change_routine(
         now=now,
         strict=False,
     )
+
+
+# D371 (the owner: "maybe i want to change lunch for today, or for a week of holidays but there is no
+# option to delete"): lunch is the same every day until the student says otherwise, for one day or up to
+# another, at another time or not at all. Kept by date, those behind today forgotten.
+LUNCH_DAYS_MOST = 62
+
+
+def _change_lunch_days(subscription: Subscription, changes: Mapping, now: datetime) -> Subscription:
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    try:
+        first = date.fromisoformat(str(changes["on"]))
+        last = date.fromisoformat(str(changes.get("until") or changes["on"]))
+    except ValueError:
+        raise InvalidInput(_("say which day")) from None
+    if last < first:
+        raise InvalidInput(_("the last day comes before the first"))
+    if (last - first).days >= LUNCH_DAYS_MOST:
+        raise InvalidInput(_("at most {n} days at once", n=LUNCH_DAYS_MOST))
+    hours = None
+    if changes.get("lunch") != "study":
+        begin, end = (_hours_of(changes.get(k), _("Lunch")) for k in ("lunch_start", "lunch_end"))
+        if end <= begin:
+            raise InvalidInput(_("lunch must end after it starts"))
+        hours = [_clock_of(begin), _clock_of(end)]
+    kept = {d: h for d, h in (subscription.options.get("lunch_days") or {}).items() if d >= today.isoformat()}
+    kept |= {(first + timedelta(days=k)).isoformat(): hours for k in range((last - first).days + 1)}
+    changed = replace(subscription, options={**subscription.options, "lunch_days": kept})
+    return refresh_subscription(changed, now=now, reread=False)
 
 
 # D275 (the owner, approved: "I'm busy" in one tap on Today): busy from now for an hour, two, the
@@ -8713,13 +8767,15 @@ def calendar_view(
     count: int = 7,
     now: datetime | None = None,
     proofs: Sequence[dict] = (),
+    apart: Sequence[dict] = (),
 ) -> dict:
     """What the calendar page draws: `count` days from `first` (today by default)
     with the timetable, exams and study sessions (done and to come) as items, and
     the student's own busy times as editable activities, in the shape the week
     calendar widget takes. Works before there is a plan, from the timetable alone.
     Each study session carries its points and each day their sum (D158), from the
-    student's reports and `proofs` (`proof_posts`)."""
+    student's reports and `proofs` (`proof_posts`). `apart`: what was studied outside the
+    plan (D370, `studied_apart`)."""
     options = subscription.options
     zone = _zone(options["tz"])
     first = first or (now or datetime.now(UTC)).astimezone(zone).date()
@@ -8738,6 +8794,7 @@ def calendar_view(
             commute_minutes=int(options.get("commute_minutes", 0)),
             lecture_changes=tuple(options.get("lecture_changes", ())),
             lunch=lunch_hours(options),
+            lunch_days=options.get("lunch_days") or {},
             own_busy=own_busy_of(options),
         )
     week = calendar_week(source, 0, typed=False, first=first, count=count, history=True)
@@ -8798,6 +8855,21 @@ def calendar_view(
                 item["figures"] = item["figures"] or (None if item["reported"] else learning.get(item["id"]))
                 item["missable"] = _missable(view, attended, item["reported"])
                 del item["detail"], item["why"]  # the sentences are the calendar file's
+    for x in apart:  # D370: what was studied outside the plan, where it was
+        from_ = x["at"].hour * 60 + x["at"].minute
+        week["items"].append(
+            {
+                "day": (x["at"].date() - first).days,
+                "start": from_,
+                "end": min(from_ + max(x["minutes"], 15), 24 * 60),
+                "label": f"{x['course']} · {x['title']}" if x["title"] else x["course"],
+                "kind": "studied",
+                "course": x["course"],
+                "color": colours.get(x["course"].casefold()),
+                "minutes": x["minutes"],
+                "post": x["post"],
+            }
+        )
     # D303: whole days leave the hours for a row of their own above them, as Google Calendar's,
     # with the deadlines of the day and the student's pauses.
     whole = [item for item in week["items"] if item.get("all_day")]
@@ -8838,6 +8910,9 @@ def calendar_view(
             **{k: v for k, v in day_view(subscription).items() if k != "lunch_choices"},
             # As it is, not as the first questions propose it: kept free only once asked for.
             "lunch": "free" if lunch_hours(options) else "study",
+            "lunch_apart": sum(
+                d >= moment.date().isoformat() for d in options.get("lunch_days") or ()
+            ),  # D371
             "commute": int(options.get("commute_minutes", 0)),
             "commutes": sorted({*COMMUTE_CHOICES, int(options.get("commute_minutes", 0))}),
             "study_time": str(options.get("study_time", "any")),
@@ -11978,6 +12053,31 @@ def crests_view(
 CHEER_RECENT = timedelta(days=2)
 
 
+def _league_cheer(
+    subscription: Subscription, now: datetime, changed: Subscription | None
+) -> tuple[dict | None, Subscription | None]:
+    """AUDIT 315 (the owner: "i received no animation of climbing up to silver league"): the climb to a
+    higher league in the last week settled, announced as a badge is, once, on the days Today says it."""
+    result = league_result(subscription, now)
+    if result is None or not result["up"]:
+        return None, changed
+    base = changed or subscription
+    known = base.options.get("cheered") or ()
+    key = f"league-{_monday_of(subscription, now).isoformat()}"
+    if key in known:
+        return None, changed
+    # One climb is remembered at a time: the badges' own keys are kept for good.
+    kept = sorted({k for k in known if not k.startswith("league-")} | {key})
+    how = _("You finished {rank} of {size} last week: this week you play in it.", **{
+        k: result[k] for k in ("rank", "size")
+    })  # fmt: skip
+    cheer = {
+        "name": result["league_name"], "how": how, "icon": "trophy", "metal": result["league"],
+        "roman": "", "rare": False, "key": key, "more": 0, "league": True,
+    }  # fmt: skip
+    return cheer, replace(base, options={**base.options, "cheered": kept})
+
+
 def achievement_cheer(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> tuple[dict | None, Subscription | None]:
@@ -12023,7 +12123,7 @@ def achievement_cheer(
         options = {**subscription.options, "cheered": sorted(known | {e[0] for e in fresh})}
         changed = replace(subscription, options=options)
     if not fresh:
-        return None, changed
+        return _league_cheer(subscription, now, changed)
     # D282: announced once, and once an activity in the followers' feed, when the student shares.
     share_badges(store, subscription, [e[0] for e in sorted(fresh, key=lambda e: (e[1], e[2]))], now)
     key, _day, _tier, item = max(fresh, key=lambda e: (e[1], e[2]))
@@ -15685,6 +15785,7 @@ def session_done_view(
         "proof": POINTS_PROOF,
         "unlocks": unlocks_next(store, subscription, now),  # D206
         "gift": gift_earned(store, subscription, now),  # D350
+        "instead": _instead_words(subscription, draft.get("instead")),
         # D218: what today's self-tests of the course showed, the best rank raised among it.
         "learned": _learned_words(
             learned_on(
@@ -15693,6 +15794,20 @@ def session_done_view(
                 (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date(),
             )
         ),
+    }
+
+
+def _instead_words(subscription: Subscription, instead: Mapping | None) -> dict | None:
+    """What the session just timed was counted as (D370), and what it took the place of, in words."""
+    if not instead:
+        return None
+    zone = _zone(subscription.options["tz"])
+    was = _local(instead["was"], zone) if instead.get("was") else None
+    skipped = [find_session(subscription, sid) for sid in instead.get("skipped", ())]
+    return {
+        "title": str(instead.get("title") or ""),
+        "when": f"{format_date(was.date())} {was:%H:%M}" if was else "",
+        "skipped": [session_label(x) for x in skipped if x is not None],
     }
 
 
@@ -15977,6 +16092,158 @@ def _repaired(subscription: Subscription, missed: str, by: date | None) -> Subsc
     return replace(subscription, options={**subscription.options, "repairs": repairs})
 
 
+# D370 (the owner, a day of Advanced Statistics where the plan had two other courses: "the calendar
+# should update and show the sessions i have worked instead and re-plan accordingly"): a session timed
+# with Focus on a course of its own choosing is work the plan had ahead. Once the day's minutes on that
+# course make INSTEAD_SHARE of a session the plan has of it, today's first or one of the next
+# INSTEAD_DAYS, that session is moved to when the work was done and leaves its old time free; the one
+# whose topic the student's own words name, else the next. A self-test moved so still asks how much came
+# back. A session of another course that the work took the place of, and of which the student has said
+# nothing, is said skipped, which plans it again. Both figures are choices, not results.
+INSTEAD_SHARE = 2 / 3
+INSTEAD_DAYS = 7
+
+
+def _studied_instead(
+    store: str | os.PathLike, subscription: Subscription, draft: Mapping, now: datetime
+) -> tuple[Subscription, dict]:
+    """The plan with the session just timed counted in it (D370), and what was done of it: the session it
+    was counted as (`sid`, its `title`, `was` its time before) and those it took the place of (`skipped`).
+    Unchanged, and {}, when the plan has nothing of the kind."""
+    if subscription.plan is None or not draft.get("started"):
+        return subscription, {}
+    plan = PlanReport.from_dict(subscription.plan)
+    if plan.settings.engine != "assistant":
+        return subscription, {}
+    zone = _zone(plan.settings.tz)
+    minutes, course = int(draft["minutes"]), course_key(str(draft["course"]))
+    begin = datetime.fromisoformat(str(draft["started"])).astimezone(zone).replace(second=0, microsecond=0)
+    end = begin + timedelta(minutes=minutes)
+    changed = subscription
+    done: dict[str, Any] = {}
+    unsaid = [
+        (x, _local(x.start, zone), _local(x.end, zone))
+        for x in plan.history + plan.sessions
+        if session_id(x) not in subscription.outcomes
+    ]
+    # What the work was done in the place of: at least half of it, of another course.
+    taken = [
+        session_id(x)
+        for x, lo, hi in unsaid
+        if course_key(x.subject) != course
+        and lo.date() == begin.date()
+        and lo <= now
+        and x.kind != "task"
+        and 2 * (min(hi, end) - max(lo, begin)) >= hi - lo
+    ]
+    ahead = begin.date() + timedelta(days=INSTEAD_DAYS)
+    of_day = _days_after(plan.settings.start, begin)
+    specs = {x["name"]: x for x in plan.specs}
+
+    def fits(x: SessionView, lo: datetime) -> bool:
+        spec = specs.get(x.title, {})
+        taught = max(spec.get("taught_day", 0.0), spec.get("available_day", 0.0), spec.get("learn_from", 0.0))
+        return (
+            course_key(x.subject) == course
+            and x.kind != "task"
+            and begin.date() <= lo.date() <= ahead
+            and not (x.pinned and lo > now)  # the student put it there
+            and taught <= of_day
+        )
+
+    same = [(x, lo, hi) for x, lo, hi in unsaid if fits(x, lo)]
+    if same:
+        spent = minutes + sum(
+            int(p.data.get("minutes") or 0)
+            for p in social.posts_of(_store(store), subscription.token, "session", limit=30)
+            if p.day == begin.date().isoformat()
+            and p.data.get("timed")
+            and not p.data.get("sid")
+            and course_key(str(p.data.get("course") or "")) == course
+        )
+        words = set(_MATERIAL_WORDS.findall(str(draft.get("aim") or "").casefold()))
+        index = _syllabus_index(subscription)
+
+        def named(x: SessionView) -> int:
+            topics = " ".join((x.topic, *_syllabus_of(x, index))).casefold()
+            return len(words & set(_MATERIAL_WORDS.findall(topics)))
+
+        enough = [s for s in same if spent >= INSTEAD_SHARE * ((s[2] - s[1]) / timedelta(minutes=1))]
+        if enough:
+            chosen, lo, _hi = min(enough, key=lambda s: (-named(s[0]), s[1]))
+            moved = replace(
+                chosen,
+                start=_iso(begin),
+                end=_iso(end),
+                day=int(of_day),
+                start_day=of_day,
+                pinned=False,
+            )
+            old = session_id(chosen)
+            fresh = replace(
+                plan,
+                history=(*(x for x in plan.history if session_id(x) != old), moved),
+                sessions=tuple(x for x in plan.sessions if session_id(x) != old),
+            )
+            changed = replace(changed, plan=fresh.to_dict())
+            done = {"sid": session_id(moved), "title": session_label(chosen), "was": _iso(lo)}
+    if taken:
+        changed = replace(changed, outcomes={**changed.outcomes, **dict.fromkeys(taken, "skipped")})
+        done["skipped"] = taken
+    if not done:
+        return subscription, {}
+    return refresh_subscription(changed, now=now, reread=False), done
+
+
+def plan_apart(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> Subscription:
+    """The session just timed was not the one the plan counted it as (D370): it stays in the diary, and
+    the plan has that session ahead again."""
+    draft = subscription.options.get("focus_draft") or {}
+    instead = draft.get("instead") or {}
+    sid = str(instead.get("sid") or "")
+    if not sid or subscription.plan is None:
+        return subscription
+    plan = PlanReport.from_dict(subscription.plan)
+    fresh = replace(plan, history=tuple(x for x in plan.history if session_id(x) != sid))
+    if draft.get("post"):
+        social.change_data(_store(store), subscription.token, str(draft["post"]), sid="")
+    changed = replace(
+        subscription,
+        plan=fresh.to_dict(),
+        outcomes={k: v for k, v in subscription.outcomes.items() if k != sid},
+        options={**subscription.options, "focus_draft": {**draft, "sid": "", "instead": {}}},
+    )
+    return refresh_subscription(changed, now=now, reread=False)
+
+
+def studied_apart(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    first: date | None,
+    count: int,
+    now: datetime | None = None,
+) -> list[dict]:
+    """The sessions timed with Focus on these days that are none of the plan's (D370), for the calendar
+    to show where they were: their course, when, and what the student wrote they did."""
+    zone = _zone(subscription.options["tz"])
+    first = first or (now or datetime.now(UTC)).astimezone(zone).date()
+    last = first + timedelta(days=count)
+    out = []
+    for p in social.posts_of(_store(store), subscription.token, "session"):
+        started = str(p.data.get("started") or "")
+        if not started or (p.data.get("sid") and find_session(subscription, str(p.data["sid"]))):
+            continue
+        begin = datetime.fromisoformat(started).astimezone(zone)
+        minutes = int(p.data.get("minutes") or 0)
+        if first <= begin.date() < last and minutes >= FOCUS_KEPT_LEAST:
+            title = str(p.data.get("title") or p.data.get("aim") or "")
+            out.append({"post": p.id, "course": str(p.data["course"]), "at": begin, "minutes": minutes,
+                        "title": title})  # fmt: skip
+    return out
+
+
 def keep_finished_session(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> Subscription:
@@ -16004,6 +16271,11 @@ def keep_finished_session(
         None,
     )
     if found is None:
+        if not draft.get("sid"):  # D370
+            subscription, instead = _studied_instead(store, subscription, draft, now)
+            if instead:
+                draft["instead"] = instead
+                draft["sid"] = instead.get("sid", "")
         data: dict[str, Any] = {
             "course": course,
             "minutes": minutes,
@@ -16092,6 +16364,13 @@ def discard_finished_session(
         return subscription
     if draft.get("repaired"):
         changed = _repaired(changed, str(draft["repair"]), None)
+    if draft.get("instead"):  # D370: not kept, it was done in nothing's place
+        skipped = draft["instead"].get("skipped", ())
+        changed = plan_apart(store, replace(changed, options={**changed.options, "focus_draft": draft}), now)
+        outcomes = {k: v for k, v in changed.outcomes.items() if k not in skipped}
+        options = {k: v for k, v in changed.options.items() if k != "focus_draft"}
+        changed = replace(changed, outcomes=outcomes, options=options)
+        return refresh_subscription(changed, now=now, reread=False)
     sid = str(draft.get("sid") or "")
     if draft.get("reported") and changed.outcomes.get(sid) == "done":
         outcomes = {k: v for k, v in changed.outcomes.items() if k != sid}
@@ -20295,6 +20574,61 @@ def _asked(
     return data, first
 
 
+# D372 (the owner, 62 pages of notes: "it makes good cards but it stops at 60k characters"): long notes
+# are read to their end, a part of about NOTES_PART characters at a time, cut between two paragraphs. The
+# first is written by the student's model; the others by the small one (D368), twenty times cheaper, each
+# checked like the first (D138), so that a semester's notes do not spend a class's month. The parts are
+# written at once, for the page waits for them.
+NOTES_PART = 45_000
+
+
+def notes_parts(text: str) -> list[str]:
+    """Long notes in parts to be read one call each: whole paragraphs, or lines, up to `NOTES_PART`."""
+    if len(text) <= NOTES_PART * 1.2:
+        return [text] if text.strip() else []
+    parts, left = [], text.strip()
+    while len(left) > NOTES_PART * 1.2:
+        # Before a heading if there is one, else between two paragraphs, two lines, or anywhere.
+        at = (left.rfind(mark, NOTES_PART // 2, NOTES_PART) for mark in ("\n#", "\n\n", "\n"))
+        cut = next((n for n in at if n > 0), NOTES_PART)
+        parts.append(left[:cut].strip())
+        left = left[cut:].strip()
+    return [*parts, left] if left else parts
+
+
+def _more_cards(
+    store: str | os.PathLike,
+    token: str,
+    model: _ai.Provider,
+    parts: Sequence[str],
+    language: str,
+    course: str,
+    now: datetime,
+    cap: float | None,
+) -> list[tuple[str, str]]:
+    """The checked cards of the notes' parts after the first (D372), in their order."""
+
+    def one(part: str) -> list[tuple[str, str]]:
+        system, prompt = _ai.cards_prompt(part, language, course)
+        data = _ai.ask(
+            _store(store), token, model, "cards-more", system=system, prompt=prompt,
+            schema=_ai.CARDS_SCHEMA, max_tokens=2 * _ai.CARDS_MAX_TOKENS, now=now, cap=cap,
+        )  # fmt: skip
+        pairs = list(_ai.cards_from_answer(data)) if data else []
+        if not pairs:
+            return []
+        system, prompt = _ai.check_prompt(part, pairs, language)
+        verdicts = _ai.ask(
+            _store(store), token, model, "cards-more-check", system=system, prompt=prompt,
+            schema=_ai.CHECK_SCHEMA, max_tokens=_ai.CHECK_MAX_TOKENS, now=now, cap=cap,
+        )  # fmt: skip
+        kept = _ai.checked_cards(verdicts, pairs)
+        return pairs if kept is None else [(f, b) for _i, f, b in kept]
+
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return [pair for found in pool.map(one, parts) for pair in found]
+
+
 def card_maker_view(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -20352,6 +20686,7 @@ def card_maker_view(
         else None
     )
     spare = _ai.spare_from_env() if model is not None else None  # D368
+    rest: list[str] = []  # D372
     if model is not None:
         language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
         written: list[tuple[str, str, str, str]] = []  # question, answer, week, topic (D239)
@@ -20393,7 +20728,8 @@ def card_maker_view(
                 for f, b, t in (_ai.materials_from_answer(data, list(weeks_of)) if data else [])
             ]
         elif materials is None:
-            system, prompt = _ai.cards_prompt(text, language, course)
+            source, *rest = notes_parts(text)
+            system, prompt = _ai.cards_prompt(source, language, course)
             data, model = _asked(
                 store, subscription.token, model, spare, feature, system, prompt,
                 _ai.CARDS_SCHEMA, _ai.CARDS_MAX_TOKENS, now, cap,
@@ -20432,6 +20768,11 @@ def card_maker_view(
                     now,
                     _class_of(subscription, course) or "",
                 )
+        if written and materials is None and rest:
+            small = spare or model
+            more = _more_cards(store, subscription.token, small, rest, language, course, now, cap)
+            seen = {f.casefold() for f, *_x in written}
+            written += [(f, b, "", "") for f, b in more if f.casefold() not in seen]
         if written:
             used_ai = True
             # D138: the model's cards alone once it wrote some; the rules' are the

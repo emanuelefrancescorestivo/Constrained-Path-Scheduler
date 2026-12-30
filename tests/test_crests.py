@@ -237,6 +237,16 @@ def test_a_first_look_starts_in_bronze_and_a_week_won_moves_up(tmp_path, league)
     said = service.league_result(ada, next_week)
     assert said is not None and said["up"] and said["rank"] == 1 and said["league"] == "silver"
     assert service.league_result(ada, next_week + timedelta(days=3)) is None  # Thursday: not any more
+    # AUDIT 315: the climb is a moment of its own, once, as a badge's is.
+    seen = None
+    for _look in range(9):  # the badges of that week first, one at a time
+        cheer, changed = service.achievement_cheer(tmp_path, ada, next_week)
+        ada = changed or ada
+        if cheer is None:
+            break
+        seen = cheer
+    assert seen["league"] and seen["name"] == "Silver league" and seen["metal"] == "silver"
+    assert "1 of 4" in seen["how"] and service.achievement_cheer(tmp_path, ada, next_week)[0] is None
     # dan finished last of four: nobody moves down below seven.
     dan = service.settle_league(tmp_path, service.settle_league(tmp_path, dan, NOW), next_week)
     assert dan.options["league"]["tier"] == 0 and dan.options["league"]["results"][-1]["rank"] == 4

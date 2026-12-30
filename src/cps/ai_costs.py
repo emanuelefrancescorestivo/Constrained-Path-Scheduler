@@ -39,6 +39,8 @@ PARTS: dict[str, str] = {
     "study-plan": "Course plans from Moodle",
     "cards": "Flashcards a student asked for",
     "cards-check": "The check of the flashcards asked for",
+    "cards-more": "Flashcards from the rest of long notes",
+    "cards-more-check": "The check of those from the rest of long notes",
     "coach": "Questions to Spark",
     "task": "A task typed in one line",
     "review": "The weekly review",

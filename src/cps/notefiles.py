@@ -45,7 +45,7 @@ LECTURE_MOST = (
 )  # of a course's own files, read once from Moodle: 40 slides of photographs (D340)
 MAX_UNZIPPED = 25 * 1024 * 1024  # all the XML parts read, unzipped
 MAX_PARTS = 300  # slides of a deck read
-MAX_CHARS = 60_000  # characters kept: the card rules' own limit (cardmaker.MAX_TEXT)
+MAX_CHARS = 300_000  # characters kept (D372): the card rules' own limit (cardmaker.MAX_TEXT)
 # A course's own file, read once for the whole class (D360): a lecture to its end, and a semester's notes in
 # one PDF, as French courses often have them. Its first 48,000 characters (D346) were a quarter of such.
 QUICK_CHARS = 400_000
@@ -88,7 +88,7 @@ def text(name: str, data: bytes, *, quick: bool = False, most: int = 0) -> Extra
             if quick:
                 found = pdftext.text(data, most=most, pages_most=QUICK_PAGES, largest=largest)
             else:
-                found = pdftext.text(data, maths=True, largest=largest)
+                found = pdftext.text(data, maths=True, most=most, pages_most=QUICK_PAGES, largest=largest)
         except pdftext.PdfError as exc:
             raise NotesError(exc.reason) from exc
         return _done(found.text, "pdf", found.pages, found.read, most, indent=False)
