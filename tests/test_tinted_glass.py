@@ -50,20 +50,34 @@ def test_pages_fade_into_each_other_without_moving():
     assert "opacity" in frames and "transform" not in frames and "translate" not in frames
 
 
-def _alpha(value: str) -> float:
-    return float(re.search(r"/\s*([\d.]+)%\s*\)", value).group(1)) / 100
+def _shares(block: str) -> dict[str, float]:
+    """How much of its look's own card colour each part of the glass is (D394)."""
+    return {name: float(share) / 100 for name, share in re.findall(r"--g-([a-z]+): ([\d.]+)%;", block)}
 
 
 def test_the_glass_is_tinted_unless_see_through_is_chosen():
-    blocks = re.findall(
-        r':root(?::not\(\[data-theme="light"\]\))?(?:\[data-theme="dark"\])?:not\(\[data-glass="clear"\]\)\s*\{([^{}]*)\}',
-        PLAIN,
+    blocks = {sel: _shares(body) for sel, body in _rules() if "--g-bar:" in body}
+    root, by_device, chosen = ":root", ':root:not([data-theme="light"])', ':root[data-theme="dark"]'
+    # What a page scrolls under barely shows through a bar, a sheet or the calendar's own head: clear glass
+    # there made the owner nauseous (D132). Under a pane nothing scrolls, only the look's still lights.
+    for sel in (root, by_device, chosen):
+        shares = blocks.pop(sel)
+        assert shares["bar"] >= 0.74 and shares["sheet"] >= 0.86 and shares["head"] >= 0.95, (sel, shares)
+        assert shares["top"] >= 0.74 and shares["low"] >= 0.5, (sel, shares)
+    # D73's clear glass is still there, for those who choose See-through; Solid and High contrast have none.
+    assert blocks.pop(':root[data-glass="clear"]')["top"] < 0.6
+    solid = [shares for sel, shares in blocks.items() if 'data-glass="solid"' in sel or '"contrast"' in sel]
+    assert len(solid) == len(blocks) == 3
+    assert all(shares[k] == 1 for shares in solid for k in ("top", "low", "bar", "sheet", "board", "head"))
+
+
+def test_only_what_a_page_scrolls_under_blurs_it():
+    """D93, AUDIT 188: a blur behind every card is work on every frame, and Safari left words unpainted under
+    one. A pane has nothing sharp behind it (D394), so only the bars and what opens over a page blur."""
+    blurs = [sel for sel, body in _rules() if re.search(r"backdrop-filter:(?!\s*none)", body)]
+    assert blurs
+    panes = re.compile(
+        r"\.(card|stat|tile|crest-tile|sheet-group|cards-due|nx|ev|board|sidebar)\b(?!-)|fieldset"
     )
-    assert len(blocks) == 3  # light, dark by the device, dark by the plan's choice
-    for block in blocks:
-        tokens = dict(re.findall(r"(--glass-[a-z-]+)\s*:\s*([^;]+);", block))
-        for name in ("--glass-top", "--glass-bottom", "--glass-bar", "--glass-board"):
-            assert _alpha(tokens[name]) >= 0.74, (name, tokens[name])
-    # D73's clear glass is still there, for those who choose See-through.
-    clear = re.search(r":root\s*\{[^{}]*--glass-top:\s*([^;]+);", PLAIN).group(1)
-    assert _alpha(clear) < 0.6
+    over_a_sky = [sel for sel in blurs if "data-sky" in sel]
+    assert over_a_sky and not [sel for sel in over_a_sky if panes.search(sel)], over_a_sky

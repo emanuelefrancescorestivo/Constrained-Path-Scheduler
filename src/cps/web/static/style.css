@@ -385,7 +385,7 @@ small, .muted { color: var(--muted); }
 .badge-risk { background: var(--danger-soft); color: var(--danger-text); }
 .badge-warn { background: var(--warn-soft); color: var(--warn); }
 .badge-ok { background: var(--ok-soft); color: var(--ok); }
-.badge-accent { background: var(--accent-soft); color: var(--accent-ink); }
+.badge-accent { background: linear-gradient(var(--accent-soft) 0 0) var(--surface); color: var(--accent-ink); }
 
 .progress { height: 4px; border-radius: 980px; background: var(--fill-3); overflow: hidden; margin-top: 8px; }
 .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--cc, var(--accent)); }
@@ -1577,7 +1577,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .banked-bloom { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 .banked-bloom::before {
   content: ""; flex: none; width: 22px; height: 26px; background: var(--bloom-ink);
-  -webkit-mask: url("/static/garden/flower.svg") no-repeat center / contain; mask: url("/static/garden/flower.svg") no-repeat center / contain;
+  -webkit-mask: url("/static/garden/flower.webp") no-repeat center / contain; mask: url("/static/garden/flower.webp") no-repeat center / contain;
 }
 .banked-today .kicker { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 .banked-today .kicker .dot { flex: none; }
@@ -1708,6 +1708,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 html:active-view-transition-type(swap)::view-transition-old(root),
 html:active-view-transition-type(swap)::view-transition-new(root) { animation: none; }
 ::view-transition-group(*) { animation-duration: 0.24s; animation-timing-function: var(--ease-out); }
+::view-transition-group(tab-drop) { animation-duration: 0.6s; animation-timing-function: var(--spring); } /* D394 */
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }  /* a fade, no rise (D132) */
 @keyframes card-out { to { opacity: 0; transform: translateX(-38%) rotate(-5deg); } }
@@ -2512,92 +2513,83 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
     "Segoe UI Variable Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   /* D228: the hand, for what Spark writes; a device's own script face before the files arrive. */
   --font-hand: "Caveat", "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
-  /* Clear glass: a bright edge on top, a faint one below, a soft glow inside. */
-  --glass-top: rgb(255 255 255 / 56%);
-  --glass-bottom: rgb(255 255 255 / 24%);
-  --glass-rim: rgb(255 255 255 / 66%);
-  --glass-hi: rgb(255 255 255 / 95%);
-  --glass-lo: rgb(255 255 255 / 34%);
-  --glass-glow: rgb(255 255 255 / 20%);
-  --glass-drop: 0 12px 32px rgb(38 52 99 / 11%);
-  --glass-bar: rgb(255 255 255 / 40%);
-  --glass-solid: rgb(255 255 255 / 80%);
-  --glass-board: rgb(255 255 255 / 50%);
-  --glass-board-head: rgb(255 255 255 / 86%);
-  --glass-field: rgb(255 255 255 / 55%);
+  /* A drop let go: past its size and back, twice, each time less (D394). */
+  --spring: linear(0, 0.035 2.1%, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.077 20.4%, 1.149 24.3%, 1.163 27.1%, 1.129 32.8%, 1.051 39.6%, 0.991 46.9%, 0.974 53.8%, 0.997 69.8%, 1.004 83.8%, 1);
+  /* D394: liquid glass, in every look (the owner, 2026-12-30: "i want liquid glass in every theme … everything becomes
+     liquidy glassy"). How much of its look's own card colour a pane is, at its top left and at its foot; the bars, what
+     opens over a page, the calendar, a field. "Tinted", the default (D132): the owner found the clear glass of D73 made
+     them nauseous at times, so what scrolls under a bar barely shows; under a pane nothing does but the look's lights,
+     which stand still. */
+  --g-top: 78%; --g-low: 56%; --g-bar: 78%; --g-sheet: 88%; --g-board: 40%; --g-head: 98%; --g-field: 62%;
+  /* The light on it: a sheen from the top left, a bright edge there and a thinner one across, what it lets fall. */
+  --glass-sheen: linear-gradient(156deg, rgb(255 255 255 / 80%), rgb(255 255 255 / 0%) 32%, rgb(255 255 255 / 0%) 72%, rgb(255 255 255 / 50%));
+  --glass-rim: rgb(255 255 255 / 80%);
+  --glass-hi: rgb(255 255 255);
+  --glass-lo: rgb(255 255 255 / 62%);
+  --glass-cut: rgb(36 48 92 / 9%);
+  --glass-drop: 0 1px 2px rgb(36 48 92 / 5%), 0 18px 38px -16px rgb(36 48 92 / 24%);
+  --drop-shine: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 6%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 5%));
+  --drop-top: rgb(255 255 255 / 60%);
+  --spot: 70%;
+  --lit-high: 62%; --lit-low: 54%;
+  --foot: 20%;
   --doodle: rgb(44 56 108 / 34%);
   --bloom: rgb(232 92 150 / 50%);
   --bloom-ink: rgb(214 70 135);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --glass-top: rgb(255 255 255 / 12%);
-    --glass-bottom: rgb(255 255 255 / 4%);
-    --glass-rim: rgb(255 255 255 / 14%);
-    --glass-hi: rgb(255 255 255 / 22%);
-    --glass-lo: rgb(255 255 255 / 6%);
-    --glass-glow: rgb(255 255 255 / 4%);
-    --glass-drop: 0 14px 34px rgb(0 0 0 / 34%);
-    --glass-bar: rgb(20 24 38 / 48%);
-    --glass-solid: rgb(22 25 38 / 84%);
-    --glass-board: rgb(20 23 36 / 52%);
-    --glass-board-head: rgb(20 23 36 / 86%);
-    --glass-field: rgb(255 255 255 / 8%);
+    --g-top: 76%; --g-low: 56%; --g-bar: 78%; --g-sheet: 88%; --g-board: 44%; --g-head: 98%; --g-field: 56%;
+    --glass-sheen: linear-gradient(156deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 1%) 34%, rgb(255 255 255 / 0%) 72%, rgb(255 255 255 / 6%));
+    --glass-rim: rgb(255 255 255 / 13%);
+    --glass-hi: rgb(255 255 255 / 34%);
+    --glass-lo: rgb(255 255 255 / 10%);
+    --glass-cut: rgb(0 0 0 / 40%);
+    --glass-drop: 0 1px 2px rgb(0 0 0 / 30%), 0 18px 38px -14px rgb(0 0 0 / 60%);
+    --drop-shine: linear-gradient(rgb(255 255 255 / 36%), rgb(255 255 255 / 8%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 8%));
+    --drop-top: rgb(255 255 255 / 55%);
+    --spot: 6%;
+    --lit-high: 40%; --lit-low: 34%;
+    --foot: 26%;
     --doodle: rgb(222 230 255 / 28%);
     --bloom: rgb(255 140 190 / 45%);
     --bloom-ink: rgb(255 150 198);
   }
 }
 :root[data-theme="dark"] {
-  --glass-top: rgb(255 255 255 / 12%);
-  --glass-bottom: rgb(255 255 255 / 4%);
-  --glass-rim: rgb(255 255 255 / 14%);
-  --glass-hi: rgb(255 255 255 / 22%);
-  --glass-lo: rgb(255 255 255 / 6%);
-  --glass-glow: rgb(255 255 255 / 4%);
-  --glass-drop: 0 14px 34px rgb(0 0 0 / 34%);
-  --glass-bar: rgb(20 24 38 / 48%);
-  --glass-solid: rgb(22 25 38 / 84%);
-  --glass-board: rgb(20 23 36 / 52%);
-  --glass-board-head: rgb(20 23 36 / 86%);
-  --glass-field: rgb(255 255 255 / 8%);
+  --g-top: 76%; --g-low: 56%; --g-bar: 78%; --g-sheet: 88%; --g-board: 44%; --g-head: 98%; --g-field: 56%;
+  --glass-sheen: linear-gradient(156deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 1%) 34%, rgb(255 255 255 / 0%) 72%, rgb(255 255 255 / 6%));
+  --glass-rim: rgb(255 255 255 / 13%);
+  --glass-hi: rgb(255 255 255 / 34%);
+  --glass-lo: rgb(255 255 255 / 10%);
+  --glass-cut: rgb(0 0 0 / 40%);
+  --glass-drop: 0 1px 2px rgb(0 0 0 / 30%), 0 18px 38px -14px rgb(0 0 0 / 60%);
+  --drop-shine: linear-gradient(rgb(255 255 255 / 36%), rgb(255 255 255 / 8%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 8%));
+  --drop-top: rgb(255 255 255 / 55%);
+  --spot: 6%;
+  --lit-high: 40%; --lit-low: 34%;
+  --foot: 26%;
   --doodle: rgb(222 230 255 / 28%);
   --bloom: rgb(255 140 190 / 45%);
   --bloom-ink: rgb(255 150 198);
 }
-/* Tinted glass, the default (D132): the owner found the clear glass made them
-   nauseous at times, and Apple answered the same complaint about Liquid Glass with a
-   more opaque "Tinted" choice in iOS 26.1. The panes keep their edge and their light;
-   what passes under the bars and the cards as a page scrolls barely shows. "See-through"
-   (data-glass="clear") keeps D73's clear glass; "Solid" drops the blur altogether. */
-:root:not([data-glass="clear"]) {
-  --glass-top: rgb(255 255 255 / 84%);
-  --glass-bottom: rgb(255 255 255 / 74%);
-  --glass-bar: rgb(255 255 255 / 88%);
-  --glass-solid: rgb(255 255 255 / 94%);
-  --glass-board: rgb(255 255 255 / 80%);
-  --glass-board-head: rgb(255 255 255 / 94%);
-  --glass-field: rgb(255 255 255 / 72%);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]):not([data-glass="clear"]) {
-    --glass-top: rgb(30 34 52 / 84%);
-    --glass-bottom: rgb(24 28 44 / 78%);
-    --glass-bar: rgb(20 24 38 / 90%);
-    --glass-solid: rgb(22 25 38 / 95%);
-    --glass-board: rgb(20 23 36 / 84%);
-    --glass-board-head: rgb(20 23 36 / 95%);
-    --glass-field: rgb(255 255 255 / 10%);
-  }
-}
-:root[data-theme="dark"]:not([data-glass="clear"]) {
-  --glass-top: rgb(30 34 52 / 84%);
-  --glass-bottom: rgb(24 28 44 / 78%);
-  --glass-bar: rgb(20 24 38 / 90%);
-  --glass-solid: rgb(22 25 38 / 95%);
-  --glass-board: rgb(20 23 36 / 84%);
-  --glass-board-head: rgb(20 23 36 / 95%);
-  --glass-field: rgb(255 255 255 / 10%);
+/* "See-through" thins every pane; "Solid", and High contrast, which is for who sees less, leave none. */
+:root[data-glass="clear"] { --g-top: 54%; --g-low: 28%; --g-bar: 46%; --g-sheet: 76%; --g-board: 20%; --g-head: 97%; --g-field: 44%; }
+:root[data-glass="solid"] { --g-top: 100%; --g-low: 100%; --g-bar: 100%; --g-sheet: 100%; --g-board: 100%; --g-head: 100%; --g-field: 0%; }
+@media (prefers-color-scheme: dark) { :root[data-dark="contrast"]:not([data-theme="light"]) { --g-top: 100%; --g-low: 100%; --g-bar: 100%; --g-sheet: 100%; --g-board: 100%; --g-head: 100%; --glass-sheen: none; --glass-rim: var(--line); --glass-lo: transparent; --glass-hi: transparent; } }
+:root[data-dark="contrast"][data-theme="dark"] { --g-top: 100%; --g-low: 100%; --g-bar: 100%; --g-sheet: 100%; --g-board: 100%; --g-head: 100%; --glass-sheen: none; --glass-rim: var(--line); --glass-lo: transparent; --glass-hi: transparent; }
+/* A look's glass is made of its own card colour, with its own accent gathered at the foot of a pane. */
+body[data-sky] {
+  --glass-top: color-mix(in srgb, var(--surface) var(--g-top), transparent);
+  --glass-bottom: color-mix(in srgb, var(--surface) var(--g-low), transparent);
+  --glass-bar: color-mix(in srgb, var(--surface) var(--g-bar), transparent);
+  --glass-solid: color-mix(in srgb, var(--surface) var(--g-sheet), transparent);
+  --glass-board: color-mix(in srgb, var(--surface) var(--g-board), transparent);
+  --glass-board-head: color-mix(in srgb, var(--surface) var(--g-head), transparent);
+  --glass-field: color-mix(in srgb, var(--surface) var(--g-field), transparent);
+  --pane: var(--glass-sheen), linear-gradient(156deg, var(--glass-top), var(--glass-bottom));
+  --pane-light: inset 0 1px 0 var(--glass-hi), inset 1px 0 0 var(--glass-lo), inset -1px -1px 0 var(--glass-lo),
+    inset 0 -20px 26px -24px color-mix(in srgb, var(--accent) var(--foot), transparent), 0 0 0 0.5px var(--glass-cut), var(--glass-drop);
 }
 
 /* Type: Plus Jakarta Sans for everything (D139), tighter and heavier when large. */
@@ -2645,52 +2637,59 @@ body[data-sky]::before {
    behind the glass made every pane blur again on every frame, forever; on a weak
    graphics chip that kept a page busy doing nothing. */
 
-/* -- the glass ------------------------------------------------------------------- */
-body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: linear-gradient(150deg, var(--glass-top), var(--glass-bottom));
-  -webkit-backdrop-filter: blur(14px) saturate(180%);
-  backdrop-filter: blur(14px) saturate(180%);
-  border: 1px solid var(--glass-rim);
-  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 -1px 0 var(--glass-lo), inset 0 0 20px var(--glass-glow), var(--glass-drop);
+/* The look's lights, still, behind the whole page. Sky, Night sky and the plain looks paint theirs as the page itself,
+   above; the looks with a header of their own paint them here, under it. */
+body[data-sky]::after {
+  content: var(--lit, none); position: fixed; inset: -14%; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 30%, rgb(var(--sky-1) / var(--lit-high)), rgb(var(--sky-1) / 0%) 40%),
+    radial-gradient(circle at 86% 24%, rgb(var(--sky-2) / var(--lit-low)), rgb(var(--sky-2) / 0%) 38%),
+    radial-gradient(circle at 20% 82%, rgb(var(--sky-3) / var(--lit-low)), rgb(var(--sky-3) / 0%) 42%),
+    radial-gradient(circle at 88% 78%, rgb(var(--sky-4) / var(--lit-low)), rgb(var(--sky-4) / 0%) 40%);
 }
-body[data-sky] :is(.card, fieldset, .strip) { border-radius: 22px; }
-/* Glass inside glass: no second blur, no second shadow. */
-body[data-sky] :is(.card, fieldset, .sheet[popover]) :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group) {
-  box-shadow: inset 0 1px 0 var(--glass-hi); -webkit-backdrop-filter: none; backdrop-filter: none;
+
+/* -- the glass ------------------------------------------------------------------- */
+/* No pane blurs what is behind it: nothing sharp is, only the lights, so it costs a phone what a flat card did
+   (D93), and Safari never leaves its words unpainted (AUDIT 188). The bars and what opens over a page do blur. */
+body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+  background: radial-gradient(260px circle at var(--lx, 50%) var(--ly, 0%), rgb(255 255 255 / var(--glow)), transparent 72%), var(--pane);
+  border: 1px solid var(--glass-rim); box-shadow: var(--pane-light);
+}
+body[data-sky] :is(.card, fieldset, .strip) { border-radius: 24px; }
+/* Glass inside glass: thinner, with its edge and no second shadow. */
+body[data-sky] :is(.card, fieldset, .sheet[popover]) :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group) {
+  background: var(--glass-field); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut);
 }
 body[data-sky] .panel { background: transparent; }
-/* AUDIT 188: on a touch screen the panes are solid, without a blur behind them. Safari on an iPhone
-   left a tall pane's words unpainted, blank white, while the page scrolled (a pane of files to pick,
-   a tip's fold); the bars keep their glass, which is small. */
-@media (pointer: coarse) {
-  body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-    background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
-  }
-}
 body[data-sky] .topbar {
   background: var(--bar-end, var(--glass-bar)); border-bottom: 1px solid var(--bar-rim, var(--glass-rim));
   -webkit-backdrop-filter: var(--bar-glass, blur(22px) saturate(190%)); backdrop-filter: var(--bar-glass, blur(22px) saturate(190%));
 }
-/* The calendar: moderate glass (the owner, 2026-10-19). The sky shows through the
-   grid, frosted; the events keep their solid tints, so they read as before. The day
-   names and the hours stay frosted a little more, as content scrolls under them. */
-body[data-sky] .board {
-  background: var(--glass-board); border-left: 1px solid var(--glass-rim);
-  -webkit-backdrop-filter: blur(24px) saturate(170%); backdrop-filter: blur(24px) saturate(170%);
-}
-body[data-sky] :is(.cal-head, .cal-scroll.days-strip .cal-gutter, .cal-scroll.days-strip .cal-head > :first-child) {
-  background: var(--glass-board-head);
-  -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%);
-}
+/* The calendar, of the same glass: the look's lights behind the hours. */
+body[data-sky] .board { background: var(--glass-board); border-left: 1px solid var(--glass-rim); }
+/* The day names and the hours are nearly whole: on a dense screen Chromium does not blur what a scroller passes under
+   its own sticky parts, and a class was read through "Thursday". */
+body[data-sky] :is(.cal-head, .cal-scroll.days-strip .cal-gutter, .cal-scroll.days-strip .cal-head > :first-child) { background: var(--glass-board-head); }
+body:has(.board) .garden .g-sprout { display: none; } /* it would grow behind the calendar's buttons */
 body[data-sky] .sheet[popover], body[data-sky] .pop[popover] {
-  background: var(--glass-solid); border: 1px solid var(--glass-rim);
-  -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%);
+  background: var(--glass-sheen), var(--glass-solid); border: 1px solid var(--glass-rim);
+  -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%);
 }
 body[data-sky] .sheet-head { background: transparent; }
 /* The top bar is glass from the very top of the page (AUDIT 68): the scroll-linked
    fade (D37) painted it the page's own solid colour until the page moved, and an
    animation outranks the glass rule above. */
 body[data-sky] .topbar { animation: none; }
+/* What is pressed is a drop: light on its top, its own colour under it (D394). */
+body[data-sky] :is(.btn-primary, .btn[aria-pressed="true"]) {
+  background: var(--drop-shine), var(--accent);
+  box-shadow: inset 0 1px 0 var(--drop-top), 0 10px 20px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+body[data-sky] .btn-primary:hover { background: var(--drop-shine), var(--accent-hover); }
+body[data-sky] .btn-tinted { box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut); }
+body[data-sky] .btn:not(.btn-primary, .btn-tinted, .btn-ghost, .btn-plain, .btn-danger, .btn-destructive, [aria-pressed="true"]) {
+  background: var(--glass-sheen), var(--glass-top); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), var(--glass-drop);
+}
 /* Fields on glass: a tint of the glass, not a grey slab (the colour only, so a
    select keeps its chevron, D57). */
 body[data-sky] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
@@ -2715,9 +2714,8 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
     left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right));
     bottom: calc(12px + var(--floor));
     height: 62px; padding: 0 5px; border-radius: 31px;
-    background: linear-gradient(150deg, var(--glass-top), var(--glass-bottom)), var(--glass-bar);
-    border: 1px solid var(--glass-rim);
-    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 18px var(--glass-glow), var(--glass-drop);
+    background: var(--glass-sheen), var(--glass-bar);
+    border: 1px solid var(--glass-rim); box-shadow: var(--pane-light);
     -webkit-backdrop-filter: blur(18px) saturate(190%); backdrop-filter: blur(18px) saturate(190%);
   }
   body[data-sky] .tabbar a { margin: 5px 0; border-radius: 26px; color: var(--text); }
@@ -2730,10 +2728,11 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
   body:not([data-sky]) .tabbar .tab-focus { padding-bottom: 5px; }
   .tab-disc {
     position: absolute; left: calc(50% - 30px); top: -22px; width: 60px; height: 60px; display: grid; place-items: center;
-    border-radius: 50%; background: var(--accent); color: var(--on-accent); border: 4px solid var(--surface);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 38%, transparent); transition: transform 0.16s var(--ease-out);
+    border-radius: 50%; color: var(--on-accent); border: 3px solid var(--glass-rim); background-clip: padding-box;
+    background-image: radial-gradient(circle at 32% 20%, color-mix(in srgb, var(--accent) 46%, rgb(255 255 255)), transparent 44%), radial-gradient(circle at 50% 118%, color-mix(in srgb, var(--accent) 60%, rgb(255 255 255)), transparent 46%); background-color: var(--accent);
+    box-shadow: inset 0 1px 1px var(--drop-top), 0 0 0 0.5px var(--glass-cut), 0 10px 22px -6px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform 0.5s var(--spring);
   }
-  .tab-focus:active .tab-disc { transform: scale(0.93); }
+  .tab-focus:active .tab-disc { transform: scale(0.9, 0.86); transition-duration: 0.08s; }
   .tabbar .tab-disc > svg { width: 25px; height: 25px; margin-left: 3px; fill: currentColor; }
   .is-running .tab-disc > svg { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); margin: 0; fill: none; transform: rotate(-90deg); }
   .is-running .tab-disc circle { fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0.32; }
@@ -2751,7 +2750,12 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
   .tabbar { translate: 0 var(--bar-down, 0px); }
   :root[data-typing] .tabbar { visibility: hidden; }
   .focus-go { display: none; } /* the bar's disc starts it, under the thumb wherever the page is */
-  body[data-sky] .tabbar a:not(.tab-focus)[aria-current="page"] { background: var(--accent-soft); color: var(--accent-ink); }
+  body[data-sky] .tabbar a:not(.tab-focus)[aria-current="page"] { color: var(--accent-ink); isolation: isolate; }
+  .tab-drop {
+    position: absolute; inset: 0; z-index: -1; border-radius: inherit; view-transition-name: tab-drop;
+    background: var(--glass-sheen), color-mix(in srgb, var(--accent) 15%, transparent);
+    box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 24%, transparent), 0 6px 12px -8px color-mix(in srgb, var(--accent) 60%, transparent);
+  }
   /* Five places and Spark in the top bar (D97): the pill takes the whole width. */
   body[data-sky] .tabbar { right: max(12px, env(safe-area-inset-right)); }
   /* AUDIT 69: "Communauté" is wide for a column (about 73px on a 390px phone with five
@@ -2781,35 +2785,42 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
 .garden { display: none; }
 body[data-sky] .garden { display: var(--garden, block); position: fixed; inset: 0; z-index: -1; pointer-events: none; color: var(--doodle); }
 body[data-sky]:has(.run-done) .g-sprout { display: none; } /* "Session complete!" stands in the middle, up to where it grows */
-.garden i {
-  position: absolute; display: block; background: currentColor; transform-origin: 50% 100%;
-  -webkit-mask: var(--g) no-repeat center / contain; mask: var(--g) no-repeat center / contain;
-}
+.garden i { position: absolute; display: block; background: var(--g) center / contain no-repeat; transform-origin: 50% 100%; } /* D394: grown in glass */
 .garden .g-sprout {
-  --g: url("/static/garden/seedling.svg");
+  --g: url("/static/garden/seedling.webp");
   right: max(14px, env(safe-area-inset-right)); top: calc(var(--topbar) + 12px); width: 40px; height: 52px;
 }
 .garden .g-vine {
-  --g: url("/static/garden/vine.svg");
+  --g: url("/static/garden/vine.webp");
   display: none; right: max(4px, env(safe-area-inset-right)); top: 40%; width: 42px; height: 136px;
 }
 .garden .g-flower {
-  --g: url("/static/garden/bud.svg");
+  --g: url("/static/garden/bud.webp");
   display: none; left: max(14px, env(safe-area-inset-left));
   bottom: calc(var(--tabbar) + 22px + var(--floor)); width: 42px; height: 52px;
 }
-body:is([data-garden="2"], [data-garden="3"], [data-garden="4"]) .garden .g-sprout { --g: url("/static/garden/sprout.svg"); width: 46px; height: 58px; }
+body:is([data-garden="2"], [data-garden="3"], [data-garden="4"]) .garden .g-sprout { --g: url("/static/garden/sprout.webp"); width: 46px; height: 58px; }
 body:is([data-garden="2"], [data-garden="3"], [data-garden="4"]) .garden .g-flower { display: block; }
 body:is([data-garden="3"], [data-garden="4"]) .garden .g-vine { display: block; }
-body[data-garden="4"] .garden .g-flower { --g: url("/static/garden/flower.svg"); width: 48px; height: 58px; color: var(--bloom); }
+body[data-garden="4"] .garden .g-flower { --g: url("/static/garden/flower.webp"); width: 48px; height: 58px; color: var(--bloom); }
 @media (min-width: 901px) {
   /* At the window's edges. D73 set the sprout and the bud in the corner of Today's
      panel, above the greeting; since D140 Today is the whole page, and they stay at
      the window's edges as on every other page (the greeting is where they stood).
      The vine would stand behind the day's list, and the calendar hides it. */
   .garden .g-flower { bottom: 26px; }
+  .garden .g-sprout { right: 0; } /* beside Edit Today, not over its last letters */
   body:has(.plan) .garden .g-vine { display: none; }
 }
+/* The calendar's hours hold drops of each course's colour: lit from above, their colour gathered at the foot and let
+   fall under them; a class is a paler one than a session to study, an exam red. */
+body[data-sky] .ev {
+  --hue: var(--cc, var(--busy)); border-radius: 11px; padding-left: 11px;
+  background-image: linear-gradient(162deg, color-mix(in srgb, var(--surface) 70%, transparent), transparent 46%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px color-mix(in srgb, var(--hue) 34%, transparent), inset 0 -14px 16px -14px color-mix(in srgb, var(--hue) 46%, transparent), 0 6px 12px -8px color-mix(in srgb, var(--hue) 62%, transparent);
+}
+body[data-sky] .ev::before { left: 4px; top: 5px; bottom: 5px; border-radius: 3px; }
+body[data-sky] :is(.ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ev.ghost) { background-image: none; box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--line-strong); }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"]) .garden i { animation: garden-sway 7s ease-in-out infinite alternate; }
   :root:not([data-motion="reduce"]) .garden .g-vine { animation-duration: 9s; animation-delay: -3s; }
@@ -2853,6 +2864,7 @@ fieldset.bare, body[data-sky] fieldset.bare, :root:not([data-glass="clear"]) bod
 :root[data-rest] :is(.mascot, .mascot *, .garden i, .pulse) { animation-play-state: paused !important; }
 :root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift { animation-play-state: paused !important; }  /* D313 */
 :root[data-rest] .ns-look::before { animation-play-state: paused !important; } /* D328 */
+:root[data-rest] body[data-sky]::before, :root[data-rest] body[data-sky]::after, :root[data-rest] .look-scene { animation-play-state: paused !important; } /* D394 */
 :root[data-rest] :is(.spark-top, .mascot-tip):hover .mascot :is(*, *::before) { animation-play-state: running !important; }
 
 /* -- Today, calmer (D73): the next step large, the rest folded under "More" ---------- */
@@ -2867,9 +2879,7 @@ body[data-sky] .strip {
 body[data-sky] .strip:hover { background: transparent; }
 body[data-sky] .strip-item {
   height: 40px; padding: 0 14px 0 8px; border-radius: 20px; gap: 8px;
-  background: linear-gradient(150deg, var(--glass-top), var(--glass-bottom));
-  -webkit-backdrop-filter: blur(14px) saturate(180%); backdrop-filter: blur(14px) saturate(180%);
-  border: 1px solid var(--glass-rim); box-shadow: inset 0 1px 0 var(--glass-hi), var(--glass-drop);
+  background: var(--pane); border: 1px solid var(--glass-rim); box-shadow: var(--pane-light);
 }
 body[data-sky] .strip-item > span:last-child { display: flex; align-items: baseline; gap: 5px; }
 body[data-sky] .strip-item b { font-size: 0.98rem; }
@@ -4574,6 +4584,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
   body.has-sidebar .topbar .nav { display: none; }
   body.has-sidebar > .topbar .brand { min-width: 0; }
   body.has-sidebar > .topbar > .btn[popovertarget="quick-add"] { order: 9; flex: 1 0 100%; justify-content: center; }
+  body.has-sidebar .garden .g-flower { display: none; } /* it would grow behind the glass */
   body.has-sidebar .sidebar {
     display: flex; flex-direction: column; gap: 18px;
     position: fixed; z-index: 20; top: var(--side-head); left: 0; bottom: 0; width: var(--sidebar);
@@ -4582,6 +4593,9 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
     border-right: 0.5px solid var(--line-strong);
     view-transition-name: sidebar;
   }
+  /* D394: over a look's lights it is glass, without a blur, as nothing scrolls beneath it. */
+  body[data-sky].has-sidebar > .topbar { background: var(--glass-sheen), var(--glass-bar); border-right: 1px solid var(--glass-rim); }
+  body[data-sky].has-sidebar .sidebar { background: var(--glass-bar); border-right: 1px solid var(--glass-rim); }
 }
 .side-title { margin: 0 8px 6px; font-size: 0.8rem; font-weight: 650; letter-spacing: 0.02em; color: var(--muted); }
 .side-title a { color: inherit; }
@@ -4862,13 +4876,6 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
    are near-opaque white or night panes with a hairline and a small shadow, no blur, small
    corners; a widget's head is its icon and its name in sentence case, the section it
    opens in grey until pointed at. The sky stays behind, a hint of the hour. */
-body[data-sky] .hub :is(.card, .strip, .cards-due) {
-  background: var(--glass-solid, var(--surface));
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-}
 /* The week's chips inside a widget's card keep the card's inner space: the sky's strip
    (a row of chips, no padding) put them on the card's border (the owner, 2026-11-19). */
 .hub .strip, body[data-sky] .hub .strip { padding: 12px 14px; margin: 0; gap: 8px; }
@@ -5225,63 +5232,63 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
    reads them here and checks every text against its surface at 4.5:1). A theme other than the sky is flat: the sky's
    colours are the page's own and the cards opaque. Set on the page and on body[data-sky], whose
    own rules (the sky of the hour) they outrank; the sky's sheet then leaves out what they replace. */
-@media (prefers-color-scheme: light) { :root[data-light="paper"]:not([data-theme="dark"]), :root[data-light="paper"]:not([data-theme="dark"]) body[data-sky] { --bg: #f2f2f7; --top: var(--bg); --surface: #ffffff; --surface-2: #f2f2f7; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1c1c1e; --muted: #636369; --line: rgb(60 60 67 / 18%); --accent: #0058aa; --accent-hover: #004d96; --accent-soft: rgb(0 88 170 / 12%); --accent-ink: #0a499d; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --sky-base: #f2f2f7; --sky-1: 242 242 247; --sky-2: 242 242 247; --sky-3: 242 242 247; --sky-4: 242 242 247; } }
-:root[data-light="paper"][data-theme="light"], :root[data-light="paper"][data-theme="light"] body[data-sky] { --bg: #f2f2f7; --top: var(--bg); --surface: #ffffff; --surface-2: #f2f2f7; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1c1c1e; --muted: #636369; --line: rgb(60 60 67 / 18%); --accent: #0058aa; --accent-hover: #004d96; --accent-soft: rgb(0 88 170 / 12%); --accent-ink: #0a499d; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --sky-base: #f2f2f7; --sky-1: 242 242 247; --sky-2: 242 242 247; --sky-3: 242 242 247; --sky-4: 242 242 247; }
-@media (prefers-color-scheme: light) { :root[data-light="softday"]:not([data-theme="dark"]), :root[data-light="softday"]:not([data-theme="dark"]) body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #5f5a53; --line: rgb(70 62 50 / 18%); --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --glass-top: #f7f5f1; --glass-bottom: #f7f5f1; --sky-base: #ebe8e3; --sky-1: 235 232 227; --sky-2: 235 232 227; --sky-3: 235 232 227; --sky-4: 235 232 227; } }
-:root[data-light="softday"][data-theme="light"], :root[data-light="softday"][data-theme="light"] body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #5f5a53; --line: rgb(70 62 50 / 18%); --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --glass-top: #f7f5f1; --glass-bottom: #f7f5f1; --sky-base: #ebe8e3; --sky-1: 235 232 227; --sky-2: 235 232 227; --sky-3: 235 232 227; --sky-4: 235 232 227; }
-@media (prefers-color-scheme: dark) { :root[data-dark="calm"]:not([data-theme="light"]), :root[data-dark="calm"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #10151e; --top: var(--bg); --surface: #1a212d; --surface-2: #232b39; --elevated: #1a212d; --material: rgb(26 33 45 / 94%); --text: #eef1f5; --muted: #a9b2c1; --line: rgb(200 210 230 / 16%); --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #a2c4ff; --on-accent: #03101f; --glass-top: #1a212d; --glass-bottom: #1a212d; --sky-base: #10151e; --sky-1: 16 21 30; --sky-2: 16 21 30; --sky-3: 16 21 30; --sky-4: 16 21 30; } }
-:root[data-dark="calm"][data-theme="dark"], :root[data-dark="calm"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #10151e; --top: var(--bg); --surface: #1a212d; --surface-2: #232b39; --elevated: #1a212d; --material: rgb(26 33 45 / 94%); --text: #eef1f5; --muted: #a9b2c1; --line: rgb(200 210 230 / 16%); --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #a2c4ff; --on-accent: #03101f; --glass-top: #1a212d; --glass-bottom: #1a212d; --sky-base: #10151e; --sky-1: 16 21 30; --sky-2: 16 21 30; --sky-3: 16 21 30; --sky-4: 16 21 30; }
-@media (prefers-color-scheme: dark) { :root[data-dark="graphite"]:not([data-theme="light"]), :root[data-dark="graphite"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #161618; --top: var(--bg); --surface: #232326; --surface-2: #2c2c30; --elevated: #232326; --material: rgb(35 35 38 / 94%); --text: #f5f5f7; --muted: #a8a8ae; --line: rgb(235 235 245 / 16%); --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #9dc5ff; --on-accent: #03101f; --glass-top: #232326; --glass-bottom: #232326; --sky-base: #161618; --sky-1: 22 22 24; --sky-2: 22 22 24; --sky-3: 22 22 24; --sky-4: 22 22 24; } }
-:root[data-dark="graphite"][data-theme="dark"], :root[data-dark="graphite"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #161618; --top: var(--bg); --surface: #232326; --surface-2: #2c2c30; --elevated: #232326; --material: rgb(35 35 38 / 94%); --text: #f5f5f7; --muted: #a8a8ae; --line: rgb(235 235 245 / 16%); --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #9dc5ff; --on-accent: #03101f; --glass-top: #232326; --glass-bottom: #232326; --sky-base: #161618; --sky-1: 22 22 24; --sky-2: 22 22 24; --sky-3: 22 22 24; --sky-4: 22 22 24; }
-@media (prefers-color-scheme: dark) { :root[data-dark="dim"]:not([data-theme="light"]), :root[data-dark="dim"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #1c1b19; --top: var(--bg); --surface: #262421; --surface-2: #302d29; --elevated: #262421; --material: rgb(38 36 33 / 94%); --text: #e8e3da; --muted: #aaa397; --line: rgb(232 227 218 / 15%); --accent: #d9a23d; --accent-hover: #ddac52; --accent-soft: rgb(217 162 61 / 22%); --accent-ink: #e6c477; --on-accent: #1c1b19; --glass-top: #262421; --glass-bottom: #262421; --sky-base: #1c1b19; --sky-1: 28 27 25; --sky-2: 28 27 25; --sky-3: 28 27 25; --sky-4: 28 27 25; } }
-:root[data-dark="dim"][data-theme="dark"], :root[data-dark="dim"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #1c1b19; --top: var(--bg); --surface: #262421; --surface-2: #302d29; --elevated: #262421; --material: rgb(38 36 33 / 94%); --text: #e8e3da; --muted: #aaa397; --line: rgb(232 227 218 / 15%); --accent: #d9a23d; --accent-hover: #ddac52; --accent-soft: rgb(217 162 61 / 22%); --accent-ink: #e6c477; --on-accent: #1c1b19; --glass-top: #262421; --glass-bottom: #262421; --sky-base: #1c1b19; --sky-1: 28 27 25; --sky-2: 28 27 25; --sky-3: 28 27 25; --sky-4: 28 27 25; }
-@media (prefers-color-scheme: dark) { :root[data-dark="contrast"]:not([data-theme="light"]), :root[data-dark="contrast"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #000000; --top: var(--bg); --surface: #0b0b0b; --surface-2: #161616; --elevated: #0b0b0b; --material: rgb(11 11 11 / 94%); --text: #ffffff; --muted: #dcdcdc; --line: rgb(255 255 255 / 55%); --accent: #3d9bff; --accent-hover: #57a8ff; --accent-soft: rgb(61 155 255 / 22%); --accent-ink: #96c3ff; --on-accent: #000000; --glass-top: #0b0b0b; --glass-bottom: #0b0b0b; --sky-base: #000000; --sky-1: 0 0 0; --sky-2: 0 0 0; --sky-3: 0 0 0; --sky-4: 0 0 0; } }
-:root[data-dark="contrast"][data-theme="dark"], :root[data-dark="contrast"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #000000; --top: var(--bg); --surface: #0b0b0b; --surface-2: #161616; --elevated: #0b0b0b; --material: rgb(11 11 11 / 94%); --text: #ffffff; --muted: #dcdcdc; --line: rgb(255 255 255 / 55%); --accent: #3d9bff; --accent-hover: #57a8ff; --accent-soft: rgb(61 155 255 / 22%); --accent-ink: #96c3ff; --on-accent: #000000; --glass-top: #0b0b0b; --glass-bottom: #0b0b0b; --sky-base: #000000; --sky-1: 0 0 0; --sky-2: 0 0 0; --sky-3: 0 0 0; --sky-4: 0 0 0; }
+@media (prefers-color-scheme: light) { :root[data-light="paper"]:not([data-theme="dark"]), :root[data-light="paper"]:not([data-theme="dark"]) body[data-sky] { --bg: #f2f2f7; --top: var(--bg); --surface: #ffffff; --surface-2: #f2f2f7; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1c1c1e; --muted: #636369; --sky-high: 50%; --sky-low: 46%; --line: rgb(60 60 67 / 18%); --sky-1: 208 220 240; --sky-2: 228 224 244; --sky-3: 204 224 232; --sky-4: 236 230 236; --accent: #0058aa; --accent-hover: #004d96; --accent-soft: rgb(0 88 170 / 12%); --accent-ink: #0a499d; --on-accent: #ffffff; --sky-base: #f2f2f7; } }
+:root[data-light="paper"][data-theme="light"], :root[data-light="paper"][data-theme="light"] body[data-sky] { --bg: #f2f2f7; --top: var(--bg); --surface: #ffffff; --surface-2: #f2f2f7; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1c1c1e; --muted: #636369; --sky-high: 50%; --sky-low: 46%; --line: rgb(60 60 67 / 18%); --sky-1: 208 220 240; --sky-2: 228 224 244; --sky-3: 204 224 232; --sky-4: 236 230 236; --accent: #0058aa; --accent-hover: #004d96; --accent-soft: rgb(0 88 170 / 12%); --accent-ink: #0a499d; --on-accent: #ffffff; --sky-base: #f2f2f7; }
+@media (prefers-color-scheme: light) { :root[data-light="softday"]:not([data-theme="dark"]), :root[data-light="softday"]:not([data-theme="dark"]) body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #5f5a53; --line: rgb(70 62 50 / 18%); --sky-1: 244 214 178; --sky-2: 214 222 208; --sky-3: 236 204 188; --sky-4: 222 212 232; --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --sky-base: #ebe8e3; } }
+:root[data-light="softday"][data-theme="light"], :root[data-light="softday"][data-theme="light"] body[data-sky] { --bg: #ebe8e3; --top: var(--bg); --surface: #f7f5f1; --surface-2: #ebe8e3; --elevated: #f7f5f1; --material: rgb(247 245 241 / 94%); --text: #2a2824; --muted: #5f5a53; --line: rgb(70 62 50 / 18%); --sky-1: 244 214 178; --sky-2: 214 222 208; --sky-3: 236 204 188; --sky-4: 222 212 232; --accent: #255997; --accent-hover: #214f87; --accent-soft: rgb(37 89 151 / 12%); --accent-ink: #204d82; --on-accent: #ffffff; --sky-base: #ebe8e3; }
+@media (prefers-color-scheme: dark) { :root[data-dark="calm"]:not([data-theme="light"]), :root[data-dark="calm"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #10151e; --top: var(--bg); --surface: #1a212d; --surface-2: #232b39; --elevated: #1a212d; --material: rgb(26 33 45 / 94%); --text: #eef1f5; --muted: #a9b2c1; --line: rgb(200 210 230 / 16%); --sky-1: 40 84 160; --sky-2: 28 104 124; --sky-3: 72 64 150; --sky-4: 30 68 128; --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #a2c4ff; --on-accent: #03101f; --sky-base: #10151e; } }
+:root[data-dark="calm"][data-theme="dark"], :root[data-dark="calm"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #10151e; --top: var(--bg); --surface: #1a212d; --surface-2: #232b39; --elevated: #1a212d; --material: rgb(26 33 45 / 94%); --text: #eef1f5; --muted: #a9b2c1; --line: rgb(200 210 230 / 16%); --sky-1: 40 84 160; --sky-2: 28 104 124; --sky-3: 72 64 150; --sky-4: 30 68 128; --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #a2c4ff; --on-accent: #03101f; --sky-base: #10151e; }
+@media (prefers-color-scheme: dark) { :root[data-dark="graphite"]:not([data-theme="light"]), :root[data-dark="graphite"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #161618; --top: var(--bg); --surface: #232326; --surface-2: #2c2c30; --elevated: #232326; --material: rgb(35 35 38 / 94%); --text: #f5f5f7; --muted: #a8a8ae; --line: rgb(235 235 245 / 16%); --sky-1: 96 100 116; --sky-2: 78 84 100; --sky-3: 104 98 110; --sky-4: 70 78 92; --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #9dc5ff; --on-accent: #03101f; --sky-base: #161618; } }
+:root[data-dark="graphite"][data-theme="dark"], :root[data-dark="graphite"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #161618; --top: var(--bg); --surface: #232326; --surface-2: #2c2c30; --elevated: #232326; --material: rgb(35 35 38 / 94%); --text: #f5f5f7; --muted: #a8a8ae; --line: rgb(235 235 245 / 16%); --sky-1: 96 100 116; --sky-2: 78 84 100; --sky-3: 104 98 110; --sky-4: 70 78 92; --accent: #5b9eff; --accent-hover: #75adff; --accent-soft: rgb(91 158 255 / 22%); --accent-ink: #9dc5ff; --on-accent: #03101f; --sky-base: #161618; }
+@media (prefers-color-scheme: dark) { :root[data-dark="dim"]:not([data-theme="light"]), :root[data-dark="dim"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #1c1b19; --top: var(--bg); --surface: #262421; --surface-2: #302d29; --elevated: #262421; --material: rgb(38 36 33 / 94%); --text: #e8e3da; --muted: #b5aea1; --line: rgb(232 227 218 / 15%); --sky-1: 138 96 42; --sky-2: 104 68 48; --sky-3: 116 96 58; --sky-4: 92 72 60; --accent: #d9a23d; --accent-hover: #ddac52; --accent-soft: rgb(217 162 61 / 22%); --accent-ink: #e6c477; --on-accent: #1c1b19; --sky-base: #1c1b19; } }
+:root[data-dark="dim"][data-theme="dark"], :root[data-dark="dim"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #1c1b19; --top: var(--bg); --surface: #262421; --surface-2: #302d29; --elevated: #262421; --material: rgb(38 36 33 / 94%); --text: #e8e3da; --muted: #b5aea1; --line: rgb(232 227 218 / 15%); --sky-1: 138 96 42; --sky-2: 104 68 48; --sky-3: 116 96 58; --sky-4: 92 72 60; --accent: #d9a23d; --accent-hover: #ddac52; --accent-soft: rgb(217 162 61 / 22%); --accent-ink: #e6c477; --on-accent: #1c1b19; --sky-base: #1c1b19; }
+@media (prefers-color-scheme: dark) { :root[data-dark="contrast"]:not([data-theme="light"]), :root[data-dark="contrast"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #000000; --top: var(--bg); --surface: #0b0b0b; --surface-2: #161616; --elevated: #0b0b0b; --material: rgb(11 11 11 / 94%); --text: #ffffff; --muted: #dcdcdc; --line: rgb(255 255 255 / 55%); --sky-1: 0 0 0; --sky-2: 0 0 0; --sky-3: 0 0 0; --sky-4: 0 0 0; --accent: #3d9bff; --accent-hover: #57a8ff; --accent-soft: rgb(61 155 255 / 22%); --accent-ink: #96c3ff; --on-accent: #000000; --sky-base: #000000; } }
+:root[data-dark="contrast"][data-theme="dark"], :root[data-dark="contrast"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #000000; --top: var(--bg); --surface: #0b0b0b; --surface-2: #161616; --elevated: #0b0b0b; --material: rgb(11 11 11 / 94%); --text: #ffffff; --muted: #dcdcdc; --line: rgb(255 255 255 / 55%); --sky-1: 0 0 0; --sky-2: 0 0 0; --sky-3: 0 0 0; --sky-4: 0 0 0; --accent: #3d9bff; --accent-hover: #57a8ff; --accent-soft: rgb(61 155 255 / 22%); --accent-ink: #96c3ff; --on-accent: #000000; --sky-base: #000000; }
 /* High contrast draws every card's edge. */
 @media (prefers-color-scheme: dark) { :root[data-dark="contrast"]:not([data-theme="light"]) .card { outline: 1px solid var(--line); } }
 :root[data-dark="contrast"][data-theme="dark"] .card { outline: 1px solid var(--line); }
 /* D222: Spark and Evening, the themes of "Il quaderno di Spark". Flat pages and solid cards; unlike the other flat
    themes they keep the sky of the hour (no --sky-* here), which the rules after the accents draw in the header only. */
-@media (prefers-color-scheme: light) { :root[data-light="spark"]:not([data-theme="dark"]), :root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f5f2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f1e1c; --muted: #6b6964; --line: rgb(31 30 28 / 12%); --accent: #a42e0c; --accent-hover: #91290b; --accent-soft: rgb(164 46 12 / 12%); --accent-ink: #8c2909; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; } }
-:root[data-light="spark"][data-theme="light"], :root[data-light="spark"][data-theme="light"] body[data-sky] { --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f5f2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f1e1c; --muted: #6b6964; --line: rgb(31 30 28 / 12%); --accent: #a42e0c; --accent-hover: #91290b; --accent-soft: rgb(164 46 12 / 12%); --accent-ink: #8c2909; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; }
-@media (prefers-color-scheme: dark) { :root[data-dark="evening"]:not([data-theme="light"]), :root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --surface-2: #1f2329; --elevated: #171a1f; --material: rgb(23 26 31 / 94%); --text: #f1f2f4; --muted: #a3a7af; --line: rgb(255 255 255 / 10%); --accent: #ff7237; --accent-hover: #ff8451; --accent-soft: rgb(255 114 55 / 20%); --accent-ink: #ffaf8c; --on-accent: #1a0b02; --glass-top: #171a1f; --glass-bottom: #171a1f; } }
-:root[data-dark="evening"][data-theme="dark"], :root[data-dark="evening"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --surface-2: #1f2329; --elevated: #171a1f; --material: rgb(23 26 31 / 94%); --text: #f1f2f4; --muted: #a3a7af; --line: rgb(255 255 255 / 10%); --accent: #ff7237; --accent-hover: #ff8451; --accent-soft: rgb(255 114 55 / 20%); --accent-ink: #ffaf8c; --on-accent: #1a0b02; --glass-top: #171a1f; --glass-bottom: #171a1f; }
+@media (prefers-color-scheme: light) { :root[data-light="spark"]:not([data-theme="dark"]), :root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f5f2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f1e1c; --muted: #55534e; --line: rgb(31 30 28 / 12%); --accent: #a42e0c; --accent-hover: #91290b; --accent-soft: rgb(164 46 12 / 12%); --accent-ink: #8c2909; --on-accent: #ffffff; } }
+:root[data-light="spark"][data-theme="light"], :root[data-light="spark"][data-theme="light"] body[data-sky] { --bg: #ffffff; --surface: #ffffff; --surface-2: #f6f5f2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f1e1c; --muted: #55534e; --line: rgb(31 30 28 / 12%); --accent: #a42e0c; --accent-hover: #91290b; --accent-soft: rgb(164 46 12 / 12%); --accent-ink: #8c2909; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root[data-dark="evening"]:not([data-theme="light"]), :root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --surface-2: #1f2329; --elevated: #171a1f; --material: rgb(23 26 31 / 94%); --text: #f1f2f4; --muted: #a3a7af; --line: rgb(255 255 255 / 10%); --accent: #ff7237; --accent-hover: #ff8451; --accent-soft: rgb(255 114 55 / 20%); --accent-ink: #ffaf8c; --on-accent: #1a0b02; } }
+:root[data-dark="evening"][data-theme="dark"], :root[data-dark="evening"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0e1013; --surface: #171a1f; --surface-2: #1f2329; --elevated: #171a1f; --material: rgb(23 26 31 / 94%); --text: #f1f2f4; --muted: #a3a7af; --line: rgb(255 255 255 / 10%); --accent: #ff7237; --accent-hover: #ff8451; --accent-soft: rgb(255 114 55 / 20%); --accent-ink: #ffaf8c; --on-accent: #1a0b02; }
 /* D300: Star and Star night, after the blue gradients of Paris's universities: a pale blue page and navy ink, or a deep
    blue night; a royal blue of their own; the header a sky of blue with stars and a sweeping curve (the rules after the
    accents). Flat pages and solid cards, as Spark and Evening; no sky of the hour. */
-@media (prefers-color-scheme: light) { :root[data-light="star"]:not([data-theme="dark"]), :root[data-light="star"]:not([data-theme="dark"]) body[data-sky] { --bg: #f5f8ff; --top: #b9c7fa; --surface: #ffffff; --surface-2: #eef3fd; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #0f1a33; --muted: #4a5672; --line: rgb(15 26 51 / 12%); --accent: #1d3f9e; --accent-hover: #18368a; --accent-soft: rgb(29 63 158 / 12%); --accent-ink: #1a3a92; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --star-on: ""; --star-sky: url("themes/star-sky-light.svg"); --star-dust: url("themes/star-dust-light.svg"); --star-spray: url("themes/star-spray-light.svg"); --star-dipper: url("themes/star-dipper-light.svg"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #d6e3ff; --star-glow-1: rgb(61 104 230 / 38%); --star-glow-2: rgb(132 112 240 / 26%); --grid-line: rgb(29 63 158 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="star"][data-theme="light"], :root[data-light="star"][data-theme="light"] body[data-sky] { --bg: #f5f8ff; --top: #b9c7fa; --surface: #ffffff; --surface-2: #eef3fd; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #0f1a33; --muted: #4a5672; --line: rgb(15 26 51 / 12%); --accent: #1d3f9e; --accent-hover: #18368a; --accent-soft: rgb(29 63 158 / 12%); --accent-ink: #1a3a92; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --star-on: ""; --star-sky: url("themes/star-sky-light.svg"); --star-dust: url("themes/star-dust-light.svg"); --star-spray: url("themes/star-spray-light.svg"); --star-dipper: url("themes/star-dipper-light.svg"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #d6e3ff; --star-glow-1: rgb(61 104 230 / 38%); --star-glow-2: rgb(132 112 240 / 26%); --grid-line: rgb(29 63 158 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="starnight"]:not([data-theme="light"]), :root[data-dark="starnight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0a1024; --top: #283c8a; --surface: #131b33; --surface-2: #1a2440; --elevated: #131b33; --material: rgb(19 27 51 / 94%); --text: #eef2fb; --muted: #a3afc8; --line: rgb(255 255 255 / 10%); --accent: #7fa8ff; --accent-hover: #97b8ff; --accent-soft: rgb(127 168 255 / 22%); --accent-ink: #a9c3ff; --on-accent: #060c1d; --glass-top: #131b33; --glass-bottom: #131b33; --star-on: ""; --star-sky: url("themes/star-sky-dark.svg"); --star-dust: url("themes/star-dust-dark.svg"); --star-spray: url("themes/star-spray-dark.svg"); --star-dipper: url("themes/star-dipper-dark.svg"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #18306e; --star-glow-1: rgb(61 104 230 / 45%); --star-glow-2: rgb(120 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="starnight"][data-theme="dark"], :root[data-dark="starnight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0a1024; --top: #283c8a; --surface: #131b33; --surface-2: #1a2440; --elevated: #131b33; --material: rgb(19 27 51 / 94%); --text: #eef2fb; --muted: #a3afc8; --line: rgb(255 255 255 / 10%); --accent: #7fa8ff; --accent-hover: #97b8ff; --accent-soft: rgb(127 168 255 / 22%); --accent-ink: #a9c3ff; --on-accent: #060c1d; --glass-top: #131b33; --glass-bottom: #131b33; --star-on: ""; --star-sky: url("themes/star-sky-dark.svg"); --star-dust: url("themes/star-dust-dark.svg"); --star-spray: url("themes/star-spray-dark.svg"); --star-dipper: url("themes/star-dipper-dark.svg"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #18306e; --star-glow-1: rgb(61 104 230 / 45%); --star-glow-2: rgb(120 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
+@media (prefers-color-scheme: light) { :root[data-light="star"]:not([data-theme="dark"]), :root[data-light="star"]:not([data-theme="dark"]) body[data-sky] { --bg: #f5f8ff; --top: #b9c7fa; --surface: #ffffff; --surface-2: #eef3fd; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #0f1a33; --muted: #4a5672; --line: rgb(15 26 51 / 12%); --sky-1: 150 180 255; --sky-2: 204 184 255; --sky-3: 164 216 255; --sky-4: 190 200 255; --accent: #1d3f9e; --accent-hover: #18368a; --accent-soft: rgb(29 63 158 / 12%); --accent-ink: #1a3a92; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/star-sky-light.svg"); --star-dust: url("themes/star-dust-light.svg"); --star-scene: url("themes/star-scene.webp"); --star-spray: url("themes/star-spray.webp"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #d6e3ff; --star-glow-1: rgb(61 104 230 / 38%); --star-glow-2: rgb(132 112 240 / 26%); --grid-line: rgb(29 63 158 / 0%); } }
+:root[data-light="star"][data-theme="light"], :root[data-light="star"][data-theme="light"] body[data-sky] { --bg: #f5f8ff; --top: #b9c7fa; --surface: #ffffff; --surface-2: #eef3fd; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #0f1a33; --muted: #4a5672; --line: rgb(15 26 51 / 12%); --sky-1: 150 180 255; --sky-2: 204 184 255; --sky-3: 164 216 255; --sky-4: 190 200 255; --accent: #1d3f9e; --accent-hover: #18368a; --accent-soft: rgb(29 63 158 / 12%); --accent-ink: #1a3a92; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/star-sky-light.svg"); --star-dust: url("themes/star-dust-light.svg"); --star-scene: url("themes/star-scene.webp"); --star-spray: url("themes/star-spray.webp"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #d6e3ff; --star-glow-1: rgb(61 104 230 / 38%); --star-glow-2: rgb(132 112 240 / 26%); --grid-line: rgb(29 63 158 / 0%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="starnight"]:not([data-theme="light"]), :root[data-dark="starnight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0a1024; --top: #283c8a; --surface: #131b33; --surface-2: #1a2440; --elevated: #131b33; --material: rgb(19 27 51 / 94%); --text: #eef2fb; --muted: #a3afc8; --line: rgb(255 255 255 / 10%); --sky-1: 48 88 224; --sky-2: 100 70 212; --sky-3: 24 126 196; --sky-4: 56 74 176; --accent: #7fa8ff; --accent-hover: #97b8ff; --accent-soft: rgb(127 168 255 / 22%); --accent-ink: #a9c3ff; --on-accent: #060c1d; --star-on: ""; --star-sky: url("themes/star-sky-dark.svg"); --star-dust: url("themes/star-dust-dark.svg"); --star-scene: url("themes/starnight-scene.webp"); --star-spray: url("themes/starnight-spray.webp"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #18306e; --star-glow-1: rgb(61 104 230 / 45%); --star-glow-2: rgb(120 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-dark="starnight"][data-theme="dark"], :root[data-dark="starnight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0a1024; --top: #283c8a; --surface: #131b33; --surface-2: #1a2440; --elevated: #131b33; --material: rgb(19 27 51 / 94%); --text: #eef2fb; --muted: #a3afc8; --line: rgb(255 255 255 / 10%); --sky-1: 48 88 224; --sky-2: 100 70 212; --sky-3: 24 126 196; --sky-4: 56 74 176; --accent: #7fa8ff; --accent-hover: #97b8ff; --accent-soft: rgb(127 168 255 / 22%); --accent-ink: #a9c3ff; --on-accent: #060c1d; --star-on: ""; --star-sky: url("themes/star-sky-dark.svg"); --star-dust: url("themes/star-dust-dark.svg"); --star-scene: url("themes/starnight-scene.webp"); --star-spray: url("themes/starnight-spray.webp"); --garden: none; --dot-shape: polygon(50% 0, 57% 34%, 66% 43%, 100% 50%, 66% 57%, 57% 66%, 50% 100%, 43% 66%, 34% 57%, 0 50%, 34% 43%, 43% 34%); --dot-scale: 1.5; --star-top: #18306e; --star-glow-1: rgb(61 104 230 / 45%); --star-glow-2: rgb(120 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); }
 /* D349 (the owner: "i want more themes … it gets people hooked"): six looks with a place of their own, five by day and
    one by night (two more were taken away, D354). Each has its own ground, ink and colour; on Today its header is a scene, elsewhere a quiet sky; a course's
    mark takes a shape of the place. Drawn by benchmarks/look_art.py; the header's rules are the Star look's, after the accents. */
-@media (prefers-color-scheme: light) { :root[data-light="sakura"]:not([data-theme="dark"]), :root[data-light="sakura"]:not([data-theme="dark"]) body[data-sky] { --bg: #fff8f9; --top: #f6c6d3; --surface: #ffffff; --surface-2: #fdeef2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #33141d; --muted: #70505a; --line: rgb(51 20 29 / 12%); --accent: #9c2e54; --accent-hover: #872849; --accent-soft: rgb(156 46 84 / 12%); --accent-ink: #97294e; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/sakura-sky.svg"); --star-scene: url("themes/sakura-scene.svg"); --star-dust: url("themes/sakura-dust.svg"); --star-spray: url("themes/sakura-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #ffdce5; --star-glow-1: rgb(240 130 160 / 38%); --star-glow-2: rgb(255 190 150 / 30%); --grid-line: rgb(51 20 29 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="sakura"][data-theme="light"], :root[data-light="sakura"][data-theme="light"] body[data-sky] { --bg: #fff8f9; --top: #f6c6d3; --surface: #ffffff; --surface-2: #fdeef2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #33141d; --muted: #70505a; --line: rgb(51 20 29 / 12%); --accent: #9c2e54; --accent-hover: #872849; --accent-soft: rgb(156 46 84 / 12%); --accent-ink: #97294e; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/sakura-sky.svg"); --star-scene: url("themes/sakura-scene.svg"); --star-dust: url("themes/sakura-dust.svg"); --star-spray: url("themes/sakura-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #ffdce5; --star-glow-1: rgb(240 130 160 / 38%); --star-glow-2: rgb(255 190 150 / 30%); --grid-line: rgb(51 20 29 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: light) { :root[data-light="riviera"]:not([data-theme="dark"]), :root[data-light="riviera"]:not([data-theme="dark"]) body[data-sky] { --bg: #f7fcfc; --top: #a6dce3; --surface: #ffffff; --surface-2: #eaf6f6; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #10262b; --muted: #48616a; --line: rgb(16 38 43 / 12%); --accent: #0b6073; --accent-hover: #0a5363; --accent-soft: rgb(11 96 115 / 12%); --accent-ink: #0a5a6b; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/riviera-sky.svg"); --star-scene: url("themes/riviera-scene.svg"); --star-dust: url("themes/riviera-dust.svg"); --star-spray: url("themes/riviera-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #d3f1f1; --star-glow-1: rgb(255 176 120 / 42%); --star-glow-2: rgb(70 180 196 / 34%); --grid-line: rgb(16 38 43 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="riviera"][data-theme="light"], :root[data-light="riviera"][data-theme="light"] body[data-sky] { --bg: #f7fcfc; --top: #a6dce3; --surface: #ffffff; --surface-2: #eaf6f6; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #10262b; --muted: #48616a; --line: rgb(16 38 43 / 12%); --accent: #0b6073; --accent-hover: #0a5363; --accent-soft: rgb(11 96 115 / 12%); --accent-ink: #0a5a6b; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/riviera-sky.svg"); --star-scene: url("themes/riviera-scene.svg"); --star-dust: url("themes/riviera-dust.svg"); --star-spray: url("themes/riviera-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #d3f1f1; --star-glow-1: rgb(255 176 120 / 42%); --star-glow-2: rgb(70 180 196 / 34%); --grid-line: rgb(16 38 43 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: light) { :root[data-light="matcha"]:not([data-theme="dark"]), :root[data-light="matcha"]:not([data-theme="dark"]) body[data-sky] { --bg: #fafcf4; --top: #cddbab; --surface: #ffffff; --surface-2: #eff4e2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f2912; --muted: #566148; --line: rgb(31 41 18 / 12%); --accent: #3a6118; --accent-hover: #325314; --accent-soft: rgb(58 97 24 / 12%); --accent-ink: #355815; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/matcha-sky.svg"); --star-scene: url("themes/matcha-scene.svg"); --star-dust: url("themes/matcha-dust.svg"); --star-spray: url("themes/matcha-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #e4edcb; --star-glow-1: rgb(160 190 90 / 38%); --star-glow-2: rgb(245 222 140 / 36%); --grid-line: rgb(31 41 18 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="matcha"][data-theme="light"], :root[data-light="matcha"][data-theme="light"] body[data-sky] { --bg: #fafcf4; --top: #cddbab; --surface: #ffffff; --surface-2: #eff4e2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f2912; --muted: #566148; --line: rgb(31 41 18 / 12%); --accent: #3a6118; --accent-hover: #325314; --accent-soft: rgb(58 97 24 / 12%); --accent-ink: #355815; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/matcha-sky.svg"); --star-scene: url("themes/matcha-scene.svg"); --star-dust: url("themes/matcha-dust.svg"); --star-spray: url("themes/matcha-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #e4edcb; --star-glow-1: rgb(160 190 90 / 38%); --star-glow-2: rgb(245 222 140 / 36%); --grid-line: rgb(31 41 18 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: light) { :root[data-light="cafe"]:not([data-theme="dark"]), :root[data-light="cafe"]:not([data-theme="dark"]) body[data-sky] { --bg: #fdfaf5; --top: #dcc3a3; --surface: #ffffff; --surface-2: #f6eee2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #2b1d12; --muted: #685645; --line: rgb(43 29 18 / 12%); --accent: #7a4419; --accent-hover: #693a15; --accent-soft: rgb(122 68 25 / 12%); --accent-ink: #6d3c15; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/cafe-sky.svg"); --star-scene: url("themes/cafe-scene.svg"); --star-dust: url("themes/cafe-dust.svg"); --star-spray: url("themes/cafe-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #efdfca; --star-glow-1: rgb(190 130 80 / 36%); --star-glow-2: rgb(240 205 150 / 38%); --grid-line: rgb(43 29 18 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="cafe"][data-theme="light"], :root[data-light="cafe"][data-theme="light"] body[data-sky] { --bg: #fdfaf5; --top: #dcc3a3; --surface: #ffffff; --surface-2: #f6eee2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #2b1d12; --muted: #685645; --line: rgb(43 29 18 / 12%); --accent: #7a4419; --accent-hover: #693a15; --accent-soft: rgb(122 68 25 / 12%); --accent-ink: #6d3c15; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/cafe-sky.svg"); --star-scene: url("themes/cafe-scene.svg"); --star-dust: url("themes/cafe-dust.svg"); --star-spray: url("themes/cafe-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #efdfca; --star-glow-1: rgb(190 130 80 / 36%); --star-glow-2: rgb(240 205 150 / 38%); --grid-line: rgb(43 29 18 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: light) { :root[data-light="snow"]:not([data-theme="dark"]), :root[data-light="snow"]:not([data-theme="dark"]) body[data-sky] { --bg: #f6fafd; --top: #b5d5e8; --surface: #ffffff; --surface-2: #eaf3f9; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #122430; --muted: #4b606e; --line: rgb(18 36 48 / 12%); --accent: #22587a; --accent-hover: #1c4a67; --accent-soft: rgb(34 88 122 / 12%); --accent-ink: #1e4f6e; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/snow-sky.svg"); --star-scene: url("themes/snow-scene.svg"); --star-dust: url("themes/snow-dust.svg"); --star-spray: url("themes/snow-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(50% 0%, 62% 29%, 93% 25%, 74% 50%, 93% 75%, 62% 71%, 50% 100%, 38% 71%, 7% 75%, 26% 50%, 7% 25%, 38% 29%); --dot-scale: 1.45; --star-top: #cfe5f2; --star-glow-1: rgb(120 180 220 / 40%); --star-glow-2: rgb(190 200 250 / 38%); --grid-line: rgb(18 36 48 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="snow"][data-theme="light"], :root[data-light="snow"][data-theme="light"] body[data-sky] { --bg: #f6fafd; --top: #b5d5e8; --surface: #ffffff; --surface-2: #eaf3f9; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #122430; --muted: #4b606e; --line: rgb(18 36 48 / 12%); --accent: #22587a; --accent-hover: #1c4a67; --accent-soft: rgb(34 88 122 / 12%); --accent-ink: #1e4f6e; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/snow-sky.svg"); --star-scene: url("themes/snow-scene.svg"); --star-dust: url("themes/snow-dust.svg"); --star-spray: url("themes/snow-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(50% 0%, 62% 29%, 93% 25%, 74% 50%, 93% 75%, 62% 71%, 50% 100%, 38% 71%, 7% 75%, 26% 50%, 7% 25%, 38% 29%); --dot-scale: 1.45; --star-top: #cfe5f2; --star-glow-1: rgb(120 180 220 / 40%); --star-glow-2: rgb(190 200 250 / 38%); --grid-line: rgb(18 36 48 / 0%); --bar-shadow: 0 8px 24px rgb(15 26 51 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="aurora"]:not([data-theme="light"]), :root[data-dark="aurora"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #08131a; --top: #134a4d; --surface: #10212b; --surface-2: #172d39; --elevated: #10212b; --material: rgb(16 33 43 / 94%); --text: #e9f5f3; --muted: #9fbab9; --line: rgb(255 255 255 / 10%); --accent: #5fe0c0; --accent-hover: #7ae8cd; --accent-soft: rgb(95 224 192 / 22%); --accent-ink: #97eed8; --on-accent: #04231b; --glass-top: #10212b; --glass-bottom: #10212b; --glass-solid: #10212b; --star-on: ""; --star-sky: url("themes/aurora-sky.svg"); --star-scene: url("themes/aurora-scene.svg"); --star-dust: url("themes/aurora-dust.svg"); --star-spray: url("themes/aurora-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --star-top: #0f3f49; --star-glow-1: rgb(60 220 170 / 18%); --star-glow-2: rgb(150 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="aurora"][data-theme="dark"], :root[data-dark="aurora"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #08131a; --top: #134a4d; --surface: #10212b; --surface-2: #172d39; --elevated: #10212b; --material: rgb(16 33 43 / 94%); --text: #e9f5f3; --muted: #9fbab9; --line: rgb(255 255 255 / 10%); --accent: #5fe0c0; --accent-hover: #7ae8cd; --accent-soft: rgb(95 224 192 / 22%); --accent-ink: #97eed8; --on-accent: #04231b; --glass-top: #10212b; --glass-bottom: #10212b; --glass-solid: #10212b; --star-on: ""; --star-sky: url("themes/aurora-sky.svg"); --star-scene: url("themes/aurora-scene.svg"); --star-dust: url("themes/aurora-dust.svg"); --star-spray: url("themes/aurora-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --star-top: #0f3f49; --star-glow-1: rgb(60 220 170 / 18%); --star-glow-2: rgb(150 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
+@media (prefers-color-scheme: light) { :root[data-light="sakura"]:not([data-theme="dark"]), :root[data-light="sakura"]:not([data-theme="dark"]) body[data-sky] { --bg: #fff8f9; --top: #f6c6d3; --surface: #ffffff; --surface-2: #fdeef2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #33141d; --muted: #70505a; --line: rgb(51 20 29 / 12%); --sky-1: 255 176 202; --sky-2: 255 208 184; --sky-3: 240 190 236; --sky-4: 255 214 224; --accent: #9c2e54; --accent-hover: #872849; --accent-soft: rgb(156 46 84 / 12%); --accent-ink: #97294e; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/sakura-sky.svg"); --star-scene: url("themes/sakura-scene.webp"); --star-dust: url("themes/sakura-dust.svg"); --star-spray: url("themes/sakura-spray.webp"); --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #ffdce5; --star-glow-1: rgb(240 130 160 / 38%); --star-glow-2: rgb(255 190 150 / 30%); --grid-line: rgb(51 20 29 / 0%); } }
+:root[data-light="sakura"][data-theme="light"], :root[data-light="sakura"][data-theme="light"] body[data-sky] { --bg: #fff8f9; --top: #f6c6d3; --surface: #ffffff; --surface-2: #fdeef2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #33141d; --muted: #70505a; --line: rgb(51 20 29 / 12%); --sky-1: 255 176 202; --sky-2: 255 208 184; --sky-3: 240 190 236; --sky-4: 255 214 224; --accent: #9c2e54; --accent-hover: #872849; --accent-soft: rgb(156 46 84 / 12%); --accent-ink: #97294e; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/sakura-sky.svg"); --star-scene: url("themes/sakura-scene.webp"); --star-dust: url("themes/sakura-dust.svg"); --star-spray: url("themes/sakura-spray.webp"); --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #ffdce5; --star-glow-1: rgb(240 130 160 / 38%); --star-glow-2: rgb(255 190 150 / 30%); --grid-line: rgb(51 20 29 / 0%); }
+@media (prefers-color-scheme: light) { :root[data-light="riviera"]:not([data-theme="dark"]), :root[data-light="riviera"]:not([data-theme="dark"]) body[data-sky] { --bg: #f7fcfc; --top: #a6dce3; --surface: #ffffff; --surface-2: #eaf6f6; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #10262b; --muted: #48616a; --line: rgb(16 38 43 / 12%); --sky-1: 120 216 226; --sky-2: 255 206 154; --sky-3: 150 206 250; --sky-4: 176 238 220; --accent: #0b6073; --accent-hover: #0a5363; --accent-soft: rgb(11 96 115 / 12%); --accent-ink: #0a5a6b; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/riviera-sky.svg"); --star-scene: url("themes/riviera-scene.webp"); --star-dust: url("themes/riviera-dust.svg"); --star-spray: url("themes/riviera-spray.webp"); --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #d3f1f1; --star-glow-1: rgb(255 176 120 / 42%); --star-glow-2: rgb(70 180 196 / 34%); --grid-line: rgb(16 38 43 / 0%); } }
+:root[data-light="riviera"][data-theme="light"], :root[data-light="riviera"][data-theme="light"] body[data-sky] { --bg: #f7fcfc; --top: #a6dce3; --surface: #ffffff; --surface-2: #eaf6f6; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #10262b; --muted: #48616a; --line: rgb(16 38 43 / 12%); --sky-1: 120 216 226; --sky-2: 255 206 154; --sky-3: 150 206 250; --sky-4: 176 238 220; --accent: #0b6073; --accent-hover: #0a5363; --accent-soft: rgb(11 96 115 / 12%); --accent-ink: #0a5a6b; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/riviera-sky.svg"); --star-scene: url("themes/riviera-scene.webp"); --star-dust: url("themes/riviera-dust.svg"); --star-spray: url("themes/riviera-spray.webp"); --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #d3f1f1; --star-glow-1: rgb(255 176 120 / 42%); --star-glow-2: rgb(70 180 196 / 34%); --grid-line: rgb(16 38 43 / 0%); }
+@media (prefers-color-scheme: light) { :root[data-light="matcha"]:not([data-theme="dark"]), :root[data-light="matcha"]:not([data-theme="dark"]) body[data-sky] { --bg: #fafcf4; --top: #cddbab; --surface: #ffffff; --surface-2: #eff4e2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f2912; --muted: #566148; --line: rgb(31 41 18 / 12%); --sky-1: 186 222 128; --sky-2: 240 232 150; --sky-3: 160 218 178; --sky-4: 214 230 170; --accent: #3a6118; --accent-hover: #325314; --accent-soft: rgb(58 97 24 / 12%); --accent-ink: #355815; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/matcha-sky.svg"); --star-scene: url("themes/matcha-scene.webp"); --star-dust: url("themes/matcha-dust.svg"); --star-spray: url("themes/matcha-spray.webp"); --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #e4edcb; --star-glow-1: rgb(160 190 90 / 38%); --star-glow-2: rgb(245 222 140 / 36%); --grid-line: rgb(31 41 18 / 0%); } }
+:root[data-light="matcha"][data-theme="light"], :root[data-light="matcha"][data-theme="light"] body[data-sky] { --bg: #fafcf4; --top: #cddbab; --surface: #ffffff; --surface-2: #eff4e2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #1f2912; --muted: #566148; --line: rgb(31 41 18 / 12%); --sky-1: 186 222 128; --sky-2: 240 232 150; --sky-3: 160 218 178; --sky-4: 214 230 170; --accent: #3a6118; --accent-hover: #325314; --accent-soft: rgb(58 97 24 / 12%); --accent-ink: #355815; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/matcha-sky.svg"); --star-scene: url("themes/matcha-scene.webp"); --star-dust: url("themes/matcha-dust.svg"); --star-spray: url("themes/matcha-spray.webp"); --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #e4edcb; --star-glow-1: rgb(160 190 90 / 38%); --star-glow-2: rgb(245 222 140 / 36%); --grid-line: rgb(31 41 18 / 0%); }
+@media (prefers-color-scheme: light) { :root[data-light="cafe"]:not([data-theme="dark"]), :root[data-light="cafe"]:not([data-theme="dark"]) body[data-sky] { --bg: #fdfaf5; --top: #dcc3a3; --surface: #ffffff; --surface-2: #f6eee2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #2b1d12; --muted: #685645; --line: rgb(43 29 18 / 12%); --sky-1: 244 200 148; --sky-2: 255 218 186; --sky-3: 232 194 168; --sky-4: 250 228 184; --accent: #7a4419; --accent-hover: #693a15; --accent-soft: rgb(122 68 25 / 12%); --accent-ink: #6d3c15; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/cafe-sky.svg"); --star-scene: url("themes/cafe-scene.webp"); --star-dust: url("themes/cafe-dust.svg"); --star-spray: url("themes/cafe-spray.webp"); --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #efdfca; --star-glow-1: rgb(190 130 80 / 36%); --star-glow-2: rgb(240 205 150 / 38%); --grid-line: rgb(43 29 18 / 0%); } }
+:root[data-light="cafe"][data-theme="light"], :root[data-light="cafe"][data-theme="light"] body[data-sky] { --bg: #fdfaf5; --top: #dcc3a3; --surface: #ffffff; --surface-2: #f6eee2; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #2b1d12; --muted: #685645; --line: rgb(43 29 18 / 12%); --sky-1: 244 200 148; --sky-2: 255 218 186; --sky-3: 232 194 168; --sky-4: 250 228 184; --accent: #7a4419; --accent-hover: #693a15; --accent-soft: rgb(122 68 25 / 12%); --accent-ink: #6d3c15; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/cafe-sky.svg"); --star-scene: url("themes/cafe-scene.webp"); --star-dust: url("themes/cafe-dust.svg"); --star-spray: url("themes/cafe-spray.webp"); --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #efdfca; --star-glow-1: rgb(190 130 80 / 36%); --star-glow-2: rgb(240 205 150 / 38%); --grid-line: rgb(43 29 18 / 0%); }
+@media (prefers-color-scheme: light) { :root[data-light="snow"]:not([data-theme="dark"]), :root[data-light="snow"]:not([data-theme="dark"]) body[data-sky] { --bg: #f6fafd; --top: #b5d5e8; --surface: #ffffff; --surface-2: #eaf3f9; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #122430; --muted: #4b606e; --line: rgb(18 36 48 / 12%); --sky-1: 158 206 240; --sky-2: 206 212 252; --sky-3: 178 230 244; --sky-4: 222 228 250; --accent: #22587a; --accent-hover: #1c4a67; --accent-soft: rgb(34 88 122 / 12%); --accent-ink: #1e4f6e; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/snow-sky.svg"); --star-scene: url("themes/snow-scene.webp"); --star-dust: url("themes/snow-dust.svg"); --star-spray: url("themes/snow-spray.webp"); --garden: none; --dot-shape: polygon(50% 0%, 62% 29%, 93% 25%, 74% 50%, 93% 75%, 62% 71%, 50% 100%, 38% 71%, 7% 75%, 26% 50%, 7% 25%, 38% 29%); --dot-scale: 1.45; --star-top: #cfe5f2; --star-glow-1: rgb(120 180 220 / 40%); --star-glow-2: rgb(190 200 250 / 38%); --grid-line: rgb(18 36 48 / 0%); } }
+:root[data-light="snow"][data-theme="light"], :root[data-light="snow"][data-theme="light"] body[data-sky] { --bg: #f6fafd; --top: #b5d5e8; --surface: #ffffff; --surface-2: #eaf3f9; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #122430; --muted: #4b606e; --line: rgb(18 36 48 / 12%); --sky-1: 158 206 240; --sky-2: 206 212 252; --sky-3: 178 230 244; --sky-4: 222 228 250; --accent: #22587a; --accent-hover: #1c4a67; --accent-soft: rgb(34 88 122 / 12%); --accent-ink: #1e4f6e; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/snow-sky.svg"); --star-scene: url("themes/snow-scene.webp"); --star-dust: url("themes/snow-dust.svg"); --star-spray: url("themes/snow-spray.webp"); --garden: none; --dot-shape: polygon(50% 0%, 62% 29%, 93% 25%, 74% 50%, 93% 75%, 62% 71%, 50% 100%, 38% 71%, 7% 75%, 26% 50%, 7% 25%, 38% 29%); --dot-scale: 1.45; --star-top: #cfe5f2; --star-glow-1: rgb(120 180 220 / 40%); --star-glow-2: rgb(190 200 250 / 38%); --grid-line: rgb(18 36 48 / 0%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="aurora"]:not([data-theme="light"]), :root[data-dark="aurora"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #08131a; --top: #134a4d; --surface: #10212b; --surface-2: #172d39; --elevated: #10212b; --material: rgb(16 33 43 / 94%); --text: #e9f5f3; --muted: #9fbab9; --line: rgb(255 255 255 / 10%); --sky-1: 16 150 124; --sky-2: 44 104 184; --sky-3: 76 178 98; --sky-4: 70 58 164; --accent: #5fe0c0; --accent-hover: #7ae8cd; --accent-soft: rgb(95 224 192 / 22%); --accent-ink: #97eed8; --on-accent: #04231b; --star-on: ""; --star-sky: url("themes/aurora-sky.svg"); --star-scene: url("themes/aurora-scene.webp"); --star-dust: url("themes/aurora-dust.svg"); --star-spray: url("themes/aurora-spray.webp"); --garden: none; --star-top: #0f3f49; --star-glow-1: rgb(60 220 170 / 18%); --star-glow-2: rgb(150 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-dark="aurora"][data-theme="dark"], :root[data-dark="aurora"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #08131a; --top: #134a4d; --surface: #10212b; --surface-2: #172d39; --elevated: #10212b; --material: rgb(16 33 43 / 94%); --text: #e9f5f3; --muted: #9fbab9; --line: rgb(255 255 255 / 10%); --sky-1: 16 150 124; --sky-2: 44 104 184; --sky-3: 76 178 98; --sky-4: 70 58 164; --accent: #5fe0c0; --accent-hover: #7ae8cd; --accent-soft: rgb(95 224 192 / 22%); --accent-ink: #97eed8; --on-accent: #04231b; --star-on: ""; --star-sky: url("themes/aurora-sky.svg"); --star-scene: url("themes/aurora-scene.webp"); --star-dust: url("themes/aurora-dust.svg"); --star-spray: url("themes/aurora-spray.webp"); --garden: none; --star-top: #0f3f49; --star-glow-1: rgb(60 220 170 / 18%); --star-glow-2: rgb(150 90 230 / 30%); --grid-line: rgb(255 255 255 / 0%); }
 /* D364: the app's own subject, a neuron, drawn with a pen: teal ink on paper by day, pale ink on violet by night, gold where it
    fires; and a night for each of the looks by day that had none of its own. */
-@media (prefers-color-scheme: light) { :root[data-light="neurons"]:not([data-theme="dark"]), :root[data-light="neurons"]:not([data-theme="dark"]) body[data-sky] { --bg: #fbfaf5; --top: #c2dbd0; --surface: #ffffff; --surface-2: #eaf2f0; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #16282b; --muted: #47595b; --line: rgb(22 40 43 / 13%); --accent: #0c565c; --accent-hover: #0a494f; --accent-soft: rgb(12 86 92 / 12%); --accent-ink: #0b4c52; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/neurons-sky.svg"); --star-scene: url("themes/neurons-scene.svg"); --star-dust: url("themes/neurons-dust.svg"); --star-spray: url("themes/neurons-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --star-top: #b4d6d3; --star-glow-1: rgb(255 226 160 / 70%); --star-glow-2: rgb(120 190 190 / 45%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="neurons"][data-theme="light"], :root[data-light="neurons"][data-theme="light"] body[data-sky] { --bg: #fbfaf5; --top: #c2dbd0; --surface: #ffffff; --surface-2: #eaf2f0; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #16282b; --muted: #47595b; --line: rgb(22 40 43 / 13%); --accent: #0c565c; --accent-hover: #0a494f; --accent-soft: rgb(12 86 92 / 12%); --accent-ink: #0b4c52; --on-accent: #ffffff; --glass-top: #ffffff; --glass-bottom: #ffffff; --glass-solid: #ffffff; --star-on: ""; --star-sky: url("themes/neurons-sky.svg"); --star-scene: url("themes/neurons-scene.svg"); --star-dust: url("themes/neurons-dust.svg"); --star-spray: url("themes/neurons-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --star-top: #b4d6d3; --star-glow-1: rgb(255 226 160 / 70%); --star-glow-2: rgb(120 190 190 / 45%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="neuronsnight"]:not([data-theme="light"]), :root[data-dark="neuronsnight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0a0b1a; --top: #2c2d6b; --surface: #151831; --surface-2: #1d2140; --elevated: #151831; --material: rgb(21 24 49 / 94%); --text: #eeeefb; --muted: #aaacd0; --line: rgb(255 255 255 / 10%); --accent: #f5c863; --accent-hover: #f7d27f; --accent-soft: rgb(245 200 99 / 22%); --accent-ink: #f8d68c; --on-accent: #231803; --glass-top: #151831; --glass-bottom: #151831; --glass-solid: #151831; --star-on: ""; --star-sky: url("themes/neuronsnight-sky.svg"); --star-scene: url("themes/neuronsnight-scene.svg"); --star-dust: url("themes/neuronsnight-dust.svg"); --star-spray: url("themes/neuronsnight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --star-top: #23245a; --star-glow-1: rgb(120 110 255 / 34%); --star-glow-2: rgb(245 200 99 / 14%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="neuronsnight"][data-theme="dark"], :root[data-dark="neuronsnight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0a0b1a; --top: #2c2d6b; --surface: #151831; --surface-2: #1d2140; --elevated: #151831; --material: rgb(21 24 49 / 94%); --text: #eeeefb; --muted: #aaacd0; --line: rgb(255 255 255 / 10%); --accent: #f5c863; --accent-hover: #f7d27f; --accent-soft: rgb(245 200 99 / 22%); --accent-ink: #f8d68c; --on-accent: #231803; --glass-top: #151831; --glass-bottom: #151831; --glass-solid: #151831; --star-on: ""; --star-sky: url("themes/neuronsnight-sky.svg"); --star-scene: url("themes/neuronsnight-scene.svg"); --star-dust: url("themes/neuronsnight-dust.svg"); --star-spray: url("themes/neuronsnight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --star-top: #23245a; --star-glow-1: rgb(120 110 255 / 34%); --star-glow-2: rgb(245 200 99 / 14%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="sakuranight"]:not([data-theme="light"]), :root[data-dark="sakuranight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #140c15; --top: #54284e; --surface: #221624; --surface-2: #2d1e30; --elevated: #221624; --material: rgb(34 22 36 / 94%); --text: #f9eef4; --muted: #c3a9b9; --line: rgb(255 255 255 / 10%); --accent: #f79fc0; --accent-hover: #f9b3cd; --accent-soft: rgb(247 159 192 / 22%); --accent-ink: #fbbdd4; --on-accent: #2c0a19; --glass-top: #221624; --glass-bottom: #221624; --glass-solid: #221624; --star-on: ""; --star-sky: url("themes/sakuranight-sky.svg"); --star-scene: url("themes/sakuranight-scene.svg"); --star-dust: url("themes/sakuranight-dust.svg"); --star-spray: url("themes/sakuranight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #43203f; --star-glow-1: rgb(255 150 190 / 26%); --star-glow-2: rgb(255 170 110 / 20%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="sakuranight"][data-theme="dark"], :root[data-dark="sakuranight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #140c15; --top: #54284e; --surface: #221624; --surface-2: #2d1e30; --elevated: #221624; --material: rgb(34 22 36 / 94%); --text: #f9eef4; --muted: #c3a9b9; --line: rgb(255 255 255 / 10%); --accent: #f79fc0; --accent-hover: #f9b3cd; --accent-soft: rgb(247 159 192 / 22%); --accent-ink: #fbbdd4; --on-accent: #2c0a19; --glass-top: #221624; --glass-bottom: #221624; --glass-solid: #221624; --star-on: ""; --star-sky: url("themes/sakuranight-sky.svg"); --star-scene: url("themes/sakuranight-scene.svg"); --star-dust: url("themes/sakuranight-dust.svg"); --star-spray: url("themes/sakuranight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #43203f; --star-glow-1: rgb(255 150 190 / 26%); --star-glow-2: rgb(255 170 110 / 20%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="rivieranight"]:not([data-theme="light"]), :root[data-dark="rivieranight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #07121b; --top: #17506b; --surface: #0f1f2b; --surface-2: #162a39; --elevated: #0f1f2b; --material: rgb(15 31 43 / 94%); --text: #ecf4f8; --muted: #9db4c1; --line: rgb(255 255 255 / 10%); --accent: #ff9f7f; --accent-hover: #ffb296; --accent-soft: rgb(255 159 127 / 22%); --accent-ink: #ffbda5; --on-accent: #2c0f04; --glass-top: #0f1f2b; --glass-bottom: #0f1f2b; --glass-solid: #0f1f2b; --star-on: ""; --star-sky: url("themes/rivieranight-sky.svg"); --star-scene: url("themes/rivieranight-scene.svg"); --star-dust: url("themes/rivieranight-dust.svg"); --star-spray: url("themes/rivieranight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #123f57; --star-glow-1: rgb(70 170 210 / 26%); --star-glow-2: rgb(255 205 130 / 20%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="rivieranight"][data-theme="dark"], :root[data-dark="rivieranight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #07121b; --top: #17506b; --surface: #0f1f2b; --surface-2: #162a39; --elevated: #0f1f2b; --material: rgb(15 31 43 / 94%); --text: #ecf4f8; --muted: #9db4c1; --line: rgb(255 255 255 / 10%); --accent: #ff9f7f; --accent-hover: #ffb296; --accent-soft: rgb(255 159 127 / 22%); --accent-ink: #ffbda5; --on-accent: #2c0f04; --glass-top: #0f1f2b; --glass-bottom: #0f1f2b; --glass-solid: #0f1f2b; --star-on: ""; --star-sky: url("themes/rivieranight-sky.svg"); --star-scene: url("themes/rivieranight-scene.svg"); --star-dust: url("themes/rivieranight-dust.svg"); --star-spray: url("themes/rivieranight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #123f57; --star-glow-1: rgb(70 170 210 / 26%); --star-glow-2: rgb(255 205 130 / 20%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="matchanight"]:not([data-theme="light"]), :root[data-dark="matchanight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0b120a; --top: #33502a; --surface: #162013; --surface-2: #1e2b1a; --elevated: #162013; --material: rgb(22 32 19 / 94%); --text: #f1f6e8; --muted: #adbb9f; --line: rgb(255 255 255 / 10%); --accent: #a4dc80; --accent-hover: #b5e496; --accent-soft: rgb(164 220 128 / 22%); --accent-ink: #c0eaa4; --on-accent: #16230a; --glass-top: #162013; --glass-bottom: #162013; --glass-solid: #162013; --star-on: ""; --star-sky: url("themes/matchanight-sky.svg"); --star-scene: url("themes/matchanight-scene.svg"); --star-dust: url("themes/matchanight-dust.svg"); --star-spray: url("themes/matchanight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #294321; --star-glow-1: rgb(200 230 120 / 18%); --star-glow-2: rgb(120 190 110 / 20%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="matchanight"][data-theme="dark"], :root[data-dark="matchanight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0b120a; --top: #33502a; --surface: #162013; --surface-2: #1e2b1a; --elevated: #162013; --material: rgb(22 32 19 / 94%); --text: #f1f6e8; --muted: #adbb9f; --line: rgb(255 255 255 / 10%); --accent: #a4dc80; --accent-hover: #b5e496; --accent-soft: rgb(164 220 128 / 22%); --accent-ink: #c0eaa4; --on-accent: #16230a; --glass-top: #162013; --glass-bottom: #162013; --glass-solid: #162013; --star-on: ""; --star-sky: url("themes/matchanight-sky.svg"); --star-scene: url("themes/matchanight-scene.svg"); --star-dust: url("themes/matchanight-dust.svg"); --star-spray: url("themes/matchanight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #294321; --star-glow-1: rgb(200 230 120 / 18%); --star-glow-2: rgb(120 190 110 / 20%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="cafenight"]:not([data-theme="light"]), :root[data-dark="cafenight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #140f0b; --top: #583a24; --surface: #221912; --surface-2: #2e221a; --elevated: #221912; --material: rgb(34 25 18 / 94%); --text: #f8f0e7; --muted: #c2ae9b; --line: rgb(255 255 255 / 10%); --accent: #f0a968; --accent-hover: #f3b983; --accent-soft: rgb(240 169 104 / 22%); --accent-ink: #f5c294; --on-accent: #2a1504; --glass-top: #221912; --glass-bottom: #221912; --glass-solid: #221912; --star-on: ""; --star-sky: url("themes/cafenight-sky.svg"); --star-scene: url("themes/cafenight-scene.svg"); --star-dust: url("themes/cafenight-dust.svg"); --star-spray: url("themes/cafenight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #46301f; --star-glow-1: rgb(255 185 100 / 24%); --star-glow-2: rgb(200 120 70 / 22%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="cafenight"][data-theme="dark"], :root[data-dark="cafenight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #140f0b; --top: #583a24; --surface: #221912; --surface-2: #2e221a; --elevated: #221912; --material: rgb(34 25 18 / 94%); --text: #f8f0e7; --muted: #c2ae9b; --line: rgb(255 255 255 / 10%); --accent: #f0a968; --accent-hover: #f3b983; --accent-soft: rgb(240 169 104 / 22%); --accent-ink: #f5c294; --on-accent: #2a1504; --glass-top: #221912; --glass-bottom: #221912; --glass-solid: #221912; --star-on: ""; --star-sky: url("themes/cafenight-sky.svg"); --star-scene: url("themes/cafenight-scene.svg"); --star-dust: url("themes/cafenight-dust.svg"); --star-spray: url("themes/cafenight-spray.svg"); --spray-at: right bottom; --star-dipper: none; --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #46301f; --star-glow-1: rgb(255 185 100 / 24%); --star-glow-2: rgb(200 120 70 / 22%); --grid-line: rgb(255 255 255 / 0%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
+@media (prefers-color-scheme: light) { :root[data-light="neurons"]:not([data-theme="dark"]), :root[data-light="neurons"]:not([data-theme="dark"]) body[data-sky] { --bg: #fbfaf5; --top: #c2dbd0; --surface: #ffffff; --surface-2: #eaf2f0; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #16282b; --muted: #47595b; --line: rgb(22 40 43 / 13%); --sky-1: 146 218 204; --sky-2: 252 220 138; --sky-3: 172 206 240; --sky-4: 200 234 204; --accent: #0c565c; --accent-hover: #0a494f; --accent-soft: rgb(12 86 92 / 12%); --accent-ink: #0b4c52; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/neurons-sky.svg"); --star-scene: url("themes/neurons-scene.webp"); --star-dust: url("themes/neurons-dust.svg"); --star-spray: url("themes/neurons-spray.webp"); --garden: none; --star-top: #b4d6d3; --star-glow-1: rgb(255 226 160 / 70%); --star-glow-2: rgb(120 190 190 / 45%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-light="neurons"][data-theme="light"], :root[data-light="neurons"][data-theme="light"] body[data-sky] { --bg: #fbfaf5; --top: #c2dbd0; --surface: #ffffff; --surface-2: #eaf2f0; --elevated: #ffffff; --material: rgb(255 255 255 / 94%); --text: #16282b; --muted: #47595b; --line: rgb(22 40 43 / 13%); --sky-1: 146 218 204; --sky-2: 252 220 138; --sky-3: 172 206 240; --sky-4: 200 234 204; --accent: #0c565c; --accent-hover: #0a494f; --accent-soft: rgb(12 86 92 / 12%); --accent-ink: #0b4c52; --on-accent: #ffffff; --star-on: ""; --star-sky: url("themes/neurons-sky.svg"); --star-scene: url("themes/neurons-scene.webp"); --star-dust: url("themes/neurons-dust.svg"); --star-spray: url("themes/neurons-spray.webp"); --garden: none; --star-top: #b4d6d3; --star-glow-1: rgb(255 226 160 / 70%); --star-glow-2: rgb(120 190 190 / 45%); --grid-line: rgb(255 255 255 / 0%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="neuronsnight"]:not([data-theme="light"]), :root[data-dark="neuronsnight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0a0b1a; --top: #2c2d6b; --surface: #151831; --surface-2: #1d2140; --elevated: #151831; --material: rgb(21 24 49 / 94%); --text: #eeeefb; --muted: #aaacd0; --line: rgb(255 255 255 / 10%); --sky-1: 88 74 222; --sky-2: 190 134 44; --sky-3: 128 58 176; --sky-4: 46 92 184; --accent: #f5c863; --accent-hover: #f7d27f; --accent-soft: rgb(245 200 99 / 22%); --accent-ink: #f8d68c; --on-accent: #231803; --star-on: ""; --star-sky: url("themes/neuronsnight-sky.svg"); --star-scene: url("themes/neuronsnight-scene.webp"); --star-dust: url("themes/neuronsnight-dust.svg"); --star-spray: url("themes/neuronsnight-spray.webp"); --garden: none; --star-top: #23245a; --star-glow-1: rgb(120 110 255 / 34%); --star-glow-2: rgb(245 200 99 / 14%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-dark="neuronsnight"][data-theme="dark"], :root[data-dark="neuronsnight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0a0b1a; --top: #2c2d6b; --surface: #151831; --surface-2: #1d2140; --elevated: #151831; --material: rgb(21 24 49 / 94%); --text: #eeeefb; --muted: #aaacd0; --line: rgb(255 255 255 / 10%); --sky-1: 88 74 222; --sky-2: 190 134 44; --sky-3: 128 58 176; --sky-4: 46 92 184; --accent: #f5c863; --accent-hover: #f7d27f; --accent-soft: rgb(245 200 99 / 22%); --accent-ink: #f8d68c; --on-accent: #231803; --star-on: ""; --star-sky: url("themes/neuronsnight-sky.svg"); --star-scene: url("themes/neuronsnight-scene.webp"); --star-dust: url("themes/neuronsnight-dust.svg"); --star-spray: url("themes/neuronsnight-spray.webp"); --garden: none; --star-top: #23245a; --star-glow-1: rgb(120 110 255 / 34%); --star-glow-2: rgb(245 200 99 / 14%); --grid-line: rgb(255 255 255 / 0%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="sakuranight"]:not([data-theme="light"]), :root[data-dark="sakuranight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #140c15; --top: #54284e; --surface: #221624; --surface-2: #2d1e30; --elevated: #221624; --material: rgb(34 22 36 / 94%); --text: #f9eef4; --muted: #c3a9b9; --line: rgb(255 255 255 / 10%); --sky-1: 192 66 124; --sky-2: 138 58 162; --sky-3: 208 100 86; --sky-4: 104 58 128; --accent: #f79fc0; --accent-hover: #f9b3cd; --accent-soft: rgb(247 159 192 / 22%); --accent-ink: #fbbdd4; --on-accent: #2c0a19; --star-on: ""; --star-sky: url("themes/sakuranight-sky.svg"); --star-scene: url("themes/sakuranight-scene.webp"); --star-dust: url("themes/sakuranight-dust.svg"); --star-spray: url("themes/sakuranight-spray.webp"); --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #43203f; --star-glow-1: rgb(255 150 190 / 26%); --star-glow-2: rgb(255 170 110 / 20%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-dark="sakuranight"][data-theme="dark"], :root[data-dark="sakuranight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #140c15; --top: #54284e; --surface: #221624; --surface-2: #2d1e30; --elevated: #221624; --material: rgb(34 22 36 / 94%); --text: #f9eef4; --muted: #c3a9b9; --line: rgb(255 255 255 / 10%); --sky-1: 192 66 124; --sky-2: 138 58 162; --sky-3: 208 100 86; --sky-4: 104 58 128; --accent: #f79fc0; --accent-hover: #f9b3cd; --accent-soft: rgb(247 159 192 / 22%); --accent-ink: #fbbdd4; --on-accent: #2c0a19; --star-on: ""; --star-sky: url("themes/sakuranight-sky.svg"); --star-scene: url("themes/sakuranight-scene.webp"); --star-dust: url("themes/sakuranight-dust.svg"); --star-spray: url("themes/sakuranight-spray.webp"); --garden: none; --dot-shape: polygon(50% 6%, 60% 1%, 67% 11%, 64% 31%, 82% 21%, 93% 25%, 92% 36%, 100% 45%, 93% 54%, 73% 57%, 87% 71%, 87% 83%, 76% 86%, 70% 96%, 59% 92%, 50% 74%, 41% 92%, 30% 96%, 24% 86%, 13% 83%, 13% 72%, 27% 57%, 7% 54%, 0% 45%, 8% 36%, 7% 25%, 18% 21%, 36% 31%, 33% 11%, 40% 1%); --dot-scale: 1.35; --star-top: #43203f; --star-glow-1: rgb(255 150 190 / 26%); --star-glow-2: rgb(255 170 110 / 20%); --grid-line: rgb(255 255 255 / 0%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="rivieranight"]:not([data-theme="light"]), :root[data-dark="rivieranight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #07121b; --top: #17506b; --surface: #0f1f2b; --surface-2: #162a39; --elevated: #0f1f2b; --material: rgb(15 31 43 / 94%); --text: #ecf4f8; --muted: #9db4c1; --line: rgb(255 255 255 / 10%); --sky-1: 22 128 174; --sky-2: 206 98 62; --sky-3: 46 82 176; --sky-4: 22 138 148; --accent: #ff9f7f; --accent-hover: #ffb296; --accent-soft: rgb(255 159 127 / 22%); --accent-ink: #ffbda5; --on-accent: #2c0f04; --star-on: ""; --star-sky: url("themes/rivieranight-sky.svg"); --star-scene: url("themes/rivieranight-scene.webp"); --star-dust: url("themes/rivieranight-dust.svg"); --star-spray: url("themes/rivieranight-spray.webp"); --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #123f57; --star-glow-1: rgb(70 170 210 / 26%); --star-glow-2: rgb(255 205 130 / 20%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-dark="rivieranight"][data-theme="dark"], :root[data-dark="rivieranight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #07121b; --top: #17506b; --surface: #0f1f2b; --surface-2: #162a39; --elevated: #0f1f2b; --material: rgb(15 31 43 / 94%); --text: #ecf4f8; --muted: #9db4c1; --line: rgb(255 255 255 / 10%); --sky-1: 22 128 174; --sky-2: 206 98 62; --sky-3: 46 82 176; --sky-4: 22 138 148; --accent: #ff9f7f; --accent-hover: #ffb296; --accent-soft: rgb(255 159 127 / 22%); --accent-ink: #ffbda5; --on-accent: #2c0f04; --star-on: ""; --star-sky: url("themes/rivieranight-sky.svg"); --star-scene: url("themes/rivieranight-scene.webp"); --star-dust: url("themes/rivieranight-dust.svg"); --star-spray: url("themes/rivieranight-spray.webp"); --garden: none; --dot-shape: polygon(46% 0, 100% 66%, 46% 66%, 46% 74%, 100% 74%, 80% 100%, 20% 100%, 0 74%, 38% 74%, 38% 66%, 8% 66%); --dot-scale: 1.35; --star-top: #123f57; --star-glow-1: rgb(70 170 210 / 26%); --star-glow-2: rgb(255 205 130 / 20%); --grid-line: rgb(255 255 255 / 0%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="matchanight"]:not([data-theme="light"]), :root[data-dark="matchanight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #0b120a; --top: #33502a; --surface: #162013; --surface-2: #1e2b1a; --elevated: #162013; --material: rgb(22 32 19 / 94%); --text: #f1f6e8; --muted: #adbb9f; --line: rgb(255 255 255 / 10%); --sky-1: 82 152 58; --sky-2: 142 152 46; --sky-3: 34 128 92; --sky-4: 70 118 48; --accent: #a4dc80; --accent-hover: #b5e496; --accent-soft: rgb(164 220 128 / 22%); --accent-ink: #c0eaa4; --on-accent: #16230a; --star-on: ""; --star-sky: url("themes/matchanight-sky.svg"); --star-scene: url("themes/matchanight-scene.webp"); --star-dust: url("themes/matchanight-dust.svg"); --star-spray: url("themes/matchanight-spray.webp"); --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #294321; --star-glow-1: rgb(200 230 120 / 18%); --star-glow-2: rgb(120 190 110 / 20%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-dark="matchanight"][data-theme="dark"], :root[data-dark="matchanight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #0b120a; --top: #33502a; --surface: #162013; --surface-2: #1e2b1a; --elevated: #162013; --material: rgb(22 32 19 / 94%); --text: #f1f6e8; --muted: #adbb9f; --line: rgb(255 255 255 / 10%); --sky-1: 82 152 58; --sky-2: 142 152 46; --sky-3: 34 128 92; --sky-4: 70 118 48; --accent: #a4dc80; --accent-hover: #b5e496; --accent-soft: rgb(164 220 128 / 22%); --accent-ink: #c0eaa4; --on-accent: #16230a; --star-on: ""; --star-sky: url("themes/matchanight-sky.svg"); --star-scene: url("themes/matchanight-scene.webp"); --star-dust: url("themes/matchanight-dust.svg"); --star-spray: url("themes/matchanight-spray.webp"); --garden: none; --dot-shape: polygon(100% 0, 98% 34%, 88% 62%, 70% 84%, 44% 96%, 18% 92%, 8% 82%, 4% 56%, 16% 30%, 38% 12%, 66% 2%); --dot-scale: 1.15; --star-top: #294321; --star-glow-1: rgb(200 230 120 / 18%); --star-glow-2: rgb(120 190 110 / 20%); --grid-line: rgb(255 255 255 / 0%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="cafenight"]:not([data-theme="light"]), :root[data-dark="cafenight"]:not([data-theme="light"]) body[data-sky] { color-scheme: dark; --bg: #140f0b; --top: #583a24; --surface: #221912; --surface-2: #2e221a; --elevated: #221912; --material: rgb(34 25 18 / 94%); --text: #f8f0e7; --muted: #c2ae9b; --line: rgb(255 255 255 / 10%); --sky-1: 196 110 44; --sky-2: 142 70 46; --sky-3: 174 126 56; --sky-4: 104 66 58; --accent: #f0a968; --accent-hover: #f3b983; --accent-soft: rgb(240 169 104 / 22%); --accent-ink: #f5c294; --on-accent: #2a1504; --star-on: ""; --star-sky: url("themes/cafenight-sky.svg"); --star-scene: url("themes/cafenight-scene.webp"); --star-dust: url("themes/cafenight-dust.svg"); --star-spray: url("themes/cafenight-spray.webp"); --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #46301f; --star-glow-1: rgb(255 185 100 / 24%); --star-glow-2: rgb(200 120 70 / 22%); --grid-line: rgb(255 255 255 / 0%); } }
+:root[data-dark="cafenight"][data-theme="dark"], :root[data-dark="cafenight"][data-theme="dark"] body[data-sky] { color-scheme: dark; --bg: #140f0b; --top: #583a24; --surface: #221912; --surface-2: #2e221a; --elevated: #221912; --material: rgb(34 25 18 / 94%); --text: #f8f0e7; --muted: #c2ae9b; --line: rgb(255 255 255 / 10%); --sky-1: 196 110 44; --sky-2: 142 70 46; --sky-3: 174 126 56; --sky-4: 104 66 58; --accent: #f0a968; --accent-hover: #f3b983; --accent-soft: rgb(240 169 104 / 22%); --accent-ink: #f5c294; --on-accent: #2a1504; --star-on: ""; --star-sky: url("themes/cafenight-sky.svg"); --star-scene: url("themes/cafenight-scene.webp"); --star-dust: url("themes/cafenight-dust.svg"); --star-spray: url("themes/cafenight-spray.webp"); --garden: none; --dot-shape: ellipse(36% 50% at 50% 50%); --dot-scale: 1.2; --star-top: #46301f; --star-glow-1: rgb(255 185 100 / 24%); --star-glow-2: rgb(200 120 70 / 22%); --grid-line: rgb(255 255 255 / 0%); }
 /* An accent chosen (after the themes, so it wins over a theme's own). */
 @media (prefers-color-scheme: light) { :root[data-accent="orange"]:not([data-theme="dark"]), :root[data-accent="orange"]:not([data-theme="dark"]) body[data-sky] { --accent: #a42e0c; --accent-hover: #91290b; --accent-soft: rgb(164 46 12 / 12%); --accent-ink: #8c2909; --on-accent: #ffffff; } }
 :root[data-accent="orange"][data-theme="light"], :root[data-accent="orange"][data-theme="light"] body[data-sky] { --accent: #a42e0c; --accent-hover: #91290b; --accent-soft: rgb(164 46 12 / 12%); --accent-ink: #8c2909; --on-accent: #ffffff; }
@@ -5317,64 +5324,50 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
    faint grid, as a notebook page's top; cards are solid, with a hairline instead of glass, which also
    spares a slow device the blur (D93). The other themes keep their looks. The rules come three times:
    for each theme followed from the device, then for either chosen outright. */
-@media (prefers-color-scheme: light) { :root[data-light="spark"]:not([data-theme="dark"]) { --grid-line: rgb(40 50 80 / 6%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-light="spark"][data-theme="light"] { --grid-line: rgb(40 50 80 / 6%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 10%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
-@media (prefers-color-scheme: dark) { :root[data-dark="evening"]:not([data-theme="light"]) { --grid-line: rgb(255 255 255 / 5%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; } }
-:root[data-dark="evening"][data-theme="dark"] { --grid-line: rgb(255 255 255 / 5%); --bar-shadow: 0 8px 24px rgb(0 0 0 / 40%); --bar-end: color-mix(in srgb, var(--bg) 90%, transparent); --bar-rim: var(--line); --bar-glass: none; --bar-blur: 0px; }
+@media (prefers-color-scheme: light) { :root[data-light="spark"]:not([data-theme="dark"]) { --grid-line: rgb(40 50 80 / 6%); } }
+:root[data-light="spark"][data-theme="light"] { --grid-line: rgb(40 50 80 / 6%); }
+@media (prefers-color-scheme: dark) { :root[data-dark="evening"]:not([data-theme="light"]) { --grid-line: rgb(255 255 255 / 5%); --lit-high: 34%; } }
+:root[data-dark="evening"][data-theme="dark"] { --grid-line: rgb(255 255 255 / 5%); --lit-high: 34%; }
 @media (prefers-color-scheme: light) {
-:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg); }
+:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] { --lit: ""; position: relative; isolation: isolate; background: var(--bg); }
 :root[data-light="spark"]:not([data-theme="dark"]) body[data-sky]::before {
   position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
+  -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
   background:
     var(--top-fade),
-    linear-gradient(to bottom, transparent 30%, var(--bg) 100%),
     linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
     radial-gradient(circle at 14% 0%, rgb(var(--sky-1) / 75%), rgb(var(--sky-1) / 0%) 55%),
     radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
     var(--sky-base);
 }
-/* A bare fieldset groups controls inside a card and is no pane of its own (AUDIT 80): the
-   notebook's solid panes leave it out (AUDIT 157). */
-:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
-}
-:root[data-light="spark"]:not([data-theme="dark"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
 }
 @media (prefers-color-scheme: dark) {
-:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg); }
+:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] { --lit: ""; position: relative; isolation: isolate; background: var(--bg); }
 :root[data-dark="evening"]:not([data-theme="light"]) body[data-sky]::before {
   position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
+  -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
   background:
     var(--top-fade),
-    linear-gradient(to bottom, transparent 30%, var(--bg) 100%),
     linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
     radial-gradient(circle at 14% 0%, rgb(var(--sky-1) / 75%), rgb(var(--sky-1) / 0%) 55%),
     radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
     var(--sky-base);
 }
-:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
 }
-:root[data-dark="evening"]:not([data-theme="light"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
-}
-:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg); }
+:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] { --lit: ""; position: relative; isolation: isolate; background: var(--bg); }
 :root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky]::before {
   position: absolute; inset: 0 0 auto 0; height: 300px; z-index: -1;
+  -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
   background:
     var(--top-fade),
-    linear-gradient(to bottom, transparent 30%, var(--bg) 100%),
     linear-gradient(var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px) 0 0 / 16px 16px,
     radial-gradient(circle at 14% 0%, rgb(var(--sky-1) / 75%), rgb(var(--sky-1) / 0%) 55%),
     radial-gradient(circle at 88% 8%, rgb(var(--sky-2) / 65%), rgb(var(--sky-2) / 0%) 50%),
     var(--sky-base);
 }
-:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
-}
-:root:is([data-light="spark"][data-theme="light"], [data-dark="evening"][data-theme="dark"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
 /* Each choice's swatch on Appearance: the page, a card and the accent. */
 .swatch.sw-paper { --sw-bg: #f2f2f7; --sw-card: #ffffff; --sw-accent: #006ae0; }
 .swatch.sw-softday { --sw-bg: #ebe8e3; --sw-card: #f7f5f1; --sw-accent: #2c64ad; }
@@ -5386,27 +5379,24 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 .swatch.sw-night { --sw-bg: #0b1222; --sw-card: #1a1c23; --sw-accent: #006ae0; }
 .swatch.sw-spark { --sw-bg: #ffffff; --sw-card: #f6f5f2; --sw-accent: #cc420c; } /* D222 */
 .swatch.sw-evening { --sw-bg: #0e1013; --sw-card: #171a1f; --sw-accent: #ff6a2b; }
-.swatch.sw-star { --sw-bg: #f5f8ff; --sw-card: #ffffff; --sw-accent: #1d3f9e; --sw-top: #c9d9ff; } /* D300 */
-.swatch.sw-starnight { --sw-bg: #0a1024; --sw-card: #131b33; --sw-accent: #7fa8ff; --sw-top: #1f3c8c; }
-.swatch:is(.sw-star, .sw-starnight) { --sw-sky: url("themes/star-dipper-light.svg"); background: var(--sw-sky) right 6px top 5px / auto 62% no-repeat, linear-gradient(165deg, var(--sw-top), var(--sw-bg) 80%); } /* D328 */
-.swatch.sw-starnight { --sw-sky: url("themes/star-dipper-dark.svg"); }
-.swatch:is(.sw-star, .sw-starnight)::before { right: 46%; top: 46%; }
+.swatch.sw-star { --sw-bg: #f5f8ff; --sw-card: #ffffff; --sw-accent: #1d3f9e; --sw-top: #c9d9ff; --sw-sky: url("themes/star-spray.webp"); } /* D300 */
+.swatch.sw-starnight { --sw-bg: #0a1024; --sw-card: #131b33; --sw-accent: #7fa8ff; --sw-top: #1f3c8c; --sw-sky: url("themes/starnight-spray.webp"); }
 /* D349: its corner of Today, a card and its colour. */
-.swatch.sw-sakura { --sw-bg: #fff8f9; --sw-card: #ffffff; --sw-accent: #9c2e54; --sw-top: #f6c6d3; --sw-sky: url("themes/sakura-spray.svg"); }
-.swatch.sw-riviera { --sw-bg: #f7fcfc; --sw-card: #ffffff; --sw-accent: #0b6073; --sw-top: #a6dce3; --sw-sky: url("themes/riviera-spray.svg"); }
-.swatch.sw-matcha { --sw-bg: #fafcf4; --sw-card: #ffffff; --sw-accent: #3a6118; --sw-top: #cddbab; --sw-sky: url("themes/matcha-spray.svg"); }
-.swatch.sw-cafe { --sw-bg: #fdfaf5; --sw-card: #ffffff; --sw-accent: #7a4419; --sw-top: #dcc3a3; --sw-sky: url("themes/cafe-spray.svg"); }
-.swatch.sw-snow { --sw-bg: #f6fafd; --sw-card: #ffffff; --sw-accent: #22587a; --sw-top: #b5d5e8; --sw-sky: url("themes/snow-spray.svg"); }
-.swatch.sw-aurora { --sw-bg: #08131a; --sw-card: #10212b; --sw-accent: #5fe0c0; --sw-top: #134a4d; --sw-sky: url("themes/aurora-spray.svg"); }
-.swatch.sw-neurons { --sw-bg: #fbfaf5; --sw-card: #ffffff; --sw-accent: #0c565c; --sw-top: #c2dbd0; --sw-sky: url("themes/neurons-spray.svg"); }
-.swatch.sw-neuronsnight { --sw-bg: #0a0b1a; --sw-card: #151831; --sw-accent: #f5c863; --sw-top: #2c2d6b; --sw-sky: url("themes/neuronsnight-spray.svg"); }
-.swatch.sw-sakuranight { --sw-bg: #140c15; --sw-card: #221624; --sw-accent: #f79fc0; --sw-top: #54284e; --sw-sky: url("themes/sakuranight-spray.svg"); }
-.swatch.sw-rivieranight { --sw-bg: #07121b; --sw-card: #0f1f2b; --sw-accent: #ff9f7f; --sw-top: #17506b; --sw-sky: url("themes/rivieranight-spray.svg"); }
-.swatch.sw-matchanight { --sw-bg: #0b120a; --sw-card: #162013; --sw-accent: #a4dc80; --sw-top: #33502a; --sw-sky: url("themes/matchanight-spray.svg"); }
-.swatch.sw-cafenight { --sw-bg: #140f0b; --sw-card: #221912; --sw-accent: #f0a968; --sw-top: #583a24; --sw-sky: url("themes/cafenight-spray.svg"); }
-.swatch:is(.sw-sakura, .sw-riviera, .sw-matcha, .sw-cafe, .sw-snow, .sw-aurora, .sw-neurons, .sw-neuronsnight, .sw-sakuranight, .sw-rivieranight, .sw-matchanight, .sw-cafenight) { background: var(--sw-sky) right bottom / auto 100% no-repeat, linear-gradient(165deg, var(--sw-top), var(--sw-bg) 80%); }
-.swatch:is(.sw-sakura, .sw-riviera, .sw-matcha, .sw-cafe, .sw-snow, .sw-aurora, .sw-neurons, .sw-neuronsnight, .sw-sakuranight, .sw-rivieranight, .sw-matchanight, .sw-cafenight)::before { right: 58%; }
-.swatch:is(.sw-sakura, .sw-riviera, .sw-matcha, .sw-cafe, .sw-snow, .sw-aurora, .sw-neurons, .sw-neuronsnight, .sw-sakuranight, .sw-rivieranight, .sw-matchanight, .sw-cafenight)::after { right: auto; left: 16px; bottom: 16px; }
+.swatch.sw-sakura { --sw-bg: #fff8f9; --sw-card: #ffffff; --sw-accent: #9c2e54; --sw-top: #f6c6d3; --sw-sky: url("themes/sakura-spray.webp"); }
+.swatch.sw-riviera { --sw-bg: #f7fcfc; --sw-card: #ffffff; --sw-accent: #0b6073; --sw-top: #a6dce3; --sw-sky: url("themes/riviera-spray.webp"); }
+.swatch.sw-matcha { --sw-bg: #fafcf4; --sw-card: #ffffff; --sw-accent: #3a6118; --sw-top: #cddbab; --sw-sky: url("themes/matcha-spray.webp"); }
+.swatch.sw-cafe { --sw-bg: #fdfaf5; --sw-card: #ffffff; --sw-accent: #7a4419; --sw-top: #dcc3a3; --sw-sky: url("themes/cafe-spray.webp"); }
+.swatch.sw-snow { --sw-bg: #f6fafd; --sw-card: #ffffff; --sw-accent: #22587a; --sw-top: #b5d5e8; --sw-sky: url("themes/snow-spray.webp"); }
+.swatch.sw-aurora { --sw-bg: #08131a; --sw-card: #10212b; --sw-accent: #5fe0c0; --sw-top: #134a4d; --sw-sky: url("themes/aurora-spray.webp"); }
+.swatch.sw-neurons { --sw-bg: #fbfaf5; --sw-card: #ffffff; --sw-accent: #0c565c; --sw-top: #c2dbd0; --sw-sky: url("themes/neurons-spray.webp"); }
+.swatch.sw-neuronsnight { --sw-bg: #0a0b1a; --sw-card: #151831; --sw-accent: #f5c863; --sw-top: #2c2d6b; --sw-sky: url("themes/neuronsnight-spray.webp"); }
+.swatch.sw-sakuranight { --sw-bg: #140c15; --sw-card: #221624; --sw-accent: #f79fc0; --sw-top: #54284e; --sw-sky: url("themes/sakuranight-spray.webp"); }
+.swatch.sw-rivieranight { --sw-bg: #07121b; --sw-card: #0f1f2b; --sw-accent: #ff9f7f; --sw-top: #17506b; --sw-sky: url("themes/rivieranight-spray.webp"); }
+.swatch.sw-matchanight { --sw-bg: #0b120a; --sw-card: #162013; --sw-accent: #a4dc80; --sw-top: #33502a; --sw-sky: url("themes/matchanight-spray.webp"); }
+.swatch.sw-cafenight { --sw-bg: #140f0b; --sw-card: #221912; --sw-accent: #f0a968; --sw-top: #583a24; --sw-sky: url("themes/cafenight-spray.webp"); }
+.swatch:is(.sw-star, .sw-starnight, .sw-sakura, .sw-riviera, .sw-matcha, .sw-cafe, .sw-snow, .sw-aurora, .sw-neurons, .sw-neuronsnight, .sw-sakuranight, .sw-rivieranight, .sw-matchanight, .sw-cafenight) { background: var(--sw-sky) right bottom / auto 100% no-repeat, linear-gradient(165deg, var(--sw-top), var(--sw-bg) 80%); }
+.swatch:is(.sw-star, .sw-starnight, .sw-sakura, .sw-riviera, .sw-matcha, .sw-cafe, .sw-snow, .sw-aurora, .sw-neurons, .sw-neuronsnight, .sw-sakuranight, .sw-rivieranight, .sw-matchanight, .sw-cafenight)::before { right: 58%; }
+.swatch:is(.sw-star, .sw-starnight, .sw-sakura, .sw-riviera, .sw-matcha, .sw-cafe, .sw-snow, .sw-aurora, .sw-neurons, .sw-neuronsnight, .sw-sakuranight, .sw-rivieranight, .sw-matchanight, .sw-cafenight)::after { right: auto; left: 16px; bottom: 16px; }
 .accent-dot.sw-orange { --sw-bg: #cc420c; } /* D222 */
 .accent-dot.sw-blue { --sw-bg: #006ae0; }
 .accent-dot.sw-teal { --sw-bg: #0f766e; }
@@ -5448,16 +5438,10 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 .board-bar { gap: 6px; }
 .board-bar .range { font-size: 1.15rem; margin: 0 6px 0 2px; white-space: nowrap; }
 .range-week { font-family: var(--font-text); font-size: 0.85rem; font-weight: 550; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
+.view-pick { margin: 0; } /* a form label's 14px above it stood it lower than Today beside it */
 .view-pick select {
   width: auto; min-height: 32px; padding: 4px 12px; border-radius: 8px;
   font-size: 0.85rem; font-weight: 550; background-color: var(--fill-3);
-}
-body[data-sky] .board, :root[data-glass="solid"] body[data-sky] .board {
-  background: var(--surface); border-left: 0.5px solid var(--line-strong);
-  -webkit-backdrop-filter: none; backdrop-filter: none;
-}
-body[data-sky] :is(.cal-head, .cal-scroll.days-strip .cal-gutter, .cal-scroll.days-strip .cal-head > :first-child) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none;
 }
 .cal-head { border-bottom: 0.5px solid var(--line); }
 .cal-day { padding: 8px 2px; }
@@ -7128,6 +7112,7 @@ main.site.todo-wide { max-width: none; }
 /* Today's card on the new week's first days, with the student's step when they made the podium. */
 .league-week.has-stage { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; align-items: center; }
 .league-week.has-stage > .mini-stage { grid-row: 1 / span 3; }
+body[data-sky] .podium { background: color-mix(in srgb, var(--stage) 55%, transparent); } /* D394: a stage of glass, in a card of it */
 .mini-stage { position: relative; z-index: 0; display: block; width: 56px; height: 52px; border-radius: 10px; overflow: hidden; background: var(--stage); border: 1px solid var(--stage-line); }
 .mini-stage .podium-cone { top: -4px; width: 56px; height: 58px; clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%); }
 .mini-stage .podium-step { position: absolute; left: 14px; bottom: 0; width: 26px; height: 22px; padding: 0; margin: 0; }
@@ -8475,82 +8460,65 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
 .m-art .ma-hand.ma-letter { fill: var(--text); }
 .m-art .ma-hand { font-family: var(--font-hand); font-size: 24px; font-weight: 600; fill: var(--accent-ink); }
 
-/* -- D300: the Star themes' header: blue gradients, stars and a curve of the app's own. D349: and that of the looks with a
-   place of their own; a scene where Today says hello, whose words it stands clear of. ----------------------------------- */
-body:has(.hello) { --sky-today: var(--star-scene); }
+/* -- D300, D349: the header of the looks with a place of their own: its colours, a quiet sky, and where Today says hello
+   its scene, in glass (D394), beside the title. ----------------------------------------------------------------------- */
+:root { --header-fade: linear-gradient(to bottom, rgb(0 0 0) 46%, transparent); }
 @media (prefers-color-scheme: light) {
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
 :root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
+  -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
   background:
-    linear-gradient(to bottom, transparent 38%, var(--bg) 100%),
-    var(--star-dipper) var(--dipper-at, right 14px) top calc(var(--topbar) + 5px) / 94px 54px no-repeat,
-    var(--sky-today, var(--star-sky)) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
+    var(--star-sky) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
     var(--top-fade),
     radial-gradient(circle at 12% 0%, var(--star-glow-1), transparent 55%),
     radial-gradient(circle at 86% 10%, var(--star-glow-2), transparent 50%),
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
 }
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
-}
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
 :root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
+  -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
   background:
-    linear-gradient(to bottom, transparent 38%, var(--bg) 100%),
-    var(--star-dipper) var(--dipper-at, right 14px) top calc(var(--topbar) + 5px) / 94px 54px no-repeat,
-    var(--sky-today, var(--star-sky)) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
+    var(--star-sky) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
     var(--top-fade),
     radial-gradient(circle at 12% 0%, var(--star-glow-1), transparent 55%),
     radial-gradient(circle at 86% 10%, var(--star-glow-2), transparent 50%),
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
-}
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
 @media (prefers-color-scheme: dark) {
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
 :root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
+  -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
   background:
-    linear-gradient(to bottom, transparent 38%, var(--bg) 100%),
-    var(--star-dipper) var(--dipper-at, right 14px) top calc(var(--topbar) + 5px) / 94px 54px no-repeat,
-    var(--sky-today, var(--star-sky)) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
+    var(--star-sky) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
     var(--top-fade),
     radial-gradient(circle at 12% 0%, var(--star-glow-1), transparent 55%),
     radial-gradient(circle at 86% 10%, var(--star-glow-2), transparent 50%),
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
 }
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
-}
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
+:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] { --lit: ""; --scene: block; position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; }
 :root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
+  -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
   background:
-    linear-gradient(to bottom, transparent 38%, var(--bg) 100%),
-    var(--star-dipper) var(--dipper-at, right 14px) top calc(var(--topbar) + 5px) / 94px 54px no-repeat,
-    var(--sky-today, var(--star-sky)) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
+    var(--star-sky) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x,
     var(--top-fade),
     radial-gradient(circle at 12% 0%, var(--star-glow-1), transparent 55%),
     radial-gradient(circle at 86% 10%, var(--star-glow-2), transparent 50%),
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: none;
+/* The scene stands beside the title, over the header's colours and under every word. */
+.look-scene {
+  display: none; position: absolute; z-index: -1; right: -8px; top: -14px; width: 154px; aspect-ratio: 480 / 412; pointer-events: none;
+  background: var(--star-scene, none) center / contain no-repeat; transform-origin: 50% 86%;
 }
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] .tabbar { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid var(--line); box-shadow: var(--bar-shadow); }
-/* D328: the Dipper stands beside the title; where "Edit Today" is at the right, clear of it; where the title takes
-   the whole line, not at all. */
-@media (min-width: 600px) { :root { --dipper-at: left 64%; } }
-@media (max-width: 359.98px) { :root { --dipper-at: left -120px; } }
-:root:has(.review-bar, .steps, .you-head) { --dipper-at: left -120px; } /* a review's row, a first run's steps (AUDIT 257) and You's buttons are up there */
+body[data-sky] .look-scene { display: var(--scene, none); }
+@media (max-width: 359.98px) { .look-scene { opacity: 0.35; } }
+@media (min-width: 600px) { .look-scene { width: 116px; right: 156px; top: -14px; } }
 /* D300: the Star look in one tap, above the themes. */
 .look-preset { display: flex; align-items: center; gap: 10px; margin: 12px 0 4px; }
 .look-preset .swatch { flex: none; width: 44px; height: 34px; }
@@ -8605,8 +8573,11 @@ body:has(.hello) { --sky-today: var(--star-scene); }
 
 /* D302: Today's next step in the look's colour, its course's kept on its dot; its icon the student's. */
 .nx.nx-look {
-  background: var(--star-spray, none) var(--spray-at, right top) / 240px 130px no-repeat, linear-gradient(115deg, color-mix(in srgb, var(--accent) 12%, var(--glass-solid, var(--surface))) 0%, var(--glass-solid, var(--surface)) 62%);
-  border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+  background:
+    var(--star-spray, none) right -10px bottom -6px / clamp(150px, 46%, 210px) auto no-repeat,
+    var(--glass-sheen),
+    linear-gradient(118deg, color-mix(in srgb, var(--accent) 15%, var(--glass-top)), var(--glass-bottom) 64%);
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--glass-rim));
 }
 .nx-icon { --hue: var(--cc, var(--accent)); }
 .nx-look .nx-icon { --hue: var(--accent); }
@@ -8966,7 +8937,7 @@ body:has(.unsaved) .g-sprout { display: none; }
 /* D328: the Star look's sky runs through the bar too. The stars are a layer in it, its own ground one plain
    colour: that is what iOS 26 reads for the band behind the clock. */
 @media (max-width: 1099.98px) {
-  .topbar::before { content: var(--star-on); position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--sky-today, var(--star-sky)) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x; }
+  .topbar::before { content: var(--star-on); position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--star-sky) 50% calc(var(--topbar) - 48px) / 1200px 300px repeat-x; }
 }
 /* The maps have no bar: in the dark their night goes on behind the clock. In the light the phone may write the
    clock in black, which no night would let show: there the hour's sky fades into the night under it. The strip
@@ -9550,3 +9521,50 @@ body[data-sky] :is(.page-title, .hello, .you-head, .todo-top) { --muted: color-m
 .missed-when { flex: none; color: var(--accent-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .missed-when.is-out { color: var(--muted); font-weight: 400; }
 @media (min-width: 900px) { .missed-weeks { grid-template-columns: 1fr 1fr; } }
+
+/* -- D394: liquid glass, what is held and what moves --------------------------------------------------------------------
+   The owner, 2026-12-30: "it shouldn't feel like a flat plain html page but rather a dynamic, alive app". Every control is
+   a drop of the same glass: it gives under the finger and comes back past its size; light gathers in a pane where it is
+   touched; the look's lights and its scene drift a little after each touch and rest six seconds later (D93). Nothing is
+   tied to the scroll (D132), and with less motion asked for nothing moves. */
+@property --glow { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+body[data-sky] :is(.seg, .seg-links, .nav, .todo-views, .seg-views) { border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); box-shadow: inset 0 1px 3px var(--glass-cut), inset 0 0 0 0.5px var(--glass-cut); }
+body[data-sky] :is(.seg, .seg-links, .nav, .todo-views, .seg-views) :is(a, label, button) { border-radius: 999px; }
+body[data-sky] :is(.seg, .seg-links, .nav, .todo-views, .seg-views) :is(a[aria-current="page"], button[aria-pressed="true"]) {
+  background: var(--glass-sheen), var(--glass-solid); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 5px 12px -6px color-mix(in srgb, var(--accent) 45%, rgb(0 0 0 / 40%));
+}
+body[data-sky] .view-pick select { border-radius: 999px; background-color: var(--glass-top); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut); }
+body[data-sky] :is(.pill span, .pill-btn, .file-chip, .side-chip, .spark-mood, .chip) {
+  border-radius: 999px; background-image: var(--glass-sheen); background-color: var(--glass-top); border-color: transparent; box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 5px 10px -8px var(--glass-cut);
+}
+body[data-sky] :is(.pill input:checked + span, .pill-btn[aria-pressed="true"]) {
+  background: var(--drop-shine), var(--accent); box-shadow: inset 0 1px 0 var(--drop-top), 0 8px 16px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+}
+/* Over a place's picture the pane is nearly whole, or its first line is read on a sea. */
+body[data-sky] .focus-start { --glass-top: color-mix(in srgb, var(--surface) 94%, transparent); --glass-bottom: color-mix(in srgb, var(--surface) 88%, transparent); --pane: var(--glass-sheen), linear-gradient(156deg, var(--glass-top), var(--glass-bottom)); }
+
+/* The hours: a class is clear glass, a session to study a drop of its colour. */
+body[data-sky] .ev:not(.ev-study, .ev-exam, .ev-quiz, .ev-mock, .ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ghost) { background-color: color-mix(in srgb, color-mix(in srgb, var(--hue) var(--tint-lecture), var(--surface)) 66%, transparent); }
+body[data-sky] .ev-study:not(.past) {
+  background-color: color-mix(in srgb, var(--hue) var(--tint), var(--surface));
+  background-image: linear-gradient(164deg, color-mix(in srgb, var(--surface) 62%, transparent), transparent 40%), linear-gradient(transparent 55%, color-mix(in srgb, var(--hue) 14%, transparent));
+}
+body[data-sky] .ev-study .t { color: var(--text); } /* on its colour gathered at the foot */
+/* White words, 4.8:1 on the plain red: the shine keeps to the drop's edges. */
+body[data-sky] .cal-day.today .cal-day-in { background: linear-gradient(rgb(255 255 255 / 24%), transparent 32%, transparent 68%, rgb(0 0 0 / 12%)), var(--danger-fill); box-shadow: inset 0 1px 0 var(--drop-top), 0 6px 12px -7px var(--danger-fill); }
+body[data-sky] .cal-ribbon { box-shadow: inset 1px 0 0 var(--drop-top); }
+
+@media (hover: hover) { body[data-sky] :is(.card, .stat, .tile, .crest-tile, .cards-due, a.more-closed):hover { --glow: var(--spot); } }
+body[data-sky] .is-touched { --glow: var(--spot); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) body[data-sky] :is(.card, .stat, .tile, .crest-tile, .cards-due) { transition: --glow 0.7s var(--ease-out), transform 0.6s var(--spring); }
+  :root:not([data-motion="reduce"]) body[data-sky] .is-touched { transition-duration: 0.12s, 0.12s; }
+  :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill span, .pill-btn, .tabbar a, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip, .ev) { transition: transform 0.6s var(--spring), background-color 0.2s, color 0.2s, opacity 0.2s, box-shadow 0.2s; }
+  :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill-btn, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip):active { transform: scale(0.95, 0.91); transition-duration: 0.09s; }
+  :root:not([data-motion="reduce"]) body[data-sky] :is(.tabbar a:not(.tab-focus), .pill):active :is(svg, span) { transform: scale(0.9); }
+  :root:not([data-motion="reduce"]) body[data-sky] :is(a.card, a.tile, .ev-study):active { transform: scale(0.982); transition-duration: 0.09s; }
+  :root:not([data-motion="reduce"]) body[data-sky]::after { animation: lights 17s ease-in-out infinite alternate; }
+  :root:not([data-motion="reduce"]) .look-scene { animation: look-float var(--sway, 6.5s) ease-in-out infinite alternate; }
+}
+@keyframes lights { from { transform: translate3d(-2.2%, -1.4%, 0) scale(1.01); } to { transform: translate3d(2.2%, 1.8%, 0) scale(1.06); } }
+@keyframes look-float { from { transform: translateY(1.5px) rotate(-1.5deg); } to { transform: translateY(-3px) rotate(1.7deg); } }

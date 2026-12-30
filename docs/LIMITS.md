@@ -566,8 +566,8 @@ the same commit.
   ("Lecture 3: Rings") makes the topic a course.
 - The bar after an iPhone's keyboard (AUDIT 311) is worked around, not cured: the fault is iOS's, the remedy was played with an iPhone's
   numbers in Chromium and not seen on one. If the phone draws the bar elsewhere than its numbers say, nothing in a page can tell.
-- The looks with a place of their own (D349, D354, D364): the scene in Today's header stands clear of its words at the eleven widths
-  measured, in English, with the greeting as it is today; a longer one may reach it on a phone. Seen in Chromium only.
+- The looks with a place of their own (D349, D354, D364, D394): the scene beside Today's title lies under its words, so a long greeting
+  is read over it on a phone, and it is paler under 360 px. Seen in Chromium only.
 - Quiz and Mix (AUDIT 201) give every question of a course in turn, but there are only as many as its lectures and
   cards have. An answer that leans on the others ("None of these") is told by its words, in five languages, and its
   question dropped; worded otherwise it may still be asked, among answers that are shuffled (D360).
@@ -675,8 +675,8 @@ the same commit.
   student chose to time; minutes typed by hand are not drawn. Checked in Chromium only, at phone
   size and 1280px, light and dark.
 - Themes and accents (D156): the themes' values are the owner's choice of a page of options, the
-  accents' chosen and measured (`tests/test_palette.py`, every text at 4.5:1 or more); the flat
-  themes' cards are opaque whatever the glass; an installed icon keeps the sky's colours. Checked in
+  accents' chosen and measured (`tests/test_palette.py`, every text at 4.5:1 or more); an installed
+  icon keeps the sky's colours. Checked in
   Chromium only, at phone size and 1280px, light and dark.
 - Moodle within reach (D163): the four pages are Moodle 4.5's standard addresses, read in its source, not
   tried on a real university's Moodle; a course is linked by pasting its address once. On the focus screen
@@ -813,6 +813,9 @@ the same commit.
   calendar's sideways strip (D68), with touch emulated.
 - Calm glass (D73) was checked in Chromium only, with phone sizes emulated; browsers
   without backdrop blur show the glass as a translucent fill.
+- Liquid glass (D394) was seen in Chromium only, at phone and laptop sizes: how its lights, its drops and the bar's drop move on
+  an iPhone was not tried. Its pictures are rendered once and kept; `benchmarks/glass_art.py` makes one again to the eye, not to
+  the byte. High contrast has none of it, by choice, and neither have the pages that explain and the public ones.
 - Calm glass (D132): which effect made the owner feel sick was not isolated; the tint and the
   removed movements are the likely causes. Nothing on the app's pages moves with the scroll
   (`tests/test_tinted_glass.py`); the explaining pages keep their scenes with motion on.

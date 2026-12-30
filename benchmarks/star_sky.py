@@ -1,11 +1,11 @@
 """
 The Star look's night, drawn from numbers (DECISIONS.md D328): the header's sky with its
-Milky Way, the faint stars the whole page lies on, a spray for Today's next step and the Big Dipper
-beside a page's title.
+Milky Way, the faint stars the whole page lies on, and the Big Dipper of the Christmas gifts' page.
+Today's own Dipper and the stars of its next step are glass since D394 (`benchmarks/glass_art.py`).
 
     python benchmarks/star_sky.py
 
-Eight SVG files in src/cps/web/static/themes/, by day (`light`) and by night (`dark`). The
+Five SVG files in src/cps/web/static/themes/, by day (`light`) and by night (`dark`). The
 seeds are fixed, so a second run writes the same files. The Dipper's seven stars stand where
 they do in the sky (right ascension and declination, J2000, to a tenth of a degree) and are
 as large as they are bright.
@@ -49,7 +49,6 @@ LOOKS = {
         "milk": ("#ffffff", "#e4dcff", "#ffffff"),
         "milky": 0.34,
         "dust": 0.3,
-        "line": "#1d3f9e",
     },
 }
 
@@ -168,33 +167,8 @@ def dust(look: dict, day: bool) -> str:
     return picture(wide, high, dots(stars) + small)
 
 
-def spray(look: dict, day: bool) -> str:
-    """The corner of Today's next step: stars over its words and beside them, never behind."""
-    rng, wide, high, stars = random.Random(7), 240, 130, []
-    ink = "#1d3f9e" if day else "#ffffff"
-    while len(stars) < 44:
-        if rng.random() < 0.72:  # the strip along the card's top, thinning out to the left
-            x, y = wide - 4 - abs(rng.gauss(0, 78)), rng.uniform(4, 17)
-        else:  # its right edge, thinning out downwards
-            x, y = rng.uniform(223, wide - 4), 8 + abs(rng.gauss(0, 46))
-        near = 1 - math.hypot((wide - x) / wide, y / high)
-        if near < 0.05 or any(math.hypot(x - a, y - b) < 8 for a, b, *_ in stars):
-            continue
-        stars.append((x, y, 0.4 + rng.random() * 0.8, (0.2 + 0.55 * near) * (0.7 if day else 1.0), ink))
-    big = "".join(
-        f'<path d="{star(x, y, r)}" fill="{ink}" fill-opacity="{seen * (0.62 if day else 1):.2f}"/>'
-        for x, y, r, seen in (
-            (222, 17, 8.5, 0.62),
-            (178, 11, 4.5, 0.5),
-            (230, 58, 5.5, 0.5),
-            (118, 10, 3.6, 0.4),
-        )
-    )
-    return picture(wide, high, dots(stars) + big)
-
-
-def dipper(look: dict, day: bool) -> str:
-    """The Big Dipper, its seven stars joined."""
+def dipper(look: dict) -> str:
+    """The Big Dipper by night, its seven stars joined."""
     wide, high, scale = 94, 54, 3.5
     middle = sum(d[1] for d in DIPPER) / 7, sum(d[2] for d in DIPPER) / 7
     turn = math.cos(math.radians(middle[1]))
@@ -203,27 +177,26 @@ def dipper(look: dict, day: bool) -> str:
         for _name, ra, dec, bright in DIPPER
     ]
     path = "M" + "L".join(f"{n(x)} {n(y)}" for x, y, _ in (*at, at[3]))
-    ink = look["line"]
-    fill = f'fill="{ink}" fill-opacity=".62"' if day else 'fill="#ffffff" fill-opacity=".95"'
-    body = f'<path d="{path}" stroke="{ink}" stroke-opacity="{0.34 if day else 0.42}" stroke-width="1"/>'
+    body = f'<path d="{path}" stroke="{look["line"]}" stroke-opacity="0.42" stroke-width="1"/>'
     for x, y, bright in at:
         r = 5.6 - bright * 1.05
-        body += f'<path d="{star(x, y, r)}" {fill}/>'
+        body += f'<path d="{star(x, y, r)}" fill="#ffffff" fill-opacity=".95"/>'
     return picture(wide, high, body)
 
 
+def pictures(name: str, look: dict) -> list[tuple[str, str]]:
+    """What is drawn for the day or for the night."""
+    made = [("sky", sky(look)), ("dust", dust(look, name == "light"))]
+    return made if name == "light" else [*made, ("dipper", dipper(look))]
+
+
 def main() -> None:
-    for name, look in LOOKS.items():
-        day = name == "light"
-        for what, art in (
-            ("sky", sky(look)),
-            ("dust", dust(look, day)),
-            ("spray", spray(look, day)),
-            ("dipper", dipper(look, day)),
-        ):
-            path = OUT / f"star-{what}-{name}.svg"
-            path.write_text(art, encoding="utf-8", newline="\n")
-            print(f"{path.name}: {len(art):,} bytes")
+    drawn = {
+        f"star-{what}-{name}.svg": art for name, look in LOOKS.items() for what, art in pictures(name, look)
+    }
+    for name, art in drawn.items():
+        (OUT / name).write_text(art, encoding="utf-8", newline="\n")
+        print(f"{name}: {len(art):,} bytes")
 
 
 if __name__ == "__main__":

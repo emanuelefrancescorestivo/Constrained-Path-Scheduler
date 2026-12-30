@@ -55,11 +55,7 @@ const SHELL_FILES = [
   "/static/icons/icon.svg",
   "/static/icons/icon-192.png",
   "/static/fonts/plus-jakarta-sans-latin.woff2",
-  "/static/garden/seedling.svg",
-  "/static/garden/sprout.svg",
-  "/static/garden/vine.svg",
-  "/static/garden/bud.svg",
-  "/static/garden/flower.svg",
+  "/static/garden/seedling.webp", // what grows with a streak is fetched when it has grown
 ];
 
 self.addEventListener("install", (event) => {

@@ -150,5 +150,6 @@ def test_the_largest_size_is_no_wider_than_a_small_phone():
     # A phone's calendar says the month of this year by its name: "Novembre 2026" was cut.
     script = (STATIC / "calendar.js").read_text(encoding="utf-8")
     assert "window.innerWidth <= 640 && iso.slice(0, 4) === this.today.slice(0, 4)" in script
-    # The Star look's Dipper is not drawn over a review's row, the first run's steps or You's buttons.
-    assert ":root:has(.review-bar, .steps, .you-head) { --dipper-at: left -120px; }" in CSS
+    # A look's scene stands by Today's title only (D394): over a review's row, the first run's steps or You's
+    # buttons, where the Star look's Dipper once was, there is none.
+    assert "look-scene" not in (STATIC.parent / "templates" / "base.html").read_text(encoding="utf-8")

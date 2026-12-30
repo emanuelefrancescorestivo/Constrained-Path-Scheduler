@@ -388,3 +388,41 @@ document.addEventListener(
     { passive: true },
   );
 }
+
+// D394: light gathers in a pane of glass where it is touched, or where the mouse stands over it. Only the
+// place is set here (--lx, --ly); the light, and how it goes out, is the style sheet's.
+if (document.body?.dataset.sky && root.dataset.motion !== "reduce" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const PANES = ".card, .stat, .tile, .crest-tile, .cards-due";
+  let next = null;
+  const light = (pane, x, y) => {
+    const box = pane.getBoundingClientRect();
+    pane.style.setProperty("--lx", `${Math.round(x - box.left)}px`);
+    pane.style.setProperty("--ly", `${Math.round(y - box.top)}px`);
+  };
+  addEventListener(
+    "pointermove",
+    (event) => {
+      if (event.pointerType !== "mouse") return; // a finger that moves is scrolling
+      const pane = event.target.closest?.(PANES);
+      if (!pane) return;
+      if (!next)
+        requestAnimationFrame(() => {
+          light(...next);
+          next = null;
+        });
+      next = [pane, event.clientX, event.clientY];
+    },
+    { passive: true },
+  );
+  addEventListener(
+    "pointerdown",
+    (event) => {
+      const pane = event.target.closest?.(PANES);
+      if (!pane) return;
+      light(pane, event.clientX, event.clientY);
+      pane.classList.add("is-touched");
+      setTimeout(() => pane.classList.remove("is-touched"), 240);
+    },
+    { passive: true },
+  );
+}

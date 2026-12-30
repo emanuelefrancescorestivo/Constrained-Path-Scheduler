@@ -126,8 +126,8 @@ def test_the_type_faces_are_the_apps_own_files_with_their_licences(web):
 
 def test_every_drawing_and_file_the_style_sheet_and_the_worker_name_is_served(web):
     css = web.get("/static/style.css").text
-    drawings = set(re.findall(r"/static/garden/([a-z]+\.svg)", css))
-    assert drawings == {"seedling.svg", "sprout.svg", "vine.svg", "bud.svg", "flower.svg"}
+    drawings = set(re.findall(r"/static/garden/([a-z]+\.webp)", css))  # in glass since D394
+    assert drawings == {"seedling.webp", "sprout.webp", "vine.webp", "bud.webp", "flower.webp"}
     worker = web.get("/static/sw.js").text
     for path in {f"/static/garden/{d}" for d in drawings} | set(re.findall(r'"(/static/[^"]+)"', worker)):
         assert web.get(path).status_code == 200, path
