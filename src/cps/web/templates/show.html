@@ -5,14 +5,68 @@
    D224: the last session first, in the scenes of the owner's board (a desk, a library, a night,
    a receipt, the numbers alone) or on the student's own photo, put together on the device and
    never sent; its words for WhatsApp, the numbers only; and last week's league.
-   D233: WhatsApp's message carries a link to the session's own page, for the chat's preview. #}
-{% block title %}{{ _("Show off") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('showoff.js') }}"></script>{% endblock %}
+   D233: WhatsApp's message carries a link to the session's own page, for the chat's preview.
+   D376 (the owner: "driven determined like in strava"): first, one card with the restraint of a run's map, its
+   route a neuron grown from the minutes, drawn on the device (share.js); the older cards follow, closed. #}
+{% block title %}{{ _("Share") }} · {{ APP }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('share.css') }}"><script type="module" src="{{ asset('share.js') }}"></script><script type="module" src="{{ asset('showoff.js') }}"></script>{% endblock %}
 {% block main %}
 {# D332: from the arrow at the head of You; its one line says what matters, that nothing is posted. #}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
-<div class="page-title"><h1>{{ _("Show off") }}</h1></div>
+<div class="page-title"><h1>{{ _("Share") }}</h1></div>
 <p class="muted tab-line">{{ _("Nothing is posted: you choose where it goes.") }}</p>
+{% if share.cards %}
+<section class="share-now" data-share data-what="{{ what }}" data-cards='{{ share.cards | tojson }}' aria-label="{{ _('Your card') }}" hidden>
+  <div class="share-stage"><canvas></canvas></div>
+  <div class="share-side">
+    <div class="share-what" role="group" aria-label="{{ _('What to share') }}">
+      {% for c in share.cards %}<button type="button" class="chip" data-what="{{ c.what }}" aria-pressed="false">{{ c.name }}</button>{% endfor %}
+    </div>
+    <div class="share-do">
+      <button type="button" class="btn btn-primary btn-lg" data-send>{{ lucide("share") }}<span>{{ _("Share") }}</span></button>
+      <button type="button" class="btn btn-lg" data-copy-card hidden>{{ lucide("copy") }}{{ _("Copy") }}</button>
+    </div>
+    <p class="share-said" role="status" aria-live="polite"></p>
+    <div class="share-looks">
+      <div class="share-grounds" role="group" aria-label="{{ _('Background') }}">
+        <button type="button" data-look="ink" aria-pressed="false"><i class="sh-ink"></i>{{ _("Dark") }}</button>
+        <button type="button" data-look="paper" aria-pressed="false"><i class="sh-paper"></i>{{ _("Paper") }}</button>
+        <button type="button" data-look="photo" aria-pressed="false"><i class="sh-photo">{{ lucide("image") }}</i>{{ _("Your photo") }}</button>
+        <button type="button" data-look="clear" aria-pressed="false"><i class="sh-clear"></i>{{ _("Sticker") }}</button>
+      </div>
+      <input type="file" accept="image/*" data-photo hidden>
+      <div class="share-row">
+        <div class="share-colours" role="group" aria-label="{{ _('Colour') }}">
+          {% for key, word in [("ember", _("Orange")), ("sky", _("Blue")), ("leaf", _("Green")), ("violet", _("Violet")), ("bone", _("White"))] %}<button type="button" class="sc-{{ key }}" data-colour="{{ key }}" aria-pressed="false"><span class="visually-hidden">{{ word }}</span></button>{% endfor %}
+        </div>
+        <div class="segmented" role="group" aria-label="{{ _('Shape') }}" data-shapes>
+          <button type="button" data-shape="story" aria-pressed="false">{{ _("Story") }}</button>
+          <button type="button" data-shape="post" aria-pressed="false">{{ _("A post") }}</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint" data-legend></p>
+    <details class="share-words">
+      <summary>{{ _("Words and figures") }}</summary>
+      <label for="share-title">{{ _("Title") }}</label>
+      <input id="share-title" maxlength="60" autocomplete="off">
+      <div class="share-figures" role="group" aria-labelledby="share-figures-title" data-figures><p id="share-figures-title">{{ _("Up to three figures") }}</p></div>
+    </details>
+  </div>
+</section>
+{# Without the script, the same said in words. #}
+<ul class="card share-plain" data-share-plain>
+  {% for c in share.cards %}<li><b>{{ c.title }}</b> <small class="muted">{{ c.day }}{% if c.note %} · {{ c.note }}{% endif %}</small><br>{% for s in c.stats %}{{ s.label }} {{ s.value }}{% if not loop.last %} · {% endif %}{% endfor %}</li>{% endfor %}
+</ul>
+{% else %}
+<div class="empty card">
+  <b>{{ _("Your card grows from your first session") }}</b>
+  {{ _("Time one with Focus: each minute becomes a piece of it.") }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/focus">{{ _("Focus") }}</a></p>
+</div>
+{% endif %}
+<details class="share-more" data-share-more{% if more %} open{% endif %}>
+<summary>{{ _("More cards") }} <small class="muted">{{ _("the day's recap, scenes, streak, rank, league") }}</small></summary>
 {# D252: the day's recap, effort in what was recalled, as cards of 9:16 on a ground and in a
    lettering to choose. D272 (the owner: "why 2 different features??"): it was a page of its own,
    reached by a small button beside Show off; now it is Show off's first part, so a session's end
@@ -114,7 +168,7 @@
   <p class="muted">{{ _(EMPTY_WORDS["session"]) }}</p>
   {% endif %}
 </section>
-<div class="section-title" id="more"><h2>{{ _("More cards") }}</h2></div>
+<div class="section-title" id="more"><h2>{{ _("Your progress") }}</h2></div>
 <nav class="show-bgs" aria-label="{{ _('Background') }}">
   {% for b in view.backgrounds %}<a class="show-bg bg-{{ b }}" href="{{ show_link('more', bg=b) }}"{% if b == bg %} aria-current="true"{% endif %}><span class="visually-hidden">{{ _(BG_WORDS[b]) }}</span></a>{% endfor %}
 </nav>
@@ -133,4 +187,5 @@
   </figure>
   {% endfor %}
 </div>
+</details>
 {% endblock %}

@@ -114,7 +114,7 @@
 {# D221: the records, each what the app already counts at its best, and the share cards. #}
 {% if records and (records.focus or records.streak or records.week or records.topic) %}
 <div class="section" id="records">
-  <div class="section-title"><h2>{{ _("Your records") }}</h2><a href="/p/{{ token }}/show">{{ _("Show off") }}</a></div>
+  <div class="section-title"><h2>{{ _("Your records") }}</h2><a href="/p/{{ token }}/show">{{ _("Share") }}</a></div>
   <ul class="card records">
     {% if records.focus %}<li><span class="grow">{{ _("Longest focus session") }}</span><b>{{ records.focus.words }}</b><small class="muted">{{ records.focus.day }}</small></li>{% endif %}
     {% if records.streak %}<li><span class="grow">{{ _("Longest streak") }}</span><b>{{ _n("{n} day", "{n} days", records.streak) }}</b></li>{% endif %}

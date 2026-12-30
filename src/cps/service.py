@@ -27746,6 +27746,199 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
     }
 
 
+# -- D376: what was studied as a card to share, with the restraint of a run's map -------------------------
+#
+# The owner: "we NEED to make SHARING ON SOCIAL MEDIA masterpiece aesthetics subtle awarding [...] like in
+# strava like a user needs to feel like publishing how long they could focus for is in itself an
+# achievement to share with such aesthetics that don't make them seem cringe but rather driven determined".
+# What makes a run's picture is its route, which only that run could draw. Here it is a neuron grown from
+# the minutes (`static/trace.js`): what the server gives is its seed, its minutes by part, and how many of
+# its points light.
+
+SHARE_COURSES = 4  # the courses offered, the nearest exam first
+SHARE_COURSE_LEAST = 120  # minutes of a course before its semester is worth a card
+SHARE_WEEKS = 16  # the weeks a course's card goes back
+SHARE_OTHERS = 2  # so many others before one is called the longest, or the best
+
+
+def share_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, whole: bool = True
+) -> dict:
+    """The cards a student can share: their last session, its day, its week, and each course on its way to its
+    exam; each with its name, its day, its figures (the first three shown unless they choose), a line in gold
+    when it is a best of theirs, and what its drawing grows from. The session's alone, for the page a session
+    ends on, when not `whole`."""
+    now = now or datetime.now(UTC)
+    posts = [p for p in social.posts_of(_store(store), subscription.token, "session") if _post_minutes(p) > 0]
+    if not posts:
+        return {"cards": []}
+    zone = _zone(subscription.options["tz"])
+    today = now.astimezone(zone).date()
+    last = posts[0]
+    day = date.fromisoformat(last.day)
+    monday = day - timedelta(days=day.weekday())
+    sunday = monday + timedelta(days=6)
+    plan = PlanReport.from_dict(subscription.plan) if subscription.plan else None
+    since = day
+    if whole:
+        since = min(
+            monday, max(plan.settings.start, today - timedelta(weeks=SHARE_WEEKS)) if plan else monday
+        )
+    rows = _answers_between(
+        store, subscription, datetime.combine(since, time(0, 0), tzinfo=zone), now + timedelta(days=1)
+    )
+    for r in rows:
+        r["day"] = r["at"].astimezone(zone).date()
+    streak = (focus_day(store, subscription, now) or {}).get("streak", 0)
+
+    def figures(
+        of_posts: Sequence[social.Post], answers: Sequence[Mapping], *more: dict | None
+    ) -> list[dict]:
+        minutes = sum(map(_post_minutes, of_posts))
+        timed = all(p.data.get("timed") for p in of_posts)
+        recalled = sum(1 for r in answers if r["recalled"])
+        added = round(sum(r["added"] for r in answers))
+        run = {"key": "streak", "label": _("Days in a row"), "value": str(streak)} if streak > 1 else None
+        found = [
+            {"key": "focus", "label": _("Focus") if timed else _("Study"), "value": duration_words(minutes)},
+            {"key": "recalled", "label": _("Recalled"), "value": f"{recalled}/{len(answers)}"}
+            if answers
+            else None,
+            *more,
+            run,
+            {"key": "memory", "label": _("Memory"), "value": _n("+{n} day", "+{n} days", added)}
+            if added
+            else None,
+        ]
+        return [x for x in found if x]
+
+    def of(course: str, found: Iterable[Mapping]) -> list[Mapping]:
+        return [r for r in found if course_key(r["course"]) == course_key(course)]
+
+    course = str(last.data.get("course") or "")
+    on_day = [r for r in rows if r["day"] == day]
+    mine = of(course, on_day)
+    others = [_post_minutes(p) for p in posts[1:] if p.data.get("timed")]
+    longest = (
+        bool(last.data.get("timed")) and len(others) >= SHARE_OTHERS and _post_minutes(last) > max(others)
+    )
+    cards = [
+        {
+            "what": "session",
+            "name": _("Session"),
+            "title": course or _("Study"),
+            "day": format_date(day, "long"),
+            "note": _("Longest session yet") if longest else "",
+            "stats": figures([last], mine),
+            "seed": last.id,
+            "arms": [_post_minutes(last)],
+            "lit": sum(1 for r in mine if r["recalled"]),
+        }
+    ]
+    if not whole:
+        return {"cards": cards}
+    of_day = [p for p in reversed(posts) if p.day == last.day]
+    cards.append(
+        {
+            "what": "day",
+            "name": _("Day"),
+            "title": _("My day"),
+            "day": format_date(day, "long"),
+            "note": "",
+            "stats": figures(of_day, on_day),
+            "seed": last.day,
+            "arms": [_post_minutes(p) for p in of_day],
+            "lit": sum(1 for r in on_day if r["recalled"]),
+        }
+    )
+    by_week: Counter[date] = Counter()
+    days: Counter[date] = Counter()
+    for p in posts:
+        at = date.fromisoformat(p.day)
+        days[at] += _post_minutes(p)
+        by_week[at - timedelta(days=at.weekday())] += _post_minutes(p)
+    week = [days[monday + timedelta(days=k)] for k in range(7)]
+    in_week = [r for r in rows if monday <= r["day"] < monday + timedelta(days=7)]
+    rest = [n for m, n in by_week.items() if m != monday]
+    of_week = [p for p in posts if monday <= date.fromisoformat(p.day) <= sunday]
+    cards.append(
+        {
+            "what": "week",
+            "name": _("Week"),
+            "title": _("My week"),
+            "day": f"{format_date(monday, 'day_short')} – {format_date(sunday, 'day_short')}",
+            "note": _("Best week yet") if len(rest) >= SHARE_OTHERS and sum(week) > max(rest) else "",
+            "stats": figures(
+                of_week, in_week, {"key": "days", "label": _("Days"), "value": str(sum(map(bool, week)))}
+            ),
+            "seed": monday.isoformat(),
+            "arms": week,
+            "lit": sum(1 for r in in_week if r["recalled"]),
+        }
+    )
+    weeks = _exam_weeks(subscription, now)
+    ahead = {course_key(p["course"]): p for p in _exam_pages(subscription, now)}
+    names: dict[str, str] = {}
+    for p in posts:
+        if since <= date.fromisoformat(p.day) and (name := str(p.data.get("course") or "")):
+            names.setdefault(course_key(name), name)
+    offered: list[dict] = []
+    for key, name in names.items():
+        own = [
+            p
+            for p in posts
+            if since <= date.fromisoformat(p.day) and course_key(str(p.data.get("course") or "")) == key
+        ]
+        total = sum(map(_post_minutes, own))
+        if total < SHARE_COURSE_LEAST:
+            continue
+        first = min(date.fromisoformat(p.day) for p in own)
+        start = first - timedelta(days=first.weekday())
+        arms = [0] * ((max(date.fromisoformat(p.day) for p in own) - start).days // 7 + 1)
+        for p in own:
+            arms[(date.fromisoformat(p.day) - start).days // 7] += _post_minutes(p)
+        exam = ahead.get(key)
+        left = (datetime.fromisoformat(exam["due"]).date() - today).days if exam else None
+        answers = of(name, rows)
+        done = weeks.get(key) or []
+        offered.append(
+            {
+                "what": f"course-{_exam_page_id(name)}",
+                "name": name,
+                "title": exam["name"] if exam else name,
+                "day": _("Since {day}", day=format_date(first, "day_short")),
+                "note": ""
+                if left is None
+                else _("Exam today")
+                if left == 0
+                else _n("Exam in {n} day", "Exam in {n} days", left),
+                "stats": figures(
+                    own,
+                    answers,
+                    {
+                        "key": "weeks",
+                        "label": _("Weeks reviewed"),
+                        "value": f"{sum(w['done'] for w in done)}/{len(done)}",
+                    }
+                    if done
+                    else None,
+                    {"key": "sessions", "label": _("Sessions"), "value": str(len(own))},
+                ),
+                "seed": f"{key}-{start}",
+                "arms": arms,
+                "lit": sum(1 for r in answers if r["recalled"]),
+                "left": left if left is not None else math.inf,
+            }
+        )
+    offered.sort(key=lambda c: (c["left"], -sum(c["arms"])))
+    cards += [{k: v for k, v in c.items() if k != "left"} for c in offered[:SHARE_COURSES]]
+    return {"cards": cards}
+
+
+def _post_minutes(post: social.Post) -> int:
+    return int(post.data.get("minutes") or 0)
+
+
 # -- D252: the day's recap, effort in what was recalled rather than in hours --------------------
 #
 # The owner, 2026-12-11, with a gym log's recaps after a workout (volume, reps, the heaviest set, the
@@ -27774,21 +27967,13 @@ def _rounded_parts(values: Sequence[float]) -> list[int]:
     return parts
 
 
-def day_recap(
-    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
-) -> dict:
-    """D252: a day's study as its recap cards say it: the flashcards answered and the plan's
-    self-tests, each with the chance the model gave of recalling it and the memory days it
-    added; the time timed with Focus; the hardest recall; the answers by course and the chance
-    at each answer in turn. The model's estimate, said on the cards; "recalled" is the student's
-    own answer."""
-    now = now or datetime.now(UTC)
+def _answers_between(
+    store: str | os.PathLike, subscription: Subscription, first: datetime, last: datetime
+) -> list[dict]:
+    """What was answered from `first` to `last`, in order (D252): the flashcards and the plan's self-tests,
+    each with its course, whether it was recalled, the chance the model gave of it, the memory days added."""
     where = _store(store)
     token = subscription.token
-    zone = _zone(subscription.options["tz"])
-    day = day or now.astimezone(zone).date()
-    first = datetime.combine(day, time(0, 0), tzinfo=zone)
-    last = first + timedelta(days=1)
     rows: list[dict] = [
         {
             "at": a.at,
@@ -27807,7 +27992,7 @@ def day_recap(
             if session.kind not in _REVIEW_KINDS or session.grade not in _GRADES:
                 continue
             at = datetime.fromisoformat(session.start)
-            if at.astimezone(zone).date() != day:
+            if not first <= at < last:
                 continue
             gain = gains.get(session_id(session)) or {}
             rows.append(
@@ -27820,7 +28005,25 @@ def day_recap(
                     "added": max(0.0, float(gain.get("added") or 0.0)),
                 }
             )
-    rows.sort(key=lambda r: r["at"])
+    return sorted(rows, key=lambda r: r["at"])
+
+
+def day_recap(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, day: date | None = None
+) -> dict:
+    """D252: a day's study as its recap cards say it: the flashcards answered and the plan's
+    self-tests, each with the chance the model gave of recalling it and the memory days it
+    added; the time timed with Focus; the hardest recall; the answers by course and the chance
+    at each answer in turn. The model's estimate, said on the cards; "recalled" is the student's
+    own answer."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    token = subscription.token
+    zone = _zone(subscription.options["tz"])
+    day = day or now.astimezone(zone).date()
+    first = datetime.combine(day, time(0, 0), tzinfo=zone)
+    last = first + timedelta(days=1)
+    rows = _answers_between(store, subscription, first, last)
     timed = [p for p in social.posts_of(where, token, "session", limit=50) if p.day == day.isoformat()]
     minutes = sum(int(p.data.get("minutes") or 0) for p in timed)
     draft = subscription.options.get("focus_draft") or {}

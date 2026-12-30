@@ -12883,3 +12883,29 @@ and does not say what is left. Weighing the pieces by their hours: most have non
 
 **Disclosed.** Files are links written in a line, or the course's own from Moodle: none is uploaded to a project's page. How far a piece is does not shorten the hours the plan keeps for it; ticking it does. The
 pages are the student's alone: a project is not shared with who works on it yet.
+
+## D376 What was studied is shared as a run is: one card, whose picture only that session could draw
+
+**Status:** accepted (2026-12-30). **Asked by the owner:** "we NEED to make SHARING ON SOCIAL MEDIA masterpiece aesthetics subtle awarding [...] like in strava like a user needs to feel like publishing how long they
+could focus for is in itself an achievement to share with such aesthetics that don't make them seem cringe but rather driven determined".
+
+What people share of a run is its map: a shape nobody chose, that only that run could draw, with three figures under it and no praise. A study session had nothing like it, and "Show off" offered ten cards in as many
+styles, with a name that made one look as if they were.
+
+**Decision.**
+
+- **The trace**: a neuron grown from the minutes, a segment for each (for each 2, 3... past 520 of them), and a light for each thing recalled. The same session always grows the same neuron, from its own number; a day has a side
+  for each session, a week for each day studied, a course for each week. It is drawn, not measured: only its length and its lights say something, and the page says what.
+- **One card, four subjects**: the last session, its day, its week, and each course studied two hours or more, the nearest exam first. A name, a day, three figures out of those there are, the app's name small. No sentence speaks for
+  the student.
+- **The award is quiet**: one line in gold, only when it is true, for the longest session and the best week, once there are two others to be longer or better than; or the days left before the exam.
+- **Four grounds**: dark, paper, the student's own photo, and none, a sticker to paste over a photo in a story, as Strava's is. Five colours, a story's shape or a post's, kept for the next time.
+- **It grows at the end of each session**, where the effort was just made, and the button under it opens the device's own share sheet at once.
+- **Called "Share"** where it was "Show off". The older cards (the day's recap, the scenes, the streak, the rank, the league, WhatsApp's link) stay under "More cards", closed.
+- **Drawn on the device**, on a canvas and in the app's own lettering, which the pictures the server draws cannot use. Neither the picture nor a photo is sent to the server.
+
+**Rejected.** A curve or a ring of the minutes: every session of an hour looks the same. The app's own Spark on the card: dear in the app, childish on a story. Percentiles among students ("top 5 %"): there are too few of them, and it
+makes of a card a comparison. Posting to Instagram for the student: it needs their account; the share sheet has them all.
+
+**Disclosed.** The figures are the app's: minutes timed or written by hand (these are called study, not focus), and recalled is the student's own answer. "Copy" is there only where the browser lets a page copy a picture. Instagram's own
+way of putting a sticker straight into a story is for apps from a store: here it is copied and pasted.

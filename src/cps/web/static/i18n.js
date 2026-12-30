@@ -236,6 +236,13 @@ const FR = {
   "{n} flashcards": "{n} cartes",
   "{n} questions": "{n} questions",
   "{right} of {n} right": "{right} sur {n} justes",
+  "Each segment is a minute of study, each light something you recalled. No one else's looks the same.": "Chaque segment est une minute de travail, chaque lumière une chose retrouvée. Aucune autre ne lui ressemble.",
+  "Each segment is {n} minutes of study, each light something you recalled. No one else's looks the same.": "Chaque segment vaut {n} minutes de travail, chaque lumière une chose retrouvée. Aucune autre ne lui ressemble.",
+  "Saved: the picture is among your downloads.": "Enregistrée : l'image est dans tes téléchargements.",
+  "The picture could not be made. Try again.": "L'image n'a pas pu être créée. Réessaie.",
+  "Save the picture": "Enregistrer l'image",
+  "Copied: paste it in your story.": "Copiée : colle-la dans ta story.",
+  "The picture could not be copied: share it instead.": "L'image n'a pas pu être copiée : partage-la plutôt.",
 };
 
 
@@ -473,6 +480,13 @@ const IT = {
   "{n} flashcards": "{n} flashcard",
   "{n} questions": "{n} domande",
   "{right} of {n} right": "{right} su {n} giuste",
+  "Each segment is a minute of study, each light something you recalled. No one else's looks the same.": "Ogni segmento è un minuto di studio, ogni luce una cosa che hai ricordato. Nessun'altra è uguale.",
+  "Each segment is {n} minutes of study, each light something you recalled. No one else's looks the same.": "Ogni segmento vale {n} minuti di studio, ogni luce una cosa che hai ricordato. Nessun'altra è uguale.",
+  "Saved: the picture is among your downloads.": "Salvata: l'immagine è tra i tuoi download.",
+  "The picture could not be made. Try again.": "Non è stato possibile creare l'immagine. Riprova.",
+  "Save the picture": "Salva l'immagine",
+  "Copied: paste it in your story.": "Copiata: incollala nella tua storia.",
+  "The picture could not be copied: share it instead.": "Non è stato possibile copiarla: condividila.",
 };
 
 
@@ -702,6 +716,13 @@ const ES = {
   "{n} flashcards": "{n} tarjetas",
   "{n} questions": "{n} preguntas",
   "{right} of {n} right": "{right} de {n} correctas",
+  "Each segment is a minute of study, each light something you recalled. No one else's looks the same.": "Cada segmento es un minuto de estudio, cada luz algo que recordaste. Ninguna otra es igual.",
+  "Each segment is {n} minutes of study, each light something you recalled. No one else's looks the same.": "Cada segmento son {n} minutos de estudio, cada luz algo que recordaste. Ninguna otra es igual.",
+  "Saved: the picture is among your downloads.": "Guardada: la imagen está en tus descargas.",
+  "The picture could not be made. Try again.": "No se pudo crear la imagen. Inténtalo de nuevo.",
+  "Save the picture": "Guardar la imagen",
+  "Copied: paste it in your story.": "Copiada: pégala en tu historia.",
+  "The picture could not be copied: share it instead.": "No se pudo copiar: mejor compártela.",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

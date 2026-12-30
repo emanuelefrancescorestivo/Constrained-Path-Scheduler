@@ -740,6 +740,9 @@ the same commit.
 - The headquarters (D375): a kind not told by its name is "Something else", to change on the page; an exam's weeks are
   those of the timetable, so a course without lectures there has only the pieces written. Hours planned stay as they
   are when a piece is said half done. No file is uploaded to a project's page, and a project is one student's.
+- The card to share (D376): what the trace says is its length and its lights, not where its branches go; past 520 minutes a
+  segment is worth more than one, and more things recalled than it has segments are not all lit. A course's card goes back
+  sixteen weeks at most. Instagram opens from the device's share sheet: a page cannot put a sticker in a story by itself.
 - Spark's conversation (D374): never tried with the real model from here, only with a stand-in and the SDK's own
   stream played back; how good, how quick and how careful Haiku is in it is for the owner to see. Its answer is
   shown as it is written, so no rule reads it first, as one did for the coach: a tip it invents is dropped, a wrong

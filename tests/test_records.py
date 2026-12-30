@@ -103,7 +103,7 @@ def test_the_show_off_page_and_its_cards(tmp_path):
     config = Config(store=tmp_path, clock=lambda: at, background=False, sweep_every=None, remind_every=None)
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/show?bg=night").text)
-        assert "Show off" in page and f'src="/p/{sub.token}/show/streak.svg?bg=night"' in page
+        assert "<h1>Share</h1>" in page and f'src="/p/{sub.token}/show/streak.svg?bg=night"' in page
         assert f'href="/p/{sub.token}/show/streak.svg?bg=night"' in page  # opens without the script
         assert "A rank comes with a self-test answered." in page  # nothing to show yet
         card = web.get(f"/p/{sub.token}/show/streak.svg?bg=night")
