@@ -759,8 +759,8 @@ the same commit.
   stream played back; how good, how quick and how careful Haiku is in it is for the owner to see. Its answer is
   shown as it is written, so no rule reads it first, as one did for the coach: a tip it invents is dropped, a wrong
   sentence is not. Thirty answers a day free and 200 with premium are choices, and every call counts, a failed
-  one too. The longest answer costs at most 0.0080 USD at the highest estimate and one to a line 0.0026
-  (`benchmarks/syllabus_cost.py`): the month's cap pays for 1,243 of the first, 3,811 of the second, and what the
+  one too. The longest answer costs at most 0.0082 USD at the highest estimate and one to a line 0.0028
+  (`benchmarks/syllabus_cost.py`): the month's cap pays for 1,221 of the first, 3,611 of the second, and what the
   API reads again at a tenth of its price is counted whole. An answer left in the middle is counted by its
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
@@ -776,6 +776,11 @@ the same commit.
 - An assignment read for a project (D385): never tried with the real model, whose steps can miss one or put two together; the
   rules see only numbered questions and a day beside a deadline's word. A scan is not read, a date all in numbers is read day
   first, and past 40,000 characters the rest is left out, which the page says.
+- What Spark knows about you (D388) shows what a message carries, but for the pieces of the files, which depend on the
+  message, and the page it is written from. A line to keep in mind goes to Anthropic as it is written: the page asks for
+  nothing on health or other people, and nothing checks it. Whether the lines make better answers was not measured.
+- A project made in the conversation (D389): never tried with the real model, whose steps can be too many, too general or in
+  another order; they are on the page at once, with an Undo. A project is found by its exact name.
 - What Spark is told of the open work (D383): 40 lines and 12 projects, the nearest first, by their words as the
   student wrote them, a private errand among them; how far a piece is, its hours and its notes are not told, so it
   cannot say how much work is left. A deadline gone by is told only if it is a line of the student's.

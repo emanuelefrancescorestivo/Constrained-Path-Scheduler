@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ _("What Spark knows about you") }} · {{ APP }}{% endblock %}
+{% block main %}
+{# D388: all Spark is told of the student with a message, read from the message's own context; what is wrong is
+   corrected where it is kept, a tap away. On top the lines it keeps in mind, the student's own. #}
+<p class="back"><a href="/p/{{ token }}/settings">{{ _("Settings") }}</a></p>
+<div class="page-title"><h1>{{ _("What Spark knows about you") }}</h1><p>{{ _("This is all it is told when you write to it, today. Change something here or in the app, and it knows.") }}</p></div>
+{% if view.ai != "on" %}<p class="notice"><span>{% if view.ai == "off" %}{{ _("AI is off: none of this is sent.") }} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on") }} ›</a>{% else %}{{ _("This server has no AI: none of this is sent.") }}{% endif %}</span></p>{% endif %}
+
+<section id="knows-kept" class="card section knows-kept">
+  <h2>{{ _("Keep in mind") }}</h2>
+  <p class="hint">{{ _("How you like to be answered, what you find hard. Nothing on your health or on other people: with AI on, it goes to Anthropic with your messages.") }}</p>
+  {% if view.kept %}<ul class="plain knows-lines">{% for line in view.kept %}<li>
+    <form method="post" action="/p/{{ token }}/knows" data-async data-quiet data-on-change data-region="#knows-kept" class="grow"><input type="hidden" name="was" value="{{ line }}"><label class="visually-hidden" for="kept-{{ loop.index }}">{{ _("Keep in mind") }}</label><input id="kept-{{ loop.index }}" name="line" value="{{ line }}" maxlength="{{ view.line }}" autocomplete="off" enterkeyhint="done"></form>
+    <form method="post" action="/p/{{ token }}/knows" data-async data-quiet data-region="#knows-kept"><input type="hidden" name="was" value="{{ line }}"><input type="hidden" name="line" value=""><button type="submit" class="btn btn-plain btn-icon" aria-label="{{ _('Forget it') }}"><span aria-hidden="true">×</span></button></form>
+  </li>{% endfor %}</ul>{% endif %}
+  {% if view.room %}
+  <form method="post" action="/p/{{ token }}/knows" data-async data-quiet data-region="#knows-kept" class="knows-new">
+    <label class="visually-hidden" for="kept-new">{{ _("Something else to keep in mind") }}</label>
+    <input id="kept-new" name="line" maxlength="{{ view.line }}" autocomplete="off" enterkeyhint="done" required placeholder="{{ _('Explain with examples from football') }}"><button type="submit" class="btn btn-primary">{{ _("Add") }}</button>
+  </form>
+  {% if view.ideas %}<form method="post" action="/p/{{ token }}/knows" data-async data-quiet data-region="#knows-kept" class="chat-chips knows-ideas">{% for idea in view.ideas %}<button type="submit" name="line" value="{{ idea }}" class="chat-chip">{{ idea }}</button>{% endfor %}</form>{% endif %}
+  {% endif %}
+</section>
+
+<div class="knows-grid">
+{% for g in view.groups %}
+<section class="card" aria-labelledby="knows-{{ g.key }}">
+  <div class="knows-head"><h2 id="knows-{{ g.key }}">{{ g.title }}</h2><a class="link" href="{{ g.href }}">{{ g.go }} ›</a></div>
+  {% macro rows(some) %}<ul class="plain knows-rows">{% for r in some %}<li>{% if r.href %}<a href="{{ r.href }}">{{ r.what }}</a>{% else %}<b>{{ r.what }}</b>{% endif %}{% if r.more %}<small>{{ r.more }}</small>{% endif %}</li>{% endfor %}</ul>{% endmacro %}
+  {{ rows(g.rows[:5]) }}
+  {% if g.rows | length > 5 %}<details><summary>{{ _n("{n} more", "{n} more", g.rows | length - 5) }}</summary>{{ rows(g.rows[5:]) }}</details>{% endif %}
+  {% if g.note %}<p class="hint">{{ g.note }}</p>{% endif %}
+</section>
+{% endfor %}
+</div>
+{% if view.missing %}<p class="hint knows-missing">{{ _("Nothing yet on:") }} {% for g in view.missing %}<a href="{{ g.href }}">{{ g.title }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+
+<section class="card section" aria-labelledby="knows-never">
+  <h2 id="knows-never">{{ _("What it is never told") }}</h2>
+  <ul class="plain knows-never">
+    {% for x in [_("The rest of your timetable, and where you are"), _("The notes you write, on a page or in the to-do"), _("The diary of your days and your marks"), _("Your classmates, and what you say to them")] %}<li>{{ lucide('lock') }}<span>{{ x }}</span></li>{% endfor %}
+  </ul>
+  <p class="hint">{{ _("It also knows today's date, the page you are on, and the last messages of the conversation, which stays on this device.") }} <a href="/p/{{ token }}/settings/data#ai">{{ _("What is sent when AI is on") }} ›</a></p>
+</section>
+{% endblock %}

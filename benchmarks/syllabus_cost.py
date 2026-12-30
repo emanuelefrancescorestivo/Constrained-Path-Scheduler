@@ -243,6 +243,7 @@ def spark_says(most: bool) -> int:
             {"id": "s10", "what": "x" * 60, "topics": ["x" * 60] * 4, "start": "x" * 26, "end": "09:30"}
             for _ in range(3 * service.SPARK_SESSIONS_DAYS)
         ],
+        "keep_in_mind": ["x" * service.SPARK_KEEPS_LINE] * service.SPARK_KEEPS,
         "to_do": [
             {"what": "x" * 60, "by": "Wednesday 2026-10-07T18:00", "course": "x" * 40, "project": "x" * 40}
             for _ in range(service.SPARK_TODO)

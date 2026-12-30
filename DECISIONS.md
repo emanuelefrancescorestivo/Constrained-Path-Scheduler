@@ -12850,7 +12850,7 @@ They said yes on 27 December to building it on Haiku first.
 - **A tutor, not the tips read aloud.** It explains from the course's files, says when something is not in them, and for an exercise gives the idea and the next step before the solution: a chatbot with no such guard
   raised the grades of practice and lowered those of the exam, one told to guide did not [ref:bastani2025]. How to study still rests on the tips, each with its evidence one tap away.
 - **It does things**, when asked: questions to tap one after the other, flashcards to add, a session moved, a line on the to-do, each of the last two with Undo; what the plan refuses is said in the plan's words.
-- **Thirty answers a day** for everyone, not five: the longest costs at most 0.0080 USD and one to a line 0.0026 (`benchmarks/syllabus_cost.py`; 0.0074 and 0.0020 before D383). After them, with AI off or the model down, the tips answer and it says why.
+- **Thirty answers a day** for everyone, not five: the longest costs at most 0.0082 USD and one to a line 0.0028 (`benchmarks/syllabus_cost.py`; 0.0074 and 0.0020 before D383). After them, with AI off or the model down, the tips answer and it says why.
 - **Kept on the device alone**, and sent again with the next message; the server keeps neither side of it. AI is asked for in the conversation, with what is sent, the first time it is needed.
 - **It speaks first, seldom**: on Today, once a day, when an exam is three days away or less.
 
@@ -13045,7 +13045,7 @@ privacy page says so at the same time.
 **Rejected.** Sending them only when the words of the message ask for it: "I am lost" asks for it too, and rules that guess fail silently. Leaving out the lines that are not about studying: no rule tells them apart, and who
 reads the privacy page must be able to believe it to the letter.
 
-**Disclosed.** A line is sent as it is written, a private errand with the others: who does not want it sent keeps it elsewhere or leaves AI off. An answer costs more, at most 0.0026 USD to a line where it was 0.0020 (`benchmarks/syllabus_cost.py`).
+**Disclosed.** A line is sent as it is written, a private errand with the others: who does not want it sent keeps it elsewhere or leaves AI off. An answer costs more, at most 0.0026 USD to a line where it was 0.0020 (0.0028 since D388; `benchmarks/syllabus_cost.py`).
 Never tried with the real model from here.
 
 ## D384 After an answer of Spark's: another one, the question corrected, and none lost with the page
@@ -13126,3 +13126,39 @@ or a graphics card with more than 4, and 22 GB free on the disk), so few will se
 
 **Counted since the same day.** Whether Spark too should answer with the browser's model, with AI off or the day's answers used, waits for a number: the owner agreed to see first how many have it. Each page of answers says once whether its browser has a free model, and when
 that model or Claude has checked; kept as totals by day with those of D353, sixty days, on the owner's metrics page and named on the privacy page.
+
+## D388 What Spark knows about you, on one page
+
+**Status:** accepted (2026-12-30). **Shown to the owner first, in five lines, and answered yes**, with the principle to build by: "the integrated student workspace plus a responsive AI assistant that can actually understand its contents. Once those work,
+the other features become much more powerful because they share the same underlying context".
+
+**Decision.**
+
+- **One page with all that a message to Spark carries of the student**: how they study, exams, projects, to-dos and deadlines, the sessions of ten days, what they may be forgetting, the files it can search; and what it is never told.
+- **Read from the message's own context** (`_spark_context`), not written beside it: a test fails when something is sent that the page does not show.
+- **Corrected where it is kept**, a tap away: there is one place for an exam, a project or a to-do, and Spark and the pages read the same.
+- **Lines to keep in mind**, eight at most, in the student's words ("explain with examples from football"): written, said another way, or taken away in a tap, with four to add ready-made. "Remember that..." in the conversation does the same, with
+  an Undo, and only when asked.
+- **The only new thing kept and sent**: those lines, with the plan and deleted with it. The page asks for nothing on health or on other people; the privacy page, Settings and Spark's request for the yes say it.
+- **From Spark's sheet, Settings and "How you study"**. With AI off it says that none of it is sent.
+
+**Rejected.** A memory Spark fills by itself from what is said: the student would find there things they never asked to be kept, and the promise is that nothing of the conversation stays on the server. A box of free text: a line can be taken away alone.
+Copies of the exams and to-dos to correct on this page: two places to change one thing.
+
+**Disclosed.** The longest answer costs 0.0082 USD at most where it was 0.0080, one to a line 0.0028 where it was 0.0026, with D389 (`benchmarks/syllabus_cost.py`). Never tried with the real model from here.
+
+## D389 Spark prepares a project's page
+
+**Status:** accepted (2026-12-30), a small thing easily taken back, by the owner's rule of that day; from their list: "organise a project", "create tasks from a conversation", "avoid creating duplicate tasks".
+
+**Decision.**
+
+- **"I have to prepare an economics presentation for the 23rd" makes its page** in the Headquarters, with its day and the steps this work needs, in order; they take the place of the kind's usual pieces (D375). A button opens it, and Undo takes it away.
+- **"Break it into steps" on a project's page adds what is missing**: a step already there is not written twice, and a day the student gave is not changed.
+- **Steps, never the work**: the rule of a tutor stands (D374). Hours only where the student gave them.
+- **On the Headquarters Spark opens with it**: what are you preparing, for when.
+
+**Rejected.** A proposal to tick first, as for an assignment (D385): there a wrong day could move hours before being seen; here the student has just said the day, and each step can be taken away on the page. A project of the same name made again: they
+would be told apart by nobody.
+
+**Disclosed.** Never tried with the real model from here. Spark sees a project's open steps, not those done, its notes or how far a piece is.

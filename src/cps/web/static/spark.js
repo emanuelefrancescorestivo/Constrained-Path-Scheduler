@@ -257,11 +257,12 @@ export async function ask(words, before = "") {
       turn.text += `\n[${t("{n} flashcards", { n: cards.length })}]`;
       add(deck(course, cards));
     },
-    open: ({ label, url }) => add(make("p", { className: "chat-acts" }, make("a", { className: "btn btn-sm btn-tinted", href: url, textContent: `${label} ›` }))),
-    did: ({ words: what, undo }) => {
+    open: (page) => add(link(page)),
+    did: ({ words: what, undo, see }) => {
       turn.did = true;
       turn.text += `\n[${what}]`;
       add(done(what, undo));
+      if (see) add(link(see));
     },
     failed: ({ words: what }) => {
       turn.text += `\n[${what}]`;
@@ -424,6 +425,8 @@ function saveLast() {
     keep();
   }
 }
+
+const link = ({ label, url }) => make("p", { className: "chat-acts" }, make("a", { className: "btn btn-sm btn-tinted", href: url, textContent: `${label} ›` }));
 
 function done(words, undo) {
   const line = make("p", { className: "chat-did", textContent: words });

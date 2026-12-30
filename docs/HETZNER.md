@@ -200,7 +200,7 @@ the passwords and the key are not shown as you type them, nor printed after.
   claude.ai one; it needs a payment method, **check**), and set a monthly spend limit there
   too, as a second guard beside the app's own cap, which the script asks for (10 US dollars
   a month for every student together, unless you type another). Spark, the tutor,
-  runs on Claude Haiku 5.5: at most 0.0080 US dollars an answer (`benchmarks/syllabus_cost.py`). Without a
+  runs on Claude Haiku 5.5: at most 0.0082 US dollars an answer (`benchmarks/syllabus_cost.py`). Without a
   key every feature answers by its rules.
 
 Once the app runs (step 7), try both on **your review page's E-mail and AI**

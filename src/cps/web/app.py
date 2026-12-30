@@ -9589,6 +9589,31 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         return page(request, "yours.html", token=token, view=service.yours_view(subscription), tab="settings")
 
+    @app.get("/p/{token}/knows", response_class=HTMLResponse)
+    def spark_knows(request: Request, token: str) -> HTMLResponse:
+        """What Spark is told of the student (D388), and the lines they asked it to keep in mind."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.spark_knows(store, subscription, config.clock())
+        return page(request, "knows.html", token=token, view=view, tab="settings")
+
+    @app.post("/p/{token}/knows")
+    async def spark_keeps(request: Request, token: str) -> Response:
+        """A line to keep in mind: written, said another way (`was`), or taken away (an empty one)."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        line, was = str(form.get("line") or ""), str(form.get("was") or "")
+        try:
+            service.update_subscription(store, token, lambda s: service.keep_in_mind(s, line, was))
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "knows", "line" if line else "drop")
+        return RedirectResponse(f"/p/{token}/knows", 303)
+
     async def yours_change(
         request: Request, token: str, change: Callable[[service.Subscription, Any], service.Subscription]
     ) -> Response:
@@ -10321,6 +10346,7 @@ def _spark_events(events: Iterator[dict], token: str, lang: str, read: Mapping[s
         "quiz": "Writing the questions…",
         "flashcards": "Writing the flashcards…",
         "move_session": "Moving it…",
+        "project": "Preparing its page…",
     }
 
     def step(got: dict) -> str:
@@ -10360,7 +10386,7 @@ def _spark_events(events: Iterator[dict], token: str, lang: str, read: Mapping[s
             ]
             return out + event("cards", course=got["course"], cards=cards)
         if "did" in got:
-            return out + event("did", words=got["did"], undo=got["undo"])
+            return out + event("did", words=got["did"], undo=got["undo"], see=got.get("see"))
         if "failed" in got:
             return out + event("failed", words=got["failed"])
         if "open" in got:

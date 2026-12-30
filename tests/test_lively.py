@@ -68,7 +68,7 @@ def test_each_row_of_settings_has_its_own_picture(web):
     rows = re.findall(
         r'<a href="(/p/[^"]+)"[^>]*><span class="art art-([a-z]+)" aria-hidden="true"><svg', settings
     )
-    assert len(rows) == 10 and len({name for _, name in rows}) == 10  # How you study with them (D382)
+    assert len(rows) == 11 and len({name for _, name in rows}) == 11  # with How you study (D382) and D388
     art = (WEB / "templates" / "_art.html").read_text(encoding="utf-8")
     assert "style=" not in art and "<script" not in art  # the Content-Security-Policy allows neither
     # Since D139 each picture is a Lucide icon on a soft tile of the place's colour.
