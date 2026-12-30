@@ -9,7 +9,7 @@
   background: repeating-conic-gradient(#4a4d55 0% 25%, #565a63 0% 50%) 0 0 / 24px 24px;
 }
 .share-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
-.share-what { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding: 2px 16px; }
+.share-what { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin-inline: -10px; padding: 2px 10px; } /* the page's own side on a phone */
 .share-what::-webkit-scrollbar { display: none; }
 .share-what .chip { flex: none; max-width: 15rem; min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; overflow: hidden; background: var(--fill-3); color: var(--text); font: inherit; font-size: 0.92rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .share-what .chip[aria-pressed="true"] { background: var(--text); color: var(--bg); }

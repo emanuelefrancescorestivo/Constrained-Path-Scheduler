@@ -19,6 +19,9 @@
 {% for m in v.last %}<div class="card mock-was"><p><b>{{ _("{got} of {of} points", got=m.got, of=m.of) }}</b> <span class="muted">{{ m.day }}</span></p>
 {% if m.weak %}<p class="muted">{{ _("To go back to:") }}</p><ul class="plain">{% for w in m.weak %}<li>{% if w.on %}<a href="/p/{{ token }}/play/quiz?course={{ m.course | urlencode }}&amp;kind=mix&amp;on={{ w.on }}">{{ w.label }} ›</a>{% else %}{{ w.label }}{% endif %}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
 </section>{% endif %}
+{% elif v.unwritten %}
+<div class="card section"><p>{{ _("Your class has no open questions yet, and writing them needs AI.") }}</p>
+{% if v.ai == "off" %}<p><a class="btn btn-primary" href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on in Settings") }}</a></p>{% endif %}</div>
 {% else %}
 <p class="card section">{{ _h('A mock exam is written from your lectures: <a href="{href}">link your Moodle</a>, or upload them on a course\'s page.', href="/p/" ~ token ~ "/connections") }}</p>
 {% endif %}

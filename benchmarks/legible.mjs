@@ -53,7 +53,7 @@ function words() {
     });
     const style = getComputedStyle(element);
     const ink = colour(style.color);
-    if (!seen || !ink) continue;
+    if (!seen || !ink || style.clip !== "auto") continue; // clipped: a button's name, kept for a screen reader
     for (let up = element; up; up = up.parentElement) ink[3] *= Number(getComputedStyle(up).opacity);
     const size = parseFloat(style.fontSize);
     const what = `${element.tagName.toLowerCase()}${[...element.classList].slice(0, 2).map((c) => `.${c}`).join("")}`;
