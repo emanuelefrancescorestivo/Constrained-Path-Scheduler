@@ -174,6 +174,8 @@ def test_cps_demo_makes_a_store_to_look_around_and_serves_it(tmp_path, capsys):
     now = found.clock()
     view = service.progress_view(you, now, logged=service.logged_sessions(store, you))
     assert view["streak"]["current"] > 0 and view["week"]["planned"] > 0
+    # AUDIT 324: in the evening, the day's sessions over, Today read "Your first day" to who had weeks of them
+    assert service.first_day(you, now.replace(hour=22), store) is None
     assert service.cards_due(store, you, now) > 0
     assert len(service.library_view(store, you, now=now)["notes"]) == 4
     assert len(service.groups_view(store, you, now)["invitations"]) == 1

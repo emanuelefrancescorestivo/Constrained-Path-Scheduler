@@ -8013,6 +8013,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
    kept to the middle. */
 .ns { --ns-side: max(clamp(20px, 5vw, 72px), calc((100% - 76rem) / 2)); --ns-h1: clamp(2.3rem, 6vw, 5.4rem); --ns-h2: clamp(1.8rem, 4.4vw, 3.8rem); }
 .ns > :not(.ns-band) { margin-inline: var(--ns-side); }
+.ns > .back { margin-block: 10px; } /* clear of the bar at the top */
 .ns-band { display: grid; gap: 30px; margin: 0; padding: 46px var(--ns-side); background: var(--surface); color: var(--text); }
 .ns-band.night { padding: 46px var(--ns-side); border-radius: 0; background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); color: var(--night-ink); }
 .ns-games { background: var(--ns-teal); color: var(--night-ink); }

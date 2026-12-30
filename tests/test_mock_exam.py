@@ -176,6 +176,24 @@ def test_claude_looks_at_a_paper_in_one_call_a_few_times_a_day(tmp_path):
 # -- on the pages ----------------------------------------------------------------------------------------
 
 
+def test_a_paper_nobody_can_write_is_not_offered(tmp_path, monkeypatch):
+    """AUDIT 325: with no AI and no question yet, the course was offered, and refused after the tap."""
+    sub, _ = _student(tmp_path)
+    home, none = f"/p/{sub.token}/play/exam", "Your class has no open questions yet"
+    service.update_subscription(tmp_path, sub.token, lambda s: service.set_ai(s, False))
+    with _web(tmp_path) as web:
+        page = web.get(home).text
+        assert none in page and "data-mock-ask" not in page and "Turn AI on in Settings" not in page
+        monkeypatch.setattr(ai, "spare_from_env", Writer)
+        assert "Turn AI on in Settings" in web.get(home).text
+        service.update_subscription(tmp_path, sub.token, lambda s: service.set_ai(s, True))
+        assert "data-mock-ask" in web.get(home).text
+        web.post(f"{home}/paper", data={"course": "Algebra 3", "minutes": "20"})
+        service.update_subscription(tmp_path, sub.token, lambda s: service.set_ai(s, False))
+        page = web.get(home).text
+        assert none not in page and "data-mock-ask" in page  # those the class has now
+
+
 @pytest.mark.parametrize("lang", ["en", "it", "fr", "es"])
 def test_a_paper_from_start_to_what_to_go_back_to(tmp_path, monkeypatch, lang):
     sub, _ = _student(tmp_path)

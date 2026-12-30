@@ -19853,7 +19853,8 @@ def mock_view(
     store: str | os.PathLike, subscription: Subscription, course: str = "", now: datetime | None = None
 ) -> dict:
     """The page a mock exam is asked from: the courses that can have one, how long it may be, the last ones,
-    and whether Claude may write what is missing."""
+    and whether Claude may write what is missing. Where it may not, the courses with questions already, and
+    whether there were others (`unwritten`): the page offered all of them, and refused after the tap."""
     now = now or datetime.now(UTC)
     where = _store(store)
     with where.connection() as db:
@@ -19865,10 +19866,18 @@ def mock_view(
             )
         }
     courses = [n for n in topic_courses(subscription) if course_key(n) in has]
+    able = (_ai.spare_from_env() or _ai.plan_from_env()) is not None
+    unwritten = False
+    if not (able and ai_on(subscription)):
+        written = [
+            n
+            for n in courses
+            if any(s["made"] for s in _open_sources(store, subscription, course_key(n), now))
+        ]
+        unwritten, courses = len(written) < len(courses), written
     chosen = _mock_course(subscription, course)
     chosen = chosen if chosen in courses else next(iter(courses), "")
     sources = _open_sources(store, subscription, course_key(chosen), now) if chosen else []
-    able = (_ai.spare_from_env() or _ai.plan_from_env()) is not None
     last = [m for m in subscription.options.get("mocks", ()) if course_key(m["course"]) == course_key(chosen)]
     return {
         "courses": courses,
@@ -19878,6 +19887,7 @@ def mock_view(
         "sources": len(sources),
         "papers": sum(1 for s in sources if s["paper"]),
         "ai": "none" if not able else "on" if ai_on(subscription) else "off",
+        "unwritten": unwritten,
         "last": [
             {**m, "day": format_date(date.fromisoformat(m["at"][:10]), "short")} for m in reversed(last[-3:])
         ],

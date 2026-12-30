@@ -7079,4 +7079,5 @@ MESSAGES: dict[str, str] = {
     "Left out: {n}, with a picture alone or too long for a card here.": "Laissées de côté : {n}, avec une image seule ou trop longues pour une carte.",
     "This text is too long. In Anki, export one deck at a time.": "Ce texte est trop long. Dans Anki, exporte un paquet à la fois.",
     "Key terms": "Mots clés",
+    "Your class has no open questions yet, and writing them needs AI.": "Ta classe n'a pas encore de questions ouvertes, et il faut l'IA pour les écrire.",
 }
