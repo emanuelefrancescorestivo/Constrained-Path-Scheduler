@@ -4,6 +4,10 @@
 
 ### Added
 
+- Questions of the day: three on one of your courses, the same for the whole class, played once and judged by the server; the squares to send to friends, how the class
+  did, the days in a row, two points an answer right (DECISIONS.md D379).
+- Surprise rounds: when new questions of a lecture are written, five of them open for the whole class for two hours, at an hour of the day nobody knows, with a
+  notification that waits for the end of a class and can be turned off (DECISIONS.md D380).
 - A menu at the top right of the public pages, with the front page's parts and the other pages, and in a new student's first steps, with each step a tap away. The first
   question and the plan it makes wear the front page's own look (DECISIONS.md D378).
 - Before the timer: one screen over the place asks what you want to finish and how, and offers a minute to breathe with a circle; the clock starts after it. All of

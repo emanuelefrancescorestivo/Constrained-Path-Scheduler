@@ -130,7 +130,8 @@ def test_the_classmates_are_told_and_never_who_asked(tmp_path, model, monkeypatc
     told = [p for _e, p in phone.sent if p["tag"] == "material"]
     assert [p["url"] for p in told] == [f"/p/{second.token}/courses/{index}"]
     assert "A classmate had a week's summary and flashcards made" in told[0]["body"]
-    # And a lecture's questions, once: the notification opens them.
+    # And a lecture's questions, once, to who has no surprise round tell of them (D380): it opens them.
+    service.update_subscription(tmp_path, second.token, lambda s: service.set_nudge(s, "surprise", False))
     lecture = service._game_lectures(tmp_path, first, service.course_key(COURSE))[0]
     with Store(tmp_path).connection() as db:
         db.execute(

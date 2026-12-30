@@ -344,6 +344,23 @@ CREATE TABLE IF NOT EXISTS class_links (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- D379, D380: a round played on the same questions as the class: the three of the day ("day") or a surprise
+-- one ("surprise"), one of each a day. `round` is a digest of what was asked, the same for who was asked the
+-- same; `marks` which answers were right, "1" or "0" each; `late` whether it had closed. No question is kept.
+-- It goes with the plan (`_FORGET`) and comes in its copy (`_EXPORT`).
+CREATE TABLE IF NOT EXISTS class_rounds (
+    token   TEXT NOT NULL,
+    kind    TEXT NOT NULL,
+    day     TEXT NOT NULL,
+    round   TEXT NOT NULL,
+    course  TEXT NOT NULL,
+    marks   TEXT NOT NULL,
+    seconds REAL NOT NULL,
+    late    INTEGER NOT NULL DEFAULT 0,
+    at      TEXT NOT NULL,
+    PRIMARY KEY (token, kind, day)
+);
+CREATE INDEX IF NOT EXISTS class_rounds_by_round ON class_rounds (round);
 -- D321: the address a student's phone asks whether a session runs, by its code; one per plan,
 -- made when its page is first opened, replaced by a new one. It goes with the plan (`_FORGET`).
 CREATE TABLE IF NOT EXISTS shields (
@@ -728,6 +745,7 @@ _FORGET = (
     "DELETE FROM file_plans WHERE token = :t",  # D263
     "DELETE FROM file_games WHERE token = :t",  # D360
     "DELETE FROM class_cards WHERE token = :t",  # D276
+    "DELETE FROM class_rounds WHERE token = :t",  # D379, D380
     "DELETE FROM course_files WHERE token = :t",  # D308; the figures nobody has the file of, after
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
@@ -823,6 +841,9 @@ _EXPORT = {
     # D360: the games' questions written from a course's lectures, given to classmates with the same files.
     "questions_made_for_classmates": "SELECT model, made, created, uses FROM file_games "
     "WHERE token = :t ORDER BY created",
+    # D379, D380: the rounds played on the same questions as the class.
+    "rounds_with_the_class": "SELECT kind, day, course, marks, seconds, late, at FROM class_rounds "
+    "WHERE token = :t ORDER BY day, kind",
     # D208: the text read from each course's files on Moodle.
     "course_texts": "SELECT course, title, week, read, text FROM course_texts WHERE token = :t "
     "ORDER BY course, rowid",

@@ -10,6 +10,7 @@
   <p>{{ _("Your lectures and your cards, as games: a few minutes to see what you know.") }}</p>
 </div>
 {% if cards_due %}<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>{% endif %}
+{% from "_dare.html" import dare_row with context %}{{ dare_row(token, dare) }}
 <div class="game-tiles">
   <a class="card game-tile{% if not games.mix %} is-off{% endif %}" href="/p/{{ token }}/play/quiz?kind=mix">
     <span class="game-icon">{{ lucide('repeat') }}</span>
@@ -50,5 +51,5 @@
 </div>
 {% if games.consent %}<p class="hint">{{ _("Claude can write the questions of these games from your lectures, once for your whole class: open one to say yes.") }}</p>
 {% elif not games.match %}<p class="hint">{% if linked %}{{ _("The games open once your lectures are read, or with a few cards that have a short question and answer.") }}{% else %}{{ _h('The games ask what your lectures say: <a href="{href}">link your Moodle</a>. Or make a few cards.', href="/p/" ~ token ~ "/connections") }}{% endif %} <a href="/p/{{ token }}/cards/make">{{ _("Make cards") }}</a></p>{% endif %}
-<p class="hint">{{ _("Games are for recognising: good for definitions and facts, they give no points and do not change when your cards come back. Reviewing does both, and a study session goes further.") }}</p>
+<p class="hint">{{ _("Games are for recognising: good for definitions and facts, they give no points, but for the rounds with your class, and do not change when your cards come back. Reviewing does both, and a study session goes further.") }}</p>
 {% endblock %}

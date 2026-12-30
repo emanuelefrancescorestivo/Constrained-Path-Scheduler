@@ -8,6 +8,7 @@
 {% block head %}<script type="module" src="{{ asset('play.js') }}"></script>{% endblock %}
 {% block footer %}{% endblock %}
 {% from "_size.html" import size_key %}
+{% from "_quiz_card.html" import quiz_card with context %}
 {% from "_game_on.html" import ground, waits, reading, nothing, more, unread, written %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
@@ -33,25 +34,7 @@
   </div>
   <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
   {% for r in view.rounds %}
-  <div class="truth-card quiz-card" data-round data-key="{{ r.key }}"{% if not loop.first %} hidden{% endif %}>
-    {% if r.kind == "truth" and r.ai %}<p class="quiz-label muted">{{ _("True or false") }}</p>{% endif %}
-    <p class="flash-front{% if r.front | length > 90 %} is-long{% endif %}" data-fit-math>{{ r.front | maths }}</p>
-    {% if r.kind == "truth" %}
-    {% if not r.ai %}<p class="quiz-label muted">{{ _("True or false") }}</p>
-    <p class="truth-shown" data-fit-math>{{ r.shown | maths }}</p>{% endif %}
-    <p class="truth-answer" hidden><span class="muted">{% if r.ai %}{{ _("Why") }}{% else %}{{ _("The answer") }}{% endif %}:</span> {{ r.back | maths }}{% if r.ai %} <small class="muted">{{ _("From {title}", title=r["from"]) }}</small>{% endif %}</p>
-    <div class="truth-buttons">
-      <button type="button" class="truth-btn truth-no" data-pick data-right="{{ 0 if r.true else 1 }}">{{ _("False") }}</button>
-      <button type="button" class="truth-btn truth-yes" data-pick data-right="{{ 1 if r.true else 0 }}">{{ _("True") }}</button>
-    </div>
-    {% else %}
-    {% if r.ai %}<p class="truth-answer" hidden>{% if r.back %}<span class="muted">{{ _("Why") }}:</span> {{ r.back | maths }} {% endif %}<small class="muted">{{ _("From {title}", title=r["from"]) }}</small></p>{% endif %}
-    <div class="quiz-options">
-      {% for o in r.options %}<button type="button" class="quiz-option" data-fit-math data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
-    </div>
-    {% endif %}
-    {% if r.ai %}<p class="fig-tools"><button type="button" class="btn btn-sm btn-plain" data-fig-flag="ask:{{ r.key }}">{{ _("No use as a question") }}</button></p>{% endif %}
-  </div>
+  {{ quiz_card(r, not loop.first) }}
   {% endfor %}
   <div class="match-end" data-quiz-end hidden>
     <p class="match-score"><b data-quiz-score></b>/{{ view.count }}</p>

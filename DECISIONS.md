@@ -12951,3 +12951,38 @@ intro".
 **Rejected.** A bar of links across the top: there is no room for it on a phone, and most who come are on one. The menu inside the app after the first run: the bar and the sidebar are there.
 
 **Disclosed.** The parts of the front page that the menu leaves out (the streak, the looks, why each session is there) are reached by scrolling.
+
+## D379 The questions of the day, the same for the whole class
+
+**Status:** accepted (2026-12-30). **Asked by the owner:** "we need daily challenges", then "you forgot the daily challenges, the surprise challenges when the new material comes out by itself" (translated).
+
+**Decision.**
+
+- **Three questions a day**, on one of the student's courses: two with four answers and a sentence to judge, from those written of the lectures so far (D360). Any lecture so far, not the last alone: what comes back weeks later is what a
+  test of memory is for.
+- **The same for everybody in the class**, in the same order, without the server keeping what it asked: the choice is the order of digests of the day and the questions (`cps.dares`), so who has the same files is asked the same. What is written
+  today is asked from tomorrow, or who plays in the evening would be asked other things.
+- **Played once, judged by the server.** Two points an answer right, in the week's points: six at most, less than a session done. Not a day studied.
+- **The squares to send**, on WhatsApp or with the phone's own sheet: what was right, never what was asked. Then the friends of the league, how many of the class have played and, from three, how they did on average.
+- **No clock** and no order of arrival: on the day's questions one thinks. The days in a row are said, and nothing is lost when they stop.
+- **From one's own cards** where no question is written: a student alone, or without Moodle, has them too, not to be compared.
+- **On Today**, one row above the cards; nothing where there is nothing to ask.
+
+**Rejected.** One question alone: a second try at luck says too little. A set kept in the store by the first who opens: a table to fill, and a first one to decide for all. The strictest order, by time: it rewards who guesses fast.
+
+## D380 A surprise round when new questions come
+
+**Status:** accepted (2026-12-30). **Asked by the owner:** "competitions like BeReal: a random notification when the new games are out, so students from the same program can compete".
+
+**Decision.**
+
+- **When a lecture's questions are written, a round of five of them opens for the whole class**, for two hours, at a moment between 10 and 20 that nobody knows: not who had them written, not the pages, which say nothing before. The moment comes
+  from the lecture's digest, the same for all; written after about 19:30, it is the next day's. The first to open of the day is the day's: one at most.
+- **A phone with notifications is told** when it opens, or as soon as the class, the test or the exam going on is over; a kind of its own to turn off (D295), within the day's four. It takes the place of "the questions are ready", which would give
+  it away. Everybody is told the same, who had them written too, and who that was is never said.
+- **Most right first, then the fastest.** Who comes after it closed can still play that day, after those in time. A name only between the friends of the league, who see each other's points already; anybody else is "a classmate".
+
+**Rejected.** A ranking with every name: a student gave their name to people they follow, not to a class. Points for coming first: whoever is in a laboratory at that hour would lose them for being there.
+
+**Disclosed.** The right answer is in the page, as in the other games, and the time is the page's: who wants to cheat can. Five questions, two hours, the hours of the day and two points are choices, not results. Two classmates with different
+files of the same course, or one who said a question is no use, may be asked other things: they are then not compared. Which hour works, and whether anybody comes, is still to be seen: the first class has to use it.

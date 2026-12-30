@@ -116,6 +116,10 @@ the same commit.
   buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
 - Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
 - A profile's achievements (D269): seen by its owner and their accepted followers only.
+- The rounds with the class (D379, D380): the right answers are in the page and the time is the page's own, so who wants to
+  cheat can. Two classmates with different files of a course, or one who left a question out, may be asked other things and
+  are not compared. A deck's round is one's own. A surprise round needs a lecture's questions newly written, by somebody who
+  asked for them (D369): a class that writes nothing has none. Nobody has played one yet.
 - Quiz and Mix (D264): recognising, no points; on a deck a wrong answer is another card's, the most like it since D360, so two
   cards that say the same can make two right answers, the card's own taken as the only one.
 - Moodle on its own (D259): the server looks once a day per course, so a file put on Moodle reaches the plan within
