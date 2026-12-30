@@ -4,6 +4,10 @@
 
 ### Added
 
+- Share: what was studied as one card, drawn on the device. Its picture is a neuron grown from the minutes, a segment each, with a light for each thing
+  recalled, as a run has its route; a name, three figures, and a line in gold for a best of one's own. For the last session, its day, its week, or a course on
+  its way to the exam; dark, on paper, on a photo, or as a sticker to paste in a story. It grows at the end of every session, where one tap shares it
+  (DECISIONS.md D376).
 - Headquarters: a page for each exam and project, with its pieces, how far each is in quarters, its notes, its sessions and the days left. An exam's fills itself from the course; a project's
   is one line, "Biology presentation 12 May", and opens with its usual pieces (DECISIONS.md D375).
 - Spark is a conversation, open over every page: it answers as it writes, knows the lecture, the session or the exam on the screen, asks questions to tap, writes

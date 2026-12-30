@@ -2240,8 +2240,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         rbg: str = "ink",
         font: str = "sans",
         day: str = "",
+        what: str = "",
     ) -> HTMLResponse:
-        """D221 Show off; since D272 the day's recap (D252) is its first part, one feature, one page."""
+        """D376: what was studied as a card to share, drawn on the device; under it, the cards the server
+        draws (D221, D224), the day's recap among them (D252, D272)."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -2265,6 +2267,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             request,
             "show.html",
             token=token,
+            share=service.share_view(store, subscription, config.clock()),
+            what=what[:20],
+            more=any(k in request.query_params for k in ("bg", "style", "rbg", "font", "day")),
             view=service.showoff_view(store, subscription, config.clock()),
             kinds=[k for k in service.SHOW_KINDS if k != "session"],
             bg=chosen,
@@ -3387,6 +3392,10 @@ def create_app(config: Config | None = None) -> FastAPI:
             first=service.first_session(store, subscription),
             # D177: every timed session ends celebrated, as a lesson does in Duolingo.
             done=service.session_done_view(store, subscription, config.clock()) if timed else None,
+            # D376: the session as the card it can be shared as, growing where its end is celebrated.
+            trace=(service.share_view(store, subscription, config.clock(), whole=False)["cards"] or [None])[0]
+            if timed and draft.get("post")
+            else None,
             today=service.session_day(subscription, draft) if timed else "",  # D320: the postcard's date
             just="fired" in request.query_params,  # D318: the self-test just answered on this page
             auto_share=service.auto_share(subscription),  # D278: asked once, None until then

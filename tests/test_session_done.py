@@ -89,10 +89,11 @@ def test_the_log_page_celebrates_each_session_once_and_today_shows_community_nex
         assert "1 day in a row" not in page and "day in a row" in page and "26" in page
         assert "You reached your length: 25 min." in page
         assert "How was it?" in page  # the diary's questions follow, as before
-        # D272: one thing to share, wide: Show off opening on the day's recap, not two small links.
-        wide = f'<a class="btn btn-tinted btn-block btn-lg" href="/p/{sub.token}/show#day">'
-        assert f'<p class="run-show">{wide}' in page
-        assert "Your day's recap" not in page and page.count(f'href="/p/{sub.token}/show') == 1
+        # D272: one thing to share, wide. D376: the session itself, its card growing above the button.
+        assert re.search(
+            rf'btn-block btn-lg" data-trace-share href="/p/{sub.token}/show\?what=session"', page
+        )
+        assert "data-trace-card=" in page and "Your day's recap" not in page
 
         # With a handle and someone followed who shared, Community shows them.
         service.save_profile(

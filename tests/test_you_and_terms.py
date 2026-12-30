@@ -60,8 +60,8 @@ def test_you_opens_on_the_students_numbers_with_two_tabs(tmp_path):
         assert places == sorted(places)
         for step in ("you-week", "you-tabs", "you-settings"):  # Spark's tour of it
             assert you.count(f'data-tour="{step}"') == 1
-        # The map, the rewards and Show off have the way back to it, and a title of their own.
-        for path, title in (("rewards", "Rewards"), ("show", "Show off"), ("trends", "Trends")):
+        # The map, the rewards and Share have the way back to it, and a title of their own.
+        for path, title in (("rewards", "Rewards"), ("show", "Share"), ("trends", "Trends")):
             page = unescape(web.get(f"{base}/{path}").text)
             assert f'<p class="back"><a href="{base}/you">You</a></p>' in page, path
             assert f"<h1>{title}</h1>" in page, path
