@@ -88,6 +88,8 @@ def indirect_sentences() -> set[str]:
         *(label for _, label in service.ACTIVITY_KINDS),
         *service.DAY_WORDS.values(),
         *service.DAY_SCORES.values(),  # D381
+        *(question for _key, question, _answers in service.YOURS),  # D382
+        *(words for _key, _question, answers in service.YOURS for _v, *both in answers for words in both),
         *service.DAY_PARTS.values(),
         *(label for _, label in service.MILESTONES),
         *service.WEEKDAY_NAMES,

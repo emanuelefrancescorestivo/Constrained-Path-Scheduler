@@ -116,6 +116,8 @@ the same commit.
   buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
 - Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
 - A profile's achievements (D269): seen by its owner and their accepted followers only.
+- The six questions (D382) set what the app already had; no answer is known to make anybody study better. What one changed
+  is counted on the sessions still to come, so the same answer says other numbers another day.
 - The diary of the days (D381) holds what a student taps, rounded, from memory; the app cannot read a phone's screen time.
   About one time in ten it says that something stands out when nothing does, and it needs weeks to see what does. It finds
   what went together: weekends, exams and moods are not told apart.

@@ -5346,6 +5346,8 @@ MESSAGES = (
     # Hours that fit the exams (D147): after the question about counting use, before the
     # questions that make the plan fit, which it waits a week for (`HOURS_AFTER_DAYS`).
     "hours",
+    # How the student studies (D382): after the ways to bring a timetable and Moodle, before the rest of them.
+    "yours",
     "fit",
     "insight",
     "tip",
@@ -6192,6 +6194,361 @@ def fit_target(key: str) -> str:
     if key not in _FIT:
         raise InvalidInput(_("There is no such question."))
     return _FIT[key][2]
+
+
+# --------------------------------------------------------------------------- #
+# Six questions about how the student studies (DECISIONS.md D382)
+# --------------------------------------------------------------------------- #
+
+# The owner: "ask them relevant questions" so that "the plans and studying be more personalised to you". Each
+# answer sets things the app already has, and the student is told what it changed in their plan, counted, with
+# its undo. Its key, the question, and its answers: the value, the words, what it does.
+YOURS_AFTER = 3  # sessions studied before the first is asked
+YOURS_COURSES = 2  # the most courses that can matter more than the others
+YOURS: tuple[tuple[str, str, tuple[tuple[str, str, str], ...]], ...] = (
+    (
+        "when",
+        "When is your head clearest?",
+        (
+            ("morning", "Morning", "Sessions go there first."),
+            ("afternoon", "Afternoon", "Sessions go there first."),
+            ("evening", "Evening", "Sessions go there first."),
+        ),
+    ),
+    (
+        "span",
+        "How long before you get distracted?",
+        (
+            ("25", "25 minutes", "Sessions of an hour, a pause every 25 minutes."),
+            ("50", "50 minutes", "Sessions of an hour and a half, a pause every 50 minutes."),
+            ("90", "Even 90", "Sessions of two hours, without the pauses."),
+        ),
+    ),
+    (
+        "block",
+        "What holds you back the most?",
+        (
+            ("start", "Starting", "The day's first session asks for 15 minutes, then you choose."),
+            (
+                "phone",
+                "The phone",
+                "Three slow breaths instead of the phone, and your apps blocked if you like.",
+            ),
+            ("where", "Where to begin", "The steps of the next session are always open."),
+            ("forget", "I forget", "Self-tests come back sooner."),
+        ),
+    ),
+    (
+        "exam",
+        "How do you reach an exam?",
+        (
+            ("early", "In good time", "The plan stays as it is."),
+            ("late", "At the last minute", "Exam practice begins a week earlier."),
+            ("worried", "Worried", "Exam practice begins a week earlier, and there is more of it."),
+        ),
+    ),
+    ("matters", "Where do you need a good mark the most?", ()),
+    (
+        "people",
+        "Do you study better alone or with someone?",
+        (
+            ("alone", "Alone", "No friends on Today, no notifications about them."),
+            ("sometimes", "It depends", "Nothing changes."),
+            ("together", "With someone", "Friends stay on Today, and you are told when they study."),
+        ),
+    ),
+)
+_YOURS = {key: (question, answers) for key, question, answers in YOURS}
+_SPANS = {"25": (60, 25), "50": (90, 50), "90": (120, 0)}  # minutes of a session, and between its pauses
+_FRIENDS_TOLD = ("friends", "university")  # the notifications about others
+
+
+def _yours(subscription: Subscription) -> dict:
+    kept = subscription.options.get("yours")
+    return dict(kept) if isinstance(kept, dict) else {}
+
+
+def _yours_change(subscription: Subscription, key: str, value: str) -> dict:
+    """The options an answer sets, whole; {} for one that leaves everything as it is."""
+    options = subscription.options
+    prefs = dict(options.get("preferences") or {})
+    if key == "when":
+        return {"study_time": value}
+    if key == "span":
+        minutes, rhythm = _SPANS[value]
+        a_day = int(options["blocks_per_day"]) * int(options["block_minutes"])  # the same study a day
+        return {
+            "block_minutes": minutes,
+            "blocks_per_day": max(1, round(a_day / minutes)),
+            "focus_rhythm": rhythm,
+        }
+    if key == "block":
+        ways: dict[str, dict] = {
+            "start": {"easy_start": True},
+            "phone": {"focus_pact": "breath"},
+            "where": {"steps_open": True},
+            "forget": {"retention": max(float(options["retention"]), YOURS_RETENTION)},
+        }
+        return ways[value]
+    if key == "exam" and value != "early":
+        prefs["practice_days"] = 21.0
+        if value == "worried":
+            prefs["practice_hours"] = max(float(prefs.get("practice_hours") or 0), YOURS_PRACTICE)
+        return {"preferences": prefs}
+    if key == "matters":
+        chosen = value.split("\n")
+        prefs["weights"] = {**(prefs.get("weights") or {}), **dict.fromkeys(chosen, EXAM_WEIGHTS[-1][0])}
+        return {"preferences": prefs}
+    if key == "people" and value != "sometimes":
+        off = [k for k in options.get("nudges_off") or () if k not in _FRIENDS_TOLD]
+        shown = [k for k in today_widgets(subscription) if k != "friends"]
+        if value == "alone":
+            return {"nudges_off": [*off, *_FRIENDS_TOLD], "today_widgets": shown}
+        return {"nudges_off": off, "today_widgets": [*shown, "friends"]}
+    return {}
+
+
+YOURS_RETENTION = 0.93  # recall a topic is tested again at, for who forgets; 0.9 for the others
+EASY_START = 15  # minutes the day's first session asks for, for who finds it hard to start
+YOURS_PRACTICE = 6.0  # hours of practice before each exam, for who reaches it worried
+
+
+def _yours_undone(subscription: Subscription, key: str) -> Subscription:
+    """The student as they were before an answer: what it set goes back, except what they changed since."""
+    state = _yours(subscription)
+    kept = (state.get("set") or {}).get(key)
+    if kept is None:
+        return subscription
+    options = dict(subscription.options)
+    for name, (before, after) in kept["changed"].items():
+        if name == "preferences":  # one of its keys at a time: other answers and Settings write there too
+            prefs = dict(options.get("preferences") or {})
+            for k in set(before) | set(after):
+                if before.get(k) != after.get(k) and prefs.get(k) == after.get(k):
+                    prefs.pop(k, None)
+                    if k in before:
+                        prefs[k] = before[k]
+            options["preferences"] = prefs
+        elif options.get(name) == after:
+            options.pop(name, None)
+            if before is not None:
+                options[name] = before
+    state["set"] = {k: v for k, v in state["set"].items() if k != key}
+    state.pop("last", None)
+    return replace(subscription, options={**options, "yours": state})
+
+
+def answer_yours(
+    subscription: Subscription, key: str, values: Sequence[str], now: datetime | None = None
+) -> Subscription:
+    """An answer: what it sets, the plan made again, and what that changed, counted, to be read and undone. A
+    new answer to the same question takes the place of the one before, whose changes go first."""
+    now = now or datetime.now(UTC)
+    if key not in _YOURS:
+        raise InvalidInput(_("There is no such question."))
+    if key == "matters":
+        courses = topic_courses(subscription)
+        values = [c for c in courses if c in set(values)]
+        if not 1 <= len(values) <= YOURS_COURSES:
+            raise InvalidInput(_("Choose one course, or two."))
+    elif len(values) != 1 or values[0] not in {v for v, _words, _does in _YOURS[key][1]}:
+        raise InvalidInput(_("Choose one of the answers."))
+    value = "\n".join(values)
+    was = _yours_undone(subscription, key)
+    change = _yours_change(was, key, value)
+    changed = {k: [was.options.get(k), v] for k, v in change.items() if was.options.get(k) != v}
+    made = replace(was, options={**was.options, **change})
+    replans = {"study_time", "block_minutes", "blocks_per_day", "retention", "preferences"} & set(changed)
+    if made.plan is not None and (replans or was.options != subscription.options):
+        made = refresh_subscription(made, now=now, reread=False)
+        if made.error:
+            raise ServiceError(made.error)
+    state = _yours(made)
+    state["set"] = {**(state.get("set") or {}), key: {"value": value, "changed": changed}}
+    state["last"] = {"key": key, "says": _yours_says(subscription, made, key, value)}
+    state["later"] = [k for k in state.get("later") or () if k != key]
+    return _yours_asked(replace(made, options={**made.options, "yours": state}), now)
+
+
+def _yours_asked(subscription: Subscription, now: datetime) -> Subscription:
+    """A question answered or put off today: neither these nor those of D98 ask another."""
+    today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    options = subscription.options
+    fit = {**(options.get("fit") or {}), "on": today}
+    return replace(
+        subscription, options={**options, "fit": fit, "yours": {**_yours(subscription), "on": today}}
+    )
+
+
+def undo_yours(subscription: Subscription, key: str, now: datetime | None = None) -> Subscription:
+    """What an answer changed goes back, and the question waits on its page, not on Today."""
+    was = _yours_undone(subscription, key)
+    if was is subscription:
+        return subscription
+    state = _yours(was)
+    state["later"] = [*dict.fromkeys([*(state.get("later") or ()), key])]
+    made = replace(was, options={**was.options, "yours": state})
+    return refresh_subscription(made, now=now, reread=False) if made.plan is not None else made
+
+
+def later_yours(subscription: Subscription, key: str, now: datetime | None = None) -> Subscription:
+    if key not in _YOURS:
+        raise InvalidInput(_("There is no such question."))
+    state = _yours(subscription)
+    state["later"] = [*dict.fromkeys([*(state.get("later") or ()), key])]
+    made = replace(subscription, options={**subscription.options, "yours": state})
+    return _yours_asked(made, now or datetime.now(UTC))
+
+
+def seen_yours(subscription: Subscription) -> Subscription:
+    """What an answer changed, read."""
+    state = {k: v for k, v in _yours(subscription).items() if k != "last"}
+    return replace(subscription, options={**subscription.options, "yours": state})
+
+
+def _yours_says(before: Subscription, after: Subscription, key: str, value: str) -> str:
+    """What an answer changed in the plan, counted from the plan before and the plan after."""
+
+    def plan(s: Subscription) -> list[SessionView]:
+        return list(PlanReport.from_dict(s.plan).sessions) if s.plan is not None else []
+
+    old, new = plan(before), plan(after)
+    zone = _zone(after.options["tz"])
+    replans = key in ("when", "span", "matters") or value in ("forget", "late", "worried")
+    if replans and [(x.start, x.kind, x.subject) for x in old] == [(x.start, x.kind, x.subject) for x in new]:
+        return _("Your plan was like this already.")
+
+    def both(count: Callable[[list[SessionView]], int]) -> dict[str, int]:
+        return {"n": count(new), "before": count(old)}
+
+    if key == "when":
+        there = both(lambda p: sum(_progress.part_of_day(_local(x.start, zone)) == value for x in p))
+        words = {
+            "morning": "{n} sessions in the morning, {before} before.",
+            "afternoon": "{n} sessions in the afternoon, {before} before.",
+            "evening": "{n} sessions in the evening, {before} before.",
+        }
+        return _(words[value], **there)
+    if key == "span":
+        hours = {k: format_number(sum(map(session_minutes, p)) / 60, 0) for k, p in (("a", new), ("b", old))}
+        return _(
+            "{n} sessions, {hours} hours in all. Before, {before} and {had}.",
+            **both(len),
+            hours=hours["a"],
+            had=hours["b"],
+        )
+    if key == "block" and value == "forget":
+        return _("{n} self-tests, {before} before.", **both(lambda p: sum(x.kind == "review" for x in p)))
+    if key == "exam" and value != "early":
+
+        def first(p: list[SessionView]) -> SessionView | None:
+            return min((x for x in p if x.kind == "practice"), key=lambda x: x.start, default=None)
+
+        then, once = first(new), first(old)
+        if then is None or once is None:
+            return _("It counts from your next exam on.")
+        return _(
+            "Practice for {course} begins on {day}, not {was}. {n} practices in all, {before} before.",
+            course=then.subject,
+            day=format_date(_local(then.start, zone).date(), "day"),
+            was=format_date(_local(once.start, zone).date(), "day"),
+            **both(lambda p: sum(x.kind == "practice" for x in p)),
+        )
+    if key == "matters":
+        courses = {c.casefold() for c in value.split("\n")}
+        return _(
+            "{n} sessions for {courses}, {before} before.",
+            courses=" + ".join(value.split("\n")),
+            **both(lambda p: sum(x.subject.casefold() in courses for x in p)),
+        )
+    return next(_(does) for v, _words, does in _YOURS[key][1] if v == value)
+
+
+def easy_start(store: str | os.PathLike, subscription: Subscription, now: datetime) -> int:
+    """The minutes the day's first session asks for, for who finds it hard to start (then they choose); 0
+    for the others, and once they have studied today."""
+    if not subscription.options.get("easy_start"):
+        return 0
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    studied = (s for s in (*logged_sessions(store, subscription), *progress_sessions(subscription)))
+    return 0 if any(s.start.date() == today and s.confirmed for s in studied) else EASY_START
+
+
+def _yours_settled(subscription: Subscription) -> set[str]:
+    """The questions not to ask on Today: answered, put off, or said in Settings already."""
+    options, state = subscription.options, _yours(subscription)
+    out = {*(state.get("set") or {}), *(state.get("later") or ())}
+    if options.get("study_time", "any") != "any":
+        out.add("when")
+    if int(options["block_minutes"]) != 90:
+        out.add("span")
+    if (options.get("preferences") or {}).get("weights") or len(topic_courses(subscription)) < 2:
+        out.add("matters")
+    return out
+
+
+def _yours_card(subscription: Subscription, key: str) -> dict:
+    question, answers = _YOURS[key]
+    said = ((_yours(subscription).get("set") or {}).get(key) or {}).get("value", "")
+    chosen = said.split("\n") if said else []
+    if key == "matters":
+        choices = [
+            {"value": c, "says": c, "does": "", "on": c in chosen} for c in topic_courses(subscription)
+        ]
+    else:
+        choices = [{"value": v, "says": _(w), "does": _(d), "on": v in chosen} for v, w, d in answers]
+    return {
+        "key": key,
+        "question": _(question),
+        "choices": choices,
+        "many": key == "matters",
+        "said": bool(said),
+    }
+
+
+def yours_said(subscription: Subscription) -> list[str]:
+    """The answers given, in English, for Spark to know."""
+    out = []
+    for key, kept in (_yours(subscription).get("set") or {}).items():
+        question, answers = _YOURS[key]
+        words = {v: w for v, w, _does in answers}
+        out.append(f"{question} {', '.join(words.get(v, v) for v in kept['value'].split(chr(10)))}")
+    return out
+
+
+def yours_today(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """Today's card of these: what the answer just given changed, until it is read or the day is over; else
+    the next question, one a day, once three sessions were studied. None for neither."""
+    if subscription.plan is None:
+        return None
+    today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    state = _yours(subscription)
+    if state.get("on") == today:
+        last = state.get("last")
+        return {**_yours_card(subscription, last["key"]), "changed": last["says"]} if last else None
+    settled = _yours_settled(subscription)
+    asked = next((key for key, *_rest in YOURS if key not in settled), None)
+    if asked is None or (subscription.options.get("fit") or {}).get("on") == today:
+        return None
+    done = len(logged_sessions(store, subscription)) or sum(
+        s.confirmed for s in progress_sessions(subscription)
+    )
+    return _yours_card(subscription, asked) if done >= YOURS_AFTER else None
+
+
+def yours_view(subscription: Subscription) -> dict:
+    """Every question, with the answer given, on a page of their own; and what the last one changed."""
+    last = _yours(subscription).get("last")
+    return {
+        "cards": [
+            _yours_card(subscription, key)
+            for key, *_rest in YOURS
+            if key != "matters" or topic_courses(subscription)
+        ],
+        "last": last,
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -15139,7 +15496,7 @@ def focus_goal(value: object) -> int:
         goal = int(str(value or 0))
     except ValueError:
         goal = -1
-    if goal != 0 and goal not in FOCUS_GOALS:
+    if goal != 0 and goal not in (EASY_START, *FOCUS_GOALS):
         raise InvalidInput(_("choose one of the lengths offered"))
     return goal
 
@@ -24376,6 +24733,7 @@ def _spark_context(
         "today": plan.pop("today"),
         "now": f"{local:%H:%M}",
         "here": on,
+        **({"studies": studies} if (studies := yours_said(subscription)) else {}),
         "courses": topic_courses(subscription) or course_names(subscription),
         **plan,
         "sessions": sessions,

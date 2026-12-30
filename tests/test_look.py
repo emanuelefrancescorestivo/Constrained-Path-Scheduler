@@ -127,6 +127,6 @@ def test_the_sidebar_the_tab_bar_and_the_pictures_are_lucides(web, tmp_path):
     settings = unescape(web.get(f"/p/{token}/settings").text)
     pictures = re.findall(r'<span class="art art-([a-z]+)" aria-hidden="true">(<svg[^>]*>)', settings)
     # You's rows until D332: Settings' six parts, and the three places the plan is linked from.
-    assert len(pictures) == 9 and all(svg.startswith(LUCIDE[:-1]) for _, svg in pictures)
+    assert len(pictures) == 10 and all(svg.startswith(LUCIDE[:-1]) for _, svg in pictures)
     progress = unescape(web.get(f"/p/{token}/you").text)
     assert "badge-art" not in progress or LUCIDE[:40] in progress[progress.index("badge-art") :]

@@ -2091,6 +2091,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 store, subscription, service.review_for_today(subscription, now, logged=logged), now=now
             ),
             "focus": subscription.options.get("focus"),
+            "easy_start": service.easy_start(store, subscription, now),  # D382
+            "steps_open": bool(subscription.options.get("steps_open")),
             "cards_due": service.cards_due(store, subscription, now),
             "games": service.games_view(store, subscription),  # D262: revise and play, at hand
             "tip": service.tip_of_the_day(subscription, now),
@@ -2154,6 +2156,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         context["fit"] = service.fit_question(
             subscription, now, project=name_project(request, subscription.token)
         )
+        # D382: how the student studies, one question a day too: the way to a timetable and to Moodle first.
+        first_fit = context["fit"] and context["fit"]["key"] in ("name", "timetable", "moodle")
+        context["yours"] = None if first_fit else service.yours_today(store, subscription, now)
         context["skipped"] = service.skipped_question(subscription, now)  # D344
         context["first_day"] = service.first_day(subscription, now, store)
         context["spark_line"] = service.first_run(subscription) is not None and not service.studied_once(
@@ -2174,6 +2179,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             holiday=context["holiday"],
             news=context["news"],
             usage=context["usage_ask"],
+            yours=context["yours"],
             fit=context["fit"],
             insight=context["insight"],
             tip=tip is not None and bool(tip.get("reason")),
@@ -2958,6 +2964,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 course = str(form.get("course_other") or "") if pick == "__other__" else pick
             # D318: a session that ended and was not kept (one from before Finish kept them) is kept now.
             current = service.keep_finished_session(store, current, config.clock())
+            if sid and not goal:  # D382: for who finds it hard to start
+                goal = service.easy_start(store, current, config.clock())
             # D320: where it is spent and what is heard there, as the page says, or as last chosen.
             said = {k: str(form[k])[:20] for k in ("scene", "sound") if k in form}
             current = focus_ways(service.set_focus_scene(current, **said) if said else current, form)
@@ -9382,6 +9390,61 @@ def create_app(config: Config | None = None) -> FastAPI:
             return refused(request, token, error)
         service.log_event(store, token, "fit", f"{key} {'go' if go else 'later'}")
         return RedirectResponse(f"/p/{token}{target}" if go else f"/p/{token}", 303)
+
+    @app.get("/p/{token}/yours", response_class=HTMLResponse)
+    def yours(request: Request, token: str) -> HTMLResponse:
+        """How the student studies (D382): six questions, the answers given and what the last one changed."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        return page(request, "yours.html", token=token, view=service.yours_view(subscription), tab="settings")
+
+    async def yours_change(
+        request: Request, token: str, change: Callable[[service.Subscription, Any], service.Subscription]
+    ) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=12)
+        try:
+            service.update_subscription(store, token, lambda current: change(current, form))
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        what, key = request.url.path.rsplit("/", 1)[-1], str(form.get("key") or "")[:10]
+        service.log_event(store, token, "yours", f"{key} {what}")
+        return RedirectResponse(f"/p/{token}" if form.get("back") == "today" else f"/p/{token}/yours", 303)
+
+    @app.post("/p/{token}/yours")
+    async def yours_answered(request: Request, token: str) -> Response:
+        """An answer, and the plan made again by it (D382)."""
+
+        def change(current: service.Subscription, form: Any) -> service.Subscription:
+            values = [str(v)[:200] for v in form.getlist("value")]
+            return service.answer_yours(current, str(form.get("key") or ""), values, config.clock())
+
+        return await yours_change(request, token, change)
+
+    @app.post("/p/{token}/yours/undo")
+    async def yours_undone(request: Request, token: str) -> Response:
+        """What an answer changed, back as it was."""
+        return await yours_change(
+            request,
+            token,
+            lambda current, form: service.undo_yours(current, str(form.get("key") or ""), config.clock()),
+        )
+
+    @app.post("/p/{token}/yours/later")
+    async def yours_later(request: Request, token: str) -> Response:
+        return await yours_change(
+            request,
+            token,
+            lambda current, form: service.later_yours(current, str(form.get("key") or ""), config.clock()),
+        )
+
+    @app.post("/p/{token}/yours/seen")
+    async def yours_seen(request: Request, token: str) -> Response:
+        return await yours_change(request, token, lambda current, _form: service.seen_yours(current))
 
     def keep_name(token: str, name: str, back: str = "") -> Response:
         """D335: the name the owner sees beside the student's number, or none."""

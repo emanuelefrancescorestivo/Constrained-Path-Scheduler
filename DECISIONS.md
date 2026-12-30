@@ -13007,3 +13007,22 @@ files of the same course, or one who said a question is no use, may be asked oth
 filling it in: a diary written for points is not true. A goal for each part: the page is there to look, not to press.
 
 **Disclosed.** What is tapped is a memory of the day, rounded to the hour. The parts can overlap (a film with friends is both), so a column is not a day of 24 hours. Five days, twelve weeks looked at and twenty minutes are choices.
+
+## D382 Six questions that make the plan more the student's
+
+**Status:** accepted (2026-12-30). **Asked by the owner:** a pop-up "hey do you want the plans and studying to be more personalised to you?" with "relevant questions"; the six and what each changes were shown to them first ("the questions are fine for now", translated).
+
+**Decision.**
+
+- **Six questions, each with what it does under every answer**: when the head is clearest, how long before one gets distracted, what holds one back, how one reaches an exam, where a good mark is needed, alone or with someone.
+- **Every answer sets something the app already has**, and nothing else: the part of the day (D42), the length of sessions with their pauses (D323), the first session of the day asking for 15 minutes, the pact for the phone (D323), the steps left open, a topic
+  tested again at 93 % of recall and not at 90, exam practice from three weeks before and not two, six hours of it for who reaches it worried, an exam's weight (D49), friends on Today and in the notifications.
+- **What it changed is said at once, counted** on the plan before and the plan after ("120 sessions in the evening, 1 before"), or that the plan was like this already; and "Undo" gives back exactly the plan there was, but for what the student has changed since.
+- **One a day on Today**, from the third session studied, in the day's one message (D97) and counted with the questions of D98: a timetable and Moodle come first. Not asked when Settings says it already, and "Not now" sends it to its page, "How you study", in
+  Settings, where all six can be answered and changed.
+- **Spark is told the answers** (D374), and the privacy page says so.
+
+**Rejected.** Sessions of 25 minutes for who holds 25: on the sample semester half-hour sessions lose a third of the hours of study, because a topic is tested once a sitting; an hour with a pause every 25 minutes loses under 5 % (`tests/test_yours.py`). All six at
+once, when signing up: nobody knows yet what they are for. An answer guessed from the student's data: that comes after, as a proposal.
+
+**Disclosed.** 15 minutes, 93 %, three weeks and six hours are choices, not results: that the plan fits better is what the student says, not something measured. "Alone" hides friends on Today and their notifications, it does not leave the community.

@@ -61,6 +61,7 @@
     <a class="nx-else" href="/p/{{ token }}/focus">{{ _("Study something else") }} ›</a>
     {{ busy_menu() }}
   </div>
+  {% if easy_start %}<p class="nx-easy muted">{{ _("{n} minutes are enough: then you choose.", n=easy_start) }}</p>{% endif %}
   {% endif %}
   {# D331: while its time runs the card asks for one thing, to start; how it went waits a tap away, and
      once it is over is asked for on its own ("How did it go?"). #}
@@ -75,7 +76,7 @@
   {# D280 (the owner's cleanup B1): the card keeps what to do and the button, and the how and the why
      wait in the fold. D341 (the owner: "there is a bunch of text here"): the steps a line each, and why
      now in three figures, each said once. #}
-  <details class="nx-how">
+  <details class="nx-how"{% if steps_open %} open{% endif %}>
     <summary>{{ _("How, and why now") }}</summary>
     {% if card.todo and not card.reported %}<ol class="do-list">{% for step in card.todo %}<li>{{ step }}</li>{% endfor %}</ol>{% endif %}
     {% if card.syllabus | length > 1 %}<div class="syllabus"><span class="muted">{{ _("In the syllabus:") }}</span><ul>{% for t in card.syllabus %}<li>{{ t }}</li>{% endfor %}</ul></div>{% endif %}
@@ -366,6 +367,9 @@
   <div class="row-end"><button type="submit" name="yes" value="0" class="btn btn-plain">{{ _("No thanks") }}</button><button type="submit" name="yes" value="1" class="btn btn-primary">{{ _("Yes, count") }}</button></div>
 </form>
 {% elif message == "skipped" %}{# under the next step (D344) #}
+{% elif message == "yours" %}
+{# How the student studies, one a day, and what the answer changed (D382) #}
+{% from "_yours.html" import yours_card with context %}{{ yours_card(token, yours, "today") }}
 {% elif message == "fit" %}
 {# A question that makes the plan fit, one a day (D98) #}
 <form method="post" action="/p/{{ token }}/fit" class="card nudge-card fit-ask">
