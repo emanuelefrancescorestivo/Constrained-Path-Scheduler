@@ -596,10 +596,17 @@ def marked(line: str) -> Topic | None:
     return None
 
 
+_OF_MONTH = re.compile(
+    r"\b(\d{1,2})(?:º|°)?\s+de\s+([^\W\d_]{3,10})(?:\s+de(?:l)?\s+(\d{4}))?", re.IGNORECASE
+)
+
+
 def day_in(text: str) -> str | None:
     """The first date written in a text, as `Topic.day` keeps it: "Session 1 (18 Nov.)"
     gives "11-18". A date without a month's name needs its year or a weekday, as in a
     schedule; None without one (D174)."""
+    # "14 de mayo de 2027", as Spanish and Portuguese say it, is read as "14 mayo 2027" (AUDIT 318).
+    text = _OF_MONTH.sub(r"\1 \2 \3", text)
     starts = [0] + [i + 1 for i, c in enumerate(text[:-1]) if c in " ([,;:–—-" and text[i + 1].isalnum()]
     for at in starts:
         dated = _dated(text[at:])

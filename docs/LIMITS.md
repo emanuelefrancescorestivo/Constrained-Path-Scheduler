@@ -765,6 +765,9 @@ the same commit.
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
   whether they make answers better is for the pilot. Checked in Chromium only.
+- An assignment read for a project (D385): never tried with the real model, whose steps can miss one or put two together; the
+  rules see only numbered questions and a day beside a deadline's word. A scan is not read, a date all in numbers is read day
+  first, and past 40,000 characters the rest is left out, which the page says.
 - What Spark is told of the open work (D383): 40 lines and 12 projects, the nearest first, by their words as the
   student wrote them, a private errand among them; how far a piece is, its hours and its notes are not told, so it
   cannot say how much work is left. A deadline gone by is told only if it is a line of the student's.

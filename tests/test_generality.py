@@ -1794,3 +1794,34 @@ PREPARED = {
 @pytest.mark.parametrize("kind", PREPARED)
 def test_what_is_being_prepared_is_told_by_its_name_in_any_country(kind):
     assert [name for name in PREPARED[kind] if headquarters.kind_of(name) != kind] == []
+
+
+# -- the day an assignment is due (D385), as each country writes it ------------------------------------------
+
+DEADLINES = {
+    "an American syllabus": ("Submit by Friday, May 14th, 2027 (11:59 pm)", "2027-05-14", ""),
+    "a British brief": ("Deadline: Friday 14 May 2027, 12:00 noon via Turnitin", "2027-05-14", "12:00"),
+    "a table's cell": ("Submission deadline\n14/05/2027, 6 pm", "2027-05-14", "18:00"),
+    "a French sheet": ("Date limite de rendu : vendredi 14 mai 2027, 18h30", "2027-05-14", "18:30"),
+    "a French sheet, no year": ("À rendre le 14 mai à 18h sur Moodle", "2027-05-14", "18:00"),
+    "an Italian one": (
+        "Va consegnata entro venerdì 14 maggio 2027 alle 9.30",
+        "2027-05-14",
+        "09:30",
+    ),
+    "a Spanish one": ("Fecha límite: 14 de mayo de 2027 a las 20:00", "2027-05-14", "20:00"),
+    "a Portuguese one": ("Prazo de entrega: 14 de maio de 2027", "2027-05-14", ""),
+    "a German one": ("Abgabe bis 14. Mai 2027 um 12 Uhr", "2027-05-14", "12:00"),
+    "the ISO way": ("Due 2027-05-14 23:59", "2027-05-14", ""),
+    "a day that is no deadline": ("The data were collected on 14 May 2027.", "", ""),
+}
+
+
+@pytest.mark.parametrize("shape", DEADLINES)
+def test_the_day_an_assignment_is_due_is_found_as_each_country_writes_it(shape):
+    from cps import briefs
+
+    text, day, hour = DEADLINES[shape]
+    due, at, said = briefs.due_in(f"Assignment 2\n{text}\nGood luck", date(2026, 12, 30))
+    assert (due, at) == (day, hour)
+    assert bool(said) == bool(day)

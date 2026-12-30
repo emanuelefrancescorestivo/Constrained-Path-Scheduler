@@ -5,6 +5,7 @@
 //   other form of the page. From a keyboard, and without this script, a press adds a quarter.
 // - The notes of a page are kept while they are written, a moment after the typing stops, and when the page is
 //   left or the phone put away.
+// - An assignment is read as soon as its file is chosen (D385); the page says so while it is.
 const paint = (button, far) => button.querySelectorAll("i").forEach((bar, i) => bar.classList.toggle("on", far >= 25 * (i + 1)));
 
 document.addEventListener("click", (event) => {
@@ -51,4 +52,21 @@ if (notes) {
   field.addEventListener("blur", keep);
   addEventListener("pagehide", keep);
   document.addEventListener("visibilitychange", () => document.hidden && keep());
+}
+
+const brief = document.querySelector("form[data-brief]");
+if (brief) {
+  const file = brief.querySelector('input[type="file"]');
+  const wait = (on) => {
+    brief.querySelector("[data-brief-wait]").hidden = !on;
+    brief.classList.toggle("is-busy", on);
+  };
+  file.addEventListener("change", () => file.files.length && brief.requestSubmit());
+  brief.addEventListener("submit", () => wait(true));
+  // Back from the proposal: the form as it was, ready for another file.
+  addEventListener("pageshow", (event) => {
+    if (!event.persisted) return;
+    file.value = "";
+    wait(false);
+  });
 }

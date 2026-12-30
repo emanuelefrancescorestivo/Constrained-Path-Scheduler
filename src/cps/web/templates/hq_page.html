@@ -32,6 +32,7 @@
 
 <div class="with-context todo-layout hq-body {% if v.color is not none %}c{{ v.color }}{% else %}cn{% endif %}">
 <div class="list-col">
+{% if not v.auto and not v.brief and not v.done %}{% include "_brief_ask.html" %}{% endif %}
 <section aria-labelledby="hq-pieces-title">
 <div class="hq-section"><h2 id="hq-pieces-title">{{ _("Pieces") }}</h2><p class="muted" id="todo-count">{% if v.progress %}{{ _("{done} of {n} done", done=v.progress.done, n=v.progress.of) }}{% endif %}</p></div>
 <div class="todo-paper is-hq card">
@@ -50,6 +51,7 @@
 </div>
 <p class="todo-keys" id="todo-keys"><span><kbd>#</kbd> {{ _("heading") }}</span><span><kbd>&gt;</kbd> {{ _("note") }}</span><span><kbd>?</kbd> {{ _("question") }}</span><span class="todo-key-tab"><kbd>Tab</kbd> {{ _("step") }}</span><span class="todo-key-dash"><kbd>-</kbd> {{ _("step") }}</span><span class="todo-key-slash"><kbd>/</kbd> {{ _("menu") }}</span><span><kbd>**</kbd>{{ _("bold") }}<kbd>**</kbd></span></p>
 </section>
+{% if not v.auto and v.brief and not v.done %}{% include "_brief_ask.html" %}{% endif %}
 <section class="section" aria-labelledby="hq-notes-title">
   <div class="hq-section"><h2 id="hq-notes-title"><label for="hq-note">{{ _("Notes") }}</label></h2></div>
   <form method="post" action="/p/{{ token }}/hq/{{ v.id }}" class="card hq-notes" data-preview="/p/{{ token }}/cards/preview">

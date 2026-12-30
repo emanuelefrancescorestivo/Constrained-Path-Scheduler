@@ -4,6 +4,8 @@
 
 ### Added
 
+- An assignment's PDF or Word file, given to a project's page, comes back as the day it is due, with the sentence that says so, its steps, what to hand in and how it is marked. Corrected line by line,
+  then added in a tap; the file is not kept, and without AI rules find the day and the numbered questions (DECISIONS.md D385, AUDIT 318).
 - Under Spark's last answer: another one, written another way, or the question back in the field to be corrected. An answer that stopped halfway, the line lost or the page left, is kept and
   asked again in a tap (DECISIONS.md D384, AUDIT 317).
 - Spark knows the open work: the words and days of the to-dos, the deadlines and the projects, never their notes, so "what do I do tonight?" counts the report due on Friday. On a project's page it

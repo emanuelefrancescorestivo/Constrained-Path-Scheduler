@@ -13063,3 +13063,24 @@ Never tried with the real model from here.
 answer counts among the day's thirty, and the student may have left because they had read enough.
 
 **Disclosed.** An answer stopped or asked again counts as one of the day's. Only the last question can be corrected. Seen in Chromium with a stand-in for the model; not on an iPhone.
+
+## D385 An assignment becomes the steps of its project
+
+**Status:** accepted (2026-12-30). **Shown to the owner first, in five lines, and answered yes.** From the review of a list of ideas they shared: "assignment PDF to checklist".
+
+**Decision.**
+
+- **A project's page asks for the assignment**, above its pieces, until one has been read. A PDF, a Word file or its pasted text; a file is read as soon as it is chosen.
+- **What comes back is a proposal on a page of its own**: the day and the hour, the steps in order, what is handed in and how it is marked. Every line can be corrected or left out, and nothing is on the project before "Add to the page".
+- **The day stands beside the sentence it was read in.** A day the model gives is believed only if its sentence is in the text and holds that day's number; else the rules look for it. A wrong deadline costs more than a missing one.
+- **Its steps take the place of the usual pieces nobody has begun** (D375), if the student leaves that ticked; what has been begun stays.
+- **What is handed in and how it is marked go in the page's notes**, after what is written there.
+- **By the smallest model, with AI on**: at most 0.0036 USD an assignment of 40,000 characters (`benchmarks/syllabus_cost.py`), within the student's day of calls. It is told to say what is to be done, never how it is solved.
+- **Without AI, by rules**: the day beside a deadline's word, in seven languages, and the questions or parts that are numbered. What is handed in and how it is marked are left for the student to write.
+- **Kept: only what the student adds.** Neither the file nor its text. The privacy page and Settings say that the text goes to Anthropic, with the project's name.
+
+**Rejected.** Adding the steps at once with an Undo: a wrong day would move hours in the plan before being seen. Hours guessed for each step: nobody knows them, the student writes "4 h" where they do. Reading Moodle's assignments by itself: what is
+sent would then not be what the student chose to give.
+
+**Disclosed.** Never tried with the real model from here. A photo or a scan is not read. A step's own day is in its words, not in the plan. A date all in numbers is read day first, as in Europe, unless it cannot be: "05/06/2027" on an American sheet is wrong,
+and its sentence is there to see it.

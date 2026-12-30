@@ -37,12 +37,13 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from cps import ai, cardmaker, service, sparktalk, studyplan, tips  # noqa: E402
+from cps import ai, briefs, cardmaker, service, sparktalk, studyplan, tips  # noqa: E402
 from cps.console import ensure_utf8_output  # noqa: E402
 
 TEXT_PER_PAGE = (1_500, 3_000)  # documented range, text of one PDF page
@@ -105,6 +106,7 @@ def main() -> None:
     file_cards()
     coach()
     study_plan()
+    assignments()
 
 
 def materials_cost(model: str) -> tuple[float, float, float]:
@@ -306,6 +308,27 @@ def study_plan_cost(model: str) -> tuple[float, float, float]:
     chars = len(system + prompt)
     low, high = (ai.cost(model, round(chars / per), ai.PLAN_MAX_TOKENS) for per in reversed(CHARS_PER_TOKEN))
     return low, high, ai.cost(model, len((system + prompt).encode()), ai.PLAN_MAX_TOKENS)
+
+
+def brief_cost(model: str) -> tuple[float, float, float]:
+    """An assignment read for a project's page (D385), at its longest: the lowest and the highest estimate,
+    with the answer's whole cap; and what the app counts against the cap before the call."""
+    system, prompt = briefs.prompt("x" * briefs.TEXT_MOST, "x" * 80, "English", date(2026, 12, 30))
+    chars, most = len(system + prompt), briefs.MAX_TOKENS
+    low, high = (ai.cost(model, round(chars / per), most) for per in reversed(CHARS_PER_TOKEN))
+    return low, high, ai.cost(model, len((system + prompt).encode()), most)
+
+
+def assignments() -> None:
+    print(
+        f"\nAn assignment read for a project's page (D385), one call of up to {briefs.TEXT_MOST:,} characters"
+        f" and {briefs.MAX_TOKENS:,} tokens back (US dollars):"
+    )
+    print(f"  {'model':<20}{'lowest':>9}{'highest':>9}{'cap reserves':>14}")
+    for model in ai.PRICES:
+        low, high, worst = brief_cost(model)
+        mark = "  (the one that reads them)" if model == ai.PLAN_MODEL else ""
+        print(f"  {model:<20}{low:>9.4f}{high:>9.4f}{worst:>14.4f}{mark}")
 
 
 def study_plan() -> None:

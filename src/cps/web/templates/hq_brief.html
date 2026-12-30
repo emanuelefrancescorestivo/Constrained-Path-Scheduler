@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ _("The assignment, read") }} · {{ APP }}{% endblock %}
+{% block garden %}{% endblock %}
+{% block main %}
+{# D385: what was read in a project's assignment, to be corrected line by line; nothing is on the page before "Add".
+   The day stands beside the sentence it was read in. #}
+<p class="back"><a href="/p/{{ token }}/hq/{{ v.id }}">{{ v.name }}</a></p>
+<div class="page-title"><h1>{{ _("The assignment, read") }}</h1>
+<p class="muted">{% if v.by_ai %}{{ _("Read by Claude, that can be wrong: check it against the text, then add it.") }}{% else %}{{ _("Read by rules: check it, write what is missing, then add it.") }}{% endif %}</p></div>
+{% if v.why %}<p class="alert section" role="status">{{ v.why }}</p>{% endif %}
+{% if v.cut %}<p class="alert section" role="status">{{ _("It is long: only its first {n} characters were read.", n=v.read) }}</p>{% endif %}
+<form method="post" action="/p/{{ token }}/hq/{{ v.id }}/brief/add" class="brief">
+<section class="section" aria-labelledby="brief-day"><h2 id="brief-day">{{ _("The day") }}</h2>
+<div class="card">
+  <div class="brief-day"><span><label for="brief-due">{{ _("Day") }}</label><input id="brief-due" type="date" name="due" min="{{ v.today }}" value="{{ v.due }}"></span>
+  <span><label for="brief-at">{{ _("Hour") }}</label><input id="brief-at" type="time" step="900" name="at" value="{{ v.at }}" data-clock></span></div>
+  {% if v.said %}<p class="hint">{% if v.past %}{{ _("The day it names has passed:") }}{% else %}{{ _("Where it says so:") }}{% endif %} <q>{{ v.said }}</q></p>
+  {% else %}<p class="hint">{{ _("No day found in it. Left empty, the page keeps its own.") }}</p>{% endif %}
+</div></section>
+<section class="section" aria-labelledby="brief-steps"><h2 id="brief-steps">{{ _("The steps") }}</h2>
+<div class="card">
+  {% if not v.steps %}<p class="hint">{{ _("No numbered question or part found. Write the steps here, or on the page.") }}</p>{% endif %}
+  <ul class="brief-steps">
+  {% for step in v.steps + ([""] * (1 if v.steps else 3)) %}
+    <li><input type="checkbox" name="take" value="{{ loop.index0 }}" checked aria-label="{{ _('Add step {n}', n=loop.index) }}"><textarea name="step" rows="{{ 2 if step | length > 38 else 1 }}" maxlength="160" aria-label="{{ _('Step {n}', n=loop.index) }}"{% if not step %} placeholder="{{ _('Another step') }}"{% endif %}>{{ step }}</textarea></li>
+  {% endfor %}
+  </ul>
+  {% if v.usual and v.steps %}<label class="check check-long"><input type="checkbox" name="usual" value="1" checked> <span>{{ _n("In place of the page's usual piece you have not begun", "In place of the page's {n} usual pieces you have not begun", v.usual) }}</span></label>{% endif %}
+</div></section>
+{% if v.note %}<section class="section" aria-labelledby="brief-note"><h2 id="brief-note"><label for="brief-notes">{{ _("For the page's notes") }}</label></h2>
+<div class="card"><textarea id="brief-notes" name="note" rows="{{ [v.note.count('\n') + 2, 14] | min }}" maxlength="3000">{{ v.note }}</textarea></div></section>{% endif %}
+<p class="brief-end"><button type="submit" class="btn btn-primary">{{ _("Add to the page") }}</button> <a class="btn btn-plain" href="/p/{{ token }}/hq/{{ v.id }}">{{ _("Leave it") }}</a></p>
+</form>
+{% endblock %}
