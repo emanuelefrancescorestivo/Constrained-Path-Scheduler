@@ -452,6 +452,7 @@
 
 ### Fixed
 
+- In Italian, French and Spanish the words explained under a week's summary were headed as the Terms of use; and Italian calls a course's topic one way, "argomento" (AUDIT 322, 323).
 - The text Anki exports can be pasted: its first line was refused (AUDIT 320). On a phone, what to do with the flashcards ticked stays in sight (AUDIT 321).
 - Formulas with words over an arrow, `\xrightarrow{d}`, and marks over or under a sign are drawn, not shown as typed (AUDIT 314).
 - "You had many lectures written today: this one can be tomorrow" came after eight lectures counted with those the server had written on its own and those that

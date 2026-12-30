@@ -2776,3 +2776,10 @@ Anki's own text, with every column its window offers.
 **321. On a phone the cards ticked were given nothing to do.** Severity: medium. A card ticked on a course's list shows a bar with "Move" and "Delete", which stayed at the bottom of the screen;
 since the buttons of long forms were put where their form ends (900 px and less), this one was at the end of the list, many screens below the tick. Found by looking at a deck of 1,900 cards at
 phone size. Status: fixed, in sight over the tab bar while a card is ticked.
+
+**322. The words of a week's summary were headed "Condizioni".** Severity: low, on a page read by every student of a course. The list of terms under a week's summary had for its heading the same English word
+as the footer's Terms of use, and a word marked for translation has one translation: in Italian, French and Spanish the glossary was called "Condizioni", "Conditions", "Condiciones". Seen in a
+picture of the page in Italian. Status: fixed, a sentence of its own ("Key terms"); held by `tests/test_i18n.py`.
+
+**323. Italian had two words for a course's topic.** Severity: low. "Temi" in 40 sentences, "argomenti" in all the others, at times on the same page, while a "tema" is also a look of the app: "Temi salvati"
+could be either. Found with 322. Status: fixed, "argomento" everywhere, and "tema" for a look alone; held by `tests/test_i18n.py`.

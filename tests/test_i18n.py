@@ -301,6 +301,26 @@ def test_italian_calls_it_ia_everywhere():
     assert [text for text in said if re.search(r"\bAI\b", text)] == []
 
 
+def test_italian_calls_a_topic_one_way():
+    # AUDIT 323: "temi" in 40 sentences and "argomenti" in the others, for the same thing; a "tema" is a look.
+    said = [
+        text
+        for key, value in ITALIAN.items()
+        if re.search(r"\btopics?\b", str(key), re.IGNORECASE)
+        for text in ([value] if isinstance(value, str) else value)
+    ]
+    assert len(said) > 100
+    assert [text for text in said if re.search(r"\btem[ai]\b", text, re.IGNORECASE)] == []
+
+
+@pytest.mark.parametrize("lang", sorted(CATALOGUES))
+def test_a_summary_s_words_are_not_headed_as_the_terms_of_use(lang):
+    # AUDIT 322: the glossary under a week's summary was headed "Condizioni", "Conditions", "Condiciones".
+    assert CATALOGUES[lang]["Key terms"] != CATALOGUES[lang]["Terms"]
+    page = Path(service.__file__).with_name("web") / "templates" / "_course_week.html"
+    assert '_("Terms")' not in page.read_text(encoding="utf-8")
+
+
 def test_italian_elides_the_article_before_a_number_said_with_a_vowel():
     # AUDIT 160: "il 8 gennaio" read wrong on the shared page; Italian says "l'8 gennaio".
     from cps.i18n import _, use
