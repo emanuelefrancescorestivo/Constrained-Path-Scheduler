@@ -6264,7 +6264,7 @@ MESSAGES: dict[str, str] = {
     "The site answered with an error": "El sitio respondió con un error",
     "The site did not answer": "El sitio no respondió",
     "Something else": "Otra cosa",
-    "How many times the pages before a plan were opened each day, and how many accounts, timetables and Moodle keys were taken or refused, by the system they came from and the reason, to see where new students stop. These are counts alone: nothing in them says whose they were, not even to the owner of this service. They are kept for sixty days.": "Cuántas veces se abrieron cada día las páginas que van antes de un plan, y cuántas cuentas, horarios y claves de Moodle se aceptaron o rechazaron, por el sistema del que vienen y por el motivo, para ver dónde se paran los nuevos estudiantes. Son solo recuentos: nada dice de quién eran, ni siquiera al responsable de este servicio. Se guardan sesenta días.",
+    "How many times the pages before a plan were opened each day, and how many accounts, timetables and Moodle keys were taken or refused, by the system they came from and the reason, to see where new students stop; and how many times a mock exam's answers were opened in a browser with a free model or without, and checked by it or by Claude. These are counts alone: nothing in them says whose they were, not even to the owner of this service. They are kept for sixty days.": "Cuántas veces se abrieron cada día las páginas que van antes de un plan, y cuántas cuentas, horarios y claves de Moodle se aceptaron o rechazaron, por el sistema del que vienen y por el motivo, para ver dónde se paran los nuevos estudiantes; y cuántas veces se abrieron las respuestas de un simulacro de examen en un navegador con un modelo gratuito o sin él, y las revisó ese modelo o Claude. Son solo recuentos: nada dice de quién eran, ni siquiera al responsable de este servicio. Se guardan sesenta días.",
     "If that address is right, the site is not letting the app in: open it on a computer, and choose here the file it gives you.": "Si la dirección es correcta, el sitio no deja entrar a la app: ábrela en un ordenador y elige aquí el archivo que te da.",
     "Not the address of a site": "No es la dirección de un sitio",
     "Aurora, by night": "Aurora, de noche",
@@ -6843,4 +6843,9 @@ MESSAGES: dict[str, str] = {
     "The open questions of mock exams, once a lecture": "Las preguntas abiertas de los simulacros, una vez por clase",
     "A mock exam's answers looked at": "Las respuestas de un simulacro revisadas",
     "Open questions for mock exams": "Preguntas abiertas para los simulacros",
+    "A mock exam's answers": "Las respuestas de un simulacro",
+    "A free model in the browser": "Un modelo gratuito en el navegador",
+    "No free model in the browser": "Sin modelo gratuito en el navegador",
+    "Checked by the browser's free model": "Revisadas por el modelo gratuito del navegador",
+    "Checked by Claude": "Revisadas por Claude",
 }

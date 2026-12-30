@@ -83,6 +83,8 @@ if (check) {
     says.textContent = words;
     says.hidden = !words;
   };
+  // Counted for the owner as a total alone: how many computers have a free model, and whether it is used.
+  const saw = (way) => navigator.sendBeacon(check.dataset.saw, new URLSearchParams({ way }));
   const busy = (on) => [here, claude].forEach((b) => b && (b.disabled = on));
   const show = (row, said, by) => {
     row.ticks.forEach((box, i) => (box.checked = Boolean(said.points[i])));
@@ -151,6 +153,7 @@ if (check) {
           one.destroy();
         }
       }
+      if (done) saw("model-used");
       say(done ? t("{n} of {of} checked on this computer. It is a small model: read its ticks again.", { n: done, of: written.length }) : t("This computer's AI could not check them. The ticks are as they were."));
     } catch {
       say(t("This computer's AI could not start. The ticks are as they were."));
@@ -173,6 +176,7 @@ if (check) {
       for (const row of written) if (said.answers[row.id]) show(row, said.answers[row.id], "Claude");
       say(t("Checked. Claude can be wrong: the last word is yours."));
       claude.remove();
+      saw("claude-used");
     } catch (error) {
       say("");
       toast(error.message || t("That did not work. Try again."), { bad: true });
@@ -183,14 +187,14 @@ if (check) {
   if (written.length) {
     claude?.addEventListener("click", byClaude);
     check.hidden = !claude;
-    if ("LanguageModel" in window) {
-      ready().then((can) => {
-        if (!can) return;
-        here.hidden = false;
-        check.querySelector("[data-mock-here-hint]").hidden = false;
-        check.hidden = false;
-        here.addEventListener("click", inside);
-      });
-    }
+    const looked = "LanguageModel" in window ? ready() : Promise.resolve(false);
+    looked.then((can) => {
+      saw(can ? "model" : "no-model");
+      if (!can) return;
+      here.hidden = false;
+      check.querySelector("[data-mock-here-hint]").hidden = false;
+      check.hidden = false;
+      here.addEventListener("click", inside);
+    });
   }
 }

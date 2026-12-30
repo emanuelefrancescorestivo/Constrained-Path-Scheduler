@@ -5930,6 +5930,18 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_event(store, token, "mock", "claude")
         return JSONResponse({"answers": said})
 
+    @app.post("/p/{token}/play/exam/saw")
+    async def mock_saw(request: Request, token: str) -> Response:
+        """D387: one more page of answers with a free model in its browser, or without, or that used one:
+        counted for the owner, with nothing of whose it was."""
+        if load(token) is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        form = await request.form(max_files=0, max_fields=1)
+        way = str(form.get("way") or "")
+        if way in service.MOCK_WAYS and changes.allow(token):
+            brought("mock", way)
+        return Response(status_code=204)
+
     @app.post("/p/{token}/play/exam/keep")
     async def mock_keep(request: Request, token: str) -> Response:
         if load(token) is None:
