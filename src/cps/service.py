@@ -74,6 +74,7 @@ from . import cards as flashcards
 from . import coursefiles as _coursefiles
 from . import coursepages as _coursepages
 from . import crests as _crests
+from . import dares as _dares
 from . import daylight as _daylight
 from . import drawings as _drawings
 from . import facts as _facts
@@ -7198,7 +7199,17 @@ def _send_news(
 # notify", for coming back, a friend's activity, encouragement, newcomers, follows, new material and
 # leagues. Read from what the store already holds; what was told is claimed in `push_sent`, kept
 # three days, so every window below is shorter than that.
-NUDGE_KINDS = ("streak", "comeback", "friends", "replies", "follows", "university", "material", "league")
+NUDGE_KINDS = (
+    "streak",
+    "comeback",
+    "friends",
+    "replies",
+    "follows",
+    "university",
+    "material",
+    "surprise",
+    "league",
+)
 NUDGE_WORDS = {
     "streak": "Your streak, before it ends",
     "comeback": "When you have not studied for a few days",
@@ -7207,6 +7218,7 @@ NUDGE_WORDS = {
     "follows": "Follow requests, and yours accepted",
     "university": "Newcomers from your university",
     "material": "New material from your courses' files",
+    "surprise": "A surprise round with your class",
     "league": "Your league's result each week",
 }
 NUDGES_A_DAY = 4  # every kind together, in the student's day; sessions, to-do lines and news apart
@@ -7407,9 +7419,10 @@ def _nudge_university(where: Store, sub: Subscription, now: datetime) -> list:
     return [(f"push-university-{fresh[0].token}", payload, [f"seen-joined-{p.token}" for p in fresh])]
 
 
-def _nudge_material(where: Store, sub: Subscription, now: datetime) -> list:
+def _nudge_material(store: str | os.PathLike, where: Store, sub: Subscription, now: datetime) -> list:
     """What a classmate had made of a course's files in the last day, the student's too now (D369): a week's
-    summary and cards, or a lecture's questions. Nothing they made themselves."""
+    summary and cards, or a lecture's questions, unless a surprise round tells of them (D380). Nothing they
+    made themselves."""
     names = {course_key(n): (i, n) for i, n in enumerate(topic_courses(sub))}
     since = now - timedelta(days=1)
     fresh = []
@@ -7432,10 +7445,14 @@ def _nudge_material(where: Store, sub: Subscription, now: datetime) -> list:
             "ORDER BY g.created DESC",
             (sub.token, sub.token, since.astimezone(UTC).isoformat(timespec="seconds")),
         ).fetchall()
+    today = now.astimezone(_zone(sub.options["tz"])).date()
+    near = [surprise_of(store, sub, today + timedelta(days=k)) for k in (0, 1) if nudge_on(sub, "surprise")]
+    told = {x["key"] for x in near if x is not None}
     asked = [
         (key, title, game, f"seen-questions-{game[:12]}")
         for key, title, game in written
         if key in names
+        and game not in told
         and not _reminders.sent_since(
             where, sub.token, f"seen-questions-{game[:12]}", now - timedelta(days=3)
         )
@@ -7463,6 +7480,30 @@ def _nudge_material(where: Store, sub: Subscription, now: datetime) -> list:
         "tag": "material",
     }
     return [(f"push-material-{fresh[0][1][14:]}", payload, [s for _c, s in fresh])]
+
+
+def _nudge_surprise(store: str | os.PathLike, where: Store, sub: Subscription, now: datetime) -> list:
+    """D380: a surprise round is open, not played yet: told when it opens, or at the end of the class, the
+    test or the exam going on. The whole class is told the same, and never who had the questions written."""
+    day = now.astimezone(_zone(sub.options["tz"])).date()
+    found = surprise_of(store, sub, day)
+    if found is None or not found["opens"] <= now < found["closes"]:
+        return []
+    if _round_played(store, sub.token, "surprise", day) is not None:
+        return []
+    if any(x["state"] == "now" and x["kind"] not in ("study", "skipped") for x in day_agenda(sub, now)):
+        return []
+    payload = {
+        "title": _("Surprise round: {course}", course=found["course"]),
+        "body": _(
+            "{n} new questions, the same for your whole class. Open until {time}.",
+            n=_dares.SURPRISE_ASKS,
+            time=f"{found['closes']:%H:%M}",
+        ),
+        "url": f"/p/{sub.token}/play/surprise",
+        "tag": "surprise",
+    }
+    return [(f"push-surprise-{day.isoformat()}", payload, [])]
 
 
 def _nudge_league(store: str | os.PathLike, sub: Subscription, now: datetime) -> list:
@@ -7515,11 +7556,12 @@ def _send_nudges(
     if room <= 0:
         return 0
     makers = {
+        "surprise": lambda: _nudge_surprise(store, where, subscription, now),
         "replies": lambda: _nudge_replies(where, subscription, now),
         "follows": lambda: _nudge_follows(where, subscription, now),
         "streak": lambda: _nudge_streak(store, where, subscription, now),
         "league": lambda: _nudge_league(store, subscription, now),
-        "material": lambda: _nudge_material(where, subscription, now),
+        "material": lambda: _nudge_material(store, where, subscription, now),
         "friends": lambda: _nudge_friends(where, subscription, now),
         "university": lambda: _nudge_university(where, subscription, now),
         "comeback": lambda: _nudge_comeback(where, subscription, now),
@@ -12408,6 +12450,7 @@ def crest_of(store: str | os.PathLike, subscription: Subscription) -> dict:
     keeps them, `options["crest"]`), and the league they play in."""
     points, _by_day = _session_points_total(store, subscription)
     points += sum(card_points(store, subscription).values())  # D249
+    points += sum(round_points(store, subscription).values())  # D379, D380
     bonus = int(subscription.options.get("crest", {}).get("bonus", 0))
     level = _crests.level_of(points + bonus)
     tier = int(subscription.options.get("league", {}).get("tier", 0))
@@ -12497,7 +12540,8 @@ def crests_view(
         )
     points, _by_day = _session_points_total(store, subscription)
     cards_points = sum(card_points(store, subscription).values())  # D249
-    level = _crests.level_of(points + cards_points + bonus)
+    rounds_points = sum(round_points(store, subscription).values())  # D379, D380
+    level = _crests.level_of(points + cards_points + rounds_points + bonus)
     return {
         "level": {**level, "name": _(level["name"]), "next_name": _(level["next_name"])},
         "league": _league_words(int(subscription.options.get("league", {}).get("tier", 0))),
@@ -12762,7 +12806,8 @@ def _week_points(store: str | os.PathLike, subscription: Subscription, monday: d
     +10 a session done (one of the plan's reported, or one of the diary's outside it, at
     most `crests.LOGGED_A_DAY` a day), and +20 for a vouched one, once a day
     (`PROOF_A_DAY`), so two friends cannot vouch each other to the top. D249: +1 a card
-    answered, at most `CARD_POINTS_A_DAY` a day; a day of cards is a day studied."""
+    answered, at most `CARD_POINTS_A_DAY` a day; a day of cards is a day studied. D379,
+    D380: +2 an answer right in a round with the class."""
     _total, by_day = _session_points_total(store, subscription)
     end = monday + timedelta(days=7)
     points = 0
@@ -12781,6 +12826,8 @@ def _week_points(store: str | os.PathLike, subscription: Subscription, monday: d
         if monday <= day < end and earned:
             days.add(day)
             points += earned
+    # D379, D380: the rounds with the class, which are not a day studied.
+    points += sum(p for d, p in round_points(store, subscription, monday).items() if d < end)
     return points, len(days)
 
 
@@ -12915,7 +12962,12 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
         "move": _crests.LEAGUE_MOVE,
         "floor": _crests.LEAGUE_FLOOR_DAYS,
         "days_left": days_left,
-        "rule": {"done": POINTS_DONE, "proof": POINTS_PROOF, "cards": CARD_POINTS_A_DAY},
+        "rule": {
+            "done": POINTS_DONE,
+            "proof": POINTS_PROOF,
+            "cards": CARD_POINTS_A_DAY,
+            "right": _dares.RIGHT_POINTS,
+        },
     }
 
 
@@ -20491,6 +20543,335 @@ def games_view(store: str | os.PathLike, subscription: Subscription) -> dict:
         "any": bool(match or truth or quiz or gap or figures),
         # D360: lectures there are whose questions wait for this student's yes to AI
         "consent": bool(read) and not willing and not quiz,
+    }
+
+
+# -- the rounds a class plays on the same questions (D379, D380) --------------------
+
+ROUND_KINDS = ("day", "surprise")
+ROUND_ROWS = 10  # of the players of a surprise round, at most, the student among them
+ROUND_SAYS_FROM = 3  # who played the day's questions, before how they did is said: fewer would tell on one
+
+
+def _round_pool(
+    store: str | os.PathLike, subscription: Subscription, day: date, since: datetime | None, until: datetime
+) -> list[dict]:
+    """The lectures whose questions a round of `day` may have, those written from `since` to `until`: of the
+    student's courses whose exam is not over, up to that week. Their counts alone, no question read: Today
+    asks this too."""
+    names = {course_key(n): n for n in topic_courses(subscription)}
+    today = day.isoformat()
+    exams: dict[str, str] = {}
+    for spec in PlanReport.from_dict(subscription.plan).specs if subscription.plan is not None else ():
+        key = course_key(spec.get("subject", ""))
+        exams[key] = max(exams.get(key, ""), str(spec.get("exam") or "")[:10])
+    names = {k: n for k, n in names.items() if exams.get(k, "") == "" or exams[k] >= today}
+    if not names:
+        return []
+    stamps = [t.astimezone(UTC).isoformat(timespec="seconds") for t in (since or until, until)]
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT t.course, t.title, t.week, g.key, g.quiz, g.statements, g.created FROM file_games g "
+            "JOIN course_texts t ON t.whole = g.sign WHERE t.token = ? AND g.created < ? "
+            "AND (? OR g.created >= ?) AND g.quiz + g.statements > 0 ORDER BY g.key, t.rowid",
+            (subscription.token, stamps[1], since is None, stamps[0]),
+        ).fetchall()
+    monday = (day - timedelta(days=day.weekday())).isoformat()
+    out: dict[str, dict] = {}
+    for course, title, week, key, quiz, said, written in rows:
+        kind = _coursefiles.kind_of(title)
+        dated = week if re.fullmatch(r"\d{4}-\d\d-\d\d", week or "") else ""
+        if course in names and kind not in (*SHEETS, "course") and dated <= monday:
+            out.setdefault(
+                key,
+                {"key": key, "course": names[course], "label": title, "n": quiz + said, "written": written},
+            )
+    return list(out.values())
+
+
+def _day_begins(subscription: Subscription, day: date) -> datetime:
+    return datetime.combine(day, time(0, 0), tzinfo=_zone(subscription.options["tz"]))
+
+
+def _day_course(
+    store: str | os.PathLike, subscription: Subscription, day: date
+) -> tuple[str, list[dict], list[flashcards.Card]] | None:
+    """The course the day's questions are on, with its lectures; or, with no question written for any of the
+    student's courses, one of their decks. Of several, the same for two classmates who have the same ones, and
+    another day another. Only what was there before the day began, so that nobody is asked other things for
+    playing later. None for nothing to ask."""
+    begins = _day_begins(subscription, day)
+    lectures: dict[str, list[dict]] = {}
+    for x in _round_pool(store, subscription, day, None, begins):
+        lectures.setdefault(x["course"], []).append(x)
+    named = {
+        _class_of(subscription, c) or course_key(c): c
+        for c, of in lectures.items()
+        if sum(x["n"] for x in of) >= _dares.DAY_ASKS
+    }
+    if named:
+        course = named[_dares.first_of(named, "course", day)[0]]
+        return course, lectures[course], []
+    stamp = begins.astimezone(UTC).isoformat(timespec="seconds")
+    decks = {
+        name: before
+        for name, deck in _decks(store, subscription).items()
+        if len(before := [c for c in deck if c.created < stamp]) >= QUIZ_OPTIONS
+    }
+    if not decks:
+        return None
+    course = _dares.first_of(decks, "course", day)[0]
+    return course, [], decks[course]
+
+
+def surprise_of(store: str | os.PathLike, subscription: Subscription, day: date) -> dict | None:
+    """D380: the surprise round that opens on `day`, on questions written that day or the one before: the
+    first to open when several do, one a day at most. Its lecture and when it `opens` and `closes`."""
+    begins = _day_begins(subscription, day)
+    zone = _zone(subscription.options["tz"])
+    pool = _round_pool(store, subscription, day, begins - timedelta(days=1), begins + timedelta(days=1))
+    found = []
+    for x in pool:
+        at = _dares.opens(x["key"], datetime.fromisoformat(x["written"]).astimezone(zone))
+        if x["n"] >= _dares.SURPRISE_ASKS and at.date() == day:
+            found.append({**x, "opens": at, "closes": at + _dares.OPEN_FOR})
+    return min(found, key=lambda x: (x["opens"], x["key"]), default=None)
+
+
+def class_round(
+    store: str | os.PathLike, subscription: Subscription, kind: str, now: datetime, day: date | None = None
+) -> dict | None:
+    """The round of a kind to be played on `day` (today): its questions, the same and in the same order for
+    everybody who has the same files, and an `id` that says which they were. None for none, or not open yet:
+    nothing says a surprise is coming."""
+    day = day or now.astimezone(_zone(subscription.options["tz"])).date()
+    late = False
+    deck: list[flashcards.Card] = []
+    if kind == "surprise":
+        found = surprise_of(store, subscription, day)
+        if found is None or now < found["opens"]:
+            return None
+        course, lectures = found["course"], [found]
+        n, late, says = _dares.SURPRISE_ASKS, now >= found["closes"], found
+    else:
+        chosen = _day_course(store, subscription, day)
+        if chosen is None:
+            return None
+        course, lectures, deck = chosen
+        n, says = _dares.DAY_ASKS, {}
+    if deck:
+        picked = set(_dares.first_of([c.id for c in deck], day)[:n])
+        rounds = [_card_asks(c, deck, _dares.mixer(day, c.id)) for c in deck if c.id in picked]
+        mark = _dares.mark(kind, day, subscription.token, *sorted(picked))
+    else:
+        label = {x["key"]: x for x in lectures}
+        off = set(subscription.options.get("facts_off") or ())
+        with _store(store).connection() as db:
+            marks = ", ".join("?" * len(label))
+            rows = db.execute(
+                f"SELECT key, made FROM file_games WHERE key IN ({marks}) ORDER BY key", list(label)
+            ).fetchall()
+        asks: dict[str, dict[str, tuple[dict, dict]]] = {"quiz": {}, "statements": {}}
+        for key, made in rows:
+            for sort, there in asks.items():
+                for item in json.loads(made)[sort]:
+                    if item["id"] not in off:
+                        there.setdefault(item["id"], (label[key], item))
+        ids = _dares.ask(list(asks["quiz"]), list(asks["statements"]), n, day)
+        rounds = [
+            _asks(*asks["quiz"][i], _dares.mixer(day, i))
+            if i in asks["quiz"]
+            else _states(*asks["statements"][i])
+            for i in ids
+        ]
+        mark = _dares.mark(kind, day, *ids)
+    if not rounds:
+        return None
+    return {
+        "id": mark[:24],
+        "kind": kind,
+        "day": day.isoformat(),
+        "course": course,
+        "rounds": rounds,
+        "count": len(rounds),
+        "ready": True,
+        "of_class": not deck,
+        "late": late,
+        "label": says.get("label", ""),
+        "until": f"{says['closes']:%H:%M}" if says else "",
+        "left": max(0, int((says["closes"] - now).total_seconds())) if says else 0,
+    }
+
+
+def _round_played(store: str | os.PathLike, token: str, kind: str, day: date) -> dict | None:
+    with _store(store).connection() as db:
+        row = db.execute(
+            "SELECT round, course, marks, seconds, late FROM class_rounds "
+            "WHERE token = ? AND kind = ? AND day = ?",
+            (token, kind, day.isoformat()),
+        ).fetchone()
+    return dict(zip(("id", "course", "marks", "seconds", "late"), row, strict=True)) if row else None
+
+
+def play_round(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    kind: str,
+    mark: str,
+    picks: Sequence[int],
+    seconds: float,
+    now: datetime | None = None,
+) -> str:
+    """A round answered: judged here, not by the page, and kept once, the first time. "kept", "again" when it
+    was played already, "changed" when these are not the questions there are now."""
+    now = now or datetime.now(UTC)
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    if kind not in ROUND_KINDS or not math.isfinite(seconds):
+        raise InvalidInput(_("this round could not be counted"))
+    # One begun before midnight is the day's before.
+    for day in (today, today - timedelta(days=1)):
+        there = class_round(store, subscription, kind, now, day)
+        if there is None or there["id"] != mark:
+            continue
+        if len(picks) != there["count"]:
+            raise InvalidInput(_("this round could not be counted"))
+        with _store(store).connection() as db:
+            kept = db.execute(
+                "INSERT OR IGNORE INTO class_rounds VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    subscription.token,
+                    kind,
+                    day.isoformat(),
+                    mark,
+                    there["course"],
+                    _dares.judge(there["rounds"], picks),
+                    round(min(max(seconds, 0.0), _dares.SECONDS_MOST), 1),
+                    int(there["late"]),
+                    now.astimezone(UTC).isoformat(timespec="seconds"),
+                ),
+            ).rowcount
+        return "kept" if kept else "again"
+    return "changed"
+
+
+def round_points(
+    store: str | os.PathLike, subscription: Subscription, since: date | None = None
+) -> dict[date, int]:
+    """Each day's points from the rounds played with the class: the server judged them, once each."""
+    out: dict[date, int] = {}
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT day, marks FROM class_rounds WHERE token = ? AND day >= ?",
+            (subscription.token, since.isoformat() if since else ""),
+        ).fetchall()
+    for day, marks in rows:
+        out[date.fromisoformat(day)] = out.get(date.fromisoformat(day), 0) + _dares.points(marks)
+    return out
+
+
+def rounds_today(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """What Today offers of them: the surprise round while it is open and not played, else the day's
+    questions, else how those went. {} for neither. No question is read."""
+    now = now or datetime.now(UTC)
+    day = now.astimezone(_zone(subscription.options["tz"])).date()
+    surprise = surprise_of(store, subscription, day)
+    open_now = surprise is not None and surprise["opens"] <= now < surprise["closes"]
+    if surprise and open_now and _round_played(store, subscription.token, "surprise", day) is None:
+        return {
+            "kind": "surprise",
+            "course": surprise["course"],
+            "n": _dares.SURPRISE_ASKS,
+            "until": f"{surprise['closes']:%H:%M}",
+        }
+    run = _round_run(store, subscription, day)
+    played = _round_played(store, subscription.token, "day", day)
+    if played is not None:
+        return {
+            "kind": "day",
+            "course": played["course"],
+            "marks": played["marks"],
+            "run": run,
+        }
+    chosen = _day_course(store, subscription, day)
+    if chosen is None:
+        return {}
+    return {"kind": "day", "course": chosen[0], "n": _dares.DAY_ASKS, "marks": "", "run": run}
+
+
+def _round_run(store: str | os.PathLike, subscription: Subscription, day: date) -> int:
+    with _store(store).connection() as db:
+        days = db.execute(
+            "SELECT day FROM class_rounds WHERE token = ? AND kind = 'day'", (subscription.token,)
+        ).fetchall()
+    return _dares.run_of((date.fromisoformat(d) for (d,) in days), day)
+
+
+def round_view(
+    store: str | os.PathLike, subscription: Subscription, kind: str, now: datetime | None = None
+) -> dict | None:
+    """The page of a round: to be played, or how it went (`result`), with the questions and their answers.
+    None for no round of that kind today."""
+    now = now or datetime.now(UTC)
+    day = now.astimezone(_zone(subscription.options["tz"])).date()
+    there = class_round(store, subscription, kind, now, day)
+    played = _round_played(store, subscription.token, kind, day)
+    if played is None:
+        return there and {**there, "result": None}
+    same = there if there is not None and there["id"] == played["id"] else {}
+    marks = played["marks"]
+    result = {
+        "marks": marks,
+        "squares": _dares.squares(marks),
+        "right": marks.count("1"),
+        "of": len(marks),
+        "seconds": played["seconds"],
+        "points": _dares.points(marks),
+        "run": _round_run(store, subscription, day) if kind == "day" else 0,
+        "day": format_date(day, "day_short"),
+        **_round_others(store, subscription, kind, played["id"]),
+    }
+    kept = {"kind": kind, "day": day.isoformat(), "course": played["course"], "count": len(marks)}
+    return {"rounds": [], "of_class": True, "label": "", **kept, **same, "result": result}
+
+
+def _round_others(store: str | os.PathLike, subscription: Subscription, kind: str, mark: str) -> dict:
+    """How the others who were asked the same did. A name only for the friends of the league (D189), who see
+    each other's points already; anybody else is a classmate."""
+    me = subscription.token
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT token, marks, seconds, late FROM class_rounds WHERE round = ?", (mark,)
+        ).fetchall()
+    friends = {}
+    if league_on(subscription) and len(rows) > 1:
+        friends = {p.token: p for p, _s in _league_players(store, subscription)}
+    players = _dares.order(
+        {"who": t, "marks": marks, "seconds": s, "late": late} for t, marks, s, late in rows
+    )
+    table = [
+        {
+            "rank": rank,
+            "me": p["who"] == me,
+            "who": friends[p["who"]].public() if p["who"] in friends else None,
+            "marks": p["marks"],
+            "right": p["marks"].count("1"),
+            "seconds": p["seconds"],
+            "late": bool(p["late"]),
+        }
+        for rank, p in enumerate(players, start=1)
+    ]
+    mine = next((r["rank"] for r in table if r["me"]), 0)
+    if kind == "surprise":
+        shown = [r for r in table if r["rank"] <= ROUND_ROWS - (mine > ROUND_ROWS) or r["me"]]
+    else:  # no race on the day's questions: friends, and how the class did
+        shown = [r for r in table if r["me"] or r["who"]][:ROUND_ROWS]
+    n = len(table)
+    mean = sum(r["right"] for r in table) / n if n >= ROUND_SAYS_FROM else None
+    return {
+        "table": shown if len(shown) > 1 else [],
+        "rank": mine,
+        "players": n,
+        "mean": format_number(mean, 1) if mean is not None else "",
     }
 
 

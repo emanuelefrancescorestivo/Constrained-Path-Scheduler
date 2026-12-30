@@ -1,0 +1,24 @@
+{# A question with four answers, or a sentence to judge, as Quiz, Mix (D264, D360) and the rounds with the class
+   (D379, D380) ask it. Every choice knows whether it is right (play.js). `flag`: whether it can be said to be
+   no use as a question. #}
+{% macro quiz_card(r, hidden, flag=true) %}
+<div class="truth-card quiz-card" data-round data-key="{{ r.key }}"{% if hidden %} hidden{% endif %}>
+  {% if r.kind == "truth" and r.ai %}<p class="quiz-label muted">{{ _("True or false") }}</p>{% endif %}
+  <p class="flash-front{% if r.front | length > 90 %} is-long{% endif %}" data-fit-math>{{ r.front | maths }}</p>
+  {% if r.kind == "truth" %}
+  {% if not r.ai %}<p class="quiz-label muted">{{ _("True or false") }}</p>
+  <p class="truth-shown" data-fit-math>{{ r.shown | maths }}</p>{% endif %}
+  <p class="truth-answer" hidden><span class="muted">{% if r.ai %}{{ _("Why") }}{% else %}{{ _("The answer") }}{% endif %}:</span> {{ r.back | maths }}{% if r.ai %} <small class="muted">{{ _("From {title}", title=r["from"]) }}</small>{% endif %}</p>
+  <div class="truth-buttons">
+    <button type="button" class="truth-btn truth-no" data-pick data-right="{{ 0 if r.true else 1 }}">{{ _("False") }}</button>
+    <button type="button" class="truth-btn truth-yes" data-pick data-right="{{ 1 if r.true else 0 }}">{{ _("True") }}</button>
+  </div>
+  {% else %}
+  {% if r.ai %}<p class="truth-answer" hidden>{% if r.back %}<span class="muted">{{ _("Why") }}:</span> {{ r.back | maths }} {% endif %}<small class="muted">{{ _("From {title}", title=r["from"]) }}</small></p>{% endif %}
+  <div class="quiz-options">
+    {% for o in r.options %}<button type="button" class="quiz-option" data-fit-math data-pick data-right="{{ 1 if o.right else 0 }}">{{ o.text | maths }}</button>{% endfor %}
+  </div>
+  {% endif %}
+  {% if r.ai and flag %}<p class="fig-tools"><button type="button" class="btn btn-sm btn-plain" data-fig-flag="ask:{{ r.key }}">{{ _("No use as a question") }}</button></p>{% endif %}
+</div>
+{% endmacro %}

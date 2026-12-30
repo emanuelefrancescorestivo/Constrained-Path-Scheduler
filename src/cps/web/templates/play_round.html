@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{# D379, D380: the questions of the day and the surprise rounds: the same questions, in the same order, for the
+   whole class, played once. Then how it went: the squares, to send; the friends; what was asked. The server
+   judges the answers and says how the others did; who had the questions written is never said. #}
+{% set surprise = view.kind == "surprise" %}
+{% set title = _("Surprise round") if surprise else _("Questions of the day") %}
+{% block title %}{{ title }} · {{ APP }}{% endblock %}
+{% block head %}{% if not view.result %}<script type="module" src="{{ asset('play.js') }}"></script>{% endif %}{% endblock %}
+{% block footer %}{% endblock %}
+{% from "_size.html" import size_key %}
+{% from "_people.html" import avatar %}
+{% from "_dare.html" import squares with context %}
+{% from "_quiz_card.html" import quiz_card with context %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>
+<div class="page-title game-title dare-title">
+  <h1>{{ title }}</h1>
+  <p>{{ view.course }}{% if view.label %} · {{ view.label }}{% endif %}</p>
+</div>
+{% set r = view.result %}
+{% if not r %}
+<section class="card truth quiz{% if surprise %} dare-play{% endif %}" data-quiz data-post="/p/{{ token }}/play/{{ view.kind }}" data-with-class="{{ view.id }}" data-row="{{ _('{n} in a row', n='{n}') }}" data-next="{{ _('Next') }}">
+  <div class="truth-top">
+    <progress class="review-progress" value="0" max="{{ view.count }}" data-quiz-progress>0/{{ view.count }}</progress>
+    <span class="truth-count"><b data-quiz-right>0</b>/{{ view.count }}</span>
+    {{ size_key(token, size) }}
+  </div>
+  <p class="review-combo" data-quiz-combo hidden>{{ lucide('flame') }} <span></span></p>
+  {% for q in view.rounds %}
+  {{ quiz_card(q, not loop.first, flag=false) }}
+  {% endfor %}
+  <p class="muted dare-sent" data-with-class-end role="status" hidden>{{ _("Counting…") }}</p>
+  <div data-with-class-failed hidden>
+    <p>{{ _("Your answers did not arrive. Check the connection and send them again.") }}</p>
+    <button type="button" class="btn btn-primary btn-block" data-with-class-again>{{ _("Send again") }}</button>
+  </div>
+  <noscript><p class="hint">{{ _("This game needs the page's script.") }}</p></noscript>
+</section>
+<p class="hint">{% if surprise and view.late %}{{ _("It closed at {time}: you can still play, after who was in time.", time=view.until) }}{% elif surprise %}{{ _("Open until {time}. Most right first, then the fastest.", time=view.until) }}{% elif view.of_class %}{{ _("The same for everybody in your class, and other ones tomorrow. One try, no clock.") }}{% else %}{{ _("From your own cards, and other ones tomorrow. One try, no clock.") }}{% endif %}</p>
+{% else %}
+{% set words = r.squares ~ "\n" ~ title ~ " · " ~ r.day ~ ((" · " ~ _n("{n} day in a row", "{n} days in a row", r.run)) if r.run > 1 else "") ~ "\n" ~ link %}
+<section class="card dare-end{% if r.right == r.of %} is-full{% endif %}">
+  <p class="dare-squares" aria-hidden="true">{% for m in r.marks %}<i class="{{ 'is-right' if m == '1' else '' }}">{{ '✓' if m == '1' else '' }}</i>{% endfor %}</p>
+  <h2>{% if r.right == r.of %}{{ _("All of them right") }}{% else %}{{ _("{n} of {of} right", n=r.right, of=r.of) }}{% endif %}</h2>
+  <p class="muted">{% if r.points %}{{ _("+{n} points", n=r.points) }}{% endif %}{% if r.run > 1 %}{% if r.points %} · {% endif %}{{ _n("{n} day in a row", "{n} days in a row", r.run) }}{% endif %}{% if surprise and r.players > 1 %} · {{ _("number {rank} of {n}", rank=r.rank, n=r.players) }}{% endif %}</p>
+  {% if view.of_class and not surprise %}<p class="muted">{% if r.mean %}{{ _("{n} of your class have played: {mean} of {of} right on average.", n=r.players, mean=r.mean, of=r.of) }}{% elif r.players == 1 %}{{ _("You are the first of your class today.") }}{% endif %}</p>{% endif %}
+  <div class="row-buttons">
+    <a class="btn btn-primary" href="https://wa.me/?text={{ words | urlencode }}" rel="noopener noreferrer" target="_blank">{{ _("WhatsApp") }}</a>
+    <button type="button" class="btn" data-share data-share-text="{{ words }}" hidden>{{ _("Share") }}</button>
+  </div>
+  <p class="hint">{{ _("Only the squares are sent, never the questions.") }}</p>
+</section>
+{% if r.table %}
+<section class="card" aria-labelledby="dare-table">
+  <h2 id="dare-table">{% if surprise %}{{ _("Your class") }}{% else %}{{ _("Your friends") }}{% endif %}</h2>
+  <ol class="list dare-table">
+    {% for p in r.table %}
+    <li{% if p.me %} class="is-me"{% endif %}>
+      {% if surprise %}<span class="dare-rank">{{ p.rank }}</span>{% endif %}
+      {% if p.who %}{{ avatar(p.who) }}{% endif %}
+      <span class="grow">{% if p.me %}<b>{{ _("You") }}</b>{% elif p.who %}<a href="/p/{{ token }}/u/{{ p.who.handle }}">@{{ p.who.handle }}</a>{% else %}<span class="muted">{{ _("A classmate") }}</span>{% endif %}{% if p.late %} <small class="muted">{{ _("after it closed") }}</small>{% endif %}</span>
+      {{ squares(p.marks) }}
+      {% if surprise %}<small class="muted">{{ "%.0f" | format(p.seconds) }} s</small>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+  <p class="hint">{{ _("Names only between friends who follow each other.") }}</p>
+</section>
+{% endif %}
+{% if view.rounds %}
+<section class="card quiz-missed" aria-labelledby="dare-asked">
+  <h2 id="dare-asked">{{ _("What was asked") }}</h2>
+  <ol>
+    {% for q in view.rounds %}
+    <li><b>{{ squares(r.marks[loop.index0]) }} {{ q.front | maths }}</b>
+      {% if q.kind == "truth" %}<span class="quiz-missed-right">{{ _("True") if q.true else _("False") }}</span>{% else %}{% for o in q.options if o.right %}<span class="quiz-missed-right">{{ o.text | maths }}</span>{% endfor %}{% endif %}
+      {% if q.ai and q.back %}<span class="muted">{{ q.back | maths }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+<p class="row-buttons"><a class="btn btn-tinted" href="/p/{{ token }}/play/quiz?kind=mix&amp;course={{ view.course | urlencode }}">{{ _("Go on with Mix") }}</a></p>
+{% if surprise %}<p class="hint">{{ _("One opens when new questions of your lectures are ready, at an hour nobody knows.") }}</p>{% endif %}
+{% endif %}
+{% endblock %}

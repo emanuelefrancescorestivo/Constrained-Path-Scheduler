@@ -2144,6 +2144,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         tasks = view["tasks"] if view["planned"] else None
         context["todo"] = service.todo_today(subscription, now, tasks=tasks)
         context["hq_near"] = service.hq_today(subscription, now)  # D375
+        context["dare"] = service.rounds_today(store, subscription, now)  # D379, D380
         # One message at a time on Today (D97); a question that makes the plan fit, one
         # a day from the day after it was made (D98).
         tip = context["tip"]
@@ -5806,9 +5807,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         games = service.games_view(store, subscription)
         cards_due = service.cards_due(store, subscription, config.clock())
+        dare = service.rounds_today(store, subscription, config.clock())
         linked = bool(subscription.options.get("moodle_courses"))
         return page(
-            request, "play.html", token=token, games=games, cards_due=cards_due, linked=linked, tab="courses"
+            request,
+            "play.html",
+            token=token,
+            games=games,
+            cards_due=cards_due,
+            dare=dare,
+            linked=linked,
+            tab="courses",
         )
 
     # D360: a lecture's questions are written by the model after the page has answered, a few lectures at once
@@ -6097,6 +6106,46 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=2)
         said = service.gap_answer(str(form.get("piece") or ""), str(form.get("text") or ""))
         return JSONResponse({"right": said["right"], "html": str(_maths_inline(f"${said['latex']}$"))})
+
+    @app.get("/p/{token}/play/day", response_class=HTMLResponse)
+    @app.get("/p/{token}/play/surprise", response_class=HTMLResponse)
+    def play_with_class(request: Request, token: str) -> Response:
+        """D379, D380: the day's questions, or a surprise round, the same for the whole class: played once,
+        then how it went."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        kind = request.url.path.rsplit("/", 1)[-1]
+        view = service.round_view(store, subscription, kind, config.clock())
+        if view is None:
+            return RedirectResponse(f"/p/{token}/play", 303)
+        return page(request, "play_round.html", token=token, view=view, link=base(request), tab="courses")
+
+    @app.post("/p/{token}/play/day")
+    @app.post("/p/{token}/play/surprise")
+    async def play_with_class_done(request: Request, token: str) -> Response:
+        """The answers of a round with the class, judged by the server and kept once; JSON, for the page's
+        script, which then opens the page again on how it went."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        form = await request.form(max_files=0, max_fields=4)
+        kind = request.url.path.rsplit("/", 1)[-1]
+        try:
+            picks = [int(p) for p in str(form.get("picks") or "")[:60].split(",") if p]
+            seconds = float(str(form.get("seconds") or 0))
+        except ValueError:
+            return JSONResponse({"message": "not a round"}, 400)
+        try:
+            mark = str(form.get("round") or "")[:24]
+            kept = service.play_round(store, subscription, kind, mark, picks, seconds, config.clock())
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        if kept == "kept":
+            service.log_event(store, token, f"game-{kind}", "played")
+        return JSONResponse({"kept": kept})
 
     @app.post("/p/{token}/play/quiz")
     async def play_quiz_done(request: Request, token: str) -> Response:

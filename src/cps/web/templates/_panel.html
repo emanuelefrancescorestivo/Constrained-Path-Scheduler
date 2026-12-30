@@ -224,8 +224,10 @@
 {# D254 (the owner, 2026-12-16: "a student opens the app, sees what to do today, boom, flashcards:
    review, earn points, share with friends"): the cards waiting, one tap away, for every student, not a
    widget to switch on. D331: after the session and the to-do, the two the owner put before all. #}
-{% if cards_due or (games and games.any) %}
+{% if cards_due or dare or (games and games.any) %}
 <div class="w-cards">
+{# D379, D380: the round with the class. #}
+{% from "_dare.html" import dare_row with context %}{{ dare_row(token, dare) }}
 {% if cards_due %}
 <a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>
 {% endif %}

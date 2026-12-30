@@ -307,6 +307,7 @@ if (quiz) {
   let waiting = false;
   let stopped = 0; // ms the clock stood while a correction was read
   const missed = [];
+  const picks = []; // D379: the place of each answer chosen, for the server to judge
   const next = document.createElement("button");
   next.type = "button";
   next.className = "btn btn-primary btn-block quiz-next";
@@ -384,8 +385,28 @@ if (quiz) {
     box.hidden = false;
   }
 
+  // D379, D380: a round with the class is judged and kept by the server, once; then its page says how it went.
+  async function send(seconds) {
+    const wait = quiz.querySelector("[data-with-class-end]");
+    const failed = quiz.querySelector("[data-with-class-failed]");
+    combo.hidden = true;
+    failed.hidden = true;
+    wait.hidden = false;
+    try {
+      const body = { round: quiz.dataset.withClass, picks: picks.join(","), seconds: seconds.toFixed(1) };
+      const answer = await fetch(quiz.dataset.post, { method: "POST", body: new URLSearchParams(body) });
+      if (!answer.ok) throw new Error(String(answer.status));
+      location.reload(); // how it went; or the questions as they are now, had they changed
+    } catch {
+      wait.hidden = true;
+      failed.hidden = false;
+      failed.querySelector("[data-with-class-again]").onclick = () => send(seconds);
+    }
+  }
+
   async function finish() {
     const seconds = (performance.now() - start - stopped) / 1000;
+    if (quiz.dataset.withClass) return void send(seconds);
     const end = quiz.querySelector("[data-quiz-end]");
     showMissed();
     end.querySelector("[data-quiz-score]").textContent = String(right);
@@ -422,6 +443,7 @@ if (quiz) {
     if (waiting || at >= rounds.length) return;
     const card = rounds[at];
     if (!card.contains(button)) return;
+    picks.push([...card.querySelectorAll("[data-pick]")].indexOf(button));
     fill(card, button);
     settle(card, button.dataset.right === "1", button);
   }

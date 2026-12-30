@@ -266,6 +266,7 @@ TABLES = {
     "brought": "",  # D353: how many timetables and keys were taken or refused, no plan named
     "courses_out": "",  # D359: the courses kept out at their teacher's request, no student named
     "class_cards": "cards_shared_with_the_class",  # D276: a student's cards in their class's deck
+    "class_rounds": "rounds_with_the_class",  # D379, D380: the day's questions and the surprise ones, played
     "accounts": "account",
     "sessions": "signed_in",
     "usage_consent": "usage_answer",
