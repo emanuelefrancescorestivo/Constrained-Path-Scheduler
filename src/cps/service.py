@@ -24600,6 +24600,7 @@ def coach_allowance(
 
 SPARK_MATERIALS = 40_000  # characters of a course's files given with a message
 SPARK_SESSIONS_DAYS = 10  # the days ahead whose sessions Spark knows, and may move
+SPARK_TODO, SPARK_PROJECTS = 40, 12  # the lines and the projects it is told, the nearest first
 SPARK_SAYS_EXAM_DAYS = 3  # an exam this near is what Spark opens with
 
 
@@ -24611,6 +24612,7 @@ def spark_here(
     names = topic_courses(subscription)
     parts = [x for x in path.split("/") if x]
     here: dict[str, Any] = {"page": "today", "course": "", "week": "", "lecture": None, "session": None}
+    here["project"] = ""
     if len(parts) >= 3 and parts[0] == "s":
         session = find_session(subscription, parts[2])
         if session is not None:
@@ -24619,10 +24621,15 @@ def spark_here(
         return here
     if len(parts) < 3 or parts[0] != "p":
         return here
-    here["page"] = {"week": "calendar", "play": "games"}.get(parts[2], parts[2])
+    here["page"] = {"week": "calendar", "play": "games", "hq": "headquarters"}.get(parts[2], parts[2])
     said = str(query.get("course") or "")[:200]
     if parts[2] == "courses" and len(parts) > 3 and parts[3].isdigit() and int(parts[3]) < len(names):
         here["course"] = names[int(parts[3])]
+    elif parts[2] == "hq" and len(parts) > 3:
+        # An exam's page is about its course; a project's is told by its name.
+        here["course"] = next((n for n in names if _exam_page_id(n) == parts[3]), "")
+        mine = (p for p in _hq_pages(subscription) if p["id"] == parts[3] and p["kind"] != "auto")
+        here["project"] = next((str(p["name"]) for p in mine), "")
     elif parts[2] == "focus":
         running = subscription.options.get("focus") or {}
         here["course"] = str(running.get("course") or said)
@@ -24697,11 +24704,61 @@ def _spark_sessions(subscription: Subscription, now: datetime) -> list[tuple[str
     return [(f"s{i}", x) for i, x in enumerate(sorted(coming, key=lambda x: x.start), 1)]
 
 
+def _spark_work(subscription: Subscription, now: datetime) -> dict:
+    """The student's open work as Spark is told it (D383): the to-do's lines, the plan's deadlines that no
+    line stands for, and the projects not put away, by their words, their course and their day, the nearest
+    first. Never a note, a heading, a step, a question for a teacher, a link, how far a piece is, or what is
+    done; what is left out for room is counted, so that Spark does not take a part for the whole."""
+    zone = _zone(subscription.options["tz"])
+    local = now.astimezone(zone)
+    projects = [p for p in _hq_pages(subscription) if p["kind"] != "auto" and not p.get("done")]
+    names = {p["id"]: str(p["name"]) for p in projects}
+    away = _put_away(subscription)
+    found: list[tuple[str, dict]] = []
+
+    def day(due: str) -> dict:
+        """A day, with its hour when it has one (the end of the day is none)."""
+        return {"by": f"{datetime.fromisoformat(due):%A} {due.removesuffix('T23:59')}"} if due else {}
+
+    def give(what: str, due: str, course: object = "", project: str = "", **more: str) -> None:
+        words = _todo_links(what)[0]
+        if words:
+            of = {k: v for k, v in (("course", str(course or "")), ("project", project)) if v}
+            found.append((due or "9999", {"what": words, **day(due), **of, **more}))
+
+    lines = _mind(subscription)
+    for x in lines:
+        if x["kind"] == "todo" and not (x["done"] or x["indent"] or x.get("page") in away):
+            at = {"reminder": x["at"][11:16]} if x.get("at") else {}
+            give(x["text"], x["day"], x["course"], names.get(x.get("page") or "", ""), **at)
+    linked = {x["task"].casefold() for x in lines if x["task"]}
+    for t in subscription.options.get("tasks", ()):
+        if t.get("done") or t["name"].casefold() in linked:
+            continue
+        due = _local(str(t["due"]).replace(" ", "T"), zone)
+        if due >= local:  # one gone by says nothing of whether it was handed in, as on Today
+            give(t["name"], f"{due:%Y-%m-%dT%H:%M}", t.get("course", ""))
+    found.sort(key=lambda one: one[0])
+    projects.sort(key=lambda p: p.get("due") or "9999")
+    told = [
+        {
+            "name": _todo_links(str(p["name"]))[0],
+            **({"course": p["course"]} if p.get("course") else {}),
+            **day(p.get("due") or ""),
+        }
+        for p in projects[:SPARK_PROJECTS]
+    ]
+    more = max(0, len(found) - SPARK_TODO) + max(0, len(projects) - SPARK_PROJECTS)
+    out = {"to_do": [x for _due, x in found[:SPARK_TODO]], "projects": told, "more_not_shown": more}
+    return {k: v for k, v in out.items() if v}
+
+
 def _spark_context(
     store: str | os.PathLike, subscription: Subscription, here: Mapping, words: str, now: datetime
 ) -> dict:
     """What Spark is told with a message: the plan as the coach is told it (D176), the coming sessions, the
-    page and the materials. Never the timetable's other events, a place, a note or a classmate."""
+    open work (D383), the page and the materials. Never the timetable's other events, a place, a note or a
+    classmate."""
     zone = _zone(subscription.options["tz"])
     local = now.astimezone(zone)
     plan = _coach_plan(subscription, now) or {
@@ -24729,6 +24786,8 @@ def _spark_context(
         on["topics"] = list(_syllabus_of(here["session"], index))[:6]
     if here.get("aim"):
         on["aim"] = here["aim"]
+    if here.get("project"):
+        on["project"] = here["project"]
     return {
         "today": plan.pop("today"),
         "now": f"{local:%H:%M}",
@@ -24737,6 +24796,7 @@ def _spark_context(
         "courses": topic_courses(subscription) or course_names(subscription),
         **plan,
         "sessions": sessions,
+        **_spark_work(subscription, now),
         "materials": _spark_materials(store, subscription, here, words, now),
     }
 
@@ -24816,6 +24876,7 @@ def _spark_page(subscription: Subscription, page: str, course: str) -> dict | No
         "calendar": (_("Calendar"), "/week"),
         "focus": (_("Start a focus session"), f"/focus{on}"),
         "todo": (_("To-do"), "/todo"),
+        "headquarters": (_("Headquarters"), "/hq"),
         "courses": (_("Courses"), "/courses"),
         "course": (course or _("Courses"), f"/courses/{index}" if index is not None else "/courses"),
         "games": (_("Play on your lectures"), f"/play/quiz{on}" if course else "/play"),
@@ -24836,13 +24897,15 @@ def spark_talk(
     path: str = "",
     query: Mapping[str, str] | None = None,
     *,
+    before: str = "",
     now: datetime | None = None,
     provider: Any = None,
 ) -> Iterator[dict]:
     """Spark's answer to the conversation `said` (`sparktalk.turns`), an event at a time: `say`, words as
     they are written; `begun`, an act it is still writing; `quiz`, `cards`, `open`, `did`, `failed`, what
     it asked for, done or to be tapped; `tips`, the coach's answer without AI (D65); and `end`, with the
-    answers left today and why there was none by the model, if so."""
+    answers left today and why there was none by the model, if so. `before` is an answer of its own to the
+    same question that the student wants another of (D384)."""
     now = now or datetime.now(UTC)
     subscription = load_subscription(store, token)
     if subscription is None or not said:
@@ -24857,6 +24920,8 @@ def spark_talk(
         mine = [t["text"] for t in said if t["who"] == "me"]
         here = spark_here(store, subscription, path, query or {})
         context = _spark_context(store, subscription, here, " ".join(mine[-2:]), now)
+        if before.strip():
+            context["before"] = before.strip()[: _sparktalk.TURN_MOST]
         sessions = {name: session_id(x) for name, x in _spark_sessions(subscription, now)}
         library = [{"key": t.key, "advice": t.advice, "why": t.why, "limits": t.limits} for t in _tips.TIPS]
         for piece in _ai.talk(
@@ -24938,6 +25003,7 @@ def spark_hello(
     here = spark_here(store, subscription, path, query or {})
     near = spark_near(subscription, now)
     course, about = here["course"], (here["lecture"] or {}).get("label") or here["course"]
+    about = here["project"] or about
     study = [
         _("Explain it to me simply"),
         _("Quiz me: five questions"),
@@ -24949,6 +25015,13 @@ def spark_hello(
     elif here["page"] == "focus" and course:
         words = _("I am here while you study {course}. Stuck on something?", course=course)
         chips = [_("Quiz me: five questions"), _("I am stuck: help me with the next step"), study[0]]
+    elif here["project"]:
+        words = _("{what}: ask me anything about it.", what=about)
+        chips = [
+            _("What should I do next for it?"),
+            _("Is there time for all of it?"),
+            _("Help me start: the first step"),
+        ]
     elif course:
         words, chips = _("{what}: ask me anything about it.", what=about), study
     elif near:

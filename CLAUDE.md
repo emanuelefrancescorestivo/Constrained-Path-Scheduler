@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 3703 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 3720 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 3710 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 3727 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -90,6 +90,11 @@ more than an impressive number.
 
 The app is live at repetita.eu. The owner sends feedback in batches; keep each round short and cheap.
 
+- What needs the owner's yes (their rule, 2026-12-30). Without asking: defects, words, looks, small features easily
+  taken back. Shown first in five lines (what changes, the risks, how to go back) and built after a yes: a large
+  feature, a change of habit for who already uses the app, new data kept about students or sent to somebody else.
+  Never without an explicit yes: money, accounts, access, deletions, whatever goes out in the owner's name.
+  Every pull request says how to go back.
 - One branch, one pull request per batch of feedback, merged when CI is green. A merge to main deploys
   itself once the Deploy workflow has its secrets (docs/HETZNER.md, step 8); until then the owner runs
   `cd /srv/study-plan && git pull && docker compose -f deploy/hetzner/compose.yaml up --detach --build --wait`.

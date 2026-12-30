@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import re
 from datetime import datetime, timedelta
+from html import unescape
 
 import pytest
 
@@ -157,6 +158,126 @@ def test_spark_is_told_the_page_the_lecture_and_the_plan_and_nothing_else(tmp_pa
     other, _ = _student(tmp_path)
     _talk(tmp_path, other, talker, "Something else")
     assert talker.calls[1][0] == system
+
+
+def test_spark_is_told_the_open_work_by_its_words_and_days_only(tmp_path):
+    """D383. The owner: yes to the titles and the deadlines of the to-dos and the projects; never a note."""
+    sub, _ = _student(tmp_path)
+
+    def write(s):
+        s, page = service.add_page(s, "Algebra presentation 21 October 14:00", now=NOW)
+        s = service.change_page(s, page, {"note": "Secretnote about Ann"}, now=NOW)
+        s, away = service.add_page(s, "Old report 20 October", now=NOW)
+        s = service.change_page(s, away, {"done": "1"}, now=NOW)
+        s = service.add_todo(s, "Buy ink https://example.org/shop?key=abc", now=NOW)
+        s = service.add_todo(s, "Problem sheet 4 tomorrow 2 h", now=NOW)
+        s = service.add_todo(s, "> Ohmynote: ask Zoe", now=NOW)
+        s = service.add_todo(s, "# Myheading", now=NOW)
+        s = service.add_todo(s, "Can we skip chapter 9?", now=NOW)
+        s = service.add_todo(s, "Already handed in", now=NOW)
+        s = service.tick_todo(s, service._mind(s)[-1]["id"], True, now=NOW)
+        return service.add_task(s, service.TaskSpec("Stats homework", "2026-10-12 18:00", 3.0), now=NOW)
+
+    service.update_subscription(tmp_path, sub.token, write)
+    sub = service.load_subscription(tmp_path, sub.token)
+    page = next(p["id"] for p in service._hq_pages(sub) if not p.get("done"))
+    talker = Talker("The sheet first.")
+    _talk(tmp_path, sub, talker, "What do I do tonight?", path=f"/p/{sub.token}/hq/{page}")
+    told, sent = _told(talker), talker.calls[0][1][-1]["content"]
+    assert told["here"] == {"page": "headquarters", "project": "Algebra presentation"}
+    assert told["projects"] == [
+        {"name": "Algebra presentation", "course": "Algebra 3", "by": "Wednesday 2026-10-21T14:00"}
+    ]
+    work = {x["what"]: x for x in told["to_do"]}
+    tomorrow = NOW + timedelta(days=1)
+    assert work["Problem sheet 4"]["by"] == f"{tomorrow:%A %Y-%m-%d}"  # its task is not told twice
+    assert work["Stats homework"]["by"] == "Monday 2026-10-12T18:00"
+    assert work["Buy ink"] == {"what": "Buy ink"}
+    assert work["Slides"]["project"] == "Algebra presentation"
+    assert told["to_do"][0]["what"] == "Problem sheet 4"  # the nearest first
+    assert "more_not_shown" not in told
+    for absent in (
+        "Secretnote",
+        "Ohmynote",
+        "Myheading",
+        "chapter 9",
+        "Already",
+        "Old report",
+        "example.org",
+    ):
+        assert absent not in sent, absent
+    # A list too long is cut from its end, and Spark is told how much it does not see.
+    lines = [{"id": f"{i:08x}", "text": f"Line {i}", "day": ""} for i in range(service.SPARK_TODO + 5)]
+    full = service._with_mind(sub, [*service._mind(sub), *lines])
+    long = service._spark_work(full, NOW)
+    assert len(long["to_do"]) == service.SPARK_TODO and long["to_do"][0]["what"] == "Problem sheet 4"
+    assert long["more_not_shown"] == len(work) + len(lines) - service.SPARK_TODO
+
+
+def test_spark_opens_on_a_project_and_shows_the_headquarters(tmp_path):
+    sub, _ = _student(tmp_path)
+    service.update_subscription(
+        tmp_path, sub.token, lambda s: service.add_page(s, "Biology report 20 October", now=NOW)[0]
+    )
+    sub = service.load_subscription(tmp_path, sub.token)
+    page = service._hq_pages(sub)[0]["id"]
+    hello = service.spark_hello(tmp_path, sub, f"/p/{sub.token}/hq/{page}", now=NOW)
+    assert "Biology report" in hello["words"] and "Is there time for all of it?" in hello["chips"]
+    shown, _end = _talk(tmp_path, sub, Talker(ai.Act("open_page", {"page": "headquarters"})))
+    with _web(tmp_path) as web:
+        assert web.get(shown["open"]["url"]).status_code == 200
+
+
+@pytest.mark.parametrize("lang", ["en", "it", "fr", "es"])
+def test_the_privacy_page_and_settings_say_what_of_the_work_is_sent(tmp_path, monkeypatch, lang):
+    privacy, settings, asked = {
+        "en": (
+            "never the notes you write there",
+            "never their notes",
+            "your to-dos, deadlines and projects, how",
+        ),
+        "it": (
+            "mai le note che ci scrivi",
+            "mai le loro note",
+            "delle tue cose da fare, delle scadenze e dei progetti, come",
+        ),
+        "fr": (
+            "jamais les notes que tu y écris",
+            "jamais leurs notes",
+            "tes choses à faire, échéances et projets, la",
+        ),
+        "es": (
+            "nunca las notas que escribes ahí",
+            "nunca sus notas",
+            "de tus tareas, entregas y proyectos, cómo",
+        ),
+    }[lang]
+    sub, _ = _student(tmp_path)
+    service.update_subscription(tmp_path, sub.token, lambda s: service.set_language(s, lang))
+    monkeypatch.setattr(ai, "coach_from_env", lambda: Talker("x"))
+    with _web(tmp_path) as web:
+        assert privacy in unescape(web.get(f"/privacy?lang={lang}").text)
+        assert settings in unescape(web.get(f"/p/{sub.token}/settings/data").text)
+        # Where the yes is asked, in the conversation itself.
+        assert asked in unescape(web.get(f"/p/{sub.token}").text)
+
+
+def test_another_answer_is_asked_with_the_one_that_did_not_serve(tmp_path, monkeypatch):
+    """D384: the same question would bring much the same words, so Spark is told what it has said already."""
+    sub, _ = _student(tmp_path)
+    talker = Talker("By contradiction.")
+    monkeypatch.setattr(ai, "coach_from_env", lambda: talker)
+    with _web(tmp_path) as web:
+        talk = lambda **more: web.post(f"/p/{sub.token}/spark/talk", json={"turns": _me(), **more})  # noqa: E731
+        assert _events(talk())[-1]["kind"] == "end" and "before" not in _told(talker)
+        assert talk(before="  By induction. " + "x" * 9000).is_success
+        told = _told(talker)["before"]
+        assert told.startswith("By induction.") and len(told) == sparktalk.TURN_MOST
+        for nothing in ("", None, "  "):
+            assert talk(before=nothing).is_success and "before" not in _told(talker)
+    assert "'before'" in talker.calls[0][0]
+    kept = b"".join(p.read_bytes() for p in tmp_path.rglob("*") if p.is_file())
+    assert b"By induction. x" not in kept
 
 
 def test_nothing_of_the_conversation_is_kept_on_the_server(tmp_path):

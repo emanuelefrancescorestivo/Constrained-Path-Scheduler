@@ -5,6 +5,8 @@
 // - What Spark does comes with it: questions to tap one after the other, flashcards to add, a session moved or a
 //   line written with its Undo, a page to open.
 // - The conversation is this device's: kept in its storage, sent with the next message, and nowhere else.
+// - Under the last answer: another one, or the question corrected (D384). An answer that stopped halfway, the line
+//   lost or the page left, keeps what was said and is asked again in a tap.
 import { t } from "./i18n.js";
 import { toast } from "./ui.js";
 
@@ -22,9 +24,11 @@ const plan = `/p/${sheet.dataset.plan}`;
 const KEY = `cps-spark:${sheet.dataset.plan}`;
 const here = () => location.pathname + location.search;
 
-let turns = read(); // {who: "me" | "spark", text, html}
+let turns = read(); // {who: "me" | "spark", text, html}; an answer's `cut`, `did`, `rules` say how it went
 let hello = null; // what the server says of this page
 let going = null; // the answer under way
+let writing = null; // its turn and its place in the log, once it has begun
+let mending = false; // the last question is in the field, to be corrected
 
 function read() {
   try {
@@ -65,8 +69,61 @@ function bubble(who, html = "") {
   return say;
 }
 
+// -- after the last answer ------------------------------------------------------------------------------
+
+const asked = () => turns.findLastIndex((turn) => turn.who === "me");
+
+// Back to before the last question: its words, and the answer that is not wanted, to give another way.
+function unask() {
+  const at = asked();
+  const [mine, answer] = turns.slice(at);
+  [...log.querySelectorAll(".chat-turn")].slice(at).forEach((node) => node.remove());
+  turns = turns.slice(0, at);
+  return { words: mine.text, before: answer && !answer.cut && !answer.rules ? answer.text : "" };
+}
+
+async function afresh() {
+  const kept = turns;
+  const { words, before } = unask();
+  await ask(words, before);
+  if (!before || turns.at(-1)?.who !== "me") return;
+  // No other answer came: the one there was stays.
+  turns = kept;
+  keep();
+  draw();
+  after();
+  toast(t("No answer came."), { bad: true });
+}
+
+function correct() {
+  mending = true;
+  field.value = turns[asked()].text;
+  size();
+  after();
+  suggest();
+  field.focus();
+}
+
+// What did something (a session moved, a line written) is not asked again: it would be done twice.
+function after(why) {
+  log.querySelector(".chat-after")?.remove();
+  const last = turns.at(-1);
+  if (!last || going || mending || last.did) return;
+  const missing = last.who === "me" || last.cut || last.rules;
+  if (!hello || hello.ai !== "on" || (!hello.left && !(last.who === "me" || last.cut))) return;
+  why ??= last.who === "me" ? t("No answer came.") : last.cut ? t("This answer stopped halfway.") : "";
+  const tap = (words, onclick) => make("button", { type: "button", className: "btn btn-sm btn-plain", textContent: words, onclick });
+  log.append(make(
+    "div",
+    { className: "chat-after" },
+    why ? make("p", { className: "chat-why", textContent: why }) : null,
+    make("p", { className: "chat-acts" }, tap(missing ? t("Try again") : t("Another answer"), afresh), tap(t("Correct the question"), correct)),
+  ));
+  down();
+}
+
 function draw() {
-  log.querySelectorAll(".chat-turn").forEach((node) => node.remove());
+  log.querySelectorAll(".chat-turn, .chat-after").forEach((node) => node.remove());
   for (const turn of turns) bubble(turn.who, turn.who === "me" ? turn.text : turn.html || "");
   log.classList.toggle("has-turns", turns.length > 0);
   again.hidden = !turns.length;
@@ -75,6 +132,21 @@ function draw() {
 
 function suggest() {
   chips.replaceChildren();
+  if (mending) {
+    chips.append(make("button", {
+      type: "button",
+      className: "chat-chip",
+      textContent: t("Leave it as it was"),
+      onclick: () => {
+        mending = false;
+        field.value = "";
+        size();
+        suggest();
+        after();
+      },
+    }));
+    return;
+  }
   if (going || turns.length || !hello || hello.ai !== "on") return;
   for (const words of hello.chips) {
     chips.append(make("button", { type: "button", className: "chat-chip", textContent: words, onclick: () => ask(words) }));
@@ -107,7 +179,7 @@ const busy = (on) => {
   sheet.classList.toggle("is-busy", on);
 };
 
-export async function ask(words) {
+export async function ask(words, before = "") {
   words = words.trim();
   if (!words || going) return;
   await ready;
@@ -121,9 +193,15 @@ export async function ask(words) {
     });
     return;
   }
+  if (mending) {
+    mending = false;
+    unask();
+  }
+  log.querySelector(".chat-after")?.remove();
   field.value = "";
   size();
   turns.push({ who: "me", text: words });
+  const talk = turns; // a new chat begun meanwhile is not given this answer
   bubble("me", words);
   log.classList.add("has-turns");
   again.hidden = false;
@@ -136,9 +214,12 @@ export async function ask(words) {
   follow = true;
   down(true);
   const turn = { who: "spark", text: "", html: "" };
-  let say = null;
+  let [say, why] = [null, undefined];
   const open = () => {
-    if (!say) say = bubble("spark");
+    if (!say) {
+      say = bubble("spark");
+      writing = { turn, say };
+    }
     log.append(thinking); // still at work, under what is said
     return say;
   };
@@ -178,6 +259,7 @@ export async function ask(words) {
     },
     open: ({ label, url }) => add(make("p", { className: "chat-acts" }, make("a", { className: "btn btn-sm btn-tinted", href: url, textContent: `${label} ›` }))),
     did: ({ words: what, undo }) => {
+      turn.did = true;
       turn.text += `\n[${what}]`;
       add(done(what, undo));
     },
@@ -185,7 +267,10 @@ export async function ask(words) {
       turn.text += `\n[${what}]`;
       add(make("p", { className: "chat-did is-bad", textContent: what }));
     },
-    tips: ({ html }) => add(drawn(html, "div", "chat-tips")),
+    tips: ({ html }) => {
+      turn.rules = true;
+      add(drawn(html, "div", "chat-tips"));
+    },
     end: ({ left, why }) => {
       if (hello) hello.left = left;
       if (why) add(make("p", { className: "chat-why", textContent: why }));
@@ -195,7 +280,7 @@ export async function ask(words) {
     const answer = await fetch(`${plan}/spark/talk`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ turns: turns.slice(-SENT).map(({ who, text }) => ({ who, text })), at: here() }),
+      body: JSON.stringify({ turns: turns.slice(-SENT).map(({ who, text }) => ({ who, text })), at: here(), before }),
       signal: going.signal,
     });
     if (!answer.ok || !answer.body) throw new Error(String(answer.status));
@@ -213,21 +298,35 @@ export async function ask(words) {
       }
     }
   } catch (error) {
-    if (error.name !== "AbortError") {
-      add(make("p", { className: "chat-why", textContent: navigator.onLine ? t("That did not work. Try again.") : t("You are offline. Spark answers when you are back.") }));
+    if (error.name === "AbortError") why = "";
+    else {
+      if (!navigator.onLine) why = t("You are offline. Spark answers when you are back.");
+      turn.cut = true;
     }
   }
   thinking.remove();
   going = null;
+  writing = null;
   busy(false);
+  if (turns !== talk) return;
   if (say) {
     turn.html = still(say);
     turns.push(turn);
     keep();
   }
   left();
+  after(why);
   down();
 }
+
+// The page is left while Spark writes: what it has said waits on the device, and says that it stopped.
+addEventListener("pagehide", () => {
+  if (!writing) return;
+  const said = turns;
+  turns = [...said, { ...writing.turn, html: still(writing.say), cut: true }];
+  keep();
+  turns = said;
+});
 
 // What stays of an answer once it is over: its words. A round played or cards added are not to be played again from
 // the device's storage, whose buttons no script holds.
@@ -373,6 +472,7 @@ stopButton.addEventListener("click", () => going?.abort());
 again.addEventListener("click", () => {
   going?.abort();
   turns = [];
+  mending = false;
   try {
     localStorage.removeItem(KEY);
   } catch {
@@ -407,6 +507,7 @@ const ready = (async () => {
   if (hello) sheet.querySelector("[data-chat-hello]").textContent = hello.words;
   suggest();
   left();
+  after();
   if (hello && hello.ai === "off" && !turns.length) askLeave(suggest);
 })();
 draw();
