@@ -652,7 +652,7 @@ def _outlines(pixels: np.ndarray, box: Box, lines: Sequence[_Line], pictures: Se
     edges = np.zeros(v.shape[:2], dtype=bool)
     edges[:, 1:] |= np.abs(np.diff(v, axis=1)).max(axis=2) > EDGE
     edges[1:, :] |= np.abs(np.diff(v, axis=0)).max(axis=2) > EDGE
-    high, wide = edges.shape
+    high, wide = v.shape[0], v.shape[1]
 
     def clear(x0: float, y0: float, x1: float, y1: float) -> None:
         left, right = ((x - box[0]) / (box[2] - box[0]) * wide for x in (x0, x1))
