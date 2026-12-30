@@ -1848,12 +1848,12 @@ MESSAGES: dict[str, str] = {
     "{n} tips": "{n} consigli",
     "Your courses' topics, assessment, credits and hours, as read from a program you pasted or uploaded. A program's PDF is read and not kept: the server keeps no copy of the file.": "Gli argomenti, la valutazione, i crediti e le ore dei tuoi corsi, come letti da un programma che hai incollato o caricato. Il PDF di un programma viene letto e non conservato: il server non ne tiene alcuna copia.",
     # D93: the glass, see-through or solid
-    "Glass": "Vetro",
+    "Liquid glass": "Vetro liquido",
     "See-through": "Trasparente",
-    "Solid": "Opaco",
-    "Automatic tints the glass, so what scrolls beneath it barely shows, and turns it solid when your device asks for less transparency or blurs too slowly. See-through lets the sky show through every card. Solid is the lightest for an older computer or phone.": "Automatico colora il vetro, così ciò che scorre sotto si vede appena, e lo rende opaco quando il dispositivo chiede meno trasparenza o sfoca troppo lentamente. Trasparente lascia vedere il cielo attraverso ogni scheda. Opaco è il più leggero per un computer o un telefono datato.",
-    "choose Automatic, See-through or Solid": "scegli Automatico, Trasparente o Opaco",
-    "On Automatic glass, a device too slow to blur the cards remembers it, so its next pages start solid. Only that word is kept, on your device; clearing the site's data forgets it.": "Con il vetro automatico, un dispositivo troppo lento per sfocare le schede se lo ricorda, così le pagine successive si aprono opache. Si conserva solo questa parola, sul tuo dispositivo; cancellare i dati del sito la dimentica.",
+    "Turned off": "Spento",
+    "Cards and bars are of glass, and your look's light comes through them. It turns itself off on a device that draws it too slowly, or that asks for less transparency. See-through thins every card. Turned off, cards are flat: the lightest for an older computer or phone.": "Schede e barre sono di vetro e lasciano passare la luce del tuo tema. Si spegne da solo su un dispositivo che lo disegna troppo lentamente, o che chiede meno trasparenza. Trasparente assottiglia ogni scheda. Spento, le schede sono piatte: è il più leggero per un computer o un telefono meno recente.",
+    "choose Turned on, See-through or Turned off": "scegli Acceso, Trasparente o Spento",
+    "With liquid glass turned on, a device too slow to draw it remembers so, and its next pages start without. Only that word is kept, on your device; clearing the site's data forgets it.": "Con il vetro liquido acceso, un dispositivo troppo lento per disegnarlo se lo ricorda, e le pagine successive si aprono senza. Si conserva solo questa parola, sul tuo dispositivo; cancellare i dati del sito la dimentica.",
     # D94: e-mail accounts
     "A password can have at most {n} characters.": "Una password può avere al massimo {n} caratteri.",
     "A student forgot their password": "Uno studente ha dimenticato la password",
@@ -7131,4 +7131,5 @@ MESSAGES: dict[str, str] = {
     "Students past an exam": "Studenti con un esame alle spalle",
     "Lit the last star": "Hanno acceso l'ultima stella",
     "Kept a card": "Hanno tenuto una card",
+    "Turned on": "Acceso",
 }

@@ -13234,10 +13234,14 @@ everything becomes liquidy glassy", and "it shouldn't feel like a flat plain htm
   and a shadow under it. Each look has four lights behind its page, in its own colours, which come through; the notebook's are the hour's.
 - **No pane blurs.** Nothing sharp is behind one, only those lights, which stand still. So a card costs a phone what a flat one did (D93) and Safari leaves no words unpainted under it (AUDIT 188). The
   bars, and what opens over a page, blur as before.
-- **Tinted, as D132 chose.** Clear glass made the owner nauseous: through a bar, a sheet and the calendar's own head what scrolls barely shows, and nothing is tied to the scroll. See-through, Solid
-  and High contrast, which has no glass at all, are where they were.
-- **It answers the hand.** Light gathers in a pane where a finger or the mouse is; what is pressed gives and comes back past its size; the drop on the phone's bar goes from one place to the next; the lights
-  and the look's scene drift a little after each touch, and rest six seconds later (D93). With less motion asked for, none of it moves.
+- **Tinted, as D132 chose.** Clear glass made the owner nauseous: through a bar and a sheet what scrolls barely shows, through the calendar's own head nothing does, and nothing is tied to the scroll.
+  See-through is there for who wants it clear.
+- **It answers the hand.** Light gathers behind the glass where it is touched or clicked, and goes out; what is pressed gives and comes back past its size; the drop on the phone's bar goes from one place to
+  the next; the look's scene is set down as Today opens and rocks once. With less motion asked for, none of it moves.
+- **What moves is small, and ends** (the same evening: "the app is considerably slower, we need it faster", AUDIT 330). The first version had the lights drift behind the whole page and a light that followed
+  the mouse: beautiful, and ten times the work. Life comes from what answers, not from what never stops.
+- **On and off is the student's** ("the user can turn on and off the liquid glass remember"): Settings, Appearance, beside light and dark, in words that say so. Turned off, the page is flat, with nothing
+  drawn behind it, and High contrast has none at all.
 - **The things in glass.** The boat, the blossoms, the tent, the cup, the stars, the nerve cell, the garden of the streak: modelled by our own code and rendered by Blender (`benchmarks/glass_art.py`), so
   nothing is anyone else's. A page fetches the two pictures of the look it wears.
 - **The calendar is made of it too**: a class is a clear drop, a session to study a drop of its colour, an exam a red one.

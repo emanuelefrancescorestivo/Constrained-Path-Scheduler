@@ -156,7 +156,10 @@ def test_on_a_phone_the_bar_wears_the_top_and_the_sky_begins_under_it():
     line = re.search(r"@keyframes bar-line \{(.*?)\}\s*\}", phone, flags=re.S).group(1)
     assert "border-bottom-color: transparent" in line and "background" not in line
     # Clear at the top of the page, on wide screens only: a phone painted white behind the clock then.
-    for rule in (":root body[data-sky] .topbar {", ':root[data-bar="js"] body[data-sky] .topbar {'):
+    for rule in (
+        ":root body[data-sky] .topbar {",
+        ':root[data-bar="js"] body[data-sky]:not(.has-sidebar) .topbar {',
+    ):
         before = PLAIN[: PLAIN.index(rule)]
         assert before.rstrip().endswith("@media (min-width: 1100px) {"), rule
     # Behind the page is its top's colour, then near its end the page's own.
@@ -166,8 +169,9 @@ def test_on_a_phone_the_bar_wears_the_top_and_the_sky_begins_under_it():
     assert len(heads) == 8  # the whole sky, Spark and Evening three times, Star and Star night four
     assert all("var(--sky-fade)" in h or "var(--top-fade)" in h for h in heads)
     grounds = re.findall(r"body\[data-sky\] \{ position: relative; ([^}]*)\}", PLAIN)
-    # The Star look's with its faint stars on it (D328): the same colour under them.
-    dust = "background: var(--bg) var(--star-dust) 50% 0 / 640px 820px;"
+    # A drawn look's with its faint drawing on it (D328) once the glass is off: the same colour under it.
+    # Under the glass the drawing is on the sheet of its lights (AUDIT 330).
+    dust = "background: var(--bg) var(--page-dust, none) 50% 0 / 640px 820px;"
     assert len(grounds) == 7 and sum(dust in g for g in grounds) == 4
     assert all(
         "isolation: isolate; background: var(--bg);" in g.replace(dust, "background: var(--bg);")

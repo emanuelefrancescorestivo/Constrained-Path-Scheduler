@@ -1649,24 +1649,21 @@ def test_the_glass_is_automatic_see_through_or_solid_per_plan(web, planned):
 def test_every_endless_animation_rests_while_the_page_is_read():
     """D93: what loops forever is paused by data-rest (motion.js, six seconds after the
     last tap or key), or is a spinner shown while something loads. The sky does not move
-    at all; since D394 a look's lights and its scene drift, as no pane blurs what is
-    behind it any more, and rest with the others."""
+    at all, and neither do a look's lights and its scene: as large as the screen, they drifted
+    for a few hours, and the app was slow (AUDIT 330)."""
     css = (STATIC / "style.css").read_text(encoding="utf-8")
     resting = (".mascot", ".garden", ".pulse")
-    drifting = ("body[data-sky]::after", ".look-scene")  # D394
     loading = (".busy", ".spinner", "spin ", ".chat-dots")  # D374: while Spark thinks
     for rule in re.finditer(r"([^{}]+)\{([^{}]*\binfinite\b[^{}]*)\}", css):
         selector, body = rule[1].strip().splitlines()[-1], rule[2]
         if "@keyframes" in selector:
             continue
-        assert any(part in selector for part in (*resting, *drifting, ".is-gift", ".ns-look")) or any(
+        assert any(part in selector for part in (*resting, ".is-gift", ".ns-look")) or any(
             part in selector + body for part in loading
         ), selector
     assert "sky-drift" not in css
     pause = re.search(r":root\[data-rest\][^{]+\{ animation-play-state: paused !important; \}", css)
     assert pause and all(part in pause[0] for part in resting)
-    lights = re.search(r"\n(:root\[data-rest\] body[^{]+)\{ animation-play-state: paused !important; \}", css)
-    assert lights and all(f":root[data-rest] {part}" in lights[1] for part in drifting)
     # D313: the snow, the lights and the gift of What's new, over the holidays.
     gift = ":root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift {"
     assert gift + " animation-play-state: paused !important; }" in css

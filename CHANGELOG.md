@@ -8,8 +8,8 @@
   figure of how much you held day by day, with the pause you took; at the end of the semester a volume of Annals with its sky and its hours; and your longest session as a plate of an anatomy book. Drawn
   on your device, never with your mark. "Your story", under You, has them all by their dates, and a semester's map is now kept when the next one starts (DECISIONS.md D395).
 - Liquid glass in every look, the calendar and the laptop's sidebar too: panes with a sheen and a bright edge over each look's own lights, buttons and pills that give under the finger, a light that
-  follows it, a drop that moves along the phone's bar. The boat, the blossoms, the tent, the cup, the stars and the garden of the streak are of glass. High contrast stays without; Settings, Appearance,
-  Glass has Solid for who wants none (DECISIONS.md D394).
+  answers a touch, a drop that moves along the phone's bar. The boat, the blossoms, the tent, the cup, the stars and the garden of the streak are of glass. High contrast stays without. Settings,
+  Appearance, beside light and dark: Liquid glass is Turned on, See-through or Turned off (DECISIONS.md D394).
 - Flashcards go to Anki and come from it. One file with a course's cards or every deck: questions, answers, photos, topics, formulas and what is remembered of each. The other way, the
   text Anki exports, pasted whole. A course of more than 60 cards lists its topics closed (DECISIONS.md D391, AUDIT 320, 321).
 - A page for each timetable system, Pegasus, ADE, Hyperplanning, Italy's universities and Moodle's deadlines, for anyone and in four languages: the steps to the link, then an iPhone's,
@@ -458,6 +458,10 @@
 
 ### Fixed
 
+- The app is as quick as before the glass, or nearly: nothing as large as the screen moves any more, a card is drawn in a fraction of the time, and the light comes where one touches or clicks instead of
+  following the mouse (AUDIT 330).
+- Today's row of courses with a test stays in its column on a laptop, the front page's glass is sharp, courses' names on two rows are no longer in one groove, and the hours of the calendar are not read
+  through the names of the days (AUDIT 331).
 - When something cannot be saved the message says why, not only that it did not work; and "Where do you need a good mark the most?" keeps itself to two courses (AUDIT 329).
 - A request that does not say how long it is, and a text made of thousands of marks left open, can no longer hold the server or make a page fall (AUDIT 327, 328).
 - A mock exam is offered only for the courses that have questions, or that Claude may write some for; before, "Start" could answer that there were none (AUDIT 325).

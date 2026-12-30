@@ -818,8 +818,9 @@ the same commit.
   because one needs the other. The figure is the memory model's estimate, average weights included, and says so. "Finished"
   means that the day of the exam has passed, whatever came of it. Semesters ended before this have no map. Tried in Chromium
   only: neither an iPhone's share sheet nor how its canvas sets the letters.
-- Liquid glass (D394) was seen in Chromium only, at phone and laptop sizes: how its lights, its drops and the bar's drop move on
-  an iPhone was not tried. Its pictures are rendered once and kept; `benchmarks/glass_art.py` makes one again to the eye, not to
+- Liquid glass (D394) was seen in Chromium only, at phone and laptop sizes: how its drops and the bar's drop move on an iPhone
+  was not tried, nor how long a phone takes to draw it: what it costs (AUDIT 330) is a processor's time, on a machine without a
+  graphics card, against the app of the day before. A page still takes a little longer to arrive than it did then. Its pictures are rendered once and kept; `benchmarks/glass_art.py` makes one again to the eye, not to
   the byte. High contrast has none of it, by choice, and neither have the pages that explain and the public ones.
 - Calm glass (D132): which effect made the owner feel sick was not isolated; the tint and the
   removed movements are the likely causes. Nothing on the app's pages moves with the scroll
@@ -828,7 +829,7 @@ the same commit.
   software rendering standing in for a weak graphics chip, not on a real low-end phone or
   laptop, nor in Safari or Firefox. A page at rest takes 0 to 5 % of a core; the first six
   seconds after it opens or after a tap still take about half a core with see-through
-  glass, a fifth with Solid.
+  glass, a fifth with the glass turned off.
 - The sky follows the sun of the time zone's main city (D76): a student far from it
   (Brest under Europe/Paris) sees a sunset about half an hour early. Checked in
   Chromium only.

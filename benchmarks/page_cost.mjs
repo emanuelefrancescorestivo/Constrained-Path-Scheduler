@@ -16,6 +16,13 @@
 //   cps demo --port 8000          # in another terminal; showcase.json names @alex's plan
 //   TOKEN=<alex's token> node benchmarks/page_cost.mjs
 //
+//   WORK=laptop ONLY=today,week TOKEN=... node benchmarks/page_cost.mjs
+//
+// With WORK=laptop or WORK=phone (AUDIT 330) it says instead how many milliseconds of processor a page takes
+// to arrive (and be drawn for a second and a half), to have the mouse cross it for three seconds, and to be
+// scrolled down and up again: five times each, the middle one, with the look LOOK (default riviera). Two
+// versions of the app are compared by running each, one after the other, on the same machine.
+//
 // Environment: BASE (default http://localhost:8000), TOKEN (required), PLAYWRIGHT (the
 // module's path if not installed where Node finds it), CHROMIUM (an executable).
 
@@ -30,6 +37,7 @@ const PAGES = {
   today: `/p/${TOKEN}`,
   courses: `/p/${TOKEN}/courses`,
   course: `/p/${TOKEN}/courses/0`,
+  week: `/p/${TOKEN}/week`,
   tips: `/p/${TOKEN}/tips?topic=brain`,
   focus: `/p/${TOKEN}/focus`,
 };
@@ -55,6 +63,57 @@ const percent = (ticks, seconds) => `${Math.round(((ticks / HZ) / seconds) * 100
 const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
 const context = (options = {}) =>
   browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, serviceWorkers: "block", bypassCSP: true, ...options });
+
+if (process.env.WORK) {
+  const laptop = process.env.WORK === "laptop";
+  const size = laptop ? { viewport: { width: 1706, height: 960 }, deviceScaleFactor: 1.5 } : { isMobile: true, hasTouch: true };
+  const look = process.env.LOOK || "riviera";
+  const only = process.env.ONLY ? process.env.ONLY.split(",") : Object.keys(PAGES);
+  const table = [];
+  for (const name of only) {
+    const found = { arrive: [], mouse: [], scroll: [] };
+    for (let turn = 0; turn < 5; turn++) {
+      const ctx = await context({ ...size, colorScheme: "light" });
+      const page = await ctx.newPage();
+      await page.route(BASE + PAGES[name], async (route) => {
+        const answer = await route.fetch();
+        const body = (await answer.text()).replace("<html ", `<html data-light="${look}" `);
+        await route.fulfill({ response: answer, body });
+      });
+      await page.route(/\/tour[^/]*\.js/, (route) => route.fulfill({ body: "export {};", contentType: "text/javascript" }));
+      const spent = async (what, act) => {
+        const before = cpuTicks();
+        await act();
+        found[what].push(((cpuTicks() - before) * 1000) / HZ);
+      };
+      await page.goto("about:blank");
+      await spent("arrive", async () => {
+        await page.goto(BASE + PAGES[name], { waitUntil: "load" });
+        await page.waitForTimeout(1500);
+      });
+      if (laptop)
+        await spent("mouse", async () => {
+          for (let i = 0; i < 90; i++) {
+            await page.mouse.move(280 + 1386 * Math.abs(Math.sin(i / 13)), 520 + 380 * Math.sin(i / 7));
+            await page.waitForTimeout(16);
+          }
+        });
+      await spent("scroll", async () => {
+        await page.mouse.move(200, 400);
+        for (let i = 0; i < 60; i++) {
+          await page.mouse.wheel(0, i < 30 ? 90 : -90);
+          await page.waitForTimeout(16);
+        }
+      });
+      await ctx.close();
+    }
+    const middle = (list) => (list.length ? `${list.sort((a, b) => a - b)[list.length >> 1]} ms` : "");
+    table.push({ page: name, arrive: middle(found.arrive), mouse: middle(found.mouse), scroll: middle(found.scroll) });
+  }
+  console.table(table);
+  await browser.close();
+  process.exit(0);
+}
 
 const rows = [];
 for (const [name, path] of Object.entries(PAGES)) {

@@ -368,8 +368,9 @@ def _lights_of(mode: str, look: str) -> list[tuple[tuple[float, ...], float]]:
 
 def test_words_read_on_the_glass_of_every_look_over_its_strongest_lights():
     """D394: a pane is a part of its look's own card colour, and the look's four lights come through. In the
-    middle of each light, at the top of a pane, at its foot, where it is thinnest, on the page itself, and
-    under the light a finger leaves: the look's ink, its secondary text and its links."""
+    middle of each light, at the top of a pane, at its foot, where it is thinnest, and on the page itself:
+    the look's ink, its secondary text and its links. Then the same under the light a touch leaves,
+    behind the panes since AUDIT 330: white by day, by night the accent's own, whichever of them it is."""
 
     def rgb(colour: str, under: tuple[float, ...] = ()) -> tuple[float, ...]:
         if colour.startswith("#"):
@@ -377,6 +378,7 @@ def test_words_read_on_the_glass_of_every_look_over_its_strongest_lights():
         r, g, b, share = (float(x) for x in re.findall(r"[\d.]+", colour))
         return _over((r, g, b), share / 100, under)
 
+    assert re.findall(r"--beam: ([^;]+);", CSS) == ["rgb(255 255 255)", "var(--accent)", "var(--accent)"]
     clear, worst = _shares_of(':root[data-glass="clear"]'), {}
     looks = [("light", k) for k, _n, _l in service.LIGHT_THEMES if k != "sky"]  # the sky's and the night's
     looks += [("dark", k) for k, _n, _l in service.DARK_THEMES if k != "night"]  # words are the test above's
@@ -385,19 +387,26 @@ def test_words_read_on_the_glass_of_every_look_over_its_strongest_lights():
             _theme(mode, look),
             _shares_of({"light": ":root", "dark": ':root[data-theme="dark"]'}[mode]),
         )
+        accents = [t] + [_accent(name, mode) for name, _word in service.ACCENTS if name != "auto"]
         for light, strong in _lights_of(mode, look):
             ground = _over(light, strong, rgb(t["bg"]))
-            for glass, shares in (("tinted", tinted), ("clear", clear)):
-                grounds = [("rest", ground)]
-                for part in ("g-top", "g-low"):
-                    pane = _over(rgb(t["surface"]), shares[part], ground)
-                    grounds += [("rest", pane), ("touched", _over((255.0,) * 3, tinted["spot"], pane))]
-                for how, under in grounds:
-                    for ink in ("text", "muted", "accent-ink"):
-                        seen = _ratio(_hex(rgb(t[ink], under)), _hex(under)), f"{look} {ink} over {light}"
-                        worst[glass, how] = min(worst.get((glass, how), seen), seen)
-    assert worst["tinted", "rest"][0] >= 4.5 and worst["tinted", "touched"][0] >= 4.5, worst
-    assert worst["clear", "rest"][0] >= 4.5 and worst["clear", "touched"][0] >= 4.0, worst
+            pages = [("rest", ground, a) for a in accents]
+            for a in accents:
+                beam = (255.0,) * 3 if mode == "light" else rgb(a["accent"])
+                pages.append(("touched", _over(beam, tinted["spot"], ground), a))
+            for how, page, a in pages:
+                grounds = [("page", page)]
+                for glass, shares in (("tinted", tinted), ("clear", clear)):
+                    grounds += [
+                        (glass, _over(rgb(t["surface"]), shares[x], page)) for x in ("g-top", "g-low")
+                    ]
+                for where, under in grounds:
+                    for ink in (t["text"], t["muted"], a["accent-ink"]):
+                        seen = _ratio(_hex(rgb(ink, under)), _hex(under)), f"{look} {ink} over {light}"
+                        worst[where, how] = min(worst.get((where, how), seen), seen)
+    assert min(worst[where, "rest"][0] for where in ("page", "tinted", "clear")) >= 4.5, worst
+    assert min(worst[glass, "touched"][0] for glass in ("tinted", "clear")) >= 4.5, worst
+    assert worst["page", "touched"][0] >= 3.9, worst  # in the middle of the light, for a moment
 
 
 def test_whole_looks_come_in_pairs_and_in_their_own_colour(web, tmp_path):

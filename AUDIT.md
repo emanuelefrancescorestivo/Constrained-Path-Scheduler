@@ -2815,3 +2815,25 @@ question takes one course or two; the page let any number be turned on, the serv
 the script that sends a form without leaving its page looked for it only where a page keeps its own alerts, not on the page that says why something was not done: every such refusal, some fifty in the
 app, came out without its reason. Found from the owner's screenshot. Status: fixed: the reason is read there too, and a third course turned on turns the first one off (`tests/test_yours.py`; tried in
 Chromium as the owner did).
+
+**330. The glass made the app slow.** Severity: high, for everybody, for the hours between D394 going online and this. The owner, that evening: "the app is considerably slower, we need it faster". What had been
+tested was what the style sheet says, not what it costs a device. Measured since with `WORK=laptop node benchmarks/page_cost.mjs`: milliseconds of processor, the middle one of five, the three versions one
+after the other on one machine.
+
+| | Today: arrives | mouse across it | scrolled | Calendar: arrives | mouse across it | scrolled |
+|---|---|---|---|---|---|---|
+| before the glass | 700 | 580 | 380 | 540 | 890 | 410 |
+| the first glass | 2,690 | 9,510 | 1,990 | 2,110 | 3,470 | 2,250 |
+| now | 980 | 630 | 350 | 630 | 1,020 | 450 |
+
+Four causes. The look's lights, a sheet larger than the screen, drifted for six seconds after every touch, and the whole page was put together again at each frame. The light in a pane followed the mouse by
+painting the pane again at every step. A pane was two gradients as large as itself and seven shadows, on every card of every page. And on a laptop each step of a scroll set a value on the whole
+page, which restyled all of it. Status: fixed. What is as large as the screen stands still, one sheet that lets nothing through; a pane is one flat colour with light at two of its corners and one soft
+shadow; the light comes where one touches or clicks, moved and never painted again; the scroll speaks to the bar alone. Held by `tests/test_tinted_glass.py`. The machine that measures has no graphics card:
+the versions can be compared, an iPhone's own time was not measured. A device that had found the first glass too heavy, and turned it off by itself, measures this one afresh.
+
+**331. What the glass uncovered.** Severity: low, all of it in sight. From the owner's pictures: on Today, on a laptop, the row of courses with a test ran past its column and under the next one's cards; on the
+front page, the look's two small things in glass were stretched over a whole band, a blur with the words on it; in the games, courses' names that took two rows lay in one groove made for a row. Found
+looking again: in the calendar the words of the hours were read through the names of the days, at the top, as Chromium does not blur what a scroller passes under its own sticky parts; "Play" beside a
+friend's round stood in the middle of its row; and one picture named in the style sheet for the Star look by night was not there. Status: fixed; that every picture a style sheet names is there is held by
+`tests/test_design.py`.
