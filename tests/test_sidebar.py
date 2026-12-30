@@ -168,7 +168,8 @@ def test_a_place_with_more_in_it_is_a_fold_and_the_page_s_place_is_open(web, tmp
     """D251 (the owner: "only the five main things, but they could be toggles for what is nested
     inside"): each place a fold, its name a link to its page, what lives in it under it; the
     place of the page open, the others closed until opened. D331, D375: Today, the headquarters, the
-    to-do and Focus have nothing under them, and are a row each; the to-do's counts its open lines for today."""
+    to-do and Focus have nothing under them, and are a row each; the to-do's counts its open lines for
+    today."""
     token = _plan(tmp_path).token
     for line in ("Call the library today", "Print the notes today", "Read chapter 4 tomorrow", "A note"):
         web.post(f"/p/{token}/todo", data={"line": line})
