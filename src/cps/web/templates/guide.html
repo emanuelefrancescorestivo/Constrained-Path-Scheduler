@@ -24,6 +24,9 @@
   <p>{{ _("Your exams are found in it, and nothing is planned over a class.") }} {{ _("Where is it?") }}</p>
   {{ ways(app=go) }}
   <p class="hint">{{ _("No address, or only a PDF? The app lets you tap your half-days instead, and bring the timetable later.") }}</p>
+  {# D390: who only wants it on the phone, and a search engine, find each system's own page from here. #}
+  <h3>{{ _("Only in your phone's calendar?") }}</h3>
+  <p class="elsewhere-links">{% for key, name in (("pegasus", "Pegasus"), ("ade", "ADE"), ("hyperplanning", "Hyperplanning"), ("moodle", "Moodle"), ("italy", _("A university in Italy"))) %}<a class="btn btn-sm" href="/guide/{{ key }}?lang={{ lang() }}">{{ name }}</a>{% endfor %}</p>
 </section>
 
 <section class="section" id="moodle" aria-labelledby="moodle-title">

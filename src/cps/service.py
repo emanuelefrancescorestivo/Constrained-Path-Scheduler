@@ -42,6 +42,7 @@ import contextlib
 import functools
 import hashlib
 import html as _html
+import io
 import itertools
 import json
 import math
@@ -51,6 +52,7 @@ import re
 import secrets
 import sqlite3
 import threading
+import unicodedata
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
@@ -69,6 +71,7 @@ from . import APP_NAME, fitting
 from . import accounts as _accounts
 from . import ai as _ai
 from . import ai_costs as _ai_costs
+from . import anki as _anki
 from . import briefs as _briefs
 from . import cardmaker as _cardmaker
 from . import cards as flashcards
@@ -8092,6 +8095,10 @@ def plan_typed_exams(
 # address, as its maker's own help gives them (_bring.html). "have" is whoever has the address or the
 # file already.
 TIMETABLE_WAYS = ("pegasus", "ade", "hyperplanning", "google", "iphone", "outlook", "italy", "site", "have")
+# D390: those with a page of their own for anyone (`/guide/<way>`), to be found by who looks for how to
+# get that timetable out: a student's own systems, not the calendars every phone has; and Moodle's
+# deadlines, which come as a calendar too.
+GUIDED_WAYS = ("pegasus", "ade", "hyperplanning", "italy", "moodle")
 
 _WAY_HOSTS = (
     ("google", re.compile(r"(^|\.)calendar\.google\.com$|^calendar\.app\.google$")),
@@ -21951,6 +21958,9 @@ def _round_others(store: str | os.PathLike, subscription: Subscription, kind: st
     }
 
 
+CARDS_OPEN_MOST = 60  # cards of a course listed all open on its page
+
+
 def cards_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, course: str = ""
 ) -> dict:
@@ -21985,6 +21995,8 @@ def cards_view(
         "cards": [_card_dict(c, now) for c in chosen],
         # D239: the course's cards by topic, and the topics a card can go under.
         "groups": _card_groups(chosen, now, zone),
+        # D391: a whole deck from Anki is a page nobody scrolls: its topics start closed.
+        "folded": len(chosen) > CARDS_OPEN_MOST,
         "topics": card_topics(subscription, chosen[0].course if chosen else course, chosen),
         "next": wait_words(later - now) if later else None,
         "today": flashcards.reviewed_today(where, token, now, zone),
@@ -22129,13 +22141,24 @@ def add_cards(
     cleaned = {} if pasted else _card_photos(photos)
 
     def make() -> int:
-        if pasted:
+        topics: list[str] = []
+        most = flashcards.MAX_PASTE
+        theirs = _anki.read_text(form["paste"]) if pasted else None  # D391
+        if theirs is not None:
+            theirs = [c for c in theirs if flashcards.fits(c[0], c[1])]
+            if not theirs:
+                raise flashcards.CardError(_("none of these cards has words on both sides"))
+            pairs = [(front, back) for front, back, _topic in theirs]
+            topics = [topic[: flashcards.LIMITS["topic"]] for _front, _back, topic in theirs]
+            most = flashcards.MAX_CARDS  # a deck comes whole
+        elif pasted:
             pairs = flashcards.parse_paste(form["paste"])
         else:
             pairs = [(form.get("front", ""), form.get("back", ""))]
         week = form.get("week") or None
         topic = form.get("topic")  # D239
-        made = flashcards.add(where, subscription.token, form.get("course", ""), pairs, now, week, topic)
+        course = form.get("course", "")
+        made = flashcards.add(where, subscription.token, course, pairs, now, week, topic, topics, most)
         for side, (data, ext) in cleaned.items():
             flashcards.set_photo(
                 where, subscription.token, made[0].id, side, social.keep_clean_photo(where, data, ext)
@@ -22143,6 +22166,66 @@ def add_cards(
         return len(made)
 
     return int(_flash(make))
+
+
+def cards_left_out(form: Mapping[str, str]) -> int:
+    """D391: how many cards of a text Anki exported cannot be cards here: a side with a picture alone,
+    or longer than a card's may be."""
+    theirs = _anki.read_text(form.get("paste", "")) or []
+    return sum(not flashcards.fits(front, back) for front, back, _topic in theirs)
+
+
+ANKI_PHOTOS_MOST = 60 * 1024 * 1024  # bytes of photos in one package: past it, cards go without theirs
+
+
+def anki_package(
+    store: str | os.PathLike, subscription: Subscription, course: str = "", now: datetime | None = None
+) -> tuple[str, bytes]:
+    """D391: the flashcards of a course, or every deck, as the package Anki opens, and its file's name:
+    their questions, answers, photos and topics, when each comes back and every answer given."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    cards = flashcards.of(where, subscription.token, course.strip())
+    if not cards:
+        raise InvalidInput(_("no cards here yet"))
+    answers = flashcards.answers_of(where, subscription.token)
+
+    def remembered(c: flashcards.Card) -> _anki.Memory | None:
+        if c.stability is None or c.difficulty is None or not c.last or not c.due:
+            return None
+        said = [(datetime.fromisoformat(at), grade, since) for at, grade, since in answers.get(c.id, ())]
+        last, due = datetime.fromisoformat(c.last), datetime.fromisoformat(c.due)
+        return _anki.Memory(c.stability, c.difficulty, last, due, c.reps, c.lapses, said)
+
+    notes = [
+        _anki.Note(
+            id=c.id,
+            deck=c.course,
+            front=c.front,
+            back=c.back,
+            created=datetime.fromisoformat(c.created),
+            topic=c.topic or "",
+            front_photo=c.front_photo or "",
+            back_photo=c.back_photo or "",
+            memory=remembered(c),
+        )
+        for c in cards
+    ]
+    left = ANKI_PHOTOS_MOST
+
+    def photo(name: str) -> bytes | None:
+        nonlocal left
+        path = where.photos / name
+        size = path.stat().st_size if path.is_file() else None
+        if size is None or size > left:
+            return None
+        left -= size
+        return path.read_bytes()
+
+    out = io.BytesIO()
+    _anki.package(out, notes, photo, now)
+    plain = unicodedata.normalize("NFKD", course.strip()).encode("ascii", "ignore").decode()
+    return f"{re.sub(r'[^A-Za-z0-9]+', '-', plain).strip('-') or 'Repetita'}.apkg", out.getvalue()
 
 
 def _card_photos(photos: Mapping[str, bytes] | None) -> dict[str, tuple[bytes, str]]:

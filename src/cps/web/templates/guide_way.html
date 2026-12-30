@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% from "_preview.html" import preview with context %}
+{# D390: one timetable system, one page: what a student looks for is "my Pegasus timetable on my phone", not an app.
+   So the page answers that first, whole, and only then says what else the same link can do. The steps to the link
+   are the first run's own (_bring.html); how a phone takes it is in its maker's words, read in their help on
+   2026-12-30 (DECISIONS.md D390). #}
+{% from "_bring.html" import ways with context %}
+{% set names = {"pegasus": "Pegasus", "ade": "ADE", "hyperplanning": "Hyperplanning", "italy": _("A university in Italy"), "moodle": "Moodle"} %}
+{% set go = "/start?lang=" ~ lang() %}
+{% if way == "moodle" %}
+  {% set title = _("Moodle's deadlines in your phone's calendar") %}
+  {% set about = _("Where Moodle keeps the link of its calendar, and how to add it to an iPhone, to Google Calendar or to Outlook, step by step.") %}
+{% elif way == "italy" %}
+  {% set title = _("Your lectures' timetable in your study plan") %}
+  {% set about = _("Statale, Bologna, Padova, Pisa, Bari, Genova and others: the address of your course's timetable is enough to plan your study around your lectures.") %}
+{% else %}
+  {% set title = _("Your {system} timetable in your phone's calendar", system=names[way]) %}
+  {% set about = _("Where the iCal link of {system} is, and how to add it to an iPhone, to Google Calendar or to Outlook, step by step.", system=names[way]) %}
+{% endif %}
+{% block title %}{{ title }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('home.js') }}"></script>{% if way != "italy" %}<script type="module" src="{{ asset('guide.js') }}"></script>{% endif %}
+
+{{ preview(title, about, url, picture) }}
+{% endblock %}
+{% block site_class %} guide-page{% endblock %}
+{% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
+{% block main %}
+<p class="back"><a href="/guide?lang={{ lang() }}">{{ _("Every timetable, step by step") }}</a></p>
+<div class="page-title">
+  <h1>{{ title }}</h1>
+  <p>{% if way == "italy" %}{{ _("Paste an address once: your exams are prepared in the hours your lectures leave free.") }}{% elif way == "moodle" %}{{ _("Copy a link once: what you have to hand in then shows beside the rest of your days.") }}{% else %}{{ _("Copy a link once: your classes then show beside the rest of your days, and follow the changes.") }}{% endif %}</p>
+</div>
+
+<section class="section" id="link" aria-labelledby="link-title">
+  <h2 id="link-title">1. {{ _("Copy the address") if way == "italy" else _("Copy the link") }}</h2>
+  <div class="card">
+    <ol class="how">
+    {% if way == "moodle" %}
+      <li><p>{{ _h("On your Moodle: <b>{calendar}</b>, then <b>{manage}</b>, then <b>{export}</b>.", calendar=words.calendar, manage=words.manage, export=words.export) }}</p></li>
+      <li><p>{{ _h("Choose <b>{events}</b> and <b>{period}</b>, then the button <b>{button}</b>.", events=words.events, period=words.period, button=words.button) }}</p></li>
+      <li><p>{{ _("Copy the address that appears.") }}</p>
+        <p class="hint">{{ _("It is yours alone: whoever has it can read your calendar.") }}</p></li>
+    {% else %}{{ ways(only=way) }}{% endif %}
+    </ol>
+  </div>
+</section>
+
+{% if way != "italy" %}
+<section class="section" id="phone" aria-labelledby="phone-title">
+  <h2 id="phone-title">2. {{ _("Add it to your calendar") }}</h2>
+  {# The link pasted here adds itself (guide.js), and stays in the page; without the script, the steps below. #}
+  <div class="card guide-one" id="one-tap" hidden>
+    <label for="g-link">{{ _("Paste your link here") }}</label>
+    <div class="row-input"><input id="g-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="2048" placeholder="https://…" data-wrong="{{ _('That is not an address: copy it again, whole.') }}"><button type="button" class="btn btn-tinted" data-paste hidden>{{ lucide('clipboard-paste') }} {{ _("Paste") }}</button></div>
+    <small class="paste-says" role="status"></small>
+    <p class="row-buttons"><a class="btn btn-primary" data-to="here">{{ _("Open in my calendar app") }}</a><a class="btn" data-to="google" target="_blank" rel="noopener noreferrer">{{ _("Open in Google Calendar") }}</a></p>
+    <p class="hint">{{ _("Your link stays on this device: this site never receives it.") }}</p>
+  </div>
+  <div class="card bring">
+  {% macro place(icon, name, small, open=false) %}
+  <details class="bring-way" name="calendar"{% if open %} open{% endif %}>
+    <summary>{{ lucide(icon) }}<span class="grow"><b>{{ name }}</b><small>{{ small }}</small></span><span class="chev" aria-hidden="true">›</span></summary>
+    <div class="bring-steps"><ol class="how">{{ caller() }}</ol></div>
+  </details>
+  {% endmacro %}
+  {% call place("smartphone", "iPhone", _("On the phone itself"), true) %}
+    <li><p>{{ _("In the Calendar app, tap «Calendars», then «Add Calendar» and «Add Subscription Calendar».") }}</p></li>
+    <li><p>{{ _("Paste the link and tap «Find». On iOS 18 the button is «Subscribe».") }}</p></li>
+    <li><p>{{ _("Beside «Account» choose «iCloud», then confirm: your iPad and your Mac show it too.") }}</p></li>
+  {% endcall %}
+  {% call place("globe", _("Google Calendar"), _("From a computer, then on any phone")) %}
+    <li><p>{{ _("Open calendar.google.com on a computer: the app on the phone cannot add a link.") }}</p></li>
+    <li><p>{{ _("Beside «Other calendars», click the plus, then «From URL».") }}</p></li>
+    <li><p>{{ _("Paste the link and click «Add calendar».") }}</p></li>
+  {% endcall %}
+  {% call place("mail", "Outlook", _("On the web")) %}
+    <li><p>{{ _("Open the calendar on outlook.com, click «Add calendar», then «Subscribe from web».") }}</p></li>
+    <li><p>{{ _("Paste the link and click «Import».") }}</p></li>
+  {% endcall %}
+  </div>
+  <p class="hint">{{ _("Each reads the link again by itself: Outlook every few hours, sometimes after more than a day; Apple and Google do not say how often. A class moved this morning may still be in its old place.") }}</p>
+</section>
+{% endif %}
+
+<section class="section" id="plan" aria-labelledby="plan-title">
+  <h2 id="plan-title">{{ "2" if way == "italy" else "3" }}. {{ _("Let it plan your exams") }}</h2>
+  <p>{% if way == "italy" %}{{ _("Paste the address in {app}: it finds your lectures and spreads the study for each exam over the weeks before it.", app=APP) }}{% else %}{{ _("The same link, pasted in {app}, finds your exams and spreads the study for each over the weeks before it, around your classes.", app=APP) }}{% endif %} {{ _("You see the plan before you make an account.") }}</p>
+  <p class="guide-go"><a class="btn btn-primary btn-lg" href="{{ go }}">{{ _("Plan my exams") }}</a></p>
+</section>
+
+<section class="section" aria-labelledby="others-title">
+  <h2 id="others-title">{{ _("Other timetables") }}</h2>
+  <p class="elsewhere-links">{% for other in ways_guided %}{% if other != way %}<a class="btn btn-sm" href="/guide/{{ other }}?lang={{ lang() }}">{{ names[other] }}</a>{% endif %}{% endfor %}<a class="btn btn-sm" href="/guide?lang={{ lang() }}">{{ _("All the steps") }}</a></p>
+</section>
+{% endblock %}

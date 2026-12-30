@@ -2767,3 +2767,12 @@ Status: fixed in `syllabus.day_in`; Spanish and Portuguese are among the cases o
 **319. Of a file a message named, Spark was given the first 12,000 characters, and did not know.** Severity: high for who asks about the end of a lecture: the text kept for the study plan is a file's first pages (`studyplan.TEXT_PER_FILE`), the whole one is kept
 apart since D360, and Spark read the first. It could say "this is not in your slides" of what was on slide 40. The lecture on the screen was given whole. Found by reading the code for D386. Status: fixed: the whole text is searched, what is left out is marked and said
 (`tests/test_passages.py`).
+
+**320. The text Anki exports was refused, on the page that asks for it.** Severity: high for who comes with a deck. The page of the flashcards says that a paste may come from "Anki's text export";
+since version 2.1.54 that text starts with lines on how it is written (`#separator:tab`), and `parse_paste` stopped at the first of them, "line 1: no answer". The HTML would have been kept as
+typed. The tests pasted a text made by hand, never one Anki had written. Found for D391 by exporting a deck with Anki 26.11 and pasting it. Status: fixed, `anki.read_text`; `tests/test_anki.py` has
+Anki's own text, with every column its window offers.
+
+**321. On a phone the cards ticked were given nothing to do.** Severity: medium. A card ticked on a course's list shows a bar with "Move" and "Delete", which stayed at the bottom of the screen;
+since the buttons of long forms were put where their form ends (900 px and less), this one was at the end of the list, many screens below the tick. Found by looking at a deck of 1,900 cards at
+phone size. Status: fixed, in sight over the tab bar while a card is ticked.

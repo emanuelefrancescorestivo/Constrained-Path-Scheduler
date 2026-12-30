@@ -84,9 +84,10 @@
     <div class="topic-head">
       <input type="checkbox" class="topic-all" data-all="topic-{{ loop.index }}" aria-label="{{ _('Tick every card of {topic}', topic=g.label) }}" hidden>
       <h3 class="grow">{{ g.label }}</h3>
-      <small>{{ _n("{n} card", "{n} cards", g.cards | length) }}</small>
+      {% if not view.folded %}<small>{{ _n("{n} card", "{n} cards", g.cards | length) }}</small>{% endif %}
       {% if g.practice %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/cards/review?course={{ view.course | urlencode }}&amp;topic={{ g.topic | urlencode }}">{{ _("Review") }}</a>{% endif %}
     </div>
+    {% if view.folded %}<details class="pop-more topic-fold"><summary>{{ _n("{n} card", "{n} cards", g.cards | length) }}</summary>{% endif %}
     <ul class="card list card-list" id="topic-{{ loop.index }}">
       {% for c in g.cards %}
       <li>
@@ -95,6 +96,7 @@
       </li>
       {% endfor %}
     </ul>
+    {% if view.folded %}</details>{% endif %}
   </div>
   {% endfor %}
   <div class="card sticky-actions manage-bar" id="manage-bar" data-one="{{ _('{n} card ticked') }}" data-many="{{ _('{n} cards ticked') }}">
@@ -155,11 +157,19 @@
     <summary>{{ _("Or paste several, one per line") }}</summary>
     <label for="c-paste" class="visually-hidden">{{ _("Cards, one per line") }}</label>
     <textarea id="c-paste" name="paste" rows="6" placeholder="{{ _('question | answer') }}">{{ d.paste or '' }}</textarea>
-    <p class="hint">{{ _("The question and the answer separated by a tab (as a spreadsheet or Anki's text export gives them) or by ' | '. Up to 200 at a time.") }}</p>
+    <p class="hint">{{ _("The question and the answer separated by a tab, as a spreadsheet gives them, or by ' | ', up to 200 at a time. From Anki: export the deck as «Notes in Plain Text» and paste all of it, its tags become topics.") }}</p>
   </details>
   <p class="hint">{{ _("Your cards are yours alone: nobody else sees them.") }}</p>
   <button type="submit" class="btn btn-primary">{{ _("Add") }}</button>
 </form>
+{# D391: nobody has to stay for their cards: the file Anki opens on a phone or a computer. #}
+{% if view.decks %}
+<section class="card cards-out" aria-labelledby="cards-out-title">
+  <h2 id="cards-out-title">{{ _("Your cards in Anki") }}</h2>
+  <p class="hint">{{ _("One file for Anki, on a phone or a computer: questions, answers, photos, topics and what you remember of each. For that last one, turn on «Import any learning progress» when Anki asks.") }}</p>
+  <p><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/cards/anki{% if view.cards %}?course={{ view.course | urlencode }}{% endif %}" download>{% if view.cards %}{{ _("{course}, for Anki", course=view.course) }}{% else %}{{ _("Every deck, for Anki") }}{% endif %}</a></p>
+</section>
+{% endif %}
 {% if view.courses %}<datalist id="c-courses">{% for c in view.courses %}<option value="{{ c }}">{% endfor %}</datalist>{% endif %}
 </div>
 </div>

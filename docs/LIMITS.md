@@ -140,6 +140,9 @@ the same commit.
 - Points for flashcards (D249): +1 a card answered, at most 20 a day, in the level and the league; a deck of
   easy cards made for points earns them too, within the day's 20. The day's cards shared as a post show counts
   only. Whether points make students review in their free time is for the pilot. Checked in Chromium only.
+- Flashcards to Anki and from it (D391): opened with the library of Anki 26.11 on a computer (`benchmarks/anki_opens.py`), not in its window nor on a phone. What is remembered of a card comes
+  only with the tick Anki asks for, and Anki may ask to turn FSRS on. At most 60 MB of photos in a file, the cards after them without theirs. The other way brings words only: no photo,
+  no memory, no card longer than 300 characters in front and 600 behind, 2,000 cards in all.
 - Flashcards by the middle model, made once a class (D248): Sonnet 5.5's cards and Opus 5.5's (premium) ran against
   a fake provider only, so how much better Opus's are was not measured. A file's cards are given to a classmate
   only when the text read from their Moodle is the same to the character; a teacher's file posted again with one
@@ -263,6 +266,8 @@ the same commit.
 - Unannounced moments (D130): a month and three answers are choices; the month is the memory
   model's estimate with average weights. A week with every topic above 90 % was rejected:
   on a plan followed exactly, some topic is always below it. Checked in Chromium only.
+- A new semester's timetable (D131's recap leads there) begins with none of the topics of the one before, nor what was
+  remembered of them. The sessions, their words, the flashcards and the recap stay.
 - The semester recap (D131) counts what was reported or logged, as You does (D332); its memory
   figures are the model's estimate. The share sheet was not tried (headless Chromium has
   none); the copy button was. Checked in Chromium only.
@@ -286,6 +291,8 @@ the same commit.
   planned self-test as recalled, is rounded to 5 and never says more than 95 %. An exam with no day at all is not kept.
   The questions about the people come later, so fewer students may choose a handle: for the pilot to say. Checked in
   Chromium only, at 360, 393 and 1280px, light and dark, not on a real phone.
+- A page for each timetable system (D390): the calendars' steps are their makers', read on 2026-12-30, and change when they do. The one tap for Google Calendar uses an address its help does not
+  give, not tried with an account; the one for an iPhone was not tried on one. Outlook and Android have the steps alone.
 - The timetable and Moodle step by step (D333): the taps are from each maker's help, read on 2026-12-24, not tried on
   each system; a university may show them otherwise or have turned the export off. CELCAT, TimeEdit and others have no
   steps of their own, only what to look for. Which system an address is from is read

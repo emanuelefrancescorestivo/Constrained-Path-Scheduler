@@ -13162,3 +13162,45 @@ Copies of the exams and to-dos to correct on this page: two places to change one
 would be told apart by nobody.
 
 **Disclosed.** Never tried with the real model from here. Spark sees a project's open steps, not those done, its notes or how far a piece is.
+
+## D390 A page for each timetable system
+
+**Status:** accepted (2026-12-30), a small thing easily taken back, by the owner's rule of that day; the first step of what the owner asked for on being found ("fammi un po' di seo
+anche"). Articles are not in it: what goes out in the owner's name needs their yes.
+
+**Decision.**
+
+- **Five pages for anyone** (`/guide/pegasus`, `ade`, `hyperplanning`, `italy`, `moodle`), in four languages: a student who looks for "my Pegasus timetable on my phone" looks for that, not
+  for a study planner. Each has the steps to the link, those of the guide and of the first run (D333, one file for the three), then how an iPhone, Google Calendar and Outlook take a link,
+  and only then what else it can do: plan the exams.
+- **Useful to who never opens the app**: the calendars' steps are in their makers' own words, read in their help on 2026-12-30 (Apple 102301, Google 37100, Microsoft
+  cff1429c-5af6-41ec-a5b4-74f2c278e98c), with how often each looks at a link again where the maker says it.
+- **The link pasted there becomes one tap**, on an Apple device ("webcal:") and on a computer with Google Calendar. It is made in the page: the link, which is a key to somebody's timetable,
+  is sent to nobody, and the field has no name and is in no form. On Android and without the script it is not shown, and the steps stay.
+- **They may be listed** as the guide is (D361): address, languages and sitemap from the same list.
+
+**Rejected.** One page with a heading for each system: a search engine shows a page, not a heading. A page for the calendars every phone has: their makers' own help is better placed. The link
+passing by our server to be made a tap: it is a key to somebody's timetable, and nothing needs it there. Outlook in one tap: its address for it is not in Microsoft's help.
+
+**Disclosed.** The steps to each system's link are those of the makers' help, not tried on each (docs/LIMITS.md, D333). Google's address for one tap is not in its help either, and was not tried with an
+account; the steps by hand are under it. Not tried on a real iPhone. That a page may be listed does not make a search engine list it.
+
+## D391 Flashcards go to Anki, and come from it
+
+**Status:** accepted (2026-12-30), a small thing easily taken back, by the owner's rule of that day. The strategy given that day asks that students stay for what they build here and
+can always take it away: what somebody cannot take away is not theirs. And who already had decks in Anki started again from none.
+
+**Decision.**
+
+- **"Your cards in Anki"**: a course's cards, or every deck, as one file that Anki opens on a phone or a computer. Questions, answers, photos, topics (Anki's tags) and formulas; and what is
+  remembered of each: when it comes back, FSRS's stability and difficulty, every answer given. Anki has FSRS too, so it goes on from there instead of from nothing.
+- **A second file brings the first up to date**: a card, a deck and the kind of card keep their names from one file to the next.
+- **From Anki, the text it exports, pasted whole**: its first lines say how it is written; the HTML becomes words, a sentence with gaps becomes a card for each, the tags become topics, a deck
+  comes in one time (2,000 cards, which is as many as a student has here) and what cannot be a card here is counted and said.
+- **A course of more than 60 cards shows its topics closed**, each with its count: a deck come whole made a page as long as itself, with "New card" at the end of it on a phone.
+
+**Rejected.** Anki's newer package: it needs a kind of compression Python 3.13 does not have, so a dependency, and Anki still opens the older one. Text for the way out: it would leave the photos and
+the memory behind. Reading a package on the way in: a database somebody else wrote, opened on our server, for what a paste already does, except the photos.
+
+**Disclosed.** Opened with Anki 26.11's own library (`benchmarks/anki_opens.py`), not in its window nor on a phone. Anki asks whether to bring in what is remembered ("Import any learning progress"),
+and without that tick every card is new. 60 MB of photos at most in a file. From Anki the photos do not come, nor cards longer than a card's sides here (300 and 600 characters).

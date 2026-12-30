@@ -127,10 +127,12 @@
 {% endmacro %}
 
 {# Where the timetable is: one answer opens at a time. `action` is where the address goes; without one the
-   steps end in the app (`app`, its address). `opened`, with `error`: the answer whose address was refused;
+   steps end in the app (`app`, its address). `only`: one system's steps alone, bare, for its own page (D390).
+   `opened`, with `error`: the answer whose address was refused;
    `shut`: by its site, which let the app read nothing, so that its steps would give the same address. #}
-{% macro ways(action="", opened="", error="", link="", go=none, tz=none, tz_chosen=false, class_code="", app="", heading="h3", shut=false) %}
+{% macro ways(action="", opened="", error="", link="", go=none, tz=none, tz_chosen=false, class_code="", app="", heading="h3", shut=false, only="") %}
 {% macro way(key, icon, name, small, file=false, computer=false, last=none) %}
+{% if only %}{% if only == key %}{{ caller(key) }}{% endif %}{% else %}
 <details class="bring-way" name="bring" id="way-{{ key }}"{% if opened == key %} open{% endif %}>
   <summary>{{ lucide(icon) }}<span class="grow"><b>{{ name }}</b><small>{{ small }}</small></span><span class="chev" aria-hidden="true">›</span></summary>
   {% if action %}<form method="post" action="{{ action }}" enctype="multipart/form-data" class="bring-steps">
@@ -157,6 +159,7 @@
     {% endif %}
   {% if action %}</form>{% else %}</div>{% endif %}
 </details>
+{% endif %}
 {% endmacro %}
 {# D363: many universities, three systems, one thing to do: the address of the page is enough. First in Italian,
    and wherever the device's clock is Italy's (bring.js). #}
@@ -165,7 +168,7 @@
   <li><p>{{ _("When you see your lectures, copy the page's address from the browser's bar.") }}</p>{{ page_window() }}
     <p class="hint">{{ _("Made for Portale Studenti, Agenda Web, University Planner and corsi.unibo.it. On another site look for iCal, or tap your half-days.") }}</p></li>
 {% endcall %}{% endset %}
-<div class="card bring">
+{% if not only %}<div class="card bring">{% endif %}
 {% if lang() == "it" %}{{ italy }}{% endif %}
 {% call(key) way("pegasus", "calendar", "Pegasus", _("PSL, ENS and other schools in France"), file=true, last=_("Paste it here. A file came instead? Choose it.")) %}
   <li><p>{{ _h('Open Pegasus and sign in: <a href="{psl}" target="_blank" rel="noopener noreferrer">PSL</a>, <a href="{ens}" target="_blank" rel="noopener noreferrer">ENS</a>, or your own school\'s.', psl="https://psl-etud.helvetius.net/pegasus/", ens="https://ens-etud.helvetius.net/pegasus/") }}</p></li>
@@ -208,5 +211,5 @@
   <li><p>{{ _("Copy that link: hold it down on a phone, right-click it on a computer.") }}</p></li>
 {% endcall %}
 {% if action %}{% call(key) way("have", "link", _("I have its link or its file"), ".ics") %}{% endcall %}{% endif %}
-</div>
+{% if not only %}</div>{% endif %}
 {% endmacro %}
