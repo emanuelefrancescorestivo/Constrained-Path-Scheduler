@@ -25,8 +25,8 @@ for (const list of document.querySelectorAll("select[data-go]")) {
 }
 
 // D360: a lecture's questions are written by the model when somebody first plays on it. Asked for here, once
-// the page is on screen, not by the page itself, which may be fetched ahead; then followed. In the game's
-// place they open the round; under a round on something else, a line says they are there.
+// the page is on screen, not by the page itself, which may be fetched ahead; then followed. They open the round
+// in the game's place.
 const lecture = document.querySelector("[data-write]");
 if (lecture) followWriting(lecture);
 
@@ -57,7 +57,6 @@ async function followWriting(box) {
   }
   show("going", false);
   if (!now.there) show("failed", true);
-  else if (box.querySelector("[data-write-there]")) show("there", true);
   else location.reload();
 }
 

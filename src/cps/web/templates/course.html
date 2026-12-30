@@ -73,14 +73,14 @@
   <div id="weeks" data-tour="course-weeks">
   {% if not v.weeks %}{# a plan, and no lectures in the timetable: the plan's own weeks #}
   {% set past = plan.rows | selectattr("past") | list %}{% set rest = plan.rows | rejectattr("past") | list %}{% set current = rest | selectattr("now") | list %}
-  {% if past %}<details class="card plan-past"><summary><b>{{ _n("{n} week done", "{n} weeks done", past | length) }}</b><small>{{ past[0].label }} – {{ past[-1].label }}</small></summary><ol class="plan-weeks">{% for w in past %}{% with opened = false %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol></details>{% endif %}
+  {% if past %}<details class="card plan-past"{% if open_week in done_weeks | map(attribute="monday") %} open{% endif %}><summary><b>{{ _n("{n} week done", "{n} weeks done", past | length) }}</b><small>{{ past[0].label }} – {{ past[-1].label }}</small></summary><ol class="plan-weeks">{% for w in past %}{% with opened = false %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol></details>{% endif %}
   {% if rest %}<ol class="card plan-weeks">{% for w in rest %}{% with opened = w.now or (loop.first and not current) %}{% include "_plan_week.html" %}{% endwith %}{% endfor %}</ol>{% endif %}
   {% else %}
   {# D243: the weeks done (before this one) fold into one row that opens. #}
   {% set done_weeks = v.weeks | rejectattr("state", "in", ["now", "ahead"]) | list %}
   {% set open_weeks = v.weeks | selectattr("state", "in", ["now", "ahead"]) | list %}
   {% if done_weeks and open_weeks %}
-  <details class="card plan-past">
+  <details class="card plan-past"{% if open_week in done_weeks | map(attribute="monday") %} open{% endif %}>
     <summary><b>{{ _n("{n} week done", "{n} weeks done", done_weeks | length) }}</b><small>{{ done_weeks[0].label }} – {{ done_weeks[-1].label }}</small></summary>
     <ol class="list course-weeks">{% for w in done_weeks %}{% include "_course_week.html" %}{% endfor %}</ol>
   </details>

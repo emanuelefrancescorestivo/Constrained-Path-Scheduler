@@ -72,9 +72,7 @@ def two(tmp_path):
     first, index = _student(tmp_path)
     second, _ = _student(tmp_path, ai_on=False)
     _read(tmp_path, first.token, index, provider=Planner())
-    service.study_on_its_own(
-        tmp_path, first.token, index, NOW, cards_model=Writer(), summary_model=Summariser()
-    )
+    service.make_week(tmp_path, first.token, index, NOW, cards_model=Writer(), summary_model=Summariser())
     first = service.load_subscription(tmp_path, first.token)
     service.share_with_class(tmp_path, first, COURSE, NOW)
     return tmp_path, first, second, index

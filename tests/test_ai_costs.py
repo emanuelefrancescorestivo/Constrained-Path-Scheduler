@@ -147,7 +147,7 @@ def test_the_owner_reads_where_the_money_goes(tmp_path):
     view = service.ai_costs_view(tmp_path, "", NOW)
     assert view["spent"] == pytest.approx(14 * 0.20) and view["cap"] == 10.0
     part = view["parts"][0]
-    assert part["label"] == "A class's flashcards, made on their own" and part["students"] == 2
+    assert part["label"] == "A class's flashcards" and part["students"] == 2
     assert part["each"] == pytest.approx(0.20) and part["share"] == 1.0 and part["ok"] == 13
     assert part["other"][SONNET] == pytest.approx(1.40) and part["other"][HAIKU] == pytest.approx(0.07)
     # 0.20 $ a day for the last seven: 7.20 $ left would last 36 days, so the month ends under the cap.
@@ -223,14 +223,11 @@ def test_a_student_reads_that_the_months_ai_is_over_and_when_it_is_back(tmp_path
 def test_a_course_says_why_its_week_has_nothing_yet(tmp_path):
     sub, store = _plan(tmp_path), Store(tmp_path)
     assert service.ai_paused_note(tmp_path, sub, NOW) is None
-    ai.refused(store, sub.token, "auto-summary", OPUS, "share", NOW - timedelta(hours=3), "files")
-    note = service.ai_paused_note(tmp_path, sub, NOW)
-    assert note and "until 1 November" in note and "You can still ask for cards yourself." in note
-    with _web(tmp_path) as web:
-        assert "until 1 November" in web.get(f"/p/{sub.token}/courses/0").text
     ai.refused(store, sub.token, "auto-cards", OPUS, "month", NOW - timedelta(hours=1), "files")
     note = service.ai_paused_note(tmp_path, sub, NOW)
     assert note and "is used up. It comes back on 1 November." in note
+    with _web(tmp_path) as web:
+        assert "It comes back on 1 November." in web.get(f"/p/{sub.token}/courses/0").text
     # Past the month, or with AI off, nothing is waiting for it.
     assert service.ai_paused_note(tmp_path, sub, datetime(2026, 11, 1, 9, tzinfo=UTC)) is None
     assert service.ai_paused_note(tmp_path, service.set_ai(sub, False), NOW) is None

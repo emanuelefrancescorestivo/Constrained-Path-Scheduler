@@ -98,10 +98,6 @@ def test_a_failure_and_what_was_written_on_its_own_cost_a_student_nothing(tmp_pa
         _call(where, NOW, sub.token, "games", ai.CLASS_MODEL, (0, 0), ok=0)
         _call(where, NOW, sub.token, "auto-games", ai.CLASS_MODEL, (100, 100))
     assert all(_asked(tmp_path, sub, 2)) and len(strong.wrote) == 2 and not spare.wrote
-    # And what is made on its own is written in a part of the ledger of its own.
-    third = service._game_lectures(tmp_path, sub, KEY)[2]["key"]
-    assert service.write_questions(tmp_path, sub.token, COURSE, third, NOW, cap=5.0)
-    assert ai.made_today(where, sub.token, NOW, "auto-games") == 31
     assert ai.made_today(where, sub.token, NOW, service.GAMES_FEATURE) == 2
 
 
@@ -199,9 +195,9 @@ def test_flashcards_go_on_with_the_small_model(tmp_path, monkeypatch):
         system, prompt, schema, most
     )
     monkeypatch.setattr(ai, "spare_from_env", lambda: small)
-    # Half the month's AI is spent: what is made on its own had stopped here until the month's end.
-    _call(where, OCTOBER, "", "check", ai.CLASS_MODEL, (1_300_000, 0))
-    done = service.study_on_its_own(
+    # The strong ones' part of the month is spent: a week's summary and cards had stopped here.
+    _call(where, OCTOBER, "", "check", ai.CLASS_MODEL, (1_870_000, 0))
+    done = service.make_week(
         tmp_path, sub.token, index, OCTOBER, cards_model=Writer(), summary_model=Summariser()
     )
     assert done["summary"] and done["cards"]

@@ -1,5 +1,5 @@
 """
-A whole class on Moodle, with no one opening the app (DECISIONS.md D259, D260, D263, D264, D360).
+A whole class on Moodle, one of whom asks (DECISIONS.md D259, D260, D263, D264, D360, D369).
 
     python benchmarks/class_pipeline.py
 
@@ -9,8 +9,10 @@ spend too much".
 
 What runs is the server itself (`cps.web.create_app`, its reading inline): a class of students of the
 same two courses, each with the demo Moodle's key (`cps.showcase`); then the server's hourly look
-(`app.state.moodle_round`, D259) at the start of the second teaching week, and again a day later. No
-student taps anything. Each lecture's file is as long as the middle one of the public slides that
+(`app.state.moodle_round`, D259) at the start of the second teaching week, which makes a course's plan and
+nothing else (D369). Then whoever said yes to AI asks, in each course, for the week's summary and flashcards
+and for the questions on its lecture; nobody else taps anything but to take what the class has. The look
+comes again a day later. Each lecture's file is as long as the middle one of the public slides that
 `benchmarks/lecture_pieces.py --read` reads. The models are stand-ins that count their calls and bill each
 one as the worst case: its whole prompt at two characters a token (this project's assumption, the dense end
 of `benchmarks/syllabus_cost.py`'s range) and its whole answer cap, priced by `ai.cost` like a real call.
@@ -183,9 +185,14 @@ def run(yes: int, size: int = CLASS, class_model: str = ai.CLASS_MODEL) -> dict:
             )
             app = create_app(config)
             days = []
+            unasked = 0
             for day in range(2):
                 clock["now"] = NOW + timedelta(days=day, minutes=5)
                 app.state.moodle_round()
+                if not day:
+                    unasked = sum(_outcome(root, tokens, clock["now"]).values())
+                    for token in tokens[size - yes :]:
+                        _asks(root, token, clock["now"])
                 days.append(_outcome(root, tokens, clock["now"]))
             with Store(root).connection() as db:
                 rows = db.execute(
@@ -198,6 +205,7 @@ def run(yes: int, size: int = CLASS, class_model: str = ai.CLASS_MODEL) -> dict:
         "size": size,
         "yes": yes,
         "class_model": class_model,
+        "unasked": unasked,  # what anybody had before anybody asked
         "days": days,
         "calls": by_feature,
         "total_calls": sum(n for n, _ in by_feature.values()),
@@ -205,8 +213,21 @@ def run(yes: int, size: int = CLASS, class_model: str = ai.CLASS_MODEL) -> dict:
     }
 
 
+def _asks(root: Path, token: str, now: datetime) -> None:
+    """One student's taps: in each course, the latest week's summary and cards, and its questions."""
+    sub = service.load_subscription(root, token)
+    assert sub is not None
+    for course in COURSES:
+        index = service.topic_courses(sub).index(course)
+        week = service.make_week(root, token, index, now).get("week")
+        for lecture in service._game_lectures(root, sub, service.course_key(course)):
+            if lecture["week"] == week or (week is None and lecture["made"] is not None):
+                service.write_questions(root, token, course, lecture["key"], now)
+
+
 def _outcome(root: Path, tokens: list[str], now: datetime) -> dict:
-    """How many students have, for each course, the week's summary, cards, and a quiz to play."""
+    """How many students have, for each course, the week's summary, its cards, in their deck or the class's to
+    take, and a quiz to play."""
     have: Counter = Counter()
     for token in tokens:
         sub = service.load_subscription(root, token)
@@ -214,7 +235,8 @@ def _outcome(root: Path, tokens: list[str], now: datetime) -> dict:
         for course in COURSES:
             if service.week_summaries(root, sub, course):
                 have[f"{course}: summary"] += 1
-            if len(cards.of(Store(root), token, course)) >= service.QUIZ_OPTIONS:
+            waiting = sum(m["cards"] for m in service.weeks_to_make(root, sub, course).values())
+            if len(cards.of(Store(root), token, course)) + waiting >= service.QUIZ_OPTIONS:
                 have[f"{course}: cards"] += 1
             played = service.quiz_view(root, sub, now, course=course, kind="mix")
             if played["ready"] and all(r["ai"] for r in played["rounds"]):  # on the lecture, not on the cards
