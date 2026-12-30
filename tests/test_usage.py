@@ -95,7 +95,9 @@ def test_each_address_is_one_named_part_or_nothing(method, rest, part):
 
 
 def test_every_part_has_words_and_every_rule_names_a_part():
-    assert len(usage.LABELS) == len(usage.PARTS) == 40  # D96's 39, and How it works (D116)
+    assert (
+        len(usage.LABELS) == len(usage.PARTS) == 41
+    )  # D96's 39, How it works (D116), the headquarters (D375)
     assert {part for _, _, part in usage._RULES} <= set(usage.LABELS)
 
 

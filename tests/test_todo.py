@@ -537,7 +537,7 @@ def test_a_line_s_course_is_said_once(tmp_path):
 
 def test_the_group_s_button_is_in_the_line_s_one_menu():
     """AUDIT 297: "Send to «group»" was a panel over the rest of the line's menu, its icon as wide as both."""
-    page = (Path(service.__file__).parent / "web/templates/todo.html").read_text(encoding="utf-8")
+    page = (Path(service.__file__).parent / "web/templates/_todo_sheet.html").read_text(encoding="utf-8")
     assert (
         page.count('<div class="menu-items">') == 1 and 'class="menu-items">\n            <input' not in page
     )

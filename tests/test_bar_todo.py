@@ -222,6 +222,7 @@ def test_the_laptops_column_has_the_to_do_and_focus_under_today(web):
     rows = re.findall(r'<a class="side-row" href="/p/[^"/]+([^"]*)"[^>]*>(.*?)</a>', side, re.S)
     assert [(path, re.sub(r"<[^>]+>", " ", words).split()) for path, words in rows] == [
         ("", ["Today"]),
+        ("/hq", ["Headquarters"]),  # D375
         ("/todo", ["To-do", "1"]),  # how much of it is for today
         ("/focus", ["Focus"]),
     ]

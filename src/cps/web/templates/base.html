@@ -66,7 +66,7 @@
    whose page is the place it is spent in and has no bar either (`live`, D320). #}
 {% set bare = setup or new or live %}
 {# D242: the flashcards and the tutor are in Courses; D331: the to-do is Today's. #}
-{% set section = {"tasks": "today", "cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
+{% set section = {"tasks": "today", "hq": "today", "cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "you": "you"}.get(tab, tab) %}
 {% if not live %}<header class="topbar">
   {% if token and bare %}<span class="brand"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</span>
   {% elif token %}<a class="brand" href="/p/{{ token }}/open"><img class="brand-mark" src="{{ live_icon or '/static/icons/icon.svg' }}" alt="" width="28" height="28"{% if live_icon %} data-live-icon{% endif %}>{{ APP }}</a>

@@ -29,6 +29,7 @@ KEPT = timedelta(days=180)  # "the first months of the trial": six, then gone
 PARTS: tuple[tuple[str, str], ...] = (
     ("today", "Today"),
     ("calendar", "Calendar"),
+    ("hq", "Headquarters"),
     ("tasks", "Tasks"),
     ("courses", "Courses"),
     ("course", "A course's page"),
@@ -77,6 +78,7 @@ LABELS = dict(PARTS)
 _RULES: tuple[tuple[str, str, str], ...] = (
     ("GET", r"", "today"),
     ("GET", r"/(week|agenda|timetable)", "calendar"),
+    ("GET", r"/hq(/[^/]+)?", "hq"),  # D375
     ("GET", r"/(tasks|todo)", "tasks"),  # D195: the to-do list is Tasks' page
     ("GET", r"/courses", "courses"),
     ("GET", r"/guide/moodle", "courses"),  # D209: planning a course from Moodle, step by step

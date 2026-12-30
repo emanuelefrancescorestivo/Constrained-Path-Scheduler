@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Headquarters") }} · {{ APP }}{% endblock %}
+{% block garden %}{% endblock %}
+{% block site_class %} todo-wide{% endblock %}
+{% block head %}<script type="module" src="{{ asset('hq.js') }}"></script>{% endblock %}
+{% block main %}
+{# D375 (the owner: "I have my mental tabs thinking, okay, I'm halfway through this, I'm halfway through that
+   [...] like in a Notion style, where a student can create pages and can track the progress on these"): every
+   exam ahead and every project, the nearest first, each with how far it is and what is next. An exam's page is
+   the plan's; a project is one line typed here. How far a piece is is said without opening its page. #}
+{% set regions = "#hq-cards, #todo-count" %}
+{% set back = "hq" %}
+{% set hq = none %}
+{% set groups = [] %}
+{% set hq_here = true %}
+{% import "_todo_words.html" as tw with context %}
+{% import "_todo_sheet.html" as sheet with context %}
+{% from "_ring.html" import ring %}
+<div class="todo-top">
+  <div class="page-title todo-title">
+    <h1>{{ _("Headquarters") }}</h1>
+    <p class="muted" id="todo-count">{{ _n("{n} thing ahead", "{n} things ahead", view.cards | length) }}</p>
+  </div>
+  {% include "_todo_views.html" %}
+</div>
+{% if error %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/p/{{ token }}/hq" class="card hq-new">
+  <label class="visually-hidden" for="hq-line">{{ _("What are you preparing?") }}</label>
+  <span aria-hidden="true">{{ lucide('plus') }}</span>
+  <input id="hq-line" name="line" maxlength="300" required autocomplete="off" enterkeyhint="go" value="{{ typed or '' }}" placeholder="{{ _('What are you preparing? “Biology presentation 12 May”') }}">
+  <button type="submit" class="btn btn-primary btn-sm">{{ _("Add") }}</button>
+</form>
+<div id="hq-cards">
+{% if view.cards %}
+<ul class="hq-grid">
+  {% for c in view.cards %}
+  <li class="card hq-card {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
+    <a class="hq-card-head" href="/p/{{ token }}/hq/{{ c.id }}">
+      <span class="hq-ring">{{ ring(c.progress.percent if c.progress else 0, "md", _("{n} % done", n=c.progress.percent if c.progress else 0)) }}<b aria-hidden="true">{% if c.progress %}{{ c.progress.percent }}{% else %}{{ lucide(c.icon) }}{% endif %}</b></span>
+      <span class="grow"><b class="hq-name">{{ c.name }}</b>
+        <small>{{ c.kind_label }}{% if c.when %} · <span class="{% if c.late %}is-late{% elif c.soon %}is-soon{% endif %}">{{ c.when }}</span>{% endif %}{% if c.day %} · {{ c.day }}{% if c.at %} {{ c.at }}{% endif %}{% endif %}</small></span>
+    </a>
+    {% if c.weeks %}<p class="hq-weeks"><span class="hq-dots" aria-hidden="true">{% for w in c.weeks.all %}<i class="{% if w.done %}on{% elif w.ahead %}ahead{% endif %}"></i>{% endfor %}</span>{{ _("{done} of {n} weeks reviewed", done=c.weeks.done, n=c.weeks.of) }}</p>{% endif %}
+    {% if c.pieces %}
+    <ul class="hq-pieces">
+      {% for x in c.pieces %}<li class="hq-piece"><a class="grow" href="/p/{{ token }}/hq/{{ c.id }}#t-{{ x.id }}">{{ tw.words(x.parts) }}</a>{{ sheet.far(x) }}</li>
+      {% endfor %}
+    </ul>
+    {% if c.more %}<a class="hq-more" href="/p/{{ token }}/hq/{{ c.id }}">{{ _n("{n} more", "{n} more", c.more) }} ›</a>{% endif %}
+    {% elif c.written %}<p class="hq-all muted">{{ lucide('circle-check') }}{{ _("Every piece is done.") }}</p>
+    {% else %}<a class="hq-more" href="/p/{{ token }}/hq/{{ c.id }}">{{ _("Write its pieces") }} ›</a>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="card todo-empty muted">{{ _("Write what you are preparing in a line, with its day: it gets a page, its usual pieces and a place here. An exam in your plan is here by itself.") }}</p>
+{% endif %}
+</div>
+{% if view.others %}
+<section class="section hq-others" aria-labelledby="hq-others-title">
+  <div class="section-title"><h2 id="hq-others-title">{{ _("Deadlines without a page") }}</h2></div>
+  <ul class="card list">
+    {% for o in view.others %}
+    <li><span class="grow"><b>{{ o.name }}</b><br><small>{% if o.course %}{{ o.course }} · {% endif %}{{ o.when }}</small></span>
+      <form method="post" action="/p/{{ token }}/hq"><input type="hidden" name="task" value="{{ o.name }}"><button type="submit" class="btn btn-sm">{{ _("Make a page") }}</button></form></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if view.done %}
+<details class="section hq-done">
+  <summary>{{ _n("Put away ({n})", "Put away ({n})", view.done | length) }}</summary>
+  <ul class="card list">{% for c in view.done %}<li><a class="grow" href="/p/{{ token }}/hq/{{ c.id }}">{{ c.name }}<br><small>{{ c.kind_label }}{% if c.day %} · {{ c.day }}{% endif %}</small></a></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}

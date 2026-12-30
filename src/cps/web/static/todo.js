@@ -23,6 +23,11 @@ const blank = document.getElementById("todo-blank");
 const typing = matchMedia("(hover: hover)").matches; // a keyboard at hand, not one that comes up with a field
 const list = () => document.getElementById("todo-rows");
 const place = () => `/p/${document.getElementById("todo").dataset.token}/todo`;
+// A page of the headquarters (D375) has a list of its own: what is sent says which, and where the answer is from.
+const on = () => {
+  const { back, page, course } = document.getElementById("todo").dataset;
+  return Object.fromEntries(Object.entries({ back, page, course }).filter(([, value]) => value));
+};
 const field = (row) => row && row.querySelector("textarea.todo-words");
 
 // A field is as tall as its words: they are said again behind it (`data-words`).
@@ -46,7 +51,7 @@ function caret(words, at = words.value.length) {
 const editing = (row) => row.contains(document.activeElement) && document.activeElement.matches("textarea");
 
 function put(page, mine = null) {
-  for (const id of ["todo-count", "todo-done", "todo-side"]) {
+  for (const id of ["todo-count", "todo-done", "todo-side", "hq-top"]) {
     const [here, there] = [document.getElementById(id), page.getElementById(id)];
     if (!here || !there) continue;
     const [open, again] = [here.querySelector(".todo-done[open]"), there.querySelector(".todo-done")];
@@ -139,7 +144,7 @@ function post(action, fields, { mine = null, then = null, undo = null } = {}) {
     try {
       if (mine && mine.classList.contains("is-left-behind")) return; // sent as the page was left
       if (mine) mine.classList.add("is-on-its-way");
-      const answer = await fetch(action, { method: "POST", body: new URLSearchParams(fields()) });
+      const answer = await fetch(action, { method: "POST", body: new URLSearchParams({ ...on(), ...fields() }) });
       const page = new DOMParser().parseFromString(await answer.text(), "text/html");
       if (!answer.ok) throw new Error(page.querySelector(".alert, .error")?.textContent.trim() || "");
       put(page, mine);
@@ -216,7 +221,7 @@ document.addEventListener("focusout", (event) => {
 // page (a fetch does not), and the list is asked again if the page comes back. The last first: each goes under
 // the same line.
 function leave() {
-  const beacon = (action, fields) => navigator.sendBeacon(action, new URLSearchParams(fields));
+  const beacon = (action, fields) => navigator.sendBeacon(action, new URLSearchParams({ ...on(), ...fields }));
   for (const row of [...document.querySelectorAll(".todo-row.is-new:not(.is-on-its-way, .is-left-behind)")].reverse()) {
     if (!empty(field(row).value) && beacon(place(), { line: written(row), after: above(row) })) row.classList.add("is-left-behind");
   }
@@ -228,7 +233,7 @@ function leave() {
 async function back() {
   const behind = [...document.querySelectorAll(".todo-row.is-left-behind")];
   if (!behind.length) return;
-  const answer = await fetch(place()).catch(() => null);
+  const answer = await fetch(document.getElementById("todo").dataset.here || place()).catch(() => null);
   if (!answer || !answer.ok) return;
   behind.forEach((row) => row.remove());
   put(new DOMParser().parseFromString(await answer.text(), "text/html"));
@@ -463,9 +468,9 @@ function send(action, fields) {
   f.action = action;
   f.dataset.async = "";
   f.dataset.quiet = "";
-  f.dataset.region = "#todo, #todo-count, #todo-done, #todo-side";
+  f.dataset.region = "#todo, #todo-count, #todo-done, #todo-side, #hq-top";
   f.hidden = true;
-  for (const [name, value] of Object.entries(fields)) {
+  for (const [name, value] of Object.entries({ ...on(), ...fields })) {
     const input = document.createElement("input");
     input.type = "hidden";
     input.name = name;

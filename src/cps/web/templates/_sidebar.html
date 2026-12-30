@@ -33,6 +33,7 @@
 <aside class="sidebar" aria-label="{{ _('Your plan') }}">
   <nav class="side-nav side-tree" aria-label="{{ _('Sections') }}">
     {{ row("today", "", _("Today"), "sun") }}
+    {{ row("hq", "/hq", _("Headquarters"), "folder-kanban") }}
     {{ row("tasks", "/todo", _("To-do"), "list-checks", sidebar.todo) }}
     {{ row("focus", "/focus", _("Focus"), "timer") }}
     {% call group("calendar", "/week", _("Calendar"), "calendar") %}

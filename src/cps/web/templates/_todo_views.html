@@ -1,0 +1,6 @@
+{# The three ways to see what is to be done (D375): the pages of the headquarters, the list, the days. #}
+{% set shown = "hq" if hq_here else "board" if board else "list" %}
+<nav class="todo-views" aria-label="{{ _('View') }}">
+  {% for key, path, icon, words in (("hq", "/hq", "folder-kanban", _("Exams and projects")), ("list", "/todo", "table", _("Table")), ("board", "/todo?view=board", "kanban", _("Board"))) %}<a href="/p/{{ token }}{{ path }}"{% if shown == key %} aria-current="page"{% endif %}>{{ lucide(icon) }}<span>{{ words }}</span></a>
+  {% endfor %}
+</nav>

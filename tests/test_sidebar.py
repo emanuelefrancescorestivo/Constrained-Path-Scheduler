@@ -167,18 +167,19 @@ def test_no_sidebar_while_setting_up_or_without_a_plan(web, tmp_path):
 def test_a_place_with_more_in_it_is_a_fold_and_the_page_s_place_is_open(web, tmp_path):
     """D251 (the owner: "only the five main things, but they could be toggles for what is nested
     inside"): each place a fold, its name a link to its page, what lives in it under it; the
-    place of the page open, the others closed until opened. D331: Today, the to-do and Focus have
-    nothing under them, and are a row each; the to-do's counts its open lines for today."""
+    place of the page open, the others closed until opened. D331, D375: Today, the headquarters, the
+    to-do and Focus have nothing under them, and are a row each; the to-do's counts its open lines for
+    today."""
     token = _plan(tmp_path).token
     for line in ("Call the library today", "Print the notes today", "Read chapter 4 tomorrow", "A note"):
         web.post(f"/p/{token}/todo", data={"line": line})
-    for path, row in (("", "Today"), ("/focus", "Focus"), ("/todo", "To-do")):
+    for path, row in (("", "Today"), ("/focus", "Focus"), ("/todo", "To-do"), ("/hq", "Headquarters")):
         page = unescape(web.get(f"/p/{token}{path}").text)
         side = page[page.index('<aside class="sidebar"') : page.index("</aside>")]
         assert not re.findall(r'<details class="side-group" data-side="([a-z]+)" open>', side), path
         rows = re.findall(r'<a class="side-row"[^>]*?( aria-current="page")?>(.*?)</a>', side, re.S)
         words = [re.sub(r"<[^>]+>", " ", inside).split() for _, inside in rows]
-        assert words == [["Today"], ["To-do", "2"], ["Focus"]], path
+        assert words == [["Today"], ["Headquarters"], ["To-do", "2"], ["Focus"]], path
         assert [w[0] for (here, _), w in zip(rows, words, strict=True) if here] == [row], path
     for path, opened, inside in (
         ("/week", "calendar", 'class="mini-month"'),

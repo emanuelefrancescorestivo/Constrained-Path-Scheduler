@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from icalendar import Calendar, Event
 
-from cps import calendar_io, cardmaker, coursefiles, coursepages, service, syllabus
+from cps import calendar_io, cardmaker, coursefiles, coursepages, headquarters, service, syllabus
 from cps.calendar_io import course_of, find_assignments
 from cps.syllabus import read as read_syllabus
 
@@ -1770,3 +1770,27 @@ def test_a_list_of_the_class_is_told_by_its_name_in_any_country(country):
 
 def test_a_course_s_own_material_is_not_taken_for_a_list_of_the_class():
     assert [name for name in NOT_OF_PEOPLE if coursepages.of_people(name)] == []
+
+
+# D375: what is being prepared, as it is called where it is studied.
+PREPARED = {
+    "presentation": (
+        "Biology presentation", "Exposé d'histoire", "Présentation du mémoire de recherche",
+        "Presentazione di chimica", "Exposición de física", "Pitch deck for marketing", "Poster session",
+    ),
+    "report": (
+        "History essay", "Rapport de stage", "Compte rendu de TP", "Relazione di laboratorio",
+        "Tesina di storia", "Informe de prácticas", "Problem set 4", "Final report", "DM de maths",
+    ),
+    "code": ("Econometrics notebook", "GitHub repo of the robot", "Código del robot", "Script R"),
+    "oral": ("Oral exam of French law", "Oral de rattrapage", "Esame orale di diritto", "Khôlle de physique",
+             "Colloquio di anatomia"),
+    "exam": ("Statistics midterm", "Partiel de droit", "Esame di analisi", "Examen parcial",
+             "Appello di febbraio"),
+    "other": ("Learn to drive", "Candidature Erasmus", "Codependency reading group", "Reportage photo"),
+}  # fmt: skip
+
+
+@pytest.mark.parametrize("kind", PREPARED)
+def test_what_is_being_prepared_is_told_by_its_name_in_any_country(kind):
+    assert [name for name in PREPARED[kind] if headquarters.kind_of(name) != kind] == []

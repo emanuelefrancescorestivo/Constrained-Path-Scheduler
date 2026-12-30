@@ -82,6 +82,7 @@ from . import focusplaces as _focusplaces
 from . import focusrhythm as _focusrhythm
 from . import focussounds as _focussounds
 from . import formulas as _formulas
+from . import headquarters as _hq
 from . import i18n as _i18n
 from . import inbox as _inbox
 from . import insights as _insights
@@ -948,9 +949,17 @@ def _lectures(
     ics_text: str | None, start: date, tz: str, changes: Sequence[Mapping] = ()
 ) -> tuple[LectureView, ...]:
     """Teaching events of the .ics around the plan: see `CalendarReport.lectures`."""
+    if ics_text is None:
+        return ()
+    return _lectures_read(ics_text, start, tz, json.dumps([dict(c) for c in changes], default=str))
+
+
+@functools.lru_cache(maxsize=32)
+def _lectures_read(ics_text: str, start: date, tz: str, changes: str) -> tuple[LectureView, ...]:
+    """The same timetable is asked for course after course, on one page (D375): its titles are read once."""
     return tuple(
         LectureView(course, _iso(e.start), _iso(e.end), class_kind(e.summary), _missed_since(change))
-        for course, e, change in _classes_said(ics_text, start, tz, changes)
+        for course, e, change in _classes_said(ics_text, start, tz, json.loads(changes))
     )
 
 
@@ -8973,6 +8982,28 @@ def _all_day_row(
                         "late": not t.done and due < now,
                     }
                 )
+    # D375: the day of each project of the headquarters, which opens its page.
+    said = {(x["label"].casefold(), x["day"]) for x in out if x["kind"] == "due"}
+    for p in _hq_pages(subscription):
+        if not p.get("due"):
+            continue
+        due = datetime.fromisoformat(p["due"])
+        if due.date() not in dates or (p["name"].casefold(), dates.index(due.date())) in said:
+            continue
+        out.append(
+            {
+                "kind": "due",
+                "label": p["name"],
+                "course": p["course"],
+                "color": colours.get(p["course"].casefold()),
+                "day": dates.index(due.date()),
+                "days": 1,
+                "time": f"{due:%H:%M}",
+                "done": p["done"],
+                "late": False,
+                "page": p["id"],
+            }
+        )
     order = {"exam": 0, "due": 1, "pause": 2}
     return sorted(out, key=lambda x: (x["day"], order.get(x["kind"], 3), -x["days"], x["label"]))
 
@@ -10090,8 +10121,12 @@ def todo_parts(text: str) -> list[dict]:
     return out
 
 
-def _todo_line(subscription: Subscription, line: str, now: datetime) -> tuple[dict, TaskSpec | None]:
-    """A typed line as a list item, and the task it brings, if it names a day and hours."""
+def _todo_line(
+    subscription: Subscription, line: str, now: datetime, on: Mapping | None = None
+) -> tuple[dict, TaskSpec | None]:
+    """A typed line as a list item, and the task it brings, if it names a day and hours. `on` is the
+    page of the headquarters it is written on (D375): hours of work without a day of their own are for its
+    day, and the plan names them after it too ("Slides · Biology presentation")."""
     text = " ".join(str(line or "").split())
     kind, indent = "todo", 0
     for prefix, k in (("# ", "heading"), ("> ", "note"), ("? ", "question")):
@@ -10135,6 +10170,8 @@ def _todo_line(subscription: Subscription, line: str, now: datetime) -> tuple[di
         if at > local:
             item["at"] = f"{at:%Y-%m-%dT%H:%M}"
         return item, None
+    if not guess.due and guess.hours and on and on["due"]:
+        guess = replace(guess, due=on["due"])
     if not guess.due:
         return item, None
     due = datetime.fromisoformat(guess.due)
@@ -10143,7 +10180,8 @@ def _todo_line(subscription: Subscription, line: str, now: datetime) -> tuple[di
     item["text"] = words
     if not guess.hours:
         return item, None
-    name = _free_task_name(subscription, words)
+    full = f"{words} · {on['name']}" if on and on["name"].casefold() not in words.casefold() else words
+    name = _free_task_name(subscription, full)
     item["task"] = name
     return item, TaskSpec(name, f"{due:%Y-%m-%d %H:%M}", float(guess.hours), guess.course)
 
@@ -10162,13 +10200,19 @@ def add_todo(
     *,
     after: str = "",
     course: str = "",
+    page: str = "",
     now: datetime | None = None,
 ) -> Subscription:
     """A line written on the to-do page, after the line `after` ("top": before them all; else at the
     end). A line that names a day and hours is planned at once. `course` gives it a course when it names none
-    (a line written on a course's page, D202)."""
+    (a line written on a course's page, D202); `page` is the headquarters' page it is written on (D375), whose
+    course and day it takes."""
     now = now or datetime.now(UTC)
-    item, task = _todo_line(subscription, line, now)
+    on = _project(subscription, page) if page else {}
+    item, task = _todo_line(subscription, line, now, on)
+    course = course or on.get("course", "")
+    if on:
+        item["page"] = page
     if course and not item["course"] and item["kind"] != "heading":
         known = {c.casefold(): c for c in course_names(subscription)}
         item["course"] = known.get(course.strip().casefold(), "")
@@ -10255,17 +10299,18 @@ def add_todo_lines(
     *,
     after: str = "",
     course: str = "",
+    page: str = "",
     now: datetime | None = None,
 ) -> Subscription:
     """What is written or pasted on the to-do page: a line, or a list of them, each under the one
     before (D355)."""
     lines = pasted_lines(text)
     if len(lines) < 2:
-        return add_todo(subscription, text, after=after, course=course, now=now)
+        return add_todo(subscription, text, after=after, course=course, page=page, now=now)
     for line in lines:
         known = {x["id"] for x in _mind(subscription)}
         try:
-            subscription = add_todo(subscription, line, after=after, course=course, now=now)
+            subscription = add_todo(subscription, line, after=after, course=course, page=page, now=now)
         except InvalidInput:
             continue  # a mark with no words after it
         after = next((x["id"] for x in _mind(subscription) if x["id"] not in known), after)
@@ -10330,6 +10375,7 @@ def tick_todo(
     day = _next_time(x, today)
     again = {**x, "id": secrets.token_hex(4), "done": False, "day": day.isoformat(), "task": ""}
     again.pop("next", None)
+    again.pop("far", None)
     if again.pop("at", None):  # its hour comes back with it (AUDIT 210)
         again["at"] = f"{day.isoformat()}T{x['at'][11:16]}"
     planned = [t for t in subscription.options.get("tasks", ()) if x.get("task") and t["name"] == x["task"]]
@@ -10361,7 +10407,8 @@ def edit_todo(
     items[i] = {**was, "text": words}
     if was["kind"] != "todo" or was["day"] or was["task"] or was["done"] or words == was["text"]:
         return _with_mind(subscription, items)
-    read, task = _todo_line(subscription, words, now)
+    on = next((p for p in _hq_pages(subscription) if p["id"] == was.get("page")), None)
+    read, task = _todo_line(subscription, words, now, on)
     if read["kind"] != "todo" or not read["day"]:
         return _with_mind(subscription, items)
     course = was["course"] or read["course"]
@@ -10389,8 +10436,10 @@ def change_todo(
     items = _mind(subscription)
     i = _mind_index(items, item)
     if how in ("up", "down"):
-        j = i - 1 if how == "up" else i + 1
-        if 0 <= j < len(items):
+        # Past the next line of the same page (D375): the lines of the others are not in sight.
+        beside = range(i - 1, -1, -1) if how == "up" else range(i + 1, len(items))
+        j = next((k for k in beside if items[k].get("page") == items[i].get("page")), None)
+        if j is not None:
             items[i], items[j] = items[j], items[i]
     elif how == "to":
         try:
@@ -10537,12 +10586,16 @@ def _todo_day(day: str, today: date) -> str:
     return _("since {day}", day=short) if d < today else short
 
 
-def todo_view(subscription: Subscription, now: datetime | None = None, course: str = "") -> dict:
+def todo_view(
+    subscription: Subscription, now: datetime | None = None, course: str = "", page: Mapping | None = None
+) -> dict:
     """The to-do page: its lines in order, each with its day said in words, whether it is
     late, its planned task's hours and its course's colour, its words in formatted pieces,
     its links as labels, a note's flashcard; the lines done apart; the plan's other tasks
     (a learning platform's deadlines, those added before D195); and D202's board by day,
-    templates and today's fit. `course` keeps a course's lines only (its page, D202)."""
+    templates and today's fit. `course` keeps a course's lines only (its page, D202), `page` those of
+    one of the headquarters' pages (D375); without either, the lines of those pages are not in the list, only
+    on the board, on their day."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
     local = now.astimezone(zone)
@@ -10575,6 +10628,15 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
     items = list(enumerate(_mind(subscription)))  # each line's place in the whole list, for a drag
     if course:
         items = [(pos, x) for pos, x in items if x["course"].casefold() == course.casefold()]
+    names_of = {p["id"]: p["name"] for p in _hq_pages(subscription) if p["kind"] != "auto"}
+    if page is not None:
+        own = {x["id"] for x in _hq_lines(subscription, page)}
+        items = [(pos, x) for pos, x in items if x["id"] in own]
+    elif not course:
+        away = _put_away(subscription)
+        items = [(pos, x) for pos, x in items if x.get("page") not in away]
+        items.sort(key=lambda one: bool(one[1].get("page")))  # the pages' own after the list's
+    fars = {x["id"]: far for x, far in _hq.pieces([x for _pos, x in items])}
     for pos, x in items:
         if not x["indent"]:
             parent_done = x["done"] and x["kind"] in TODO_TICKED
@@ -10595,8 +10657,14 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
             "at_time": x["at"][11:16] if x.get("at") else "",
             "card_pair": {"front": pair[0], "back": pair[1]} if pair else None,
             "pos": pos,
+            "far": fars.get(x["id"]),  # None for what is not a piece (a step, a note)
+            "on": {"id": x["page"], "name": names_of[x["page"]]} if x.get("page") in names_of else None,
         }
         (done if parent_done else rows).append(row)
+    everything = rows
+    if page is None and not course:
+        rows = [r for r in rows if r["on"] is None]
+        done = [r for r in done if r["on"] is None]
     # A heading counts the open lines under it, to the next heading (steps apart). A line under a
     # heading that names its course does not say the course again (D355).
     heading = ""
@@ -10641,8 +10709,8 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
         ("none", _("No day")),
     ]
     board: dict[str, list[dict]] = {key: [] for key, _label in columns}
-    for r in rows:
-        if r["kind"] not in TODO_TICKED or r["done"] or r["indent"]:
+    for r in everything:
+        if r["kind"] not in TODO_TICKED or r["done"] or r["indent"] or (r["on"] and not r["day"]):
             continue
         d = date.fromisoformat(r["day"]) if r["day"] else None
         key = (
@@ -10669,7 +10737,7 @@ def todo_view(subscription: Subscription, now: datetime | None = None, course: s
     }
     # D202: today's work against today's free time: the hours left of the tasks of the lines
     # due today or before, and the free hours left, the sessions of those tasks apart.
-    due_today = [r for r in rows if r["kind"] == "todo" and not r["done"] and r["today"]]
+    due_today = [r for r in everything if r["kind"] == "todo" and not r["done"] and r["today"]]
     names = [r["task"] for r in due_today if r["task"]]
     work = round(sum(remaining.get(n, 0.0) for n in names), 1)
     fit = None
@@ -10726,13 +10794,24 @@ def todo_today(
         drawn = course_colours(PlanReport.from_dict(subscription.plan), drawn_courses(subscription))
         colours = {name.casefold(): index for name, index in drawn}
     entries: list[dict] = []
-    lines = [x for x in _mind(subscription) if x["kind"] == "todo" and not x["done"] and not x["indent"]]
+    # A page's pieces without a day wait on their page (D375), and all of one put away.
+    away = _put_away(subscription)
+    names_of = {p["id"]: p["name"] for p in _hq_pages(subscription) if p["kind"] != "auto"}
+    lines = [
+        x
+        for x in _mind(subscription)
+        if x["kind"] == "todo"
+        and not (x["done"] or x["indent"] or x.get("page") in away)
+        and (x["day"] or not x.get("page"))
+    ]
     # Those of a day as they were written, tomorrow's first three in their order; the rest newest first.
     for x in [x for x in lines if x["day"]] + [x for x in reversed(lines) if not x["day"]]:
         task = named.get(x["task"].casefold()) if x["task"] else None
         entries.append(
             {
                 "id": x["id"],
+                "page": x.get("page", ""),
+                "of": names_of.get(x.get("page", ""), ""),
                 "text": x["text"],
                 "parts": todo_parts(x["text"]),
                 "day": x["day"],
@@ -10748,6 +10827,8 @@ def todo_today(
             entries.append(
                 {
                     "id": "",
+                    "page": "",
+                    "of": "",
                     "text": t["name"],
                     "parts": [{"k": "t", "x": t["name"]}],
                     "day": t["due_value"][:10],
@@ -10785,6 +10866,391 @@ def todo_today(
         # The bedtime list's evidence, a tap away (Scullin et al., 2018).
         "why": next(t.topic for t in _tips.TIPS if t.key == "bedtime-list") if tips_on(subscription) else "",
     }
+
+
+# --------------------------------------------------------------------------- #
+# D375: the student's headquarters. The owner, preparing for exams: "I have my mental tabs thinking, okay, I'm
+# halfway through this, I'm halfway through that, I made the deck for this, I need to read the PDF for that, I
+# want to have this in the app [...] like in a Notion style, where a student can create pages and can track
+# the progress on these".
+#
+# A page is a thing being prepared. An exam's is there by itself: its weeks, its sessions and its forecast are
+# the plan's. A project's is written in a line ("Biology presentation 12 May"), which says its name, its day,
+# its course and its kind, and opens with that kind's usual pieces. A page's lines are the to-do list's own
+# (`mind`), each with the `page` it is of: they tick, take a day, get hours in the plan and are pasted as any
+# other. What is new on them is how far they are (`far`), in four taps.
+# --------------------------------------------------------------------------- #
+
+HQ_SHOWN = 3  # the open pieces a page's card names
+HQ_SOON_DAYS = 30  # what is this near stands on Today
+
+
+def _hq_pages(subscription: Subscription) -> list[dict]:
+    """The pages kept: the student's projects, and the notes of an exam's page once there are any."""
+    return [dict(x) for x in subscription.options.get("pages", ())]
+
+
+def _with_pages(subscription: Subscription, pages: Sequence[Mapping]) -> Subscription:
+    return replace(subscription, options={**subscription.options, "pages": [dict(p) for p in pages]})
+
+
+def _exam_page_id(course: str) -> str:
+    return "x" + hashlib.sha256(course_key(course).encode()).hexdigest()[:10]
+
+
+def _project(subscription: Subscription, page: str) -> dict:
+    """A project's page, or the words that say it is gone."""
+    found = next((p for p in _hq_pages(subscription) if p["id"] == page and p["kind"] != "auto"), None)
+    if found is None:
+        raise InvalidInput(_("this page is no longer in your headquarters"))
+    return found
+
+
+def _exam_pages(subscription: Subscription, now: datetime) -> list[dict]:
+    """The page of each exam ahead, from the plan."""
+    if subscription.plan is None:
+        return []
+    zone = _zone(subscription.options["tz"])
+    notes = {p["id"]: p.get("note", "") for p in _hq_pages(subscription) if p["kind"] == "auto"}
+    return [
+        {
+            "id": (page := _exam_page_id(x.name)),
+            "name": x.name,
+            "kind": "exam",
+            "course": x.name,
+            "due": f"{_local(x.exam, zone):%Y-%m-%dT%H:%M}",
+            "note": notes.get(page, ""),
+            "auto": True,
+        }
+        for x in PlanReport.from_dict(subscription.plan).subjects
+        if x.exam and datetime.fromisoformat(x.exam) >= now
+    ]
+
+
+def _put_away(subscription: Subscription) -> set[str]:
+    """The pages done: their lines wait nowhere else."""
+    return {p["id"] for p in _hq_pages(subscription) if p.get("done")}
+
+
+def _hq_lines(subscription: Subscription, page: Mapping) -> list[dict]:
+    """A page's lines: those written on it; an exam's are its course's that no project has."""
+    if page.get("auto"):
+        key = course_key(page["course"])
+        return [x for x in _mind(subscription) if not x.get("page") and course_key(x["course"]) == key]
+    return [x for x in _mind(subscription) if x.get("page") == page["id"]]
+
+
+def _exam_weeks(subscription: Subscription, now: datetime) -> dict[str, list[dict]]:
+    """For each course with an exam ahead, by its key, its weeks of lectures up to the exam, each done once a
+    self-test of it is (as on the course's page): the exam's pieces the plan takes care of."""
+    if subscription.plan is None:
+        return {}
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    today = now.astimezone(zone).date()
+    names = [name for _x, name in _reviews(plan.specs, plan.history, unreported=True)]
+    out = {}
+    for subject in plan.subjects:
+        if not subject.exam or datetime.fromisoformat(subject.exam) < now:
+            continue
+        last = _local(subject.exam, zone).date()
+        done = _week_counts(subject.name, names)
+        out[course_key(subject.name)] = [
+            {"n": n, "label": _week_name(m, n), "done": bool(done.get(_week_label(m), 0)), "ahead": m > today}
+            for n, m in enumerate(_teaching(subscription, subject.name)[0], 1)
+            if m <= last
+        ]
+    return out
+
+
+def _hq_card(
+    subscription: Subscription,
+    page: Mapping,
+    weeks: Sequence[Mapping],
+    colours: Mapping[str, int],
+    now: datetime,
+) -> dict:
+    """A page as its card says it: when, how far, and the open pieces that come next."""
+    local = now.astimezone(_zone(subscription.options["tz"]))
+    kind = _hq.BY_KEY.get(page["kind"], _hq.BY_KEY["other"])
+    found = _hq.pieces(_hq_lines(subscription, page))
+    reviewed = sum(1 for w in weeks if w["done"])
+    due = datetime.fromisoformat(page["due"]) if page.get("due") else None
+    days = (due.date() - local.date()).days if due else None
+    left = [
+        {"id": x["id"], "text": x["text"], "parts": todo_parts(x["text"]), "far": far}
+        for x, far in found
+        if far < 100
+    ]
+    return {
+        "id": page["id"],
+        "name": page["name"],
+        "auto": bool(page.get("auto")),
+        "kind": kind.key,
+        "kind_label": _(kind.label),
+        "icon": kind.icon,
+        "course": page["course"],
+        "color": colours.get(page["course"].casefold()) if page["course"] else None,
+        "note": page.get("note", ""),
+        "done": bool(page.get("done")),
+        "due": f"{due:%Y-%m-%d}" if due else "",
+        "at": f"{due:%H:%M}" if due and f"{due:%H:%M}" != "23:59" else "",
+        "day": format_date(due.date(), "short") if due else "",
+        "days": days,
+        "when": ""
+        if days is None
+        else _("today")
+        if days == 0
+        else _("tomorrow")
+        if days == 1
+        else _n("in {n} day", "in {n} days", days)
+        if days > 0
+        else _("past"),
+        "soon": days is not None and 0 <= days <= 7,
+        "late": days is not None and days < 0,
+        "progress": _hq.progress([far for _x, far in found], len(weeks), reviewed),
+        "weeks": {"of": len(weeks), "done": reviewed, "all": list(weeks)} if weeks else None,
+        "pieces": left[:HQ_SHOWN],
+        "more": max(0, len(left) - HQ_SHOWN),
+        "written": len(found),
+    }
+
+
+def _hq_colours(subscription: Subscription) -> dict[str, int]:
+    if subscription.plan is None:
+        return {}
+    drawn = course_colours(PlanReport.from_dict(subscription.plan), drawn_courses(subscription))
+    return {name.casefold(): index for name, index in drawn}
+
+
+def hq_view(subscription: Subscription, now: datetime | None = None) -> dict:
+    """The headquarters: every exam ahead and every project, the nearest first; those put away; and the
+    deadlines the plan knows of that have no page yet."""
+    now = now or datetime.now(UTC)
+    colours, weeks = _hq_colours(subscription), _exam_weeks(subscription, now)
+    projects = [p for p in _hq_pages(subscription) if p["kind"] != "auto"]
+    cards = [
+        _hq_card(
+            subscription, p, weeks.get(course_key(p["course"]), ()) if p.get("auto") else (), colours, now
+        )
+        for p in _exam_pages(subscription, now) + projects
+    ]
+    cards.sort(key=lambda c: (c["due"] or "9999", c["at"], c["name"].casefold()))
+    ahead = [c for c in cards if not c["done"]]
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    linked = {str(x["task"]).casefold() for x in _mind(subscription) if x["task"]}
+    others = []
+    for t in subscription.options.get("tasks", ()):
+        due = datetime.fromisoformat(str(t["due"]).replace(" ", "T")).date()
+        if not t.get("done") and due >= today and t["name"].casefold() not in linked:
+            others.append(
+                {
+                    "name": t["name"],
+                    "course": t.get("course", ""),
+                    "when": _todo_day(due.isoformat(), today),
+                    "due": due,
+                }
+            )
+    return {
+        "cards": ahead,
+        "done": [c for c in cards if c["done"]],
+        "others": sorted(others, key=lambda o: o["due"]),
+        "kinds": [{"key": k.key, "label": _(k.label), "icon": k.icon} for k in _hq.KINDS],
+    }
+
+
+def hq_today(subscription: Subscription, now: datetime | None = None) -> list[dict]:
+    """What of the headquarters stands on Today: what is due within `HQ_SOON_DAYS`, and the projects without a
+    day."""
+    return [
+        c
+        for c in hq_view(subscription, now)["cards"]
+        if (not c["auto"] if c["days"] is None else c["days"] <= HQ_SOON_DAYS)
+    ]
+
+
+def hq_page(subscription: Subscription, page: str, now: datetime | None = None) -> dict:
+    """One page: its card, its lines as the to-do list draws them, its next sessions in the plan, and an
+    exam's forecast."""
+    now = now or datetime.now(UTC)
+    exam = next((p for p in _exam_pages(subscription, now) if p["id"] == page), None)
+    found = exam or _project(subscription, page)
+    weeks = _exam_weeks(subscription, now).get(course_key(found["course"]), []) if exam else []
+    card = _hq_card(subscription, found, weeks, _hq_colours(subscription), now)
+    lines = _hq_lines(subscription, found)
+    zone = _zone(subscription.options["tz"])
+    courses = topic_courses(subscription)
+    path = exam_path(subscription, found["course"], now) if exam else None
+    sessions = []
+    if exam and path:
+        sessions = [
+            {"id": s["id"], "when": s["when"], "what": " · ".join(x for x in (s["kind"], s["topic"]) if x)}
+            for s in path["steps"]
+        ]
+    elif subscription.plan is not None:
+        named = {x["task"].casefold(): x["text"] for x in lines if x["task"]}
+        for x in sorted(PlanReport.from_dict(subscription.plan).sessions, key=lambda x: x.start):
+            if x.kind == "task" and x.title.casefold() in named and datetime.fromisoformat(x.end) > now:
+                at = _local(x.start, zone)
+                sessions.append(
+                    {
+                        "id": session_id(x),
+                        "when": f"{format_date(at.date(), 'day_short')} {at:%H:%M}",
+                        "what": named[x.title.casefold()],
+                    }
+                )
+    following = next(iter(card["pieces"]), None)
+    return {
+        **card,
+        "list": todo_view(subscription, now, page=found),
+        "sessions": sessions[:PATH_STEPS_SHOWN],
+        "path": path,
+        "course_index": courses.index(found["course"]) if found["course"] in courses else None,
+        "aim": following["text"] if following else "",
+        "courses": course_names(subscription),
+        "kinds": [{"key": k.key, "label": _(k.label)} for k in _hq.KINDS],
+    }
+
+
+def _hq_day(value: str, at: str, today: date) -> str:
+    """The day of a page, with its hour (the end of the day without one); "" for none."""
+    day = _mind_day(value, today)
+    if not day:
+        return ""
+    if at and not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", at):
+        raise InvalidInput(_("{value} is not a time", value=repr(at)))
+    return f"{day}T{at or '23:59'}"
+
+
+def add_page(
+    subscription: Subscription, line: str, kind: str = "", *, now: datetime | None = None
+) -> tuple[Subscription, str]:
+    """A page from the line that names it ("Biology presentation 12 May"), read as the to-do's lines are: its
+    day, its course and its kind, unless `kind` says it. It opens with the kind's usual pieces, and with
+    the hours of work the line names, planned before its day. The plan and the page's id."""
+    now = now or datetime.now(UTC)
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    text, links = _todo_links(" ".join(str(line or "").split()))
+    if not text:
+        raise InvalidInput(_("write what you are preparing"))
+    pages = _hq_pages(subscription)
+    if len(pages) >= _hq.PAGES_MOST:
+        raise InvalidInput(_("your headquarters is full: take away a page that is done"))
+    guess = _ai.read_task(text[:MIND_TEXT], today=today, courses=course_names(subscription))
+    due = max(datetime.fromisoformat(guess.due), datetime.combine(today, time())) if guess.due else None
+    ident = secrets.token_hex(4)
+    chosen = _hq.BY_KEY.get(kind) or _hq.BY_KEY[_hq.kind_of(text)]
+    page = {
+        "id": ident,
+        "name": (guess.name or text)[: _hq.NAME_MOST],
+        "kind": chosen.key,
+        "course": guess.course,
+        "due": f"{due:%Y-%m-%dT%H:%M}" if due else "",
+        "note": "",
+        "done": False,
+    }
+    changed = _with_pages(subscription, [*pages, page])
+    for url in links:
+        changed = add_todo(changed, f"> {url}", page=ident, now=now)
+    if guess.hours:
+        changed = add_todo(changed, f"{page['name']} {guess.hours:g} h", page=ident, now=now)
+    for piece in chosen.pieces:
+        changed = _with_mind(changed, _kept([*_mind(changed), _piece(_(piece), page)]))
+    return changed, ident
+
+
+def _piece(text: str, page: Mapping, **more: Any) -> dict:
+    line = {"id": secrets.token_hex(4), "text": text[:MIND_TEXT], "day": "", "kind": "todo", "done": False}
+    return line | {"indent": 0, "task": "", "course": page["course"], "links": [], "page": page["id"]} | more
+
+
+def page_for_task(
+    subscription: Subscription, name: str, *, now: datetime | None = None
+) -> tuple[Subscription, str]:
+    """A page for a deadline the plan has already (Moodle's, or one added field by field): its name, its day
+    and its course, with the task's hours as its first piece."""
+    task = _task_specs(subscription)[_find_task(subscription, name)]
+    due = datetime.fromisoformat(str(task.due).replace(" ", "T"))
+    kind = _hq.kind_of(task.name)
+    changed, page = add_page(subscription, task.name, kind, now=now)
+    pages = _hq_pages(changed)
+    pages[-1] |= {"name": task.name[: _hq.NAME_MOST], "course": task.course, "due": f"{due:%Y-%m-%dT%H:%M}"}
+    first = _piece(task.name, pages[-1], task=task.name, day=f"{due:%Y-%m-%d}")
+    lines = [{**x, "course": task.course} if x.get("page") == page else x for x in _mind(changed)]
+    return _with_mind(_with_pages(changed, pages), _kept([*lines, first])), page
+
+
+def change_page(
+    subscription: Subscription, page: str, fields: Mapping[str, str], *, now: datetime | None = None
+) -> Subscription:
+    """What the student changes on a page: its name, its day and hour (the pieces of the old day go with it),
+    its kind, its course, its notes, and whether it is put away. An exam's own has notes only: the rest is the
+    plan's."""
+    now = now or datetime.now(UTC)
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    pages = _hq_pages(subscription)
+    exam = next((p for p in _exam_pages(subscription, now) if p["id"] == page), None)
+    if exam:
+        if "note" not in fields:
+            return subscription
+        kept = [p for p in pages if p["id"] != page]
+        note = str(fields["note"]).strip()[: _hq.NOTE_MOST]
+        return _with_pages(
+            subscription,
+            [*kept, {"id": page, "kind": "auto", "course": exam["course"], "note": note}] if note else kept,
+        )
+    was = _project(subscription, page)
+    new = dict(was)
+    if "name" in fields:
+        new["name"] = " ".join(fields["name"].split())[: _hq.NAME_MOST] or was["name"]
+    if fields.get("kind") in _hq.BY_KEY:
+        new["kind"] = fields["kind"]
+    if "course" in fields:
+        known = {c.casefold(): c for c in course_names(subscription)}
+        new["course"] = known.get(fields["course"].strip().casefold(), "")
+    if "note" in fields:
+        new["note"] = fields["note"].strip()[: _hq.NOTE_MOST]
+    if "done" in fields:
+        new["done"] = fields["done"] == "1"
+    if "due" in fields and (fields["due"], fields.get("at", "")) != (was["due"][:10], _hq_hour(was["due"])):
+        new["due"] = _hq_day(fields["due"], fields.get("at", "") if fields["due"] else "", today)
+    changed = _with_pages(subscription, [new if p["id"] == page else p for p in pages])
+    if new["course"] != was["course"]:
+        lines = [{**x, "course": new["course"]} if x.get("page") == page else x for x in _mind(changed)]
+        changed = _with_mind(changed, lines)
+    if was["due"] and new["due"] and new["due"][:10] != was["due"][:10]:
+        for x in _hq_lines(changed, new):
+            if x["day"] == was["due"][:10] and not x["done"]:
+                changed = plan_mind_item(changed, x["id"], new["due"][:10], now=now)
+    return changed
+
+
+def _hq_hour(due: str) -> str:
+    return "" if due[11:16] in ("", "23:59") else due[11:16]
+
+
+def drop_page(subscription: Subscription, page: str, *, now: datetime | None = None) -> Subscription:
+    """A project's page taken away, its lines and their hours in the plan with it."""
+    found = _project(subscription, page)
+    changed = drop_todo(subscription, [x["id"] for x in _hq_lines(subscription, found)], now=now)
+    return _with_pages(changed, [p for p in _hq_pages(changed) if p["id"] != page])
+
+
+def set_far(subscription: Subscription, item: str, far: int, *, now: datetime | None = None) -> Subscription:
+    """How far a piece is, a quarter at a time; at its end it is done, and ticked."""
+    if far not in _hq.STEPS:
+        raise InvalidInput(_("a piece goes a quarter at a time"))
+    items = _mind(subscription)
+    i = _mind_index(items, item)
+    if items[i]["kind"] != "todo":
+        raise InvalidInput(_("only a to-do is ticked off"))
+    if far == 100:
+        return tick_todo(subscription, item, True, now=now)
+    if items[i]["done"]:
+        subscription = tick_todo(subscription, item, False, now=now)
+        items = _mind(subscription)
+    items[i] = {**items[i], "far": far}
+    return _with_mind(subscription, items)
 
 
 # The workspace on Today (D140; the owner, 2026-11-18: "there could be external links to

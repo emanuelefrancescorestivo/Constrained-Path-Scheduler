@@ -12858,3 +12858,28 @@ They said yes on 27 December to building it on Haiku first.
 server can run. A rule that reads the answer before it is shown, as the coach had: nothing could then be shown until the end.
 
 **Disclosed.** Tried with a stand-in only: no real answer of Haiku's has been read. The privacy page and Settings say what is sent.
+
+## D375. The student's headquarters (2026-12-30)
+
+The owner, preparing for exams: "I have my mental tabs thinking, okay, I'm halfway through this, I'm halfway through that, I made the deck for this, I need to read the PDF for that, I want to have this in the
+app [...] like in a Notion style, where a student can create pages and can track the progress on these". They approved a page for each exam and project, with its pieces, notes, files, sessions and progress, an exam's
+filled by the course.
+
+**Chosen.**
+
+- **One place with everything being prepared**, the nearest first: each exam and project with the days left, a ring that says how far it is, and its next pieces. On Today the same in a row to sweep, for what is
+  due in thirty days; on a laptop a place of its own in the column; from the to-do list, its first view.
+- **A project is one line**: "Biology presentation 12 May" gives its name, its day, its course and its kind, and the page opens with that kind's usual pieces (a presentation's end with a rehearsal and the questions
+  that may come), each to change or take away. An empty page would ask for a plan before giving one.
+- **An exam's page is there by itself**: its weeks of lectures are its pieces, done once a self-test of theirs is, as on the course's page; with the forecast for the day of the exam and the next sessions.
+- **How far a piece is, in quarters**, tapped where it is as the stars of a review are given, also from the first page. The last quarter ticks it. "Halfway" is what the owner said, and a box says only yes or no.
+- **The lines are the to-do list's own** (D195, D355): written, pasted, ticked and dragged the same way. "Slides 4 h" is for the page's day, and the plan finds its time. What has no day stays on its page: neither
+  the list nor Today is crowded by it.
+- **The whole is counted plainly**: every piece one, every week one; never 100 % with something left. A project's day is on the calendar and opens its page; moved, it takes with it the pieces that were for it.
+- **Put away when done, and deleted only from there**: two taps where a confirmation would have been.
+
+**Rejected.** Free pages as Notion's, with blocks of every kind: a page to design is work that is not studying, and nothing in it could be planned. A percentage typed by hand for the whole: it says how one feels,
+and does not say what is left. Weighing the pieces by their hours: most have none written.
+
+**Disclosed.** Files are links written in a line, or the course's own from Moodle: none is uploaded to a project's page. How far a piece is does not shorten the hours the plan keeps for it; ticking it does. The
+pages are the student's alone: a project is not shared with who works on it yet.
