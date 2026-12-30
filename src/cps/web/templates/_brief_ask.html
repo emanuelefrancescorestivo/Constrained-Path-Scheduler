@@ -1,0 +1,17 @@
+{# D385: a project's assignment, from its file or its text. A file is read as soon as it is chosen (hq.js); without
+   a script the button sends it. Asked above the pieces until one has been read, then under them. #}
+<details class="card hq-brief"{% if not v.brief %} open{% endif %}>
+  <summary>{{ lucide('file-text') }}<span><b>{% if v.brief %}{{ _("Read another assignment") }}{% else %}{{ _("Have the assignment? Let the app read it") }}{% endif %}</b><small>{{ _("It proposes the day, the steps, what to hand in and how it is marked. You correct it, then add it.") }}</small></span></summary>
+  <form method="post" action="/p/{{ token }}/hq/{{ v.id }}/brief" enctype="multipart/form-data" data-brief>
+    <label class="btn btn-tinted" for="brief-file">{{ lucide('upload') }}<span>{{ _("Choose the PDF or the Word file") }}</span></label>
+    <input id="brief-file" class="visually-hidden" name="file" type="file" accept=".pdf,.docx,.pptx,.odt,.odp,.txt,.md">
+    <details class="hq-paste"><summary>{{ _("Or paste its text") }}</summary>
+      <label class="visually-hidden" for="brief-text">{{ _("The assignment's text") }}</label>
+      <textarea id="brief-text" name="text" rows="5" maxlength="40000"></textarea>
+      <button type="submit" class="btn btn-sm btn-primary">{{ _("Read it") }}</button>
+    </details>
+    <noscript><button type="submit" class="btn btn-sm btn-primary">{{ _("Read it") }}</button></noscript>
+    <p class="hint" data-brief-wait role="status" hidden>{{ _("Reading it…") }}</p>
+    <p class="hint">{% if brief_ai == "on" %}{{ _("AI is on: its text is sent to Anthropic to be read. The file is not kept.") }}{% else %}{{ _("Read on our server by rules, that find the day and the numbered questions. The file is not kept.") }}{% if brief_ai == "off" %} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on in Settings") }}</a>{% endif %}{% endif %}</p>
+  </form>
+</details>

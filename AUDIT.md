@@ -2760,3 +2760,6 @@ the switch in Settings did not, nor the one Spark says where it asks for the yes
 **317. A new chat with Spark could begin with the old chat's answer.** Severity: low. "New chat" tapped while Spark was writing emptied the page, then the answer it had stopped was kept as the first turn of the new conversation, seen at the next page and sent with
 the next message. And an answer that failed, with no word said, was kept as an empty one of Spark's. Found by reading `spark.js` for D384. Status: fixed: an answer is kept only in the conversation it was asked in, and only if something was said. Tried in Chromium with a
 stand-in for the model that writes slowly; no test of the suite runs the page's script.
+
+**318. "14 de mayo de 2027" was not read as a day.** Severity: medium for who studies in Spanish or Portuguese: a session named with its date in a course's materials (D174) got no week from it. Found by trying the deadlines of D385 as each country writes them.
+Status: fixed in `syllabus.day_in`; Spanish and Portuguese are among the cases of `tests/test_generality.py`.

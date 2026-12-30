@@ -6512,6 +6512,29 @@ main.site.todo-wide { max-width: none; }
 .hq-dots.is-big { margin: 8px 0; }
 .hq-dots.is-big i { width: 22px; }
 .todo-paper.is-hq .todo-far { display: grid; justify-items: start; }
+/* An assignment read for a project (D385): asked on its page, corrected on its own. */
+.hq-brief { margin: 14px 0; padding: 12px 14px; }
+.hq-brief > summary { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; list-style: none; }
+.hq-brief > summary::-webkit-details-marker { display: none; }
+.hq-brief > summary svg { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--accent-ink); }
+.hq-brief > summary small { display: block; color: var(--muted); }
+.hq-brief form { display: grid; justify-items: start; gap: 8px; margin: 12px 0 0; }
+.hq-brief form > .btn { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.hq-brief form > .btn svg { width: 18px; height: 18px; }
+.hq-brief form.is-busy > .btn { opacity: 0.5; pointer-events: none; }
+.hq-brief .hint { margin: 0; }
+.hq-brief form:has(input:focus-visible) > .btn { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hq-paste { width: 100%; }
+.hq-paste > summary { padding: 6px 0; color: var(--accent-ink); font-weight: 600; cursor: pointer; }
+.hq-paste textarea { width: 100%; margin: 6px 0 8px; }
+.brief-day { display: flex; flex-wrap: wrap; gap: 12px; }
+.brief-day > span { flex: 1 1 9rem; min-width: 0; }
+.brief-steps { margin: 0; padding: 0; list-style: none; }
+.brief-steps li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.brief-steps textarea { flex: 1; min-width: 0; margin: 0; }
+.brief-steps li:has(input:not(:checked)) textarea { opacity: 0.5; text-decoration: line-through; }
+.brief h2 { margin: 0 0 8px; }
+.brief-end { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; }
 .hq-notes { padding: 12px 14px; }
 .hq-notes textarea { min-height: 9rem; }
 .hq-forecast { margin: 4px 0 8px; }

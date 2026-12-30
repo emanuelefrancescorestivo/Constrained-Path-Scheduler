@@ -7497,7 +7497,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             view = service.hq_page(subscription, sheet, config.clock())
         except service.InvalidInput:  # taken away, or an exam that is over
             return RedirectResponse(f"/p/{token}/hq", 303)
-        return page(request, "hq_page.html", token=token, tab="hq", v=view)
+        way = service.brief_ai(subscription)
+        return page(request, "hq_page.html", token=token, tab="hq", v=view, brief_ai=way)
 
     @app.post("/p/{token}/hq")
     async def hq_add(request: Request, token: str) -> Response:
@@ -7545,15 +7546,73 @@ def create_app(config: Config | None = None) -> FastAPI:
                 store, token, lambda current: service.change_page(current, sheet, fields, now=now)
             )
         except service.ServiceError as error:
-            subscription = load(token)
-            try:
-                view = service.hq_page(subscription, sheet, now) if subscription else None
-            except service.InvalidInput:
-                view = None
-            if view is None:
-                return RedirectResponse(f"/p/{token}/hq", 303)
-            return page(request, "hq_page.html", 400, token=token, tab="hq", v=view, error=str(error))
+            return hq_again(request, token, sheet, error)
         return RedirectResponse(f"/p/{token}/hq" + ("" if fields.get("done") == "1" else f"/{sheet}"), 303)
+
+    def hq_again(request: Request, token: str, sheet: str, error: Exception) -> Response:
+        """The page itself, with why something was refused."""
+        subscription = load(token)
+        try:
+            view = service.hq_page(subscription, sheet, config.clock()) if subscription else None
+        except service.InvalidInput:
+            view = None
+        if subscription is None or view is None:
+            return RedirectResponse(f"/p/{token}/hq", 303)
+        way = service.brief_ai(subscription)
+        return page(
+            request, "hq_page.html", 400, token=token, tab="hq", v=view, error=str(error), brief_ai=way
+        )
+
+    @app.post("/p/{token}/hq/{sheet}/brief", response_class=HTMLResponse)
+    async def hq_brief(request: Request, token: str, sheet: str) -> Response:
+        """D385: the project's assignment, a file or its text, read into a proposal; neither is kept."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=1, max_fields=2, max_part_size=1024 * 1024)
+        upload, text = form.get("file"), str(form.get("text") or "")
+        try:
+            if isinstance(upload, UploadFile) and upload.filename:
+                data = await upload.read(service.NOTES_FILE_MOST + 1)
+                text, _note = await run_in_threadpool(service.notes_file_text, upload.filename, data)
+            if isinstance(upload, UploadFile):
+                await upload.close()
+            view = await run_in_threadpool(
+                service.read_brief, store, subscription, sheet, text, config.clock()
+            )
+        except service.ServiceError as error:
+            return hq_again(request, token, sheet, error)
+        service.log_event(store, token, "hq", "brief-ai" if view["by_ai"] else "brief")
+        return page(request, "hq_brief.html", token=token, tab="hq", v=view)
+
+    @app.get("/p/{token}/hq/{sheet}/brief")
+    def hq_brief_again(token: str, sheet: str) -> Response:
+        return RedirectResponse(f"/p/{token}/hq/{sheet}", 303)  # a proposal is not kept to be shown again
+
+    @app.post("/p/{token}/hq/{sheet}/brief/add")
+    async def hq_brief_add(request: Request, token: str, sheet: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=80)
+        take = {str(x) for x in form.getlist("take")}
+        steps = [str(s) for i, s in enumerate(form.getlist("step")) if str(i) in take]
+        fields = {k: str(form.get(k) or "") for k in ("due", "at", "note")}
+        usual = form.get("usual") == "1"
+        try:
+            service.update_subscription(
+                store,
+                token,
+                lambda current: service.add_brief(
+                    current, sheet, steps=steps, replace_usual=usual, now=config.clock(), **fields
+                ),
+            )
+        except service.ServiceError as error:
+            return hq_again(request, token, sheet, error)
+        return RedirectResponse(f"/p/{token}/hq/{sheet}", 303)
 
     @app.post("/p/{token}/hq/{sheet}/delete")
     def hq_delete(request: Request, token: str, sheet: str) -> Response:

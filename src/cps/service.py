@@ -69,6 +69,7 @@ from . import APP_NAME, fitting
 from . import accounts as _accounts
 from . import ai as _ai
 from . import ai_costs as _ai_costs
+from . import briefs as _briefs
 from . import cardmaker as _cardmaker
 from . import cards as flashcards
 from . import coursefiles as _coursefiles
@@ -11648,6 +11649,7 @@ def _hq_card(
         "pieces": left[:HQ_SHOWN],
         "more": max(0, len(left) - HQ_SHOWN),
         "written": len(found),
+        "brief": bool(page.get("brief")),
     }
 
 
@@ -11862,6 +11864,132 @@ def change_page(
 
 def _hq_hour(due: str) -> str:
     return "" if due[11:16] in ("", "23:59") else due[11:16]
+
+
+# An assignment read for a project's page (D385): its file or its text in, a proposal out, that the student
+# corrects and adds; the file and its text are not kept.
+BRIEF_NOTE = 3000  # characters of what goes in the page's notes
+
+
+def _usual_untouched(subscription: Subscription, page: Mapping) -> list[str]:
+    """The usual pieces a page opened with (D375) that nobody has touched: not begun, no day, no hours, no
+    step under them. They make room for the assignment's own. In any language: the page may have been made
+    before the student chose another."""
+    pieces = [piece for kind in _hq.KINDS for piece in kind.pieces]
+    usual = {_i18n.catalogue(lang).get(piece, piece) for lang in LANGUAGES for piece in pieces}
+    lines = _hq_lines(subscription, page)
+    out = []
+    for i, x in enumerate(lines):
+        begun = x["done"] or x.get("far") or x["day"] or x["task"] or x["indent"]
+        steps = i + 1 < len(lines) and lines[i + 1]["indent"]
+        if x["kind"] == "todo" and x["text"] in usual and not begun and not steps:
+            out.append(x["id"])
+    return out
+
+
+def brief_ai(subscription: Subscription) -> str:
+    """Who reads an assignment: the model ("on"), rules for the student said no yet ("off"), or rules for the
+    server has no model ("none")."""
+    return "none" if _ai.plan_from_env() is None else "on" if ai_on(subscription) else "off"
+
+
+def read_brief(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    page: str,
+    text: str,
+    now: datetime | None = None,
+    *,
+    provider: Any = None,
+) -> dict:
+    """What an assignment asks, as a proposal for the project's page: by the model when AI is on, by rules
+    without it or when it gives nothing usable."""
+    now = now or datetime.now(UTC)
+    found = _project(subscription, page)
+    text = text.strip()
+    if len(text) < 20:
+        raise InvalidInput(_("there is no assignment to read: paste its text"))
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    model = (provider or _ai.plan_from_env()) if ai_on(subscription) else None
+    read, why = None, ""
+    if model is not None:
+        language = _LANGUAGE_NAMES.get(language_of(subscription), "English")
+        system, prompt = _briefs.prompt(text, found["name"], language, today)
+        data = _ai.ask(
+            _store(store),
+            subscription.token,
+            model,
+            "brief",
+            system=system,
+            prompt=prompt,
+            schema=_briefs.SCHEMA,
+            max_tokens=_briefs.MAX_TOKENS,
+            now=now,
+        )
+        read = _briefs.from_answer(data, text, today)
+        if read is None:
+            why = ai_stopped_note(store, subscription, ("brief",), now) or _(
+                "The AI could not read it just now: this is what the rules find."
+            )
+    by_ai = read is not None
+    read = read or _briefs.by_rules(text, today)
+    past = bool(read.due) and read.due < today.isoformat()
+    lists = ((_("To hand in"), read.hand_in), (_("How it is marked"), read.marked))
+    note = "\n\n".join(f"{title}\n" + "\n".join(f"- {x}" for x in items) for title, items in lists if items)
+    return {
+        "id": found["id"],
+        "name": found["name"],
+        "by_ai": by_ai,
+        "why": why,
+        "due": "" if past else read.due,
+        "at": "" if past else read.at,
+        "said": read.said,
+        "past": past,
+        "today": today.isoformat(),
+        "steps": list(read.steps),
+        "note": note[:BRIEF_NOTE],
+        "usual": len(_usual_untouched(subscription, found)),
+        "cut": len(text) > _briefs.TEXT_MOST,
+        "read": format_number(_briefs.TEXT_MOST, 0),
+    }
+
+
+_ENDS_IN_HOURS = re.compile(r"\s\d+(?:[.,]\d+)?\s?h$")
+
+
+def add_brief(
+    subscription: Subscription,
+    page: str,
+    *,
+    steps: Sequence[str],
+    due: str = "",
+    at: str = "",
+    note: str = "",
+    replace_usual: bool = False,
+    now: datetime | None = None,
+) -> Subscription:
+    """What the student kept of the proposal, on the project's page: its steps as pieces, after those there
+    are; its day; and in the notes what is handed in and how it is marked. "Slides 4 h" takes its hours in
+    the plan, as on the page itself."""
+    now = now or datetime.now(UTC)
+    changed = subscription
+    if due:
+        changed = change_page(changed, page, {"due": due, "at": at}, now=now)
+    found = _project(changed, page)
+    lines = [x for x in (" ".join(str(s).split())[:MIND_TEXT] for s in steps) if x][: 2 * _briefs.STEPS_MOST]
+    if replace_usual and lines and (usual := _usual_untouched(changed, found)):
+        changed = drop_todo(changed, usual, now=now)
+    for line in lines:
+        if _ENDS_IN_HOURS.search(line):
+            changed = add_todo(changed, line, page=page, now=now)
+        else:  # as it is written: "Is it consistent?" is a step here, not a question for the teacher
+            changed = _with_mind(changed, _kept([*_mind(changed), _piece(line, found)]))
+    note = str(note).replace("\r\n", "\n").strip()[:BRIEF_NOTE]
+    if note:
+        before = found.get("note", "").strip()
+        changed = change_page(changed, page, {"note": f"{before}\n\n{note}" if before else note}, now=now)
+    pages = [{**p, "brief": True} if p["id"] == page else p for p in _hq_pages(changed)]
+    return _with_pages(changed, pages)
 
 
 def drop_page(subscription: Subscription, page: str, *, now: datetime | None = None) -> Subscription:
