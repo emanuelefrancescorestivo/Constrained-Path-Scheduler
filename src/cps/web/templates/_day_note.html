@@ -1,0 +1,28 @@
+{# D381: how a day was, one tap an answer, each kept as it is tapped and taken back by tapping it again. On Today
+   in the evening and on You's third tab. Before including: `note` (service.day_note) and `back`. #}
+<section class="card day-note" id="day-note" aria-labelledby="day-note-title">
+  {% if back == "today" and note.whole %}{# all said: one line, and the page to change it #}
+  <div class="day-top"><h2 id="day-note-title">{{ _("Your day is noted") }}</h2><a class="w-link" href="/p/{{ token }}/you/days">{{ _("Your days") }} ›</a></div>
+  {% else %}
+  <form method="post" action="/p/{{ token }}/you/days" data-async data-quiet data-region="#day-note{% if back != 'today' %}, #days-drawn, #days-found{% endif %}">
+    <input type="hidden" name="day" value="{{ note.day }}"><input type="hidden" name="back" value="{{ back }}">
+    <div class="day-top"><h2 id="day-note-title">{% if note.today %}{{ _("How was today?") }}{% else %}{{ _("How was {day}?", day=note.name) }}{% endif %}</h2>
+    {% if back == "today" %}<a class="w-link" href="/p/{{ token }}/you/days">{{ _("Your days") }} ›</a>{% endif %}</div>
+    <div class="day-row day-scores" role="group" aria-labelledby="day-note-title">
+      {% for s in note.scores %}<button type="submit" name="score" value="{{ '' if s.on else s.value }}" class="day-pick day-s{{ s.value }}" aria-pressed="{{ 'true' if s.on else 'false' }}">{{ s.says }}</button>{% endfor %}
+    </div>
+    {% if note.said or back != "today" %}
+    {% for r in note.rows %}
+    <p class="day-label" id="day-{{ r.part }}"><i class="tb-{{ r.part }}" aria-hidden="true"></i>{{ r.label }}</p>
+    <div class="day-row" role="group" aria-labelledby="day-{{ r.part }}">
+      {% for c in r.choices %}<button type="submit" name="{{ r.part }}" value="{{ '' if c.on else c.value }}" class="day-pick" aria-pressed="{{ 'true' if c.on else 'false' }}">{{ c.says }}</button>{% endfor %}
+    </div>
+    {% endfor %}
+    <p class="hint">{{ _("Counted by themselves: focus {focus}, classes {classes}.", focus=note.focus, classes=note.classes) }}</p>
+    {% endif %}
+  </form>
+  {% if back == "today" and not note.said %}
+  <form method="post" action="/p/{{ token }}/you/days/ask" data-async data-quiet data-region="#day-note"><input type="hidden" name="on" value="0"><input type="hidden" name="back" value="today"><button type="submit" class="btn btn-sm btn-plain">{{ _("Don't ask in the evening") }}</button></form>
+  {% endif %}
+  {% endif %}
+</section>

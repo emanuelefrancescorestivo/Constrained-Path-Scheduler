@@ -12986,3 +12986,24 @@ intro".
 
 **Disclosed.** The right answer is in the page, as in the other games, and the time is the page's: who wants to cheat can. Five questions, two hours, the hours of the day and two points are choices, not results. Two classmates with different
 files of the same course, or one who said a question is no use, may be asked other things: they are then not compared. Which hour works, and whether anybody comes, is still to be seen: the first class has to use it.
+
+## D381 The diary of the days: where they go, and what the better ones had
+
+**Status:** accepted (2026-12-30). **Asked by the owner:** "in the attention section we want the breakdown of focus, sports, leisure, social etc for a student to keep a journal of metrics and see what worked best for them".
+
+**Decision.**
+
+- **"Your days", You's third tab.** A day is one word (heavy, so-so, good, great) and four rows to tap: sleep, sport, people, screens for fun. Each tap is kept as it is made and taken back by tapping it again; the last seven days can be said.
+- **What the app knows it does not ask**: focus from the timer, classes from the timetable, training from the routine, already lit, to be corrected.
+- **Asked on Today from 18**, the word first and the rows after it, to who has studied once; "Don't ask in the evening" ends it. Until 4 in the morning it is still the day before.
+- **Two weeks as columns, and the week's averages** beside the week before.
+- **What the better days had**: the good and great days against the others, once there are five of each. A difference is said when it is 2.6 standard errors away and twenty minutes at least: on days drawn at random something then shows about one time in
+  ten, where at two standard errors it would about one in three (`tests/test_daybook.py` measures both). The price is patience: with an hour more of sleep on the better days, it is seen one time in two after eight weeks. When nothing
+  stands out, the page says that.
+- **It says what went together, not what caused it**, and that a better day may be a Sunday.
+- **Nobody else sees it**, the app's creator neither, not even as totals. It can be deleted on its own.
+
+**Rejected.** Reading the phone's screen time: neither an iPhone nor Android gives it to a web page. Minutes to type: nobody knows them, and a tap is quicker. A score of the day by the app: only the student knows how it was. Points for
+filling it in: a diary written for points is not true. A goal for each part: the page is there to look, not to press.
+
+**Disclosed.** What is tapped is a memory of the day, rounded to the hour. The parts can overlap (a film with friends is both), so a column is not a day of 24 hours. Five days, twelve weeks looked at and twenty minutes are choices.

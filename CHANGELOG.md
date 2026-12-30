@@ -4,6 +4,9 @@
 
 ### Added
 
+- Your days: a third tab under You. In the evening one word on how the day was and a few taps on sleep, sport, people and screens; focus and classes count
+  themselves. Two weeks as columns, the week's averages, and what the better days had that the others had not, said only when chance would seldom make it. Nobody
+  else sees it (DECISIONS.md D381).
 - Questions of the day: three on one of your courses, the same for the whole class, played once and judged by the server; the squares to send to friends, how the class
   did, the days in a row, two points an answer right (DECISIONS.md D379).
 - Surprise rounds: when new questions of a lecture are written, five of them open for the whole class for two hours, at an hour of the day nobody knows, with a
