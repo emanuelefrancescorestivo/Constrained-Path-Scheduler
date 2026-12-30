@@ -36,6 +36,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import service, social
 from .store import Store
@@ -1163,7 +1164,7 @@ def add_student(
         you = service.set_language(you, lang, now=now)
     for line in ERRANDS[service.language_of(you)]:
         you = service.add_todo(you, line, now=now)
-    due = (now + timedelta(days=9)).date()
+    due = now.astimezone(ZoneInfo(you.options["tz"])).date() + timedelta(days=9)
     you, _page = service.add_page(you, f"{PROJECT[service.language_of(you)]} {due.isoformat()}", now=now)
     service.save_subscription(where, you)
     wanted = handle or f"{rng.choice(ADJECTIVES)}_{rng.choice(ANIMALS)}{rng.randint(10, 99)}"
