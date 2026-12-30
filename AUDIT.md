@@ -2797,3 +2797,15 @@ page says why, with the way to turn AI on where it can be (`tests/test_mock_exam
 online. The test that nothing of a conversation with Spark is kept looked for the name "Zoe" in every byte the server stores, where there are keys of random letters: in one of the six jobs of that
 run they held those three letters. Found in the job's log. Status: fixed: it looks for "friend Zoe", which no key can hold, and `tests/test_own_calendar.py`, which looked for the same name, does too. The
 other tests that read the stored bytes look for seven letters or more.
+
+**327. A request that did not say how long it was went past every bound.** Severity: medium, never seen used. The pages compared the length a request declares with what they take; one that declares none
+(`Transfer-Encoding: chunked`) was read whole into the memory of the one process everybody shares, on the sign-in too, where nobody has signed in yet: 200 MB sent that way to a local server took it from 99
+to 281 MB. Found re-reading the day's changes. Status: fixed: before any page sees it, a request that says too much is refused unread, and one that says nothing is read as far as the longest upload and no
+further (`cps.web.limits.Bounded`, `tests/test_bounds.py`); the same 200 MB leave the server at 100 MB.
+
+**328. A text made to be slow held the server, or made the page fall.** Severity: medium, never seen used. A few thousand marks left open took the readers of a text a time that grew as the square or the
+cube of its length, while everybody else waits: `(` in a formula of 5,000 characters more than a second, `{{c1::` in a side of an Anki deck of 4,900 thirteen, `\begin{a}` and `\[` in notes of
+20,000 one. A post of `\frac{}` repeated went deeper than Python allows, and the page of whoever saw it answered 500. And a course file with nothing but spaces in it stopped Spark's answer. Found with
+texts made for it, at every reader of what a student can write. Status: fixed: a mark is looked for once, brackets are paired once, a gap or a style ends where the next begins, a formula deeper than 80
+groups is shown as its signs, and a pasted deck is read as far as 20,000 lines, ten times the cards one student keeps. 450,000 random texts and 180,000 random formulas come out as before
+(`tests/test_slow_texts.py`).

@@ -20701,6 +20701,7 @@ def leave_out_question(store: str | os.PathLike, token: str, name: str) -> None:
 
 # What the pages draw a card's formulas from (`web/mathml.py`, which imports the service alone).
 formula_segments = _formulas.segments
+formula_marks = _formulas.between_marks
 FORMULA_GAP = _formulas.GAP
 
 # D307, the owner's idea: a formula with a gap, to fill by choosing among four pieces or by typing the
