@@ -344,6 +344,21 @@ CREATE TABLE IF NOT EXISTS class_links (
     created TEXT NOT NULL,
     uses    INTEGER NOT NULL DEFAULT 0
 );
+-- D381: a student's day by their own answers: how it was (1 heavy to 4 great) and, in minutes, what they
+-- tapped, NULL for not said; `classes` and the first `sport` are the calendar's. Only the student sees it. It
+-- goes with the plan (`_FORGET`), or alone when they ask, and comes in its copy (`_EXPORT`).
+CREATE TABLE IF NOT EXISTS day_notes (
+    token   TEXT NOT NULL,
+    day     TEXT NOT NULL,
+    score   INTEGER,
+    sleep   INTEGER,
+    sport   INTEGER,
+    people  INTEGER,
+    screens INTEGER,
+    classes INTEGER,
+    at      TEXT NOT NULL,
+    PRIMARY KEY (token, day)
+);
 -- D379, D380: a round played on the same questions as the class: the three of the day ("day") or a surprise
 -- one ("surprise"), one of each a day. `round` is a digest of what was asked, the same for who was asked the
 -- same; `marks` which answers were right, "1" or "0" each; `late` whether it had closed. No question is kept.
@@ -746,6 +761,7 @@ _FORGET = (
     "DELETE FROM file_games WHERE token = :t",  # D360
     "DELETE FROM class_cards WHERE token = :t",  # D276
     "DELETE FROM class_rounds WHERE token = :t",  # D379, D380
+    "DELETE FROM day_notes WHERE token = :t",  # D381
     "DELETE FROM course_files WHERE token = :t",  # D308; the figures nobody has the file of, after
     # D241: the rooms one opened go with their members' rows; one's own place in others' goes.
     "DELETE FROM room_members WHERE token = :t OR code IN (SELECT code FROM study_rooms WHERE host = :t)",
@@ -841,6 +857,9 @@ _EXPORT = {
     # D360: the games' questions written from a course's lectures, given to classmates with the same files.
     "questions_made_for_classmates": "SELECT model, made, created, uses FROM file_games "
     "WHERE token = :t ORDER BY created",
+    # D381: the days as the student said them, in minutes.
+    "days": "SELECT day, score, sleep, sport, people, screens, classes, at FROM day_notes "
+    "WHERE token = :t ORDER BY day",
     # D379, D380: the rounds played on the same questions as the class.
     "rounds_with_the_class": "SELECT kind, day, course, marks, seconds, late, at FROM class_rounds "
     "WHERE token = :t ORDER BY day, kind",

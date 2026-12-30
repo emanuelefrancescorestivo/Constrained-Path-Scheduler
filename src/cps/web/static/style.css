@@ -4884,7 +4884,41 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 .time-bar { display: block; width: 100%; height: 12px; border-radius: 6px; overflow: hidden; background: var(--fill-4); }
 .tb-classes { --tb: var(--t-indigo); } .tb-study { --tb: var(--accent); } .tb-busy { --tb: var(--t-grey); }
 .tb-free { --tb: var(--t-green); }
-.time-bar rect { fill: var(--tb); }
+.time-bar rect, .days-cols rect { fill: var(--tb); }
+/* D381: the diary of the days: a tap an answer; two weeks as columns; the parts in the time bar's colours. */
+.tb-focus { --tb: var(--accent); } .tb-sleep { --tb: color-mix(in srgb, var(--t-grey) 45%, transparent); } .tb-sport { --tb: var(--t-green); }
+.tb-people { --tb: var(--t-amber); } .tb-screens { --tb: var(--t-pink); }
+.day-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.day-top h2 { margin: 0; }
+.day-top + .day-row { margin-top: 10px; }
+.day-label { display: flex; align-items: center; gap: 7px; margin: 14px 0 6px; font-weight: 600; font-size: 0.9rem; }
+:is(.day-label, .days-means, .days-more) i { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--tb); }
+.day-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
+.day-pick { min-height: 44px; padding: 6px 2px; border: 0; border-radius: var(--radius-sm); background: var(--fill-3); color: var(--text); font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.day-scores .day-pick { min-height: 52px; font-size: 0.95rem; }
+.day-pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.day-note .hint { margin: 14px 0 0; }
+.day-note form + form { margin-top: 8px; }
+.days { display: grid; gap: 12px; }
+.days > * { margin: 0; }
+.days-cols { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; margin: 4px 0 14px; }
+.days-cols > * { display: grid; justify-items: center; gap: 4px; padding: 4px 0; border-radius: var(--radius-sm); color: var(--muted); text-decoration: none !important; }
+.days-cols > [aria-current] { background: var(--accent-soft); color: var(--accent-ink); }
+.days-cols svg { width: 70%; height: 120px; border-radius: 4px; overflow: hidden; }
+.day-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-3); }
+.day-dot.day-s1, .day-dot.day-s2 { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+.day-dot.day-s3, .day-dot.day-s4 { background: var(--ok); }
+.days-means { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.days-means :is(th, td) { padding: 7px 0; border-top: 1px solid var(--line, var(--fill-3)); text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.days-means th:first-child { text-align: left; }
+.days-means thead th { border: 0; color: var(--muted); font-size: 0.8rem; }
+.days-means i { margin-right: 7px; }
+.days-more { display: grid; gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
+.days-more li { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
+.days-more span { grid-column: 2; }
+.days-forget > summary::before { content: none; }
+.days-forget[open] > form { margin-top: 8px; }
+#days-found h2 { margin-bottom: 8px; }
 .time-bar .tb-free { fill: color-mix(in srgb, var(--t-green) 35%, transparent); }
 .time-legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.84rem; color: var(--muted); }
 .time-legend li { display: inline-flex; align-items: center; gap: 6px; }

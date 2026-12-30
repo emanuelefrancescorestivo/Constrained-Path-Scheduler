@@ -246,6 +246,9 @@
 </div>
 {% endif %}
 
+{# D381: in the evening, how the day was: a few taps. #}
+{% if day_note %}{% set note = day_note %}{% set back = "today" %}<div class="w w-ask">{% include "_day_note.html" %}</div>{% endif %}
+
 {% if view.planned %}
 
 {% if view.banked and not (view.now and view.now.id == view.banked.id) %}
@@ -560,7 +563,7 @@
    logged, so the student sees where the day goes and what is left for them. #}
 {% if time %}
 <section class="w w-time" aria-labelledby="time-title">
-  <div class="w-head">{{ art("daytime", "xs") }}<h2 id="time-title">{{ _("Your time and attention") }}</h2><a class="w-link" href="/p/{{ token }}/settings/week">{{ _("Your week") }} ›</a></div>
+  <div class="w-head">{{ art("daytime", "xs") }}<h2 id="time-title">{{ _("Your time and attention") }}</h2><a class="w-link" href="/p/{{ token }}/you/days">{{ _("Your days") }} ›</a></div>
   <div class="card">
     <p class="time-line"><b>{{ _("Today") }}</b> <span class="muted">{{ _("up at {wake}, to bed at {bed}", wake=time.wake, bed=time.bed) }}</span></p>
     <svg class="time-bar" viewBox="0 0 100 10" preserveAspectRatio="none" role="img" aria-label="{{ _('Classes {classes} h, study {study} h, busy {busy} h, yours {free} h', classes=time.hours.classes, study=time.hours.study, busy=time.hours.busy, free=time.hours.free) }}">

@@ -32,15 +32,17 @@ def _web(tmp_path) -> TestClient:
     return TestClient(create_app(config))
 
 
-def test_you_opens_on_the_students_numbers_with_two_tabs(tmp_path):
+def test_you_opens_on_the_students_numbers_with_its_tabs(tmp_path):
     """D332 (the owner: "instead of having progress as a sub page it should be like strava with immediately
-    your activities stats progress"): who they are, sharing and Settings beside it, Progress and Activities
-    as tabs with an address each, then the week, the days, the exams, the level and the ways on."""
+    your activities stats progress"): who they are, sharing and Settings beside it, Progress, Activities and
+    the days (D381) as tabs with an address each, then the week, the days, the exams, the level, the rest."""
     sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
     service.save_subscription(tmp_path, sub)
     base = f"/p/{sub.token}"
     with _web(tmp_path) as web:
-        pages = {path: unescape(web.get(base + path).text) for path in ("/you", "/you/activities")}
+        pages = {
+            path: unescape(web.get(base + path).text) for path in ("/you", "/you/activities", "/you/days")
+        }
         for path, page in pages.items():
             strip = re.search(
                 r'<nav class="segmented seg-links you-tabs"[^>]*>(.*?)</nav>', page, re.S
@@ -49,6 +51,7 @@ def test_you_opens_on_the_students_numbers_with_two_tabs(tmp_path):
             assert [(href, word) for href, _on, word in links] == [
                 (f"{base}/you", "Progress"),
                 (f"{base}/you/activities", "Activities"),
+                (f"{base}/you/days", "Your days"),
             ]
             assert [href for href, on, _word in links if on] == [base + path]
             head = page[page.index('<div class="you-head">') : page.index("you-tabs")]

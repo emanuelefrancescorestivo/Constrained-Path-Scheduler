@@ -2144,6 +2144,9 @@ def create_app(config: Config | None = None) -> FastAPI:
         tasks = view["tasks"] if view["planned"] else None
         context["todo"] = service.todo_today(subscription, now, tasks=tasks)
         context["hq_near"] = service.hq_today(subscription, now)  # D375
+        context["day_note"] = (
+            service.day_to_ask(store, subscription, now) if subscription.plan else None
+        )  # D381
         context["dare"] = service.rounds_today(store, subscription, now)  # D379, D380
         # One message at a time on Today (D97); a question that makes the plan fit, one
         # a day from the day after it was made (D98).
@@ -9296,6 +9299,69 @@ def create_app(config: Config | None = None) -> FastAPI:
             saved=_notice(saved),
             **you_head(subscription),
         )
+
+    @app.get("/p/{token}/you/days", response_class=HTMLResponse)
+    def you_days(request: Request, token: str, day: str = "") -> HTMLResponse:
+        """You's third tab (D381): how the days went, and what the better ones had."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        service.log_visit(store, token, config.clock())
+        view = service.days_view(store, subscription, config.clock(), day)
+        return page(request, "days.html", token=token, view=view, **you_head(subscription))
+
+    @app.post("/p/{token}/you/days")
+    async def you_day_said(request: Request, token: str) -> Response:
+        """One answer about a day, kept as it is tapped (D381)."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        part = next((k for k in ("score", *service.DAY_PARTS) if k in form), "")
+        try:
+            day = service.note_day(
+                store,
+                subscription,
+                str(form.get("day") or ""),
+                part,
+                str(form.get(part) or ""),
+                config.clock(),
+            )
+        except service.ServiceError as error:
+            return page(
+                request,
+                "message.html",
+                400,
+                title=service.translate("Not saved"),
+                message=str(error),
+                token=token,
+            )
+        service.log_event(store, token, "day-note", part)
+        if form.get("back") == "today":
+            return RedirectResponse(f"/p/{token}#day-note", 303)
+        return RedirectResponse(f"/p/{token}/you/days?day={day.isoformat()}#day-note", 303)
+
+    @app.post("/p/{token}/you/days/ask")
+    async def you_days_ask(request: Request, token: str) -> Response:
+        """Whether Today asks about the day in the evening (D381)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.set_day_ask(current, form.get("on") == "1"),
+            "day-ask",
+        )
+        back = "" if (await request.form()).get("back") == "today" else "/you/days"
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}{back}", 303)
+
+    @app.post("/p/{token}/you/days/forget")
+    async def you_days_forget(request: Request, token: str) -> Response:
+        """Every answer about the days deleted (D381)."""
+        if load(token) is None:
+            return missing(request)
+        service.forget_days(store, token)
+        return RedirectResponse(f"/p/{token}/you/days", 303)
 
     @app.post("/p/{token}/fit")
     async def fit_answer(request: Request, token: str) -> Response:

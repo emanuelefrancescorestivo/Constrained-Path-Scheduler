@@ -1,7 +1,7 @@
 {# You, as Strava's (D332; the owner: "instead of having progress as a sub page it should be like strava with
    immediately your activities stats progress", "settings more easily accessible"): who the student is, with
    sharing and Settings a tap away, then two tabs, each its own address, so that a link, a refresh and Back
-   land on it. Before including: `yat`, progress or activities. #}
+   land on it. Before including: `yat`, progress, activities or days (D381). #}
 {% from "_avatar.html" import face %}
 <div class="you-head">
   <a class="you-face" href="/p/{{ token }}/avatar" aria-label="{% if my_avatar %}{{ _('Your avatar') }}{% else %}{{ _('Make your avatar') }}{% endif %}">{{ face(my_avatar, "you-me") }}</a>
@@ -17,4 +17,5 @@
 <nav class="segmented seg-links you-tabs" aria-label="{{ _('You') }}" data-tour="you-tabs">
   <a href="/p/{{ token }}/you"{% if yat == "progress" %} aria-current="page"{% endif %}>{{ _("Progress") }}</a>
   <a href="/p/{{ token }}/you/activities"{% if yat == "activities" %} aria-current="page"{% endif %}>{{ _("Activities") }}</a>
+  <a href="/p/{{ token }}/you/days"{% if yat == "days" %} aria-current="page"{% endif %}>{{ _("Your days") }}</a>
 </nav>

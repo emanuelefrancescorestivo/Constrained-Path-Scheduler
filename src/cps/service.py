@@ -75,6 +75,7 @@ from . import coursefiles as _coursefiles
 from . import coursepages as _coursepages
 from . import crests as _crests
 from . import dares as _dares
+from . import daybook as _daybook
 from . import daylight as _daylight
 from . import drawings as _drawings
 from . import facts as _facts
@@ -9823,6 +9824,241 @@ def time_and_attention(
             "days_said": ", ".join(f"{d['name']} {d['time']}" for d in days if d["minutes"]),
             "best": _focus_best(posts, local),
         },
+    }
+
+
+# --------------------------------------------------------------------------- #
+# The diary of the days (DECISIONS.md D381)
+# --------------------------------------------------------------------------- #
+
+DAYS_ASK_HOUR = 18  # Today asks how the day was from here on
+DAYS_TURN = timedelta(hours=4)  # until 4 in the morning it is still the day before
+DAYS_BACK = 7  # the days that can still be said, today among them
+DAYS_DRAWN = 14
+DAYS_COMPARED = 84
+DAY_SCORES = {1: "Heavy", 2: "So-so", 3: "Good", 4: "Great"}
+DAY_PARTS = {
+    "sleep": "Sleep",
+    "focus": "Focus",
+    "classes": "Classes",
+    "sport": "Sport",
+    "people": "With people",
+    "screens": "Screens, for fun",
+}
+
+
+def _day_of(subscription: Subscription, now: datetime) -> date:
+    return (now.astimezone(_zone(subscription.options["tz"])) - DAYS_TURN).date()
+
+
+def _day_said(subscription: Subscription, now: datetime, said: str) -> date:
+    """A day of the diary, as a page or a form names it: one of the last `DAYS_BACK`, else today's."""
+    today = _day_of(subscription, now)
+    try:
+        day = date.fromisoformat(said[:10])
+    except ValueError:
+        return today
+    return day if timedelta(0) <= today - day < timedelta(days=DAYS_BACK) else today
+
+
+def _day_from_plan(subscription: Subscription, day: date) -> dict[str, int]:
+    """What the calendar already says of a day, in minutes: its classes and tests, and the training among the
+    busy times, as the nearest answer there is to tap."""
+    late = datetime.combine(day, time(23, 59), tzinfo=_zone(subscription.options["tz"]))
+    taught = ("class", "exam", *TEST_KINDS)
+    items = [i for i in day_agenda(subscription, late) if i["kind"] in taught]
+    out = {"classes": round(60 * sum(_span(i["start"], i["end"]) for i in items))}
+    trained = 0.0
+    for row in subscription.busy_rows:
+        if row.get("kind") == "training":
+            r = BusyRow.parse(row)
+            if r.on == day or r.weekday == day.weekday():
+                trained += _span(f"{r.start:%H:%M}", "24:00" if r.end == time.max else f"{r.end:%H:%M}")
+    if trained:
+        out["sport"] = min(_daybook.ASKED["sport"], key=lambda m: abs(m - 60 * trained))
+    return out
+
+
+def note_day(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    said: str,
+    part: str,
+    value: str,
+    now: datetime | None = None,
+) -> date:
+    """One answer about a day, kept as it is tapped; "" takes it back. The day's classes and training are read
+    from the calendar the first time, before it changes."""
+    now = now or datetime.now(UTC)
+    day = _day_said(subscription, now, said)
+    allowed = _daybook.SCORES if part == "score" else _daybook.ASKED.get(part, ())
+    if (value and (not value.isdigit() or int(value) not in allowed)) or not allowed:
+        raise InvalidInput(_("That could not be saved."))
+    known = _day_from_plan(subscription, day)
+    with _store(store).connection() as db:
+        db.execute(
+            "INSERT OR IGNORE INTO day_notes (token, day, classes, sport, at) VALUES (?, ?, ?, ?, ?)",
+            (
+                subscription.token,
+                day.isoformat(),
+                known["classes"],
+                known.get("sport"),
+                now.astimezone(UTC).isoformat(timespec="seconds"),
+            ),
+        )
+        db.execute(  # `part` is one of the names above, never the form's own words
+            f"UPDATE day_notes SET {part} = ? WHERE token = ? AND day = ?",
+            (int(value) if value else None, subscription.token, day.isoformat()),
+        )
+    return day
+
+
+def forget_days(store: str | os.PathLike, token: str) -> None:
+    with _store(store).connection() as db:
+        db.execute("DELETE FROM day_notes WHERE token = ?", (token,))
+
+
+def set_day_ask(subscription: Subscription, on: bool) -> Subscription:
+    """Whether Today asks how the day was, in the evening."""
+    options = {k: v for k, v in subscription.options.items() if k != "day_ask_off"}
+    return replace(subscription, options=options if on else {**options, "day_ask_off": True})
+
+
+def _days_kept(store: str | os.PathLike, subscription: Subscription, since: date) -> dict[date, _daybook.Day]:
+    """The days said since `since`, and those with a session, each with what is known of it."""
+    names = ("sleep", "sport", "people", "screens", "classes")
+    with _store(store).connection() as db:
+        rows = db.execute(
+            f"SELECT day, score, {', '.join(names)} FROM day_notes WHERE token = ? AND day >= ?",
+            (subscription.token, since.isoformat()),
+        ).fetchall()
+    focused: Counter[date] = Counter()
+    for work in _diary_work(store, subscription):
+        if work.start.date() >= since:
+            focused[work.start.date()] += work.minutes
+    out = {d: _daybook.Day(d, None, {"focus": m}) for d, m in focused.items()}
+    for said, score, *minutes in rows:
+        day = date.fromisoformat(said)
+        known = {n: float(m) for n, m in zip(names, minutes, strict=True) if m is not None}
+        out[day] = _daybook.Day(day, score, {**known, "focus": float(focused[day])})
+    return out
+
+
+def day_note(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, said: str = ""
+) -> dict:
+    """What is asked about a day, with the answers there are, each a tap."""
+    now = now or datetime.now(UTC)
+    day, today = _day_said(subscription, now, said), _day_of(subscription, now)
+    kept = _days_kept(store, subscription, day).get(day, _daybook.Day(day))
+    known = {**_day_from_plan(subscription, day), **kept.minutes}
+    rows = [
+        {
+            "part": part,
+            "label": _(DAY_PARTS[part]),
+            "choices": [
+                {"value": m, "says": _day_choice(part, m), "on": known.get(part) == m} for m in choices
+            ],
+        }
+        for part, choices in _daybook.ASKED.items()
+    ]
+    return {
+        "day": day.isoformat(),
+        "today": day == today,
+        "name": format_date(day, "long"),
+        "scores": [{"value": v, "says": _(w), "on": kept.score == v} for v, w in DAY_SCORES.items()],
+        "said": kept.score is not None,
+        "rows": rows,
+        "whole": kept.score is not None and all(p in kept.minutes for p in _daybook.ASKED),
+        "focus": duration_words(round(known.get("focus", 0))),
+        "classes": duration_words(round(known.get("classes", 0))),
+    }
+
+
+def _day_choice(part: str, minutes: int) -> str:
+    choices = _daybook.ASKED[part]
+    if not minutes:
+        return _("none")
+    words = duration_words(minutes)
+    if part == "sleep" and minutes == choices[0]:
+        return f"≤ {words}"
+    return f"{words} +" if minutes == choices[-1] else words
+
+
+def day_to_ask(store: str | os.PathLike, subscription: Subscription, now: datetime) -> dict | None:
+    """The day's questions for Today: in the evening, to a student who has studied once and did not say no."""
+    local = now.astimezone(_zone(subscription.options["tz"]))
+    late = local.hour >= DAYS_ASK_HOUR or local.hour < DAYS_TURN.total_seconds() // 3600
+    if not late or subscription.options.get("day_ask_off") or not studied_once(store, subscription):
+        return None
+    return day_note(store, subscription, now)
+
+
+def days_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, said: str = ""
+) -> dict:
+    """You's third tab: a day to say, the last two weeks as columns, the week's averages beside the week
+    before, and what the better days had that the others had not."""
+    now = now or datetime.now(UTC)
+    today = _day_of(subscription, now)
+    kept = _days_kept(store, subscription, today - timedelta(days=DAYS_COMPARED - 1))
+    drawn = [today - timedelta(days=k) for k in range(DAYS_DRAWN - 1, -1, -1)]
+    tallest = max((sum(kept[d].minutes.values()) for d in drawn if d in kept), default=0) or 1.0
+    columns = []
+    for d in drawn:
+        there = kept.get(d, _daybook.Day(d))
+        blocks, y = [], 100.0
+        for part in _daybook.PARTS:
+            height = 100 * there.minutes.get(part, 0.0) / tallest
+            y -= height
+            if height > 0:
+                blocks.append({"part": part, "y": round(y, 1), "height": round(height, 1)})
+        columns.append(
+            {
+                "day": d.isoformat(),
+                "letter": _i18n.weekday_name(d, short=True)[:1].upper(),
+                "name": format_date(d, "long"),
+                "blocks": blocks,
+                "score": there.score or 0,
+                "open": today - d < timedelta(days=DAYS_BACK),
+                "said": ", ".join(
+                    f"{_(DAY_PARTS[p])} {duration_words(round(there.minutes[p]))}"
+                    for p in _daybook.PARTS
+                    if there.minutes.get(p)
+                ),
+            }
+        )
+    week, before = (
+        _daybook.means([x for d, x in kept.items() if a <= (today - d).days < a + 7]) for a in (0, 7)
+    )
+    found = _daybook.better(list(kept.values()))
+    return {
+        "note": day_note(store, subscription, now, said),
+        "columns": columns,
+        "any": bool(kept),
+        "means": [
+            {
+                "part": p,
+                "label": _(DAY_PARTS[p]),
+                "time": duration_words(round(week[p])),
+                "before": duration_words(round(before[p])) if p in before else "",
+            }
+            for p in _daybook.PARTS
+            if p in week
+        ],
+        "good": found["good"],
+        "other": found["other"],
+        "side": _daybook.SIDE,
+        "more": [
+            {
+                "part": f["part"],
+                "label": _(DAY_PARTS[f["part"]]),
+                "good": duration_words(round(f["good"])),
+                "other": duration_words(round(f["other"])),
+            }
+            for f in found["more"]
+        ],
+        "ask": not subscription.options.get("day_ask_off"),
     }
 
 
