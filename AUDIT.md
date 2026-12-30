@@ -2763,3 +2763,7 @@ stand-in for the model that writes slowly; no test of the suite runs the page's 
 
 **318. "14 de mayo de 2027" was not read as a day.** Severity: medium for who studies in Spanish or Portuguese: a session named with its date in a course's materials (D174) got no week from it. Found by trying the deadlines of D385 as each country writes them.
 Status: fixed in `syllabus.day_in`; Spanish and Portuguese are among the cases of `tests/test_generality.py`.
+
+**319. Of a file a message named, Spark was given the first 12,000 characters, and did not know.** Severity: high for who asks about the end of a lecture: the text kept for the study plan is a file's first pages (`studyplan.TEXT_PER_FILE`), the whole one is kept
+apart since D360, and Spark read the first. It could say "this is not in your slides" of what was on slide 40. The lecture on the screen was given whole. Found by reading the code for D386. Status: fixed: the whole text is searched, what is left out is marked and said
+(`tests/test_passages.py`).
