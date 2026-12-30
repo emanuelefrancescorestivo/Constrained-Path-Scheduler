@@ -519,10 +519,11 @@ def _template(
 
 
 def _copy(where: Path, model: service.Subscription) -> service.Subscription:
-    """`model` as a plan of its own: a new token, everything else the same."""
-    copy = replace(
-        model, token=secrets.token_urlsafe(24), created=datetime.now(UTC).isoformat(timespec="seconds")
-    )
+    """`model` as a plan of its own: a new token, made now, everything else the same. Its first day is behind
+    it, as its weeks of sessions say, whatever the hour it is looked at (AUDIT 324)."""
+    now = datetime.now(UTC)
+    copy = replace(model, token=secrets.token_urlsafe(24), created=now.isoformat(timespec="seconds"))
+    copy = service.first_day_later(copy, now)
     service.save_subscription(where, copy)
     return copy
 

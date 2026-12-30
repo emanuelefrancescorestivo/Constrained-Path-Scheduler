@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import itertools
 import re
-from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -378,11 +377,6 @@ def test_the_first_days_session_stops_once_a_session_is_logged(tmp_path):
         sub = service.load_subscription(web.root, token)
         assert service.first_day(sub, EVENING, web.root) is None
         assert service.first_day(sub, EVENING) is not None  # without the diary, as before
-        # AUDIT 324: nor is it the first day of who has sessions behind them, as the demo's students do.
-        tomorrow = EVENING + timedelta(days=1)
-        begun = replace(sub, created=tomorrow.isoformat())
-        assert service.first_day(begun, tomorrow) is not None
-        assert service.first_day(begun, tomorrow, web.root) is None
 
 
 def test_tours_wait_for_the_first_run_to_reach_today_and_are_not_lost_before(tmp_path):

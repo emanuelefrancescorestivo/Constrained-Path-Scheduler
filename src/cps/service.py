@@ -5380,10 +5380,8 @@ def first_day(
         return None
     if subscription.options.get("first_day_later") == today.isoformat():
         return None  # "Not now"
-    if store is not None and logged_sessions(store, subscription):
-        return (
-            None  # done already, today (AUDIT 90) or, in the demo, in the weeks its students have behind them
-        )
+    if store is not None and any(s.start.date() == today for s in logged_sessions(store, subscription)):
+        return None  # done already: a session logged today (AUDIT 90)
     plan = PlanReport.from_dict(subscription.plan)
     ahead = sorted(
         (s for s in plan.sessions if datetime.fromisoformat(s.end) > now),

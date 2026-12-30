@@ -2787,7 +2787,7 @@ could be either. Found with 322. Status: fixed, "argomento" everywhere, and "tem
 **324. Four small things after ten updates in a day.** Severity: low. Every page measured again (`benchmarks/spaces.mjs`, in four languages; `legible.mjs`) and walked as a student does: the sharing page was
 6 px wider than a phone's screen, so it slid sideways (D376); the back button of What's new touched the bar at the top; a link to the front page's exam fields left their title behind that bar (D378); and the
 demo's students, with weeks of sessions behind them, read "Your first day" once the day's sessions were over. Status: fixed. No page is wider than its screen or has something behind a bar, 145 pages at
-two sizes in four languages; "Your first day" is held by `tests/test_first_run.py`.
+two sizes in four languages; "Your first day" is held by `tests/test_showcase.py`.
 
 **325. A mock exam was offered, then refused.** Severity: medium, for who studies without AI. The page listed every course with lectures; with AI off, or on a server without it, and no question written yet
 by a classmate, "Start" answered "There are no open questions for this course yet". Found on the demo. Status: fixed: the courses offered are those a paper can be made of now, and where there is none the
