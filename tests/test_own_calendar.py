@@ -95,7 +95,8 @@ def test_linked_the_plan_goes_around_it_and_keeps_no_word_of_it(plan):
         assert all(hi <= datetime.fromisoformat(e.start) or datetime.fromisoformat(e.end) <= lo for e in busy)
         assert lo.astimezone(TZ).date() != date(2026, 10, 9)  # the day out
     kept = json.dumps(linked.to_dict())
-    for word in ("Tennis", "Zoe", "Martin", "bank", "cinema", "Day out", "private-0123456789abcdef"):
+    # With a space where they are short: the plan's keys are random letters (AUDIT 326).
+    for word in ("Tennis", "with Zoe", "Martin", "the bank", "cinema", "Day out", "private-0123456789abcdef"):
         assert word not in kept
     view = service.calendar_view(linked, date(2026, 10, 5), 7, NOW)
     boxes = [(i["day"], i["start"], i["end"]) for i in view["items"] if i["kind"] == "personal"]
@@ -162,7 +163,7 @@ def test_connections_links_it_and_says_what_is_wrong(plan, tmp_path):
         # Every page that draws the day has it, and none its words.
         for path in ("", "/week", "/agenda", "/todo", "/you", "/focus", "/recap", "/settings/week"):
             drawn = web.get(f"/p/{plan.token}{path}")
-            assert drawn.status_code == 200 and "Zoe" not in drawn.text, path
+            assert drawn.status_code == 200 and "with Zoe" not in drawn.text, path
         assert "20:00" in web.get(f"/p/{plan.token}").text
         assert web.post(at, data={"action": "read"}).status_code == 200
         web.post(at, data={"action": "forget"})

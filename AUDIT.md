@@ -2792,3 +2792,8 @@ two sizes in four languages; "Your first day" is held by `tests/test_showcase.py
 **325. A mock exam was offered, then refused.** Severity: medium, for who studies without AI. The page listed every course with lectures; with AI off, or on a server without it, and no question written yet
 by a classmate, "Start" answered "There are no open questions for this course yet". Found on the demo. Status: fixed: the courses offered are those a paper can be made of now, and where there is none the
 page says why, with the way to turn AI on where it can be (`tests/test_mock_exam.py`).
+
+**326. A test failed by chance, and kept three updates off the server.** Severity: medium: nothing was wrong with the app, and what was merged between 13:47 and 14:42 UTC on 2026-12-30 (D388 to D391) did not go
+online. The test that nothing of a conversation with Spark is kept looked for the name "Zoe" in every byte the server stores, where there are keys of random letters: in one of the six jobs of that
+run they held those three letters. Found in the job's log. Status: fixed: it looks for "friend Zoe", which no key can hold, and `tests/test_own_calendar.py`, which looked for the same name, does too. The
+other tests that read the stored bytes look for seven letters or more.

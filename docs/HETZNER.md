@@ -250,8 +250,8 @@ only you can do before you share the address:
 
 ## 8. Updates from GitHub, by themselves
 
-After this step, every merge into `main` goes live once CI has passed, by the
-**Deploy** workflow (`.github/workflows/deploy.yml`). GitHub signs in to the server
+After this step, every merge into `main` goes live once CI has passed, some twenty
+minutes later (D393), by the **Deploy** workflow (`.github/workflows/deploy.yml`). GitHub signs in to the server
 with a key of its own, which may run `deploy/hetzner/deploy.sh` and nothing else:
 fetch `main`, put live the commit CI passed on (AUDIT 173), build, start, wait until the
 app answers, fail loudly if it does not.

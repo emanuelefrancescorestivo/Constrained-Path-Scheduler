@@ -134,6 +134,23 @@ def test_the_deploy_workflow_does_nothing_until_it_is_configured():
     assert "permissions: {}" in workflow
 
 
+def test_what_a_deploy_waits_for_is_the_servers_own_python_whole():
+    """D393: the checks before a deploy are those before a merge: every part of the suite, on the Python the
+    image runs, on Linux and Windows. The older versions run beside them and are not waited for."""
+    checks = _read(ROOT / ".github" / "workflows" / "ci.yml")
+    (served,) = re.findall(r"^FROM python:(3\.\d+)", _read(ROOT / "Dockerfile"), re.MULTILINE)
+    assert set(re.findall(r'python-version: "([\d.]+)"', checks)) == {served}
+    assert checks.startswith("name: CI\n") and "workflows: [CI]" in _read(
+        ROOT / ".github" / "workflows" / "deploy.yml"
+    )
+    assert "os: [ubuntu-latest, windows-latest]" in checks and "shard: [1, 2, 3, 4]" in checks
+    assert '-m "slow or not slow" --shard=${{ matrix.shard }}/4' in checks
+    older = _read(ROOT / ".github" / "workflows" / "versions.yml")
+    oldest = re.search(r'requires-python = ">=(3\.\d+)"', _read(ROOT / "pyproject.toml")).group(1)
+    run = re.findall(r'"(3\.\d+)"', re.search(r"python: \[(.*)\]", older).group(1))
+    assert [f"3.{n}" for n in range(int(oldest[2:]), int(served[2:]))] == run  # every version between
+
+
 # D181: every setting the app reads has a place on the server, or a reason to have none.
 LEFT_OUT = {
     "CPS_DB": "the image's command names the database (--db /data/cps.sqlite)",

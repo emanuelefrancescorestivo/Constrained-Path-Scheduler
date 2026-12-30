@@ -13204,3 +13204,21 @@ the memory behind. Reading a package on the way in: a database somebody else wro
 
 **Disclosed.** Opened with Anki 26.11's own library (`benchmarks/anki_opens.py`), not in its window nor on a phone. Anki asks whether to bring in what is remembered ("Import any learning progress"),
 and without that tick every card is new. 60 MB of photos at most in a file. From Anki the photos do not come, nor cards longer than a card's sides here (300 and 600 characters).
+
+## D393 A deploy waits for the same checks as a merge
+
+**Status:** accepted (2026-12-30): how the work is done, not what the app does. The owner, that day: "sei diventato molto lento".
+
+A merge went online 72 to 103 minutes after it, the six of that day that did, and one made meanwhile waited for the run before it: on main the whole suite ran in one piece, with coverage, on three
+versions of Python and two systems, 26 to 77 minutes a job (GitHub's own times, run 52772596321). The server runs one of them, Python 3.13 on Linux (Dockerfile).
+
+**Decision.**
+
+- **Before a deploy, what is asked before a merge**: the whole suite on Python 3.13, on Linux and Windows, in four parts at once, with the style, the types and the image. Those parts took 6 to 15
+  minutes on the pull request before this one (258). Only a green run deploys, as before.
+- **Python 3.11 and 3.12, whole and with coverage, beside it** (`versions.yml`, "Every Python"), holding nothing back. One that fails is a defect to mend, looked at when a batch of work ends.
+
+**Rejected.** No second run on main, the pull request's having passed: two that pass alone can fail together. The older versions dropped: somebody may run this on their laptop (`requires-python`). Windows only
+beside: the maintainer's computer runs it, and four defects showed there alone (AUDIT 21).
+
+**Disclosed.** A defect of the older versions alone is known after the deploy, not before; the server has none of them.

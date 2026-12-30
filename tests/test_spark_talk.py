@@ -286,7 +286,8 @@ def test_nothing_of_the_conversation_is_kept_on_the_server(tmp_path):
     sub, _ = _student(tmp_path)
     _talk(tmp_path, sub, Talker("Zebra crossing.", breaks=True))
     kept = b"".join(p.read_bytes() for p in tmp_path.rglob("*") if p.is_file())
-    assert b"Zoe" not in kept and b"Zebra" not in kept
+    assert "friend Zoe" in ME  # AUDIT 326: with a space, as a key of random letters can hold a short name
+    assert b"friend Zoe" not in kept and b"Zebra crossing" not in kept
 
 
 # -- what it does ----------------------------------------------------------------------------------------
