@@ -230,11 +230,27 @@ def test_spark_opens_on_a_project_and_shows_the_headquarters(tmp_path):
 
 @pytest.mark.parametrize("lang", ["en", "it", "fr", "es"])
 def test_the_privacy_page_and_settings_say_what_of_the_work_is_sent(tmp_path, monkeypatch, lang):
-    privacy, settings = {
-        "en": ("never the notes you write there", "never their notes"),
-        "it": ("mai le note che ci scrivi", "mai le loro note"),
-        "fr": ("jamais les notes que tu y écris", "jamais leurs notes"),
-        "es": ("nunca las notas que escribes ahí", "nunca sus notas"),
+    privacy, settings, asked = {
+        "en": (
+            "never the notes you write there",
+            "never their notes",
+            "your to-dos, deadlines and projects, how",
+        ),
+        "it": (
+            "mai le note che ci scrivi",
+            "mai le loro note",
+            "delle tue cose da fare, delle scadenze e dei progetti, come",
+        ),
+        "fr": (
+            "jamais les notes que tu y écris",
+            "jamais leurs notes",
+            "tes choses à faire, échéances et projets, la",
+        ),
+        "es": (
+            "nunca las notas que escribes ahí",
+            "nunca sus notas",
+            "de tus tareas, entregas y proyectos, cómo",
+        ),
     }[lang]
     sub, _ = _student(tmp_path)
     service.update_subscription(tmp_path, sub.token, lambda s: service.set_language(s, lang))
@@ -242,6 +258,8 @@ def test_the_privacy_page_and_settings_say_what_of_the_work_is_sent(tmp_path, mo
     with _web(tmp_path) as web:
         assert privacy in unescape(web.get(f"/privacy?lang={lang}").text)
         assert settings in unescape(web.get(f"/p/{sub.token}/settings/data").text)
+        # Where the yes is asked, in the conversation itself.
+        assert asked in unescape(web.get(f"/p/{sub.token}").text)
 
 
 def test_nothing_of_the_conversation_is_kept_on_the_server(tmp_path):

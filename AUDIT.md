@@ -2755,4 +2755,4 @@ shown only when nothing else had Today's one place for a message, and on three d
 first page opened of Today, Progress or You (`tests/test_crests.py`).
 
 **316. Settings did not say that Spark is told how the student studies.** Severity: medium, for it is what somebody reads before turning AI on. Since D382 the answers to the six questions go with a message to Spark; the privacy page said so, the sentence beside
-the switch in Settings did not. Found while adding the to-dos and the projects to both (D383), a gap of the same kind as AUDIT 306. Status: fixed in the four languages; `tests/test_spark_talk.py` now holds both pages to what is sent of the open work.
+the switch in Settings did not, nor the one Spark says where it asks for the yes. Found while adding the to-dos and the projects to both (D383), a gap of the same kind as AUDIT 306. Status: fixed in the four languages; `tests/test_spark_talk.py` now holds the three to what is sent of the open work.

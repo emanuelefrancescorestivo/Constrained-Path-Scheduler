@@ -13040,7 +13040,7 @@ privacy page says so at the same time.
 - **Forty lines and twelve projects at most**, and the number of those left out, so that Spark does not take a part for the whole.
 - **On a project's page "it" is the project**: Spark opens with its name and three questions about it, and can show the button to the Headquarters.
 - **A line that is not about studying is the student's**: Spark is told to speak of it only when they do.
-- **The privacy page and Settings say it**, in the four languages. Nothing new is kept.
+- **The privacy page, Settings and Spark's own request for the yes say it**, in the four languages. Nothing new is kept.
 
 **Rejected.** Sending them only when the words of the message ask for it: "I am lost" asks for it too, and rules that guess fail silently. Leaving out the lines that are not about studying: no rule tells them apart, and who
 reads the privacy page must be able to believe it to the letter.
