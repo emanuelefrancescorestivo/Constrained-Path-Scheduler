@@ -4,6 +4,8 @@
 
 ### Added
 
+- Headquarters: a page for each exam and project, with its pieces, how far each is in quarters, its notes, its sessions and the days left. An exam's fills itself from the course; a project's
+  is one line, "Biology presentation 12 May", and opens with its usual pieces (DECISIONS.md D375).
 - Spark is a conversation, open over every page: it answers as it writes, knows the lecture, the session or the exam on the screen, asks questions to tap, writes
   flashcards, moves a session or adds to the to-do when asked. Thirty answers a day; the conversation stays on the device (DECISIONS.md D374).
 - What a student studies with the timer on a course of their own choosing counts in the plan: it is the next session of that course, whose time is free again, what it took the

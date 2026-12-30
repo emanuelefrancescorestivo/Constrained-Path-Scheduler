@@ -179,6 +179,11 @@
 {% set parts = "#today-todo, #today-todo-all, #today-close, .w-day" %}
 <section class="w w-todo" aria-labelledby="todo-title">
   <div class="w-head">{{ art("tasks", "xs") }}<h2 id="todo-title">{{ _("To-do") }}</h2><a class="w-link" id="today-todo-all" href="/p/{{ token }}/todo">{% if todo.entries | length > todo.shown %}{{ _("All {n}", n=todo.entries | length) }}{% else %}{{ _("All") }}{% endif %} ›</a></div>
+  {# D375: what is being prepared, how far each is, a tap from its page. #}
+  {% if hq_near %}{% from "_ring.html" import ring %}<div class="hq-near" role="list" aria-label="{{ _('Headquarters') }}">
+    {% for c in hq_near %}<a role="listitem" class="hq-tab {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}" href="/p/{{ token }}/hq/{{ c.id }}"><span class="hq-ring">{{ ring(c.progress.percent if c.progress else 0, "sm", _("{n} % done", n=c.progress.percent if c.progress else 0)) }}<b aria-hidden="true">{{ lucide(c.icon) }}</b></span><span><b>{{ c.name }}</b><small class="{% if c.late %}is-late{% elif c.soon %}is-soon{% endif %}">{{ c.when or c.kind_label }}</small></span></a>
+    {% endfor %}<a role="listitem" class="hq-tab is-all" href="/p/{{ token }}/hq">{{ _("All") }} ›</a>
+  </div>{% endif %}
   <div class="card todo-card">
     <ul class="todo-now" id="today-todo">
       {% for x in todo.entries[:todo.shown] %}
@@ -187,7 +192,7 @@
           {% if not x.id %}<input type="hidden" name="name" value="{{ x.text }}">{% endif %}<input type="hidden" name="done" value="1"><input type="hidden" name="back" value="today">
           <button type="submit" class="tick" aria-label="{{ _('Done: {what}', what=x.text) }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></button>
         </form>
-        <a class="grow" href="/p/{{ token }}/{% if x.id %}todo#t-{{ x.id }}{% else %}tasks{% endif %}">{% if x.color is not none %}<span class="dot" aria-hidden="true"></span>{% endif %}<span>{{ line.words(x.parts) }}</span></a>
+        <a class="grow" href="/p/{{ token }}/{% if x.page %}hq/{{ x.page }}#t-{{ x.id }}{% elif x.id %}todo#t-{{ x.id }}{% else %}tasks{% endif %}">{% if x.color is not none %}<span class="dot" aria-hidden="true"></span>{% endif %}<span>{{ line.words(x.parts) }}{% if x.of and x.of != x.text %} <span class="muted">· {{ x.of }}</span>{% endif %}</span></a>
         {% if x.risk %}<span class="badge badge-risk">{{ _("At risk") }}</span>{% endif %}
         {% if x.when or x.hours %}<small class="{% if x.left %}is-late{% elif x.today %}is-today{% endif %}">{{ x.when }}{% if x.when and x.hours %} · {% endif %}{% if x.hours %}{{ _("{hours} h", hours=x.hours | hours) }}{% endif %}</small>{% endif %}
       </li>

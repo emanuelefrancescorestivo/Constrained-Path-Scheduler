@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ v.name }} · {{ _("Headquarters") }} · {{ APP }}{% endblock %}
+{% block garden %}{% endblock %}
+{% block site_class %} todo-wide{% endblock %}
+{% block head %}<script type="module" src="{{ asset('todo.js') }}"></script><script type="module" src="{{ asset('hq.js') }}"></script><script type="module" src="{{ asset('cardedit.js') }}"></script>{% endblock %}
+{% block main %}
+{# D375: a page of the headquarters. How far it is on top; its pieces, written as the to-do list is (the same lines,
+   D355), each with its quarters; its notes; and beside them what the plan does for it. #}
+{% set regions = "#todo, #todo-count, #todo-done, #todo-side, #hq-top" %}
+{% set back = "hq/" ~ v.id %}
+{% set view = v.list %}
+{% set hq = {"page": "" if v.auto else v.id, "course": v.course if v.auto else ""} %}
+{% set groups = [] %}
+{% import "_todo_sheet.html" as sheet with context %}
+{% from "_ring.html" import ring %}
+{% from "_card_side.html" import maths_field with context %}
+<p class="back"><a href="/p/{{ token }}/hq">{{ _("Headquarters") }}</a></p>
+{% if error %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
+<header class="hq-head {% if v.color is not none %}c{{ v.color }}{% else %}cn{% endif %}">
+  <div id="hq-top" class="hq-ring">{{ ring(v.progress.percent if v.progress else 0, "lg", _("{n} % done", n=v.progress.percent if v.progress else 0)) }}<b aria-hidden="true">{% if v.progress %}{{ v.progress.percent }}<small>%</small>{% else %}{{ lucide(v.icon) }}{% endif %}</b></div>
+  <div class="grow">
+    {% if v.auto %}<h1>{{ v.name }}</h1>
+    {% else %}<h1 class="visually-hidden">{{ v.name }}</h1>
+    <form method="post" action="/p/{{ token }}/hq/{{ v.id }}" data-autosave class="hq-title" data-words="{{ v.name }}"><label class="visually-hidden" for="hq-name">{{ _("Name") }}</label><textarea id="hq-name" name="name" rows="1" maxlength="80" autocomplete="off" enterkeyhint="done">{{ v.name }}</textarea></form>{% endif %}
+    <p class="hq-line">{{ lucide(v.icon) }}{{ v.kind_label }}{% if v.when %} · <b class="{% if v.late %}is-late{% elif v.soon %}is-soon{% endif %}">{{ v.when }}</b>{% endif %}{% if v.day %} · {{ v.day }}{% if v.at %} {{ v.at }}{% endif %}{% endif %}</p>
+    {% if v.done %}<p class="hint">{{ _("Put away: nothing of it shows on Today.") }}</p>{% endif %}
+  </div>
+  {% if v.aim or v.course %}
+  <form method="post" action="/p/{{ token }}/focus/start" class="hq-go"><input type="hidden" name="course" value="{{ v.course or v.name }}"><input type="hidden" name="aim" value="{{ v.aim }}"><button type="submit" class="btn btn-primary">{{ lucide('play') }}{{ _("Focus on it") }}</button></form>
+  {% endif %}
+</header>
+
+<div class="with-context todo-layout hq-body {% if v.color is not none %}c{{ v.color }}{% else %}cn{% endif %}">
+<div class="list-col">
+<section aria-labelledby="hq-pieces-title">
+<div class="hq-section"><h2 id="hq-pieces-title">{{ _("Pieces") }}</h2><p class="muted" id="todo-count">{% if v.progress %}{{ _("{done} of {n} done", done=v.progress.done, n=v.progress.of) }}{% endif %}</p></div>
+<div class="todo-paper is-hq card">
+{% if v.weeks %}
+{# The plan's own pieces: the weeks of the course, done once one of their self-tests is. #}
+<div class="hq-weeks-row"><span class="todo-box{% if v.weeks.done == v.weeks.of %} is-done{% endif %}" aria-hidden="true">{{ lucide('calendar-check') }}</span><div class="grow"><b>{{ _("The course, week by week") }}</b>
+  <span class="hq-dots is-big">{% for w in v.weeks.all %}<i class="{% if w.done %}on{% elif w.ahead %}ahead{% endif %}" title="{{ w.label }}"></i>{% endfor %}</span>
+  <small>{{ _("{done} of {n} weeks reviewed", done=v.weeks.done, n=v.weeks.of) }}{% if v.course_index is not none %} · <a href="/p/{{ token }}/courses/{{ v.course_index }}#weeks">{{ _("Open the course") }} ›</a>{% endif %}</small></div></div>
+{% endif %}
+<div id="todo" class="todo-sheet" data-token="{{ token }}" data-back="{{ back }}" data-page="{{ hq.page }}" data-course="{{ hq.course }}" data-here="/p/{{ token }}/{{ back }}">
+  {{ sheet.rows(view) }}
+</div>
+{{ sheet.newline(_("Add a piece: “Slides 4 h”")) }}
+{{ sheet.blank() }}
+{{ sheet.finished(view) }}
+</div>
+<p class="todo-keys" id="todo-keys"><span><kbd>#</kbd> {{ _("heading") }}</span><span><kbd>&gt;</kbd> {{ _("note") }}</span><span><kbd>?</kbd> {{ _("question") }}</span><span class="todo-key-tab"><kbd>Tab</kbd> {{ _("step") }}</span><span class="todo-key-dash"><kbd>-</kbd> {{ _("step") }}</span><span class="todo-key-slash"><kbd>/</kbd> {{ _("menu") }}</span><span><kbd>**</kbd>{{ _("bold") }}<kbd>**</kbd></span></p>
+</section>
+<section class="section" aria-labelledby="hq-notes-title">
+  <div class="hq-section"><h2 id="hq-notes-title"><label for="hq-note">{{ _("Notes") }}</label></h2></div>
+  <form method="post" action="/p/{{ token }}/hq/{{ v.id }}" class="card hq-notes" data-preview="/p/{{ token }}/cards/preview">
+    {{ maths_field("hq-note", "note", v.note, 6, 5000, _("What the teacher asked, links, ideas. Formulas between $ signs.")) }}
+    <noscript><button type="submit" class="btn btn-sm">{{ _("Save") }}</button></noscript>
+  </form>
+</section>
+</div>
+
+<aside class="context-col todo-side" aria-label="{{ _('Beside the list') }}">
+  {% if v.path %}{% set p = v.path %}
+  <section class="card context-card">
+    <h2>{{ lucide('telescope') }} {{ _("At the exam") }}</h2>
+    <p class="hq-forecast"><b>{{ p.planned }} %</b> {{ _("recalled, following the plan") }}<br><span class="muted">{{ _("{n} % stopping today", n=p.stopped) }}</span></p>
+    {% if v.course_index is not none %}<a class="link" href="/p/{{ token }}/courses/{{ v.course_index }}#path">{{ _("Your path to the exam") }} ›</a>{% endif %}
+  </section>
+  {% endif %}
+  <div id="todo-side">
+  <section class="card context-card">
+    <h2>{{ lucide('calendar-days') }} {{ _("In your plan") }}</h2>
+    {% if v.sessions %}
+    <ul class="ctx-list plain">{% for s in v.sessions %}<li><span class="grow"><a href="/s/{{ token }}/{{ s.id }}">{{ s.what }}</a><small>{{ s.when }}</small></span></li>{% endfor %}</ul>
+    {% elif v.auto %}<p class="hint">{{ _("No session of this course is planned yet.") }}</p>
+    {% else %}<p class="hint">{% if v.due %}{{ _("Give a piece its hours (“Slides 4 h”) and the plan finds the time before the day.") }}{% else %}{{ _("Give this page a day and a piece its hours (“Slides 4 h”), and the plan finds the time.") }}{% endif %}</p>{% endif %}
+  </section>
+  </div>
+  {% if not v.auto %}
+  <section class="card context-card hq-facts">
+    <h2>{{ lucide('settings') }} {{ _("This page") }}</h2>
+    <form method="post" action="/p/{{ token }}/hq/{{ v.id }}" data-autosave>
+      <label for="hq-due">{{ _("Day") }}</label><input id="hq-due" type="date" name="due" value="{{ v.due }}">
+      <label for="hq-at">{{ _("Hour") }}</label><input id="hq-at" type="time" step="900" name="at" value="{{ v.at }}" data-clock>
+      <label for="hq-kind">{{ _("Kind") }}</label><select id="hq-kind" name="kind">{% for k in v.kinds %}<option value="{{ k.key }}"{% if k.key == v.kind %} selected{% endif %}>{{ k.label }}</option>{% endfor %}</select>
+      {% if v.courses %}<label for="hq-course">{{ _("Course") }}</label><select id="hq-course" name="course"><option value="">{{ _("No course") }}</option>{% for c in v.courses %}<option{% if c == v.course %} selected{% endif %}>{{ c }}</option>{% endfor %}</select>{% endif %}
+      <noscript><button type="submit" class="btn btn-sm">{{ _("Save") }}</button></noscript>
+    </form>
+    <form method="post" action="/p/{{ token }}/hq/{{ v.id }}" class="hq-away"><button type="submit" name="done" value="{{ '0' if v.done else '1' }}" class="btn btn-sm">{% if v.done %}{{ _("Bring it back") }}{% else %}{{ _("Done: put it away") }}{% endif %}</button></form>
+    {% if v.done %}<form method="post" action="/p/{{ token }}/hq/{{ v.id }}/delete" class="hq-away"><button type="submit" class="btn btn-sm btn-plain is-danger">{{ _("Delete it and its pieces") }}</button></form>{% endif %}
+  </section>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

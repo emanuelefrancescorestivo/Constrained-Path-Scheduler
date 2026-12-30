@@ -120,6 +120,7 @@ KEPT_PAGES = frozenset(
     for name in (
         *("plan", "courses", "community", "you", "activities"),
         *("course", "cards", "play", "trends", "show", "garden", "recap", "sky", "focus", "log"),
+        *("hq", "hq_page"),
         *("tasks", "todo", "tests", "tips", "methods", "method", "profile", "people", "groups", "settings"),
     )
 )
@@ -2125,6 +2126,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         view = context["view"]
         tasks = view["tasks"] if view["planned"] else None
         context["todo"] = service.todo_today(subscription, now, tasks=tasks)
+        context["hq_near"] = service.hq_today(subscription, now)  # D375
         # One message at a time on Today (D97); a question that makes the plan fit, one
         # a day from the day after it was made (D98).
         tip = context["tip"]
@@ -7253,6 +7255,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         board, or the to-do page."""
         if re.fullmatch(r"courses/\d{1,3}", back):
             return f"/p/{token}/{back}#todo"
+        if re.fullmatch(r"hq(/x?[0-9a-f]{8,10})?", back):  # D375: the headquarters, or a page of it
+            return f"/p/{token}/{back}"
         return {
             "today": f"/p/{token}",
             "calendar": f"/p/{token}/week",
@@ -7268,12 +7272,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=6)
         line, after = str(form.get("line") or ""), str(form.get("after") or "")
         back, course = str(form.get("back") or ""), str(form.get("course") or "")
+        sheet = str(form.get("page") or "")
         try:
             service.update_subscription(
                 store,
                 token,
                 lambda current: service.add_todo_lines(
-                    current, line, after=after, course=course, now=config.clock()
+                    current, line, after=after, course=course, page=sheet, now=config.clock()
                 ),
             )
         except service.ServiceError as error:
@@ -7315,7 +7320,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.post("/p/{token}/todo/{item}/{what}")
     async def todo_line(request: Request, token: str, item: str, what: str) -> Response:
         subscription = load(token)
-        if subscription is None or what not in ("tick", "edit", "change", "card", "day", "share"):
+        if subscription is None or what not in ("tick", "edit", "change", "card", "day", "share", "far"):
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
@@ -7333,6 +7338,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         def change(current: service.Subscription) -> service.Subscription:
             if what == "tick":
                 return service.tick_todo(current, item, fields.get("done") == "1", now=now)
+            if what == "far":  # D375: how far a piece is, in quarters
+                return service.set_far(current, item, int(fields.get("far", "")), now=now)
             if what == "edit":
                 return service.edit_todo(current, item, fields.get("text", ""), now=now)
             if what == "card":  # D202: a note's flashcard
@@ -7345,8 +7352,96 @@ def create_app(config: Config | None = None) -> FastAPI:
             service.update_subscription(store, token, change)
         except service.ServiceError as error:
             return todo_refused(request, token, error)
+        except ValueError:  # how far, not in quarters
+            return missing(request)
         service.log_event(store, token, "todo", what)
         return RedirectResponse(todo_back(token, fields.get("back", "")), 303)
+
+    # D375: the headquarters, a page for each thing being prepared.
+    @app.get("/p/{token}/hq", response_class=HTMLResponse)
+    def hq(request: Request, token: str) -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.hq_view(subscription, config.clock())
+        return page(request, "hq.html", token=token, tab="hq", view=view)
+
+    @app.get("/p/{token}/hq/{sheet}", response_class=HTMLResponse)
+    def hq_page(request: Request, token: str, sheet: str) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        try:
+            view = service.hq_page(subscription, sheet, config.clock())
+        except service.InvalidInput:  # taken away, or an exam that is over
+            return RedirectResponse(f"/p/{token}/hq", 303)
+        return page(request, "hq_page.html", token=token, tab="hq", v=view)
+
+    @app.post("/p/{token}/hq")
+    async def hq_add(request: Request, token: str) -> Response:
+        """A page from the line that names it, or from a deadline of the plan's; then the page itself."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        line, task, now, made = str(form.get("line") or ""), str(form.get("task") or ""), config.clock(), ""
+
+        def change(current: service.Subscription) -> service.Subscription:
+            nonlocal made
+            changed, made = (
+                service.page_for_task(current, task, now=now)
+                if task
+                else service.add_page(current, line, str(form.get("kind") or ""), now=now)
+            )
+            return changed
+
+        try:
+            service.update_subscription(store, token, change)
+        except service.ServiceError as error:
+            subscription = load(token)
+            if subscription is None:
+                return missing(request)
+            view = service.hq_view(subscription, now)
+            return page(
+                request, "hq.html", 400, token=token, tab="hq", view=view, error=str(error), typed=line
+            )
+        service.log_event(store, token, "hq", "page")
+        return RedirectResponse(f"/p/{token}/hq/{made}", 303)
+
+    @app.post("/p/{token}/hq/{sheet}")
+    async def hq_change(request: Request, token: str, sheet: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=8)
+        fields = {k: str(v) for k, v in form.items()}
+        now = config.clock()
+        try:
+            service.update_subscription(
+                store, token, lambda current: service.change_page(current, sheet, fields, now=now)
+            )
+        except service.ServiceError as error:
+            subscription = load(token)
+            try:
+                view = service.hq_page(subscription, sheet, now) if subscription else None
+            except service.InvalidInput:
+                view = None
+            if view is None:
+                return RedirectResponse(f"/p/{token}/hq", 303)
+            return page(request, "hq_page.html", 400, token=token, tab="hq", v=view, error=str(error))
+        return RedirectResponse(f"/p/{token}/hq" + ("" if fields.get("done") == "1" else f"/{sheet}"), 303)
+
+    @app.post("/p/{token}/hq/{sheet}/delete")
+    def hq_delete(request: Request, token: str, sheet: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        with contextlib.suppress(service.ServiceError):  # gone already
+            service.update_subscription(
+                store, token, lambda current: service.drop_page(current, sheet, now=config.clock())
+            )
+        return RedirectResponse(f"/p/{token}/hq", 303)
 
     def todo_refused(request: Request, token: str, error: Exception) -> HTMLResponse:
         subscription = load(token)

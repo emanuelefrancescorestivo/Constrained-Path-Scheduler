@@ -704,6 +704,10 @@ export class Calendar {
   // Tapped: a task due can be ticked off here; a pause is changed where the streak is; the
   // timetable's whole day says what any class of it says.
   openWhole(item, anchor) {
+    if (item.page) { // D375: a project's day opens its page
+      location.assign(`/p/${this.token}/hq/${item.page}`);
+      return;
+    }
     if (!["due", "pause"].includes(item.kind)) {
       this.openInfo(item, item.day, anchor);
       return;

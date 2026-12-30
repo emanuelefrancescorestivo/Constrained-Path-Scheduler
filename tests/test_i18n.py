@@ -19,6 +19,7 @@ from cps import (
     crests,
     drawings,
     focusplaces,
+    headquarters,
     i18n,
     news,
     service,
@@ -104,6 +105,7 @@ def indirect_sentences() -> set[str]:
         *service.PROGRESS_WORDS.values(),
         *tips.sentences(),  # the tips' text, translated where it is shown (D62)
         *weekly.sentences(),  # the weekly notes (D64)
+        *headquarters.sentences(),  # the kinds of page and their usual pieces (D375)
         *studymethods.sentences(),  # the study methods (D225)
         *focusplaces.sentences(),  # the places a focus session is spent in (D320)
         *(words for pact in service.FOCUS_PACTS.values() for words in pact),  # its pacts and bells (D323)

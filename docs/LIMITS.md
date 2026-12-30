@@ -737,6 +737,9 @@ the same commit.
 - AI (D12), the coach (D65) included, has answered the review page's one test question on the pilot's
   server (D234); no student's sentence has been tried yet. With no `ANTHROPIC_API_KEY`, the rules answer, as they do whenever
   the model is off, over the cap or wrong.
+- The headquarters (D375): a kind not told by its name is "Something else", to change on the page; an exam's weeks are
+  those of the timetable, so a course without lectures there has only the pieces written. Hours planned stay as they
+  are when a piece is said half done. No file is uploaded to a project's page, and a project is one student's.
 - Spark's conversation (D374): never tried with the real model from here, only with a stand-in and the SDK's own
   stream played back; how good, how quick and how careful Haiku is in it is for the owner to see. Its answer is
   shown as it is written, so no rule reads it first, as one did for the coach: a tip it invents is dropped, a wrong
