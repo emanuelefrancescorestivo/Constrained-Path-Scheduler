@@ -21,7 +21,7 @@
       <p class="week-summary-head">{{ lucide('sparkles') }} {{ _("Summary of the week") }}</p>
       {% if s.overview %}<p>{{ s.overview | maths }}</p>{% endif %}
       {% if s.points %}<ul class="week-points">{% for p in s.points %}{% set lead, _colon, rest = p.partition(": ") %}<li>{% if rest and lead | length < 48 and "$" not in lead %}<b>{{ lead }}</b> {{ rest | maths_inline }}{% else %}{{ p | maths_inline }}{% endif %}</li>{% endfor %}</ul>{% endif %}
-      {% if s.words %}<p class="week-summary-sub">{{ _("Terms") }}</p><dl class="week-words">{% for x in s.words %}<dt>{{ x.term | maths_inline }}</dt><dd>{{ x.meaning | maths_inline }}</dd>{% endfor %}</dl>{% endif %}
+      {% if s.words %}<p class="week-summary-sub">{{ _("Key terms") }}</p><dl class="week-words">{% for x in s.words %}<dt>{{ x.term | maths_inline }}</dt><dd>{{ x.meaning | maths_inline }}</dd>{% endfor %}</dl>{% endif %}
       {# D271: what makes the week memorable, from its files, and its quiz in one tap. #}
       {% if s.curiosities %}<p class="week-summary-head">{{ lucide('lightbulb') }} {{ _("Did you know?") }}</p><ul class="week-points week-curiosities">{% for c in s.curiosities %}<li>{{ c | maths_inline }}</li>{% endfor %}</ul>{% endif %}
       <p class="hint">{{ _("Written by AI from this week's files on Moodle: check it against them.") }}{% if s.cards %} {{ _n("{n} card made from them is in your deck.", "{n} cards made from them are in your deck.", s.cards) }}{% endif %}</p>
