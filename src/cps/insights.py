@@ -20,6 +20,8 @@ to. The thresholds below are stated choices, not results.
   but "nothing" as remembered, and predicts the probability of that, so this is the
   comparison the pilot reads too (D55); the answers' own scale (nothing to all) is
   not a probability and is kept for the parts of the day only.
+- **Aims**: of the sessions given an aim before the timer (D377), how many finished it, by the
+  student's own answer; and by the way they chose to work, once two of them can be compared.
 - **Pace**: this week's hours against the student's own limit and usual weeks, and
   days of study in a row: the guard against burnout. It never asks for more.
 """
@@ -35,7 +37,9 @@ from .progress import monday, part_of_day
 from .trends import RECALL_SCORE, Week, direction
 
 ON_TIME = timedelta(minutes=10)  # started at most this long after the plan said
-NEED = {"on_time": 3, "focus": 3, "recall_time": 6, "forecast": 5}  # before a measure shows
+NEED = {"on_time": 3, "focus": 3, "recall_time": 6, "forecast": 5, "aims": 4}  # before a measure shows
+AIMS_LAST = 20  # the sessions with an aim that are looked at, the newest
+AIM_SCORE = {"yes": 1.0, "partly": 0.5, "no": 0.0}  # finished, in part, not
 PART_NEED = 3  # self-tests in a part of the day before it is compared with another
 CLEAR = 0.15  # a difference in mean recall (0 to 1) that counts as clear
 SERIES_WEEKS = 8  # the weeks a card's small line covers
@@ -196,6 +200,40 @@ def against_forecast(tests: Sequence[SelfTest]) -> dict:
         "remembered": round(100 * remembered),
         "expected": round(100 * expected),
         "gap": 5 * round(20 * (remembered - expected)),
+    }
+
+
+@dataclass(frozen=True)
+class Aim:
+    """A session that meant to finish something (D178), with its student's answer at the end."""
+
+    day: date
+    answer: str  # a key of AIM_SCORE
+    how: str  # the way chosen before the timer (D377), or ""
+
+
+def aims_met(aims: Sequence[Aim]) -> dict:
+    """The aims finished among the last ones, `aims` from the newest, and the way of working they were
+    finished with most often, when the difference is clear and each way compared has enough of them."""
+    aims = aims[:AIMS_LAST]
+    have = len(aims)
+    if have < NEED["aims"]:
+        return {"key": "aims", "unlocked": False, "have": have, "need": NEED["aims"]}
+    ways = {}
+    for how in sorted({a.how for a in aims if a.how}):
+        scores = [AIM_SCORE[a.answer] for a in aims if a.how == how]
+        if len(scores) >= PART_NEED:
+            ways[how] = {"n": len(scores), "percent": round(100 * sum(scores) / len(scores))}
+    ranked = sorted(ways, key=lambda w: ways[w]["percent"], reverse=True)
+    clear = len(ranked) >= 2 and ways[ranked[0]]["percent"] - ways[ranked[1]]["percent"] >= 100 * CLEAR
+    return {
+        "key": "aims",
+        "unlocked": True,
+        "have": have,
+        "met": sum(a.answer == "yes" for a in aims),
+        "of": have,
+        "ways": {w: ways[w] for w in ranked} if len(ranked) >= 2 else {},
+        "best": ranked[0] if clear else None,
     }
 
 

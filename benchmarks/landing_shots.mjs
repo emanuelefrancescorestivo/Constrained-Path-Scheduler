@@ -100,7 +100,7 @@ const ALIVE = {
     }
   },
   focus: async (page, at) => {
-    await page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", rhythm_set: "1", rhythm: "0", scene: "sea", sound: "off" }, maxRedirects: 0 });
+    await page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", ritual: "never", rhythm_set: "1", rhythm: "0", scene: "sea", sound: "off" }, maxRedirects: 0 });
     await page.goto(`${at}/focus`);
   },
 };

@@ -48,12 +48,15 @@
   <p class="focus-method">{{ lucide("layout-template") }}<span class="grow">{{ _("Following «{name}»: {steps}", name=method.name, steps=method.steps | map(attribute="name") | join(" → ")) }}</span><a href="/p/{{ token }}/focus">{{ _("Without") }}</a></p>{% endif %}
   {{ tiles(scene, scene.key) }}
   {{ sounds(scene) }}
-  {# What few change every time, folded: the aim (D178, the owner's 1A), the pauses, their bell and what to
-     do instead of reaching for the phone (3A, D323; each as last chosen), a study method (D225). #}
+  {# What few change every time, folded: what comes before the timer (D377, where the aim of D178 is asked now),
+     the pauses, their bell and what to do instead of reaching for the phone (3A, D323; each as last chosen), a
+     study method (D225). #}
   <details class="start-more">
     <summary>{{ _("Aim, pauses and method") }}</summary>
-    <p class="focus-aim-field"><label for="focus-aim-in">{{ _("What do you want to finish?") }}</label><input id="focus-aim-in" name="aim" maxlength="120" autocomplete="off" placeholder="{{ _('optional') }}"></p>
-    <p class="aim-ideas" data-fills="focus-aim-in" hidden>{% for idea in aim_ideas %}<button type="button" class="chip" data-fill="{{ idea }}">{{ idea }}</button>{% endfor %}</p>
+    <fieldset class="places bare">
+      <legend>{{ _("Before the timer") }}</legend>
+      <div class="pills"><label class="pill"><input type="radio" name="ritual" value="ask"{% if ritual %} checked{% endif %}><span>{{ _("An aim and a breath") }}</span></label><label class="pill"><input type="radio" name="ritual" value="never"{% if not ritual %} checked{% endif %}><span>{{ _("Start at once") }}</span></label></div>
+    </fieldset>
     <input type="hidden" name="rhythm_set" value="1">
     <fieldset class="places bare">
       <legend>{{ _("Minutes of work + of pause") }}</legend>

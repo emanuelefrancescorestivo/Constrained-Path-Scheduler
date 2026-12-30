@@ -43,7 +43,7 @@ const share = async (seconds) => {
 };
 const open = async (place) => {
   await context.request.post(`${plan}/focus/cancel`);
-  await context.request.post(`${plan}/focus/start`, { form: { course: "Algebra 3", goal: "45", scene: place, sound: "off" } });
+  await context.request.post(`${plan}/focus/start`, { form: { course: "Algebra 3", goal: "45", ritual: "never", scene: place, sound: "off" } });
   await page.goto(`${plan}/focus`, { waitUntil: "load" });
   await page.waitForTimeout(2000);
 };

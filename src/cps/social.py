@@ -342,6 +342,8 @@ def create_post(
             # D225: the study method the session followed, by its key (`studymethods`), or a
             # student's own, by its post (D229).
             clean["method"] = str(data["method"])[:40]
+        if re.fullmatch(r"[a-z]{1,12}", str(data.get("how", ""))):
+            clean["how"] = data["how"]  # D377: the way of working chosen before the timer, for its student
         spent = focusplaces.of(data)
         if spent is not None:
             # D320: the place the session was spent in and the moments seen there, its postcard.

@@ -144,7 +144,7 @@ def test_the_insights_come_from_the_diary_and_unlock_with_use(sub, tmp_path):
     service.save_subscription(tmp_path, sub)
     first = service.insights_view(tmp_path, sub, now=NOW)
     keys = [c["key"] for c in first["cards"]]
-    assert keys == ["pace", "on_time", "focus", "recall_time", "forecast"]  # the pace first
+    assert keys == ["pace", "on_time", "focus", "recall_time", "forecast", "aims"]  # the pace first
     assert not any(c["unlocked"] for c in first["cards"][1:])
     assert first["cards"][1]["says"] == "Start 3 more planned sessions with the timer to see this."
     assert first["today"] is None
@@ -174,6 +174,6 @@ def test_progress_shows_the_insights_and_today_the_one_that_matters(tmp_path):
         token = start.headers["location"].split("/")[2]
         page = web.get(f"/p/{token}/you?more=1").text  # inside "More detail" (D103, D106)
         assert 'id="insights"' in page and "Your insights" in page
-        assert page.count('class="card insight ') == 5
+        assert page.count('class="card insight ') == 6
         assert "Answer 6 more self-tests to see this." in page
         assert 'id="your-week"' in web.get(f"/p/{token}/settings/week").text  # where "Plan a day off" leads

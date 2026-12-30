@@ -740,6 +740,9 @@ the same commit.
 - The headquarters (D375): a kind not told by its name is "Something else", to change on the page; an exam's weeks are
   those of the timetable, so a course without lectures there has only the pieces written. Hours planned stay as they
   are when a piece is said half done. No file is uploaded to a project's page, and a project is one student's.
+- Before the timer (D377): what a minute of breathing does for a study session is not known from here; the study cited in the
+  pauses is of five minutes a day and of mood. The insight on aims rests on the student's own answers, and the ways of
+  working it compares are chosen for different things: it says which goes with more aims finished, not why.
 - The card to share (D376): what the trace says is its length and its lights, not where its branches go; past 520 minutes a
   segment is worth more than one, and more things recalled than it has segments are not all lit. A course's card goes back
   sixteen weeks at most. Instagram opens from the device's share sheet: a page cannot put a sticker in a story by itself.

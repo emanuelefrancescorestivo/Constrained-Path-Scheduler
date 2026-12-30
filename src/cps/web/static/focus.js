@@ -381,6 +381,57 @@ const small = floats({
   },
 });
 
+// D377: what comes before the timer. Starting hides it at the tap and turns the clock from zero; the server's own
+// comes with the next heartbeat. The minute of breath: four seconds in, six out, as the pause's circle is led.
+const arrive = document.getElementById("live-arrive");
+if (arrive) {
+  const air = arrive.querySelector(".arrive-air");
+  const breathe = arrive.querySelector("[data-arrive-breathe]");
+  const go = arrive.querySelector("[data-arrive-start]");
+  const ideas = arrive.querySelector(".arrive-ideas");
+  let breath = 0;
+  breathe.hidden = ideas.hidden = false;
+  // An idea tapped fills the field, and brings no keyboard up.
+  ideas.addEventListener("click", ({ target }) => target.dataset.fill && (arrive.elements.aim.value = target.dataset.fill));
+  breathe.addEventListener("click", () => {
+    const began = performance.now();
+    arrive.elements.breathed.value = "1";
+    arrive.querySelector(".arrive-aim").hidden = breathe.hidden = true;
+    arrive.querySelector('[name="never"]').hidden = true;
+    air.hidden = false;
+    arrive.classList.add("is-breathing");
+    air.querySelector(".arrive-said").textContent = arrive.elements.aim.value.trim();
+    go.textContent = go.dataset.ready;
+    go.focus({ preventScroll: true });
+    const now = air.querySelector(".arrive-now");
+    let said = "";
+    const step = () => {
+      const gone = (performance.now() - began) / 1000;
+      if (gone >= Number(air.dataset.breath)) {
+        ring(0, 1);
+        return arrive.requestSubmit(go);
+      }
+      const words = gone % 10 < 4 ? air.dataset.in : air.dataset.out;
+      if (words !== said) {
+        now.textContent = said = words;
+        navigator.vibrate?.(words === air.dataset.in ? 25 : 12);
+      }
+    };
+    step();
+    breath = setInterval(step, 200);
+  });
+  arrive.addEventListener("submit", () => {
+    clearInterval(breath);
+    document.activeElement?.blur();
+    arrive.hidden = true;
+    section.classList.remove("is-arriving");
+    elapsed = 0;
+    since = performance.now();
+    draw();
+    document.addEventListener("cps:changed", () => beat(), { once: true });
+  });
+}
+
 document.addEventListener("cps:changed", draw); // a step ticked, there or here, is seen there at once
 // What the tools open to study with, a file of the course or one's own AI, keeps the session in sight in the same tap.
 document.getElementById("live-tools").addEventListener("click", ({ target }) => target.closest('a[target="_blank"]') && small.keep());

@@ -179,7 +179,7 @@ async function studying(tokens) {
   const pages = await Promise.all(tokens.map(async ([lang, token]) => ({ lang, at: `${BASE}/p/${token}`, page: await phone(lang) })));
   const all = (what) => Promise.all(pages.map(what));
   const start = (at, page, scene, rhythm) =>
-    page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", rhythm_set: "1", rhythm, scene, sound: "off" }, maxRedirects: 0 });
+    page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", ritual: "never", rhythm_set: "1", rhythm, scene, sound: "off" }, maxRedirects: 0 });
   await all(({ at, page }) => start(at, page, "fire", "0"));
   writeFileSync(later, String(44 * 60 + 50));
   await all(async ({ lang, at, page }) => {
