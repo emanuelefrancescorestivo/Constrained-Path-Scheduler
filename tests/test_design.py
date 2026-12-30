@@ -58,10 +58,10 @@ def test_no_new_value_typed_by_hand():
     assert not over, f"values typed by hand in rules, (now, ceiling): {over}; use a token"
 
 
-def test_a_new_plan_starts_on_the_sky_and_one_from_before_keeps_the_notebook():
-    """D356: the sky by day and by night, as the device is set, for whoever comes now and on the pages
-    without a plan. The choice is kept with the plan as it begins, so one from before D356 with none kept
-    stays on D222's notebook: its look does not change by itself."""
+def test_a_new_plan_wears_the_front_page_and_one_from_before_keeps_the_notebook():
+    """D378: the neurons of the front page by day and by night, as the device is set, for whoever comes now;
+    the sky on the pages without a plan (D356). The choice is kept with the plan as it begins, so one from
+    before with none kept stays on D222's notebook: its look does not change by itself."""
     sky = {"light": "sky", "dark": "night", "accent": "auto"}
     assert service.PALETTE_START == service.palette_of(None) == sky
 
@@ -69,11 +69,11 @@ def test_a_new_plan_starts_on_the_sky_and_one_from_before_keeps_the_notebook():
         return service.Subscription("t", "2026-12-26", None, None, (), (), options)
 
     new = service.begin_first_run(plan({}))
-    assert service.palette_of(new) == sky and service.theme_of(new) == "auto"
-    assert service.icon_colours(new) == ("", "")  # the icon's own colours, the hour's
+    assert service.palette_of(new) == service.FRONT_LOOK and service.theme_of(new) == "auto"
+    assert service.icon_colours(new) == ("teal", "amber")  # the icon in the look's own colours (D339)
     before = service.palette_of(plan({}))
     assert before == service.PALETTE_BEFORE == {"light": "spark", "dark": "evening", "accent": "orange"}
-    # Both keep the sky of the hour, the notebook in its header only.
+    # The sky and the notebook keep the sky of the hour, the notebook in its header only.
     assert {*sky.values(), *before.values()} - {"auto", "orange"} <= service.SKY_THEMES
 
 

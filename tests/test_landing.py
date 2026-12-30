@@ -190,14 +190,14 @@ def test_what_the_visitor_touches_is_the_app_s_own(tmp_path):
 
 
 def test_the_look_tried_on_the_front_page_is_the_plan_s(tmp_path):
-    """D366: the plan made there wears it; a name no pair has, or none, leaves the sky (D356)."""
+    """D366: the plan made there wears it; a name no pair has, or none, leaves the page's own (D378)."""
     for look, worn in (("sakura", service.PALETTE_PRESETS["sakura"]), ("nope", None), (None, None)):
         web = _web(tmp_path / str(look))
         data = {"lang": "en", "exams": "1", "s0_name": "Algebra", "s0_exam": _soon()}
         made = web.post("/start", data=data | ({"look": look} if look else {}))
         token = str(made.url).split("/p/")[1].split("/")[0]
         kept = service.palette_of(service.load_subscription(tmp_path / str(look), token))
-        assert kept == (worn or service.PALETTE_START), look
+        assert kept == (worn or service.FRONT_LOOK), look
 
 
 def test_a_place_is_heard_on_the_front_page_and_no_sound_starts_by_itself(tmp_path):
@@ -478,3 +478,33 @@ def test_the_demo_student_keeps_the_mode_chosen_on_the_front_page(tmp_path):
     )
     assert answer.status_code == 303
     assert service.theme_of(service.load_subscription(tmp_path, made[0])) == "dark"
+
+
+def test_one_menu_leads_everywhere_from_the_public_pages_and_through_a_first_run(tmp_path):
+    """D378: a <details>, so it opens without a script. On the front page its parts are where the menu says;
+    on the others they are the front page's; in a first run it has the run's steps, each a tap away, the one
+    on the screen marked, and the way out; once the run is over there is none."""
+    web = _web(tmp_path)
+
+    def menu(path: str) -> str:
+        page = web.get(path).text
+        return page[page.index('<details class="lang-menu site-menu"') :].split("</details>")[0]
+
+    front = web.get("/?lang=en").text
+    parts = re.findall(r'href="#(part-\w+)"', menu("/?lang=en"))
+    assert len(parts) == 7 and all(front.count(f'id="{part}"') == 1 for part in parts)
+    for path in ("/start", "/science", "/how", "/guide", "/privacy", "/new"):
+        there = menu(f"{path}?lang=it")
+        assert 'href="/?lang=it#part-week"' in there and 'href="/start?lang=it"' in there, path
+    for address in set(re.findall(r'href="(/[^"#]*)"', menu("/science?lang=en"))):
+        assert web.get(address).status_code == 200, address
+
+    data = {"lang": "en", "exams": "1", "s0_name": "Algebra", "s0_exam": _soon()}
+    token = str(web.post("/start", data=data).url).split("/p/")[1].split("/")[0]
+    there = menu(f"/p/{token}/start/plan")
+    assert f'<a href="/p/{token}/start/plan" aria-current="page"><b>2</b>Your plan</a>' in there
+    assert "Your week" not in there and "Your class" not in there  # typed exams, and no class's link
+    for address in re.findall(r'href="([^"]*)"', there):
+        assert web.get(address).status_code == 200, address
+    service.update_subscription(tmp_path, token, service.finish_first_run)
+    assert "site-menu" not in web.get(f"/p/{token}").text

@@ -12934,3 +12934,20 @@ the study read (Balban et al. 2023) is of five minutes a day for a month, and of
 
 **Disclosed.** A minute, four seconds and six, three sessions and ten minutes are choices, not results. The insight compares sessions that also differ in what was studied, and says so. Questions to make the plan more personal, the last part
 of what the owner asked, come after this.
+
+## D378 One menu at the top right, and one look from the front page to the first plan
+
+**Status:** accepted (2026-12-30). **Asked by the owner:** "in the landing page and the onboarding we need a dropdown menu with the sections, to navigate faster" (translated), and "make the theme in the onboarding same theme as the
+intro".
+
+**Decision.**
+
+- **The same menu on every public page**: make a plan, first; seven parts of the front page; the timetable's guide, the science, what's new; sign in. From another page a part opens on the front page, at its place.
+- **In a first run, its steps**, numbered as its progress is, each a tap away, back or ahead, with Today and Settings under them. The first run had one way forward and nothing else (D98); it still has one button that goes on,
+  and whoever wants to look around, or to correct a step, no longer has to finish.
+- **A `<details>`**, like the language's beside it: it opens without a script, and with one closes at a choice, a tap elsewhere or Escape.
+- **The first question and a new plan wear the front page's neurons**, by day and by night as the device is set, in place of the sky (D356). Plans already made keep what they have.
+
+**Rejected.** A bar of links across the top: there is no room for it on a phone, and most who come are on one. The menu inside the app after the first run: the bar and the sidebar are there.
+
+**Disclosed.** The parts of the front page that the menu leaves out (the streak, the looks, why each session is there) are reached by scrolling.

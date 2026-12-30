@@ -302,6 +302,11 @@ small, .muted { color: var(--muted); }
 .lang-list a:hover { background: var(--fill-3); }
 .lang-list a[aria-current] { background: var(--accent-soft); color: var(--accent-ink); }
 .lang-list a[aria-current] b { color: var(--accent-ink); }
+/* D378: the menu of the public pages and of a first run, in the language's own frame; long, it scrolls. */
+.site-menu .lang-list { width: max-content; max-width: calc(100vw - 28px); max-height: calc(100dvh - 80px); overflow-y: auto; }
+[id^="part-"] { scroll-margin-top: var(--topbar); }
+.site-menu .menu-rule { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.site-menu .menu-first { color: var(--accent-ink); font-weight: 700; }
 /* The switch offers the other mode: the moon while the page is light, the sun while dark. */
 .mode-flip.to-light { display: none; }
 :root[data-theme="dark"] .mode-flip.to-dark { display: none; }

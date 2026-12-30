@@ -807,6 +807,22 @@ def create_app(config: Config | None = None) -> FastAPI:
         here = f"{(config.base_url or '').rstrip('/')}{path}"
         return {code: here if code == "en" else f"{here}?lang={code}" for code in service.LANGUAGES}
 
+    def run_steps(token: str, state: Mapping[str, Any]) -> list[dict[str, str]]:
+        """The first run's steps (D107, D309), each with its address (D378), for its progress and its menu."""
+        words = service.translate
+        found = [
+            ("week", words("Your week"), f"/p/{token}/timetable"),
+            ("exams", words("Your exams"), f"/p/{token}/settings?new=1"),
+            ("plan", words("Your plan"), f"/p/{token}/start/plan"),
+            ("moodle", words("Moodle"), f"/p/{token}/start/moodle"),
+            ("class", words("Your class"), f"/p/{token}/start/class"),
+            ("pledge", words("First session"), f"/p/{token}/start/pledge"),
+        ]
+        out = {"week"} if state.get("typed") else set()
+        if not state.get("class"):
+            out.add("class")
+        return [{"key": k, "name": n, "href": h} for k, n, h in found if k not in out]
+
     def page(request: Request, name: str, status: int = 200, **context: Any) -> HTMLResponse:
         token = context.get("token")
         if status == 200 and in_search(request):
@@ -913,7 +929,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             state = service.first_run(subscription) if subscription is not None else None
             context["run"] = state is not None
             context["with_class"] = bool(state and state.get("class"))
-            context["run_typed"] = bool(state and state.get("typed"))  # D357
+            # D378: each step with its address; none for the week of who typed their exams (D357).
+            context["run_steps"] = run_steps(token, state) if state else []
         if token and "hint" not in context and not (context.get("setup") or context.get("new")):
             # A section's first visit (D97): remembered as the page goes out, so its
             # tour (D141) shows once. Its line is no longer drawn (D152).
@@ -1305,7 +1322,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             shared = service.class_page_view(store, code)
             courses = shared["courses"] if shared else []
             context["typed"] = [{"name": c["course"], "exam": "", "suggested": True} for c in courses]
-        context = {"tz": "Europe/Paris", **start_choices(), **context}
+        context = {"tz": "Europe/Paris", "palette": dict(service.FRONT_LOOK), **start_choices(), **context}
         account = signed(request) if config.accounts else None
         if account is not None and account.guest:
             account = None  # their plan was deleted from this very browser: as a newcomer

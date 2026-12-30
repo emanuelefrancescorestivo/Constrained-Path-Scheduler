@@ -223,7 +223,11 @@ def web(tmp_path):
 def _start(web) -> str:
     files = {"file": ("timetable.ics", SEMESTER.read_bytes(), "text/calendar")}
     start = web.post("/start", data={"tz": "Europe/Paris"}, files=files, follow_redirects=False)
-    return start.headers["location"].split("/")[2]
+    token = start.headers["location"].split("/")[2]
+    # In the sky's look, whose icon follows the hour: a new plan wears the front page's neurons (D378).
+    for part, value in service.PALETTE_START.items():
+        web.post(f"/p/{token}/palette", data={"part": part, "value": value})
+    return token
 
 
 def test_the_live_icon_is_served_and_may_be_kept_a_day(web):
@@ -372,5 +376,5 @@ def test_the_manifest_lists_the_icons_of_its_look_and_they_exist(web, look, colo
         assert all(s.startswith("/static/icons/") for s in sources), sources
         for source in sources:
             assert web.get(source).status_code == 200, source
-        # The ground of the look a plan starts in, the sky (D356), under the icon while the app opens (D315).
+        # The ground of the look the plan wears, the sky, under the icon while the app opens (D315).
         assert body["background_color"] == ("#0e1015" if look == "dark" else "#f2f2f7")
