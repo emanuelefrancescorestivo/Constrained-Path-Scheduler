@@ -4,6 +4,9 @@
 
 ### Added
 
+- When a course's exam has passed, one star of its constellation is still to light, from Today: lit, it gives the course's card, a theorem whose proof is every test you took of its topics. With it a
+  figure of how much you held day by day, with the pause you took; at the end of the semester a volume of Annals with its sky and its hours; and your longest session as a plate of an anatomy book. Drawn
+  on your device, never with your mark. "Your story", under You, has them all by their dates, and a semester's map is now kept when the next one starts (DECISIONS.md D395).
 - Liquid glass in every look, the calendar and the laptop's sidebar too: panes with a sheen and a bright edge over each look's own lights, buttons and pills that give under the finger, a light that
   follows it, a drop that moves along the phone's bar. The boat, the blossoms, the tent, the cup, the stars and the garden of the streak are of glass. High contrast stays without; Settings, Appearance,
   Glass has Solid for who wants none (DECISIONS.md D394).

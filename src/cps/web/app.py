@@ -124,7 +124,7 @@ KEPT_PAGES = frozenset(
     f"{name}.html"
     for name in (
         *("plan", "courses", "community", "you", "activities"),
-        *("course", "cards", "play", "trends", "show", "garden", "recap", "sky", "focus", "log"),
+        *("course", "cards", "play", "trends", "show", "garden", "recap", "sky", "focus", "log", "story"),
         *("hq", "hq_page"),
         *("tasks", "todo", "tests", "tips", "methods", "method", "profile", "people", "groups", "settings"),
     )
@@ -2117,6 +2117,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # The hours that would keep more topics at 90 % by their exams (D147).
             "hours": service.hours_offer(subscription, now),
             "exam_questions": service.exam_questions(subscription, now),
+            "finished": service.finished_course(store, subscription, now),  # D395
             "exam_outcome": service.exam_outcomes(subscription, now)["latest"],
             "exam_results": list(service.EXAM_RESULTS.items()),
             "exam_helped": list(service.EXAM_HELPED.items()),
@@ -8939,6 +8940,66 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="progress",
         )
 
+    # -- what a semester leaves (D395) -------------------------------------------
+
+    @app.get("/p/{token}/story", response_class=HTMLResponse)
+    def story(request: Request, token: str) -> HTMLResponse:
+        """Your story (D395): the moments with their dates, each with the card it left."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        service.log_visit(store, token, config.clock())
+        shown = service.story_view(store, subscription, config.clock())
+        return page(request, "story.html", token=token, story=shown, tab="progress")
+
+    @app.get("/p/{token}/story/done/{where}", response_class=HTMLResponse)
+    def story_done(request: Request, token: str, where: str) -> Response:
+        """The moment a course ends (D395): its last star to light, then its card."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        done = service.finished_view(store, subscription, where, config.clock())
+        if done is None:
+            return RedirectResponse(f"/p/{token}/story", 303)
+        named = service.story_name(store, token)
+        return page(request, "finished.html", token=token, done=done, whose=named, tab="progress")
+
+    @app.post("/p/{token}/story/done/{where}")
+    def story_seen(request: Request, token: str, where: str) -> Response:
+        """The star was lit: Today no longer offers it. Without the script, on to the course's card."""
+        if load(token) is None:
+            return missing(request)
+        service.update_subscription(store, token, lambda current: service.see_finished(current, where))
+        service.log_event(store, token, "course finished")
+        if request.headers.get("x-requested-with") == "fetch":
+            return Response(status_code=204)
+        return RedirectResponse(f"/p/{token}/story/theorem-{quote(where, safe='')}", 303)
+
+    @app.post("/p/{token}/story/kept")
+    async def story_kept(request: Request, token: str) -> Response:
+        """A card was shared or saved on the device: its kind is counted, and nothing else is known of it."""
+        kind = str((await request.form(max_files=0, max_fields=2)).get("kind") or "")
+        if load(token) is None or kind not in service.STORY_KINDS:
+            return Response(status_code=404)
+        service.log_event(store, token, "story card", kind)
+        return Response(status_code=204)
+
+    @app.get("/p/{token}/story/{which}", response_class=HTMLResponse)
+    def story_card(request: Request, token: str, which: str) -> Response:
+        """One card, large, with the others of the same course and the longest session's beside it."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        cards = service.story_cards(store, subscription, config.clock())
+        card = next((c for c in cards if c["id"] == which), None)
+        if card is None:
+            return RedirectResponse(f"/p/{token}/story", 303)
+        beside = [c for c in cards if c is card or c["tab"] == card["tab"] or c["kind"] == "plate"]
+        named = service.story_name(store, token)
+        return page(
+            request, "story_card.html", token=token, card=card, cards=beside, whose=named, tab="progress"
+        )
+
     @app.get("/p/{token}/semester", response_class=HTMLResponse)
     def semester(request: Request, token: str) -> HTMLResponse:
         subscription = load(token)
@@ -9054,6 +9115,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                     fetch=config.fetch,
                     # The semester just ended, kept to be seen again (D131).
                     recap=service.recap_view(store, current, config.clock()),
+                    volume=service.semester_volume(store, current, config.clock()),  # D395
                 ),
             )
         except service.ServiceError as error:

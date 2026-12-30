@@ -61,6 +61,7 @@ def test_one_type_face_of_the_apps_own_with_its_licence():
     assert shipped == [
         "GUST-FONT-LICENSE.txt",
         "MANIFEST-Latin-Modern-Math.txt",
+        "MANIFEST-Repetita-Modern.txt",
         "OFL-Caveat.txt",
         "OFL-PlusJakartaSans.txt",
         "README-Latin-Modern-Math.txt",
@@ -69,6 +70,11 @@ def test_one_type_face_of_the_apps_own_with_its_licence():
         "latinmodern-math.woff2",
         "plus-jakarta-sans-latin-ext.woff2",
         "plus-jakarta-sans-latin.woff2",
+        # D395: the letters of a finished course's cards, loaded by the story's pages alone (test_story).
+        *(
+            f"repetita-modern-{cut}.woff2"
+            for cut in ("bold", "caps", "display", "dunhill", "italic", "regular")
+        ),
     ]
     base = (WEB / "templates" / "base.html").read_text(encoding="utf-8")
     assert re.findall(r"asset\('fonts/([^']+)'\)", base) == ["plus-jakarta-sans-latin.woff2"]

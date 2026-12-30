@@ -497,6 +497,8 @@
 
 {% endset %}
 {% if said | trim %}<div class="w-wide hub-message">{{ said }}</div>{% endif %}
+{# D395: a course is behind: beside the question on its exam, not in its place. #}
+{% if finished %}<a class="card link-card nudge-card section w-wide finished-way" href="/p/{{ token }}/story/done/{{ finished.id }}"><span class="tip-reason">{{ _("{course} is behind you", course=finished.course) }}</span><b>{{ _("One star is missing: light it") }}</b><span class="muted">{{ finished.line }}</span></a>{% endif %}
 
 {# The day as one strip across the page (D171): classes, sessions and busy times where
    they fall between getting up and going to bed, each in its course's colour, a red line

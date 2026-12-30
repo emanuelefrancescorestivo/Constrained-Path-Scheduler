@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{# D395: a course ends. Its topics are a constellation, from the first at the foot to the last at the top, which is not
+   lit yet; a tap lights it, the threads light from the foot, and the course's theorem rises with its Q.E.D. No
+   confetti, and no word on how the exam went. Without the script the button leads to the card's page. #}
+{% block title %}{{ done.course }} · {{ APP }}{% endblock %}
+{% block night_top %} data-top="night"{% endblock %}
+{% block body_class %} is-immersive{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('story.css') }}"><script type="module" src="{{ asset('finished.js') }}"></script>{% endblock %}
+{% block garden %}{% endblock %}
+{% block spark %}{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<section class="map-stage finish" data-finish='{{ done | tojson }}' data-name="{{ whose }}" data-count="/p/{{ token }}/story/kept" aria-labelledby="finish-title">
+  <header class="map-head finish-head">
+    <a class="map-btn" href="/p/{{ token }}/story" aria-label="{{ _('Your story') }}">{{ lucide("chevron-left") }}</a>
+    <div class="grow"><h1 id="finish-title">{{ done.course }}</h1><p data-finish-line data-lit="{{ done.line }}">{{ _("one star is missing") }}</p></div>
+  </header>
+  <div class="finish-sky"><ol class="finish-plain">{% for s in done.stars %}<li>{{ s.name }}</li>{% endfor %}</ol></div>
+  <div class="finish-end" hidden>
+    <canvas></canvas>
+    <p class="finish-qed">{{ done.card.qed }}</p>
+    <p class="finish-ready">{{ _("Your card is ready.") }}</p>
+    <div class="finish-do">
+      <button type="button" class="btn btn-primary btn-lg" data-send>{{ lucide("share") }}<span>{{ _("Share") }}</span></button>
+      <a class="map-chip" href="/p/{{ token }}/story/{{ done.card.id }}">{{ _("See all its cards") }}</a>
+    </div>
+    <p class="finish-said" role="status" aria-live="polite"></p>
+  </div>
+  <form class="finish-foot" method="post" action="/p/{{ token }}/story/done/{{ done.id }}"><button type="submit" class="btn btn-primary btn-lg">{{ _("Light the last star") }}</button></form>
+</section>
+{% endblock %}

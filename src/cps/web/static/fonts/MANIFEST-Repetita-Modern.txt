@@ -1,0 +1,17 @@
+Repetita Modern: the letters of the cards of a finished course (DECISIONS.md D395).
+
+A derived work of the Latin Modern Family of Fonts 2.005 by Boguslaw Jackowski and Janusz M. Nowacki (on behalf of
+TeX Users Groups; designer of the Computer Modern family: Donald E. Knuth), under the GUST Font License: see
+GUST-FONT-LICENSE.txt. It is not the Latin Modern family and its authors have no part in it: for the fonts themselves,
+https://ctan.org/pkg/lm.
+
+What was changed: only the characters a card writes are kept, with their kerning and ligatures; the files are WOFF2;
+the names are new, as the licence requests. benchmarks/modern_fonts.py makes them again.
+
+Fonts                       Files                           Cut from
+Repetita Modern Regular     repetita-modern-regular.woff2   lmroman10-regular.otf
+Repetita Modern Italic      repetita-modern-italic.woff2    lmroman10-italic.otf
+Repetita Modern Bold        repetita-modern-bold.woff2      lmroman10-bold.otf
+Repetita Modern Display     repetita-modern-display.woff2   lmroman17-regular.otf
+Repetita Modern Caps        repetita-modern-caps.woff2      lmromancaps10-regular.otf
+Repetita Modern Dunhill     repetita-modern-dunhill.woff2   lmromandunh10-regular.otf

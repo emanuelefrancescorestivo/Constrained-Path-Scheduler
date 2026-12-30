@@ -13247,3 +13247,30 @@ by the browser: Safari does not draw that filter behind an element. The pictures
 
 **Disclosed.** Seen in Chromium only, at phone and laptop sizes; how it moves on an iPhone was not tried. The least contrast of the looks' words on their glass is worked out over their strongest lights (`tests/test_palette.py`:
 4.5:1 or more as it comes, 4:1 under a finger with See-through) and looked at in nine pages (`benchmarks/legible.mjs`). The pages that explain, the public ones and High contrast have no glass.
+
+## D395 A course finished: its last star, its cards, and Your story
+
+**Status:** accepted (2026-12-30). The owner, that day, of the ways to share the app had: "I don't think anyone would share them, studying is not something one shows off as running is; they have to become a real boast". From a page of
+twelve proposals they chose nine and said to begin with "the finished course and the first four cards"; and yes, "for everybody", to keeping a semester's map when the next one starts.
+
+**Decision.**
+
+- **A semester's map is kept** (`options["volumes"]`, twelve at most): each course with its exam's day, hours and days, its topics with every test of them, how much of it was held each day, and the longest session. Starting the
+  next semester put the plan away and kept only totals: what somebody would want to look at again in two years was thrown away at the very moment it became complete. Only the student sees it; it goes with the plan and is in the
+  copy of one's data.
+- **The moment a course ends.** From the exam on, for three weeks, Today has a card beside the question on how it went: one star is missing. Its page is a night the whole screen wide, the course's topics a constellation from the
+  first lecture at the foot; a tap lights the last, the light runs up from the foot, and the course's theorem rises with its Q.E.D. No confetti, and no word on the mark.
+- **Four cards, set as a page of mathematics is.** *Theorem*: "Fifteen topics are learned in thirty-five days. Proof. By practice", the proof being every test of every topic, full when recalled and empty when not. *Fig. 2*: how much of
+  the course was held, a line a day to the morning of the exam, with the longest pause in ink and a line by hand under the student's own pen ("here I gave up for a week"). *Annals*: the semester as a volume with its number, its
+  sky and its contents in hours. *Plate 4*: the longest session, a segment a minute. What makes one worth showing is that it cannot be had without the work, and that it shows the work, failures too.
+- **Measured and estimated are told apart.** Days, hours and tests are counted; the figure is the memory model's, says so on the card, is rounded to five (D24) and is the forecast the app gave for that exam. Under 50 it is not offered.
+- **No mark, and a name only by choice.** The mark a student may have typed (D56) never reaches a card. Whose it is, the course's name and the hours are taken off in a tap and remembered on the device.
+- **Drawn on the device** (`static/storycards.js`), in letters cut from Latin Modern Roman under a name of their own, as its licence asks (`benchmarks/modern_fonts.py`; 127 kB for all six files, loaded by these pages alone). The
+  server is told that a card of a kind was shared or saved, to know whether finishing a course is something people keep; never what is on it.
+- **Your story**, a page under You: three figures, then the moments by their dates, a finished course a square, a record a dot, a return after a pause a ring, each beside the card it left.
+
+**Rejected.** Points, medals or a percentile on a card: they say how one stands among others, which is not what a proof is for. A video: heavier to make on a phone and nothing it would say better; it may come. The threads read from the course by
+the model at once: the owner said yes, once for a class and corrected by it, but it costs and is sent out; until then a topic is joined to one taught shortly before it.
+
+**Disclosed.** Only the plan's self-tests are the proof's dots, not flashcards. A topic with no name of its own is the week it was taught in. A semester ended before this has no map. Where a star stands in the sky is for the eye: its ring is the week, its side
+the course, its size how long the topic holds, red under 70 %. Tried in Chromium only; the share sheet of an iPhone was not.

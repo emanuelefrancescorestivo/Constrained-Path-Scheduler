@@ -107,6 +107,7 @@ from . import shield as _shield
 from . import social as social
 from . import sources as _sources
 from . import sparktalk as _sparktalk
+from . import story as _story
 from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
@@ -8295,6 +8296,7 @@ def start_next_semester(
     now: datetime | None = None,
     fetch: Callable[[str], bytes] = fetch_calendar,
     recap: Mapping | None = None,
+    volume: Mapping | None = None,
 ) -> Subscription:
     """The same plan, for a new semester (D36): a new timetable (a link, a file, or
     drawn), its exams found as at the start; the week's settings kept. What was
@@ -8302,7 +8304,8 @@ def start_next_semester(
     and a group's goal go on counting it; and so is everything kept under the plan's
     address: the profile, the people, the groups, the diary and the flashcards.
 
-    `recap` is the semester just ended (D131, `recap_view`), kept with the others.
+    `recap` is the semester just ended (D131, `recap_view`), kept with the others; `volume` its map
+    (D395, `semester_volume`): what was known, topic by topic, which the plan put away knew alone.
 
     Put away: the last semester's plan, exams, reports, moved sessions, deadlines
     already done or past, and the classes drawn by hand. Other activities drawn
@@ -8352,6 +8355,10 @@ def start_next_semester(
             "recaps": [*options.get("recaps", []), dict(recap)][-RECAPS_KEPT:]
             if recap
             else list(options.get("recaps", [])),
+            # Its map (D395): the courses topic by topic, as they were known.
+            "volumes": [*options.get("volumes", []), dict(volume)][-_story.VOLUMES_KEPT :]
+            if volume
+            else list(options.get("volumes", [])),
         },
         plan=None,
         refreshed=None,
@@ -8454,6 +8461,546 @@ def recap_share_text(recap: Mapping) -> str:
     if recap["beaten"]:
         lines.append(_n("{n} recall against the odds", "{n} recalls against the odds", recap["beaten"]))
     return "\n".join(lines)
+
+
+# -- what a semester leaves (DECISIONS.md D395) -----------------------------------------------------------
+#
+# The owner chose it on 2026-12-30: the semester's map kept when the next one starts, for everybody; the
+# moment a course ends; its four cards (Theorem, Fig. 2, Annals, Plate 4); and "Your story". No mark is ever
+# on a card, a name only if the student leaves it there, and every picture is drawn on the device
+# (`static/storycards.js`). What is measured is said to be, and so is what is estimated.
+
+FINISHED_DAYS = 21  # days after an exam its course's moment waits on Today, as the question on how it went
+FIGURE_LEAST = 50  # out of a hundred: under it the course's figure is not offered as something to show
+SEASONS = ("Winter", "Spring", "Summer", "Autumn")
+STORY_KINDS = ("theorem", "figure", "annals", "plate")
+
+
+def semester_volume(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """This semester as it leaves: each course with its exam, its hours, the days it was studied on, its
+    topics with every recall of them, and how much of it was held each day; and the longest session. None
+    without a plan, or when nothing was studied."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    zone = _zone(plan.settings.tz)
+    local = now.astimezone(zone)
+    start, today, model = (
+        plan.settings.start,
+        _days_after(plan.settings.start, local),
+        model_of(plan.settings),
+    )
+    syllabus = _syllabus_index(subscription)
+    sessions = [
+        x
+        for x in _progress.merge_logged(progress_sessions(subscription), logged_sessions(store, subscription))
+        if x.confirmed and start <= x.start.date() <= local.date()
+    ]
+    answers = [
+        _story.Answer(name, x.start_day, _grade(x))
+        for x, name in _reviews(plan.specs, plan.history)
+        if x.kind in _REVIEW_KINDS and x.start_day <= today
+    ]
+    courses = []
+    for subject in plan.subjects:
+        key = course_key(subject.name)
+        exam = _local(subject.exam, zone) if subject.exam else None
+        end = min(local, exam) if exam else local
+        own = [x for x in sessions if course_key(x.course) == key and x.start <= end]
+        topics = [
+            _story.Topic(
+                name=s["name"],
+                # A lecture missed and never learned was not known at any time (D343).
+                day=math.inf
+                if s.get("missed") and not s.get("learned")
+                else float(s.get("available_day", 0.0)),
+                stability=s["stability"],
+                difficulty=s["difficulty"],
+                last=float(s["last_review_day"]),
+                weight=float(s.get("weeks", 1)),
+            )
+            for s in plan.specs
+            if s.get("subject", s["name"]) == subject.name
+        ]
+        stop = _days_after(start, end)
+        mine = [a for a in answers if a.topic in {t.name for t in topics} and a.day <= stop]
+        known = _story.held(topics, mine, model, stop)
+        first = min((math.floor(t.day) for t in topics if t.day <= stop), default=0)
+        ends = [*(d + 0.5 for d in range(first, math.floor(stop))), stop]
+        logs: dict[str, list[list]] = {}
+        for a in mine:
+            day = (start + timedelta(days=math.floor(a.day))).isoformat()
+            logs.setdefault(a.topic, []).append([day, int(a.grade is not Grade.AGAIN)])
+        courses.append(
+            {
+                "name": subject.name[: _story.NAME_MOST],
+                "exam": f"{exam:%Y-%m-%dT%H:%M}" if exam else "",
+                "minutes": sum(x.minutes for x in own),
+                "sessions": len(own),
+                "days": sorted({x.start.date().isoformat() for x in own}),
+                "from": (start + timedelta(days=first)).isoformat(),
+                "curve": _story.curve(topics, mine, model, ends) if topics else [],
+                "topics": [
+                    {
+                        "name": _topic_label(t.name, subject.name)[: _story.NAME_MOST],
+                        "title": next(iter(_syllabus_of_name(t.name, subject.name, syllabus)), "")[
+                            : _story.NAME_MOST
+                        ],
+                        "week": (start + timedelta(days=math.floor(t.day))).isoformat(),
+                        "log": logs.get(t.name, []),
+                        "held": round(100 * known[t.name][0]),
+                        "holds": round(known[t.name][1]),
+                    }
+                    for t in sorted(topics, key=lambda t: t.day)
+                    if t.day <= stop
+                ],
+            }
+        )
+    if not sessions and not answers:
+        return None
+    return {
+        "n": _semester_number(subscription),
+        "from": start.isoformat(),
+        "to": local.date().isoformat(),
+        "days": sorted({x.start.date().isoformat() for x in sessions}),
+        "minutes": sum(x.minutes for x in sessions),
+        "courses": courses,
+        "longest": _longest_session(store, subscription, start, local.date(), zone),
+    }
+
+
+def _semester_number(subscription: Subscription) -> int:
+    """Which of the student's semesters here this one is. Those kept as begun are the ones after the first,
+    twelve at most; the maps kept have their own numbers, and this one's comes after them."""
+    kept = max((v["n"] for v in subscription.options.get("volumes", ())), default=0)
+    return 1 + max(kept, len(subscription.options.get("semesters", ())))
+
+
+def _longest_session(
+    store: str | os.PathLike, subscription: Subscription, first: date, last: date, zone: ZoneInfo
+) -> dict | None:
+    """The longest session timed with Focus from `first` to `last`, with how many things were recalled of its
+    course that day: what its neuron is grown from (`static/trace.js`)."""
+    timed = [
+        p
+        for p in social.posts_of(_store(store), subscription.token, "session")
+        if p.data.get("timed") and _post_minutes(p) and first <= date.fromisoformat(p.day) <= last
+    ]
+    if not timed:
+        return None
+    best = max(timed, key=_post_minutes)
+    day = datetime.combine(date.fromisoformat(best.day), time(0, 0), tzinfo=zone)
+    course = str(best.data.get("course") or "")
+    said = _answers_between(store, subscription, day, day + timedelta(days=1))
+    return {
+        "minutes": _post_minutes(best),
+        "day": best.day,
+        "course": course[: _story.NAME_MOST],
+        "seed": best.id,
+        "lit": sum(1 for r in said if r["recalled"] and course_key(r["course"]) == course_key(course)),
+    }
+
+
+def _volumes(store: str | os.PathLike, subscription: Subscription, now: datetime) -> list[dict]:
+    """Every semester there is a map of, this one last; `over` once it has ended."""
+    kept = [{**v, "over": True} for v in subscription.options.get("volumes", ())]
+    this = semester_volume(store, subscription, now)
+    return [*kept, {**this, "over": semester_over(subscription, now)}] if this else kept
+
+
+def _over(course: Mapping, now: datetime, zone: ZoneInfo) -> bool:
+    return bool(course["exam"]) and _local(course["exam"], zone) <= now
+
+
+def _proved(volumes: Sequence[Mapping], now: datetime, zone: ZoneInfo) -> list[tuple[Mapping, Mapping]]:
+    """The courses finished with something to show, each with its semester, the first to end first."""
+    found = [(v, c) for v in volumes for c in v["courses"] if _over(c, now, zone) and _story.can_prove(c)]
+    return sorted(found, key=lambda pair: pair[1]["exam"])
+
+
+def _story_id(number: int, course: str) -> str:
+    """A finished course's address in the story: its semester's and its own."""
+    return f"{number}-{_exam_page_id(course)}"
+
+
+def _topic_title(topic: Mapping) -> str:
+    """A topic as a card writes it: its own name, or the week it was taught in."""
+    return str(topic["title"] or topic_words(topic["name"]))
+
+
+def _month_marks(first: date, last: date) -> list[list]:
+    """Where each month begins on an axis of days from `first`: [day, its name, its short name], the first at
+    nought."""
+    marks: list[list] = []
+    month = first
+    while month <= last:
+        said = [format_date(month, "month_name"), format_date(month, "month_abbr")]
+        marks.append([(month - first).days, *said])
+        month = date(month.year + month.month // 12, month.month % 12 + 1, 1)
+    return marks
+
+
+def _season(day: date) -> str:
+    """The season a semester ends in, with its year: "Winter 2027"."""
+    word = translate(SEASONS[day.month % 12 // 3])
+    return _("{season} {year}", season=word, year=day.year)
+
+
+def _theorem(course: Mapping, number: int, lang: str) -> dict:
+    """The course as a theorem and its proof: every topic tested, and each recall of it."""
+    exam = datetime.fromisoformat(course["exam"]).date()
+    first = date.fromisoformat(course["from"])
+    tested = [t for t in course["topics"] if t["log"]]
+    days = len(course["days"])
+    return {
+        "label": _("Theorem"),
+        "title": course["name"],
+        "plain": _("A course"),  # with its name left out
+        "date": format_date(exam, "date"),
+        "number": _("Theorem {n}.", n=number),
+        "claim": _n(
+            "{topics} topics are learned in {days} day.",
+            "{topics} topics are learned in {days} days.",
+            days,
+            topics=_story.in_words(len(tested), lang).capitalize(),
+            days=_story.in_words(days, lang),
+        ),
+        "proof": _("Proof."),
+        "by": _("By practice."),
+        "qed": _("Q.E.D."),
+        "legend": _("Each dot is a test from memory: full, recalled; empty, not yet."),
+        "time": _("{time} of study in all, measured.", time=duration_words(course["minutes"])),
+        "made": _("Set with Repetita."),
+        "exam": _("exam"),
+        "span": max(1, (exam - first).days),
+        "months": _month_marks(first, exam),
+        "rows": [
+            {
+                "name": _topic_title(t),
+                "from": (date.fromisoformat(t["week"]) - first).days,
+                "log": [[(date.fromisoformat(d) - first).days, ok] for d, ok in t["log"]],
+            }
+            for t in tested
+        ],
+    }
+
+
+def _figure(course: Mapping) -> dict:
+    """How much of the course was held, a line a day up to the exam, with the pause there was in it."""
+    exam = datetime.fromisoformat(course["exam"]).date()
+    first = date.fromisoformat(course["from"])
+    gap = _story.widest_gap(map(date.fromisoformat, course["days"]), exam)
+    empty = (gap[1] - gap[0]).days + 1 if gap else 0
+    return {
+        "label": _("Fig. 2"),
+        "title": course["name"],
+        "date": format_date(exam, "date"),
+        "value": 5 * round(course["curve"][-1] / 5),  # an estimate, to the nearest five (D24)
+        "of": _("out of 100"),
+        "curve": course["curve"],
+        "months": _month_marks(first, exam),
+        "exam": _("exam"),
+        "gap": [(gap[0] - first).days, (gap[1] - first).days] if gap else None,
+        "note": ""
+        if not gap
+        else _("here I gave up for a week")
+        if empty < 10
+        else _("here I gave up for {n} days", n=empty),
+        "caption": _("How much of the course I remembered, day after day, until the morning of the exam."),
+        "foot": _("Estimated by a memory model, Repetita."),
+    }
+
+
+def _annals(volume: Mapping) -> dict:
+    """The semester as the cover of a learned journal: its map, its courses with their hours."""
+    courses = [c for c in volume["courses"] if c["minutes"] or any(t["log"] for t in c["topics"])]
+    monday = date.fromisoformat(volume["from"])
+    topics = sum(len(c["topics"]) for c in courses)
+    return {
+        "label": _("Annals"),
+        "title": _("Annals"),
+        "by": _("of {name}"),
+        "volume": _("Volume {n}", n=_story.roman(volume["n"])),
+        "topics": _n("{n} topic", "{n} topics", topics),
+        "season": _season(date.fromisoformat(volume["to"])),
+        "index": _("Contents"),
+        "total": _n(
+            "{time} in {n} day",
+            "{time} in {n} days",
+            len(volume["days"]),
+            time=duration_words(volume["minutes"]),
+        ),
+        "days": _n("{n} day of study", "{n} days of study", len(volume["days"])),
+        "publisher": _("Repetita, publisher"),
+        "courses": [
+            {
+                "name": c["name"],
+                "number": _story.roman(i),  # with the names left out
+                "hours": duration_words(c["minutes"]),
+                "count": _n("{n} topic", "{n} topics", len(c["topics"])),
+                "topics": [
+                    {
+                        "week": max(0, (date.fromisoformat(t["week"]) - monday).days // 7),
+                        "held": t["held"],
+                        "holds": t["holds"],
+                    }
+                    for t in c["topics"]
+                ],
+            }
+            for i, c in enumerate(sorted(courses, key=lambda c: -c["minutes"])[:8], 1)
+        ],
+    }
+
+
+def _plate(longest: Mapping) -> dict:
+    """The longest session, minute by minute, as a plate of an anatomy book."""
+    day = format_date(date.fromisoformat(longest["day"]), "long")
+    return {
+        "label": _("Plate 4"),
+        "title": duration_words(longest["minutes"]),
+        "line": _("My longest session. {day}.", day=day[:1].upper() + day[1:]),
+        "foot": (
+            _("One segment, one minute. In red, what I recalled.")
+            if longest["lit"]
+            else _("One segment, one minute.")
+        )
+        + " Repetita.",
+        "seed": longest["seed"],
+        "minutes": longest["minutes"],
+        "lit": longest["lit"],
+    }
+
+
+def story_cards(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> list[dict]:
+    """The cards there are (D395), the newest first: for each course finished with something to show, the
+    theorem and the figure; for each semester ended, the annals; and the longest session's plate. Words in
+    the reader's language, and what each is drawn from; the student's name is put there on the device."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    volumes = _volumes(store, subscription, now)
+    lang = language_of(subscription)
+    cards: list[dict] = []
+    for number, (volume, course) in reversed(list(enumerate(_proved(volumes, now, zone), 1))):
+        where = _story_id(volume["n"], course["name"])
+        cards.append(
+            {
+                "id": f"theorem-{where}",
+                "kind": "theorem",
+                "tab": course["name"],
+                **_theorem(course, number, lang),
+            }
+        )
+        if course["curve"] and course["curve"][-1] >= FIGURE_LEAST:
+            cards.append(
+                {"id": f"figure-{where}", "kind": "figure", "tab": course["name"], **_figure(course)}
+            )
+    for volume in reversed(volumes):
+        if volume["over"] and (made := _annals(volume))["courses"]:
+            cards.append({"id": f"annals-{volume['n']}", "kind": "annals", "tab": made["volume"], **made})
+    longest = max((v["longest"] for v in volumes if v["longest"]), key=lambda x: x["minutes"], default=None)
+    if longest:
+        cards.append({"id": "plate", "kind": "plate", "tab": _("Longest session"), **_plate(longest)})
+    return cards
+
+
+def _past_an_exam(subscription: Subscription, now: datetime) -> bool:
+    """Whether the student has an exam behind them, in this semester or in one kept."""
+    zone = _zone(subscription.options["tz"])
+    kept = [c["exam"] for v in subscription.options.get("volumes", ()) for c in v["courses"]]
+    planned = subscription.plan["subjects"] if subscription.plan else ()
+    return any(exam and _local(exam, zone) <= now for exam in (*kept, *(x.get("exam") for x in planned)))
+
+
+def story_name(store: str | os.PathLike, token: str) -> str:
+    """Whose a card is until the student writes another name on it, or none, on their device."""
+    profile = social.get_profile(_store(store), token)
+    return profile.handle if profile else ""
+
+
+def finished_course(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """The course whose exam has just passed, for Today (D395): offered from the exam on for `FINISHED_DAYS`,
+    until its moment is seen, when it has something to show. The last one first."""
+    if subscription.plan is None:
+        return None
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    seen = set(subscription.options.get("story_seen", ()))
+    number = _semester_number(subscription)
+    recent = {
+        where
+        for x in PlanReport.from_dict(subscription.plan).subjects
+        if x.exam
+        and _local(x.exam, zone) <= now < _local(x.exam, zone) + timedelta(days=FINISHED_DAYS)
+        and (where := _story_id(number, x.name[: _story.NAME_MOST])) not in seen
+    }
+    # The map is worked out only for a course there may be something to say of: Today is opened all day.
+    for volume, course in reversed(_proved(_volumes(store, subscription, now), now, zone)) if recent else ():
+        where = _story_id(volume["n"], course["name"])
+        if where in recent:
+            return {"id": where, "course": course["name"], "line": _finished_line(course)}
+    return None
+
+
+def _finished_line(course: Mapping) -> str:
+    """ "15 topics in 35 days"."""
+    topics = _n("{n} topic", "{n} topics", sum(1 for t in course["topics"] if t["log"]))
+    return _n("{topics} in {n} day", "{topics} in {n} days", len(course["days"]), topics=topics)
+
+
+def finished_view(
+    store: str | os.PathLike, subscription: Subscription, where: str, now: datetime | None = None
+) -> dict | None:
+    """The moment a course ends (D395): its topics as stars in the order they were taught, how long each
+    holds, and its theorem. None for one there is not."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    for number, (volume, course) in enumerate(_proved(_volumes(store, subscription, now), now, zone), 1):
+        if _story_id(volume["n"], course["name"]) != where:
+            continue
+        return {
+            "id": where,
+            "course": course["name"],
+            "line": _finished_line(course),
+            "stars": [
+                {"name": _topic_title(t), "held": t["held"], "holds": t["holds"]}
+                for t in course["topics"]
+                if t["log"]
+            ],
+            "card": {
+                "id": f"theorem-{where}",
+                "kind": "theorem",
+                **_theorem(course, number, language_of(subscription)),
+            },
+        }
+    return None
+
+
+def see_finished(subscription: Subscription, where: str) -> Subscription:
+    """The course's moment was seen: Today no longer offers it."""
+    seen = [*(x for x in subscription.options.get("story_seen", ()) if x != where), str(where)[:40]][-24:]
+    return replace(subscription, options={**subscription.options, "story_seen": seen})
+
+
+def story_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """ "Your story" (D395): the records and the moments with their dates, the newest first, each with its
+    card when it has one, and the course whose cards come next. All of it is what the app had already, put
+    in the order it happened."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    volumes = _volumes(store, subscription, now)
+    cards = story_cards(store, subscription, now)
+    has = {c["id"] for c in cards}
+    moments: list[dict] = []
+
+    def add(day: str, mark: str, title: str, line: str, card: str = "") -> None:
+        moments.append(
+            {
+                "at": day,
+                "day": format_date(date.fromisoformat(day), "date" if day[:4] != str(now.year) else "day"),
+                "mark": mark,
+                "title": title,
+                "line": line,
+                "card": card if card in has else "",
+            }
+        )
+
+    for volume, course in _proved(volumes, now, zone):
+        where = _story_id(volume["n"], course["name"])
+        add(
+            course["exam"][:10],
+            "square",
+            _("{course}, Q.E.D.", course=course["name"]),
+            _finished_line(course),
+            f"theorem-{where}",
+        )
+    for volume in volumes:
+        if volume["over"]:
+            line = ", ".join(
+                (
+                    _n("{n} course", "{n} courses", len(volume["courses"])),
+                    _n("{n} topic", "{n} topics", sum(len(c["topics"]) for c in volume["courses"])),
+                )
+            )
+            add(
+                volume["to"],
+                "square",
+                _("Volume {n}", n=_story.roman(volume["n"])),
+                line,
+                f"annals-{volume['n']}",
+            )
+        hard = [(found, c) for c in volume["courses"] if (found := _story.stubborn(c["topics"]))]
+        if hard:
+            found, course = max(hard, key=lambda pair: pair[0]["missed"])
+            topic = next(t for t in course["topics"] if t["name"] == found["topic"])
+            add(
+                found["day"],
+                "dot",
+                _("At last: {topic}", topic=_topic_title(topic)),
+                _n("after {n} no", "after {n} no's", found["missed"]),
+            )
+        back = _story.comeback(map(date.fromisoformat, volume["days"]))
+        if back:
+            empty = _n("{n} day without study", "{n} days without study", back["empty"])
+            run = _n("then {n} day in a row", "then {n} days in a row", back["run"])
+            add(
+                back["day"].isoformat(),
+                "ring",
+                _("Back on the road"),
+                f"{empty}, {run}" if back["run"] > 1 else empty,
+            )
+    longest = max((v["longest"] for v in volumes if v["longest"]), key=lambda x: x["minutes"], default=None)
+    if longest:
+        add(
+            longest["day"],
+            "dot",
+            duration_words(longest["minutes"]),
+            _("the longest session so far"),
+            "plate",
+        )
+    moments.sort(key=lambda m: m["at"], reverse=True)
+    streak = (focus_day(store, subscription, now) or {}).get("best") or 0
+    solid = sum(
+        1
+        for v in volumes
+        for c in v["courses"]
+        for t in c["topics"]
+        if t["log"] and t["holds"] >= _story.HELD_LONG
+    )
+    figures = [
+        {"value": duration_words(longest["minutes"]), "label": _("longest focus")} if longest else None,
+        {"value": str(streak), "label": _n("day in a row, your best", "days in a row, your best", streak)}
+        if streak
+        else None,
+        {
+            "value": str(solid),
+            "label": _n("topic holding a month or more", "topics holding a month or more", solid),
+        }
+        if solid
+        else None,
+    ]
+    ahead = []
+    if subscription.plan is not None:
+        ahead = sorted(
+            (_local(x.exam, zone), x.name)
+            for x in PlanReport.from_dict(subscription.plan).subjects
+            if x.exam and _local(x.exam, zone) > now
+        )
+    this = volumes[-1] if volumes and not volumes[-1]["over"] else None
+    return {
+        "volume": _("Volume {n}", n=_story.roman(this["n"])) if this else "",
+        "since": format_date(date.fromisoformat(this["from"]), "day") if this else "",
+        "figures": [f for f in figures if f],
+        "moments": moments,
+        "cards": cards,
+        "next": {"course": ahead[0][1], "day": format_date(ahead[0][0].date(), "day")} if ahead else None,
+    }
 
 
 # A weekly budget offered from what is kept (DECISIONS.md D47): after this many
@@ -26815,6 +27362,8 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
     started = {t: datetime.fromisoformat(at) for t, at, kind, _d in events if kind == "start"}
     visits: dict[str, set[date]] = {}
     opened: dict[str, int] = {}  # a class link opened, by the token of who made it (D285)
+    kept_cards = Counter(detail for _t, _at, kind, detail in events if kind == "story card")  # D395
+    past_exam: set[str] = set()
     for t, at, kind, _detail in events:
         if kind == "visit":
             visits.setdefault(t, set()).add(datetime.fromisoformat(at).date())
@@ -26834,6 +27383,8 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
         if subscription is None:
             continue
         funnel["started"] += 1
+        if _past_an_exam(subscription, now):
+            past_exam.add(token)
         courses = topic_courses(subscription)
         if courses:
             funnel["courses"] += 1
@@ -26925,6 +27476,13 @@ def metrics_view(store: str | os.PathLike, now: datetime | None = None) -> dict:
             "taken": int(takes),
             "best": max(joined.values(), default=0),
             "per_link": round(joins / int(links), 2) if links else 0.0,
+        },
+        # D395: of those with an exam behind them, who lit its last star and who kept a card; totals alone.
+        "story": {
+            "finished": len(past_exam),
+            "lit": len(past_exam & {t for t, _at, kind, _d in events if kind == "course finished"}),
+            "kept": len(past_exam & {t for t, _at, kind, _d in events if kind == "story card"}),
+            "cards": {kind: kept_cards[kind] for kind in STORY_KINDS},
         },
         "figures": {
             "files": files,

@@ -1,5 +1,6 @@
 // The card to share (DECISIONS.md D376): chosen, seen growing, handed to the device's own share sheet. Everything is
 // drawn and kept here: no picture, photo or word of it is sent to the server. What a card says is the server's.
+import { picture, send, shares } from "./handover.js";
 import { t } from "./i18n.js";
 import { COLOURS, LOOKS, SHAPES, draw, growing, shapeOf } from "./sharecard.js";
 import { grow } from "./trace.js";
@@ -56,39 +57,12 @@ const traceOf = (card) => grow(card.seed, card.arms, card.lit);
 const said = (card) => [card.title, card.day, card.note, ...card.stats.map((s) => `${s.label} ${s.value}`)].filter(Boolean).join(", ");
 
 // The picture whole, on a canvas of its own: the one on the page may still be growing.
-async function picture(data, how) {
+const whole = (data, how) => async () => {
   await ready;
   const canvas = document.createElement("canvas");
   draw(canvas, data, how);
-  return new Promise((done, not) => canvas.toBlob((blob) => (blob ? done(blob) : not(new Error("no picture"))), "image/png"));
-}
-const named = (blob) => new File([blob], "repetita.png", { type: "image/png" });
-const shares = () => {
-  try {
-    return Boolean(navigator.canShare && navigator.canShare({ files: [new File([""], "a.png", { type: "image/png" })] }));
-  } catch {
-    return false;
-  }
+  return canvas;
 };
-
-// Shared with the device's sheet, or saved where there is none: what to say of it.
-async function send(data, how) {
-  try {
-    const blob = await picture(data, how);
-    if (shares()) {
-      await navigator.share({ files: [named(blob)] });
-      return "";
-    }
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = "repetita.png";
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
-    return t("Saved: the picture is among your downloads.");
-  } catch (error) {
-    return error && error.name === "AbortError" ? "" : t("The picture could not be made. Try again.");
-  }
-}
 
 function page(root) {
   const cards = JSON.parse(root.dataset.cards).map((card) => ({ ...card, trace: null, words: card.title }));
@@ -199,7 +173,7 @@ function page(root) {
   if (!shares()) button.querySelector("span").textContent = t("Save the picture");
   button.addEventListener("click", async () => {
     button.disabled = true;
-    status.textContent = await send(data(), how);
+    status.textContent = await send(whole(data(), how));
     button.disabled = false;
   });
   if (window.ClipboardItem && navigator.clipboard?.write) {
@@ -207,7 +181,7 @@ function page(root) {
     copy.addEventListener("click", async () => {
       try {
         // The promise itself, not its picture: Safari asks for the copy to start within the tap.
-        await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(data(), how) })]);
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": picture(whole(data(), how)) })]);
         status.textContent = t("Copied: paste it in your story.");
       } catch {
         status.textContent = t("The picture could not be copied: share it instead.");
@@ -256,7 +230,7 @@ function ending(figure) {
   link.addEventListener("click", async (event) => {
     if (event.metaKey || event.ctrlKey) return;
     event.preventDefault();
-    if (await send(data, { ...how, shape: kept().shape })) location.assign(link.href);
+    if (await send(whole(data, { ...how, shape: kept().shape }))) location.assign(link.href);
   });
 }
 

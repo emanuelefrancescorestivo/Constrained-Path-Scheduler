@@ -1,0 +1,459 @@
+"""
+What a semester leaves (DECISIONS.md D395): the map of its courses kept when the next one starts, the
+moment a course ends, its cards and "Your story". What must hold: nothing is offered before the exam, nor
+of a course with too little behind it; the figure on a card is the forecast the app already gives; no mark
+is ever on a card; what is drawn is drawn on the device and only its kind is told to the server; the map
+outlives the plan it came from, which the next semester puts away.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import shutil
+import subprocess
+from dataclasses import replace
+from datetime import date, datetime, timedelta
+from html import unescape
+from pathlib import Path
+
+import pytest
+
+from cps import i18n, service, story
+from cps.memory import FSRS_4_5, Grade, MemoryState
+from tests.test_recap import EXAMPLES, START
+
+STATIC = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static"
+SCRIPTS = ("storycards.js", "storysky.js", "trace.js", "handover.js")
+
+
+@pytest.fixture(scope="module")
+def ended() -> tuple[service.Subscription, datetime]:
+    """A semester of two courses with every self-test answered, one in four "I forgot", two days after its
+    last exam. Made once: a report plans again, and there are about a hundred."""
+    sub = service.new_subscription(
+        subjects=[
+            service.SubjectSpec("Algebra 3", None, familiarity=3),
+            service.SubjectSpec("Advanced Statistics", None, familiarity=3),
+        ],
+        start=START.date(),
+        tz="Europe/Paris",
+        ics=(EXAMPLES / "sample-semester.ics").read_bytes(),
+        preferences=service.DEFAULT_PREFERENCES,
+        now=START,
+    )
+    sub = service.finish_first_run(sub)
+    done: set[str] = set()
+    while True:
+        plan = service.PlanReport.from_dict(sub.plan)
+        todo = [s for s in (*plan.history, *plan.sessions) if s.kind in ("review", "first review")]
+        todo = sorted((s for s in todo if service.session_id(s) not in done), key=lambda s: s.start)
+        if not todo:
+            break
+        done.add(service.session_id(todo[0]))
+        end = datetime.fromisoformat(todo[0].end) + timedelta(minutes=1)
+        said = "forgot" if len(done) % 4 == 0 else "most"
+        sub = service.report_session(sub, service.session_id(todo[0]), said, now=end)
+    after = max(datetime.fromisoformat(s.exam) for s in plan.subjects) + timedelta(days=2)
+    return service.refresh_subscription(sub, now=after, reread=False), after
+
+
+@pytest.fixture
+def semester(ended, tmp_path) -> tuple[service.Subscription, datetime]:
+    service.save_subscription(tmp_path, ended[0])
+    return service.load_subscription(tmp_path, ended[0].token), ended[1]
+
+
+def _exam(sub: service.Subscription, course: str) -> datetime:
+    plan = service.PlanReport.from_dict(sub.plan)
+    return next(datetime.fromisoformat(s.exam) for s in plan.subjects if s.name == course)
+
+
+# -- the numbers and what is worth a word ----------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("n", "en", "it", "fr", "es"),
+    [
+        (0, "zero", "zero", "zéro", "cero"),
+        (1, "one", "uno", "un", "un"),
+        (11, "eleven", "undici", "onze", "once"),
+        (16, "sixteen", "sedici", "seize", "dieciséis"),
+        (21, "twenty-one", "ventuno", "vingt et un", "veintiún"),
+        (23, "twenty-three", "ventitré", "vingt-trois", "veintitrés"),
+        (28, "twenty-eight", "ventotto", "vingt-huit", "veintiocho"),
+        (35, "thirty-five", "trentacinque", "trente-cinq", "treinta y cinco"),
+        (41, "forty-one", "quarantuno", "quarante et un", "cuarenta y un"),
+        (70, "seventy", "settanta", "soixante-dix", "setenta"),
+        (71, "seventy-one", "settantuno", "soixante et onze", "setenta y un"),
+        (80, "eighty", "ottanta", "quatre-vingts", "ochenta"),
+        (81, "eighty-one", "ottantuno", "quatre-vingt-un", "ochenta y un"),
+        (99, "ninety-nine", "novantanove", "quatre-vingt-dix-neuf", "noventa y nueve"),
+        (104, "104", "104", "104", "104"),
+    ],
+)
+def test_a_theorem_writes_its_numbers_in_words(n, en, it, fr, es):
+    assert [story.in_words(n, lang) for lang in ("en", "it", "fr", "es")] == [en, it, fr, es]
+
+
+def test_no_two_numbers_are_said_the_same_and_volumes_are_in_roman():
+    for lang in i18n.LANGUAGES:
+        assert len({story.in_words(n, lang) for n in range(100)}) == 100, lang
+    assert [story.roman(n) for n in (1, 3, 4, 9, 12)] == ["I", "III", "IV", "IX", "XII"]
+
+
+def test_a_pause_a_return_and_a_stubborn_topic():
+    monday = date(2026, 11, 2)
+    days = [monday + timedelta(days=n) for n in (0, 1, 9, 10, 11, 12, 20)]
+    exam = monday + timedelta(days=24)
+    assert story.widest_gap(days, exam) == (monday + timedelta(days=2), monday + timedelta(days=8))
+    assert story.widest_gap(days[:2], monday + timedelta(days=4)) is None  # two days off are no pause
+    back = story.comeback(days)
+    assert back == {"day": monday + timedelta(days=9), "empty": 7, "run": 4}
+    assert story.comeback(days[:3]) is None  # a day after a pause is not yet a return
+
+    def topic(name: str, answers: str) -> dict:
+        log = [[(monday + timedelta(days=i)).isoformat(), int(a == "1")] for i, a in enumerate(answers)]
+        return {"name": name, "log": log}
+
+    hard = story.stubborn([topic("a", "0011"), topic("b", "000101"), topic("c", "00000")])
+    assert hard == {"topic": "b", "missed": 4, "day": "2026-11-07"}
+    course = {"topics": [topic("a", "11"), topic("b", "1"), topic("c", "01")]}
+    assert story.can_prove(course) and not story.can_prove({"topics": course["topics"][:2]})
+
+
+def test_the_curve_is_the_memory_models_own():
+    """Two topics, one of three weeks of lectures: by hand, from the model's own steps."""
+    topics = [story.Topic("a", 0.0, 2.0, 5.0, 0.0), story.Topic("b", 4.0, 3.0, 5.0, 4.0, weight=3.0)]
+    answers = [story.Answer("a", 3.0, Grade.GOOD), story.Answer("b", 6.0, Grade.AGAIN)]
+    after = FSRS_4_5.review(MemoryState(2.0, 5.0), 3.0, Grade.GOOD)
+    lapsed = FSRS_4_5.review(MemoryState(3.0, 5.0), 2.0, Grade.AGAIN)
+    r = FSRS_4_5.retrievability
+    want = [
+        r(2.0, 2.0) / 4,  # b is not taught yet, and counts all the same
+        (r(2.0, after.stability) + 3 * r(1.0, 3.0)) / 4,
+        (r(5.0, after.stability) + 3 * r(2.0, lapsed.stability)) / 4,
+    ]
+    got = story.curve(topics, answers, FSRS_4_5, [2.0, 5.0, 8.0])
+    assert got == [round(100 * x) for x in want]
+    held = story.held(topics, answers, FSRS_4_5, 5.0)
+    assert set(held) == {"a", "b"} and held["a"][1] == pytest.approx(after.stability)
+    assert set(story.held(topics, answers, FSRS_4_5, 2.0)) == {"a"}
+
+
+# -- the map of a semester -------------------------------------------------------------------------------
+
+
+def test_the_map_is_the_courses_topic_by_topic_and_agrees_with_the_forecast(semester, tmp_path):
+    sub, after = semester
+    plan = service.PlanReport.from_dict(sub.plan)
+    volume = service.semester_volume(tmp_path, sub, after)
+    recap = service.recap_view(tmp_path, sub, after)
+    assert volume["n"] == 1 and volume["from"] == "2026-09-28" and volume["to"] == after.date().isoformat()
+    assert len(volume["days"]) == recap["days"] and round(volume["minutes"] / 60) == recap["hours"]
+    assert [c["name"] for c in volume["courses"]] == [s.name for s in plan.subjects]
+    for course in volume["courses"]:
+        exam = datetime.fromisoformat(course["exam"])
+        assert course["topics"] == sorted(course["topics"], key=lambda t: t["week"])
+        assert all(date.fromisoformat(d) <= exam.date() for t in course["topics"] for d, _ok in t["log"])
+        # A value a day from the first lecture to the exam, and the last is what the app forecast for it.
+        assert len(course["curve"]) == (exam.date() - date.fromisoformat(course["from"])).days + 1
+        assert course["curve"][-1] == round(100 * service.recall_predicted(plan, course["name"]))
+        assert all(0 <= v <= 100 for v in course["curve"])
+    said = json.dumps(volume)
+    assert sub.token not in said and "http" not in said
+
+
+def test_a_missed_lecture_is_not_known_until_it_is_learned(semester, tmp_path):
+    sub, after = semester
+    before = service.semester_volume(tmp_path, sub, after)["courses"][0]
+    specs = [dict(s) for s in sub.plan["specs"]]
+    for s in specs:
+        if s["subject"] == before["name"]:
+            s["missed"] = True
+    missed = replace(sub, plan={**sub.plan, "specs": specs})
+    course = service.semester_volume(tmp_path, missed, after)["courses"][0]
+    assert course["topics"] == [] and set(course["curve"]) == {0}
+    assert before["topics"] and before["curve"][-1] > 0
+
+
+def test_the_map_outlives_the_plan_and_only_the_last_ones_are_kept(semester, tmp_path):
+    sub, after = semester
+    volume = service.semester_volume(tmp_path, sub, after)
+    kinds = [c["kind"] for c in service.story_cards(tmp_path, sub, after)]
+    ics = (EXAMPLES / "sample-semester.ics").read_bytes()
+    nxt = service.start_next_semester(sub, ics=ics, now=after, volume=volume)
+    assert nxt.options["volumes"] == [volume]
+    # The same cards, from the map alone; and the new semester's exams are ahead: it adds none.
+    assert [c["kind"] for c in service.story_cards(tmp_path, nxt, after)] == kinds
+    assert service.finished_course(tmp_path, nxt, after) is None
+    many = nxt
+    for n in range(story.VOLUMES_KEPT + 1):
+        many = service.start_next_semester(many, ics=ics, now=after, volume={**volume, "n": n})
+    assert [v["n"] for v in many.options["volumes"]] == [*range(1, story.VOLUMES_KEPT + 1)]
+    # Without one given (a plan with nothing studied) those kept stay.
+    assert service.start_next_semester(nxt, ics=ics, now=after).options["volumes"] == [volume]
+    assert service.semester_volume(tmp_path, replace(sub, plan=None), after) is None
+
+
+# -- the cards -------------------------------------------------------------------------------------------
+
+
+def test_no_card_before_an_exam_and_two_for_each_course_after(semester, tmp_path):
+    sub, after = semester
+    first = min((_exam(sub, c), c) for c in ("Algebra 3", "Advanced Statistics"))
+    before = first[0] - timedelta(hours=1)
+    assert [c["kind"] for c in service.story_cards(tmp_path, sub, before)] == []
+    assert service.finished_course(tmp_path, sub, before) is None
+    cards = service.story_cards(tmp_path, sub, after)
+    assert [c["kind"] for c in cards] == ["theorem", "figure", "theorem", "figure", "annals"]
+    assert [c["number"] for c in cards if c["kind"] == "theorem"] == ["Theorem 2.", "Theorem 1."]
+    assert cards[2]["title"] == first[1]  # the first to end is the first theorem
+    theorem, figure, annals = cards[2], cards[3], cards[4]
+    tested = [t for v in [service.semester_volume(tmp_path, sub, after)] for c in v["courses"]
+              if c["name"] == first[1] for t in c["topics"] if t["log"]]  # fmt: skip
+    assert len(theorem["rows"]) == len(tested)
+    assert theorem["claim"].startswith(story.in_words(len(tested), "en").capitalize() + " topics")
+    assert all(0 <= d <= theorem["span"] for row in theorem["rows"] for d, _ok in row["log"])
+    assert figure["value"] % 5 == 0 and abs(figure["value"] - figure["curve"][-1]) <= 2
+    assert "Estimated" in figure["foot"] and "measured" in theorem["time"]
+    assert annals["volume"] == "Volume I" and len(annals["courses"]) == 2
+    assert len({c["id"] for c in cards}) == len(cards)
+
+
+def test_a_course_little_studied_or_little_held_has_nothing_to_show(semester, tmp_path):
+    sub, after = semester
+    volume = service.semester_volume(tmp_path, sub, after)
+    course = volume["courses"][0]
+    bare = {**course, "topics": [{**t, "log": []} for t in course["topics"]]}
+    weak = {**volume["courses"][1], "curve": [*volume["courses"][1]["curve"][:-1], 40]}
+    kept = replace(sub, plan=None, options={**sub.options, "volumes": [{**volume, "courses": [bare, weak]}]})
+    assert [c["kind"] for c in service.story_cards(tmp_path, kept, after)] == ["theorem", "annals"]
+
+
+def test_a_mark_is_never_on_a_card(semester, tmp_path):
+    sub, after = semester
+    course = service.exam_questions(sub, after)[0]["course"]
+    answered = service.answer_exam(sub, course, {"result": "passed", "mark": "27/30"}, now=after)
+    for view in (
+        service.story_cards(tmp_path, answered, after),
+        service.story_view(tmp_path, answered, after),
+        service.semester_volume(tmp_path, answered, after),
+    ):
+        assert "27/30" not in str(view) and "passed" not in str(view).lower()
+
+
+def test_the_longest_session_is_a_card_at_once(semester, tmp_path):
+    sub, after = semester
+    now = after - timedelta(days=40)
+    form = {"course": "Algebra 3", "title": "Exercises", "effort": "5", "progress": "4", "visibility": "me"}
+    for minutes in ("50", "130"):
+        sub, post = service.log_session(tmp_path, sub, {**form, "minutes": minutes}, now=now)
+        with service._store(tmp_path).connection() as db:
+            data = json.dumps({**post.data, "timed": minutes == "130" or minutes == "50"})
+            db.execute("UPDATE posts SET data = ? WHERE id = ?", (data, post.id))
+    cards = service.story_cards(tmp_path, sub, now)
+    assert [c["kind"] for c in cards] == ["plate"]  # no exam behind yet
+    assert cards[0]["title"] == "2 h 10" and cards[0]["minutes"] == 130 and cards[0]["seed"] == post.id
+    view = service.story_view(tmp_path, sub, now)
+    assert view["figures"][0] == {"value": "2 h 10", "label": "longest focus"}
+    assert view["next"]["course"] in ("Algebra 3", "Advanced Statistics")
+
+
+def test_every_card_is_said_in_every_language(semester, tmp_path):
+    sub, after = semester
+    seen = {}
+    for lang in i18n.LANGUAGES:
+        with i18n.use(lang):
+            in_it = replace(sub, options={**sub.options, "lang": lang})
+            cards = service.story_cards(tmp_path, in_it, after)
+            seen[lang] = {c["kind"]: c for c in cards}
+    for key in ("number", "claim", "proof", "qed", "legend"):
+        assert len({seen[lang]["theorem"][key] for lang in seen}) >= 3, key
+    assert seen["it"]["theorem"]["qed"] == "c.v.d." and seen["fr"]["theorem"]["qed"] == "C.Q.F.D."
+    assert re.fullmatch(r"\w+ argomenti si imparano in [\w ]+ giorni\.", seen["it"]["theorem"]["claim"])
+    assert seen["it"]["annals"]["season"] == "Inverno 2027"
+
+
+# -- the moment and the pages ----------------------------------------------------------------------------
+
+
+def test_the_moment_is_offered_after_the_exam_until_it_is_seen(semester, tmp_path):
+    sub, after = semester
+    offered = service.finished_course(tmp_path, sub, after)
+    done = service.finished_view(tmp_path, sub, offered["id"], after)
+    assert done["course"] == offered["course"] and done["card"]["kind"] == "theorem"
+    assert [s["name"] for s in done["stars"]] == [r["name"] for r in done["card"]["rows"]]
+    assert service.finished_view(tmp_path, sub, "1-nothing", after) is None
+    seen = service.see_finished(sub, offered["id"])
+    second = service.finished_course(tmp_path, seen, after)
+    assert second and second["id"] != offered["id"]  # the other course's
+    assert service.finished_course(tmp_path, service.see_finished(seen, second["id"]), after) is None
+    late = after + timedelta(days=service.FINISHED_DAYS)
+    assert service.finished_course(tmp_path, sub, late) is None
+
+
+@pytest.fixture
+def web(tmp_path):
+    pytest.importorskip("fastapi", reason="the web extra is not installed")
+    from fastapi.testclient import TestClient
+
+    from cps.web import Config, create_app
+
+    clock = {"now": START}
+    config = Config(
+        store=tmp_path, clock=lambda: clock["now"], background=False, sweep_every=None, remind_every=None
+    )
+    with TestClient(create_app(config)) as client:
+        client.clock = clock
+        yield client
+
+
+def test_from_today_to_the_star_to_the_card(web, semester, tmp_path):
+    sub, after = semester
+    at = f"/p/{sub.token}"
+    web.clock["now"] = after
+    way = re.search(r'finished-way" href="([^"]+)"', web.get(at).text).group(1)
+    page = web.get(way)
+    assert page.status_code == 200 and 'data-top="night"' in page.text
+    done = json.loads(unescape(re.search(r"data-finish='([^']*)'", page.text).group(1)))
+    assert done["stars"] and done["card"]["qed"] == "Q.E.D."
+    assert way in web.get(at).text  # looking does not light it
+    assert web.post(way, headers={"X-Requested-With": "fetch"}).status_code == 204
+    assert way not in web.get(at).text
+    # Without the page's script the button leads to the course's card.
+    answer = web.post(way, follow_redirects=False)
+    assert answer.status_code == 303 and answer.headers["location"] == f"{at}/story/{done['card']['id']}"
+    card = web.get(answer.headers["location"])
+    assert card.status_code == 200 and "<noscript>" in card.text
+    beside = json.loads(unescape(re.search(r"data-cards='([^']*)'", card.text).group(1)))
+    assert [c["kind"] for c in beside] == ["theorem", "figure"]
+    for wrong in ("/story/theorem-9-x", "/story/done/9-x"):
+        assert web.get(at + wrong, follow_redirects=False).headers["location"] == f"{at}/story"
+
+
+def test_your_story_is_a_page_under_you_and_empty_before_anything_is_done(web, semester, tmp_path):
+    sub, after = semester
+    at = f"/p/{sub.token}"
+    web.clock["now"] = after
+    page = web.get(f"{at}/story").text
+    assert f'href="{at}/story"' in web.get(f"{at}/you").text
+    dates = re.findall(r'<time datetime="([\d-]+)">', page)
+    assert dates and dates == sorted(dates, reverse=True)
+    assert page.count('<li class="is-square">') == 3  # two courses and the semester
+    assert len(re.findall(r"data-small=", page)) == 3
+    new = service.new_subscription(
+        subjects=[service.SubjectSpec("Algebra 3", None, familiarity=3)],
+        start=date(2026, 9, 28),
+        tz="Europe/Paris",
+        ics=(EXAMPLES / "sample-semester.ics").read_bytes(),
+        now=START,
+    )
+    service.save_subscription(tmp_path, new)
+    web.clock["now"] = START
+    empty = web.get(f"/p/{new.token}/story").text
+    assert "Your story starts with what you do" in unescape(empty) and "data-story " not in empty
+    assert web.get("/p/nobody/story").status_code == 404
+
+
+def test_the_next_semester_keeps_the_map_from_its_own_page(web, semester, tmp_path):
+    sub, after = semester
+    web.clock["now"] = after
+    ics = (EXAMPLES / "sample-semester.ics").read_bytes()
+    started = web.post(
+        f"/p/{sub.token}/semester", files={"file": ("t.ics", ics, "text/calendar")}, follow_redirects=False
+    )
+    assert started.status_code == 303
+    kept = service.load_subscription(tmp_path, sub.token)
+    assert [c["name"] for c in kept.options["volumes"][0]["courses"]] == ["Algebra 3", "Advanced Statistics"]
+    assert "Volume I" in web.get(f"/p/{sub.token}/story").text
+    # The next is volume two, and its courses' addresses are not the first's.
+    first, second = (service._semester_number(s) for s in (sub, kept))
+    assert (first, second) == (1, 2)
+    assert service._story_id(first, "Algebra 3") != service._story_id(second, "Algebra 3")
+    lost = replace(kept, options={**kept.options, "semesters": []})  # a plan from before they were kept
+    assert service._semester_number(lost) == 2
+
+
+def test_only_the_kind_of_a_card_is_told_and_the_owner_reads_totals(web, semester, tmp_path):
+    sub, after = semester
+    web.clock["now"] = after
+    where = f"/p/{sub.token}/story/kept"
+    assert web.post(where, data={"kind": "theorem", "name": "Alex"}).status_code == 204
+    assert web.post(where, data={"kind": "a poem"}).status_code == 404
+    events = [e for e in service._store(tmp_path).events(sub.token) if e["kind"] == "story card"]
+    assert [e["detail"] for e in events] == ["theorem"]
+    told = service.metrics_view(tmp_path, after)["story"]
+    assert told == {
+        "finished": 1,
+        "lit": 0,
+        "kept": 1,
+        "cards": {"theorem": 1, "figure": 0, "annals": 0, "plate": 0},
+    }
+    for name in SCRIPTS:  # drawn on the device: nothing leaves it
+        assert not re.search(r"\bfetch\(|sendBeacon|XMLHttpRequest", (STATIC / name).read_text("utf-8")), name
+    sent = re.findall(r"fetch\([^;]*;", (STATIC / "story.js").read_text("utf-8"))
+    assert len(sent) == 1 and "new URLSearchParams({ kind })" in sent[0]
+
+
+def test_the_privacy_page_says_what_is_kept_of_a_semester(web):
+    text = unescape(web.get("/privacy").text)
+    assert "When a new semester starts, the map of the one before" in text
+    assert "the server notes its kind and nothing else" in text
+
+
+# -- the drawing -----------------------------------------------------------------------------------------
+
+
+def test_the_letters_have_a_name_of_their_own_and_their_licence():
+    fonts = STATIC / "fonts"
+    css = (STATIC / "story.css").read_text(encoding="utf-8")
+    files = set(re.findall(r'url\("fonts/([\w-]+\.woff2)"\)', css))
+    assert files == {p.name for p in fonts.glob("repetita-modern-*.woff2")} and len(files) == 6
+    manifest = (fonts / "MANIFEST-Repetita-Modern.txt").read_text(encoding="utf-8")
+    assert all(name in manifest for name in files) and "GUST Font License" in manifest
+    assert "Latin Modern" not in css  # the licence asks a derived font for another name
+    assert sum((fonts / name).stat().st_size for name in files) < 140_000
+    # Only the story's pages load them.
+    templates = STATIC.parent / "templates"
+    loads = {p.name for p in templates.glob("*.html") if "story.css" in p.read_text(encoding="utf-8")}
+    assert loads == {"story.html", "story_card.html", "finished.html"}
+
+
+SKY = """
+import { semester, star } from %s;
+const topic = (name) => (_, i) => ({ week: name === "Late" ? 0 : i, held: 80, holds: 9 * i });
+const courses = [["Algebra", 15], ["Statistics", 11], ["Late", 9]].map(([name, length]) => ({
+  name,
+  topics: Array.from({ length }, topic(name)),
+}));
+const side = ({ stars, threads }) => ({
+  stars: stars.map((s) => [s.x, s.y]),
+  threads: threads.map(([a, b]) => [stars.indexOf(a), stars.indexOf(b)]),
+});
+const say = ({ weeks, sides }) => ({ weeks, sides: sides.map(side) });
+const shapes = [70, 30, 8, 1].map((days) => star(0, 0, days).split("L").length);
+const [one, two, none] = [courses, courses, []].map((all) => say(semester(all)));
+console.log(JSON.stringify({ one, two, none, shapes }));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page's script")
+def test_the_sky_of_a_semester_is_its_own_and_each_course_keeps_its_side():
+    ran = subprocess.run(
+        ["node", "--input-type=module", "-e", SKY % json.dumps((STATIC / "storysky.js").as_uri())],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert ran.returncode == 0, ran.stderr
+    said = json.loads(ran.stdout)
+    assert said["one"] == said["two"] and said["one"]["weeks"] == 15 and said["none"]["sides"] == []
+    assert said["shapes"] == [16, 12, 10, 8]  # the longer a topic holds, the more rays its star has
+    for side, n in zip(said["one"]["sides"], (15, 11, 9), strict=True):
+        assert len(side["stars"]) == n and len(side["threads"]) == n - 1
+        assert all(0.2 < (x * x + y * y) ** 0.5 <= 0.98 for x, y in side["stars"])
+        # Every topic is joined to one taught before it, at most three back.
+        assert all(0 < to - came <= 3 for came, to in side["threads"])
+        assert len({tuple(p) for p in side["stars"]}) == n
