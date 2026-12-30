@@ -92,7 +92,7 @@ the same commit.
   characters of them together. Tried with fake models only.
 - One reading for the class (D263): given only when a classmate's reading is the same (the same files, course name
   as typed, language); the plans that said yes are read first only within one look. `benchmarks/class_pipeline.py`
-  uses stand-in models and the demo's Moodle, so its 10 calls and 1.866 $ (by Opus 5.5, D270, D360) are the pipeline's worst
+  uses stand-in models and the demo's Moodle, so its 10 calls and 1.868 $ (by Opus 5.5, D270, D360) are the pipeline's worst
   case for lectures of 24,000 characters under an assumed two characters a token, not a bill. A class of 6 courses can need
   more than the month's share of the default cap; the small model goes on after it (D368), and only the whole cap stops it.
 - Lighter pages (D279): measured in bytes (`benchmarks/page_weight.py`); the time a phone takes was measured on a

@@ -218,6 +218,17 @@ const FR = {
   "You learn this class on your own: {when}.": "Tu apprends ce cours de ton côté : {when}.",
   "You study this class on your own: it does not fit before the exam yet.": "Tu apprends ce cours de ton côté : pour l'instant, il ne tient pas avant l'examen.",
   "Skipped. A catch-up as long as the class is in your plan.": "Sauté. Un rattrapage de la durée du cours est dans ton plan.",
+  "Studied with the timer, {length}: your own choice, beside the plan.": "Studié avec le minuteur, {length} : ton propre choix, à côté du plan.",
+  "Open it in your diary": "L'ouvrir dans ton journal",
+  "Every day": "Tous les jours",
+  "Lunch is {start}–{end} on {day}.": "Déjeuner de {start} à {end}, {day}.",
+  "Only {day}": "Seulement {day}",
+  "From {day} until…": "De {day} jusqu'à…",
+  "The last day": "Le dernier jour",
+  "For which days": "Pour quels jours",
+  "No lunch": "Pas de déjeuner",
+  "Another lunch, or none, on {n} days to come.": "Un autre déjeuner, ou aucun, sur {n} jours à venir.",
+  "Put them back": "Les rétablir",
 };
 
 
@@ -437,6 +448,17 @@ const IT = {
   "You learn this class on your own: {when}.": "Studi questa lezione per conto tuo: {when}.",
   "You study this class on your own: it does not fit before the exam yet.": "Studi questa lezione per conto tuo: per ora non ci sta prima dell'esame.",
   "Skipped. A catch-up as long as the class is in your plan.": "Saltata. Un recupero lungo quanto la lezione è nel tuo piano.",
+  "Studied with the timer, {length}: your own choice, beside the plan.": "Studiato con il timer, {length}: una tua scelta, accanto al piano.",
+  "Open it in your diary": "Aprila nel tuo diario",
+  "Every day": "Ogni giorno",
+  "Lunch is {start}–{end} on {day}.": "Pranzo {start}–{end}, {day}.",
+  "Only {day}": "Solo {day}",
+  "From {day} until…": "Da {day} fino a…",
+  "The last day": "L'ultimo giorno",
+  "For which days": "Per quali giorni",
+  "No lunch": "Niente pranzo",
+  "Another lunch, or none, on {n} days to come.": "Un altro pranzo, o nessuno, in {n} giorni a venire.",
+  "Put them back": "Rimettili come prima",
 };
 
 
@@ -648,6 +670,17 @@ const ES = {
   "You learn this class on your own: {when}.": "Estudias esta clase por tu cuenta: {when}.",
   "You study this class on your own: it does not fit before the exam yet.": "Estudias esta clase por tu cuenta: por ahora no cabe antes del examen.",
   "Skipped. A catch-up as long as the class is in your plan.": "Saltada. Una recuperación tan larga como la clase está en tu plan.",
+  "Studied with the timer, {length}: your own choice, beside the plan.": "Estudiado con el temporizador, {length}: elección tuya, junto al plan.",
+  "Open it in your diary": "Abrirla en tu diario",
+  "Every day": "Todos los días",
+  "Lunch is {start}–{end} on {day}.": "Comida de {start} a {end}, {day}.",
+  "Only {day}": "Solo {day}",
+  "From {day} until…": "Desde {day} hasta…",
+  "The last day": "El último día",
+  "For which days": "Para qué días",
+  "No lunch": "Sin comida",
+  "Another lunch, or none, on {n} days to come.": "Otra comida, o ninguna, en {n} días próximos.",
+  "Put them back": "Restablecerlos",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

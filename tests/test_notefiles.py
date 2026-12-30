@@ -255,7 +255,7 @@ def test_a_pdf_and_a_text_file():
 
 
 def test_long_notes_are_cut_and_say_so():
-    long = "\n".join(f"Term {n}: a definition of term {n}." for n in range(4000)).encode()
+    long = "\n".join(f"Term {n}: a definition of term {n}." for n in range(10_000)).encode()
     found = notefiles.text("long.txt", long)
     assert found.cut and len(found.text) == notefiles.MAX_CHARS
     _text, note = service.notes_file_text("long.txt", long)

@@ -1790,7 +1790,7 @@ def test_the_calendar_is_calm_unless_coloured_by_course():
     calm = ':root:not([data-cal-colour="course"])'
     grey = ".ev-calendar, .ev-skipped, .ev-own.ev-class, .m-ev.m-class, .legend-chip, .side-show"
     assert f"{calm} :is({grey}) {{ --cc: var(--busy); }}" in css
-    assert f"{calm} :is(.ev-study, .m-ev.m-study) {{ --cc: var(--accent); }}" in css
+    assert f"{calm} :is(.ev-study, .ev-studied, .m-ev.m-study) {{ --cc: var(--accent); }}" in css
     assert f"{calm} :is(.ev-quiz, .ev-mock, .m-ev.m-test) {{ --cc: var(--danger); }}" in css
     script = (STATIC / "calendar.js").read_text(encoding="utf-8")
     assert 'const COLOUR_KEY = "cps-cal-colour";' in script and 't("Colour by course")' in script

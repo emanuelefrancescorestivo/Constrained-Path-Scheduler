@@ -42,7 +42,7 @@ MAX_PHOTO_SIDE = 8000
 MAX_NOTE_PDFS = 3
 MAX_PDF_BYTES = pdftext.MAX_BYTES
 MAX_PDF_TEXT = 50_000  # characters of a set's PDFs kept for flashcards; the card maker reads 20,000
-LIMITS = {"course": 80, "title": 120, "note": 1000, "concept": 120, "text": 1200, "simple": 400}
+LIMITS = {"course": 80, "title": 120, "note": 3000, "concept": 120, "text": 5000, "simple": 5000}
 LIMITS["body"] = 20_000  # notes written as text (D85)
 # D229: a study method a student writes, in the shape of the app's own (D225, `studymethods`): a
 # name, two to five steps, each with its minutes and what to do in it, and why it works for them.
@@ -544,6 +544,17 @@ def carry_over(store: Store, token: str, old_id: str, new_id: str) -> bool:
             db.execute(f"UPDATE {table} SET post = ? WHERE post = ?", (new_id, old_id))
         db.execute("UPDATE reports SET target = ? WHERE target = ?", (new_id, old_id))
     return delete_post(store, token, old_id)
+
+
+def change_data(store: Store, token: str, post_id: str, **values: object) -> bool:
+    """Some of what the student's own post holds, changed (D370); the rest as it is."""
+    post = get_post(store, post_id)
+    if post is None or post.token != token:
+        return False
+    data = json.dumps({**post.data, **values}, ensure_ascii=False)
+    with store.connection() as db:
+        db.execute("UPDATE posts SET data = ? WHERE id = ? AND token = ?", (data, post_id, token))
+    return True
 
 
 def get_post(store: Store, post_id: str) -> Post | None:

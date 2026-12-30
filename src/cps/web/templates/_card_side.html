@@ -13,6 +13,15 @@
 </div>
 {%- endmacro %}
 
+{# D373 (the owner: "we need the option to write for longer in 'in simple words' as well as having
+   mathematical calculator to write"): a field of words with the same keys under it, and its preview. #}
+{% macro maths_field(id, name, value, rows, maxlength, placeholder="", required=false) -%}
+<textarea id="{{ id }}" name="{{ name }}" rows="{{ rows }}" maxlength="{{ maxlength }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %} data-card-side data-grows>{{ value }}</textarea>
+<div class="side-tools"><button type="button" class="side-chip math-open" aria-expanded="false" aria-controls="{{ id }}-keys" data-math-open="{{ id }}" hidden><span aria-hidden="true">∑</span> {{ _("Formula") }}</button></div>
+{{ math_keys(id) }}
+<div class="math-preview" id="{{ id }}-preview" aria-live="polite" hidden></div>
+{%- endmacro %}
+
 {% macro card_side(id, side, label, value, rows, maxlength, placeholder="", required=false, photo="") -%}
 <label for="{{ id }}">{{ label }}</label>
 <textarea id="{{ id }}" name="{{ side }}" rows="{{ rows }}" maxlength="{{ maxlength }}"{% if placeholder %} placeholder="{{ placeholder }}"{% endif %}{% if required %} required{% endif %} data-card-side>{{ value }}</textarea>

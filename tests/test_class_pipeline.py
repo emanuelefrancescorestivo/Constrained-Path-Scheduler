@@ -48,4 +48,4 @@ def test_one_reading_gives_the_whole_class_its_plan_summary_cards_and_quizzes(ye
     # The worst case of ten calls, whoever made them: the class's material by Opus 5.5 (D270) from lectures as
     # long as real ones, their questions a call of their own (D360). DECISIONS.md D360 and docs/LIMITS.md
     # quote it.
-    assert round(result["total_cost"], 3) == 1.866
+    assert round(result["total_cost"], 3) == 1.868

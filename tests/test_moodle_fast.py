@@ -393,7 +393,7 @@ def test_a_course_s_file_is_read_to_its_end_and_no_further_than_asked():
     data = pdf([[line.format(p=p, n=n) for n in range(40)] for p in range(90)])
     notes = notefiles.text("notes.pdf", data)  # a student's own, for cards: with the layout's reading
     quick = notefiles.text("notes.pdf", data, quick=True)
-    assert notes.cut and len(notes.text) == notefiles.MAX_CHARS
+    assert not notes.cut and notes.read == 90  # D372: whole too
     assert (quick.parts, quick.read, quick.cut) == (
         90,
         90,

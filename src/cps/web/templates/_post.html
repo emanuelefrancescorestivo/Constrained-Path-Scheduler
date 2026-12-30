@@ -63,8 +63,8 @@
   <p class="post-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}<span class="rank-chip rank-{{ l.rank.tier }}">{{ _("Up to {rank}", rank=l.rank.name) }}</span>{% endif %}</p>
   {% endif %}
   {% if p.steps %}<p class="post-steps">{{ _("{done} of {n} steps done", done=p.steps | selectattr("done") | list | length, n=p.steps | length) }}{% if p.aim %} · {{ p.aim }}{% endif %}</p>{% endif %}
-  {% if p.simple and not compact %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p>{{ p.simple }}</p></blockquote>{% endif %}
-  {% if p.note %}<p class="post-note">{% if compact %}{{ p.note | truncate(160) }}{% else %}{{ p.note }}{% endif %}</p>{% endif %}
+  {% if p.simple and not compact %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p{% if not full %} class="clamp-long"{% endif %}>{{ p.simple | maths_inline }}</p>{% if not full and p.simple | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}</blockquote>{% endif %}
+  {% if p.note %}<p class="post-note{% if not compact and not full %} clamp-long{% endif %}">{% if compact %}{{ p.note | truncate(160) }}{% else %}{{ p.note | maths_inline }}{% endif %}</p>{% if not compact and not full and p.note | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}{% endif %}
   {% if p.unsaid %}<p class="post-more"><a href="/p/{{ token }}/log">{{ _("Say how it went") }}</a></p>{% endif %}
   {% elif p.kind == "cards" %}
   {# D249: a day's flashcards, counted by the app, never typed. #}
@@ -107,7 +107,7 @@
   {% endif %}
   {% else %}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Explained simply") }}</span>{% if p.course %} {{ p.course }}{% endif %}</p>
-  <p class="post-note">{{ p.text }}</p>
+  <p class="post-note{% if not full %} clamp-long{% endif %}">{{ p.text | maths_inline }}</p>{% if not full and p.text | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}
   {% endif %}
   {% if p.photos %}{% set shown_photos = p.photos[:1] if compact else p.photos %}<div class="photos n{{ shown_photos | length }}">{% for src in shown_photos %}<a href="{{ src }}"><img src="{{ src }}" alt="{{ _('Photo {n}', n=loop.index) }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
   {% if p.pdfs %}<ul class="list post-pdfs">{% for f in p.pdfs %}<li><span class="file-icon" aria-hidden="true">PDF</span><span class="grow"><b>{{ f.title }}</b><small class="muted">{{ _n("{n} page", "{n} pages", f.pages) }}</small></span><a class="btn btn-sm" href="{{ f.src }}" download>{{ _("Download") }}</a></li>{% endfor %}</ul>{% endif %}

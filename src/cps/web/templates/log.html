@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ _("Log a session") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('log.js') }}"></script>{% if done and done.postcard %}<script type="module" src="{{ asset('postcard.js') }}"></script>{% endif %}{% endblock %}
+{% from "_card_side.html" import maths_field with context %}
+{% block head %}<script type="module" src="{{ asset('log.js') }}"></script><script type="module" src="{{ asset('cardedit.js') }}"></script>{% if done and done.postcard %}<script type="module" src="{{ asset('postcard.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 {# D318 (AUDIT 236): Finish has already kept the session; this page only adds to it. A session too
    short to be kept on its own, or written by hand, waits for Save, as before. #}
@@ -37,6 +38,14 @@
   {# D218: what today's self-tests of the course showed, and the best rank they raised. #}
   {% if done and done.learned %}{% set l = done.learned %}
   <p class="run-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled today") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}{% from "_rank.html" import rank_chip %}<span>{{ rank_chip(l.rank) }}</span>{% endif %}</p>
+  {% endif %}
+  {# D370: the student's own choice of course, counted in the plan; undone in a tap. #}
+  {% if done and done.instead and not first %}{% set w = done.instead %}
+  <div class="notice run-instead" role="note">
+    {% if w.title %}<p>{{ _("Counted as {session}, planned for {when}: that time is free again.", session=w.title, when=w.when) }}</p>{% endif %}
+    {% if w.skipped %}<p>{{ _("It took the place of {sessions}: the plan has found it another time.", sessions=w.skipped | join(", ")) }}</p>{% endif %}
+    {% if w.title %}<form method="post" action="/p/{{ token }}/focus/apart"><button type="submit" class="btn btn-sm btn-plain">{{ _("It was something else: keep that session in the plan") }}</button></form>{% endif %}
+  </div>
   {% endif %}
   {# D318: a self-test of the plan: Finish does not say how much came back, the student does, here,
      in one tap; the answer fires as on the session's own page (D306) and brings its points. #}
@@ -89,7 +98,7 @@
 </div>
 {% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
-<form method="post" action="/p/{{ token }}/log" enctype="multipart/form-data" class="log-form with-photos" id="log-form">
+<form method="post" action="/p/{{ token }}/log" enctype="multipart/form-data" class="log-form with-photos" id="log-form" data-preview="/p/{{ token }}/cards/preview">
   {# D158: a session of the plan, shared from the calendar to prove it. D318: one done without the
      timer says so, for the one just timed may still be open to its answers. #}
   {% if draft.sid %}<input type="hidden" name="sid" value="{{ draft.sid }}">{% endif %}
@@ -134,13 +143,13 @@
 
   <div class="card section">
     <label for="log-simple">{{ _("In simple words (optional)") }}</label>
-    <textarea id="log-simple" name="simple" rows="3" maxlength="400" placeholder="{{ _('What you learned, in two sentences a student of another subject would follow.') }}">{{ draft.simple or '' }}</textarea>
+    {{ maths_field("log-simple", "simple", draft.simple or "", 4, post_limits.simple, _("What you learned, in words a student of another subject would follow.")) }}
     <p class="hint">{{ _("If you can say it simply, you have understood it.") }}</p>
   </div>
 
   <div class="card section">
     <label for="log-note">{{ _("Notes for yourself (or your followers)") }}</label>
-    <textarea id="log-note" name="note" rows="3" maxlength="1000" placeholder="{{ _('What clicked, what is still unclear, what is next…') }}">{{ draft.note or '' }}</textarea>
+    {{ maths_field("log-note", "note", draft.note or "", 3, post_limits.note, _("What clicked, what is still unclear, what is next…")) }}
     <label for="log-photos">{{ _("Photos of your notes or exercises (up to 4)") }}</label>
     <input id="log-photos" name="photos" type="file" accept="image/jpeg,image/png,image/*" multiple>
     <p class="hint">{{ _("Your own work only. Photos are made smaller and their location data removed before they are kept.") }}</p>

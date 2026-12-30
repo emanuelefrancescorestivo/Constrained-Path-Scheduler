@@ -592,6 +592,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["password_max"] = service.PASSWORD_MAX
     templates.env.filters["linkify"] = _linkify
     templates.env.filters["maths"] = _maths
+    templates.env.globals["post_limits"] = service.social.LIMITS  # D373
     templates.env.filters["maths_inline"] = _maths_inline
 
     @asynccontextmanager
@@ -2042,6 +2043,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 21,
                 config.clock(),
                 service.proof_posts(store, subscription.token),
+                service.studied_apart(store, subscription, date.fromisoformat(first) - timedelta(days=7), 21),
             )
         except (service.ServiceError, ValueError):
             return None
@@ -3078,6 +3080,17 @@ def create_app(config: Config | None = None) -> FastAPI:
                 store, service.finish_focus(current, now=now), now
             ),
             "focus done",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log", 303)
+
+    @app.post("/p/{token}/focus/apart")
+    async def focus_apart(request: Request, token: str) -> Response:
+        """D370: the session just timed was not the plan's session it was counted as."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.plan_apart(store, current, config.clock()),
+            "studied apart",
         )
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log", 303)
 
@@ -5607,7 +5620,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if load(token) is None:
             return missing(request)
         form = await request.form(max_files=0, max_fields=1)
-        text = str(form.get("text") or "")[:600]
+        text = str(form.get("text") or "")[: max(service.social.LIMITS.values())]
         return HTMLResponse(str(_maths(text)), headers={"Cache-Control": "no-store"})
 
     @app.post("/p/{token}/cards/manage", response_class=HTMLResponse)
@@ -6974,7 +6987,12 @@ def create_app(config: Config | None = None) -> FastAPI:
         try:
             first, count = days_shown(start, days)
             view = service.calendar_view(
-                subscription, first, count, config.clock(), service.proof_posts(store, token)
+                subscription,
+                first,
+                count,
+                config.clock(),
+                service.proof_posts(store, token),
+                service.studied_apart(store, subscription, first, count, config.clock()),
             )
         except service.ServiceError as error:
             return JSONResponse(error.to_dict(), 400)
@@ -7025,7 +7043,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             if fresh is None:
                 return JSONResponse({"message": "no such plan"}, 404)
             view = service.calendar_view(
-                fresh, first, count, config.clock(), service.proof_posts(store, token)
+                fresh,
+                first,
+                count,
+                config.clock(),
+                service.proof_posts(store, token),
+                service.studied_apart(store, fresh, first, count, config.clock()),
             )
         except ValueError:  # the body is not JSON
             return JSONResponse({"message": "not a list of busy times"}, 400)
@@ -7060,7 +7083,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             if fresh is None:
                 return JSONResponse({"message": "no such plan"}, 404)
             view = service.calendar_view(
-                fresh, first, count, config.clock(), service.proof_posts(store, token)
+                fresh,
+                first,
+                count,
+                config.clock(),
+                service.proof_posts(store, token),
+                service.studied_apart(store, fresh, first, count, config.clock()),
             )
         except ValueError:
             return JSONResponse({"message": "not a change to a session"}, 400)
