@@ -7,7 +7,7 @@
 {% block main %}
 <div class="page-title"><h1>{{ _("Your answers") }}</h1>
 <p>{{ _("Tick what your answer says. We ticked the points whose words are in it: you are the one who knows.") }}</p></div>
-<div class="card section mock-check" data-mock-check data-lang="{{ v.lang }}" data-rules="{{ v.rules }}" data-post="/p/{{ token }}/play/exam/check" hidden>
+<div class="card section mock-check" data-mock-check data-lang="{{ v.lang }}" data-rules="{{ v.rules }}" data-post="/p/{{ token }}/play/exam/check" data-saw="/p/{{ token }}/play/exam/saw" hidden>
   <b>{{ _("Have them checked") }}</b>
   <p class="mock-ways"><button type="button" class="btn btn-tinted" data-mock-here hidden>{{ _("With this computer's AI: free") }}</button>
   {% if v.ai == "on" and v.checks_left %}<button type="button" class="btn" data-mock-claude>{{ _("With Claude") }}</button>{% endif %}</p>

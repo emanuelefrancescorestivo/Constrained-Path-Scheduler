@@ -13123,3 +13123,6 @@ a point missed by a small model is one tap to correct, a mark is not.
 
 **Disclosed.** Neither model has been tried for real from here: Claude only with a stand-in, Chrome's only as far as asking whether it is there, which Chromium 158 answers for English and refuses for Italian and French. It asks for a good computer (Chrome's page: 16 GB of memory
 or a graphics card with more than 4, and 22 GB free on the disk), so few will see the button. The rules read words, not "not". Questions and points written by the smallest model can be wrong, and no second call checks them.
+
+**Counted since the same day.** Whether Spark too should answer with the browser's model, with AI off or the day's answers used, waits for a number: the owner agreed to see first how many have it. Each page of answers says once whether its browser has a free model, and when
+that model or Claude has checked; kept as totals by day with those of D353, sixty days, on the owner's metrics page and named on the privacy page.

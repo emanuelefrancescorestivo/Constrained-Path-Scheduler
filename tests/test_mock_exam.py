@@ -215,6 +215,22 @@ def test_a_paper_from_start_to_what_to_go_back_to(tmp_path, monkeypatch, lang):
     assert b"Zebrafish" not in data  # no answer is kept
 
 
+def test_the_owner_sees_how_many_browsers_have_a_free_model_as_a_total(tmp_path):
+    """The owner's yes to waiting for these numbers before Spark is given that model too."""
+    sub, _ = _student(tmp_path)
+    saw = f"/p/{sub.token}/play/exam/saw"
+    with _web(tmp_path) as web:
+        for way in ("model", "no-model", "no-model", "model-used", "somebody's name", ""):
+            assert web.post(saw, data={"way": way}).status_code == 204
+        assert web.post("/p/nobody/play/exam/saw", data={"way": "model"}).status_code == 404
+        assert "opened in a browser with a free model" in unescape(web.get("/privacy").text)
+    with Store(tmp_path).connection() as db:
+        rows = db.execute("SELECT * FROM brought WHERE step = 'mock'").fetchall()
+    assert len(rows) == 3 and all(sub.token not in map(str, r) for r in rows)
+    named = {r["name"]: r["well"] for r in service.brought_view(tmp_path, NOW)}
+    assert named["A mock exam's answers · No free model in the browser"] == 2
+
+
 def test_somebody_elses_course_cannot_be_asked_for(tmp_path):
     sub, _ = _student(tmp_path)
     ids = [q["id"] for q in _mocks(tmp_path, sub, Writer())["questions"]]

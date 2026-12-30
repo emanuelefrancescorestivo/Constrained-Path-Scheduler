@@ -26257,7 +26257,10 @@ BROUGHT_STEPS = {
     "timetable": "Timetable",
     "moodle": "Moodle's key",
     "course": "A course read from Moodle",
+    "mock": "A mock exam's answers",  # D387: whether the browser's free model is worth giving to Spark too
 }
+# What a page of answers may say of itself (`static/mock.js`), and nothing else.
+MOCK_WAYS = ("model", "no-model", "model-used", "claude-used")
 BROUGHT_WAYS = {
     "pegasus": "Pegasus",
     "ade": "ADE",
@@ -26274,6 +26277,10 @@ BROUGHT_WAYS = {
     "new": "The invitation",
     "front": "The front page",
     "begin": "The first question",
+    "model": "A free model in the browser",
+    "no-model": "No free model in the browser",
+    "model-used": "Checked by the browser's free model",
+    "claude-used": "Checked by Claude",
 }
 BROUGHT_WHY: dict[str, tuple[str, tuple[str, ...]]] = {
     "taken": (
