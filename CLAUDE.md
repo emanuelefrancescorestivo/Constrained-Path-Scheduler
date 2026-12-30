@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 3809 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 3826 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 3810 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 3827 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -100,7 +100,9 @@ The app is live at repetita.eu. The owner sends feedback in batches; keep each r
   itself once the Deploy workflow has its secrets (docs/HETZNER.md, step 8); until then the owner runs
   `cd /srv/study-plan && git pull && docker compose -f deploy/hetzner/compose.yaml up --detach --build --wait`.
 - Locally run only the tests of what changed (`pytest tests/test_x.py`), `ruff check .`, `ruff format --check .`
-  and `mypy`; CI runs the whole suite (Linux and Windows, Python 3.13, on a pull request; every version on main).
+  and `mypy`; CI runs the whole suite (Linux and Windows, Python 3.13) on a pull request and again on main before the
+  deploy; Python 3.11 and 3.12 run beside it on main and hold nothing back ("Every Python", D393): look at their last
+  run when a batch ends.
 - A defect: an AUDIT entry and a CHANGELOG line. A change of behaviour the owner asks for: a short DECISIONS
   entry too. Touch docs/MAP.md or docs/LIMITS.md only where a row becomes wrong.
 - Check a page in Chromium only where its look changed, at phone size and one laptop size.

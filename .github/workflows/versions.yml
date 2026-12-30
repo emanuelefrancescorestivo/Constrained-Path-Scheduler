@@ -1,0 +1,36 @@
+name: Every Python
+
+# The whole suite, with coverage, on the versions of Python the server does not run and a laptop may
+# (pyproject.toml's requires-python): beside CI on main, holding no deploy back (DECISIONS.md D393), as each of
+# these jobs takes from three quarters of an hour to an hour and a quarter. One that fails is a defect to mend
+# like any other: its last run is looked at when a batch of work ends.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: versions-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.11", "3.12"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev,app,web,ai]"
+      - name: Test (all, including slow)
+        run: python -m pytest -m "slow or not slow" --cov=cps --cov-report=term
