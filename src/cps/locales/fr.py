@@ -1875,12 +1875,12 @@ MESSAGES: dict[str, str] = {
     "{n} tips": "{n} conseils",
     "Your courses' topics, assessment, credits and hours, as read from a program you pasted or uploaded. A program's PDF is read and not kept: the server keeps no copy of the file.": "Les thèmes, l'évaluation, les crédits et les heures de tes cours, tels que lus dans un programme que tu as collé ou envoyé. Le PDF d'un programme est lu et non conservé : le serveur n'en garde aucune copie.",
     # D93: the glass, see-through or solid
-    "Glass": "Verre",
+    "Liquid glass": "Verre liquide",
     "See-through": "Transparent",
-    "Solid": "Opaque",
-    "Automatic tints the glass, so what scrolls beneath it barely shows, and turns it solid when your device asks for less transparency or blurs too slowly. See-through lets the sky show through every card. Solid is the lightest for an older computer or phone.": "Automatique teinte le verre, pour que ce qui défile dessous se voie à peine, et le rend opaque quand ton appareil demande moins de transparence ou floute trop lentement. Transparent laisse voir le ciel à travers chaque carte. Opaque est le plus léger pour un ordinateur ou un téléphone ancien.",
-    "choose Automatic, See-through or Solid": "choisis Automatique, Transparent ou Opaque",
-    "On Automatic glass, a device too slow to blur the cards remembers it, so its next pages start solid. Only that word is kept, on your device; clearing the site's data forgets it.": "Avec le verre automatique, un appareil trop lent pour flouter les cartes s'en souvient, pour que ses pages suivantes s'ouvrent opaques. Seul ce mot est gardé, sur ton appareil ; effacer les données du site l'oublie.",
+    "Turned off": "Désactivé",
+    "Cards and bars are of glass, and your look's light comes through them. It turns itself off on a device that draws it too slowly, or that asks for less transparency. See-through thins every card. Turned off, cards are flat: the lightest for an older computer or phone.": "Les cartes et les barres sont en verre et laissent passer la lumière de ton thème. Il se désactive tout seul sur un appareil qui le dessine trop lentement, ou qui demande moins de transparence. Transparent affine chaque carte. Désactivé, les cartes sont plates : le plus léger pour un ordinateur ou un téléphone plus ancien.",
+    "choose Turned on, See-through or Turned off": "choisis Activé, Transparent ou Désactivé",
+    "With liquid glass turned on, a device too slow to draw it remembers so, and its next pages start without. Only that word is kept, on your device; clearing the site's data forgets it.": "Avec le verre liquide activé, un appareil trop lent pour le dessiner s'en souvient, et ses pages suivantes s'ouvrent sans. Seul ce mot est gardé, sur ton appareil ; effacer les données du site l'oublie.",
     # D94: e-mail accounts
     "A password can have at most {n} characters.": "Un mot de passe peut avoir au plus {n} caractères.",
     "A student forgot their password": "Un étudiant a oublié son mot de passe",
@@ -7158,4 +7158,5 @@ MESSAGES: dict[str, str] = {
     "Students past an exam": "Étudiants ayant passé un examen",
     "Lit the last star": "Ont allumé la dernière étoile",
     "Kept a card": "Ont gardé une carte",
+    "Turned on": "Activé",
 }

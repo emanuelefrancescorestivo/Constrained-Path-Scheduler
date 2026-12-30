@@ -10,7 +10,8 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-CSS = (Path(__file__).resolve().parent.parent / "src/cps/web/static/style.css").read_text(encoding="utf-8")
+STATIC = Path(__file__).resolve().parent.parent / "src/cps/web/static"
+CSS = (STATIC / "style.css").read_text(encoding="utf-8")
 PLAIN = re.sub(r"/\*.*?\*/", "", CSS, flags=re.S)
 # The explaining pages' figures and scenes (D109, D112, D113), and the front page's
 # story, which explains the app as it is scrolled (D188): the only things that may
@@ -39,10 +40,14 @@ def test_only_the_explaining_pages_move_with_the_scroll():
 
 
 def test_over_a_sky_the_bar_turns_as_the_sky_scrolls_away():
-    # AUDIT 182: in the page's first 28 px the sidebar's head went from sky blue to grey at once.
-    ranges = {sel: re.search(r"animation-range\s*:\s*([^;]+)", body) for sel, body in _rules()}
-    assert ranges[":root body[data-sky] .topbar"].group(1).strip() == "0 96px"
-    assert ranges[":root body[data-sky].has-sidebar > .topbar"].group(1).strip() == "0 240px"
+    # AUDIT 182: in the page's first 28 px the bar went from sky blue to grey at once.
+    rules = dict(_rules())
+    assert "animation-range: 0 96px;" in rules[":root body[data-sky] .topbar"]
+    # Beside the pages of a plan it is the sidebar's head, one pane with it at every height of the page
+    # (AUDIT 330): nothing to follow the scroll with, and no edge between the two.
+    assert rules[":root body[data-sky].has-sidebar > .topbar"].strip() == "animation: none;"
+    assert "background: var(--glass-bar);" in rules["body[data-sky].has-sidebar :is(.topbar, .sidebar)"]
+    assert "body[data-sky]:not(.has-sidebar) .topbar" in (STATIC / "motion.js").read_text(encoding="utf-8")
 
 
 def test_pages_fade_into_each_other_without_moving():
@@ -81,3 +86,45 @@ def test_only_what_a_page_scrolls_under_blurs_it():
     )
     over_a_sky = [sel for sel in blurs if "data-sky" in sel]
     assert over_a_sky and not [sel for sel in over_a_sky if panes.search(sel)], over_a_sky
+
+
+def test_the_glass_costs_a_device_little():
+    """AUDIT 330 (the owner: "the app is considerably slower"): the look's lights drifted behind the whole
+    page for six seconds after every touch, and each pane was painted again at every step of the mouse. What
+    is as large as the screen holds still and lets nothing through, a pane is one flat colour with light at
+    two of its corners and one soft shadow, and
+    the light a touch leaves is put there and goes out by the compositor alone."""
+    sheet = next(body for sel, body in _rules() if sel == "body[data-sky]::after" and "--lit" in body)
+    assert "inset: 0;" in sheet and sheet.rstrip().endswith("var(--bg);")
+    sky = [(sel, body) for sel, body in _rules() if re.search(r"body\[data-sky\][^,]*::(before|after)", sel)]
+    assert sky and not [sel for sel, body in sky if re.search(r"(animation|transition)\s*:(?!\s*none)", body)]
+    pane, light = (re.search(rf"--{name}: ([^;]+);", PLAIN).group(1) for name in ("pane", "pane-light"))
+    assert pane == "var(--sheen), var(--glass-bottom)" and len(re.split(r",\s*(?![^()]*\))", light)) == 3
+    sheens = re.findall(r"--sheen: ([^;]+);", PLAIN)
+    assert len(sheens) == 3  # by day, and by night twice
+    for sheen in sheens:  # two corners, neither taller than a hand's width
+        assert [int(h) for h in re.findall(r"/ \d+% (\d+)px no-repeat", sheen)] == [116, 84]
+    drops = re.findall(r"--glass-drop: ([^;]+);", PLAIN)
+    assert len(drops) == 3 and not [d for d in drops if re.search(r"\),", d)]
+    beam = dict(_rules())[".beam"]
+    assert "transition: opacity" in beam and "z-index: -1;" in beam
+    script = (STATIC / "motion.js").read_text(encoding="utf-8")
+    follow = script[script.index("// D394: light gathers behind the glass") :]
+    assert "beam.style.transform = " in follow and "setProperty(" not in follow
+    assert "pointerdown" in follow and "pointermove" not in follow  # not for as long as the mouse moves
+
+
+def test_turned_off_the_glass_leaves_nothing_to_draw():
+    """The owner, 2026-12-30: "the user can turn on and off the liquid glass remember". Off is flat cards on
+    the page's own colour: no lights behind it, no light under the finger, no sheen, no blur."""
+    rules, off = dict(_rules()), ':root[data-glass="solid"]'
+    assert rules[f"{off} body[data-sky]::after"].strip() == "content: none;"
+    assert rules[f"{off} .beam"].strip() == "display: none;"
+    shares = next(body for sel, body in _rules() if sel == off and "--g-bar:" in body)
+    for name in ("--glass-sheen: none", "--drop-shine: none", "--glass-hi: transparent"):
+        assert f"{name};" in shares, name
+    assert "backdrop-filter: none !important;" in rules[f"{off} :is(*, *::before, *::after)"]
+    # What a device measured of the heavier glass is not held against this one, and turning it on asks again.
+    script = (STATIC / "motion.js").read_text(encoding="utf-8")
+    assert '"cps-glass-light"' in script and '"cps-glass"' not in script
+    assert "localStorage.removeItem(GLASS)" in script

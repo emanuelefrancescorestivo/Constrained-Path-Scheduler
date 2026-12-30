@@ -17,8 +17,7 @@
   position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) 270px; align-items: center;
   gap: 28px 72px; min-height: min(100svh - var(--topbar), 860px); padding: 48px 0 96px;
 }
-.fr-hero::before, .fr-hero > .fr-net { content: ""; position: absolute; z-index: -1; inset: calc(-1 * var(--topbar)) calc(50% - 50vw) 0; width: 100vw; pointer-events: none; }
-.fr-hero::before { z-index: -2; background: var(--star-scene, none) 50% 0 / cover no-repeat; opacity: 0.35; }
+.fr-hero > .fr-net { position: absolute; z-index: -1; inset: calc(-1 * var(--topbar)) calc(50% - 50vw) 0; width: 100vw; pointer-events: none; }
 .fr-net { height: calc(100% + var(--topbar)); overflow: hidden; opacity: 0; transition: opacity 1.2s; }
 .fr-net.is-on { opacity: 1; }
 /* What net.js puts there: the drawing, a cell's arms in gold in rings, points of light, a glow round a cell that fires. */
@@ -78,7 +77,12 @@
 .fr-band.is-night { padding-block: 108px 120px; background: radial-gradient(90% 60% at 15% 0, var(--night-1), transparent 70%), radial-gradient(80% 60% at 92% 100%, var(--night-2), transparent 65%), var(--night); }
 .fr-band.is-play { color: var(--fr-play-ink); background: var(--fr-play); }
 .fr-band.is-dusk { color: var(--fr-dusk-ink); background: var(--fr-dusk); }
-.fr-band.is-looks { background: var(--star-scene, none) 50% 100% / cover no-repeat, linear-gradient(var(--bg), var(--top)); }
+.fr-band.is-looks { background: linear-gradient(var(--bg), var(--top)); }
+/* The look's two things in glass, one on either side of the faces and no larger than they were made (480 and 540 px
+   wide): laid over the whole band they were a blur, with the words on it (AUDIT 331). */
+.fr-band.is-looks::before, .fr-band.is-looks::after { content: ""; position: absolute; bottom: 84px; pointer-events: none; background: var(--star-scene, none) center / contain no-repeat; }
+.fr-band.is-looks::before { left: max(-20px, calc(50vw - 31rem)); width: 190px; aspect-ratio: 480 / 412; }  /* beside the axon, not under it */
+.fr-band.is-looks::after { right: max(-20px, calc(50vw - 33rem)); width: 230px; aspect-ratio: 540 / 378; background-image: var(--star-spray, none); }
 .fr-band.is-last { padding-block: 150px 170px; text-align: center; }
 .fr-in { position: relative; z-index: 1; }
 .fr-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 36px 64px; }
@@ -379,6 +383,10 @@
   .fr-sound { width: 48px; justify-content: center; padding: 0; } .fr-sound span { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); }
   .fr-looks { display: flex; margin: 0 -20px; padding: 10px 20px; overflow-x: auto; scrollbar-width: none; }
   .fr-looks .swatch-btn { flex: 0 0 132px; }
+  /* No room beside the faces: one of the two, under them. */
+  .fr-band.is-looks { padding-bottom: 230px; }
+  .fr-band.is-looks::before { left: calc(50% - 100px); bottom: 62px; width: 200px; }
+  .fr-band.is-looks::after { display: none; }
 }
 /* On a wide page the chart stands beside its words, large enough to be read. */
 @media (min-width: 861px) {

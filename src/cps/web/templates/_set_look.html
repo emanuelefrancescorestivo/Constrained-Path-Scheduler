@@ -24,6 +24,14 @@
 {% endif %}
 <p class="hint">{{ _("Automatic follows your device's light or dark setting. Surprise me gives the app another look each time you open it: {n} of them, light and dark, and none comes back before you have seen them all.", n=palette_choices.looks) }}</p>
 {% from "_size.html" import sizes_row %}
+{# AUDIT 330 (the owner: "the user can turn on and off the liquid glass remember"): beside light and dark, not at the page's foot. #}
+<form method="post" action="/p/{{ token }}/glass" class="pills motion-choice" id="glass" aria-label="{{ _('Liquid glass') }}">
+  <span class="pills-label">{{ _("Liquid glass") }}</span>
+  {% for value, word in (("auto", _("Turned on")), ("clear", _("See-through")), ("solid", _("Turned off"))) %}
+  <button type="submit" name="glass" value="{{ value }}" class="btn btn-sm"{% if (glass or "auto") == value %} aria-pressed="true"{% endif %}>{{ word }}</button>
+  {% endfor %}
+</form>
+<p class="hint">{{ _("Cards and bars are of glass, and your look's light comes through them. It turns itself off on a device that draws it too slowly, or that asks for less transparency. See-through thins every card. Turned off, cards are flat: the lightest for an older computer or phone.") }}</p>
 <div class="size-choice" id="size">
   <h3 class="look-sub">{{ _("Size of text and icons") }}</h3>
   {{ sizes_row(token, size) }}
@@ -92,13 +100,6 @@
   {% endfor %}
 </form>
 <p class="hint">{{ _("Automatic animates pages, charts and milestones, unless your device asks for reduced motion. Reduced keeps everything still.") }}</p>
-<form method="post" action="/p/{{ token }}/glass" class="pills motion-choice" aria-label="{{ _('Glass') }}">
-  <span class="pills-label">{{ _("Glass") }}</span>
-  {% for value, word in (("auto", _("Automatic")), ("clear", _("See-through")), ("solid", _("Solid"))) %}
-  <button type="submit" name="glass" value="{{ value }}" class="btn btn-sm"{% if (glass or "auto") == value %} aria-pressed="true"{% endif %}>{{ word }}</button>
-  {% endfor %}
-</form>
-<p class="hint">{{ _("Automatic tints the glass, so what scrolls beneath it barely shows, and turns it solid when your device asks for less transparency or blurs too slowly. See-through lets the sky show through every card. Solid is the lightest for an older computer or phone.") }}</p>
 <form method="post" action="/p/{{ token }}/tip-setting" class="pills motion-choice" id="tips" aria-label="{{ _('Tips') }}">
   <span class="pills-label">{{ _("Tips") }}</span>
   {% for value, word in (("on", _("On")), ("off", _("Off"))) %}

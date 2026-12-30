@@ -14,7 +14,8 @@ from pathlib import Path
 
 from cps import service
 
-STYLE = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static" / "style.css"
+STATIC = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static"
+STYLE = STATIC / "style.css"
 
 # Counted on D222's style.css; lower them as values become tokens, never raise them.
 CEILINGS = {
@@ -150,3 +151,15 @@ def test_a_link_to_a_point_of_a_page_and_a_long_word_stay_in_sight():
     assert ".map-foot { flex-wrap: wrap; } .map-foot > .map-hint { flex: 1 0 100%; }" in css
     narrow = css[css.index("@media (max-width: 340px) {\n  .btn") :]
     assert "white-space: normal" in narrow[: narrow.index("\n}")]
+
+
+def test_every_picture_a_style_sheet_names_is_there():
+    """AUDIT 331: the Star look's screen of What's new asked for a drawing that D394 had replaced, and showed
+    none; nothing said so but a 404 in the browser's log."""
+    asked = 0
+    for sheet in sorted(STATIC.glob("*.css")):
+        for name in re.findall(r"url\(\"?([^\")]+)\"?\)", sheet.read_text(encoding="utf-8")):
+            if not name.startswith(("data:", "#")):
+                asked += 1
+                assert (STATIC / name.removeprefix("/static/")).is_file(), f"{sheet.name}: {name}"
+    assert asked > 60

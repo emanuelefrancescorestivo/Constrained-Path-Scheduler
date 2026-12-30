@@ -1708,7 +1708,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 html:active-view-transition-type(swap)::view-transition-old(root),
 html:active-view-transition-type(swap)::view-transition-new(root) { animation: none; }
 ::view-transition-group(*) { animation-duration: 0.24s; animation-timing-function: var(--ease-out); }
-::view-transition-group(tab-drop) { animation-duration: 0.6s; animation-timing-function: var(--spring); } /* D394 */
+::view-transition-group(tab-drop) { animation-duration: 0.45s; animation-timing-function: var(--spring); } /* D394 */
 @keyframes vt-out { to { opacity: 0; } }
 @keyframes vt-in { from { opacity: 0; } }  /* a fade, no rise (D132) */
 @keyframes card-out { to { opacity: 0; transform: translateX(-38%) rotate(-5deg); } }
@@ -2520,62 +2520,68 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
      opens over a page, the calendar, a field. "Tinted", the default (D132): the owner found the clear glass of D73 made
      them nauseous at times, so what scrolls under a bar barely shows; under a pane nothing does but the look's lights,
      which stand still. */
-  --g-top: 78%; --g-low: 56%; --g-bar: 78%; --g-sheet: 88%; --g-board: 40%; --g-head: 98%; --g-field: 62%;
-  /* The light on it: a sheen from the top left, a bright edge there and a thinner one across, what it lets fall. */
+  --g-top: 76%; --g-low: 64%; --g-bar: 78%; --g-sheet: 88%; --g-board: 40%; --g-head: 100%; --g-field: 62%;
+  /* The light on it: in a pane's top left corner and, less, in the one across; the same as a sheen on what is small; a
+     bright edge, and what it lets fall. */
+  --sheen: radial-gradient(100% 100% at 0 0, rgb(255 255 255 / 85%), transparent) 0 0 / 62% 116px no-repeat, radial-gradient(100% 100% at 100% 100%, rgb(255 255 255 / 55%), transparent) 100% 100% / 46% 84px no-repeat;
   --glass-sheen: linear-gradient(156deg, rgb(255 255 255 / 80%), rgb(255 255 255 / 0%) 32%, rgb(255 255 255 / 0%) 72%, rgb(255 255 255 / 50%));
   --glass-rim: rgb(255 255 255 / 80%);
   --glass-hi: rgb(255 255 255);
   --glass-lo: rgb(255 255 255 / 62%);
   --glass-cut: rgb(36 48 92 / 9%);
-  --glass-drop: 0 1px 2px rgb(36 48 92 / 5%), 0 18px 38px -16px rgb(36 48 92 / 24%);
+  --glass-drop: 0 16px 32px -18px rgb(36 48 92 / 30%);
   --drop-shine: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 6%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 5%));
   --drop-top: rgb(255 255 255 / 60%);
-  --spot: 70%;
+  --beam: rgb(255 255 255); --spot: 70%;
   --lit-high: 62%; --lit-low: 54%;
-  --foot: 20%;
+  --foot: 6%;
   --doodle: rgb(44 56 108 / 34%);
   --bloom: rgb(232 92 150 / 50%);
   --bloom-ink: rgb(214 70 135);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --g-top: 76%; --g-low: 56%; --g-bar: 78%; --g-sheet: 88%; --g-board: 44%; --g-head: 98%; --g-field: 56%;
+    --g-top: 76%; --g-low: 64%; --g-bar: 78%; --g-sheet: 88%; --g-board: 44%; --g-head: 100%; --g-field: 56%;
     --glass-sheen: linear-gradient(156deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 1%) 34%, rgb(255 255 255 / 0%) 72%, rgb(255 255 255 / 6%));
+    --sheen: radial-gradient(100% 100% at 0 0, rgb(255 255 255 / 13%), transparent) 0 0 / 62% 116px no-repeat, radial-gradient(100% 100% at 100% 100%, rgb(255 255 255 / 7%), transparent) 100% 100% / 46% 84px no-repeat;
     --glass-rim: rgb(255 255 255 / 13%);
     --glass-hi: rgb(255 255 255 / 34%);
     --glass-lo: rgb(255 255 255 / 10%);
     --glass-cut: rgb(0 0 0 / 40%);
-    --glass-drop: 0 1px 2px rgb(0 0 0 / 30%), 0 18px 38px -14px rgb(0 0 0 / 60%);
+    --glass-drop: 0 16px 32px -16px rgb(0 0 0 / 62%);
     --drop-shine: linear-gradient(rgb(255 255 255 / 36%), rgb(255 255 255 / 8%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 8%));
     --drop-top: rgb(255 255 255 / 55%);
-    --spot: 6%;
+    --beam: var(--accent); --spot: 10%;
     --lit-high: 40%; --lit-low: 34%;
-    --foot: 26%;
+    --foot: 9%;
     --doodle: rgb(222 230 255 / 28%);
     --bloom: rgb(255 140 190 / 45%);
     --bloom-ink: rgb(255 150 198);
   }
 }
 :root[data-theme="dark"] {
-  --g-top: 76%; --g-low: 56%; --g-bar: 78%; --g-sheet: 88%; --g-board: 44%; --g-head: 98%; --g-field: 56%;
+  --g-top: 76%; --g-low: 64%; --g-bar: 78%; --g-sheet: 88%; --g-board: 44%; --g-head: 100%; --g-field: 56%;
   --glass-sheen: linear-gradient(156deg, rgb(255 255 255 / 11%), rgb(255 255 255 / 1%) 34%, rgb(255 255 255 / 0%) 72%, rgb(255 255 255 / 6%));
+  --sheen: radial-gradient(100% 100% at 0 0, rgb(255 255 255 / 13%), transparent) 0 0 / 62% 116px no-repeat, radial-gradient(100% 100% at 100% 100%, rgb(255 255 255 / 7%), transparent) 100% 100% / 46% 84px no-repeat;
   --glass-rim: rgb(255 255 255 / 13%);
   --glass-hi: rgb(255 255 255 / 34%);
   --glass-lo: rgb(255 255 255 / 10%);
   --glass-cut: rgb(0 0 0 / 40%);
-  --glass-drop: 0 1px 2px rgb(0 0 0 / 30%), 0 18px 38px -14px rgb(0 0 0 / 60%);
+  --glass-drop: 0 16px 32px -16px rgb(0 0 0 / 62%);
   --drop-shine: linear-gradient(rgb(255 255 255 / 36%), rgb(255 255 255 / 8%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 8%));
   --drop-top: rgb(255 255 255 / 55%);
-  --spot: 6%;
+  --beam: var(--accent); --spot: 10%;
   --lit-high: 40%; --lit-low: 34%;
-  --foot: 26%;
+  --foot: 9%;
   --doodle: rgb(222 230 255 / 28%);
   --bloom: rgb(255 140 190 / 45%);
   --bloom-ink: rgb(255 150 198);
 }
 /* "See-through" thins every pane; "Solid", and High contrast, which is for who sees less, leave none. */
-:root[data-glass="clear"] { --g-top: 54%; --g-low: 28%; --g-bar: 46%; --g-sheet: 76%; --g-board: 20%; --g-head: 97%; --g-field: 44%; }
-:root[data-glass="solid"] { --g-top: 100%; --g-low: 100%; --g-bar: 100%; --g-sheet: 100%; --g-board: 100%; --g-head: 100%; --g-field: 0%; }
+:root[data-glass="clear"] { --g-top: 50%; --g-low: 38%; --g-bar: 46%; --g-sheet: 76%; --g-board: 20%; --g-head: 100%; --g-field: 44%; }
+:root[data-glass="solid"] {
+  --g-top: 100%; --g-low: 100%; --g-bar: 100%; --g-sheet: 100%; --g-board: 100%; --g-head: 100%; --g-field: 0%; --glass-sheen: none; --drop-shine: none; --glass-hi: transparent; --glass-lo: transparent;
+}
 @media (prefers-color-scheme: dark) { :root[data-dark="contrast"]:not([data-theme="light"]) { --g-top: 100%; --g-low: 100%; --g-bar: 100%; --g-sheet: 100%; --g-board: 100%; --g-head: 100%; --glass-sheen: none; --glass-rim: var(--line); --glass-lo: transparent; --glass-hi: transparent; } }
 :root[data-dark="contrast"][data-theme="dark"] { --g-top: 100%; --g-low: 100%; --g-bar: 100%; --g-sheet: 100%; --g-board: 100%; --g-head: 100%; --glass-sheen: none; --glass-rim: var(--line); --glass-lo: transparent; --glass-hi: transparent; }
 /* A look's glass is made of its own card colour, with its own accent gathered at the foot of a pane. */
@@ -2587,9 +2593,10 @@ body[data-sky] {
   --glass-board: color-mix(in srgb, var(--surface) var(--g-board), transparent);
   --glass-board-head: color-mix(in srgb, var(--surface) var(--g-head), transparent);
   --glass-field: color-mix(in srgb, var(--surface) var(--g-field), transparent);
-  --pane: var(--glass-sheen), linear-gradient(156deg, var(--glass-top), var(--glass-bottom));
-  --pane-light: inset 0 1px 0 var(--glass-hi), inset 1px 0 0 var(--glass-lo), inset -1px -1px 0 var(--glass-lo),
-    inset 0 -20px 26px -24px color-mix(in srgb, var(--accent) var(--foot), transparent), 0 0 0 0.5px var(--glass-cut), var(--glass-drop);
+  /* What a pane costs a device it pays for every card on every page: one flat colour, light only where it falls, and one
+     soft shadow (AUDIT 330; two gradients over the whole of each and seven shadows took twice as long to draw). */
+  --pane: var(--sheen), var(--glass-bottom);
+  --pane-light: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), var(--glass-drop);
 }
 
 /* Type: Plus Jakarta Sans for everything (D139), tighter and heavier when large. */
@@ -2638,21 +2645,37 @@ body[data-sky]::before {
    graphics chip that kept a page busy doing nothing. */
 
 /* The look's lights, still, behind the whole page. Sky, Night sky and the plain looks paint theirs as the page itself,
-   above; the looks with a header of their own paint them here, under it. */
+   above; the looks with a header of their own paint them here, under it. AUDIT 330: one sheet the size of the screen, the
+   page's colour and its quiet drawing in it, so that nothing shows through it and a device lays it down once; each light
+   is painted only as far as it reaches. They drifted for six seconds after every touch, and the whole screen was put
+   together again on every frame of them. */
 body[data-sky]::after {
-  content: var(--lit, none); position: fixed; inset: -14%; z-index: -2; pointer-events: none;
+  content: var(--lit, none); position: fixed; inset: 0; z-index: -2; pointer-events: none; --lamp: 45vmax;
   background:
-    radial-gradient(circle at 18% 30%, rgb(var(--sky-1) / var(--lit-high)), rgb(var(--sky-1) / 0%) 40%),
-    radial-gradient(circle at 86% 24%, rgb(var(--sky-2) / var(--lit-low)), rgb(var(--sky-2) / 0%) 38%),
-    radial-gradient(circle at 20% 82%, rgb(var(--sky-3) / var(--lit-low)), rgb(var(--sky-3) / 0%) 42%),
-    radial-gradient(circle at 88% 78%, rgb(var(--sky-4) / var(--lit-low)), rgb(var(--sky-4) / 0%) 40%);
+    radial-gradient(closest-side, rgb(var(--sky-1) / var(--lit-high)), rgb(var(--sky-1) / 0%)) calc(9vw - var(--lamp)) calc(24vh - var(--lamp)) / calc(2 * var(--lamp)) calc(2 * var(--lamp)) no-repeat,
+    radial-gradient(closest-side, rgb(var(--sky-2) / var(--lit-low)), rgb(var(--sky-2) / 0%)) calc(96vw - var(--lamp)) calc(17vh - var(--lamp)) / calc(2 * var(--lamp)) calc(2 * var(--lamp)) no-repeat,
+    radial-gradient(closest-side, rgb(var(--sky-3) / var(--lit-low)), rgb(var(--sky-3) / 0%)) calc(12vw - var(--lamp)) calc(91vh - var(--lamp)) / calc(2 * var(--lamp)) calc(2 * var(--lamp)) no-repeat,
+    radial-gradient(closest-side, rgb(var(--sky-4) / var(--lit-low)), rgb(var(--sky-4) / 0%)) calc(98vw - var(--lamp)) calc(86vh - var(--lamp)) / calc(2 * var(--lamp)) calc(2 * var(--lamp)) no-repeat,
+    var(--star-dust, none) 50% 0 / 640px 820px, var(--bg);
 }
+:root[data-glass="solid"] body[data-sky]::after { content: none; }
+:root[data-glass="solid"] body[data-sky] { --page-dust: var(--star-dust, none); --pane: var(--surface); } /* the drawing on the page itself, as before the glass */
+/* The light a touch or a click leaves: white by day, the accent's colour by night, behind the panes and seen through
+   them. It is put there and goes out without anything being painted again (AUDIT 330: it was in each pane's own
+   background, followed the mouse, and the pane was painted again at every step). */
+.beam {
+  --reach: 220px; position: fixed; left: calc(-1 * var(--reach)); top: calc(-1 * var(--reach)); width: calc(2 * var(--reach)); height: calc(2 * var(--reach)); z-index: -1;
+  pointer-events: none; opacity: 0; transition: opacity 0.7s var(--ease-out);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--beam) var(--spot), transparent), transparent);
+}
+.beam.is-on { opacity: 1; transition-duration: 0.12s; }
+:root[data-glass="solid"] .beam { display: none; }
 
 /* -- the glass ------------------------------------------------------------------- */
 /* No pane blurs what is behind it: nothing sharp is, only the lights, so it costs a phone what a flat card did
    (D93), and Safari never leaves its words unpainted (AUDIT 188). The bars and what opens over a page do blur. */
 body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
-  background: radial-gradient(260px circle at var(--lx, 50%) var(--ly, 0%), rgb(255 255 255 / var(--glow)), transparent 72%), var(--pane);
+  background: linear-gradient(to top, color-mix(in srgb, var(--accent) var(--foot), transparent), transparent) 0 100% / 100% 18px no-repeat, var(--pane);
   border: 1px solid var(--glass-rim); box-shadow: var(--pane-light);
 }
 body[data-sky] :is(.card, fieldset, .strip) { border-radius: 24px; }
@@ -2667,8 +2690,8 @@ body[data-sky] .topbar {
 }
 /* The calendar, of the same glass: the look's lights behind the hours. */
 body[data-sky] .board { background: var(--glass-board); border-left: 1px solid var(--glass-rim); }
-/* The day names and the hours are nearly whole: on a dense screen Chromium does not blur what a scroller passes under
-   its own sticky parts, and a class was read through "Thursday". */
+/* The day names and the hours are whole: on a dense screen Chromium does not blur what a scroller passes under its own
+   sticky parts, and a class was read through "Thursday", faintly even at 98 % (AUDIT 331). */
 body[data-sky] :is(.cal-head, .cal-scroll.days-strip .cal-gutter, .cal-scroll.days-strip .cal-head > :first-child) { background: var(--glass-board-head); }
 body:has(.board) .garden .g-sprout { display: none; } /* it would grow behind the calendar's buttons */
 body[data-sky] .sheet[popover], body[data-sky] .pop[popover] {
@@ -2688,7 +2711,7 @@ body[data-sky] :is(.btn-primary, .btn[aria-pressed="true"]) {
 body[data-sky] .btn-primary:hover { background: var(--drop-shine), var(--accent-hover); }
 body[data-sky] .btn-tinted { box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut); }
 body[data-sky] .btn:not(.btn-primary, .btn-tinted, .btn-ghost, .btn-plain, .btn-danger, .btn-destructive, [aria-pressed="true"]) {
-  background: var(--glass-sheen), var(--glass-top); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), var(--glass-drop);
+  background: var(--glass-sheen), var(--glass-top); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 1px 2px var(--glass-cut);
 }
 /* Fields on glass: a tint of the glass, not a grey slab (the colour only, so a
    select keeps its chevron, D57). */
@@ -2816,8 +2839,8 @@ body[data-garden="4"] .garden .g-flower { --g: url("/static/garden/flower.webp")
    fall under them; a class is a paler one than a session to study, an exam red. */
 body[data-sky] .ev {
   --hue: var(--cc, var(--busy)); border-radius: 11px; padding-left: 11px;
-  background-image: linear-gradient(162deg, color-mix(in srgb, var(--surface) 70%, transparent), transparent 46%);
-  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px color-mix(in srgb, var(--hue) 34%, transparent), inset 0 -14px 16px -14px color-mix(in srgb, var(--hue) 46%, transparent), 0 6px 12px -8px color-mix(in srgb, var(--hue) 62%, transparent);
+  background-image: linear-gradient(168deg, color-mix(in srgb, var(--surface) 70%, transparent), transparent 46%, transparent 64%, color-mix(in srgb, var(--hue) 20%, transparent));
+  box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px color-mix(in srgb, var(--hue) 34%, transparent), 0 1px 2px color-mix(in srgb, var(--hue) 40%, transparent);
 }
 body[data-sky] .ev::before { left: 4px; top: 5px; bottom: 5px; border-radius: 3px; }
 body[data-sky] :is(.ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ev.ghost) { background-image: none; box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--line-strong); }
@@ -2864,7 +2887,6 @@ fieldset.bare, body[data-sky] fieldset.bare, :root:not([data-glass="clear"]) bod
 :root[data-rest] :is(.mascot, .mascot *, .garden i, .pulse) { animation-play-state: paused !important; }
 :root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift { animation-play-state: paused !important; }  /* D313 */
 :root[data-rest] .ns-look::before { animation-play-state: paused !important; } /* D328 */
-:root[data-rest] body[data-sky]::before, :root[data-rest] body[data-sky]::after, :root[data-rest] .look-scene { animation-play-state: paused !important; } /* D394 */
 :root[data-rest] :is(.spark-top, .mascot-tip):hover .mascot :is(*, *::before) { animation-play-state: running !important; }
 
 /* -- Today, calmer (D73): the next step large, the rest folded under "More" ---------- */
@@ -4594,8 +4616,7 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
     view-transition-name: sidebar;
   }
   /* D394: over a look's lights it is glass, without a blur, as nothing scrolls beneath it. */
-  body[data-sky].has-sidebar > .topbar { background: var(--glass-sheen), var(--glass-bar); border-right: 1px solid var(--glass-rim); }
-  body[data-sky].has-sidebar .sidebar { background: var(--glass-bar); border-right: 1px solid var(--glass-rim); }
+  body[data-sky].has-sidebar :is(.topbar, .sidebar) { background: var(--glass-bar); border-right: 1px solid var(--glass-rim); }
 }
 .side-title { margin: 0 8px 6px; font-size: 0.8rem; font-weight: 650; letter-spacing: 0.02em; color: var(--muted); }
 .side-title a { color: inherit; }
@@ -6569,6 +6590,17 @@ main.site.todo-wide { max-width: none; }
 /* On Today: each in a tab, swept sideways. */
 .hq-near { display: flex; gap: 8px; margin: 0 -16px 10px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 16px; }
 .hq-near::-webkit-scrollbar { display: none; }
+/* AUDIT 331 (the owner, of the strip running into the next column's cards): where Today has two columns, one row of
+   what fits, whole, the nearest first; the others wrap out of sight and "All", at the row's end, has them. */
+@media (min-width: 720px) {
+  .hq-near { position: relative; flex-wrap: wrap; height: 56px; margin: 0 0 10px; padding: 2px 76px 2px 1px; overflow: hidden; }
+  .hq-near .hq-tab { flex: 1 1 auto; }
+  .hq-near .is-all { position: absolute; top: 2px; right: 1px; }
+}
+@media (min-width: 1100px) { /* the sidebar has Headquarters: the whole row is for the tests */
+  .hq-near { padding-right: 1px; }
+  .hq-near .is-all { display: none; }
+}
 .hq-tab { display: flex; flex: none; align-items: center; gap: 8px; max-width: 15rem; min-height: 52px; padding: 6px 14px 6px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--text); text-decoration: none; scroll-snap-align: start; }
 .hq-tab > span:last-child { min-width: 0; }
 .hq-tab b { font-size: 0.9rem; line-height: 1.25; }
@@ -7583,18 +7615,18 @@ html:not(.can-point) [data-point-start] { display: none; }
     from { background-color: transparent; border-bottom-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
   }
   /* AUDIT 182: over 96 px above, not 28, so the sky gives way to the glass as the page moves rather than
-     at once (the owner: "it instantly goes from background to white"); on a laptop the sidebar's head,
-     the top bar there, over the sky's band, into the sidebar's own colour under it. */
+     at once (the owner: "it instantly goes from background to white"). On a laptop the top bar is the sidebar's
+     head: since D394 it is the sidebar's own glass at every height of the page, one pane with it (AUDIT 330). */
   @media (min-width: 1100px) {
-    :root body[data-sky].has-sidebar > .topbar { animation-range: 0 240px; }
+    :root body[data-sky].has-sidebar > .topbar { animation: none; }
   }
 }
 /* AUDIT 202 (the owner's screenshots on an iPhone: the bar clear over the text scrolled under it, "Repetita"
    written across a post): where the scroll-linked glass above stays at its start, motion.js sees it once
    the page has moved and sets data-bar="js", and the bar takes its glass from the page's scroll itself
-   (--bar, 0 at the top to 1 once 96 px, or 240 beside the sidebar, have scrolled away). */
+   (--bar, 0 at the top to 1 once 96 px have scrolled away). */
 @media (min-width: 1100px) {
-  :root[data-bar="js"] body[data-sky] .topbar {
+  :root[data-bar="js"] body[data-sky]:not(.has-sidebar) .topbar {
     animation: none !important;
     background-color: color-mix(in srgb, var(--bar-end, var(--glass-bar)) calc(var(--bar, 1) * 100%), transparent) !important;
     border-bottom-color: color-mix(in srgb, var(--glass-rim) calc(var(--bar, 1) * 100%), transparent) !important;
@@ -7815,6 +7847,7 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 /* D379, D380: the round with the class, a row like the cards waiting; a surprise one, while it is open, in the
    accent, as it is the one thing here that ends. Its result: a square an answer, one after the other. */
 .dare { justify-content: flex-start; gap: 12px; }
+.dare > .grow { flex: 1; min-width: 0; } /* "Play" at the row's end, as "Review" under it (AUDIT 331) */
 .w-cards > .dare { margin: 0 0 8px; }
 .dare small { display: block; color: var(--muted); font-weight: 500; }
 .dare-mini { display: inline-flex; gap: 3px; flex: none; }
@@ -8042,7 +8075,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
 }
 .ns-look::before {
   content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: url("themes/star-spray-dark.svg") right -6px bottom 34% / 300px auto no-repeat, url("themes/star-spray-dark.svg") left -90px bottom -84px / 260px auto no-repeat;
+  background: url("themes/starnight-spray.webp") right -6px bottom 34% / 300px auto no-repeat, url("themes/starnight-spray.webp") left -90px bottom -84px / 260px auto no-repeat;
   animation: star-breathe 5s ease-in-out infinite alternate;
 }
 @keyframes star-breathe { from { opacity: 0.25; } }
@@ -8464,7 +8497,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
    its scene, in glass (D394), beside the title. ----------------------------------------------------------------------- */
 :root { --header-fade: linear-gradient(to bottom, rgb(0 0 0) 46%, transparent); }
 @media (prefers-color-scheme: light) {
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
+:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--page-dust, none) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"]):not([data-theme="dark"]) body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8476,7 +8509,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
 }
-:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
+:root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--page-dust, none) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-light="star"], [data-light="sakura"], [data-light="riviera"], [data-light="matcha"], [data-light="cafe"], [data-light="snow"], [data-light="neurons"])[data-theme="light"] body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8488,7 +8521,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
 @media (prefers-color-scheme: dark) {
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
+:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--page-dust, none) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"]):not([data-theme="light"]) body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8500,7 +8533,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
     linear-gradient(165deg, var(--star-top), var(--bg) 85%);
 }
 }
-:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--star-dust) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
+:root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky] { position: relative; isolation: isolate; background: var(--bg) var(--page-dust, none) 50% 0 / 640px 820px; --lit: ""; --scene: block; }
 :root:is([data-dark="starnight"], [data-dark="aurora"], [data-dark="neuronsnight"], [data-dark="sakuranight"], [data-dark="rivieranight"], [data-dark="matchanight"], [data-dark="cafenight"])[data-theme="dark"] body[data-sky]::before {
   content: ""; position: absolute; inset: 0 0 auto 0; height: calc(252px + max(48px, var(--topbar))); z-index: -1;
   -webkit-mask-image: var(--header-fade); mask-image: var(--header-fade);
@@ -8575,8 +8608,8 @@ body[data-sky] .look-scene { display: var(--scene, none); }
 .nx.nx-look {
   background:
     var(--star-spray, none) right -10px bottom -6px / clamp(150px, 46%, 210px) auto no-repeat,
-    var(--glass-sheen),
-    linear-gradient(118deg, color-mix(in srgb, var(--accent) 15%, var(--glass-top)), var(--glass-bottom) 64%);
+    radial-gradient(100% 100% at 0 0, color-mix(in srgb, var(--accent) 22%, transparent), transparent) 0 0 / 76% 100% no-repeat,
+    var(--pane);
   border-color: color-mix(in srgb, var(--accent) 26%, var(--glass-rim));
 }
 .nx-icon { --hue: var(--cc, var(--accent)); }
@@ -9524,24 +9557,24 @@ body[data-sky] :is(.page-title, .hello, .you-head, .todo-top) { --muted: color-m
 
 /* -- D394: liquid glass, what is held and what moves --------------------------------------------------------------------
    The owner, 2026-12-30: "it shouldn't feel like a flat plain html page but rather a dynamic, alive app". Every control is
-   a drop of the same glass: it gives under the finger and comes back past its size; light gathers in a pane where it is
-   touched; the look's lights and its scene drift a little after each touch and rest six seconds later (D93). Nothing is
-   tied to the scroll (D132), and with less motion asked for nothing moves. */
-@property --glow { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
-body[data-sky] :is(.seg, .seg-links, .nav, .todo-views, .seg-views) { border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); box-shadow: inset 0 1px 3px var(--glass-cut), inset 0 0 0 0.5px var(--glass-cut); }
+   a drop of the same glass: it gives under the finger and comes back past its size; light gathers behind the glass where
+   it is touched or clicked (`.beam`); the look's scene is set down as Today opens, rocks once and is still.
+   What moves is moved by the compositor, a thing the size of a hand and never the whole screen, and it ends
+   (AUDIT 330). Nothing is tied to the scroll (D132), and with less motion asked for nothing moves. */
+body[data-sky] :is(.seg, .seg-links:not(.course-chips), .nav, .todo-views, .seg-views) { border-radius: 999px; background: color-mix(in srgb, var(--text) 7%, transparent); box-shadow: inset 0 1px 3px var(--glass-cut), inset 0 0 0 0.5px var(--glass-cut); }
 body[data-sky] :is(.seg, .seg-links, .nav, .todo-views, .seg-views) :is(a, label, button) { border-radius: 999px; }
 body[data-sky] :is(.seg, .seg-links, .nav, .todo-views, .seg-views) :is(a[aria-current="page"], button[aria-pressed="true"]) {
   background: var(--glass-sheen), var(--glass-solid); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 5px 12px -6px color-mix(in srgb, var(--accent) 45%, rgb(0 0 0 / 40%));
 }
 body[data-sky] .view-pick select { border-radius: 999px; background-color: var(--glass-top); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut); }
-body[data-sky] :is(.pill span, .pill-btn, .file-chip, .side-chip, .spark-mood, .chip) {
+body[data-sky] :is(.pill span, .pill-btn, .file-chip, .side-chip, .spark-mood, .chip, .hq-tab, .course-chips > a) {
   border-radius: 999px; background-image: var(--glass-sheen); background-color: var(--glass-top); border-color: transparent; box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 5px 10px -8px var(--glass-cut);
 }
-body[data-sky] :is(.pill input:checked + span, .pill-btn[aria-pressed="true"]) {
-  background: var(--drop-shine), var(--accent); box-shadow: inset 0 1px 0 var(--drop-top), 0 8px 16px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+body[data-sky] :is(.pill input:checked + span, .pill-btn[aria-pressed="true"], .seg-links.course-chips > a[aria-current="page"]) {
+  color: var(--on-accent); background: var(--drop-shine), var(--accent); box-shadow: inset 0 1px 0 var(--drop-top), 0 8px 16px -10px color-mix(in srgb, var(--accent) 80%, transparent);
 }
 /* Over a place's picture the pane is nearly whole, or its first line is read on a sea. */
-body[data-sky] .focus-start { --glass-top: color-mix(in srgb, var(--surface) 94%, transparent); --glass-bottom: color-mix(in srgb, var(--surface) 88%, transparent); --pane: var(--glass-sheen), linear-gradient(156deg, var(--glass-top), var(--glass-bottom)); }
+body[data-sky] .focus-start { --pane: var(--sheen), color-mix(in srgb, var(--surface) 91%, transparent); }
 
 /* The hours: a class is clear glass, a session to study a drop of its colour. */
 body[data-sky] .ev:not(.ev-study, .ev-exam, .ev-quiz, .ev-mock, .ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ghost) { background-color: color-mix(in srgb, color-mix(in srgb, var(--hue) var(--tint-lecture), var(--surface)) 66%, transparent); }
@@ -9554,17 +9587,12 @@ body[data-sky] .ev-study .t { color: var(--text); } /* on its colour gathered at
 body[data-sky] .cal-day.today .cal-day-in { background: linear-gradient(rgb(255 255 255 / 24%), transparent 32%, transparent 68%, rgb(0 0 0 / 12%)), var(--danger-fill); box-shadow: inset 0 1px 0 var(--drop-top), 0 6px 12px -7px var(--danger-fill); }
 body[data-sky] .cal-ribbon { box-shadow: inset 1px 0 0 var(--drop-top); }
 
-@media (hover: hover) { body[data-sky] :is(.card, .stat, .tile, .crest-tile, .cards-due, a.more-closed):hover { --glow: var(--spot); } }
-body[data-sky] .is-touched { --glow: var(--spot); }
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduce"]) body[data-sky] :is(.card, .stat, .tile, .crest-tile, .cards-due) { transition: --glow 0.7s var(--ease-out), transform 0.6s var(--spring); }
-  :root:not([data-motion="reduce"]) body[data-sky] .is-touched { transition-duration: 0.12s, 0.12s; }
+  :root:not([data-motion="reduce"]) body[data-sky] :is(a.card, a.tile, a.stat, a.crest-tile, .cards-due) { transition: transform 0.6s var(--spring); }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill span, .pill-btn, .tabbar a, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip, .ev) { transition: transform 0.6s var(--spring), background-color 0.2s, color 0.2s, opacity 0.2s, box-shadow 0.2s; }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill-btn, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip):active { transform: scale(0.95, 0.91); transition-duration: 0.09s; }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.tabbar a:not(.tab-focus), .pill):active :is(svg, span) { transform: scale(0.9); }
   :root:not([data-motion="reduce"]) body[data-sky] :is(a.card, a.tile, .ev-study):active { transform: scale(0.982); transition-duration: 0.09s; }
-  :root:not([data-motion="reduce"]) body[data-sky]::after { animation: lights 17s ease-in-out infinite alternate; }
-  :root:not([data-motion="reduce"]) .look-scene { animation: look-float var(--sway, 6.5s) ease-in-out infinite alternate; }
+  :root:not([data-motion="reduce"]) .look-scene { animation: look-land 0.9s var(--spring); }
 }
-@keyframes lights { from { transform: translate3d(-2.2%, -1.4%, 0) scale(1.01); } to { transform: translate3d(2.2%, 1.8%, 0) scale(1.06); } }
-@keyframes look-float { from { transform: translateY(1.5px) rotate(-1.5deg); } to { transform: translateY(-3px) rotate(1.7deg); } }
+@keyframes look-land { from { transform: translateY(-9px) rotate(-5deg); } }

@@ -283,7 +283,7 @@ wake();
 // on "Automatic", a device that drew fewer than 30 frames a second while this page
 // arrived gets solid panes, now and on its next pages (remembered here, on this
 // device only). A device that asks for less transparency is the CSS's to answer.
-const GLASS = "cps-glass";
+const GLASS = "cps-glass-light"; // AUDIT 330: a device that found the first glass too heavy measures this one afresh
 function remembered() {
   try {
     return localStorage.getItem(GLASS);
@@ -299,6 +299,15 @@ function solid() {
     /* kept for this page only */
   }
 }
+// Turned on by hand (Settings): this device is measured again.
+addEventListener("submit", (event) => {
+  if (event.submitter?.name !== "glass") return;
+  try {
+    localStorage.removeItem(GLASS);
+  } catch {
+    /* nothing was kept */
+  }
+});
 if (!root.dataset.glass) {
   if (remembered() === "solid") root.dataset.glass = "solid";
   else {
@@ -325,19 +334,20 @@ if (!root.dataset.glass) {
 // animation (D255). On an iPhone it stayed at its start, clear, and what scrolled under it was read
 // through "Repetita". Once the page has moved past the bar's range with the bar still clear, the
 // page's own scroll drives it instead (style.css, :root[data-bar="js"]). On wide screens only: a narrow
-// one's bar wears its page's top colour and never clears (D315).
+// one's bar wears its page's top colour and never clears (D315); and not beside a sidebar, whose head it is
+// there (AUDIT 330). How far the page has gone is said to the bar alone: on the page it restyled all of it.
 {
-  const bar = document.querySelector("body[data-sky] .topbar");
+  const bar = document.querySelector("body[data-sky]:not(.has-sidebar) .topbar");
   if (bar) {
     const root = document.documentElement;
-    const range = () => (innerWidth >= 1100 && document.body.classList.contains("has-sidebar") ? 240 : 96);
+    const RANGE = 96;
     let pending = false;
     const update = () => {
       pending = false;
       if (innerWidth < 1100) return;
       const room = root.scrollHeight - innerHeight;
-      root.style.setProperty("--bar", room <= 0 ? "1" : Math.min(1, scrollY / range()).toFixed(3));
-      if (!root.dataset.bar && scrollY > range()) {
+      bar.style.setProperty("--bar", room <= 0 ? "1" : Math.min(1, scrollY / RANGE).toFixed(3));
+      if (!root.dataset.bar && scrollY > RANGE) {
         const colour = getComputedStyle(bar).backgroundColor;
         if (colour === "transparent" || /[,/]\s*0\)$/.test(colour)) root.dataset.bar = "js";
       }
@@ -389,39 +399,19 @@ document.addEventListener(
   );
 }
 
-// D394: light gathers in a pane of glass where it is touched, or where the mouse stands over it. Only the
-// place is set here (--lx, --ly); the light, and how it goes out, is the style sheet's.
-if (document.body?.dataset.sky && root.dataset.motion !== "reduce" && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const PANES = ".card, .stat, .tile, .crest-tile, .cards-due";
-  let next = null;
-  const light = (pane, x, y) => {
-    const box = pane.getBoundingClientRect();
-    pane.style.setProperty("--lx", `${Math.round(x - box.left)}px`);
-    pane.style.setProperty("--ly", `${Math.round(y - box.top)}px`);
-  };
-  addEventListener(
-    "pointermove",
-    (event) => {
-      if (event.pointerType !== "mouse") return; // a finger that moves is scrolling
-      const pane = event.target.closest?.(PANES);
-      if (!pane) return;
-      if (!next)
-        requestAnimationFrame(() => {
-          light(...next);
-          next = null;
-        });
-      next = [pane, event.clientX, event.clientY];
-    },
-    { passive: true },
-  );
+// D394: light gathers behind the glass where it is touched or clicked, and goes out. AUDIT 330: one drop of light
+// behind every pane, put in its place by its transform; it was each pane's own background, painted again at every step
+// of the mouse. It does not follow the mouse: that kept a laptop drawing for as long as a hand moved.
+if (document.body?.dataset.sky && !still()) {
+  let beam = null;
   addEventListener(
     "pointerdown",
     (event) => {
-      const pane = event.target.closest?.(PANES);
-      if (!pane) return;
-      light(pane, event.clientX, event.clientY);
-      pane.classList.add("is-touched");
-      setTimeout(() => pane.classList.remove("is-touched"), 240);
+      if (root.dataset.glass === "solid") return;
+      beam ??= document.body.appendChild(Object.assign(document.createElement("i"), { className: "beam", ariaHidden: "true" }));
+      beam.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+      requestAnimationFrame(() => beam.classList.add("is-on"));
+      setTimeout(() => beam.classList.remove("is-on"), 260);
     },
     { passive: true },
   );

@@ -15732,7 +15732,7 @@ def glass_of(subscription: Subscription | None) -> str:
 
 def set_glass(subscription: Subscription, glass: str) -> Subscription:
     if glass not in GLASSES:
-        raise InvalidInput(_("choose Automatic, See-through or Solid"))
+        raise InvalidInput(_("choose Turned on, See-through or Turned off"))
     return replace(subscription, options={**subscription.options, "glass": glass})
 
 
