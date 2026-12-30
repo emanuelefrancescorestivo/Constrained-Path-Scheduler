@@ -74,7 +74,7 @@
 </section>
 
 <div class="fr-story" id="story">
-<section class="fr-band is-night night" data-band="memory"><div class="fr-in fr-two">
+<section class="fr-band is-night night" id="part-memory" data-band="memory"><div class="fr-in fr-two">
   <div class="fr-words">
     <h2>{{ _("A lecture starts to fade the day you hear it.") }}</h2>
     <p>{{ _("Trying to recall it, just before it is gone, makes it last longer each time. Repetita finds that moment for every lecture. Try: tap the neuron.") }}</p>
@@ -82,7 +82,7 @@
   <div class="fire" data-fire>{{ fire.memory() }}</div>
 </div></section>
 
-<section class="fr-band is-top" data-band="week"><div class="fr-in">
+<section class="fr-band is-top" id="part-week" data-band="week"><div class="fr-in">
   <div class="fr-words fr-mid">
     <h2>{{ _("It fits the week you already have.") }}</h2>
     <p>{{ _("Classes, a job, sport: short sessions go in the gaps, never on top. Take {day} off and see them move.", day=l.week.off_day) }}</p>
@@ -90,7 +90,7 @@
   {% include "_landing_week.html" %}
 </div></section>
 
-<section class="fr-band is-play" data-band="play"><div class="fr-in fr-two">
+<section class="fr-band is-play" id="part-play" data-band="play"><div class="fr-in fr-two">
   <div class="fr-words">
     <h2>{{ _("Your lectures become games.") }}</h2>
     <p>{{ _("Link your Moodle and turn AI on: Claude reads each lecture to the end and writes what an exam would ask, and why the right answer is right. Once, for the whole class.") }}</p>
@@ -113,7 +113,7 @@
   </div>
 </div></section>
 
-<section class="fr-band is-place night" data-band="place">
+<section class="fr-band is-place night" id="part-place" data-band="place">
   {{ window(l.places) }}
   <div class="fr-in fr-words">
     <h2>{{ _("Study by the sea. Or under the rain.") }}</h2>
@@ -121,7 +121,7 @@
   </div>
 </section>
 
-<section class="fr-band is-top" data-band="class"><div class="fr-in fr-two fr-flip">
+<section class="fr-band is-top" id="part-class" data-band="class"><div class="fr-in fr-two fr-flip">
   <div class="fr-words">
     <h2>{{ _("Your class studies beside you.") }}</h2>
     <p>{{ _("See who is studying now and join them, share notes, play a weekly league with friends. You choose who sees what.") }}</p>
@@ -184,7 +184,7 @@
 </div></section>
 
 {% set g = l.testing %}
-<section class="fr-band is-top" data-band="proof"><div class="fr-in">
+<section class="fr-band is-top" id="part-proof" data-band="proof"><div class="fr-in">
   <div class="fr-words fr-mid">
     <h2>{{ _("What is proven, and what is not.") }}</h2>
   </div>
@@ -219,7 +219,7 @@
   </figure>
 </div></section>
 
-<section class="fr-band" data-band="data"><div class="fr-in">
+<section class="fr-band" id="part-data" data-band="data"><div class="fr-in">
   <div class="fr-words fr-mid">
     <h2>{{ _("Your data, in plain words.") }}</h2>
   </div>

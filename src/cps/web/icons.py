@@ -109,6 +109,7 @@ PLACES: tuple[str, ...] = (
     "circle-check",
     "graduation-cap",
     "globe",  # the front page's language (D193)
+    "menu",  # the public pages' menu, and a first run's (D378)
     "trash-2",  # a to-do line's bin (D202)
     "grip-vertical",  # a to-do line's grip, to drag it
     "table",  # the to-do page's views

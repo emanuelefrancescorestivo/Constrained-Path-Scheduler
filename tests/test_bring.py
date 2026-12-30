@@ -448,7 +448,9 @@ def test_the_guide_is_for_anyone_and_asks_for_nothing(tmp_path, lang):
         w for w in WAYS if w not in ("have", *first)
     ]  # who has the address needs no steps
     assert "<form" not in page and "<input" not in page  # nothing to paste here
-    assert page.count(f'href="/start?lang={lang}"') == len(ways) + 1  # each ends in the app
+    assert (
+        page.count(f'href="/start?lang={lang}"') == len(ways) + 2
+    )  # each ends in the app, and the menu's (D378)
     assert 'id="moodle"' in page and "Moodle mobile web service" in page
     assert f'property="og:url" content="http://testserver/guide?lang={lang}"' in page
     assert re.search(r'og:image" content="http://testserver/static/news/\w\w/cover\.jpg"', page)

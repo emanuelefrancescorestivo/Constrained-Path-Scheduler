@@ -1,0 +1,32 @@
+{# D378 (the owner: "in the landing page and the onboarding we need a dropdown menu with the sections, to navigate faster"):
+   one menu at the top right. On the public pages, the front page's parts and the other pages; in a first run, its steps,
+   each a tap away, and the way out to Today. A <details>, so it opens without a script; menu.js closes it once used. #}
+{% if token %}
+<details class="lang-menu site-menu" data-menu>
+  <summary aria-label="{{ _('Menu') }}">{{ lucide("menu") }}</summary>
+  <ul class="lang-list">
+    {% for s in run_steps %}<li><a href="{{ s.href }}"{% if s.href.split("?")[0] == request.url.path %} aria-current="page"{% endif %}><b>{{ loop.index }}</b>{{ s.name }}</a></li>{% endfor %}
+    <li class="menu-rule"><a href="/p/{{ token }}">{{ lucide("sun") }}{{ _("Skip to Today") }}</a></li>
+    <li><a href="/p/{{ token }}/settings">{{ lucide("settings") }}{{ _("Settings") }}</a></li>
+  </ul>
+</details>
+{% else %}{% set q = "?lang=" ~ lang() %}{% set home = "" if request.url.path == "/" and not (error or signin_error or account or made) else "/" ~ q %}
+<details class="lang-menu site-menu" data-menu>
+  <summary aria-label="{{ _('Menu') }}">{{ lucide("menu") }}<span class="fs-name" aria-hidden="true">{{ _("Menu") }}</span></summary>
+  <ul class="lang-list">
+    <li><a class="menu-first" href="/start{{ q }}">{{ lucide("calendar-check") }}{{ _("Make my plan") }}</a></li>
+    <li class="menu-rule"><a href="{{ home }}#part-memory">{{ _("How memory works") }}</a></li>
+    <li><a href="{{ home }}#part-week">{{ _("Your week") }}</a></li>
+    <li><a href="{{ home }}#part-play">{{ _("Games") }}</a></li>
+    <li><a href="{{ home }}#part-place">{{ _("Focus") }}</a></li>
+    <li><a href="{{ home }}#part-class">{{ _("Your class") }}</a></li>
+    <li><a href="{{ home }}#part-proof">{{ _("What is proven") }}</a></li>
+    <li><a href="{{ home }}#part-data">{{ _("Your data") }}</a></li>
+    <li class="menu-rule"><a href="/guide{{ q }}">{{ _("Bring your timetable") }}</a></li>
+    <li><a href="/science{{ q }}">{{ _("The science behind it") }}</a></li>
+    <li><a href="/new{{ q }}">{{ _("What's new") }}</a></li>
+    {% if accounts %}<li class="menu-rule"><a href="/account/signin{{ q }}">{{ _("Sign in") }}</a></li>{% endif %}
+  </ul>
+</details>
+{% endif %}
+<script type="module" src="{{ asset('menu.js') }}"></script>

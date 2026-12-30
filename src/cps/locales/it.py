@@ -6774,4 +6774,9 @@ MESSAGES: dict[str, str] = {
     "Explaining it aloud": "Spiegandolo ad alta voce",
     "Reading, with questions to answer": "Leggendo, con domande a cui rispondere",
     "One small piece at a time": "Un pezzetto alla volta",
+    "Menu": "Menu",
+    "Skip to Today": "Vai a Oggi",
+    "Make my plan": "Crea il mio piano",
+    "How memory works": "Come funziona la memoria",
+    "What is proven": "Che cosa è provato",
 }

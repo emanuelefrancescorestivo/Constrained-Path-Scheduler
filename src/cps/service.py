@@ -5426,15 +5426,15 @@ def begin_first_run(
     """A plan a new student just made starts its first run (D107); the class link
     they came with, if any, is what the class step offers. `typed`: they gave their exams first,
     and were not asked for their week (D357). `look`: the look they tried on the front page (D366), one of
-    `PALETTE_PRESETS`, which their plan wears; without one, the sky (D356)."""
+    `PALETTE_PRESETS`, which their plan wears; without one, the front page's own (D378)."""
     state: dict[str, Any] = {"step": "exams", "class": class_code(code)}
     if typed:
         state["typed"] = True
     options = {
-        "palette": dict(PALETTE_PRESETS.get(str(look), PALETTE_START)),
+        "palette": dict(PALETTE_PRESETS.get(str(look), FRONT_LOOK)),
         **subscription.options,
         "first_run": state,
-    }  # D356: the sky
+    }
     if state["class"]:
         options["joined_class"] = state["class"]  # D285: the class link that brought them, for the measures
     return replace(subscription, options=options)
@@ -14034,13 +14034,14 @@ ACCENTS: tuple[tuple[str, str], ...] = (
     ("rose", "Rose"),
     ("violet", "Violet"),
 )
-# What a new plan starts on, and the pages without one (D356; the owner, 2026-12-26: "when opening it for the
-# first time the theme should be automatic sky for system settings so light or dark"): the sky by day and by
-# night, as the device is set. `begin_first_run` keeps it with the plan, so a plan with none kept is from
-# before, when they started on Spark, Evening and orange (D222), and its look does not change by itself.
+# What the pages without a plan wear (D356; the owner, 2026-12-26: "the theme should be automatic sky for
+# system settings so light or dark"): the sky by day and by night, as the device is set. A plan with no look
+# kept is from before, when they started on Spark, Evening and orange (D222): it does not change by itself.
 PALETTE_START = {"light": "sky", "dark": "night", "accent": "auto"}
 PALETTE_BEFORE = {"light": "spark", "dark": "evening", "accent": "orange"}
-# The front page wears the app's own subject (D365); a plan starts on the sky all the same (D356).
+# The front page wears the app's own subject (D365), and since D378 (the owner: "make the theme in the
+# onboarding same theme as the intro") so do the first question and the plan it makes: `begin_first_run`
+# keeps it with the plan. Whoever started on the sky keeps the sky.
 FRONT_LOOK = {"light": "neurons", "dark": "neuronsnight", "accent": "auto"}
 # The themes whose own accent, the one "auto" shows, is one of the others: one look under two names (D338).
 OWN_ACCENT = {"spark": "orange", "evening": "orange", "paper": "blue", "calm": "blue", "graphite": "blue"}

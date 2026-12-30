@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi.testclient import TestClient
 
-from cps import daylight
+from cps import daylight, service
 from cps.web import Config, create_app, sky
 
 PARIS = ZoneInfo("Europe/Paris")
@@ -186,6 +186,8 @@ def test_an_open_page_asks_where_the_sun_is_now(web):
     files = {"file": ("timetable.ics", SEMESTER.read_bytes(), "text/calendar")}
     start = web.post("/start", data={"tz": "Europe/Paris"}, files=files, follow_redirects=False)
     token = start.headers["location"].split("/")[2]
+    for part, value in service.PALETTE_START.items():  # the look of the hour, which a plan may choose (D378)
+        web.post(f"/p/{token}/palette", data={"part": part, "value": value})
     page = web.get(f"/p/{token}").text
     look = web.get(f"/look/{token}")
     assert look.status_code == 200 and look.headers["cache-control"] == "no-store"

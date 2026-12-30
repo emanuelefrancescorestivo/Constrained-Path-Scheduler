@@ -63,7 +63,8 @@ def test_the_manifest_opens_the_plan_it_was_installed_from(web):
     assert own["name"] == "Repetita"  # a name, the same in every language (D235)
     assert web.get("/p/" + "x" * 32 + "/manifest.webmanifest").status_code == 404
     page = _unversioned(web.get(f"/p/{token}/timetable").text)
-    assert f'<link rel="manifest" href="/p/{token}/manifest.webmanifest">' in page
+    # In the colours of the look a new plan wears, by day and by night (D339, D378).
+    assert f'<link rel="manifest" href="/p/{token}/manifest.webmanifest' in page
     assert 'rel="apple-touch-icon"' in page and 'src="/static/pwa.js"' in page
 
 

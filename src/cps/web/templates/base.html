@@ -92,7 +92,7 @@
      which ui.js turns into Spark's sheet. #}
   {% block spark_button %}<a class="spark-top" href="/p/{{ token }}/coach" data-spark data-tour="spark" aria-haspopup="dialog" aria-label="{{ _('Ask Spark') }}" title="{{ _('Ask Spark') }}">{{ mascot("idle", "mascot-top") }}</a>{% endblock %}
   {% endif %}
-  {% block topbar_end %}{% endblock %}
+  {% block topbar_end %}{% if not token or (bare and run) %}<div class="front-switch">{% include "_site_menu.html" %}</div>{% endif %}{% endblock %}
 </header>{% endif %}
 {# The sidebar on a laptop (D136): the month, the sections, the courses. #}
 {% if token and sidebar and not bare %}{% include "_sidebar.html" %}{% endif %}

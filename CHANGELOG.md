@@ -4,6 +4,8 @@
 
 ### Added
 
+- A menu at the top right of the public pages, with the front page's parts and the other pages, and in a new student's first steps, with each step a tap away. The first
+  question and the plan it makes wear the front page's own look (DECISIONS.md D378).
 - Before the timer: one screen over the place asks what you want to finish and how, and offers a minute to breathe with a circle; the clock starts after it. All of
   it can be skipped, and it stops asking when told to, or after three sessions started at once. At the end one tap says if the aim was finished, and from the fourth
   one an insight says how many are, and with which way of working (DECISIONS.md D377).
