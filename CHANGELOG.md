@@ -4,6 +4,10 @@
 
 ### Added
 
+- Flashcards go to Anki and come from it. One file with a course's cards or every deck: questions, answers, photos, topics, formulas and what is remembered of each. The other way, the
+  text Anki exports, pasted whole. A course of more than 60 cards lists its topics closed (DECISIONS.md D391, AUDIT 320, 321).
+- A page for each timetable system, Pegasus, ADE, Hyperplanning, Italy's universities and Moodle's deadlines, for anyone and in four languages: the steps to the link, then an iPhone's,
+  Google's and Outlook's own steps to follow it, or one tap from the link pasted, which is sent to nobody (DECISIONS.md D390).
 - "What Spark knows about you": all that a message to Spark carries, on one page, each part corrected where it is kept, and what it is never told. Lines it keeps in mind ("explain with examples from
   football") are written there or by telling it "remember that…", and taken away in a tap (DECISIONS.md D388).
 - Spark prepares a project's page from the conversation: its day and its steps, with an Undo; on a project it adds the steps that are missing, none twice (DECISIONS.md D389).
@@ -448,6 +452,7 @@
 
 ### Fixed
 
+- The text Anki exports can be pasted: its first line was refused (AUDIT 320). On a phone, what to do with the flashcards ticked stays in sight (AUDIT 321).
 - Formulas with words over an arrow, `\xrightarrow{d}`, and marks over or under a sign are drawn, not shown as typed (AUDIT 314).
 - "You had many lectures written today: this one can be tomorrow" came after eight lectures counted with those the server had written on its own and those that
   had failed (AUDIT.md 313).

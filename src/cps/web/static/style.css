@@ -7424,6 +7424,10 @@ body.is-immersive main.site { padding-top: 0; }
 .topic-head { display: flex; align-items: center; gap: 12px; padding: 0 14px 8px; }
 .topic-head h3 { margin: 0; }
 .topic-head small { color: var(--muted); }
+/* A deck too long to scroll (D391): each topic's cards under a tap, below its name. */
+.topic-fold { margin: -6px 0 0; padding: 0 14px 0 46px; }
+.topic-fold[open] { padding: 0; }
+.topic-fold[open] > summary { padding-left: 46px; }
 /* A card ticked to be moved or deleted is a tick, not the app's switch (as `.cc-steps`). */
 input[type="checkbox"].topic-all:not(.pill input), input[type="checkbox"].card-tick:not(.pill input) {
   appearance: auto; -webkit-appearance: checkbox; width: 20px; height: 20px; margin: 0; border: 0;
@@ -7509,6 +7513,8 @@ html:not(.can-point) [data-point-start] { display: none; }
      fields under it and left them showing between it and the tab bar (as the share forms, D141).
      Setting up, with no tab bar, keeps its button at hand. */
   body.has-tabs .sticky-actions { position: static; padding: 14px 0 4px; background: none; }
+  /* What to do with the cards ticked stays in sight: its form's end is a whole list away (AUDIT 321). */
+  body.has-tabs .manage-bar.sticky-actions { position: sticky; padding: 12px 14px; background: var(--surface); }
   /* The calendar's bar in less height, the hours' column narrower (calendar.js, 44 px). */
   .board-bar { padding: 6px 10px 4px; row-gap: 2px; }
   .cal-scroll.days-strip { scroll-padding-left: 44px; }
@@ -9468,6 +9474,9 @@ button[aria-busy="true"] { opacity: 0.7; pointer-events: none; }
 .found svg { flex: none; width: 20px; height: 20px; }
 .guide-page .section > h2 { margin-bottom: 8px; }
 .guide-go { display: flex; flex-wrap: wrap; gap: 10px; margin: 28px 0 0; }
+.guide-one { margin-bottom: 12px; } /* D390: a link pasted, one tap to add it */
+.guide-one > .row-buttons { margin: 14px 0 0; }
+.guide-one a:not([href]) { opacity: 0.45; pointer-events: none; }
 .guide-go svg { width: 18px; height: 18px; margin-right: 6px; vertical-align: -3px; }
 
 /* -- D334: the owner's list, student by student: a number, two weeks of days, what they did ------- */

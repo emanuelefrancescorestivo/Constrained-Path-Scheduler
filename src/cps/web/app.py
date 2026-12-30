@@ -70,6 +70,7 @@ from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
+from starlette.exceptions import HTTPException
 
 from cps import service
 
@@ -94,6 +95,7 @@ MAX_UPLOAD = 5 * 1024 * 1024  # the same bound as a timetable read from a link
 MAX_POST_UPLOAD = 4 * 3 * 1024 * 1024 + 64 * 1024  # four photos of 3 MB, and the fields
 # Notes have up to eight photos (D26) and three PDFs (D95), and the fields.
 MAX_NOTES_UPLOAD = 8 * 3 * 1024 * 1024 + 3 * 10 * 1024 * 1024 + 64 * 1024
+MAX_DECK_TEXT = 8 * 1024 * 1024  # a deck pasted from Anki, its words and their style (D391)
 SWEEP_EVERY = timedelta(hours=6)
 REMIND_EVERY = timedelta(minutes=1)  # how often the reminders due are sent (D38)
 
@@ -195,7 +197,9 @@ SOUND_HEADERS = {
 
 # What a search engine may list (D361): the pages for someone without a plan, which hold nothing of a
 # student. The privacy page and the terms are left out: the owner's name and address are on them.
-IN_SEARCH = ("/", "/start", "/new", "/guide")
+IN_SEARCH = ("/", "/start", "/new", "/guide", *(f"/guide/{way}" for way in service.GUIDED_WAYS))
+# The pages whose bar has the languages and the light (D193), beside the account's and each guide.
+FRONT_PAGES = ("/", "/new", "/guide", "/start")
 
 OUTCOME_WORDS = {
     "done": "Done",
@@ -837,9 +841,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             # The front page and the account's pages (D193): Spanish among their languages,
             # and light or dark as the top bar's switch asked, carried in the address.
             path = request.url.path
-            context.setdefault(
-                "front", path in ("/", "/new", "/guide", "/start") or path.startswith("/account/")
-            )
+            front = path in FRONT_PAGES or path.startswith(("/account/", "/guide/"))
+            context.setdefault("front", front)
             if context["front"]:
                 mode = request.query_params.get("theme")
                 context.setdefault("theme", mode if mode in ("light", "dark") else "auto")
@@ -5713,12 +5716,17 @@ def create_app(config: Config | None = None) -> FastAPI:
         added: int = 0,
         deleted: int = 0,
         moved: int = 0,
+        left: int = 0,
     ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
         service.log_visit(store, token, config.clock())
         notice = service.translate_plural("{n} card added.", "{n} cards added.", added) if added else None
+        if notice and left:
+            notice += " " + service.translate(
+                "Left out: {n}, with a picture alone or too long for a card here.", n=left
+            )
         # D239: what the cards ticked became.
         if deleted:
             notice = service.translate_plural("{n} card deleted.", "{n} cards deleted.", deleted)
@@ -5735,7 +5743,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
-        form = await request.form(max_files=2, max_fields=9)
+        try:  # a deck from Anki is one long field (D391)
+            form = await request.form(max_files=2, max_fields=9, max_part_size=MAX_DECK_TEXT)
+        except HTTPException:
+            said = service.translate("This text is too long. In Anki, export one deck at a time.")
+            return cards_page(request, subscription, "", 400, error=said)
         fields = {k: str(v) for k, v in form.items() if not isinstance(v, UploadFile)}
         try:
             added = service.add_cards(
@@ -5747,7 +5759,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             )
         service.log_event(store, token, "cards", str(added))
         course = quote(fields.get("course", "").strip())
-        return RedirectResponse(f"/p/{token}/cards?course={course}&added={added}", 303)
+        left = service.cards_left_out(fields)  # D391
+        rest = f"&left={left}" if left else ""
+        return RedirectResponse(f"/p/{token}/cards?course={course}&added={added}{rest}", 303)
 
     async def card_photos(form: Any) -> dict[str, bytes]:
         """D291: the photos a card's form sends, by side; one past the limit is read up to it and
@@ -5758,6 +5772,21 @@ def create_app(config: Config | None = None) -> FastAPI:
             if isinstance(upload, UploadFile) and upload.filename:
                 out[side] = await upload.read(service.social.MAX_PHOTO_BYTES + 1)
         return out
+
+    @app.get("/p/{token}/cards/anki")
+    def cards_for_anki(request: Request, token: str, course: str = "") -> Response:
+        """D391: a course's flashcards, or every deck, as the file Anki opens."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        try:
+            name, data = service.anki_package(store, subscription, course[:80], config.clock())
+        except service.ServiceError as error:
+            return cards_page(request, subscription, course[:80], 404, error=str(error))
+        held = {"Content-Disposition": f'attachment; filename="{name}"', "Cache-Control": "no-store"}
+        return Response(data, media_type="application/octet-stream", headers=held)
 
     @app.post("/p/{token}/cards/preview", response_class=HTMLResponse)
     async def card_preview(request: Request, token: str) -> Response:
@@ -9153,6 +9182,23 @@ def create_app(config: Config | None = None) -> FastAPI:
             picture=f"{base(request)}/static/news/{service.current_language()}/cover.jpg",
             words=service.moodle_key_words(),
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
+            **plain,
+        )
+
+    @app.get("/guide/{way}", response_class=HTMLResponse)
+    def guide_of_one(request: Request, way: str) -> HTMLResponse:
+        """D390: one system's timetable, from its link to a phone's calendar and to a plan: the page a
+        student finds who looks for how to do it, not for the app."""
+        if way not in service.GUIDED_WAYS:
+            return missing(request)
+        return page(
+            request,
+            "guide_way.html",
+            way=way,
+            ways_guided=service.GUIDED_WAYS,
+            words=service.moodle_export_words(),
+            url=f"{base(request)}/guide/{way}?lang={service.current_language()}",
+            picture=f"{base(request)}/static/news/{service.current_language()}/cover.jpg",
             **plain,
         )
 

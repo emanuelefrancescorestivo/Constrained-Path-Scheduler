@@ -174,16 +174,21 @@ def add(
     now: datetime,
     week: str | None = None,
     topic: str | None = None,
+    topics: Sequence[str] = (),
+    most: int = MAX_PASTE,
 ) -> list[Card]:
     """New cards for `course` (and one of its weeks, D87, and a topic, D239), from
-    (question, answer) pairs; all checked before any is kept."""
+    (question, answer) pairs; all checked before any is kept. `topics`: each card's own,
+    where it has one (D391); the others go under `topic`."""
     course = _text(course, "course")
     week = _week(week)
     topic = _as_known(store, token, topic_of(topic))
+    known = {t: _as_known(store, token, topic_of(t)) for t in {*topics} if t}
+    own = [known.get(t) or topic for t in topics] or [topic] * len(pairs)
     if not pairs:
         raise CardError(_("write the question"))
-    if len(pairs) > MAX_PASTE:
-        raise CardError(_("at most {n} cards at a time", n=MAX_PASTE))
+    if len(pairs) > most and most < MAX_CARDS:
+        raise CardError(_("at most {n} cards at a time", n=most))
     if _count(store, token) + len(pairs) > MAX_CARDS:
         raise CardError(_("at most {n} cards in all", n=MAX_CARDS))
     made = [
@@ -201,9 +206,9 @@ def add(
             0,
             0,
             week,
-            topic,
+            on,
         )
-        for f, b in pairs
+        for (f, b), on in zip(pairs, own, strict=True)
     ]
     with store.connection() as db:
         db.executemany(
@@ -246,6 +251,24 @@ def parse_paste(text: str) -> list[tuple[str, str]]:
             raise CardError(_("line {n}: put a tab or ' | ' between the question and the answer", n=number))
         pairs.append((front.strip(), back.strip()))
     return pairs
+
+
+def fits(front: str, back: str) -> bool:
+    """Whether two sides can be a card here: neither empty nor too long."""
+    return bool(front.strip() and back.strip()) and (
+        len(front.strip()) <= LIMITS["front"] and len(back.strip()) <= LIMITS["back"]
+    )
+
+
+def answers_of(store: Store, token: str) -> dict[str, list[tuple[str, int, float | None]]]:
+    """Every answer kept to each card (D391): when, its grade, the days since the one before."""
+    out: dict[str, list[tuple[str, int, float | None]]] = {}
+    with store.connection() as db:
+        for card, at, grade, elapsed in db.execute(
+            "SELECT card, at, grade, elapsed FROM card_reviews WHERE token = ? ORDER BY at, rowid", (token,)
+        ):
+            out.setdefault(card, []).append((at, int(grade), elapsed))
+    return out
 
 
 def get(store: Store, token: str, card_id: str) -> Card | None:
