@@ -6513,6 +6513,25 @@ main.site.todo-wide { max-width: none; }
 .hq-dots.is-big { margin: 8px 0; }
 .hq-dots.is-big i { width: 22px; }
 .todo-paper.is-hq .todo-far { display: grid; justify-items: start; }
+/* A mock exam (D387): asked, sat, and looked at. */
+.game-exam { display: flex; align-items: center; gap: 12px; margin: 0 0 14px; padding: 14px; color: var(--text); text-decoration: none; }
+.game-exam small { display: block; color: var(--muted); }
+.mock-ask { display: grid; justify-items: start; gap: 14px; }
+.mock-ask fieldset { display: flex; flex-wrap: wrap; gap: 8px; }
+.mock-ask .hint { margin: 0; }
+.mock-clock { position: sticky; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 60px); width: fit-content; margin: 0 0 0 auto; padding: 6px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-variant-numeric: tabular-nums; }
+.mock-clock.is-over { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); color: var(--text); }
+.mock-q > p:first-of-type { margin: 0 0 6px; }
+.mock-asked { font-size: 1.05rem; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.mock-asked label { font: inherit; }
+.mock-paper textarea { min-height: 9rem; }
+.mock-end { margin-top: 18px; }
+.mock-mine { padding: 10px 14px; border-radius: var(--radius-sm); background: var(--fill-4); overflow-wrap: anywhere; white-space: pre-line; }
+.mock-points { display: grid; gap: 4px; margin: 14px 0; }
+.mock-points legend { margin-top: 14px; }
+.mock-said { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); }
+.mock-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.mock-was :is(p, ul) { margin: 0 0 4px; }
 /* An assignment read for a project (D385): asked on its page, corrected on its own. */
 .hq-brief { margin: 14px 0; padding: 12px 14px; }
 .hq-brief > summary { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; list-style: none; }

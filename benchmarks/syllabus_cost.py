@@ -43,7 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from cps import ai, briefs, cardmaker, service, sparktalk, studyplan, tips  # noqa: E402
+from cps import ai, briefs, cardmaker, mockexam, questions, service, sparktalk, studyplan, tips  # noqa: E402
 from cps.console import ensure_utf8_output  # noqa: E402
 
 TEXT_PER_PAGE = (1_500, 3_000)  # documented range, text of one PDF page
@@ -107,6 +107,7 @@ def main() -> None:
     coach()
     study_plan()
     assignments()
+    mock_exams()
 
 
 def materials_cost(model: str) -> tuple[float, float, float]:
@@ -329,6 +330,44 @@ def assignments() -> None:
         low, high, worst = brief_cost(model)
         mark = "  (the one that reads them)" if model == ai.PLAN_MODEL else ""
         print(f"  {model:<20}{low:>9.4f}{high:>9.4f}{worst:>14.4f}{mark}")
+
+
+def open_cost(model: str) -> float:
+    """The open questions of one lecture for mock exams (D387), at its longest and at the highest estimate."""
+    system, prompt = mockexam.prompt("x" * questions.PART_MOST, "English", "x" * 40, "x" * 60)
+    return ai.cost(model, round(len(system + prompt) / min(CHARS_PER_TOKEN)), mockexam.MAX_TOKENS)
+
+
+def mock_check_cost(model: str, minutes: int) -> float:
+    """Claude's look at the answers of a paper: a page of 2,000 characters for each ten minutes (a choice),
+    every question with its points at their longest, and the answer's whole cap."""
+    asked = [
+        (
+            {"id": "o" * 11, "question": "x" * 500, "points": [{"point": "x" * 160}] * mockexam.POINTS_MOST},
+            "x" * 2000,
+        )
+    ] * min(mockexam.PAPER_MOST, minutes // 10)
+    system, prompt = mockexam.check_prompt(asked, "English")
+    return ai.cost(model, round(len(system + prompt) / min(CHARS_PER_TOKEN)), mockexam.CHECK_TOKENS)
+
+
+def mock_exams() -> None:
+    print("\nA mock exam (D387), at the highest estimate (US dollars):")
+    print(
+        f"  {'model':<20}{'a lecture written':>19}"
+        + "".join(f"{f'{m} min checked':>16}" for m in mockexam.MINUTES)
+    )
+    for model in ai.PRICES:
+        mark = "  (the one that does)" if model == ai.SPARE_MODEL else ""
+        checks = "".join(f"{mock_check_cost(model, m):>16.4f}" for m in mockexam.MINUTES)
+        print(f"  {model:<20}{open_cost(model):>19.4f}{checks}{mark}")
+    lectures = 12
+    once, each = lectures * open_cost(ai.SPARE_MODEL), mock_check_cost(ai.SPARE_MODEL, mockexam.MINUTES[-1])
+    print(
+        f"A course of {lectures} lectures costs {once:.3f} once for its whole class; then a paper costs "
+        f"nothing, or {each:.4f} at most when Claude looks at it: {int(ai.DEFAULT_MONTHLY_CAP // each):,} "
+        f"papers under the {ai.DEFAULT_MONTHLY_CAP:.0f} USD cap."
+    )
 
 
 def study_plan() -> None:

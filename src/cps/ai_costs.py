@@ -41,6 +41,8 @@ PARTS: dict[str, str] = {
     "cards-check": "The check of the flashcards asked for",
     "cards-more": "Flashcards from the rest of long notes",
     "cards-more-check": "The check of those from the rest of long notes",
+    "open-questions": "The open questions of mock exams, once a lecture",
+    "mock-check": "A mock exam's answers looked at",
     "brief": "Assignments read for a project's page",
     "coach": "Questions to Spark",
     "task": "A task typed in one line",
@@ -53,6 +55,7 @@ MATERIAL = (
     ("file_summaries", ("auto-summary",), "Week summaries"),
     ("file_games", ("games", "games-check", "auto-games"), "The games' questions"),
     ("file_plans", ("study-plan",), "Course plans"),
+    ("file_open", ("open-questions",), "Open questions for mock exams"),
 )
 PACE_DAYS = 7  # the pace is the last week's
 

@@ -91,6 +91,7 @@ from . import inbox as _inbox
 from . import insights as _insights
 from . import learning as _learning
 from . import mail as _mail
+from . import mockexam as _mock
 from . import news as _news
 from . import notefiles as _notefiles
 from . import passages as _passages
@@ -19740,6 +19741,356 @@ def write_questions(
     return True
 
 
+# --------------------------------------------------------------------------- #
+# D387: a mock exam with open questions. The owner: "yes, but the costs must be contained, find a way to
+# embed a free model in the app". A lecture's questions, with the points of a full answer, are written once
+# for everybody who has it, by the smallest model, a few lectures a paper at most. An answer is looked at
+# for free: by rules, for everybody, or by the model inside the student's own browser (`static/mock.js`); by
+# Claude when they ask, a few papers a day. No answer is kept: what is, is how many points were there and
+# which lectures to go back to.
+# --------------------------------------------------------------------------- #
+
+OPEN_FEATURE, MOCK_CHECK = "open-questions", "mock-check"
+MOCK_WRITES = 3  # lectures written for one paper, at most
+MOCK_WRITES_A_DAY = 9  # and for one student in a day
+MOCK_CHECKS_A_DAY = 3  # papers a day whose answers Claude looks at, for one student
+MOCKS_KEPT, MOCK_SEEN = 12, 200  # papers and questions a plan remembers
+
+
+def _open_sources(
+    store: str | os.PathLike, subscription: Subscription, course: str, now: datetime
+) -> list[dict]:
+    """What a mock exam of a course (its key) is written from, in the course's order: the past papers among
+    its files, then its lectures up to this week, each with what was written of it (`made`, None for not
+    yet)."""
+    today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
+    kinds = {item: kind for item, _t, _w, kind in _files_read(store, subscription, course)}
+    where = _store(store)
+    with where.connection() as db:
+        rows = db.execute(
+            "SELECT t.item, t.title, t.whole, length(coalesce(w.text, t.text)) FROM course_texts t "
+            "LEFT JOIN whole_texts w ON w.sign = t.whole "
+            "WHERE t.token = ? AND t.course = ? AND t.whole != '' ORDER BY t.rowid",
+            (subscription.token, course),
+        ).fetchall()
+    papers = {
+        sign: {"label": title, "week": "", "sign": sign, "part": 0, "paper": True}
+        for item, title, sign, chars in rows
+        if kinds.get(item) == "exam" and chars >= _questions.PART_LEAST
+    }
+    lectures = [
+        {k: x[k] for k in ("label", "week", "sign", "part")} | {"paper": False}
+        for x in _game_lectures(store, subscription, course)
+        if not x["week"] or x["week"] <= today
+    ]
+    out: list[dict] = [
+        {**x, "key": _mock.key(x["sign"], x["part"]), "made": None} for x in (*papers.values(), *lectures)
+    ]
+    if out:
+        with where.connection() as db:
+            marks = ", ".join("?" * len(out))
+            made = dict(
+                db.execute(f"SELECT key, made FROM file_open WHERE key IN ({marks})", [x["key"] for x in out])
+            )
+        for x in out:
+            x["id"] = x["key"][:10]
+            x["made"] = json.loads(made[x["key"]]) if x["key"] in made else None
+    return out
+
+
+def _write_open(
+    where: Store, subscription: Subscription, course: str, source: dict, writer: _ai.Provider, now: datetime
+) -> bool:
+    """The open questions of one source written, and kept for everybody who has the file."""
+    parts = _questions.parts(_whole_text(where, source["sign"]))
+    if source["part"] >= len(parts):
+        return False
+    system, prompt = _mock.prompt(
+        parts[source["part"]], CLASS_LANGUAGE, course, source["label"], paper=source["paper"]
+    )
+    data = _ai.ask(
+        where, subscription.token, writer, OPEN_FEATURE,
+        system=system, prompt=prompt, schema=_mock.SCHEMA, max_tokens=_mock.MAX_TOKENS, now=now,
+    )  # fmt: skip
+    made = _mock.read(data, paper=source["paper"])
+    if made is None:
+        return False
+    source["made"] = made
+    with where.connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO file_open (key, sign, token, model, made, questions, created, class) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                source["key"],
+                source["sign"],
+                subscription.token,
+                writer.model,
+                json.dumps(made, ensure_ascii=False),
+                len(made),
+                now.astimezone(UTC).isoformat(timespec="seconds"),
+                _class_of(subscription, course) or "",
+            ),
+        )
+    return True
+
+
+def _mock_course(subscription: Subscription, course: str) -> str:
+    names = topic_courses(subscription)
+    return next((n for n in names if course_key(n) == course_key(course)), "")
+
+
+def mock_view(
+    store: str | os.PathLike, subscription: Subscription, course: str = "", now: datetime | None = None
+) -> dict:
+    """The page a mock exam is asked from: the courses that can have one, how long it may be, the last ones,
+    and whether Claude may write what is missing."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    with where.connection() as db:
+        has = {
+            r[0]
+            for r in db.execute(
+                "SELECT DISTINCT course FROM course_texts WHERE token = ? AND whole != ''",
+                (subscription.token,),
+            )
+        }
+    courses = [n for n in topic_courses(subscription) if course_key(n) in has]
+    chosen = _mock_course(subscription, course)
+    chosen = chosen if chosen in courses else next(iter(courses), "")
+    sources = _open_sources(store, subscription, course_key(chosen), now) if chosen else []
+    able = (_ai.spare_from_env() or _ai.plan_from_env()) is not None
+    last = [m for m in subscription.options.get("mocks", ()) if course_key(m["course"]) == course_key(chosen)]
+    return {
+        "courses": courses,
+        "course": chosen,
+        "minutes": list(_mock.MINUTES),
+        "ready": sum(len(s["made"] or ()) for s in sources),
+        "sources": len(sources),
+        "papers": sum(1 for s in sources if s["paper"]),
+        "ai": "none" if not able else "on" if ai_on(subscription) else "off",
+        "last": [
+            {**m, "day": format_date(date.fromisoformat(m["at"][:10]), "short")} for m in reversed(last[-3:])
+        ],
+    }
+
+
+def make_mock(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    minutes: int,
+    now: datetime | None = None,
+    *,
+    provider: _ai.Provider | None = None,
+) -> dict:
+    """A paper of about so many minutes: from what is written, and, where that is too little and the student
+    said yes to AI, from up to `MOCK_WRITES` more of the course's files, past papers first, then lectures
+    far from each other."""
+    now = now or datetime.now(UTC)
+    name = _mock_course(subscription, course)
+    if not name:
+        raise InvalidInput(_("choose a course"))
+    minutes = minutes if minutes in _mock.MINUTES else _mock.MINUTES[1]
+    where = _store(store)
+    sources = _open_sources(store, subscription, course_key(name), now)
+    seen = set(subscription.options.get("mock_seen", ()))
+    rng = random.SystemRandom()
+    writer = (provider or _ai.spare_from_env() or _ai.plan_from_env()) if ai_on(subscription) else None
+
+    def fresh() -> int:
+        """The minutes of what this student was never asked, no more of a lecture than a paper takes."""
+        return sum(
+            sum(sorted(q["minutes"] for q in s["made"] or () if q["id"] not in seen)[: _mock.OF_A_LECTURE])
+            for s in sources
+        )
+
+    if writer is not None and fresh() < minutes:
+        room = MOCK_WRITES_A_DAY - _ai.made_today(where, subscription.token, now, OPEN_FEATURE)
+        blank = [s for s in sources if s["made"] is None]
+        papers, lectures = [s for s in blank if s["paper"]], [s for s in blank if not s["paper"]]
+        most = max(0, min(MOCK_WRITES, room))
+        spread = rng.sample(lectures, min(most, len(lectures)))
+        for s in (papers[:1] + spread)[:most]:
+            if not _write_open(where, subscription, name, s, writer, now) and s["made"] is None:
+                break  # the month's cap, or a model that does not answer: no use asking on
+            if fresh() >= minutes:
+                break
+    paper = _mock.chosen(sources, minutes, seen, rng)
+    if not paper:
+        raise InvalidInput(
+            ai_stopped_note(store, subscription, (OPEN_FEATURE,), now)
+            or (
+                _("There are no open questions for this course yet, and writing them needs AI.")
+                if writer is None
+                else _(
+                    "No open question could be written from this course's files just now. Try again later."
+                )
+            )
+        )
+    with where.connection() as db:
+        db.executemany(
+            "UPDATE file_open SET uses = uses + 1 WHERE key = ? AND token != ?",
+            [(k, subscription.token) for k in {q["key"] for q in paper}],
+        )
+    return {"course": name, "minutes": sum(q["minutes"] for q in paper), "questions": paper}
+
+
+def _mock_asked(
+    store: str | os.PathLike, subscription: Subscription, course: str, ids: Sequence[str], now: datetime
+) -> list[dict]:
+    """The questions of a paper by their marks, from the student's own files only."""
+    sources = _open_sources(store, subscription, course_key(course), now)
+    every = {
+        q["id"]: {**q, "label": s["label"], "lecture": s, "week": s["week"]}
+        for s in sources
+        for q in s["made"] or ()
+    }
+    return [every[i] for i in dict.fromkeys(ids) if i in every][: _mock.PAPER_MOST]
+
+
+def mock_paper(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    ids: Sequence[str],
+    now: datetime | None = None,
+) -> dict:
+    """A paper by its questions' marks, as its address says them: the same when it is opened again."""
+    name = _mock_course(subscription, course)
+    asked = _mock_asked(store, subscription, name, ids, now or datetime.now(UTC)) if name else []
+    if not asked:
+        raise InvalidInput(_("this paper is no longer there: start another"))
+    return {"course": name, "minutes": sum(q["minutes"] for q in asked), "questions": asked}
+
+
+def mock_answered(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    answers: Mapping[str, str],
+    now: datetime | None = None,
+) -> dict:
+    """A paper handed in: each question with the student's answer, the points of a full one, those that seem
+    to be there by their words, and a full answer. Nothing of it is kept."""
+    now = now or datetime.now(UTC)
+    name = _mock_course(subscription, course)
+    asked = _mock_asked(store, subscription, name, list(answers), now) if name else []
+    if not asked:
+        raise InvalidInput(_("this paper is no longer there: start another"))
+    rows = []
+    for q in asked:
+        text = str(answers[q["id"]]).strip()[: _mock.ANSWER_MOST]
+        found = _mock.there(q, text)
+        rows.append(
+            {
+                "id": q["id"],
+                "question": q["question"],
+                "label": q["label"],
+                "text": text,
+                "answer": q["answer"],
+                "points": [
+                    {"point": p["point"], "there": t} for p, t in zip(q["points"], found, strict=True)
+                ],
+            }
+        )
+    able = (_ai.spare_from_env() or _ai.plan_from_env()) is not None
+    return {
+        "course": name,
+        "rows": rows,
+        "ai": "none" if not able else "on" if ai_on(subscription) else "off",
+        "checks_left": max(
+            0, MOCK_CHECKS_A_DAY - _ai.made_today(_store(store), subscription.token, now, MOCK_CHECK)
+        ),
+        "lang": language_of(subscription),
+        "rules": _mock.CHECK_RULES,
+    }
+
+
+def check_mock(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    answers: Mapping[str, str],
+    now: datetime | None = None,
+    *,
+    provider: _ai.Provider | None = None,
+) -> dict[str, dict]:
+    """What Claude says of a paper's answers, because the student asked: of each point whether it is there,
+    what is wrong and what comes next. One call a paper, `MOCK_CHECKS_A_DAY` a day; the answers are not
+    kept."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    if not ai_on(subscription):
+        raise InvalidInput(_("AI is off: turn it on in Settings"))
+    if _ai.made_today(where, subscription.token, now, MOCK_CHECK) >= MOCK_CHECKS_A_DAY:
+        raise InvalidInput(
+            _(
+                "Claude has checked {n} papers for you today: the points and the full answers are here",
+                n=MOCK_CHECKS_A_DAY,
+            )
+        )
+    model = provider or _ai.spare_from_env() or _ai.plan_from_env()
+    asked = _mock_asked(store, subscription, _mock_course(subscription, course), list(answers), now)
+    written = [(q, str(answers[q["id"]]).strip()) for q in asked]
+    written = [(q, text) for q, text in written if text]
+    said = None
+    if model is not None and written:
+        system, prompt = _mock.check_prompt(
+            written, _LANGUAGE_NAMES.get(language_of(subscription), "English")
+        )
+        data = _ai.ask(
+            where, subscription.token, model, MOCK_CHECK,
+            system=system, prompt=prompt, schema=_mock.CHECK_SCHEMA, max_tokens=_mock.CHECK_TOKENS, now=now,
+        )  # fmt: skip
+        said = _mock.checked(data, written)
+    if said is None:
+        raise InvalidInput(
+            ai_stopped_note(store, subscription, (MOCK_CHECK,), now)
+            or _("Claude could not check it just now: the points and the full answers are here")
+        )
+    return said
+
+
+def keep_mock(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    ticks: Mapping[str, Sequence[int]],
+    now: datetime | None = None,
+) -> Subscription:
+    """What stays of a paper: how many points were there, as the student says it, the lectures with fewer than
+    half of theirs, to go back to, and which questions were asked."""
+    now = now or datetime.now(UTC)
+    name = _mock_course(subscription, course)
+    asked = _mock_asked(store, subscription, name, list(ticks), now) if name else []
+    if not asked:
+        raise InvalidInput(_("this paper is no longer there: start another"))
+    by: dict[str, list[int]] = {}
+    on: dict[str, str] = {}
+    games = {(x["sign"], x["part"]): x["id"] for x in _game_lectures(store, subscription, course_key(name))}
+    for q in asked:
+        got = len({n for n in ticks[q["id"]] if 0 <= n < len(q["points"])})
+        there = by.setdefault(q["label"], [0, 0])
+        there[0], there[1] = there[0] + got, there[1] + len(q["points"])
+        on[q["label"]] = games.get((q["lecture"]["sign"], q["lecture"]["part"]), "")
+    entry = {
+        "at": _iso(now.astimezone(_zone(subscription.options["tz"]))),
+        "course": name,
+        "got": sum(g for g, _n in by.values()),
+        "of": sum(n for _g, n in by.values()),
+        "weak": [{"label": label, "on": on[label]} for label, (g, n) in by.items() if 2 * g < n],
+    }
+    before = [q for q in subscription.options.get("mock_seen", ()) if q not in ticks]
+    return replace(
+        subscription,
+        options={
+            **subscription.options,
+            "mocks": [*subscription.options.get("mocks", ()), entry][-MOCKS_KEPT:],
+            "mock_seen": [*before, *(q["id"] for q in asked)][-MOCK_SEEN:],
+        },
+    )
+
+
 TRIAL_LECTURES = 80  # to choose from, on the owner's page
 
 
@@ -32867,7 +33218,7 @@ def moodle_readings(
 # --------------------------------------------------------------------------- #
 
 _MADE_BEFORE = ("file_cards", "file_summaries", "file_plans")  # which did not always keep their course
-_MADE_FOR_CLASS = (*_MADE_BEFORE, "file_games")
+_MADE_FOR_CLASS = (*_MADE_BEFORE, "file_games", "file_open")
 
 
 def _kept_out_words() -> str:

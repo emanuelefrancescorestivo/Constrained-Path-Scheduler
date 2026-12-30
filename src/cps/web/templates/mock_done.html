@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{# D387: a paper handed in: each answer beside the points of a full one. The ticks are proposed by rules, and the
+   student's to change; two models can propose others, the browser's own, free, and Claude, when asked. #}
+{% block title %}{{ _("Your answers") }} · {{ v.course }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('mock.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
+{% block main %}
+<div class="page-title"><h1>{{ _("Your answers") }}</h1>
+<p>{{ _("Tick what your answer says. We ticked the points whose words are in it: you are the one who knows.") }}</p></div>
+<div class="card section mock-check" data-mock-check data-lang="{{ v.lang }}" data-rules="{{ v.rules }}" data-post="/p/{{ token }}/play/exam/check" hidden>
+  <b>{{ _("Have them checked") }}</b>
+  <p class="mock-ways"><button type="button" class="btn btn-tinted" data-mock-here hidden>{{ _("With this computer's AI: free") }}</button>
+  {% if v.ai == "on" and v.checks_left %}<button type="button" class="btn" data-mock-claude>{{ _("With Claude") }}</button>{% endif %}</p>
+  <p class="hint" data-mock-here-hint hidden>{{ _("The model inside your browser: nothing you wrote leaves this computer. The first time Chrome downloads it.") }}</p>
+  {% if v.ai == "on" %}<p class="hint">{% if v.checks_left %}{{ _("With Claude, your answers are sent to Anthropic; we do not keep them.") }} {{ _n("{n} check left today.", "{n} checks left today.", v.checks_left) }}{% else %}{{ _("Claude's checks for today are used.") }}{% endif %}</p>{% endif %}
+  <p class="hint" data-mock-says role="status" hidden></p>
+</div>
+<form method="post" action="/p/{{ token }}/play/exam/keep" data-mock-ticks>
+  <input type="hidden" name="course" value="{{ v.course }}">
+  {% for r in v.rows %}
+  <section class="card section mock-q" data-mock-q="{{ r.id }}" data-question="{{ r.question }}">
+    <input type="hidden" name="q" value="{{ r.id }}">
+    <p class="muted">{{ loop.index }}/{{ v.rows | length }} · {{ r.label }}</p>
+    <p class="mock-asked">{{ r.question | maths_inline }}</p>
+    <div class="mock-mine" data-mock-mine>{% if r.text %}{{ r.text | maths }}{% else %}<span class="muted">{{ _("No answer") }}</span>{% endif %}</div>
+    <template data-mock-text>{{ r.text }}</template>
+    <fieldset class="places bare mock-points"><legend>{{ _("A full answer says") }}</legend>
+    {% for p in r.points %}<label class="check check-long"><input type="checkbox" name="t-{{ r.id }}" value="{{ loop.index0 }}" data-point="{{ p.point }}"{% if p.there %} checked{% endif %}> <span>{{ p.point | maths_inline }}</span></label>{% endfor %}</fieldset>
+    <p class="mock-said" data-mock-said hidden></p>
+    <details class="coach-check"><summary>{{ _("A full answer") }}</summary><div>{{ r.answer | maths }}</div></details>
+  </section>
+  {% endfor %}
+  <p class="mock-end"><button type="submit" class="btn btn-primary">{{ _("Save what to go back to") }}</button></p>
+  <p class="hint">{{ _("We keep how many points were there and the lectures to go back to, not what you wrote. The questions and the full answers are written by an AI and can be wrong.") }}</p>
+</form>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{# D387: the paper: its questions, a field each with the formulas' keys, and the clock (mock.js). What is written
+   stays on the device until it is handed in; the page's address holds the questions, so it can be opened again. #}
+{% block title %}{{ _("Mock exam") }} · {{ v.course }} · {{ APP }}{% endblock %}
+{% block head %}<script type="module" src="{{ asset('mock.js') }}"></script><script type="module" src="{{ asset('cardedit.js') }}"></script>{% endblock %}
+{% block footer %}{% endblock %}
+{% from "_card_side.html" import maths_field with context %}
+{% block main %}
+<div class="page-title mock-title"><h1>{{ v.course }}</h1>
+<p>{{ _n("{n} question", "{n} questions", v.questions | length) }} · {{ _("{n} min", n=v.minutes) }}</p></div>
+<form method="post" action="/p/{{ token }}/play/exam/done" class="mock-paper" data-mock-paper data-minutes="{{ v.minutes }}" data-preview="/p/{{ token }}/cards/preview">
+  <p class="mock-clock" data-mock-clock role="timer" hidden></p>
+  <input type="hidden" name="course" value="{{ v.course }}">
+  {% for q in v.questions %}
+  <section class="card section mock-q"><p class="muted">{{ loop.index }}/{{ v.questions | length }} · {{ _("{n} min", n=q.minutes) }}</p>
+  <p class="mock-asked"><label for="a-{{ q.id }}">{{ q.question | maths_inline }}</label></p>
+  {{ maths_field("a-" ~ q.id, "a-" ~ q.id, "", 7, 4000, _("Your answer. Formulas between $ signs.")) }}</section>
+  {% endfor %}
+  <p class="mock-end"><button type="submit" class="btn btn-primary">{{ _("Hand it in") }}</button></p>
+  <p class="hint">{{ _("What you write stays on this device until you hand it in, and we do not keep it after.") }}</p>
+</form>
+{% endblock %}
