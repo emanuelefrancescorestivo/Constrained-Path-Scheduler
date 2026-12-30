@@ -818,6 +818,9 @@ the same commit.
   because one needs the other. The figure is the memory model's estimate, average weights included, and says so. "Finished"
   means that the day of the exam has passed, whatever came of it. Semesters ended before this have no map. Tried in Chromium
   only: neither an iPhone's share sheet nor how its canvas sets the letters.
+- A course's constellation (D396) shows a week's light on each of its topics: the model knows no topic alone. Its threads join a
+  topic to one taught shortly before it and say nothing of what rests on what. On a phone with large letters a course of many topics
+  is taller than the screen. Tried in Chromium only.
 - Liquid glass (D394) was seen in Chromium only, at phone and laptop sizes: how its drops and the bar's drop move on an iPhone
   was not tried, nor how long a phone takes to draw it: what it costs (AUDIT 330) is a processor's time, on a machine without a
   graphics card, against the app of the day before. A page still takes a little longer to arrive than it did then. Its pictures are rendered once and kept; `benchmarks/glass_art.py` makes one again to the eye, not to
