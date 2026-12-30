@@ -16,8 +16,10 @@ the privacy page names: the sentence, today's date, the time zone and the course
 names; for the review, its numbers and the course and exam names; for the coach,
 the question, the tips' text and, since D176, what the plan says about now (the next
 exams and their days left, the topics the memory model gives the least chance, today's
-sessions); for flashcards (D84), the notes and the course's name. Never the plan's
-token, its timetable, or anything from the network.
+sessions); for Spark's conversation (D374), its last messages, the page it is asked from,
+those facts with the sessions of ten days, and the text of the course's files it is about;
+for flashcards (D84), the notes and the course's name. Never the plan's token, its
+timetable, or anything from the network.
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ import json
 import os
 import re
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from typing import Any, Literal, Protocol
@@ -364,11 +366,9 @@ CLASS_MODEL = "claude-opus-5-5"
 SPARE_MODEL = "claude-haiku-5-5"
 RESERVE = 0.25  # of the month's cap
 # D176: the coach is answered by the smallest model too, unless the server names another
-# (`CPS_AI_COACH_MODEL`). Its answer keeps to the tips' summaries and the plan's facts
-# sent with the question, and is checked by rules before it is shown
-# (`coach_from_answer`); at Haiku 5.5's prices its longest answer costs at most 0.0016
-# USD at the highest estimate, 0.0652 with Opus (benchmarks/syllabus_cost.py), so a free
-# allowance a day can be given to everyone.
+# (`CPS_AI_COACH_MODEL`); since D374 this is Spark in its conversation. At Haiku 5.5's prices its longest
+# answer costs at most 0.0074 USD at the highest estimate, 0.2972 with Opus, and one to a line about no file
+# 0.0020 (benchmarks/syllabus_cost.py), so a free allowance a day can be given to everyone.
 COACH_MODEL = "claude-haiku-5-5"
 DEFAULT_MONTHLY_CAP = 10.0  # USD
 DEFAULT_DAILY_CALLS = 20  # per student
@@ -401,6 +401,15 @@ class Answer:
     model: str
     input_tokens: int
     output_tokens: int
+
+
+@dataclass(frozen=True)
+class Act:
+    """Something the model asks the app to do in a conversation (D374): its name, and with what. Without
+    `given` it has only begun to say it."""
+
+    name: str
+    given: dict | None = None
 
 
 class Provider(Protocol):
@@ -450,6 +459,52 @@ class AnthropicProvider:
             except ValueError:
                 data = None
         return Answer(data, self.model, tokens_in, usage.output_tokens)
+
+    def talk(
+        self,
+        system: str,
+        messages: Sequence[Mapping[str, str]],
+        tools: Sequence[Mapping[str, Any]],
+        max_tokens: int,
+    ) -> Iterator[str | Act | Answer]:
+        """An answer as it is written (D374): its words, what it asks the app to do, and last what it
+        cost. `system` is the same for every student, so it is kept between calls and read at a tenth of
+        its price. An answer refused or cut asks for nothing to be done."""
+        begun = False
+        said: Any = [{"role": m["role"], "content": m["content"]} for m in messages]
+        able: Any = [{**t, "eager_input_streaming": True} for t in tools]
+        try:
+            with self._client.with_options(timeout=60.0).messages.stream(
+                model=self.model,
+                max_tokens=max_tokens,
+                system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+                messages=said,
+                tools=able,
+                output_config={"effort": self.effort},
+            ) as stream:
+                for event in stream:
+                    if event.type == "text":
+                        begun = True
+                        yield event.text
+                    elif event.type == "content_block_start" and event.content_block.type == "tool_use":
+                        yield Act(event.content_block.name)
+                final = stream.get_final_message()
+        except self._errors as error:
+            raise AIError(api_said(error)) from None
+        except ValueError:  # what a tool was asked with could not be read at all
+            raise AIError("an act that could not be read") from None
+        acts = [b for b in final.content if b.type == "tool_use"]
+        if final.stop_reason in ("end_turn", "tool_use"):
+            for b in acts:
+                yield Act(b.name, b.input if isinstance(b.input, dict) else {})
+        usage = final.usage
+        tokens_in = (
+            usage.input_tokens
+            + (getattr(usage, "cache_creation_input_tokens", 0) or 0)
+            + (getattr(usage, "cache_read_input_tokens", 0) or 0)
+        )
+        used = begun or (bool(acts) and final.stop_reason == "tool_use")
+        yield Answer({} if used else None, self.model, tokens_in, usage.output_tokens)
 
 
 def api_said(error: Exception) -> str:
@@ -735,6 +790,47 @@ def ask(
         )
     _record(store, token, feature, answer, provider.model, now)
     return answer.data if answer else None
+
+
+def talk(
+    store: Store,
+    token: str,
+    provider: Any,
+    feature: str,
+    *,
+    system: str,
+    messages: Sequence[Mapping[str, str]],
+    tools: Sequence[Mapping[str, Any]],
+    max_tokens: int,
+    now: datetime,
+) -> Iterator[str | Act]:
+    """An answer as it is written (D374), under the month's cap as `ask` counts it; nothing when it may not
+    be asked, or the model gave nothing. Counted when it ends, also when the student leaves in the middle:
+    what had been written by then, and what was sent, at a character in three a token."""
+    sent = len(json.dumps([system, list(messages), list(tools)], ensure_ascii=False).encode())
+    if provider.model not in PRICES:
+        return
+    if spent_this_month(store, now) + cost(provider.model, sent, max_tokens) > cap_of(provider.model):
+        refused(store, token, feature, provider.model, "month", now)
+        return
+    written, answer = 0, None
+    try:
+        for piece in provider.talk(system, messages, tools, max_tokens):
+            if isinstance(piece, Answer):
+                answer = piece
+            else:
+                written += len(piece) if isinstance(piece, str) else 0
+                yield piece
+    except Exception as failed:  # any failure of the model: what was said stays said
+        from . import inbox
+
+        inbox.record_error(
+            store, source="ai", route=feature, kind=type(failed).__name__, message=str(failed)[:300], now=now
+        )
+    finally:
+        if answer is None:
+            answer = Answer({} if written else None, provider.model, sent // 3, written // 3)
+        _record(store, token, feature, answer, provider.model, now)
 
 
 # D234: the owner's check before the launch, from the review page: one short question to the

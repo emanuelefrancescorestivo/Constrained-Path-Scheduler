@@ -45,18 +45,25 @@ import threading
 import time
 import traceback
 from collections import Counter
-from collections.abc import AsyncIterator, Callable, Mapping
+from collections.abc import AsyncIterator, Callable, Iterator, Mapping
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from html import escape
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlencode, urlsplit
+from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
 
 from fastapi import BackgroundTasks, FastAPI, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+    StreamingResponse,
+)
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
@@ -593,6 +600,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.filters["linkify"] = _linkify
     templates.env.filters["maths"] = _maths
     templates.env.globals["post_limits"] = service.social.LIMITS  # D373
+    templates.env.globals["spark_most"] = service.SPARK_SAY_MOST  # D374
     templates.env.filters["maths_inline"] = _maths_inline
 
     @asynccontextmanager
@@ -2160,6 +2168,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         given = [t["key"] for t in context["day_tips"]] + (
             [tip["key"]] if tip and context["message"] == "tip" else []
         )
+        # D374: Spark speaks first when an exam is near, not over a first run.
+        context["spark_says"] = None if context["spark_line"] else service.spark_near(subscription, now)
         context["spark"] = service.spark_feed(subscription, now, besides=given) if "friends" in shown else []
         if any(s["kind"] == "note" for s in context["spark"]):
             context["weekly_note"] = None
@@ -2788,6 +2798,62 @@ def create_app(config: Config | None = None) -> FastAPI:
         except service.ServiceError as error:
             return coach_page(request, token, subscription, asked=asked, error=str(error))
         return coach_page(request, token, subscription, asked=asked, answer=answer)
+
+    # D374: the conversation with Spark. The page it is asked from comes as its address (`at`).
+    def asked_from(at: str) -> tuple[str, dict[str, str]]:
+        parts = urlsplit(at[:500])
+        return parts.path, dict(parse_qsl(parts.query)[:10])
+
+    @app.get("/p/{token}/spark/hello")
+    def spark_hello(token: str, at: str = "") -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        return JSONResponse(service.spark_hello(store, subscription, *asked_from(at), now=config.clock()))
+
+    @app.post("/p/{token}/spark/talk")
+    async def spark_talk(request: Request, token: str) -> Response:
+        """The answer as it is written, an event at a time; neither it nor the message is kept."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not works.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        if int(request.headers.get("content-length") or 0) > 128 * 1024:
+            return JSONResponse({"message": "too long"}, 413)
+        try:
+            body = await request.json()
+            said = service.spark_turns(body.get("turns"))
+        except (ValueError, AttributeError):
+            said = []
+        if not said:
+            return JSONResponse({"message": "nothing asked"}, 400)
+        path, query = asked_from(str(body.get("at") or ""))
+        events = service.spark_talk(store, token, said, path, query, now=config.clock())
+        return StreamingResponse(
+            _spark_events(events, token, service.language_of(subscription)),
+            media_type="text/event-stream",
+            headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
+        )
+
+    @app.post("/p/{token}/spark/cards")
+    async def spark_cards(request: Request, token: str) -> Response:
+        """The flashcards Spark wrote, added to the student's deck."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not changes.allow(token) or int(request.headers.get("content-length") or 0) > 64 * 1024:
+            return JSONResponse({"message": "too many"}, 429)
+        try:
+            body = await request.json()
+            pairs = [(str(f), str(b)) for f, b in body["cards"]][:20]
+            words = service.spark_cards(store, subscription, str(body["course"]), pairs, config.clock())
+        except (ValueError, TypeError, KeyError):
+            return JSONResponse({"message": "not cards"}, 400)
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        service.log_event(store, token, "cardmaker", "spark")
+        return JSONResponse({"words": words})
 
     @app.get("/p/{token}/weekly", response_class=HTMLResponse)
     def weekly(request: Request, token: str) -> HTMLResponse:
@@ -9659,6 +9725,133 @@ def _maths(text: str, block: bool = True) -> Markup:
 def _maths_inline(text: str) -> Markup:
     """The same, every formula in its line: for a list of cards."""
     return _maths(text, block=False)
+
+
+_TIP_MARK = re.compile(r"\s*\[\[([a-z0-9-]+)\]\]")
+_BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
+_CODE = re.compile(r"`([^`\n]+)`")
+
+
+def _spark_line(text: str, token: str) -> str:
+    """A line of Spark's (D374) drawn: its programs' words, its bold ones, its formulas, and the tips it
+    rests on, each a link to its evidence; everything else escaped by `_maths`."""
+    kept: list[str] = []
+
+    def aside(html: str) -> str:
+        kept.append(html)
+        return f"\x02{len(kept) - 1}\x03"
+
+    def tip(m: re.Match[str]) -> str:
+        found = service.spark_tip(m.group(1))
+        if found is None:
+            return ""
+        href = f"/p/{token}/tips?topic={found['topic']}#tip-{found['key']}"
+        return aside(f' <a class="chat-tip" href="{escape(href)}">{escape(found["strength_label"])} ›</a>')
+
+    text = text.replace("\x02", "").replace("\x03", "")  # the marks of what is set aside are ours alone
+    text = _CODE.sub(lambda m: aside(f"<code>{escape(m.group(1))}</code>"), text)
+    text = _TIP_MARK.sub(tip, text)
+    html = "".join(
+        f"<b>{_maths_inline(part)}</b>" if n % 2 else str(_maths_inline(part)) if part else ""
+        for n, part in enumerate(_BOLD.split(text))
+    )
+    return re.sub(r"\x02(\d+)\x03", lambda m: kept[int(m.group(1))], html)
+
+
+def _spark_block(block: Mapping[str, Any], token: str) -> str:
+    if block["kind"] == "code":
+        return f"<pre><code>{escape(block['text'])}</code></pre>"
+    if block["kind"] == "p":
+        return f"<p>{_spark_line(block['text'], token)}</p>".replace("\n", "<br>")
+    items = "".join(f"<li>{_spark_line(x, token)}</li>" for x in block["items"])
+    return f"<{block['kind']}>{items}</{block['kind']}>"
+
+
+SPARK_BEAT = 0.07  # seconds between two drawings of an answer being written
+
+
+def _spark_events(events: Iterator[dict], token: str, lang: str) -> Iterator[str]:
+    """What the page is sent of Spark's answer (D374): its words already drawn, the paragraphs that changed
+    since the last time, at most every `SPARK_BEAT`; and what it does, in the page's own terms. Each step is
+    taken in the student's language: a stream's steps run on different threads, which do not share it."""
+    said, drawn, last = "", list[str](), 0.0
+
+    def event(kind: str, **what: Any) -> str:
+        return f"data: {json.dumps({'kind': kind, **what}, ensure_ascii=False)}\n\n"
+
+    def words(text: str) -> str:
+        nonlocal drawn
+        now = [_spark_block(b, token) for b in service.spark_blocks(text)]
+        first = next((i for i, h in enumerate(now) if i >= len(drawn) or h != drawn[i]), len(now))
+        drawn = now
+        return event("text", text=said, **{"from": first}, html=now[first:]) if first < len(now) else ""
+
+    doing = {
+        "quiz": "Writing the questions…",
+        "flashcards": "Writing the flashcards…",
+        "move_session": "Moving it…",
+    }
+
+    def step(got: dict) -> str:
+        nonlocal said, last
+        if "say" in got:
+            said += got["say"]
+            if time.monotonic() - last < SPARK_BEAT:
+                return ""
+            last = time.monotonic()
+            return words(service.spark_settled(said))
+        out = words(said) if said else ""  # all of it, before anything else or the end
+        if "begun" in got:
+            return out + event(
+                "begun", words=service.translate(doing[got["begun"]]) if got["begun"] in doing else ""
+            )
+        if "quiz" in got:
+            questions = [
+                {
+                    "plain": q["question"],
+                    "question": _spark_line(q["question"], token),
+                    "options": [_spark_line(o, token) for o in q["options"]],
+                    "right": q["right"],
+                    "why": _spark_line(q["why"], token),
+                }
+                for q in got["quiz"]
+            ]
+            return out + event("quiz", questions=questions)
+        if "cards" in got:
+            cards = [
+                {
+                    "front": _spark_line(f, token),
+                    "back": _spark_line(b, token),
+                    "plain_front": f,
+                    "plain_back": b,
+                }
+                for f, b in got["cards"]
+            ]
+            return out + event("cards", course=got["course"], cards=cards)
+        if "did" in got:
+            return out + event("did", words=got["did"], undo=got["undo"])
+        if "failed" in got:
+            return out + event("failed", words=got["failed"])
+        if "open" in got:
+            return out + event("open", **got["open"])
+        if "tips" in got:
+            rows = "".join(
+                f'<li><b>{escape(t["advice"])}</b> <a class="chat-tip" '
+                f'href="/p/{token}/tips?topic={t["topic"]}#tip-{t["key"]}">'
+                f"{escape(t['strength_label'])} ›</a></li>"
+                for t in got["tips"]
+            )
+            return out + event("tips", html=f"<ul>{rows}</ul>" if rows else "")
+        return out + event("end", **got["end"])
+
+    while True:
+        with service.use(lang):
+            got = next(events, None)
+            out = step(got) if got is not None else ""
+        if got is None:
+            return
+        if out:
+            yield out
 
 
 def _spans(text: str) -> Markup:

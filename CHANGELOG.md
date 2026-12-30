@@ -4,6 +4,8 @@
 
 ### Added
 
+- Spark is a conversation, open over every page: it answers as it writes, knows the lecture, the session or the exam on the screen, asks questions to tap, writes
+  flashcards, moves a session or adds to the to-do when asked. Thirty answers a day; the conversation stays on the device (DECISIONS.md D374).
 - What a student studies with the timer on a course of their own choosing counts in the plan: it is the next session of that course, whose time is free again, what it took the
   place of is planned again, and the calendar shows it where it was (DECISIONS.md D370).
 - Lunch can change for one day, until a day, or every day, or go (DECISIONS.md D371).

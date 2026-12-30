@@ -737,10 +737,15 @@ the same commit.
 - AI (D12), the coach (D65) included, has answered the review page's one test question on the pilot's
   server (D234); no student's sentence has been tried yet. With no `ANTHROPIC_API_KEY`, the rules answer, as they do whenever
   the model is off, over the cap or wrong.
-- The coach on Haiku (D176): five answers a day free and 200 with premium are choices; premium comes
-  from the owner's codes, nothing is sold; every call counts, a failed one too. Its longest answer
-  costs at most 0.0016 USD at the highest estimate (`benchmarks/syllabus_cost.py`); the monthly cap
-  pays for 6,130. The plan's facts it is told are the memory model's estimate with average weights;
+- Spark's conversation (D374): never tried with the real model from here, only with a stand-in and the SDK's own
+  stream played back; how good, how quick and how careful Haiku is in it is for the owner to see. Its answer is
+  shown as it is written, so no rule reads it first, as one did for the coach: a tip it invents is dropped, a wrong
+  sentence is not. Thirty answers a day free and 200 with premium are choices, and every call counts, a failed
+  one too. The longest answer costs at most 0.0074 USD at the highest estimate and one to a line 0.0020
+  (`benchmarks/syllabus_cost.py`): the month's cap pays for 1,345 of the first, 4,975 of the second, and what the
+  API reads again at a tenth of its price is counted whole. An answer left in the middle is counted by its
+  characters. The conversation is on one device, does not follow the student to another, and goes with the site's
+  data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
   whether they make answers better is for the pilot. Checked in Chromium only.
 - The end of a session celebrated (D177): the streak shown counts today, assuming the log is saved;
   Community second on Today is the owner's choice, whether it brings sessions is for the pilot.

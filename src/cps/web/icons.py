@@ -97,6 +97,7 @@ PLACES: tuple[str, ...] = (
     "settings",
     "share",  # at the head of You (D332)
     "plus",
+    "arrow-up",  # a message sent to Spark (D374)
     "pause",
     "chevron-left",
     "chevron-right",
