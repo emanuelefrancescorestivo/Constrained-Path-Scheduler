@@ -6,7 +6,7 @@ by this code and rendered by Blender, so nothing is anyone else's and any of the
     FINE=0.4 LOOK=folder python benchmarks/glass_art.py ...    # coarse and quick, into a folder, to judge
 
 Two pictures a look in src/cps/web/static/themes/: its `scene`, beside Today's title, and its `spray`, in the
-corner of Today's next step; and the streak's garden in src/cps/web/static/garden/. It needs Blender's own
+corner of Today's next step; the streak's garden in src/cps/web/static/garden/; and Spark's body. It needs Blender's own
 Python module, some hundred megabytes, in a venv of its own: `pip install bpy==4.5.* fonttools pillow`. A second run
 gives the same picture to the eye, not to the byte: its light is sampled.
 """
@@ -1498,6 +1498,61 @@ def garden_vine():
 
 # -- as the pages take them ---------------------------------------------------------------------------------
 
+# -- Spark --------------------------------------------------------------------------------------------------
+UNIT = 68.0  # of the drawing's units (templates/_mascot.html), the radius of the body
+
+
+def light(at, r: float, tint: str, strong: float):
+    """A light with no edge inside the glass: air that shines, most at its middle."""
+    o = ball(r, bpy.data.materials.new("light"), at)
+    m = o.data.materials[0]
+    m.use_nodes = True
+    n, wire = m.node_tree.nodes, m.node_tree.links
+    n.remove(n["Principled BSDF"])
+    place, far = n.new("ShaderNodeTexCoord"), n.new("ShaderNodeVectorMath")
+    far.operation = "LENGTH"
+    wire.new(place.outputs["Object"], far.inputs[0])
+    less = n.new("ShaderNodeMapRange")
+    less.interpolation_type = "SMOOTHERSTEP"
+    for i, v in ((1, 0), (2, r), (3, strong), (4, 0)):
+        less.inputs[i].default_value = v
+    wire.new(far.outputs["Value"], less.inputs[0])
+    shines = n.new("ShaderNodeEmission")
+    shines.inputs["Color"].default_value = lin(tint)
+    wire.new(less.outputs[0], shines.inputs["Strength"])
+    wire.new(shines.outputs[0], n["Material Output"].inputs["Volume"])
+
+
+def spark_body():
+    """The mascot's body, the outline of his drawing turned on a lathe: a spark in glass, not a drop of water. Light
+    at the root of his flame and at his foot, grains of it rising between. His face, his hands and his flame are
+    the drawing's, which moves them."""
+    room(
+        320,
+        408,
+        SKIES["day"]("#05907f", "#2fdcc6", "#dffff8"),
+        lamps=0.8,
+        tall=204 / UNIT,
+        tilt=0,
+        centre=(0, 0, 22 / UNIT),
+    )
+    side = outline("M120 34C138 64 188 96 188 146A68 68 0 0 1 120 214")[0]
+    line = [((x - 120) / UNIT, (146 - y) / UNIT) for x, y in side]
+    line[0], line[-1] = (0, line[0][1]), (0, line[-1][1])
+    turned(line, glass("#0fd0ba", 0.5, skin=0.55, glow="#0ec2ab", shine=0.26), steps=128)
+    light((0.16, 0, -0.62), 0.62, "#dcfff6", 1.25)
+    light((0, 0, 1.10), 0.44, "#fff6d8", 2.6)
+    for x, y, z, r in (
+        (-0.42, -0.25, 0.42, 0.030),
+        (0.30, -0.2, 0.70, 0.024),
+        (-0.12, 0.1, 0.98, 0.026),
+        (0.52, -0.3, 0.30, 0.020),
+        (0.10, 0.2, 1.22, 0.018),
+        (-0.62, -0.1, -0.05, 0.022),
+    ):
+        ball(r, solid("#ffe08a", 0.3, 8), at=(x, y, z))
+
+
 NIGHT = ("night", "aurora")
 
 
@@ -1553,7 +1608,20 @@ def thinned(im: Image.Image, k: float) -> Image.Image:
     return im
 
 
+def edged(im: Image.Image, tint: str, k: float) -> Image.Image:
+    """A thickness of glass seen from its side: its colour gathered at its edge, so that it stands out on white."""
+    a = im.getchannel("A")
+    near = ImageChops.subtract(a, a.filter(ImageFilter.GaussianBlur(7 * k))).point(
+        lambda v: min(150, int(v * 1.5))
+    )
+    rim = Image.new("RGBA", im.size, tint)
+    rim.putalpha(times(near, a))
+    return Image.alpha_composite(im, rim)
+
+
 def finished(name: str, im: Image.Image) -> Image.Image:
+    if name == "spark-body":
+        return edged(im, "#0a8c7c", im.width / 320)
     k = im.width / 480
     around = lit_around if any(word in name for word in NIGHT) else fallen
     out = Image.alpha_composite(around(im, k), im)
@@ -1566,7 +1634,7 @@ def finished(name: str, im: Image.Image) -> Image.Image:
 PICTURES = {
     name.replace("_", "-"): make
     for name, make in list(globals().items())
-    if name.endswith(("_scene", "_spray")) or name.startswith("garden_")
+    if name.endswith(("_scene", "_spray")) or name.startswith(("garden_", "spark_"))
 }
 
 
@@ -1577,8 +1645,7 @@ def main() -> None:
         PICTURES[name]()
         raw = Path(look or bpy.app.tempdir) / f"{name}.png"
         shoot(str(raw))
-        garden = name.startswith("garden-")
-        there = STATIC / ("garden" if garden else "themes")
+        there = {"garden": STATIC / "garden", "spark": STATIC}.get(name.split("-")[0], STATIC / "themes")
         path = Path(look or there) / f"{name.removeprefix('garden-')}.webp"
         with Image.open(raw) as im:
             finished(name, im.convert("RGBA")).save(path, "WEBP", quality=78, alpha_quality=82, method=6)

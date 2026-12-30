@@ -267,6 +267,10 @@ def test_the_pages_work_without_a_script(sub, tmp_path):
         assert "Biology presentation" in board and "Algebra 3" in board and 'href="' + page in board
         today = web.get(f"/p/{sub.token}").text
         assert 'class="hq-near"' in today and page in today
+        # AUDIT 332: the row reaches the sides of a phone's screen, 10 px from the page, and goes no further.
+        style = (Path(service.__file__).parent / "web/static/style.css").read_text(encoding="utf-8")
+        assert '.plan[data-tab="today"] .panel { padding: 14px 10px 40px; }' in style
+        assert ".hq-near { display: flex; gap: 8px; margin: 0 -10px 10px; padding: 2px 10px;" in style
         assert web.post(home, data={"line": " "}).status_code == 400
         assert web.post(page, data={"due": "2020-01-01"}).status_code == 400
         web.post(page, data={"done": "1"})

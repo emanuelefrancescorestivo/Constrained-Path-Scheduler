@@ -2837,3 +2837,9 @@ front page, the look's two small things in glass were stretched over a whole ban
 looking again: in the calendar the words of the hours were read through the names of the days, at the top, as Chromium does not blur what a scroller passes under its own sticky parts; "Play" beside a
 friend's round stood in the middle of its row; and one picture named in the style sheet for the Star look by night was not there. Status: fixed; that every picture a style sheet names is there is held by
 `tests/test_design.py`.
+
+**332. Today slid sideways on a phone, and no measure had seen it.** Severity: low, for who had a test within two weeks or a project: the row of tabs for them (D375) reached 16 px past its page on each side, where
+a phone's page stands 10 px from the screen, so the whole page was 6 px wider than the screen. The measure that finds such pages (`benchmarks/spaces.mjs`) had walked every page of the demo that day (324), where
+nobody was preparing anything, so the row was never there. Found looking at Spark's sheet, whose last line touched the foot of the screen. And under You, "Your story" touched the card over it; in Focus
+the row of places went 3 px past its card and cut the ring round the chosen one. Status: fixed; the demo's student now prepares a presentation nine days away, so that the row is there to be measured
+(`tests/test_showcase.py`): 153 pages at two sizes, none wider than its screen.

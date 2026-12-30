@@ -180,6 +180,8 @@ def test_cps_demo_makes_a_store_to_look_around_and_serves_it(tmp_path, capsys):
     assert len(service.library_view(store, you, now=now)["notes"]) == 4
     assert len(service.groups_view(store, you, now)["invitations"]) == 1
     assert service.group_view(store, you, found.group, now)["size"] == 4
+    # AUDIT 332: something being prepared, so that Today has the row that a phone found too wide.
+    assert [c["days"] for c in service.hq_today(you, now)] == [9]
 
     with _app(store, found.admin) as web:
         _student_pages(web, found.you)
