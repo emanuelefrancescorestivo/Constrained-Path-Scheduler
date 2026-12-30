@@ -7,7 +7,7 @@
    the class for whoever came by its link, and the first session with its promise. Once a session
    is done: reminders, then who is studying, the classmates and who sees the sessions. Each step
    can be skipped; nothing here needs a script but turning reminders on. #}
-{% block title %}{{ {"plan": _("Here is your plan"), "moodle": _("Are your courses on Moodle?"), "class": _("Study with your class"), "pledge": _("A promise to yourself"), "remind": _("Same time tomorrow?"), "you": _("Who’s studying?"), "sharing": _("Who sees your sessions?")}[step] }} · {{ APP }}{% endblock %}
+{% block title %}{{ {"plan": _("Here is your plan"), "moodle": _("Your class is already here") if found else _("Are your courses on Moodle?"), "class": _("Study with your class"), "pledge": _("A promise to yourself"), "remind": _("Same time tomorrow?"), "you": _("Who’s studying?"), "sharing": _("Who sees your sessions?")}[step] }} · {{ APP }}{% endblock %}
 {% block head %}{% if step == "remind" %}<script type="module" src="{{ asset('push.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 <div class="run run-{{ step }}">
@@ -50,10 +50,17 @@
 {# D216 (the owner: "it should be proposed in the very first tutorial"), one question since D309:
    the address and the key open on a yes; the key's own form finds the courses on Moodle, links
    them by name and plans them, then the first run goes on. #}
+{% if found %}
+{# D392: the class of these lectures is here, so nobody has to go and find a key first. #}
+<div class="run-say">{{ mascot("cheer", uid="run") }}<p>{{ _("I know these lectures: somebody in your class studies them here.") }}</p></div>
+<h1>{{ _("Your class is already here") }}</h1>
+{% from "_class_found.html" import class_found with context %}{{ class_found(token, found, "start") }}
+{% else %}
 <div class="run-say">{{ mascot("think", uid="run") }}<p>{{ _("Then I read their files for you, and plan what to study each week.") }}</p></div>
 <h1>{{ _("Are your courses on Moodle?") }}</h1>
+{% endif %}
 <details class="run-moodle"{% if key_error or key_site %} open{% endif %}>
-  <summary class="btn btn-primary btn-block">{{ lucide('graduation-cap') }} {{ _("Yes, connect it") }}</summary>
+  <summary class="btn {% if not found %}btn-primary {% endif %}btn-block">{{ lucide('graduation-cap') }} {% if found %}{{ _("Connect my Moodle too") }}{% else %}{{ _("Yes, connect it") }}{% endif %}</summary>
   {% if moodle_demo %}<p class="notice" role="note">{{ _("On the demo, its made-up Moodle: {site}, with the key {key}.", site=moodle_demo[0], key=moodle_demo[1]) }}</p>{% endif %}
   <div class="card">{% set back = "start" %}{% include "_moodle_key.html" %}</div>
 </details>

@@ -187,7 +187,7 @@ def test_a_day_of_weeks_has_an_end_and_what_the_class_made_does_not_count(tmp_pa
     sub, index = _student(tmp_path)
     week = _week(tmp_path, sub.token)
     assert service.make_week(tmp_path, sub.token, index, NOW, week=week)["cards"] == 2
-    others = [w for w in service._week_marks(Store(tmp_path), sub.token, COURSE) if w != week]
+    others = [w for w in service._week_marks(tmp_path, sub, COURSE) if w != week]
     assert others and service.make_week(tmp_path, sub.token, index, NOW, week=others[0]) == {}
     mate, _ = _student(tmp_path)
     assert service.offers_of_class(tmp_path, mate.token, index, NOW) == 1

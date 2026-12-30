@@ -334,6 +334,20 @@ CREATE TABLE IF NOT EXISTS moodle_reading (
     at     TEXT NOT NULL,
     PRIMARY KEY (token, course)
 );
+-- D392: a class known by its lectures. Of a course linked to Moodle, each lecture in the student's timetable
+-- as digests (`cps.classmarks`) with its moment, under the course's page on Moodle (`class`, a digest): who
+-- has the same lectures and no Moodle here is in the same class. With `mark` '' a student who said yes to
+-- that. It is not in the plan's copy (it says nothing the plan does not), and goes with the plan (`_FORGET`).
+CREATE TABLE IF NOT EXISTS class_lectures (
+    token  TEXT NOT NULL,
+    course TEXT NOT NULL,
+    class  TEXT NOT NULL,
+    mark   TEXT NOT NULL,
+    at     TEXT NOT NULL,
+    PRIMARY KEY (token, course, mark)
+);
+CREATE INDEX IF NOT EXISTS class_lectures_by_mark ON class_lectures (mark);
+CREATE INDEX IF NOT EXISTS class_lectures_by_class ON class_lectures (class);
 -- A class's link (D104): what a student's courses hold (their topics, and what a
 -- course page or the semester's program said of them), offered to whoever has the
 -- link, read from the plan when the link is opened. One per plan; a new one replaces
@@ -791,6 +805,7 @@ _FORGET = (
     "DELETE FROM course_texts WHERE token = :t",  # D208
     "DELETE FROM moodle_reading WHERE token = :t",  # D211
     "DELETE FROM class_links WHERE token = :t",
+    "DELETE FROM class_lectures WHERE token = :t",  # D392
     "DELETE FROM shared_cards WHERE token = :t",  # D233
     "DELETE FROM shields WHERE token = :t",  # D321
     "DELETE FROM file_cards WHERE token = :t",  # D248

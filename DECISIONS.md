@@ -13206,6 +13206,37 @@ the memory behind. Reading a package on the way in: a database somebody else wro
 **Disclosed.** Opened with Anki 26.11's own library (`benchmarks/anki_opens.py`), not in its window nor on a phone. Anki asks whether to bring in what is remembered ("Import any learning progress"),
 and without that tick every card is new. 60 MB of photos at most in a file. From Anki the photos do not come, nor cards longer than a card's sides here (300 and 600 characters).
 
+## D392 The class of who has no Moodle here
+
+**Status:** the owner's yes on 2026-12-27, to what is made for a class going to it "recognised by where they study and program and year as well as the calendar matching exactly", done course
+by course; built on 2026-12-30. It changes who has what is made from a course's files, which the Terms and the privacy page promise, so it waits for the owner to read it before it goes online.
+
+A class was who has the same files on Moodle. Who does not want to look for a key, or whose university gives none, had a plan with weeks and no topics, no questions and no cards, while the person
+sitting beside them had it all. The first of a class to connect Moodle now does it for the others.
+
+**Decision.**
+
+- **A class is its lectures, course by course.** A course linked to Moodle leaves the lectures of its timetable as digests (`class_lectures`, `cps.classmarks`); a course not linked, in another
+  student's timetable, with enough of the same ones is of that class. Course by course, because an elective is enough for two classmates to have two timetables.
+- **What makes two lectures one**, from the surest: the same event, name (UID) and title, where the system names its events alike for everybody; the same title, room and hour, read from
+  the same university's address; or said by two students of one university, who then need four lectures in five in common and not one in three.
+- **Asked, in one tap**: "Your class is already here", in the first run before Moodle is asked for, on Today under the next step, on Courses and on the course's page, with the courses found. One unticked is not theirs, and is
+  not asked again; "Not my class", later, takes back its topics and what was offered. Whoever has notifications on is told once when the class comes after them ("New material", so the switch is that one).
+- **What they have**: the topics by week, the summaries and flashcards, the lectures' questions, the mock exams, the day's questions with the class, and the class's deck. They can ask for more to be made, by
+  the same rules and within the same limits, and it is the class's.
+- **What they do not have**: the files' text and their pictures, which stay with who has them on Moodle; so Spark does not search them for anybody else. Nor anything a classmate wrote, typed or added, nor
+  who that classmate is.
+- **A course its teacher wants out** (D359) goes for them too.
+
+**Rejected.** The texts copied into the classmate's plan: everything would have worked with fewer changes, and a teacher's files would have been given to who has not shown a Moodle with them, and stayed
+after the last student with a right to them left. The programme and the year, in the owner's list: two students of one year have different courses, and the lectures say it better. All of
+the timetable having to match: see above. Joining with no tap: a wrong class would put wrong topics in a plan. Every student's lectures kept to be compared: only those of the courses linked to Moodle are.
+
+**Disclosed.** Tried on made-up timetables, written as six systems of four countries write them (`tests/test_generality.py`), never on two real students': whether Pegasus names an event alike for
+everybody is not known, and if it does not, its address, title, room and hour tell. The shares, one in three and four in five, are choices. A course of fewer than three lectures, or a timetable made by hand, has no
+class. Somebody who knows a course's hours and rooms could write a timetable with them and have its questions, never its files. Of two groups at the same hour with no room and no name of their own, one may be
+taken for the other: hence the question.
+
 ## D393 A deploy waits for the same checks as a merge
 
 **Status:** accepted (2026-12-30): how the work is done, not what the app does. The owner, that day: "sei diventato molto lento".

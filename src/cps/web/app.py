@@ -360,6 +360,8 @@ NETWORK_NOTICES = {
     # D343: lectures the student was not at, or was after all.
     "missed": "You learn it first, then the plan tests you on it.",
     "attended": "Back to a self-test.",
+    # D392
+    "class": "Your class's topics, flashcards and questions are on each course's page.",
 }
 # D103: Settings' rows, each its own page, in order: the plan's own settings first,
 # then the account, the phone, the look, AI and the data. Each names the old page's
@@ -2184,6 +2186,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         first_fit = context["fit"] and context["fit"]["key"] in ("name", "timetable", "moodle")
         context["yours"] = None if first_fit else service.yours_today(store, subscription, now)
         context["skipped"] = service.skipped_question(subscription, now)  # D344
+        context["classes"] = service.classes_found(store, subscription)  # D392
         context["first_day"] = service.first_day(subscription, now, store)
         context["spark_line"] = service.first_run(subscription) is not None and not service.studied_once(
             store, subscription
@@ -2195,6 +2198,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             repair=context["repair"],
             first=context["first_day"],
             skipped=context["skipped"],
+            classes=context["classes"],
             hours=context["hours"],
             remind=service.remind_ask(store, subscription),
             recalled=context["recalled"],
@@ -4539,6 +4543,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         "credits": "Credits saved.",
         "link": "Link added.",
         "unlinked": "Link removed.",
+        "class": NETWORK_NOTICES["class"],  # D392
         # D163
         "moodle": "Linked to its page on Moodle.",
         "moodle_site": "Your Moodle is saved: now find the course on it.",
@@ -4582,6 +4587,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             cards_due=service.cards_due(store, subscription, config.clock()),  # D242: the cards, in Courses
             moodle_guide=service.moodle_guide_view(subscription, store=store, now=config.clock()),  # D209
             hub=service.plan_hub(store, subscription, config.clock()),  # D213
+            found=service.classes_found(store, subscription),  # D392
             # D214: this week, course by course (C), or the whole semester (B)
             view="semester" if view == "semester" else "week",
             semester=service.semester_view(store, subscription, config.clock())
@@ -4920,6 +4926,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             todo=service.todo_view(subscription, config.clock(), course=view["course"]),  # D202
             # D208: the course's study plan read from Moodle, and the key that reads it.
             plan=service.study_plan_view(subscription, index, config.clock(), store=store),
+            # D392: the class of its lectures, found or known
+            found=[x for x in service.classes_found(store, subscription) if x["index"] == index],
+            known=service.class_known(store, subscription, view["course"]),
             moodle_key=service.moodle_key_view(subscription),
             moodle_list=service.moodle_list(subscription),  # D211: the courses the key found
             # D214: why Moodle could not be read for this course, with the ways out; D215: or
@@ -5537,6 +5546,31 @@ def create_app(config: Config | None = None) -> FastAPI:
             request, token, index, lambda current, f: service.add_course_link(current, index, f), "link"
         )
 
+    @app.post("/p/{token}/classes")
+    async def class_answer(request: Request, token: str) -> Response:
+        """D392: whether the classes found by the timetable's lectures are the student's: those ticked are,
+        and the others shown are not; "Not my class" says it of them all, and of one said yes to before."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=120)
+        shown = {int(x) for x in map(str, form.getlist("shown")) if x.isdecimal()}
+        ticked = {int(x) for x in map(str, form.getlist("course")) if x.isdecimal()} & shown
+        mine = ticked if form.get("action") == "yes" else set()
+        try:
+            joined = service.join_classes(store, token, mine, config.clock()) if mine else 0
+            for index in sorted(shown - mine):
+                service.leave_class(store, token, index)
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        back, first = str(form.get("back") or ""), min(shown, default=0)
+        if back == "start":
+            return RedirectResponse(run_on(token, "moodle") if joined else f"/p/{token}/start/moodle", 303)
+        said = "?saved=class" if joined else ""
+        where = {"courses": f"/courses{said}", "course": f"/courses/{first}{said}"}.get(back, said)
+        return RedirectResponse(f"/p/{token}{where}", 303)
+
     @app.post("/p/{token}/courses/{index}/moodle")
     async def course_moodle(request: Request, token: str, index: int) -> Response:
         """A course linked to its page on Moodle, or no longer (D163). The address pasted
@@ -5563,6 +5597,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return course_page(request, subscription, index, 400, error=str(error), moodle_draft=fields)
         if saved is None:
             return missing(request)
+        service.mark_classes(store, token)  # D392: its classmates are known by it, or no longer
         if fields.get("back") == "guide":  # D211: a course chosen from the list, on the guide
             return RedirectResponse(f"/p/{token}/guide/moodle#step-link", 303)
         linked = service.moodle_course(saved, service.topic_courses(saved)[index])["linked"]
@@ -8311,6 +8346,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 moodle_key=service.moodle_key_view(subscription),
                 course_count=len(service.topic_courses(subscription)),
                 moodle_demo=config.moodle_demo,  # the demo's made-up Moodle and its key, to try it
+                found=service.classes_found(store, subscription),  # D392: a class that spares it
             )
         elif step == "class":
             context["view"] = service.first_run_class_view(store, subscription)

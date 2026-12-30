@@ -9,6 +9,7 @@ was found this way.
 
 from __future__ import annotations
 
+import uuid
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -1898,3 +1899,115 @@ def test_a_courses_figure_is_of_what_it_is_about_in_any_country(course):
     from cps import story
 
     assert story.figure_of(course) == FIGURES[course]
+
+
+def _class_calendar(events: list[tuple[str, str]], uid: str, zone: str) -> bytes:
+    """Ten weeks of the given (title, room), a weekday each, as one student's export writes them. `uid`: how
+    it names each event, with its place and its week; "" for a random name."""
+    cal = Calendar()
+    cal.add("prodid", "-//test//class//EN")
+    cal.add("version", "2.0")
+    for day, (title, room) in enumerate(events):
+        for week in range(10):
+            event = Event()
+            begin = datetime(2026, 9, 28, 9, 0, tzinfo=ZoneInfo(zone)) + timedelta(weeks=week, days=day)
+            event.add("summary", title)
+            event.add("location", room)
+            event.add("dtstart", begin)
+            event.add("dtend", begin + timedelta(hours=2))
+            event.add("uid", uid.format(day=day, week=week) if uid else str(uuid.uuid4()))
+            cal.add_component(event)
+    return cal.to_ical()
+
+
+# D392: how each system writes one lecture to two students: the course, the first's events and link, how the
+# system names an event, and the second's.
+_CLASSES = {
+    "France, ADE: an event has one name for everybody": (
+        "Algèbre 3",
+        [("Algèbre 3 CM", "Amphi A"), ("Histoire CM", "Amphi B")],
+        "ADE60{day}{week:06d}",
+        ("https://ade.univ-a.example/jsp/custom/modules/plannings/anonymous_cal.jsp?data=1", "Europe/Paris"),
+        ([("Algèbre 3 CM", "Amphi A"), ("Chimie CM", "Amphi C")], None),
+        True,
+    ),
+    "France, Hyperplanning: the same event, the student's other courses not": (
+        "Droit civil",
+        [("Droit civil - CM", "Salle 12"), ("Droit pénal - TD", "Salle 3")],
+        "Cours-{day}-{week}-2026-Index-Education",
+        ("https://univ-b.example/hp/Telechargements/ical/a.ics", "Europe/Paris"),
+        ([("Droit civil - CM", "Salle 12")], None),
+        True,
+    ),
+    "Italy, University Planner: a new name at each export, the same room and hour": (
+        "Analisi matematica 2",
+        [("ANALISI MATEMATICA 2", "Aula 5"), ("FISICA 1", "Aula 2")],
+        "",
+        ("https://uni-c.prod.up.cineca.it/api/FiltriICal/impegniICal?id=1", "Europe/Rome"),
+        ([("ANALISI MATEMATICA 2", "Aula 5"), ("CHIMICA", "Aula 7")], None),
+        True,
+    ),
+    "Italy: the other channel, taught at the same hour in another room": (
+        "Analisi matematica 2",
+        [("ANALISI MATEMATICA 2", "Aula 5")],
+        "",
+        ("https://uni-c.prod.up.cineca.it/api/FiltriICal/impegniICal?id=1", "Europe/Rome"),
+        ([("ANALISI MATEMATICA 2", "Aula 6")], None),
+        False,
+    ),
+    "Germany: two universities with one course at one hour, in rooms of one name": (
+        "Lineare Algebra I",
+        [("Lineare Algebra I (Vorlesung)", "HS 1")],
+        "",
+        ("https://campus.uni-d.example/qisserver/ical", "Europe/Berlin"),
+        ([("Lineare Algebra I (Vorlesung)", "HS 1")], "https://campus.uni-e.example/qisserver/ical"),
+        False,
+    ),
+    "Spain: the groups of one course, each event named alike for everybody": (
+        "Inglés B2",
+        [("Inglés B2", ""), ("Álgebra", "Aula 1")],
+        "evento-{day}-{week}@campus",
+        ("https://campus.uni-f.example/horario.ics", "Europe/Madrid"),
+        ([("Inglés B2", ""), ("Álgebra", "Aula 1")], None),
+        None,  # Algebra is one class; the English of the second is another group's (see below)
+    ),
+}
+
+
+@pytest.mark.parametrize("shape", _CLASSES)
+def test_a_class_is_known_by_its_lectures_in_any_system(shape, tmp_path):
+    course, events, uid, (link, tz), (others, other_link), one = _CLASSES[shape]
+
+    def student(events: list[tuple[str, str]], ics: bytes, link: str) -> service.Subscription:
+        names = [course_of(title) for title, _room in events]
+        sub = service.new_subscription(
+            subjects=[service.SubjectSpec(name, datetime(2027, 1, 20, 9, tzinfo=UTC), 3) for name in names],
+            start=START,
+            tz=tz,
+            ics=ics,
+            tasks=[],
+            preferences=service.DEFAULT_PREFERENCES,
+            now=datetime(2026, 9, 28, 6, 0, tzinfo=UTC),
+        )
+        sub = service.replace(sub, source_url=link)
+        service.save_subscription(tmp_path, sub)
+        return sub
+
+    first = student(events, _class_calendar(events, uid, tz), link)
+    linked = {
+        service.course_key(name): {"site": "https://moodle.example", "id": 7 + i}
+        for i, name in enumerate(service.topic_courses(first))
+    }
+    service.update_subscription(
+        tmp_path, first.token, lambda s: service.replace(s, options={**s.options, "moodle_courses": linked})
+    )
+    assert service.mark_classes(tmp_path, first.token) == len(events)
+    theirs = _class_calendar(others, uid, tz)
+    if one is None:  # the second's group of English has events of its own, at the same hour, with no room
+        theirs = theirs.replace(b"UID:evento-0-", b"UID:evento-9-")
+    second = student(others, theirs, other_link or link)
+    found = service._classes_by_lectures(tmp_path, second)
+    if one is None:
+        assert list(found) == [service.course_key("Álgebra")]
+    else:
+        assert list(found) == ([service.course_key(course)] if one else [])

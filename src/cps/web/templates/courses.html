@@ -35,7 +35,9 @@
 {% from "_moodle_reading.html" import reading %}
 {% set h = hub %}
 {% if courses %}
-{% if not h.key %}
+{% if found %}{% from "_class_found.html" import class_found with context %}{{ class_found(token, found, "courses") }}{% endif %}
+{% if found or (not h.key and h.known == courses | length) %}{# D392: the class first; Moodle is on each course's page #}
+{% elif not h.key %}
 <section class="card plan-hero" aria-labelledby="hero-title">
   <span class="hero-icon" aria-hidden="true">{{ lucide('graduation-cap') }}</span>
   <div class="grow">
@@ -168,6 +170,8 @@
       <p class="cc-source">{{ lucide('circle-check') }}<span>{% if p.files %}{{ _n("Planned from {n} file on Moodle", "Planned from {n} files on Moodle", p.files) }}{% else %}{{ _("Planned from Moodle") }}{% endif %}</span></p>
       {% elif p.state == "linked" and h.key and not p.error %}
       <form method="post" action="/p/{{ token }}/courses/{{ c.index }}/moodle/read" class="cc-action"><input type="hidden" name="back" value="courses"><button type="submit" class="btn btn-tinted">{{ lucide('sparkles') }}{{ _("Plan it from Moodle") }}</button></form>
+      {% elif p.known %}
+      <p class="cc-source">{{ lucide('users') }}<span>{{ _("With your class: its topics, flashcards and questions") }}</span></p>
       {% elif p.state == "none" and h.key %}
       <a class="btn btn-plain cc-action" href="/p/{{ token }}/guide/moodle#step-link">{{ lucide('link') }}{{ _("Link it to Moodle") }}</a>
       {% endif %}
