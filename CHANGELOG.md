@@ -452,6 +452,7 @@
 
 ### Fixed
 
+- When something cannot be saved the message says why, not only that it did not work; and "Where do you need a good mark the most?" keeps itself to two courses (AUDIT 329).
 - A request that does not say how long it is, and a text made of thousands of marks left open, can no longer hold the server or make a page fall (AUDIT 327, 328).
 - A mock exam is offered only for the courses that have questions, or that Claude may write some for; before, "Start" could answer that there were none (AUDIT 325).
 - The sharing page no longer slides sideways on a phone, and three smaller things (AUDIT 324).

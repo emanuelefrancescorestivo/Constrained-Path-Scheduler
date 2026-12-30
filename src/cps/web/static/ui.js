@@ -99,7 +99,9 @@ async function send(form, submitter, data = new FormData(form, submitter)) {
       if (form.dataset.region) there.classList.add("just");
     });
   }
-  const alert = page.querySelector(".alert, .error");
+  // A page's own alert, or the page that says why it was not done (message.html): without the second every such
+  // refusal read "That did not work", its reason lost (AUDIT 329).
+  const alert = page.querySelector(".alert, .error") || page.querySelector("[data-why]");
   const notice = page.querySelector(".notice-ok");
   return { ok: response.ok, message: response.ok ? notice && notice.textContent.trim() : alert && alert.textContent.trim() };
 }
@@ -109,6 +111,18 @@ document.addEventListener("toggle", (event) => {
   if (!(event.target instanceof HTMLElement) || !event.target.matches("details.menu[open]")) return;
   event.target.querySelector(".menu-items")?.scrollIntoView({ block: "nearest" });
 }, true);
+
+// A group that takes a few answers at most (D382): one more turned on, the first of them goes off, so that what is
+// on is always an answer (AUDIT 329).
+const turned = new WeakMap(); // each group's answers, in the order they were turned on
+document.addEventListener("change", ({ target }) => {
+  const group = target.type === "checkbox" && target.closest("[data-most]");
+  if (!group) return;
+  const on = (turned.get(group) ?? [...group.querySelectorAll(":checked")]).filter((box) => box.checked && box !== target);
+  if (target.checked) on.push(target);
+  while (on.length > Number(group.dataset.most)) on.shift().checked = false;
+  turned.set(group, on);
+});
 
 // A form of menus sent as one is changed (D304), its part of the page put in place. One changed
 // again while the last change is on its way is sent once more after it (D343: five lectures tapped

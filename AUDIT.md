@@ -2809,3 +2809,9 @@ cube of its length, while everybody else waits: `(` in a formula of 5,000 charac
 texts made for it, at every reader of what a student can write. Status: fixed: a mark is looked for once, brackets are paired once, a gap or a style ends where the next begins, a formula deeper than 80
 groups is shown as its signs, and a pasted deck is read as far as 20,000 lines, ten times the cards one student keeps. 450,000 random texts and 180,000 random formulas come out as before
 (`tests/test_slow_texts.py`).
+
+**329. A refusal lost its reason, and one question let itself be answered wrong.** Severity: medium. The owner, on "Where do you need a good mark the most?" with four courses turned on: "non funziona". The
+question takes one course or two; the page let any number be turned on, the server refused, and the page said "That did not work. Try again." The reason was in the answer, "Choose one course, or two.", but
+the script that sends a form without leaving its page looked for it only where a page keeps its own alerts, not on the page that says why something was not done: every such refusal, some fifty in the
+app, came out without its reason. Found from the owner's screenshot. Status: fixed: the reason is read there too, and a third course turned on turns the first one off (`tests/test_yours.py`; tried in
+Chromium as the owner did).

@@ -114,6 +114,22 @@ def test_answers_that_are_not_ones_are_refused(sub):
             service.answer_yours(sub, key, values, NOW)
 
 
+def test_a_refusal_says_why_and_the_page_never_offers_one(tmp_path, sub):
+    """AUDIT 329 (the owner, four courses turned on: "non funziona"): the answer was refused, two at most, and
+    the reason lost on the way, for this form and for every other sent without leaving its page."""
+    service.save_subscription(tmp_path, sub)
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None, remind_every=None)
+    with TestClient(create_app(config)) as web:
+        assert f'data-most="{service.YOURS_COURSES}"' in web.get(f"/p/{sub.token}/yours").text
+        chosen = {"key": "matters", "value": ["Algebra 3", "Analysis 3", "Deep Learning 1"]}
+        answer = web.post(f"/p/{sub.token}/yours", data=chosen)
+    assert answer.status_code == 400
+    assert "<p data-why>Choose one course, or two.</p>" in unescape(answer.text)
+    script = (Path(service.__file__).parent / "web" / "static" / "ui.js").read_text(encoding="utf-8")
+    send = script[script.index("async function send(") : script.index("// A card's menu opened low")]
+    assert 'page.querySelector(".alert, .error") || page.querySelector("[data-why]")' in send
+
+
 def _studied(root, sub, n: int) -> None:
     for k in range(n):
         data = {"course": "Algebra 3", "minutes": 50, "timed": True, "effort": 5, "progress": 5}

@@ -6507,7 +6507,7 @@ def _yours_card(subscription: Subscription, key: str) -> dict:
         "key": key,
         "question": _(question),
         "choices": choices,
-        "many": key == "matters",
+        "many": YOURS_COURSES if key == "matters" else 0,  # answers it takes together
         "said": bool(said),
     }
 
