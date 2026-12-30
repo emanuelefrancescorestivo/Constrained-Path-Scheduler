@@ -80,6 +80,15 @@
   <div><dt>{{ _("Per link") }}</dt><dd>{{ m.invites.per_link }}</dd></div>
 </dl>
 
+{# D395: whether a finished course is something to keep. #}
+<h2 class="section">{{ _("Finished courses") }}</h2>
+<dl class="recap-sums">
+  <div><dt>{{ _("Students past an exam") }}</dt><dd>{{ m.story.finished }}</dd></div>
+  <div><dt>{{ _("Lit the last star") }}</dt><dd>{{ share(m.story.lit, m.story.finished) }}</dd></div>
+  <div><dt>{{ _("Kept a card") }}</dt><dd>{{ share(m.story.kept, m.story.finished) }}</dd></div>
+  {% for kind, word in [("theorem", _("Theorem")), ("figure", _("Fig. 2")), ("annals", _("Annals")), ("plate", _("Plate 4"))] %}<div><dt>{{ word }}</dt><dd>{{ m.story.cards[kind] }}</dd></div>{% endfor %}
+</dl>
+
 {# AUDIT 250: whether the game on the lectures has something to play with, and whether files break the
    cutting; D327: of what kind. #}
 <h2 class="section">{{ _("Pieces of the lectures") }}</h2>

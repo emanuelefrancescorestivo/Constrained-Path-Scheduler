@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{# D395, the owner's choice of 2026-12-30: what a student did, in the order it happened. A finished course is a square,
+   as at the end of a proof; a record a dot; a return after a pause a ring. Beside each, small, the card it left
+   (storycards.js, drawn on the device). Nothing here is counted for the first time: it is what the app knew already. #}
+{% block title %}{{ _("Your story") }} · {{ APP }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('story.css') }}"><script type="module" src="{{ asset('story.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
+<div class="page-title"><h1>{{ _("Your story") }}</h1>{% if story.volume %}<p>{{ _("{volume}, since {day}", volume=story.volume, day=story.since) }}</p>{% endif %}</div>
+{% if story.figures %}
+<dl class="card story-figures">{% for f in story.figures %}<div><dt>{{ f.label }}</dt><dd>{{ f.value }}</dd></div>{% endfor %}</dl>
+{% endif %}
+{% if story.moments %}
+<ol class="story-line" data-story data-cards='{{ story.cards | tojson }}'>
+  {% for m in story.moments %}
+  <li class="is-{{ m.mark }}">
+    {% if m.card %}<a href="/p/{{ token }}/story/{{ m.card }}">{% else %}<div>{% endif %}
+      <span class="grow"><time datetime="{{ m.at }}">{{ m.day }}</time><b>{{ m.title }}</b><small>{{ m.line }}</small></span>
+      {% if m.card %}<canvas data-small="{{ m.card }}" width="108" height="192"></canvas>{% endif %}
+    {% if m.card %}</a>{% else %}</div>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% else %}
+<div class="empty card">
+  <b>{{ _("Your story starts with what you do") }}</b>
+  {{ _("A long session, a topic that goes in after many tries, a course finished: each leaves its line here, some a card.") }}
+  <p><a class="btn btn-tinted" href="/p/{{ token }}/focus">{{ _("Focus") }}</a></p>
+</div>
+{% endif %}
+{% if story.next %}<p class="hint story-next">{{ _("Next: {course}, on {day}. Its cards are ready after the exam.", course=story.next.course, day=story.next.day) }}</p>{% endif %}
+{% endblock %}

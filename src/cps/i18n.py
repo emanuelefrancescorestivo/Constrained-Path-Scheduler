@@ -169,6 +169,8 @@ def format_date(day: date, style: str = "long") -> str:
         return f"{day.day} {_SHORT_MONTHS[lang][day.month - 1]}"
     if style == "month":
         return f"{_MONTHS[lang][day.month - 1]} {of}{day.year}"
+    if style in ("month_name", "month_abbr"):  # on an axis (D395)
+        return (_MONTHS if style == "month_name" else _SHORT_MONTHS)[lang][day.month - 1]
     return f"{_DAYS[lang][day.weekday()]} {first} {of}{_MONTHS[lang][day.month - 1]}"
 
 

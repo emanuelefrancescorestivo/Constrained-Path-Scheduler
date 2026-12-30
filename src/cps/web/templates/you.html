@@ -111,6 +111,8 @@
 {% if together %}{% include "_together.html" %}{% endif %}
 {# D217: the memory ranks: the level counts what was done, the ranks what is held. #}
 {% if memory and memory.ranks %}{% set ranks = memory.ranks %}{% include "_ranks.html" %}{% endif %}
+{# D395: the moments with their dates, and the cards of a finished course. #}
+<a class="card link-card nudge-card section story-way" href="/p/{{ token }}/story"><b>{{ _("Your story") }}</b><span class="muted">{{ _("What you finished, day by day, and its cards") }}</span></a>
 {# D221: the records, each what the app already counts at its best, and the share cards. #}
 {% if records and (records.focus or records.streak or records.week or records.topic) %}
 <div class="section" id="records">

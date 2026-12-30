@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{# D395: one card, large, with the others of the same course a tap away; whose it is and what it tells are the
+   student's to choose, kept on this device as they are chosen; no mark is ever on it. #}
+{% block title %}{{ card.label }} · {{ APP }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('story.css') }}"><script type="module" src="{{ asset('story.js') }}"></script>{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/story">{{ _("Your story") }}</a></p>
+<h1 class="visually-hidden">{{ card.label }}{% if card.tab != card.label %}: {{ card.tab }}{% endif %}</h1>
+<section class="story-card" data-story-card="{{ card.id }}" data-cards='{{ cards | tojson }}' data-name="{{ whose }}" data-count="/p/{{ token }}/story/kept" hidden>
+  <div class="story-stage"><canvas></canvas></div>
+  <div class="story-side">
+    {% if cards | length > 1 %}<div class="segmented story-kinds" role="group" aria-label="{{ _('Cards') }}">
+      {% for c in cards %}<button type="button" data-card="{{ c.id }}" aria-pressed="false">{{ c.label }}</button>{% endfor %}
+    </div>{% endif %}
+    <div class="story-do">
+      <button type="button" class="btn btn-primary btn-lg" data-send>{{ lucide("share") }}<span>{{ _("Share") }}</span></button>
+      <button type="button" class="btn btn-tinted btn-lg" data-save>{{ _("Save") }}</button>
+    </div>
+    <p class="story-said" role="status" aria-live="polite"></p>
+    <ul class="card list story-choices">
+      <li><label for="story-name">{{ _("Name on the card") }}</label><input id="story-name" maxlength="40" autocomplete="name" placeholder="{{ _('nobody') }}"></li>
+      <li data-for="theorem figure annals"><label><span>{{ _("The course's name") }}</span><input type="checkbox" data-switch="course" checked></label></li>
+      <li data-for="theorem annals"><label><span>{{ _("The hours studied") }}</span><input type="checkbox" data-switch="hours" checked></label></li>
+      <li data-for="line"><label for="story-line">{{ _("Written by hand") }}</label><input id="story-line" maxlength="60" autocomplete="off" placeholder="{{ _('nothing') }}"></li>
+    </ul>
+    <p class="hint">{{ _("Your mark is never on it. The picture is made on this device, and goes only where you send it.") }}</p>
+  </div>
+</section>
+<noscript><p class="card hint">{{ _("The card is drawn by this page's script, which is off here.") }}</p></noscript>
+{% endblock %}

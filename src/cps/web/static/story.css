@@ -1,0 +1,110 @@
+/* D395: "Your story", a card of it, and the moment a course ends. Only their pages load this, and with it the letters
+   of a page of mathematics (fonts/MANIFEST-Repetita-Modern.txt), each file only when a card or a number is set in it. */
+@font-face { font-family: "Repetita Modern"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/repetita-modern-regular.woff2") format("woff2"); }
+@font-face { font-family: "Repetita Modern"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/repetita-modern-italic.woff2") format("woff2"); }
+@font-face { font-family: "Repetita Modern"; font-style: normal; font-weight: 700; font-display: swap; src: url("fonts/repetita-modern-bold.woff2") format("woff2"); }
+@font-face { font-family: "Repetita Modern Display"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/repetita-modern-display.woff2") format("woff2"); }
+@font-face { font-family: "Repetita Modern Caps"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/repetita-modern-caps.woff2") format("woff2"); }
+@font-face { font-family: "Repetita Modern Dunhill"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/repetita-modern-dunhill.woff2") format("woff2"); }
+:root {
+  --font-page: "Repetita Modern", Georgia, "Times New Roman", serif;
+  --font-page-big: "Repetita Modern Display", "Repetita Modern", Georgia, serif;
+  --finish-star: #fff6df; --finish-ink: #dfe8ff; --finish-thread: #c9d8ff; --finish-lit: #ffd890; --finish-hot: #ff9a6b;
+  --finish-night: radial-gradient(120% 70% at 50% 28%, #1d2b5e, #0d1433 58%, #080c1f);
+  --finish-veil: rgb(6 10 26 / 84%); --finish-shade: 0 30px 70px rgb(0 0 0 / 55%);
+}
+
+/* Three figures, then the moments on one line, the newest at the top. */
+.story-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 14px; margin: 0 0 22px; padding: 18px; }
+.story-figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; min-width: 0; }
+.story-figures dt { color: var(--muted); font-size: 0.86rem; font-weight: 400; line-height: 1.3; }
+.story-figures dd { margin: 0 0 2px; font: 400 2.1rem/1.1 var(--font-page-big); white-space: nowrap; }
+.story-line { position: relative; margin: 0 0 18px; padding: 0 0 0 26px; list-style: none; }
+.story-line::before { content: ""; position: absolute; inset: 18px auto 40px 7px; border-left: 1px solid var(--line-strong); }
+.story-line li { position: relative; margin: 0 0 6px; }
+.story-line li::before { content: ""; position: absolute; left: -25px; top: 17px; width: 13px; height: 13px; background: var(--accent); }
+.story-line .is-dot::before, .story-line .is-ring::before { border-radius: 50%; }
+.story-line .is-ring::before { box-sizing: border-box; border: 3px solid var(--accent); background: var(--bg); }
+.story-line :is(a, div) { display: flex; align-items: flex-start; gap: 14px; padding: 8px 0 12px; color: inherit; text-decoration: none; }
+.story-line .grow { display: grid; flex: 1; gap: 1px; min-width: 0; }
+.story-line time, .story-line small { color: var(--muted); font-size: 0.92rem; }
+.story-line b { font: 400 1.5rem/1.2 var(--font-page-big); overflow-wrap: anywhere; }
+.story-line canvas { flex: none; width: 72px; height: 128px; border-radius: 6px; background: var(--surface); box-shadow: var(--shadow-sm), 0 0 0 0.5px var(--line); transition: transform 0.35s var(--ease-out); }
+.story-line a:is(:hover, :focus-visible) canvas { transform: translateY(-3px) rotate(-1.5deg); }
+.story-line a:active canvas { transform: scale(0.96); }
+.story-next { margin-left: 26px; }
+
+/* A card, and what is chosen of it. */
+.story-card { display: grid; gap: 16px; }
+.story-card[hidden] { display: none; }
+.story-stage { display: grid; place-items: center; }
+.story-stage canvas { display: block; width: auto; height: auto; max-width: 100%; max-height: min(52dvh, 560px); border-radius: var(--radius); box-shadow: var(--shadow); }
+.story-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
+.story-side > p { margin: 0; }
+.story-kinds { display: flex; width: 100%; }
+.story-kinds button { flex: 1; min-width: 0; min-height: 40px; padding: 4px 6px; font-size: 0.92rem; white-space: nowrap; }
+.story-do { display: flex; gap: 10px; }
+.story-do [data-send] { flex: 1; }
+.story-said:empty, .finish-said:empty { display: none; }
+.story-choices li { display: flex; align-items: center; min-height: 52px; padding: 4px 0; }
+.story-choices li[hidden] { display: none; }
+.story-choices label { flex: none; margin: 0; font-size: 1rem; font-weight: 500; }
+.story-choices label:has(input) { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; }
+.story-choices li > input { flex: 1; min-width: 0; text-align: right; }
+.story-choices [data-for="line"] { flex-wrap: wrap; gap: 2px; padding-block: 10px; }
+.story-choices [data-for="line"] input { flex: 1 0 100%; text-align: left; }
+@media (min-width: 900px) {
+  .story-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .story-stage canvas { max-height: min(76dvh, 720px); }
+  .story-line { max-width: 640px; }
+}
+
+/* The moment: a night the whole screen wide, with one star to light. */
+.finish { background: var(--finish-night); color: var(--finish-ink); grid-template-rows: auto minmax(0, 1fr) auto; margin-bottom: 0; }
+/* On a phone the look's own colour is behind the clock, and night falls under it, as on the map (D315). */
+@media (max-width: 1099.98px) { .finish { background: linear-gradient(to bottom, var(--top), transparent) top / 100% var(--dusk, 0px) no-repeat, var(--finish-night); } }
+.finish-head { align-items: flex-start; }
+.finish-head .grow { padding-right: 56px; text-align: center; }
+.finish-head h1 { font: 400 clamp(1.9rem, 8.6vw, 2.8rem)/1.1 var(--font-page-big); color: var(--finish-star); overflow-wrap: anywhere; }
+.finish-head p { font: italic 1.15rem/1.4 var(--font-page); color: var(--finish-ink); }
+.finish-sky { min-height: 0; }
+.finish-sky svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.finish-plain { margin: 0; padding: 0 32px; list-style: none; text-align: center; font: italic 1.05rem/1.7 var(--font-page); }
+.finish-foot { display: grid; justify-items: center; padding: 10px 16px max(22px, env(safe-area-inset-bottom)); }
+.finish-name { font-family: var(--font-page); font-style: italic; fill: var(--finish-ink); }
+.finish-thread { stroke: var(--finish-thread); stroke-width: 2.2; opacity: 0.5; fill: none; }
+.finish-pen { stroke: var(--finish-lit); stroke-width: 5; stroke-linecap: round; fill: none; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.finish-star { fill: var(--finish-star); }
+.finish-last { cursor: pointer; }
+.finish-last .finish-hole { fill: none; stroke: var(--finish-ink); stroke-width: 2.4; stroke-dasharray: 7 8; }
+.finish-last .finish-star, .finish-last .finish-glow { opacity: 0; transform-box: fill-box; transform-origin: center; }
+.finish-last .finish-hit { fill: transparent; }
+.finish-last .finish-hole { transform-box: fill-box; transform-origin: center; animation: finish-wait 2.6s ease-in-out infinite; }
+.finish.is-lit .finish-pen { animation: finish-pen 0.34s var(--ease-out) forwards; animation-delay: calc(var(--i) * var(--each)); }
+.finish.is-lit .finish-last .finish-hole { animation: none; opacity: 0; transition: opacity 0.3s; }
+.finish.is-lit .finish-last :is(.finish-star, .finish-glow) { animation: finish-pop 0.9s var(--ease-out) forwards; }
+.finish.is-lit .finish-thread { opacity: 0.85; }
+.finish.is-done .finish-foot { visibility: hidden; }
+.finish-end { position: absolute; inset: 0; z-index: 2; display: grid; grid-template-rows: minmax(0, 1fr) auto auto auto auto; justify-items: center; gap: 8px; padding: max(76px, 9dvh) 16px max(22px, env(safe-area-inset-bottom)); background: var(--finish-veil); animation: finish-dim 0.7s var(--ease-out) both; }
+.finish-end[hidden] { display: none; }
+.finish-end canvas { width: auto; height: auto; min-height: 0; max-width: 86vw; max-height: 100%; border-radius: var(--radius); box-shadow: var(--finish-shade); rotate: -3deg; animation: finish-rise 0.9s 0.15s var(--ease-out) both; }
+.finish-end p { margin: 0; }
+.finish-qed { display: flex; align-items: baseline; gap: 0.35em; margin-top: 16px !important; font: 400 2.4rem/1.1 var(--font-page-big); color: var(--finish-star); animation: finish-rise 0.7s 0.7s var(--ease-out) both; }
+.finish-qed::after { content: ""; width: 0.56em; height: 0.56em; background: var(--finish-hot); animation: finish-pop 0.5s 1.25s var(--ease-out) both; }
+.finish-ready { font: italic 1.15rem/1.3 var(--font-page); animation: finish-rise 0.7s 0.85s var(--ease-out) both; }
+.finish-do { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 10px; animation: finish-rise 0.7s 1s var(--ease-out) both; }
+@keyframes finish-wait { 50% { transform: scale(1.22); } }
+@keyframes finish-pen { to { stroke-dashoffset: 0; } }
+@keyframes finish-pop { 0% { opacity: 0; transform: scale(0.2); } 60% { opacity: 1; transform: scale(1.25); } 100% { opacity: 1; transform: none; } }
+@keyframes finish-dim { from { background-color: transparent; } }
+@keyframes finish-rise { from { opacity: 0; translate: 0 46px; } }
+@media (prefers-reduced-motion: reduce) { .finish *, .finish *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
+:root[data-motion="reduce"] .finish *, :root[data-motion="reduce"] .finish *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+@media (min-width: 900px) {
+  .finish-end { grid-template-columns: auto minmax(0, 420px); grid-template-rows: 1fr auto auto auto auto 1fr; justify-content: center; column-gap: 64px; justify-items: start; padding-block: 8dvh; }
+  .finish-end canvas { grid-row: 1 / -1; max-height: 84dvh; align-self: center; }
+  .finish-qed { grid-row: 2; font-size: 3.4rem; }
+  .finish-ready { grid-row: 3; }
+  .finish-do { grid-row: 4; justify-content: flex-start; margin-top: 18px; }
+  .finish-said { grid-row: 5; }
+}

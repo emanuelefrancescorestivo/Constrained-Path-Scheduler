@@ -41,6 +41,8 @@
     <button type="button" class="btn btn-sm" data-copy="#recap-text" hidden>{{ _("Copy") }}</button>
   </div>
 </section>
+{# D395: the semester's cover, among the cards of its courses. #}
+<a class="card link-card nudge-card section" href="/p/{{ token }}/story"><b>{{ _("Your story") }}</b><span class="muted">{{ _("The semester as a volume of its own, and a card for each course finished") }}</span></a>
 {% if ended %}
 <a class="card link-card nudge-card section" href="/p/{{ token }}/semester"><b>{{ _("Start next semester") }}</b><span class="muted">{{ _("A new timetable; this recap is kept, and the new semester starts clean.") }}</span></a>
 {% endif %}

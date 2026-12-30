@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 3846 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 3863 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 3880 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 3897 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -57,6 +57,7 @@ more than an impressive number.
     python benchmarks/star_sky.py            # the Star look's sky and its faint stars, by day and by night, and the gifts' Big Dipper (D328)
     python benchmarks/look_art.py            # the twelve looks with a place of their own: a page's sky and its ground (D349, D364)
     python benchmarks/glass_art.py [name]    # the looks' things in glass, by Today's title and in its next step's corner, and the garden (D394; pip install bpy==4.5.* fonttools pillow, in a venv of its own)
+    python benchmarks/modern_fonts.py <folder>  # the letters of a finished course's cards, cut from Latin Modern Roman's own files (D395; fonttools and brotli, in a venv of its own)
     python benchmarks/neuron_ink.py          # the neuron drawn with a pen, how much of it is lit in each picture (D330)
     node benchmarks/app_icons.mjs            # the app's icons to install, in each colour, from icon.py's drawings (D339; Node + Playwright, Pillow); run when a drawing changes
     node benchmarks/place_pictures.mjs       # the focus places' postcards and thumbnails, from their own scenes (D320; Node + Playwright); run when places.js changes a scene
