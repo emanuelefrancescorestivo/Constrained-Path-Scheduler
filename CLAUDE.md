@@ -90,6 +90,11 @@ more than an impressive number.
 
 The app is live at repetita.eu. The owner sends feedback in batches; keep each round short and cheap.
 
+- What needs the owner's yes (their rule, 2026-12-30). Without asking: defects, words, looks, small features easily
+  taken back. Shown first in five lines (what changes, the risks, how to go back) and built after a yes: a large
+  feature, a change of habit for who already uses the app, new data kept about students or sent to somebody else.
+  Never without an explicit yes: money, accounts, access, deletions, whatever goes out in the owner's name.
+  Every pull request says how to go back.
 - One branch, one pull request per batch of feedback, merged when CI is green. A merge to main deploys
   itself once the Deploy workflow has its secrets (docs/HETZNER.md, step 8); until then the owner runs
   `cd /srv/study-plan && git pull && docker compose -f deploy/hetzner/compose.yaml up --detach --build --wait`.
