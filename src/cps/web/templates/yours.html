@@ -9,5 +9,5 @@
 {% if view.last %}{% for c in view.cards if c.key == view.last.key %}{{ yours_card(token, dict(c, changed=view.last.says), "page") }}{% endfor %}{% endif %}
 {% for c in view.cards if not view.last or c.key != view.last.key %}{{ yours_card(token, c, "page") }}{% endfor %}
 </div>
-<p class="hint">{{ _("Spark reads these answers when you write to it. They are deleted with your plan.") }}</p>
+<p class="hint">{{ _("Spark reads these answers when you write to it. They are deleted with your plan.") }} <a href="/p/{{ token }}/knows">{{ _("What Spark knows about you") }} ›</a></p>
 {% endblock %}

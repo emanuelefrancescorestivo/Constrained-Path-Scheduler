@@ -368,8 +368,8 @@ SPARE_MODEL = "claude-haiku-5-5"
 RESERVE = 0.25  # of the month's cap
 # D176: the coach is answered by the smallest model too, unless the server names another
 # (`CPS_AI_COACH_MODEL`); since D374 this is Spark in its conversation. At Haiku 5.5's prices its longest
-# answer costs at most 0.0080 USD at the highest estimate, 0.3218 with Opus, and one to a line about no file
-# 0.0026 (benchmarks/syllabus_cost.py), so a free allowance a day can be given to everyone.
+# answer costs at most 0.0082 USD at the highest estimate, 0.3276 with Opus, and one to a line about no file
+# 0.0028 (benchmarks/syllabus_cost.py), so a free allowance a day can be given to everyone.
 COACH_MODEL = "claude-haiku-5-5"
 DEFAULT_MONTHLY_CAP = 10.0  # USD
 DEFAULT_DAILY_CALLS = 20  # per student

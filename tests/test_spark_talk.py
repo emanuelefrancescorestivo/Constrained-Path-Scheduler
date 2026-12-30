@@ -143,6 +143,8 @@ def test_spark_is_told_the_page_the_lecture_and_the_plan_and_nothing_else(tmp_pa
         "move_session",
         "add_todo",
         "open_page",
+        "project",  # D389
+        "remember",  # D388
     }
     told = _told(talker)
     assert set(told) == {

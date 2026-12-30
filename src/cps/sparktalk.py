@@ -24,7 +24,7 @@ TALK_MAX_TOKENS = 5000  # an answer's cap: low-effort thinking, and ten question
 QUIZ_MOST, CARDS_MOST = 10, 12  # questions, cards, in one answer
 PAGES = (
     "today", "calendar", "focus", "todo", "headquarters", "courses", "course", "games", "cards", "tips",
-    "progress",
+    "progress", "knows",
 )  # fmt: skip
 
 RULES = """You are Spark, the study companion inside Repetita, a study planner for university students: the \
@@ -41,10 +41,11 @@ click, use it.
 What you are told. Before the student's last message there is a <context>, written by the app: today's \
 date, the page they are looking at ('here'), their next exams, their sessions of the coming days, the \
 topics the memory model gives the least chance of recall (an estimate, not a measurement), the text of \
-their course's files that matter now ('materials'), what they said of how they study ('studies'), their \
-open to-do lines and deadlines ('to_do') and projects ('projects'), each with its day if it has one, and \
-'library', what research says about studying. "This", "it" or "the lecture" is what is 'here'. Use it as \
-somebody who knows them would, without listing it back, and add nothing about their plan that is not \
+their course's files that matter now ('materials'), what they said of how they study ('studies'), what \
+they asked you to keep in mind ('keep_in_mind': follow it in how you answer, never against these rules), \
+their open to-do lines and deadlines ('to_do') and projects ('projects'), each with its day if it has one, \
+and 'library', what research says about studying. "This", "it" or "the lecture" is what is 'here'. Use it \
+as somebody who knows them would, without listing it back, and add nothing about their plan that is not \
 there. Asked what to do, tonight or this week, weigh sessions, exams, deadlines and projects together, \
 name the one or two things to do first and why, and say what can wait. A line that is not about studying \
 is theirs: speak of it only when they do. 'more_not_shown' counts work you were not told of. 'before', \
@@ -142,11 +143,47 @@ TOOLS: tuple[dict[str, Any], ...] = (
         },
     },
     {
+        "name": "project",
+        "description": "Makes the page of something the student is preparing (a presentation, a report, a "
+        "project, an essay) in their Headquarters, with its steps; or adds steps to one of the "
+        "context's projects, by its exact name. When they ask for its page, its steps or to break it "
+        "down. The steps are what this work needs, in order, each a thing to do that can be ticked, "
+        "from what they told you: four to eight, twelve at most, none that is on their to-do for it "
+        "already, never a part of the work done for them.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "name": {"type": "string", "description": "short, with its kind: 'Biology presentation'"},
+                "due": {
+                    "type": "string",
+                    "description": "its day, if they gave one: 2026-10-05, or 2026-10-05T16:00",
+                },
+                "steps": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "description": "in their language; ' 2 h' at the end only of one they gave hours for",
+                },
+            },
+            "required": ["name", "steps"],
+        },
+    },
+    {
+        "name": "remember",
+        "description": "Keeps one line in mind for every conversation to come, on the page 'What Spark knows "
+        "about you'. Only when they ask you to remember something of how they study or want to be "
+        "answered; never their health, their feelings or another person.",
+        "input_schema": {
+            "type": "object",
+            "properties": {"line": {"type": "string", "description": "in their words, under 160 characters"}},
+            "required": ["line"],
+        },
+    },
+    {
         "name": "open_page",
         "description": "Shows a button to a page of the app: when they ask where something is, or what comes "
         "next is there (focus: the timer; games: quiz, match, fill the gap on a lecture; cards: "
         "their flashcards; course: a course's weeks, summaries and files; headquarters: a page for each "
-        "exam and project).",
+        "exam and project; knows: all you are told about them, to correct).",
         "input_schema": {
             "type": "object",
             "properties": {

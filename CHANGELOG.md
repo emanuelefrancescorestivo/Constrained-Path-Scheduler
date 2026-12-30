@@ -4,6 +4,9 @@
 
 ### Added
 
+- "What Spark knows about you": all that a message to Spark carries, on one page, each part corrected where it is kept, and what it is never told. Lines it keeps in mind ("explain with examples from
+  football") are written there or by telling it "remember that…", and taken away in a tap (DECISIONS.md D388).
+- Spark prepares a project's page from the conversation: its day and its steps, with an Undo; on a project it adds the steps that are missing, none twice (DECISIONS.md D389).
 - Mock exams with open questions, written from the lectures and the past papers once for the whole class: 20, 45 or 90 minutes with the clock running, then each answer beside the points of a full one,
   and the lectures to go back to. The check is free by rules, free and private with the model inside Chrome on a computer that has it, or by Claude on request; no answer is kept (DECISIONS.md D387).
 - Spark looks for what is asked in all the files of the course, to their last page, also when the question names no file and is in another language than the slides. A sentence that rests on a file

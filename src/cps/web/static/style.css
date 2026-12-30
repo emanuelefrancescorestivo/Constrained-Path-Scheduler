@@ -4913,6 +4913,24 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 .yours-many { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .yours-many label { margin: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--fill-3); font-weight: 600; }
 .yours-card .row-end { margin-top: 10px; }
+/* D388: what Spark knows of the student */
+.knows-lines, .knows-rows, .knows-never { display: grid; gap: 8px; margin: 10px 0 0; padding: 0; list-style: none; }
+.knows-lines li, .knows-new { display: flex; align-items: center; gap: 8px; }
+.knows-lines input, .knows-new input { flex: 1; min-width: 0; width: 100%; margin: 0; }
+.knows-lines form { margin: 0; }
+.knows-lines .grow { flex: 1; min-width: 0; }
+.knows-new { margin: 10px 0 0; }
+.chat-chips.knows-ideas { margin: 12px 0 0; }
+.knows-grid { columns: 2 340px; column-gap: 16px; margin-top: 16px; }
+.knows-grid > .card { break-inside: avoid; margin: 0 0 16px; }
+.knows-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.knows-head h2 { margin: 0; font-size: 1.05rem; }
+.knows-head .link { white-space: nowrap; }
+.knows-rows li { display: grid; }
+.knows-rows small { color: var(--muted); }
+.knows-grid details { margin-top: 10px; }
+.knows-never li { display: flex; gap: 10px; align-items: center; }
+.knows-never svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
 .nx-easy { margin: 6px 0 0; font-size: 0.9rem; }
 .settings-yours { margin-top: 14px; }
 .days { display: grid; gap: 12px; }

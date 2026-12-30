@@ -11601,6 +11601,17 @@ def _exam_weeks(subscription: Subscription, now: datetime) -> dict[str, list[dic
     return out
 
 
+def _hq_when(days: int | None) -> str:
+    """How far a day is: "today", "in 3 days", "past"; "" for none."""
+    if days is None:
+        return ""
+    if days < 0:
+        return _("past")
+    if days < 2:
+        return _("tomorrow") if days else _("today")
+    return _n("in {n} day", "in {n} days", days)
+
+
 def _hq_card(
     subscription: Subscription,
     page: Mapping,
@@ -11635,15 +11646,7 @@ def _hq_card(
         "at": f"{due:%H:%M}" if due and f"{due:%H:%M}" != "23:59" else "",
         "day": format_date(due.date(), "short") if due else "",
         "days": days,
-        "when": ""
-        if days is None
-        else _("today")
-        if days == 0
-        else _("tomorrow")
-        if days == 1
-        else _n("in {n} day", "in {n} days", days)
-        if days > 0
-        else _("past"),
+        "when": _hq_when(days),
         "soon": days is not None and 0 <= days <= 7,
         "late": days is not None and days < 0,
         "progress": _hq.progress([far for _x, far in found], len(weeks), reviewed),
@@ -25085,6 +25088,7 @@ SPARK_SEARCHED = 200  # files searched for them
 SPARK_SESSIONS_DAYS = 10  # the days ahead whose sessions Spark knows, and may move
 SPARK_TODO, SPARK_PROJECTS = 40, 12  # the lines and the projects it is told, the nearest first
 SPARK_SAYS_EXAM_DAYS = 3  # an exam this near is what Spark opens with
+SPARK_KEEPS, SPARK_KEEPS_LINE = 8, 160  # the lines a student asks it to keep in mind, and a line's length
 
 
 def spark_here(
@@ -25305,11 +25309,211 @@ def _spark_context(
         "now": f"{local:%H:%M}",
         "here": on,
         **({"studies": studies} if (studies := yours_said(subscription)) else {}),
+        **({"keep_in_mind": kept} if (kept := spark_keeps(subscription)) else {}),
         "courses": topic_courses(subscription) or course_names(subscription),
         **plan,
         "sessions": sessions,
         **_spark_work(subscription, now),
         "materials": _spark_materials(store, subscription, here, words, now),
+    }
+
+
+def spark_keeps(subscription: Subscription) -> list[str]:
+    """What the student asked Spark to keep in mind (D388), a line each, in their words."""
+    return [str(x) for x in subscription.options.get("spark_keeps") or ()]
+
+
+def keep_in_mind(subscription: Subscription, line: str, was: str = "") -> Subscription:
+    """A line for Spark to keep in mind: a new one, one said another way (`was`), or one taken away (no
+    `line`). The same line twice is one."""
+    kept, line = spark_keeps(subscription), " ".join(str(line or "").split())[:SPARK_KEEPS_LINE].strip()
+    was = " ".join(str(was or "").split())
+    if was in kept:
+        kept[kept.index(was)] = line
+    elif line and line.casefold() not in {x.casefold() for x in kept}:
+        if len(kept) >= SPARK_KEEPS:
+            raise InvalidInput(_("Spark keeps {n} lines in mind: take one away first", n=SPARK_KEEPS))
+        kept.append(line)
+    kept = [x for x in dict.fromkeys(kept) if x]
+    return replace(subscription, options={**subscription.options, "spark_keeps": kept})
+
+
+# What a student may want of Spark and does not think of asking: a tap adds it.
+SPARK_KEEPS_IDEAS = (
+    "Explain with an everyday example first",
+    "Short answers, details only if I ask",
+    "Ask me a question back, to make me think",
+    "Say it in simple words, then the formula",
+)
+
+
+def spark_knows(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """What Spark is told of the student with a message (D388), for them to read and correct: the very
+    context a message carries (`_spark_context`), a group for each part of it, each with the place it is
+    changed in. Nothing is worked out again here, so the page cannot say less than what is sent."""
+    now = now or datetime.now(UTC)
+    token = subscription.token
+    told = _spark_context(store, subscription, {"page": "today"}, "", now)
+    names = topic_courses(subscription)
+
+    def when(by: str) -> str:
+        """ "Friday 2026-10-09T18:00", as the model reads it, in the student's words."""
+        day, _at, hour = by.split()[-1].partition("T")
+        return f"{format_date(date.fromisoformat(day), 'short')}{f', {hour}' if hour else ''}"
+
+    def row(what: str, *more: str, href: str = "") -> dict:
+        return {"what": what, "more": " · ".join(x for x in more if x), "href": href}
+
+    def course(name: str) -> str:
+        return f"/p/{token}/courses/{names.index(name)}" if name in names else ""
+
+    def group(key: str, title: str, rows: list[dict], path: str, go: str, note: str = "") -> dict:
+        return {
+            "key": key, "title": title, "rows": rows, "href": f"/p/{token}{path}", "go": go, "note": note
+        }  # fmt: skip
+
+    said = []
+    for key, answer in (_yours(subscription).get("set") or {}).items():
+        question, answers = _YOURS[key]
+        words = {v: _(w) for v, w, _does in answers}
+        said.append(row(", ".join(words.get(v, v) for v in answer["value"].split(chr(10))), _(question)))
+    exams = [
+        row(e["course"], _hq_when(e["days_left"]), when(e["date"]), href=course(e["course"]))
+        for e in told.get("exams", ())
+    ]
+    projects = [
+        row(p["name"], when(p["by"]) if p.get("by") else "", p.get("course", ""))
+        for p in told.get("projects", ())
+    ]
+    work = [
+        row(
+            x["what"],
+            when(x["by"]) if x.get("by") else "",
+            x.get("project", ""),
+            x.get("course", ""),
+            _("reminder at {time}", time=x["reminder"]) if x.get("reminder") else "",
+        )
+        for x in told.get("to_do", ())
+    ]
+    coming = {name: session_id(x) for name, x in _spark_sessions(subscription, now)}
+    sessions = [
+        row(
+            x["what"],
+            f"{when(x['start'])}-{x['end']}",
+            ", ".join(x["topics"]),
+            href=f"/s/{token}/{coming[x['id']]}",
+        )
+        for x in told["sessions"]
+    ]
+    weak = [
+        row(
+            ", ".join(x["covers"]) or topic_words(x["topic"]),
+            x["course"],
+            topic_words(x["topic"]) if x["covers"] else "",
+            _("about {n} today", n=x["recall_now"]),
+            href=course(x["course"]),
+        )
+        for x in told.get("weakest_topics", ())
+    ]
+    with _store(store).connection() as db:
+        rows = db.execute(
+            "SELECT course, count(*) FROM course_texts WHERE token = ? GROUP BY course", (token,)
+        ).fetchall()
+    by_key = {course_key(n): n for n in course_names(subscription)}
+    files = [
+        row(by_key.get(c, c), _n("{n} file", "{n} files", n), href=course(by_key.get(c, c))) for c, n in rows
+    ]
+    more = told.get("more_not_shown", 0)
+    left_out = (
+        _n("{n} more is not told, the furthest away.", "{n} more are not told, the furthest away.", more)
+        if more
+        else ""
+    )
+    groups = [
+        group("yours", _("How you study"), said, "/yours", _("Change")),
+        group("exams", _("Your exams"), exams, "/settings/exams", _("Change")),
+        group("projects", _("Your projects"), projects, "/hq", _("Headquarters")),
+        group("todo", _("Open to-dos and deadlines"), work, "/todo", _("To-do"), left_out),
+        group(
+            "sessions",
+            _("Your sessions of the next {n} days", n=SPARK_SESSIONS_DAYS),
+            sessions,
+            "/week",
+            _("Calendar"),
+        ),
+        group("weak", _("What you may be forgetting"), weak, "/you", _("Progress"), _("The app's estimate.")),
+        group(
+            "files",
+            _("Files it can search"),
+            files,
+            "/courses",
+            _("Courses"),
+            _("With a message go the pieces your words are about, not all of them."),
+        ),
+    ]
+    kept = spark_keeps(subscription)
+    able = _ai.coach_from_env() is not None
+    return {
+        "ai": "none" if not able else "on" if ai_on(subscription) else "off",
+        "kept": kept,
+        "ideas": [x for x in map(_, SPARK_KEEPS_IDEAS) if x not in kept],
+        "room": len(kept) < SPARK_KEEPS,
+        "line": SPARK_KEEPS_LINE,
+        "groups": [g for g in groups if g["rows"]],
+        "missing": [g for g in groups if not g["rows"]],
+    }
+
+
+def _spark_project(subscription: Subscription, given: Mapping, now: datetime) -> tuple[Subscription, dict]:
+    """A project's page made or added to in the conversation (D389): `given` as the model wrote it. The plan
+    changed, and the event that says so. The steps already on the page are not written twice."""
+    token = subscription.token
+    name = " ".join(str(given.get("name") or "").split())[:160]
+    steps = given.get("steps")
+    wanted = [" ".join(str(s).split())[:MIND_TEXT] for s in steps] if isinstance(steps, list) else []
+    wanted = list(dict.fromkeys(s for s in wanted if s))[: _briefs.STEPS_MOST]
+    due, _sep, at = str(given.get("due") or "").partition("T")
+    mine = [p for p in _hq_pages(subscription) if p["kind"] != "auto" and not p.get("done")]
+    page = next((p["id"] for p in mine if course_key(_todo_links(str(p["name"]))[0]) == course_key(name)), "")
+    new = not page
+    changed = subscription
+    if new:
+        changed, page = add_page(subscription, name, now=now)
+    there = {x["text"].casefold() for x in _hq_lines(changed, _project(changed, page))} if not new else set()
+    wanted = [s for s in wanted if s.casefold() not in there]
+    if not new and not wanted:
+        raise InvalidInput(_("those steps are on its page already"))
+    read = bool(_project(changed, page).get("brief"))
+    before = {x["id"] for x in _mind(changed)}
+    # The steps take the place of the kind's usual pieces, as an assignment's do (D385); a day given for a
+    # page that has one stays the student's to change there.
+    changed = add_brief(
+        changed, page, steps=wanted, due=due if new else "", at=at[:5], replace_usual=new, now=now
+    )
+    pages = [{**p, "brief": read} if p["id"] == page else p for p in _hq_pages(changed)]
+    changed = _with_pages(changed, pages)
+    found = _project(changed, page)
+    lines = [x["id"] for x in _mind(changed) if x["id"] not in before]
+    n = len(_hq.pieces(_hq_lines(changed, found))) if new else len(lines)
+    did = (
+        _n(
+            "{name} has its page, with {n} step.",
+            "{name} has its page, with {n} steps.",
+            n,
+            name=found["name"],
+        )
+        if new
+        else _n("{n} step on the page of {name}.", "{n} steps on the page of {name}.", n, name=found["name"])
+    )
+    undo = (
+        {"url": f"/p/{token}/hq/{page}/delete", "form": {}}
+        if new
+        else {"url": f"/p/{token}/todo/clear", "form": {"lines": " ".join(lines)}}
+    )
+    return changed, {
+        "did": did,
+        "undo": undo,
+        "see": {"label": found["name"], "url": f"/p/{token}/hq/{page}"},
     }
 
 
@@ -25345,6 +25549,29 @@ def _spark_does(
                 "did": _("On your to-do: {line}", line=line),
                 "undo": {"url": f"/p/{token}/todo/clear", "form": {"lines": " ".join(new)}},
             }
+        if act.name == "remember":
+            line = " ".join(str(given.get("line") or "").split())[:SPARK_KEEPS_LINE].strip()
+            if not line:
+                return None
+            had = line.casefold() in {x.casefold() for x in spark_keeps(subscription)}
+            update_subscription(store, token, lambda s: keep_in_mind(s, line))
+            log_event(store, token, "knows", "spark")
+            return {
+                "did": _("Kept in mind: {line}", line=line),
+                "undo": None if had else {"url": f"/p/{token}/knows", "form": {"was": line, "line": ""}},
+                "see": {"label": _("What Spark knows about you"), "url": f"/p/{token}/knows"},
+            }
+        if act.name == "project":
+            event: dict[str, Any] = {}
+
+            def make(current: Subscription) -> Subscription:
+                nonlocal event
+                changed, event = _spark_project(current, given, now)
+                return changed
+
+            update_subscription(store, token, make)
+            log_event(store, token, "hq", "spark")
+            return event
         if act.name == "move_session":
             sid = sessions.get(str(given.get("session") or ""), "")
             session = find_session(subscription, sid) if sid else None
@@ -25395,6 +25622,7 @@ def _spark_page(subscription: Subscription, page: str, course: str) -> dict | No
         "cards": (_("Flashcards"), "/cards"),
         "tips": (_("Study tips"), "/tips"),
         "progress": (_("Progress"), "/you"),
+        "knows": (_("What Spark knows about you"), "/knows"),
     }
     if page not in pages:
         return None
@@ -25545,7 +25773,15 @@ def spark_hello(
         chips = [
             _("What should I do next for it?"),
             _("Is there time for all of it?"),
+            _("Break it into steps"),
             _("Help me start: the first step"),
+        ]
+    elif here["page"] == "headquarters" and not course:
+        words = _("What are you preparing? Tell me what it is and for when, and I make its page.")
+        chips = [
+            _("What comes first, of all I have to do?"),
+            _("Help me prepare a presentation"),
+            _("Help me plan a report"),
         ]
     elif course:
         words, chips = _("{what}: ask me anything about it.", what=about), study
