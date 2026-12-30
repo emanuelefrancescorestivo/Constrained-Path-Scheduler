@@ -51,6 +51,7 @@ from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from html import escape
 from pathlib import Path
+from types import MappingProxyType
 from typing import Any
 from urllib.parse import parse_qsl, quote, urlencode, urlsplit
 from zoneinfo import ZoneInfo
@@ -2864,9 +2865,12 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not said:
             return JSONResponse({"message": "nothing asked"}, 400)
         path, query = asked_from(str(body.get("at") or ""))
-        events = service.spark_talk(store, token, said, path, query, before=before, now=config.clock())
+        read: dict[str, str] = {}
+        events = service.spark_talk(
+            store, token, said, path, query, before=before, read=read, now=config.clock()
+        )
         return StreamingResponse(
-            _spark_events(events, token, service.language_of(subscription)),
+            _spark_events(events, token, service.language_of(subscription), read),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
         )
@@ -10122,13 +10126,15 @@ def _maths_inline(text: str) -> Markup:
 
 
 _TIP_MARK = re.compile(r"\s*\[\[([a-z0-9-]+)\]\]")
+_FILE_MARK = re.compile(r"\s*\[\[m\d+\]\]")
 _BOLD = re.compile(r"\*\*(.+?)\*\*", re.S)
 _CODE = re.compile(r"`([^`\n]+)`")
 
 
-def _spark_line(text: str, token: str) -> str:
-    """A line of Spark's (D374) drawn: its programs' words, its bold ones, its formulas, and the tips it
-    rests on, each a link to its evidence; everything else escaped by `_maths`."""
+def _spark_line(text: str, token: str, read: Mapping[str, str] = MappingProxyType({})) -> str:
+    """A line of Spark's (D374) drawn: its programs' words, its bold ones, its formulas, the tips it rests
+    on, each a link to its evidence, and the student's files, each by its name (`read`, D386); everything
+    else escaped by `_maths`."""
     kept: list[str] = []
 
     def aside(html: str) -> str:
@@ -10136,6 +10142,8 @@ def _spark_line(text: str, token: str) -> str:
         return f"\x02{len(kept) - 1}\x03"
 
     def tip(m: re.Match[str]) -> str:
+        if m.group(1) in read:
+            return aside(f' <span class="chat-file">{escape(read[m.group(1)])}</span>')
         found = service.spark_tip(m.group(1))
         if found is None:
             return ""
@@ -10152,19 +10160,19 @@ def _spark_line(text: str, token: str) -> str:
     return re.sub(r"\x02(\d+)\x03", lambda m: kept[int(m.group(1))], html)
 
 
-def _spark_block(block: Mapping[str, Any], token: str) -> str:
+def _spark_block(block: Mapping[str, Any], token: str, read: Mapping[str, str]) -> str:
     if block["kind"] == "code":
         return f"<pre><code>{escape(block['text'])}</code></pre>"
     if block["kind"] == "p":
-        return f"<p>{_spark_line(block['text'], token)}</p>".replace("\n", "<br>")
-    items = "".join(f"<li>{_spark_line(x, token)}</li>" for x in block["items"])
+        return f"<p>{_spark_line(block['text'], token, read)}</p>".replace("\n", "<br>")
+    items = "".join(f"<li>{_spark_line(x, token, read)}</li>" for x in block["items"])
     return f"<{block['kind']}>{items}</{block['kind']}>"
 
 
 SPARK_BEAT = 0.07  # seconds between two drawings of an answer being written
 
 
-def _spark_events(events: Iterator[dict], token: str, lang: str) -> Iterator[str]:
+def _spark_events(events: Iterator[dict], token: str, lang: str, read: Mapping[str, str]) -> Iterator[str]:
     """What the page is sent of Spark's answer (D374): its words already drawn, the paragraphs that changed
     since the last time, at most every `SPARK_BEAT`; and what it does, in the page's own terms. Each step is
     taken in the student's language: a stream's steps run on different threads, which do not share it."""
@@ -10175,10 +10183,13 @@ def _spark_events(events: Iterator[dict], token: str, lang: str) -> Iterator[str
 
     def words(text: str) -> str:
         nonlocal drawn
-        now = [_spark_block(b, token) for b in service.spark_blocks(text)]
+        now = [_spark_block(b, token, read) for b in service.spark_blocks(text)]
         first = next((i for i, h in enumerate(now) if i >= len(drawn) or h != drawn[i]), len(now))
         drawn = now
-        return event("text", text=said, **{"from": first}, html=now[first:]) if first < len(now) else ""
+        # A file's mark is of this message alone: the next one numbers its files again.
+        if first == len(now):
+            return ""
+        return event("text", text=_FILE_MARK.sub("", said), **{"from": first}, html=now[first:])
 
     doing = {
         "quiz": "Writing the questions…",

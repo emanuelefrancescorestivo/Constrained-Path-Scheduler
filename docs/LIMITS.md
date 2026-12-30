@@ -760,11 +760,15 @@ the same commit.
   shown as it is written, so no rule reads it first, as one did for the coach: a tip it invents is dropped, a wrong
   sentence is not. Thirty answers a day free and 200 with premium are choices, and every call counts, a failed
   one too. The longest answer costs at most 0.0080 USD at the highest estimate and one to a line 0.0026
-  (`benchmarks/syllabus_cost.py`): the month's cap pays for 1,245 of the first, 3,834 of the second, and what the
+  (`benchmarks/syllabus_cost.py`): the month's cap pays for 1,243 of the first, 3,811 of the second, and what the
   API reads again at a tenth of its price is counted whole. An answer left in the middle is counted by its
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
   whether they make answers better is for the pilot. Checked in Chromium only.
+- Spark's search in a course's files (D386) compares words by their first five letters: an idea asked about in other words, or
+  in a language whose word is not alike ("stimatore", "estimator"), is found only if another word of the question is. How often it
+  finds the right passage in real lectures was not measured. The name of the file is said, not its page: the pages were not kept
+  when the files were read. The coach's page without a script still reads each file's first 12,000 characters.
 - An assignment read for a project (D385): never tried with the real model, whose steps can miss one or put two together; the
   rules see only numbered questions and a day beside a deadline's word. A scan is not read, a date all in numbers is read day
   first, and past 40,000 characters the rest is left out, which the page says.

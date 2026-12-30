@@ -93,6 +93,7 @@ from . import learning as _learning
 from . import mail as _mail
 from . import news as _news
 from . import notefiles as _notefiles
+from . import passages as _passages
 from . import pdftext as _pdftext
 from . import progress as _progress
 from . import questions as _questions
@@ -24727,6 +24728,9 @@ def coach_allowance(
 # --------------------------------------------------------------------------- #
 
 SPARK_MATERIALS = 40_000  # characters of a course's files given with a message
+SPARK_FILE = 30_000  # of one file: a longer one leaves room for the others
+SPARK_FOUND = 10_000  # of the passages found in the files nothing named (D386)
+SPARK_SEARCHED = 200  # files searched for them
 SPARK_SESSIONS_DAYS = 10  # the days ahead whose sessions Spark knows, and may move
 SPARK_TODO, SPARK_PROJECTS = 40, 12  # the lines and the projects it is told, the nearest first
 SPARK_SAYS_EXAM_DAYS = 3  # an exam this near is what Spark opens with
@@ -24778,41 +24782,70 @@ def spark_here(
 def _spark_materials(
     store: str | os.PathLike, subscription: Subscription, here: Mapping, words: str, now: datetime
 ) -> list[dict]:
-    """The text of the course's files a message is about: the lecture on the screen, then what the words
-    name (D238), then the files of the week on the screen, else of the latest week taught of its course."""
+    """The text of the course's files a message is about, within `SPARK_MATERIALS` characters: the lecture on
+    the screen, then what the words name (D238), else the files of the week on the screen or of the latest
+    week taught; then the passages of the other files that hold the message's words (D386). Each is whole, or
+    its passages about the message with a mark where something is missing, and says which."""
     out: list[dict] = []
     left = SPARK_MATERIALS
     where = _store(store)
+    given: set[tuple[str, str]] = set()
 
-    def give(title: str, course: str, text: str) -> None:
+    def give(title: str, course: str, text: str, most: int = SPARK_FILE) -> None:
         nonlocal left
-        if left > 500 and text and title not in {m["title"] for m in out}:
-            out.append({"course": course, "title": title, "text": text[:left]})
-            left -= len(out[-1]["text"])
+        if left > 500 and text.strip() and (title, course) not in given:
+            given.add((title, course))
+            kept, whole = _passages.fitted(text, words, min(left, most))
+            out.append(
+                {"id": f"m{len(out) + 1}", "course": course, "title": title, "whole": whole, "text": kept}
+                | ({} if whole else {"cut": True})
+            )
+            left -= len(kept)
 
     course, lecture = str(here.get("course") or ""), here.get("lecture")
     if lecture:
         parts = _questions.parts(_whole_text(where, lecture["sign"]))
         if lecture["part"] < len(parts):
             give(lecture["label"], course, parts[lecture["part"]])
-    named = _coach_materials(store, subscription, words)
+    names = {course_key(n): n for n in course_names(subscription)}
     asked = set(_MATERIAL_WORDS.findall(words.casefold()))
-    for m in named:
-        # A file the words name; a course's latest files, when it is the course that they name, come after.
-        if asked & set(_MATERIAL_WORDS.findall(m["title"].casefold())):
-            give(m["title"], m["course"], m["text"])
-    if course and not out:
-        week = str(here.get("week") or "") or _latest_taught_week(store, subscription, course, now)
-        with where.connection() as db:
-            rows = db.execute(
-                "SELECT title, text FROM course_texts WHERE token = ? AND course = ? AND week = ? "
-                "ORDER BY rowid",
-                (subscription.token, course_key(course), week),
-            ).fetchall()
-        for title, text in rows:
-            give(str(title), course, str(text))
-    for m in named:
-        give(m["title"], m["course"], m["text"])
+    meant = {k for k, n in names.items() if asked & set(_MATERIAL_WORDS.findall(n.casefold()))}
+    if course:
+        meant.add(course_key(course))
+    with where.connection() as db:
+        rows = db.execute(
+            "SELECT t.course, t.title, t.week, coalesce(w.text, t.text) FROM course_texts t "
+            "LEFT JOIN whole_texts w ON w.sign = t.whole WHERE t.token = ? ORDER BY t.rowid",
+            (subscription.token,),
+        ).fetchall()
+    files = [(names.get(c, c), c in meant, str(t), str(w or ""), str(x)) for c, t, w, x in rows]
+    if lecture:  # its own file, which it is a part of
+        given |= {(t, c) for c, _m, t, _w, _x in files if lecture["label"].startswith(t) and c == course}
+    # The files the words name, those with the most of the words first, then a course's that they name too.
+    hits = [(len(asked & set(_MATERIAL_WORDS.findall(f[2].casefold()))), f) for f in files]
+    for _hits, f in sorted((h for h in hits if h[0]), key=lambda h: (-h[0], not h[1][1])):
+        give(f[2], f[0], f[4])
+    if not out:
+        week = str(here.get("week") or "") if course else ""
+        if course and not week:
+            week = _latest_taught_week(store, subscription, course, now)
+        of_week = [f for f in files if week and f[0] == course and f[3] == week]
+        named = [f for f in reversed(files) if f[1]] if not course else []  # a course named: its latest
+        for f in of_week or named:
+            give(f[2], f[0], f[4])
+    # Wherever else in the course the message's words are, or in every course when it is about none.
+    others = [f for f in files if (f[2], f[0]) not in given and (f[1] or not meant)][:SPARK_SEARCHED]
+    room = min(left, SPARK_FOUND)
+    found: dict[int, list[_passages.Passage]] = {}
+    for p in _passages.ranked(words, [f[4] for f in others]):
+        if (long := p.end - p.start) > room:
+            break
+        room -= long
+        found.setdefault(p.file, []).append(p)
+    for n, chosen in found.items():
+        name, _meant, title, _week, text = others[n]
+        kept = _passages.joined(text, sorted(chosen, key=lambda p: p.start))
+        out.append({"id": f"m{len(out) + 1}", "course": name, "title": title, "whole": False, "text": kept})
     return out
 
 
@@ -25026,6 +25059,7 @@ def spark_talk(
     query: Mapping[str, str] | None = None,
     *,
     before: str = "",
+    read: dict[str, str] | None = None,
     now: datetime | None = None,
     provider: Any = None,
 ) -> Iterator[dict]:
@@ -25033,7 +25067,8 @@ def spark_talk(
     they are written; `begun`, an act it is still writing; `quiz`, `cards`, `open`, `did`, `failed`, what
     it asked for, done or to be tapped; `tips`, the coach's answer without AI (D65); and `end`, with the
     answers left today and why there was none by the model, if so. `before` is an answer of its own to the
-    same question that the student wants another of (D384)."""
+    same question that the student wants another of (D384). `read` is filled, before the first word, with the
+    files Spark was given, a name by each mark it may cite one with (D386)."""
     now = now or datetime.now(UTC)
     subscription = load_subscription(store, token)
     if subscription is None or not said:
@@ -25044,12 +25079,17 @@ def spark_talk(
     if model is not None and left <= 0:
         _ai.refused(_store(store), token, "coach", model.model, "day", now)
     answered = False
+    long: list[str] = []
     if model is not None and left > 0:
         mine = [t["text"] for t in said if t["who"] == "me"]
         here = spark_here(store, subscription, path, query or {})
         context = _spark_context(store, subscription, here, " ".join(mine[-2:]), now)
         if before.strip():
             context["before"] = before.strip()[: _sparktalk.TURN_MOST]
+        cut = [m.pop("cut", False) for m in context["materials"]]
+        if read is not None:
+            read.update({m["id"]: m["title"] for m in context["materials"]})
+        long += [m["title"] for m, c in zip(context["materials"], cut, strict=True) if c]
         sessions = {name: session_id(x) for name, x in _spark_sessions(subscription, now)}
         library = [{"key": t.key, "advice": t.advice, "why": t.why, "limits": t.limits} for t in _tips.TIPS]
         for piece in _ai.talk(
@@ -25088,7 +25128,13 @@ def spark_talk(
         log_event(store, token, "coach", "rules")
         by_key = {t.key: t for t in _tips.TIPS}
         yield {"tips": [_tip(by_key[k]) for k in keys]}
-    yield {"end": {"left": max(left - answered, 0), "why": why, "ai": answered}}
+    end: dict[str, Any] = {"left": max(left - answered, 0), "why": why, "ai": answered}
+    if answered and long:
+        files = ", ".join(long)
+        end["part"] = _(
+            "Too long to read whole: {files}. I read the passages about your question.", files=files
+        )
+    yield {"end": end}
 
 
 SPARK_SAY_MOST = _sparktalk.SAY_MOST

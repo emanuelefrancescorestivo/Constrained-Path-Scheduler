@@ -6804,4 +6804,5 @@ MESSAGES: dict[str, str] = {
     "In place of the page's usual piece you have not begun": "En lugar de la pieza habitual de la página, sin empezar",
     "In place of the page's {n} usual pieces you have not begun": "En lugar de las {n} piezas habituales de la página, sin empezar",
     "Assignments read for a project's page": "Enunciados leídos para la página de un proyecto",
+    "Too long to read whole: {files}. I read the passages about your question.": "Demasiado largo para leerlo entero: {files}. He leído los pasajes sobre tu pregunta.",
 }

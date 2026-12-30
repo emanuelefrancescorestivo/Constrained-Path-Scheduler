@@ -6946,4 +6946,5 @@ MESSAGES: dict[str, str] = {
     "In place of the page's usual piece you have not begun": "À la place du morceau habituel de la page, pas encore commencé",
     "In place of the page's {n} usual pieces you have not begun": "À la place des {n} morceaux habituels de la page, pas encore commencés",
     "Assignments read for a project's page": "Consignes lues pour la page d'un projet",
+    "Too long to read whole: {files}. I read the passages about your question.": "Trop long pour être lu en entier : {files}. J'ai lu les passages qui concernent ta question.",
 }

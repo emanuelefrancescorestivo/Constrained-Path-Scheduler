@@ -13084,3 +13084,20 @@ sent would then not be what the student chose to give.
 
 **Disclosed.** Never tried with the real model from here. A photo or a scan is not read. A step's own day is in its words, not in the plan. A date all in numbers is read day first, as in Europe, unless it cannot be: "05/06/2027" on an American sheet is wrong,
 and its sentence is there to see it.
+
+## D386 Spark searches the course's files, names them, and says what it left out
+
+**Status:** accepted (2026-12-30), the third piece of the order shown to the owner ("long documents without hidden cuts"). No new kind of data leaves the server: the same files, within the same 40,000 characters a message, chosen better.
+
+**Decision.**
+
+- **A file is searched to its end.** What is too long is given as its beginning and the passages the message is about, in their order, with a mark where something is missing. Until now it was cut at its first pages (AUDIT 319).
+- **What the words name is looked for in the other files too**, up to 10,000 characters: "what is the Cramér-Rao bound?" finds its slide from any page, without naming the lecture. A message about nothing in the files brings nothing.
+- **By words, on our server**: how rare each word of the question is in the files (BM25), words compared by their first letters, so that a question in Italian finds slides in English when the words are alike. Five million characters took a quarter of a second.
+- **A sentence that rests on a file carries its name.** Spark marks it, the app writes the name, and a mark of no file is dropped.
+- **What was read in part is said twice**: to Spark, told to say "it is not there" only of what it was given, and to the student, under the answer.
+
+**Rejected.** An index of meanings (embeddings): another model and another company, or a heavier server, before knowing that words are not enough. Giving the whole file: a course's notes are ten times what a message costs today. The page's number beside the name: the
+texts were kept without their pages, and a number worked out from them could be wrong.
+
+**Disclosed.** The name says which file Spark says it used, not that the sentence is right. Passages of 1,200 characters, five letters, 10,000 and 30,000 characters are choices, not measured on real lectures.

@@ -4,6 +4,8 @@
 
 ### Added
 
+- Spark looks for what is asked in all the files of the course, to their last page, also when the question names no file and is in another language than the slides. A sentence that rests on a file
+  carries its name, and an answer says which files were too long to be read whole (DECISIONS.md D386, AUDIT 319).
 - An assignment's PDF or Word file, given to a project's page, comes back as the day it is due, with the sentence that says so, its steps, what to hand in and how it is marked. Corrected line by line,
   then added in a tap; the file is not kept, and without AI rules find the day and the numbered questions (DECISIONS.md D385, AUDIT 318).
 - Under Spark's last answer: another one, written another way, or the question back in the field to be corrected. An answer that stopped halfway, the line lost or the page left, is kept and

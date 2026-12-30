@@ -271,9 +271,10 @@ export async function ask(words, before = "") {
       turn.rules = true;
       add(drawn(html, "div", "chat-tips"));
     },
-    end: ({ left, why }) => {
+    end: ({ left, why, part }) => {
       if (hello) hello.left = left;
       if (why) add(make("p", { className: "chat-why", textContent: why }));
+      if (part) add(make("p", { className: "chat-why", textContent: part }));
     },
   };
   try {
