@@ -4899,6 +4899,19 @@ body[data-sky] .hub :is(.card, .strip, .cards-due) {
 .day-pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .day-note .hint { margin: 14px 0 0; }
 .day-note form + form { margin-top: 8px; }
+/* D382: how the student studies: an answer a tap, with what it does under it. */
+.yours { display: grid; gap: 12px; }
+.yours > * { margin: 0; }
+.yours-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; margin-top: 10px; }
+.yours-pick { display: grid; align-content: start; gap: 2px; min-height: 52px; padding: 10px 12px; border: 0; border-radius: var(--radius-sm); background: var(--fill-3); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.yours-pick small { color: var(--muted); line-height: 1.3; }
+.yours-pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.yours-pick[aria-pressed="true"] small { color: inherit; }
+.yours-many { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.yours-many label { margin: 0; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border-radius: var(--radius-sm); background: var(--fill-3); font-weight: 600; }
+.yours-card .row-end { margin-top: 10px; }
+.nx-easy { margin: 6px 0 0; font-size: 0.9rem; }
+.settings-yours { margin-top: 14px; }
 .days { display: grid; gap: 12px; }
 .days > * { margin: 0; }
 .days-cols { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; margin: 4px 0 14px; }

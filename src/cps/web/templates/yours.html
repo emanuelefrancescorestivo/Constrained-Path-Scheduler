@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_yours.html" import yours_card with context %}
+{% block title %}{{ _("How you study") }} · {{ APP }}{% endblock %}
+{% block main %}
+{# D382: the six questions that make the plan more the student's, with the answers given, to change at any time. #}
+<p class="back"><a href="/p/{{ token }}/settings">{{ _("Settings") }}</a></p>
+<div class="page-title"><h1>{{ _("How you study") }}</h1><p>{{ _("Each answer changes something you can see. Tap another to change it.") }}</p></div>
+<div id="yours" class="yours">
+{% if view.last %}{% for c in view.cards if c.key == view.last.key %}{{ yours_card(token, dict(c, changed=view.last.says), "page") }}{% endfor %}{% endif %}
+{% for c in view.cards if not view.last or c.key != view.last.key %}{{ yours_card(token, c, "page") }}{% endfor %}
+</div>
+<p class="hint">{{ _("Spark reads these answers when you write to it. They are deleted with your plan.") }}</p>
+{% endblock %}

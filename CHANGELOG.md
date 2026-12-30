@@ -4,6 +4,8 @@
 
 ### Added
 
+- Six questions that make the plan more yours, one a day on Today from the third session, and all of them in Settings under "How you study". Each says what it
+  changed, counted, and can be undone (DECISIONS.md D382).
 - Your days: a third tab under You. In the evening one word on how the day was and a few taps on sleep, sport, people and screens; focus and classes count
   themselves. Two weeks as columns, the week's averages, and what the better days had that the others had not, said only when chance would seldom make it. Nobody
   else sees it (DECISIONS.md D381).

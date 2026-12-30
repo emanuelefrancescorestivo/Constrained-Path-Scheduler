@@ -1,0 +1,33 @@
+{# D382: a question about how the student studies, an answer a tap; then what it changed in the plan, counted, and
+   its undo. On Today, one a day, and all of them on their page. #}
+{% macro yours_card(token, card, back) %}
+<section class="card nudge-card yours-card" id="yours-{{ card.key }}">
+  {% if card.changed %}
+  <span class="tip-reason">{{ _("Done") }}</span>
+  <b>{{ card.changed }}</b>
+  {% if card.key == "block" and card.choices | selectattr("on") | map(attribute="value") | first == "phone" %}<p><a href="/p/{{ token }}/focus/shield">{{ _("Block my apps while I study") }} ›</a></p>{% endif %}
+  <div class="row-end">
+    <form method="post" action="/p/{{ token }}/yours/undo" data-async data-quiet{% if back != "today" %} data-region="#yours"{% endif %}><input type="hidden" name="key" value="{{ card.key }}"><input type="hidden" name="back" value="{{ back }}"><button type="submit" class="btn btn-plain">{{ _("Undo") }}</button></form>
+    <form method="post" action="/p/{{ token }}/yours/seen" data-async data-quiet{% if back != "today" %} data-region="#yours"{% endif %}><input type="hidden" name="back" value="{{ back }}"><button type="submit" class="btn btn-primary">{{ _("Got it") }}</button></form>
+  </div>
+  {% else %}
+  <form method="post" action="/p/{{ token }}/yours" data-async data-quiet{% if back != "today" %} data-region="#yours"{% endif %}>
+    <input type="hidden" name="key" value="{{ card.key }}"><input type="hidden" name="back" value="{{ back }}">
+    {% if back == "today" %}<span class="tip-reason">{{ _("Make it more yours") }}</span>{% endif %}
+    <b id="yours-q-{{ card.key }}">{{ card.question }}</b>
+    {% if card.many %}
+    <div class="yours-many" role="group" aria-labelledby="yours-q-{{ card.key }}">
+      {% for c in card.choices %}<label><input type="checkbox" name="value" value="{{ c.value }}"{% if c.on %} checked{% endif %}><span>{{ c.says }}</span></label>{% endfor %}
+    </div>
+    <p class="muted">{{ _("One course, or two: they come first when time is short. The others keep what they need.") }}</p>
+    <div class="row-end">{% if back == "today" %}<button type="submit" formaction="/p/{{ token }}/yours/later" class="btn btn-plain">{{ _("Not now") }}</button>{% endif %}<button type="submit" class="btn btn-primary">{{ _("Save") }}</button></div>
+    {% else %}
+    <div class="yours-row" role="group" aria-labelledby="yours-q-{{ card.key }}">
+      {% for c in card.choices %}<button type="submit" name="value" value="{{ c.value }}" class="yours-pick" aria-pressed="{{ 'true' if c.on else 'false' }}"><b>{{ c.says }}</b><small>{{ c.does }}</small></button>{% endfor %}
+    </div>
+    {% if back == "today" %}<div class="row-end"><button type="submit" formaction="/p/{{ token }}/yours/later" class="btn btn-plain">{{ _("Not now") }}</button></div>{% endif %}
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+{% endmacro %}
