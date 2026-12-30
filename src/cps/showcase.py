@@ -36,6 +36,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from . import service, social
 from .store import Store
@@ -74,6 +75,13 @@ ERRANDS = {
     "fr": ("Écrire au tuteur, exercice 4 aujourd'hui", "Imprimer l'annale demain"),
     "it": ("Scrivere al tutor per l'esercizio 4 oggi", "Stampare la prova d'esame domani"),
     "es": ("Escribir al tutor por el ejercicio 4 hoy", "Imprimir el examen de práctica mañana"),
+}
+# What they are preparing beside the exams, nine days away: its page in Headquarters, its tab on Today (D375).
+PROJECT = {
+    "en": "Group presentation",
+    "fr": "Présentation en groupe",
+    "it": "Presentazione di gruppo",
+    "es": "Presentación en grupo",
 }
 ADJECTIVES = ("calm", "brave", "quick", "bright", "keen", "bold", "wise", "sunny", "clever", "merry")
 ANIMALS = ("otter", "fox", "owl", "lynx", "panda", "heron", "koala", "tiger", "whale", "robin")
@@ -1156,6 +1164,8 @@ def add_student(
         you = service.set_language(you, lang, now=now)
     for line in ERRANDS[service.language_of(you)]:
         you = service.add_todo(you, line, now=now)
+    due = now.astimezone(ZoneInfo(you.options["tz"])).date() + timedelta(days=9)
+    you, _page = service.add_page(you, f"{PROJECT[service.language_of(you)]} {due.isoformat()}", now=now)
     service.save_subscription(where, you)
     wanted = handle or f"{rng.choice(ADJECTIVES)}_{rng.choice(ANIMALS)}{rng.randint(10, 99)}"
     handle = _join(where, you.token, _free_handle(where, wanted), "Université Lyon 1", study.programme)

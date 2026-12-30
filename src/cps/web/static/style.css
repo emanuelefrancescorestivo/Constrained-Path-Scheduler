@@ -1926,6 +1926,7 @@ html.offline form button[type="submit"] { opacity: 0.6; }
 
 /* -- accounts that last: passkeys, the recovery code, next semester (D35, D36) ---- */
 .nudge-card { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; color: var(--text); text-decoration: none !important; }
+.section:not(.nudge-card) + .nudge-card.section { margin-top: 26px; } /* AUDIT 332: it touched what stood above it */
 .nudge-card .muted { font-size: 0.88rem; }
 .nudge-card .row-end { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; }
 .nudge-card form { margin: 0; }
@@ -2306,6 +2307,7 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
    plan's Motion: Reduced, it keeps its pose and stays still. */
 .mascot-tip { display: flex; gap: 14px; align-items: center; }
 .mascot { display: block; flex: none; width: 64px; height: 64px; overflow: visible; }
+:root[data-glass="solid"] .mascot image { display: none; } /* D394: his body in glass; without it the drawn one under it shows */
 .mascot-words { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mascot-words > span { color: var(--muted); font-size: 0.92rem; }
 .mascot-words > .tip-reason { color: var(--accent-ink); font-size: 0.86rem; font-weight: 600; }
@@ -6588,7 +6590,7 @@ main.site.todo-wide { max-width: none; }
 .hq-away { margin: 12px 0 0; }
 .hq-away .is-danger { color: var(--danger-text); }
 /* On Today: each in a tab, swept sideways. */
-.hq-near { display: flex; gap: 8px; margin: 0 -16px 10px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 16px; }
+.hq-near { display: flex; gap: 8px; margin: 0 -10px 10px; padding: 2px 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; scroll-padding: 10px; } /* as far as a phone's page stands from the screen's sides, and no further (AUDIT 332) */
 .hq-near::-webkit-scrollbar { display: none; }
 /* AUDIT 331 (the owner, of the strip running into the next column's cards): where Today has two columns, one row of
    what fits, whole, the nearest first; the others wrap out of sight and "All", at the row's end, has them. */
@@ -9064,7 +9066,8 @@ summary.adds::before { content: none; }
 .site .focus-start { position: relative; z-index: 1; margin-top: -28px; }
 .places { min-width: 0; margin: 0; padding: 0; }
 .places legend { margin: 0 0 8px; padding: 0; color: var(--muted); font-size: 0.9rem; font-weight: 600; }
-.place-tiles { position: relative; display: flex; justify-content: space-between; gap: 10px; margin: 0 -18px; padding: 4px 18px; overflow-x: auto; scrollbar-width: none; }
+/* As wide as its card, and as tall as the ring of the chosen one (AUDIT 332: it went 3 px past the card, and cut the ring). */
+.place-tiles { position: relative; display: flex; justify-content: space-between; gap: 10px; margin: -2px -14px 0; padding: 6px 14px; overflow-x: auto; scrollbar-width: none; }
 .place-tiles::-webkit-scrollbar { display: none; }
 .place-tile { position: relative; flex: none; width: 76px; margin: 0; display: grid; gap: 6px; justify-items: center; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
 .place-tile input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }

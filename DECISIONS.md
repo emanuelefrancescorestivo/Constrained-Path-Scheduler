@@ -13245,6 +13245,9 @@ everything becomes liquidy glassy", and "it shouldn't feel like a flat plain htm
 - **The things in glass.** The boat, the blossoms, the tent, the cup, the stars, the nerve cell, the garden of the streak: modelled by our own code and rendered by Blender (`benchmarks/glass_art.py`), so
   nothing is anyone else's. A page fetches the two pictures of the look it wears.
 - **The calendar is made of it too**: a class is a clear drop, a session to study a drop of its colour, an exam a red one.
+- **Spark too** (the same evening: "make spark liquid glass too"). The same face, hands and moods, in one drawing everywhere he is; his body is the outline he had, turned on a lathe and filled with light
+  at the root of his flame and at his foot, one picture of 8 kB laid over the drawn one. The flame is gold now, not water's green: he is the spark a neuron fires, and in clear glass he would have been a drop
+  of water, which the owner had ruled out. He moves as before and costs what he did; with the glass turned off his body is the drawn one.
 
 **Rejected.** A blur behind every card, as in Apple's own: it is work on every frame, which this app gave up once (D93), and it needs something sharp behind it to show. Glass that bends what is behind it, drawn
 by the browser: Safari does not draw that filter behind an element. The pictures in WebGL, live: a scene of its own for a corner of a card, and a battery for it.

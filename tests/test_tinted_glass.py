@@ -128,3 +128,19 @@ def test_turned_off_the_glass_leaves_nothing_to_draw():
     script = (STATIC / "motion.js").read_text(encoding="utf-8")
     assert '"cps-glass-light"' in script and '"cps-glass"' not in script
     assert "localStorage.removeItem(GLASS)" in script
+
+
+def test_spark_is_of_glass_too():
+    """D394 (the owner: "make spark liquid glass too"): his body is one small picture over the drawn one,
+    which shows until the picture has come and where the glass is off. No filter: a device would work it out
+    again at each frame he moves, on every page."""
+    drawing = (STATIC.parent / "templates/_mascot.html").read_text(encoding="utf-8")
+    assert "<filter" not in drawing and "filter=" not in drawing
+    drawn = drawing.index('fill="url(#{{ uid }}-body)"')
+    assert (
+        drawn
+        < drawing.index("<image href=\"{{ asset('spark-body.webp') }}\"")
+        < drawing.index('class="eyes"')
+    )
+    assert (STATIC / "spark-body.webp").stat().st_size < 12_000
+    assert ':root[data-glass="solid"] .mascot image { display: none; }' in PLAIN
