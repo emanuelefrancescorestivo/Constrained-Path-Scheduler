@@ -13047,3 +13047,19 @@ reads the privacy page must be able to believe it to the letter.
 
 **Disclosed.** A line is sent as it is written, a private errand with the others: who does not want it sent keeps it elsewhere or leaves AI off. An answer costs more, at most 0.0026 USD to a line where it was 0.0020 (`benchmarks/syllabus_cost.py`).
 Never tried with the real model from here.
+
+## D384 After an answer of Spark's: another one, the question corrected, and none lost with the page
+
+**Status:** accepted (2026-12-30), a small thing done without asking, by the owner's rule of that day. It comes from the review of a list of ideas they shared: a chat without "try again" makes one type the question twice.
+
+**Decision.**
+
+- **Two taps under the last answer**: "Another answer" and "Correct the question", which puts the question back in the field; what is sent takes the place of the old question and its answer. "Leave it as it was" goes back.
+- **Another answer is another way in**: Spark is told the one that did not serve, up to 3,000 characters, for the same question brings much the same words. If none comes, the first stays.
+- **An answer that stops halfway is kept, and says so**: the line lost, or the page left while it was being written. "Try again" asks for it whole.
+- **Not after it has done something**: a session moved or a line on the to-do would be done twice. Undo is there.
+
+**Rejected.** The server going on writing after the page is left, to show the answer on the next one: it would have to keep it, and the promise is that nothing of the conversation stays there. Asking again by itself on the next page: each
+answer counts among the day's thirty, and the student may have left because they had read enough.
+
+**Disclosed.** An answer stopped or asked again counts as one of the day's. Only the last question can be corrected. Seen in Chromium with a stand-in for the model; not on an iPhone.

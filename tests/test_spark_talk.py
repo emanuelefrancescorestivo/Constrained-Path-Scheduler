@@ -262,6 +262,24 @@ def test_the_privacy_page_and_settings_say_what_of_the_work_is_sent(tmp_path, mo
         assert asked in unescape(web.get(f"/p/{sub.token}").text)
 
 
+def test_another_answer_is_asked_with_the_one_that_did_not_serve(tmp_path, monkeypatch):
+    """D384: the same question would bring much the same words, so Spark is told what it has said already."""
+    sub, _ = _student(tmp_path)
+    talker = Talker("By contradiction.")
+    monkeypatch.setattr(ai, "coach_from_env", lambda: talker)
+    with _web(tmp_path) as web:
+        talk = lambda **more: web.post(f"/p/{sub.token}/spark/talk", json={"turns": _me(), **more})  # noqa: E731
+        assert _events(talk())[-1]["kind"] == "end" and "before" not in _told(talker)
+        assert talk(before="  By induction. " + "x" * 9000).is_success
+        told = _told(talker)["before"]
+        assert told.startswith("By induction.") and len(told) == sparktalk.TURN_MOST
+        for nothing in ("", None, "  "):
+            assert talk(before=nothing).is_success and "before" not in _told(talker)
+    assert "'before'" in talker.calls[0][0]
+    kept = b"".join(p.read_bytes() for p in tmp_path.rglob("*") if p.is_file())
+    assert b"By induction. x" not in kept
+
+
 def test_nothing_of_the_conversation_is_kept_on_the_server(tmp_path):
     sub, _ = _student(tmp_path)
     _talk(tmp_path, sub, Talker("Zebra crossing.", breaks=True))

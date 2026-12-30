@@ -24897,13 +24897,15 @@ def spark_talk(
     path: str = "",
     query: Mapping[str, str] | None = None,
     *,
+    before: str = "",
     now: datetime | None = None,
     provider: Any = None,
 ) -> Iterator[dict]:
     """Spark's answer to the conversation `said` (`sparktalk.turns`), an event at a time: `say`, words as
     they are written; `begun`, an act it is still writing; `quiz`, `cards`, `open`, `did`, `failed`, what
     it asked for, done or to be tapped; `tips`, the coach's answer without AI (D65); and `end`, with the
-    answers left today and why there was none by the model, if so."""
+    answers left today and why there was none by the model, if so. `before` is an answer of its own to the
+    same question that the student wants another of (D384)."""
     now = now or datetime.now(UTC)
     subscription = load_subscription(store, token)
     if subscription is None or not said:
@@ -24918,6 +24920,8 @@ def spark_talk(
         mine = [t["text"] for t in said if t["who"] == "me"]
         here = spark_here(store, subscription, path, query or {})
         context = _spark_context(store, subscription, here, " ".join(mine[-2:]), now)
+        if before.strip():
+            context["before"] = before.strip()[: _sparktalk.TURN_MOST]
         sessions = {name: session_id(x) for name, x in _spark_sessions(subscription, now)}
         library = [{"key": t.key, "advice": t.advice, "why": t.why, "limits": t.limits} for t in _tips.TIPS]
         for piece in _ai.talk(

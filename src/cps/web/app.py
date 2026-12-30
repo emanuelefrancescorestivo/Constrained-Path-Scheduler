@@ -2858,12 +2858,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         try:
             body = await request.json()
             said = service.spark_turns(body.get("turns"))
+            before = str(body.get("before") or "")
         except (ValueError, AttributeError):
             said = []
         if not said:
             return JSONResponse({"message": "nothing asked"}, 400)
         path, query = asked_from(str(body.get("at") or ""))
-        events = service.spark_talk(store, token, said, path, query, now=config.clock())
+        events = service.spark_talk(store, token, said, path, query, before=before, now=config.clock())
         return StreamingResponse(
             _spark_events(events, token, service.language_of(subscription)),
             media_type="text/event-stream",

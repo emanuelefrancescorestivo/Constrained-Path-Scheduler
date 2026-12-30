@@ -760,7 +760,7 @@ the same commit.
   shown as it is written, so no rule reads it first, as one did for the coach: a tip it invents is dropped, a wrong
   sentence is not. Thirty answers a day free and 200 with premium are choices, and every call counts, a failed
   one too. The longest answer costs at most 0.0080 USD at the highest estimate and one to a line 0.0026
-  (`benchmarks/syllabus_cost.py`): the month's cap pays for 1,246 of the first, 3,845 of the second, and what the
+  (`benchmarks/syllabus_cost.py`): the month's cap pays for 1,245 of the first, 3,834 of the second, and what the
   API reads again at a tenth of its price is counted whole. An answer left in the middle is counted by its
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;

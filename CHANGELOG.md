@@ -4,6 +4,8 @@
 
 ### Added
 
+- Under Spark's last answer: another one, written another way, or the question back in the field to be corrected. An answer that stopped halfway, the line lost or the page left, is kept and
+  asked again in a tap (DECISIONS.md D384, AUDIT 317).
 - Spark knows the open work: the words and days of the to-dos, the deadlines and the projects, never their notes, so "what do I do tonight?" counts the report due on Friday. On a project's page it
   opens on that project. The privacy page and Settings say what is sent (DECISIONS.md D383, AUDIT 316).
 - Six questions that make the plan more yours, one a day on Today from the third session, and all of them in Settings under "How you study". Each says what it

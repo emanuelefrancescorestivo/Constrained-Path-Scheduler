@@ -2756,3 +2756,7 @@ first page opened of Today, Progress or You (`tests/test_crests.py`).
 
 **316. Settings did not say that Spark is told how the student studies.** Severity: medium, for it is what somebody reads before turning AI on. Since D382 the answers to the six questions go with a message to Spark; the privacy page said so, the sentence beside
 the switch in Settings did not, nor the one Spark says where it asks for the yes. Found while adding the to-dos and the projects to both (D383), a gap of the same kind as AUDIT 306. Status: fixed in the four languages; `tests/test_spark_talk.py` now holds the three to what is sent of the open work.
+
+**317. A new chat with Spark could begin with the old chat's answer.** Severity: low. "New chat" tapped while Spark was writing emptied the page, then the answer it had stopped was kept as the first turn of the new conversation, seen at the next page and sent with
+the next message. And an answer that failed, with no word said, was kept as an empty one of Spark's. Found by reading `spark.js` for D384. Status: fixed: an answer is kept only in the conversation it was asked in, and only if something was said. Tried in Chromium with a
+stand-in for the model that writes slowly; no test of the suite runs the page's script.

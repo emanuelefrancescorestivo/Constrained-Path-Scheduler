@@ -2425,6 +2425,8 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
 .chat-stop i { width: 14px; height: 14px; border-radius: 3px; background: currentColor; }
 .chat-note { margin: 8px 4px 0; color: var(--muted); font-size: 0.75rem; text-align: center; }
 .chat-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-after p { margin: 0; }
+.chat-after .chat-acts { margin-left: -12px; } /* their words under the answer's */
 .chat-did { padding: 8px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); font-weight: 600; }
 .chat-did.is-bad { background: color-mix(in srgb, var(--warn) 14%, var(--surface)); }
 .chat-did.is-undone { opacity: 0.6; text-decoration: line-through; }
