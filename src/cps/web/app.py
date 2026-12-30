@@ -75,7 +75,7 @@ from starlette.exceptions import HTTPException
 from cps import service
 
 from . import assets, charts, covers, firing, forms, icon, icons, mathml, recapcards, sharecards, sky
-from .limits import Limiter
+from .limits import Bounded, Limiter
 
 HERE = Path(__file__).parent
 # The app's type faces (D73) go out as fonts whatever the host's own table says
@@ -96,6 +96,8 @@ MAX_POST_UPLOAD = 4 * 3 * 1024 * 1024 + 64 * 1024  # four photos of 3 MB, and th
 # Notes have up to eight photos (D26) and three PDFs (D95), and the fields.
 MAX_NOTES_UPLOAD = 8 * 3 * 1024 * 1024 + 3 * 10 * 1024 * 1024 + 64 * 1024
 MAX_DECK_TEXT = 8 * 1024 * 1024  # a deck pasted from Anki, its words and their style (D391)
+# The longest request of all (AUDIT 327): room for a file that a page refuses in its own words.
+MAX_REQUEST = 120 * 1024 * 1024
 SWEEP_EVERY = timedelta(hours=6)
 REMIND_EVERY = timedelta(minutes=1)  # how often the reminders due are sent (D38)
 
@@ -714,6 +716,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     async def guard(request: Request, call_next: Callable) -> Response:
         with service.connections_kept():  # D325
             return await answered(request, call_next)
+
+    app.add_middleware(Bounded, files=MAX_REQUEST, words=MAX_DECK_TEXT, unsaid=MAX_UPLOAD)
 
     async def answered(request: Request, call_next: Callable) -> Response:
         began = time.perf_counter()
@@ -10228,7 +10232,6 @@ _FUNCTIONS = frozenset(
 _SPACES = {",": "\u2009", ";": " ", ":": " ", "!": "", "quad": "\u2003", "qquad": "\u2003\u2003", " ": " "}
 _BLACKBOARD = dict(zip("RNZQCPHE", "ℝℕℤℚℂℙℍ𝔼", strict=True))
 _BRACED = r"\{((?:[^{}]|\{[^{}]*\})*)\}"
-_DELIMITED = re.compile(r"\$\$(.+?)\$\$|\$([^$\n]{1,400}?)\$|\\\((.+?)\\\)|\\\[(.+?)\\\]", re.S)
 _COMMAND = re.compile(r"\\([A-Za-z]+)(?![A-Za-z])|\\([,;:! ]|[{}%_#]|&amp;)")
 _AFTER = r"(?<=[\w)\]}′∑∏∫∬∮|])"
 
@@ -10236,14 +10239,14 @@ _AFTER = r"(?<=[\w)\]}′∑∏∫∬∮|])"
 def _latex(html: str) -> str:
     """LaTeX read into characters and the marks `_maths` draws (D197); `html` is escaped."""
 
-    def delimited(m: re.Match[str]) -> str:
-        body = next(g for g in m.groups() if g is not None)
+    parts, at = [], 0
+    for begins, ends, mark, body in service.formula_marks(html):
         # "$5 and $10" is money, not mathematics: a pair holding no mark of it, with a space
         # at an end, stays; "$1$" is a number set as mathematics.
-        marked = re.search(r"[\\^_=]", body) or not (body[:1].isspace() or body[-1:].isspace())
-        return body if marked or m.group(0)[:2] in ("\\(", "\\[", "$$") else m.group(0)
-
-    html = _DELIMITED.sub(delimited, html)
+        read = mark != "$" or re.search(r"[\\^_=]", body) or not (body[:1].isspace() or body[-1:].isspace())
+        parts += [html[at:begins], body if read else html[begins:ends]]
+        at = ends
+    html = "".join(parts) + html[at:]
     html = re.sub(r"\\(?:left|right|big|Big|bigg|Bigg)(?![A-Za-z])\s*", "", html)
     html = re.sub(r"\\[dt]frac(?![A-Za-z])", r"\\frac", html)
     html = re.sub(r"\\mathbb\{([A-Z])\}", lambda m: _BLACKBOARD.get(m.group(1), m.group(1)), html)

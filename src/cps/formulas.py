@@ -28,20 +28,22 @@ import math
 import random
 import re
 import unicodedata
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 
 GAP = "\\gapbox"  # what stands for the piece left out; `web/mathml.py` draws it
 
 
-# What is mathematics in a card's text.
-_DELIMITED = re.compile(r"\$\$(.+?)\$\$|\\\[(.+?)\\\]|\\\((.+?)\\\)|\$([^$\n]{1,400}?)\$", re.S)
+# What is mathematics in a card's text: what stands between two marks.
+_OPENING = re.compile(r"\$\$|\\\[|\\\(|\$")
+_CLOSED_BY = {"$$": "$$", "\\[": "\\]", "\\(": "\\)"}
+_IN_LINE = re.compile(r"\$([^$\n]{1,400}?)\$")
 _MARK = re.compile(r"[\\^_]")
+_ENVIRONMENT = re.compile(r"\\begin\{(\w+\*?)\}")
 # A run of signs around marks: commands with their groups, scripts, letters alone, digits, signs.
 _RUN_TOKEN = re.compile(
-    r"\\begin\{(\w+\*?)\}.*?\\end\{\1\}"  # an environment, whole
     # a command and its groups
-    r"|\\[A-Za-z]+\*?(?:\[[^\]\n]{0,20}\])?(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*"
+    r"\\[A-Za-z]+\*?(?:\[[^\]\n]{0,20}\])?(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\})*"
     r"|[\^_](?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|\\[A-Za-z]+|.)"  # a script
     r"|\\[^A-Za-z]"  # \, \{ and the like
     r"|\{(?:[^{}]|\{[^{}]*\})*\}"  # a group
@@ -56,23 +58,32 @@ _RUN_TOKEN = re.compile(
 def _runs(text: str) -> list[tuple[str, bool]]:
     """The text cut into prose and runs of mathematics (each holding a mark of LaTeX)."""
     out: list[tuple[str, bool]] = []
+    unclosed: set[str] = set()
+
+    def token(at: int) -> int:
+        """Where the piece of a formula that begins here ends; `at` itself where none does."""
+        begun = _ENVIRONMENT.match(text, at)
+        if begun and begun[1] not in unclosed:  # an environment, whole
+            closed = f"\\end{{{begun[1]}}}"
+            end = text.find(closed, begun.end())
+            if end >= 0:
+                return end + len(closed)
+            unclosed.add(begun[1])  # and the text is not read to its end again for the next one
+        m = _RUN_TOKEN.match(text, at)
+        return m.end() if m else at
+
     at, n = 0, len(text)
     prose_from = 0
     while at < n:
-        m = _RUN_TOKEN.match(text, at)
         # A run never begins inside a word: "snake_case" is not a subscript.
-        if not m or (at > 0 and text[at - 1].isalnum() and m.group(0)[:1] in "^_{"):
+        if token(at) == at or (at > 0 and text[at - 1].isalnum() and text[at] in "^_{"):
             at += 1
             continue
         # Extend a run over consecutive tokens.
         start, end, marked = at, at, False
-        while True:
-            m = _RUN_TOKEN.match(text, end)
-            if not m or m.end() == end:
-                break
-            if _MARK.search(m.group(0)):
-                marked = True
-            end = m.end()
+        while (after := token(end)) > end:
+            marked = marked or _MARK.search(text, end, after) is not None
+            end = after
         if marked:
             # Trim spaces and a sentence's punctuation off the run's ends.
             s, e = start, end
@@ -90,24 +101,45 @@ def _runs(text: str) -> list[tuple[str, bool]]:
     return out
 
 
+def between_marks(text: str) -> Iterator[tuple[int, int, str, str]]:
+    """What stands between the marks of mathematics, in order: where it begins and ends, marks included, the
+    mark that opens it and what is inside. A closing mark that the text has no more of is looked for once: to
+    the end from each of many left open, a text of them took a time that grew as the square of its length
+    (AUDIT 328)."""
+    at = 0
+    unclosed: set[str] = set()
+    while opened := _OPENING.search(text, at):
+        begins, mark = opened.start(), opened.group()
+        at = begins + 1
+        if mark == "$":
+            if alone := _IN_LINE.match(text, begins):
+                at = alone.end()
+                yield begins, at, mark, alone.group(1)
+        elif mark not in unclosed:
+            end = text.find(_CLOSED_BY[mark], opened.end() + 1)  # a sign inside, at least
+            if end < 0:
+                unclosed.add(mark)
+                continue
+            at = end + 2
+            yield begins, at, mark, text[opened.end() : end]
+
+
 def segments(text: str) -> list[tuple[str, str]]:
     """The text as ("prose", words), ("inline", latex) and ("block", latex) parts."""
     parts: list[tuple[str, str]] = []
     at = 0
-    for m in _DELIMITED.finditer(text):
-        body = next(g for g in m.groups() if g is not None)
-        dollar = m.group(4) is not None
+    for begins, ends, mark, body in between_marks(text):
         if (
-            dollar
+            mark == "$"
             and not _MARK.search(body)
             and not re.search(r"[=+<>]", body)
             and (body[:1].isspace() or body[-1:].isspace())
         ):
             continue  # "$5 and $10" is money
-        if m.start() > at:
-            parts.extend(_undelimited(text[at : m.start()]))
-        parts.append(("block" if m.group(1) is not None or m.group(2) is not None else "inline", body))
-        at = m.end()
+        if begins > at:
+            parts.extend(_undelimited(text[at:begins]))
+        parts.append(("block" if mark in ("$$", "\\[") else "inline", body))
+        at = ends
     if at < len(text):
         parts.extend(_undelimited(text[at:]))
     # A formula alone on a card is set apart.

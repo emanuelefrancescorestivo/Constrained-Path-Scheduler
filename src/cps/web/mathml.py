@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 from html import escape
+from itertools import accumulate
 
 from cps import service
 
@@ -147,8 +148,29 @@ _HIGH = ("<mfrac", "<mtable", "<munder", "<msqrt", "<mroot")
 _TALL = frozenset(f"\\{n}" for n in (*_BIG, *_INTEGRALS, "frac", "dfrac", "tfrac", "cfrac", "binom", "begin"))
 
 
+# Commands and groups one inside the other, more than any formula has: `\\frac{}\\frac{}\\frac{}…`, each the
+# denominator of the one before, went as deep as it was long, and past what Python allows the page fell
+# (AUDIT 328).
+DEEPEST = 80
+
+
 class Unreadable(ValueError):
     """The LaTeX could not be read (a brace or an environment left open)."""
+
+
+def _mates(tokens: list[str]) -> dict[int, int]:
+    """Where the bracket closing each one opened is, and the other way round, each kind for itself: found once
+    for the whole formula. Looked for again from each bracket, a text of brackets took a time that grew as the
+    square of its length (AUDIT 328)."""
+    open_: dict[str, list[int]] = {")": [], "]": []}
+    out: dict[int, int] = {}
+    for i, token in enumerate(tokens):
+        if token in ("(", "["):
+            open_[")" if token == "(" else "]"].append(i)
+        elif open_.get(token):
+            mate = open_[token].pop()
+            out[mate], out[i] = i, mate
+    return out
 
 
 class _Reader:
@@ -156,8 +178,11 @@ class _Reader:
 
     def __init__(self, latex: str) -> None:
         self.tokens = [t for t in _TOKEN.findall(latex)]
+        self.mates = _mates(self.tokens)
+        self.tall = [0, *accumulate(t in _TALL for t in self.tokens)]  # how many tall ones before each
         self.at = 0
         self.depth = 0
+        self.inside = 0
         self.leads = False  # the sign about to be read has nothing before it to be added to
 
     # -- tokens ---------------------------------------------------------------------------
@@ -305,6 +330,15 @@ class _Reader:
         return self.atom_with_kind()[0]
 
     def atom_with_kind(self) -> tuple[str, str]:
+        """One sign, group or command, and its kind; `Unreadable` past `DEEPEST` one inside the other."""
+        self.inside += 1
+        if self.inside > DEEPEST:
+            raise Unreadable("nested too deep")
+        found = self._atom()
+        self.inside -= 1
+        return found
+
+    def _atom(self) -> tuple[str, str]:
         token = self.take()
         if token == "{":
             inner = self.row(("}",))
@@ -335,26 +369,22 @@ class _Reader:
             # LaTeX's bare brackets keep a letter's size. MathML's grow to the row's height, so f(x)
             # beside an integral or a fraction had brackets as tall as they are (AUDIT 214), and g(x)
             # beside e^{-x} taller ones than f(x) alone (AUDIT 256).
-            still = self._keeps_size(token)
+            still = self._keeps_size()
             return f'<mo stretchy="false">{token}</mo>' if still else f"<mo>{token}</mo>", ""
         return f"<mo>{escape(token)}</mo>", ""
 
-    def _keeps_size(self, bracket: str) -> bool:
+    def _keeps_size(self) -> bool:
         """Whether a bare bracket, just taken, is to keep its size: unless something tall is inside it (a
         fraction typed between bare brackets has them as tall as itself, though not when the closing one
         carries an exponent, which would not grow)."""
-        opens = bracket in "(["
-        step, mate = (1, {"(": ")", "[": "]"}[bracket]) if opens else (-1, {")": "(", "]": "["}[bracket])
         here = self.at - 1
-        depth, end = 0, here
-        for i in range(here, len(self.tokens) if opens else -1, step):
-            depth += {bracket: 1, mate: -1}.get(self.tokens[i], 0)
-            if depth == 0:
-                end = i
-                break
+        end = self.mates.get(here, here)
         first, last = min(here, end), max(here, end)
-        after = next((t for t in self.tokens[last + 1 :] if not t.isspace()), "")
-        return after in ("^", "_") or not any(t in _TALL for t in self.tokens[first:last])
+        after = last + 1
+        while after < len(self.tokens) and self.tokens[after].isspace():
+            after += 1
+        raised = after < len(self.tokens) and self.tokens[after] in ("^", "_")
+        return raised or self.tall[last] == self.tall[first]
 
     def command(self, token: str) -> tuple[str, str]:
         name = token[1:]

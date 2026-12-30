@@ -452,6 +452,7 @@
 
 ### Fixed
 
+- A request that does not say how long it is, and a text made of thousands of marks left open, can no longer hold the server or make a page fall (AUDIT 327, 328).
 - A mock exam is offered only for the courses that have questions, or that Claude may write some for; before, "Start" could answer that there were none (AUDIT 325).
 - The sharing page no longer slides sideways on a phone, and three smaller things (AUDIT 324).
 - In Italian, French and Spanish the words explained under a week's summary were headed as the Terms of use; and Italian calls a course's topic one way, "argomento" (AUDIT 322, 323).

@@ -19,6 +19,7 @@ import functools
 import hashlib
 import html
 import io
+import itertools
 import json
 import re
 import sqlite3
@@ -252,21 +253,29 @@ def package(out: BinaryIO, notes: Sequence[Note], photo: Callable[[str], bytes |
 
 _HEADER = re.compile(r"#([a-z ]+):(.*)")
 _SEPARATORS = {"comma": ",", "semicolon": ";", "tab": "\t", "space": " ", "pipe": "|", "colon": ":"}
-_CLOZE = re.compile(r"\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}", re.S)
+# A gap goes as far as its "::", its end or another one's beginning, never past them: looked for to the end of
+# the text from each of many left open, a page of them held the server for minutes (AUDIT 328).
+_CLOZE = re.compile(r"\{\{c(\d{1,3})::((?:(?!::|\}\}|\{\{c\d).)*)(?:::((?:(?!\}\}|\{\{c\d).)*))?\}\}", re.S)
+SENTENCE_MOST = 5000  # characters of a side with gaps in it: a longer one is no card, whatever its marks
+ROWS_MOST = 20_000  # lines read of a deck: ten times the cards one student keeps
+FIELDS_MOST = 100  # of a line: Anki's own notes have a few
 
 
 def _plain(text: str) -> str:
     """A field of HTML as its words: a line for each line, nothing of a picture or of a style."""
-    text = re.sub(r"\s*\n\s*", " ", text)
+    text = text.replace("\n", " ")
     text = re.sub(r"<br\s*/?>|</(?:div|p|li|h\d|tr)>", "\n", text, flags=re.I)
-    text = re.sub(r"<style.*?</style>|<[^>]+>|\[sound:[^\]]*\]", "", text, flags=re.S | re.I)
+    # None looks past the beginning of another one (AUDIT 328).
+    text = re.sub(r"<style(?:(?!<style).)*?</style>|<[^<>]+>|\[sound:[^\[\]]*\]", "", text, flags=re.S | re.I)
     lines = [" ".join(line.split()) for line in html.unescape(text).replace("\xa0", " ").split("\n")]
     return "\n".join(line for line in lines if line)
 
 
 def _clozes(front: str, back: str) -> list[tuple[str, str]]:
     """A sentence with gaps (`{{c1::answer::hint}}`): a card for each number, as Anki makes them."""
-    out = []
+    out: list[tuple[str, str]] = []
+    if len(front) > SENTENCE_MOST:
+        return out
 
     def shown(m: re.Match[str], hidden: int) -> str:
         return f"[{m[3] or '…'}]" if int(m[1]) == hidden else str(m[2])
@@ -284,9 +293,16 @@ def read_text(text: str) -> list[tuple[str, str, str]] | None:
     (`#separator:tab`)."""
     says: dict[str, str] = {}
     body = text.replace("\0", "").lstrip("\ufeff \r\n")
-    while (line := body.split("\n", 1)[0].rstrip("\r")) and (m := _HEADER.fullmatch(line)):
+    at = 0
+    while at < len(body):
+        end = body.find("\n", at)
+        end = len(body) if end < 0 else end
+        m = _HEADER.fullmatch(body, at, end)
+        if not m:
+            break
         says[m[1].strip()] = m[2].strip()
-        body = body[len(body.split("\n", 1)[0]) + 1 :]
+        at = end + 1
+    body = body[at:]
     if "separator" not in says:
         return None
     mark = _SEPARATORS.get(says["separator"].lower(), says["separator"][:1] or "\t")
@@ -295,8 +311,8 @@ def read_text(text: str) -> list[tuple[str, str, str]] | None:
     word = _plain if says.get("html", "").lower() == "true" else str.strip
     out: list[tuple[str, str, str]] = []
     csv.field_size_limit(max(csv.field_size_limit(), len(body) + 1))  # a picture written inside a field
-    for row in csv.reader(io.StringIO(body, newline=""), delimiter=mark):
-        fields = [word(field) for i, field in enumerate(row) if i not in apart]
+    for row in itertools.islice(csv.reader(io.StringIO(body, newline=""), delimiter=mark), ROWS_MOST):
+        fields = [word(field) for i, field in enumerate(row[:FIELDS_MOST]) if i not in apart]
         if not any(fields):
             continue
         front, back = (*fields, "")[:2]

@@ -103,8 +103,10 @@ def fitted(text: str, question: str, most: int) -> tuple[str, bool]:
     if len(text) <= most:
         return text, True
     every = split(text)
+    if not every:  # nothing but spaces
+        return "", True
     kept: set[int] = {0}
-    size = every[0].end - every[0].start if every else 0
+    size = every[0].end - every[0].start
     best = [p.start for p in ranked(question, [text])]
     at = {p.start: i for i, p in enumerate(every)}
     # Each passage found, then the ones after them, for an idea goes on over the page; then from its start.

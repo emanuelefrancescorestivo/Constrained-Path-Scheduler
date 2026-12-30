@@ -73,7 +73,8 @@ _SEPARATOR = re.compile(
 _VARIABLE_END = re.compile(r"(?:^|\s)[A-Za-zα-ωΑ-Ω](?:[_^]\{[^{}]*\}|′)*$")
 _MATHS_START = re.compile(r"^\s*(?:[\d−+\-(∞√∑∫|]|[A-Za-zα-ωΑ-Ω](?![A-Za-zà-ÿ]))")
 _MARK = (
-    r"\{\{c\d+::(?P<a>[^}]+?)(?:::[^}]*)?\}\}"  # an Anki cloze
+    # An Anki cloze: as far as its "::", its end or another one's beginning, and never past them (AUDIT 328).
+    r"\{\{c\d+::(?P<a>(?:(?!::|\{\{)[^}])+)(?:::[^{}]*)?\}\}"
     r"|\*\*(?P<b>[^*]+?)\*\*|__(?P<c>[^_]+?)__"  # bold
     r"|==(?P<d>[^=]+?)=="  # highlighted
 )
