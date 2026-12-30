@@ -11,6 +11,7 @@
 </div>
 {% if cards_due %}<a class="cards-due cards-first" href="/p/{{ token }}/cards/review">{{ art("cards", "sm") }}<b class="grow">{{ _n("{n} card to review", "{n} cards to review", cards_due) }}<small>{{ _("+1 point a card") }}</small></b><span>{{ _("Review") }} ›</span></a>{% endif %}
 {% from "_dare.html" import dare_row with context %}{{ dare_row(token, dare) }}
+<a class="card game-exam" href="/p/{{ token }}/play/exam"><span class="game-icon">{{ lucide('pencil-line') }}</span><span class="grow"><b>{{ _("Mock exam") }}</b><small>{{ _("Open questions, the clock running, then what was missing.") }}</small></span><span aria-hidden="true">›</span></a>
 <div class="game-tiles">
   <a class="card game-tile{% if not games.mix %} is-off{% endif %}" href="/p/{{ token }}/play/quiz?kind=mix">
     <span class="game-icon">{{ lucide('repeat') }}</span>

@@ -5836,6 +5836,120 @@ def create_app(config: Config | None = None) -> FastAPI:
             tab="courses",
         )
 
+    # D387: a mock exam with open questions: asked for, sat, looked at, and what to go back to kept.
+    def mock_refused(request: Request, token: str, course: str, error: Exception) -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.mock_view(store, subscription, course, config.clock())
+        return page(request, "mock.html", 400, token=token, v=view, error=str(error), tab="courses")
+
+    @app.get("/p/{token}/play/exam", response_class=HTMLResponse)
+    def mock_exam(request: Request, token: str, course: str = "") -> HTMLResponse:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.mock_view(store, subscription, course[:200], config.clock())
+        return page(request, "mock.html", token=token, v=view, tab="courses")
+
+    @app.post("/p/{token}/play/exam/paper")
+    async def mock_make(request: Request, token: str) -> Response:
+        """A paper put together, its missing questions written first; then its own page, whose address says
+        which questions it has."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=3)
+        course, asked = str(form.get("course") or "")[:200], str(form.get("minutes") or "")
+        minutes = int(asked) if asked.isdecimal() and len(asked) < 4 else 0
+        try:
+            made = await run_in_threadpool(
+                service.make_mock, store, subscription, course, minutes, config.clock()
+            )
+        except service.ServiceError as error:
+            return mock_refused(request, token, course, error)
+        service.log_event(store, token, "mock", "start")
+        query = urlencode({"course": made["course"], "q": ",".join(q["id"] for q in made["questions"])})
+        return RedirectResponse(f"/p/{token}/play/exam/paper?{query}", 303)
+
+    @app.get("/p/{token}/play/exam/paper", response_class=HTMLResponse)
+    def mock_paper(request: Request, token: str, course: str = "", q: str = "") -> Response:
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        try:
+            view = service.mock_paper(store, subscription, course[:200], q[:200].split(","), config.clock())
+        except service.ServiceError as error:
+            return mock_refused(request, token, course[:200], error)
+        return page(request, "mock_paper.html", token=token, v=view, tab="courses")
+
+    @app.post("/p/{token}/play/exam/done", response_class=HTMLResponse)
+    async def mock_done(request: Request, token: str) -> Response:
+        """The answers beside the points of full ones: shown, and not kept."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=20, max_part_size=64 * 1024)
+        course = str(form.get("course") or "")[:200]
+        answers = {k[2:]: str(v) for k, v in form.items() if k.startswith("a-")}
+        try:
+            view = service.mock_answered(store, subscription, course, answers, config.clock())
+        except service.ServiceError as error:
+            return mock_refused(request, token, course, error)
+        service.log_event(store, token, "mock", "done")
+        return page(request, "mock_done.html", token=token, v=view, tab="courses")
+
+    @app.get("/p/{token}/play/exam/done")
+    def mock_done_again(token: str) -> Response:
+        return RedirectResponse(
+            f"/p/{token}/play/exam", 303
+        )  # what was written is not kept to be shown again
+
+    @app.post("/p/{token}/play/exam/check")
+    async def mock_check(request: Request, token: str) -> Response:
+        """What Claude says of the answers, asked for by a tap (`static/mock.js`)."""
+        subscription = load(token)
+        if subscription is None:
+            return JSONResponse({"message": "no such plan"}, 404)
+        if not works.allow(token) or int(request.headers.get("content-length") or 0) > 256 * 1024:
+            return JSONResponse({"message": "too many"}, 429)
+        try:
+            body = await request.json()
+            answers = {str(k): str(v) for k, v in body["answers"].items()}
+            said = await run_in_threadpool(
+                service.check_mock, store, subscription, str(body["course"])[:200], answers, config.clock()
+            )
+        except (ValueError, TypeError, KeyError, AttributeError):
+            return JSONResponse({"message": "not answers"}, 400)
+        except service.ServiceError as error:
+            return JSONResponse(error.to_dict(), 400)
+        service.log_event(store, token, "mock", "claude")
+        return JSONResponse({"answers": said})
+
+    @app.post("/p/{token}/play/exam/keep")
+    async def mock_keep(request: Request, token: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=80)
+        course = str(form.get("course") or "")[:200]
+        ticks = {
+            str(i): [int(str(n)) for n in form.getlist(f"t-{i}") if str(n).isdecimal()]
+            for i in form.getlist("q")
+        }
+        try:
+            service.update_subscription(
+                store, token, lambda s: service.keep_mock(store, s, course, ticks, config.clock())
+            )
+        except service.ServiceError as error:
+            return mock_refused(request, token, course, error)
+        return RedirectResponse(f"/p/{token}/play/exam?{urlencode({'course': course})}", 303)
+
     # D360: a lecture's questions are written by the model after the page has answered, a few lectures at once
     # at most, and the page follows them. One call a lecture, whoever asked: two classmates who open a game
     # on the same one wait for the same. Kept here, not in the store: a server that starts again asks again.

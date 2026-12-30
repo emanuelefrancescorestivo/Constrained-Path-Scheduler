@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{# D387: a mock exam asked for: the course, how long, and the last ones with what to go back to. #}
+{% block title %}{{ _("Mock exam") }} · {{ APP }}{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
+<div class="page-title"><h1>{{ _("Mock exam") }}</h1>
+<p>{{ _("Open questions on your lectures, with the clock running. Then you see what a full answer says, point by point.") }}</p></div>
+{% if error %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
+{% if v.courses %}
+<form method="post" action="/p/{{ token }}/play/exam/paper" class="card section mock-ask" data-mock-ask>
+  <fieldset class="places bare"><legend>{{ _("Course") }}</legend>{% for c in v.courses %}<label class="pill"><input type="radio" name="course" value="{{ c }}"{% if c == v.course %} checked{% endif %}><span>{{ c }}</span></label> {% endfor %}</fieldset>
+  <fieldset class="places bare"><legend>{{ _("How long") }}</legend>{% for m in v.minutes %}<label class="pill"><input type="radio" name="minutes" value="{{ m }}"{% if loop.first %} checked{% endif %}><span>{{ _("{n} min", n=m) }}</span></label> {% endfor %}</fieldset>
+  <button type="submit" class="btn btn-primary">{{ _("Start") }}</button>
+  <p class="hint" data-mock-wait role="status" hidden>{{ _("Preparing the paper: the first time in a class it can take a minute.") }}</p>
+  <p class="hint">{% if v.ai == "on" %}{{ _("Claude writes the questions of a lecture once, for the whole class. Who comes after finds them ready.") }}{% elif v.ai == "off" %}{{ _("Without AI you get the questions your class already has.") }} <a href="/p/{{ token }}/settings/data#ai">{{ _("Turn AI on in Settings") }}</a>{% else %}{{ _("You get the questions your class already has.") }}{% endif %}</p>
+</form>
+{% if v.last %}
+<section class="section" aria-labelledby="mock-last"><h2 id="mock-last">{{ v.course }}</h2>
+{% for m in v.last %}<div class="card mock-was"><p><b>{{ _("{got} of {of} points", got=m.got, of=m.of) }}</b> <span class="muted">{{ m.day }}</span></p>
+{% if m.weak %}<p class="muted">{{ _("To go back to:") }}</p><ul class="plain">{% for w in m.weak %}<li>{% if w.on %}<a href="/p/{{ token }}/play/quiz?course={{ m.course | urlencode }}&amp;kind=mix&amp;on={{ w.on }}">{{ w.label }} ›</a>{% else %}{{ w.label }}{% endif %}</li>{% endfor %}</ul>{% endif %}</div>{% endfor %}
+</section>{% endif %}
+{% else %}
+<p class="card section">{{ _h('A mock exam is written from your lectures: <a href="{href}">link your Moodle</a>, or upload them on a course\'s page.', href="/p/" ~ token ~ "/connections") }}</p>
+{% endif %}
+{% endblock %}
+{% block head %}<script type="module" src="{{ asset('mock.js') }}"></script>{% endblock %}

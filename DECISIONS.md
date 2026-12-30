@@ -13101,3 +13101,25 @@ and its sentence is there to see it.
 texts were kept without their pages, and a number worked out from them could be wrong.
 
 **Disclosed.** The name says which file Spark says it used, not that the sentence is right. Passages of 1,200 characters, five letters, 10,000 and 30,000 characters are choices, not measured on real lectures.
+
+## D387 A mock exam with open questions, at almost no cost, with a free model where there is one
+
+**Status:** accepted (2026-12-30). **Shown to the owner first; their answer:** "yes, but the costs must be contained, find a way to embed a free model in the app".
+
+**Decision.**
+
+- **What costs is done once.** A lecture's open questions, with the two to five points of a full answer, are written by the smallest model (Haiku 5.5) for everybody whose course has the same file, at most 0.0068 USD a lecture: 0.082 for a course of twelve, for its
+  whole class (`benchmarks/syllabus_cost.py`). Three lectures at most a paper, nine a day for a student; past papers among the files come first.
+- **Looking at an answer is free for everybody.** The points whose words are in it are ticked, by rules, on our server; the student, with the points and a full answer before them, corrects the ticks.
+- **The free model is the one inside the browser.** Chrome on a computer has one (`LanguageModel`, from version 148): it proposes the ticks, nothing written leaves the computer, and nobody pays. The button is there only where Chrome says the model can run. It is asked one
+  answer at a time, for it is small, and for its words only in a language it says it knows; in the others, Italian among them today, it proposes the ticks alone.
+- **Claude when the student asks**, one call a paper, three papers a day: at most 0.0036 USD for ninety minutes.
+- **No mark.** So many points of so many, and the lectures with fewer than half of theirs, each with its game to go back to.
+- **No answer is kept**: on the device until it is handed in, shown once, gone. What stays is the count, those lectures, and which questions were asked, so that they do not come back while there are others.
+
+**Rejected.** A model downloaded into the page (WebLLM, one or two gigabytes): people report Safari on an iPhone reloading in the middle of an answer with models of one billion parameters, and most of our students are on phones. One on our server: 8 to 12 minutes for a short
+lecture when it was tried (D368). The free tiers of others: Mistral's may train on what is sent, Google's terms for them in Europe are unclear, Cloudflare's is worth 0.11 USD a day and brings another company that reads the students' answers. A mark out of thirty:
+a point missed by a small model is one tap to correct, a mark is not.
+
+**Disclosed.** Neither model has been tried for real from here: Claude only with a stand-in, Chrome's only as far as asking whether it is there, which Chromium 158 answers for English and refuses for Italian and French. It asks for a good computer (Chrome's page: 16 GB of memory
+or a graphics card with more than 4, and 22 GB free on the disk), so few will see the button. The rules read words, not "not". Questions and points written by the smallest model can be wrong, and no second call checks them.

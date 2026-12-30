@@ -461,6 +461,20 @@ CREATE TABLE IF NOT EXISTS file_games (
     class      TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS file_games_by_sign ON file_games (sign);
+-- D387: the open questions of a lecture for a mock exam, with the points of a full answer, written once for
+-- everybody whose course has the same file. No answer of a student's is kept anywhere. It goes with the
+-- plan of who had it written (`_FORGET`).
+CREATE TABLE IF NOT EXISTS file_open (
+    key       TEXT PRIMARY KEY,
+    sign      TEXT NOT NULL,
+    token     TEXT NOT NULL,
+    model     TEXT NOT NULL,
+    made      TEXT NOT NULL,
+    questions INTEGER NOT NULL,
+    created   TEXT NOT NULL,
+    uses      INTEGER NOT NULL DEFAULT 0,
+    class     TEXT NOT NULL DEFAULT ''
+);
 -- D276: a class's deck, the cards its students chose to share, each kept as its words, not its
 -- memory: a classmate who wants them gets their own copies, scheduled for them. `class` is a digest
 -- of the course's page on Moodle (its site and number), so only its own students meet; `token` who
@@ -759,6 +773,7 @@ _FORGET = (
     "DELETE FROM file_summaries WHERE token = :t",  # D260
     "DELETE FROM file_plans WHERE token = :t",  # D263
     "DELETE FROM file_games WHERE token = :t",  # D360
+    "DELETE FROM file_open WHERE token = :t",  # D387
     "DELETE FROM class_cards WHERE token = :t",  # D276
     "DELETE FROM class_rounds WHERE token = :t",  # D379, D380
     "DELETE FROM day_notes WHERE token = :t",  # D381
@@ -856,6 +871,9 @@ _EXPORT = {
     "WHERE token = :t ORDER BY created",
     # D360: the games' questions written from a course's lectures, given to classmates with the same files.
     "questions_made_for_classmates": "SELECT model, made, created, uses FROM file_games "
+    "WHERE token = :t ORDER BY created",
+    # D387: the open questions of a mock exam written from a course's files, given to classmates.
+    "exam_questions_made_for_classmates": "SELECT model, made, created, uses FROM file_open "
     "WHERE token = :t ORDER BY created",
     # D381: the days as the student said them, in minutes.
     "days": "SELECT day, score, sleep, sport, people, screens, classes, at FROM day_notes "

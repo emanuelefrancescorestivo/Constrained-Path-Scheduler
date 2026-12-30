@@ -259,6 +259,7 @@ TABLES = {
     "file_summaries": "summaries_made_for_classmates",  # D260: a week's summary, given to classmates
     "file_plans": "plans_made_for_classmates",  # D263: a course's plan from its files, given to classmates
     "file_games": "questions_made_for_classmates",  # D360: a lecture's questions for the games, given to them
+    "file_open": "exam_questions_made_for_classmates",  # D387: a lecture's open questions, given to them
     "whole_texts": "",  # D360: a lecture's whole text, once for everybody who has it, no student named
     "course_files": "files_with_figures",  # D308: the lectures whose figures the games ask about
     "file_figures": "",  # D308: the course's own figures, no student named

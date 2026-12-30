@@ -4,6 +4,8 @@
 
 ### Added
 
+- Mock exams with open questions, written from the lectures and the past papers once for the whole class: 20, 45 or 90 minutes with the clock running, then each answer beside the points of a full one,
+  and the lectures to go back to. The check is free by rules, free and private with the model inside Chrome on a computer that has it, or by Claude on request; no answer is kept (DECISIONS.md D387).
 - Spark looks for what is asked in all the files of the course, to their last page, also when the question names no file and is in another language than the slides. A sentence that rests on a file
   carries its name, and an answer says which files were too long to be read whole (DECISIONS.md D386, AUDIT 319).
 - An assignment's PDF or Word file, given to a project's page, comes back as the day it is due, with the sentence that says so, its steps, what to hand in and how it is marked. Corrected line by line,

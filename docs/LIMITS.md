@@ -765,6 +765,10 @@ the same commit.
   characters. The conversation is on one device, does not follow the student to another, and goes with the site's
   data; premium comes from the owner's codes, nothing is sold. The plan's facts it is told are the memory model's estimate with average weights;
   whether they make answers better is for the pilot. Checked in Chromium only.
+- Mock exams (D387): the questions and their points are written by the smallest model and nobody checks them; the free ticks are
+  by words alone; Chrome's own model was never run from here, asks for a good computer and does not say it knows Italian. The result
+  does not change the plan or the memory of a topic: it says which lectures to go back to, no more. On an iPhone or Android there is
+  no free model yet.
 - Spark's search in a course's files (D386) compares words by their first five letters: an idea asked about in other words, or
   in a language whose word is not alike ("stimatore", "estimator"), is found only if another word of the question is. How often it
   finds the right passage in real lectures was not measured. The name of the file is said, not its page: the pages were not kept

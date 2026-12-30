@@ -67,6 +67,7 @@
     <h2>{{ lucide('telescope') }} {{ _("At the exam") }}</h2>
     <p class="hq-forecast"><b>{{ p.planned }} %</b> {{ _("recalled, following the plan") }}<br><span class="muted">{{ _("{n} % stopping today", n=p.stopped) }}</span></p>
     {% if v.course_index is not none %}<a class="link" href="/p/{{ token }}/courses/{{ v.course_index }}#path">{{ _("Your path to the exam") }} ›</a>{% endif %}
+    <p><a class="link" href="/p/{{ token }}/play/exam?course={{ v.course | urlencode }}">{{ _("Try a mock exam") }} ›</a></p>
   </section>
   {% endif %}
   <div id="todo-side">
