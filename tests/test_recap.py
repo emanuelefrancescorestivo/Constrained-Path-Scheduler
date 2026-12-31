@@ -141,6 +141,8 @@ def web(tmp_path):
 def test_today_leads_to_the_recap_and_the_next_semester_keeps_it(web, tmp_path):
     sub, after = _semester(tmp_path)
     web.clock["now"] = after
+    # The New Year's greeting (D400) comes before what is asked of one: read already.
+    service.update_subscription(tmp_path, sub.token, lambda s: service.mark_news_seen(s, after))
     panel = unescape(web.get(f"/p/{sub.token}/panel").text)
     if "See your semester in numbers" not in panel:
         # A more pressing message (how the exam went, D56) comes first; answer it.
