@@ -274,6 +274,22 @@ def subject(name: str) -> str:
     return rest if any(says(w) for w in _WORD.findall(rest)) else ""
 
 
+_PARTED = re.compile(r"\s*[·:|]\s+|\s+[-–—]\s+|(?<=\d)[.)]\s+")
+
+
+def unnumbered(title: str) -> str:
+    """AUDIT 336: a topic without what numbers it: "Diagonalisation" of "Lecture 7 · Diagonalisation". One
+    that opens with something it says ("Theorem 3: ...", "1914-1918: ...", "2-categories"), or that is its
+    number and nothing else, is as it was."""
+    title = title.strip()
+    if parted := _PARTED.search(title):
+        before, rest = title[: parted.start()], title[parted.end() :]
+        counts = "·" in parted.group() or re.search(r"\d", before)  # the app's own form, or a number
+        if counts and not re.search(r"\d{4}", before) and not subject(before) and subject(rest):
+            return unnumbered(rest)
+    return title
+
+
 def headings(text: str, most: int = 3) -> list[str]:
     """The first headings of a file's text, as `notefiles` marks them (slide titles,
     a document's headings), each once."""

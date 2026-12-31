@@ -1684,6 +1684,35 @@ TOPIC_NAMES = {
 }
 
 
+# AUDIT 336: as a star it is called by what it is about, however its country numbers a lecture.
+STAR_NAMES = {
+    "Lecture 7 · Diagonalisation": "Diagonalisation",
+    "Slides · Convolutional networks": "Convolutional networks",
+    "Week 3 - Lecture 5: Rank": "Rank",
+    "Chapter 2. Rings": "Rings",
+    "Lecture 3: 2D transforms": "2D transforms",
+    "CM 3 : Convexité": "Convexité",
+    "TD n°4 – Estimation ponctuelle": "Estimation ponctuelle",
+    "Séance du 12/11 : Bayes": "Bayes",
+    "Lezione 5 - Applicazioni lineari": "Applicazioni lineari",
+    "Folien 4 · Eigenwerte": "Eigenwerte",
+    "Vorlesung 3: Ringe und Körper": "Ringe und Körper",
+    "Tema 4. Derivadas": "Derivadas",
+    "Hoofdstuk 2: Lineaire afbeeldingen": "Lineaire afbeeldingen",
+}
+# What a number is part of what it says, or all there is.
+STARS_WHOLE = (
+    *("Théorème 3 : Pythagore", "Article 3 : la liberté", "MATH 101 : Groups", "Groups · Rings"),
+    *("1914-1918 : la Grande Guerre", "1789: the Revolution", "2-categories", "3D geometry"),
+    *("Lecture 2", "Slides séance 4", "Lezione 4 · 2"),
+)
+
+
+@pytest.mark.parametrize("title", [*STAR_NAMES, *STARS_WHOLE])
+def test_a_star_is_called_by_its_subject_and_not_by_its_number(title):
+    assert coursefiles.unnumbered(title) == STAR_NAMES.get(title, title)
+
+
 @pytest.mark.parametrize("shape", TOPIC_NAMES)
 def test_a_topic_says_what_it_is_about_when_its_file_is_only_numbered(shape):
     from cps import studyplan

@@ -8714,7 +8714,7 @@ def _story_id(number: int, course: str) -> str:
 
 def _topic_title(topic: Mapping) -> str:
     """A topic as a card writes it: its own name, or the week it was taught in."""
-    return str(topic["title"] or topic_words(topic["name"]))
+    return _coursefiles.unnumbered(str(topic["title"])) or topic_words(topic["name"])
 
 
 def _month_marks(first: date, last: date) -> list[list]:
@@ -8847,7 +8847,7 @@ def _sky_of(volume: Mapping) -> dict:
                 "name": c["name"],
                 "topics": [
                     {
-                        "name": str(t["title"]),
+                        "name": _coursefiles.unnumbered(str(t["title"])),
                         "week": max(0, (date.fromisoformat(t["week"]) - monday).days // 7),
                         "then": [[t["held"], t["holds"]] if t["log"] else None],
                     }
@@ -31712,6 +31712,14 @@ def _star_size(holds: float) -> int:
     return next((n for n, days in enumerate((60, 21, 7), 1) if holds >= days), 4)
 
 
+def _star_names(titles: Iterable[str]) -> dict[str, str]:
+    """What each topic of a course is called as a star: "Diagonalisation", of "Lecture 7 · Diagonalisation";
+    the whole of its title where two would have one name."""
+    names = {title: _coursefiles.unnumbered(title) for title in titles}
+    often = Counter(name.casefold() for name in names.values())
+    return {title: name if often[name.casefold()] == 1 else title for title, name in names.items()}
+
+
 def constellation(subscription: Subscription, course: str, weeks: Sequence[Mapping]) -> dict | None:
     """A course's topics as stars (D396), from its weeks (`_week_states`): each with its name, what the model
     says of its week of lectures (it knows no topic alone, which the page says), the next session on it, and
@@ -31723,14 +31731,21 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
     ahead = [w for w in weeks if w["state"] == "ahead"]
     crowded = sum(max(1, len(w["begun"])) for w in weeks) > STARS_NAMED
     syllabus = _syllabus_index(subscription)
-    stars: list[dict] = []
+    of_week: list[tuple[Mapping, list[str]]] = []
     for w in [*taught, *ahead]:
         titles = list(dict.fromkeys(" ".join(str(x).replace("_", " ").split()) for x in w["begun"]))
         if not titles:  # what Moodle or a program read for the week itself says (D208)
             titles = list(
                 syllabus.get((course_key(course), _week_label(date.fromisoformat(w["monday"]))), [])
             )
-        names = [_in_a_line(titles)] if crowded and titles else titles
+        of_week.append((w, titles))
+    called = _star_names(title for _w, titles in of_week for title in titles)
+    stars: list[dict] = []
+    for w, titles in of_week:
+        if crowded and titles:  # a star for the week, called by its first
+            names = [(_in_a_line([called[title] for title in titles]), titles[0])]
+        else:
+            names = [(called[title], title) for title in titles]
         missed = bool(w["missed"]) and not w["missed"]["learned"]
         memory = w["memory"]
         if w["state"] == "ahead":
@@ -31741,7 +31756,8 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
             state = "new"
         else:
             state = "fading" if memory["recall"] < STARS_FADING else "held"
-        for name in names or [format_date(date.fromisoformat(w["monday"]), "day_short")]:
+        day = format_date(date.fromisoformat(w["monday"]), "day_short")
+        for name, topic in names or [(day, day)]:
             stars.append(
                 {
                     "name": name,
@@ -31750,7 +31766,7 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
                     if names
                     else topic_words(f"week of {_week_label(date.fromisoformat(w['monday']))}"),
                     "named": bool(names),
-                    "topic": titles[0] if crowded and titles else name,
+                    "topic": topic,
                     "state": state,
                     "size": _star_size(w["holds"] or 0),
                     "recall": memory["recall"] if memory else None,
@@ -31758,7 +31774,7 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
                     "week": w["n"],
                     "monday": w["monday"],
                     "label": w["label"],
-                    "beside": [x for x in titles if x != name] if not crowded else titles[1:],
+                    "beside": [called[title] for title in titles if title != topic],
                     "next": w["next"],
                     "fresh": w["fresh"],
                 }
