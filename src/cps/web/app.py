@@ -4867,7 +4867,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         if form is None:
             return missing(request)
         part = request.headers.get("x-requested-with") == "fetch"
-        return page(request, "_threads_form.html" if part else "threads.html", token=token, form=form)
+        name = "_threads_form.html" if part else "threads.html"
+        return page(request, name, token=token, form=form, tab="courses")
 
     @app.post("/p/{token}/courses/{index}/threads/{topic}")
     async def course_thread_say(request: Request, token: str, index: int, topic: str) -> Response:
