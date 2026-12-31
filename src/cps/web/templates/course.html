@@ -1,24 +1,35 @@
 {% extends "base.html" %}
 {% from "_why.html" import why with context %}
 {% block title %}{{ view.course }} · {{ _("Courses") }} · {{ APP }}{% endblock %}
+{% block head %}{% if view.sky %}<link rel="stylesheet" href="{{ asset('constellation.css') }}"><script type="module" src="{{ asset('constellation.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 {% set d = draft or {} %}
 {% set v = view %}
 <p class="back"><a href="/p/{{ token }}/courses">{{ _("Courses") }}</a></p>
 <div class="page-title course-head {% if v.color is not none %}c{{ v.color }}{% else %}cn{% endif %}">
   <h1><span class="dot"></span>{{ v.course }}</h1>
-  <p>{% if v.exam %}{{ _("Exam: {date}, {when}", date=v.exam.date, when=v.exam.says) }}{% endif %}{% if v.credits %}{% if v.exam %} · {% endif %}{{ _("{n} ECTS", n=v.credits) }}{% endif %}</p>
+  <p>{% if v.exam %}<a href="#exam">{{ _("Exam: {date}, {when}", date=v.exam.date, when=v.exam.says) }}</a>{% endif %}{% if v.credits %}{% if v.exam %} · {% endif %}{{ _("{n} ECTS", n=v.credits) }}{% endif %}</p>
   {% if v.outcome %}{% set o = v.outcome %}<p><a href="/p/{{ token }}/you#taken">{{ _("How it went: {result}", result=o.says) }}{% if o.mark %} ({{ o.mark }}){% endif %}{% if o.predicted is not none %} · {{ _("Forecast: {n} %", n=o.predicted) }}{% endif %}</a></p>{% endif %}
 </div>
 {% if saved %}<p class="notice notice-ok" role="status">{{ saved }}</p>{% endif %}
 {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
 {# D240: the course's room, everything about it one tap away. #}
+{% if v.sky %}
+<nav class="segmented seg-links cs-nav" aria-label="{{ _('In this course') }}">
+  <a href="#constellation" aria-current="page">{{ _("Constellation") }}</a>
+  <a href="#weeks">{{ _("Weeks") }}</a>
+  <a href="#classmates">{{ _("Your class") }}</a>
+  <a href="#material">{{ _("Material") }}</a>
+</nav>
+{% with sky = v.sky %}{% include "_constellation.html" %}{% endwith %}
+{% else %}
 <nav class="room-bar" aria-label="{{ _('In this course') }}">
   <a class="btn btn-sm" href="#weeks">{{ _("Week by week") }}</a>
   <a class="btn btn-sm" href="#classmates">{{ _("Classmates") }}{% if room.questions %} · {{ room.questions | length }}{% endif %}</a>
   <a class="btn btn-sm" href="#material">{{ _("Material") }}</a>
   <a class="btn btn-sm" href="#exam">{{ _("Exam") }}</a>
 </nav>
+{% endif %}
 
 {# D297 (the owner: "show that if you study this today, then this, then review this, you arrive at the
    exam knowing things"): the course's sessions to its exam, and after each what its topics would hold

@@ -4,6 +4,8 @@
 
 ### Added
 
+- A course's page opens on its topics as a constellation, over the notebook's squares: each star larger the longer it holds, red as it fades. Under it the topic to begin with, to review in a tap or to ask
+  Spark about; touch another star for its own. The rest of the page is where it was (DECISIONS.md D396).
 - When a course's exam has passed, one star of its constellation is still to light, from Today: lit, it gives the course's card, a theorem whose proof is every test you took of its topics. With it a
   figure of how much you held day by day, with the pause you took; at the end of the semester a volume of Annals with its sky and its hours; and your longest session as a plate of an anatomy book. Drawn
   on your device, never with your mark. "Your story", under You, has them all by their dates, and a semester's map is now kept when the next one starts (DECISIONS.md D395).

@@ -34,7 +34,7 @@ export function random(seed) {
   };
 }
 
-const crossing = (a, b, c, d) => {
+export const crossing = (a, b, c, d) => {
   const side = (p, q, r) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 };

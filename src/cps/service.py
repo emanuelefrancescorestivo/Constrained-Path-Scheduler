@@ -31444,6 +31444,8 @@ def _week_states(
     items = kept.get("items") or []
     parts = (kept.get("facts") or {}).get("assessment") or []
     recall: dict[str, float] = {}
+    holds: dict[str, float] = {}
+    planned: dict[str, dict] = {}  # D396: the next session on each topic, self-test or learning
     learnt = _learned_when(plan, now) if plan else {}
     if plan is not None:
         model = model_of(plan.settings)
@@ -31454,6 +31456,18 @@ def _week_states(
             if spec.get("available_day", 0.0) <= day:
                 memory_state, last = state[spec["name"]]
                 recall[spec["name"]] = model.retrievability(max(day - last, 0.0), memory_state.stability)
+                holds[spec["name"]] = memory_state.stability
+        for s in plan.sessions:
+            ends = datetime.fromisoformat(s.end)
+            if (s.kind in _REVIEW_KINDS or s.kind == "learn") and s.title not in planned and ends > now:
+                begins = datetime.fromisoformat(s.start).astimezone(local.tzinfo)
+                planned[s.title] = {
+                    "id": session_id(s),
+                    "start": s.start,
+                    "when": _when(begins, local),
+                    "length": duration_words(round((ends - begins).total_seconds() / 60)),
+                    "learn": s.kind == "learn",
+                }
     out = []
     done_on = _reviews(plan.specs, plan.history, unreported=True) if plan else []
     tested = _week_counts(course, (name for _x, name in done_on))
@@ -31486,6 +31500,7 @@ def _week_states(
                 "state": when,
                 "topics": [_("{topic} (continued)", topic=i["title"]) for i in going]
                 + [i["title"] for i in own if i.get("kind") != "assessment"],
+                "begun": [i["title"] for i in own if i.get("kind") != "assessment"],
                 # A schedule's mock exam or midterm in its week, and an assessment's
                 # part held "in weeks 3 and 10" (D90); what the schedule says to read.
                 "assessments": [i["title"] for i in own if i.get("kind") == "assessment"]
@@ -31494,6 +31509,12 @@ def _week_states(
                 "done": done,
                 "ahead": ahead,
                 "memory": level,
+                "holds": round(min(holds[name] for name in names)) if names else None,
+                "next": min(
+                    (planned[name] for name in names if name in planned),
+                    key=lambda s: datetime.fromisoformat(s["start"]),
+                    default=None,
+                ),
                 # D343: the week's lectures the student missed: when they are learned
                 "missed": next(
                     (
@@ -31507,6 +31528,90 @@ def _week_states(
             }
         )
     return out
+
+
+# -- a course as a constellation (DECISIONS.md D396) ---------------------------------------------------------
+#
+# The owner chose it on 2026-12-30 as Repetita's sign, over the notebook's blue squares. A star is a topic, in
+# the order they were taught, from the foot up; the longer it holds the larger it is; fading, it is red.
+
+STARS_NAMED = 24  # a course with more topics than this has a star a week, named by the first of its topics
+STARS_AHEAD = 2  # of the topics to come, those that show, faintly
+STARS_FADING = 70  # out of a hundred: under it a star is red, as on a finished course's card (D395)
+
+
+def _star_size(holds: float) -> int:
+    """How bright, by the days a topic holds: 1 for two months, 2 for three weeks, 3 for one, 4 under it (as
+    `bright` in `static/storysky.js`)."""
+    return next((n for n, days in enumerate((60, 21, 7), 1) if holds >= days), 4)
+
+
+def constellation(subscription: Subscription, course: str, weeks: Sequence[Mapping]) -> dict | None:
+    """A course's topics as stars (D396), from its weeks (`_week_states`): each with its name, what the model
+    says of its week of lectures (it knows no topic alone, which the page says), the next session on it, and
+    those taught beside it; and `first`, the one the plan comes to next, or the faintest. None before anything
+    of the course was taught, or without a plan."""
+    taught = [w for w in weeks if w["state"] != "ahead"]
+    if subscription.plan is None or not any(w["memory"] for w in taught):
+        return None
+    ahead = [w for w in weeks if w["state"] == "ahead"]
+    crowded = sum(max(1, len(w["begun"])) for w in weeks) > STARS_NAMED
+    syllabus = _syllabus_index(subscription)
+    stars: list[dict] = []
+    for w in [*taught, *ahead]:
+        titles = list(dict.fromkeys(" ".join(str(x).replace("_", " ").split()) for x in w["begun"]))
+        if not titles:  # what Moodle or a program read for the week itself says (D208)
+            titles = list(
+                syllabus.get((course_key(course), _week_label(date.fromisoformat(w["monday"]))), [])
+            )
+        names = [_in_a_line(titles)] if crowded and titles else titles
+        missed = bool(w["missed"]) and not w["missed"]["learned"]
+        memory = w["memory"]
+        if w["state"] == "ahead":
+            state = "ahead"
+        elif missed:
+            state = "missed"
+        elif memory is None or not w["done"]:
+            state = "new"
+        else:
+            state = "fading" if memory["recall"] < STARS_FADING else "held"
+        for name in names or [format_date(date.fromisoformat(w["monday"]), "day_short")]:
+            stars.append(
+                {
+                    "name": name,
+                    # As its card calls it: a week whose topics are not known is "week of 16 Nov".
+                    "called": name
+                    if names
+                    else topic_words(f"week of {_week_label(date.fromisoformat(w['monday']))}"),
+                    "named": bool(names),
+                    "topic": titles[0] if crowded and titles else name,
+                    "state": state,
+                    "size": _star_size(w["holds"] or 0),
+                    "recall": memory["recall"] if memory else None,
+                    "holds": w["holds"],
+                    "week": w["n"],
+                    "monday": w["monday"],
+                    "label": w["label"],
+                    "beside": [x for x in titles if x != name] if not crowded else titles[1:],
+                    "next": w["next"],
+                }
+            )
+    here = [i for i, s in enumerate(stars) if s["state"] != "ahead"]
+    shown = stars[: len(here) + STARS_AHEAD]
+    planned = [i for i in here if stars[i]["next"]]
+    first = (
+        min(planned, key=lambda i: datetime.fromisoformat(stars[i]["next"]["start"]))
+        if planned
+        else min(here, key=lambda i: (stars[i]["recall"] is None, stars[i]["recall"] or 0))
+    )
+    return {
+        "stars": shown,
+        "first": first,
+        "lit": sum(s["state"] in ("held", "fading") for s in stars),
+        "total": len(stars),
+        "named": any(s["named"] for s in stars),
+        "shared": any(s["beside"] for s in shown),
+    }
 
 
 def _exam_of(plan: PlanReport, course: str, now: datetime) -> dict | None:
@@ -35205,6 +35310,7 @@ def course_view(
         },
         "links_most": LINKS_MOST,
         "week_options": _week_choice(subscription, course, now)["weeks"],
+        "sky": constellation(subscription, course, weeks),  # D396
         "path": exam_path(subscription, course, now),  # D297
         "check": forecast_check(subscription),  # D297
         "missed": missed_view(subscription, index, now, store),  # D343

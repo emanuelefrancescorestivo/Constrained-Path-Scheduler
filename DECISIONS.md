@@ -13281,3 +13281,28 @@ the model at once: the owner said yes, once for a class and corrected by it, but
 
 **Disclosed.** Only the plan's self-tests are the proof's dots, not flashcards. A topic with no name of its own is the week it was taught in. A semester ended before this has no map. Where a star stands in the sky is for the eye: its ring is the week, its side
 the course, its size how long the topic holds, red under 70 %. Tried in Chromium only; the share sheet of an iPhone was not.
+
+## D396 A course as a constellation, over the blue squares
+
+**Status:** accepted (2026-12-30), its first part: a course's page. The owner, of the page "La prossima direzione": yes to the constellation as Repetita's sign, "above the blue notebook"; yes to its threads being read once by the model and
+corrected by the class; and no to putting the rest of a page away in a drawer: "leave everything as it is".
+
+**Decision.**
+
+- **A course's page opens on its topics as stars**, in the order they were taught, the first at the foot, over the notebook's squares: ink by day, light by night, in every look. The longer a topic holds the larger its star; under
+  70 % it is red, with a ring; taught and not tested yet it is hollow; of what is to come the next two show, as dots.
+- **Under it, the one to begin with**: the topic the plan comes to next, with how much would be recalled today, how long it holds and the hour the plan has for it. "Review it" starts that session now, and its answer is the plan's own;
+  "Ask Spark" asks for that topic by name. A star touched has its card at once, with no page to load.
+- **It never says more than the model knows.** The model knows a week of lectures: topics of one week share its light, their card names the others, and the page says so. A week whose topics are not known is called by its day. Past 24
+  topics there is a star a week, named by its first.
+- **The server writes, the device draws.** The page has the topics as a list, each a link to its card, so it works and is read out without a script. `static/constellation.js` measures the names in the device's own letters, gives each a
+  row, and loosens where the stars stand until the threads are slanted and lie on no name. The same course has the same figure each time.
+- **The names are set as mathematics is** (Repetita Modern, D395), here as on a finished course's cards: it is the same sky, on the way.
+- The rest of the page is where it was; its four buttons are now the app's own row, with the constellation first. No AI, no cost, nothing new kept or sent.
+
+**Rejected.** Places worked out by the server: it cannot know how wide a name is on a phone set to large letters, and would work on them while everybody else waits. A picture on a canvas: its names would be neither links nor words. Threads
+that say what a topic rests on, guessed by rules: tried on the courses of the proposal, they were wrong as often as not. Until the model reads them, once for a class, a topic is joined to one taught shortly before it, and
+nothing is said of the threads.
+
+**Disclosed.** Where a star stands is for the eye. Tried in Chromium only, at phone and laptop sizes, in four languages.
+

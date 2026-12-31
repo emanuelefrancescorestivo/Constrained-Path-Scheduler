@@ -22,7 +22,7 @@ The words the screens are made of, so a new one looks like the rest:
 | **bars** | the top bar, the tab bar and what opens over a page: the same glass, tinted, and the only one that blurs | `--glass-bar`, `--glass-solid`, `--g-bar`, `--g-sheet` |
 | **Spark** | the mascot speaks where the app explains itself; one drawing (`templates/_mascot.html`), its body a picture in glass (D394) | |
 | **hand** | Caveat (D228): what Spark says, Today's date, the pledge's sentence; never advice, explanations or numbers to compare | `--font-hand` |
-| **page** | Repetita Modern (D395), the letters mathematics is printed in: a finished course's cards, the titles and figures of Your story, the night its last star is lit; nowhere else | `--font-page`, `--font-page-big` (`story.css`) |
+| **page** | Repetita Modern (D395), the letters mathematics is printed in: a finished course's cards, the titles and figures of Your story, the night its last star is lit, the names on a course's constellation (D396); nowhere else | `--font-page`, `--font-page-big` (`story.css`), `constellation.css` |
 | **stage** | the league's podium (D223): warm by day, dark at night, a cone of light over each step; a step's metal names the league it leads to | `--stage`, `--step-1` … `--step-3`, `--cone` |
 
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
