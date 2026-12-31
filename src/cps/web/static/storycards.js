@@ -1,11 +1,12 @@
-// The cards of a finished course and of a semester (DECISIONS.md D395), drawn on the device on a page of 1080 by 1920:
-// a theorem with its proof, a figure, the cover of a learned journal, a plate of an anatomy book. The words are the
+// The cards of a finished course and of a semester (DECISIONS.md D395, D397), drawn on the device on a page of 1080 by
+// 1920: a theorem with its proof, a figure, the cover of a learned journal, a plate of an anatomy book, and the
+// semester's sky, as it is and as it was. The words are the
 // server's, in the reader's language (`service.story_cards`); the name on them is the device's. What is measured is
 // drawn full; what is estimated says so. Nothing drawn here is sent.
 //
 // `how`: {name, course, hours, line}: whose it is ("" for nobody), whether the course is named and its hours told, and
 // the line written by hand on the figure.
-import { radius, semester, star } from "./storysky.js";
+import { DAY, dot, dust, line, names, NIGHT, round, semester } from "./storysky.js";
 import { body, branches, grow } from "./trace.js";
 
 const [W, H] = [1080, 1920];
@@ -24,7 +25,8 @@ const [ITALIC, BOLD] = ["italic", "700"];
 // The faces a card is set in, asked for before it is drawn.
 export async function ready(card, line = "") {
   const all = [face(40), face(40, { style: ITALIC }), face(40, { style: BOLD }), face(40, { kind: "display" })];
-  if (card.kind === "annals") all.push(face(40, { kind: "caps" }), face(40, { kind: "dunhill" }));
+  if (card.kind === "annals") all.push(face(40, { kind: "dunhill" }));
+  if (card.sky) all.push(face(40, { kind: "caps" }));
   await Promise.all(all.map((font) => document.fonts.load(font))).catch(() => {});
   if (card.kind === "figure") await document.fonts.load(face(40, { kind: "hand", style: "600" }), line || "a").catch(() => {});
 }
@@ -93,30 +95,6 @@ function paragraph(c, runs, x, y, size, { width = WIDE, leading = 1.32, colour =
   return y + (lines.length - 1) * size * leading;
 }
 
-function line(c, x0, y0, x1, y1, thick, colour, alpha = 1) {
-  c.save();
-  c.globalAlpha = alpha;
-  c.strokeStyle = colour;
-  c.lineWidth = thick;
-  c.beginPath();
-  c.moveTo(x0, y0);
-  c.lineTo(x1, y1);
-  c.stroke();
-  c.restore();
-}
-function dot(c, x, y, r, { fill = "", ring = "", thick = 2.4 }) {
-  c.beginPath();
-  c.arc(x, y, r, 0, 7);
-  if (fill) {
-    c.fillStyle = fill;
-    c.fill();
-  }
-  if (ring) {
-    c.strokeStyle = ring;
-    c.lineWidth = thick;
-    c.stroke();
-  }
-}
 function ground(c, colour, { grid = 0, ink = "", heavy = 0, from = 0 } = {}) {
   c.fillStyle = colour;
   c.fillRect(0, 0, W, H);
@@ -278,7 +256,7 @@ function figure(c, card, how) {
 }
 
 function annals(c, card, how) {
-  const [navy, ring, thread] = ["#17243d", "#7e9cc4", "#33425f"];
+  const navy = "#17243d";
   ground(c, "#cfe4f5", { grid: 30, ink: "#8fb9dc" });
   write(c, card.title, W / 2, 404, 210, { kind: "dunhill", align: "center", colour: navy, tight: 0.01, most: 940 });
   if (how.name) write(c, card.by.replace("{name}", how.name), W / 2, 484, 54, { style: ITALIC, align: "center", colour: navy, most: 800 });
@@ -288,44 +266,8 @@ function annals(c, card, how) {
   write(c, card.topics, W / 2 - 14, 583, 36, { ...small, align: "center", most: 290 });
   write(c, card.season, 968, 583, 36, { ...small, align: "right", most: 260 });
 
-  const R = 296;
-  const sky = semester(card.courses);
   dot(c, W / 2, 946, 315, { fill: "#eaf4fc" });
-  c.save();
-  c.translate(W / 2, 946);
-  for (let week = 0; week < sky.weeks; week++) {
-    c.globalAlpha = week % 4 ? 0.3 : 0.55;
-    dot(c, 0, 0, R * (0.235 + (0.725 * week) / (sky.weeks - 1)), { ring, thick: week % 4 ? 0.45 : 0.8 });
-  }
-  c.globalAlpha = 1;
-  dot(c, 0, 0, R * 1.035, { ring, thick: 1.2 });
-  dot(c, 0, 0, R * 0.075, { ring, thick: 0.8 });
-  for (let i = 0; i < 120; i++) {
-    const [cos, sin] = [Math.cos((i / 60) * Math.PI), Math.sin((i / 60) * Math.PI)];
-    const [a, b] = [R * 1.035, R * (i % 5 ? 1.047 : 1.06)];
-    line(c, a * cos, a * sin, b * cos, b * sin, 0.7, ring);
-  }
-  for (const { from, threads } of sky.sides) {
-    if (sky.sides.length > 1) {
-      const [cos, sin] = [Math.cos(from - 0.08), Math.sin(from - 0.08)];
-      c.setLineDash([1.1, 3.4]);
-      line(c, 0.12 * R * cos, 0.12 * R * sin, 1.035 * R * cos, 1.035 * R * sin, 0.7, ring, 0.6);
-      c.setLineDash([]);
-    }
-    for (const [a, b] of threads) line(c, a.x * R, a.y * R, b.x * R, b.y * R, 1.3, thread, 0.85);
-  }
-  for (const { stars } of sky.sides) {
-    for (const s of stars) {
-      const fading = s.held < 70;
-      c.fillStyle = fading ? RED : "#1f2b45";
-      c.fill(new Path2D(star(s.x * R, s.y * R, s.holds, 1.12)));
-      if (!fading) continue;
-      c.setLineDash([1.8, 2.7]);
-      dot(c, s.x * R, s.y * R, (radius(s.holds) + 4) * 1.12, { ring: RED, thick: 1 });
-      c.setLineDash([]);
-    }
-  }
-  c.restore();
+  semester(c, card, { x: W / 2, y: 946, r: 296, u: 1.1, look: DAY });
 
   write(c, card.index, 112, 1340, 42, { style: BOLD, colour: navy });
   const step = Math.min(53, 265 / card.courses.length);
@@ -335,9 +277,8 @@ function annals(c, card, how) {
     const right = write(c, how.hours ? course.hours : course.count, 968, y, size, { align: "right", colour: navy });
     const left = write(c, how.course ? course.name : course.number, 112, y, size, { colour: navy, most: 800 - right, least: size * 0.8 });
     c.save();
-    c.setLineDash([0.1, 13]);
     c.lineCap = "round";
-    line(c, 968 - right - 14, y - 4, 112 + left + 16, y - 4, 3.4, navy);
+    line(c, 968 - right - 14, y - 4, 112 + left + 16, y - 4, 3.4, navy, 1, [0.1, 13]);
     c.restore();
   });
   const foot = 1410 + card.courses.length * step - 13;
@@ -365,7 +306,89 @@ function plate(c, card, how) {
   write(c, card.foot, W / 2, 1690, 28, { align: "center", colour: GREY, most: 960 });
 }
 
-const DRAWN = { theorem, figure, annals, plate };
+// -- the semester's sky (D397) -----------------------------------------------------------------------------------
+const [CREAM, BLUE, FAINT] = ["#f4f1e6", "#b9c8f2", "#93a5d8"];
+
+function evening(c, cy, free) {
+  const g = c.createRadialGradient(W / 2, cy, 0, W / 2, cy, 1150);
+  for (const [at, colour] of [[0, "#1c2c66"], [0.45, "#121c48"], [1, "#0a102b"]]) g.addColorStop(at, colour);
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  dust(c, "card", 400, W, H, free);
+}
+function disc(c, x, y, r, alpha) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, "#26397f");
+  g.addColorStop(1, "#16225a");
+  c.save();
+  c.globalAlpha = alpha;
+  dot(c, x, y, r, { fill: g });
+  c.restore();
+}
+
+function sky(c, card, how) {
+  const at = { x: W / 2, y: 958, r: 432, u: 1.55 };
+  evening(c, at.y, (x, y) => Math.hypot(x - at.x, y - at.y) > 505);
+  write(c, card.title, W / 2, 330, 92, { kind: "display", align: "center", colour: CREAM, most: 960 });
+  write(c, card.span, W / 2, 394, 38, { style: ITALIC, align: "center", colour: BLUE, most: 900 });
+  disc(c, at.x, at.y, at.r * 1.15, 0.75);
+  dot(c, at.x, at.y, at.r * 1.135, { ring: NIGHT.ring, thick: 2.5 });
+  dot(c, at.x, at.y, at.r * 1.15, { ring: NIGHT.ring, thick: 0.8 });
+  const lit = semester(c, card, at);
+  if (how.course) {
+    c.save();
+    c.fillStyle = NIGHT.text;
+    card.chart.sides.forEach(({ from, to }, i) => {
+      const room = Math.min(to - from, Math.PI) * at.r;
+      let size = 27;
+      const set = () => {
+        c.font = face(size, { kind: "caps" });
+        if ("letterSpacing" in c) c.letterSpacing = `${size * 0.1}px`;
+      };
+      set();
+      while (size > 19 && c.measureText(card.sky[i].name).width > room) {
+        size -= 1;
+        set();
+      }
+      const low = Math.sin((from + to) / 2) > 0.25;
+      round(c, shortened(c, card.sky[i].name, room), { ...at, r: at.r * (low ? 1.114 : 1.07), from, to });
+    });
+    if ("letterSpacing" in c) c.letterSpacing = "0px";
+    c.font = face(23, { style: ITALIC });
+    c.strokeStyle = "#1a2862";
+    c.lineWidth = 6;
+    c.lineJoin = "round";
+    for (const { name, x, y, align } of names(c, lit, { ...at, size: 23, most: 16 })) {
+      c.textAlign = align;
+      c.strokeText(name, x, y);
+      c.fillText(name, x, y);
+    }
+    c.restore();
+  }
+  write(c, card.count, W / 2, 1558, 54, { kind: "display", align: "center", colour: CREAM, most: 960 });
+  write(c, card.says, W / 2, 1614, 32, { style: ITALIC, align: "center", colour: BLUE, most: 940 });
+  if (how.name) write(c, how.name, W / 2, 1722, 34, { kind: "caps", align: "center", colour: CREAM, tight: 0.12, most: 900 });
+  write(c, card.made, W / 2, how.name ? 1764 : 1722, 25, { style: ITALIC, align: "center", colour: FAINT, most: 900 });
+}
+
+function skies(c, card, how) {
+  const R = 212;
+  const cells = card.moments.map((said, i) => ({ said, x: i % 2 ? 788 : 292, y: i < 2 ? 700 : 1258 }));
+  evening(c, 980, (x, y) => cells.every((cell) => Math.hypot(x - cell.x, y - cell.y) > R * 1.08));
+  write(c, card.title, W / 2, 336, 104, { kind: "display", align: "center", colour: CREAM, most: 960 });
+  write(c, card.span, W / 2, 398, 36, { style: ITALIC, align: "center", colour: BLUE, most: 900 });
+  cells.forEach(({ said: [count, day], x, y }, i) => {
+    disc(c, x, y, R * 1.035, 0.8);
+    semester(c, card, { x, y, r: R, u: 0.98, moment: i });
+    write(c, count, x, y + R + 66, 48, { kind: "display", align: "center", colour: CREAM, most: 440 });
+    write(c, day, x, y + R + 106, 30, { style: ITALIC, align: "center", colour: BLUE, most: 440 });
+  });
+  write(c, card.says, W / 2, 1692, 31, { style: ITALIC, align: "center", colour: FAINT, most: 940 });
+  const left = how.name ? write(c, how.name, 86, 1786, 30, { kind: "caps", colour: CREAM, tight: 0.1, most: 480 }) : 0;
+  write(c, card.made, left ? 994 : W / 2, 1786, 28, { style: ITALIC, align: left ? "right" : "center", colour: FAINT, most: 400 });
+}
+
+const DRAWN = { theorem, figure, annals, plate, sky, skies };
 
 // The card on the canvas, `scale` times its page: a third of it is enough for a small one.
 export function paint(canvas, card, how, scale = 1) {
@@ -385,6 +408,8 @@ export function told(card, how) {
     figure: () => [how.course && card.title, how.name, `${card.value} ${card.of}`, card.caption, card.foot],
     annals: () => [card.title, how.name, card.volume, card.topics, card.season, how.hours && card.total],
     plate: () => [card.title, how.name, card.line],
+    sky: () => [card.title, how.name, card.span, card.count, card.says],
+    skies: () => [card.title, how.name, card.moments.map(([count, day]) => `${day}: ${count}`).join(", "), card.says],
   }[card.kind]();
   return said.filter(Boolean).join(" ").replace(/\s+/g, " ");
 }

@@ -244,7 +244,6 @@ SHOW_WORDS = {
         "rank": "Your memory rank",
         "week": "Your week",
         "league": "Last week's league",
-        "sky": "My sky",
     },
     "empty": {
         "session": "A card of your session comes with a session saved in the diary.",
@@ -252,7 +251,6 @@ SHOW_WORDS = {
         "rank": "A rank comes with a self-test answered.",
         "week": "A week to show starts with a session done.",
         "league": "The league's card comes once a week of the league is over.",
-        "sky": "Your sky lights up with a self-test answered.",
     },
     "bgs": {"sky": "Sky", "garden": "Garden", "night": "Night", "ember": "Ember"},
     # D224: the session card's scenes, after the owner's board.
@@ -2358,13 +2356,6 @@ def create_app(config: Config | None = None) -> FastAPI:
                 view["streak_count"],
             )
             return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
-        if kind == "sky":
-            # D226: the map, drawn at the card's width and kept between its words and the bottom.
-            rows = charts.sky_rows(len(view["sky"]["courses"]))
-            scale = min(sharecards.W / charts.SKY_WIDTH, sharecards.SKY_ROOM / (rows * charts.SKY_ROW))
-            geo = charts.constellations(view["sky"]["courses"], scale=scale)
-            body = sharecards.sky_card(view["sky"], geo, view["handle"], view["streak_count"])
-            return Response(body, media_type="image/svg+xml", headers={"Cache-Control": "no-store"})
         body = templates.get_template("showcard.svg").render(
             kind=kind,
             card=view,
@@ -2659,8 +2650,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     def sky_course(request: Request, token: str, n: int) -> Response:
         """The page a course had of its own on the map until D396: its topics are on the course's page."""
         subscription = load(token)
-        view = service.sky_view(store, subscription, config.clock()) if subscription else None
-        index = view["courses"][n]["topics_index"] if view and 0 <= n < len(view["courses"]) else None
+        view = service.chart_view(store, subscription, config.clock()) if subscription else None
+        index = view["courses"][n]["index"] if view and 0 <= n < len(view["courses"]) else None
         return RedirectResponse(f"/p/{token}/courses/{index}", 303) if index is not None else missing(request)
 
     @app.get("/p/{token}/methods", response_class=HTMLResponse)
@@ -8947,6 +8938,13 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- what a semester leaves (D395) -------------------------------------------
 
+    def _placed(card: dict) -> dict:
+        """A card with a sky on it (D397), with where its stars stand: where they are on the map."""
+        if "sky" not in card:
+            return card
+        sky = starchart.layout(tuple((c["name"], tuple(t["week"] for t in c["topics"])) for c in card["sky"]))
+        return {**card, "chart": sky}
+
     @app.get("/p/{token}/story", response_class=HTMLResponse)
     def story(request: Request, token: str) -> HTMLResponse:
         """Your story (D395): the moments with their dates, each with the card it left."""
@@ -8955,6 +8953,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         service.log_visit(store, token, config.clock())
         shown = service.story_view(store, subscription, config.clock())
+        shown["cards"] = [_placed(card) for card in shown["cards"]]
         return page(request, "story.html", token=token, story=shown, tab="progress")
 
     @app.get("/p/{token}/story/done/{where}", response_class=HTMLResponse)
@@ -8991,15 +8990,16 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/story/{which}", response_class=HTMLResponse)
     def story_card(request: Request, token: str, which: str) -> Response:
-        """One card, large, with the others of the same course and the longest session's beside it."""
+        """One card, large, with the others of the same course and the longest session's beside it. `sky` is
+        this semester's (D397), as the map shares it."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         cards = service.story_cards(store, subscription, config.clock())
-        card = next((c for c in cards if c["id"] == which), None)
+        card = next((c for c in cards if which in (c["id"], c["kind"] if c["kind"] == "sky" else None)), None)
         if card is None:
             return RedirectResponse(f"/p/{token}/story", 303)
-        beside = [c for c in cards if c is card or c["tab"] == card["tab"] or c["kind"] == "plate"]
+        beside = [_placed(c) for c in cards if c is card or c["tab"] == card["tab"] or c["kind"] == "plate"]
         named = service.story_name(store, token)
         return page(
             request, "story_card.html", token=token, card=card, cards=beside, whose=named, tab="progress"

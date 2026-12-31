@@ -4298,7 +4298,6 @@ MESSAGES: dict[str, str] = {
     "Which stars": "Quelles étoiles",
     "{n} star tested this week": "{n} étoile testée cette semaine",
     "{n} stars tested this week": "{n} étoiles testées cette semaine",
-    "{lit} stars lit of {total}": "{lit} étoiles allumées sur {total}",
     "not tried yet": "pas encore essayée",
     "What the stars say": "Ce que disent les étoiles",
     "fading today": "qui s'efface aujourd'hui",
@@ -4320,7 +4319,6 @@ MESSAGES: dict[str, str] = {
     "holds under a day": "tient moins d'un jour",
     "See them as your map": "Les voir sur ta carte",
     "My sky": "Mon ciel",
-    "Your sky lights up with a self-test answered.": "Ton ciel s'allume avec un auto-test répondu.",
     # D227: the pledge
     "A promise to yourself": "Une promesse à toi-même",
     "Last step: a promise to yourself, and when you start.": "Dernière étape : une promesse à toi-même, et quand tu commences.",
@@ -7176,4 +7174,12 @@ MESSAGES: dict[str, str] = {
     "a week": "une semaine",
     "three weeks": "trois semaines",
     "two months": "deux mois",
+    "{n} star": "{n} étoile",
+    "{n} stars": "{n} étoiles",
+    "The larger the star, the longer I remember it.": "Plus l'étoile est grande, plus longtemps je m'en souviens.",
+    "{season} · drawn with Repetita": "{season} · dessiné avec Repetita",
+    "The same sky": "Le même ciel",
+    "A star is a topic put to the test at least once.": "Une étoile est un thème mis à l'épreuve au moins une fois.",
+    "The sky so far": "Le ciel jusqu'ici",
+    "Your map as it is today; a course that is over, as it was on the day of its exam.": "Ta carte telle qu'elle est aujourd'hui ; un cours terminé, tel qu'il était le jour de son examen.",
 }

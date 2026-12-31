@@ -19,11 +19,11 @@
     <p class="story-said" role="status" aria-live="polite"></p>
     <ul class="card list story-choices">
       <li><label for="story-name">{{ _("Name on the card") }}</label><input id="story-name" maxlength="40" autocomplete="name" placeholder="{{ _('nobody') }}"></li>
-      <li data-for="theorem figure annals"><label><span>{{ _("The course's name") }}</span><input type="checkbox" data-switch="course" checked></label></li>
+      <li data-for="theorem figure annals sky"><label><span>{{ _("The course's name") }}</span><input type="checkbox" data-switch="course" checked></label></li>
       <li data-for="theorem annals"><label><span>{{ _("The hours studied") }}</span><input type="checkbox" data-switch="hours" checked></label></li>
       <li data-for="line"><label for="story-line">{{ _("Written by hand") }}</label><input id="story-line" maxlength="60" autocomplete="off" placeholder="{{ _('nothing') }}"></li>
     </ul>
-    <p class="hint">{{ _("Your mark is never on it. The picture is made on this device, and goes only where you send it.") }}</p>
+    <p class="hint"><span data-for="sky skies">{{ _("Your map as it is today; a course that is over, as it was on the day of its exam.") }} </span>{{ _("Your mark is never on it. The picture is made on this device, and goes only where you send it.") }}</p>
   </div>
 </section>
 <noscript><p class="card hint">{{ _("The card is drawn by this page's script, which is off here.") }}</p></noscript>

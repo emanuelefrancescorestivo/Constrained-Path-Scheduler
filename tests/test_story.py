@@ -15,6 +15,7 @@ import subprocess
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from html import unescape
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -172,7 +173,7 @@ def test_a_missed_lecture_is_not_known_until_it_is_learned(semester, tmp_path):
         if s["subject"] == before["name"]:
             s["missed"] = True
     missed = replace(sub, plan={**sub.plan, "specs": specs})
-    course = service.semester_volume(tmp_path, missed, after)["courses"][0]
+    course = service.semester_volume(tmp_path, missed, after, sky=False)["courses"][0]
     assert course["topics"] == [] and set(course["curve"]) == {0}
     assert before["topics"] and before["curve"][-1] > 0
 
@@ -203,10 +204,12 @@ def test_no_card_before_an_exam_and_two_for_each_course_after(semester, tmp_path
     sub, after = semester
     first = min((_exam(sub, c), c) for c in ("Algebra 3", "Advanced Statistics"))
     before = first[0] - timedelta(hours=1)
-    assert [c["kind"] for c in service.story_cards(tmp_path, sub, before)] == []
+    # Before it, only the semester's sky, as far as it has come (D397).
+    assert [c["kind"] for c in service.story_cards(tmp_path, sub, before)] == ["sky", "skies"]
     assert service.finished_course(tmp_path, sub, before) is None
     cards = service.story_cards(tmp_path, sub, after)
-    assert [c["kind"] for c in cards] == ["theorem", "figure", "theorem", "figure", "annals"]
+    kinds = ["theorem", "figure", "theorem", "figure", "annals", "sky", "skies"]
+    assert [c["kind"] for c in cards] == kinds
     assert [c["number"] for c in cards if c["kind"] == "theorem"] == ["Theorem 2.", "Theorem 1."]
     assert cards[2]["title"] == first[1]  # the first to end is the first theorem
     theorem, figure, annals = cards[2], cards[3], cards[4]
@@ -228,7 +231,8 @@ def test_a_course_little_studied_or_little_held_has_nothing_to_show(semester, tm
     bare = {**course, "topics": [{**t, "log": []} for t in course["topics"]]}
     weak = {**volume["courses"][1], "curve": [*volume["courses"][1]["curve"][:-1], 40]}
     kept = replace(sub, plan=None, options={**sub.options, "volumes": [{**volume, "courses": [bare, weak]}]})
-    assert [c["kind"] for c in service.story_cards(tmp_path, kept, after)] == ["theorem", "annals"]
+    kinds = [c["kind"] for c in service.story_cards(tmp_path, kept, after)]
+    assert kinds == ["theorem", "annals", "sky", "skies"]
 
 
 def test_a_mark_is_never_on_a_card(semester, tmp_path):
@@ -253,8 +257,9 @@ def test_the_longest_session_is_a_card_at_once(semester, tmp_path):
             data = json.dumps({**post.data, "timed": minutes == "130" or minutes == "50"})
             db.execute("UPDATE posts SET data = ? WHERE id = ?", (data, post.id))
     cards = service.story_cards(tmp_path, sub, now)
-    assert [c["kind"] for c in cards] == ["plate"]  # no exam behind yet
-    assert cards[0]["title"] == "2 h 10" and cards[0]["minutes"] == 130 and cards[0]["seed"] == post.id
+    assert [c["kind"] for c in cards] == ["sky", "skies", "plate"]  # no exam behind yet
+    plate = cards[-1]
+    assert plate["title"] == "2 h 10" and plate["minutes"] == 130 and plate["seed"] == post.id
     view = service.story_view(tmp_path, sub, now)
     assert view["figures"][0] == {"value": "2 h 10", "label": "longest focus"}
     assert view["next"]["course"] in ("Algebra 3", "Advanced Statistics")
@@ -388,7 +393,7 @@ def test_only_the_kind_of_a_card_is_told_and_the_owner_reads_totals(web, semeste
         "finished": 1,
         "lit": 0,
         "kept": 1,
-        "cards": {"theorem": 1, "figure": 0, "annals": 0, "plate": 0},
+        "cards": {"theorem": 1, "figure": 0, "annals": 0, "plate": 0, "sky": 0, "skies": 0},
     }
     for name in SCRIPTS:  # drawn on the device: nothing leaves it
         assert not re.search(r"\bfetch\(|sendBeacon|XMLHttpRequest", (STATIC / name).read_text("utf-8")), name
@@ -420,28 +425,120 @@ def test_the_letters_have_a_name_of_their_own_and_their_licence():
     assert loads == {"story.html", "story_card.html", "finished.html"}
 
 
-SKY = """
-import { semester, star } from %s;
-const topic = (name) => (_, i) => ({ week: name === "Late" ? 0 : i, held: 80, holds: 9 * i });
-const courses = [["Algebra", 15], ["Statistics", 11], ["Late", 9]].map(([name, length]) => ({
-  name,
-  topics: Array.from({ length }, topic(name)),
-}));
-const side = ({ stars, threads }) => ({
-  stars: stars.map((s) => [s.x, s.y]),
-  threads: threads.map(([a, b]) => [stars.indexOf(a), stars.indexOf(b)]),
-});
-const say = ({ weeks, sides }) => ({ weeks, sides: sides.map(side) });
+# -- the semester's sky, on its cards (D397) ----------------------------------------------------------------
+
+
+def _lit(courses, moment):
+    return sum(1 for c in courses for t in c["topics"] if t["then"][moment])
+
+
+def test_the_sky_on_a_card_is_the_maps_own_and_was_so_at_each_moment(semester, tmp_path):
+    sub, after = semester
+    first = min(_exam(sub, c) for c in ("Algebra 3", "Advanced Statistics"))
+    now = first - timedelta(hours=1)
+    view = service.chart_view(tmp_path, sub, now)
+    sky = service.semester_volume(tmp_path, sub, now)["sky"]
+    assert [c["name"] for c in sky["courses"]] == [c["course"] for c in view["courses"]]
+    for course, drawn in zip(sky["courses"], view["courses"], strict=True):
+        for topic, star in zip(course["topics"], drawn["stars"], strict=True):
+            assert topic["week"] == star["week"]
+            assert topic["name"] == (star["name"] if star["named"] else "")
+            # As the map has it now: lit or not, how much would be recalled, for how long it holds.
+            lit = star["state"] in ("held", "fading")
+            assert topic["then"][-1] == ([star["recall"], star["holds"]] if lit else None)
+    moments = [date.fromisoformat(day) for day in sky["moments"]]
+    assert len(moments) == service.SKY_MOMENTS and moments[-1] == now.date()
+    apart = {(b - a).days for a, b in pairwise(moments)}
+    assert max(apart) - min(apart) <= 1 and min(apart) >= service.SKY_APART
+    lit = [_lit(sky["courses"], k) for k in range(len(moments))]
+    assert lit == sorted(lit) and lit[0] < lit[-1] == view["lit"]
+    # A course that is over stays as it was on the day of its exam.
+    end = service.semester_volume(tmp_path, sub, after)
+    month = service.semester_volume(tmp_path, sub, after + timedelta(days=30))
+    assert [c["topics"][0]["then"][-1] for c in end["sky"]["courses"]] == [
+        c["topics"][0]["then"][-1] for c in month["sky"]["courses"]
+    ]
+
+
+def test_the_same_sky_waits_until_there_is_a_change_to_see(semester, tmp_path):
+    sub, _after = semester
+    plan = service.PlanReport.from_dict(sub.plan)
+    begun = min(datetime.fromisoformat(s.end) for s in plan.history if s.grade)
+    early = replace(
+        sub,
+        plan={**sub.plan, "history": [s for s in sub.plan["history"] if s["end"] <= begun.isoformat()]},
+    )
+    soon = begun + timedelta(hours=1)
+    assert service.semester_volume(tmp_path, early, soon)["sky"]["moments"] == [soon.date().isoformat()]
+    assert [c["kind"] for c in service.story_cards(tmp_path, early, soon)] == ["sky"]
+    # Before anything was answered there is no sky to share, and the page says what the story starts with.
+    none = replace(sub, plan={**sub.plan, "history": []})
+    assert service.story_cards(tmp_path, none, soon) == []
+
+
+def test_a_semester_kept_before_its_sky_was_has_one_from_its_topics(semester, tmp_path):
+    sub, after = semester
+    volume = service.semester_volume(tmp_path, sub, after)
+    old = {key: value for key, value in volume.items() if key != "sky"}
+    kept = replace(sub, plan=None, options={**sub.options, "volumes": [old]})
+    cards = {c["kind"]: c for c in service.story_cards(tmp_path, kept, after)}
+    assert "skies" not in cards and cards["sky"]["count"].startswith(cards["annals"]["topics"])
+    tested = sum(1 for c in volume["courses"] for t in c["topics"] if t["log"])
+    assert _lit(cards["sky"]["sky"], -1) == _lit(cards["annals"]["sky"], -1) == tested
+
+
+def test_the_card_is_given_the_places_the_map_has(web, semester, tmp_path):
+    from cps.web import starchart
+
+    sub, _after = semester
+    now = min(_exam(sub, c) for c in ("Algebra 3", "Advanced Statistics")) - timedelta(hours=1)
+    web.clock["now"] = now
+    page = web.get(f"/p/{sub.token}/story/sky").text
+    sky, skies = json.loads(unescape(re.search(r"data-cards='([^']*)'", page).group(1)))
+    assert (sky["kind"], skies["kind"]) == ("sky", "skies") and sky["chart"] == skies["chart"]
+    onmap = web.get(f"/p/{sub.token}/sky").text
+    for side, course in zip(sky["chart"]["sides"], sky["sky"], strict=True):
+        assert len(side["stars"]) == len(course["topics"])
+        for x, y in side["stars"]:
+            at = [round(starchart.MIDDLE + starchart.RADIUS * n, 1) for n in (x, y)]
+            assert f'transform="translate({at[0]} {at[1]})"' in onmap
+    story = web.get(f"/p/{sub.token}/story").text
+    assert 'class="is-open"' in story and f'href="/p/{sub.token}/story/sky-1"' in story
+
+
+DRAWN = """
+import { names, random, semester, star } from %s;
 const shapes = [70, 30, 8, 1].map((days) => star(0, 0, days).split("L").length);
-const [one, two, none] = [courses, courses, []].map((all) => say(semester(all)));
-console.log(JSON.stringify({ one, two, none, shapes }));
+// A canvas that keeps how often it was asked for each thing, and is as wide as its letters.
+const asked = {};
+const known = {
+  measureText: (w) => ({ width: 11 * w.length }),
+  createRadialGradient: () => ({ addColorStop() {} }),
+};
+const c = new Proxy(known, {
+  get: (o, key) => o[key] ?? ((...a) => void (asked[key] = [...(asked[key] || []), a])),
+  set: () => true,
+});
+globalThis.Path2D = class {};
+const [chart, sky] = %s;
+const at = { x: 540, y: 958, r: 432, u: 1.55 };
+const lit = [0, -1].map((moment) => semester(c, { chart, sky }, { ...at, moment }).length);
+const stars = semester(c, { chart, sky }, at).map((s, i) => ({ ...s, name: `A topic called ${i}` }));
+const said = names(c, stars, { ...at, size: 23, most: 16 }).map((n) => ({ ...n, wide: 11 * n.name.length }));
+console.log(JSON.stringify({ shapes, lit, said, same: random("a")() === random("a")() }));
 """
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page's script")
-def test_the_sky_of_a_semester_is_its_own_and_each_course_keeps_its_side():
+def test_a_card_draws_each_star_there_is_and_no_name_over_another(semester, tmp_path):
+    from cps.web import starchart
+
+    sub, after = semester
+    sky = service.semester_volume(tmp_path, sub, after)["sky"]["courses"]
+    chart = starchart.layout(tuple((c["name"], tuple(t["week"] for t in c["topics"])) for c in sky))
+    script = DRAWN % (json.dumps((STATIC / "storysky.js").as_uri()), json.dumps([chart, sky]))
     ran = subprocess.run(
-        ["node", "--input-type=module", "-e", SKY % json.dumps((STATIC / "storysky.js").as_uri())],
+        ["node", "--input-type=module", "-e", script],
         capture_output=True,
         text=True,
         encoding="utf-8",
@@ -449,11 +546,14 @@ def test_the_sky_of_a_semester_is_its_own_and_each_course_keeps_its_side():
     )
     assert ran.returncode == 0, ran.stderr
     said = json.loads(ran.stdout)
-    assert said["one"] == said["two"] and said["one"]["weeks"] == 15 and said["none"]["sides"] == []
     assert said["shapes"] == [16, 12, 10, 8]  # the longer a topic holds, the more rays its star has
-    for side, n in zip(said["one"]["sides"], (15, 11, 9), strict=True):
-        assert len(side["stars"]) == n and len(side["threads"]) == n - 1
-        assert all(0.2 < (x * x + y * y) ** 0.5 <= 0.98 for x, y in side["stars"])
-        # Every topic is joined to one taught before it, at most three back.
-        assert all(0 < to - came <= 3 for came, to in side["threads"])
-        assert len({tuple(p) for p in side["stars"]}) == n
+    assert said["lit"] == [_lit(sky, 0), _lit(sky, -1)] and said["same"]
+    assert 5 <= len(said["said"]) <= 16
+    boxes = []
+    for n in said["said"]:
+        left = n["x"] - {"left": 0, "right": n["wide"], "center": n["wide"] / 2}[n["align"]]
+        box = (left, n["y"] - 17, left + n["wide"], n["y"] + 5)
+        assert all(box[0] >= o[2] or box[2] <= o[0] or box[1] >= o[3] or box[3] <= o[1] for o in boxes), n[
+            "name"
+        ]
+        boxes.append(box)

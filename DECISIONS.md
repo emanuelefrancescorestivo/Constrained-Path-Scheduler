@@ -13328,5 +13328,24 @@ nothing is said of the threads.
 told by its side and its name. Places worked out on the device, as on a course's page: there they wait for how wide the names are, while here the names come and go, and the sky has to be whole without a script. A course's names always
 written: at a phone's size they covered each other.
 
-**Disclosed.** Where on its ring a star stands is for the eye. The threads say nothing of what rests on what, as on a course's page, until the model reads them. A name longer than its side is cut at whole words. The card "My sky"
-still draws D226's constellations, one star a week. Tried in Chromium only, at phone and laptop sizes, by day and by night, on made-up semesters of one to seven courses; two fingers on a real phone were not tried.
+**Disclosed.** Where on its ring a star stands is for the eye. The threads say nothing of what rests on what, as on a course's page, until the model reads them. A name longer than its side is cut at whole words. Tried in Chromium only, at phone and laptop sizes, by day and by night, on made-up semesters of one to seven courses; two fingers on a real phone were not tried.
+
+## D397 The semester's sky, to share: "My sky" and "The same sky"
+
+**Status:** accepted (2026-12-30), two of the nine cards the owner chose on the page "La prossima direzione"; built on 2026-12-31, on the map of D396.
+
+**Decision.**
+
+- **"My sky"** is the map as a star chart to hang on a wall: the courses round the rim, the names of the topics that hold longest, and under it how many topics, courses and days of study. The map's "Share my sky" opens it, at any time of a semester.
+- **"The same sky"** is the semester four times, at moments as far apart as each other, the last of them now: the same stars, first few and then many. It carries no name of a topic or a course. It waits until there is a change to see: four weeks from
+  the first answer, and six stars lit.
+- **It is the map's own sky**, star for star and in the same places, which the server gives the card. The semester kept when the next one starts (D395) now keeps its sky too, at its four moments; the Annals draw it as well, where they worked
+  out a sky of their own.
+- **A course that is over stays as it was on the day of its exam.** What fades after it is not what a semester was. The page says so beside the card.
+- As every card of a story: drawn on the device, never with a mark, the names taken off in a tap, and only its kind told to the server when it is shared or saved.
+- The older "My sky", of dots in the metals of the ranks, is gone, with the drawing only it used.
+
+**Rejected.** The moments at the end of each month: a semester begun in November would have two. A star for each week on the card, as before: the map has a star a topic, and the two would not be the same sky.
+
+**Disclosed.** How long a topic holds is the memory model's estimate; that it was tested is not. A semester kept before this has its sky from its topics, at one moment. Tried in Chromium only; the share sheet of an iPhone was not.
+
