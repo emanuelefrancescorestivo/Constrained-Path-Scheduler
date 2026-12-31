@@ -2,7 +2,15 @@
    the topics in the order they were taught, each a link to its own card under them; constellation.js gives each its
    place, the first at the foot, and joins it to one taught shortly before it. Without the script they are a list.
    What a star says is its week's: the model knows a week of lectures, not each topic, and the card says so. #}
-<section class="cs" id="constellation" aria-labelledby="cs-title" data-constellation="{{ view.course }}">
+{# D399: what a topic rests on, those that rest on it, and the way to put it right. A star named here is lit in the
+   sky by constellation.js; without it, the link is to its card. #}
+{% macro threads_of(s, at) %}
+{% if s.rests or (s.id and at) %}<p class="cs-rests"><span data-rests{% if not s.rests %} hidden{% endif %}>{{ _("Rests on") }} <span data-names>{% for r in s.rests %}<a href="#t{{ r.n }}">{{ r.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</span></span>
+  {% if s.id and at %}<a class="cs-fix" href="/p/{{ token }}/courses/{{ view.index }}/threads/{{ s.id }}">{% if s.rests %}{{ _("Not so?") }}{% else %}{{ _("What does it rest on?") }}{% endif %}</a>{% endif %}</p>
+{% for r in s.rests if r.why %}{% if loop.first %}<p class="cs-why">{% endif %}{{ r.why }}{% if loop.last %}</p>{% else %}<br>{% endif %}{% endfor %}{% endif %}
+{% if s.holds_up %}<p class="cs-more">{{ _("It holds up") }} {% for r in s.holds_up[:4] %}<a href="#t{{ r.n }}">{{ r.name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+{% endmacro %}
+<section class="cs" id="constellation" aria-labelledby="cs-title" data-constellation="{{ view.course }}"{% if sky.joined %} data-joined{% endif %}{% if sky.ask %} data-threads="/p/{{ token }}/courses/{{ view.index }}/threads"{% endif %}>
   <h2 class="visually-hidden" id="cs-title">{{ _("Constellation") }}</h2>
   <svg class="cs-shapes" width="0" height="0" aria-hidden="true">
     <symbol id="cs-1" viewBox="-15 -15 30 30"><path d="M0-13.5 1.39-3.37 5.35-5.35 3.37-1.39 13.5 0 3.37 1.39 5.35 5.35 1.39 3.37 0 13.5-1.39 3.37-5.35 5.35-3.37 1.39-13.5 0-3.37-1.39-5.35-5.35-1.39-3.37Z"/></symbol>
@@ -15,7 +23,7 @@
     <svg class="cs-lines" width="100%" height="{{ 44 + 32 * sky.stars | length }}" aria-hidden="true"></svg>
     <ol class="cs-stars">
       {% for s in sky.stars %}
-      <li class="cs-star is-{{ s.state }}{% if loop.index0 == sky.first %} is-first is-on{% endif %}" data-week="{{ s.week }}"><a href="#t{{ loop.index }}"><svg aria-hidden="true"><use href="#cs-{{ s.size if s.state in ('held', 'fading') else 0 }}"/></svg><span>{{ s.name | replace(" · ", "\u00a0· ") }}</span></a></li>
+      <li class="cs-star is-{{ s.state }}{% if loop.index0 == sky.first %} is-first is-on{% endif %}" data-week="{{ s.week }}"{% if s.id %} data-id="{{ s.id }}"{% endif %}{% if s.rests %} data-on="{{ s.rests | map(attribute="n") | join(" ") }}"{% endif %}><a href="#t{{ loop.index }}"><svg aria-hidden="true"><use href="#cs-{{ s.size if s.state in ('held', 'fading') else 0 }}"/></svg><span>{{ s.name | replace(" · ", "\u00a0· ") }}</span></a></li>
       {% endfor %}
     </ol>
   </div>
@@ -30,15 +38,18 @@
       {% if s.state != "ahead" %}
       <p class="cs-more">{% if go %}{{ _("In your plan: {when}", when=go.when) }} · {% endif %}<a href="?week={{ s.monday }}#w{{ s.week }}">{{ _("Its week") }}</a></p>
       {% if s.beside %}<p class="cs-more">{{ _("With {topics}, of the same week.", topics=s.beside | join(", ")) }}</p>{% endif %}
+      {% if s.begin %}<p class="cs-begin">{{ _h('It rests on <a href="{href}">{topic}</a>, which is fading: begin there.', href="#t" ~ s.begin.n, topic=s.begin.name) }}</p>{% endif %}
       <div class="cs-acts">
         {% if go %}<form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="sid" value="{{ go.id }}"><button class="btn btn-primary">{% if go.learn %}{{ _("Learn it, {time}", time=go.length) }}{% else %}{{ _("Review it, {time}", time=go.length) }}{% endif %}</button></form>
         {% elif questions and questions.get(s.monday) %}<a class="btn btn-primary" href="/p/{{ token }}/play/quiz?course={{ view.course | urlencode }}&amp;kind=mix&amp;on={{ questions[s.monday].on }}">{{ _("Quiz on this lecture") }}</a>{% endif %}
         <a class="btn btn-tinted" href="/p/{{ token }}/coach" data-spark data-ask="{% if s.named %}{{ _('Explain {topic} to me, from my course.', topic=s.topic) }}{% else %}{{ _('Explain to me what we did in {course}, {week}.', course=view.course, week=s.called) }}{% endif %}">{{ _("Ask Spark") }}</a>
       </div>
+      {{ threads_of(s, loop.index0) }}
       {% endif %}
     </article>
     {% endfor %}
   </div>
-  <p class="hint cs-key">{{ _("Each star is a topic, the first taught at the foot. The longer it holds, the larger it is; red, it is fading.") }}{% if sky.shared %} {{ _("Topics share their week's light: the model knows a week of lectures, not each topic.") }}{% endif %}{% if not sky.named %} <a href="/p/{{ token }}/topics/{{ view.index }}">{{ _("Give the stars their names: add the topics") }}</a>{% endif %}</p>
+  {% if sky.ask %}<p class="hint cs-wait" role="status" hidden>{{ lucide("sparkles") }}<span>{{ _("Reading what each topic rests on: once, for the whole class.") if v.moodle else _("Reading what each topic rests on, once.") }}</span></p>{% endif %}
+  <p class="hint cs-key">{{ _("Each star is a topic, the first taught at the foot. The longer it holds, the larger it is; red, it is fading.") }}{% if sky.shared %} {{ _("Topics share their week's light: the model knows a week of lectures, not each topic.") }}{% endif %}{% if sky.joined %} {{ _("A thread joins a topic to one it rests on, as AI read it; dots, only the order they are taught in.") }}{% endif %}{% if not sky.named %} <a href="/p/{{ token }}/topics/{{ view.index }}">{{ _("Give the stars their names: add the topics") }}</a>{% endif %}</p>
   {% if sky.card %}<p class="cs-share"><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/story/{{ sky.card }}">{{ lucide("share") }}{{ _("Share this constellation") }}</a></p>{% endif %}
 </section>

@@ -4825,6 +4825,66 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse({"message": "no such plan"}, 404)
         return JSONResponse({"going": making_state(token, index, week[:10]) == "going"})
 
+    # D399: what a course's topics rest on. Asked of the small model by the first page of the class that is
+    # looked at, and by none of the pages after it; the student goes on reading meanwhile.
+    def read_threads(token: str, index: int) -> str:
+        try:
+            with writers:
+                return service.read_threads(store, token, index, config.clock())
+        except service.ServiceError:
+            return ""
+
+    def in_course(token: str, index: int) -> service.Subscription | None:
+        subscription = load(token)
+        named = subscription is not None and 0 <= index < len(service.topic_courses(subscription))
+        return subscription if named else None
+
+    @app.post("/p/{token}/courses/{index}/threads")
+    async def course_threads(request: Request, token: str, index: int) -> Response:
+        """The constellation with its threads; 202 while another page has them read, 204 for none."""
+        if in_course(token, index) is None:
+            return JSONResponse({"message": "no such course"}, 404)
+        if not changes.allow(token):
+            return JSONResponse({"message": "too many"}, 429)
+        said = await run_in_threadpool(read_threads, token, index)
+        if said != "read":
+            return Response(status_code=202 if said == "wait" else 204)
+        subscription = load(token)
+        assert subscription is not None
+        view = service.course_view(store, subscription, index, config.clock())
+        asked = service.week_questions(store, subscription, view["course"])
+        return page(request, "_constellation_part.html", token=token, view=view, questions=asked)
+
+    @app.get("/p/{token}/courses/{index}/threads/{topic}", response_class=HTMLResponse)
+    def course_thread_form(request: Request, token: str, index: int, topic: str) -> HTMLResponse:
+        """What one topic rests on, to put right: in its card where there is a script, else a page."""
+        subscription = in_course(token, index)
+        form = (
+            service.thread_form(store, subscription, index, topic[:20], config.clock())
+            if subscription
+            else None
+        )
+        if form is None:
+            return missing(request)
+        part = request.headers.get("x-requested-with") == "fetch"
+        name = "_threads_form.html" if part else "threads.html"
+        return page(request, name, token=token, form=form, tab="courses")
+
+    @app.post("/p/{token}/courses/{index}/threads/{topic}")
+    async def course_thread_say(request: Request, token: str, index: int, topic: str) -> Response:
+        subscription = in_course(token, index)
+        if subscription is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=80)
+        on = {str(value)[:20] for value in form.getlist("on")}
+        if not service.say_threads(store, subscription, index, topic[:20], on, config.clock()):
+            return missing(request)
+        if request.headers.get("x-requested-with") == "fetch":
+            return Response(status_code=204)
+        return RedirectResponse(f"/p/{token}/courses/{index}#constellation", 303)
+
     def course_page(
         request: Request, subscription: service.Subscription, index: int, status: int = 200, **extra: Any
     ) -> HTMLResponse:

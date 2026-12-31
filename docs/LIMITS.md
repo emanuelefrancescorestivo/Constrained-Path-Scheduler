@@ -831,9 +831,11 @@ the same commit.
 - The semester's sky on a card (D397) is the map's: a course that is over is drawn as it was on the day of its exam, while the map
   goes on fading. "The same sky" is not offered in the first four weeks, nor under six stars. A semester kept before it has one
   moment, from its topics. Tried in Chromium only, not from an iPhone's share sheet.
-- A course's constellation (D396) shows a week's light on each of its topics: the model knows no topic alone. Its threads join a
-  topic to one taught shortly before it and say nothing of what rests on what. On a phone with large letters a course of many topics
-  is taller than the screen. Tried in Chromium only.
+- A course's constellation (D396) shows a week's light on each of its topics: the model knows no topic alone. On a phone with large
+  letters a course of many topics is taller than the screen. Tried in Chromium only.
+- What a topic rests on (D399) is what a small model reads in the topics' names and a few key points, not in the lectures: it may be
+  wrong or miss one, until the student or two of the class put it right. Never tried with the real model. A course with fewer than
+  four topics, or more than twenty-four (a star a week), has none; the plan does not follow them. Tried in Chromium only.
 - Liquid glass (D394) was seen in Chromium only, at phone and laptop sizes: how its drops and the bar's drop move on an iPhone
   was not tried, nor how long a phone takes to draw it: what it costs (AUDIT 330) is a processor's time, on a machine without a
   graphics card, against the app of the day before. A page still takes a little longer to arrive than it did then. Its pictures are rendered once and kept; `benchmarks/glass_art.py` makes one again to the eye, not to

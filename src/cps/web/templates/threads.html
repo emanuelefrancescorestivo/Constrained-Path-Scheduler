@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{# D399: the page of `_threads_form.html`, where the constellation's script did not open it in the topic's card. #}
+{% block title %}{{ form.name }} · {{ APP }}{% endblock %}
+{% block main %}
+<p class="back"><a href="/p/{{ token }}/courses/{{ form.index }}">{{ form.course }}</a></p>
+<div class="card">{% include "_threads_form.html" %}</div>
+{% endblock %}

@@ -384,7 +384,7 @@ DEFAULT_DAILY_CALLS = 20  # per student
 OWN_ALLOWANCE = frozenset(
     {
         *("coach", "auto-cards", "auto-cards-check", "auto-summary", "cards-more", "cards-more-check"),
-        *("games", "games-check", "auto-games", "trial", "open-questions", "mock-check"),
+        *("games", "games-check", "auto-games", "trial", "open-questions", "mock-check", "threads"),
     }
 )
 
@@ -705,7 +705,7 @@ def _record(store: Store, token: str, feature: str, answer: Answer | None, model
 # whether two classmates asked for the same thing.
 OF_A_CLASS = frozenset(
     {"auto-cards", "auto-cards-check", "auto-summary", "study-plan", "games", "games-check", "auto-games"}
-    | {"open-questions"}
+    | {"open-questions", "threads"}
 )
 
 

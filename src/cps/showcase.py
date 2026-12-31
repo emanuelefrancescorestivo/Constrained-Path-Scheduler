@@ -265,6 +265,47 @@ ALGEBRA_PROGRAM = "\n".join(
         1,
     )
 )
+# D399: what those topics rest on, as the small model would say it of a class's course: written for the demo,
+# which asks no model anything.
+ALGEBRA_RESTS = (
+    ("Linear maps, kernel and image", "Vector spaces, subspaces, bases", "kernel and image are subspaces"),
+    ("Rank-nullity theorem", "Linear maps, kernel and image", "it counts the dimensions of the two"),
+    (
+        "Matrices of a linear map, change of basis",
+        "Linear maps, kernel and image",
+        "a matrix writes a linear map in a basis",
+    ),
+    (
+        "Determinants",
+        "Matrices of a linear map, change of basis",
+        "it tells whether a matrix can be inverted",
+    ),
+    ("Eigenvalues and eigenvectors", "Determinants", "eigenvalues are where a determinant is zero"),
+    ("Eigenvalues and eigenvectors", "Linear maps, kernel and image", "an eigenvector lies in a kernel"),
+    ("Diagonalisation", "Eigenvalues and eigenvectors", "a basis made of eigenvectors"),
+    (
+        "Diagonalisation",
+        "Matrices of a linear map, change of basis",
+        "changing basis makes the matrix diagonal",
+    ),
+    (
+        "Inner products and orthogonality",
+        "Vector spaces, subspaces, bases",
+        "lengths and angles on a vector space",
+    ),
+    (
+        "Gram-Schmidt and orthogonal projections",
+        "Inner products and orthogonality",
+        "each step takes away a projection",
+    ),
+    ("Symmetric matrices, the spectral theorem", "Diagonalisation", "a symmetric matrix can be diagonalised"),
+    (
+        "Symmetric matrices, the spectral theorem",
+        "Inner products and orthogonality",
+        "its eigenvectors are orthogonal",
+    ),
+    ("Quadratic forms", "Symmetric matrices, the spectral theorem", "each has a symmetric matrix"),
+)
 GROUP_NOTES = """Kernel: the vectors that A sends to zero
 Image: the vectors Av for every v
 Rank = the dimension of the image
@@ -311,6 +352,29 @@ ALGEBRA_1_PROGRAM = "\n".join(
         1,
     )
 )
+ALGEBRA_1_RESTS = (
+    ("Gaussian elimination", "Systems of linear equations", "row operations keep the solutions"),
+    ("Matrices and their operations", "Systems of linear equations", "a system written as a matrix"),
+    ("Vector spaces and subspaces", "Vectors in the plane and in space", "the same two operations"),
+    (
+        "Linear independence, bases and dimension",
+        "Vector spaces and subspaces",
+        "a basis is of a space or a subspace",
+    ),
+    (
+        "Linear independence, bases and dimension",
+        "Gaussian elimination",
+        "elimination finds the independent ones",
+    ),
+    ("Linear maps", "Vector spaces and subspaces", "a map between two spaces"),
+    ("Kernel and image", "Linear maps", "what the map sends to zero, and what it reaches"),
+    ("Kernel and image", "Gaussian elimination", "the kernel is a system to solve"),
+    ("The matrix of a linear map", "Linear maps", "the map written in a basis"),
+    ("The matrix of a linear map", "Linear independence, bases and dimension", "coordinates in a basis"),
+    ("Determinants", "Matrices and their operations", "a number made of a matrix"),
+    ("Eigenvalues and eigenvectors", "Determinants", "eigenvalues are where a determinant is zero"),
+    ("Eigenvalues and eigenvectors", "Kernel and image", "an eigenvector lies in a kernel"),
+)
 CARDS_ALGEBRA_1 = (
     ("What is a linear combination of v and w?", "A vector av + bw, for numbers a and b."),
     (
@@ -341,6 +405,7 @@ class Year:
     other: str  # a third course, which a classmate is studying now
     task: tuple[str, str]  # a task due soon, and its course
     program: str  # the algebra course's topics
+    rests: tuple[tuple[str, str, str], ...]  # what they rest on: a topic, one before it, why (D399)
     cards: tuple[tuple[str, str], ...]  # the algebra course's cards
     programme: str  # the student's programme on their profile
     template: str  # the model semester's file in the store
@@ -357,6 +422,7 @@ YEARS = {
         "Advanced Statistics",
         ("Statistics report", "Advanced Statistics"),
         ALGEBRA_PROGRAM,
+        ALGEBRA_RESTS,
         CARDS,
         "L2 Mathématiques",
         TEMPLATE,
@@ -371,6 +437,7 @@ YEARS = {
         "Probability Theory",
         ("Probability problem set", "Probability Theory"),
         ALGEBRA_1_PROGRAM,
+        ALGEBRA_1_RESTS,
         CARDS_ALGEBRA_1,
         "L1 Mathématiques",
         "semester-1.json",
@@ -1259,6 +1326,7 @@ def add_student(
             you.token,
             lambda s: service.save_course_topics(where, s, index, study.program, share=False, now=now),
         )
+        service.write_threads(where, you.token, study.algebra, study.rests, now)
         form = {
             "course": study.algebra,
             "title": "Kernel, rank, eigenvalues",

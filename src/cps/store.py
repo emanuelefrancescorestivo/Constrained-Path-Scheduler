@@ -475,6 +475,30 @@ CREATE TABLE IF NOT EXISTS file_open (
     uses      INTEGER NOT NULL DEFAULT 0,
     class     TEXT NOT NULL DEFAULT ''
 );
+-- D399: what a course's topics rest on, read once by the small model for every student whose course has the
+-- same ones, in the same order (`key`, a digest of their names): `threads` as JSON, each from a topic to one
+-- taught before it. It goes with the plan of who had it read (`_FORGET`), and with the course (D359).
+CREATE TABLE IF NOT EXISTS file_threads (
+    key     TEXT PRIMARY KEY,
+    token   TEXT NOT NULL,
+    model   TEXT NOT NULL,
+    threads TEXT NOT NULL,
+    created TEXT NOT NULL,
+    class   TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS file_threads_by_class ON file_threads (class, created);
+-- D399: what a student says of a thread, that it is there (1) or that it is not (-1): theirs at once, the
+-- class's once two agree, and never with a name. `class` is the course's on Moodle, or a digest of the
+-- student's own where there is none. It goes with the plan (`_FORGET`) and comes in its copy (`_EXPORT`).
+CREATE TABLE IF NOT EXISTS thread_votes (
+    class TEXT NOT NULL,
+    topic TEXT NOT NULL,
+    rests TEXT NOT NULL,
+    token TEXT NOT NULL,
+    says  INTEGER NOT NULL,
+    at    TEXT NOT NULL,
+    PRIMARY KEY (class, topic, rests, token)
+);
 -- D276: a class's deck, the cards its students chose to share, each kept as its words, not its
 -- memory: a classmate who wants them gets their own copies, scheduled for them. `class` is a digest
 -- of the course's page on Moodle (its site and number), so only its own students meet; `token` who
@@ -774,6 +798,8 @@ _FORGET = (
     "DELETE FROM file_plans WHERE token = :t",  # D263
     "DELETE FROM file_games WHERE token = :t",  # D360
     "DELETE FROM file_open WHERE token = :t",  # D387
+    "DELETE FROM file_threads WHERE token = :t",  # D399
+    "DELETE FROM thread_votes WHERE token = :t",  # D399
     "DELETE FROM class_cards WHERE token = :t",  # D276
     "DELETE FROM class_rounds WHERE token = :t",  # D379, D380
     "DELETE FROM day_notes WHERE token = :t",  # D381
@@ -875,6 +901,10 @@ _EXPORT = {
     # D387: the open questions of a mock exam written from a course's files, given to classmates.
     "exam_questions_made_for_classmates": "SELECT model, made, created, uses FROM file_open "
     "WHERE token = :t ORDER BY created",
+    # D399: what a course's topics rest on, read for the class; and what the student said of it.
+    "threads_read_for_classmates": "SELECT model, threads, created FROM file_threads "
+    "WHERE token = :t ORDER BY created",
+    "threads_put_right": "SELECT topic, rests, says, at FROM thread_votes WHERE token = :t ORDER BY at",
     # D381: the days as the student said them, in minutes.
     "days": "SELECT day, score, sleep, sport, people, screens, classes, at FROM day_notes "
     "WHERE token = :t ORDER BY day",

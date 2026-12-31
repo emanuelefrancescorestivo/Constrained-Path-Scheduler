@@ -111,6 +111,7 @@ from . import story as _story
 from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
+from . import threads as _threads
 from . import timetables as _timetables
 from . import tips as _tips
 from . import trends as _trends
@@ -31754,25 +31755,33 @@ def _star_names(titles: Iterable[str]) -> dict[str, str]:
     return {title: name if often[name.casefold()] == 1 else title for title, name in names.items()}
 
 
-def constellation(subscription: Subscription, course: str, weeks: Sequence[Mapping]) -> dict | None:
-    """A course's topics as stars (D396), from its weeks (`_week_states`): each with its name, what the model
-    says of its week of lectures (it knows no topic alone, which the page says), the next session on it, and
-    those taught beside it; and `first`, the one the plan comes to next, or the faintest. None before anything
-    of the course was taught, or without a plan."""
-    taught = [w for w in weeks if w["state"] != "ahead"]
-    if subscription.plan is None or not any(w["memory"] for w in taught):
-        return None
-    ahead = [w for w in weeks if w["state"] == "ahead"]
-    crowded = sum(max(1, len(w["begun"])) for w in weeks) > STARS_NAMED
+def _topics_by_week(
+    subscription: Subscription, course: str, weeks: Sequence[Mapping]
+) -> list[tuple[Mapping, list[str]]]:
+    """A course's weeks (`_week_states`), those taught first, each with the titles of what begins in it."""
     syllabus = _syllabus_index(subscription)
-    of_week: list[tuple[Mapping, list[str]]] = []
-    for w in [*taught, *ahead]:
+    out: list[tuple[Mapping, list[str]]] = []
+    for w in sorted(weeks, key=lambda w: w["state"] == "ahead"):
         titles = list(dict.fromkeys(" ".join(str(x).replace("_", " ").split()) for x in w["begun"]))
         if not titles:  # what Moodle or a program read for the week itself says (D208)
             titles = list(
                 syllabus.get((course_key(course), _week_label(date.fromisoformat(w["monday"]))), [])
             )
-        of_week.append((w, titles))
+        out.append((w, titles))
+    return out
+
+
+def constellation(
+    subscription: Subscription, course: str, weeks: Sequence[Mapping], threads: Sequence[Mapping] = ()
+) -> dict | None:
+    """A course's topics as stars (D396), from its weeks (`_week_states`): each with its name, what the model
+    says of its week of lectures (it knows no topic alone, which the page says), the next session on it,
+    those taught beside it, and those it rests on (`threads`, D399); and `first`, the one the plan comes to
+    next, or the faintest. None before anything of the course was taught, or without a plan."""
+    if subscription.plan is None or not any(w["memory"] for w in weeks if w["state"] != "ahead"):
+        return None
+    crowded = sum(max(1, len(w["begun"])) for w in weeks) > STARS_NAMED
+    of_week = _topics_by_week(subscription, course, weeks)
     called = _star_names(title for _w, titles in of_week for title in titles)
     stars: list[dict] = []
     for w, titles in of_week:
@@ -31801,6 +31810,8 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
                     else topic_words(f"week of {_week_label(date.fromisoformat(w['monday']))}"),
                     "named": bool(names),
                     "topic": topic,
+                    "titles": titles if crowded else [],
+                    "id": _threads.key_id(topic) if titles and not crowded else "",
                     "state": state,
                     "size": _star_size(w["holds"] or 0),
                     "recall": memory["recall"] if memory else None,
@@ -31815,6 +31826,8 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
             )
     here = [i for i, s in enumerate(stars) if s["state"] != "ahead"]
     shown = stars[: len(here) + STARS_AHEAD]
+    place = {t: i for i, s in reversed(list(enumerate(stars))) for t in (s["topic"], *s.pop("titles"))}
+    _join(shown, place, threads)
     planned = [i for i in here if stars[i]["next"]]
     first = (
         min(planned, key=lambda i: datetime.fromisoformat(stars[i]["next"]["start"]))
@@ -31827,11 +31840,273 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
         "first": first,
         "named": any(s["named"] for s in stars),
         "shared": any(s["beside"] for s in shown),
+        "joined": any(s["rests"] for s in shown),
         # Its card (D398), once there is enough of it to show.
         "card": f"atlas-{_story_id(_semester_number(subscription), course[: _story.NAME_MOST])}"
         if sum(1 for s in shown if s["state"] in ("held", "fading")) >= _story.FEW_TOPICS
         else "",
     }
+
+
+def _join(stars: Sequence[dict], place: Mapping[str, int], threads: Sequence[Mapping]) -> None:
+    """D399: each star with those it rests on, `place` being where each topic's is, and those that rest on
+    it; and `from`, the one to begin with where what it rests on is fading too."""
+    for s in stars:
+        s.update(rests=[], holds_up=[], begin=None)
+    for thread in threads:
+        a, b = place.get(thread["topic"], -1), place.get(thread["on"], -1)
+        if not 0 <= b < a < len(stars) or any(r["n"] == b + 1 for r in stars[a]["rests"]):
+            continue
+        stars[a]["rests"].append({"n": b + 1, "name": stars[b]["name"], "why": thread["why"]})
+        stars[b]["holds_up"].append({"n": a + 1, "name": stars[a]["name"]})
+    for s in stars:
+        weak = [r for r in s["rests"] if stars[r["n"] - 1]["state"] == "fading"]
+        if weak and s["state"] not in ("held", "ahead"):
+            s["begin"] = min(weak, key=lambda r: stars[r["n"] - 1]["recall"])
+
+
+THREADS_A_DAY = 6  # courses one student may have read in a day, at most (D399)
+_THREADS_LOCK = threading.Lock()
+_THREADS_NOW: set[str] = set()  # the lists of topics being read on this server
+
+
+def _thread_class(subscription: Subscription, course: str) -> str:
+    """Whose word counts on what a course's topics rest on: its class's, or the student's alone."""
+    alone = f"alone\x1f{subscription.token}\x1f{course_key(course)}"
+    return _class_of(subscription, course) or hashlib.sha256(alone.encode()).hexdigest()[:20]
+
+
+def _weeks_at(subscription: Subscription, course: str, now: datetime) -> list[dict]:
+    """A course's teaching weeks as they are now (`_week_states`)."""
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    return _week_states(subscription, course, _teaching(subscription, course)[0], today, now)
+
+
+def _thread_topics(subscription: Subscription, course: str, weeks: Sequence[Mapping]) -> list[dict]:
+    """A course's topics in the order they are taught, each with the key points its files gave (D208)."""
+    kept = ((subscription.options.get("study_plans") or {}).get(course_key(course)) or {}).get("weeks") or ()
+    points = {
+        " ".join(str(t["title"]).replace("_", " ").split()): list(t.get("points") or ())
+        for w in kept
+        for t in w.get("topics") or ()
+    }
+    titles = dict.fromkeys(t for _w, titles in _topics_by_week(subscription, course, weeks) for t in titles)
+    return [{"title": t, "points": points.get(t, [])} for t in titles][: _syllabus.MAX_TOPICS]
+
+
+def _threads_read(where: Store, klass: str, titles: Sequence[str]) -> tuple[list[dict], bool]:
+    """What the model read of these topics, and whether it was of these exactly: else what it read last for
+    the class, of which the topics still there keep their threads."""
+    with where.connection() as db:
+        row = db.execute(
+            "SELECT threads FROM file_threads WHERE key = ?", (_threads.sign(titles),)
+        ).fetchone()
+        exact = row is not None
+        if row is None and klass:
+            row = db.execute(
+                "SELECT threads FROM file_threads WHERE class = ? ORDER BY created DESC LIMIT 1", (klass,)
+            ).fetchone()
+    return (json.loads(row[0]) if row else []), exact
+
+
+def _thread_votes(where: Store, whose: str) -> list[dict]:
+    with where.connection() as db:
+        db.row_factory = sqlite3.Row
+        rows = db.execute("SELECT topic, rests, token, says FROM thread_votes WHERE class = ?", (whose,))
+        return [dict(row) for row in rows]
+
+
+def course_threads(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    course: str,
+    weeks: Sequence[Mapping],
+    now: datetime,
+    *,
+    provider: _ai.Provider | None = None,
+) -> tuple[list[dict], bool]:
+    """What a course's topics rest on, as this student sees it (D399), and whether the model may be asked:
+    it has not read these topics, the student said yes to AI, and has asked for few courses today."""
+    klass = _class_of(subscription, course) or ""
+    titles = [t["title"] for t in _thread_topics(subscription, course, weeks)]
+    if len(titles) < _threads.LEAST or (klass and klass in courses_out(store)):
+        return [], False
+    where = _store(store)
+    read, exact = _threads_read(where, klass, titles)
+    votes = _thread_votes(where, _thread_class(subscription, course))
+    ask = (
+        not exact
+        and ai_on(subscription)
+        and (provider or _ai.plan_from_env()) is not None
+        and _ai.calls_today(where, subscription.token, now, "threads") < THREADS_A_DAY
+    )
+    return _threads.settled(titles, read, votes, subscription.token), ask
+
+
+def read_threads(
+    store: str | os.PathLike,
+    token: str,
+    index: int,
+    now: datetime | None = None,
+    *,
+    provider: _ai.Provider | None = None,
+) -> str:
+    """A course's topics read by the small model for its class, because a student opened its page: once, and
+    kept (D399). "read" once there is something to show, "wait" while another page is having the same ones
+    read, "" where nothing is asked or nothing came."""
+    now = now or datetime.now(UTC)
+    subscription = load_subscription(store, token)
+    if subscription is None or subscription.plan is None:
+        return ""
+    course = _topic_course(subscription, index)
+    weeks = _weeks_at(subscription, course, now)
+    topics = _thread_topics(subscription, course, weeks)
+    titles = [t["title"] for t in topics]
+    klass, key = _class_of(subscription, course) or "", _threads.sign(titles)
+    if titles and _threads_read(_store(store), klass, titles)[1]:
+        return "read"  # another page had them read meanwhile
+    writer = provider or _ai.plan_from_env()
+    if writer is None or not course_threads(store, subscription, course, weeks, now, provider=writer)[1]:
+        return ""
+    with _THREADS_LOCK:
+        if key in _THREADS_NOW:
+            return "wait"
+        _THREADS_NOW.add(key)
+    try:
+        system, prompt = _threads.prompt(course, topics)
+        data = _ai.ask(
+            _store(store),
+            token,
+            writer,
+            "threads",
+            system=system,
+            prompt=prompt,
+            schema=_threads.SCHEMA,
+            max_tokens=_threads.MAX_TOKENS,
+            now=now,
+        )
+        found = _threads.checked(data, titles)
+        if found is None:
+            return ""
+        _keep_threads(_store(store), token, klass, titles, found, writer.model, now)
+        return "read"
+    finally:
+        with _THREADS_LOCK:
+            _THREADS_NOW.discard(key)
+
+
+def _keep_threads(
+    where: Store,
+    token: str,
+    klass: str,
+    titles: Sequence[str],
+    found: Sequence[Mapping],
+    model: str,
+    now: datetime,
+) -> None:
+    at = now.astimezone(UTC).isoformat(timespec="seconds")
+    with where.connection() as db:
+        db.execute(
+            "INSERT OR REPLACE INTO file_threads (key, token, model, threads, created, class) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (_threads.sign(titles), token, model, json.dumps(list(found), ensure_ascii=False), at, klass),
+        )
+
+
+def write_threads(
+    store: str | os.PathLike,
+    token: str,
+    course: str,
+    threads: Sequence[tuple[str, str, str]],
+    now: datetime | None = None,
+) -> None:
+    """What a course's topics rest on, written by hand in the model's place (cps.showcase): from a topic, to
+    one, and why. Those that name no topic of the course are left out."""
+    now = now or datetime.now(UTC)
+    subscription = load_subscription(store, token)
+    if subscription is None or subscription.plan is None:
+        return
+    weeks = _weeks_at(subscription, course, now)
+    titles = [t["title"] for t in _thread_topics(subscription, course, weeks)]
+    place = {title: n for n, title in enumerate(titles, 1)}
+    said = [
+        {"topic": place[topic], "on": place[on], "why": why}
+        for topic, on, why in threads
+        if topic in place and on in place
+    ]
+    found = _threads.checked({"threads": said}, titles) or []
+    _keep_threads(_store(store), token, _class_of(subscription, course) or "", titles, found, "hand", now)
+
+
+def thread_form(
+    store: str | os.PathLike, subscription: Subscription, index: int, topic: str, now: datetime | None = None
+) -> dict | None:
+    """What one topic rests on, to put right (D399): the topics taught before it, the nearest first, each
+    with whether there is a thread. `topic` is its id (`threads.key_id`)."""
+    now = now or datetime.now(UTC)
+    course = _topic_course(subscription, index)
+    weeks = _weeks_at(subscription, course, now)
+    titles = [t["title"] for t in _thread_topics(subscription, course, weeks)]
+    at = next((i for i, title in enumerate(titles) if _threads.key_id(title) == topic), 0)
+    if not at:
+        return None
+    said, _ask = course_threads(store, subscription, course, weeks, now)
+    on = {t["on"] for t in said if t["topic"] == titles[at]}
+    called = _star_names(titles)
+    return {
+        "index": index,
+        "course": course,
+        "id": topic,
+        "name": called[titles[at]],
+        "class": _class_of(subscription, course) is not None,
+        "topics": [
+            {"id": _threads.key_id(title), "name": called[title], "on": title in on}
+            for title in reversed(titles[:at])
+        ],
+    }
+
+
+def say_threads(
+    store: str | os.PathLike,
+    subscription: Subscription,
+    index: int,
+    topic: str,
+    on: Collection[str],
+    now: datetime | None = None,
+) -> bool:
+    """What a topic rests on, as a student says it (D399): `on`, the ids of those taught before it. Only
+    what differs from what is shown without their word is kept; False for a topic that is not there."""
+    now = now or datetime.now(UTC)
+    course, where = _topic_course(subscription, index), _store(store)
+    topics = _thread_topics(subscription, course, _weeks_at(subscription, course, now))
+    titles = [t["title"] for t in topics]
+    mine = next((title for title in titles[1:] if _threads.key_id(title) == topic), None)
+    if mine is None:
+        return False
+    whose = _thread_class(subscription, course)
+    read, _exact = _threads_read(where, _class_of(subscription, course) or "", titles)
+    others = [v for v in _thread_votes(where, whose) if v["token"] != subscription.token]
+    without = {
+        (_threads.key(t["topic"]), _threads.key(t["on"]))
+        for t in _threads.settled(titles, read, others, subscription.token, most=len(titles))
+    }
+    at = now.astimezone(UTC).isoformat(timespec="seconds")
+    with where.connection() as db:
+        for title in titles[: titles.index(mine)]:
+            pair = (_threads.key(mine), _threads.key(title))
+            wants = _threads.key_id(title) in on
+            if wants == (pair in without):
+                db.execute(
+                    "DELETE FROM thread_votes WHERE class = ? AND topic = ? AND rests = ? AND token = ?",
+                    (whose, *pair, subscription.token),
+                )
+            else:
+                db.execute(
+                    "INSERT OR REPLACE INTO thread_votes (class, topic, rests, token, says, at) "
+                    "VALUES (?, ?, ?, ?, ?, ?)",
+                    (whose, *pair, subscription.token, 1 if wants else -1, at),
+                )
+    return True
 
 
 def chart_view(
@@ -34508,7 +34783,7 @@ def moodle_readings(
 # --------------------------------------------------------------------------- #
 
 _MADE_BEFORE = ("file_cards", "file_summaries", "file_plans")  # which did not always keep their course
-_MADE_FOR_CLASS = (*_MADE_BEFORE, "file_games", "file_open")
+_MADE_FOR_CLASS = (*_MADE_BEFORE, "file_games", "file_open", "file_threads")
 
 
 def _kept_out_words() -> str:
@@ -34615,7 +34890,8 @@ def keep_course_out(store: str | os.PathLike, address: str, now: datetime | None
                     raise
     _forget_moodle_rows(where, [(token, key) for token, key, _name in linked])
     with where.connection() as db:
-        db.execute("DELETE FROM class_cards WHERE class = ?", (klass,))
+        for table in ("class_cards", "thread_votes"):
+            db.execute(f"DELETE FROM {table} WHERE class = ?", (klass,))
         for table in _MADE_FOR_CLASS:
             db.execute(f"DELETE FROM {table} WHERE class = ?", (klass,))
         for table in _MADE_BEFORE:
@@ -35563,6 +35839,8 @@ def course_view(
     colours = {name.casefold(): i for name, i in course_colours(plan)} if plan else {}
     current = next((w for w in weeks if w["state"] == "now"), None)
     taken = [r for r in exam_outcomes(subscription, now)["exams"] if course_key(r["course"]) == key]
+    threads, ask = course_threads(store, subscription, course, weeks, now) if weeks else ([], False)  # D399
+    sky = constellation(subscription, course, weeks, threads)  # D396
     return {
         "index": index,
         "course": course,
@@ -35600,7 +35878,7 @@ def course_view(
         },
         "links_most": LINKS_MOST,
         "week_options": _week_choice(subscription, course, now)["weeks"],
-        "sky": constellation(subscription, course, weeks),  # D396
+        "sky": {**sky, "ask": ask} if sky else None,
         "path": exam_path(subscription, course, now),  # D297
         "check": forecast_check(subscription),  # D297
         "missed": missed_view(subscription, index, now, store),  # D343

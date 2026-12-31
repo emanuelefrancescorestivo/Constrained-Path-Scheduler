@@ -1,0 +1,12 @@
+{# D399: what a topic rests on, as the student says it: those taught before it, the nearest first, each a pill. With
+   the page's script each tap is saved as it is made; without it there is a button. #}
+<form class="cs-form" method="post" action="/p/{{ token }}/courses/{{ form.index }}/threads/{{ form.id }}">
+  <fieldset class="bare">
+    <legend>{{ _("What does {topic} rest on?", topic=form.name) }}</legend>
+    <div class="pills">
+      {% for t in form.topics %}<label class="pill"><input type="checkbox" name="on" value="{{ t.id }}"{% if t.on %} checked{% endif %}><span>{{ t.name }}</span></label>{% endfor %}
+    </div>
+  </fieldset>
+  <p class="hint">{% if form.class %}{{ _("It holds for you at once, and for your class when two of you say the same. Nobody sees who.") }}{% else %}{{ _("It holds for you at once.") }}{% endif %}</p>
+  <div class="row-end"><button class="btn btn-sm btn-tinted">{{ _("Done") }}</button></div>
+</form>
