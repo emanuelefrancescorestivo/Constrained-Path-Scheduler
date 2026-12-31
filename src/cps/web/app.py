@@ -87,6 +87,7 @@ from . import (
     sharecards,
     sky,
     starchart,
+    yearsky,
 )
 from .limits import Bounded, Limiter
 
@@ -214,7 +215,7 @@ SOUND_HEADERS = {
 # student. The privacy page and the terms are left out: the owner's name and address are on them.
 IN_SEARCH = ("/", "/start", "/new", "/guide", *(f"/guide/{way}" for way in service.GUIDED_WAYS))
 # The pages whose bar has the languages and the light (D193), beside the account's and each guide.
-FRONT_PAGES = ("/", "/new", "/guide", "/start")
+FRONT_PAGES = ("/", "/new", f"/{service.NEWS_YEAR}", "/guide", "/start")
 
 OUTCOME_WORDS = {
     "done": "Done",
@@ -2188,6 +2189,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         context["message"] = service.today_message(
             exam=context["exam_questions"],
             outcome=context["exam_outcome"],
+            greeting=context["news"] and context["news"]["greets"],
             repair=context["repair"],
             first=context["first_day"],
             skipped=context["skipped"],
@@ -9203,6 +9205,13 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- what's new (D286) -------------------------------------------------------
 
+    def drawn(story: dict) -> dict:
+        """What the season's story is drawn with (D400): its semester's sky, and the year in stars."""
+        return {
+            "geo": starchart.chart(story["sky"]),
+            "digits": yearsky.of(story["year"]) if story["year"] else None,
+        }
+
     @app.get("/p/{token}/news", response_class=HTMLResponse)
     def news(request: Request, token: str) -> HTMLResponse:
         """Every change worth telling, newest first; opening it tells them all."""
@@ -9215,10 +9224,11 @@ def create_app(config: Config | None = None) -> FastAPI:
         if any(e["new"] for e in entries):
             noted(subscription, lambda current: service.mark_news_seen(current, now))
             service.log_event(store, token, "news", "opened")
+        story = service.news_story(token, now)
         share = service.translate(
             "What's new in {app}, the app I plan my exams with: {link}",
             app=service.APP_NAME,
-            link=f"{base(request)}/new?lang={service.current_language()}",
+            link=f"{base(request)}/{story['year'] or 'new'}?lang={service.current_language()}",
         )
         answer = page(
             request,
@@ -9227,8 +9237,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             entries=entries,
             news_push=service.news_push_on(subscription),
             tab="about",
-            story=service.news_story(token, now),
-            firing=service.firing_says(),
+            story=story,
+            **drawn(story),
             share=share,
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
         )
@@ -9273,18 +9283,23 @@ def create_app(config: Config | None = None) -> FastAPI:
         )
 
     @app.get("/new", response_class=HTMLResponse)
+    @app.get(f"/{service.NEWS_YEAR}", response_class=HTMLResponse)
     def news_for_anyone(request: Request) -> HTMLResponse:
-        """D311: what is new, to scroll, for someone without a plan: the link a student sends."""
+        """D311: what is new, to scroll, for someone without a plan: the link a student sends. D400: around
+        New Year under the year's own address too, which a chat shows with its own picture; then the same."""
         here = base(request)
         came(request, "new")
         story = service.news_story(now=config.clock())
-        cover = "cover-gift" if story["gift"] else "cover"  # D313
+        account = signed(request) if config.accounts else None
+        cover = "cover-gift" if story["gift"] else "cover-year" if story["year"] else "cover"  # D313, D400
         answer = page(
             request,
             "news_public.html",
             story=story,
-            firing=service.firing_says(),
-            url=f"{here}/new?lang={service.current_language()}",
+            **drawn(story),
+            # Who has the app already and comes from a chat's link goes to their plan ("/" opens it, D102).
+            mine=bool(account and account.token and load(account.token)),
+            url=f"{here}{request.url.path}?lang={service.current_language()}",
             picture=f"{here}/static/news/{service.current_language()}/{cover}.jpg",
             **plain,
         )

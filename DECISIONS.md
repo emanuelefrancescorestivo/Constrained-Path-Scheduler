@@ -13366,3 +13366,24 @@ what is shown is the work.
 
 **Disclosed.** The figure is an ornament: it says what a course is about by a word in its name, and may miss. Tried in Chromium only.
 
+## D400 What's new for the new year: the app before and after, under one sky
+
+**Status:** accepted (2026-12-31), asked by the owner: "make a new page of updates, send a notification to all users, give me a new message to share for the new year, with a new landing page that shows the graphic transformation and the updates".
+
+**Decision.**
+
+- **One page, two doors.** What's new (D311) is written anew, and it is also the page a message links to: `/2027`, short enough to say, with a picture of its own in a chat. In a plan each chapter leads to where it is tried; for anyone else the
+  page also says what the app already did, and leads to a first plan. Who has the app and comes from the chat is sent to their own plan.
+- **The transformation is shown, not told.** Five pages of the same made-up student, as they were in the app's first week online (11 December) and as they are, one under the other, with a pane of glass to drag between them. Both are real screens,
+  the old ones taken from that version of the code (`benchmarks/news_shots.mjs`), each in the look a new plan began with on its day.
+- **One sky from midnight to dawn**, the map's own idea (D396): a star at the head of each chapter, on a thread that comes down from the one before. Around New Year it opens on the year written in stars: fireworks rise, and their sparks come to
+  rest as its stars. A tap sends up another. They end by themselves: nothing loops, and with motion reduced everything stands as it ends.
+- **What can be tried is there to try**: a look, a semester week by week, a question back from Spark, a place to study. Each shows once by itself what it does.
+- **From New Year's Eve to 31 January**, in the one year it was written for; then the same page opens on its phones. December keeps its gift (D313), which now ends on the 30th.
+- **The notification** is the one What's new always sends (D286): once, to a phone with reminders on that did not turn it off, never at night. This entry greets, so it is said in its own words, and not before eleven on New Year's Day. On Today
+  it comes before what is asked of one student, until "Got it".
+
+**Rejected.** An e-mail to everyone (D286 says why). A notification for each of the twelve changes. The proposals of the design audit (docs/VISUAL_REDESIGN_PLAN.md) among the "after" pictures: they are not in the app. A page apart from What's new: two
+stories to keep true. Blurring what is behind the panes: over a smooth ground nobody sees it, and a phone pays for it (AUDIT 330).
+
+**Disclosed.** Seen in Chromium only. The words with Spark and the semester are made up, and the page says so. In `docs/LIMITS.md`.

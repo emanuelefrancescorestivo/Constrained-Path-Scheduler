@@ -579,11 +579,16 @@ the same commit.
   reminders on unless the student turned it off, once per entry (a sent mark kept three days, the window
   two); a student without reminders learns it on Today. Checked in Chromium only.
 - What's new's story (D311) is written by hand, as its pictures are taken by hand (`benchmarks/news_shots.mjs`): neither
-  follows a change of the app by itself. The screens are in the Star look whatever the reader's look is. The window on the
-  places (D326) was heard in Chromium, as a browser and as an iPhone plays it, and seen in WebKit, not on an iPhone.
-  Over the holidays (D313) the day is the server's, in UTC, so the gift comes and goes at that midnight; a chat keeps
-  the picture it fetched when the link was sent. How many people open `/new` is not counted. That a chat app shows the
-  preview was not seen on a real WhatsApp.
+  follows a change of the app by itself. The screens are in the look a new plan begins with, whatever the reader's is. The
+  window on the places (D326) was heard in Chromium, as a browser and as an iPhone plays it, and seen in WebKit, not on an
+  iPhone. In December (D313) and around New Year (D400) the day is the server's, in UTC, so the gift and the year in stars
+  come and go at that midnight; a chat keeps the picture it fetched when the link was sent.
+- The page as one sky (D400) was seen in Chromium alone, at a phone's and a laptop's size: not on an iPhone, nor in Safari or
+  Firefox. "As it was" is the app of 11 December 2026 on the same made-up student, taken once from that version; the plan it
+  shows is that version's too, so an hour may differ. The semester to drag through lights its stars by a rule of the page
+  (tested the week after it is taught, larger week by week, one in six left too long), not by the memory model, and the page
+  calls it an example; the words with Spark are made up, and say so. The greeting of New Year's Day reaches a phone only where
+  reminders are on; everyone else reads it on Today.
 - What AI costs (D312): what a stopped call would have cost is that part's average so far, unknown for a part never
   answered; the price of the same calls on another model takes the same number of tokens, which another model would not
   write exactly, and says nothing of quality. "Never studied" matches a class's flashcards to the decks by their

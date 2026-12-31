@@ -1,25 +1,50 @@
-{# D311: the season's story, to scroll: each chapter a colour across the screen, a few words and one
-   or two real screens in the page's language (benchmarks/news_shots.mjs takes them from the demo's
-   made-up class). In a plan each chapter leads to where it is tried; on /new, to the front page.
-   `story` is service.news_story's. #}
+{# D311: the season's story, to scroll. D400: from midnight at the top to the year's first sun at the foot, on one sky:
+   the app as it was and as it is under a pane of glass, a look to try, the semester's sky, a word with Spark, then the
+   chapters with real screens in the page's language (benchmarks/news_shots.mjs takes them from the demo's made-up
+   class). In a plan each chapter leads to where it is tried. `story` is service.news_story's. #}
 {% set shots = "news/" ~ (lang() if lang() in ("en", "fr", "it", "es") else "en") ~ "/" %}
-{% import "_fire.html" as fire with context %}
 {% import "_news_window.html" as places with context %}
+{% import "_news_sky.html" as sky with context %}
+{% from "_mascot.html" import mascot with context %}
 {% if story.gift %}{% import "_gift.html" as wrap with context %}{{ wrap.paper() }}{% endif %}
-{% for c in story.chapters %}
-<section class="ns-band ns-{{ c.key }}{% if c.key in ('memory', 'focus') %} night{% endif %}" aria-labelledby="ns-{{ c.key }}">
-  <div class="ns-words">
-    {% if story.gift %}<p class="ns-gift">{{ lucide('gift') }}{{ _("Gift {n} of {total}", n=loop.index, total=loop.length) }}</p>{% endif %}
-    <h2 id="ns-{{ c.key }}">{{ c.title }}</h2>
+{% macro words(c, n) %}
+  <div class="nw-words">
+    {{ sky.star(2, "nw-mark") }}
+    {% if story.gift %}<p class="ns-gift">{{ lucide('gift') }}{{ _("Gift {n} of {total}", n=n, total=story.chapters | length) }}</p>{% endif %}
+    <h2 id="nw-{{ c.key }}">{{ c.title }}</h2>
     <p>{{ c.says }}</p>
-    {% if c.small %}<p class="ns-small">{{ c.small }}</p>{% endif %}
-    {# D314: the neuron is here, where forgetting is what is being told. #}
-    {% if c.key == "memory" %}<div class="fire" data-fire>{{ fire.memory() }}</div>{% endif %}
-    {% if c.href and c.button %}<p><a class="ns-try" href="{{ c.href }}">{{ c.button }}</a></p>{% endif %}
+    {% if c.small %}<p class="nw-small">{{ c.small }}</p>{% endif %}
+    {% if c.href and c.button %}<p class="nw-try"><a class="nw-go" href="{{ c.href }}">{{ c.button }}</a></p>{% endif %}
   </div>
-  {% if c.key == "focus" %}{{ places.window(story.window) }}{% endif %}
-  <div class="ns-phones{% if c.pictures | length > 2 %} ns-row{% endif %}">
-    {% for x in c.pictures %}<figure><img src="{{ asset(shots ~ x.name ~ '.webp') }}" width="585" height="1266" alt="" loading="lazy" decoding="async"><figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}
+{% endmacro %}
+<section class="nw-band nw-then-band" id="changed" aria-labelledby="nw-changed">
+  <div class="nw-words">
+    {{ sky.star(1, "nw-mark") }}
+    <h2 id="nw-changed">{{ _("The same app, three weeks later") }}</h2>
+    <p>{{ _("Drag the glass across. On one side a page as it was on {day}, on the other the same page now.", day=story.was) }}</p>
   </div>
+  {{ sky.then_and_now(story, shots) }}
+</section>
+{% for c in story.chapters %}
+<section class="nw-band nw-{{ c.key }}" aria-labelledby="nw-{{ c.key }}">
+  {{ words(c, loop.index) }}
+  {% if c.key == "glass" %}{{ sky.dress(story, shots) }}
+  {% elif c.key == "sky" %}{{ sky.semester(story, geo) }}
+  {% elif c.key == "spark" %}{{ sky.talk(mascot("wave", "nw-drop")) }}
+  {% elif c.key == "focus" %}{{ places.window(story.window) }}{% endif %}
+  {% if c.pictures %}<div class="nw-shots{% if c.key == 'keep' %} is-cards{% endif %}">
+    {% for x in c.pictures %}<figure>{% if c.key == "keep" %}<img class="nw-card" src="{{ asset(shots ~ x.name ~ '.webp') }}" width="540" height="960" alt="" loading="lazy" decoding="async">{% else %}{{ sky.phone(shots ~ x.name ~ ".webp") }}{% endif %}<figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}
+  </div>{% endif %}
 </section>
 {% endfor %}
+<section class="nw-band nw-also" aria-labelledby="nw-also">
+  <h2 id="nw-also">{{ _("And also") }}</h2>
+  <ul class="nw-tiles">{% for t in story.also %}<li>{% if t.href %}<a href="{{ t.href }}">{{ lucide(t.icon) }}<span>{{ t.says }}</span></a>{% else %}<span>{{ lucide(t.icon) }}<span>{{ t.says }}</span></span>{% endif %}</li>{% endfor %}</ul>
+</section>
+{% if story.already %}
+<section class="nw-band nw-already" aria-labelledby="nw-already">
+  <div class="nw-words"><h2 id="nw-already">{{ _("If you have never seen it") }}</h2>
+  <p>{{ _("Your classes and your exams make a plan of short self-tests, each just before you would forget. Your slides become games. Your class studies beside you.") }}</p></div>
+  <div class="nw-shots is-row">{% for x in story.already %}<figure>{{ sky.phone(shots ~ x.name ~ ".webp") }}<figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}</div>
+</section>
+{% endif %}

@@ -1,29 +1,39 @@
 {% extends "base.html" %}
 {% import "_gift.html" as gift with context %}
+{% import "_news_sky.html" as sky with context %}
 {% block title %}{{ _("What's new") }} · {{ APP }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('skymap.css') }}"><link rel="stylesheet" href="{{ asset('news.css') }}"><script type="module" src="{{ asset('news.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}{% endblock %}
 {% block site_class %} ns{% if story.gift %} is-gift{% endif %}{% endblock %}
 {% block main %}
 {# D286: the changes worth telling, newest first, each with where to try it; the ones not told yet
    marked. Opening the page tells them all. D311: the season's story first, to scroll and to send to
    a friend, and the whole list folded under it, open while something in it is new to the student. #}
+{% set shots = "news/" ~ lang() ~ "/" %}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
-<header class="ns-band night ns-top{% if story.gift %} is-wrapped{% endif %}">
-  {% if story.gift %}{{ gift.lights() }}
-  <p class="ns-month">{{ _("What's new") }} · {{ story.month | capitalize }}</p>
-  <h1>{{ _("A Christmas gift for you") }}</h1>
-  {% else %}<p class="ns-month">{{ story.month | capitalize }}</p>
-  <h1>{{ _("What's new") }}</h1>{% endif %}
-  {{ gift.show(story.gift, "news/" ~ lang() ~ "/focus.webp", "/p/" ~ token ~ "/focus", _("This Christmas you can study by the fire.")) }}
+{{ sky.shapes() }}
+<div class="nw"><div class="nw-night">
+<header class="nw-band nw-door{% if story.gift %} ns-band night ns-top ns-door is-wrapped{% endif %}" data-door>
+  {% if story.gift %}{{ gift.lights() }}{% elif story.year %}{{ sky.year_sky(digits, story.year) }}{% endif %}
+  <div class="nw-words">
+    <p class="nw-month">{% if story.gift or story.year %}{{ _("What's new") }} · {% endif %}{{ story.month | capitalize }}</p>
+    <h1>{% if story.gift %}{{ _("A Christmas gift for you") }}{% elif story.year %}{{ _("Happy {year}", year=story.year) }}{% else %}{{ _("What's new") }}{% endif %}</h1>
+    {% if story.year %}<p>{{ _("Your app was redrawn from top to bottom over the holidays. Your plan, your courses and your streak are as you left them.") }}</p>{% endif %}
+    {% if not story.gift %}<p class="nw-acts"><a class="nw-start" href="#changed">{{ _("See how it changed") }}</a></p>{% endif %}
+  </div>
+  {% if story.gift %}<div class="ns-show">{{ gift.show(story.gift, shots ~ "focus.webp", "/p/" ~ token ~ "/focus", _("This Christmas you can study by the fire.")) }}</div>
+  {% else %}<div class="nw-fan" aria-hidden="true">{{ sky.phone(shots ~ "is-map.webp", "is-left", false) }}{{ sky.phone(shots ~ "look-starnight.webp", "is-front", false) }}{{ sky.phone(shots ~ "is-course.webp", "is-right", false) }}</div>{% endif %}
 </header>
 {% include "_news_story.html" %}
-<section class="ns-band ns-send">
-  <div class="ns-words">
+</div>
+<section class="nw-band nw-dawn">
+  <i class="nw-sun" aria-hidden="true"></i>
+  <div class="nw-words">
     <h2>{% if story.gift %}{{ _("Pass the gift on") }}{% else %}{{ _("Someone you know has exams too") }}{% endif %}</h2>
     <p>{{ _("Send them this page. It opens without an account.") }}</p>
-    <p class="ns-go"><a class="btn btn-primary" href="{{ whatsapp }}" rel="noopener noreferrer" target="_blank">{{ _("Send on WhatsApp") }}</a> <button type="button" class="btn" data-share data-share-text="{{ share }}" hidden>{{ _("Share") }}</button></p>
+    <p class="nw-acts"><a class="nw-start" href="{{ whatsapp }}" rel="noopener noreferrer" target="_blank">{{ _("Send on WhatsApp") }}</a> <button type="button" class="nw-go" data-share data-share-text="{{ share }}" hidden>{{ _("Share") }}</button></p>
   </div>
 </section>
+</div>
 {% set fresh = entries | selectattr("new") | list | length %}
 <details class="ns-all"{% if fresh %} open{% endif %}>
   <summary>{{ _n("{n} change, one by one", "All {n} changes, one by one", entries | length) }}{% if fresh %} <span class="news-chip">{{ _n("{n} new to you", "{n} new to you", fresh) }}</span>{% endif %}</summary>

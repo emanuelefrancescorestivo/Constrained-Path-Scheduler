@@ -1,45 +1,54 @@
 {% extends "base.html" %}
 {% from "_preview.html" import preview with context %}
 {% import "_gift.html" as gift with context %}
-{% set title = _("A Christmas gift for your exams") if story.gift else _("Your exam revision, planned around your classes") %}
-{% set about = _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games.") %}
+{% import "_news_sky.html" as sky with context %}
+{% set title = _("A Christmas gift for your exams") if story.gift else (_("New year, new {app}", app=APP) if story.year else _("Your exam revision, planned around your classes")) %}
+{% set about = _("Redrawn from top to bottom in three weeks: see it before and after. A free study app, made by a student.") if story.year else _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games.") %}
 {% block title %}{{ _("What's new in {app}", app=APP) }}{% endblock %}
-{% block head %}<script type="module" src="{{ asset('fire.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}
+{% block head %}<link rel="stylesheet" href="{{ asset('skymap.css') }}"><link rel="stylesheet" href="{{ asset('news.css') }}"><script type="module" src="{{ asset('news.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}
 {# The preview a chat app reads (Open Graph), as a class's link has (D285). #}
 {{ preview(title, about, url, picture) }}
 {% endblock %}
 {% block site_class %} ns{% if story.gift %} is-gift{% endif %}{% endblock %}
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
 {% block main %}
-{# D311: the season's story for someone without a plan, the link a student sends to a chat. #}
-{% set go = "/start?lang=" ~ lang() %}
-<header class="ns-band night ns-top ns-door{% if story.gift %} is-wrapped{% endif %}">
-  {% if story.gift %}{{ gift.lights() }}{% endif %}
-  <div class="ns-words">
+{# D311: the season's story for someone without a plan, the link a student sends to a chat; D400: around New Year
+   also at /2027. #}
+{% set go = "/" if mine else "/start?lang=" ~ lang() %}
+{% set begin = _("Open my plan") if mine else _("Plan my exams") %}
+{% set shots = "news/" ~ lang() ~ "/" %}
+{{ sky.shapes() }}
+<div class="nw"><div class="nw-night">
+<header class="nw-band nw-door{% if story.gift %} ns-band night ns-top ns-door is-wrapped{% endif %}" data-door>
+  {% if story.gift %}{{ gift.lights() }}{% elif story.year %}{{ sky.year_sky(digits, story.year) }}{% endif %}
+  <div class="nw-words">
     <h1>{{ title }}</h1>
-    <p>{% if story.gift %}{{ _("{app} plans your revision around your classes. It is free, and made by a student.", app=APP) }}{% else %}{{ _("{app} is a free study app made by a student. Here is what's new.", app=APP) }}{% endif %}</p>
-    <p class="ns-go"><a class="ns-start" href="{{ go }}">{{ _("Plan my exams") }}</a></p>
+    <p>{% if story.year %}{{ _("Redrawn from top to bottom in three weeks. {app} plans your revision around your classes: it is free, and made by a student.", app=APP) }}{% elif story.gift %}{{ _("{app} plans your revision around your classes. It is free, and made by a student.", app=APP) }}{% else %}{{ _("{app} is a free study app made by a student. Here is what's new.", app=APP) }}{% endif %}</p>
+    <p class="nw-acts"><a class="nw-start" href="{{ go }}">{{ begin }}</a>{% if not story.gift %} <a class="nw-go" href="#changed">{{ _("See how it changed") }}</a>{% endif %}</p>
   </div>
-  <div class="ns-show">
-    {{ gift.show(story.gift, "news/" ~ lang() ~ "/plan.webp", go, _("Your revision plan, made around your classes.")) }}
-  </div>
+  {% if story.gift %}<div class="ns-show">{{ gift.show(story.gift, shots ~ "plan.webp", go, _("Your revision plan, made around your classes.")) }}</div>
+  {% else %}<div class="nw-fan" aria-hidden="true">{{ sky.phone(shots ~ "is-map.webp", "is-left", false) }}{{ sky.phone(shots ~ "look-starnight.webp", "is-front", false) }}{{ sky.phone(shots ~ "is-course.webp", "is-right", false) }}</div>{% endif %}
 </header>
 {% include "_news_story.html" %}
-<section class="ns-band ns-plain">
-  <div class="ns-words">
-    <h2>{{ _("The honest part") }}</h2>
-    <ul class="ns-fair">
-      <li><b>{{ _("It is free.") }}</b> {{ _("No ads, no trackers.") }}</li>
-      <li><b>{{ _("It is a student's project,") }}</b> {{ _("not a service of your university.") }}</li>
-      <li><b>{{ _("It is a pilot.") }}</b> {{ _("Something may break. If it does, say so from inside the app.") }}</li>
-      <li><b>{{ _("Your data is yours.") }}</b> {{ _("Download it or delete it whenever you like.") }}</li>
-    </ul>
+</div>
+<section class="nw-band nw-honest" aria-labelledby="nw-honest">
+  <h2 id="nw-honest">{{ _("The honest part") }}</h2>
+  <ul class="nw-fair">
+    <li><b>{{ _("It is free.") }}</b> {{ _("No ads, no trackers.") }}</li>
+    <li><b>{{ _("It is a student's project,") }}</b> {{ _("not a service of your university.") }}</li>
+    <li><b>{{ _("It is a pilot.") }}</b> {{ _("Something may break. If it does, say so from inside the app.") }}</li>
+    <li><b>{{ _("Your data is yours.") }}</b> {{ _("Download it or delete it whenever you like.") }}</li>
+  </ul>
+</section>
+<section class="nw-band nw-dawn">
+  <i class="nw-sun" aria-hidden="true"></i>
+  <div class="nw-words">
+    <h2>{% if story.year %}{{ _("The year's first sun") }}{% else %}{{ _("A few minutes to your first plan") }}{% endif %}</h2>
+    {% if story.year %}<p>{{ _("Exams come soon. A few minutes, and you know what to study tomorrow. No account until you like what you see.") }}</p>{% endif %}
+    <p class="nw-acts"><a class="nw-start" href="{{ go }}">{{ begin }}</a></p>
+    <p class="nw-small">{{ _("On iPhone: Share, then Add to Home Screen.") }}</p>
+    <p class="nw-small">{{ _("Real screens, made-up students.") }}</p>
   </div>
 </section>
-<section class="ns-band night ns-end">
-  <h2>{{ _("A few minutes to your first plan") }}</h2>
-  <p class="ns-go"><a class="ns-start" href="{{ go }}">{{ _("Plan my exams") }}</a></p>
-  <p>{{ _("On iPhone: Share, then Add to Home Screen.") }}</p>
-  <p class="ns-small">{{ _("Real screens, made-up students.") }}</p>
-</section>
+</div>
 {% endblock %}

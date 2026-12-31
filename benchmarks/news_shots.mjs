@@ -1,18 +1,17 @@
-// The What's new story's screens (D311): the real app, on the demo's made-up class, in English,
+// The What's new story's screens (D311, D400): the real app, on the demo's made-up class, in English,
 // French, Italian and Spanish, written to src/cps/web/static/news/<lang>/, and the picture a chat
-// app shows beside the link to /new (cover.jpg).
+// app shows beside the link to /new (cover.jpg) and to the year's own page (cover-year.jpg).
 //
 //   node benchmarks/news_shots.mjs              (Node + Playwright, not a dependency; ffmpeg)
-//   LANGS=es SHOTS=week,feed node benchmarks/news_shots.mjs   (only these)
-//   GIFT=1 node benchmarks/news_shots.mjs       (only cover-gift.jpg, the page at Christmas, D313)
+//   LANGS=es SHOTS=day,look node benchmarks/news_shots.mjs   (only these; `look` and `is` are all of theirs)
+//   OLD=<folder> node benchmarks/news_shots.mjs (the app as it was too, was-*.webp: a checkout of its first week online,
+//                                                `git worktree add --detach <folder> 55e8760`)
+//   SEASON=gift node benchmarks/news_shots.mjs  (only cover-gift.jpg, the page in December, D313; SEASON=year: cover-year.jpg)
 //
-// Like landing_shots.mjs, whose server it starts: an empty store, the app's clock held on a Tuesday
-// morning (2026-11-24, 10:40 in Paris), Spark's tours skipped, motion reduced. The Star look, on a
-// phone's whole screen (390 x 844) at 1.5 pixels to the point, WebP at 80. `plan` is a new student's
-// first run, with the example semester's timetable; `session` answers self-tests until one
-// holds for a week; `focus` and `pause` are a session by the fire near its end and a pause by the sea,
-// the clock moved on for them once the others are taken (D326). `gift` and `avatar` are of the avatar that
-// landing_server.py gives each student, and the looks with a place of their own come last, on Today (D352).
+// Each picture is taken once from benchmarks/landing_server.py's students, the clock held as for the front page's; the
+// cards of a semester that is over (D395) are drawn by their own page for benchmarks/story_server.py's student. A phone's
+// whole screen (390 x 844) at 1.5 pixels to the point, WebP at 80. The pages as they are wear the look a new plan begins
+// with (D378), as the ones they were wear the look it began with then.
 import { execFileSync, spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,36 +25,46 @@ const { chromium, devices } = playwright.devices ? playwright : playwright.defau
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = join(ROOT, "src/cps/web/static/news");
 const PORT = Number(process.env.PORT || 8766);
-const BASE = `http://127.0.0.1:${PORT}`;
 const PYTHON = process.env.PYTHON || (process.platform === "win32" ? ".venv\\Scripts\\python" : ".venv/bin/python");
 const PHONE = { ...devices["iPhone 13"], viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5 };
-const GIFT = Boolean(process.env.GIFT);
-const WANTED = GIFT ? "cover" : process.env.SHOTS;
-const only = (name) => !WANTED || WANTED.split(",").includes(name);
+const SEASON = process.env.SEASON; // "gift" or "year": the door of that season alone
+const AT = { gift: "2026-12-24T09:40:00+00:00", year: "2026-12-31T09:40:00+00:00" }[SEASON];
+const WANTED = SEASON ? "cover" : process.env.SHOTS;
+const only = (...names) => !WANTED || WANTED.split(",").some((one) => names.some((name) => name === one || name.startsWith(`${one}-`)));
+const LANGS = (process.env.LANGS || "en,fr,it,es").split(",");
+const LIGHT = ["cafe", "sakura", "riviera", "matcha", "snow"]; // news.DRESSES, by day and by night
+const DARK = ["starnight", "aurora"];
 
 const temp = mkdtempSync(join(tmpdir(), "cps-news-"));
 const later = join(temp, "later");
 writeFileSync(later, "0");
-const server = spawn(PYTHON, [join(ROOT, "benchmarks/landing_server.py"), join(temp, "store"), String(PORT)], {
-  cwd: ROOT,
-  stdio: ["ignore", "pipe", "inherit"],
-  env: { ...process.env, CPS_SHOTS_LATER: later, ...(GIFT ? { CPS_SHOTS_AT: "2026-12-24T09:40:00+00:00" } : {}) },
-});
-const plans = await new Promise((done, fail) => {
-  server.on("exit", (code) => fail(new Error(`the server stopped (${code})`)));
-  createInterface({ input: server.stdout }).once("line", (line) => done(JSON.parse(line)));
-});
-for (let i = 0; i < 120; i++) {
-  try {
-    if ((await fetch(`${BASE}/health`)).ok) break;
-  } catch {
-    /* not listening yet */
+const servers = [];
+
+/** One of the servers of made-up students, once it answers: its address, and the line it says of their plans. */
+async function serve(script, port, root = ROOT) {
+  const server = spawn(PYTHON, [join(root, "benchmarks", script), join(temp, `store-${port}`), String(port)], {
+    cwd: ROOT,
+    stdio: ["ignore", "pipe", "inherit"],
+    env: { ...process.env, PYTHONPATH: join(root, "src"), CPS_SHOTS_LATER: later, ...(AT ? { CPS_SHOTS_AT: AT } : {}) },
+  });
+  servers.push(server);
+  const plans = await new Promise((done, fail) => {
+    server.on("exit", (code) => fail(new Error(`${script} stopped (${code})`)));
+    createInterface({ input: server.stdout }).once("line", (line) => done(JSON.parse(line)));
+  });
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 240; i++) {
+    try {
+      if ((await fetch(`${base}/health`)).ok) break;
+    } catch {
+      /* not listening yet */
+    }
+    await new Promise((r) => setTimeout(r, 250));
   }
-  await new Promise((r) => setTimeout(r, 500));
+  return { base, plans };
 }
 
-const browser = await chromium.launch();
-
+let browser;
 /** A phone in this language, its page ready to be pictured. */
 async function phone(lang, colorScheme = "light") {
   const context = await browser.newContext({ ...PHONE, reducedMotion: "reduce", locale: lang, colorScheme, timezoneId: "Europe/Paris", serviceWorkers: "block" });
@@ -83,72 +92,62 @@ async function calm(page) {
   }
 }
 
+function kept(png, lang, name, ...how) {
+  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, ...how, "-c:v", "libwebp", "-quality", "80", join(OUT, lang, `${name}.webp`)]);
+}
 async function take(page, lang, name) {
   const png = join(temp, `${lang}-${name}.png`);
   await page.screenshot({ path: png });
-  execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-c:v", "libwebp", "-quality", "80", join(OUT, lang, `${name}.webp`)]);
+  kept(png, lang, name);
+}
+
+/** A page as one opens it, not as the last of this script's pages led there: the arrow back says where one came from
+    (AUDIT 337). */
+async function open(page, url) {
+  if (page.url().startsWith("http")) await page.evaluate(() => sessionStorage.clear());
+  await page.goto(url);
+  await calm(page);
 }
 
 /** Down to an element, its top `gap` pixels under the top of the screen. */
 const down = (locator, gap) => locator.evaluate((e, g) => scrollTo(0, e.getBoundingClientRect().top + scrollY - g), gap);
-const star = (page) => page.evaluate(() => document.querySelector('button[name="preset"][value="star"]').click());
+const wear = (page, at, part, value) => page.request.post(`${at}/palette`, { form: { part, value }, maxRedirects: 0 });
 
-async function ofAPlan(lang, token) {
-  const at = `${BASE}/p/${token}`;
+// The pages shown as they were and as they are (news.SCREENS), and what is brought to the top of each.
+const PAGES = [["today", ""], ["map", "/sky"], ["course", "/courses/0"], ["you", "/you"], ["week", "/week"]];
+
+async function pages(lang, at, which) {
   const page = await phone(lang);
-  await page.goto(`${at}/settings/look`);
-  await calm(page);
-  await Promise.all([page.waitForNavigation(), star(page)]);
-  if (only("session") || only("league")) {
-    // Past self-tests answered, "Most", until one that the memory holds for a week or more: the
-    // answers give the week's league its points too.
-    const week = await (await page.request.get(`${at}/calendar.json?start=2026-11-15&days=10`)).json();
-    const tests = week.items.filter((i) => i.kind === "study" && i.started && /review/.test(i.session_kind)).reverse();
-    for (const test of tests.slice(0, 8)) {
-      await page.goto(`${BASE}/s/${token}/${test.id}`);
-      await calm(page);
-      const most = page.locator('.sess-report button[value="most"]').first();
-      if (!(await most.isVisible().catch(() => false))) continue;
-      await Promise.all([page.waitForNavigation(), most.click()]);
-      await page.waitForTimeout(1500);
-      const said = await page.locator(".sess-report").first().innerText();
-      if (Number(said.match(/\+(\d+)/)?.[1] || 0) >= 7) break;
-    }
-    await calm(page);
+  if (which === "is") await wear(page, at, "light", "neurons");
+  for (const [name, path] of PAGES) {
+    if (!only(`${which}-${name}`)) continue;
+    await open(page, at + path);
     await page.evaluate(() => scrollTo(0, 0));
-    await page.waitForTimeout(400);
-    if (only("session")) await take(page, lang, "session");
+    await page.waitForTimeout(300);
+    await take(page, lang, `${which}-${name}`);
   }
+  await page.context().close();
+}
+
+/** The chapters' screens, in the same look. */
+async function chapters(lang, at) {
+  const page = await phone(lang);
+  await wear(page, at, "light", "neurons");
   for (const [name, path, to, gap, until] of [
     ["figures", "/play/figures", "", 0, '.draw-card[data-key="dprojection"][data-tap]:not([hidden])'],
-    ["words", "/play/gap?course=Algebra%203", "", 0, '.fig-card:not([hidden]) .fig-shown [aria-label*="notes"]'],
-    ["gap", "/play/gap", "", 0, '.gap-card:not([hidden]) .gap-prompt:text-matches("Taylor|quotient")'],
-    ["quiz", "/play/quiz"],
-    ["week", "/week"],
+    ["day", "/play/day"],
     ["league", "/community", "#league", 66], // under what is new for the student (D331)
-    ["feed", "", ".spark-tip", 90],
     ["path", "/courses/0", ".path-exam, #path, [class*=path]", 80],
-    ["missed", "/missed", "details[open]", 150],
-    ["gift", "/rewards?opened=1", "#gifts", 84],
-    ["avatar", "/avatar#av-head-none", "#maker", 78],
   ]) {
     if (!only(name)) continue;
-    await page.goto(at + path);
-    await calm(page);
+    await open(page, at + path);
     // D327, D345: one of the course's lectures is chosen first, for the drawings of what it is about.
     const lecture = { figures: "orthogonality" }[name];
     if (lecture) await Promise.all([page.waitForNavigation(), page.locator(`.lecture-list a:has-text("${lecture}")`).click()]);
     if (lecture) await calm(page);
-    if (name === "missed") {
-      // The first course open, and what was missed ticked in it: every other lecture of the last six.
-      await page.evaluate(() => {
-        const course = document.querySelector("main details");
-        course.open = true;
-        for (const box of [...course.querySelectorAll('input[type="checkbox"]')].slice(-6).filter((_b, i) => i % 2 === 0)) box.checked = true;
-      });
-    }
     // A game draws its questions anew at each round: the kind that reads best on its own.
     for (let i = 0; until && i < 20 && !(await page.locator(until).first().isVisible()); i++) await page.reload();
+    if (name === "path") await page.evaluate(() => document.querySelectorAll("main details").forEach((d) => { if (d.querySelector(".path-exam, #path")) d.open = true; }));
     // Twice: what is under the screen is drawn, and takes its height, only as it is reached.
     for (let i = 0; to && i < 2; i++) {
       await down(page.locator(to).first(), gap);
@@ -156,98 +155,148 @@ async function ofAPlan(lang, token) {
     }
     await take(page, lang, name);
   }
+  if (only("paper") || only("marks")) {
+    await open(page, `${at}/play/exam`);
+    await page.locator('input[name="course"][value="Algebra 3"]').check({ force: true });
+    await Promise.all([page.waitForURL(/paper/), page.locator("[data-mock-ask] button[type=submit]").click()]);
+    await calm(page);
+    // What a student would write, each under its own question: the paper has them in any order.
+    for (const [asked, answer] of [
+      ["nullity", "dim ker f + dim im f = 5, kernel and image. The map is onto, so the image has dimension 3."],
+      ["injective", "If f(u) = f(v) then f(u - v) = 0: the difference is in the kernel."],
+      ["basis changes", "It becomes the inverse of P, times A, times P. The determinant stays."],
+    ]) {
+      const mine = page.locator(".mock-q", { hasText: asked }).locator("textarea");
+      if (await mine.count()) await mine.fill(answer);
+    }
+    await page.evaluate(() => { document.activeElement.blur(); scrollTo(0, 0); });
+    await page.waitForTimeout(300);
+    if (only("paper")) await take(page, lang, "paper");
+    await Promise.all([page.waitForURL(/done/), page.locator('main form[action$="/done"] button[type=submit]').last().click()]);
+    await calm(page);
+    await page.evaluate(() => scrollTo(0, 0));
+    if (only("marks")) await take(page, lang, "marks");
+  }
   await page.context().close();
 }
 
-/** Today in the looks with a place of their own (D352): a day's on a phone in light mode, a night's in dark.
-    Chosen as a student does, one after another, so it comes after every picture in the Star look. */
-async function dressed(lang, token) {
-  for (const [name, mode] of [["snow", "light"], ["aurora", "dark"], ["sakura", "light"], ["riviera", "light"]]) {
-    if (!only(name)) continue;
-    const page = await phone(lang, mode);
-    await page.request.post(`${BASE}/p/${token}/palette`, { form: { part: mode, value: name }, maxRedirects: 0 });
-    await page.goto(`${BASE}/p/${token}`);
-    await calm(page);
-    await page.evaluate(() => scrollTo(0, 0));
-    await take(page, lang, name);
-    await page.context().close();
+/** Today in the looks with a place of their own, a day's on a phone in light mode, a night's in dark; one after another,
+    since a plan wears one. */
+async function dressed(lang, at) {
+  for (const [mode, looks] of [["light", LIGHT], ["dark", DARK]]) {
+    for (const look of looks) {
+      if (!only(`look-${look}`)) continue;
+      const page = await phone(lang, mode);
+      await wear(page, at, mode, look);
+      await page.goto(at);
+      await calm(page);
+      await page.evaluate(() => scrollTo(0, 0));
+      await take(page, lang, `look-${look}`);
+      await page.context().close();
+    }
   }
 }
 
-/** A session by the fire ten seconds from its end, then a pause by the sea, with the breath to follow. */
-async function studying(tokens) {
-  const pages = await Promise.all(tokens.map(async ([lang, token]) => ({ lang, at: `${BASE}/p/${token}`, page: await phone(lang) })));
-  const all = (what) => Promise.all(pages.map(what));
-  const start = (at, page, scene, rhythm) =>
-    page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", ritual: "never", rhythm_set: "1", rhythm, scene, sound: "off" }, maxRedirects: 0 });
-  await all(({ at, page }) => start(at, page, "fire", "0"));
+/** A session by the fire ten seconds from its end: the clock is the server's, so in every language at once. */
+async function studying(plans) {
+  const each = await Promise.all(LANGS.map(async (lang) => ({ lang, at: plans(lang), page: await phone(lang) })));
+  await Promise.all(each.map(({ at, page }) =>
+    page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", ritual: "never", rhythm_set: "1", rhythm: "0", scene: "fire", sound: "off" }, maxRedirects: 0 })));
   writeFileSync(later, String(44 * 60 + 50));
-  await all(async ({ lang, at, page }) => {
+  await Promise.all(each.map(async ({ lang, at, page }) => {
     await page.goto(`${at}/focus`);
     await calm(page);
-    if (only("focus")) await take(page, lang, "focus");
+    await take(page, lang, "focus");
     await page.request.post(`${at}/focus/cancel`, { maxRedirects: 0 });
-    await start(at, page, "sea", "25");
-  });
-  writeFileSync(later, String(55 * 60));
-  await all(async ({ lang, at, page }) => {
-    await page.request.post(`${at}/focus/pause`, { maxRedirects: 0 });
-    await page.goto(`${at}/focus`);
-    await calm(page);
-    for (let i = 0; i < 8 && !(await page.locator('.pause-rest:not(.is-off)[data-rest="breathe"]').count()); i++) await page.locator("#pause-other").click();
-    await page.waitForTimeout(400);
-    if (only("pause")) await take(page, lang, "pause");
     await page.context().close();
-  });
+  }));
+  writeFileSync(later, "0");
 }
 
-async function ofANewStudent(lang) {
+async function ofANewStudent(lang, base) {
   const page = await phone(lang);
-  await page.goto(`${BASE}/start?lang=${lang}`);
+  await page.goto(`${base}/start?lang=${lang}`);
   await page.waitForTimeout(600);
   await Promise.all([page.waitForURL(/settings/), page.setInputFiles("#file", join(ROOT, "examples/sample-semester.ics"))]);
   await Promise.all([page.waitForURL(/start\/plan/), page.click(".run-go button")]);
-  const plan = `${BASE}/p/${new URL(page.url()).pathname.split("/")[2]}`;
-  await page.goto(`${plan}/settings/look`);
-  await Promise.all([page.waitForNavigation(), star(page)]);
-  await page.goto(`${plan}/start/plan`);
   await page.waitForTimeout(900);
   await take(page, lang, "plan");
   await page.context().close();
 }
 
-/** The link's picture: the page's own door on a wide, short screen. */
-async function cover(lang) {
-  const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, reducedMotion: "reduce", locale: lang, colorScheme: "light" });
+/** The cards of a semester that is over, as the student's phone draws them, one language after another. */
+async function cards({ base, plans: token }) {
+  const at = `${base}/p/${token}`;
+  for (const lang of LANGS) {
+    const page = await phone(lang);
+    await page.request.post(`${at}/language`, { form: { lang }, maxRedirects: 0 });
+    await page.goto(`${at}/story`);
+    const theorem = await page.locator('a[href*="/story/theorem"]').last().getAttribute("href");
+    for (const [name, path] of [["theorem", base + theorem], ["atlas", (base + theorem).replace("theorem", "atlas")], ["sky", `${at}/story/sky`], ["plate", `${at}/story/plate`]]) {
+      if (!only(`card-${name}`)) continue;
+      await page.goto(path);
+      await page.locator("[data-story-card] canvas").waitFor();
+      await page.waitForTimeout(900);
+      const drawn = await page.locator("[data-story-card] canvas").evaluate((canvas) => canvas.toDataURL("image/png"));
+      const png = join(temp, `${lang}-${name}.png`);
+      writeFileSync(png, Buffer.from(drawn.split(",")[1], "base64"));
+      kept(png, lang, `card-${name}`, "-vf", "scale=540:-1:flags=lanczos");
+    }
+    await page.context().close();
+  }
+}
+
+/** The link's picture: the page's own door on a wide, short screen, its words and its sky large enough for a chat. */
+async function cover(lang, base) {
+  const context = await browser.newContext({ viewport: { width: 1200, height: 630 }, reducedMotion: "reduce", locale: lang, colorScheme: "light", bypassCSP: true });
   const page = await context.newPage();
-  await page.goto(`${BASE}/new?lang=${lang}`, { waitUntil: "networkidle" });
-  if (GIFT) await page.click("[data-gift]");
-  if (GIFT) await page.waitForTimeout(1200);
+  await page.goto(`${base}/new?lang=${lang}`, { waitUntil: "networkidle" });
+  if (SEASON === "gift") await page.click("[data-gift]");
+  if (SEASON === "gift") await page.waitForTimeout(1200);
+  await page.addStyleTag({ content: `
+    .topbar, .nw-door .nw-words p, .nw-door .fire-say { display: none !important; } main.site.ns, body { overflow: hidden; }
+    .nw-door { position: fixed !important; inset: 0; z-index: 99; min-height: 0 !important; margin: 0; padding: 30px 48px 0 !important; gap: 20px !important; background: linear-gradient(180deg, #060a20, #121b56 70%, #2b2a70); }
+    .nw-door h1 { font-size: 80px !important; } .nw-door .nw-year { width: 640px; } .nw-door .nw-fan { height: 250px; } .nw-door .ns-show { zoom: 1.2; }
+    .nw-door:not(:has(.nw-year)) { padding-top: 70px !important; } .nw-door:not(:has(.nw-year)) .nw-fan { height: 370px; }` });
   await page.evaluate(() => {
-    const door = document.querySelector(".ns-door");
-    Object.assign(door.style, { position: "fixed", inset: "0", zIndex: "99", margin: "0", borderRadius: "0", padding: "0 72px" });
-    // A chat shows it small: the drawing and the words fill it, without the line that asks for a tap.
-    door.querySelector(".fire-say")?.setAttribute("hidden", "");
-    if (door.querySelector(".gift-stage")) door.querySelector(".ns-show").style.scale = "1.55";
-    door.querySelector("h1").style.fontSize = "76px";
-    for (const small of door.querySelectorAll(".ns-words > p:not(.ns-go)")) small.style.fontSize = "24px";
+    const title = document.querySelector(".nw-door:has(.nw-year) h1");
+    for (let size = 80; title && title.offsetHeight > size * 1.6; size -= 2) title.style.setProperty("font-size", `${size}px`, "important"); // on one line
   });
   await page.waitForTimeout(500);
-  await page.screenshot({ path: join(OUT, lang, GIFT ? "cover-gift.jpg" : "cover.jpg"), type: "jpeg", quality: 84 });
+  await page.screenshot({ path: join(OUT, lang, SEASON ? `cover-${SEASON}.jpg` : "cover.jpg"), type: "jpeg", quality: 84 });
   await context.close();
 }
 
 try {
-  const langs = Object.keys(plans).filter((l) => !process.env.LANGS || process.env.LANGS.split(",").includes(l));
-  await Promise.all(langs.map(async (lang) => {
-    mkdirSync(join(OUT, lang), { recursive: true });
-    await Promise.all([!GIFT && ofAPlan(lang, plans[lang]["2"]), only("plan") && ofANewStudent(lang), only("cover") && cover(lang)]);
-    console.log(lang, "done");
-  }));
-  if (only("focus") || only("pause")) await studying(langs.map((lang) => [lang, plans[lang]["2"]]));
-  if (!GIFT) await Promise.all(langs.map((lang) => dressed(lang, plans[lang]["2"])));
+  const story = !SEASON && only("card-theorem", "card-atlas", "card-sky", "card-plate");
+  const [world, over, old] = await Promise.all([
+    serve("landing_server.py", PORT),
+    story && serve("story_server.py", PORT + 1),
+    process.env.OLD && !SEASON && serve("landing_server.py", PORT + 2, resolve(process.env.OLD)),
+  ]);
+  browser = await chromium.launch();
+  const plan = (lang, { base, plans } = world) => `${base}/p/${plans[lang]["2"]}`;
+  for (const lang of LANGS) mkdirSync(join(OUT, lang), { recursive: true });
+  // Two languages at a time: a laptop draws them faster than four at once.
+  const inPairs = async (what) => {
+    for (let i = 0; i < LANGS.length; i += 2) await Promise.all(LANGS.slice(i, i + 2).map(what));
+  };
+  if (!SEASON) {
+    await Promise.all([
+      inPairs(async (lang) => {
+        await Promise.all([pages(lang, plan(lang), "is"), only("plan") && ofANewStudent(lang, world.base)]);
+        await chapters(lang, plan(lang));
+        await dressed(lang, plan(lang));
+        console.log(lang, "done");
+      }),
+      over && cards(over),
+      old && inPairs((lang) => pages(lang, plan(lang, old), "was")),
+    ]);
+    if (only("focus")) await studying(plan);
+  }
+  if (only("cover")) await inPairs((lang) => cover(lang, world.base));
 } finally {
-  await browser.close();
-  server.kill();
+  await browser?.close();
+  for (const server of servers) server.kill();
   rmSync(temp, { recursive: true, force: true, maxRetries: 5 });
 }

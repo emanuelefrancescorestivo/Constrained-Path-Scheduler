@@ -4,6 +4,11 @@
 
 ### Added
 
+- What's new is one sky to scroll, from midnight to the year's first sun. Around New Year it opens on 2027 written in stars, lit by fireworks (tap the sky for one more), also at
+  repetita.eu/2027 for anyone. Drag a pane of glass between a page as it was on 11 December and the same page now; try a look; go through a semester's sky week by week; ask Spark one more question
+  (DECISIONS.md D400).
+- Everything since Christmas is told in one go: a greeting on Today, before any other message, and on New Year's Day, from eleven, one notification on a phone with reminders on
+  (DECISIONS.md D400).
 - The design looked at area by area, before it is touched: what is out of tune with the glass and the sky, what each part should become, and in what order (docs/VISUAL_COHESION_AUDIT.md,
   docs/DESIGN_SYSTEM_ALIGNMENT.md, docs/VISUAL_REDESIGN_PLAN.md). The app itself is as it was: nothing starts before the owner's yes. `benchmarks/design_audit.py` counts it.
 - A course's page opens on its topics as a constellation, over the notebook's squares: each star larger the longer it holds, red as it fades. Under it the topic to begin with, to review in a tap or to ask

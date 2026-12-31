@@ -1,0 +1,83 @@
+{# D400: what What's new is made of besides words and screens: the year to come in stars, the app before and
+   after under a pane of glass, a look to try, a semester's sky to drag through, a word with Spark, the sun
+   that comes up at the foot. news.css dresses them, news.js moves them; without it each stands as it ends. #}
+{% from "_starchart.html" import chart_ground, chart_name, chart_star %}
+
+{% macro star(size, class="") %}<svg class="nw-star {{ class }}" viewBox="-24 -24 48 48" aria-hidden="true"><circle class="nw-halo" r="23"/><use href="#nw-{{ size }}"/></svg>{% endmacro %}
+
+{# The shapes once a page, the stars of a course's own page (D396). #}
+{% macro shapes() %}
+<svg class="nw-shapes" width="0" height="0" aria-hidden="true"><defs>
+  <radialGradient id="nw-light"><stop offset="0" stop-color="#ffedc4" stop-opacity=".95"/><stop offset=".3" stop-color="#ffd890" stop-opacity=".34"/><stop offset="1" stop-color="#ffd890" stop-opacity="0"/></radialGradient>
+  <path id="nw-1" d="M0-21 2.2-5.2 8.3-8.3 5.2-2.2 21 0 5.2 2.2 8.3 8.3 2.2 5.2 0 21-2.2 5.2-8.3 8.3-5.2 2.2-21 0-5.2-2.2-8.3-8.3-2.2-5.2Z"/>
+  <path id="nw-2" d="M0-15.5 3.3-5.6 13.4-7.8 6.5 0 13.4 7.8 3.3 5.6 0 15.5-3.3 5.6-13.4 7.8-6.5 0-13.4-7.8-3.3-5.6Z"/>
+  <path id="nw-3" d="M0-11.5 2.8-3.9 10.9-3.6 4.6 1.5 6.8 9.3 0 4.8-6.8 9.3-4.6 1.5-10.9-3.6-2.8-3.9Z"/>
+  <path id="nw-4" d="M0-8.4 2.5-2.5 8.4 0 2.5 2.5 0 8.4-2.5 2.5-8.4 0-2.5-2.5Z"/>
+</defs></svg>
+{% endmacro %}
+
+{# The year in stars. The fireworks are a canvas behind it: their sparks come to rest as its stars. #}
+{% macro year_sky(sky, year) %}
+<svg class="nw-year" viewBox="0 0 {{ sky.wide }} {{ sky.high }}" role="img" aria-label="{{ year }}" data-year>
+  {% for d in sky.threads %}<path class="nw-thread" pathLength="1" d="{{ d }}"/>{% endfor %}
+  {% for s in sky.stars %}<g transform="translate({{ s.x }} {{ s.y }})"><g class="nw-of" data-digit="{{ s.digit }}"><circle class="nw-halo" r="{{ [0, 30, 21, 16, 12][s.size] }}"/><use href="#nw-{{ s.size }}"/></g></g>{% endfor %}
+</svg>
+{% endmacro %}
+
+{# A phone in glass, with one of the app's screens. #}
+{% macro phone(src, class="", lazy=true) %}<span class="nw-phone {{ class }}"><img src="{{ asset(src) }}" width="585" height="1266" alt=""{% if lazy %} loading="lazy"{% endif %} decoding="async"></span>{% endmacro %}
+
+{# The app as it was and as it is, the same page of the same made-up student, a pane of glass between them. #}
+{% macro then_and_now(story, shots) %}
+{% set first = story.screens[0] %}
+<div class="nw-then" data-then>
+  <div class="nw-picks" role="group" aria-label="{{ _('Which page') }}">{% for s in story.screens %}<button type="button" class="nw-pick" data-was="{{ asset(shots ~ 'was-' ~ s.key ~ '.webp') }}" data-is="{{ asset(shots ~ 'is-' ~ s.key ~ '.webp') }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ s.name }}</button>{% endfor %}</div>
+  <div class="nw-cut" data-cut>
+    <span class="nw-phone"><img data-old src="{{ asset(shots ~ 'was-' ~ first.key ~ '.webp') }}" width="585" height="1266" alt="" loading="lazy" decoding="async"><img class="nw-is" data-new src="{{ asset(shots ~ 'is-' ~ first.key ~ '.webp') }}" width="585" height="1266" alt="" loading="lazy" decoding="async"></span>
+    <span class="nw-tag is-was">{{ story.was }}</span><span class="nw-tag is-is">{{ _("Now") }}</span>
+    <span class="nw-edge" aria-hidden="true"><b>{{ lucide("chevron-left") }}{{ lucide("chevron-right") }}</b></span>
+    <input class="visually-hidden" type="range" min="0" max="100" value="50" aria-label="{{ _('How much of the page as it was') }}">
+  </div>
+  <div class="nw-told" aria-live="polite">{% for s in story.screens %}<p{% if not loop.first %} hidden{% endif %}>{{ s.says }}{% if s.href %} <a href="{{ s.href }}">{{ _("Open it") }}</a>{% endif %}</p>{% endfor %}</div>
+</div>
+{% endmacro %}
+
+{# Today in the look one touches. #}
+{% macro dress(story, shots) %}
+{% set first = story.dresses[0] %}
+<div class="nw-dress is-{{ first.key }}" data-dress>
+  {{ phone(shots ~ "look-" ~ first.key ~ ".webp") }}
+  <div class="nw-beads" role="group" aria-label="{{ _('Which look') }}">{% for d in story.dresses %}<button type="button" class="nw-bead is-{{ d.key }}" data-look="{{ d.key }}" data-src="{{ asset(shots ~ 'look-' ~ d.key ~ '.webp') }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><i></i><span>{{ d.name }}</span></button>{% endfor %}</div>
+</div>
+{% endmacro %}
+
+{# A semester's sky, the map's own drawing (D396): the slider goes through its weeks. #}
+{% macro semester(story, geo) %}
+<div class="nw-semester" data-semester>
+  <svg class="nw-chart" viewBox="0 0 {{ geo.size }} {{ geo.size }}" role="img" aria-label="{{ _('A semester as a chart of stars') }}">
+    {{ chart_ground(geo) }}
+    {% for side in geo.sides %}{% set weeks = story.sky[loop.index0].weeks %}{{ chart_name(side, loop.index0) }}
+    {% for t in side.threads %}<path class="sky-thread" data-week="{{ weeks[t.to] }}" d="{{ t.d }}"/>{% endfor %}
+    {% for x, y in side.stars %}<g class="nw-topic" data-week="{{ weeks[loop.index0] }}" transform="translate({{ x }} {{ y }})"><circle class="sky-dot" r="3"/><g>{{ chart_star("lit", 1) }}</g></g>{% endfor %}
+    {% endfor %}
+  </svg>
+  <label class="nw-weeks"><b data-week-say data-said="{{ _('Week {n}', n='{n}') }}">{{ _("Week {n}", n=story.weeks) }}</b><input type="range" min="1" max="{{ story.weeks }}" value="{{ story.weeks }}" aria-label="{{ _('Week of the semester') }}"></label>
+</div>
+{% endmacro %}
+
+{# An exchange with Spark, made up and called so: a question, an answer with its file, and one question back. #}
+{% macro talk(spark) %}
+<div class="nw-talk" data-talk>
+  <p class="nw-said is-me">{{ _("Why does every subspace contain the zero vector?") }}</p>
+  <div class="nw-said is-spark"><p>{{ _("Because you can multiply by any number and stay inside. Take a vector v of the subspace and multiply it by 0: you get the zero vector, so it is in there too.") }}</p><p class="nw-from">{{ lucide("file-text") }}{{ _("From “{file}”, page {n}", file=_("Lecture notes on linear maps"), n=4) }}</p></div>
+  <p class="nw-acts"><button type="button" class="nw-chip" data-more>{{ _("Quiz me on it") }}</button></p>
+  <div data-round hidden>
+    <p class="nw-said is-me">{{ _("Quiz me on it") }}</p>
+    <div class="nw-said is-spark"><p>{{ _("Is the line x + y = 1 a subspace of the plane?") }}</p></div>
+    <p class="nw-acts"><button type="button" class="nw-chip" data-answer="0">{{ _("Yes") }}</button><button type="button" class="nw-chip" data-answer="1">{{ _("No") }}</button></p>
+    <div class="nw-said is-spark" data-reply hidden><p><b data-right hidden>{{ _("Right.") }} </b><b data-wrong hidden>{{ _("Not quite.") }} </b>{{ _("Put x = 0 and y = 0: the sum is 0, not 1. The zero vector is not on that line, so it is no subspace.") }}</p></div>
+  </div>
+  <p class="nw-note">{{ _("A made-up exchange.") }}</p>
+  <span class="nw-drop" aria-hidden="true">{{ spark }}</span>
+</div>
+{% endmacro %}

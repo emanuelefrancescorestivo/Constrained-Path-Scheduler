@@ -5334,6 +5334,8 @@ def account_later(subscription: Subscription, now: datetime | None = None) -> Su
 MESSAGES = (
     "exam",
     "outcome",
+    # A greeting from the app (D400): everyone's, so before what is asked of one.
+    "greeting",
     "repair",
     "first",
     # What was taught before the plan began, all of it taken for followed: was any of it skipped (D344)?
@@ -7385,6 +7387,8 @@ def send_test_reminder(
 # What's new (DECISIONS.md D286)
 # --------------------------------------------------------------------------- #
 
+NEWS_YEAR = _news.CHAPTERS_DAY.year  # D400: the story has this address too (/2027), kept for the links sent
+
 # The newest entry's notification goes in the two days after it went live: then a student
 # who opens the app sees it on Today anyway. Shorter than `_reminders.SENT_KEPT`, so the
 # claim that sends it once is still there for as long as it could be sent again.
@@ -7410,6 +7414,7 @@ def _news_entry(entry: _news.Entry, token: str, seen: int) -> dict:
         "href": f"/p/{token}{entry.path}",
         "day": format_date(entry.day, "day"),
         "new": entry.number > seen,
+        "greets": entry.greets,
     }
 
 
@@ -7428,8 +7433,11 @@ def news_today(subscription: Subscription, now: datetime | None = None) -> dict 
         return None
     newest = max(unseen, key=lambda e: e.number)
     today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date()
-    gift = _news.is_gift(today)  # D313
-    return {**_news_entry(newest, subscription.token, seen), "more": len(unseen) - 1, "gift": gift}
+    return {
+        **_news_entry(newest, subscription.token, seen),
+        "more": len(unseen) - 1,
+        "gift": _news.is_gift(today),  # D313
+    }
 
 
 def news_view(subscription: Subscription, now: datetime | None = None) -> list[dict]:
@@ -7440,27 +7448,51 @@ def news_view(subscription: Subscription, now: datetime | None = None) -> list[d
 
 
 def news_story(token: str | None = None, now: datetime | None = None) -> dict:
-    """The season's story, to scroll (D311): its chapters with their words and pictures, and
-    where each is tried in the plan; without a plan, every chapter and the way in. A student
-    is spared what only a new one meets. `gift`: over the holidays it comes wrapped (D313)."""
-    chapters = [
-        {
-            "key": c.key,
-            "title": _(c.title),
-            "says": _(c.says),
-            "small": _(c.small) if c.small else "",
-            "pictures": [{"name": name, "shows": _(shows)} for name, shows in c.pictures],
-            "href": f"/p/{token}{c.path}" if token else "",
-            "button": _(c.button) if c.button else "",
-        }
-        for c in _news.CHAPTERS
-        if c.path or not token
-    ]
-    gift = _news.is_gift((now or datetime.now(UTC)).date())
+    """The season's story, to scroll (D311): the app's pages as they were and as they are, the looks to try,
+    its chapters with their words and pictures and where each is tried in the plan, and what else changed;
+    without a plan, what the app already did, and the way in. `gift`: in December it comes wrapped (D313);
+    `year`: around New Year it opens on the year to come, in stars (D400)."""
+
+    def under(path: str) -> str:
+        return f"/p/{token}{path}" if token else ""
+
+    today = (now or datetime.now(UTC)).date()
+    names = {key: _(name) for key, name, _says in LIGHT_THEMES + DARK_THEMES}
+    gift = _news.is_gift(today)
     return {
         "month": format_date(_news.CHAPTERS_DAY, "month"),
-        "chapters": chapters,
         "gift": gift,
+        "year": _news.new_year(today),
+        "was": format_date(_news.WAS, "day"),
+        "screens": [
+            {"key": s.key, "name": _(s.name), "says": _(s.says), "href": under(s.path)} for s in _news.SCREENS
+        ],
+        "looks": len(LIGHT_THEMES) + len(DARK_THEMES),
+        "dresses": [
+            {"key": key, "name": names[key], "dark": key in {k for k, _n, _s in DARK_THEMES}}
+            for key in _news.DRESSES
+        ],
+        "chapters": [
+            {
+                "key": c.key,
+                "title": _(c.title),
+                "says": _(c.says),
+                "small": _(c.small) if c.small else "",
+                "pictures": [{"name": name, "shows": _(shows)} for name, shows in c.pictures],
+                "href": under(c.path),
+                "button": _(c.button) if c.button else "",
+            }
+            for c in _news.CHAPTERS
+            if c.path or not token
+        ],
+        "also": [
+            {"icon": icon, "says": _(says), "href": under(path) if path else ""}
+            for icon, says, path in _news.ALSO
+        ],
+        "already": [] if token else [{"name": name, "shows": _(shows)} for name, shows in _news.ALREADY],
+        # A made-up semester, to go through on the page (D396's chart): each topic's week, in order.
+        "sky": [{"name": name, "weeks": [week - 1 for week in weeks]} for name, weeks in _news.SEMESTER],
+        "weeks": max(max(weeks) for _name, weeks in _news.SEMESTER) + 1,
         "window": story_places("fire" if gift else "sea"),
     }
 
@@ -7533,6 +7565,8 @@ def _send_news(
     today = now.astimezone(_zone(subscription.options["tz"])).date()
     if not 0 <= (today - newest.day).days < NEWS_PUSH_DAYS:
         return 0
+    if today == newest.day and now.astimezone(_zone(subscription.options["tz"])).hour < newest.hour:
+        return 0  # D400: New Year's Day begins late
     if not news_push_on(subscription) or _news_seen(subscription) >= newest.number:
         return 0
     if not awake(subscription, now):
@@ -7541,7 +7575,7 @@ def _send_news(
         return 0
     with use(subscription.options.get("lang") or current_language()):
         payload = {
-            "title": _("What's new: {title}", title=_(newest.title)),
+            "title": _(newest.title) if newest.greets else _("What's new: {title}", title=_(newest.title)),
             "body": _(newest.says),
             "url": f"/p/{subscription.token}/news",
             "tag": f"news-{newest.number}",

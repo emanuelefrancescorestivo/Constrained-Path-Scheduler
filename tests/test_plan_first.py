@@ -103,7 +103,7 @@ def _all(tmp_path, sql, *args):
 @pytest.mark.parametrize("lang", ["en", "fr", "it", "es"])
 def test_the_invitation_leads_to_one_question_with_nothing_before_it(web, lang):
     invitation = web.get(f"/new?lang={lang}").text
-    assert f'class="ns-start" href="/start?lang={lang}"' in invitation
+    assert f'class="nw-start" href="/start?lang={lang}"' in invitation
     page = unescape(web.get(f"/start?lang={lang}").text)
     assert f'<html lang="{lang}"' in page and page.count("<h1") == 1
     assert 'id="story"' not in page and "data-fire" not in page  # no pitch, no drawing over the question
@@ -392,7 +392,9 @@ def test_the_pages_before_a_plan_are_counted_and_never_whose_they_were(web, tmp_
     web.get("/new", headers={**going, "sec-purpose": "prefetch"})
     web.get("/start", headers={"sec-fetch-mode": "cors"})
     token = _begin(web).split("/")[2]
-    web.get("/new", headers=going)  # and nor is who has a plan
+    mine = web.get("/2027", headers=going).text  # and nor is who has a plan, whom the page sends to it (D400)
+    assert mine.count('class="nw-start" href="/">Open my plan</a>') == 2
+    assert token not in mine and 'class="nw-start" href="/start' not in mine
     rows = {b["name"]: b["well"] for b in service.brought_view(tmp_path, HOLIDAY)}
     assert rows == {
         "Page opened · The invitation": 3,
