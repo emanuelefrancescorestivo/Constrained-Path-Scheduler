@@ -411,14 +411,15 @@ the same commit.
   listed by search engines; the preview's picture is the app's icon (the card as a PNG needs a library, the owner's call);
   WhatsApp's preview was not tried; the privacy page's line was approved by the owner on 2026-12-11 (C2). Checked in Chromium only, at
   phone size and 1366 px, light and dark.
-- Visits and comets (D232): only friends of the league, with the owner's yes; a visitor sees a friend's courses and how many of
-  their weeks are lit, never a number; one comet a day, a week and thirty kept are choices; the privacy page's line was approved by the
+- Visits and comets (D232): only friends of the league, with the owner's yes; a visitor sees a friend's courses, which of
+  their weeks are lit and how bright, never a topic, a percentage or a date; one comet a day, a week and thirty kept are choices; the privacy page's line was approved by the
   owner on 2026-12-11 (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.
 - Decorations (D231): the eight shapes, their levels, a dozen, the clearances and the lattice are choices; a decoration never
-  covers a star. Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer, a finger and without the script.
-- The map as a galaxy and solar systems (D230): a moon shares its week's light, the model knowing a week, not each topic;
-  the share card still draws D226's constellations; the twist, the rim, six moons and the closest zoom are choices.
-  Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer and without the script.
+  covers a star: where one came to stand on it (D396) it is drawn in the nearest empty place. Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer, a finger and without the script.
+- The map (D230, D396): a topic shares its week's light, the model knowing a week, not each topic; where on its ring a star
+  stands is for the eye, and its threads say nothing of what rests on what; a course's name longer than its side is cut;
+  the share card still draws D226's constellations. Checked in Chromium only, at phone and laptop sizes, light and dark, with a
+  pointer and without the script; two fingers on a real phone were not tried.
 - Study methods from students (D229): a student's experience, not a study, which each card says; reported, hidden and
   reviewed as any post; two to five steps, 120 minutes and twelve shown are choices; the privacy page's line naming them
   was approved by the owner on 2026-12-11 (C2). Checked in Chromium only, at phone size and 1366 px, light and dark.

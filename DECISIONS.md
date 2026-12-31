@@ -13306,3 +13306,27 @@ nothing is said of the threads.
 
 **Disclosed.** Where a star stands is for the eye. Tried in Chromium only, at phone and laptop sizes, in four languages.
 
+### Second part (2026-12-31): the map
+
+**Status:** accepted (2026-12-30), with the first: on the page the owner chose from it was "the map: from a galaxy of weeks to constellations of topics". It takes the place of D230's galaxy and solar systems.
+
+**Decision.**
+
+- **One sky for the semester.** `/p/<plan>/sky` is a planisphere, the whole screen: a course is a side of it, with its name round the rim; a week is a ring, the first in the middle; a topic is a star of its course's constellation, the
+  same stars as on the course's own page, larger the longer they hold, red with a ring as they fade, hollow until a self-test, a dot while they are to come.
+- **Closer, the topics have their names**, as many as there is room for, the longest held first, each only where it lies on no other name and on no star. Seen whole the sky stays quiet; a finger's zoom reads it. The galaxy had a star's
+  name only once it was touched.
+- **One place for a course.** Its side, its name and its stars open the course's page, where a star has its card, the plan its hour and Spark its question. The page a course had on the map, D230's solar system, said the same with less:
+  it is gone, and its address goes to the course.
+- **A star stays where it is.** Its place comes from the course's name and from when its topic was taught, never from what is remembered: as the weeks pass the sky lights and does not move. The server works it out
+  (`web/starchart.py`): of a few places on its ring each star has the one clear of the others whose thread is short and crosses nothing. It is worked out once for a timetable, then kept.
+- **A friend who visits sees one star a week** (D232), lit or not and how bright, the courses' names and the decorations: never a topic's name, a percentage or a date. The switch and the privacy page now say "how bright" too.
+- **One colour of night** for the map, a course's page by night and a finished course's cards: the notebook's blue, in place of an almost black one.
+- Decorations stay (D231); one a star now stands on is drawn in the nearest empty place. No AI, no cost, nothing new kept or sent.
+
+**Rejected.** The rank's metal on each star (D226): bronze beside the red of what fades reads as the same warning; the metals stay beside the courses' names. A colour for each course: red would no longer mean one thing, and a course is
+told by its side and its name. Places worked out on the device, as on a course's page: there they wait for how wide the names are, while here the names come and go, and the sky has to be whole without a script. A course's names always
+written: at a phone's size they covered each other.
+
+**Disclosed.** Where on its ring a star stands is for the eye. The threads say nothing of what rests on what, as on a course's page, until the model reads them. A name longer than its side is cut at whole words. The card "My sky"
+still draws D226's constellations, one star a week. Tried in Chromium only, at phone and laptop sizes, by day and by night, on made-up semesters of one to seven courses; two fingers on a real phone were not tried.

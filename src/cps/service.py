@@ -19316,9 +19316,9 @@ def person_view(
         "compare": person.token != subscription.token
         and league_on(subscription)
         and any(p.token == person.token for p, _sub in _league_players(store, subscription)),
-        # D232: a friend who opened their galaxy can be visited.
+        # D232: a friend who opened their sky can be visited.
         # Not "sky": the page reads that name for its sky of the hour (AUDIT 158).
-        "galaxy": _sky_friend(store, subscription, person.handle) is not None,
+        "their_sky": _sky_friend(store, subscription, person.handle) is not None,
         # D269 (the owner: "explore their profiles with their achievements"): the badges they earned,
         # for themselves and the people they let follow them; nobody else.
         "badges": _earned_badges(store, person.token, now)
@@ -30792,10 +30792,8 @@ def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dic
 # drawn pale below this recall today (D82's "fading" and "review"). Both are choices.
 SKY_FEW = 3
 SKY_PALE = 0.80
-SKY_MOONS = 6  # D230: a week's topics drawn as moons round its planet; a choice, for room
-
 # D231 (the owner, of the map: "a limited but explorable and decoratable universe"): what a
-# student may place in the empty space of their galaxy, each unlocked at a level of their crest
+# student may place in the empty space of their sky, each unlocked at a level of their crest
 # (D189), as the avatar's accessories are (D206). The levels and the dozen are choices.
 SKY_DECORATIONS: tuple[tuple[str, str, int], ...] = (
     ("planet", "Ringed planet", 1),
@@ -30810,45 +30808,70 @@ SKY_DECORATIONS: tuple[tuple[str, str, int], ...] = (
 SKY_DECOR_LEVEL = {key: level for key, _name, level in SKY_DECORATIONS}
 SKY_DECOR_NAME = {key: name for key, name, _level in SKY_DECORATIONS}
 SKY_DECOR_MOST = 12
-SKY_DECOR_SIZE = 1000  # the galaxy's side in its own units, as `web.charts.GALAXY` draws it
+SKY_DECOR_SIZE = 1000  # the sky's side in its own units, as `web.starchart.SIZE` draws it
 SKY_DECOR_CLEAR = 44  # how far a decoration keeps from a star and from another decoration
 SKY_DECOR_CORE = 130  # and from the core
-SKY_DECOR_RIM = 34  # and from the rim
+SKY_DECOR_RIM = 98  # and from the edge: inside the courses' names (D396)
 SKY_DECOR_SPOTS = 24  # free places offered by number, for a page without its script
 SKY_DECOR_STEP = 90  # the lattice those places are found on
 
 
-def _decor_free(x: float, y: float, taken: Sequence[tuple[float, float]], placed: Sequence[Mapping]) -> bool:
-    """Whether a decoration fits at (x, y): inside the rim, off the core, clear of every star
-    (`taken`, as the galaxy is drawn) and of the decorations already placed."""
+def _decor_free(x: float, y: float, taken: Iterable[tuple[float, float]]) -> bool:
+    """Whether a decoration fits at (x, y): inside the rim, off the core and clear of all that is `taken`, the
+    stars as the map draws them and the other decorations."""
     middle = SKY_DECOR_SIZE / 2
     away = math.hypot(x - middle, y - middle)
     if away > middle - SKY_DECOR_RIM or away < SKY_DECOR_CORE:
         return False
-    near = [*taken, *((float(d["x"]), float(d["y"])) for d in placed)]
-    return all(math.hypot(x - a, y - b) >= SKY_DECOR_CLEAR for a, b in near)
+    return all(math.hypot(x - a, y - b) >= SKY_DECOR_CLEAR for a, b in taken)
+
+
+def decor_drawn(placed: Iterable[Mapping], taken: Sequence[tuple[float, float]]) -> list[dict]:
+    """The decorations where they are drawn: where they were put, else in the nearest empty place. The sky may
+    have changed since: a course's topics have been given their names, and it has more stars; and until D396
+    the map was drawn another way."""
+    out: list[dict] = []
+    for d in placed:
+        x, y = float(d["x"]), float(d["y"])
+        around = [(x, y)] + [
+            (x + r * math.cos(k * math.pi / 8), y + r * math.sin(k * math.pi / 8))
+            for r in range(24, SKY_DECOR_SIZE // 2, 24)
+            for k in range(16)
+        ]
+        full = [*taken, *((o["x"], o["y"]) for o in out)]
+        x, y = next((at for at in around if _decor_free(*at, full)), (x, y))
+        out.append({**d, "x": round(x), "y": round(y)})
+    return out
+
+
+def _decor_taken(
+    subscription: Subscription, taken: Sequence[tuple[float, float]]
+) -> list[tuple[float, float]]:
+    drawn = decor_drawn(subscription.options.get("sky_decor") or [], taken)
+    return [*taken, *((d["x"], d["y"]) for d in drawn)]
 
 
 def decor_spots(subscription: Subscription, taken: Sequence[tuple[float, float]]) -> list[tuple[int, int]]:
     """D231: places a decoration fits, on a lattice, for a page without its script to offer by
     number: up to `SKY_DECOR_SPOTS`, nearest the core first."""
-    placed = subscription.options.get("sky_decor") or []
-    middle = SKY_DECOR_SIZE / 2
+    full, middle = _decor_taken(subscription, taken), SKY_DECOR_SIZE / 2
     found = [
         (x, y)
         for x in range(SKY_DECOR_STEP // 2, SKY_DECOR_SIZE, SKY_DECOR_STEP)
         for y in range(SKY_DECOR_STEP // 2, SKY_DECOR_SIZE, SKY_DECOR_STEP)
-        if _decor_free(x, y, taken, placed)
+        if _decor_free(x, y, full)
     ]
     found.sort(key=lambda p: (math.hypot(p[0] - middle, p[1] - middle), p))
     return found[:SKY_DECOR_SPOTS]
 
 
-def decorations_view(store: str | os.PathLike, subscription: Subscription) -> dict:
-    """D231: what the student may place in their galaxy and at which level, what they placed,
-    and how many places are left."""
+def decorations_view(
+    store: str | os.PathLike, subscription: Subscription, taken: Sequence[tuple[float, float]] = ()
+) -> dict:
+    """D231: what the student may place in their sky and at which level, what they placed, where it is
+    drawn among the stars (`taken`), and how many places are left."""
     level = crest_of(store, subscription)["n"]
-    placed = list(subscription.options.get("sky_decor") or [])
+    placed = decor_drawn(subscription.options.get("sky_decor") or [], taken)
     return {
         "level": level,
         "kinds": [
@@ -30874,7 +30897,7 @@ def place_decoration(
     *,
     taken: Sequence[tuple[float, float]] = (),
 ) -> Subscription:
-    """D231: a decoration placed at (x, y) of the galaxy, if the student's level unlocks it,
+    """D231: a decoration placed at (x, y) of the sky, if the student's level unlocks it,
     a place is left and it fits in empty space (`_decor_free`)."""
     if kind not in SKY_DECOR_LEVEL:
         raise InvalidInput(_("choose a decoration"))
@@ -30882,28 +30905,28 @@ def place_decoration(
         raise InvalidInput(_("this decoration unlocks at level {n}", n=SKY_DECOR_LEVEL[kind]))
     placed = list(subscription.options.get("sky_decor") or [])
     if len(placed) >= SKY_DECOR_MOST:
-        raise InvalidInput(_("your galaxy holds {n} decorations: take one away first", n=SKY_DECOR_MOST))
+        raise InvalidInput(_("your sky holds {n} decorations: take one away first", n=SKY_DECOR_MOST))
     try:
         at = (round(float(x)), round(float(y)))
     except (TypeError, ValueError):
-        raise InvalidInput(_("tap an empty place in your galaxy")) from None
-    if not _decor_free(*at, taken, placed):
+        raise InvalidInput(_("tap an empty place in your sky")) from None
+    if not _decor_free(*at, _decor_taken(subscription, taken)):
         raise InvalidInput(_("that place is not empty: choose one away from the stars"))
     placed.append({"kind": kind, "x": at[0], "y": at[1]})
     return replace(subscription, options={**subscription.options, "sky_decor": placed})
 
 
-# D232 (the owner: "so students can visit each other's"): a galaxy visited by a friend, with its
+# D232 (the owner: "so students can visit each other's"): a sky visited by a friend, with its
 # owner's yes, as the league is played (D189): friends who follow each other back, no block
 # between them. The visitor sees which weeks are lit and in which metal, the decorations and the
 # courses' names; never a percentage, a date or a number of answers. A visitor leaves a comet,
-# one a day to each friend, which the owner sees in their galaxy for a week. All choices.
+# one a day to each friend, which the owner sees in their sky for a week. All choices.
 SKY_COMETS_KEPT = 30
 SKY_COMETS_DAYS = 7
 
 
 def sky_open(subscription: Subscription) -> bool:
-    """D232: whether friends may visit the student's galaxy (off until they say yes)."""
+    """D232: whether friends may visit the student's sky (off until they say yes)."""
     return bool(subscription.options.get("sky_open"))
 
 
@@ -30914,7 +30937,7 @@ def set_sky_open(subscription: Subscription, on: bool) -> Subscription:
 def _sky_friend(
     store: str | os.PathLike, subscription: Subscription, handle: str
 ) -> tuple[social.Profile, Subscription] | None:
-    """The friend whose galaxy `subscription`'s student may visit: one who follows them back,
+    """The friend whose sky `subscription`'s student may visit: one who follows them back,
     with no block between them, who opened theirs; None otherwise."""
     where = _store(store)
     person = social.profile_by_handle(where, handle)
@@ -30931,30 +30954,34 @@ def _sky_friend(
 def sky_visit_view(
     store: str | os.PathLike, subscription: Subscription, handle: str, now: datetime | None = None
 ) -> dict | None:
-    """D232: a friend's galaxy as a visitor sees it: each course's name and its weeks, lit or
-    not and in which metal, and their decorations; whether a comet was left today. None when
-    the student may not visit it."""
+    """D232: a friend's sky as a visitor sees it: each course's name and its weeks, one star each (`weeks`),
+    lit or not and how bright; their decorations; and whether a comet was left today. `rings`, the week of
+    every topic, is for the drawing alone, and no topic is named. None when the student may not visit it."""
     now = now or datetime.now(UTC)
     found = _sky_friend(store, subscription, handle)
     if found is None:
         return None
     person, theirs = found
-    view = sky_view(store, theirs, now)
-    courses = [
-        {
-            "course": c["course"],
-            "color": c["color"],
-            "lit": c["lit"],
-            "stars": [{"tested": st["tested"], "tier": st["tier"]} for st in c["stars"]],
-        }
-        for c in (view["courses"] if view else [])
-    ]
+    view = chart_view(store, theirs, now)
+    courses = []
+    for c in view["courses"] if view else []:
+        weeks: dict[int, dict] = {}
+        for s in c["stars"]:
+            state = {"held": "lit", "fading": "lit", "ahead": "ahead"}.get(s["state"], "dark")
+            weeks.setdefault(s["week"], {"state": state, "size": s["size"] if state == "lit" else 4})
+        courses.append(
+            {
+                "course": c["course"],
+                "color": c["color"],
+                "rings": [s["week"] for s in c["stars"]],
+                "weeks": list(weeks.values()),
+            }
+        )
     today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
     return {
         "person": person.public(),
         "courses": courses,
-        "lit": sum(c["lit"] for c in courses),
-        "total": sum(len(c["stars"]) for c in courses),
+        "lit": sum(w["state"] == "lit" for c in courses for w in c["weeks"]),
         "decor": decorations_view(store, theirs)["placed"],
         "comet_today": any(
             c.get("from") == subscription.token and c.get("day") == today
@@ -30966,11 +30993,11 @@ def sky_visit_view(
 def leave_comet(
     store: str | os.PathLike, subscription: Subscription, handle: str, now: datetime | None = None
 ) -> None:
-    """D232: a comet left in a friend's galaxy, one a day from each friend; kept with theirs."""
+    """D232: a comet left in a friend's sky, one a day from each friend; kept with theirs."""
     now = now or datetime.now(UTC)
     found = _sky_friend(store, subscription, handle)
     if found is None:
-        raise InvalidInput(_("you can visit the galaxy of a friend who follows you back and opened theirs"))
+        raise InvalidInput(_("you can visit the sky of a friend who follows you back and opened theirs"))
     person, _theirs = found
     today = now.astimezone(_zone(subscription.options["tz"])).date().isoformat()
 
@@ -30987,7 +31014,7 @@ def leave_comet(
 def sky_comets(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> list[dict]:
-    """D232: the comets friends left in the student's galaxy this past week, newest first, each
+    """D232: the comets friends left in the student's sky this past week, newest first, each
     with who left it (a friend since blocked is left out) and a key that places it."""
     now = now or datetime.now(UTC)
     where = _store(store)
@@ -31010,35 +31037,11 @@ def sky_comets(
 
 
 def remove_decoration(subscription: Subscription, index: int) -> Subscription:
-    """D231: a decoration taken away from the galaxy."""
+    """D231: a decoration taken away from the sky."""
     placed = list(subscription.options.get("sky_decor") or [])
     if 0 <= index < len(placed):
         del placed[index]
     return replace(subscription, options={**subscription.options, "sky_decor": placed})
-
-
-def _week_moons(
-    subscription: Subscription,
-    course: str,
-    name: str,
-    mondays: Collection[str],
-    syllabus: Mapping[tuple[str, str], list[str]],
-) -> list[str]:
-    """D230: a taught week's topics, its moons: the course's program read for that week (D81,
-    D90, D187) and the topics of its study plan from Moodle (D208), each once, in that order."""
-    found = list(_syllabus_of_name(name, course, syllabus))
-    plan = (subscription.options.get("study_plans") or {}).get(course_key(course)) or {}
-    for week in plan.get("weeks") or ():
-        if week.get("monday") in mondays:
-            found += [str(t.get("title") or "") for t in week.get("topics") or ()]
-    out: list[str] = []
-    for title in (" ".join(t.split()) for t in found):
-        # Once: the program's "Eigenvalues" and the file "Lecture 4 · Eigenvalues" are one topic.
-        if title and not any(
-            title.casefold().endswith(t.casefold()) or t.casefold().endswith(title.casefold()) for t in out
-        ):
-            out.append(title)
-    return out[:SKY_MOONS]
 
 
 def sky_view(
@@ -31078,7 +31081,6 @@ def sky_view(
             key = (course_key(card.course), card.week)
             cards[key] = cards.get(key, 0) + 1
     colours = {name.casefold(): index for name, index in course_colours(plan)}
-    syllabus = _syllabus_index(subscription)
     courses: dict[str, list[dict]] = {}
     weeks: dict[str, dict[str, str]] = {}
     for spec in plan.specs:
@@ -31112,7 +31114,6 @@ def sky_view(
                 else None,
                 "monday": ",".join(mondays),
                 "cards": sum(cards.get((course_key(course), m), 0) for m in mondays),
-                "moons": _week_moons(subscription, course, name, mondays, syllabus),  # D230
             }
         )
     if not courses:
@@ -31128,7 +31129,7 @@ def sky_view(
                 "rank": rank_words(_learning.rank(middle)) if middle is not None else None,
                 "lit": len(held),
                 "stars": stars,
-                # D230: where its topics are given, for a course whose weeks have no moons yet.
+                # The course's place among the pages of the courses.
                 "topics_index": _course_index(subscription, course),
             }
         )
@@ -31471,6 +31472,13 @@ def _week_states(
     out = []
     done_on = _reviews(plan.specs, plan.history, unreported=True) if plan else []
     tested = _week_counts(course, (name for _x, name in done_on))
+    # D396: what lights a star is an answer, not a session that went by with nothing said.
+    said = [(x, name) for x, name in _reviews(plan.specs, plan.history) if x.grade in _GRADES] if plan else []
+    lit = _week_counts(course, (name for _x, name in said))
+    zone, since = _zone(subscription.options["tz"]), _progress.monday(today)
+    fresh = _week_counts(
+        course, (n for x, n in said if datetime.fromisoformat(x.start).astimezone(zone).date() >= since)
+    )
     coming = _week_counts(course, (x.title for x in plan.sessions if x.kind in _REVIEW_KINDS)) if plan else {}
     for n, monday in enumerate(mondays, start=1):
         week = _week_label(monday)
@@ -31508,6 +31516,8 @@ def _week_states(
                 "readings": list(dict.fromkeys(i["material"] for i in own if i.get("material"))),
                 "done": done,
                 "ahead": ahead,
+                "lit": week in lit,
+                "fresh": week in fresh,
                 "memory": level,
                 "holds": round(min(holds[name] for name in names)) if names else None,
                 "next": min(
@@ -31571,7 +31581,7 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
             state = "ahead"
         elif missed:
             state = "missed"
-        elif memory is None or not w["done"]:
+        elif memory is None or not w["lit"]:
             state = "new"
         else:
             state = "fading" if memory["recall"] < STARS_FADING else "held"
@@ -31594,6 +31604,7 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
                     "label": w["label"],
                     "beside": [x for x in titles if x != name] if not crowded else titles[1:],
                     "next": w["next"],
+                    "fresh": w["fresh"],
                 }
             )
     here = [i for i, s in enumerate(stars) if s["state"] != "ahead"]
@@ -31606,11 +31617,79 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
     )
     return {
         "stars": shown,
+        "later": stars[len(shown) :],  # for the map, which has the whole semester
         "first": first,
-        "lit": sum(s["state"] in ("held", "fading") for s in stars),
-        "total": len(stars),
         "named": any(s["named"] for s in stars),
         "shared": any(s["beside"] for s in shown),
+    }
+
+
+def chart_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+) -> dict | None:
+    """The map (D396): the semester as the chart of a sky. Each course has the stars of its own page
+    (`constellation`) and all those to come, each on the ring of its week, counted from the first of any
+    course's; `card` is the star's card on that page. With what `sky_view` says of a course and of the
+    forecasts. None before a topic is taught."""
+    now = now or datetime.now(UTC)
+    view = sky_view(store, subscription, now)
+    if view is None:
+        return None
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    skies = []
+    for c in view["courses"]:
+        weeks = _week_states(subscription, c["course"], _teaching(subscription, c["course"])[0], today, now)
+        sky = constellation(subscription, c["course"], weeks)
+        skies.append((c, [*sky["stars"], *sky["later"]] if sky else [], len(sky["stars"]) if sky else 0))
+    mondays = [date.fromisoformat(s["monday"]) for _c, stars, _shown in skies for s in stars]
+    first = min(mondays, default=today)
+    courses = []
+    for c, stars, shown in skies:
+        drawn = [
+            {
+                "name": s["name"],
+                "state": s["state"],
+                "size": s["size"],
+                "recall": s["recall"],
+                "holds": s["holds"],
+                "fresh": s["fresh"],
+                "week": (date.fromisoformat(s["monday"]) - first).days // 7,
+                "card": i if i <= shown else None,
+            }
+            for i, s in enumerate(stars, 1)
+        ] or [
+            # A course with no lectures in the timetable: what the plan has of it, in order.
+            {
+                "name": c["course"] if len(c["stars"]) == 1 else s["label"],
+                "state": "fading" if s["pale"] else "held" if s["tested"] else "new",
+                "size": _star_size(s["days"]),
+                "recall": s["recall"],
+                "holds": s["days"],
+                "fresh": s["new"],
+                "week": i,
+                "card": None,
+            }
+            for i, s in enumerate(c["stars"])
+        ]
+        lit = sum(s["state"] in ("held", "fading") for s in drawn)
+        later = sum(s["state"] == "ahead" for s in drawn)
+        courses.append(
+            {
+                "course": c["course"],
+                "color": c["color"],
+                "rank": c["rank"],
+                "index": c["topics_index"],
+                "stars": drawn,
+                "lit": lit,
+                "later": later,
+                "dark": len(drawn) - lit - later,
+            }
+        )
+    return {
+        "courses": courses,
+        **{key: sum(c[key] for c in courses) for key in ("lit", "dark", "later")},
+        "fresh": sum(s["fresh"] for c in courses for s in c["stars"]),
+        "forecast": view["forecast"],
     }
 
 

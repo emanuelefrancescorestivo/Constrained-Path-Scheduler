@@ -1,21 +1,18 @@
 {% extends "base.html" %}
 {% from "_rank.html" import rank_chip %}
 {% from "_decor.html" import decor_shape, decor_icon %}
+{% from "_starchart.html" import chart_ground, chart_name, chart_star %}
 {% block title %}{{ _("Your map") }} · {{ APP }}{% endblock %}
 {% block night_top %}{% if universe %} data-top="night"{% endif %}{% endblock %}
 {% block body_class %}{% if universe %} is-immersive{% endif %}{% endblock %}
-{% block head %}{% if universe %}<script type="module" src="{{ asset('skymap.js') }}"></script>{% endif %}{% endblock %}
+{% block head %}{% if universe %}<link rel="stylesheet" href="{{ asset('skymap.css') }}"><script type="module" src="{{ asset('skymap.js') }}"></script>{% endif %}{% endblock %}
 {% block spark %}{% endblock %}
+{% macro counts(of) %}<span>{{ _n("{n} star lit", "{n} stars lit", of.lit) }}</span>{% if of.dark %} <span>{{ _("{n} to light", n=of.dark) }}</span>{% endif %}{% if of.later %} <span>{{ _("{n} to come", n=of.later) }}</span>{% endif %}{% endmacro %}
 {% block main %}
-{# D226, D230 (the owner, of the proposals: "A for the whole view and C for the focus on one
-   course with its topics"): what you know as a galaxy, the whole screen. Each course an arm
-   turning out from the core, each taught week a star along it in its memory rank's metal
-   (D217), larger the longer it holds; a dashed ring when it rests on few answers, pale when
-   today's recall is fading, an empty circle until a self-test of that week is answered. An arm
-   is a link to its course's solar system. The universe ends at its rim: the map pans and zooms
-   within it with the script, and without it shows the whole. The numbers and limits follow
-   under the first screen. #}
-{% set RANK_METAL = {"bronze": "bronze", "silver": "silver", "gold": "gold", "ice": "ice", "mastery": "aurora"} %}
+{# D226, D230, D396: what you know as the chart of your semester, the whole screen. A course is a side of the sky, a
+   week a ring, a topic a star of its course's constellation; its part of the sky is a link to the course's page and a
+   star to its own card there. With the script the sky pans and zooms, and the topics' names come out as there is room
+   for them; without it, it shows the whole. The numbers and what the map cannot know follow under the first screen. #}
 {% if not universe %}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
 <div class="page-title"><h1>{{ _("Your map") }}</h1></div>
@@ -26,7 +23,7 @@
     {% if decorate %}
     <a class="map-btn" href="/p/{{ token }}/sky" aria-label="{{ _('Your map') }}">{{ lucide("chevron-left") }}</a>
     <div class="grow">
-      <h1 id="map-title">{{ _("Decorate your galaxy") }}</h1>
+      <h1 id="map-title">{{ _("Decorate your sky") }}</h1>
       <p>{{ _n("{n} place left", "{n} places left", decor.left) }} · {{ _("level {n}", n=decor.level) }}</p>
     </div>
     <a class="map-chip is-on" href="/p/{{ token }}/sky">{{ _("Done") }}</a>
@@ -34,35 +31,26 @@
     <a class="map-btn" href="/p/{{ token }}/you" aria-label="{{ _('You') }}">{{ lucide("chevron-left") }}</a>
     <div class="grow">
       <h1 id="map-title">{{ _("Your map") }}</h1>
-      <p>{% if week %}{{ _n("{n} star tested this week", "{n} stars tested this week", universe.new) }}{% else %}{{ _("{lit} stars lit of {total}", lit=universe.lit, total=universe.total) }}{% endif %}</p>
+      {% if week %}<p>{{ _n("{n} star tested this week", "{n} stars tested this week", universe.fresh) }}</p>
+      {% else %}<p class="sky-counts">{{ counts(universe) }}</p>{% endif %}
     </div>
     <a class="map-chip" href="/p/{{ token }}/sky?decorate=1">{{ lucide("sparkles") }}{{ _("Decorate") }}</a>
     {% endif %}
   </header>
-  <svg id="galaxy" class="map-svg{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}"{% if decorate %} data-place="decor-form"{% endif %} role="img" aria-label="{{ _('{lit} stars lit of {total}', lit=universe.lit, total=universe.total) }}">
-    <circle class="map-rim" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.middle - 4 }}"></circle>
-    {% for x, y in geo.dust %}<circle class="sky-dust" cx="{{ x }}" cy="{{ y }}" r="1.6"></circle>{% endfor %}
-    <defs><radialGradient id="galaxy-core"><stop offset="0" stop-color="currentColor" stop-opacity="0.75"></stop><stop offset="0.35" stop-color="currentColor" stop-opacity="0.22"></stop><stop offset="1" stop-color="currentColor" stop-opacity="0"></stop></radialGradient></defs>
-    <circle class="galaxy-core" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="110" fill="url(#galaxy-core)"></circle>
-    {# D231: the student's decorations, behind the arms so a star is never covered. #}
+  <svg id="sky" class="map-svg{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}"{% if decorate %} data-place="decor-form"{% endif %} role="{{ 'img' if decorate else 'group' }}" aria-label="{{ _n('{n} star lit', '{n} stars lit', universe.lit) }}">
+    {{ chart_ground(geo) }}
+    {# In decorating nothing is a link: a tap places a decoration instead. #}
+    {% for c in universe.courses %}{% set side = geo.sides[loop.index0] %}
+    {% if decorate or c.index is none %}{{ chart_name(side, loop.index0) }}{% else %}<a class="sky-part" href="/p/{{ token }}/courses/{{ c.index }}"><title>{{ c.course }}</title><path d="{{ side.part }}"/>{{ chart_name(side, loop.index0) }}</a>{% endif %}{% endfor %}
+    {# D231, D232: the student's decorations and the comets friends left, behind the stars. #}
     {% for d in decor.placed %}<g class="decor" transform="translate({{ d.x }} {{ d.y }})"><title>{{ d.name }}</title>{{ decor_shape(d.kind) }}</g>{% endfor %}
-    {# D232: the comets friends left this week, near the rim. #}
     {% for c in comets %}{% set at = comet_places[loop.index0] %}<g class="decor comet-left" transform="translate({{ at.x }} {{ at.y }}) rotate({{ at.turn }})"><title>{{ _("A comet from @{handle}", handle=c.handle) }}</title>{{ decor_shape("comet") }}</g>{% endfor %}
-    {% for c in universe.courses %}{% set a = geo.arms[loop.index0] %}
-    {# In decorating, an arm is no link: a tap places a decoration instead. #}
-    <{{ 'g' if decorate else 'a' }}{% if not decorate %} href="/p/{{ token }}/sky/{{ loop.index0 }}"{% endif %} class="galaxy-arm {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
-      <title>{{ c.course }}: {{ _("{lit} stars lit of {total}", lit=c.lit, total=c.stars | length) }}</title>
-      <path class="arm-glow" d="{{ a.path }}"></path>
-      <path class="arm-line" d="{{ a.path }}"></path>
-      {% for s in c.stars %}{% set p = a.stars[loop.index0] %}
-      <g class="sky-star{% if s.tested %} metal-{{ RANK_METAL[s.tier] if s.tier else 'none' }}{% else %} is-empty{% endif %}{% if s.few %} is-few{% endif %}{% if s.pale %} is-pale{% endif %}{% if s.new %} is-new{% endif %}">
-        {% if s.tested %}{% if not s.few %}<circle class="sky-halo" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r * 2.4) | round(1) }}"></circle>{% endif %}
-        <circle class="sky-core" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>
-        {% if s.few %}<circle class="sky-ring" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ (p.r + 6) | round(1) }}"></circle>{% endif %}
-        {% else %}<circle class="sky-hole" cx="{{ p.x }}" cy="{{ p.y }}" r="{{ p.r }}"></circle>{% endif %}
-      </g>{% endfor %}
-      <text class="arm-label" x="{{ a.label[0] }}" y="{{ a.label[1] }}" text-anchor="{{ a.anchor }}" font-size="40">{{ a.name }}</text>
-    </{{ 'g' if decorate else 'a' }}>{% endfor %}
+    {% for c in universe.courses %}{% set side = geo.sides[loop.index0] %}{% set link = not decorate and c.index is not none %}
+    <g class="sky-figure">
+      {% for t in side.threads %}{% set to = c.stars[t.to] %}<path class="sky-thread{% if to.state == 'ahead' %} is-later{% endif %} n{{ to.week }}" d="{{ t.d }}"/>{% endfor %}
+      {% for s in c.stars %}{% set x, y = side.stars[loop.index0] %}<{{ 'a' if link else 'g' }}{% if link %} href="/p/{{ token }}/courses/{{ c.index }}{% if s.card %}#t{{ s.card }}{% endif %}"{% endif %} class="sky-star is-{{ s.state }}{% if s.fresh %} is-fresh{% endif %} n{{ s.week }}" data-name="{{ s.name }}" data-size="{{ s.size if s.state in ('held', 'fading') else 5 if s.state != 'ahead' else 6 }}"><title>{{ s.name }}: {% if s.state == "ahead" %}{{ _("to come") }}{% elif s.state in ("held", "fading") %}{{ _("{n} % today, an estimate", n=s.recall) }}{% else %}{{ _("not tried yet") }}{% endif %}</title><g transform="translate({{ x }} {{ y }})">{{ chart_star(s.state, s.size) }}<circle class="sky-hit" r="30"/></g></{{ 'a' if link else 'g' }}>{% endfor %}
+    </g>{% endfor %}
+    <g class="sky-names" aria-hidden="true"></g>
     {% if decorate %}{% for x, y in spots %}<g class="decor-spot"><circle cx="{{ x }}" cy="{{ y }}" r="20"></circle><text x="{{ x }}" y="{{ y + 9 }}" text-anchor="middle" font-size="24">{{ loop.index }}</text></g>{% endfor %}{% endif %}
   </svg>
   <footer class="map-foot">
@@ -72,12 +60,12 @@
       <label class="decor-kind{% if not k.unlocked %} is-locked{% endif %}"><input type="radio" name="kind" value="{{ k.key }}" form="decor-form"{% if k.key == kind %} checked{% endif %}{% if not k.unlocked %} disabled{% endif %}>{{ decor_icon(k.key) }}<span>{{ k.name }}{% if not k.unlocked %}<small>{{ _("level {n}", n=k.level) }}</small>{% endif %}</span></label>
       {% endfor %}
     </div>
-    <p class="map-hint">{% if decor.left %}{{ _("Tap an empty place to put it there.") }}{% else %}{{ _("Your galaxy is full: take a decoration away below.") }}{% endif %}</p>
+    <p class="map-hint">{% if decor.left %}{{ _("Tap an empty place to put it there.") }}{% else %}{{ _("Your sky is full: take a decoration away below.") }}{% endif %}</p>
     {% else %}
-    <p class="map-hint">{{ _("Tap a course to enter its system.") }}</p>
+    <p class="map-hint">{{ _("Come closer to read the topics; tap a course to open it.") }}</p>
     <a class="map-chip{% if week %} is-on{% endif %}" href="/p/{{ token }}/sky{% if not week %}?week=1{% endif %}" aria-pressed="{{ 'true' if week else 'false' }}">{{ _("This week") }}</a>
     {% endif %}
-    <div class="map-zoom" data-zoom-for="galaxy" hidden>
+    <div class="map-zoom" data-zoom-for="sky" hidden>
       <button type="button" class="map-btn" data-zoom="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>
       <button type="button" class="map-btn" data-zoom="out" aria-label="{{ _('Zoom out') }}"><span class="map-minus" aria-hidden="true">−</span></button>
       <button type="button" class="map-btn" data-zoom="fit" aria-label="{{ _('See it all') }}">{{ lucide("target") }}</button>
@@ -98,7 +86,7 @@
 </form>
 {% if decor.placed %}
 <section class="section">
-  <div class="section-title"><h2>{{ _("In your galaxy") }}</h2></div>
+  <div class="section-title"><h2>{{ _("In your sky") }}</h2></div>
   <ul class="card list decor-placed">
     {% for d in decor.placed %}<li>{{ decor_icon(d.kind) }}<span class="grow">{{ d.name }}</span><form method="post" action="/p/{{ token }}/sky/decor/{{ d.i }}/remove"><button type="submit" class="btn btn-sm btn-plain">{{ _("Take away") }}</button></form></li>{% endfor %}
   </ul>
@@ -113,7 +101,7 @@
   <div class="card sky-visits">
     <form method="post" action="/p/{{ token }}/sky/open" class="sky-visit-row">
       <input type="hidden" name="open" value="{{ '0' if sky_open else '1' }}">
-      <span class="grow"><b>{{ _("Friends may visit my galaxy") }}</b><small>{{ _("Friends who follow you back see your courses, which weeks are lit and in which metal, and your decorations; never a percentage or a date.") }}</small></span>
+      <span class="grow"><b>{{ _("Friends may visit my sky") }}</b><small>{{ _("Friends who follow you back see your courses, which weeks are lit and how bright, and your decorations; never a topic's name, a percentage or a date.") }}</small></span>
       <button type="submit" class="btn btn-sm{% if sky_open %} btn-plain{% else %} btn-tinted{% endif %}" aria-pressed="{{ 'true' if sky_open else 'false' }}">{% if sky_open %}{{ _("Turn off") }}{% else %}{{ _("Turn on") }}{% endif %}</button>
     </form>
     {% if comets %}{% set names %}{% for c in comets %}@{{ c.handle }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}
@@ -121,20 +109,19 @@
   </div>
 </section>
 
+<p class="hint">{{ _("A star is a topic, on the ring of the week it was taught in. It lights up when you answer a self-test on that week; the longer it holds, the larger it is: a model's estimate.") }}</p>
 <ul class="sky-legend" aria-label="{{ _('What the stars say') }}">
-  <li><i class="sky-key metal-bronze"></i>{{ _("Bronze") }}</li><li><i class="sky-key metal-silver"></i>{{ _("Silver") }}</li><li><i class="sky-key metal-gold"></i>{{ _("Gold") }}</li><li><i class="sky-key metal-ice"></i>{{ _("Ice") }}</li><li><i class="sky-key metal-aurora"></i>{{ _("Mastery") }}</li>
-  <li><i class="sky-key is-few"></i>{{ _("few answers") }}</li>
-  <li><i class="sky-key is-pale"></i>{{ _("fading today") }}</li>
-  <li><i class="sky-key is-empty"></i>{{ _("not tried yet") }}</li>
+  {% for size, words in [(4, _("under a week")), (3, _("a week")), (2, _("three weeks")), (1, _("two months"))] %}<li><svg viewBox="-22 -22 44 44" aria-hidden="true"><use href="#sky-{{ size }}"/></svg>{{ words }}</li>{% endfor %}
+  <li class="is-fading"><svg viewBox="-22 -22 44 44" aria-hidden="true"><use href="#sky-3"/><circle class="sky-ring" r="18"/></svg>{{ _("fading today") }}</li>
+  <li class="is-new"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle class="sky-hole" r="6"/></svg>{{ _("not tried yet") }}</li>
 </ul>
-<p class="hint">{{ _("A star lights up when you answer a self-test on its week; its metal is how long it holds 90 %, a model's estimate.") }}</p>
 <p><a class="btn btn-tinted btn-block" href="/p/{{ token }}/show#sky">{{ lucide("sparkles") }}{{ _("Share my sky") }}</a></p>
 
 <section class="section">
   <div class="section-title"><h2>{{ _("Your courses") }}</h2></div>
   <ul class="card list sky-systems">
     {% for c in universe.courses %}
-    <li class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}"><a href="/p/{{ token }}/sky/{{ loop.index0 }}"><span class="dot" aria-hidden="true"></span><span class="grow"><b>{{ c.course }}</b><small>{{ _("{lit} stars lit of {total}", lit=c.lit, total=c.stars | length) }}</small></span>{% if c.rank %}{{ rank_chip(c.rank) }}{% endif %}{{ lucide("chevron-right") }}</a></li>
+    <li class="{% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}"><{{ 'a' if c.index is not none else 'div' }}{% if c.index is not none %} href="/p/{{ token }}/courses/{{ c.index }}"{% endif %}><span class="dot" aria-hidden="true"></span><span class="grow"><b>{{ c.course }}</b><small class="sky-counts">{{ counts(c) }}</small></span>{% if c.rank %}{{ rank_chip(c.rank) }}{% endif %}{% if c.index is not none %}{{ lucide("chevron-right") }}{% endif %}</{{ 'a' if c.index is not none else 'div' }}></li>
     {% endfor %}
   </ul>
 </section>
@@ -156,7 +143,7 @@
   <div class="section-title"><h2>{{ _("What the map cannot know") }}</h2></div>
   <ul class="card sky-limits">
     <li>{{ _("“Recalled” is your own judgement: a generous grader sees a brighter sky.") }}</li>
-    <li>{{ _("A week of lectures is one star: a strong topic and a weak one can sit inside it.") }}</li>
+    <li>{{ _("Topics share their week's light: the model knows a week of lectures, not each topic.") }}</li>
     <li>{{ _("The model's weights are the average student's, not yours.") }}</li>
     <li>{{ _("Your flashcards keep their own schedule and do not move a star; a self-test does.") }}</li>
   </ul>

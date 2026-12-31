@@ -138,7 +138,7 @@ def test_the_map_s_night_goes_on_behind_the_clock_in_the_dark_only(web, tmp_path
     page = web.get(f"/p/{sub.token}/sky").text
     if "is-immersive" not in page:  # no lecture taught yet: the page with no map keeps the hour's top
         assert 'data-top="night"' not in page
-    template = (ROOT / "src/cps/web/templates/sky_system.html").read_text(encoding="utf-8")
+    template = (ROOT / "src/cps/web/templates/sky_visit.html").read_text(encoding="utf-8")
     assert ' data-top="night"' in template and "is-immersive" in template
     base = (ROOT / "src/cps/web/templates/base.html").read_text(encoding="utf-8")
     night = re.search(r"--sky-night: (#\w+);", CSS).group(1)

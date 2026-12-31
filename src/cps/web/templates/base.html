@@ -21,7 +21,7 @@
    on the root (`night_top`), and in the dark asks for it: style.css's --sky-night. #}
 {% set night = self.night_top() %}
 {% if theme != "dark" %}<meta name="theme-color" content="{{ tops[0] }}"{% if theme != "light" %} media="(prefers-color-scheme: light)"{% endif %}{% if not live %} data-live-top{% endif %}>{% endif %}
-{% if theme != "light" %}<meta name="theme-color" content="{{ "#0d0f1f" if night else tops[1] }}"{% if theme != "dark" %} media="(prefers-color-scheme: dark)"{% endif %}{% if not night and not live %} data-live-top{% endif %}>{% endif %}
+{% if theme != "light" %}<meta name="theme-color" content="{{ "#0c1230" if night else tops[1] }}"{% if theme != "dark" %} media="(prefers-color-scheme: dark)"{% endif %}{% if not night and not live %} data-live-top{% endif %}>{% endif %}
 
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
