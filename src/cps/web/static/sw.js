@@ -45,6 +45,7 @@ const SHELL_FILES = [
   "/static/style.css",
   "/static/skies.css",
   "/static/errors.js",
+  "/static/trail.js",
   "/static/motion.js",
   "/static/ui.js",
   "/static/app.js",

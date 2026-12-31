@@ -12,7 +12,7 @@
    date, no link into a course. The visitor may leave a comet, one a day. #}
 <section class="map-stage" aria-labelledby="map-title">
   <header class="map-head">
-    <a class="map-btn" href="/p/{{ token }}/u/{{ visit.person.handle }}" aria-label="@{{ visit.person.handle }}">{{ lucide("chevron-left") }}</a>
+    <a class="map-btn" data-way href="/p/{{ token }}/u/{{ visit.person.handle }}" aria-label="@{{ visit.person.handle }}">{{ lucide("chevron-left") }}</a>
     <span class="visit-avatar" aria-hidden="true">{{ visit.person.handle[:1] | upper }}</span>
     <div class="grow">
       <h1 id="map-title">{{ _("@{handle}'s sky", handle=visit.person.handle) }}</h1>

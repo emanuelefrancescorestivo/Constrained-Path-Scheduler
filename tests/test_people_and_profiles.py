@@ -64,19 +64,15 @@ def test_follow_and_profile_buttons_a_way_back_and_badges_for_followers_only(tmp
         mine = unescape(web.get(f"/p/{ada.token}/people").text)
         assert f'action="/p/{ada.token}/u/bea/follow"' not in mine and "Following" in mine
         # A friend sees the badges; a stranger does not.
-        friend = unescape(
-            web.get(
-                f"/p/{ada.token}/u/bea", headers={"referer": f"http://testserver/p/{ada.token}/people"}
-            ).text
-        )
+        friend = unescape(web.get(f"/p/{ada.token}/u/bea").text)
         assert "Achievements" in friend and "First step" in friend
-        assert f'<p class="back"><a href="/p/{ada.token}/people">Back</a></p>' in friend
+        # By the page's name; from elsewhere in the app, that page's (static/trail.js, AUDIT 337).
+        assert f'<p class="back"><a href="/p/{ada.token}/people">People</a></p>' in friend
         stranger = unescape(web.get(f"/p/{cal.token}/u/bea").text)
         assert "Achievements" not in stranger
         assert f'<p class="back"><a href="/p/{cal.token}/people">' in stranger
         # Another site's page is not a way back.
-        elsewhere = unescape(
-            web.get(f"/p/{cal.token}/u/bea", headers={"referer": "https://example.org/x"}).text
-        )
+        elsewhere = web.get(f"/p/{cal.token}/u/bea", headers={"referer": "https://example.org/x"}).text
         assert "example.org" not in elsewhere
-        assert "First step" in unescape(web.get(f"/p/{bea.token}/u/bea").text)  # their own
+        own = unescape(web.get(f"/p/{bea.token}/u/bea").text)
+        assert "First step" in own and f'<p class="back"><a href="/p/{bea.token}/you">You</a></p>' in own

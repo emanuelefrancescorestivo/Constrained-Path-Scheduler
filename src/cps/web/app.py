@@ -1769,7 +1769,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     def plan_science(request: Request, token: str) -> HTMLResponse:
         if load(token) is None:
             return missing(request)
-        return page(request, "science.html", token=token, science=service.science_view(), **plain)
+        view = service.science_view()
+        return page(request, "science.html", token=token, science=view, tab="about", **plain)
 
     # -- How it works (D116): the garden, for everyone; the month planned answered here --
 
@@ -1788,7 +1789,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             month, error = service.garden_month_view(), str(problem)
         context: dict[str, Any] = {"month": month, "error": error, **plain}
         if token:
-            context.update(token=token, my_avatar=service.avatar_of(subscription))
+            context.update(token=token, my_avatar=service.avatar_of(subscription), tab="about")
         if request.query_params.get("part") == "month":
             return page(request, "_garden_month_part.html", 400 if error else 200, **context)
         return page(request, "garden.html", 400 if error else 200, story=service.garden_view(), **context)
@@ -1814,7 +1815,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     def plan_how(request: Request, token: str) -> HTMLResponse:
         if load(token) is None:
             return missing(request)
-        return page(request, "how.html", token=token, how=service.code_view(), **plain)
+        return page(request, "how.html", token=token, how=service.code_view(), tab="about", **plain)
 
     # -- the student's avatar (D115) ----------------------------------------------------
 
@@ -2809,7 +2810,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             ai_available=service.ai_available(),
             # D176: the answers with AI left today, said under the box.
             allowance=service.coach_allowance(store, subscription, config.clock()) if by_ai else None,
-            tab="tips",
+            tab="coach",
             **context,
         )
 
@@ -3927,20 +3928,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 message=service.translate("there is nobody called @{handle}", handle=handle[:40]),
                 token=token,
             )
-        # The way back (the owner: "need a back button"): the plan page it was opened from, else People.
-        came = urlsplit(request.headers.get("referer") or "")
-        came_from = (
-            came.path + (f"?{came.query}" if came.query else "")
-            if came.netloc == request.url.netloc
-            and came.path.startswith(f"/p/{token}/")
-            and came.path != request.url.path
-            else ""
-        )
         return page(
             request,
             "person.html",
             token=token,
-            came_from=came_from,
             **view,
             profile=service.profile_of(store, token),
             saved=_notice(saved),
@@ -9235,6 +9226,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             token=token,
             entries=entries,
             news_push=service.news_push_on(subscription),
+            tab="about",
             story=service.news_story(token, now),
             firing=service.firing_says(),
             share=share,

@@ -12,7 +12,7 @@
 {% block main %}
 <section class="map-stage finish" data-finish='{{ done | tojson }}' data-name="{{ whose }}" data-count="/p/{{ token }}/story/kept" aria-labelledby="finish-title">
   <header class="map-head finish-head">
-    <a class="map-btn" href="/p/{{ token }}/story" aria-label="{{ _('Your story') }}">{{ lucide("chevron-left") }}</a>
+    <a class="map-btn" data-way href="/p/{{ token }}/story" aria-label="{{ _('Your story') }}">{{ lucide("chevron-left") }}</a>
     <div class="grow"><h1 id="finish-title">{{ done.course }}</h1><p data-finish-line data-lit="{{ done.line }}">{{ _("one star is missing") }}</p></div>
   </header>
   <div class="finish-sky"><ol class="finish-plain">{% for s in done.stars %}<li>{{ s.name }}</li>{% endfor %}</ol></div>
