@@ -3465,7 +3465,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             share=service.session_shown_to(store, subscription)
             if timed
             else service.share_default(subscription),
-            first=service.first_session(store, subscription),
+            first=timed and service.first_session(store, subscription),
             # D177: every timed session ends celebrated, as a lesson does in Duolingo.
             done=service.session_done_view(store, subscription, config.clock()) if timed else None,
             # D376: the session as the card it can be shared as, growing where its end is celebrated.
@@ -3531,7 +3531,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 question=service.opener_view(store, subscription, draft.get("opener")),
                 profile=service.profile_of(store, token),
                 share=service.share_default(subscription),
-                first=service.first_session(store, subscription),
+                first=bool(draft["timed"]) and service.first_session(store, subscription),
                 error=str(error),
                 tab="focus",
             )

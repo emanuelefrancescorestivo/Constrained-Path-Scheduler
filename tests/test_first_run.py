@@ -132,6 +132,7 @@ def test_the_first_run_goes_step_by_step_to_today(tmp_path):
         today = unescape(web.get(f"/p/{token}").text)
         # Spark's one line, the tour of Today (D170), and the first day's short session.
         assert "Your plan is ready. One session today is enough" in today and 'id="tour"' in today
+        assert '<div class="hello is-first">' in today  # the look's thing ends above these words (AUDIT 338)
         assert 'class="nx-main first-day"' in today and "Your first day · 25 minutes" in today
         # The session, timed, then its summary: the diary's page, with the default chosen.
         web.post(f"/p/{token}/focus/start", data={"course": "Algebra 3", "goal": "25"})
@@ -173,6 +174,7 @@ def test_the_first_run_goes_step_by_step_to_today(tmp_path):
         assert answer.headers["location"] == f"/p/{token}"
         after = unescape(web.get(f"/p/{token}").text)
         assert "Your first session is done" not in after and "Your plan is ready" not in after
+        assert '<div class="hello">' in after
         assert 'value="everyone" checked' in unescape(web.get(f"/p/{token}/log").text)
         # Answered, none of it comes back.
         for step in ("you", "class", "sharing", "moodle"):

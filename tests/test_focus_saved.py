@@ -16,6 +16,7 @@ reads them before the diary's page is saved.
 from __future__ import annotations
 
 import contextlib
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -385,6 +386,47 @@ def test_a_link_sent_before_the_page_is_saved_stays_the_session_s(tmp_path):
         (post,) = _sessions(tmp_path, sub.token)
         web.post(f"/p/{sub.token}/posts/{post.id}/delete")
         assert service.shared_session_view(tmp_path, code, now) is None
+
+
+def test_a_first_session_is_done_once_it_is_kept(tmp_path):
+    """AUDIT 341, walking in as a newcomer: "First session done! Day 1 of your streak" stood over a form still
+    blank, and over a timer stopped after four seconds, which nothing had kept."""
+    said = {}
+    for minutes in (None, 4 / 60, 3, 26):
+        store = tmp_path / str(minutes)
+        sub = _plan(store, first_run=True)
+        service.save_subscription(store, service.first_run_at(sub, "today"))
+        with _web(store) as web:
+            if minutes is not None:
+                _timed(web, sub.token, minutes)
+            page = unescape(web.get(f"/p/{sub.token}/log{'' if minutes else '?new=1'}").text)
+        said[minutes] = [
+            x for x in ("First session done!", "Session complete!", "Day 1", "postcard") if x in page
+        ]
+        assert "How was it?" in page and len(_sessions(store, sub.token)) == (minutes == 26)
+    assert said[None] == said[4 / 60] == []
+    assert said[3] == ["Session complete!", "postcard"]  # where it was spent, and no day of a streak
+    assert said[26] == ["First session done!", "Day 1", "postcard"]
+
+
+def test_a_short_session_of_the_plan_promises_no_points_yet(tmp_path):
+    """The page said "+10 points" of a session of the plan that Finish had not kept (AUDIT 341)."""
+    sub = _plan(tmp_path, tasks=(service.TaskSpec("Stats report", "2026-10-10 18:00", 6.0, "Statistics"),))
+    work = next(s for s in service.PlanReport.from_dict(sub.plan).sessions if s.kind == "task")
+    for minutes, points in ((3, 0), (26, service.POINTS_DONE)):
+        draft = {
+            "course": "Statistics",
+            "sid": service.session_id(work),
+            "started": "2026-09-30T08:00:00+00:00",
+            "ended": f"2026-09-30T08:{minutes:02d}:00+00:00",
+            "minutes": minutes,
+            "timed": True,
+            "post": "kept" if points else "",
+        }
+        ended = replace(sub, options={**sub.options, "focus_draft": draft}, outcomes={draft["sid"]: "done"})
+        done = service.session_done_view(tmp_path, ended, datetime(2026, 9, 30, 8, 30, tzinfo=UTC))
+        assert done["points"] == points and bool(done["streak"]) == bool(points), minutes
+        assert done["record"] == bool(points) and (points or not (done["gift"] or done["unlocks"]))
 
 
 def test_a_first_run_s_first_session_is_still_its_first(tmp_path):

@@ -5665,6 +5665,11 @@ def _at_pace(subscription: Subscription, blocks: int, now: datetime) -> Subscrip
     return revise_subscription(subscription, blocks_per_day=blocks, preferences=preferences, now=now)
 
 
+def _in_ten(share: float) -> int:
+    """A share as so many in ten; none and all only where it is so."""
+    return round(10 * share) if share in (0, 1) else min(9, max(1, round(10 * share)))
+
+
 def first_plan_view(subscription: Subscription, now: datetime | None = None) -> dict | None:
     """The plan as a new student first sees it (D309): its first days with sessions, at each of
     `PACES`, made by the planner itself, and for each the recall the model expects on exam day if
@@ -5711,8 +5716,10 @@ def first_plan_view(subscription: Subscription, now: datetime | None = None) -> 
                 "total": len(plan.sessions),
                 "recall": (kept[0], kept[-1]) if kept else None,
                 "stopped": (stopped[0], stopped[-1]) if stopped else None,
-                # The weeks of lectures without a self-test before their exam (D344).
-                "left": sum(p["left"]["weeks"] for p in paths if p["left"]),
+                # The weeks of lectures without a self-test before their exam (D344), and what there is time
+                # for as it is said: of ten lectures (AUDIT 339).
+                "left": (left := sum(p["left"]["weeks"] for p in paths if p["left"])),
+                "time": _in_ten(1 - left / sum(p["weeks"] for p in paths)) if left else None,
                 # More sessions a day that the plan has no use for: said, not hidden.
                 "same": bool(paces)
                 and (week["sessions"], kept) == (paces[-1]["sessions"], paces[-1]["kept"]),
@@ -5952,9 +5959,12 @@ def studied_once(store: str | os.PathLike, subscription: Subscription, *, withou
 def first_session(store: str | os.PathLike, subscription: Subscription) -> bool:
     """The diary's page after the first session of a first run: it opens as the
     session's summary, "First session done!", day 1 of the streak (D107). Finish has
-    already kept it (D318): what counts is what there was before it."""
+    already kept it (D318): what counts is what there was before it. One not kept is not done yet: a form
+    still blank, a timer stopped at once (AUDIT 341)."""
     before, kept = _before_session(subscription)
-    return first_run(subscription) is not None and not studied_once(store, before, without=kept)
+    if not kept or first_run(subscription) is None:
+        return False
+    return not studied_once(store, before, without=kept)
 
 
 def remind_ask(store: str | os.PathLike, subscription: Subscription) -> bool:
@@ -17966,13 +17976,21 @@ def session_done_view(
     kept it, so all of it is said against what there was before (AUDIT 236); a self-test of the
     plan still waiting for its answer (`test`) has its points with the answer. Only what the
     timer and the plan hold; the key makes the confetti fly once per session. None without a
-    timed session."""
+    timed session.
+
+    One too short to be kept on its own (`FOCUS_KEPT_LEAST`) counts for nothing until it is saved: its minutes
+    and its place are said, and no streak, points, record or gift; under a minute the timer was started by
+    mistake, and there is nothing to celebrate (AUDIT 341)."""
     draft = subscription.options.get("focus_draft")
     if not draft or not draft.get("timed"):
         return None
     before, kept = _before_session(subscription)
-    day = focus_day(store, before, now, without=kept)
     minutes = int(draft.get("minutes") or 0)
+    counts = bool(kept) or (minutes >= FOCUS_KEPT_LEAST and bool(draft.get("course")))
+    begun, ended = (datetime.fromisoformat(draft[k]) if draft.get(k) else None for k in ("started", "ended"))
+    if not counts and begun and ended and ended - begun < timedelta(minutes=1):
+        return None
+    day = focus_day(store, before, now, without=kept) if counts else None
     goal = int(draft.get("goal") or 0)
     streak = (day["streak"] + (0 if day["today_done"] else 1)) if day else 0
     week = [dict(d) for d in day["week"]] if day else []
@@ -17989,9 +18007,7 @@ def session_done_view(
         "turned": int(draft.get("turned") or 0),  # D321
         "long": minutes > PRESENCE_LONGEST / timedelta(minutes=1),  # was the timer left on?
         # D221: a new record, the longest session timed with Focus so far.
-        "record": bool(draft.get("checked") or draft.get("timed"))
-        and minutes > 0
-        and (longest is None or minutes > longest["minutes"]),
+        "record": counts and minutes > 0 and (longest is None or minutes > longest["minutes"]),
         "week": week,  # D220: the streak's week, today lit
         "key": f"session-{draft.get('started', '')}",
         "minutes": minutes,
@@ -18000,11 +18016,11 @@ def session_done_view(
         "streak_new": day is not None and not day["today_done"],
         "goal": duration_words(goal) if goal and minutes >= goal else "",
         "whole": bool(draft.get("checked")) and not int(draft.get("interruptions") or 0),
-        "points": POINTS_DONE if draft.get("sid") and not waiting else 0,
+        "points": POINTS_DONE if counts and draft.get("sid") and not waiting else 0,
         "worth": POINTS_DONE,
         "proof": POINTS_PROOF,
-        "unlocks": unlocks_next(store, subscription, now),  # D206
-        "gift": gift_earned(store, subscription, now),  # D350
+        "unlocks": unlocks_next(store, subscription, now) if counts else [],  # D206
+        "gift": counts and gift_earned(store, subscription, now),  # D350
         "aim": {"text": draft["aim"], "answer": draft.get("finished") or ""} if draft.get("aim") else None,
         "instead": _instead_words(subscription, draft.get("instead")),
         # D218: what today's self-tests of the course showed, the best rank raised among it.
@@ -36063,6 +36079,10 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
     def lift(share: float) -> float:
         return (share - floor) / (1.0 - floor) if floor < 1.0 else 0.0
 
+    def weeks(topics: Sequence[str]) -> int:
+        """In weeks of lectures, counted alike with names or without; none, for a course without any."""
+        return len({w for name in topics for w in _topic_weeks(_topic_label(name, course))})
+
     return {
         "exam": format_date(exam.date(), "long"),
         "days": (exam.date() - now.astimezone(zone).date()).days,
@@ -36071,11 +36091,11 @@ def exam_path(subscription: Subscription, course: str, now: datetime | None = No
         "steps": steps[:PATH_STEPS_SHOWN],
         "more": max(len(steps) - PATH_STEPS_SHOWN, 0),
         "sessions": len(steps),
+        "weeks": weeks([m["name"] for m in members]),
         "left": {
             "names": list(untested)[:PATH_LEFT_SHOWN],
             "more": max(len(untested) - PATH_LEFT_SHOWN, 0),
-            # In weeks of lectures, counted alike with names or without; none, for a course without any.
-            "weeks": len({w for name in left for w in _topic_weeks(_topic_label(name, course))}),
+            "weeks": weeks(left),
         }
         if left
         else None,

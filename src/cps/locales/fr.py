@@ -5682,8 +5682,6 @@ MESSAGES: dict[str, str] = {
     "Choose by topic": "Choisir par sujet",
     "No time to test you on: {names}.": "Pas le temps de te tester sur : {names}.",
     "No time to test you on: {names}, and {n} more.": "Pas le temps de te tester sur : {names}, et {n} de plus.",
-    "At this pace {n} week of lectures gets no self-test before its exam.": "À ce rythme, {n} semaine de cours reste sans auto-test avant l'examen.",
-    "At this pace {n} weeks of lectures get no self-test before their exam.": "À ce rythme, {n} semaines de cours restent sans auto-test avant l'examen.",
     "Up to {hours} hours a week.": "Jusqu'à {hours} heures par semaine.",
     "You have not gone over {what} since they were taught, and there is not time for everything before the exams.": "Tu n'as pas revu {what} depuis qu'ils ont eu lieu, et il n'y a pas le temps de tout faire avant les examens.",
     "does not fit": "ne tient pas",
@@ -7339,4 +7337,7 @@ MESSAGES: dict[str, str] = {
     "{exams} exams": "{exams} examens",
     "Each frame a session, where I spent it. In red, the last one before each exam.": "Chaque image, une séance, là où je l'ai passée. En rouge, la dernière avant chaque examen.",
     "{n} of {all} sessions, where I spent them. In red, the last one before each exam.": "{n} séances sur {all}, là où je les ai passées. En rouge, la dernière avant chaque examen.",
+    "There is time to go over about {n} lecture in 10 before the exam.": "Avant l'examen, il y a le temps de revoir environ {n}0 % de ce que tu as vu en cours.",
+    "There is time to go over about {n} lectures in 10 before the exam.": "Avant l'examen, il y a le temps de revoir environ {n}0 % de ce que tu as vu en cours.",
+    "There is no time to go over the lectures before the exam.": "Il n'y a pas le temps de revoir ce que tu as vu en cours avant l'examen.",
 }

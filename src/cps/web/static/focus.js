@@ -552,6 +552,7 @@ if (finishForms.length && finish) {
       (answer) => (answer.ok || answer.type === "opaqueredirect" ? "kept" : "refused"),
       () => "offline",
     );
+    if (focusedNow() < 60) return go(); // started by mistake: "0:05 of focus" is nothing to cheer (AUDIT 341)
     const time = document.getElementById("spark-finish-time");
     if (time) time.textContent = finish.dataset.words.replace("{time}", clockText(Math.floor(focusedNow())));
     finish.hidden = false;

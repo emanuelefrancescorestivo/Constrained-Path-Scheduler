@@ -479,6 +479,10 @@
 
 ### Fixed
 
+- "First session done! Day 1 of your streak" is said once there is a session: no longer over the blank form of a session logged by hand, nor for a timer stopped at once. A session under five minutes says
+  its minutes and its place, and no points or streak until you save it (AUDIT 341).
+- On the first plan each pace says, beside it, how much there is time for: "about 3 lectures in 10 before the exam", in place of "50 weeks of lectures" at the foot of the page (AUDIT 339).
+- On a first day, on a phone, the look's boat, cup or neuron no longer stands behind what Spark says (AUDIT 338); and the calendar's title is whole at the turn of the year too, "Dec – Jan" (AUDIT 340).
 - The arrow back leads to the page you came from, by its name, and finds it where you had left it: from "The science behind it" to You, from a course's flashcards to the course, from a friend's page to
   the Community (AUDIT 337).
 - On an iPhone, with Spark's sheet or another open, the finger no longer moves the page under it (AUDIT 334).
