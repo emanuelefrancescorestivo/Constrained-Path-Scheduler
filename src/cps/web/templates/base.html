@@ -55,7 +55,8 @@
 <script type="module" src="{{ asset('pwa.js') }}"></script>
 {% if token %}<script type="module" src="{{ asset('ui.js') }}"></script>
 <script type="module" src="{{ asset('fresh.js') }}"></script>
-<script type="module" src="{{ asset('keyboard.js') }}"></script>{% endif %}
+<script type="module" src="{{ asset('keyboard.js') }}"></script>
+{% if not (setup or new or live) %}<script type="module" src="{{ asset('swipe.js') }}"></script>{% endif %}{% endif %}
 {% block head %}{% endblock %}
 </head>
 <body class="{% if token and not (setup or new or live) %}has-tabs{% endif %}{% if token and sidebar and not (setup or new or live) %} has-sidebar{% endif %}{% block body_class %}{% endblock %}"{% if forget %} data-forget="{{ forget }}"{% endif %}{% if token %} data-plan="{{ token }}" data-focus-until="{{ focus_until or '' }}"{% endif %}{% if by_day %} data-icon-light="{{ by_day }}"{% endif %}{% if by_night %} data-icon-dark="{{ by_night }}"{% endif %}{% if sky %} data-sky="{{ sky }}" data-garden="{{ garden }}"{% if weekday %} data-day="{{ weekday }}"{% endif %}{% if sun is number %} data-sun="{{ sun }}" data-icon-mode="{{ icon_mode }}"{% endif %}{% endif %}>
@@ -151,7 +152,7 @@
      middle, from every page. On its own page the same place starts the session; while one runs it is a ring
      with the minutes left (ui.js). #}
   {% if starts_here %}<button type="submit" form="focus-form" class="tab-focus is-go"><span class="tab-disc">{{ lucide('play') }}</span>{{ _("Let's go") }}</button>
-  {% elif focus_now %}<a href="/p/{{ token }}/focus" class="tab-focus is-running" aria-label="{{ _('A session is running: {course}. Back to it', course=focus_now.course) }}" data-since="{{ focus_now.since }}" data-until="{{ focus_now.until }}"><span class="tab-disc"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" pathLength="100"/><circle class="tab-left" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="100 100"/></svg><b>{{ lucide('timer') }}</b></span>{{ _("Focus") }}</a>
+  {% elif focus_now %}<a href="/p/{{ token }}/focus" class="tab-focus is-running" aria-label="{{ _('A session is running: {course}. Back to it', course=focus_now.course) }}" data-since="{{ focus_now.since }}" data-until="{{ focus_now.until }}" data-scene="{{ focus_now.scene }}"><span class="tab-disc"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16" pathLength="100"/><circle class="tab-left" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="100 100"/></svg><b>{{ lucide('timer') }}</b></span>{{ _("Focus") }}</a>
   {% else %}<a href="/p/{{ token }}/focus" class="tab-focus"><span class="tab-disc">{{ lucide('play') }}</span>{{ _("Focus") }}</a>{% endif %}
   <a href="/p/{{ token }}/community" {% if section == 'community' %}aria-current="page"{% endif %}>{% if section == 'community' %}<i class="tab-drop"></i>{% endif %}
     {{ lucide('users') }}{{ _("Community") }}{% if community_new %}<i class="tab-new" aria-label="{{ _n('{n} new thing', '{n} new things', community_new) }}">{{ community_new if community_new < 10 else "9+" }}</i>{% endif %}</a>

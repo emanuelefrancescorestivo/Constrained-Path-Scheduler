@@ -175,6 +175,9 @@ CHAPTERS: tuple[Chapter, ...] = (
 
 # What else changed, a line each: an icon (static/vendor/lucide), the words, and where it is.
 ALSO: tuple[tuple[str, str, str], ...] = (
+    ("smartphone", "On a phone, swipe sideways to go from one page to the next.", ""),
+    ("telescope", "Each star of a course says what it rests on, and why.", "/courses"),
+    ("palette", "Surprise me: another look each time you open the app.", "/settings/look"),
     ("layers", "Flashcards go to Anki, and come from it.", "/cards"),
     ("list-checks", "An assignment's PDF becomes its steps, day by day.", "/tasks"),
     ("history", "Skipped some lectures? Say which, and you learn them first.", "/missed"),

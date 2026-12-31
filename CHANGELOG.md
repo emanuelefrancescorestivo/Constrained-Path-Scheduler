@@ -4,6 +4,8 @@
 
 ### Added
 
+- On a phone a finger across the screen turns the page: Today, the calendar, Focus, Community and You lie side by side, and the next one comes in under the finger. A finger slid along the bar carries its drop
+  to the place it is let go on. The calendar's hours still turn its days: from there, use its title or the bar (DECISIONS.md D401).
 - What's new is one sky to scroll, from midnight to the year's first sun. Around New Year it opens on 2027 written in stars, lit by fireworks (tap the sky for one more), also at
   repetita.eu/2027 for anyone. Drag a pane of glass between a page as it was on 11 December and the same page now; try a look; go through a semester's sky week by week; ask Spark one more question
   (DECISIONS.md D400).

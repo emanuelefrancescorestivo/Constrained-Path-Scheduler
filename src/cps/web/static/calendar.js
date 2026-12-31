@@ -175,8 +175,11 @@ function lanes(boxes) {
 }
 
 export class Calendar {
-  constructor(root, { token, first, today, onChanged, toast, onRange, onLegend, setup = false }) {
+  constructor(root, { token, first, today, onChanged, toast, onRange, onLegend, setup = false, picture = false }) {
     this.root = root;
+    // D401: a picture of itself, on the page beside this one (swipe.js): drawn once from the days it came with,
+    // and nothing listened to.
+    this.picture = picture;
     this.token = token;
     this.first = first;
     // Drawing a week by hand (D32): what is drawn is a class unless said otherwise.
@@ -202,12 +205,13 @@ export class Calendar {
     this.pop = null;
     this.loadedAt = Date.now();
     this.view = this.savedView();
+    this.scrolledAt = 0;
+    if (picture) return;
     window.matchMedia("(max-width: 900px)").addEventListener("change", () => {
       this.view = this.savedView();
       zoom = savedZoom();
       this.load();
     });
-    this.scrolledAt = 0;
     let resized = null;
     window.addEventListener("resize", () => {
       clearTimeout(resized);
@@ -356,7 +360,7 @@ export class Calendar {
 
   // The days the page came with (D325), once: those of them this screen shows first, if it shows days.
   given() {
-    const holder = document.getElementById("calendar-days");
+    const holder = (this.picture ? this.root.closest(".plan") : document).querySelector("#calendar-days");
     holder?.remove();
     if (!holder || this.month) return null;
     const data = JSON.parse(holder.textContent);
@@ -369,12 +373,17 @@ export class Calendar {
       .map((x) => ({ ...x, day: Math.max(x.day, from) - from, days: Math.min(x.day + x.days, until) - Math.max(x.day, from) }))
       .filter((x) => x.days > 0);
     // On a page kept on the phone (sw.js), the present has gone on since: it is drawn from when it was made.
-    return { ...data, days: data.days.slice(from, until), items, all_day: whole, at: Number(document.documentElement.dataset.kept) };
+    return { ...data, days: data.days.slice(from, until), items, all_day: whole, at: Number(this.root.closest("[data-kept]")?.dataset.kept) };
   }
 
   // `moving`: after a change elsewhere on the page (a task added), the sessions the
   // plan moved slide to their new places; a new week or day is just drawn.
   async load(moving = false) {
+    if (this.picture) {
+      const given = this.given();
+      if (given) this.draw(given);
+      return;
+    }
     try {
       this.draw(this.given() || (await this.request("calendar.json")), moving);
     } catch (error) {
@@ -618,6 +627,8 @@ export class Calendar {
       shown = Math.max(days.findIndex((day) => day.date === this.first), 0);
       this.shown = shown;
       scroll.scrollLeft = shown * this.column;
+    }
+    if (this.strip && !this.picture) {
       const rest = () => this.settle(scroll);
       // Where `scrollend` is known it says when the strip rests; elsewhere, a pause.
       if ("onscrollend" in window) scroll.addEventListener("scrollend", rest);

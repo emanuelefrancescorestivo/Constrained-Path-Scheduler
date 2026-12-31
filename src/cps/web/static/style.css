@@ -2776,11 +2776,33 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
   :root[data-typing] .tabbar { visibility: hidden; }
   .focus-go { display: none; } /* the bar's disc starts it, under the thumb wherever the page is */
   body[data-sky] .tabbar a:not(.tab-focus)[aria-current="page"] { color: var(--accent-ink); isolation: isolate; }
-  .tab-drop {
-    position: absolute; inset: 0; z-index: -1; border-radius: inherit; view-transition-name: tab-drop;
+  .tab-drop { position: absolute; inset: 0; z-index: -1; border-radius: inherit; view-transition-name: tab-drop; }
+  .tab-drop, .tab-lens {
     background: var(--glass-sheen), color-mix(in srgb, var(--accent) 15%, transparent);
     box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px color-mix(in srgb, var(--accent) 24%, transparent), 0 6px 12px -8px color-mix(in srgb, var(--accent) 60%, transparent);
   }
+  /* D401 (swipe.js): the place coming in beside this one, under the bars; and the drop, while a finger carries it. */
+  [data-across] { touch-action: pan-y pinch-zoom; }
+  :root[data-swipe] { overflow: hidden; } /* a slanted finger would scroll the page as well */
+  :root[data-swipe] body { overflow-x: clip; } /* or a phone would widen its page as this one goes right */
+  :root[data-swipe] :is(main.site, .plan) { will-change: transform; }
+  .pane {
+    position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; overflow: hidden; contain: strict;
+    padding-top: var(--topbar); pointer-events: none; will-change: transform;
+  }
+  .pane > main.site { flex: 1 0 auto; width: 100%; }
+  .pane > .plan { flex: none; }
+  .pane *, .pane *::before, .pane *::after { animation-play-state: paused !important; }
+  .pane.is-waiting { visibility: hidden; transform: translateX(100vw); }
+  .pane .board-fallback { display: none; }
+  .tabbar { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .tabbar > :is(a, button) { z-index: 1; -webkit-user-drag: none; } /* a link held and moved would be lifted off as one */
+  .tab-lens { position: absolute; left: 0; z-index: 0; border-radius: 26px; pointer-events: none; will-change: transform; }
+  .is-sliding .tab-drop { visibility: hidden; }
+  .is-landing .tab-lens { transition: transform 0.24s var(--ease-out), opacity 0.24s var(--ease-out); }
+  body[data-sky] .tabbar.is-sliding a:not(.tab-focus) { color: var(--text); }
+  body[data-sky] .tabbar.is-sliding a:not(.tab-focus).is-near { color: var(--accent-ink); }
+  .is-sliding .tab-focus.is-near .tab-disc { transform: scale(1.12); }
   /* Five places and Spark in the top bar (D97): the pill takes the whole width. */
   body[data-sky] .tabbar { right: max(12px, env(safe-area-inset-right)); }
   /* AUDIT 69: "Communauté" is wide for a column (about 73px on a 390px phone with five

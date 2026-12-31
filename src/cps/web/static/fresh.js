@@ -26,7 +26,7 @@ for (const kind of ["pointerdown", "keydown"]) {
 
 // Whether loading the page again would take something away from whoever is on it.
 function busy() {
-  if (Date.now() - pressed < 20_000 || document.hidden) return true;
+  if (Date.now() - pressed < 20_000 || document.hidden || "swipe" in root.dataset) return true; // or on its way to the next (D401)
   if (document.querySelector(":popover-open, dialog[open]")) return true;
   if (document.activeElement?.matches("input, textarea, select, [contenteditable]")) return true;
   return [...document.querySelectorAll("input, textarea")].some((f) =>
@@ -47,7 +47,7 @@ function loadAgain() {
   location.reload();
 }
 
-function ask(message) {
+export function ask(message) {
   if (!worker?.controller) return Promise.resolve("unknown");
   return new Promise((resolve) => {
     const line = new MessageChannel();

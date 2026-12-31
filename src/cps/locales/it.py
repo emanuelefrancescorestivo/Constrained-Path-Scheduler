@@ -7304,4 +7304,7 @@ MESSAGES: dict[str, str] = {
     "It holds for you at once.": "Vale subito per te.",
     "What a course's topics rest on, once a class": "Su cosa poggiano gli argomenti di un corso, una volta per classe",
     "With AI on, the first time a course's page is opened the names of its topics, with the key points its files gave, are sent the same way, to say what each topic rests on; that too is kept once for a class. When you say that a thread between two topics is there, or that it is not, your word is kept: it changes your own page at once, and your class's when two of you agree. Nobody sees who said it.": "Con l'IA attiva, la prima volta che si apre la pagina di un corso i nomi dei suoi argomenti, con i punti chiave ricavati dai file, vengono inviati allo stesso modo, per dire su cosa poggia ogni argomento; anche questo si conserva una volta per classe. Quando dici che un filo tra due argomenti c'è, o che non c'è, la tua parola viene conservata: cambia subito la tua pagina, e quella della tua classe quando siete in due a dirlo. Nessuno vede chi l'ha detto.",
+    "On a phone, swipe sideways to go from one page to the next.": "Sul telefono, scorri di lato per passare da una pagina all'altra.",
+    "Each star of a course says what it rests on, and why.": "Ogni stella di un corso dice su che cosa si appoggia, e perché.",
+    "Surprise me: another look each time you open the app.": "Sorprendimi: un look diverso ogni volta che apri l'app.",
 }
