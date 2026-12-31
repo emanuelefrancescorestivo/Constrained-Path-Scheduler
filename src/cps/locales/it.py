@@ -5655,8 +5655,6 @@ MESSAGES: dict[str, str] = {
     "Choose by topic": "Scegli per argomento",
     "No time to test you on: {names}.": "Non c'è tempo per interrogarti su: {names}.",
     "No time to test you on: {names}, and {n} more.": "Non c'è tempo per interrogarti su: {names} e ancora {n}.",
-    "At this pace {n} week of lectures gets no self-test before its exam.": "Con questo ritmo {n} settimana di lezioni resta senza autotest prima dell'esame.",
-    "At this pace {n} weeks of lectures get no self-test before their exam.": "Con questo ritmo {n} settimane di lezioni restano senza autotest prima dell'esame.",
     "Up to {hours} hours a week.": "Fino a {hours} ore a settimana.",
     "You have not gone over {what} since they were taught, and there is not time for everything before the exams.": "Non hai più ripreso {what} da quando ci sono state, e prima degli esami non c'è tempo per tutto.",
     "does not fit": "non ci sta",
@@ -7312,4 +7310,7 @@ MESSAGES: dict[str, str] = {
     "{exams} exams": "{exams} esami",
     "Each frame a session, where I spent it. In red, the last one before each exam.": "Ogni fotogramma una sessione, dove l'ho passata. In rosso, l'ultima prima di ogni esame.",
     "{n} of {all} sessions, where I spent them. In red, the last one before each exam.": "{n} sessioni su {all}, dove le ho passate. In rosso, l'ultima prima di ogni esame.",
+    "There is time to go over about {n} lecture in 10 before the exam.": "C'è tempo per ripassare circa {n} lezione su 10 prima dell'esame.",
+    "There is time to go over about {n} lectures in 10 before the exam.": "C'è tempo per ripassare circa {n} lezioni su 10 prima dell'esame.",
+    "There is no time to go over the lectures before the exam.": "Non c'è tempo per ripassare le lezioni prima dell'esame.",
 }

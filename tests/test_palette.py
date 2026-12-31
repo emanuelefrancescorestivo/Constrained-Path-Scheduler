@@ -330,6 +330,9 @@ def test_each_of_those_looks_has_its_two_things_in_glass():
         p.name for p in (STATIC.parent / "templates").rglob("*.html") if "look-scene" in p.read_text("utf-8")
     ]
     assert shown == ["_panel.html"]
+    # With Spark's line under the title it is as small as on a laptop: it stood behind the words (AUDIT 338).
+    small = "@media (max-width: 599.98px) { .hello.is-first .look-scene { width: 116px; right: 2px; } }"
+    assert small in CSS and "@media (min-width: 600px) { .look-scene { width: 116px;" in CSS
 
 
 def _shares_of(selector: str, holds: str = "--g-top:") -> dict[str, float]:

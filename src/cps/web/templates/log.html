@@ -92,10 +92,10 @@
     </div>
   </form>
   {% endif %}
-  {% if lock and lock.link %}<p class="lock-toggle"><a href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Turn your phone's Focus off") }}</a></p>{% endif %}
   <p class="muted">{% if kept %}{{ _("Two taps say how it went, if you like.") }}{% if done and done.long %} {{ _("It was long: if the timer was left on, change the minutes.") }}{% endif %}{% else %}{{ _("Two taps say how it went, then save it.") }}{% endif %}</p>
 </div>
 {% endif %}
+{% if lock and lock.link %}<p class="lock-toggle"><a href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Turn your phone's Focus off") }}</a></p>{% endif %}
 <div class="page-title">
   {% if first or done %}<h2>{{ _("How was it?") }}</h2>{% else %}<h1>{{ _("How was it?") }}</h1>{% endif %}
   {% if draft.timed %}<p>{{ _n("{n} minute focused", "{n} minutes focused", draft.minutes | int) }}{% if draft.checked %} · {% if draft.interruptions %}{{ _n("left the app {n} time ({minutes} min)", "left the app {n} times ({minutes} min)", draft.interruptions | int, minutes=draft.away_minutes) }}{% else %}{{ _("focused the whole time") }}{% endif %}{% else %} · {{ _("timed, focus not checked") }}{% endif %}</p>{% endif %}

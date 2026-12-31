@@ -104,7 +104,7 @@
 {% if f.when %}<div class="nx-side"><p class="nx-stat"><b>{{ f.when }}</b><span>{{ _("your first planned session") }}</span></p></div>{% endif %}
 {% endmacro %}
 {% set greetings = {"morning": _("Good morning"), "afternoon": _("Good afternoon"), "evening": _("Good evening"), "night": _("Good evening")} %}
-<div class="hello">
+<div class="hello{% if spark_line and view.planned %} is-first{% endif %}">
   <span class="look-scene" aria-hidden="true"></span>
   <h1>{{ greetings[sky] if sky in greetings else _("Today") }}</h1>
   {% if view.today %}<p>{{ view.today }}</p>{% endif %}

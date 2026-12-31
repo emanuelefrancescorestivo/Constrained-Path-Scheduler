@@ -147,9 +147,12 @@ def test_the_largest_size_is_no_wider_than_a_small_phone():
     not wrap made the guide to the Moodle key wider than the screen."""
     assert ".moodle-key-steps .btn { max-width: 100%; white-space: normal; text-align: left; }" in CSS
     assert ".moodle-key-form .row-input { flex-wrap: wrap; }" in CSS
-    # A phone's calendar says the month of this year by its name: "Novembre 2026" was cut.
+    # A phone's calendar says the month of this year by its name: "Novembre 2026" was cut, and so was
+    # "Dic 2026 – gen 2027", at the turn of the year (AUDIT 340).
     script = (STATIC / "calendar.js").read_text(encoding="utf-8")
-    assert "window.innerWidth <= 640 && iso.slice(0, 4) === this.today.slice(0, 4)" in script
+    assert "const phone = window.innerWidth <= 640;" in script
+    assert "iso.slice(0, 4) === this.today.slice(0, 4)" in script and "phone && ours(iso) ? {}" in script
+    assert "...(ours(first) ? {} : year(last))" in script
     # A look's scene stands by Today's title only (D394): over a review's row, the first run's steps or You's
     # buttons, where the Star look's Dipper once was, there is none.
     assert "look-scene" not in (STATIC.parent / "templates" / "base.html").read_text(encoding="utf-8")

@@ -8384,6 +8384,7 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
   background: var(--star-scene, none) center / contain no-repeat; transform-origin: 50% 86%;
 }
 body[data-sky] .look-scene { display: var(--scene, none); }
+@media (max-width: 599.98px) { .hello.is-first .look-scene { width: 116px; right: 2px; } } /* above what Spark says there (AUDIT 338) */
 @media (max-width: 359.98px) { .look-scene { opacity: 0.35; } }
 @media (min-width: 600px) { .look-scene { width: 116px; right: 156px; top: -14px; } }
 /* D300: the Star look in one tap, above the themes. */

@@ -248,6 +248,11 @@ def test_what_the_plan_has_no_time_for_is_said_by_name(late):
     paces = {p["key"]: p["left"] for p in service.first_plan_view(sub, LATE)["paces"]}
     assert paces[next(p["key"] for p in service.first_plan_view(sub, LATE)["paces"] if p["chosen"])] == left
     assert paces["light"] >= paces["normal"] >= paces["intense"]
+    # As it is said there: of ten lectures (AUDIT 339). "50 weeks of lectures" were every course's, added up.
+    view = service.first_plan_view(sub, LATE)
+    time = {p["key"]: p["time"] for p in view["paces"]}
+    assert time["normal"] == service._in_ten(1 - paces["normal"] / WEEKS) and time["light"] < time["normal"]
+    assert [service._in_ten(share) for share in (0, 0.01, 0.34, 0.99, 1)] == [0, 1, 3, 9, 10]
     # More hours a week make room, as the page says.
     roomy = service.revise_subscription(sub, preferences={"weekly_hours": 25.0}, blocks_per_day=3, now=LATE)
     paths = [service.exam_path(roomy, c, LATE) for c in service.topic_courses(roomy)]
@@ -570,6 +575,25 @@ def read(web: TestClient, path: str) -> str:
     answer = web.get(path)
     assert answer.status_code == 200, (path, answer.status_code)
     return unescape(answer.text)
+
+
+def test_each_pace_says_beside_it_how_much_there_is_time_for(tmp_path, late):
+    """Found walking in as a newcomer on New Year's Eve (AUDIT 339): the first plan said, at its foot, that
+    "50 weeks of lectures" got no self-test, in a semester of fifteen."""
+    begun_now = replace(late, options={**late.options, "first_run": {"step": "plan"}})
+    with open_app(tmp_path, begun_now) as web:
+        page = read(web, f"/p/{late.token}/start/plan")
+        for pace in service.first_plan_view(late, LATE)["paces"]:
+            beside = page.split(f'<section class="card fp-view fp-{pace["key"]}">')[1]
+            beside = beside.split('<p class="hint fp-most">')[1].split("</p>")[0]
+            says = f"There is time to go over about {pace['time']} lecture"
+            assert (says in beside) == bool(pace["left"]), pace["key"]
+        assert "weeks of lectures get" not in page
+        service.save_subscription(
+            tmp_path, replace(begun_now, options={**begun_now.options, "lang": "fr"})
+        )  # "cours" is a course there too: said of what was taught, by tens in a hundred
+        in_french = read(web, f"/p/{late.token}/start/plan")
+        assert re.search(r"revoir environ \d0 % de ce que tu as vu en cours", in_french)
 
 
 def ticks(card: str) -> list[tuple[str, bool]]:

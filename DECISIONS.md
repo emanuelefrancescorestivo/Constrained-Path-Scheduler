@@ -12085,7 +12085,8 @@ about 100 % of it (AUDIT 283). What they had skipped was asked by the days of th
 - *A pace has the hours it takes* (AUDIT 284): "Intense", three sessions a day, is up to 27 hours a week and not 15, and says so. Hours the
   student wrote are theirs at any pace.
 - *What the plan has no time for is said*, by name, under the path to the exam ("No time to test you on: Bilinear forms, Inner products"), with
-  the way to make room; and on the first plan, how many weeks of lectures each pace leaves out, before one is chosen.
+  the way to make room; and on the first plan, how many weeks of lectures each pace leaves out, before one is chosen (since AUDIT 339, how
+  many lectures in ten it has time for, beside the pace).
 - *What was skipped is asked by name*: a topic to tap, its days small under it, from the course's Moodle, its program or a classmate's list, which
   is offered there. Two lectures and two topics in a week are one each; otherwise a week is one. Where there are no names, "the last 3, 5 or
   10" in a tap, and the days as before: who stopped going knows how many, not which.

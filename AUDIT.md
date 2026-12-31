@@ -2874,3 +2874,21 @@ to, or in none ("How it works", "How the code works", "What's new", the tutor, w
 name, and finds it as it was left, at the same height, where the browser can (`static/trail.js`; kept in the tab alone, without the plan's address). Two pages that link to each other do not send one back
 and forth, a form just sent is not gone back to, and a page opened from a message or a notification keeps its template's arrow, which is now always in its own branch of the menu
 (`tests/test_way_back.py`, `tests/test_pages_speak.py`). Walked by hand in Chromium on 24 steps, not on an iPhone.
+
+**338. The look's thing stood behind what Spark says on a first day.** Severity: low, in sight, on a phone, for every newcomer in one of the fourteen looks that have one. On Today the boat, the cup or the
+neuron in glass beside the title (D394) came 33 px down over Spark's one line, "Your plan is ready. One session today is enough": at night its words could not be read on the cup's saucer. Found walking in
+as a newcomer on New Year's Eve, in four languages, the evening before the message to the students. Status: fixed; while that line is there the thing is as small as on a laptop, and ends above it. Seen
+in the fourteen looks at 393 px and measured at 360 (`tests/test_palette.py`, `tests/test_first_run.py`).
+
+**339. The first plan counted more weeks than a semester has.** Severity: low, for who starts once the lectures are over, which is every newcomer in January. "At this pace 50 weeks of lectures get no
+self-test before their exam" (D344) had added up those of five courses; and it stood at the foot of the page, under the button, while the pace is chosen at its top. Found on the same walk. Status: fixed;
+beside each pace, what there is time for: "There is time to go over about 3 lectures in 10 before the exam", 8 at three sessions a day for the made-up student of that walk. None and all are said only
+where it is so (`tests/test_behind.py`).
+
+**340. The calendar's title was cut at the turn of the year.** Severity: low, on a phone, in the days around New Year: "Dic 2026 – gen 2…", as "Novembre 2026" had been (257). Status: fixed; the two months
+by their names, "Dic – gen", whole at 360 and 393 px in the four languages; on a laptop as before (`tests/test_text_size.py`).
+
+**341. A first session was called done before there was one.** Severity: medium, for every newcomer. "First session done! Day 1 of your streak" opened the diary's page as long as there was no session at
+all: over the blank form of "Log a session you did without the timer", and over a timer stopped after four seconds, which Finish does not keep (D318: five minutes at least, or a tap on Save). For the same
+reason a short session of the plan was told "+10 points" that it had not given; and Spark cheered at "0:05 of focus". Found on the same walk, by stopping the first session at once. Status: fixed; what is
+not kept says its minutes and the place it was spent in, and no streak, points, record or gift; under a minute nothing is celebrated, and the page goes straight on (`tests/test_focus_saved.py`).
