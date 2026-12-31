@@ -467,6 +467,8 @@
 ### Fixed
 
 - On an iPhone, with Spark's sheet or another open, the finger no longer moves the page under it (AUDIT 334).
+- A star is called by its subject, "Diagonalisation" and not "Lecture 7 · Diagonalisation", on a course's page, on the map and on the cards (AUDIT 336); and on Today the plant no longer grows under a
+  notice (AUDIT 335).
 - Courses, The semester: each course's name stands over its own weeks, with no dark column over the glass, and the boxes are wider. Spark's answer in the Community is back in its card, above its button
   (AUDIT 333).
 - Today no longer slides sideways on a phone when a test or a project is near, and "Your story" does not touch the card over it (AUDIT 332).

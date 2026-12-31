@@ -72,6 +72,31 @@ def test_a_star_is_a_topic_in_the_order_they_were_taught(tmp_path):
     assert session is not None and session.kind in ("review", "first review")
 
 
+def test_a_star_is_called_by_its_subject_and_spark_is_asked_for_the_whole_title(tmp_path):
+    """AUDIT 336: a topic planned from its files is "Lecture 1 · Vector spaces": on the sky the number was
+    said at each star, and its dot was left alone where the name went on to another line."""
+    titles = [*(f"Lecture {x}" for x in ("1 · Vector spaces", "1 · Bases", "2 · Rank", "3 · Rank"))]
+    sub = _plan(tmp_path, "\n".join(f"Week {min(i, 3)}: {t}" for i, t in enumerate(titles, 1)))
+    sky = _sky(tmp_path, sub, NOW + timedelta(days=15))
+    called = {s["topic"]: s["name"] for s in sky["stars"]}
+    assert called[titles[0]] == "Vector spaces" and called[titles[1]] == "Bases"
+    assert called[titles[2]] == titles[2]  # two with one name keep what tells them apart
+    assert next(s["beside"] for s in sky["stars"] if s["topic"] == titles[3]) == [titles[2]]
+    page = TestClient(create_app(Config(store=tmp_path, clock=lambda: NOW + timedelta(days=15)))).get(
+        f"/p/{sub.token}/courses/0"
+    )
+    assert (
+        "Explain Lecture 1 · Vector spaces to me" in page.text and "<span>Vector spaces</span>" in page.text
+    )
+    assert "<span>Lecture 2\u00a0· Rank</span>" in page.text  # the dot never opens a line
+
+
+def test_the_plant_is_not_under_a_notice_that_opens_the_page():
+    """AUDIT 335: on Today a notice is above the title, where the plant of the days in a row grows."""
+    opens = "body[data-sky]:has(:is(.panel, main) > :is(.notice, .alert):first-child)"
+    assert f"{opens} .g-sprout {{ display: none; }}" in (STATIC / "style.css").read_text(encoding="utf-8")
+
+
 def test_a_star_grows_with_the_days_it_holds_and_reddens_as_it_fades(tmp_path):
     sub = _plan(tmp_path)
     plan = service.PlanReport.from_dict(sub.plan)

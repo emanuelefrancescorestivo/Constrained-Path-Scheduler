@@ -29,7 +29,9 @@ the same commit.
 - A phone's whole screen (D315): the band behind the clock has the colour the page asks for, one colour, never a
   picture. It was checked in Chromium with an iPhone's insets drawn over the page, not on an iPhone: which of the three
   places iOS 26 reads comes from others' reports, and whether it repaints an open page's band as the sky moves is
-  unknown here. By day the maps keep a light band over their night, as whether iOS turns the clock white over a dark one
+  unknown here. On the owner's iPhone, in a picture of 31 December, it stayed lit over a page dimmed by a sheet: a WebKit
+  engineer calls that a matter of Safari's design ([302272](https://bugs.webkit.org/show_bug.cgi?id=302272)), and no way
+  for a page to dim it was found. By day the maps keep a light band over their night, as whether iOS turns the clock white over a dark one
   is not known; pulled up past its end, a page shows the look's own ground only once it is near its foot. A week's
   titles break inside a word where the browser cannot hyphenate (D250).
 - The spaces of the pages (AUDIT 227): `benchmarks/spaces.mjs` measures words, buttons and cards in Chromium with the

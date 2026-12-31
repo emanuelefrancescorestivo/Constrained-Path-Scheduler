@@ -2810,6 +2810,7 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
 .garden { display: none; }
 body[data-sky] .garden { display: var(--garden, block); position: fixed; inset: 0; z-index: -1; pointer-events: none; color: var(--doodle); }
 body[data-sky]:has(.run-done) .g-sprout { display: none; } /* "Session complete!" stands in the middle, up to where it grows */
+body[data-sky]:has(:is(.panel, main) > :is(.notice, .alert):first-child) .g-sprout { display: none; } /* AUDIT 335: its words would run over it */
 .garden i { position: absolute; display: block; background: var(--g) center / contain no-repeat; transform-origin: 50% 100%; } /* D394: grown in glass */
 .garden .g-sprout {
   --g: url("/static/garden/seedling.webp");

@@ -2857,3 +2857,11 @@ where there is something to scroll ([WebKit 243452](https://bugs.webkit.org/show
 away: 284 px of the page for 220 of the finger. Status: fixed for every sheet; while one is open a finger's move that nothing in it can take is stopped (`static/motion.js`), and a page with no sheet over it scrolls as before
 (`tests/test_spark_talk.py`). Not tried on an iPhone.
 
+**335. The plant of the days in a row grew under a notice.** Severity: low, in sight. On Today what was just done is said above the title ("Recorded", "Your answer is kept"), where the plant stands
+beside it: the notice is glass, and its words ran over the leaves. Found taking pictures for the owner. Status: fixed; on a page that opens with a notice the plant is not drawn, and it is back on the next
+(`tests/test_constellation.py`).
+
+**336. Stars called by their lecture's number.** Severity: low, in sight, for who has a course planned from its files on Moodle: a topic is there "Lecture 7 · Diagonalisation" (D316), so on the course's
+constellation, on the map and on the cards every star began with its number, which its place already says, and where a name went on to a second line its dot was left alone. Status: fixed; a star is called
+by its subject, whatever its country's way to number a lecture (`tests/test_generality.py`), and by the whole of its title where that number is all it says or two would have one name. Spark is still asked
+for the whole title, by which the file is found.
