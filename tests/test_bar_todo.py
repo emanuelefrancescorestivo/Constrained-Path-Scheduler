@@ -187,6 +187,7 @@ def test_community_counts_what_others_did_and_says_it_once(web, clock):
     opened = web.get(f"/p/{ada.token}/community")
     page = unescape(opened.text)
     said = re.search(r'<section class="card section new-here".*?</section>', page, re.S).group(0)
+    assert "data-once" in said.split(">", 1)[0]  # so that a copy does not tell it again (D401, swipe.js)
     assert re.findall(r"<b>(.*?)</b>", said) == [
         "@cleo asks to follow you",
         "@bea commented on your post",

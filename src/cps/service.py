@@ -16662,14 +16662,16 @@ def focus_until(subscription: Subscription | None, now: datetime | None = None) 
 def focus_now(subscription: Subscription | None, now: datetime | None = None) -> dict | None:
     """The session under way, for the bar's ring (D331): when it began, and when its length will have passed,
     its pauses counted ("" without a length). Instants, and not the minutes left, so that a page says the
-    same while the session runs (D325): ui.js counts them. None once the session is taken to be over."""
+    same while the session runs (D325): ui.js counts them. And its place, which comes in beside a page swiped
+    toward it (D401). None once the session is taken to be over."""
     now = now or datetime.now(UTC)
     if subscription is None or not focus_until(subscription, now):
         return None
     focus = subscription.options["focus"]
     ends = _focusrhythm.ends(focus, now)
     until = _focusrhythm.instant(ends.astimezone(UTC)) if ends else ""
-    return {"course": focus["course"], "since": focus["started"], "until": until}
+    scene = _session_place(subscription, focus).key
+    return {"course": focus["course"], "since": focus["started"], "until": until, "scene": scene}
 
 
 def set_focus_shortcut(subscription: Subscription, name: str) -> Subscription:
@@ -16966,14 +16968,19 @@ MOMENT_SAID = 40  # seconds a moment is said for before the next one is announce
 _OPEN = _focusplaces.OPEN  # the minutes a session without a length sees its moments in
 
 
+def _session_place(subscription: Subscription, focus: Mapping) -> _focusplaces.Scene:
+    """The place a session is spent in (D320): the one it was given, or else the last one chosen."""
+    return (
+        _focusplaces.BY_KEY.get(str(focus.get("scene") or ""))
+        or _focusplaces.BY_KEY[focus_scene(subscription)["key"]]
+    )
+
+
 def _scene_now(subscription: Subscription, focus: Mapping, goal: int, focused: int) -> dict:
     """The place of a running session (D320): the moments it has seen, and what the page says of
     them: the next one and when, one that has just come, or that the length is reached; the minutes
     left of those asked for past it (D323)."""
-    scene = (
-        _focusplaces.BY_KEY.get(str(focus.get("scene") or ""))
-        or _focusplaces.BY_KEY[focus_scene(subscription)["key"]]
-    )
+    scene = _session_place(subscription, focus)
     at = _focusplaces.moments_at(goal)
     seen = _focusplaces.moments_seen(goal, focused)
     more = int(focus.get("more") or 0)

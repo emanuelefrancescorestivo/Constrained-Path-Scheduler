@@ -36,6 +36,14 @@ the same commit.
   titles break inside a word where the browser cannot hyphenate (D250).
 - The spaces of the pages (AUDIT 227): `benchmarks/spaces.mjs` measures words, buttons and cards in Chromium with the
   demo's texts; a longer course name, a larger text size on the device or another browser's font can still crowd a line.
+- The places side by side (D401): tried with real touches in Chromium and with touches made by a script in WebKitGTK, not
+  on an iPhone, whose own handling of a finger is not in either: there a slanted swipe may also scroll the page a little.
+  What comes in is the phone's own copy of the page (the screens shown at once, above): a day's first visit, a private
+  window or a device without a service worker shows the place's name until the page is there, and in the three seconds
+  after a change it may still be as it was before it. It is a still picture, trimmed at the screen's foot, and it opens at
+  its top. The 24 px at each side are left to the phone. At a quarter of a laptop's speed a swipe's slowest frame took
+  about a tenth of a second (67 to 117 ms, `benchmarks/place_swipes.mjs`). A third of the screen, and how fast is fast,
+  are choices.
 - The calendar's gestures on a phone (D294): tap and tap again, hold and drag, a page per swipe and the pinch were
   checked in Chromium with touch events at an iPhone 13's size, not on an iPhone. If Safari starts scrolling before the
   second finger lands, that pinch scrolls instead of zooming; lifting both fingers and pinching again works. Since

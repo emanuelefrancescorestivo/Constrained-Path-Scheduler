@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 3986 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 4003 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 3991 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 4008 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -62,6 +62,7 @@ more than an impressive number.
     node benchmarks/app_icons.mjs            # the app's icons to install, in each colour, from icon.py's drawings (D339; Node + Playwright, Pillow); run when a drawing changes
     node benchmarks/place_pictures.mjs       # the focus places' postcards and thumbnails, from their own scenes (D320; Node + Playwright); run when places.js changes a scene
     TOKEN=<alex> node benchmarks/place_cost.mjs   # what each focus place costs a device while it moves (D320; Node + Playwright)
+    TOKEN=<alex> node benchmarks/place_swipes.mjs   # a finger from place to place: its gestures, whether what comes in is the page that opens, and what it costs a slow phone (D401; Node + Playwright); ONLY=gestures|cost
     WEB=<a cps web> node benchmarks/float_window.mjs   # a session kept in sight over the other apps: the small window, its keys, the video, an iPhone's player (D358; Node + Playwright)
     python extension/pack.py                 # the browser extension as the Chrome Web Store takes it (D321; extension/README.md)
     TOKEN=<alex> node benchmarks/extension_shots.mjs   # the store's pictures of it, from the extension itself (D321; Node + Playwright)

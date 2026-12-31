@@ -15,6 +15,7 @@ const page = (says, name = says, release = "") => new Response(`<!doctype html><
 function browser() {
   const heard = {};
   const asked = []; // every request that reached the network, as "GET /path [header]"
+  const told = []; // what the worker said to the page open, unasked
   // Its day begins at noon: a minute later is the same day whatever the machine's clock says (a run on
   // the stroke of midnight had copies of "yesterday", AUDIT 294).
   let shift = new Date().setHours(12, 0, 0, 0) - Date.now();
@@ -63,7 +64,7 @@ function browser() {
     location: `${ORIGIN}/sw.js?lang=en`,
     addEventListener: (kind, what) => void (heard[kind] = what),
     skipWaiting: async () => {},
-    clients: { claim: async () => {}, matchAll: async () => [] },
+    clients: { claim: async () => {}, matchAll: async () => [{ postMessage: (what) => told.push(what) }] }, // one page open
     registration: { showNotification: async () => {}, update: async () => void (world.updates += 1) },
   };
   self.location = new URL(self.location);
@@ -81,7 +82,7 @@ function browser() {
     return { settled: async () => { while (waits.length) await waits.shift(); } };
   };
   return {
-    asked, caches, world, start,
+    asked, told, caches, world, start,
     later: (ms) => (shift += ms),
     // A request as the page or the student makes it: what is shown, and what goes on behind it.
     async open(path, { method = "GET", mode = "navigate", headers = {}, cache: how = "default" } = {}) {
@@ -251,6 +252,23 @@ await scene("the screens a tab away are asked for ahead, unless the server is bu
   b.later(24 * 3600_000);
   b.world.answer = () => new TypeError("no network");
   expect("there the day after with no network, never opened", (await opened(b, "/p/aplan/courses")).text.includes("/courses<"), true);
+});
+
+// D401: after a tick the place that came in beside this one was as it had been before it, for up to a minute.
+await scene("the places beside a page are asked for again as soon as something was sent", async (b) => {
+  b.world.answer = (path) => page(path);
+  const two = [`${PLAN}/week`, `${PLAN}/focus`];
+  expect("the page is told they are there", await b.tell({ beside: two }), "there");
+  expect("asked", b.asked, ["GET /p/aplan/week X-Ahead=1", "GET /p/aplan/focus X-Ahead=1"]);
+  expect("nothing asked while their copies are good", [await b.tell({ beside: two }), b.asked.length], ["there", 2]);
+  await (await b.open("/p/aplan/todo", { method: "POST", mode: "cors" })).settled();
+  expect("the page open hears that they are not", b.told, [{ written: true }]);
+  b.later(2600);
+  b.world.answer = (path) => page(`${path} after`);
+  await b.tell({ beside: two });
+  expect("so they are asked for anew", (await opened(b, "/p/aplan/week")).text.includes("/week after<"), true);
+  await (await b.open("/p/aplan/focus/beat", { method: "POST", mode: "cors" })).settled();
+  expect("a timer's heartbeat says nothing", b.told.length, 1);
 });
 
 await scene("a tab touched is asked for before the tap ends, once", async (b) => {

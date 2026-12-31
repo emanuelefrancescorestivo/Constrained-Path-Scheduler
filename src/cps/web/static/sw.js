@@ -54,6 +54,7 @@ const SHELL_FILES = [
   "/static/pwa.js",
   "/static/fresh.js",
   "/static/keyboard.js",
+  "/static/swipe.js",
   "/static/icons/icon.svg",
   "/static/icons/icon-192.png",
   "/static/fonts/plus-jakarta-sans-latin.woff2",
@@ -76,11 +77,13 @@ self.addEventListener("activate", (event) => {
 });
 
 self.addEventListener("message", (event) => {
-  const { forget, ahead, tap, renewed, again } = event.data || {};
+  const { forget, ahead, beside, tap, renewed, again } = event.data || {};
   const port = event.ports && event.ports[0];
   if (forget) event.waitUntil(forgetPlan(forget)); // after "Delete my plan"
   if (tap) event.waitUntil(askAhead(tap, "tap")); // a tab touched, about to be opened
   if (ahead) event.waitUntil(round(ahead));
+  // The places a finger away (D401), whenever there is no copy of them to show; and the page is told once there is.
+  if (beside && port) event.waitUntil(Promise.all(beside.map((address) => askAhead(address, "1"))).then(() => port.postMessage("there")));
   // Whether a page shown from its copy has changed since; `again` asks for it anew (back on a page left open).
   if (renewed && port) event.waitUntil(changedSince(renewed).then((say) => port.postMessage(say)));
   if (again && port) event.waitUntil(renew(again.address, again.page).then((say) => port.postMessage(say)));
@@ -107,6 +110,8 @@ const coming = new Map(); // address -> a screen being asked for ahead
 function written() {
   wrote = Date.now();
   clearing = caches.delete(READY);
+  // Whoever holds a page read from one (swipe.js) reads it again.
+  self.clients.matchAll({ type: "window" }).then((pages) => pages.forEach((page) => page.postMessage({ written: true }))).catch(() => {});
   return clearing;
 }
 

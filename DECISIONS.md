@@ -13408,3 +13408,26 @@ Chromium only.
 stories to keep true. Blurring what is behind the panes: over a smooth ground nobody sees it, and a phone pays for it (AUDIT 330).
 
 **Disclosed.** Seen in Chromium only. The words with Spark and the semester are made up, and the page says so. In `docs/LIMITS.md`.
+
+## D401 The places side by side: a finger across the screen turns the page
+
+**Status:** accepted (2026-12-31), asked by the owner, with a picture of Today on their iPhone: "to make it feel like an app we should have it scroll left and right to go from a page to the other".
+
+**Decision.**
+
+- **The five places lie side by side, in the bar's order**: Today, Calendar, Focus, Community, You, and then You's other two pages. On a phone, a finger across a page brings the next one in beside it, and the page goes on if it is let go
+  past a third of the screen or fast; else it comes back. With nothing beside it, it gives a little. The bar's drop goes along.
+- **The bar is a way too.** On every page that has it, a finger slid along it carries the drop from place to place, and the one it is let go on opens. It never starts a session: that stays a tap on "Let's go".
+- **What comes in is the page one is about to see**, not a blank or a picture of it: the copy the phone already keeps to show it at once (D325), its scripts left out, the calendar and the place Focus is spent in drawn once by their own code.
+  Measured, it is the page that then opens (`benchmarks/place_swipes.mjs`, in light and dark). Whatever is sent from the phone, a tick or a line, has the two pages beside asked for again at once, so that they say it too. What a page tells once
+  is not told again as it comes in, and while a session runs Focus comes in as the place it is spent in.
+- **Each finger keeps its meaning.** The calendar's hours still turn its days (D294): there the title above them, or the bar, turns the page. What scrolls sideways does so; the screen's two edges are the phone's, for its own way back;
+  over a field being written in, or with a sheet open, the page stays.
+- **Reading comes first.** No listener holds a finger back, so that a page scrolls as freely as before, whatever its scripts are at; only once a finger has gone across does the page stand still up and down. A second finger gives it back.
+- Reduced motion: the page follows the finger, and nothing glides after it. On a computer nothing changes.
+
+**Rejected.** One page that holds the five, as an app does: each keeps its own address, its own copy and its own scripts, and all five would be loaded to show one. The other pages in frames: a second browser each, and a phone kills them for memory. The
+browser's own sideways scroller: every page would have to live in it, and the screen's top and foot, pull to refresh and a page's place on the way back would be lost. A picture kept of each page: heavy, old, and wrong in another look. Page transitions between
+documents: they start once the finger has gone, and do not follow it. Turning the page from the calendar's hours at the end of its days: nobody could tell which of the two a finger would do.
+
+**Disclosed.** Tried with real touches in Chromium and with touches made by a script in WebKitGTK, Safari's engine on a computer; not on an iPhone. In `docs/LIMITS.md`.
