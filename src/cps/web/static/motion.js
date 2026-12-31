@@ -384,6 +384,44 @@ document.addEventListener(
   true,
 );
 
+// AUDIT 334: a finger on an open sheet moves what is in it, never the page under it. `overscroll-behavior` asks for
+// that, but Safari heeds it only where there is something to scroll: on a short conversation with Spark, on a sheet's
+// title or beside it, the finger went to the page. A move is waited for only while a sheet is open, so that a page
+// alone scrolls as freely as ever. Wide enough for the sheet to stand at its side, the page is still there to scroll.
+{
+  let sheet = null;
+  let from = null;
+  const began = ({ touches: [touch] }) => {
+    from = [touch.clientX, touch.clientY];
+  };
+  const moved = (event) => {
+    const [touch, second] = event.touches;
+    if (!from || second || !event.cancelable) return;
+    const down = Math.abs(touch.clientY - from[1]) >= Math.abs(touch.clientX - from[0]);
+    const within = sheet.contains(event.target);
+    if (!within && innerWidth > 820) return;
+    if (event.target.matches?.('input[type="range"]')) return;
+    for (let el = within ? event.target : null; el && el !== sheet.parentElement; el = el.parentElement) {
+      if (down ? el.scrollHeight <= el.clientHeight + 1 : el.scrollWidth <= el.clientWidth + 1) continue;
+      const { overflowX, overflowY } = getComputedStyle(el);
+      if (/auto|scroll/.test(down ? overflowY : overflowX)) return; // it moves, and keeps the finger to itself
+    }
+    event.preventDefault();
+  };
+  document.addEventListener(
+    "toggle",
+    ({ target, newState }) => {
+      if (!target.matches?.(".sheet[popover], .size-sheet")) return;
+      if (newState !== "open" && sheet !== target) return; // another has taken its place
+      sheet = newState === "open" ? target : null;
+      const listen = sheet ? document.addEventListener : document.removeEventListener;
+      listen.call(document, "touchstart", began, { passive: true });
+      listen.call(document, "touchmove", moved, { passive: false });
+    },
+    true,
+  );
+}
+
 // D315: behind the page is the colour of its top (style.css, --top), so that a page pulled down shows the
 // sky it starts with; near the page's end it is the page's own, so that one pulled up does not.
 {

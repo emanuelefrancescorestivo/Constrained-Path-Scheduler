@@ -466,6 +466,7 @@
 
 ### Fixed
 
+- On an iPhone, with Spark's sheet or another open, the finger no longer moves the page under it (AUDIT 334).
 - Courses, The semester: each course's name stands over its own weeks, with no dark column over the glass, and the boxes are wider. Spark's answer in the Community is back in its card, above its button
   (AUDIT 333).
 - Today no longer slides sideways on a phone when a test or a project is near, and "Your story" does not touch the card over it (AUDIT 332).

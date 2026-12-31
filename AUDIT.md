@@ -2850,3 +2850,10 @@ a phone. And on Today, Spark's answer in the Community lay over the buttons unde
 the feed since D290, and with it they were fixed to the screen. Every other name used twice in the sheets was read: this was the only one that meant two things. Status: fixed; a course's name stands over
 its own weeks and stays while they pass, with no ground, and a box is wider by a third (`tests/test_design.py`: what is fixed to the screen has a name no other page uses). Sixteen pages and the calendar
 looked at again in two dark looks, for the same: none.
+
+**334. A finger on Spark's sheet moved the page under it.** Severity: medium, on an iPhone, at every short conversation. The owner, with a picture: "it doesn't scroll on the chat but it scrolls underneath". The conversation fitted its
+sheet, so there was nothing in it to scroll, and the page under it went instead; the same on a sheet's title, on its foot and beside it. The sheets ask that it does not (`overscroll-behavior: contain`), but Safari heeds that only
+where there is something to scroll ([WebKit 243452](https://bugs.webkit.org/show_bug.cgi?id=243452)), and Chromium, where they had been tried, no longer makes that difference. Made to happen in Chromium with that rule taken
+away: 284 px of the page for 220 of the finger. Status: fixed for every sheet; while one is open a finger's move that nothing in it can take is stopped (`static/motion.js`), and a page with no sheet over it scrolls as before
+(`tests/test_spark_talk.py`). Not tried on an iPhone.
+
