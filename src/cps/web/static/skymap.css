@@ -1,0 +1,125 @@
+/* The map (DECISIONS.md D226, D230, D396): the chart of a semester on the night sky, the whole screen, by day and by
+   night alike. The page's bars step aside, as the map has its own way back; the numbers follow under it. Lengths in
+   the drawing are its own units (`web/starchart.py`); skymap.js pans and zooms it and says how large a unit is. */
+@font-face { font-family: "Repetita Modern"; font-style: italic; font-weight: 400; font-display: swap; src: url("fonts/repetita-modern-italic.woff2") format("woff2"); }
+@font-face { font-family: "Repetita Modern Caps"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/repetita-modern-caps.woff2") format("woff2"); }
+:root { --sky-star: #fff6df; --sky-hot: #ff9a6b; --sky-line: #c9d8ff; --sky-ring: #8fa6e6; --sky-far: #7d90cf; }
+.map-stage { --sky-ground: linear-gradient(var(--sky-night), transparent 24%), radial-gradient(110% 70% at 50% 50%, #1c2c66, #121b47 55%, var(--sky-night)); background: var(--sky-ground), var(--sky-night); }
+/* The sky runs under its head and its foot, in a veil of night so that their words stay clear; what is not a button
+   there lets the finger through to it. On a phone the hour's colour comes down over it from the clock (D315). */
+.map-stage::before, .map-stage::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(118px + var(--dusk, 0px)); pointer-events: none; background: linear-gradient(rgb(12 18 48 / 92%), rgb(12 18 48 / 78%) 58%, transparent); }
+.map-stage::after { inset: auto 0 0; height: 150px; background: linear-gradient(transparent, rgb(12 18 48 / 78%) 48%, rgb(12 18 48 / 92%)); }
+@media (min-width: 700px) { .map-stage::before { height: calc(82px + var(--dusk, 0px)); } .map-stage::after { height: 84px; } }
+@media (min-width: 1100px) { .map-stage::before { height: 82px; } }
+@media (max-width: 1099.98px), (display-mode: standalone) { .map-stage::before { background: var(--dusk-sky, none) top / 100% 44px no-repeat, linear-gradient(rgb(12 18 48 / 92%), rgb(12 18 48 / 78%) 58%, transparent); } }
+.map-head, .map-foot { z-index: 2; pointer-events: none; }
+.map-head > *, .map-foot > :not(.map-hint) { pointer-events: auto; }
+.map-hint { margin: 0; color: #b9c8f2; font-size: 0.85rem; }
+.map-minus { font-size: 1.25rem; line-height: 1; }
+/* Each count whole on its line, with a dot between two, never at a line's end nor its start: the first of each line is
+   cut away. */
+.map-stage .sky-counts, .sky-systems .sky-counts { display: flex; flex-wrap: wrap; margin-left: -0.9em; clip-path: inset(0 0 0 0.9em); }
+.sky-counts span { padding-left: 0.9em; }
+.sky-counts span::before { content: "·"; display: inline-block; width: 0.6em; margin-left: -0.6em; }
+
+.map-svg { display: block; width: 100%; height: 100%; min-height: 0; overflow: visible; }
+.map-svg.is-pannable { touch-action: none; cursor: grab; }
+.sky-dust { fill: none; stroke: #dfe8ff; stroke-linecap: round; stroke-width: 1.8; opacity: 0.4; }
+.sky-dust.is-2 { stroke-width: 2.8; opacity: 0.55; }
+.sky-dust.is-3 { stroke-width: 4; opacity: 0.8; }
+.sky-disc { fill: url("#sky-disc"); opacity: 0.62; }
+.sky-week, .sky-rim, .sky-edge, .sky-thread, .sky-ring, .sky-hole { fill: none; vector-effect: non-scaling-stroke; }
+.sky-week { stroke: var(--sky-ring); stroke-width: 0.6; opacity: 0.3; }
+.sky-week.is-strong { stroke-width: 0.9; opacity: 0.52; }
+.sky-rim { stroke: var(--sky-ring); stroke-width: 1; }
+.sky-rim.is-outer { stroke-width: 1.4; }
+.sky-ticks { fill: none; stroke: var(--sky-ring); stroke-width: 5; stroke-dasharray: 0.045 0.955; }
+.sky-ticks.is-fifth { stroke-width: 9; stroke-dasharray: 0.011 0.989; }
+.sky-edge { stroke: var(--sky-ring); stroke-width: 0.8; stroke-dasharray: 1 5; opacity: 0.7; }
+.sky-course { fill: #eaf0ff; font: 400 33px/1 "Repetita Modern Caps", Georgia, serif; letter-spacing: 0.06em; }
+.sky-part path { fill: transparent; transition: fill 0.2s; }
+.sky-part:hover path { fill: rgb(201 216 255 / 7%); }
+.sky-part:hover .sky-course { fill: #fff; }
+.sky-thread { stroke: var(--sky-line); stroke-width: 1.15; opacity: 0.8; }
+.sky-thread.is-later { stroke-width: 0.8; stroke-dasharray: 2.5 3.5; opacity: 0.42; }
+.sky-star { color: var(--sky-star); }
+.sky-star.is-fading { color: var(--sky-hot); }
+.sky-core { fill: currentcolor; }
+.sky-glow { fill: url("#sky-light"); }
+.is-fading .sky-glow { fill: url("#sky-ember"); }
+.sky-ring { stroke: currentcolor; stroke-width: 0.9; stroke-dasharray: 2 2.4; }
+.sky-hole { stroke: #b9c8f2; stroke-width: 1.1; }
+.is-missed .sky-hole { stroke: var(--sky-hot); stroke-dasharray: 2 2; }
+.sky-dot { fill: var(--sky-far); }
+.sky-hit { fill: transparent; }
+.sky-star:is(:hover, :focus-visible) .sky-glow { opacity: 1; }
+.sky-star:is(:hover, :focus-visible) .sky-core { fill: #fff; }
+.map-svg a:focus-visible { outline: none; }
+.sky-star:focus-visible .sky-hit { stroke: #fff; stroke-width: 2; }
+.sky-part:focus-visible path { stroke: #fff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.map-svg.is-week .sky-star:not(.is-fresh), .map-svg.is-week .sky-thread { opacity: 0.2; }
+/* The topics' names, always as large on the screen, as many as there is room for. */
+.sky-names { fill: #dfe8ff; font-family: "Repetita Modern", Georgia, serif; font-size: calc(var(--unit, 1) * 14.5px); font-style: italic; pointer-events: none; }
+.sky-names text { stroke: #14205a; stroke-width: calc(var(--unit, 1) * 3px); stroke-linejoin: round; paint-order: stroke; }
+.sky-names .is-hot { fill: #ffb797; }
+
+.map-foot { min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom)); }
+.map-zoom { display: flex; gap: 8px; }
+.map-zoom[hidden] { display: none; }
+/* The hint on a line of its own on a phone: beside the buttons it stood in six short lines (AUDIT 265). */
+@media (max-width: 699px) { .map-foot { flex-wrap: wrap; } .map-foot > .map-hint { flex: 1 0 100%; } }
+@media (min-width: 900px) { .sky-course { font-size: 26px; } }
+
+.sky-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0; padding: 12px 14px; border-radius: 16px; background: #16225a; color: #dfe8ff; font-size: 0.9rem; list-style: none; }
+.sky-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.sky-legend svg { flex: none; width: 26px; height: 26px; fill: var(--sky-star); }
+.sky-legend .is-fading svg { color: var(--sky-hot); fill: currentcolor; }
+.sky-legend .sky-ring { fill: none; }
+.sky-acc-row { display: flex; flex-wrap: wrap; gap: 18px; margin: 0 0 8px; }
+.sky-acc-row span { display: grid; }
+.sky-acc-row small { color: var(--muted); }
+.sky-acc-row b { font-size: 1.25rem; }
+.sky-acc p:last-child { margin-bottom: 0; }
+.sky-limits { display: grid; gap: 8px; margin: 0; padding: 14px 16px 14px 34px; }
+.sky-systems li > :first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; color: inherit; text-decoration: none; }
+.sky-systems .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cc, var(--muted)); }
+.sky-systems small { display: block; color: var(--muted); }
+/* AUDIT 199: the row's arrow had no size, so it grew to fill the row and squeezed the name. */
+.sky-systems li a > svg:last-child { flex: none; width: 20px; height: 20px; color: var(--muted); }
+
+/* D231: decorating: the kinds as a row of chips in the map's foot, a locked one at its level; the numbered places for a
+   page without its script; what is placed, listed under it. */
+.map-stage.is-decorating .map-foot { flex-wrap: wrap; }
+.decor-kinds { display: flex; gap: 8px; width: 100%; overflow-x: auto; padding-bottom: 4px; }
+.decor-kind { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 12px 4px 6px; border-radius: 999px; border: 1px solid rgb(201 216 255 / 24%); background: rgb(40 58 128 / 66%); color: var(--sky-ink); font-size: 0.85rem; cursor: pointer; }
+.decor-kind input { position: absolute; opacity: 0; pointer-events: none; }
+.decor-kind:has(input:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.decor-kind:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.decor-kind.is-locked { opacity: 0.55; cursor: default; }
+.decor-kind small { display: block; color: #b9c8f2; }
+.decor-icon { flex: none; width: 32px; height: 32px; }
+.decor-spot circle { fill: rgb(12 18 48 / 45%); stroke: #ffb797; stroke-width: 2; stroke-dasharray: 4 5; }
+.decor-spot text { fill: #ffc9a8; }
+.map-stage.is-decorating .map-svg { cursor: crosshair; }
+.decor-form { display: grid; gap: 8px; }
+.decor-place { display: flex; gap: 10px; }
+.decor-place select { flex: 1; }
+.decor-placed li { display: flex; align-items: center; gap: 12px; }
+.decor-placed .decor-icon { border-radius: 50%; background: var(--sky-night); }
+/* D232: visits: the owner's yes on the map's page, the comets left, a friend's sky read only. */
+.sky-visits { display: grid; gap: 10px; }
+.sky-visit-row { display: flex; align-items: center; gap: 12px; }
+.sky-visit-row small, .sky-comets { color: var(--muted); }
+.sky-visit-row small { display: block; }
+.sky-comets { display: flex; align-items: center; gap: 8px; margin: 0; }
+.sky-comets svg { flex: none; width: 18px; height: 18px; }
+.visit-foot { flex-wrap: wrap; }
+.visit-avatar { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+/* The sky lights once, from its middle outwards, a week at a time. Nothing in it goes on moving. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .sky-figure > * { animation: sky-on 0.6s calc(var(--n, 0) * 55ms) var(--ease-out) backwards; }
+}
+@keyframes sky-on { from { opacity: 0; } }
+.n1 { --n: 1; } .n2 { --n: 2; } .n3 { --n: 3; } .n4 { --n: 4; } .n5 { --n: 5; } .n6 { --n: 6; } .n7 { --n: 7; } .n8 { --n: 8; } .n9 { --n: 9; } .n10 { --n: 10; }
+.n11 { --n: 11; } .n12 { --n: 12; } .n13 { --n: 13; } .n14 { --n: 14; } .n15 { --n: 15; } .n16 { --n: 16; } .n17 { --n: 17; } .n18 { --n: 18; } .n19 { --n: 19; } .n20 { --n: 20; }

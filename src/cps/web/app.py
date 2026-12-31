@@ -74,7 +74,20 @@ from starlette.exceptions import HTTPException
 
 from cps import service
 
-from . import assets, charts, covers, firing, forms, icon, icons, mathml, recapcards, sharecards, sky
+from . import (
+    assets,
+    charts,
+    covers,
+    firing,
+    forms,
+    icon,
+    icons,
+    mathml,
+    recapcards,
+    sharecards,
+    sky,
+    starchart,
+)
 from .limits import Bounded, Limiter
 
 HERE = Path(__file__).parent
@@ -2497,7 +2510,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # ------------------------------------------------------------ focus sessions
 
-    def galaxy_page(
+    def map_page(
         request: Request,
         subscription: service.Subscription,
         *,
@@ -2506,12 +2519,12 @@ def create_app(config: Config | None = None) -> FastAPI:
         kind: str,
         error: str = "",
     ) -> HTMLResponse:
-        """The galaxy (D230) with the student's decorations (D231); in decorating, the kinds to
+        """The map (D396) with the student's decorations (D231); in decorating, the kinds to
         place, the empty places offered by number and what is placed."""
         token = subscription.token
-        view = service.sky_view(store, subscription, config.clock())
-        geo = charts.galaxy(view["courses"]) if view else None
-        decor = service.decorations_view(store, subscription)
+        view = service.chart_view(store, subscription, config.clock())
+        geo = _chart_of(view["courses"]) if view else None
+        decor = service.decorations_view(store, subscription, _stars_of(geo))
         unlocked = [k["key"] for k in decor["kinds"] if k["unlocked"]]
         chosen = kind if kind in unlocked else (unlocked[0] if unlocked else "")
         spots = service.decor_spots(subscription, _stars_of(geo)) if decorate and geo else []
@@ -2529,31 +2542,36 @@ def create_app(config: Config | None = None) -> FastAPI:
             kind=chosen,
             spots=spots,
             comets=comets,
-            comet_places=charts.comet_places([c["key"] for c in comets]),
+            comet_places=starchart.comet_places([c["key"] for c in comets], geo["corridors"] if geo else ()),
             sky_open=service.sky_open(subscription),
             error=error,
             tab="you",
         )
 
+    def _chart_of(courses: list[dict]) -> dict:
+        """D396: where everything on the map stands, from its courses and the week of each topic."""
+        return starchart.chart(
+            [{"name": c["course"], "weeks": [s["week"] for s in c["stars"]]} for c in courses]
+        )
+
     def _stars_of(geo: dict | None) -> list[tuple[float, float]]:
-        """Every star where the galaxy draws it, which a decoration keeps clear of (D231)."""
-        return [(p["x"], p["y"]) for arm in (geo or {}).get("arms", ()) for p in arm["stars"]]
+        """Every star where the map draws it, which a decoration keeps clear of (D231)."""
+        return [star for side in (geo or {}).get("sides", ()) for star in side["stars"]]
 
     @app.get("/p/{token}/sky", response_class=HTMLResponse)
     def sky_map(
         request: Request, token: str, week: str = "", decorate: str = "", kind: str = ""
     ) -> HTMLResponse:
-        """D226, D230: the map of what is known as a galaxy, each course an arm, each week a
-        star. Passed as `universe`: `sky` is the page's sky of the hour (D76, AUDIT 158). D231:
-        `decorate=1` places decorations."""
+        """D226, D396: the map of what is known, the chart of the semester's sky. Passed as `universe`:
+        `sky` is the page's sky of the hour (D76, AUDIT 158). D231: `decorate=1` places decorations."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        return galaxy_page(request, subscription, week=week == "1", decorate=decorate == "1", kind=kind[:20])
+        return map_page(request, subscription, week=week == "1", decorate=decorate == "1", kind=kind[:20])
 
     @app.post("/p/{token}/sky/decor")
     async def sky_decor(request: Request, token: str) -> Response:
-        """D231: a decoration placed where the student tapped (`x`, `y` in the galaxy's units),
+        """D231: a decoration placed where the student tapped (`x`, `y` in the drawing's units),
         or at a numbered empty place (`spot`) without the script."""
         subscription = load(token)
         if subscription is None:
@@ -2562,8 +2580,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             return too_many(request)
         form = await request.form(max_files=0, max_fields=6)
         kind = str(form.get("kind") or "")[:20]
-        view = service.sky_view(store, subscription, config.clock())
-        taken = _stars_of(charts.galaxy(view["courses"]) if view else None)
+        view = service.chart_view(store, subscription, config.clock())
+        taken = _stars_of(_chart_of(view["courses"]) if view else None)
         x, y = str(form.get("x") or ""), str(form.get("y") or "")
         if not (x and y):
             spots = service.decor_spots(subscription, taken)
@@ -2577,13 +2595,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 lambda current: service.place_decoration(store, current, kind, x, y, taken=taken),
             )
         except service.ServiceError as error:
-            return galaxy_page(request, subscription, week=False, decorate=True, kind=kind, error=str(error))
+            return map_page(request, subscription, week=False, decorate=True, kind=kind, error=str(error))
         service.log_event(store, token, "decor", kind)
         return RedirectResponse(f"/p/{token}/sky?decorate=1&kind={kind}", 303)
 
     @app.post("/p/{token}/sky/open")
     async def sky_open(request: Request, token: str) -> Response:
-        """D232: whether friends may visit the student's galaxy, said on the galaxy's page."""
+        """D232: whether friends may visit the student's sky, said on the map's page."""
         if load(token) is None:
             return missing(request)
         form = await request.form(max_files=0, max_fields=2)
@@ -2593,26 +2611,29 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/p/{token}/u/{handle}/sky", response_class=HTMLResponse)
     def sky_visit(request: Request, token: str, handle: str, saved: str = "") -> HTMLResponse:
-        """D232: a friend's galaxy, visited: lit weeks, metals and decorations, no numbers."""
+        """D232: a friend's sky, visited: its weeks, lit or not, and its decorations, no numbers."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
         view = service.sky_visit_view(store, subscription, handle[:40], config.clock())
         if view is None:
             return missing(request)
+        # Where their own map draws them: clear of every star of theirs, not of a week's first alone.
+        named = [{"name": c["course"], "weeks": c["rings"]} for c in view["courses"]]
+        view["decor"] = service.decor_drawn(view["decor"], _stars_of(starchart.chart(named)))
         return page(
             request,
             "sky_visit.html",
             token=token,
             visit=view,
-            geo=charts.galaxy(view["courses"]),
+            geo=starchart.chart(named, weekly=True),
             saved=saved == "comet",
             tab="community",
         )
 
     @app.post("/p/{token}/u/{handle}/sky/comet")
     async def sky_comet(request: Request, token: str, handle: str) -> Response:
-        """D232: a comet left in a friend's galaxy, one a day."""
+        """D232: a comet left in a friend's sky, one a day."""
         subscription = load(token)
         if subscription is None:
             return missing(request)
@@ -2634,29 +2655,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.update_subscription(store, token, lambda current: service.remove_decoration(current, index))
         return RedirectResponse(f"/p/{token}/sky?decorate=1", 303)
 
-    @app.get("/p/{token}/sky/{n:int}", response_class=HTMLResponse)
-    def sky_system(request: Request, token: str, n: int, w: int = -1) -> HTMLResponse:
-        """D230: one course's solar system, its weeks planets and their topics moons; `w` the
-        week whose numbers the sheet says, else the last one taught."""
+    @app.get("/p/{token}/sky/{n:int}")
+    def sky_course(request: Request, token: str, n: int) -> Response:
+        """The page a course had of its own on the map until D396: its topics are on the course's page."""
         subscription = load(token)
-        if subscription is None:
-            return missing(request)
-        view = service.sky_view(store, subscription, config.clock())
-        if view is None or not 0 <= n < len(view["courses"]):
-            return missing(request)
-        course = view["courses"][n]
-        chosen = w if 0 <= w < len(course["stars"]) else len(course["stars"]) - 1
-        return page(
-            request,
-            "sky_system.html",
-            token=token,
-            universe=view,
-            n=n,
-            course=course,
-            chosen=chosen,
-            geo=charts.solar_system(course["course"], course["stars"]),
-            tab="you",
-        )
+        view = service.sky_view(store, subscription, config.clock()) if subscription else None
+        index = view["courses"][n]["topics_index"] if view and 0 <= n < len(view["courses"]) else None
+        return RedirectResponse(f"/p/{token}/courses/{index}", 303) if index is not None else missing(request)
 
     @app.get("/p/{token}/methods", response_class=HTMLResponse)
     def methods(request: Request, token: str) -> HTMLResponse:

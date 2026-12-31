@@ -1,15 +1,17 @@
 """
-Decorations and visits of the galaxy (DECISIONS.md D231, D232). What must hold: a decoration is
-placed only in empty space (inside the rim, off the core, clear of every star and of other
-decorations), only once its level is reached, a dozen at most, and taken away again; a page
-without its script offers numbered empty places. A galaxy is visited only by a friend who follows
-back, with no block between them, once its owner said yes; a visitor sees lit weeks, metals and
-decorations, never a percentage, a date or a number of answers, and no course's system; a comet
-is left once a day and its owner sees it for a week; the pages work without their scripts.
+Decorations and visits of the map's sky (DECISIONS.md D231, D232, D396). What must hold: a decoration is
+placed only in empty space (inside the rim, off the core, clear of every star and of other decorations),
+only once its level is reached, a dozen at most, and taken away again; when the sky has changed since, it is
+drawn in the nearest empty place; a page without its script offers numbered empty places. A sky is visited
+only by a friend who follows back, with no block between them, once its owner said yes; a visitor sees which
+weeks are lit, how bright, and the decorations, never a topic, a percentage, a date or a number of answers,
+and no way into a course; a comet is left once a day and its owner sees it for a week; the pages work
+without their scripts.
 """
 
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -19,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from cps import service
-from cps.web import charts
+from cps.web import starchart
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 START = datetime(2026, 9, 28, 6, 0, tzinfo=UTC)
@@ -66,17 +68,36 @@ def test_a_decoration_goes_only_in_empty_space_at_its_level(tmp_path):
     with pytest.raises(service.InvalidInput):
         service.place_decoration(tmp_path, sub, "unicorn", 200, 200, taken=taken)
     high = _level(tmp_path, sub, 8)
-    high = service.place_decoration(tmp_path, high, "blackhole", 200, 220, taken=taken)
+    high = service.place_decoration(tmp_path, high, "blackhole", 220, 240, taken=taken)
     assert len(high.options["sky_decor"]) == 2
     assert service.remove_decoration(high, 0).options["sky_decor"] == [
-        {"kind": "blackhole", "x": 200, "y": 220}
+        {"kind": "blackhole", "x": 220, "y": 240}
     ]
 
 
-def test_a_galaxy_holds_a_dozen_and_offers_numbered_empty_places(tmp_path):
+def test_a_decoration_stays_clear_of_a_sky_that_has_changed(tmp_path):
+    """A course's topics are given their names, and it has more stars; until D396 the map was a galaxy, and a
+    decoration could be put where the courses' names are written now."""
+    kept = [{"kind": "moon", "x": 300, "y": 300}, {"kind": "planet", "x": 940, "y": 500}]
+    kept += [{"kind": "flag", "x": 700, "y": 640}]
+    stars = [(300.0, 310.0), (320.0, 280.0), (640.0, 700.0)]
+    drawn = service.decor_drawn(kept, stars)
+    assert drawn[2] == kept[2]  # its place is empty still
+    for d in drawn:
+        assert all(math.dist((d["x"], d["y"]), star) >= service.SKY_DECOR_CLEAR - 1 for star in stars)
+        assert math.dist((d["x"], d["y"]), (500, 500)) <= 500 - service.SKY_DECOR_RIM + 1
+    assert math.dist((drawn[0]["x"], drawn[0]["y"]), (300, 300)) < 80
+    # Where they were put is kept as it was, and a new one keeps clear of where they are drawn.
+    sub = _level(tmp_path, _plan(tmp_path, "ada"), 3)
+    sub = replace(sub, options={**sub.options, "sky_decor": kept})
+    with pytest.raises(service.InvalidInput):
+        service.place_decoration(tmp_path, sub, "moon", drawn[0]["x"], drawn[0]["y"], taken=stars)
+    assert sub.options["sky_decor"] == kept
+
+
+def test_a_sky_holds_a_dozen_and_offers_numbered_empty_places(tmp_path):
     sub = _level(tmp_path, _plan(tmp_path, "ada"), 8)
-    geo = charts.galaxy([{"course": "Algebra 3", "stars": [{"tested": True, "tier": "gold"}] * 10}])
-    taken = [(p["x"], p["y"]) for p in geo["arms"][0]["stars"]]
+    taken = starchart.chart([{"name": "Algebra 3", "weeks": list(range(10))}])["sides"][0]["stars"]
     spots = service.decor_spots(sub, taken)
     assert len(spots) == service.SKY_DECOR_SPOTS
     for x, y in spots[: service.SKY_DECOR_MOST]:  # the lattice's places are farther apart than the gap
@@ -94,7 +115,7 @@ def _friends(where, a, b, ha, hb):
     service.answer_follow(where, a.token, hb, accept=True)
 
 
-def test_a_galaxy_is_visited_by_a_friend_once_its_owner_said_yes(tmp_path):
+def test_a_sky_is_visited_by_a_friend_once_its_owner_said_yes(tmp_path):
     ada, bea, cleo = _plan(tmp_path, "ada"), _plan(tmp_path, "bea"), _plan(tmp_path, "cleo")
     _friends(tmp_path, ada, bea, "ada", "bea")
     service.follow(tmp_path, cleo.token, "bea")  # cleo follows bea; bea does not follow back
@@ -105,8 +126,10 @@ def test_a_galaxy_is_visited_by_a_friend_once_its_owner_said_yes(tmp_path):
     view = service.sky_visit_view(tmp_path, ada, "bea", now)
     assert view is not None and view["person"]["handle"] == "bea"
     for course in view["courses"]:
-        for star in course["stars"]:
-            assert set(star) == {"tested", "tier"}  # no recall, days, answers nor dates
+        assert set(course) == {"course", "color", "rings", "weeks"}  # `rings` is for the drawing alone
+        assert len(course["weeks"]) == len(set(course["rings"]))  # one star a week, whatever its topics
+        for week in course["weeks"]:
+            assert set(week) == {"state", "size"}  # no topic, recall, days, answers nor dates
     assert service.sky_visit_view(tmp_path, cleo, "bea", now) is None  # not a mutual follow
     service.block(tmp_path, bea.token, "ada")
     assert service.sky_visit_view(tmp_path, ada, "bea", now) is None
@@ -129,12 +152,17 @@ def test_a_comet_is_left_once_a_day_and_seen_for_a_week(tmp_path):
     assert len(service.load_subscription(tmp_path, bea.token).options["comets"]) == 2
 
 
-def test_comets_cross_near_the_rim_in_the_same_place_each_visit():
-    places = charts.comet_places(["ada:2026-10-28", "bea:2026-10-28"])
-    assert places == charts.comet_places(["ada:2026-10-28", "bea:2026-10-28"])
+def test_comets_cross_between_the_courses_in_the_same_place_each_visit():
+    courses = [{"name": f"Course {i}", "weeks": [j for j in range(12) for _ in (0, 1)]} for i in range(3)]
+    geo = starchart.chart(courses)
+    keys = [f"ada:2026-10-{day}" for day in range(10, 30)]
+    places = starchart.comet_places(keys, geo["corridors"])
+    assert places == starchart.comet_places(keys, geo["corridors"])
+    stars = [star for side in geo["sides"] for star in side["stars"]]
     for p in places:
-        away = ((p["x"] - 500) ** 2 + (p["y"] - 500) ** 2) ** 0.5
-        assert abs(away - charts.GALAXY_COMET) < 0.2 and away < charts.GALAXY / 2
+        assert all(math.dist((p["x"], p["y"]), star) > 24 for star in stars)
+        assert math.dist((p["x"], p["y"]), (500, 500)) < starchart.RADIUS
+    assert starchart.comet_places(keys[:1], ())  # a sky with nothing taught yet
 
 
 @pytest.mark.parametrize("lang", ["en", "it"])
@@ -154,7 +182,8 @@ def test_the_pages_without_their_scripts(tmp_path, lang):
     client = TestClient(create_app(config))
     page = unescape(client.get(f"/p/{ada.token}/sky?decorate=1").text)
     assert 'id="decor-form"' in page and page.count('class="decor-spot"') == service.SKY_DECOR_SPOTS
-    assert "galaxy-arm" in page and f'href="/p/{ada.token}/sky/0"' not in page  # arms are no links here
+    stage = page.split('id="sky"')[1].split("</svg>")[0]
+    assert "sky-star" in stage and 'href="/p/' not in stage  # nothing is a link here: a tap places
     placed = client.post(
         f"/p/{ada.token}/sky/decor", data={"kind": "comet", "spot": "1"}, follow_redirects=False
     )
@@ -170,7 +199,8 @@ def test_the_pages_without_their_scripts(tmp_path, lang):
     assert re.search(r'<body[^>]* data-sky="(morning|afternoon|evening|night)"', profile)  # AUDIT 158
     visit = unescape(client.get(f"/p/{bea.token}/u/ada/sky").text)
     stage = visit.split('class="map-stage"')[1].split("</section>")[0]
-    assert "%" not in re.sub(r"<[^>]+>", " ", stage) and f"/p/{bea.token}/sky/" not in stage
+    assert "%" not in re.sub(r"<[^>]+>", " ", stage) and f"/p/{bea.token}/courses/" not in stage
+    assert "data-name" not in stage and "sky-star is-lit" not in stage  # nothing answered yet, no topic named
     assert 'class="decor"' in stage
     client.post(f"/p/{bea.token}/u/ada/sky/comet")
     assert "comet-left" in client.get(f"/p/{ada.token}/sky").text

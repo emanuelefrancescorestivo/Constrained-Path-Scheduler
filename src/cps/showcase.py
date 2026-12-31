@@ -664,8 +664,8 @@ def seed_world(where: Path, real_now: datetime | None = None) -> Showcase:
         where, people["marco"], library[2].id, "The trace and determinant check saved me today."
     )
 
-    # D231, D232: two of them opened their galaxy to friends and decorated it, so a student here
-    # can visit one and leave a comet. Their own galaxies stay closed until they say yes.
+    # D231, D232: two of them opened their sky to friends and decorated it, so a student here
+    # can visit one and leave a comet. The others' stay closed until they say yes.
     for handle, kinds in (("sofia", ("planet", "moon", "comet")), ("lena", ("moon", "planet"))):
         _decorated(where, people[handle], kinds, now)
 
@@ -680,10 +680,10 @@ def seed_world(where: Path, real_now: datetime | None = None) -> Showcase:
 
 
 def _decorated(where: Path, token: str, kinds: tuple[str, ...], now: datetime) -> None:
-    """A classmate's galaxy opened to friends (D232), its past self-tests answered so that its
+    """A classmate's sky opened to friends (D232), its past self-tests answered so that its
     weeks are lit (D226), with `kinds` placed in its empty space (D231), clear of its stars as
     the map draws them; one their level has not unlocked is left out."""
-    from .web import charts  # the map's geometry, pure arithmetic: where its page draws each star
+    from .web import starchart  # where the map draws each star, pure arithmetic
 
     rng = random.Random(token)
     current = service.load_subscription(where, token)
@@ -697,9 +697,13 @@ def _decorated(where: Path, token: str, kinds: tuple[str, ...], now: datetime) -
                     current, service.session_id(s), recalled, now=end + timedelta(minutes=10)
                 )
     service.save_subscription(where, current)
-    view = service.sky_view(where, current, now)
-    geo = charts.galaxy(view["courses"]) if view else {"arms": ()}
-    taken = [(star["x"], star["y"]) for arm in geo["arms"] for star in arm["stars"]]
+    view = service.chart_view(where, current, now)
+    named = (
+        [{"name": c["course"], "weeks": [s["week"] for s in c["stars"]]} for c in view["courses"]]
+        if view
+        else []
+    )
+    taken = [star for side in starchart.chart(named)["sides"] for star in side["stars"]]
     spots = service.decor_spots(current, taken)
     for kind, at in zip(kinds, spots[3::5], strict=False):
 

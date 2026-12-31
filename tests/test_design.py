@@ -148,7 +148,8 @@ def test_a_link_to_a_point_of_a_page_and_a_long_word_stay_in_sight():
     a narrow phone what does not fit takes a line of its own. benchmarks/spaces.mjs measures both."""
     css = re.sub(r"/\*.*?\*/", "", STYLE.read_text(encoding="utf-8"), flags=re.S)
     assert ":where(.has-tabs [id]) { scroll-margin-top: calc(var(--topbar) + 12px); }" in css
-    assert ".map-foot { flex-wrap: wrap; } .map-foot > .map-hint { flex: 1 0 100%; }" in css
+    sky = (STATIC / "skymap.css").read_text(encoding="utf-8")  # the map's own sheet since D396
+    assert ".map-foot { flex-wrap: wrap; } .map-foot > .map-hint { flex: 1 0 100%; }" in sky
     narrow = css[css.index("@media (max-width: 340px) {\n  .btn") :]
     assert "white-space: normal" in narrow[: narrow.index("\n}")]
 

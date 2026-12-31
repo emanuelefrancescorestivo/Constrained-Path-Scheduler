@@ -1,0 +1,33 @@
+{# D396: the map as the chart of a semester (`web/starchart.py` says where everything stands). The stars are a
+   course's page's own: larger the longer they hold, warm red as they fade, hollow until a self-test is answered,
+   a dot while they are to come. #}
+{% macro chart_ground(geo) %}
+<defs>
+  <radialGradient id="sky-disc"><stop offset="0" stop-color="#2a3f8c"/><stop offset="1" stop-color="#16225a"/></radialGradient>
+  <radialGradient id="sky-light"><stop offset="0" stop-color="#ffe9b8" stop-opacity=".8"/><stop offset=".34" stop-color="#ffd890" stop-opacity=".24"/><stop offset="1" stop-color="#ffd890" stop-opacity="0"/></radialGradient>
+  <radialGradient id="sky-ember"><stop offset="0" stop-color="#ff9a6b" stop-opacity=".7"/><stop offset=".34" stop-color="#ff7a4a" stop-opacity=".2"/><stop offset="1" stop-color="#ff7a4a" stop-opacity="0"/></radialGradient>
+  <path id="sky-1" d="M0-21 2.2-5.2 8.3-8.3 5.2-2.2 21 0 5.2 2.2 8.3 8.3 2.2 5.2 0 21-2.2 5.2-8.3 8.3-5.2 2.2-21 0-5.2-2.2-8.3-8.3-2.2-5.2Z"/>
+  <path id="sky-2" d="M0-15.5 3.3-5.6 13.4-7.8 6.5 0 13.4 7.8 3.3 5.6 0 15.5-3.3 5.6-13.4 7.8-6.5 0-13.4-7.8-3.3-5.6Z"/>
+  <path id="sky-3" d="M0-11.5 2.8-3.9 10.9-3.6 4.6 1.5 6.8 9.3 0 4.8-6.8 9.3-4.6 1.5-10.9-3.6-2.8-3.9Z"/>
+  <path id="sky-4" d="M0-8.4 2.5-2.5 8.4 0 2.5 2.5 0 8.4-2.5 2.5-8.4 0-2.5-2.5Z"/>
+</defs>
+{% for line in geo.dust %}<path class="sky-dust is-{{ loop.index }}" d="{{ line }}"/>{% endfor %}
+<circle class="sky-disc" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.radius * 1.145 }}"/>
+{% for ring in geo.rings %}<circle class="sky-week{% if ring.strong %} is-strong{% endif %}" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ ring.r }}"/>{% endfor %}
+<circle class="sky-week is-strong" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.radius * 0.075 }}"/>
+<circle class="sky-rim" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.radius * 1.035 }}"/>
+<circle class="sky-ticks" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.radius * 1.041 }}" pathLength="120"/>
+<circle class="sky-ticks is-fifth" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.radius * 1.046 }}" pathLength="24"/>
+<circle class="sky-rim is-outer" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ geo.radius * 1.145 }}"/>
+{% for side in geo.sides %}{% if side.edge %}<path class="sky-edge" d="{{ side.edge }}"/>{% endif %}<path id="sky-arc-{{ loop.index0 }}" d="{{ side.arc }}" fill="none"/>{% endfor %}
+{% endmacro %}
+
+{# A course's name round the rim, on the arc of its part of the sky. #}
+{% macro chart_name(side, n) %}<text class="sky-course"><textPath href="#sky-arc-{{ n }}" startOffset="50%" text-anchor="middle">{{ side.name }}</textPath></text>{% endmacro %}
+
+{# One star round its own middle: its light, its shape, the ring of one that fades. #}
+{% macro chart_star(state, size) %}
+{%- if state in ("held", "lit", "fading") %}<circle class="sky-glow" r="{{ [0, 52, 39, 29, 21][size] }}"/><use class="sky-core" href="#sky-{{ size }}"/>{% if state == "fading" %}<circle class="sky-ring" r="{{ [0, 27, 22, 18, 15][size] }}"/>{% endif %}
+{%- elif state == "ahead" %}<circle class="sky-dot" r="2.6"/>
+{%- else %}<circle class="sky-hole" r="5.6"/>{% endif %}
+{%- endmacro %}
