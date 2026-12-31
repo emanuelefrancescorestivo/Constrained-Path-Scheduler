@@ -85,23 +85,25 @@
 <section class="card semester" aria-labelledby="sem-title">
   <h2 id="sem-title" class="visually-hidden">{{ _("The semester") }}</h2>
   <div class="sem-scroll">
-  <table class="sem-grid">
-    <thead><tr><th scope="col"><span class="visually-hidden">{{ _("Course") }}</span></th>{% for w in sm.weeks %}<th scope="col"{% if w.now %} class="is-now" aria-current="date"{% endif %}>{{ w.label }}</th>{% endfor %}</tr></thead>
-    <tbody>
+  {# Its roles are said, as its rows are drawn as lines and no longer as a table's (AUDIT 333). #}
+  <table class="sem-grid" role="table" aria-labelledby="sem-title">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" class="visually-hidden">{{ _("Course") }}</th>{% for w in sm.weeks %}<th role="columnheader" scope="col"{% if w.now %} class="is-now" aria-current="date"{% endif %}>{{ w.label }}</th>{% endfor %}</tr></thead>
+    <tbody role="rowgroup">
     {% for r in sm.rows %}{% set c = courses | selectattr("index", "equalto", r.index) | first %}
-    <tr class="{% if c and c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
-      <th scope="row"><a href="/p/{{ token }}/courses/{{ r.index }}"><span class="dot"></span>{{ r.course }}</a></th>
+    <tr role="row" class="{% if c and c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
+      <th role="rowheader" scope="row"><a href="/p/{{ token }}/courses/{{ r.index }}"><span class="dot"></span>{{ r.course }}</a></th>
       {% if r.error %}
-      <td colspan="{{ sm.weeks | length }}" class="sem-error{% if r.out %} is-out{% endif %}"><a href="/p/{{ token }}/courses#course-{{ r.index }}"><span>{{ r.error }}</span></a></td>
+      <td role="cell" colspan="{{ sm.weeks | length }}" class="sem-error{% if r.out %} is-out{% endif %}"><a href="/p/{{ token }}/courses#course-{{ r.index }}"><span>{{ r.error }}</span></a></td>
       {% else %}
-      {% for cell in r.cells %}
-      {% if cell %}
-      <td class="sem-cell is-{{ cell.state }}{% if cell.continued %} is-cont{% endif %}"><a href="/p/{{ token }}/courses/{{ r.index }}#w{{ cell.n }}" title="{{ _('Week {n}', n=cell.n) }}{% if cell.title %}: {{ cell.title }}{% endif %}{% if cell.recall is not none %} · {{ cell.recall }} %{% endif %}">
+      {% for cell in r.cells -%}
+      {% if cell -%}
+      <td role="cell" class="sem-cell is-{{ cell.state }}{% if cell.continued %} is-cont{% endif %}"><a href="/p/{{ token }}/courses/{{ r.index }}#w{{ cell.n }}" title="{{ _('Week {n}', n=cell.n) }}{% if cell.title %}: {{ cell.title }}{% endif %}{% if cell.recall is not none %} · {{ cell.recall }} %{% endif %}">
         <span class="sem-t">{% if cell.waiting %}{{ _("files to come") }}{% elif cell.continued %}↳ {{ _("goes on") }}{% elif cell.title %}{{ cell.title }}{% else %}{{ _("Week {n}", n=cell.n) }}{% endif %}</span>
         <span class="sem-m{% if cell.level %} mem-{{ cell.level }}{% endif %}" role="img" aria-label="{% if cell.recall is not none %}{{ _('Memory now: {n} %', n=cell.recall) }}{% else %}{{ _('Not taught yet') }}{% endif %}"><i class="w{{ ((cell.recall or 0) // 10) * 10 }}"></i></span>
       </a></td>
-      {% else %}<td class="sem-none"></td>{% endif %}
-      {% endfor %}
+      {%- else -%}<td role="cell" class="sem-none"></td>
+      {%- endif %}
+      {%- endfor %}
       {% endif %}
     </tr>
     {% endfor %}

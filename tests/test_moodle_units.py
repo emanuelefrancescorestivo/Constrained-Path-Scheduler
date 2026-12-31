@@ -325,6 +325,9 @@ def test_courses_shows_this_week_course_by_course_and_the_whole_semester(tmp_pat
         # The whole semester: a row per course, a box per week of lectures, this week marked.
         grid = unescape(web.get(f"/p/{token}/courses?view=semester").text)
         assert 'class="sem-grid"' in grid and 'aria-current="date"' in grid
+        # Drawn as lines and no longer as a table's, its rows say what they are (AUDIT 333).
+        assert grid.count('role="rowheader"') == len(service.topic_courses(read))
+        assert grid.count('role="columnheader"') > 1 and 'role="cell"' in grid
         assert "Lecture 1 Properties of integers" in grid and "goes on" in grid
         assert f'href="/p/{token}/courses/{algebra}#w2"' in grid
 

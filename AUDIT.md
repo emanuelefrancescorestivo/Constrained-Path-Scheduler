@@ -2843,3 +2843,10 @@ a phone's page stands 10 px from the screen, so the whole page was 6 px wider th
 nobody was preparing anything, so the row was never there. Found looking at Spark's sheet, whose last line touched the foot of the screen. And under You, "Your story" touched the card over it; in Focus
 the row of places went 3 px past its card and cut the ring round the chosen one. Status: fixed; the demo's student now prepares a presentation nine days away, so that the row is there to be measured
 (`tests/test_showcase.py`): 153 pages at two sizes, none wider than its screen.
+
+**333. Two things drawn as before the glass, or by mistake.** Severity: low, in sight. The owner, on an iPhone, of two pictures: "graphic mismatch problem here", "same here". In Courses, The semester, the
+column of the courses' names stood still while the weeks passed under it, on a flat ground of its own that hid them: on a pane of glass, a dark box; the weeks' days passed over it, and it took a quarter of
+a phone. And on Today, Spark's answer in the Community lay over the buttons under it, cut by the edge of its card: his line under the bar (D374) had been given, on 30 December, the name his answers have in
+the feed since D290, and with it they were fixed to the screen. Every other name used twice in the sheets was read: this was the only one that meant two things. Status: fixed; a course's name stands over
+its own weeks and stays while they pass, with no ground, and a box is wider by a third (`tests/test_design.py`: what is fixed to the screen has a name no other page uses). Sixteen pages and the calendar
+looked at again in two dark looks, for the same: none.

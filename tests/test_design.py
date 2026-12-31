@@ -163,3 +163,23 @@ def test_every_picture_a_style_sheet_names_is_there():
                 asked += 1
                 assert (STATIC / name.removeprefix("/static/")).is_file(), f"{sheet.name}: {name}"
     assert asked > 60
+
+
+def test_what_is_fixed_to_the_screen_has_a_name_of_its_own():
+    """AUDIT 333: Spark's line under the bar took the name his answers had in the feed, and they were fixed to
+    the screen too: over the buttons under them, and cut by the edge of their card."""
+    plain = re.sub(r"/\*.*?\*/", "", STYLE.read_text(encoding="utf-8"), flags=re.S)
+    fixed = set(re.findall(r"(?m)^\s*\.([\w-]+)\s*\{[^{}]*position:\s*fixed", plain))
+    assert "spark-line" in fixed and len(fixed) > 10
+    pages = [p.read_text(encoding="utf-8") for p in (STATIC.parent / "templates").glob("*.html")]
+    for name in fixed:
+        word = re.compile(rf'class="[^"]*(?<![\w-]){re.escape(name)}(?![\w-])')
+        assert sum(bool(word.search(page)) for page in pages) <= 1, name
+
+
+def test_nothing_in_the_semester_hides_the_glass_it_stands_on():
+    """AUDIT 333: the column of the courses' names had a flat ground, to hide the weeks that passed under
+    it."""
+    plain = re.sub(r"/\*.*?\*/", "", STYLE.read_text(encoding="utf-8"), flags=re.S)
+    names = " ".join(re.findall(r"\.sem-grid tbody th \{([^}]*)\}", plain))
+    assert "position: sticky" in names and "display: block" in names and "background" not in names

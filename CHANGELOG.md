@@ -461,6 +461,8 @@
 
 ### Fixed
 
+- Courses, The semester: each course's name stands over its own weeks, with no dark column over the glass, and the boxes are wider. Spark's answer in the Community is back in its card, above its button
+  (AUDIT 333).
 - Today no longer slides sideways on a phone when a test or a project is near, and "Your story" does not touch the card over it (AUDIT 332).
 - The app is as quick as before the glass, or nearly: nothing as large as the screen moves any more, a card is drawn in a fraction of the time, and the light comes where one touches or clicks instead of
   following the mouse (AUDIT 330).
