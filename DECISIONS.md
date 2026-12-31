@@ -13431,3 +13431,20 @@ browser's own sideways scroller: every page would have to live in it, and the sc
 documents: they start once the finger has gone, and do not follow it. Turning the page from the calendar's hours at the end of its days: nobody could tell which of the two a finger would do.
 
 **Disclosed.** Tried with real touches in Chromium and with touches made by a script in WebKitGTK, Safari's engine on a computer; not on an iPhone. In `docs/LIMITS.md`.
+
+## D402 A semester as a contact sheet of the places it was spent in
+
+**Status:** accepted (2026-12-30), the last but one of the nine cards the owner chose ("Contact sheet: one roll, five exams"); built on 2026-12-31.
+
+**Decision.**
+
+- **A frame a session.** Strips of black and white film, each frame the place a session was spent in (D320), with what had been seen there when it was left. The last session before each exam comes out in colour, circled in red grease
+  pencil. Under it, by the same pencil, "three exams" or whatever the student writes; then the season, the hours and the days.
+- **Offered from the first exam**, once ten sessions had a place, in Your story beside the last exam circled, and it grows with the next ones. More than thirty-five are thinned evenly, never those circled, and the card says how many it shows.
+- **Nothing more is kept.** The places are in the diary's sessions already: one deleted leaves the sheet too, and a semester kept from before has its own from them.
+- **Drawn on the device** as the others are (`static/storyfilm.js`), from the places' own postcards. Black and white is worked out dot by dot: a canvas's own `filter` is newer than some iPhones.
+
+**Rejected.** The student's photographs in the frames, as on the proposal: thirty-five to choose, on a phone, before there is anything to look at. They may come, one at a time, and would stay on the device. "Five out of five", as on the
+proposal: the app does not know how an exam went and no card says it (D395); the student may write it. Numbers along the film's edge: at a phone's size they are dust.
+
+**Disclosed.** Only sessions timed with Focus have a place, since D320: one logged by hand is not on it, so the frames are fewer than the sessions. Tried in Chromium only; the share sheet of an iPhone was not.

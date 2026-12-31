@@ -20,7 +20,7 @@
     <ul class="card list story-choices">
       <li><label for="story-name">{{ _("Name on the card") }}</label><input id="story-name" maxlength="40" autocomplete="name" placeholder="{{ _('nobody') }}"></li>
       <li data-for="theorem figure atlas annals sky"><label><span>{{ _("The course's name") }}</span><input type="checkbox" data-switch="course" checked></label></li>
-      <li data-for="theorem atlas annals"><label><span>{{ _("The hours studied") }}</span><input type="checkbox" data-switch="hours" checked></label></li>
+      <li data-for="theorem atlas annals film"><label><span>{{ _("The hours studied") }}</span><input type="checkbox" data-switch="hours" checked></label></li>
       <li data-for="atlas"><label for="story-figure">{{ _("The figure behind") }}</label><select id="story-figure">{% for f in figures %}<option value="{{ f.key }}" data-said="{{ f.said }}">{{ f.name }}</option>{% endfor %}</select></li>
       <li data-for="line"><label for="story-line">{{ _("Written by hand") }}</label><input id="story-line" maxlength="60" autocomplete="off" placeholder="{{ _('nothing') }}"></li>
     </ul>

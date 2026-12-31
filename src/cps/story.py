@@ -143,6 +143,17 @@ def stubborn(topics: Iterable[Mapping]) -> dict | None:
     return best
 
 
+def thinned(n: int, always: Iterable[int], most: int) -> list[int]:
+    """Which of `n` things in a row are shown where there is room for `most`: `always`, and of the others as
+    many as are left, as far apart as each other."""
+    if n <= most:
+        return list(range(n))
+    fixed = set(always)
+    others = [i for i in range(n) if i not in fixed]
+    left = max(0, most - len(fixed))
+    return sorted([*fixed, *(others[math.floor((k + 0.5) * len(others) / left)] for k in range(left))])
+
+
 def can_prove(course: Mapping) -> bool:
     """Whether a course has enough behind it for its cards: a few topics, each put to the test."""
     tested = [t for t in course["topics"] if t["log"]]

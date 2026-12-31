@@ -4,6 +4,8 @@
 
 ### Added
 
+- A semester as a photographer's contact sheet, to share from Your story after the first exam: a black and white frame for each Focus session in the place it was spent in, and in colour, circled in red, the last one
+  before each exam. The words in red pencil are yours to write (DECISIONS.md D402).
 - On a phone a finger across the screen turns the page: Today, the calendar, Focus, Community and You lie side by side, and the next one comes in under the finger. A finger slid along the bar carries its drop
   to the place it is let go on. The calendar's hours still turn its days: from there, use its title or the bar (DECISIONS.md D401).
 - What's new is one sky to scroll, from midnight to the year's first sun. Around New Year it opens on 2027 written in stars, lit by fireworks (tap the sky for one more), also at

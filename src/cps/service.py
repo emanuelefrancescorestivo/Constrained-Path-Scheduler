@@ -8508,7 +8508,9 @@ def recap_share_text(recap: Mapping) -> str:
 FINISHED_DAYS = 21  # days after an exam its course's moment waits on Today, as the question on how it went
 FIGURE_LEAST = 50  # out of a hundred: under it the course's figure is not offered as something to show
 SEASONS = ("Winter", "Spring", "Summer", "Autumn")
-STORY_KINDS = ("theorem", "figure", "atlas", "annals", "plate", "sky", "skies")
+STORY_KINDS = ("theorem", "figure", "atlas", "annals", "plate", "sky", "skies", "film")
+FILM_FRAMES = 35  # on a contact sheet (D402): seven strips of five
+FILM_LEAST = 10  # sessions that had a place before there is one: two strips
 # D398: the figures a course's constellation may have, as `static/storyfigures.js` draws them: each with its
 # name, and what the constellation is then called.
 STORY_FIGURES = (
@@ -8726,10 +8728,29 @@ def _longest_session(
 def _volumes(
     store: str | os.PathLike, subscription: Subscription, now: datetime, *, sky: bool = False
 ) -> list[dict]:
-    """Every semester there is a map of, this one last; `over` once it has ended."""
-    kept = [{**v, "over": True} for v in subscription.options.get("volumes", ())]
+    """Every semester there is a map of, this one last; `over` once it has ended. For the cards, with its
+    `sky` and the `frames` of its contact sheet."""
+    volumes = [{**v, "over": True} for v in subscription.options.get("volumes", ())]
     this = semester_volume(store, subscription, now, sky=sky)
-    return [*kept, {**this, "over": semester_over(subscription, now)}] if this else kept
+    if this:
+        volumes.append({**this, "over": semester_over(subscription, now)})
+    if sky:
+        frames = _frames(store, subscription)
+        volumes = [{**v, "frames": [f for f in frames if v["from"] <= f["day"] <= v["to"]]} for v in volumes]
+    return volumes
+
+
+def _frames(store: str | os.PathLike, subscription: Subscription) -> list[dict]:
+    """The sessions that had a place (D320), the first one first: the place as each left it, its day and its
+    course."""
+    out = []
+    for post in reversed(social.posts_of(_store(store), subscription.token, "session")):
+        found = _focusplaces.of(post.data)
+        if found is not None:
+            picture = _focusplaces.picture(found[0].key, found[1])
+            course = course_key(str(post.data.get("course") or ""))
+            out.append({"picture": picture, "day": post.day, "course": course})
+    return out
 
 
 def _over(course: Mapping, now: datetime, zone: ZoneInfo) -> bool:
@@ -8981,6 +9002,45 @@ def _sky_cards(volume: Mapping) -> list[dict]:
     return cards
 
 
+def _film(volume: Mapping, now: datetime, zone: ZoneInfo, lang: str) -> dict | None:
+    """The semester as a photographer's contact sheet (D402): a frame for each session, in the place it was
+    spent in; circled, and in colour, the last one before each exam there has been. More than fit are thinned
+    evenly, never those. None before an exam, or with too few."""
+    frames, circled = volume.get("frames", ()), set()
+    for course in volume["courses"]:
+        key = course_key(course["name"])
+        if _over(course, now, zone):
+            before = [
+                i for i, f in enumerate(frames) if f["course"] == key and f["day"] <= course["exam"][:10]
+            ]
+            circled |= set(before[-1:])
+    if len(frames) < FILM_LEAST or not circled:
+        return None
+    shown = _story.thinned(len(frames), circled, FILM_FRAMES)
+    last = date.fromisoformat(frames[-1]["day"])
+    exams = _story.in_words(len(circled), lang)
+    days = len(volume["days"])
+    return {
+        "kind": "film",
+        "label": _("Contact sheet"),
+        "note": _n("one exam", "{exams} exams", len(circled), exams=exams),
+        "season": _season(last),
+        "total": _n("{time} in {n} day", "{time} in {n} days", days, time=duration_words(volume["minutes"])),
+        "days": _n("{n} day of study", "{n} days of study", days),
+        "count": _n("{n} session", "{n} sessions", len(frames)),
+        "legend": _("Each frame a session, where I spent it. In red, the last one before each exam.")
+        if len(shown) == len(frames)
+        else _(
+            "{n} of {all} sessions, where I spent them. In red, the last one before each exam.",
+            n=len(shown),
+            all=len(frames),
+        ),
+        "made": f"{last.year}. Repetita.",
+        "day": max(frames[i]["day"] for i in circled),
+        "frames": [[frames[i]["picture"], int(i in circled)] for i in shown],
+    }
+
+
 def _plate(longest: Mapping) -> dict:
     """The longest session, minute by minute, as a plate of an anatomy book."""
     day = format_date(date.fromisoformat(longest["day"]), "long")
@@ -9005,8 +9065,8 @@ def story_cards(
 ) -> list[dict]:
     """The cards there are (D395), the newest first: for each course finished with something to show, the
     theorem and the figure; for each semester its sky as far as it has come (D397), and once it has ended the
-    annals; and the longest session's plate. Words in the reader's language, and what each is drawn from; the
-    student's name is put there on the device."""
+    annals; its contact sheet, from its first exam (D402); and the longest session's plate. Words in the
+    reader's language, and what each is drawn from; the student's name is put there on the device."""
     now = now or datetime.now(UTC)
     return _cards_of(_volumes(store, subscription, now, sky=True), subscription, now)
 
@@ -9045,6 +9105,8 @@ def _cards_of(volumes: Sequence[Mapping], subscription: Subscription, now: datet
         if volume["over"] and (made := _annals(volume))["courses"]:
             cards.append({"id": f"annals-{volume['n']}", "kind": "annals", "tab": tab, **made})
         cards += [{"id": f"{c['kind']}-{volume['n']}", "tab": tab, **c} for c in _sky_cards(volume)]
+        if film := _film(volume, now, zone, lang):
+            cards.append({"id": f"film-{volume['n']}", "tab": tab, **film})
     has = {c["id"] for c in cards}
     cards += [c for c in plates if c["id"] not in has]
     longest = max((v["longest"] for v in volumes if v["longest"]), key=lambda x: x["minutes"], default=None)
@@ -9182,6 +9244,8 @@ def story_view(store: str | os.PathLike, subscription: Subscription, now: dateti
             )
         elif made := next((c for c in cards if c["id"] == f"sky-{volume['n']}"), None):
             add(volume["to"], "open", _("The sky so far"), made["count"], made["id"])
+        if film := next((c for c in cards if c["id"] == f"film-{volume['n']}"), None):
+            add(film["day"], "dot", _capital(film["note"]), film["count"], film["id"])
         hard = [(found, c) for c in volume["courses"] if (found := _story.stubborn(c["topics"]))]
         if hard:
             found, course = max(hard, key=lambda pair: pair[0]["missed"])

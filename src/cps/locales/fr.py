@@ -7334,4 +7334,9 @@ MESSAGES: dict[str, str] = {
     "On a phone, swipe sideways to go from one page to the next.": "Sur le téléphone, glisse sur le côté pour passer d'une page à l'autre.",
     "Each star of a course says what it rests on, and why.": "Chaque étoile d'un cours dit sur quoi elle s'appuie, et pourquoi.",
     "Surprise me: another look each time you open the app.": "Surprends-moi : un autre look à chaque ouverture de l'app.",
+    "Contact sheet": "Planche-contact",
+    "one exam": "un examen",
+    "{exams} exams": "{exams} examens",
+    "Each frame a session, where I spent it. In red, the last one before each exam.": "Chaque image, une séance, là où je l'ai passée. En rouge, la dernière avant chaque examen.",
+    "{n} of {all} sessions, where I spent them. In red, the last one before each exam.": "{n} séances sur {all}, là où je les ai passées. En rouge, la dernière avant chaque examen.",
 }
