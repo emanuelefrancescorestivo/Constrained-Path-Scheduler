@@ -13366,6 +13366,27 @@ what is shown is the work.
 
 **Disclosed.** The figure is an ornament: it says what a course is about by a word in its name, and may miss. Tried in Chromium only.
 
+## D399 What a topic rests on, read once and put right by the class
+
+**Status:** accepted (2026-12-30) by the owner, on the page "La prossima direzione": "The model reads them once, the class puts them right"; built on 2026-12-31.
+
+**Decision.**
+
+- **A thread says something.** On a course's constellation (D396) a line joined a star to one of the three before it, for the figure's sake. Now it goes from a topic to one it cannot be understood without; dots join what only comes
+  after. A star touched lights what it rests on and what rests on it, near or far, and its card names them, each with its reason in a few words. A topic that is not held yet and rests on one that is fading says to begin there.
+- **The small model reads them, once for a class** (`threads.py`, `service.read_threads`): it is sent the topics' names and at most three of the key points their files already gave, and says at most two a topic, only among those taught
+  before it. The first student with AI on who looks at the constellation has them read; everybody whose course has the same topics finds them there, AI on or off. At most 0.0033 $ for a course of 12 topics and 0.0043 $ for one of 60
+  (`benchmarks/class_pipeline.py`).
+- **The class puts them right.** "Not so?" on the card opens the topics taught before it, to tap; a tap is saved as it is made. It holds for who said it at once, and for the class once two more say it than say the opposite. Nobody sees
+  who. What says nothing new is not kept, and one's word goes with one's plan.
+
+**Rejected.** The lectures' whole text: many times the cost, for what the names mostly say. The class's larger model: the small one is asked something short, and its mistakes can be put right. Asking in the server's own round: most
+courses' pages are never opened. A word that changes everybody's page at once: one student could undo the course for a class. Moving the plan's sessions by the threads: the memory model knows weeks of lectures and no relation between
+them, and nothing measured says that it would help.
+
+**Disclosed.** Never tried with the real model: its threads were written by hand in the demo and by a stand-in in the tests. A thread is a reading of names, not a fact about the course, and the page says that AI read it. Tried in
+Chromium only.
+
 ## D400 What's new for the new year: the app before and after, under one sky
 
 **Status:** accepted (2026-12-31), asked by the owner: "make a new page of updates, send a notification to all users, give me a new message to share for the new year, with a new landing page that shows the graphic transformation and the updates".

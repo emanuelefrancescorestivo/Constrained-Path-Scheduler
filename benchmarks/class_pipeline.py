@@ -20,7 +20,8 @@ They write the same cards, summary and questions every time, so what is measured
 calls, how often, who is given what), not the quality of what a real model writes.
 
 Two cases: one student of the class said yes to AI, and all of them did. Then what the class pays for the
-questions of a whole course, each lecture's written when somebody first plays on it (D360).
+questions of a whole course, each lecture's written when somebody first plays on it (D360), and for what its
+topics rest on (D399).
 """
 
 from __future__ import annotations
@@ -35,7 +36,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from cps import ai, cards, questions, service, showcase  # noqa: E402
+from cps import ai, cards, questions, service, showcase, syllabus, threads  # noqa: E402
 from cps.console import ensure_utf8_output  # noqa: E402
 from cps.store import Store  # noqa: E402
 
@@ -284,6 +285,14 @@ def main() -> None:
             f"The games' questions with {model}: at most {one:.3f} $ a lecture,"
             f" {LECTURES * one:.2f} $ a course of {LECTURES};"
             f" the month's cap, {cap:.0f} $ unless set, is {cap / one:.0f} lectures at least"
+        )
+    # D399: what a course's topics rest on, read once for the class: their names and three points of each.
+    points = ["x" * threads.POINT_MOST] * threads.POINTS
+    for many in (LECTURES, syllabus.MAX_TOPICS):
+        asked = threads.prompt("Algebra 3", [{"title": "x" * 40, "points": points}] * many)
+        one = ai.cost(ai.PLAN_MODEL, round(sum(map(len, asked)) / CHARS_PER_TOKEN), threads.MAX_TOKENS)
+        print(
+            f"What a course's {many} topics rest on with {ai.PLAN_MODEL}: at most {one:.4f} $, once a class"
         )
 
 

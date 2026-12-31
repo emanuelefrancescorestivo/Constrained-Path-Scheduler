@@ -9,6 +9,8 @@
   (DECISIONS.md D400).
 - Everything since Christmas is told in one go: a greeting on Today, before any other message, and on New Year's Day, from eleven, one notification on a phone with reminders on
   (DECISIONS.md D400).
+- The lines of a course's constellation now say what a topic rests on, and why: touch a star and they light up. If what it rests on is fading, its card tells you to begin there. They are read once for
+  the class by the small model, from the topics' names; "Not so?" puts one right, for you at once and for your class when two agree (DECISIONS.md D399).
 - The design looked at area by area, before it is touched: what is out of tune with the glass and the sky, what each part should become, and in what order (docs/VISUAL_COHESION_AUDIT.md,
   docs/DESIGN_SYSTEM_ALIGNMENT.md, docs/VISUAL_REDESIGN_PLAN.md). The app itself is as it was: nothing starts before the owner's yes. `benchmarks/design_audit.py` counts it.
 - A course's page opens on its topics as a constellation, over the notebook's squares: each star larger the longer it holds, red as it fades. Under it the topic to begin with, to review in a tap or to ask

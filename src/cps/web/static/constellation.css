@@ -21,6 +21,10 @@
 .cs-lines { display: none; }
 .cs-lines path { fill: none; stroke: var(--cs-line); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
 .cs-lines .is-far { stroke: var(--cs-far); stroke-dasharray: 2.5 4; opacity: 0.7; }
+/* D399: dots where a star only comes after another; and the threads of the star that is on. */
+.cs-lines .is-order { stroke: var(--cs-far); stroke-dasharray: 0.1 5; stroke-linecap: round; opacity: 0.8; }
+.cs-lines .is-lit { stroke: var(--accent); stroke-width: 2.2; stroke-linecap: round; }
+.cs-lines .is-up { opacity: 0.5; }
 
 /* A list while there is no script; then each star in its place, its name on the side with room. */
 .cs-stars { margin: 0; padding: 8px 10px; list-style: none; }
@@ -55,6 +59,7 @@
 .cs-star.is-fading a::after { border: 1px dashed currentcolor; }
 .cs-star.is-on a::after { border: 1.6px solid var(--accent); }
 .cs-star.is-on span { color: var(--accent-ink); }
+.cs-sky.has-near.is-touched .cs-star:not(.is-on, .is-near) { opacity: 0.4; } /* the rest steps back */
 .cs-star a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 
 /* The card of the star chosen: the one the plan comes to first, until another is touched. */
@@ -67,7 +72,20 @@
 .cs-says { color: var(--text) !important; }
 .cs-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .cs-acts form { margin: 0; }
-.cs-more a { color: var(--accent-ink); }
+.cs-more a, .cs-rests a { color: var(--accent-ink); }
+.cs-rests { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; margin-top: 14px !important; }
+.cs-rests [data-names] a { font-weight: 600; }
+.cs-fix { font-size: 0.87rem; }
+.cs-acts + .cs-more { margin-top: 14px !important; }
+.cs-why { font: italic 1.04rem/1.3 "Repetita Modern", Georgia, serif !important; }
+.cs-begin { margin-top: 8px !important; color: var(--text) !important; }
+.cs-begin a { color: var(--cs-hot); font-weight: 650; }
+.cs-form { scroll-margin: 80px 0 110px; margin: 10px 0 0; padding: 12px 0 2px; border-top: 0.5px solid var(--line); }
+.cs-form legend { margin-bottom: 8px; font-size: 1rem; font-weight: 600; letter-spacing: 0; }
+.cs-form .hint { margin: 10px 0; font-size: 0.87rem; }
+.cs-wait { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 6px 0; }
+.cs-wait[hidden] { display: none; }
+.cs-wait svg { flex: none; width: 15px; height: 15px; }
 .course-head p > a[href="#exam"] { color: inherit; }
 .cs-nav { margin-bottom: 14px; }
 .cs-nav a { flex: 1 1 auto; min-width: 0; padding-inline: 5px; }
@@ -78,6 +96,9 @@
   :root:not([data-motion="reduce"]) .cs.is-sky .cs-star a { animation: cs-on 0.42s calc(var(--n) * 26ms) var(--ease-out) backwards; }
   :root:not([data-motion="reduce"]) .cs.is-sky .cs-lines path { stroke-dasharray: 1; animation: cs-thread 0.5s calc(var(--n) * 26ms) var(--ease-out) backwards; }
   :root:not([data-motion="reduce"]) .cs.is-sky .cs-lines .is-far { stroke-dasharray: 2.5 4; animation-name: cs-show; }
+  :root:not([data-motion="reduce"]) .cs.is-sky .cs-lines .is-order { stroke-dasharray: 0.1 5; animation-name: cs-show; }
+  :root:not([data-motion="reduce"]) .cs.is-sky .cs-lines .is-lit { animation-duration: 0.42s; animation-delay: calc(var(--n) * 60ms); }
+  :root:not([data-motion="reduce"]) .cs-sky .cs-star { transition: opacity 0.25s; }
   :root:not([data-motion="reduce"]) .cs-star svg { transition: transform 0.5s var(--spring); }
   :root:not([data-motion="reduce"]) .cs-star.is-on:not(.is-ahead) svg { transform: scale(1.22); }
   :root:not([data-motion="reduce"]) .cs-card.is-lit { animation: cs-card 0.4s var(--spring); }

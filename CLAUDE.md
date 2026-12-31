@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 3966 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 3983 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 3986 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 4003 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -47,7 +47,7 @@ more than an impressive number.
     python benchmarks/late_start.py          # a plan begun after the lectures: one topic a course, a week each or two to a session (D344)
     python benchmarks/quiz_ready.py          # quizzes in class and a midterm the timetable leaves out, told and not (D194); a marked quiz prepared for (D253)
     python benchmarks/feature_tests.py       # the features (DECISIONS.md) that no test names, where to look first
-    python benchmarks/class_pipeline.py      # a class of 30 on Moodle, no one opening the app: who calls the models, who is given what, and what a course's questions cost (D263, D360)
+    python benchmarks/class_pipeline.py      # a class of 30 on Moodle, no one opening the app: who calls the models, who is given what, and what a course's questions and its threads cost (D263, D360, D399)
     python benchmarks/class_reading.py       # how long the server reads a course's files for a class: the first student and each one after (D348; the network); --each: as before it
     python benchmarks/lecture_pieces.py      # what the game on the lectures finds in 41 public files of university courses (D327; the network); --signs: is what is set again what the page says (AUDIT 254); --sheet=page.html: the figures under their names, to judge by eye (AUDIT 293); --drawings: which of the app's drawings each gets (D345); --facts: what the rules read in each for Pictures, --show to judge them (D346); --read: how much of each the games' questions are written from, and what a call costs (D360, AUDIT 306); --others: the same on 64 lectures of other subjects (AUDIT 287)
     python benchmarks/anki_opens.py          # a deck made here opened with Anki's own library: words, photos, dates, memory, a second import (D391; pip install anki, in a venv of its own)

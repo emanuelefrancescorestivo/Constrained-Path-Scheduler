@@ -37,6 +37,7 @@ PARTS: dict[str, str] = {
     "auto-games": "The latest lectures' questions, as the server made them until 27 December",
     "trial": "Your trials of who writes the questions",
     "study-plan": "Course plans from Moodle",
+    "threads": "What a course's topics rest on, once a class",
     "cards": "Flashcards a student asked for",
     "cards-check": "The check of the flashcards asked for",
     "cards-more": "Flashcards from the rest of long notes",
