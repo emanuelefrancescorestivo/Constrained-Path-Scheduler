@@ -8473,7 +8473,28 @@ def recap_share_text(recap: Mapping) -> str:
 FINISHED_DAYS = 21  # days after an exam its course's moment waits on Today, as the question on how it went
 FIGURE_LEAST = 50  # out of a hundred: under it the course's figure is not offered as something to show
 SEASONS = ("Winter", "Spring", "Summer", "Autumn")
-STORY_KINDS = ("theorem", "figure", "annals", "plate", "sky", "skies")
+STORY_KINDS = ("theorem", "figure", "atlas", "annals", "plate", "sky", "skies")
+# D398: the figures a course's constellation may have, as `static/storyfigures.js` draws them: each with its
+# name, and what the constellation is then called.
+STORY_FIGURES = (
+    ("cube", "Cube", "the constellation of the Cube"),
+    ("saddle", "Saddle", "the constellation of the Saddle"),
+    ("bell", "Bell", "the constellation of the Bell"),
+    ("scales", "Scales", "the constellation of the Scales"),
+    ("serpent", "Serpent", "the constellation of the Serpent"),
+    ("neuron", "Neuron", "the constellation of the Neuron"),
+    ("pendulum", "Pendulum", "the constellation of the Pendulum"),
+    ("flask", "Flask", "the constellation of the Flask"),
+    ("helix", "Helix", "the constellation of the Helix"),
+    ("staff", "Staff", "the constellation of the Staff"),
+    ("gear", "Gear", "the constellation of the Gear"),
+    ("compasses", "Compasses", "the constellation of the Compasses"),
+    ("globe", "Globe", "the constellation of the Globe"),
+    ("column", "Column", "the constellation of the Column"),
+    ("quill", "Quill", "the constellation of the Quill"),
+    ("lyre", "Lyre", "the constellation of the Lyre"),
+    ("key", "Key", "the constellation of the Key"),
+)
 # D397: the same sky at so many moments, as far apart as each other: this many days at least, and at the last
 # of them this many stars lit, or there is no change to look at.
 SKY_MOMENTS, SKY_APART, SKY_LEAST = 4, 7, 6
@@ -8839,6 +8860,43 @@ def _sky_of(volume: Mapping) -> dict:
     }
 
 
+def _atlas(volume: Mapping, sky: Mapping, number: int, where: str) -> dict:
+    """A course as a plate of a star atlas (D398): its own constellation, as on its page, with a figure behind
+    it, how many of its stars are lit, and the days and the hours they took."""
+    course = next((c for c in volume["courses"] if c["name"] == sky["name"][: _story.NAME_MOST]), None)
+    lit = _stars_lit([sky], -1)
+    figure = _story.figure_of(sky["name"], [t["name"] for t in sky["topics"]])
+    ends = course["exam"][:10] if course and course["exam"] else ""
+    last = date.fromisoformat(min(ends, volume["to"]) if ends else volume["to"])
+    days = len(course["days"]) if course else 0
+    return {
+        "id": f"atlas-{where}",
+        "kind": "atlas",
+        "label": _("Constellation"),
+        "title": sky["name"],
+        "plain": _("A course"),
+        "figure": figure,
+        "said": _(next(said for key, _name, said in STORY_FIGURES if key == figure)),
+        "count": ", ".join(
+            [_("{n} stars of {total}", n=lit, total=len(sky["topics"])), _n("{n} day", "{n} days", days)]
+        ),
+        "time": duration_words(course["minutes"]) if course else "",
+        "legend": [_("days"), _("weeks"), _("a month"), _("two months")],
+        "says": _("The larger the star, the longer I remember it."),
+        "made": f"{_('Plate {n}', n=_story.roman(number))} · {format_date(last, 'date')} · Repetita",
+        "topics": [
+            {"name": t["name"], "week": t["week"], "at": t["then"][-1], "ahead": bool(t.get("ahead"))}
+            for t in sky["topics"]
+        ],
+    }
+
+
+def story_figures() -> list[dict]:
+    """The figures to choose from (D398), by their names in the reader's language."""
+    figures = [{"key": key, "name": _(name), "said": _(said)} for key, name, said in STORY_FIGURES]
+    return sorted(figures, key=lambda f: f["name"])
+
+
 def _sky_cards(volume: Mapping) -> list[dict]:
     """ "My sky" and "The same sky" (D397): the semester's map, as far as it has come, and the same at four
     moments, when there is a change to see. The second has no names on it."""
@@ -8922,6 +8980,16 @@ def _cards_of(volumes: Sequence[Mapping], subscription: Subscription, now: datet
     zone = _zone(subscription.options["tz"])
     lang = language_of(subscription)
     cards: list[dict] = []
+    # Every course with a constellation to show, also before its exam (D398).
+    plates = [
+        {
+            "tab": sky["name"][: _story.NAME_MOST],
+            **_atlas(v, sky, i, _story_id(v["n"], sky["name"][: _story.NAME_MOST])),
+        }
+        for v in volumes
+        for i, sky in enumerate(_sky_of(v)["courses"], 1)
+        if _stars_lit([sky], -1) >= _story.FEW_TOPICS
+    ]
     for number, (volume, course) in reversed(list(enumerate(_proved(volumes, now, zone), 1))):
         where = _story_id(volume["n"], course["name"])
         cards.append(
@@ -8936,11 +9004,14 @@ def _cards_of(volumes: Sequence[Mapping], subscription: Subscription, now: datet
             cards.append(
                 {"id": f"figure-{where}", "kind": "figure", "tab": course["name"], **_figure(course)}
             )
+        cards += [c for c in plates if c["id"] == f"atlas-{where}"]
     for volume in reversed(volumes):
         tab = _("Volume {n}", n=_story.roman(volume["n"]))
         if volume["over"] and (made := _annals(volume))["courses"]:
             cards.append({"id": f"annals-{volume['n']}", "kind": "annals", "tab": tab, **made})
         cards += [{"id": f"{c['kind']}-{volume['n']}", "tab": tab, **c} for c in _sky_cards(volume)]
+    has = {c["id"] for c in cards}
+    cards += [c for c in plates if c["id"] not in has]
     longest = max((v["longest"] for v in volumes if v["longest"]), key=lambda x: x["minutes"], default=None)
     if longest:
         cards.append({"id": "plate", "kind": "plate", "tab": _("Longest session"), **_plate(longest)})
@@ -31706,6 +31777,10 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
         "first": first,
         "named": any(s["named"] for s in stars),
         "shared": any(s["beside"] for s in shown),
+        # Its card (D398), once there is enough of it to show.
+        "card": f"atlas-{_story_id(_semester_number(subscription), course[: _story.NAME_MOST])}"
+        if sum(1 for s in shown if s["state"] in ("held", "fading")) >= _story.FEW_TOPICS
+        else "",
     }
 
 

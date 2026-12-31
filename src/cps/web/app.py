@@ -9002,7 +9002,14 @@ def create_app(config: Config | None = None) -> FastAPI:
         beside = [_placed(c) for c in cards if c is card or c["tab"] == card["tab"] or c["kind"] == "plate"]
         named = service.story_name(store, token)
         return page(
-            request, "story_card.html", token=token, card=card, cards=beside, whose=named, tab="progress"
+            request,
+            "story_card.html",
+            token=token,
+            card=card,
+            cards=beside,
+            figures=service.story_figures(),
+            whose=named,
+            tab="progress",
         )
 
     @app.get("/p/{token}/semester", response_class=HTMLResponse)

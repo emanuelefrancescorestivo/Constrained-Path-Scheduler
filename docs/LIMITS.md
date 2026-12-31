@@ -819,6 +819,8 @@ the same commit.
   because one needs the other. The figure is the memory model's estimate, average weights included, and says so. "Finished"
   means that the day of the exam has passed, whatever came of it. Semesters ended before this have no map. Tried in Chromium
   only: neither an iPhone's share sheet nor how its canvas sets the letters.
+- The figure behind a course's constellation (D398) is chosen from words of its name or its topics, in the app's four languages: a
+  course named by a code alone has the Key until the student chooses. Tried in Chromium only.
 - The semester's sky on a card (D397) is the map's: a course that is over is drawn as it was on the day of its exam, while the map
   goes on fading. "The same sky" is not offered in the first four weeks, nor under six stars. A semester kept before it has one
   moment, from its topics. Tried in Chromium only, not from an iPhone's share sheet.

@@ -93,6 +93,19 @@ function light(c, x, y, r, colour, alpha) {
   c.fill();
 }
 
+// A star with its light, `[held, holds]` as it is; and one there is nothing of yet, a ring, or a dot while it is to come.
+export function one(c, x, y, [held, holds], u, look) {
+  const colour = held < 70 ? look.hot : look.star;
+  if (LIGHT[colour]) light(c, x, y, radius(holds) * 2.6 * u, colour, [0.95, 0.7, 0.5, 0.36][bright(holds) - 1]);
+  c.fillStyle = colour;
+  c.fill(new Path2D(star(x, y, holds, u)));
+  if (held < 70) dot(c, x, y, (radius(holds) + 4) * u, { ring: colour, thick: 0.9 * u, dash: [1.6 * u, 2.4 * u] });
+}
+export function faint(c, x, y, ahead, u, look) {
+  if (ahead) dot(c, x, y, 1.4 * u, { fill: look.far });
+  else dot(c, x, y, 3 * u, { ring: look.soft, thick: 0.9 * u });
+}
+
 // A semester round (x, y): its weeks, its courses' sides, their threads and their stars, as they were at a moment
 // (the last, unless said). `u` is how large the stars are drawn, `rim` leaves the scale of ticks out. Gives back where
 // each lit star came to stand, for its name.
@@ -130,18 +143,9 @@ export function semester(c, { chart, sky }, { x, y, r: R, u = 1, look = NIGHT, m
     sky[i].topics.forEach((topic, n) => {
       const [sx, sy] = [stars[n][0] * R, stars[n][1] * R];
       const at = topic.then.at(moment);
-      if (!at) {
-        if (topic.ahead || moment !== -1) dot(c, sx, sy, 1.4 * u, { fill: look.far });
-        else dot(c, sx, sy, 3 * u, { ring: look.soft, thick: 0.9 * u });
-        return;
-      }
-      const [held, holds] = at;
-      const colour = held < 70 ? look.hot : look.star;
-      if (LIGHT[colour]) light(c, sx, sy, radius(holds) * 2.6 * u, colour, [0.95, 0.7, 0.5, 0.36][bright(holds) - 1]);
-      c.fillStyle = colour;
-      c.fill(new Path2D(star(sx, sy, holds, u)));
-      if (held < 70) dot(c, sx, sy, (radius(holds) + 4) * u, { ring: colour, thick: 0.9 * u, dash: [1.6 * u, 2.4 * u] });
-      lit.push({ x: sx + x, y: sy + y, holds, held, name: topic.name });
+      if (!at) return faint(c, sx, sy, topic.ahead || moment !== -1, u, look);
+      one(c, sx, sy, at, u, look);
+      lit.push({ x: sx + x, y: sy + y, holds: at[1], name: topic.name });
     });
   });
   c.restore();

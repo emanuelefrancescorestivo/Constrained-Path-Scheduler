@@ -13,11 +13,12 @@ export function choices(name) {
   } catch {
     // Without storage each card starts as the page gives it.
   }
-  return { name: typeof how.name === "string" ? how.name : name, course: how.course !== false, hours: how.hours !== false };
+  const figures = how.figures && typeof how.figures === "object" ? how.figures : {}; // a course's own, by its card
+  return { name: typeof how.name === "string" ? how.name : name, course: how.course !== false, hours: how.hours !== false, figures };
 }
-function keep({ name, course, hours }) {
+function keep({ name, course, hours, figures }) {
   try {
-    localStorage.setItem(KEPT, JSON.stringify({ name, course, hours }));
+    localStorage.setItem(KEPT, JSON.stringify({ name, course, hours, figures }));
   } catch {
     // Not kept, then.
   }
@@ -56,11 +57,11 @@ function large(root) {
   const cards = JSON.parse(root.dataset.cards);
   const canvas = root.querySelector("canvas");
   const said = root.querySelector(".story-said");
-  const [name, line] = [root.querySelector("#story-name"), root.querySelector("#story-line")];
+  const [name, line, figure] = ["name", "line", "figure"].map((id) => root.querySelector(`#story-${id}`));
   const how = choices(root.dataset.name);
   const lines = new Map();
   let card = cards.find((c) => c.id === root.dataset.storyCard) || cards[0];
-  const now = () => ({ ...how, name: how.name.trim(), line: lines.get(card.id) });
+  const now = () => ({ ...how, name: how.name.trim(), line: lines.get(card.id), said: figure.selectedOptions[0]?.dataset.said });
   let turn = 0;
   async function show() {
     const mine = ++turn;
@@ -75,6 +76,7 @@ function large(root) {
       row.hidden = !(row.dataset.for === "line" ? card.gap : row.dataset.for.split(" ").includes(card.kind));
     }
     line.value = lines.get(card.id) ?? card.note ?? "";
+    if (card.figure) figure.value = how.figures[card.id] || card.figure;
     show();
   }
   name.value = how.name;
@@ -85,6 +87,11 @@ function large(root) {
   });
   line.addEventListener("input", () => {
     lines.set(card.id, line.value);
+    show();
+  });
+  figure.addEventListener("change", () => {
+    how.figures = { ...how.figures, [card.id]: figure.value };
+    keep(how);
     show();
   });
   for (const box of root.querySelectorAll("[data-switch]")) {

@@ -1,12 +1,14 @@
 // The cards of a finished course and of a semester (DECISIONS.md D395, D397), drawn on the device on a page of 1080 by
-// 1920: a theorem with its proof, a figure, the cover of a learned journal, a plate of an anatomy book, and the
-// semester's sky, as it is and as it was. The words are the
+// 1920: a theorem with its proof, a figure, the cover of a learned journal, a plate of an anatomy book, the semester's
+// sky, as it is and as it was, and a course as a plate of a star atlas (D398). The words are the
 // server's, in the reader's language (`service.story_cards`); the name on them is the device's. What is measured is
 // drawn full; what is estimated says so. Nothing drawn here is sent.
 //
 // `how`: {name, course, hours, line}: whose it is ("" for nobody), whether the course is named and its hours told, and
 // the line written by hand on the figure.
-import { DAY, dot, dust, line, names, NIGHT, round, semester } from "./storysky.js";
+import { layout, threads } from "./constellation.js";
+import { figure as drawing } from "./storyfigures.js";
+import { DAY, dot, dust, faint, line, names, NIGHT, one, round, semester, star } from "./storysky.js";
 import { body, branches, grow } from "./trace.js";
 
 const [W, H] = [1080, 1920];
@@ -26,7 +28,7 @@ const [ITALIC, BOLD] = ["italic", "700"];
 export async function ready(card, line = "") {
   const all = [face(40), face(40, { style: ITALIC }), face(40, { style: BOLD }), face(40, { kind: "display" })];
   if (card.kind === "annals") all.push(face(40, { kind: "dunhill" }));
-  if (card.sky) all.push(face(40, { kind: "caps" }));
+  if (card.sky || card.kind === "atlas") all.push(face(40, { kind: "caps" }));
   await Promise.all(all.map((font) => document.fonts.load(font))).catch(() => {});
   if (card.kind === "figure") await document.fonts.load(face(40, { kind: "hand", style: "600" }), line || "a").catch(() => {});
 }
@@ -326,6 +328,13 @@ function disc(c, x, y, r, alpha) {
   c.restore();
 }
 
+// As much of a name as there is room for, in whole words, where they are enough to tell it.
+function rimmed(c, name, room) {
+  const cut = shortened(c, name, room);
+  const words = cut.replace(/\s+\S*…$/, "…");
+  return cut === name || words.length < cut.length / 2 ? cut : words;
+}
+
 function sky(c, card, how) {
   const at = { x: W / 2, y: 958, r: 432, u: 1.55 };
   evening(c, at.y, (x, y) => Math.hypot(x - at.x, y - at.y) > 505);
@@ -351,7 +360,7 @@ function sky(c, card, how) {
         set();
       }
       const low = Math.sin((from + to) / 2) > 0.25;
-      round(c, shortened(c, card.sky[i].name, room), { ...at, r: at.r * (low ? 1.114 : 1.07), from, to });
+      round(c, rimmed(c, card.sky[i].name, room), { ...at, r: at.r * (low ? 1.114 : 1.07), from, to });
     });
     if ("letterSpacing" in c) c.letterSpacing = "0px";
     c.font = face(23, { style: ITALIC });
@@ -388,7 +397,129 @@ function skies(c, card, how) {
   write(c, card.made, left ? 994 : W / 2, 1786, 28, { style: ITALIC, align: left ? "right" : "center", colour: FAINT, most: 400 });
 }
 
-const DRAWN = { theorem, figure, annals, plate, sky, skies };
+// A course as a plate of a star atlas (D398): its constellation as its page has it on a phone, in the frame and over
+// the figure an engraver would have given it.
+const [ACROSS, LETTERS] = [361, 17]; // the page's width there, and the size of its names
+
+function frame(c, x0, y0, x1, y1) {
+  c.save();
+  c.strokeStyle = NIGHT.ring;
+  c.lineWidth = 3;
+  c.strokeRect(x0, y0, x1 - x0, y1 - y0);
+  c.lineWidth = 1.6;
+  c.strokeRect(x0 + 22, y0 + 22, x1 - x0 - 44, y1 - y0 - 44);
+  c.fillStyle = NIGHT.ring;
+  c.globalAlpha = 0.75;
+  const [wide, high] = [(x1 - x0 - 44) / 14, (y1 - y0 - 44) / 22];
+  for (let i = 1; i < 14; i += 2) {
+    c.fillRect(x0 + 22 + i * wide, y0 + 6, wide, 10);
+    c.fillRect(x0 + 22 + (i - 1) * wide, y1 - 16, wide, 10);
+  }
+  for (let i = 1; i < 22; i += 2) {
+    c.fillRect(x0 + 6, y0 + 22 + i * high, 10, high);
+    c.fillRect(x1 - 16, y0 + 22 + (i - 1) * high, 10, high);
+  }
+  // The lines of the sky behind it all.
+  c.globalAlpha = 0.22;
+  c.lineWidth = 1;
+  c.beginPath();
+  for (let i = 0; i < 9; i++) {
+    c.moveTo(x0 + 22, 470 + i * 140);
+    c.quadraticCurveTo(W / 2, 410 + i * 140, x1 - 22, 470 + i * 140);
+  }
+  for (let i = -4; i <= 4; i++) {
+    c.moveTo(W / 2 + i * 96, 420);
+    c.quadraticCurveTo(W / 2 + i * 118, 1000, W / 2 + i * 112, 1480);
+  }
+  c.stroke();
+  c.restore();
+}
+
+// Where the stars stand: as on the page, then as large as the plate's room lets them be.
+function placed(c, card) {
+  let ahead = 0;
+  const shown = card.topics.filter((t) => !t.ahead || ahead++ < 2);
+  c.font = face(LETTERS, { style: ITALIC });
+  const sizes = shown.map((t) => ({ w: c.measureText(t.name).width, h: 21, week: t.week }));
+  const stars = layout(sizes, ACROSS, card.title);
+  const [x0, y0, x1, y1] = [112, 458, 968, 1420];
+  const across = (x1 - x0) / ACROSS;
+  const [low, high] = [stars[0].y, stars.at(-1).y];
+  const up = Math.min(across * 1.5, (y1 - y0) / Math.max(1, high - low));
+  const foot = (y0 + y1 + (high - low) * up) / 2;
+  const least = Math.min(...stars.slice(1).map((s, i) => s.y - stars[i].y), 60);
+  const joined = threads(stars).map(([a, b]) => [stars.indexOf(a), stars.indexOf(b)]);
+  return {
+    stars: stars.map((s, i) => ({ ...shown[i], side: s.side, x: x0 + s.x * across, y: foot - (s.y - low) * up })),
+    joined,
+    size: Math.max(20, Math.min(33, least * up * 0.86)),
+  };
+}
+
+function atlas(c, card, how) {
+  const u = 1.7;
+  evening(c, 960, (x, y) => y > 250 && y < 1690 && x > 90 && x < 990);
+  const said = how.figures?.[card.id] || card.figure;
+  c.save();
+  c.translate(W / 2, 960);
+  c.scale(4.1, 4.1);
+  c.strokeStyle = "#a9bdf5";
+  c.globalAlpha = 0.27;
+  c.lineWidth = 0.52;
+  c.lineJoin = c.lineCap = "round";
+  c.stroke(new Path2D(drawing(said)));
+  c.restore();
+  frame(c, 64, 232, 1016, 1700);
+  write(c, how.course ? card.title : card.plain, W / 2, 358, 104, { kind: "display", align: "center", colour: CREAM, most: 860, least: 46 });
+  write(c, how.said || card.said, W / 2, 412, 34, { style: ITALIC, align: "center", colour: BLUE, most: 860 });
+
+  const { stars, joined, size } = placed(c, card);
+  for (const [a, b] of joined) {
+    const both = stars[a].at && stars[b].at;
+    line(c, stars[a].x, stars[a].y, stars[b].x, stars[b].y, (both ? 1.3 : 0.8) * u, NIGHT.thread, both ? 0.85 : 0.4, both ? [] : [3 * u, 3.4 * u]);
+  }
+  for (const s of stars) {
+    if (s.at) one(c, s.x, s.y, s.at, u, NIGHT);
+    else faint(c, s.x, s.y, s.ahead, u, NIGHT);
+  }
+  c.save();
+  c.font = face(size, { style: ITALIC });
+  c.lineJoin = "round";
+  c.lineWidth = size * 0.26;
+  c.strokeStyle = "#16225a";
+  for (const s of how.course ? stars : []) {
+    c.textAlign = s.side > 0 ? "left" : "right";
+    c.fillStyle = !s.at ? NIGHT.soft : s.at[0] < 70 ? "#ffb797" : NIGHT.text;
+    const x = s.x + s.side * 15 * u;
+    const name = shortened(c, s.name, s.side > 0 ? 984 - x : x - 96);
+    c.strokeText(name, x, s.y + size * 0.32);
+    c.fillText(name, x, s.y + size * 0.32);
+  }
+  c.restore();
+
+  line(c, 150, 1450, 930, 1450, 1.4, NIGHT.ring);
+  write(c, how.hours && card.time ? `${card.count}, ${card.time}` : card.count, W / 2, 1522, 48, { kind: "display", align: "center", colour: CREAM, most: 860 });
+  // The four sizes, from the smallest, each with how long it holds, in the middle whatever the language.
+  let words = 27;
+  const [mark, after, between] = [46, 12, 40];
+  const wide = () => card.legend.map((text) => ((c.font = face(words, { style: ITALIC })), c.measureText(text).width));
+  const whole = () => wide().reduce((sum, w) => sum + w + mark + after, between * 3);
+  while (words > 18 && whole() > 872) words -= 1;
+  let x = W / 2 - whole() / 2;
+  const each = wide();
+  card.legend.forEach((text, i) => {
+    c.fillStyle = NIGHT.star;
+    c.fill(new Path2D(star(x + mark / 2, 1586, [1, 7, 21, 60][i], u)));
+    x += mark + after;
+    write(c, text, x, 1595, words, { style: ITALIC, colour: BLUE });
+    x += each[i] + between;
+  });
+  write(c, card.says, W / 2, 1652, 27, { style: ITALIC, align: "center", colour: FAINT, most: 860 });
+  const left = how.name ? write(c, how.name, 86, 1756, 30, { kind: "caps", colour: CREAM, tight: 0.1, most: 460 }) : 0;
+  write(c, card.made, left ? 994 : W / 2, 1756, 28, { style: ITALIC, align: left ? "right" : "center", colour: FAINT, most: left ? 900 - left : 860, least: 20 });
+}
+
+const DRAWN = { theorem, figure, atlas, annals, plate, sky, skies };
 
 // The card on the canvas, `scale` times its page: a third of it is enough for a small one.
 export function paint(canvas, card, how, scale = 1) {
@@ -406,6 +537,7 @@ export function told(card, how) {
   const said = {
     theorem: () => [how.course && card.title, how.name, card.date, card.number, card.claim, card.qed, how.hours && card.time],
     figure: () => [how.course && card.title, how.name, `${card.value} ${card.of}`, card.caption, card.foot],
+    atlas: () => [how.course && card.title, how.name, how.said || card.said, card.count, how.hours && card.time, card.says],
     annals: () => [card.title, how.name, card.volume, card.topics, card.season, how.hours && card.total],
     plate: () => [card.title, how.name, card.line],
     sky: () => [card.title, how.name, card.span, card.count, card.says],

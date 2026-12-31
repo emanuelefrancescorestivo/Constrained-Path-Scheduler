@@ -40,4 +40,5 @@
     {% endfor %}
   </div>
   <p class="hint cs-key">{{ _("Each star is a topic, the first taught at the foot. The longer it holds, the larger it is; red, it is fading.") }}{% if sky.shared %} {{ _("Topics share their week's light: the model knows a week of lectures, not each topic.") }}{% endif %}{% if not sky.named %} <a href="/p/{{ token }}/topics/{{ view.index }}">{{ _("Give the stars their names: add the topics") }}</a>{% endif %}</p>
+  {% if sky.card %}<p class="cs-share"><a class="btn btn-sm btn-tinted" href="/p/{{ token }}/story/{{ sky.card }}">{{ lucide("share") }}{{ _("Share this constellation") }}</a></p>{% endif %}
 </section>

@@ -42,7 +42,7 @@
 .story-side { display: grid; gap: 14px; align-content: start; min-width: 0; }
 .story-side > p { margin: 0; }
 .story-kinds { display: flex; width: 100%; }
-.story-kinds button { flex: 1; min-width: 0; min-height: 40px; padding: 4px 6px; font-size: 0.92rem; white-space: nowrap; }
+.story-kinds button { flex: 1 1 auto; min-width: 0; min-height: 40px; padding: 4px 6px; font-size: 0.92rem; white-space: nowrap; }
 .story-do { display: flex; gap: 10px; }
 .story-do [data-send] { flex: 1; }
 .story-said:empty, .finish-said:empty { display: none; }
@@ -50,7 +50,8 @@
 .story-choices li[hidden] { display: none; }
 .story-choices label { flex: none; margin: 0; font-size: 1rem; font-weight: 500; }
 .story-choices label:has(input) { display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; }
-.story-choices li > input { flex: 1; min-width: 0; text-align: right; }
+.story-choices li > :is(input, select) { flex: 1; min-width: 0; text-align: right; }
+.story-choices li > select { text-align-last: right; }
 .story-choices [data-for="line"] { flex-wrap: wrap; gap: 2px; padding-block: 10px; }
 .story-choices [data-for="line"] input { flex: 1 0 100%; text-align: left; }
 @media (min-width: 900px) {

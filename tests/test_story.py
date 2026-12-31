@@ -204,15 +204,17 @@ def test_no_card_before_an_exam_and_two_for_each_course_after(semester, tmp_path
     sub, after = semester
     first = min((_exam(sub, c), c) for c in ("Algebra 3", "Advanced Statistics"))
     before = first[0] - timedelta(hours=1)
-    # Before it, only the semester's sky, as far as it has come (D397).
-    assert [c["kind"] for c in service.story_cards(tmp_path, sub, before)] == ["sky", "skies"]
+    # Before it, only the semester's sky, as far as it has come, and each course's constellation (D397, D398).
+    kinds = ["sky", "skies", "atlas", "atlas"]
+    assert [c["kind"] for c in service.story_cards(tmp_path, sub, before)] == kinds
     assert service.finished_course(tmp_path, sub, before) is None
     cards = service.story_cards(tmp_path, sub, after)
-    kinds = ["theorem", "figure", "theorem", "figure", "annals", "sky", "skies"]
+    kinds = ["theorem", "figure", "atlas"] * 2 + ["annals", "sky", "skies"]
     assert [c["kind"] for c in cards] == kinds
     assert [c["number"] for c in cards if c["kind"] == "theorem"] == ["Theorem 2.", "Theorem 1."]
-    assert cards[2]["title"] == first[1]  # the first to end is the first theorem
-    theorem, figure, annals = cards[2], cards[3], cards[4]
+    assert cards[3]["title"] == first[1]  # the first to end is the first theorem
+    theorem, figure, atlas, annals = cards[3:7]
+    assert atlas["title"] == first[1] and atlas["count"].startswith(f"{len(theorem['rows'])} stars of ")
     tested = [t for v in [service.semester_volume(tmp_path, sub, after)] for c in v["courses"]
               if c["name"] == first[1] for t in c["topics"] if t["log"]]  # fmt: skip
     assert len(theorem["rows"]) == len(tested)
@@ -232,7 +234,7 @@ def test_a_course_little_studied_or_little_held_has_nothing_to_show(semester, tm
     weak = {**volume["courses"][1], "curve": [*volume["courses"][1]["curve"][:-1], 40]}
     kept = replace(sub, plan=None, options={**sub.options, "volumes": [{**volume, "courses": [bare, weak]}]})
     kinds = [c["kind"] for c in service.story_cards(tmp_path, kept, after)]
-    assert kinds == ["theorem", "annals", "sky", "skies"]
+    assert kinds == ["theorem", "atlas", "annals", "sky", "skies", "atlas"]
 
 
 def test_a_mark_is_never_on_a_card(semester, tmp_path):
@@ -257,7 +259,8 @@ def test_the_longest_session_is_a_card_at_once(semester, tmp_path):
             data = json.dumps({**post.data, "timed": minutes == "130" or minutes == "50"})
             db.execute("UPDATE posts SET data = ? WHERE id = ?", (data, post.id))
     cards = service.story_cards(tmp_path, sub, now)
-    assert [c["kind"] for c in cards] == ["sky", "skies", "plate"]  # no exam behind yet
+    # No exam behind yet: what is of the semester so far.
+    assert [c["kind"] for c in cards] == ["sky", "skies", "atlas", "atlas", "plate"]
     plate = cards[-1]
     assert plate["title"] == "2 h 10" and plate["minutes"] == 130 and plate["seed"] == post.id
     view = service.story_view(tmp_path, sub, now)
@@ -332,7 +335,7 @@ def test_from_today_to_the_star_to_the_card(web, semester, tmp_path):
     card = web.get(answer.headers["location"])
     assert card.status_code == 200 and "<noscript>" in card.text
     beside = json.loads(unescape(re.search(r"data-cards='([^']*)'", card.text).group(1)))
-    assert [c["kind"] for c in beside] == ["theorem", "figure"]
+    assert [c["kind"] for c in beside] == ["theorem", "figure", "atlas"]
     for wrong in ("/story/theorem-9-x", "/story/done/9-x"):
         assert web.get(at + wrong, follow_redirects=False).headers["location"] == f"{at}/story"
 
@@ -393,7 +396,7 @@ def test_only_the_kind_of_a_card_is_told_and_the_owner_reads_totals(web, semeste
         "finished": 1,
         "lit": 0,
         "kept": 1,
-        "cards": {"theorem": 1, "figure": 0, "annals": 0, "plate": 0, "sky": 0, "skies": 0},
+        "cards": {"theorem": 1, "figure": 0, "atlas": 0, "annals": 0, "plate": 0, "sky": 0, "skies": 0},
     }
     for name in SCRIPTS:  # drawn on the device: nothing leaves it
         assert not re.search(r"\bfetch\(|sendBeacon|XMLHttpRequest", (STATIC / name).read_text("utf-8")), name
@@ -557,3 +560,42 @@ def test_a_card_draws_each_star_there_is_and_no_name_over_another(semester, tmp_
             "name"
         ]
         boxes.append(box)
+
+
+# -- a course as a plate of a star atlas (D398) --------------------------------------------------------------
+
+
+def test_every_figure_is_drawn_named_and_chosen_from_the_courses_words():
+    keys = {key for key, _name, _said in service.STORY_FIGURES}
+    drawn = (STATIC / "storyfigures.js").read_text("utf-8")
+    table = drawn[drawn.index("const DRAWN = {") : drawn.index("export const FIGURES")]
+    assert set(re.findall(r"^  (\w+)(?:,|:)", table, re.M)) == keys
+    assert {key for key, _words in story._FIGURES} | {story.FIGURE_ELSE} == keys
+    for _key, name, said in service.STORY_FIGURES:
+        for lang in ("it", "fr", "es"):
+            words = __import__(f"cps.locales.{lang}", fromlist=["MESSAGES"]).MESSAGES
+            assert words[name] and words[said] != said
+    # A course that says nothing of itself has what most of its topics are about, or the key.
+    assert story.figure_of("UE 4.12", ["Bayesian inference", "Random walks", "Poetry"]) == "bell"
+    assert story.figure_of("Seminar") == "key"
+
+
+def test_a_courses_constellation_is_shared_from_its_page_once_there_is_enough_of_it(web, semester, tmp_path):
+    sub, _after = semester
+    now = min(_exam(sub, c) for c in ("Algebra 3", "Advanced Statistics")) - timedelta(hours=1)
+    web.clock["now"] = now
+    page = web.get(f"/p/{sub.token}/courses/0").text
+    where = re.search(r'href="/p/[^"/]+/story/(atlas-1-x[0-9a-f]+)"', page).group(1)
+    card = web.get(f"/p/{sub.token}/story/{where}", follow_redirects=False)
+    assert card.status_code == 200
+    (own,) = json.loads(unescape(re.search(r"data-cards='([^']*)'", card.text).group(1)))
+    view = service.chart_view(tmp_path, sub, now)
+    course = next(c for c in view["courses"] if c["course"] == own["title"])
+    lit = [s["state"] in ("held", "fading") for s in course["stars"]]
+    assert [t["at"] is not None for t in own["topics"]] == lit
+    assert f'<option value="{own["figure"]}"' in card.text
+    assert card.text.count("data-said=") == len(service.STORY_FIGURES)
+    # With two topics answered there is no card yet, nor a way to one.
+    history = [s for s in sub.plan["history"] if s["grade"]][:2]
+    little = replace(sub, plan={**sub.plan, "history": history})
+    assert not any(c["kind"] == "atlas" for c in service.story_cards(tmp_path, little, now))

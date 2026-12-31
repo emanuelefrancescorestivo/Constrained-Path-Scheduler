@@ -10,6 +10,7 @@
   open it. It takes the place of the galaxy and the solar systems (DECISIONS.md D396).
 - Your semester's sky, to share from the map or from Your story: "My sky", a star chart with your courses round it, and "The same sky", the semester at four moments, first a few stars and then many.
   Drawn on your device, with the names taken off in a tap (DECISIONS.md D397).
+- A course as a plate of a star atlas, to share from its page: its topics as a constellation, with a figure behind it, the Cube, the Bell, the Scales or another you choose (DECISIONS.md D398).
 - When a course's exam has passed, one star of its constellation is still to light, from Today: lit, it gives the course's card, a theorem whose proof is every test you took of its topics. With it a
   figure of how much you held day by day, with the pause you took; at the end of the semester a volume of Annals with its sky and its hours; and your longest session as a plate of an anatomy book. Drawn
   on your device, never with your mark. "Your story", under You, has them all by their dates, and a semester's map is now kept when the next one starts (DECISIONS.md D395).

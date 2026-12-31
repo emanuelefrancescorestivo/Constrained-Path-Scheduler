@@ -90,3 +90,4 @@
   .cs-sky { margin: 0; }
   .cs-sky::before { -webkit-mask-image: linear-gradient(transparent, #000 14%, #000 78%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(transparent, #000 14%, #000 78%, transparent), linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask-composite: intersect; }
 }
+.cs-share { margin: 10px 0 0; text-align: center; }

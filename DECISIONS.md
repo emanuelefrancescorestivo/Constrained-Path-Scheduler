@@ -13349,3 +13349,20 @@ written: at a phone's size they covered each other.
 
 **Disclosed.** How long a topic holds is the memory model's estimate; that it was tested is not. A semester kept before this has its sky from its topics, at one moment. Tried in Chromium only; the share sheet of an iPhone was not.
 
+## D398 A course as a plate of a star atlas
+
+**Status:** accepted (2026-12-30), another of the nine cards the owner chose ("The Cube: a whole course becomes a constellation, with a name of its own"); built on 2026-12-31.
+
+**Decision.**
+
+- **A course's constellation is a card**, in the frame of an old star atlas: its topics by name, how many are lit of all there are, the days and the hours, and the four sizes of a star with how long each holds. It is offered from the
+  course's page ("Share this constellation") and from Your story, before the exam as after it, once three topics are lit.
+- **A figure behind it, and the name that comes with it**, as the old atlases drew one: the Cube, the Bell, the Saddle, the Scales, the Serpent and twelve more, drawn by the app (`static/storyfigures.js`). It is chosen from the words of
+  the course's name, in the four languages, or else from what most of its topics are about (`story.figure_of`); a course that says nothing of itself has the Key. The student may choose another, and the device remembers it.
+- The stars are set out by the rules of the course's page (D396), each name on one line. The name of the course takes the topics' with it when it is taken off.
+
+**Rejected.** A figure made by a model for each course: a cost for each, and nothing says it would be right. A figure traced through the stars: seventeen of them, whatever the stars, would be a lie the eye sees. A mark, a rank, a percentile:
+what is shown is the work.
+
+**Disclosed.** The figure is an ornament: it says what a course is about by a word in its name, and may miss. Tried in Chromium only.
+

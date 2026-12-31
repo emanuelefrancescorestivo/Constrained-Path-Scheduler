@@ -1825,3 +1825,47 @@ def test_the_day_an_assignment_is_due_is_found_as_each_country_writes_it(shape):
     due, at, said = briefs.due_in(f"Assignment 2\n{text}\nGood luck", date(2026, 12, 30))
     assert (due, at) == (day, hour)
     assert bool(said) == bool(day)
+
+
+FIGURES = {
+    "Linear Algebra": "cube",
+    "Algèbre linéaire et bilinéaire": "cube",
+    "Geometria 1": "cube",
+    "Analisi Matematica II": "saddle",
+    "Équations différentielles": "saddle",
+    "Statistica per le scienze sociali": "bell",
+    "Probabilités": "bell",
+    "Data Analysis": "bell",
+    "Programación orientada a objetos": "serpent",
+    "Machine Learning": "neuron",
+    "Psicologia generale": "neuron",
+    "Microéconomie": "scales",
+    "Istituzioni di diritto privato": "scales",
+    "Droit constitutionnel": "scales",
+    "Economic History": "scales",
+    "Fisica 2": "pendulum",
+    "Mécanique quantique": "pendulum",
+    "Physical Chemistry": "flask",
+    "Química orgánica": "flask",
+    "Biologie cellulaire": "helix",
+    "Anatomia umana": "staff",
+    "Enfermería comunitaria": "staff",
+    "Civil Engineering": "compasses",
+    "Storia medievale": "column",
+    "Philosophie du langage": "column",
+    "Relations internationales": "globe",
+    "Letteratura italiana": "quill",
+    "Musicologie": "lyre",
+    "Macchine utensili": "gear",
+    "Tesi": "key",
+    "MATH-UA 123": "saddle",
+    "UE 4.12": "key",
+}
+
+
+@pytest.mark.parametrize("course", FIGURES)
+def test_a_courses_figure_is_of_what_it_is_about_in_any_country(course):
+    """The drawing behind a course's constellation (DECISIONS.md D398), chosen from its name."""
+    from cps import story
+
+    assert story.figure_of(course) == FIGURES[course]

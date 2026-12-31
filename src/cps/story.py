@@ -10,6 +10,9 @@ language, except for the numbers a card writes in words.
 from __future__ import annotations
 
 import math
+import re
+import unicodedata
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -144,6 +147,63 @@ def can_prove(course: Mapping) -> bool:
     """Whether a course has enough behind it for its cards: a few topics, each put to the test."""
     tested = [t for t in course["topics"] if t["log"]]
     return len(tested) >= FEW_TOPICS and sum(len(t["log"]) for t in tested) >= FEW_ANSWERS
+
+
+# -- the figure behind a course's constellation (DECISIONS.md D398) ---------------------------------------
+# An old atlas drew one behind the stars and called them by it. Here it is chosen from the words of the
+# course's name, then of its topics, in the languages the app speaks; the first that is about one. The
+# student may choose another. The drawings are the page's (`static/storyfigures.js`).
+
+_FIGURES = (
+    ("staff", r"medic|clinic|anatom|physiolog|fisiolog|patholog|patolog|histolog|istolog|nurs|infermier|"
+              r"infirmier|enfermer|health|\bsante\b|salut|\bsalud|cardio|epidemi|surger|chirurg|cirug|dental|odont"),
+    ("neuron", r"neuro|machine learning|deep learning|apprentissage|apprendimento|aprendizaje automat|"
+               r"artificial|artificiel|intelligen|cogniti|psycho|psico|psychia|psichi|psiqu"),
+    ("helix", r"biolog|biochem|biochim|bioquim|genetic|genom|molecul|molecol|botan|zoolog|"
+              r"ecolog|microb|cellul"),
+    ("flask", r"chem|chim|quimic|pharmac|farmac|material|\bmatter\b"),
+    ("scales", r"econom(?!etr)|financ|finanz|account|contabil|comptab|\bmarket|marketing|business|management|"
+               r"gestion|\bdroit|\bdiritt|derecho|\blaws?\b|legal|juridi|giurid|tribut|\btax|fiscal"),
+    ("bell", r"statist|estadist|probab|stocast|stochast|estocast|econometr|\bdata\b|\bdati\b|donnees|"
+             r"\bdatos\b|bayes|sampling|random"),
+    ("serpent", r"python|program|informati|comput|algorit|coding|software|database|bases de donnees|\bweb\b|"
+                r"\bcode\b|cryptograph|crittograf|operating system|systemes d.exploitation"),
+    ("cube", r"algebr|linear|lineaire|geometr|matri|vector|vettor|vectori|topolog|number theory|combinator|"
+             r"discrete|discret|logic|logiqu"),
+    ("saddle", r"analys|analis|calcul|differenti|diferenci|differenzi|equation|equazion|ecuacion|optimi|"
+               r"ottimizz|convex|conve|mathemat|matemat|\bmaths?\b"),
+    ("pendulum", r"physic|physique|\bfisic|mechan|meccanic|mecan|dynam|dinami|thermo|termo|quantum|quantique|"
+                 r"quantistic|cuantic|waves|\bondes|optic|optique|ottic|electr|elettr|magnet"),
+    ("gear", r"machin|macchin|maquin|motor|robot|automat|manufactur|production|produzion|produccion|"
+             r"industri"),
+    ("compasses", r"engineer|ingegn|ingenier|\bdesign|disegno|dessin|dibujo|architect|architett|arquitect|"
+                  r"construct|costruzion|construccion|structures|struttur|urban"),
+    ("globe", r"geograph|geograf|geolog|internat|internaz|internac|politi|geopolit|sociolog|anthropolog|"
+              r"antropolog|\bglobal|\beurop|climat|\bclima"),
+    ("column", r"histor|\bstoria\b|histoire|archeolog|arqueolog|classic|\blatin|\bgreek|\bgrec|\bgreco|roman|"
+               r"\barts?\b|\bartes?\b|\barte\b|museum|patrimoin|philosoph|filosof|ethic|ethique|\betica"),
+    ("lyre", r"\bmusi|\bsound\b|\bsuono|theatr|teatr|cinema|\bfilm|\bdanse|\bdanza|\bdance"),
+    ("quill", r"letterat|literat|litterat|\blettres|lingu|langue|language|linguaggi|english|anglais|inglese|"
+              r"ingles|french|francais|francese|frances|german|allemand|tedesco|aleman|spanish|espagnol|spagnol|"
+              r"espanol|italian|writing|scrittura|ecriture|escritura|journalis|giornalis|period|communicat|"
+              r"comunicaz|comunicac|pedagog|educat|educaz|educac"),
+)  # fmt: skip
+FIGURE_ELSE = "key"  # of a course that says nothing of itself
+
+
+def figure_of(course: str, topics: Iterable[str] = ()) -> str:
+    """The figure of a course: what its name is about, or else what most of its topics are."""
+
+    def about(words: str) -> str | None:
+        plain = unicodedata.normalize("NFKD", words.casefold())
+        plain = "".join(c for c in plain if not unicodedata.combining(c))
+        return next((key for key, said in _FIGURES if re.search(said, plain)), None)
+
+    named = about(course)
+    if named:
+        return named
+    found = Counter(key for topic in topics if (key := about(topic)))
+    return found.most_common(1)[0][0] if found else FIGURE_ELSE
 
 
 # -- numbers in words ----------------------------------------------------------------------------------
