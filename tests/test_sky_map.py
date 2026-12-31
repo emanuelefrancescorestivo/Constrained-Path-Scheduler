@@ -3,9 +3,8 @@ The map of what is known (DECISIONS.md D226, D396): the semester as the chart of
 star is lit only once a self-test on its week is answered; the stars are those of the courses' own pages,
 all those to come with them, and each leads to its card there; where they stand depends on what is taught
 and never on what is remembered, the same from one visit to the next, inside their course's part of the sky,
-no thread crossing another; the page works without its scripts; the map checks the model against what the
-student recalled (D80's measure); and the card to share, one star a week, says each week's numbers
-(`sky_view`).
+no thread crossing another; the page works without its scripts; and the map checks the model against what the
+student recalled (D80's measure). Its cards are the story's (tests/test_story.py).
 """
 
 from __future__ import annotations
@@ -21,7 +20,7 @@ from pathlib import Path
 import pytest
 
 from cps import service
-from cps.web import charts, starchart
+from cps.web import starchart
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 START = datetime(2026, 9, 28, 6, 0, tzinfo=UTC)
@@ -50,90 +49,69 @@ def _answered(sub, answers):
     return sub, tests, after
 
 
+def _stars(view):
+    return [s for c in view["courses"] for s in c["stars"]]
+
+
 def test_a_star_lights_only_with_a_self_test_answered(tmp_path):
     sub = _plan()
     at = START + timedelta(days=21)
-    sky = service.sky_view(tmp_path, sub, at)
-    assert sky["lit"] == 0 and sky["total"] > 0  # taught weeks, none tried
-    assert all(
-        not s["tested"] and s["rank"] is None and not s["few"] for c in sky["courses"] for s in c["stars"]
+    view = service.chart_view(tmp_path, sub, at)
+    assert view["lit"] == 0 and view["dark"] > 0  # taught weeks, none tried
+    assert all(c["rank"] is None for c in view["courses"])
+    assert {s["state"] for s in _stars(view)} == {"new", "ahead"}
+    sub, _tests, after = _answered(sub, ("most",))
+    view = service.chart_view(tmp_path, sub, after)
+    (star,) = [s for s in _stars(view) if s["state"] in ("held", "fading")]
+    assert view["lit"] == 1 and star["recall"] > 90 and star["holds"] >= 1
+    assert star["fresh"] and view["fresh"] == 1  # answered this week
+
+
+def test_a_star_fades_with_what_would_be_recalled_of_it(tmp_path):
+    sub, _tests, after = _answered(_plan(), ("most", "most", "most", "most", "most", "most"))
+    soon = {s["state"] for s in _stars(service.chart_view(tmp_path, sub, after))}
+    assert "held" in soon and "fading" not in soon
+    later = after + timedelta(days=60)  # recall fades without the later reviews reported
+    lit = [s for s in _stars(service.chart_view(tmp_path, sub, later)) if s["state"] in ("held", "fading")]
+    assert any(s["state"] == "fading" for s in lit)
+    assert all((s["state"] == "fading") == (s["recall"] < service.STARS_FADING) for s in lit)
+
+
+def test_a_course_with_no_lectures_in_the_timetable_has_the_plans_own_topics(tmp_path):
+    exam = datetime(2026, 11, 20, 9, 0, tzinfo=UTC)
+    sub = service.new_subscription(
+        subjects=[service.SubjectSpec("History", exam, familiarity=3)],
+        start=date(2026, 9, 28),
+        tz="Europe/Paris",
+        ics=(EXAMPLES / "sample-semester.ics").read_bytes(),
+        tasks=[],
+        preferences=service.DEFAULT_PREFERENCES,
+        now=START,
     )
     sub, _tests, after = _answered(sub, ("most",))
-    sky = service.sky_view(tmp_path, sub, after)
-    lit = [s for c in sky["courses"] for s in c["stars"] if s["tested"]]
-    assert sky["lit"] == len(lit) == 1
-    star = lit[0]
-    assert star["answers"] == 1 and star["few"]  # one answer rests on little
-    assert star["tier"] == (star["rank"]["tier"] if star["rank"] else None)
-    assert star["monday"] and date.fromisoformat(star["monday"]).weekday() == 0
-    assert star["new"] and sky["new"] == 1  # answered this week
-
-
-def test_pale_and_few_follow_their_thresholds(tmp_path):
-    sub, _tests, after = _answered(_plan(), ("most", "most", "most", "most", "most", "most"))
-    later = after + timedelta(days=40)  # recall fades without the later reviews reported
-    sky = service.sky_view(tmp_path, sub, later)
-    for c in sky["courses"]:
-        for s in c["stars"]:
-            if s["tested"]:
-                assert s["few"] == (s["answers"] < service.SKY_FEW)
-                assert s["pale"] == (s["recall"] < 100 * service.SKY_PALE)
-    assert any(s["pale"] for c in sky["courses"] for s in c["stars"])
+    course = next(c for c in service.chart_view(tmp_path, sub, after)["courses"] if c["course"] == "History")
+    (star,) = course["stars"]
+    assert course["lit"] == 1 and star["name"] == "History" and star["state"] == "held"
+    assert not star["named"] and star["card"] is None
 
 
 def test_the_map_checks_the_model_against_what_was_recalled(tmp_path):
     sub, _tests, after = _answered(_plan(), ("most",) * 3)
-    forecast = service.sky_view(tmp_path, sub, after)["forecast"]
+    forecast = service.chart_view(tmp_path, sub, after)["forecast"]
     assert not forecast["unlocked"] and forecast["have"] == 3 and forecast["need"] == 5
     sub, _tests, after = _answered(_plan(), ("most", "most", "forgot", "most", "some"))
-    forecast = service.sky_view(tmp_path, sub, after)["forecast"]
+    forecast = service.chart_view(tmp_path, sub, after)["forecast"]
     assert forecast["unlocked"] and forecast["have"] == 5 and forecast["remembered"] == 80
 
 
 def test_no_map_before_a_plan_or_a_topic():
-    assert service.sky_view("unused", service.Subscription("t", "2026-12-08", None, None, (), (), {})) is None
-
-
-def _courses(sizes):
-    return [
-        {"course": f"Course {i}", "stars": [{"tested": j % 3 != 2, "tier": "gold"} for j in range(k)]}
-        for i, k in enumerate(sizes)
-    ]
-
-
-@pytest.mark.parametrize("sizes", [[1], [6], [6, 7], [12, 11, 12], [5, 5, 5, 5], [8, 3, 9, 4, 6], [14] * 7])
-def test_the_sky_keeps_every_star_in_its_course_s_part_and_its_shape(sizes):
-    courses = _courses(sizes)
-    geo = charts.constellations(courses)
-    assert geo == charts.constellations(courses)  # the same sky on every visit
-    cols = charts.sky_columns(len(sizes))
-    assert geo["height"] == charts.sky_rows(len(sizes)) * charts.SKY_ROW
-    for i, (course, drawn) in enumerate(zip(courses, geo["courses"], strict=True)):
-        row = i // cols
-        in_row = min(cols, len(sizes) - row * cols)
-        part = charts.SKY_WIDTH / in_row
-        x0, y0 = (i % cols) * part, row * charts.SKY_ROW
-        assert len(drawn["stars"]) == len(course["stars"])
-        for p in drawn["stars"]:
-            assert x0 + charts.SKY_PAD / 2 <= p["x"] <= x0 + part - charts.SKY_PAD / 2
-            assert y0 + charts.SKY_TOP / 2 <= p["y"] <= y0 + charts.SKY_ROW
-        lit = sum(s["tested"] for s in course["stars"])
-        assert (len(drawn["line"].split()) if drawn["line"] else 0) == (lit if lit > 1 else 0)
-    scaled = charts.constellations(courses, scale=3)
-    assert scaled["width"] == pytest.approx(3 * geo["width"])
-    first, big = geo["courses"][0]["stars"][0], scaled["courses"][0]["stars"][0]
-    assert big["r"] == pytest.approx(3 * first["r"], abs=0.05)
-
-
-def test_a_long_course_name_is_cut_to_its_part():
-    geo = charts.constellations([{"course": "Advanced Statistical Inference and Learning", "stars": []}] * 3)
-    first, second, alone = (c["name"] for c in geo["courses"])
-    assert len(first) <= charts.SKY_LABEL_CHARS[2] and first.endswith("…") and first == second
-    assert alone == "Advanced Statistical Inference and Learning"  # alone on its row, it has room
+    assert (
+        service.chart_view("unused", service.Subscription("t", "2026-12-08", None, None, (), (), {})) is None
+    )
 
 
 @pytest.mark.parametrize("lang", ["en", "it"])
-def test_the_page_without_its_scripts_and_the_card(tmp_path, lang):
+def test_the_page_without_its_scripts(tmp_path, lang):
     pytest.importorskip("fastapi")
     from fastapi.testclient import TestClient
 
@@ -164,7 +142,7 @@ def test_the_page_without_its_scripts_and_the_card(tmp_path, lang):
     # AUDIT 158: the page's own sky of the hour, not the map, on its body.
     assert re.search(r'<body[^>]* data-sky="(morning|afternoon|evening|night)"', page)
     assert 'data-zoom-for="sky" hidden' in page  # the zoom buttons wait for the script
-    assert f'href="/p/{sub.token}/show#sky"' in page
+    assert f'href="/p/{sub.token}/story/sky"' in page  # its card (D397)
     # D280: the map is one of Progress's tabs, reached from there and drawn on the map itself.
     assert f'href="/p/{sub.token}/sky"' in client.get(f"/p/{sub.token}/you").text
     assert re.search(rf'<a href="/p/{sub.token}/sky" aria-current="page">', page)
@@ -176,10 +154,7 @@ def test_the_page_without_its_scripts_and_the_card(tmp_path, lang):
         f"/courses/{view['courses'][0]['index']}"
     )
     assert client.get(f"/p/{sub.token}/sky/{len(view['courses'])}").status_code == 404
-    card = client.get(f"/p/{sub.token}/show/sky.svg")
-    assert card.status_code == 200 and card.headers["content-type"].startswith("image/svg+xml")
-    assert card.text.startswith("<svg") and 'viewBox="0 0 1080 1920"' in card.text
-    assert 'id="sky"' in client.get(f"/p/{sub.token}/show").text
+    assert client.get(f"/p/{sub.token}/story/sky").status_code == 200
 
 
 # D396: the chart.

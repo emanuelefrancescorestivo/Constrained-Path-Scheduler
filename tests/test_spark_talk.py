@@ -13,8 +13,11 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 from datetime import datetime, timedelta
 from html import unescape
+from pathlib import Path
 
 import pytest
 
@@ -518,3 +521,86 @@ def test_the_sdks_stream_is_read_word_by_word_and_a_cut_answer_does_nothing(stop
     sent = asked[0]
     assert sent["system"][0]["cache_control"] == {"type": "ephemeral"} and sent["stream"] is True
     assert sent["output_config"] == {"effort": "low"} and "tool_choice" not in sent
+
+
+# -- the page under an open sheet (AUDIT 334) --------------------------------------------------------------
+
+HELD = """
+const listeners = {};
+const on = (kind, run) => void (listeners[kind] = run);
+const off = (kind, run) => void (listeners[kind] === run && delete listeners[kind]);
+globalThis.document = { addEventListener: on, removeEventListener: off };
+globalThis.innerWidth = 393;
+globalThis.getComputedStyle = (el) => el.css;
+// A box, `tall` with `whole` in it, that scrolls or not, inside another.
+const box = (parent, name, tall, whole, overflowY = "visible") => {
+  const wide = { clientWidth: 300, scrollWidth: 300 };
+  const el = { parentElement: parent, name, clientHeight: tall, scrollHeight: whole, ...wide };
+  el.css = { overflowY, overflowX: "visible" };
+  el.matches = (what) => what.split(", ").includes(el.name);
+  el.contains = (other) => !!other && (other === el || el.contains(other.parentElement));
+  return el;
+};
+%s
+const page = box(null, "body", 800, 4000);
+const sheet = box(page, ".sheet[popover]", 700, 700, "hidden");
+const [short, long] = [box(sheet, "log", 500, 500, "auto"), box(sheet, "log", 500, 1400, "auto")];
+const move = (target, dx, dy, fingers = 1, cancelable = true) => {
+  let stopped = false;
+  listeners.touchstart?.({ touches: [{ clientX: 100, clientY: 400 }] });
+  const touches = Array.from({ length: fingers }, () => ({ clientX: 100 + dx, clientY: 400 + dy }));
+  listeners.touchmove?.({ touches, target, cancelable, preventDefault: () => (stopped = true) });
+  return stopped;
+};
+const say = { before: Object.keys(listeners) };
+listeners.toggle({ target: sheet, newState: "open" });
+Object.assign(say, {
+  open: Object.keys(listeners).sort(),
+  short: move(short, 0, -80),
+  words: move(box(short, "p", 40, 40), 2, 80),
+  title: move(sheet, 0, -30),
+  beside: move(page, 0, 50),
+  long: move(box(long, "p", 40, 40), 0, -80),
+  pinch: move(short, 0, -80, 2),
+  begun: move(short, 0, -80, 1, false),
+});
+globalThis.innerWidth = 1024;
+Object.assign(say, { wide: move(page, 0, 50), onsheet: move(short, 0, 50) });
+listeners.toggle({ target: sheet, newState: "closed" });
+say.closed = Object.keys(listeners);
+console.log(JSON.stringify(say));
+"""
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node to run the page's script")
+def test_a_finger_on_an_open_sheet_never_moves_the_page_under_it():
+    static = Path(sparktalk.__file__).parent / "web" / "static"
+    script = (static / "motion.js").read_text(encoding="utf-8")
+    block = script[script.index("// AUDIT 334:") :]
+    block = block[: block.index("\n}\n") + 3]
+    ran = subprocess.run(
+        ["node", "--input-type=module", "-e", HELD % block],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=60,
+    )
+    assert ran.returncode == 0, ran.stderr
+    said = json.loads(ran.stdout)
+    assert said == {
+        "before": ["toggle"],  # with no sheet open nothing waits for a finger
+        "open": ["toggle", "touchmove", "touchstart"],
+        # Nothing to scroll there: the move stops with the sheet, and does not reach the page.
+        "short": True,
+        "words": True,
+        "title": True,
+        "beside": True,
+        # A long conversation scrolls; two fingers zoom; a scroll begun goes on.
+        "long": False,
+        "pinch": False,
+        "begun": False,
+        # Where the sheet stands at the page's side, the page is there to scroll, and the sheet still holds.
+        "wide": False,
+        "onsheet": True,
+        "closed": ["toggle"],
+    }

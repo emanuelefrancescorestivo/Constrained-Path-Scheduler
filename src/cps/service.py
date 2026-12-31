@@ -8473,15 +8473,39 @@ def recap_share_text(recap: Mapping) -> str:
 FINISHED_DAYS = 21  # days after an exam its course's moment waits on Today, as the question on how it went
 FIGURE_LEAST = 50  # out of a hundred: under it the course's figure is not offered as something to show
 SEASONS = ("Winter", "Spring", "Summer", "Autumn")
-STORY_KINDS = ("theorem", "figure", "annals", "plate")
+STORY_KINDS = ("theorem", "figure", "atlas", "annals", "plate", "sky", "skies")
+# D398: the figures a course's constellation may have, as `static/storyfigures.js` draws them: each with its
+# name, and what the constellation is then called.
+STORY_FIGURES = (
+    ("cube", "Cube", "the constellation of the Cube"),
+    ("saddle", "Saddle", "the constellation of the Saddle"),
+    ("bell", "Bell", "the constellation of the Bell"),
+    ("scales", "Scales", "the constellation of the Scales"),
+    ("serpent", "Serpent", "the constellation of the Serpent"),
+    ("neuron", "Neuron", "the constellation of the Neuron"),
+    ("pendulum", "Pendulum", "the constellation of the Pendulum"),
+    ("flask", "Flask", "the constellation of the Flask"),
+    ("helix", "Helix", "the constellation of the Helix"),
+    ("staff", "Staff", "the constellation of the Staff"),
+    ("gear", "Gear", "the constellation of the Gear"),
+    ("compasses", "Compasses", "the constellation of the Compasses"),
+    ("globe", "Globe", "the constellation of the Globe"),
+    ("column", "Column", "the constellation of the Column"),
+    ("quill", "Quill", "the constellation of the Quill"),
+    ("lyre", "Lyre", "the constellation of the Lyre"),
+    ("key", "Key", "the constellation of the Key"),
+)
+# D397: the same sky at so many moments, as far apart as each other: this many days at least, and at the last
+# of them this many stars lit, or there is no change to look at.
+SKY_MOMENTS, SKY_APART, SKY_LEAST = 4, 7, 6
 
 
 def semester_volume(
-    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, *, sky: bool = True
 ) -> dict | None:
     """This semester as it leaves: each course with its exam, its hours, the days it was studied on, its
-    topics with every recall of them, and how much of it was held each day; and the longest session. None
-    without a plan, or when nothing was studied."""
+    topics with every recall of them, and how much of it was held each day; the longest session; and its
+    `sky` (D397), left out where nobody draws it. None without a plan, or when nothing was studied."""
     if subscription.plan is None:
         return None
     now = now or datetime.now(UTC)
@@ -8505,6 +8529,7 @@ def semester_volume(
         if x.kind in _REVIEW_KINDS and x.start_day <= today
     ]
     courses = []
+    memories: dict[str, tuple[list, list, float]] = {}
     for subject in plan.subjects:
         key = course_key(subject.name)
         exam = _local(subject.exam, zone) if subject.exam else None
@@ -8528,6 +8553,7 @@ def semester_volume(
         stop = _days_after(start, end)
         mine = [a for a in answers if a.topic in {t.name for t in topics} and a.day <= stop]
         known = _story.held(topics, mine, model, stop)
+        memories[key] = (topics, mine, stop)
         first = min((math.floor(t.day) for t in topics if t.day <= stop), default=0)
         ends = [*(d + 0.5 for d in range(first, math.floor(stop))), stop]
         logs: dict[str, list[list]] = {}
@@ -8569,7 +8595,65 @@ def semester_volume(
         "minutes": sum(x.minutes for x in sessions),
         "courses": courses,
         "longest": _longest_session(store, subscription, start, local.date(), zone),
+        "sky": _semester_sky(chart_view(store, subscription, now), start, memories, model) if sky else None,
     }
+
+
+def _semester_sky(
+    chart: Mapping | None, start: date, memories: Mapping[str, tuple[list, list, float]], model: Model
+) -> dict | None:
+    """The semester's sky as it leaves (D397): the map's own stars, each with what was held of it, and for how
+    many days, at each of a few moments, the last of them now; None there while it is not lit. A course is as
+    it was on the day of its exam. The moments are as far apart as each other, or the last alone when there
+    is too little between the first and it. None before a star is lit."""
+    given = [a.day for _topics, mine, _stop in memories.values() for a in mine]
+    if chart is None or not given:
+        return None
+    first = min(given)
+    last = max(stop for _topics, mine, stop in memories.values() if mine)
+    ends = [first + (last - first) * k / SKY_MOMENTS for k in range(1, SKY_MOMENTS + 1)]
+
+    def drawn(ends: Sequence[float]) -> list[dict]:
+        courses = []
+        for c in chart["courses"]:
+            topics, mine, stop = memories.get(course_key(c["course"]), ((), (), 0.0))
+            then = [
+                (
+                    _story.held(topics, mine, model, min(end, stop)),
+                    {a.topic for a in mine if a.day <= min(end, stop)},
+                )
+                for end in ends
+            ]
+            stars = []
+            for s in c["stars"]:
+                own = [t.name for t in topics if s["of"] in (t.name, *_weeks_named(c["course"], t.name))]
+                held = []
+                for known, tested in then:
+                    here = [known[name] for name in own if name in known]
+                    lit = any(name in tested for name in own) and here
+                    held.append(
+                        [round(100 * min(h for h, _d in here)), round(min(d for _h, d in here))]
+                        if lit
+                        else None
+                    )
+                # A week whose topics are not known has no name to put on a card.
+                name = s["name"][: _story.NAME_MOST] if s["named"] else ""
+                star = {"name": name, "week": s["week"], "then": held}
+                stars.append({**star, "ahead": True} if s["state"] == "ahead" else star)
+            courses.append({"name": c["course"][: _story.NAME_MOST], "topics": stars})
+        return courses
+
+    courses = drawn(ends)
+    if last - first < SKY_APART * SKY_MOMENTS or _stars_lit(courses, -1) < SKY_LEAST:
+        ends, courses = ends[-1:], drawn(ends[-1:])
+    return {
+        "moments": [(start + timedelta(days=math.floor(end))).isoformat() for end in ends],
+        "courses": courses,
+    }
+
+
+def _stars_lit(courses: Iterable[Mapping], moment: int) -> int:
+    return sum(1 for c in courses for t in c["topics"] if t["then"][moment])
 
 
 def _semester_number(subscription: Subscription) -> int:
@@ -8604,10 +8688,12 @@ def _longest_session(
     }
 
 
-def _volumes(store: str | os.PathLike, subscription: Subscription, now: datetime) -> list[dict]:
+def _volumes(
+    store: str | os.PathLike, subscription: Subscription, now: datetime, *, sky: bool = False
+) -> list[dict]:
     """Every semester there is a map of, this one last; `over` once it has ended."""
     kept = [{**v, "over": True} for v in subscription.options.get("volumes", ())]
-    this = semester_volume(store, subscription, now)
+    this = semester_volume(store, subscription, now, sky=sky)
     return [*kept, {**this, "over": semester_over(subscription, now)}] if this else kept
 
 
@@ -8717,14 +8803,14 @@ def _figure(course: Mapping) -> dict:
 def _annals(volume: Mapping) -> dict:
     """The semester as the cover of a learned journal: its map, its courses with their hours."""
     courses = [c for c in volume["courses"] if c["minutes"] or any(t["log"] for t in c["topics"])]
-    monday = date.fromisoformat(volume["from"])
-    topics = sum(len(c["topics"]) for c in courses)
+    sky = _sky_of(volume)
+    lit = {c["name"]: _stars_lit([c], -1) for c in sky["courses"]}
     return {
         "label": _("Annals"),
         "title": _("Annals"),
         "by": _("of {name}"),
         "volume": _("Volume {n}", n=_story.roman(volume["n"])),
-        "topics": _n("{n} topic", "{n} topics", topics),
+        "topics": _n("{n} topic", "{n} topics", sum(lit.values())),
         "season": _season(date.fromisoformat(volume["to"])),
         "index": _("Contents"),
         "total": _n(
@@ -8740,19 +8826,124 @@ def _annals(volume: Mapping) -> dict:
                 "name": c["name"],
                 "number": _story.roman(i),  # with the names left out
                 "hours": duration_words(c["minutes"]),
-                "count": _n("{n} topic", "{n} topics", len(c["topics"])),
+                "count": _n("{n} topic", "{n} topics", lit.get(c["name"], 0)),
+            }
+            for i, c in enumerate(sorted(courses, key=lambda c: -c["minutes"])[:8], 1)
+        ],
+        "sky": sky["courses"],
+    }
+
+
+def _sky_of(volume: Mapping) -> dict:
+    """The sky a semester left (D397); of one kept before, a star for each topic of its plan, as it was at the
+    end."""
+    if volume.get("sky"):
+        return volume["sky"]
+    monday = date.fromisoformat(volume["from"])
+    return {
+        "moments": [volume["to"]],
+        "courses": [
+            {
+                "name": c["name"],
                 "topics": [
                     {
+                        "name": str(t["title"]),
                         "week": max(0, (date.fromisoformat(t["week"]) - monday).days // 7),
-                        "held": t["held"],
-                        "holds": t["holds"],
+                        "then": [[t["held"], t["holds"]] if t["log"] else None],
                     }
                     for t in c["topics"]
                 ],
             }
-            for i, c in enumerate(sorted(courses, key=lambda c: -c["minutes"])[:8], 1)
+            for c in volume["courses"]
+            if c["topics"]
         ],
     }
+
+
+def _atlas(volume: Mapping, sky: Mapping, number: int, where: str) -> dict:
+    """A course as a plate of a star atlas (D398): its own constellation, as on its page, with a figure behind
+    it, how many of its stars are lit, and the days and the hours they took."""
+    course = next((c for c in volume["courses"] if c["name"] == sky["name"][: _story.NAME_MOST]), None)
+    lit = _stars_lit([sky], -1)
+    figure = _story.figure_of(sky["name"], [t["name"] for t in sky["topics"]])
+    ends = course["exam"][:10] if course and course["exam"] else ""
+    last = date.fromisoformat(min(ends, volume["to"]) if ends else volume["to"])
+    days = len(course["days"]) if course else 0
+    return {
+        "id": f"atlas-{where}",
+        "kind": "atlas",
+        "label": _("Constellation"),
+        "title": sky["name"],
+        "plain": _("A course"),
+        "figure": figure,
+        "said": _(next(said for key, _name, said in STORY_FIGURES if key == figure)),
+        "count": ", ".join(
+            [_("{n} stars of {total}", n=lit, total=len(sky["topics"])), _n("{n} day", "{n} days", days)]
+        ),
+        "time": duration_words(course["minutes"]) if course else "",
+        "legend": [_("days"), _("weeks"), _("a month"), _("two months")],
+        "says": _("The larger the star, the longer I remember it."),
+        "made": f"{_('Plate {n}', n=_story.roman(number))} · {format_date(last, 'date')} · Repetita",
+        "topics": [
+            {"name": t["name"], "week": t["week"], "at": t["then"][-1], "ahead": bool(t.get("ahead"))}
+            for t in sky["topics"]
+        ],
+    }
+
+
+def story_figures() -> list[dict]:
+    """The figures to choose from (D398), by their names in the reader's language."""
+    figures = [{"key": key, "name": _(name), "said": _(said)} for key, name, said in STORY_FIGURES]
+    return sorted(figures, key=lambda f: f["name"])
+
+
+def _sky_cards(volume: Mapping) -> list[dict]:
+    """ "My sky" and "The same sky" (D397): the semester's map, as far as it has come, and the same at four
+    moments, when there is a change to see. The second has no names on it."""
+    sky = _sky_of(volume)
+    moments = [date.fromisoformat(day) for day in sky["moments"]]
+    lit = [_stars_lit([c], -1) for c in sky["courses"]]
+    if not sum(lit):
+        return []
+    days = volume["days"]
+    first = min(moments[0], *(date.fromisoformat(day) for day in days[:1]))
+    shared = {
+        "span": f"{format_date(first, 'day')} – {format_date(moments[-1], 'day')}",
+        "sky": sky["courses"],
+    }
+    season = _season(moments[-1])
+    count = [
+        _n("{n} topic", "{n} topics", sum(lit)),
+        _n("{n} course", "{n} courses", sum(1 for n in lit if n)),
+        _n("{n} day of study", "{n} days of study", len(days)),
+    ]
+    cards = [
+        {
+            "kind": "sky",
+            "label": _("My sky"),
+            "title": _("My sky"),
+            "count": ", ".join(count),
+            "says": _("The larger the star, the longer I remember it."),
+            "made": _("{season} · drawn with Repetita", season=season),
+            **shared,
+        }
+    ]
+    if len(moments) > 1:
+        cards.append(
+            {
+                "kind": "skies",
+                "label": _("The same sky"),
+                "title": _("The same sky"),
+                "moments": [
+                    [_n("{n} star", "{n} stars", _stars_lit(sky["courses"], k)), format_date(day, "day")]
+                    for k, day in enumerate(moments)
+                ],
+                "says": _("A star is a topic put to the test at least once."),
+                "made": f"{season} · Repetita",
+                **shared,
+            }
+        )
+    return cards
 
 
 def _plate(longest: Mapping) -> dict:
@@ -8778,13 +8969,27 @@ def story_cards(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> list[dict]:
     """The cards there are (D395), the newest first: for each course finished with something to show, the
-    theorem and the figure; for each semester ended, the annals; and the longest session's plate. Words in
-    the reader's language, and what each is drawn from; the student's name is put there on the device."""
+    theorem and the figure; for each semester its sky as far as it has come (D397), and once it has ended the
+    annals; and the longest session's plate. Words in the reader's language, and what each is drawn from; the
+    student's name is put there on the device."""
     now = now or datetime.now(UTC)
+    return _cards_of(_volumes(store, subscription, now, sky=True), subscription, now)
+
+
+def _cards_of(volumes: Sequence[Mapping], subscription: Subscription, now: datetime) -> list[dict]:
     zone = _zone(subscription.options["tz"])
-    volumes = _volumes(store, subscription, now)
     lang = language_of(subscription)
     cards: list[dict] = []
+    # Every course with a constellation to show, also before its exam (D398).
+    plates = [
+        {
+            "tab": sky["name"][: _story.NAME_MOST],
+            **_atlas(v, sky, i, _story_id(v["n"], sky["name"][: _story.NAME_MOST])),
+        }
+        for v in volumes
+        for i, sky in enumerate(_sky_of(v)["courses"], 1)
+        if _stars_lit([sky], -1) >= _story.FEW_TOPICS
+    ]
     for number, (volume, course) in reversed(list(enumerate(_proved(volumes, now, zone), 1))):
         where = _story_id(volume["n"], course["name"])
         cards.append(
@@ -8799,9 +9004,14 @@ def story_cards(
             cards.append(
                 {"id": f"figure-{where}", "kind": "figure", "tab": course["name"], **_figure(course)}
             )
+        cards += [c for c in plates if c["id"] == f"atlas-{where}"]
     for volume in reversed(volumes):
+        tab = _("Volume {n}", n=_story.roman(volume["n"]))
         if volume["over"] and (made := _annals(volume))["courses"]:
-            cards.append({"id": f"annals-{volume['n']}", "kind": "annals", "tab": made["volume"], **made})
+            cards.append({"id": f"annals-{volume['n']}", "kind": "annals", "tab": tab, **made})
+        cards += [{"id": f"{c['kind']}-{volume['n']}", "tab": tab, **c} for c in _sky_cards(volume)]
+    has = {c["id"] for c in cards}
+    cards += [c for c in plates if c["id"] not in has]
     longest = max((v["longest"] for v in volumes if v["longest"]), key=lambda x: x["minutes"], default=None)
     if longest:
         cards.append({"id": "plate", "kind": "plate", "tab": _("Longest session"), **_plate(longest)})
@@ -8894,8 +9104,8 @@ def story_view(store: str | os.PathLike, subscription: Subscription, now: dateti
     in the order it happened."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
-    volumes = _volumes(store, subscription, now)
-    cards = story_cards(store, subscription, now)
+    volumes = _volumes(store, subscription, now, sky=True)
+    cards = _cards_of(volumes, subscription, now)
     has = {c["id"] for c in cards}
     moments: list[dict] = []
 
@@ -8935,6 +9145,8 @@ def story_view(store: str | os.PathLike, subscription: Subscription, now: dateti
                 line,
                 f"annals-{volume['n']}",
             )
+        elif made := next((c for c in cards if c["id"] == f"sky-{volume['n']}"), None):
+            add(volume["to"], "open", _("The sky so far"), made["count"], made["id"])
         hard = [(found, c) for c in volume["courses"] if (found := _story.stubborn(c["topics"]))]
         if hard:
             found, course = max(hard, key=lambda pair: pair[0]["missed"])
@@ -30174,7 +30386,7 @@ def records_view(
 
 
 # The share cards (D221; D224 added the last session and the league).
-SHOW_KINDS = ("session", "streak", "rank", "week", "league", "sky")  # D226: "sky", the map
+SHOW_KINDS = ("session", "streak", "rank", "week", "league")
 SHOW_BACKGROUNDS = ("sky", "garden", "night", "ember")
 # D224: the last session's card in scenes drawn after the owner's board, and "photo", the student's
 # own picture behind its words, put together on the device: the picture is never sent.
@@ -30324,7 +30536,6 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
     me = social.get_profile(_store(store), subscription.token)
     found = _last_session_card(store, subscription)
     session = found if found and found["minutes"] else None
-    sky = sky_view(store, subscription, now)
     streak = day["streak"] if day else 0
     week = None
     if subscription.plan is not None:
@@ -30355,8 +30566,6 @@ def showoff_view(store: str | os.PathLike, subscription: Subscription, now: date
         "league": league_week_view(store, subscription, now),
         "streak_count": streak,
         "styles": list(SHOW_STYLES),
-        # D226: the map as a card, once a star is lit.
-        "sky": sky if sky and sky["lit"] else None,
     }
 
 
@@ -30788,10 +30997,6 @@ def memory_ranks(subscription: Subscription, now: datetime | None = None) -> dic
     return _ranks_view(topics, _answered_topics(plan), colours)
 
 
-# D226: a star rests on few answers below this many self-tests answered on its week, and is
-# drawn pale below this recall today (D82's "fading" and "review"). Both are choices.
-SKY_FEW = 3
-SKY_PALE = 0.80
 # D231 (the owner, of the map: "a limited but explorable and decoratable universe"): what a
 # student may place in the empty space of their sky, each unlocked at a level of their crest
 # (D189), as the avatar's accessories are (D206). The levels and the dozen are choices.
@@ -31044,104 +31249,55 @@ def remove_decoration(subscription: Subscription, index: int) -> Subscription:
     return replace(subscription, options={**subscription.options, "sky_decor": placed})
 
 
-def sky_view(
-    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
-) -> dict | None:
-    """The map of what is known (D226): each course a constellation, each taught topic (a
-    week of lectures) a star. A star is lit once a self-test on it is answered, in its memory
-    rank's metal (D217, `tier` None under Bronze); it rests on few answers below `SKY_FEW`,
-    and is pale while today's recall is under `SKY_PALE`. Each star says its numbers, its
-    week's Monday and cards (D87) and its next self-test; `new` counts the stars answered this
-    week; `forecast` is D80's check of the model against what the student recalled. None
-    before a topic is taught."""
-    if subscription.plan is None:
-        return None
-    now = now or datetime.now(UTC)
-    plan = PlanReport.from_dict(subscription.plan)
-    zone = _zone(plan.settings.tz)
-    local = now.astimezone(zone)
-    model = model_of(plan.settings)
+def _sky_courses(
+    subscription: Subscription, plan: PlanReport, now: datetime, local: datetime
+) -> dict[str, dict]:
+    """For the map (D396): each course with a topic taught, in the plan's order, with its colour, its memory
+    rank and its place among the courses' pages; and the plan's own topics of it as stars, for a course with
+    no lectures in the timetable."""
+    zone, model = _zone(plan.settings.tz), model_of(plan.settings)
     today = _days_after(plan.settings.start, local)
     _snapshots, _gains, state = _memory_timeline(plan, model, [today])
-    answers: dict[str, int] = {}
-    this_week: set[str] = set()
     monday = _progress.monday(local.date())
+    answered: dict[str, bool] = {}  # each topic answered, and whether it was this week
     for x, name in _reviews(plan.specs, plan.history):
         if x.grade in _GRADES:
-            answers[name] = answers.get(name, 0) + 1
-            if datetime.fromisoformat(x.start).astimezone(zone).date() >= monday:
-                this_week.add(name)
-    following: dict[str, str] = {}
-    for s in plan.sessions:
-        if s.kind in _REVIEW_KINDS and s.title not in following and datetime.fromisoformat(s.start) > now:
-            following[s.title] = s.start
-    cards: dict[tuple[str, str], int] = {}
-    for card in flashcards.of(_store(store), subscription.token):
-        if card.week:
-            key = (course_key(card.course), card.week)
-            cards[key] = cards.get(key, 0) + 1
+            fresh = datetime.fromisoformat(x.start).astimezone(zone).date() >= monday
+            answered[name] = fresh or answered.get(name, False)
     colours = {name.casefold(): index for name, index in course_colours(plan)}
-    courses: dict[str, list[dict]] = {}
-    weeks: dict[str, dict[str, str]] = {}
+    courses: dict[str, dict] = {}
+    held: dict[str, list[float]] = {}
     for spec in plan.specs:
         if spec.get("available_day", 0.0) > today:
             continue
         name = spec["name"]
         course = spec.get("subject", name)
-        if course not in weeks:
-            weeks[course] = {_week_label(m): m.isoformat() for m in _teaching(subscription, course)[0]}
-        mondays = [weeks[course][w] for w in _weeks_named(course, name) if w in weeks[course]]
         memory, last = state[name]
-        recall = model.retrievability(max(today - last, 0.0), memory.stability)
-        tested = name in answers
-        found = _learning.rank(memory.stability) if tested else None
-        upcoming = following.get(name)
-        courses.setdefault(course, []).append(
+        recall = round(100 * model.retrievability(max(today - last, 0.0), memory.stability))
+        if name in answered:
+            held.setdefault(course, []).append(memory.stability)
+        of = courses.setdefault(
+            course,
             {
-                "label": topic_words(_topic_label(name, course)),
-                "tested": tested,
-                "rank": rank_words(found),
-                "tier": found.tier if found else None,
-                "stability": memory.stability,
-                "days": round(memory.stability),
-                "recall": round(100 * recall),
-                "answers": answers.get(name, 0),
-                "few": tested and answers.get(name, 0) < SKY_FEW,
-                "pale": tested and recall < SKY_PALE,
-                "new": name in this_week,
-                "next": format_date(datetime.fromisoformat(upcoming).astimezone(zone).date(), "day_short")
-                if upcoming
-                else None,
-                "monday": ",".join(mondays),
-                "cards": sum(cards.get((course_key(course), m), 0) for m in mondays),
-            }
-        )
-    if not courses:
-        return None
-    drawn: list[dict] = []
-    for course, stars in courses.items():
-        held = [s["stability"] for s in stars if s["tested"]]
-        middle = _learning.strength(held)
-        drawn.append(
-            {
-                "course": course,
                 "color": colours.get(course.casefold()),
-                "rank": rank_words(_learning.rank(middle)) if middle is not None else None,
-                "lit": len(held),
-                "stars": stars,
-                # The course's place among the pages of the courses.
-                "topics_index": _course_index(subscription, course),
+                "index": _course_index(subscription, course),
+                "topics": [],
+            },
+        )
+        of["topics"].append(
+            {
+                "of": name,
+                "label": topic_words(_topic_label(name, course)),
+                "state": "new" if name not in answered else "fading" if recall < STARS_FADING else "held",
+                "recall": recall,
+                "holds": round(memory.stability),
+                "fresh": answered.get(name, False),
             }
         )
-    every = [s for c in drawn for s in c["stars"]]
-    return {
-        "courses": drawn,
-        "lit": sum(s["tested"] for s in every),
-        "total": len(every),
-        "new": sum(s["new"] for s in every),
-        "few": SKY_FEW,
-        "forecast": _insights.against_forecast(_insight_inputs(store, subscription, local)[2]),
-    }
+    for course, of in courses.items():
+        middle = _learning.strength(held.get(course, []))
+        of["rank"] = rank_words(_learning.rank(middle)) if middle is not None else None
+    return courses
 
 
 def _card_reps(
@@ -31621,64 +31777,69 @@ def constellation(subscription: Subscription, course: str, weeks: Sequence[Mappi
         "first": first,
         "named": any(s["named"] for s in stars),
         "shared": any(s["beside"] for s in shown),
+        # Its card (D398), once there is enough of it to show.
+        "card": f"atlas-{_story_id(_semester_number(subscription), course[: _story.NAME_MOST])}"
+        if sum(1 for s in shown if s["state"] in ("held", "fading")) >= _story.FEW_TOPICS
+        else "",
     }
 
 
 def chart_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> dict | None:
-    """The map (D396): the semester as the chart of a sky. Each course has the stars of its own page
+    """The map (D226, D396): the semester as the chart of a sky. Each course has the stars of its own page
     (`constellation`) and all those to come, each on the ring of its week, counted from the first of any
-    course's; `card` is the star's card on that page. With what `sky_view` says of a course and of the
-    forecasts. None before a topic is taught."""
-    now = now or datetime.now(UTC)
-    view = sky_view(store, subscription, now)
-    if view is None:
+    course's; `card` is the star's card on that page, and `of` the week of lectures it is taught in, or its
+    topic in the plan. A star is lit once a self-test on it is answered; `fresh` counts those answered this
+    week; `forecast` is D80's check of the model against what the student recalled. None before a topic is
+    taught."""
+    if subscription.plan is None:
         return None
-    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    now = now or datetime.now(UTC)
+    plan = PlanReport.from_dict(subscription.plan)
+    local = now.astimezone(_zone(plan.settings.tz))
+    today = local.date()
+    taught = _sky_courses(subscription, plan, now, local)
+    if not taught:
+        return None
     skies = []
-    for c in view["courses"]:
-        weeks = _week_states(subscription, c["course"], _teaching(subscription, c["course"])[0], today, now)
-        sky = constellation(subscription, c["course"], weeks)
-        skies.append((c, [*sky["stars"], *sky["later"]] if sky else [], len(sky["stars"]) if sky else 0))
+    for course in taught:
+        weeks = _week_states(subscription, course, _teaching(subscription, course)[0], today, now)
+        sky = constellation(subscription, course, weeks)
+        skies.append((course, [*sky["stars"], *sky["later"]] if sky else [], len(sky["stars"]) if sky else 0))
     mondays = [date.fromisoformat(s["monday"]) for _c, stars, _shown in skies for s in stars]
     first = min(mondays, default=today)
     courses = []
-    for c, stars, shown in skies:
+    for course, stars, shown in skies:
+        said = taught[course]
         drawn = [
             {
-                "name": s["name"],
-                "state": s["state"],
-                "size": s["size"],
-                "recall": s["recall"],
-                "holds": s["holds"],
-                "fresh": s["fresh"],
+                **{key: s[key] for key in ("name", "named", "state", "size", "recall", "holds", "fresh")},
                 "week": (date.fromisoformat(s["monday"]) - first).days // 7,
+                "of": _week_label(date.fromisoformat(s["monday"])),
                 "card": i if i <= shown else None,
             }
             for i, s in enumerate(stars, 1)
         ] or [
             # A course with no lectures in the timetable: what the plan has of it, in order.
             {
-                "name": c["course"] if len(c["stars"]) == 1 else s["label"],
-                "state": "fading" if s["pale"] else "held" if s["tested"] else "new",
-                "size": _star_size(s["days"]),
-                "recall": s["recall"],
-                "holds": s["days"],
-                "fresh": s["new"],
+                **{key: t[key] for key in ("state", "recall", "holds", "fresh", "of")},
+                "name": course if len(said["topics"]) == 1 else t["label"],
+                "named": False,
+                "size": _star_size(t["holds"]),
                 "week": i,
                 "card": None,
             }
-            for i, s in enumerate(c["stars"])
+            for i, t in enumerate(said["topics"])
         ]
         lit = sum(s["state"] in ("held", "fading") for s in drawn)
         later = sum(s["state"] == "ahead" for s in drawn)
         courses.append(
             {
-                "course": c["course"],
-                "color": c["color"],
-                "rank": c["rank"],
-                "index": c["topics_index"],
+                "course": course,
+                "color": said["color"],
+                "rank": said["rank"],
+                "index": said["index"],
                 "stars": drawn,
                 "lit": lit,
                 "later": later,
@@ -31689,7 +31850,7 @@ def chart_view(
         "courses": courses,
         **{key: sum(c[key] for c in courses) for key in ("lit", "dark", "later")},
         "fresh": sum(s["fresh"] for c in courses for s in c["stars"]),
-        "forecast": view["forecast"],
+        "forecast": _insights.against_forecast(_insight_inputs(store, subscription, local)[2]),
     }
 
 

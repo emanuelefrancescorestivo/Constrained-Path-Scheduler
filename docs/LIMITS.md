@@ -417,8 +417,8 @@ the same commit.
 - Decorations (D231): the eight shapes, their levels, a dozen, the clearances and the lattice are choices; a decoration never
   covers a star: where one came to stand on it (D396) it is drawn in the nearest empty place. Checked in Chromium only, at phone size and 1366 px, light and dark, with a pointer, a finger and without the script.
 - The map (D230, D396): a topic shares its week's light, the model knowing a week, not each topic; where on its ring a star
-  stands is for the eye, and its threads say nothing of what rests on what; a course's name longer than its side is cut;
-  the share card still draws D226's constellations. Checked in Chromium only, at phone and laptop sizes, light and dark, with a
+  stands is for the eye, and its threads say nothing of what rests on what; a course's name longer than its side is cut.
+  Checked in Chromium only, at phone and laptop sizes, light and dark, with a
   pointer and without the script; two fingers on a real phone were not tried.
 - Study methods from students (D229): a student's experience, not a study, which each card says; reported, hidden and
   reviewed as any post; two to five steps, 120 minutes and twelve shown are choices; the privacy page's line naming them
@@ -819,6 +819,11 @@ the same commit.
   because one needs the other. The figure is the memory model's estimate, average weights included, and says so. "Finished"
   means that the day of the exam has passed, whatever came of it. Semesters ended before this have no map. Tried in Chromium
   only: neither an iPhone's share sheet nor how its canvas sets the letters.
+- The figure behind a course's constellation (D398) is chosen from words of its name or its topics, in the app's four languages: a
+  course named by a code alone has the Key until the student chooses. Tried in Chromium only.
+- The semester's sky on a card (D397) is the map's: a course that is over is drawn as it was on the day of its exam, while the map
+  goes on fading. "The same sky" is not offered in the first four weeks, nor under six stars. A semester kept before it has one
+  moment, from its topics. Tried in Chromium only, not from an iPhone's share sheet.
 - A course's constellation (D396) shows a week's light on each of its topics: the model knows no topic alone. Its threads join a
   topic to one taught shortly before it and say nothing of what rests on what. On a phone with large letters a course of many topics
   is taller than the screen. Tried in Chromium only.
