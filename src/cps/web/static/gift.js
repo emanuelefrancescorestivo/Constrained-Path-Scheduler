@@ -26,7 +26,7 @@ if (paper && "IntersectionObserver" in window && !still()) {
       setTimeout(() => sheets.remove(), 800);
     }
   }, { rootMargin: "0px 0px -34% 0px" });
-  for (const band of document.querySelectorAll("section.ns-band[aria-labelledby]")) {
+  for (const band of document.querySelectorAll("section.nw-band[aria-labelledby]")) {
     if (band.getBoundingClientRect().top < innerHeight * 0.66) continue; // already before one's eyes
     band.append(paper.content.cloneNode(true));
     reached.observe(band);

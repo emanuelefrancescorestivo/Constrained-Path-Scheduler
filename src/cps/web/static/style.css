@@ -2889,7 +2889,6 @@ fieldset.bare, body[data-sky] fieldset.bare, :root:not([data-glass="clear"]) bod
    Spark wakes under the pointer. A page left open costs nothing while it is read. */
 :root[data-rest] :is(.mascot, .mascot *, .garden i, .pulse) { animation-play-state: paused !important; }
 :root[data-rest] .is-gift :is(.night, .ns-lights i)::after, :root[data-rest] .is-gift .gift { animation-play-state: paused !important; }  /* D313 */
-:root[data-rest] .ns-look::before { animation-play-state: paused !important; } /* D328 */
 :root[data-rest] :is(.spark-top, .mascot-tip):hover .mascot :is(*, *::before) { animation-play-state: running !important; }
 
 /* -- Today, calmer (D73): the next step large, the rest folded under "More" ---------- */
@@ -7906,69 +7905,19 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .news-when { display: flex; gap: 8px; align-items: center; font-size: 0.82rem; }
 .news-chip { padding: 1px 8px; border-radius: 999px; font-weight: 700; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }
 .news-many { position: relative; min-height: 128px; padding-right: 128px; overflow: hidden; }
+.news-many .row-end { flex-wrap: wrap-reverse; }
 .news-cover { position: absolute; top: 14px; right: 16px; width: 92px; }
 .news-cover img { display: block; width: 100%; height: auto; border: 3px solid var(--night); border-radius: 14px; box-shadow: var(--shadow-sm); rotate: 5deg; }
 
-/* -- D311: what's new as a story to scroll, on a plan's What's new page and on /new. Each chapter is a
-   band of one colour, from edge to edge on a phone, a rounded panel on a wide screen, its words beside
-   one or two phones with real screens. The colours are the page's own, the same in light and dark but
-   for the plain bands, which are the theme's. */
-:root { --ns-teal: #0b5f56; --ns-blue: #1d3f9e; --ns-coral: #8f3a24; --ns-plum: #54308f; }
+/* -- D311, D400: What's new, on a plan's page and on /new. Its story is news.css's; here is what other pages have too:
+   the window on a focus place (D326), which the front page shows as well, and in December the door that comes as a gift
+   (D313). ------------------- */
 main.site.ns { max-width: none; padding: 0 0 56px; }
-/* D356 (the owner, of the page on a laptop: "perché non e' a schermo intero ed avvolgente?"): every chapter
-   from edge to edge at any width, as on a phone, as high as the window on a wide one, its words and screens
-   kept to the middle. */
-.ns { --ns-side: max(clamp(20px, 5vw, 72px), calc((100% - 76rem) / 2)); --ns-h1: clamp(2.3rem, 6vw, 5.4rem); --ns-h2: clamp(1.8rem, 4.4vw, 3.8rem); }
-.ns > :not(.ns-band) { margin-inline: var(--ns-side); }
+.ns { --ns-side: max(clamp(20px, 5vw, 72px), calc((100% - 76rem) / 2)); }
+.ns > * { margin-inline: var(--ns-side); }
 .ns > .back { margin-block: 10px; } /* clear of the bar at the top */
-.ns-band { display: grid; gap: 30px; margin: 0; padding: 46px var(--ns-side); background: var(--surface); color: var(--text); }
-.ns-band.night { padding: 46px var(--ns-side); border-radius: 0; background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); color: var(--night-ink); }
-.ns-games { background: var(--ns-teal); color: var(--night-ink); }
-.ns-catch { background: var(--ns-coral); color: var(--night-ink); } /* D352 */
-.ns-gifts { background: var(--ns-plum); color: var(--night-ink); }
-.ns-friends { background: var(--night-tip); color: var(--night); }
-.ns-words { display: grid; align-content: center; gap: 12px; }
-.ns-words p { margin: 0; max-width: 46ch; line-height: 1.5; }
-.ns-band h1 { margin: 0; font-size: var(--ns-h1); line-height: 1.04; letter-spacing: -0.035em; text-wrap: balance; }
-.ns-band h2 { margin: 0; font-size: var(--ns-h2); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
-.ns-band .ns-small { font-size: 0.9rem; opacity: 0.82; }
-.ns-try { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid currentColor; border-radius: 999px; color: inherit; font-weight: 700; text-decoration: none !important; }
-.ns-start { display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: var(--night-tip); color: var(--night); font-size: 1.1rem; font-weight: 800; text-decoration: none !important; }
-.ns-go { display: flex; flex-wrap: wrap; gap: 10px; }
-.ns-phones { display: flex; justify-content: center; align-items: flex-start; gap: 14px; }
-.ns-phones figure { flex: 0 1 270px; min-width: 0; margin: 0; }
-.ns-phones figure + figure { margin-top: 44px; }
-.ns-phones img { display: block; width: 100%; height: auto; border: 6px solid var(--night); border-radius: 30px; background: var(--night); box-shadow: var(--shadow-sm); }
-.ns-phones figcaption { margin-top: 10px; font-size: 0.875rem; line-height: 1.35; text-align: center; text-wrap: balance; opacity: 0.86; }
-.ns-band.ns-top { justify-items: center; gap: 10px; text-align: center; }
-.ns-month { margin: 0; color: var(--night-soft); font-weight: 600; }
-.ns-door .ns-words { justify-items: center; }
-.ns-door .ns-words > p { color: var(--night-soft); }
+.ns-band.night { background: radial-gradient(120% 90% at 15% 0, var(--night-1) 0, transparent 62%), radial-gradient(90% 90% at 92% 100%, var(--night-2) 0, transparent 60%), var(--night); color: var(--night-ink); }
 .ns-show { display: grid; justify-items: center; gap: 10px; }
-.ns-band .fire { justify-self: start; width: 100%; max-width: 26rem; margin: 6px 0 0; padding: 8px 0 0; }
-.ns-peek { display: block; width: min(56vw, 230px); height: 268px; margin-bottom: -46px; overflow: hidden; }
-.ns-peek img { display: block; width: 100%; height: auto; border: 6px solid var(--night-cell); border-radius: 30px; }
-.ns-end { justify-items: center; gap: 14px; text-align: center; }
-/* D326: the places of a focus session, alive in a window; the look in its own blue, with its stars; more
-   than two screens in a row to swipe. */
-/* D328: the look's chapter is its own night: the sky, the Dipper, the faint stars all the way down, and a
-   handful that breathe slowly while the page is read. */
-.ns-look {
-  position: relative; isolation: isolate; color: var(--night-ink);
-  background:
-    url("themes/star-dipper-dark.svg") right 22px top 16px / 104px auto no-repeat,
-    url("themes/star-sky-dark.svg") 50% -8px / 1200px 300px repeat-x,
-    url("themes/star-dust-dark.svg") 50% 290px / 640px 820px,
-    url("themes/star-dust-dark.svg") 12% 120px / 430px 551px,
-    linear-gradient(170deg, var(--ns-blue), var(--night-1) 34%, var(--night) 88%);
-}
-.ns-look::before {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background: url("themes/starnight-spray.webp") right -6px bottom 34% / 300px auto no-repeat, url("themes/starnight-spray.webp") left -90px bottom -84px / 260px auto no-repeat;
-  animation: star-breathe 5s ease-in-out infinite alternate;
-}
-@keyframes star-breathe { from { opacity: 0.25; } }
-@media (min-width: 860px) { .ns-look { background-position: 41% 36px, 50% -8px, 50% 290px, 12% 120px, 0 0; } } /* the phones stand at the right there */
 .ns-places { display: grid; gap: 14px; min-width: 0; }
 .ns-window { position: relative; overflow: hidden; aspect-ratio: 1; border-radius: 24px; background: var(--night); }
 .ns-window :is(img, canvas) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
@@ -7986,43 +7935,18 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
 .ns-pick[aria-pressed="true"] { font-weight: 700; }
 .ns-pick[aria-pressed="true"] img { outline-color: var(--night-tip); }
 .ns-places:not(.is-alive) :is(.ns-listen, .ns-stay, .ns-picks) { visibility: hidden; }
-.ns-row { justify-content: flex-start; margin: 0 -20px; padding: 0 20px 6px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
-.ns-row figure { flex: 0 0 min(56vw, 230px); scroll-snap-align: center; }
-.ns-row figure:nth-child(odd) { margin-top: 0; }
-.ns-end p { margin: 0; color: var(--night-soft); }
-.ns-fair { margin: 6px 0 0; padding: 0; list-style: none; }
-.ns-fair li { padding: 13px 0; border-top: 1px solid var(--line); line-height: 1.45; }
 .ns-all > summary { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; font-weight: 650; cursor: pointer; }
+.ns-all > summary .news-chip { white-space: nowrap; }
 .ns-all .news-list { margin-top: 6px; }
-@media (min-width: 860px) {
-  .ns-band:has(.ns-phones), .ns-band.ns-door { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; }
-  :is(.ns-calendar, .ns-games, .ns-catch) .ns-words { order: 2; }
-  .ns-band.ns-focus { align-items: start; }
-  .ns-focus .ns-phones, .ns-band:has(.ns-row) .ns-phones { grid-column: 1 / -1; order: 3; justify-content: center; }
-  .ns-band.ns-door { text-align: left; }
-  .ns-door .ns-words { justify-items: start; }
-  .ns-door .ns-show { text-align: center; }
-  .ns-door .ns-peek { width: 260px; height: 380px; }
-  /* D356: a chapter is the window, up to a height its words still fill */
-  .ns-band:not(.ns-send) { min-height: min(100svh, 60rem); align-content: center; padding-block: 72px; }
-  .ns-band.ns-top { min-height: calc(100svh - var(--topbar)); }
-  .ns-words { gap: 18px; }
-  .ns-words p:not(.ns-small, .ns-gift, .ns-go) { font-size: 1.25rem; }
-  .ns-phones:not(.ns-row) figure { flex-basis: 300px; }
-  .ns-row figure { flex: 0 1 270px; }
-  .ns-door .gift-stage { zoom: 1.4; }
-}
-@media (max-width: 700px) {
-  .ns-phones figure:not(:only-child) img { border-width: 5px; border-radius: 24px; }
-  .ns-all { margin-top: 18px; }
-}
+@media (min-width: 860px) { .ns-door .gift-stage { zoom: 1.4; } }
+@media (max-width: 700px) { .ns-all { margin-top: 18px; } }
 
 /* -- D313: What's new as a gift, over the holidays: snow over the night, a string of lights along the
    top, the box with the app's own screen in it (D314), one band in red. ------------------- */
 :root {
   --gift: #b3262e; --gift-dark: #8a1b22; --gift-green: #35c48b; --gift-paper: #ffffff; --ns-swag: 0 0 50% 50%;
+  --ns-teal: #0b5f56; --ns-blue: #1d3f9e;
 }
-.is-gift .ns-friends { background: var(--gift); color: var(--night-ink); }
 .ns-gift { display: flex; align-items: center; gap: 7px; font-weight: 700; }
 .ns-gift svg { width: 18px; height: 18px; }
 /* The snow is one tile higher than its band and falls by a tile, so it never ends; only its place
@@ -8058,16 +7982,15 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
 .gift-bit { position: absolute; left: 50%; top: 34%; width: 8px; height: 12px; border-radius: 2px; background: var(--night-tip); pointer-events: none; }
 .gift-bit-1 { background: var(--night-on); } .gift-bit-2 { background: var(--gift-paper); } .gift-bit-3 { background: var(--gift-green); }
 /* D326: a chapter's paper, two sheets with a ribbon down each edge and a bow where they meet. */
-.is-gift section.ns-band { position: relative; overflow: hidden; }
-.is-gift .ns-band > .ns-paper { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
+.is-gift .nw-band > .ns-paper { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
 .ns-paper i { position: absolute; inset: 0 50% 0 0; background: radial-gradient(circle at 50% 50%, var(--gift-paper) 0 2px, transparent 3px) 0 0 / 44px 44px, radial-gradient(circle at 50% 50%, var(--gift-dark) 0 3px, transparent 4px) 22px 22px / 44px 44px, var(--gift); border-right: 9px solid var(--night-tip); transition: transform 0.7s var(--ease-out); }
 .ns-paper i + i { inset: 0 0 0 50%; border-right: 0; border-left: 9px solid var(--night-tip); }
 .ns-paper svg { position: absolute; z-index: 1; left: calc(50% - 90px); top: 76px; width: 180px; height: auto; overflow: visible; transition: transform 0.4s var(--ease-out), opacity 0.25s; }
 .ns-paper.is-torn i { transform: translateX(-102%); }
 .ns-paper.is-torn i + i { transform: translateX(102%); }
 .ns-paper.is-torn svg { transform: translateY(-26px) scale(1.25); opacity: 0; }
-.is-gift .ns-games .ns-paper i, .is-gift .ns-calendar .ns-paper i { background-color: var(--ns-teal); }
-.is-gift .ns-plan .ns-paper i, .is-gift .ns-look .ns-paper i { background-color: var(--ns-blue); }
+.is-gift :is(.nw-sky, .nw-focus) .ns-paper i { background-color: var(--ns-teal); }
+.is-gift :is(.nw-glass, .nw-exam, .nw-keep) .ns-paper i { background-color: var(--ns-blue); }
 @keyframes gift-shake { 0%, 82%, 100% { rotate: 0deg; } 86% { rotate: -5deg; } 90% { rotate: 5deg; } 94% { rotate: -3deg; } 97% { rotate: 2deg; } }
 @media (scripting: none) {
   .gift { display: none; }

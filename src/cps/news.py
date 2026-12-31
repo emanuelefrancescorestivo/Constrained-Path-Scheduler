@@ -36,11 +36,13 @@ class Entry:
     says: str
     path: str  # under /p/<token>
     button: str
+    hour: int = 0  # no notification of it before this hour of its day, by the student's clock (D400)
+    greets: bool = False  # its notification says the title alone, not "What's new: …" (D400)
 
 
 @dataclass(frozen=True)
 class Chapter:
-    key: str  # its colour in style.css (`.ns-<key>`)
+    key: str  # its place on the page (`_news_story.html`) and its colours (news.css, `.ns-<key>`)
     title: str
     says: str
     small: str  # what keeps it honest: a limit, or who sees what
@@ -49,124 +51,164 @@ class Chapter:
     button: str = ""
 
 
-CHAPTERS_DAY = date(2026, 12, 25)  # the day the story was last written, its month on the page
+@dataclass(frozen=True)
+class Screen:
+    """One page of the app as it was and as it is: static/news/<language>/was-<key>.webp and is-<key>.webp."""
+
+    key: str
+    name: str
+    says: str
+    path: str  # under /p/<token>
+
+
+# D400: the look changed page by page for three weeks. The story opens on the same made-up student's pages in
+# the version of the app's first week online (merge 55e8760) and in today's (`benchmarks/news_shots.mjs`).
+WAS = date(2026, 12, 11)
+SCREENS: tuple[Screen, ...] = (
+    Screen("today", "Today", "Your next step, on a pane that gives under your finger.", ""),
+    Screen(
+        "map",
+        "Your map",
+        "It was a galaxy. Now it is the chart of your semester: a ring is a week, a star is a topic.",
+        "/sky",
+    ),
+    Screen(
+        "course",
+        "A course",
+        "It was a list of weeks. Now its topics are a constellation, and it says which one to start from.",
+        "/courses",
+    ),
+    Screen("you", "You", "It was a menu. Now it opens on your week, your streak and your days.", "/you"),
+    Screen("week", "Calendar", "The same hours, on panes over the colours of your look.", "/week"),
+)
+
+# The looks to try on the page itself, each a picture of Today (look-<key>.webp), by day or by night.
+DRESSES = ("cafe", "sakura", "riviera", "matcha", "snow", "starnight", "aurora")
+
+# A made-up student's semester, to go through week by week on the page: each course and the week each of its
+# topics was taught in, in order. The map draws it (`web.starchart`).
+SEMESTER: tuple[tuple[str, tuple[int, ...]], ...] = (
+    ("Algebra", (1, 1, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10)),
+    ("Analysis", (1, 2, 2, 3, 4, 5, 5, 6, 7, 8, 10, 11)),
+    ("Statistics", (1, 2, 3, 4, 4, 6, 7, 8, 9, 9, 11)),
+)
+
+CHAPTERS_DAY = date(2027, 1, 1)  # the day the story was last written, its month on the page
 CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
-        "plan",
-        "Tick your exams, see your plan",
-        "Drop in your timetable, or tap the half-days you are in class. Short study sessions fit into the "
-        "gaps, never on top of a class. Gentle, normal or intense: you choose, and the week changes in "
-        "front of you.",
-        "",
-        (("plan", "Your first plan, before you connect anything"),),
-    ),
-    # D352: what D344 brings to who begins after the lectures, in the weeks before the January exams.
-    Chapter(
-        "catch",
-        "Skipped some lectures? Say which",
-        "Tap what you missed, by its topic, or the last three, five or ten. You learn those first, with the "
-        "lecture's own files, then the plan tests you on them as on the rest. If there is not time for "
-        "everything before an exam, it says what stays out.",
-        "",
-        (("missed", "Tap what you never studied"),),
-        "/missed",
-        "Say what you skipped",
-    ),
-    # D326: the places of D320, alive on the page itself (`_news_window.html`), then the app's own screens.
-    Chapter(
-        "focus",
-        "Study by the fire, or by the sea",
-        "Pick a place and put the phone down. It moves, it has its own sound, and the longer you stay the "
-        "more happens in it. A bell says when to rest, and the session leaves you a postcard.",
-        "",
-        (("focus", "Almost done, and it snows outside"), ("pause", "A pause says one way to rest")),
-        "/focus",
-        "Pick your place",
-    ),
-    Chapter(
-        "games",
-        "Your slides, as six games",
-        "Connect Moodle once, whatever you study: what your lectures say becomes a quiz, pairs to match, "
-        "true or false. Their graphs, and drawings with new numbers every time, are there to tap. With AI on "
-        "you also get flashcards and formulas with a missing piece.",
-        "AI is off until you turn it on. It can get things wrong: check its cards against the slides.",
-        (
-            ("figures", "A drawing on your lecture: tap the answer"),
-            ("words", "A definition, a word to find"),
-            ("gap", "A formula with a gap"),
-            ("quiz", "Ten questions, your misses first"),
-        ),
-        "/play",
-        "Play a game",
-    ),
-    # D352: the gifts and the avatar's new things (D350, D351), under the tree with the rest.
-    Chapter(
-        "gifts",
-        "Spark wraps you a surprise",
-        "Finish your first focus session and a box waits for you, then after the third, then the sixth. In "
-        "each there is something new for your avatar: a fox, a space helmet, the northern lights behind you.",
-        "You always know when the next one comes. Nothing comes twice, and nothing is sold.",
-        (("gift", "What was in the first one"), ("avatar", "Every choice, on your own face")),
-        "/rewards#gifts",
-        "See your gifts",
-    ),
-    Chapter(
-        "look",
-        "Dress it as you like",
-        "Cherry blossom, the Riviera, tea fields, a warm café, snow, stars or neurons drawn with a pen, each "
-        "with a night of its own. Take a pair in one tap, or let it surprise you at each opening.",
-        "",
-        (
-            ("snow", "Snow, by day"),
-            ("aurora", "Aurora, by night"),
-            ("sakura", "Sakura"),
-            ("riviera", "Riviera"),
-        ),
+        "glass",
+        "Every look is glass now",
+        "Panes let your look's light through, buttons give under your finger, and each look has things of "
+        "its own in glass: a cup, a sail, blossoms, a tent. Try one.",
+        "Rather not? Settings turns the glass off in one tap. High contrast stays without it, on purpose.",
+        (),
         "/settings/look#looks",
         "Choose your look",
     ),
     Chapter(
-        "memory",
-        "Review it just before you forget",
-        "After each self-test, tap how much came back. A neuron fires that much, and you see the day your "
-        "memory holds until. The next review is planned from there, and each course shows where you would "
-        "be on exam day.",
-        "A memory model's estimate, not a promise.",
-        (("session", "How long it holds now"), ("path", "Your path to the exam")),
-        "/courses",
-        "See your path to an exam",
+        "sky",
+        "Your semester is a sky",
+        "Each topic you are taught is a star. Test yourself and it lights; the longer you will remember it, "
+        "the larger it is. Leave it too long and it turns red: that is the day to go back to it.",
+        "An example: three courses of a made-up student.",
+        (),
+        "/sky",
+        "Open your map",
     ),
     Chapter(
-        "calendar",
-        "It bends when your week does",
-        "Drag a session, stretch it, take a day off: the plan moves the rest. Link Google, Apple or Outlook "
-        "Calendar and nothing lands on your real life. Only the times are kept, never what they are.",
-        "",
-        (("week", "Classes, sessions and deadlines together"),),
-        "/week",
-        "Open the calendar",
+        "spark",
+        "Ask Spark about your own lectures",
+        "It answers from your course's files and names the one it read. It can quiz you, explain a formula "
+        "with examples you like, or set up a project with its steps.",
+        "Spark is an AI, off until you turn it on. It can be wrong: check it against the slides.",
+        (),
+        "/coach",
+        "Ask Spark",
     ),
     Chapter(
-        "friends",
-        "One link, and your class is in",
-        "Send it to the group chat: whoever opens it finds your courses and their topics already there. Then "
-        "see what your friends studied, cheer them on, play the week's league, or drop a focus room's link "
-        "and study together live.",
-        "You choose what you share, and who sees it.",
-        (("league", "The week's league"), ("feed", "Friends and Spark in your feed")),
-        "/courses#class",
-        "Invite your class",
+        "exam",
+        "Sit the exam before the exam",
+        "Open questions from your lectures, 20, 45 or 90 minutes, with the clock running. Then your answers "
+        "beside a full one, point by point, and the lectures to go back to.",
+        "The questions are written once for the whole class, with AI on. Your answers are not kept.",
+        (("paper", "The clock runs, you write"), ("marks", "Tick what was there, see what was missing")),
+        "/play/exam",
+        "Try a mock exam",
+    ),
+    # D326: the places of D320, alive on the page itself (`_news_window.html`).
+    Chapter(
+        "focus",
+        "Study by the sea, and keep it in sight",
+        "Pick a place and put the phone down. It moves, it has its own sound, and the longer you stay the "
+        "more happens in it. Need another app? The time stays in a small window over it.",
+        "Which window depends on the browser: Chrome on a computer has the best one.",
+        (),
+        "/focus",
+        "Pick your place",
+    ),
+    Chapter(
+        "class",
+        "Three questions a day, the same for your class",
+        "One round a day, and now and then a surprise one, for whoever is there. Then you see how your class "
+        "did.",
+        "Others see “a classmate”: names are only between friends of your league.",
+        (("day", "Today's three"),),
+        "/play/day",
+        "Play today's round",
+    ),
+    Chapter(
+        "keep",
+        "What you finish stays yours",
+        "A course you finish becomes a theorem, proved by every test you took. Your longest session is a "
+        "plate of an anatomy book, your semester a chart of stars. Yours to keep, or to send.",
+        "Drawn on your phone, never with a mark on them. Nothing leaves it until you share it.",
+        (
+            ("card-theorem", "A course you finished"),
+            ("card-sky", "Your semester"),
+            ("card-atlas", "One course's stars"),
+            ("card-plate", "Your longest session"),
+        ),
+        "/story",
+        "Open your story",
     ),
 )
 
+# What else changed, a line each: an icon (static/vendor/lucide), the words, and where it is.
+ALSO: tuple[tuple[str, str, str], ...] = (
+    ("layers", "Flashcards go to Anki, and come from it.", "/cards"),
+    ("list-checks", "An assignment's PDF becomes its steps, day by day.", "/tasks"),
+    ("history", "Skipped some lectures? Say which, and you learn them first.", "/missed"),
+    ("notebook-pen", "A diary of your days: sleep, sport, company, screens.", "/you/days"),
+    ("target", "Six questions, and the plan is more yours.", "/yours"),
+    ("calendar-days", "A page for each timetable: Pegasus, ADE, Hyperplanning, Italy's.", ""),
+)
 
-# D313 (the owner: "can we make the update page Christmas-themed?"): every year from the first of
-# December to Epiphany the story comes as a gift to open; then the page is itself again.
-GIFT_FROM, GIFT_TO = (12, 1), (1, 6)
+# What the app already did, for someone who meets it now: on /new and /2027 alone.
+ALREADY: tuple[tuple[str, str], ...] = (
+    ("plan", "Your exams and your classes make a plan"),
+    ("figures", "Your slides become six games"),
+    ("path", "Each course says where you would be on exam day"),
+    ("is-today", "Every day, one next step"),
+)
+
+
+# D313 (the owner: "can we make the update page Christmas-themed?"): every year from the first of December
+# the story comes as a gift to open. D400 (the owner: "a new page of updates … for the new year"): from New
+# Year's Eve to the end of January it opens on the year to come, written in stars. Then it is itself again.
+GIFT_FROM, GIFT_TO = (12, 1), (12, 30)
+YEAR_FROM, YEAR_TO = (12, 31), (1, 31)
 
 
 def is_gift(day: date) -> bool:
-    return (day.month, day.day) >= GIFT_FROM or (day.month, day.day) <= GIFT_TO
+    return GIFT_FROM <= (day.month, day.day) <= GIFT_TO
+
+
+def new_year(day: date) -> int | None:
+    """The year the page greets on this day, None outside New Year's Eve and January, and None in a year this
+    story was not written for: its words are of what changed in one December."""
+    year = day.year + ((day.month, day.day) >= YEAR_FROM)
+    greeted = (day.month, day.day) >= YEAR_FROM or (day.month, day.day) <= YEAR_TO
+    return year if greeted and year == CHAPTERS_DAY.year else None
 
 
 ENTRIES: tuple[Entry, ...] = (
@@ -387,12 +429,119 @@ ENTRIES: tuple[Entry, ...] = (
         "",
         "Open Today",
     ),
+    # D400: everything since Christmas, told on New Year's Day, and one notification for it all.
+    Entry(
+        25,
+        date(2027, 1, 1),
+        "Everything is glass",
+        "Every look, its panes and its buttons, with things of its own in glass: a cup, a sail, blossoms, "
+        "a tent. Settings turns it off in one tap.",
+        "/settings/look#looks",
+        "Choose your look",
+    ),
+    Entry(
+        26,
+        date(2027, 1, 1),
+        "Your semester is a sky",
+        "Your map is a star chart now, and each course a constellation: a topic is a star, larger the "
+        "longer you will remember it.",
+        "/sky",
+        "Open your map",
+    ),
+    Entry(
+        27,
+        date(2027, 1, 1),
+        "Spark answers from your lectures",
+        "Ask it anything about a course: it looks through all its files and names the one it read. AI has "
+        "to be on.",
+        "/coach",
+        "Ask Spark",
+    ),
+    Entry(
+        28,
+        date(2027, 1, 1),
+        "Mock exams",
+        "Open questions from your lectures, against the clock, then your answers beside a full one.",
+        "/play/exam",
+        "Try a mock exam",
+    ),
+    Entry(
+        29,
+        date(2027, 1, 1),
+        "Three questions a day",
+        "The same for your whole class, once a day, and now and then a surprise round.",
+        "/play/day",
+        "Play today's round",
+    ),
+    Entry(
+        30,
+        date(2027, 1, 1),
+        "Your story",
+        "A course you finished, your longest session, your semester's sky: each becomes a card to keep or to "
+        "send, drawn on your phone.",
+        "/story",
+        "Open your story",
+    ),
+    Entry(
+        31,
+        date(2027, 1, 1),
+        "Flashcards to and from Anki",
+        "One file takes a course's cards to Anki, with what you remember of each. The other way, paste "
+        "what Anki exports.",
+        "/cards",
+        "Your flashcards",
+    ),
+    Entry(
+        32,
+        date(2027, 1, 1),
+        "A diary of your days",
+        "Sleep, sport, company, screens: a few taps a day, and only you see them.",
+        "/you/days",
+        "Your days",
+    ),
+    Entry(
+        33,
+        date(2027, 1, 1),
+        "An assignment becomes steps",
+        "Give the app an assignment's PDF and its steps are spread over the days before it is due.",
+        "/tasks",
+        "Your tasks",
+    ),
+    Entry(
+        34,
+        date(2027, 1, 1),
+        "A session you never lose sight of",
+        "The time stays in a small window while you use other apps, where your browser can show one.",
+        "/focus",
+        "Start a session",
+    ),
+    Entry(
+        35,
+        date(2027, 1, 1),
+        "Make the plan more yours",
+        "Six questions on how you study. Each says what your answer changes, and can be undone.",
+        "/yours",
+        "Answer one",
+    ),
+    Entry(
+        36,
+        date(2027, 1, 1),
+        "Happy 2027! Repetita is new too",
+        "Redrawn from top to bottom: everything is glass, your semester is a sky, and Spark answers from "
+        "your lectures. Come and see how it changed.",
+        "/news",
+        "See what changed",
+        hour=11,
+        greets=True,
+    ),
 )
 
 
 def sentences() -> set[str]:
-    """Every entry's and chapter's words, for the translation test: they are kept here and
+    """Every entry's, chapter's and screen's words, for the translation test: they are kept here and
     translated where they are shown."""
     entries = {words for e in ENTRIES for words in (e.title, e.says, e.button)}
     story = {words for c in CHAPTERS for words in (c.title, c.says, c.small, c.button) if words}
-    return entries | story | {shows for c in CHAPTERS for _name, shows in c.pictures}
+    screens = {words for s in SCREENS for words in (s.name, s.says)}
+    shown = {shows for c in CHAPTERS for _name, shows in c.pictures} | {shows for _name, shows in ALREADY}
+    return entries | story | screens | shown | {says for _icon, says, _path in ALSO}

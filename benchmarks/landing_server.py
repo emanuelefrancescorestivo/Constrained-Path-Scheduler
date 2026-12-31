@@ -21,7 +21,7 @@ from pathlib import Path
 
 import uvicorn
 
-from cps import service
+from cps import ai, service
 from cps import store as stores
 from cps.showcase import add_student, seed_world
 from cps.web import Config, create_app
@@ -92,6 +92,62 @@ def dress(where: Path, token: str, face: dict[str, str]) -> None:
         )
 
 
+# D400: a mock exam (D387) for the story's pictures: three open questions on the demo's lecture of Algebra, as
+# the class's model writes them, here written by hand, so that no model is asked.
+OPEN = [
+    {
+        "question": "Let $f$ be a linear map from $\\mathbb{R}^5$ onto $\\mathbb{R}^3$. State the "
+        "rank-nullity theorem and use it to find the dimension of its kernel.",
+        "minutes": 8,
+        "points": [
+            {"point": "The dimensions of kernel and image add up to 5", "words": ["kernel", "image"]},
+            {"point": "The map is onto, so its image has dimension 3", "words": ["onto"]},
+            {"point": "The kernel has dimension 2", "words": ["dimension 2"]},
+        ],
+        "answer": "The theorem says $\\dim\\ker f+\\dim\\operatorname{im} f=5$. The map is onto, so its "
+        "image is $\\mathbb{R}^3$, of dimension 3, and the kernel has dimension $5-3=2$.",
+    },
+    {
+        "question": "Explain why a linear map is injective exactly when its kernel is the zero vector alone.",
+        "minutes": 7,
+        "points": [
+            {
+                "point": "If two vectors have the same image, their difference is in the kernel",
+                "words": ["difference"],
+            },
+            {"point": "If the kernel is zero, that difference is zero", "words": ["zero"]},
+        ],
+        "answer": "If $f(u)=f(v)$ then $f(u-v)=0$, so $u-v$ is in the kernel: when that is zero alone, "
+        "$u=v$. The other way, $f(0)=0$, and an injective map sends nothing else there.",
+    },
+    {
+        "question": "What becomes of the matrix of a linear map when the basis changes? Say what stays "
+        "the same.",
+        "minutes": 6,
+        "points": [
+            {"point": "It becomes $P^{-1}AP$", "words": ["inverse"]},
+            {"point": "Rank, determinant and eigenvalues stay", "words": ["determinant", "eigenvalues"]},
+        ],
+        "answer": "With $P$ the change of basis it becomes $P^{-1}AP$. The map is the same, so its rank, its "
+        "determinant and its eigenvalues are too.",
+    },
+]
+
+
+class Hand:
+    """What would ask a model, answering with the questions above."""
+
+    model = ai.SPARE_MODEL
+
+    def ask(self, *_asked: object) -> ai.Answer:
+        return ai.Answer({"questions": OPEN}, self.model, 0, 0)
+
+
+def examine(where: Path, token: str) -> None:
+    asked = service.set_ai(service.load_subscription(where, token), True)
+    service.make_mock(where, asked, "Algebra 3", 20, MOMENT, provider=Hand())
+
+
 def main() -> None:
     where, port = Path(sys.argv[1]), int(sys.argv[2])
     where.mkdir(parents=True, exist_ok=True)
@@ -107,6 +163,7 @@ def main() -> None:
     if os.environ.get("CPS_SHOTS_LATER"):  # the story's pictures, not the front page's
         for lang, face in FACES.items():
             dress(where, plans[lang]["2"], face)
+            examine(where, plans[lang]["2"])
     look = os.environ.get("CPS_SHOTS_LOOK")
     if look:  # D365: the front page's pictures wear the look the page itself wears
         for token in (t for by_year in plans.values() for t in by_year.values()):
