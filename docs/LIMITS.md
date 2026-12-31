@@ -836,6 +836,8 @@ the same commit.
   only: neither an iPhone's share sheet nor how its canvas sets the letters.
 - The figure behind a course's constellation (D398) is chosen from words of its name or its topics, in the app's four languages: a
   course named by a code alone has the Key until the student chooses. Tried in Chromium only.
+- The contact sheet (D402) has a frame only for sessions timed with Focus in a place, so none from before D320 or logged by
+  hand, and under ten there is none. Which frames are left out past thirty-five is by their order, not by what they were.
 - The semester's sky on a card (D397) is the map's: a course that is over is drawn as it was on the day of its exam, while the map
   goes on fading. "The same sky" is not offered in the first four weeks, nor under six stars. A semester kept before it has one
   moment, from its topics. Tried in Chromium only, not from an iPhone's share sheet.

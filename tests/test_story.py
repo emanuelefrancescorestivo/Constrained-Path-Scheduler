@@ -25,7 +25,7 @@ from cps.memory import FSRS_4_5, Grade, MemoryState
 from tests.test_recap import EXAMPLES, START
 
 STATIC = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static"
-SCRIPTS = ("storycards.js", "storysky.js", "trace.js", "handover.js")
+SCRIPTS = ("storycards.js", "storysky.js", "storyfilm.js", "trace.js", "handover.js")
 
 
 @pytest.fixture(scope="module")
@@ -268,6 +268,82 @@ def test_the_longest_session_is_a_card_at_once(semester, tmp_path):
     assert view["next"]["course"] in ("Algebra 3", "Advanced Statistics")
 
 
+def test_a_sheet_with_too_many_frames_thins_them_evenly_and_keeps_those_that_count():
+    assert story.thinned(4, {3}, 35) == [0, 1, 2, 3]
+    shown = story.thinned(100, {40, 41, 99}, 35)
+    assert len(shown) == 35 and {40, 41, 99} <= set(shown) and shown == sorted(set(shown))
+    assert max(b - a for a, b in pairwise(shown)) <= 5  # nowhere a stretch without a frame
+
+
+def _spent(where, sub, now, sessions):
+    """Sessions of made-up minutes, each (days before `now`, course, place, moments seen)."""
+    for days, course, scene, seen in sessions:
+        form = {
+            "course": course,
+            "title": "Exercises",
+            "minutes": "50",
+            "effort": "5",
+            "progress": "4",
+            "visibility": "me",
+        }
+        sub, post = service.log_session(where, sub, form, now=now - timedelta(days=days))
+        with service._store(where).connection() as db:
+            data = json.dumps({**post.data, "timed": True, "scene": scene, "moments": seen})
+            db.execute("UPDATE posts SET data = ? WHERE id = ?", (data, post.id))
+    return sub
+
+
+def test_a_semester_is_a_contact_sheet_of_the_places_it_was_spent_in(semester, tmp_path):
+    sub, after = semester
+    first, last = sorted(_exam(sub, c) for c in ("Algebra 3", "Advanced Statistics"))
+    one, two = ("Algebra 3", "Advanced Statistics")
+    if _exam(sub, one) > _exam(sub, two):
+        one, two = two, one
+    before = [(after - exam).days + 1 for exam in (first, last)]
+    # Nine sessions with a place: not enough for two strips, however many exams are behind.
+    sub = _spent(tmp_path, sub, after, [(60 - k, one if k % 2 else two, "library", k % 4) for k in range(9)])
+    assert not [c for c in service.story_cards(tmp_path, sub, after) if c["kind"] == "film"]
+    sub = _spent(
+        tmp_path, sub, after, [(before[0], one, "forest", 2), (before[1], two, "cafe", 3), (0, two, "sea", 0)]
+    )
+    film = next(c for c in service.story_cards(tmp_path, sub, after) if c["kind"] == "film")
+    assert film["note"] == "two exams" and film["count"] == "12 sessions" and film["season"] == "Winter 2027"
+    assert len(film["frames"]) == 12 and [f for f in film["frames"] if f[1]] == [
+        ["places/forest-2.webp", 1],
+        ["places/cafe-3.webp", 1],
+    ]  # the last before each exam, and not the one after them
+    assert film["frames"][0] == ["places/library-0.webp", 0] and film["frames"][-1] == [
+        "places/sea-0.webp",
+        0,
+    ]
+    assert all((STATIC / picture).is_file() for picture, _counts in film["frames"])
+    # In the story beside the last exam circled, with its card; before any exam there is none.
+    moment = next(m for m in service.story_view(tmp_path, sub, after)["moments"] if m["card"] == film["id"])
+    assert moment["title"] == "Two exams" and moment["at"] == film["day"]
+    early = service.story_cards(tmp_path, sub, first - timedelta(days=1))
+    assert not [c for c in early if c["kind"] == "film"]
+
+
+def test_a_contact_sheet_says_how_many_it_shows_and_outlives_the_plan(semester, tmp_path):
+    sub, after = semester
+    days = [(70 - k, ("Algebra 3", "Advanced Statistics")[k % 2], "stars", 1) for k in range(60)]
+    sub = _spent(tmp_path, sub, after, days)
+    volume = service.semester_volume(tmp_path, sub, after)
+    assert "frames" not in volume  # nothing more is kept of a semester: they are the diary's
+    film = next(c for c in service.story_cards(tmp_path, sub, after) if c["kind"] == "film")
+    assert len(film["frames"]) == service.FILM_FRAMES and film["legend"].startswith("35 of 60 sessions")
+    assert sum(counts for _picture, counts in film["frames"]) == 2
+    ics = (EXAMPLES / "sample-semester.ics").read_bytes()
+    nxt = service.start_next_semester(sub, ics=ics, now=after, volume=volume)
+    again = next(c for c in service.story_cards(tmp_path, nxt, after) if c["kind"] == "film")
+    assert again["frames"] == film["frames"] and again["id"] == film["id"]
+    for lang, note in (("it", "due esami"), ("fr", "deux examens"), ("es", "dos exámenes")):
+        with i18n.use(lang):
+            in_it = replace(sub, options={**sub.options, "lang": lang})
+            said = next(c for c in service.story_cards(tmp_path, in_it, after) if c["kind"] == "film")
+        assert said["note"] == note and said["legend"] != film["legend"]
+
+
 def test_every_card_is_said_in_every_language(semester, tmp_path):
     sub, after = semester
     seen = {}
@@ -396,7 +472,7 @@ def test_only_the_kind_of_a_card_is_told_and_the_owner_reads_totals(web, semeste
         "finished": 1,
         "lit": 0,
         "kept": 1,
-        "cards": {"theorem": 1, "figure": 0, "atlas": 0, "annals": 0, "plate": 0, "sky": 0, "skies": 0},
+        "cards": {kind: int(kind == "theorem") for kind in service.STORY_KINDS},
     }
     for name in SCRIPTS:  # drawn on the device: nothing leaves it
         assert not re.search(r"\bfetch\(|sendBeacon|XMLHttpRequest", (STATIC / name).read_text("utf-8")), name

@@ -71,9 +71,13 @@ function large(root) {
   }
   function choose(next) {
     card = next;
-    for (const b of root.querySelectorAll("[data-card]")) b.setAttribute("aria-pressed", String(b.dataset.card === card.id));
+    for (const b of root.querySelectorAll("[data-card]")) {
+      const chosen = b.dataset.card === card.id;
+      b.setAttribute("aria-pressed", String(chosen));
+      if (chosen) b.parentElement.scrollLeft = b.offsetLeft - (b.parentElement.clientWidth - b.offsetWidth) / 2;
+    }
     for (const row of root.querySelectorAll("[data-for]")) {
-      row.hidden = !(row.dataset.for === "line" ? card.gap : row.dataset.for.split(" ").includes(card.kind));
+      row.hidden = !(row.dataset.for === "line" ? card.gap || card.kind === "film" : row.dataset.for.split(" ").includes(card.kind));
     }
     line.value = lines.get(card.id) ?? card.note ?? "";
     if (card.figure) figure.value = how.figures[card.id] || card.figure;
@@ -124,7 +128,7 @@ function large(root) {
       told(root.dataset.count, card.kind);
     });
   }
-  root.hidden = false;
+  root.hidden = false; // first: what is chosen is brought to the middle of its row
   choose(card);
 }
 

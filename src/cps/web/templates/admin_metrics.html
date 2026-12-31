@@ -86,7 +86,7 @@
   <div><dt>{{ _("Students past an exam") }}</dt><dd>{{ m.story.finished }}</dd></div>
   <div><dt>{{ _("Lit the last star") }}</dt><dd>{{ share(m.story.lit, m.story.finished) }}</dd></div>
   <div><dt>{{ _("Kept a card") }}</dt><dd>{{ share(m.story.kept, m.story.finished) }}</dd></div>
-  {% for kind, word in [("theorem", _("Theorem")), ("figure", _("Fig. 2")), ("atlas", _("Constellation")), ("annals", _("Annals")), ("plate", _("Plate 4")), ("sky", _("My sky")), ("skies", _("The same sky"))] %}<div><dt>{{ word }}</dt><dd>{{ m.story.cards[kind] }}</dd></div>{% endfor %}
+  {% for kind, word in [("theorem", _("Theorem")), ("figure", _("Fig. 2")), ("atlas", _("Constellation")), ("annals", _("Annals")), ("plate", _("Plate 4")), ("sky", _("My sky")), ("skies", _("The same sky")), ("film", _("Contact sheet"))] %}<div><dt>{{ word }}</dt><dd>{{ m.story.cards[kind] }}</dd></div>{% endfor %}
 </dl>
 
 {# AUDIT 250: whether the game on the lectures has something to play with, and whether files break the

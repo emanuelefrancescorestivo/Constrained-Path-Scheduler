@@ -1,13 +1,14 @@
 // The cards of a finished course and of a semester (DECISIONS.md D395, D397), drawn on the device on a page of 1080 by
 // 1920: a theorem with its proof, a figure, the cover of a learned journal, a plate of an anatomy book, the semester's
-// sky, as it is and as it was, and a course as a plate of a star atlas (D398). The words are the
-// server's, in the reader's language (`service.story_cards`); the name on them is the device's. What is measured is
-// drawn full; what is estimated says so. Nothing drawn here is sent.
+// sky, as it is and as it was, a course as a plate of a star atlas (D398), and the semester's contact sheet (D402). The
+// words are the server's, in the reader's language (`service.story_cards`); the name on them is the device's. What is
+// measured is drawn full; what is estimated says so. Nothing drawn here is sent.
 //
 // `how`: {name, course, hours, line}: whose it is ("" for nobody), whether the course is named and its hours told, and
-// the line written by hand on the figure.
+// the line written by hand on the figure and on the contact sheet.
 import { layout, threads } from "./constellation.js";
 import { figure as drawing } from "./storyfigures.js";
+import { printed, strips, waxed } from "./storyfilm.js";
 import { DAY, dot, dust, faint, line, names, NIGHT, one, round, semester, star } from "./storysky.js";
 import { body, branches, grow } from "./trace.js";
 
@@ -30,7 +31,8 @@ export async function ready(card, line = "") {
   if (card.kind === "annals") all.push(face(40, { kind: "dunhill" }));
   if (card.sky || card.kind === "atlas") all.push(face(40, { kind: "caps" }));
   await Promise.all(all.map((font) => document.fonts.load(font))).catch(() => {});
-  if (card.kind === "figure") await document.fonts.load(face(40, { kind: "hand", style: "600" }), line || "a").catch(() => {});
+  if (["figure", "film"].includes(card.kind)) await document.fonts.load(face(40, { kind: "hand", style: "600" }), line || "a").catch(() => {});
+  if (card.kind === "film") await printed(card.frames);
 }
 
 function shortened(c, words, most) {
@@ -519,7 +521,18 @@ function atlas(c, card, how) {
   write(c, card.made, left ? 994 : W / 2, 1756, 28, { style: ITALIC, align: left ? "right" : "center", colour: FAINT, most: left ? 900 - left : 860, least: 20 });
 }
 
-const DRAWN = { theorem, figure, atlas, annals, plate, sky, skies };
+const byHand = (card, how) => (how.line ?? card.note).trim();
+const timed = (card, how) => `${card.season}: ${how.hours ? card.total : card.days}.`;
+function film(c, card, how) {
+  ground(c, "#0b0b0d");
+  strips(c, card.frames, card.id);
+  waxed(c, byHand(card, how), 66, 1672, (size) => face(size, { kind: "hand", style: "600" }), 940, card.id);
+  write(c, timed(card, how), 66, 1750, 37, { style: ITALIC, colour: "#f3f1ea", most: 948 });
+  write(c, card.legend, 66, 1798, 27, { colour: "#a7a39a", most: 948, least: 20 });
+  write(c, `${how.name ? `${how.name}, ` : ""}${card.made}`, 66, 1838, 27, { colour: "#a7a39a", most: 948 });
+}
+
+const DRAWN = { theorem, figure, atlas, annals, plate, sky, skies, film };
 
 // The card on the canvas, `scale` times its page: a third of it is enough for a small one.
 export function paint(canvas, card, how, scale = 1) {
@@ -542,6 +555,7 @@ export function told(card, how) {
     plate: () => [card.title, how.name, card.line],
     sky: () => [card.title, how.name, card.span, card.count, card.says],
     skies: () => [card.title, how.name, card.moments.map(([count, day]) => `${day}: ${count}`).join(", "), card.says],
+    film: () => [card.label, how.name, byHand(card, how), timed(card, how), card.legend],
   }[card.kind]();
   return said.filter(Boolean).join(" ").replace(/\s+/g, " ");
 }

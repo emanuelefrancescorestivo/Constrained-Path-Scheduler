@@ -41,6 +41,8 @@ TOPICS = {
 FIRST = date(2026, 9, 28)
 PAUSE = (date(2026, 11, 9), date(2026, 11, 16))  # a week without studying, as there is one in most semesters
 TIMED = ((40, 50, "Algebra 3"), (30, 130, "Algebra 3"), (12, 75, "Advanced Statistics"))
+# Where the others were spent (D402): the library mostly, as many moments seen as the day allowed.
+PLACES = ("library", "library", "library", "cafe", "rain", "fire", "sea", "forest", "stars")
 
 
 def at(day: date, hour: int) -> datetime:
@@ -94,8 +96,10 @@ def lived(where: Path) -> tuple[service.Subscription, datetime]:
             except service.ServiceError:
                 continue  # moved by an earlier answer
     service.save_subscription(where, you)
-    for back, minutes, course in TIMED:
+    others = [(back, 45, draw.choice(tuple(TOPICS))) for back in range(2, (now.date() - FIRST).days, 3)]
+    for back, minutes, course in sorted((*TIMED, *others), reverse=True):
         data = {"course": course, "minutes": minutes, "effort": 6, "progress": 4, "timed": True}
+        data |= {"scene": draw.choice(PLACES), "moments": draw.randrange(4)}
         day = now - timedelta(days=back)
         service.social.create_post(
             stores.Store(where),
