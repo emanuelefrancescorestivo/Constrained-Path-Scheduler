@@ -66,6 +66,7 @@ more than an impressive number.
     python extension/pack.py                 # the browser extension as the Chrome Web Store takes it (D321; extension/README.md)
     TOKEN=<alex> node benchmarks/extension_shots.mjs   # the store's pictures of it, from the extension itself (D321; Node + Playwright)
     python benchmarks/figures.py             # the README's figures (docs/figures/*.svg), from the runs above
+    python benchmarks/design_audit.py        # what the design still writes by hand: colours, sizes, corners, line widths, icons, emoji; --where for the lines (docs/VISUAL_COHESION_AUDIT.md)
     node benchmarks/landing_shots.mjs        # the front page's pictures of the app, in en, fr, it, from the demo with its clock held (D188; Node + Playwright); SHOTS=link: the picture a chat shows beside the app's address (AUDIT 308)
     node benchmarks/news_shots.mjs           # What's new's screens and /new's link picture, in four languages (D311; Node + Playwright, ffmpeg); run when CHAPTERS or a screen in it changes
     python benchmarks/landing_week.py        # the front page's week, planned by the app's own rules, kept as data (D191); run when the planner changes

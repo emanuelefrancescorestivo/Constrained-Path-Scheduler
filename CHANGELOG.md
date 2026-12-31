@@ -4,6 +4,8 @@
 
 ### Added
 
+- The design looked at area by area, before it is touched: what is out of tune with the glass and the sky, what each part should become, and in what order (docs/VISUAL_COHESION_AUDIT.md,
+  docs/DESIGN_SYSTEM_ALIGNMENT.md, docs/VISUAL_REDESIGN_PLAN.md). The app itself is as it was: nothing starts before the owner's yes. `benchmarks/design_audit.py` counts it.
 - A course's page opens on its topics as a constellation, over the notebook's squares: each star larger the longer it holds, red as it fades. Under it the topic to begin with, to review in a tap or to ask
   Spark about; touch another star for its own. The rest of the page is where it was (DECISIONS.md D396).
 - Your map is the chart of your semester's sky: a course is a side of it, a week a ring, each topic a star of its course's constellation. Come closer and the topics' names come out; tap a course to
