@@ -466,6 +466,8 @@
 
 ### Fixed
 
+- The arrow back leads to the page you came from, by its name, and finds it where you had left it: from "The science behind it" to You, from a course's flashcards to the course, from a friend's page to
+  the Community (AUDIT 337).
 - On an iPhone, with Spark's sheet or another open, the finger no longer moves the page under it (AUDIT 334).
 - A star is called by its subject, "Diagonalisation" and not "Lecture 7 · Diagonalisation", on a course's page, on the map and on the cards (AUDIT 336); and on Today the plant no longer grows under a
   notice (AUDIT 335).

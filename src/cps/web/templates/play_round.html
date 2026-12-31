@@ -12,7 +12,7 @@
 {% from "_dare.html" import squares with context %}
 {% from "_quiz_card.html" import quiz_card with context %}
 {% block main %}
-<p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>
+<p class="back"><a href="/p/{{ token }}/play">{{ _("Games") }}</a></p>
 <div class="page-title game-title dare-title">
   <h1>{{ title }}</h1>
   <p>{{ view.course }}{% if view.label %} · {{ view.label }}{% endif %}</p>

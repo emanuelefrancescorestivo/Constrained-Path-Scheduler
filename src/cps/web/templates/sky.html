@@ -28,7 +28,7 @@
     </div>
     <a class="map-chip is-on" href="/p/{{ token }}/sky">{{ _("Done") }}</a>
     {% else %}
-    <a class="map-btn" href="/p/{{ token }}/you" aria-label="{{ _('You') }}">{{ lucide("chevron-left") }}</a>
+    <a class="map-btn" data-way href="/p/{{ token }}/you" aria-label="{{ _('You') }}">{{ lucide("chevron-left") }}</a>
     <div class="grow">
       <h1 id="map-title">{{ _("Your map") }}</h1>
       {% if week %}<p>{{ _n("{n} star tested this week", "{n} stars tested this week", universe.fresh) }}</p>

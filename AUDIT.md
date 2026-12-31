@@ -2865,3 +2865,12 @@ beside it: the notice is glass, and its words ran over the leaves. Found taking 
 constellation, on the map and on the cards every star began with its number, which its place already says, and where a name went on to a second line its dot was left alone. Status: fixed; a star is called
 by its subject, whatever its country's way to number a lecture (`tests/test_generality.py`), and by the whole of its title where that number is all it says or two would have one name. Spark is still asked
 for the whole title, by which the file is found.
+
+**337. The arrow back went to a page one had not come from.** Severity: medium, everywhere one goes from a page to another that is not under it. The owner: "l'albero di navigazione va aggiustato perché
+a volte faccio «indietro» da una pagina come «la scienza dietro» e mi torna a oggi". Each template wrote one place for its arrow, whoever came: "The science behind it", opened from You, went to Today; a
+course's flashcards to Courses and not to the course; a review begun on Today to the deck; the map, from a course, to You; and a person's page always to People, since the line that was to read where
+one came from (16 December) read a header that this app tells every browser not to send. Found reading them all, 135 pages of the demo: five more stood in another branch of the menu than the page they led
+to, or in none ("How it works", "How the code works", "What's new", the tutor, which the sidebar has under Courses, and one's own profile). Status: fixed. The arrow leads to the page one came from, by its
+name, and finds it as it was left, at the same height, where the browser can (`static/trail.js`; kept in the tab alone, without the plan's address). Two pages that link to each other do not send one back
+and forth, a form just sent is not gone back to, and a page opened from a message or a notification keeps its template's arrow, which is now always in its own branch of the menu
+(`tests/test_way_back.py`, `tests/test_pages_speak.py`). Walked by hand in Chromium on 24 steps, not on an iPhone.

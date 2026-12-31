@@ -18,7 +18,7 @@
 {% set s = science %}
 {% set k = s.kept %}
 {% set base = "/p/" ~ token if token else "" %}
-{% if token %}<p class="back"><a href="/p/{{ token }}">{{ _("Today") }}</a></p>{% else %}<p class="back"><a href="/">{{ APP }}</a></p>{% endif %}
+{% if token %}<p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>{% else %}<p class="back"><a href="/">{{ APP }}</a></p>{% endif %}
 <header class="code-hero science-head">
   <div class="code-copy">
   <p class="kicker">{{ _("For the curious") }}</p>

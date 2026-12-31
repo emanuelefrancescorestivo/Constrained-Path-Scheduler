@@ -16,7 +16,7 @@
 {# D242: the places of the phone's bar, in its order; the flashcards and the tutor in Courses (the
    cards due counted on it), progress, tips, the map and settings in You. D331: the to-do, with how
    much of it is for today, and Focus each a row of its own under Today, a click from every page. #}
-{% set place = {"cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you"}.get(tab, tab) %}
+{% set place = {"cards": "courses", "coach": "courses", "tips": "you", "progress": "you", "settings": "you", "connect": "you", "about": "you"}.get(tab, tab) %}
 {# `also`: the other addresses the row stands for (D280: Progress's tabs). #}
 {% macro sub(path, label, count=0, also=()) -%}
 <a href="/p/{{ token }}{{ path }}"{% if full == "/p/" ~ token ~ path or here[3 + token | length:] in also %} aria-current="page"{% endif %}><span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
