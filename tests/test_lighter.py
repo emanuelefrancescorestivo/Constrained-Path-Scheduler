@@ -99,7 +99,7 @@ def test_you_shows_the_week_the_days_and_the_exams_and_folds_the_rest(web):
     page = unescape(web.get(f"/p/{token}/you").text)
     # Closed, the fold is a link, and what it holds is not sent at all (D106).
     fold = page.index('<a class="more more-closed section progress-more" id="more"')
-    for shown in ('class="card you-week"', 'class="card you-days"', 'id="exams"', "crest-card"):
+    for shown in ('class="card you-week"', 'class="card you-days"', 'id="exams"', "you-hero", "you-shelf"):
         assert shown in page[:fold], shown
     folded = ('id="memory"', 'id="insights"', 'id="badges"', 'id="how"')
     assert not [f for f in folded if f in page]
@@ -107,7 +107,7 @@ def test_you_shows_the_week_the_days_and_the_exams_and_folds_the_rest(web):
     page = unescape(web.get(f"/p/{token}/you?more=1").text)
     fold = page.index('<details class="more section progress-more" id="more" open>')
     above, below = page[:fold], page[fold:]
-    for shown in ('class="card you-week"', 'class="card you-days"', 'id="exams"', "crest-card"):
+    for shown in ('class="card you-week"', 'class="card you-days"', 'id="exams"', "you-hero", "you-shelf"):
         assert shown in above, shown
     for one in folded:
         assert one in below and one not in above, one

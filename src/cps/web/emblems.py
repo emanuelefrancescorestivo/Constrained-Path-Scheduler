@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from functools import lru_cache
 from pathlib import Path
 
@@ -168,6 +168,47 @@ def body(league: str) -> Markup:
     text = (BODIES / f"{league}.svg").read_text(encoding="utf-8")
     found = re.fullmatch(r"\s*<svg[^>]*>(.*)</svg>\s*", text, flags=re.S)
     return Markup(found.group(1) if found else "")
+
+
+# A badge is a lens of glass (the style sheet's), and what goes round it says its group: ticks like days for
+# Habit, stars for Memory, a cross-hair for Focus, two orbits for Together; a rare one has a corona. Its tier
+# is how many of its four satellites are lit.
+LENS, ORBIT = 41, 52  # the lens's radius and its orbit's, in a square of `SIDE`
+
+
+def _polar(r: float, degrees: float) -> tuple[float, float]:
+    turn = math.radians(degrees)
+    return SIDE / 2 + r * math.cos(turn), SIDE / 2 + r * math.sin(turn)
+
+
+def _spokes(far: float, near: float, degrees: Iterable[float]) -> str:
+    at = ((_polar(far, a), _polar(near, a)) for a in degrees)
+    return "".join(f"M{n(p[0])} {n(p[1])}L{n(q[0])} {n(q[1])}" for p, q in at)
+
+
+def _rings() -> dict[str, Markup]:
+    (x0, y0), (x1, y1) = _polar(ORBIT, -220), _polar(ORBIT, 40)
+    around = f"M{n(x0)} {n(y0)}A{ORBIT} {ORBIT} 0 1 1 {n(x1)} {n(y1)}"
+    orbit = f'<path class="bd-orbit" d="{around}"/>'
+    stars = "".join(
+        star(4.6, round(x, 1), round(y, 1)) for x, y in (_polar(ORBIT, a) for a in (-160, -90, -20))
+    )
+    rays = _spokes(58, 47, range(0, 360, 20)) + _spokes(53, 47, range(10, 360, 20))
+    both = "".join(
+        f'<ellipse class="bd-orbit" cx="60" cy="60" rx="56" ry="47" transform="rotate({turn} 60 60)"/>'
+        for turn in (-24, 24)
+    )
+    return {
+        "habit": Markup(f'<path class="bd-tick" d="{_spokes(55, 51, range(-220, 41, 10))}"/>'),
+        "memory": Markup(f'{orbit}<path class="bd-point" d="{stars}"/>'),
+        "focus": Markup(f'{orbit}<path class="bd-cross" d="{_spokes(57, 46, (-180, -90, 0))}"/>'),
+        "together": Markup(both),
+        "": Markup(f'<path class="bd-ray" d="{rays}"/>'),
+    }
+
+
+RINGS = _rings()
+SATELLITES = tuple((n(x), n(y)) for x, y in (_polar(ORBIT, 121 - 20.6 * k) for k in range(4)))
 
 
 # The week's ranking as a skyline: each at the height of their points. Heights are steps, since a page

@@ -31,3 +31,12 @@
 {%- elif state == "ahead" %}<circle class="sky-dot" r="2.6"/>
 {%- else %}<circle class="sky-hole" r="5.6"/>{% endif %}
 {%- endmacro %}
+
+{# The same sky as a picture, on a card (D403): its rings, its threads and its stars, no names and no links. #}
+{% macro chart_small(geo, courses, decor=()) %}{% from "_decor.html" import decor_shape %}
+<svg viewBox="0 0 {{ geo.size }} {{ geo.size }}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs>{% for size in (1, 2, 3, 4) %}<path id="ys-{{ size }}" d="{{ emblems.star((30, 24, 19, 15)[size - 1]) }}"/>{% endfor %}</defs>
+{% for ring in geo.rings %}<circle class="ys-ring" cx="{{ geo.middle }}" cy="{{ geo.middle }}" r="{{ ring.r }}"/>{% endfor %}
+{% for d in decor %}<g transform="translate({{ d.x }} {{ d.y }})">{{ decor_shape(d.kind) }}</g>{% endfor %}
+{% for c in courses %}{% set side = geo.sides[loop.index0] %}<path class="ys-thread" d="{% for t in side.threads %}{{ t.d }}{% endfor %}"/>{% for s in c.stars %}{% set x, y = side.stars[loop.index0] %}{% if s.state in ("held", "fading") %}<use class="ys-star{% if s.state == 'fading' %} is-fading{% endif %}" href="#ys-{{ s.size }}" x="{{ x }}" y="{{ y }}"/>{% else %}<circle class="ys-hole" cx="{{ x }}" cy="{{ y }}" r="{{ 3.4 if s.state == 'ahead' else 6.5 }}"/>{% endif %}{% endfor %}{% endfor %}
+</svg>
+{% endmacro %}

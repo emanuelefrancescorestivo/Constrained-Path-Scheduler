@@ -1994,6 +1994,7 @@ h2[id] { scroll-margin-top: 72px; }
   --scene: radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 24% 46%, #dbe5ff, transparent), radial-gradient(1.6px 1.6px at 33% 12%, #fff, transparent), radial-gradient(1px 1px at 44% 30%, #dbe5ff, transparent), radial-gradient(1.2px 1.2px at 58% 9%, #fff, transparent), radial-gradient(1px 1px at 67% 38%, #dbe5ff, transparent), radial-gradient(1.7px 1.7px at 78% 17%, #fff, transparent), radial-gradient(1px 1px at 86% 48%, #dbe5ff, transparent), radial-gradient(1.3px 1.3px at 93% 28%, #fff, transparent), radial-gradient(1px 1px at 6% 56%, #dbe5ff, transparent), radial-gradient(120% 86% at 50% 108%, #4a62cf 0, #22327e 38%, #0e1740 78%);
   --scene-hill: #0b1233; --scene-edge: 0 -1px 0 #7f9cff, 0 -22px 60px rgb(116 146 255 / 40%); --scene-ink: #eef3ff;
   --scene-halo: radial-gradient(closest-side, rgb(214 226 255 / 34%), transparent);
+  --scene-night: radial-gradient(90% 90% at 50% 34%, #2a3f8c, #16225a); --scene-soft: #c3d1fb; --scene-lit: #ffe9b8; --scene-ember: #ff9a6b;
 }
 .orb, .lv { display: block; flex: none; width: 44px; height: 44px; overflow: visible; }
 .orb-sm { width: 28px; height: 28px; }
@@ -2020,6 +2021,35 @@ h2[id] { scroll-margin-top: 72px; }
 .mem-track, .mem-way { fill: none; stroke: var(--fill-2); stroke-width: 1.6; }
 .mem-way { stroke: var(--accent); stroke-linecap: round; }
 .mem text { font: 700 6px var(--font-display); fill: var(--text); text-anchor: middle; }
+
+/* A badge as a lens of glass: one light, from the upper left; its body, the shade at the lower right, a rim, a sheen and
+   the glow it casts, each worked out from the look's accent, once by day and once by night. Without glass it is flat,
+   in the same outline. What goes round it is drawn (web/emblems.py). */
+.bd {
+  --lens: radial-gradient(circle at 36% 26%, #fff, color-mix(in srgb, var(--accent) 5%, #fff) 52%, color-mix(in srgb, var(--accent) 27%, #fff));
+  --lens-sheen: radial-gradient(60% 42% at 36% 20%, #fff 20%, transparent); --lens-rim: color-mix(in srgb, var(--accent) 42%, transparent); --lens-sign: var(--accent-ink);
+  position: relative; display: inline-grid; place-items: center; flex: none; width: 84px; aspect-ratio: 1; color: var(--muted);
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bd { --lens: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--accent) 48%, var(--surface)), color-mix(in srgb, var(--accent) 21%, var(--surface)) 56%, color-mix(in srgb, var(--accent) 7%, var(--bg))); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 34%), transparent); --lens-rim: color-mix(in srgb, var(--accent) 62%, transparent); --lens-sign: var(--text); } }
+:root[data-theme="dark"] .bd { --lens: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--accent) 48%, var(--surface)), color-mix(in srgb, var(--accent) 21%, var(--surface)) 56%, color-mix(in srgb, var(--accent) 7%, var(--bg))); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 34%), transparent); --lens-rim: color-mix(in srgb, var(--accent) 62%, transparent); --lens-sign: var(--text); }
+:root[data-glass="solid"] .bd { --lens: color-mix(in srgb, var(--accent) 14%, var(--surface)); --lens-sheen: none; }
+.bd.is-lit::before { content: ""; position: absolute; inset: 15.8%; border-radius: 50%; background: var(--lens-sheen, none), var(--lens); box-shadow: inset 0 0 0 1px var(--lens-rim), 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent); }
+.bd > svg { position: relative; grid-area: 1 / 1; width: 100%; height: 100%; overflow: visible; }
+.bd > svg + svg { width: 36%; height: 36%; stroke: var(--lens-sign); stroke-width: 1.9; }
+.bd:not(.is-lit) > svg + svg { stroke: currentColor; opacity: 0.6; }
+.bd-tick, .bd-orbit, .bd-off, .bd-way, .bd-sat, .bd-cross, .bd-ray { fill: none; stroke: currentColor; stroke-linecap: round; }
+.bd-tick, .bd-orbit { opacity: 0.45; stroke-width: 1.2; }
+.bd-sat { opacity: 0.6; stroke-width: 1.2; }
+.bd-sat.is-on, .bd-point { fill: var(--accent); stroke: none; opacity: 1; }
+.bd-cross, .bd-way { stroke: var(--accent); stroke-width: 2.2; }
+.bd-ray { stroke: var(--accent); stroke-width: 1.4; opacity: 0.65; }
+.bd:not(.is-lit) :is(.bd-ray, .bd-cross, .bd-point) { opacity: 0.35; }
+.bd-off { stroke-width: 1.4; stroke-dasharray: 1.2 4.4; opacity: 0.6; }
+/* A place's own icon: a line, one plane of glass and one lit star. */
+.place-icon { display: block; flex: none; width: 28px; height: 28px; overflow: visible; }
+.ic-plane { fill: currentColor; opacity: 0.15; }
+.ic-line { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ic-star { fill: var(--accent); }
 
 /* -- a badge's crest (D189): a six-sided shield in its tier's metal, its icon inside; not yet earned it is grey.
    The metals are the same in light and dark: a crest is an emblem, like a coin. */
@@ -2066,12 +2096,7 @@ h2[id] { scroll-margin-top: 72px; }
 .crest-group { margin: 18px 4px 8px; font-size: var(--type-6); }
 .crest-group small { margin-left: 6px; font-weight: 500; color: var(--muted); font-size: var(--type-3); }
 .crests-note { margin: 12px 4px 0; }
-.crest-card { display: flex; align-items: center; gap: 16px; }
-.crest-card-words { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
 @supports (corner-shape: squircle) { .crest-tile { corner-shape: squircle; } }
-.crest-card-title { font-size: var(--type-7); font-weight: 800; letter-spacing: -0.01em; }
-.crest-card-league { display: grid; justify-items: center; gap: 2px; max-width: 76px; text-align: center; }
-.crest-card-league small { color: var(--muted); font-size: var(--type-1); line-height: 1.2; }
 /* The league's week (D189): each friend at the height of their points, over a horizon (D403). */
 .league-head { display: flex; align-items: center; gap: 12px; margin: -4px 0 6px -6px; }
 .league-head h2, .league-head p { margin: 0; }
@@ -9171,9 +9196,53 @@ body.is-float { margin: 0; overflow: hidden; background: var(--place-dark); }
 .you-head p { margin: 1px 0 0; color: var(--muted); font-size: var(--type-4); }
 .you-do { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--text); }
 .you-do svg { width: 20px; height: 20px; }
+/* Where one stands (D403): who, in the ring of the level; its constellation; and the league, half the width of it. */
+.you-hero { display: grid; gap: 14px; }
+.you-hero .you-head { margin: 0; }
+.you-hero + .you-tabs { margin-top: 14px; }
+.you-face.has-ring { position: relative; display: grid; place-items: center; width: 84px; height: 84px; }
+.you-face.has-ring > svg:first-child { position: absolute; inset: 0; overflow: visible; }
+.you-face.has-ring .av-face { width: 68px; height: 68px; }
+.you-face b { position: absolute; bottom: -5px; display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--radius-full); background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 3px var(--surface); font-size: var(--type-2); line-height: 1; }
+.lv-track, .lv-done { fill: none; stroke: var(--fill-2); stroke-width: 4; }
+.lv-done { stroke: var(--accent); stroke-linecap: round; }
+.you-level { display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 8px; border-radius: var(--radius); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+.you-level > div { flex: 1; min-width: 0; }
+.you-level h2 { margin: 0; font-size: var(--type-7); line-height: 1.2; }
+.you-level :is(p, small) { margin: 0; color: var(--muted); font-size: var(--type-3); }
+.you-league .league-head h2 a { color: inherit; text-decoration: none; }
+.you-league .league-head { margin: 0 0 0 -6px; }
+.you-league .orb-lg { width: 76px; height: 76px; }
+@media (min-width: 900px) {
+  .you-hero { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr); gap: 12px 32px; padding: 22px 24px; }
+  .you-hero.is-alone { grid-template-columns: 1fr 1fr; align-items: center; }
+  .you-league { grid-column: 2; grid-row: 1 / 3; }
+  .you-level { align-self: start; }
+}
 .you-cols { display: grid; gap: 12px; }
 .you-cols > *, .you-cols > .card + .card { margin: 0; min-width: 0; }
-@media (min-width: 900px) { .you-cols { grid-template-columns: 1fr 1fr; align-items: start; gap: 14px; } }
+@media (min-width: 700px) { .you-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+/* The map as a picture: the same night in every look, as on its own page. */
+.card.sky-card { position: relative; display: block; min-height: 230px; padding: 0; overflow: hidden; border: 0; color: var(--scene-ink); }
+.sky-card > svg { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--scene-night); }
+.sky-card > span { position: absolute; left: 0; right: 0; bottom: 0; display: grid; padding: 46px 18px 14px; background: linear-gradient(transparent, var(--scene-hill) 72%); }
+.sky-card b { font-size: var(--type-6); }
+.sky-card small { color: var(--scene-soft); font-size: var(--type-3); }
+.ys-ring { fill: none; stroke: var(--scene-soft); stroke-width: 1.4; opacity: 0.24; }
+.ys-thread { fill: none; stroke: var(--scene-soft); stroke-width: 2.4; opacity: 0.6; }
+.ys-star { fill: var(--scene-lit); }
+.ys-star.is-fading { fill: var(--scene-ember); }
+.ys-hole { fill: var(--scene-hill); stroke: var(--scene-soft); stroke-width: 2.4; }
+.you-shelf > ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; text-align: center; font-size: var(--type-2); font-weight: 600; line-height: 1.25; }
+.you-shelf .bd { width: 100%; max-width: 92px; margin: 0 auto 4px; }
+.you-shelf .is-off { color: var(--muted); }
+.you-more { display: grid; align-content: start; gap: 2px; padding: 8px; }
+.you-more a { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 10px; border-radius: var(--radius); color: inherit; text-decoration: none; }
+.you-more a:hover { background: var(--fill-3); }
+.you-more .place-icon { color: var(--accent-ink); }
+.you-more :is(b, small) { display: block; line-height: 1.3; }
+.you-more small { color: var(--muted); font-size: var(--type-2); }
+.you-exams .star-bar { margin-top: 8px; --accent: var(--cc); }
 .you-cap { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .you-cap h2 { margin: 0; font-size: var(--type-6); }
 .you-cap :is(a, span) { flex: none; font-size: var(--type-3); }
@@ -9201,13 +9270,6 @@ body.is-float { margin: 0; overflow: hidden; background: var(--place-dark); }
 .yd.is-today { outline: 2px solid var(--accent); outline-offset: 1px; }
 .you-days .pause-row { margin: 8px 0 -6px; }
 .you-exams .list li:last-child { border-bottom: 0; padding-bottom: 4px; }
-.you-side { display: grid; gap: 12px; align-content: start; }
-.you-side > * { margin: 0; }
-.you-tiles { display: grid; grid-template-columns: repeat(4, minmax(min-content, 1fr)); gap: 8px; } /* "Récompenses" */
-.you-tiles a { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 12px 6px 10px; border-radius: var(--radius); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--type-2); font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; }
-.you-tiles svg { width: 22px; height: 22px; }
-@media (max-width: 400px) { .you-tiles { gap: 6px; } .you-tiles a { padding-inline: 5px; font-size: var(--type-1); letter-spacing: -0.01em; } }
-@media (max-width: 340px) { .you-tiles { grid-template-columns: 1fr 1fr; } }
 /* A long button on a narrow screen, or a larger size of text (D329), on two lines: on one it went past its card. */
 @media (max-width: 340px) {
   .btn { max-width: 100%; white-space: normal; }
@@ -9217,7 +9279,6 @@ body.is-float { margin: 0; overflow: hidden; background: var(--place-dark); }
   .gd-score-table thead :is(th, td) { white-space: normal; }
   body[data-sky] .garden .g-sprout { display: none; } /* a long title ran into it */
 }
-.you-tiles i { position: absolute; top: 5px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: var(--radius-sm); background: var(--accent); color: var(--on-accent); font-size: var(--type-1); font-style: normal; line-height: 18px; }
 .you-foot { display: grid; gap: 18px; margin-top: 18px; }
 .you-foot > div { display: flex; align-items: flex-start; gap: 12px; }
 .you-foot .grow { flex: 1; min-width: 0; }

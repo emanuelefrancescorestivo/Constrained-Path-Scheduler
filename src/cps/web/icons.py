@@ -23,6 +23,8 @@ from markupsafe import Markup
 
 from cps import service
 
+from . import emblems
+
 ICONS = Path(__file__).resolve().parent / "static" / "vendor" / "lucide"
 
 # Each place's picture (D99) by the Lucide icon drawn on its tile (D139).
@@ -166,3 +168,38 @@ MATERIAL: dict[str, str] = {
 def shipped() -> set[str]:
     """Every icon the app may draw."""
     return set(ART.values()) | set(CRESTS) | set(PLACES) | set(MATERIAL.values()) | set(SOUNDS)
+
+
+# D403: the app's own places, each with an icon of its own on Lucide's grid: a line, one plane of glass, and
+# one lit star, always one. (plane, line, the star's middle and its size)
+OWN: dict[str, tuple[str, str, tuple[float, float, float]]] = {
+    "story": (
+        "M12 6.8C10 5 7 4.5 3.8 4.8V17.8C7 17.5 10 18 12 19.8Z",
+        "M12 6.8C10 5 7 4.5 3.8 4.8V17.8C7 17.5 10 18 12 19.8 14 18 17 17.5 20.2 17.8V4.8"
+        "C17 4.5 14 5 12 6.8ZV19.8",
+        (16.2, 11, 2.7),
+    ),
+    "rewards": (
+        "M5 11H19V18A2 2 0 0 1 17 20H7A2 2 0 0 1 5 18Z",
+        "M5 11.3V18A2 2 0 0 0 7 20H17A2 2 0 0 0 19 18V11.3M4.8 8H19.2A1 1 0 0 1 20.2 9V10.3"
+        "A1 1 0 0 1 19.2 11.3H4.8A1 1 0 0 1 3.8 10.3V9A1 1 0 0 1 4.8 8ZM12 8V20",
+        (12, 4.4, 3.4),
+    ),
+    "cards": (
+        "M6.4 7.5H12.6A2.4 2.4 0 0 1 15 9.9V18.1A2.4 2.4 0 0 1 12.6 20.5H6.4A2.4 2.4 0 0 1 4 18.1V9.9"
+        "A2.4 2.4 0 0 1 6.4 7.5Z",
+        "M6.4 7.5H12.6A2.4 2.4 0 0 1 15 9.9V18.1A2.4 2.4 0 0 1 12.6 20.5H6.4A2.4 2.4 0 0 1 4 18.1V9.9"
+        "A2.4 2.4 0 0 1 6.4 7.5ZM8.7 4.9 9 4.3A2.2 2.2 0 0 1 11.8 3.1L18.6 5.3A2.2 2.2 0 0 1 20 8L17.9 15.4",
+        (9.5, 14, 3.4),
+    ),
+}
+
+
+@functools.cache
+def place(name: str) -> Markup:
+    """A place's own icon (D403). Said by the words beside it, so it is hidden from a screen reader."""
+    plane, line, (x, y, r) = OWN[name]
+    return Markup(
+        f'<svg class="place-icon" viewBox="0 0 24 24" aria-hidden="true"><path class="ic-plane" d="{plane}"/>'
+        f'<path class="ic-line" d="{line}"/><path class="ic-star" d="{emblems.star(r, x, y)}"/></svg>'
+    )

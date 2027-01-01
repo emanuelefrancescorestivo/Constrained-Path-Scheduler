@@ -493,3 +493,91 @@ def test_a_week_that_moves_nobody_has_its_own_league_twice(tmp_path, league):
     small = {**result, "size": 3}
     few = dataclasses.replace(ada, options={**ada.options, "league": {"tier": 1, "results": [small]}})
     assert service.league_week_view(tmp_path, few, NOW) is None
+
+
+# --------------------------------------------------------------------------- #
+# You, the league in front (D403)
+# --------------------------------------------------------------------------- #
+
+
+def _announced(sub, *keys):
+    return dataclasses.replace(sub, options={**sub.options, "cheered": list(keys)})
+
+
+def test_the_shelf_has_four_badges_the_highest_first_or_the_first_to_earn(tmp_path):
+    """Four in all, whatever was earned. A climb in the league and a badge the app no longer has are none."""
+    sub = _plan(tmp_path)
+    shelf = service.badge_shelf(sub)
+    total = 4 * len(crests.FAMILIES) + len(crests.RARES)
+    assert (shelf["earned"], shelf["total"]) == (0, total)
+    assert [b["group"] for b in shelf["top"]] == [key for key, _name, _line in crests.GROUPS]
+    assert not any(b["lit"] or b["tier"] for b in shelf["top"])
+
+    kept = _announced(sub, "streak-1", "streak-2", "recall-1", "league-2026-09-28", "gone-3")
+    shelf = service.badge_shelf(kept)
+    assert shelf["earned"] == 3
+    assert [(b["tier"], b["group"], b["lit"]) for b in shelf["top"]] == [
+        (2, "habit", True),
+        (1, "memory", True),
+        (0, "focus", False),
+        (0, "together", False),
+    ]
+
+    # A whole group earned and not on the shelf: its first to earn is none, and nothing is asked of it.
+    every = [f"{f.key}-{t}" for f in crests.FAMILIES for t in (1, 2, 3, 4)] + [
+        f"rare-{r.key}" for r in crests.RARES
+    ]
+    shelf = service.badge_shelf(_announced(sub, *every))
+    assert shelf["earned"] == total and len(shelf["top"]) == service.SHELF_BADGES
+    assert shelf["top"][0]["rare"] and all(b["lit"] for b in shelf["top"])
+
+
+def test_you_counts_a_badge_on_the_look_that_announces_it(tmp_path, web, league):
+    """The shelf reads what was announced, and this look announces: the two agree on one page."""
+    ada = league[0]
+    places = ["2026-09-29"]  # a session at a place on the map, for the Explorer
+    service.save_subscription(
+        tmp_path, dataclasses.replace(ada, options={**ada.options, "place_sessions": places})
+    )
+    assert "cheered" not in service.load_subscription(tmp_path, ada.token).options
+    page = unescape(web.get(f"/p/{ada.token}/you").text)
+    known = service.load_subscription(tmp_path, ada.token).options["cheered"]
+    assert known == ["explorer-1"]
+    shelf = page[page.index('class="card you-shelf"') : page.index('class="card you-more"')]
+    assert f">{len(known)} of " in shelf and "is-lit" in shelf
+    assert shelf.count('<span class="bd') == service.SHELF_BADGES
+
+
+def test_you_has_the_league_as_a_picture_and_asks_no_level(tmp_path, web, league):
+    """The same friends at the same heights, without the list and the levels, which ask each friend's plan."""
+    ada = league[0]
+    whole = service.league_view(tmp_path, ada, NOW)
+    light = service.league_view(tmp_path, ada, NOW, levels=False)
+    for a, b in zip(whole["rows"], light["rows"], strict=True):
+        assert {**a, "level": None} == {**b, "level": None}
+        assert a["level"] and not b["level"]
+    page = unescape(web.get(f"/p/{ada.token}/you").text)
+    hero = page[page.index('class="card you-hero"') : page.index("you-tabs")]
+    assert hero.count('class="heights-name"') == len(whole["rows"])
+    assert "league-rows" not in hero and f'href="/p/{ada.token}/community#league"' in hero
+    service.save_subscription(tmp_path, service.set_league(ada, False))
+    page = web.get(f"/p/{ada.token}/you").text
+    assert 'class="card you-hero is-alone"' in page and "you-league" not in page
+
+
+def test_the_sky_s_card_is_the_map_as_a_picture(tmp_path, web, league):
+    """A star or a hole for each of the map's, where the map has it; no names, no links inside."""
+    ada = league[0]
+    placed = [{"kind": "moon", "x": 500, "y": 250}, {"kind": "gone", "x": 300, "y": 300}]
+    ada = dataclasses.replace(ada, options={**ada.options, "sky_decor": placed})
+    service.save_subscription(tmp_path, ada)
+    sky = service.chart_view(tmp_path, ada, NOW)
+    page = unescape(web.get(f"/p/{ada.token}/you").text)
+    card = re.search(r'<a class="[^"]*sky-card".*?</a>', page, re.S).group(0)
+    assert f'href="/p/{ada.token}/sky"' in card
+    drawn = card.count('class="ys-star') + card.count('class="ys-hole"')
+    assert drawn == sum(len(c["stars"]) for c in sky["courses"])
+    assert "<text" not in card and card.count("<a ") == 1
+    assert card.count("<g transform=") == 1 and "#ffe7a8" in card  # the moon; a kind the app lost is left out
+    for c in sky["courses"]:
+        assert c["course"] not in card

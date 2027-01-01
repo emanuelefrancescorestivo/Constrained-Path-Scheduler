@@ -29,23 +29,28 @@
 <span class="crest-badge{% if size %} crest-badge-{{ size }}{% endif %}" aria-hidden="true"><span class="crest crest-fill metal-{{ metal }}">{{ lucide(icon) }}</span>{% if roman %}<span class="crest-roman metal-ink-{{ metal }}">{{ roman }}</span>{% endif %}</span>
 {%- endmacro %}
 
+{# A badge as a lens of glass (D403): what goes round it is its group, its lit satellites its tier; one still to
+   earn is its outline, with an arc for how far it is. The glass is the style sheet's. #}
+{% macro badge_lens(b, percent=0) -%}
+<span class="bd{% if b.lit %} is-lit{% endif %}{% if b.rare %} is-rare{% endif %}" aria-hidden="true"><svg viewBox="0 0 120 120">{{ emblems.RINGS[b.group] }}{% if not b.lit %}<circle class="bd-off" cx="60" cy="60" r="41"/>{% if percent %}<circle class="bd-way" cx="60" cy="60" r="41" pathLength="100" stroke-dasharray="{{ percent }} 100" transform="rotate(-90 60 60)"/>{% endif %}{% endif %}{% if not b.rare %}{% for x, y in emblems.SATELLITES %}<circle class="bd-sat{% if loop.index <= b.tier %} is-on{% endif %}" cx="{{ x }}" cy="{{ y }}" r="{{ 4.6 if loop.index <= b.tier else 3.6 }}"/>{% endfor %}{% endif %}</svg>{{ lucide(b.icon) }}</span>
+{%- endmacro %}
+
 {# How far along, ending in a star. #}
 {% macro star_bar(percent) -%}
 <span class="star-bar" aria-hidden="true"><span class="w{{ (percent // 10) * 10 }}"></span></span>
 {%- endmacro %}
 
-{# The level, as a card on Progress and the league's head. #}
-{% macro level_card(c, href="") -%}
-<{% if href %}a href="{{ href }}"{% else %}div{% endif %} class="card crest-card{% if href %} link-card{% endif %}">
+{# The level in You's head: its constellation, its name and how far the next is. #}
+{% macro level_row(c) -%}
+<div class="you-level">
   {{ level_figure(c.n, "lg") }}
-  <span class="crest-card-words">
-    <b class="crest-card-title">{{ c.name }}</b>
-    <small class="muted">{{ level_sky(c.n) }}</small>
+  <div>
+    <h2>{{ c.name }}</h2>
+    <small>{{ level_sky(c.n) }}</small>
     {{ star_bar(c.percent) }}
-    <span class="muted">{{ _("Level {n}: {points} of {next} points, then {name}", n=c.n, points=c.points | hours, next=c.next | hours, name=c.next_name) }}</span>
-  </span>
-  <span class="crest-card-league">{{ league_orb(c.league) }}<small>{{ c.league_name }}</small></span>
-</{% if href %}a{% else %}div{% endif %}>
+    <p>{{ _("Level {n}: {points} of {next} points, then {name}", n=c.n, points=c.points | hours, next=c.next | hours, name=c.next_name) }}</p>
+  </div>
+</div>
 {%- endmacro %}
 
 {# Progress's collection: each family at its tier, how far to the next, and the rare ones. #}
@@ -82,21 +87,21 @@
 {# The week's league (D189), each at the height of their points over a horizon, the one ahead on the right, a
    thread from face to face; above the line one moves up (D403, in place of D223's podium). Up to six have their
    name under them; of more, the names are in the list below. Who is at the foot and may move down is said in
-   words, since days of study keep one where they are. #}
-{% macro league_sky(lg, token) -%}
+   words, since days of study keep one where they are. You (D403) has the picture alone: `names` is the list. #}
+{% macro league_sky(lg, token, names=True) -%}
 {% from "_people.html" import avatar %}{% set sky = emblems.skyline(lg.rows) %}{% set many = lg.rows | length > 6 %}
 <div class="heights{% if many %} is-many{% endif %}">
   <svg class="heights-land" viewBox="{{ sky.box }}" preserveAspectRatio="none" aria-hidden="true"><path class="hz-ground" d="{{ sky.ground }}"/><path class="hz-land" d="{{ sky.land }}"/>{% for d in sky.stems %}<path class="hz-stem" d="{{ d }}"/>{% endfor %}{% if sky.way %}<path class="hz-way" d="{{ sky.way }}"/>{% endif %}</svg>
   {% if lg.enough %}<p class="heights-line at-{{ sky.line }}"><span>{{ _("Moving up to {league}", league=lg.next_league) if not lg.top else _("The top of the leagues") }}</span></p>{% endif %}
   <ol>
     {% for r in lg.rows %}
-    <li class="at-{{ sky.steps[loop.index0] }}{% if r.me %} is-me{% endif %}">{% set who %}<span class="heights-face">{{ avatar(r) }}{{ level_chip(r.level) }}</span><span class="heights-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}@{{ r.handle }}{% endif %}</span>{% endset %}
+    <li class="at-{{ sky.steps[loop.index0] }}{% if r.me %} is-me{% endif %}">{% set who %}<span class="heights-face">{{ avatar(r) }}{% if r.level %}{{ level_chip(r.level) }}{% endif %}</span><span class="heights-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}@{{ r.handle }}{% endif %}</span>{% endset %}
       {% if not r.me and r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">{{ who }}</a>{% else %}{{ who }}{% endif %}
       <span class="heights-points"><span aria-hidden="true">{{ r.points }}</span><span class="visually-hidden">{{ _n("{n} point", "{n} points", r.points) }}</span></span></li>
     {% endfor %}
   </ol>
 </div>
-{% if many %}<ol class="league-rows">
+{% if many and names %}<ol class="league-rows">
   {% for r in lg.rows %}
   <li class="league-row{% if r.me %} me{% endif %}"><span class="league-rank">{{ r.rank }}</span><span class="league-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">@{{ r.handle }}</a>{% endif %}</span><b class="league-points">{{ r.points }}</b></li>
   {% endfor %}

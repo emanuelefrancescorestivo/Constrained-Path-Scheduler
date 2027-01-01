@@ -2,6 +2,7 @@
 {% from "_why.html" import why with context %}
 {% from "_art.html" import art %}
 {% from "_charts.html" import columns %}
+{% from "_crest.html" import star_bar %}
 {% block title %}{{ _("You") }} · {{ APP }}{% endblock %}
 {% block garden %}{% endblock %}{# its sprout would stand behind the head's buttons #}
 {% block main %}
@@ -78,6 +79,11 @@
 </div>
 </section>
 
+{# The map as a picture (D403): the semester's sky, each star where the map has it. #}
+{% if sky_geo %}
+<a class="card link-card sky-card" href="/p/{{ token }}/sky">{% from "_starchart.html" import chart_small %}{{ chart_small(sky_geo, sky_map.courses, sky_decor) }}<span><b>{{ _("Your sky") }}</b><small>{{ _n("{n} star lit", "{n} stars lit", sky_map.lit) }}{% if sky_map.dark %}, {{ _n("{n} to light", "{n} to light", sky_map.dark) }}{% endif %}</small></span></a>
+{% endif %}
+
 {% if view.exams %}
 <section class="card you-exams" id="exams" aria-labelledby="you-exams">
   <div class="you-cap"><h2 id="you-exams">{{ _("Exams") }}</h2><span>{{ _("how ready each one is") }}</span></div>
@@ -88,7 +94,7 @@
         <div class="grow">
           <div class="title">{{ e.name }} <span class="badge">{{ _n("in {n} day", "in {n} days", e.days | round | int) }}</span></div>
           <div class="meta">{{ _("{ready} of {n} topics on track", ready=e.topics_ready, n=e.topics) }}</div>
-          <div class="progress"><span class="w{{ (e.percent // 10) * 10 }}"></span></div>
+          {{ star_bar(e.percent) }}
         </div>
       </li>
     {% endfor %}
@@ -96,23 +102,22 @@
 </section>
 {% endif %}
 
-<div class="you-side">
-  {# The level and the league (D189): every point earned, the league of the week. #}
-  {% if crest %}{% from "_crest.html" import level_card %}{{ level_card(crest, "/p/" ~ token ~ "/community#league") }}{% endif %}
-  <nav class="you-tiles" aria-label="{{ _('More about you') }}">
-    <a href="/p/{{ token }}/sky">{{ lucide('sparkles') }}<span>{{ _("Map") }}</span></a>
-    <a href="/p/{{ token }}/rewards">{{ lucide('gift') }}<span>{{ _("Rewards") }}</span>{% if gifts_waiting %}<i aria-label="{{ _n('{n} gift to open', '{n} gifts to open', gifts_waiting) }}">{{ gifts_waiting }}</i>{% endif %}</a>
-    <a href="/p/{{ token }}/you?more=1#badges">{{ lucide('trophy') }}<span>{{ _("Badges") }}</span></a>
-    <a href="/p/{{ token }}/cards">{{ lucide('layers') }}<span>{{ _("Flashcards") }}</span>{% if cards_due %}<i aria-label="{{ _n('{n} card to review', '{n} cards to review', cards_due) }}">{{ cards_due if cards_due < 100 else "99+" }}</i>{% endif %}</a>
-  </nav>
-</div>
+<section class="card you-shelf" aria-labelledby="you-shelf">{% from "_crest.html" import badge_lens %}
+  <div class="you-cap"><h2 id="you-shelf">{{ _("Badges") }}</h2><a href="/p/{{ token }}/you?more=1#badges">{{ _("{n} of {total}", n=shelf.earned, total=shelf.total) }} ›</a></div>
+  <ul>{% for b in shelf.top %}<li{% if not b.lit %} class="is-off"{% endif %}>{{ badge_lens(b) }}<span>{{ b.name }}</span>{% if not b.lit %}<span class="visually-hidden"> {{ _("not yet") }}</span>{% endif %}</li>{% endfor %}</ul>
+</section>
+
+{# D395: the moments with their dates, and the cards of a finished course; the gifts; the cards to review. #}
+<nav class="card you-more" aria-label="{{ _('More about you') }}">
+  <a class="story-way" href="/p/{{ token }}/story">{{ place_icon("story") }}<span><b>{{ _("Your story") }}</b><small>{{ _("What you finished, day by day, and its cards") }}</small></span></a>
+  <a href="/p/{{ token }}/rewards">{{ place_icon("rewards") }}<span><b>{{ _("Rewards") }}</b>{% if gifts_waiting %}<small>{{ _n("{n} gift to open", "{n} gifts to open", gifts_waiting) }}</small>{% endif %}</span></a>
+  <a href="/p/{{ token }}/cards">{{ place_icon("cards") }}<span><b>{{ _("Flashcards") }}</b>{% if cards_due %}<small>{{ _n("{n} card to review", "{n} cards to review", cards_due) }}</small>{% endif %}</span></a>
+</nav>
 </div>
 {# Studying together (D127), beside the streak it shares. #}
 {% if together %}{% include "_together.html" %}{% endif %}
 {# D217: the memory ranks: the level counts what was done, the ranks what is held. #}
 {% if memory and memory.ranks %}{% set ranks = memory.ranks %}{% include "_ranks.html" %}{% endif %}
-{# D395: the moments with their dates, and the cards of a finished course. #}
-<a class="card link-card nudge-card section story-way" href="/p/{{ token }}/story"><b>{{ _("Your story") }}</b><span class="muted">{{ _("What you finished, day by day, and its cards") }}</span></a>
 {# D221: the records, each what the app already counts at its best, and the share cards. #}
 {% if records and (records.focus or records.streak or records.week or records.topic) %}
 <div class="section" id="records">

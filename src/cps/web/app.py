@@ -591,6 +591,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["neuron"] = firing.neuron  # an answer lit as much as was recalled (D306)
     templates.env.globals["emblems"] = emblems  # a league's body, a level's stars, a memory's (D403)
     templates.env.globals["league_ladder"] = service.league_ladder
+    templates.env.globals["place_icon"] = icons.place
     templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
     templates.env.globals["other_course"] = forms.OTHER_COURSE  # the sheet's "Other…" (D159)
     templates.env.globals["task_choices"] = service.task_choices  # a task's repetition and reminder (D304)
@@ -946,6 +947,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                             ),
                         )
                     context["cheer"] = cheer
+                    if changed is not None and "shelf" in context:
+                        context["shelf"] = service.badge_shelf(changed)  # D403: with what is announced now
                     if cheer:
                         context["tour"] = None  # one moment at a time: Spark's tour waits for the next page
             except Exception:
@@ -9647,6 +9650,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         # holds is neither made nor sent.
         together = service.together_view(store, subscription, now)
         subscription = settle_league(subscription, now)
+        sky_map = service.chart_view(store, subscription, now)  # the map, as a picture (D403)
+        sky_geo = _chart_of(sky_map["courses"]) if sky_map else None
         badges = None
         if more:
             badges = service.crests_view(store, subscription, now, logged=logged, together=together)
@@ -9663,6 +9668,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             trend=service.trends_view(store, subscription, now) if planned else None,
             together=together,
             crest=service.crest_of(store, subscription) if planned else None,
+            league=service.league_view(store, subscription, now, levels=False) if planned else None,
+            sky_map=sky_map,
+            sky_geo=sky_geo,
+            sky_decor=service.decor_placed(subscription, _stars_of(sky_geo)),
+            shelf=service.badge_shelf(subscription),
             review=service.review_with_ai(
                 store, subscription, service.weekly_review(subscription, now, logged=logged), now=now
             )

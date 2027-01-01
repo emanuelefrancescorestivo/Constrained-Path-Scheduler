@@ -444,6 +444,8 @@ the same commit.
   who moves up stands over the line too, and the handle decides between them, as before. More than six in a league
   have their names in the list under the picture. Seen in Chromium only, at a phone's and a laptop's size, in eight
   looks; a climb was announced on a made-up week.
+- You (D403): the sky on its card is cut above and below on a phone, and the whole of it is a tap away. Its shelf
+  counts the badges already announced: one earned since is counted by the look that announces it.
 - One look (D222): every plan that never chose in Appearance changes look at once. Checked in Chromium only, at phone size
   and 1440 × 900, light and dark.
 - The handwriting (D228): Caveat, one weight, for Spark's lines, Today's date and the pledge's sentence; its Latin file is
