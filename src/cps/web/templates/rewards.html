@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_avatar.html" import face %}
 {% import "_gift.html" as gift with context %}
+{% from "_crest.html" import star_bar %}
 {% block title %}{{ _("Rewards") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# D206 (the owner: "unlock different backgrounds and focus rings as rewards; accessories for the
@@ -16,7 +17,7 @@
 
 {% macro lock(x) -%}
 <p class="rw-lock">{{ lucide('lock') }}{{ _n("{n} more session", "{n} more sessions", x.left) }}</p>
-<span class="rw-bar"><i class="w{{ (x.percent // 10) * 10 }}"></i></span>
+{{ star_bar(x.percent) }}
 {%- endmacro %}
 
 {# D350: Spark's gifts. A box waits after some sessions, each time a little later; it opens in one tap to
@@ -38,7 +39,7 @@
     {% if not g.waiting and not g.opened %}<p class="gf-name"><b>{{ _("The first is one session away") }}</b><small>{{ _("Time a session with Focus and a box waits here for you.") }}</small></p>
     <a class="btn btn-primary" href="/p/{{ token }}/focus">{{ _("Start a session") }}</a>
     {% elif g.left %}<p class="rw-lock">{{ lucide('gift') }}{{ _n("The next one in {n} session timed with Focus", "The next one in {n} sessions timed with Focus", g.left) }}</p>
-    <span class="rw-bar"><i class="w{{ (g.percent // 10) * 10 }}"></i></span>{% endif %}
+    {{ star_bar(g.percent) }}{% endif %}
   </div>
   {% if g.opened %}<ul class="gf-shelf">
     {% for x in g.opened %}

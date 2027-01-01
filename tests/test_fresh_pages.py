@@ -127,7 +127,16 @@ def test_what_is_shown_once_waits_for_someone_to_see_it(web, tmp_path):
     assert "courses" in service.tours_seen(service.load_subscription(tmp_path, sub.token))
     # A badge to announce: neither to a copy kept ahead nor to one asked for again behind it.
     web.get(f"/p/{sub.token}")
-    cheer = {"name": "First", "how": "", "icon": "flame", "metal": "bronze", "roman": "I", "rare": False}
+    cheer = {
+        "name": "First",
+        "how": "",
+        "icon": "flame",
+        "group": "habit",
+        "tier": 1,
+        "roman": "I",
+        "rare": False,
+        "lit": True,
+    }
     told = []
 
     def announce(store, subscription, now=None):

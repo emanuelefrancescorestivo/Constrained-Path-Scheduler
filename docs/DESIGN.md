@@ -28,6 +28,7 @@ The words the screens are made of, so a new one looks like the rest:
 | **a place** | an icon of its own: a line, one plane of glass, one lit star, never two; on a tile in the accent, or alone over a title. What one does is Lucide's, and `sparkles` is what AI writes | `place_icon`, `art`, `OWN` in `web/icons.py` |
 | **an icon's line** | by the size it is seen at: up to 21 px, from 22, from 28 | `--pen`, `--pen-lg`, `--pen-xl` |
 | **the move** | from one league to the next: one body sets, the other rises, over a night that is the same in every look; under a second and a half, ended by a tap, still where motion is reduced; no confetti | `--scene`, `--scene-hill`, `--scene-halo` |
+| **something earned** | it lights up where it stands: a thread and a few stars round it, a second and a half, once; on the night when it is a badge. Nothing falls, spins or shakes | `celebrate` in `motion.js`, `.lit-sky`, `cheer.js` |
 
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
 and fails when one is added: a new value comes as a token. The other themes of Appearance (D156) keep their looks.

@@ -6,7 +6,7 @@ What must hold: every session timed with Focus ends on "Session complete!", as a
 ends in Duolingo: the minutes the timer measured, the streak with today counted (the
 session counts once its log is saved, the button below), the length reached or the
 whole time on the page when true, the points a session of the plan gives (D158), and a
-key that makes the confetti fly once per session; a first run's first session keeps its
+key that lights it up once per session; a first run's first session keeps its
 own words (D107); a session not timed has no celebration. On Today, Community comes
 right after the next step and is on to start: who is studying and what classmates shared,
 or, with nothing yet, the way in (choosing a handle, or finding classmates to follow).

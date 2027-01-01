@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
-{% from "_crest.html" import badge_crest %}
+{% from "_crest.html" import badge_lens %}
 {% block title %}@{{ person.handle }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set here = request.url.path %}
@@ -58,7 +58,7 @@
 {% if badges %}
 <div class="section">
   <div class="section-title"><h2>{{ _("Achievements") }}</h2><small>{{ badges | length }}</small></div>
-  <ul class="card person-badges">{% for b in badges %}<li>{{ badge_crest(b.icon, b.metal, b.roman, "sm") }}<small>{{ b.name }}</small></li>{% endfor %}</ul>
+  <ul class="card person-badges">{% for b in badges %}<li>{{ badge_lens(b, "sm") }}<small>{{ b.name }}</small></li>{% endfor %}</ul>
 </div>
 {% endif %}
 

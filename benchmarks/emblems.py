@@ -1,11 +1,12 @@
 """The five leagues as bodies of the sky (DECISIONS.md D403): a ringed planet for bronze, the Moon for silver, the
-Sun for gold, a comet for ice and the northern lights for aurora. Each is a file of its own, drawn here and kept in
-src/cps/web/static/league/: a page shows the same one many times, and a phone keeps it.
+Sun for gold, a comet for ice and the northern lights for aurora; and the eight decorations of the map (D231). Each
+is a file of its own, drawn here and kept in src/cps/web/static/league/ and decor/: a page shows the same one many
+times, and a phone keeps it.
 
 A body has its own colours in every look, as the sky does; its light comes from the upper left, as the glass's.
 What is not reached yet is its outline, in `web/emblems.py`, in the colour of the words beside it.
 
-    python benchmarks/emblems.py            # writes the five; run when a drawing here changes
+    python benchmarks/emblems.py            # writes them; run when a drawing here changes
 """
 
 from __future__ import annotations
@@ -14,7 +15,7 @@ import math
 import re
 from pathlib import Path
 
-OUT = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static" / "league"
+STATIC = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static"
 
 
 def polar(r: float, degrees: float, x: float = 60, y: float = 60) -> tuple[float, float]:
@@ -194,16 +195,205 @@ def aurora() -> str:
 <circle cx="24" cy="24" r="1.7"/><circle cx="104" cy="36" r="1.2"/></g>"""
 
 
+# -- the sky's decorations (D231) ------------------------------------------------------------------------
+# What a student puts in the sky of their semester, each drawn round its own middle, 68 units across, in the light
+# of the bodies above.
+
+
+def radial(key: str, where: str, *pairs: tuple) -> str:
+    return f'<radialGradient id="{key}"{where}>{stops(*pairs)}</radialGradient>'
+
+
+def linear(key: str, where: str, *pairs: tuple) -> str:
+    return f'<linearGradient id="{key}" {where}>{stops(*pairs)}</linearGradient>'
+
+
+def planet() -> str:
+    """A planet with two rings, their far half behind it."""
+    body = radial(
+        "a", ' cx=".34" cy=".28" r=".82"', (0, "#f1e9ff"), (0.3, "#b79bff"), (0.68, "#6f4fd6"), (1, "#2d1a72")
+    )
+    ring = linear(
+        "r",
+        'x1="0" y1="1" x2="1" y2="0"',
+        (0, "#8d76e8"),
+        (0.35, "#f3ecff"),
+        (0.7, "#a68cf2"),
+        (1, "#efe6ff"),
+    )
+    return f"""<defs>{body}{ring}<clipPath id="c"><circle r="16"/></clipPath></defs>
+<g transform="rotate(-20)" fill="none" stroke="url(#r)" opacity=".6"><path d="M-30 0A30 8 0 0 1 30 0" stroke-width="2.8"/>
+<path d="M-25 0A25 6.2 0 0 1 25 0" stroke-width=".9"/></g><circle r="16" fill="url(#a)"/>
+<g clip-path="url(#c)" fill="none" stroke-linecap="round" transform="rotate(-20)">
+<path d="M-17-7Q0-3 17-7M-17 7Q0 12 17 7" stroke="#3b2392" stroke-width="2" opacity=".34"/>
+<path d="M-17-2Q0 3 17-2" stroke="#fff" stroke-width="2.6" opacity=".2"/>
+<path d="M-28 3A28 7.5 0 0 0 28 3" stroke="#1d0f52" stroke-width="3" opacity=".34"/></g>
+<ellipse cx="-6.5" cy="-8.5" rx="5" ry="2.7" transform="rotate(-36 -6.5 -8.5)" fill="#fff" opacity=".6"/>
+<g transform="rotate(-20)" fill="none" stroke="url(#r)"><path d="M-30 0A30 8 0 0 0 30 0" stroke-width="3"
+ stroke-linecap="round"/><path d="M-25 0A25 6.2 0 0 0 25 0" stroke-width="1"/></g>"""
+
+
+def moon() -> str:
+    """A crescent, lit from the left, with its craters and its halo."""
+    face = radial("a", ' cx=".22" cy=".34" r=".95"', (0, "#fffdf2"), (0.5, "#ffe6a6"), (1, "#d59f45"))
+    pale = "#ffe7a8"
+    halo = radial("h", "", (0, pale, 0), (0.5, pale, 0.04), (0.6, pale, 0.34), (1, pale, 0))
+    return f"""<defs>{face}{halo}<mask id="m"><circle r="19" fill="#fff"/><circle cx="9.5" cy="-4" r="17" fill="#000"/>
+</mask></defs><circle r="32" fill="url(#h)"/><g mask="url(#m)"><circle r="19" fill="url(#a)"/>
+<g fill="#b98632" opacity=".34"><circle cx="-12" cy="-2" r="2.6"/><circle cx="-7.5" cy="9.5" r="3.2"/>
+<circle cx="1" cy="15" r="1.8"/><circle cx="-11" cy="-10" r="1.5"/></g></g>"""
+
+
+def comet() -> str:
+    """A head of ice and a tail that fades upwards."""
+    tail = linear(
+        "t",
+        'gradientUnits="userSpaceOnUse" x1="-14" y1="14" x2="26" y2="-26"',
+        (0, "#c9f1ff", 0.9),
+        (0.5, "#7cc7ff", 0.42),
+        (1, "#7c9bff", 0),
+    )
+    head = radial("c", "", (0, "#fff"), (0.3, "#dff7ff", 0.9), (1, "#7cc7ff", 0))
+    return f"""<defs>{tail}{head}</defs>
+<path d="M-20 10C-10-6 6-22 30-29 20-12 6 6-9 20-17 23-23 17-20 10Z" fill="url(#t)"/>
+<path d="M-15 12C-6-4 6-15 19-22 11-8 2 4-9 16Z" fill="#fff" opacity=".28"/>
+<g stroke="#fff" stroke-linecap="round" fill="none" opacity=".7"><path d="M-10 9C-2-3 7-12 17-19" stroke-width=".9"/>
+<path d="M-5 13C5 1 14-9 23-17" stroke-width=".7"/></g><circle cx="-14" cy="14" r="13" fill="url(#c)"/>
+<circle cx="-14" cy="14" r="4.6" fill="#fff"/>"""
+
+
+def nebula() -> str:
+    """Four clouds of light over one another, and a few stars in them."""
+    clouds = (
+        ("a", "#ff7fc2", -9, -3, 24, 15),
+        ("b", "#8a7bff", 11, 3, 24, 16),
+        ("c", "#4fd6e8", -2, 10, 19, 10),
+        ("d", "#ffc27a", 4, -8, 13, 8),
+    )
+    lights = "".join(radial(key, "", (0, c, 0.85), (0.5, c, 0.34), (1, c, 0)) for key, c, *_at in clouds)
+    shapes = "".join(
+        f'<ellipse cx="{x}" cy="{y}" rx="{a}" ry="{b}" fill="url(#{key})" transform="rotate(-14 {x} {y})"/>'
+        for key, _c, x, y, a, b in clouds
+    )
+    small = (
+        (-14, -7, 1.2),
+        (-5, 4, 0.8),
+        (9, -6, 1.3),
+        (17, 6, 0.9),
+        (3, 12, 0.7),
+        (-19, 5, 0.7),
+        (21, -5, 0.6),
+    )
+    stars = "".join(f'<circle cx="{x}" cy="{y}" r="{n(r)}"/>' for x, y, r in small)
+    return f"""<defs>{lights}</defs>{shapes}
+<path d="M-22 4C-12-8-2 6 8-4S22-6 27-12" fill="none" stroke="#fff" stroke-width=".8" opacity=".3"/>
+<g fill="#fff">{stars}<path d="M0-6.6Q.5-2.5 4.6-2 .5-1.5 0 2.6-.5-1.5-4.6-2-.5-2.5 0-6.6Z"/></g>"""
+
+
+def flag() -> str:
+    """A flag on a small world."""
+    ground = radial("a", ' cx=".34" cy=".2" r=".95"', (0, "#dfe7f7"), (0.45, "#8b99bb"), (1, "#333e5e"))
+    cloth = linear(
+        "f",
+        'x1="0" y1="0" x2="1" y2=".35"',
+        (0, "#ffb27d"),
+        (0.45, "#ff7f3f"),
+        (0.7, "#e65a1c"),
+        (1, "#ff9a5e"),
+    )
+    return f"""<defs>{ground}{cloth}</defs>
+<path d="M-23 17C-22 10-14 7-6 8 3 5 15 7 21 13 25 18 21 24 13 26 3 30-11 29-18 25-22 23-24 20-23 17Z" fill="url(#a)"/>
+<g fill="#2f3a5a" opacity=".45"><ellipse cx="-11" cy="17" rx="4" ry="2.2"/><ellipse cx="6" cy="21" rx="3" ry="1.6"/>
+<ellipse cx="13" cy="14.5" rx="2.2" ry="1.2"/></g>
+<path d="M-3 12V-27" stroke="#eef2ff" stroke-width="1.8" stroke-linecap="round"/>
+<path d="M-2-26C4-30 10-22 17-25.5 20-27 22-26 22-26L18-18 22-10C14-6 9-14-2-10Z" fill="url(#f)"/>
+<circle cx="-3" cy="-28" r="1.7" fill="#fff"/>"""
+
+
+def panel(x: float, y: float, w: float, h: float) -> str:
+    """A solar panel, in cells."""
+    lines = (
+        "".join(f"M{n(x + w * i / 4)} {n(y)}v{n(h)}" for i in (1, 2, 3)) + f"M{n(x)} {n(y + h / 2)}h{n(w)}"
+    )
+    return (
+        f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="1.2" fill="url(#p)" stroke="#dbe7ff" stroke-width=".7"/>'
+        f'<path d="{lines}" stroke="#cfe0ff" stroke-width=".4" opacity=".7"/>'
+    )
+
+
+def station() -> str:
+    """A space station, its four panels open and its windows lit."""
+    cells = linear("p", 'x1="0" y1="0" x2="1" y2="1"', (0, "#8fc2ff"), (0.5, "#3d74d6"), (1, "#1d3f92"))
+    hull = linear("b", 'x1="0" y1="0" x2="1" y2="0"', (0, "#7f8ca8"), (0.35, "#fbfdff"), (1, "#76839f"))
+    wings = "".join(panel(x, y, 11, 9) for x in (-31, 20) for y in (-11, 2))
+    return f"""<defs>{cells}{hull}</defs><g transform="rotate(-14)">
+<path d="M-30 0H30" stroke="#b9c5dd" stroke-width="1.4"/>{wings}
+<rect x="-6" y="-18" width="12" height="36" rx="5" fill="url(#b)"/>
+<rect x="-13" y="-4.5" width="26" height="9" rx="4" fill="url(#b)"/>
+<g fill="#ffd36e"><circle cy="-11" r="1.5"/><circle cy="-6.5" r="1.1"/><circle cx="-8" r="1.1"/><circle cx="8" r="1.1"/>
+<circle cy="11" r="1.5"/></g><path d="M0-18V-24" stroke="#dbe4f5" stroke-width="1.2"/>
+<circle cy="-25" r="1.5" fill="#ff8a6a"/></g>"""
+
+
+def satellite() -> str:
+    """A satellite in gold foil, its dish calling."""
+    cells = linear("p", 'x1="0" y1="0" x2="1" y2="1"', (0, "#8fe3ff"), (0.5, "#2f8fd6"), (1, "#174f96"))
+    foil = linear("b", 'x1="0" y1="0" x2="1" y2="1"', (0, "#fff0c2"), (0.5, "#e3ab45"), (1, "#8f5e18"))
+    dish = radial("d", ' cx=".4" cy=".3"', (0, "#fff"), (1, "#8f9dba"))
+    return f"""<defs>{cells}{foil}{dish}</defs><g transform="rotate(38)">
+<path d="M-12 0H-9M9 0H12" stroke="#dbe4f5" stroke-width="1.6"/>{panel(-31, -6, 19, 12)}{panel(12, -6, 19, 12)}
+<rect x="-8" y="-9" width="16" height="18" rx="2.4" fill="url(#b)"/>
+<path d="M-8-3H8M-8 3.5H8" stroke="#fff" stroke-width=".7" opacity=".5"/>
+<path d="M-7-13A7.4 5 0 0 0 7-13Z" fill="url(#d)"/><path d="M0-13V-19" stroke="#dbe4f5"/>
+<circle cy="-19.5" r="1.4" fill="#fff"/></g>
+<g fill="none" stroke="#9fe6ff" stroke-linecap="round" opacity=".8"><path d="M16-17.5A9 9 0 0 1 21-11"/>
+<path d="M18-22.5A14 14 0 0 1 26-12"/></g>"""
+
+
+def blackhole() -> str:
+    """A black hole, the light bent round it and its disc across."""
+    disc = linear(
+        "a",
+        'x1="0" y1="0" x2="1" y2="0"',
+        (0, "#ff8a3c", 0),
+        (0.22, "#ffb35e"),
+        (0.5, "#fff6dc"),
+        (0.78, "#ff9a45"),
+        (1, "#ff6b2c", 0),
+    )
+    halo = radial("h", "", (0.45, "#ff9a45", 0.5), (1, "#ff6b2c", 0))
+    return f"""<defs>{disc}{halo}</defs><circle r="29" fill="url(#h)"/><g transform="rotate(-12)">
+<path d="M-17.5 0A17.5 17.5 0 0 1 17.5 0" fill="none" stroke="url(#a)" stroke-width="5"/><circle r="14.6" fill="#020206"/>
+<circle r="15" fill="none" stroke="#ffe9c4" stroke-width="1.1"/>
+<path d="M-14 6A15.2 15.2 0 0 0 14 6" fill="none" stroke="#ffb35e" stroke-width="1.6" opacity=".6"/>
+<ellipse rx="33" ry="5.4" fill="url(#a)"/><ellipse rx="22" ry="1.5" fill="#fff" opacity=".75"/></g>"""
+
+
 BODIES = {"bronze": bronze, "silver": silver, "gold": gold, "ice": ice, "aurora": aurora}
+DECORATIONS = {
+    "planet": planet,
+    "moon": moon,
+    "comet": comet,
+    "nebula": nebula,
+    "flag": flag,
+    "station": station,
+    "satellite": satellite,
+    "blackhole": blackhole,
+}
 
 
 def main() -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
-    for name, draw in BODIES.items():
-        inside = re.sub(r">\s+<", "><", draw()).replace("\n", "")
-        text = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">{inside}</svg>\n'
-        (OUT / f"{name}.svg").write_text(text, encoding="utf-8")
-        print(f"{name}: {len(text)} bytes")
+    for folder, box, drawings in (("league", "0 0 120 120", BODIES), ("decor", "-34 -34 68 68", DECORATIONS)):
+        (STATIC / folder).mkdir(parents=True, exist_ok=True)
+        side = box.split()[-1]
+        for name, draw in drawings.items():
+            inside = re.sub(r">\s+<", "><", draw()).replace("\n", "")
+            text = (
+                f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" width="{side}" height="{side}">'
+                f"{inside}</svg>\n"
+            )
+            (STATIC / folder / f"{name}.svg").write_text(text, encoding="utf-8")
+            print(f"{folder}/{name}: {len(text)} bytes")
 
 
 if __name__ == "__main__":

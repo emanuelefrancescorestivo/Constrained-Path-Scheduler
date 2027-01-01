@@ -235,7 +235,7 @@ free instance wakes up.
 9. **Motion with a job** (D30): pages arrive and the tab's pill slides, rings and
    charts draw themselves, a report changes the page in one movement and the
    sessions the plan moved slide to their new slots in the calendar, and a full
-   week or a milestone gets a burst of confetti, once. Nothing moves if your device
+   week or a milestone lights up, a few stars round it, once. Nothing moves if your device
    asks for reduced motion, or if you choose Motion: Reduced in Settings.
 
 A student says their exams, a name and a day each, or brings their timetable, and sees the

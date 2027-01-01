@@ -1039,7 +1039,7 @@ td.d { display: table-cell; padding: 0; }
 .effort-bars .e7 { height: 70%; } .effort-bars .e8 { height: 80%; } .effort-bars .e9 { height: 90%; }
 .effort-bars .e10 { height: 100%; }
 .medals { display: inline-flex; }
-.medals svg { width: 15px; height: 15px; margin-right: -3px; }
+.medals svg { width: 15px; height: 15px; margin-right: -3px; fill: var(--accent); }
 .medals svg:last-child { margin-right: 1px; }
 .post-note { margin: 10px 0 0; white-space: pre-line; }
 .post-simple { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
@@ -1815,8 +1815,10 @@ html:not(.settled) :is(.feed, .library, .group-list, .tiles) > :nth-child(n+5) {
 .flash-answer[open] .grade:nth-child(3) { animation-delay: 0.08s; }
 .flash-answer[open] .grade:nth-child(4) { animation-delay: 0.12s; }
 
-/* Confetti (motion.js): drawn on a canvas over everything, never in the way. */
-.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 100; pointer-events: none; }
+/* Something earned lights up where it stands (D403, motion.js): a few stars round it, the thread that joins them. */
+.lit-sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 100; color: var(--accent); pointer-events: none; }
+.lit-sky .lit-thread { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-dasharray: 100; opacity: 0.55; }
+.lit-sky .lit-star { fill: currentColor; opacity: 0; }
 
 /* -- silk (D37): the small things that make it feel like Apple's own apps ------- */
 
@@ -1983,6 +1985,7 @@ h2[id] { scroll-margin-top: 72px; }
 }
 .star-bar { display: block; height: 6px; margin: 4px 7px 4px 0; border-radius: var(--radius-full); background: var(--fill-2); }
 .star-bar > span { position: relative; display: block; min-width: 6px; height: 100%; border-radius: inherit; background: var(--accent); }
+.star-bar > .w0 { visibility: hidden; } /* nothing yet is nothing lit */
 .star-bar > span::after { content: ""; position: absolute; right: -7px; top: -4px; width: 14px; height: 14px; background: var(--accent); clip-path: path("M7 0Q7.7 6.3 14 7 7.7 7.7 7 14 6.3 7.7 0 7 6.3 6.3 7 0Z"); }
 /* A memory's star (D217), by its step; the ring of a topic not ranked yet is the map's. */
 .mem { display: inline-block; flex: none; width: 24px; height: 24px; overflow: visible; }
@@ -2004,6 +2007,8 @@ h2[id] { scroll-margin-top: 72px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bd { --lens: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--accent) 48%, var(--surface)), color-mix(in srgb, var(--accent) 21%, var(--surface)) 56%, color-mix(in srgb, var(--accent) 7%, var(--bg))); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 34%), transparent); --lens-rim: color-mix(in srgb, var(--accent) 62%, transparent); --lens-sign: var(--text); } }
 :root[data-theme="dark"] .bd { --lens: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--accent) 48%, var(--surface)), color-mix(in srgb, var(--accent) 21%, var(--surface)) 56%, color-mix(in srgb, var(--accent) 7%, var(--bg))); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 34%), transparent); --lens-rim: color-mix(in srgb, var(--accent) 62%, transparent); --lens-sign: var(--text); }
 :root[data-glass="solid"] .bd { --lens: color-mix(in srgb, var(--accent) 14%, var(--surface)); --lens-sheen: none; }
+.bd-sm { width: 58px; }
+.bd-xl { width: 176px; }
 .bd.is-lit::before { content: ""; position: absolute; inset: 15.8%; border-radius: 50%; background: var(--lens-sheen, none), var(--lens); box-shadow: inset 0 0 0 1px var(--lens-rim), 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent); }
 .bd > svg { position: relative; grid-area: 1 / 1; width: 100%; height: 100%; overflow: visible; }
 .bd > svg + svg { width: 36%; height: 36%; stroke: var(--lens-sign); stroke-width: 1.9; }
@@ -2026,52 +2031,17 @@ h2[id] { scroll-margin-top: 72px; }
 .ic-star { fill: var(--accent); }
 :is(.btn-primary, .is-tip) .ic-star { fill: currentColor; }
 
-/* -- a badge's crest (D189): a six-sided shield in its tier's metal, its icon inside; not yet earned it is grey.
-   The metals are the same in light and dark: a crest is an emblem, like a coin. */
-.crest {
-  position: relative; flex: none; display: inline-grid; place-items: center;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: var(--metal, var(--fill-2));
-}
-.metal-bronze { --metal: linear-gradient(135deg, #f0c09a, #a4643a); --metal-ink: #e0a877; }
-.metal-silver { --metal: linear-gradient(135deg, #f4f7fb, #8d97a6); --metal-ink: #d5dce6; }
-.metal-gold { --metal: linear-gradient(135deg, #ffe7a0, #c88f12); --metal-ink: #f2c14e; }
-.metal-ice { --metal: linear-gradient(135deg, #e0f7ff, #3aa0d8); --metal-ink: #7dd3fc; }
-.metal-aurora { --metal: linear-gradient(135deg, #b197fc, #2fd4c4); --metal-ink: #c4b5fd; }
-.metal-none { --metal: var(--fill-2); --metal-ink: var(--muted); }
-/* The tier's numeral is a ribbon across the crest's lower point; its room is kept under
-   every crest, earned or not, so a row of tiles keeps one line. */
-.crest-badge { position: relative; display: inline-flex; flex-direction: column; align-items: center; padding-bottom: 10px; }
-.crest-fill { width: 60px; height: 66px; color: #1a1c23; }
-.crest-fill svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: var(--pen-xl); stroke-linecap: round; stroke-linejoin: round; }
-.crest-fill.metal-none { color: var(--faint); }
-.crest-badge-sm .crest-fill { width: 44px; height: 48px; }
-.crest-badge-sm .crest-fill svg { width: 20px; height: 20px; }
-.crest-roman {
-  position: absolute; bottom: 0; left: 50%; translate: -50% 0; min-width: 2.2em; padding: 1px 8px; border-radius: var(--radius-xs);
-  text-align: center; background: #15171c; color: var(--metal-ink); box-shadow: 0 0 0 2px var(--surface);
-  font-size: var(--type-1); font-weight: 800; letter-spacing: 0.06em; line-height: 1.4;
-}
-.metal-ink-bronze { --metal-ink: #e0a877; } .metal-ink-silver { --metal-ink: #d5dce6; }
-.metal-ink-gold { --metal-ink: #f2c14e; } .metal-ink-ice { --metal-ink: #7dd3fc; }
-.crests { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.crest-tile {
-  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
-  padding: 16px 10px 14px; border-radius: var(--radius); background: var(--surface);
-}
-.crest-tile b { font-size: var(--type-3); line-height: 1.25; margin-top: 4px; }
-.crest-tile small { font-size: var(--type-1); color: var(--muted); line-height: 1.3; }
-.crest-tile .crest-ladder { color: var(--text); font-weight: 600; }
-.crest-tile:not(.earned) b { color: var(--muted); }
-.crest-pips { display: flex; gap: 4px; margin: 2px 0; }
-.crest-pips span {
-  width: 12px; height: 13px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: var(--metal, var(--fill-2));
-}
-.crest-group { margin: 18px 4px 8px; font-size: var(--type-6); }
-.crest-group small { margin-left: 6px; font-weight: 500; color: var(--muted); font-size: var(--type-3); }
+/* The collection of badges, a card for each group (D403). */
+.crests > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 10px; }
+.crest-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.crest-tile b { margin-top: 2px; font-size: var(--type-3); line-height: 1.25; }
+.crest-tile small { color: var(--muted); font-size: var(--type-1); line-height: 1.3; }
+.crest-tile .crest-status { color: var(--text); font-weight: 600; }
+.crest-tile:not(.earned) :is(b, .crest-status) { color: var(--muted); }
+.crest-group { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.crest-group h3 { margin: 0; font-size: var(--type-6); }
+.crest-group small { color: var(--muted); font-size: var(--type-3); text-align: right; }
 .crests-note { margin: 12px 4px 0; }
-@supports (corner-shape: squircle) { .crest-tile { corner-shape: squircle; } }
 /* The league's week (D189): each friend at the height of their points, over a horizon (D403). */
 .league-head { display: flex; align-items: center; gap: 12px; margin: -4px 0 6px -6px; }
 .league-head h2, .league-head p { margin: 0; }
@@ -2755,13 +2725,13 @@ body[data-sky]::after {
 /* -- the glass ------------------------------------------------------------------- */
 /* No pane blurs what is behind it: nothing sharp is, only the lights, so it costs a phone what a flat card did
    (D93), and Safari never leaves its words unpainted (AUDIT 188). The bars and what opens over a page do blur. */
-body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
   background: linear-gradient(to top, color-mix(in srgb, var(--accent) var(--foot), transparent), transparent) 0 100% / 100% 18px no-repeat, var(--pane);
   border: 1px solid var(--glass-rim); box-shadow: var(--pane-light);
 }
 body[data-sky] :is(.card, fieldset, .strip) { border-radius: var(--radius-xl); }
 /* Glass inside glass: thinner, with its edge and no second shadow. */
-body[data-sky] :is(.card, fieldset, .sheet[popover]) :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group) {
+body[data-sky] :is(.card, fieldset, .sheet[popover]) :is(.card, fieldset:not(.bare), .stat, .tile, .sheet-group) {
   background: var(--glass-field); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut);
 }
 body[data-sky] .panel { background: transparent; }
@@ -2961,7 +2931,7 @@ body[data-sky] :is(.ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ev.ghost) { ba
    when this device blurred too slowly while a page arrived; "See-through" keeps the
    glass whatever the device says. */
 @media (prefers-reduced-transparency: reduce) {
-  :root:not([data-glass="clear"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group,
+  :root:not([data-glass="clear"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .sheet-group,
     .strip-item, .cards-due, .more > summary, a.more-closed, .board, .sheet[popover], .pop[popover], .tabbar) {
     background: var(--surface);
   }
@@ -2970,7 +2940,7 @@ body[data-sky] :is(.ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ev.ghost) { ba
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
 }
-:root[data-glass="solid"] body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .strip-item,
+:root[data-glass="solid"] body[data-sky] :is(.card, fieldset, .stat, .tile, .sheet-group, .strip-item,
   .cards-due, .more > summary, a.more-closed, .board, .sheet[popover], .pop[popover], .tabbar) {
   background: var(--surface);
 }
@@ -6781,7 +6751,10 @@ main.site.todo-wide { max-width: none; }
 .rw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rw-grid > .rw-item { display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 16px 12px; text-align: center; }
 .rw-item.is-chosen { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
-.rw-item.is-locked .rw-ring, .rw-item.is-locked .rw-face { filter: grayscale(1); opacity: 0.55; }
+/* Still to come is engraved (D403): a ring is its dotted outline, a face has no colour. */
+.rw-item.is-locked .rw-face { filter: grayscale(1); opacity: 0.55; }
+.rw-item.is-locked .rw-track { stroke: none; }
+.rw-item.is-locked .rw-ring.rw-ring .rw-fill { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 0.4 2.6; opacity: 0.6; }
 .rw-ring { width: 84px; height: 84px; transform: rotate(-90deg); }
 .rw-track { fill: none; stroke: var(--fill-3); stroke-width: 7; }
 .rw-fill { fill: none; stroke: var(--ok); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 72 100; }
@@ -6792,8 +6765,7 @@ main.site.todo-wide { max-width: none; }
 .rw-on, .rw-lock { display: inline-flex; align-items: center; gap: 5px; margin: 0; color: var(--muted); font-size: var(--type-3); font-weight: 600; }
 .rw-on { color: var(--accent-ink); }
 .rw-on svg, .rw-lock svg { width: 15px; height: 15px; }
-.rw-bar { display: block; width: 100%; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--fill-2); }
-.rw-bar i { display: block; height: 100%; border-radius: var(--radius-full); background: var(--accent); }
+.rw-item .star-bar, .gf-card .star-bar { width: calc(100% - 14px); }
 /* D350: Spark's gifts: the box in the look's colour, shaking a little while it waits; opened, its lid flies off and
    what was inside comes up, once; on the shelf under it, what was found and the boxes still to come. */
 .gf-card { display: grid; justify-items: center; gap: 10px; padding: 18px 16px; text-align: center; }
@@ -7814,9 +7786,9 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 }
 
 /* -- D267: an achievement, announced -------------------------------------------------------------- */
-.cheer { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: rgb(30 30 32 / 92%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: white; opacity: 0; transition: opacity 0.25s; }
+.cheer { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: var(--scene-night), var(--scene-hill); color: var(--scene-ink); opacity: 0; transition: opacity 0.25s; }
 .cheer-seal:focus { outline: none; }
-body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not under it */
+body:has(.cheer) .lit-sky { z-index: 2001; color: var(--scene-lit); } /* over the moment, not under it */
 .cheer[hidden] { display: none; }
 .cheer.is-in { opacity: 1; }
 .cheer.is-out { opacity: 0; }
@@ -7824,23 +7796,25 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .cheer-kicker { margin: 0; font-size: var(--type-3); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .cheer-hint { margin: 0; opacity: 0.8; animation: cheer-breathe 1.6s ease-in-out 8; }
 .cheer-seal { position: relative; display: grid; place-items: center; width: 220px; height: 220px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.crest-badge-xl .crest-fill { width: 120px; height: 132px; }
-.crest-badge-xl .crest-fill svg { width: 56px; height: 56px; }
-.crest-badge-xl .crest-roman { font-size: var(--type-6); }
-.cheer-emblem { position: relative; display: inline-block; filter: grayscale(1) brightness(0.55); animation: cheer-float 1.6s ease-in-out 8; }
-.cheer-ring { position: absolute; inset: 40px; border: 3px solid var(--accent); border-radius: 50%; opacity: 0; pointer-events: none; }
-.cheer-rays { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, rgb(255 214 90 / 90%) 0deg 8deg, rgb(255 214 90 / 0%) 8deg 30deg); -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent); mask-image: radial-gradient(closest-side, black 30%, transparent); pointer-events: none; }
-.cheer.is-open .cheer-emblem { filter: none; animation: cheer-spin 0.6s cubic-bezier(0.3, 0.1, 0.3, 1) both, cheer-land 0.55s 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.cheer.is-open .cheer-ring { animation: cheer-ring 0.7s 0.6s ease-out both; }
-.cheer.is-open .cheer-rays { animation: cheer-rays-in 0.5s 0.6s ease-out both, cheer-turn 12s 0.6s linear 3; }
+.cheer-off, .cheer-on { grid-area: 1 / 1; display: grid; }
+.cheer .bd { --lens-sign: var(--scene-ink); color: var(--scene-soft); }
+.cheer .bd.is-lit { --accent: var(--scene-lit); --lens: radial-gradient(circle at 36% 26%, #fff6dc, #e9bf6a 56%, #8a5a1c); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 80%), transparent); --lens-rim: #fff1cf; --lens-sign: #4a2c08; }
+.cheer-off { animation: cheer-breathe 1.6s ease-in-out 8; }
+.cheer-on { opacity: 0; }
+.cheer.is-open .cheer-off { animation: cheer-out 0.5s both; }
+.cheer.is-open .cheer-on { animation: cheer-light 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.cheer.is-open .cheer-on .bd-sat.is-on { animation: cheer-breathe-in 0.3s both; }
+.cheer.is-open .cheer-on .bd-sat.is-on:nth-last-of-type(3) { animation-delay: 0.16s; }
+.cheer.is-open .cheer-on .bd-sat.is-on:nth-last-of-type(2) { animation-delay: 0.32s; }
+.cheer.is-open .cheer-on .bd-sat.is-on:nth-last-of-type(1) { animation-delay: 0.48s; }
 .cheer-words { display: grid; justify-items: center; gap: 6px; animation: cheer-rise 0.45s ease-out both; }
 .cheer-words h2 { margin: 0; font-size: var(--type-9); line-height: 1.15; }
 .cheer-how { margin: 0; opacity: 0.85; }
-.cheer-well { margin: 4px 0 0; font-size: var(--type-7); font-weight: 800; color: rgb(255 214 90 / 90%); }
+.cheer-well { margin: 4px 0 0; font-size: var(--type-7); font-weight: 800; color: var(--scene-lit); }
 .cheer-more { margin: 0; opacity: 0.75; }
 .cheer-go { margin-top: 10px; min-width: 180px; }
 /* A climb in the league (AUDIT 315, D403): the whole screen is the sky it happens in, and waits for the tap. */
-.cheer.is-league { place-items: end center; padding: 0; background: var(--scene-hill); color: var(--scene-ink); }
+.cheer.is-league { place-items: end center; padding: 0; background: var(--scene-hill); }
 .cheer.is-league .cheer-stage { padding: 24px 20px calc(36px + env(safe-area-inset-bottom, 0px)); min-height: 210px; align-content: start; }
 .cheer.is-league .cheer-stage > :not(.cheer-seal) { position: relative; z-index: 1; }
 .cheer.is-league .cheer-stage > [data-cheer-before] { pointer-events: none; }
@@ -7851,21 +7825,17 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .cheer.is-league .scene-hill { left: -40%; right: -40%; bottom: -120px; height: 380px; }
 .cheer.is-league:not(.is-open) .league-scene * { animation-play-state: paused !important; }
 .cheer.is-league .cheer-well { display: none; }
-@keyframes cheer-float { 50% { transform: translateY(-6px) scale(1.03); } }
 @keyframes cheer-breathe { 50% { opacity: 0.45; } }
-@keyframes cheer-spin { from { transform: perspective(600px) rotateY(0) scale(0.7); } to { transform: perspective(600px) rotateY(1080deg) scale(1.35); } }
-@keyframes cheer-land { 0% { transform: scale(1.35); } 55% { transform: scale(0.9); } 100% { transform: scale(1); } }
-@keyframes cheer-ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(2.2); } }
-@keyframes cheer-rays-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 0.55; transform: scale(1); } }
-@keyframes cheer-turn { to { rotate: 360deg; } }
+@keyframes cheer-light { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes cheer-breathe-in { from { opacity: 0; } }
+@keyframes cheer-out { from { opacity: 0.9; } to { opacity: 0; } }
 @keyframes cheer-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .cheer-emblem, .cheer-hint, .cheer.is-open .cheer-emblem, .cheer.is-open .cheer-ring, .cheer.is-open .cheer-rays, .cheer-words { animation: none; }
-  .cheer.is-open .cheer-rays { opacity: 0.4; }
-}
-:root[data-motion="reduce"] :is(.cheer-emblem, .cheer-hint, .cheer-words), :root[data-motion="reduce"] .cheer.is-open :is(.cheer-emblem, .cheer-ring, .cheer-rays) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cheer-hint, .cheer-words, .cheer-off, .cheer.is-open :is(.cheer-off, .cheer-on, .bd-sat.is-on) { animation: none; } .cheer.is-open .cheer-on { opacity: 1; } .cheer.is-open .cheer-off { opacity: 0; } }
+:root[data-motion="reduce"] :is(.cheer-hint, .cheer-words, .cheer-off), :root[data-motion="reduce"] .cheer.is-open :is(.cheer-off, .cheer-on, .bd-sat.is-on) { animation: none; }
+:root[data-motion="reduce"] .cheer.is-open .cheer-on { opacity: 1; }
+:root[data-motion="reduce"] .cheer.is-open .cheer-off { opacity: 0; }
 
-/* D269: a profile's achievements, small crests in a row that wraps. */
+/* D269: a profile's achievements, small lenses in a row that wraps. */
 .person-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; margin: 0; padding: 14px; list-style: none; }
 .person-badges li { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .person-badges small { color: var(--muted); line-height: 1.25; }
@@ -8015,12 +7985,10 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
 .is-gift .is-wrapped .gift { transform: translateY(-52px) scale(1.12); cursor: pointer; animation: gift-shake 2.8s ease-in-out infinite; }
 .is-wrapped .gift-phone { visibility: hidden; transform: translateY(34px) scale(0.5); }
 .is-wrapped .gift-glow { opacity: 0; }
-.gift-side { fill: var(--gift); } .gift-shade { fill: var(--gift-dark); } .gift-band { fill: var(--night-tip); } .gift-knot { fill: var(--night-core); }
+.gift-side { fill: var(--gift); } .gift-shade { fill: var(--gift-dark); } .gift-band { fill: var(--night-tip); } .gift-knot { fill: var(--night-core); } .gift-light { fill: #fff; opacity: 0.2; }
 .gift-fold { fill: none; stroke: var(--gift-dark); stroke-width: 2.5; stroke-linecap: round; opacity: 0.45; }
 .gift-lid { transform-box: fill-box; transform-origin: 90% 100%; transition: transform 0.75s var(--ease-out), opacity 0.4s 0.35s; }
 .ns-band:not(.is-wrapped) .gift-lid { transform: translate(70px, -96px) rotate(58deg); opacity: 0; }
-.gift-bit { position: absolute; left: 50%; top: 34%; width: 8px; height: 12px; border-radius: var(--radius-mark); background: var(--night-tip); pointer-events: none; }
-.gift-bit-1 { background: var(--night-on); } .gift-bit-2 { background: var(--gift-paper); } .gift-bit-3 { background: var(--gift-green); }
 /* D326: a chapter's paper, two sheets with a ribbon down each edge and a bow where they meet. */
 .is-gift .nw-band > .ns-paper { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
 .ns-paper i { position: absolute; inset: 0 50% 0 0; background: radial-gradient(circle at 50% 50%, var(--gift-paper) 0 2px, transparent 3px) 0 0 / 44px 44px, radial-gradient(circle at 50% 50%, var(--gift-dark) 0 3px, transparent 4px) 22px 22px / 44px 44px, var(--gift); border-right: 9px solid var(--night-tip); transition: transform 0.7s var(--ease-out); }
@@ -8448,7 +8416,7 @@ body[data-sky] .look-scene { display: var(--scene, none); }
 .prizes .kicker { margin: 0 0 6px; }
 .prize-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .prize-list li { display: flex; align-items: center; gap: 10px; font-size: var(--type-3); }
-.prize-medal { width: 22px; height: 22px; flex: none; }
+.prize-medal { width: 20px; height: 20px; flex: none; fill: var(--accent); }
 .prize-badge span { display: flex; flex-direction: column; }
 .prize-badge small { color: var(--muted); }
 .prizes form { margin: 10px 0 0; }
@@ -9471,7 +9439,7 @@ body[data-sky] .cal-day.today .cal-day-in { background: linear-gradient(rgb(255 
 body[data-sky] .cal-ribbon { box-shadow: inset 1px 0 0 var(--drop-top); }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduce"]) body[data-sky] :is(a.card, a.tile, a.stat, a.crest-tile, .cards-due) { transition: transform 0.6s var(--spring); }
+  :root:not([data-motion="reduce"]) body[data-sky] :is(a.card, a.tile, a.stat, .cards-due) { transition: transform 0.6s var(--spring); }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill span, .pill-btn, .tabbar a, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip, .ev) { transition: transform 0.6s var(--spring), background-color 0.2s, color 0.2s, opacity 0.2s, box-shadow 0.2s; }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill-btn, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip):active { transform: scale(0.95, 0.91); transition-duration: 0.09s; }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.tabbar a:not(.tab-focus), .pill):active :is(svg, span) { transform: scale(0.9); }

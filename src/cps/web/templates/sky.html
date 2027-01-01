@@ -51,7 +51,7 @@
       {% for s in c.stars %}{% set x, y = side.stars[loop.index0] %}<{{ 'a' if link else 'g' }}{% if link %} href="/p/{{ token }}/courses/{{ c.index }}{% if s.card %}#t{{ s.card }}{% endif %}"{% endif %} class="sky-star is-{{ s.state }}{% if s.fresh %} is-fresh{% endif %} n{{ s.week }}" data-name="{{ s.name }}" data-size="{{ s.size if s.state in ('held', 'fading') else 5 if s.state != 'ahead' else 6 }}"><title>{{ s.name }}: {% if s.state == "ahead" %}{{ _("to come") }}{% elif s.state in ("held", "fading") %}{{ _("{n} % today, an estimate", n=s.recall) }}{% else %}{{ _("not tried yet") }}{% endif %}</title><g transform="translate({{ x }} {{ y }})">{{ chart_star(s.state, s.size) }}<circle class="sky-hit" r="30"/></g></{{ 'a' if link else 'g' }}>{% endfor %}
     </g>{% endfor %}
     <g class="sky-names" aria-hidden="true"></g>
-    {% if decorate %}{% for x, y in spots %}<g class="decor-spot"><circle cx="{{ x }}" cy="{{ y }}" r="20"></circle><text x="{{ x }}" y="{{ y + 9 }}" text-anchor="middle" font-size="24">{{ loop.index }}</text></g>{% endfor %}{% endif %}
+    {% if decorate %}{% for x, y in spots %}<g class="decor-spot" transform="translate({{ x }} {{ y }})"><circle r="17"/><path d="M0-17V-9M0 17V9M-17 0H-9M17 0H9"/><text y="5" text-anchor="middle" font-size="15">{{ loop.index }}</text></g>{% endfor %}{% endif %}
   </svg>
   <footer class="map-foot">
     {% if decorate %}

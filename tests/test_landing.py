@@ -184,7 +184,7 @@ def test_what_the_visitor_touches_is_the_app_s_own(tmp_path):
     assert mine - service.POINTS_DONE - service.POINTS_PROOF < others[-1] < mine < others[-2]
     assert view["repair"] == service.REPAIR_MINUTES and f"of {view['repair']} minutes repairs it" in page
     assert len(view["days"]) == 7 and sum(d["missed"] for d in view["days"]) == 1
-    assert view["badge"]["metal"] == "silver"  # seven days: the streak's second tier (3, 7, 30, 100)
+    assert view["badge"]["tier"] == 2  # seven days: the streak's second tier (3, 7, 30, 100)
     for face in view["faces"]:
         assert all(value in service.AVATAR_PARTS[part] for part, value in face.items())
 

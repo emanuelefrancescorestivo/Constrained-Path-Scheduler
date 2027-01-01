@@ -9,7 +9,7 @@
 {% block topbar_end %}{% include "_front_switch.html" %}{% endblock %}
 {% block main %}
 {% from "_avatar.html" import face %}
-{% from "_crest.html" import badge_crest %}
+{% from "_crest.html" import badge_lens %}
 {% from "_mascot.html" import mascot %}
 {% from "_news_window.html" import window with context %}
 {% import "_fire.html" as fire with context %}
@@ -147,7 +147,7 @@
   <div class="fr-streak" data-streak>
     {{ fire.blaze(l.days | length) }}
     <ol class="fr-days">{% for d in l.days %}<li{% if d.missed %} class="is-fixed"{% endif %}><i>{{ fire.flamelet() }}</i><span>{{ d.name }}</span></li>{% endfor %}</ol>
-    <div class="fr-won">{{ badge_crest(l.badge.icon, l.badge.metal, l.badge.roman) }}<b>{{ l.badge.name }}</b>{{ mascot("cheer", uid="fr-streak") }}</div>
+    <div class="fr-won">{{ badge_lens(l.badge) }}<b>{{ l.badge.name }}</b>{{ mascot("cheer", uid="fr-streak") }}</div>
   </div>
 </div></section>
 

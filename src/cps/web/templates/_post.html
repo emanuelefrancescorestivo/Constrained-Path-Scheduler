@@ -47,12 +47,12 @@
   {% set won = (p.rewards or 0) + (p.badges_day | default([]) | length) %}
   {% if won %}
   <details class="post-prizes">
-    <summary><span class="medals" aria-hidden="true">{% for _i in range([won, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", won) }}</summary>
+    <summary><span class="medals" aria-hidden="true">{% for _i in range([won, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="{{ emblems.star(7.6, 8, 8) }}"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", won) }}</summary>
     <div class="prizes">
       <p class="kicker">{% if p.mine or not p.author %}{{ _("What you earned that day") }}{% else %}{{ _("What @{handle} earned that day", handle=p.author.handle) }}{% endif %}</p>
       <ul class="prize-list">
-        {% for r in p.reward_list | default([]) %}<li><svg class="prize-medal" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg><span>{% if p.postcard %}{{ r.label }} · {{ r.at }}{% elif r.goal %}{{ _("Goal reached: {time} of focus.", time=r.label) }}{% else %}{{ _("{time} of focus!", time=r.label) }}{% endif %}</span></li>{% endfor %}
-        {% if p.badges_day %}{% from "_crest.html" import badge_crest %}{% for b in p.badges_day %}<li class="prize-badge">{{ badge_crest(b.icon, b.metal, b.roman, "sm") }}<span><b>{{ b.name }}{% if b.roman %} {{ b.roman }}{% endif %}</b><small>{{ b.how }}</small></span></li>{% endfor %}{% endif %}
+        {% for r in p.reward_list | default([]) %}<li><svg class="prize-medal" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="{{ emblems.star(7.6, 8, 8) }}"/></svg><span>{% if p.postcard %}{{ r.label }} · {{ r.at }}{% elif r.goal %}{{ _("Goal reached: {time} of focus.", time=r.label) }}{% else %}{{ _("{time} of focus!", time=r.label) }}{% endif %}</span></li>{% endfor %}
+        {% if p.badges_day %}{% from "_crest.html" import badge_lens %}{% for b in p.badges_day %}<li class="prize-badge">{{ badge_lens(b, "sm") }}<span><b>{{ b.name }}{% if b.roman %} {{ b.roman }}{% endif %}</b><small>{{ b.how }}</small></span></li>{% endfor %}{% endif %}
       </ul>
       {% if p.like and p.kudos is defined %}<form method="post" action="/p/{{ token }}/post/{{ p.id }}/study-like"><button type="submit" class="btn btn-sm btn-primary">{{ lucide('repeat') }}{{ _("Aim for the same: study like this") }}</button></form>{% endif %}
     </div>
@@ -70,9 +70,9 @@
   {# D249: a day's flashcards, counted by the app, never typed. #}
   <p class="post-learned"><span><b>{{ p.answered }}</b> {{ _n("card reviewed", "cards reviewed", p.answered) }}</span><span><b>{{ p.recalled }}/{{ p.answered }}</b> {{ _("recalled") }}</span><span><b>+{{ p.points }}</b> {{ _("points") }}</span></p>
   {% elif p.kind == "badge" %}
-  {# D282: a badge earned, its crest in its metal and how it is earned, in the reader's language. #}
-  {% if p.badge %}{% from "_crest.html" import badge_crest %}
-  <div class="post-badge">{{ badge_crest(p.badge.icon, p.badge.metal, p.badge.roman) }}<p><b>{{ _("New achievement!") }}</b> {{ p.badge.how }}</p></div>
+  {# D282: a badge earned, its lens and how it is earned, in the reader's language. #}
+  {% if p.badge %}{% from "_crest.html" import badge_lens %}
+  <div class="post-badge">{{ badge_lens(p.badge) }}<p><b>{{ _("New achievement!") }}</b> {{ p.badge.how }}</p></div>
   {% endif %}
   {% elif p.kind == "notes" %}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Notes") }}</span> {{ p.course }}{% if p.photos %} · {{ _n("{n} page", "{n} pages", p.photos | length) }}{% endif %}{% if p.top %} <span class="badge badge-top">{{ _("No. {rank} this month", rank=p.top) }}</span>{% endif %}{% if p.group and p.visibility == "group" and not p.mine %} · {{ _("shared with {group}", group=p.group.name) }}{% endif %}</p>

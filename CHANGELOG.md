@@ -337,6 +337,9 @@
 
 ### Changed
 
+- Badges are lenses of glass in the colour of your theme: what goes round one says its group, its lit satellites its step; one still to earn is its outline, with how far you are. What earns them has not changed (DECISIONS.md D403).
+- What you earn lights up, with a few stars round it, where paper bits used to fall; and a new badge is announced on a night sky (DECISIONS.md D403).
+- The decorations of your map are drawn again, where you put them, and a place is offered only where no topic's name is (DECISIONS.md D403).
 - The app's places have icons of their own, each with one lit star, in the colour of your theme; they had a different colour for each. The study tips keep theirs (DECISIONS.md D403).
 - You opens on where you stand: your face in a ring that fills towards the next level, the level's constellation, and your league with each friend at the height of their week. Under it, your semester's sky as a picture, four badges in glass and your exams
   (DECISIONS.md D403).

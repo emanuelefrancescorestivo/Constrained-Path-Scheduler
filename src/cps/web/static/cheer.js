@@ -1,6 +1,6 @@
 // D267: a badge earned, announced once (_cheer.html). The emblem waits for a tap, which is what lets a
-// phone play a sound and buzz; then it spins, lands with a ring and a burst of confetti (motion.js), and
-// the words say what was earned. Reduced motion: no spin, no confetti; the sound and the buzz stay, short.
+// phone play a sound and buzz; then it lights up (D403), stars round it (motion.js), and the words say what
+// was earned. Reduced motion: lit at once, no stars; the sound and the buzz stay, short.
 // A climb in the league is a scene of the sky (D403): one body sets, the other rises, and a second tap ends it.
 import { celebrate, still } from "./motion.js";
 

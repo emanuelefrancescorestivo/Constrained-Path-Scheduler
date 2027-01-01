@@ -3,7 +3,7 @@
 // is the visitor's to touch. Everything is on the page before this script, complete and still: what
 // is played starts from there and ends there, so with motion off, or without the script, nothing is missing.
 // Nothing here follows the scroll or paints frame by frame: what moves is handed to the device whole (AUDIT 312).
-import { celebrate as confetti, countUp, still } from "./motion.js";
+import { celebrate as light, countUp, still } from "./motion.js";
 import { buzz } from "./jingle.js";
 import { net } from "./net.js";
 import * as chime from "./chime.js";
@@ -31,10 +31,10 @@ if (speaker && chime.able) {
   });
 }
 
-// Confetti for what is in sight: what ends after the reader has gone on makes none.
+// Stars for what is in sight: what ends after the reader has gone on makes none.
 const celebrate = (node) => {
   const box = node.getBoundingClientRect();
-  if (box.bottom > 0 && box.top < innerHeight) confetti(node);
+  if (box.bottom > 0 && box.top < innerHeight) light(node);
 };
 
 // -- what flies off a thing touched ----------------------------------------------------------------------
