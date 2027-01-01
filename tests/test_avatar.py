@@ -258,7 +258,7 @@ def test_the_avatar_a_student_made_is_on_their_posts_and_community_is_a_main_sec
     # head of a fold of what lives in it, but for Today, the to-do and Focus, a row each (D331).
     side = web.get(f"/p/{mine}").text.split('class="side-nav side-tree"', 1)[1].split("</nav>", 1)[0]
     rows = re.findall(r'<a class="side-row" href="/p/[^/"]+(/[a-z]*)?"', side)
-    heads = re.findall(r'<summary><a href="/p/[^/"]+(/[a-z]*)?"', side)
+    heads = re.findall(r'<div class="side-fold">\s*<a href="/p/[^/"]+(/[a-z]*)?"', side)
     assert (rows, heads) == (["", "/hq", "/todo", "/focus"], ["/week", "/courses", "/community", "/you"])
 
 

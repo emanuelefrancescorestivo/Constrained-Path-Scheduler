@@ -63,7 +63,7 @@
     <p class="map-hint">{% if decor.left %}{{ _("Tap an empty place to put it there.") }}{% else %}{{ _("Your sky is full: take a decoration away below.") }}{% endif %}</p>
     {% else %}
     <p class="map-hint">{{ _("Come closer to read the topics; tap a course to open it.") }}</p>
-    <a class="map-chip{% if week %} is-on{% endif %}" href="/p/{{ token }}/sky{% if not week %}?week=1{% endif %}" aria-pressed="{{ 'true' if week else 'false' }}">{{ _("This week") }}</a>
+    <a class="map-chip{% if week %} is-on{% endif %}" href="/p/{{ token }}/sky{% if not week %}?week=1{% endif %}"{% if week %} aria-current="true"{% endif %}>{{ _("This week") }}</a>
     {% endif %}
     <div class="map-zoom" data-zoom-for="sky" hidden>
       <button type="button" class="map-btn" data-zoom="in" aria-label="{{ _('Zoom in') }}">{{ lucide("plus") }}</button>

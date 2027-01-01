@@ -513,6 +513,7 @@
 
 ### Fixed
 
+- Easier to use with a keyboard, a screen reader or a thumb: the side menu's names and arrows are two controls, a link inside a sentence is underlined, no word is smaller than 12 pixels, and the lone links of Today answer over a whole finger (AUDIT 357).
 - The week's ring on Today has its colour again (AUDIT 356), and the steps you write during a focus session stay in your diary even without an aim (AUDIT 355).
 - On Today the line to add to the to-do is a line again: it had become a tall box with a "+" and half a word (AUDIT 354).
 - On /new and /2027 the bar is as dark as the sky under it, in the light mode too (AUDIT 353).

@@ -200,7 +200,10 @@ def test_a_place_with_more_in_it_is_a_fold_and_the_page_s_place_is_open(web, tmp
 
 def _under_you(page: str) -> list[str]:
     opens = page.index('data-side="you"')
-    return re.findall(r'<span class="grow">([^<]+)</span>', page[opens : page.index("</details>", opens)])[1:]
+    # The place's own name is a link beside its fold, not inside what opens it (AUDIT 357).
+    beside = page[page.rindex('<div class="side-fold">', 0, opens) : opens]
+    assert re.findall(r'<a [^>]*>.*?<span class="grow">([^<]+)</span>', beside, re.S) == ["You"]
+    return re.findall(r'<span class="grow">([^<]+)</span>', page[opens : page.index("</details>", opens)])
 
 
 def test_each_row_under_you_is_shown_or_hidden_from_settings(web, tmp_path):

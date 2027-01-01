@@ -25,10 +25,14 @@
 <a class="side-row" href="/p/{{ token }}{{ path }}"{% if place == key %} aria-current="page"{% endif %}>{% if icon == "hq" %}{{ place_icon(icon) }}{% else %}{{ lucide(icon) }}{% endif %}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 {% macro group(key, path, label, icon, count=0) -%}
+{# The name and the arrow are two controls side by side, never one inside the other (AUDIT 357). #}
+<div class="side-fold">
+<a href="/p/{{ token }}{{ path }}"{% if place == key %} aria-current="page"{% endif %}>{{ lucide(icon) }}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
 <details class="side-group" data-side="{{ key }}"{% if place == key %} open{% endif %}>
-  <summary><a href="/p/{{ token }}{{ path }}"{% if place == key %} aria-current="page"{% endif %}>{{ lucide(icon) }}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a><span class="side-chev" aria-hidden="true"></span></summary>
+  <summary aria-label="{{ label }}"><span class="side-chev" aria-hidden="true"></span></summary>
   <div class="side-nested">{{ caller() }}</div>
 </details>
+</div>
 {%- endmacro %}
 <aside class="sidebar" aria-label="{{ _('Your plan') }}">
   <nav class="side-nav side-tree" aria-label="{{ _('Sections') }}">
