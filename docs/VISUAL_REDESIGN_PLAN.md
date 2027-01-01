@@ -14,7 +14,8 @@ them come after. The five questions at the end were answered as advised.
 | 5. Badges, rewards, decorations | Done (D403) |
 | 6. Avatars | Done (D403) |
 | 7. Methods, statistics | Done (D403) |
-| 8 and 9 | To do, in this order |
+| 8. Settings | Done (D403) |
+| 9. Every look | To do |
 
 ## How each phase goes
 

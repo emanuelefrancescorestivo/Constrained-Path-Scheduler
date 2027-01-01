@@ -63,7 +63,7 @@
     <a href="/p/{{ token }}/settings/{{ row.part }}" data-anchors="{{ row.anchors | join(' ') }}">{{ art(row.art) }}<span class="grow"><b id="set-{{ row.part }}">{{ row.title }}</b><small>{{ row.line }}</small></span><span class="set-change">{{ _("Change") }} <span aria-hidden="true">›</span></span></a>
     {% if overview and overview[row.part] %}
     <dl class="set-values">
-      {% for v in overview[row.part] %}<div><dt>{{ v.label }}</dt><dd>{{ v.value }}</dd></div>{% endfor %}
+      {% for v in overview[row.part] %}<div><dt>{{ v.label }}</dt><dd{% if "@" in v.value %} class="is-address" title="{{ v.value }}"{% endif %}>{{ v.value }}</dd></div>{% endfor %}
     </dl>
     {% endif %}
   </section>

@@ -5568,25 +5568,28 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
    Six cards, each with what its part is set to under its head, the head the link to the
    part's own page; three to a row on a wide page, two on a tablet, one on a phone. */
 main.site:has(.settings-dash) { max-width: 72rem; }
-.settings-dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
+.settings-dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 @media (min-width: 700px) { .settings-dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1240px) { .settings-dash { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.settings-dash > .set-card { margin: 0; padding: 14px 16px; display: grid; gap: 10px; }
+.settings-dash > .set-card { margin: 0; padding: 14px 16px; display: grid; gap: 10px; align-content: start; }
+/* Side by side, the cards of a row are as tall as each other and their first values stand on one line (D403). */
+@supports (grid-template-rows: subgrid) { @media (min-width: 700px) { .settings-dash > .set-card { grid-row: span 2; grid-template-rows: subgrid; } } }
 .set-card > a {
-  display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none !important;
+  display: flex; align-items: flex-start; gap: 12px; min-width: 0; color: inherit; text-decoration: none !important;
 }
 .set-card > a .grow { min-width: 0; }
 .set-card > a b { display: block; }
 .set-card > a small { display: block; color: var(--muted); }
 .set-change { flex: none; align-self: start; font-size: var(--type-3); font-weight: 600; color: var(--accent-ink); white-space: nowrap; }
-.set-values { display: grid; gap: 0; margin: 0; }
+.set-values { display: grid; align-content: start; gap: 0; margin: 0; container-type: inline-size; }
 .set-values div {
   display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0;
   border-top: 0.5px solid var(--line); font-size: var(--type-3);
 }
 .set-values :is(dt, dd) { margin: 0; padding: 0; }
-.set-values dt { color: var(--muted); font-weight: 500; }
+.set-values dt { flex: none; max-width: 60%; color: var(--muted); font-weight: 500; }
 .set-values dd { font-weight: 600; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.set-values .is-address { overflow: hidden; font-size: clamp(0.75rem, 4.4cqi, var(--type-3)); text-overflow: ellipsis; white-space: nowrap; } /* an address on one line */
 /* -- end of D161 */
 
 /* -- D162: the list and its context ----------------------------------------------------
