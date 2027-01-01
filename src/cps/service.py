@@ -12633,8 +12633,8 @@ def _put_away(subscription: Subscription) -> set[str]:
 
 
 def _hq_lines(subscription: Subscription, page: Mapping) -> list[dict]:
-    """A page's lines: those written on it; on an exam's, those of its course in the student's own list too, each
-    with its steps."""
+    """A page's lines: those written on it; on an exam's, those of its course in the student's own list too,
+    each with its steps."""
     if page.get("auto"):
         key, here = course_key(page["course"]), page["id"]
         out, with_it = [], False
