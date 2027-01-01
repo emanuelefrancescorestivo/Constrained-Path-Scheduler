@@ -16,7 +16,7 @@ import math
 
 from markupsafe import Markup
 
-from cps.web.covers import (
+from .covers import (
     _arrow,
     _book_closed,
     _book_open,

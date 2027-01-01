@@ -61,7 +61,7 @@ main.site.tips-page { max-width: 62rem; }
 
 /* The arrows, for whoever has no finger on the glass: tips.js shows them. */
 .tip-go { position: absolute; z-index: 2; top: calc(50% - 40px); display: none; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; color: var(--text); background: var(--glass-sheen), var(--surface); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 12px 20px -12px rgb(0 0 0 / 60%); cursor: pointer; transition: transform 0.2s var(--ease-out), opacity 0.2s; }
-.tip-go svg { width: 24px; height: 24px; }
+.tip-go svg { width: 24px; height: 24px; stroke-width: var(--pen-lg); }
 .tip-go:hover { transform: scale(1.06); }
 .tip-go:active { transform: scale(0.94); }
 .tip-go:disabled { opacity: 0; pointer-events: none; }

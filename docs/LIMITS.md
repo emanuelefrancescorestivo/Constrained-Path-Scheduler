@@ -320,7 +320,7 @@ the same commit.
 - How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
   evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
   themselves only where the browser ties animations to scrolling (Chrome, Edge, Safari 26);
-  checked in Chromium only, at phone size and 1280px. Since D120 the explaining pages have no sky (D110's dusk is gone).
+  checked in Chromium only, at phone size and 1280px. From D120 to D407 the explaining pages had no sky; they wear the plan's look now.
   The 3D (D111) is CSS only and still where motion is off; what a tilting card costs a slow
   device was not measured. The scenes that run as they are scrolled through (D112) need scroll
   timelines too (elsewhere each is complete, its steps a list); the search's disc draws the 114

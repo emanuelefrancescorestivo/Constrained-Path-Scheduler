@@ -13588,3 +13588,23 @@ algebra"; asked for "other ways of making them stand out". Of three ways drawn o
 - With the glass off and in High contrast the session's card is one flat tint.
 
 **How to go back.** The classes `btn-pearl` and the rules of `.nx` in `style.css`.
+
+## D407. The pages that explain the app wear it
+
+**Asked.** The owner, on 2027-01-01, with screenshots of How it works, The science behind it and The code: "let's update these pages with the new design too, they have been left very, very far behind".
+
+**What was wrong.** They had been on plain grey since D120, by the owner's own word of 2026-11-05 ("starting from removing liquid glass from those pages that explain"), when the glass was see-through over whatever passed under it and made the figures hard to follow (AUDIT 94). The glass of D394 lets
+through only lights that stand still. What was right then had become the one part of the app that looked like another app; the public guides had the same grey.
+
+**Chosen.**
+
+- **A plan's pages wear the plan's look**, as every other; the public ones, the guides among them, the front page's.
+- **The chapters are a list** to run an eye down, each number a drop of glass, where ten grey pills were thrown one after the other; their numbers are the same drop beside each chapter.
+- **Predicts, plans, learns have a picture each**, of the tips' hand (D404).
+- **A figure's pane is as tall as its figure.** Each filled its column, half of it empty, and the first was an empty box until it was scrolled to. The chart of forgetting has the whole width, the columns under it.
+- **A figure drawn from under a cover stands on a solid pane** (`.code-cover`), or the cover would be seen.
+- In Italian, French and Spanish "Day 1" ran under the first lights of its row; it ends before them now.
+
+What D120 decided on the words, the grid and the steps stays, and so does every number.
+
+**How to go back.** `dressed()` in `web/app.py` returns `{"sky": None}`, and the two lines on a plan's pages take it again.
