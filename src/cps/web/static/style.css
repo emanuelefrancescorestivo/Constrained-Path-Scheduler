@@ -651,7 +651,7 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: var(--type-4); }
   display: flex; align-items: center; gap: 14px;
 }
 .toast.bad { background: var(--danger-fill); }
-.toast button { border: 0; background: transparent; color: #64d2ff; font: inherit; font-weight: 650; cursor: pointer; padding: 0; }
+.toast button { flex: none; min-height: 44px; margin-block: -11px; border: 0; background: transparent; color: #64d2ff; font: inherit; font-weight: 650; cursor: pointer; padding: 0; }
 
 /* The new-task sheet: the popover attribute opens it, with or without script */
 .sheet[popover] {
@@ -750,6 +750,11 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: var(--type-4); }
 .ev.tight .l { display: block; white-space: nowrap; text-overflow: ellipsis; }
 .ev.tight .t { display: none; }
 .ev.short .t { display: none; }
+.ev.slim .t .to, .ev.no-points .t .pts, .ev.no-hours .t { display: none; } /* what a narrow box leaves out */
+.ev.under > span { visibility: hidden; }
+/* Half an hour is as tall as its one line: no padding, and the line in the middle (AUDIT 350) */
+.ev.short { display: flex; align-items: center; padding-block: 0; }
+.ev.short .l { flex: 1; min-width: 0; line-height: 1.15; }
 .ev:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; z-index: 8; }
 
 /* A lecture or other timetable event: a light tint of its course, quieter text */
@@ -779,7 +784,7 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: var(--type-4); }
   color: var(--text); cursor: pointer;
 }
 .ev-study::before { width: 4px; }
-.ev-study.movable { cursor: grab; }
+.ev.movable { cursor: grab; }
 .ev-study.past { opacity: 0.55; }
 .ev-study.reported-skipped { opacity: 0.4; }
 .ev-study.reported-skipped .l { text-decoration: line-through; }
@@ -793,10 +798,10 @@ dd { margin: 3px 0 0; color: var(--muted); font-size: var(--type-4); }
   /* AUDIT 175: the script scrolls a swipe over it and lifts it when held (holdOrSwipe) */
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
 }
-.ev-own.lifted { transform: scale(1.03); box-shadow: var(--shadow); z-index: 5; }
-/* D294: a session the student may move is held and lifted by touch as a busy time is (above). */
-.ev-study.movable { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.ev-study.lifted { transform: scale(1.03); box-shadow: var(--shadow); z-index: 5; }
+/* D294: a session the student may move, and since D413 a class, a test and an exam, is held and lifted by
+   touch as a busy time is (above). */
+.ev.movable { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ev.lifted { transform: scale(1.03); box-shadow: var(--shadow); z-index: 5; }
 .ev-own::before { background: var(--busy); }
 /* The trip to campus, made from the answer about it (D42): busy like the student's
    own time, but not theirs to drag; Settings changes its length */
@@ -2940,6 +2945,7 @@ body[data-sky] .ev {
   box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px color-mix(in srgb, var(--hue) 34%, transparent), 0 1px 2px color-mix(in srgb, var(--hue) 40%, transparent);
 }
 body[data-sky] .ev::before { left: 4px; top: 5px; bottom: 5px; border-radius: var(--radius-mark); }
+@media (max-width: 900px) { body[data-sky] .cal.dense .ev::before { left: 2px; width: 2px; } } /* clear of its words, 5px in */
 body[data-sky] :is(.ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ev.ghost) { background-image: none; box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--line-strong); }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"]) .garden i { animation: garden-sway 7s ease-in-out infinite alternate; }
@@ -7309,6 +7315,8 @@ html:not(.can-point) [data-point-start] { display: none; }
   .cal.dense .ev { padding: 2px 2px 2px 5px; font-size: var(--type-1); line-height: 1.2; }
   .cal.dense .ev .l { overflow-wrap: anywhere; }
   .cal.dense .ev .t { display: none; }
+  .cal.dense .ev.short { padding-block: 0; }
+  .cal.dense .ev .pin { display: none; } /* it lay over the title */
 }
 
 /* -- D251: the sidebar's five places, each a fold of what lives in it ----------------------
@@ -7760,8 +7768,6 @@ body:has(.cheer) .lit-sky { z-index: 2001; color: var(--scene-lit); } /* over th
 .course-room { margin-bottom: 18px; }
 
 /* D277: a test's new day and hours, in its sheet. */
-.move-test { flex-wrap: wrap; align-items: center; }
-.move-test input { width: auto; min-height: 36px; }
 
 /* D278: Today's feed, as on Strava: who studies now in one row, then the activities. */
 .feed-today { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -8334,7 +8340,6 @@ body[data-sky] .look-scene { display: var(--scene, none); }
 .m-ev.m-due { background: none; outline: 1px solid color-mix(in srgb, var(--cc, var(--busy)) 60%, transparent); outline-offset: -1px; }
 .m-ev.done { text-decoration: line-through; }
 .ev-lunch { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.ev-lunch.lifted { transform: scale(1.03); box-shadow: var(--shadow); z-index: 5; }
 .ev-commute { cursor: pointer; }
 /* D370: studied outside the plan: as a session of it that is done, its edge dotted. */
 .ev-studied { background: color-mix(in srgb, var(--cc) 12%, var(--surface)); cursor: pointer; }

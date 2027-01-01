@@ -3,9 +3,12 @@
 // calendar the server answers with. What a change means for the plan is decided
 // in Python (cps.service), never here.
 //
-// Mouse: drag on empty time to block it, drag a busy time, a study session or lunch to
-// move it, pull its lower edge to make it longer or shorter (D303), click anything for
-// details. Above the hours, a row for what lasts the whole day, deadlines and pauses.
+// Mouse: drag on empty time to block it, drag anything to come to move it (a session, a
+// busy time, lunch, and since D413 a class, a test or an exam), pull its lower edge to make
+// it longer or shorter (D303), with Alt a busy time is copied; click anything for details.
+// What is moved leaves the rest of the plan where it was, and is taken back in one tap or
+// with Ctrl+Z (D412); Delete takes a busy time out. Above the hours, a row for what lasts
+// the whole day, deadlines and pauses.
 // Touch, as Google Calendar does (D294): a tap on empty time puts a placeholder there and
 // a tap on the placeholder opens the form, so a tap that only stops a scroll adds nothing;
 // tap anything for details; a swipe scrolls, on a busy time or a session too; a finger
@@ -52,6 +55,7 @@ const LEARNED = [["struggled", "More to do"], ["done", "Learned"], ["skipped", "
 // A self-test asks how much was recalled instead (DECISIONS.md D25).
 const RECALL = [["forgot", "Nothing"], ["some", "Some"], ["most", "Most"], ["all", "All"], ["skipped", "Skipped"]];
 const SELF_TESTS = ["review", "first review"];
+const TESTS = ["quiz", "mock", "partial"]; // classes that are tests (D61)
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; // as the server names them
 const MARKS = { done: "✓", skipped: "–", struggled: "!", forgot: "!", some: "~", most: "✓", all: "✓" };
 
@@ -146,8 +150,36 @@ function pinIcon() {
   return svg;
 }
 
-// Side-by-side lanes for boxes that overlap in one day.
+// A class the student skips keeps its place, but behind what is there instead, which leaves only its edge
+// to be seen and tapped (AUDIT 350: beside an exam it took half of the day).
 function lanes(boxes) {
+  const skipped = sideBySide(boxes.filter((box) => box.kind === "skipped"));
+  const there = sideBySide(boxes.filter((box) => box.kind !== "skipped"));
+  for (const box of there) box.over = skipped.some((s) => s.start < box.end && box.start < s.end);
+  // Covered where its title is, it shows none: the first letters alone stuck out.
+  for (const box of skipped) box.under = there.some((b) => b.start < box.start + 30 && box.start < b.end);
+  return [...skipped, ...there];
+}
+
+// The lines that words as wide as these take in `room`, one wider than it going on with the next line.
+function linesOf(words, space, room) {
+  let lines = 1;
+  let x = 0;
+  for (const word of words) {
+    const end = x ? x + space + word : word;
+    if (end <= room) {
+      x = end;
+      continue;
+    }
+    if (x) lines += 1;
+    lines += Math.max(Math.ceil(word / room) - 1, 0);
+    x = word % room;
+  }
+  return lines;
+}
+
+// Side-by-side lanes for boxes that overlap in one day.
+function sideBySide(boxes) {
   boxes.sort((a, b) => a.start - b.start || b.end - a.end);
   let group = [];
   let groupEnd = -1;
@@ -175,7 +207,7 @@ function lanes(boxes) {
 }
 
 export class Calendar {
-  constructor(root, { token, first, today, onChanged, toast, onRange, onLegend, setup = false, picture = false }) {
+  constructor(root, { token, first, today, onChanged, toast, onRange, onLegend, onStays, setup = false, picture = false }) {
     this.root = root;
     // D401: a picture of itself, on the page beside this one (swipe.js): drawn once from the days it came with,
     // and nothing listened to.
@@ -197,6 +229,8 @@ export class Calendar {
     this.toast = toast || (() => {});
     this.onRange = onRange || (() => {});
     this.onLegend = onLegend || (() => {});
+    this.onStays = onStays || (() => {}); // whether the plan is kept where it is (D412)
+    this.undoable = false; // the last change can be taken back
     this.hidden = this.savedHidden();
     this.byCourse = savedColour();
     showColour(this.byCourse);
@@ -312,7 +346,8 @@ export class Calendar {
       class: "legend-chip legend-day",
       onclick: (event) => this.openRoutine(event.currentTarget),
     }, t("Your day"));
-    if (!rows.length) return narrow() && day ? h("div", { class: "legend" }, day) : null;
+    const again = this.data.stays ? h("button", { type: "button", class: "legend-chip legend-day", onclick: () => this.again() }, t("Make the plan again")) : null;
+    if (!rows.length) return narrow() && day ? h("div", { class: "legend" }, day, again) : null;
     return h("div", { class: "legend", role: "group", "aria-label": t("Courses shown") },
       rows.map((l) => h("button", {
         type: "button",
@@ -325,7 +360,7 @@ export class Calendar {
         class: "legend-chip colour-switch",
         "aria-pressed": this.byCourse ? "true" : "false",
         onclick: () => this.toggleColour(),
-      }, h("span", { class: "dot" }), t("Colour by course")), day);
+      }, h("span", { class: "dot" }), t("Colour by course")), day, again);
   }
 
   get count() {
@@ -459,12 +494,15 @@ export class Calendar {
     this.onRange(title.charAt(0).toUpperCase() + title.slice(1), this.view, t("Week {n}", { n: isoWeek(first) }));
   }
 
-  // A change sent to the server; the calendar it answers with is drawn.
+  // A change sent to the server; the calendar it answers with is drawn. `done` is what to say, or works it out
+  // from the answer.
   async change(path, body, done, action = null) {
     this.closePop();
     try {
-      this.draw(await this.request(path, body), true);
-      if (done) this.toast(done, false, action);
+      const answer = await this.request(path, body);
+      this.undoable = Boolean(answer.undo);
+      this.draw(answer, true);
+      if (done) this.toast(typeof done === "function" ? done(answer) : done, false, action);
       this.onChanged();
     } catch (error) {
       this.toast(error.message, true);
@@ -472,11 +510,46 @@ export class Calendar {
     }
   }
 
+  // D412: something put elsewhere by hand. The plan of the next two weeks stays where it was, but for what had
+  // no place left: the message says how much of it went elsewhere, and one tap takes the whole change back.
+  byHand(path, body, done, more = null) {
+    const said = (answer) => {
+      if (!answer.planned) return done;
+      const n = answer.made_room || 0;
+      const rest = !answer.stays
+        ? t("The plan has moved around it.")
+        : !n
+          ? t("The rest of the next two weeks stays as it was.")
+          : n === 1 ? t("Another session made room for it.") : t("{n} other sessions made room for it.", { n });
+      return `${done} ${rest}`;
+    };
+    return this.change(path, body, said, [more, this.undoing].filter(Boolean));
+  }
+
+  get undoing() {
+    return { label: t("Undo"), run: () => this.undo() };
+  }
+
+  undo() {
+    if (!this.undoable) return;
+    this.undoable = false;
+    this.change("undo.json", {}, t("Back as it was."));
+  }
+
+  // The whole plan made again around what is on the calendar, where it was kept in its place.
+  again() {
+    this.change("again.json", {}, t("Planned again, around what is on your calendar."), this.undoing);
+  }
+
   saveActivities(rows, done) {
     const clean = rows.map(({ label, kind, weekday, date, start, end }) => ({
       label, kind, weekday: weekday || null, date: date || null, start, end,
     }));
-    return this.change("activities", clean, done);
+    return this.byHand("activities", clean, done);
+  }
+
+  removeActivity(index) {
+    this.saveActivities(this.data.activities.filter((_, i) => i !== index), t("Removed."));
   }
 
   // -- drawing ---------------------------------------------------------------
@@ -490,6 +563,7 @@ export class Calendar {
     if (scroller && this.data) this.scrolled = scroller.scrollTop;
     const before = moving ? this.positions() : null;
     this.data = data;
+    this.onStays(Boolean(data.stays));
     this.loadedAt = data.at ||= Date.now(); // drawn again (a turned phone), the same present
     const days = data.days;
     // The whole day, midnight to midnight, as Apple Calendar draws it (D59): an
@@ -881,9 +955,13 @@ export class Calendar {
 
   // What a block shows when its title does not fit (AUDIT.md item 39): in a narrow
   // column the short name (the course, not "Self-test: …" or the room); lines
-  // clamped to the block's height, the last one ending in an ellipsis; and if a
-  // single word is wider than the block, one line with an ellipsis instead of a
-  // word cut in two. The full title is in the popover and the tooltip.
+  // clamped to the block's height, the last one ending in an ellipsis. The full title
+  // is in the popover and the tooltip.
+  //
+  // AUDIT.md item 350: a narrow block gives its room to the title first. Its points go,
+  // then its hours, which its place on the grid says too; and a word wider than the block
+  // goes on with the next line where there is one, where "Comput…" stood alone on a class
+  // an hour and a half tall.
   //
   // AUDIT.md item 169: the writes first, then every measure, then the writes they call
   // for. Writing and measuring box by box made the browser work out the whole page's
@@ -891,16 +969,15 @@ export class Calendar {
   fitLabels() {
     if (!this.columns || !this.columns.length) return;
     const narrowColumns = this.columns[0].clientWidth < 120;
-    // D250: in a phone's week a word longer than its column breaks onto the next line
-    // ("Analy/sis 3") instead of ending in an ellipsis ("Anal…"): the title is all there.
-    const wraps = Boolean(this.root.querySelector(".cal.dense"));
+    const dense = Boolean(this.root.querySelector(".cal.dense")); // D250: a phone's week
     const ruler = (this.ruler = this.ruler || document.createElement("canvas").getContext("2d"));
+    const wide = (text) => ruler.measureText(text).width;
     const boxes = [];
     this.root.querySelectorAll(".ev:not(.ghost)").forEach((node) => {
       const label = node.querySelector(".l");
       if (!label) return;
-      label.textContent = narrowColumns && node.dataset.short ? node.dataset.short : node.dataset.full;
-      node.classList.remove("tight");
+      label.textContent = (dense && node.dataset.dense) || (narrowColumns && node.dataset.short) || node.dataset.full;
+      node.classList.remove("tight", "slim", "no-points", "no-hours");
       boxes.push({ node, label });
     });
     let font = "";
@@ -911,16 +988,28 @@ export class Calendar {
       if (its !== font) ruler.font = font = its;
       const outer = getComputedStyle(node);
       const room = node.clientWidth - parseFloat(outer.paddingLeft) - parseFloat(outer.paddingRight);
-      const widest = Math.max(...label.textContent.split(/\s+/).map((w) => ruler.measureText(w).width));
-      box.tight = wraps ? room < 20 : widest > room + 0.5;
-      if (box.tight) continue;
+      const words = `${label.dataset.glyph ? `${label.dataset.glyph}\u00a0` : ""}${label.textContent}`.split(/\s+/);
+      const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.25;
+      const tall = node.clientHeight - 6;
       const time = node.querySelector(".t");
-      const timeHeight = time && getComputedStyle(time).display !== "none" ? time.offsetHeight : 0;
-      const lineHeight = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.25;
-      box.lines = Math.max(1, Math.floor((node.clientHeight - 6 - timeHeight) / lineHeight));
+      const hours = time && getComputedStyle(time).display !== "none" ? time.offsetHeight : 0;
+      const few = Math.max(1, Math.floor((tall - hours) / line));
+      const breaks = !node.classList.contains("short") && (dense || Math.floor(tall / line) > 2);
+      box.tight = breaks ? room < 20 : Math.max(...words.map(wide)) > room + 0.5;
+      box.slim = hours > 0 && wide("00:00–00:00") > room;
+      box.lines = few;
+      if (box.tight || !hours || node.clientWidth >= 120) continue;
+      const needed = linesOf(words.map(wide), wide(" "), room);
+      if (needed <= few) continue;
+      box.pointless = true;
+      box.hourless = Math.floor((tall - line - 1) / line) < needed; // nor do the hours fit under it
+      box.lines = Math.max(1, Math.floor((tall - (box.hourless ? 0 : line + 1)) / line));
     }
-    for (const { node, label, tight, lines } of boxes) {
+    for (const { node, label, tight, slim, lines, pointless, hourless } of boxes) {
       node.classList.toggle("tight", tight);
+      node.classList.toggle("slim", slim);
+      node.classList.toggle("no-points", Boolean(pointless));
+      node.classList.toggle("no-hours", Boolean(hourless));
       label.style.webkitLineClamp = tight ? "" : String(lines);
     }
   }
@@ -934,7 +1023,6 @@ export class Calendar {
       cls += colour || " cn";
       if (box.done) cls += " past";
       if (box.reported) cls += ` reported-${box.reported}`;
-      if (box.movable) cls += " movable";
     } else if (["calendar", "skipped", "quiz", "mock"].includes(box.kind)) cls += colour;
     else if (box.kind === "studied") cls += colour || " cn";
     else if (box.kind === "partial") cls += ` ev-exam${colour}`;
@@ -942,8 +1030,10 @@ export class Calendar {
     // once it ended (above).
     if (box.kind !== "study" && box.past) cls += " past";
     else if (box.kind === "own" && box.own === "class") cls += ` ev-class${colour}`;
+    if (box.movable) cls += " movable";
     const tall = (to - from) * px();
     if (tall < 34) cls += " short";
+    if (box.under) cls += " under";
     let label = box.label;
     let short = "";
     if (box.kind === "own") {
@@ -964,6 +1054,7 @@ export class Calendar {
       title: `${label}\n${span}`,
       "data-full": label,
       "data-short": short || null,
+      "data-dense": box.kind === "exam" ? box.course || null : null, // red says the rest
       "data-key": box.kind === "study" ? `${box.session_kind || ""}|${box.title || label}` : null,
       "aria-label": t("{label}, {day}, {start} to {end}", { label, day: this.data.days[d].label, start: toClock(box.start), end: toClock(box.end) })
         + (box.points ? `, ${t("{earned} of {possible} points", box.points)}` : ""),
@@ -973,16 +1064,19 @@ export class Calendar {
       class: "l",
       "data-glyph": box.kind === "study" ? (DONE.includes(box.reported) ? "✓" : GLYPHS[box.session_kind] || null) : box.kind === "studied" ? "✓" : null,
     }, label),
-    h("span", { class: "t" }, h("span", { class: "tm" }, span), this.pointsMark(box.points)));
+    h("span", { class: "t" }, h("span", { class: "tm" }, toClock(box.start), h("span", { class: "to" }, `–${toClock(box.end)}`)), this.pointsMark(box.points)));
     node.style.top = `${(from - this.top) * px()}px`;
     node.style.height = `${Math.max(tall - 2, 16)}px`;
-    node.style.left = `calc(${(100 * box.lane) / box.lanes}% + 2px)`;
-    node.style.width = `calc(${100 / box.lanes}% - 4px)`;
-    if (box.pinned) node.append(pinIcon());
+    const inset = box.over ? (narrow() && this.count > 3 ? 6 : 14) : 0; // the skipped class's edge, behind
+    node.style.left = `calc(${inset + 2}px + (100% - ${inset}px) * ${box.lane / box.lanes})`;
+    node.style.width = `calc((100% - ${inset}px) * ${1 / box.lanes} - 4px)`;
+    if (box.pinned || box.put) node.append(pinIcon());
     // Done is the ✓ before the title (D157); the other answers keep their mark in the corner.
     if (box.reported && !DONE.includes(box.reported)) node.append(h("span", { class: "mark", "aria-hidden": "true" }, MARKS[box.reported] || ""));
-    const draggable = box.kind === "own" || box.kind === "lunch" || (box.kind === "study" && box.movable);
-    if (draggable && !this.setup || box.kind === "own") node.append(h("div", { class: "grip", "aria-hidden": "true" }));
+    // D413: a class, a test and an exam whose day the student gave are moved like the rest. An exam lasts what
+    // it lasts: it has no edge to pull.
+    const draggable = box.kind === "own" || box.kind === "lunch" || Boolean(box.movable);
+    if (draggable && box.kind !== "exam" && (!this.setup || box.kind === "own")) node.append(h("div", { class: "grip", "aria-hidden": "true" }));
 
     const open = () => {
       if (box.kind === "study") this.openSession(box, node);
@@ -993,6 +1087,9 @@ export class Calendar {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
         open();
+      } else if (box.kind === "own" && (event.key === "Delete" || event.key === "Backspace")) {
+        event.preventDefault();
+        this.removeActivity(box.row);
       }
     });
     node.addEventListener("pointerdown", (event) => {
@@ -1179,7 +1276,9 @@ export class Calendar {
       } else {
         const over = box.kind === "lunch" ? null : this.dayAt(e.clientX); // the same every day
         if (over !== null && this.data.days[over].in_horizon) d = over;
-        start = Math.min(Math.max(snap(this.minuteAt(this.columns[d], e.clientY) - grab), 0), 1440 - length);
+        const at = snap(this.minuteAt(this.columns[d], e.clientY) - grab);
+        // Carried to another day at its own hour, a class of 8:35 stays at 8:35.
+        start = Math.min(Math.max(at === snap(box.start) ? box.start : at, 0), 1440 - length);
         end = start + length;
         if (node.parentElement !== this.columns[d]) this.columns[d].append(node);
         node.style.left = "2px";
@@ -1207,28 +1306,37 @@ export class Calendar {
       if (d === d0 && start === box.start && end === box.end) return;
       node.classList.add("saving");
       const day = this.data.days[d];
+      const to = `${day.date}T${toClock(start)}`;
+      const done = resizing ? t("It lasts {length} now.", { length: lasts(end - start) }) : t("Moved.");
       if (box.kind === "study" && resizing) {
-        this.change(`sessions/${box.id}/move`, { to: box.at.slice(0, 16), minutes: end - start },
-          t("It lasts {length} now; the rest of the plan has made room.", { length: lasts(end - start) }));
+        this.byHand(`sessions/${box.id}/move`, { to: box.at.slice(0, 16), minutes: end - start }, done);
       } else if (box.kind === "study") {
-        this.change(`sessions/${box.id}/move`, { to: `${day.date}T${toClock(start)}` },
-          t("Moved. It stays there; the rest of the plan has made room."));
+        this.byHand(`sessions/${box.id}/move`, { to }, done);
+      } else if (box.kind === "calendar") {
+        this.byHand("lecture/move.json", { at: box.at, ref: box.ref, to, minutes: end - start }, done);
+      } else if (TESTS.includes(box.kind)) {
+        this.byHand("test/move.json", { at: box.at, ref: box.ref, day: day.date, start: toClock(start), end: toClock(end) }, done);
+      } else if (box.kind === "exam") {
+        this.byHand("exam/move.json", { course: box.course, to }, done);
       } else if (box.kind === "lunch") {
         // D371: that day's lunch alone, as one time of a repeated event; every day in a tap more.
         const hours = { lunch: "free", lunch_start: toClock(start), lunch_end: toClock(end) };
         const said = { start: toClock(start), end: toClock(end), day: day.label };
-        this.change("routine.json", { ...hours, on: day.date }, t("Lunch is {start}–{end} on {day}.", said), {
+        this.byHand("routine.json", { ...hours, on: day.date }, t("Lunch is {start}–{end} on {day}.", said), {
           label: t("Every day"),
-          run: () => this.change("routine.json", { ...hours, on: "" }, t("Lunch is {start}–{end} every day now.", said)),
+          run: () => this.byHand("routine.json", { ...hours, on: "" }, t("Lunch is {start}–{end} every day now.", said)),
         });
       } else {
         const rows = this.data.activities.map((r) => ({ ...r }));
-        const row = rows[box.row];
+        // With Alt, as in other calendars, it stays and a copy of it is put there.
+        const copied = e.altKey && !resizing;
+        const row = copied ? { ...rows[box.row] } : rows[box.row];
+        if (copied) rows.push(row);
         row.start = toClock(start);
         row.end = toClock(end);
         if (row.date) row.date = day.date;
         else row.weekday = day.weekday;
-        this.saveActivities(rows, t("Saved. The plan has moved around it."));
+        this.saveActivities(rows, copied ? t("Copied.") : done);
       }
     };
     const cancel = (e) => {
@@ -1525,7 +1633,7 @@ export class Calendar {
         : box.all_day && box.kind === "calendar"
         ? (box.free ? t("From your timetable, marked as free: sessions can be planned on it.") : t("From your timetable. Nothing is planned on it."))
         : box.kind === "exam"
-        ? t("An exam from your timetable. Practice sessions are planned in the two weeks before it.")
+        ? (box.given ? t("You gave its date. Practice sessions are planned in the two weeks before it.") : t("An exam from your timetable. Practice sessions are planned in the two weeks before it."))
           : box.kind === "skipped" && box.all_day
             ? t("From your timetable. You study on it: its hours are free for the plan.")
           : box.missed
@@ -1540,6 +1648,9 @@ export class Calendar {
                   ? `${t("A partial exam: practice is planned in the days before it.")} ${box.exempt ? t("Its material leaves the final exam.") : t("Its material stays for the final exam.")}`
                   : t("From your timetable. Nothing is planned at the same time.")),
       box.catch_up && box.kind === "skipped" ? h("p", { class: "hint" }, t("Its catch-up is in your tasks: {name}.", { name: box.catch_up })) : null,
+      box.put && box.kind === "calendar" ? h("p", { class: "hint" }, t("You put it here, this time only."), " ",
+        h("button", { type: "button", class: "btn btn-sm btn-plain", onclick: () => this.change("lecture.json", { at: box.at, ref: box.ref, action: "restore" }, t("Back where your timetable has it."), this.undoing) }, t("Put it back"))) : null,
+      ...(box.kind === "exam" && box.movable ? [h("hr"), ...this.elsewhere(box)] : []),
       box.missed?.sid ? h("p", { class: "hint" }, h("a", { href: `/s/${this.token}/${box.missed.sid}` }, t("Open its session"))) : null,
       ...this.lectureActions(box),
       box.kind === "studied" ? h("div", { class: "pop-actions" }, h("a", { class: "btn btn-sm", href: `/p/${this.token}/post/${box.post}` }, t("Open it in your diary"))) : null,
@@ -1555,13 +1666,35 @@ export class Calendar {
     return t("You study this class on your own: it does not fit before the exam yet.");
   }
 
+  // What dragging does, with its day and its hours to fill in: a test (D277), a class and an exam the student
+  // gave the day of (D413), put where they are this time.
+  elsewhere(box) {
+    const field = (id, type, value, label) => h("input", { id, type, value, "aria-label": label, required: true });
+    const day = field("move-day", "date", box.at?.slice(0, 10) || this.data.days[box.day].date, t("Day"));
+    const from = field("move-from", "time", toClock(box.start), t("Starts"));
+    const to = box.kind === "exam" ? null : field("move-to", "time", toClock(box.end), t("Ends"));
+    [from, to].forEach((input) => input?.setAttribute("data-clock", ""));
+    const move = () => {
+      const at = `${day.value}T${from.value}`;
+      if (box.kind === "exam") this.byHand("exam/move.json", { course: box.course, to: at }, t("Moved."));
+      else if (TESTS.includes(box.kind)) this.byHand("test/move.json", { at: box.at, ref: box.ref, day: day.value, start: from.value, end: to.value }, t("Moved."));
+      else this.byHand("lecture/move.json", { at: box.at, ref: box.ref, to: at, minutes: toMin(to.value) - toMin(from.value) }, t("Moved."));
+    };
+    const fields = [
+      h("div", { class: "row two when" }, h("div", {}, day), h("div", {}, from), to && h("div", {}, to)),
+      h("p", { class: "hint" }, narrow() ? t("Or hold it on the calendar, then drag it.") : t("Or drag it on the calendar.")),
+      h("div", { class: "pop-actions" }, h("button", { type: "button", class: "btn btn-primary", onclick: move }, t("Move it"))),
+    ];
+    if (box.kind !== "calendar") return [h("p", { class: "label" }, t("Is it at another time?")), ...fields];
+    return [h("details", { class: "pop-more" }, h("summary", {}, t("Is it at another time?")), ...fields)];
+  }
+
   // A class of the timetable is the student's to skip, once or every week, and to
   // catch up on alone (D60); the server decides, the calendar asks.
   lectureActions(box) {
-    const tests = ["quiz", "mock", "partial"];
-    if (!["calendar", "skipped", ...tests].includes(box.kind) || !box.at) return [];
+    if (!["calendar", "skipped", ...TESTS].includes(box.kind) || !box.at) return [];
     const send = (action, every_week, done, exempt = false, free = false) => () =>
-      this.change("lecture.json", { at: box.at, ref: box.ref, action, every_week, exempt, free }, done);
+      this.change("lecture.json", { at: box.at, ref: box.ref, action, every_week, exempt, free }, done, this.undoing);
     if (box.kind === "skipped") {
       return [h("div", { class: "pop-actions" }, h("button", {
         type: "button",
@@ -1578,22 +1711,11 @@ export class Calendar {
         onclick: send("skip", false, t("The plan can use it now."), false, true),
       }, box.days > 1 ? t("Study on these days anyway") : t("Study on this day anyway")))];
     }
-    if (tests.includes(box.kind)) {
+    if (TESTS.includes(box.kind)) {
       if (box.past || box.all_day) return [];
-      // D277: a test moved to when it really is: its day and hours, the plan made again around it.
-      const field = (id, type, value, label) => h("input", { id, type, value, "aria-label": label, required: true });
-      const day = field("test-day", "date", box.at.slice(0, 10), t("Day"));
-      const from = field("test-from", "time", toClock(box.start), t("Starts"));
-      const to = field("test-to", "time", toClock(box.end), t("Ends"));
-      [from, to].forEach((input) => input.setAttribute("data-clock", ""));
-      const move = () => this.change("test/move.json",
-        { at: box.at, ref: box.ref, day: day.value, start: from.value, end: to.value },
-        t("Moved. The plan prepares for it on its new day."));
       return [
         h("hr"),
-        h("p", { class: "label" }, t("Is it at another time?")),
-        h("div", { class: "pop-actions move-test" }, day, from, to,
-          h("button", { type: "button", class: "btn btn-sm btn-tinted", onclick: move }, t("Move it"))),
+        ...this.elsewhere(box),
         h("div", { class: "pop-actions" }, h("button", {
           type: "button",
           class: "btn btn-sm",
@@ -1637,6 +1759,8 @@ export class Calendar {
         h("button", { type: "button", class: "btn btn-sm", onclick: skip(false) }, t("Skip this one")),
         h("button", { type: "button", class: "btn btn-sm btn-ghost", onclick: skip(true) }, t("Skip it every week"))),
       h("label", { class: "check check-long" }, free, ` ${t("Use its time to study")}`),
+      h("hr"),
+      ...this.elsewhere(box),
       ...test,
     ];
   }
@@ -1735,7 +1859,7 @@ export class Calendar {
             onclick: () => {
               const body = { to: `${date.value}T${time.value}` };
               if (Number(length.value) !== minutes) body.minutes = Number(length.value);
-              this.change(`sessions/${box.id}/move`, body, t("Saved. It stays there; the rest of the plan has made room."));
+              this.byHand(`sessions/${box.id}/move`, body, t("Saved."));
             },
           }, t("Save")))));
     }
@@ -1841,9 +1965,9 @@ export class Calendar {
       if (isNew) rows.push(edited);
       else rows[row.index] = edited;
       const weekday = when.short;
-      let said = isNew ? t("Blocked. The plan has moved around it.") : t("Saved. The plan has moved around it.");
-      if (this.setup) said = edited.weekday ? t("Added. It comes back every {day}.", { day: weekday }) : t("Added, on this day only.");
-      this.saveActivities(rows, isNew ? said : t("Saved."));
+      let said = isNew ? t("Blocked.") : t("Saved.");
+      if (this.setup && isNew) said = edited.weekday ? t("Added. It comes back every {day}.", { day: weekday }) : t("Added, on this day only.");
+      this.saveActivities(rows, said);
     };
     const form = h("form", { onsubmit: (event) => { event.preventDefault(); save(); } },
       h("div", { class: "pop-head" }, h("div", { class: "grow" },
@@ -1858,10 +1982,7 @@ export class Calendar {
         isNew ? null : h("button", {
           type: "button",
           class: "btn btn-ghost left",
-          onclick: () => {
-            const rows = this.data.activities.filter((_, i) => i !== row.index);
-            this.saveActivities(rows, t("Removed. That time is free again."));
-          },
+          onclick: () => this.removeActivity(row.index),
         }, t("Delete")),
         h("button", { type: "button", class: "btn", onclick: () => this.closePop() }, t("Cancel")),
         h("button", { type: "submit", class: "btn btn-primary" }, isNew ? (this.setup ? t("Add") : t("Block it")) : t("Save"))));
@@ -1912,7 +2033,7 @@ export class Calendar {
         parts.push(h("label", { class: "check" }, free, ` ${t("Keep it free every day")}`));
         if (now.lunch_apart) {
           parts.push(h("p", { class: "hint" }, t("Another lunch, or none, on {n} days to come.", { n: now.lunch_apart }), " ",
-            h("button", { type: "button", class: "btn btn-sm btn-plain", onclick: () => this.change("routine.json", { lunch_back: true }, t("Saved. The plan has moved around it.")) }, t("Put them back"))));
+            h("button", { type: "button", class: "btn btn-sm btn-plain", onclick: () => this.byHand("routine.json", { lunch_back: true }, t("Saved.")) }, t("Put them back"))));
         }
       }
     }
@@ -1929,8 +2050,7 @@ export class Calendar {
       parts.push(...best);
     }
     const title = only === "lunch" ? t("Lunch") : only === "commute" ? t("Your trip") : t("Your day");
-    const send = (more = {}) => this.change("routine.json", { ...Object.fromEntries(Object.entries(read).map(([key, value]) => [key, value()])), ...more },
-      t("Saved. The plan has moved around it."));
+    const send = (more = {}) => this.byHand("routine.json", { ...Object.fromEntries(Object.entries(read).map(([key, value]) => [key, value()])), ...more }, t("Saved."));
     const save = (event) => {
       event.preventDefault();
       send();

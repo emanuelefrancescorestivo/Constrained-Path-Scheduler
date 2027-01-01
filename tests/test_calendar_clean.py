@@ -188,4 +188,4 @@ def test_the_phone_calendar_works_as_google_and_apple_calendar(web, tmp_path):
     assert (
         ".cal-scroll.paged .cal-col.page-start { scroll-snap-align: start; scroll-snap-stop: always; }" in css
     )
-    assert ".ev-study.movable { touch-action: none;" in css
+    assert ".ev.movable { touch-action: none;" in css

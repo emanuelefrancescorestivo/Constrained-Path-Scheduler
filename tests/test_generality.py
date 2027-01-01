@@ -9,6 +9,7 @@ was found this way.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
@@ -367,6 +368,26 @@ def test_exams_and_lectures_are_found_in_every_shape(shape):
     # Each course's lectures are tied to its exam (topics come from this).
     for title, course in zip(lectures, courses, strict=True):
         assert course_of(title).casefold() == course.casefold(), (shape, title, course_of(title))
+
+
+@pytest.mark.parametrize("shape", list(SHAPES))
+def test_the_calendar_draws_each_exam_once_and_a_class_at_its_hour_as_a_class(shape):
+    """AUDIT 351: whatever began at an exam's hour was drawn as the exam, by the hour alone."""
+    lectures, exams, courses, tz = SHAPES[shape]
+    report = service.analyse_calendar(_ics(lectures, exams, tz), start=START, tz=tz)
+
+    def drawn(of, when: str) -> list[tuple[str, str, bool]]:
+        week = service.calendar_week(of, 0, first=date.fromisoformat(when[:10]), count=1)
+        return sorted((x["kind"], x["course"], "given" in x) for x in week["items"])
+
+    for a in report.assessments:
+        assert drawn(report, a.when) == [("exam", a.subject, False)], shape
+    # The first course's exam given by the student for the hour of the second course's class.
+    class_then = next(e for e in report.events if e.summary == lectures[1])
+    exam = next(a for a in report.assessments if a.subject.casefold() == courses[0].casefold())
+    given = replace(report, assessments=(replace(exam, when=class_then.start),))
+    kinds = [(kind, mine) for kind, _, mine in drawn(given, class_then.start)]
+    assert kinds == [("calendar", False), ("exam", True)], shape
 
 
 @pytest.mark.parametrize("shape", list(SHAPES))

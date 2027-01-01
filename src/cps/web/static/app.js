@@ -52,6 +52,10 @@ const calendar = board && new Calendar(board, {
     if (pick) pick.value = String(view);
   },
   onLegend: sideCourses,
+  onStays: (stays) => {
+    const again = bar?.querySelector("[data-go=again]");
+    if (again) again.hidden = !stays;
+  },
 });
 
 // The courses shown on the calendar, in the sidebar on a laptop (D157), as Notion
@@ -207,13 +211,19 @@ bar?.addEventListener("click", (event) => {
   if (!button) return;
   if (button.dataset.go === "busy") calendar.addBusy(button);
   else if (button.dataset.go === "day") calendar.openRoutine(button);
+  else if (button.dataset.go === "again") calendar.again();
   else if (button.dataset.go === "legend") button.setAttribute("aria-pressed", String(calendar.toggleLegend()));
   else calendar.go(button.dataset.go);
 });
 // The arrow keys move through days, as in Calendar; T goes to today.
 document.addEventListener("keydown", (event) => {
-  if (!calendar) return;
-  if (event.metaKey || event.ctrlKey || event.altKey || event.target.closest("input, textarea, select, [popover]:popover-open, .pop")) return;
+  if (!calendar || event.target.closest("input, textarea, select, [popover]:popover-open, .pop")) return;
+  if (calendar.undoable && (event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === "z") {
+    event.preventDefault();
+    calendar.undo(); // D412: the last change on the calendar, as anywhere else
+    return;
+  }
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
   if (event.key === "ArrowLeft") calendar.go("back");
   else if (event.key === "ArrowRight") calendar.go("forward");
   else if (event.key === "t") calendar.go("today");

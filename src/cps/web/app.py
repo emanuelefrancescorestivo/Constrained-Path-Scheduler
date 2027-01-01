@@ -93,6 +93,7 @@ from . import (
     yearsky,
 )
 from .limits import Bounded, Limiter
+from .undo import Undo
 
 HERE = Path(__file__).parent
 # The app's type faces (D73) go out as fonts whatever the host's own table says
@@ -573,6 +574,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     feeds = service.Refresher(store, background=config.background, clock=config.clock, fetch=config.fetch)
     starts = Limiter(*config.start_limit)
     changes = Limiter(*config.change_limit)
+    undo = Undo()  # D412: the last change by hand on a calendar
     works = Limiter(*config.work_limit)
     errors_in = Limiter(10, 60.0)  # browser errors per address and minute (D43)
     asks = Limiter(60, 60.0)  # a phone's shield asking whether a session runs, per address (D321)
@@ -7467,28 +7469,33 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse({"message": "Too many changes; try again in a while."}, 429)
         if int(request.headers.get("content-length") or 0) > 64 * 1024:
             return JSONResponse({"message": "too many busy times"}, 413)
+        was: list[service.Subscription] = []
+        now = config.clock()
+
+        def change(current: service.Subscription) -> service.Subscription:
+            was[:] = [current]
+            # D412: what the plan had stays where it was, but for what has no place left.
+            put = service.stay_put(current, now)
+            return service.revise_subscription(put, busy_rows=rows, now=now, strict=False)
+
         try:
             rows = await request.json()
             if not isinstance(rows, list) or len(rows) > 200 or not all(isinstance(r, dict) for r in rows):
                 raise service.InvalidInput("busy times come as a list of at most 200 rows")
             first, count = days_shown(start, days)
-            fresh = service.update_subscription(
-                store,
-                token,
-                lambda current: service.revise_subscription(
-                    current, busy_rows=rows, now=config.clock(), strict=False
-                ),
-            )
+            fresh = service.update_subscription(store, token, change)
             if fresh is None:
                 return JSONResponse({"message": "no such plan"}, 404)
+            undo.keep(token, was[0], fresh, now)
             view = service.calendar_view(
                 fresh,
                 first,
                 count,
-                config.clock(),
+                now,
                 service.proof_posts(store, token),
-                service.studied_apart(store, fresh, first, count, config.clock()),
+                service.studied_apart(store, fresh, first, count, now),
             )
+            view |= {"made_room": service.made_room(was[0], fresh, now), "undo": True}
         except ValueError:  # the body is not JSON
             return JSONResponse({"message": "not a list of busy times"}, 400)
         except service.ServiceError as error:
@@ -7504,9 +7511,12 @@ def create_app(config: Config | None = None) -> FastAPI:
         days: int,
         change: Callable[[service.Subscription, dict], service.Subscription],
         kind: str,
+        *,
+        by_hand: bool = False,
     ) -> Response:
         """A change to one session from the calendar (move, unpin, report): applied
-        without losing a concurrent write, answered with the new calendar."""
+        without losing a concurrent write, answered with the new calendar. One made `by_hand`, a box
+        put elsewhere, can be taken back, and says how many other sessions made room for it (D412)."""
         if load(token) is None:
             return JSONResponse({"message": "no such plan"}, 404)
         if not changes.allow(token):
@@ -7518,7 +7528,13 @@ def create_app(config: Config | None = None) -> FastAPI:
             if not isinstance(body, dict):
                 raise service.InvalidInput("not a change to a session")
             first, count = days_shown(start, days)
-            fresh = service.update_subscription(store, token, lambda current: change(current, body))
+            was: list[service.Subscription] = []
+
+            def changed(current: service.Subscription) -> service.Subscription:
+                was[:] = [current]
+                return change(current, body)
+
+            fresh = service.update_subscription(store, token, changed)
             if fresh is None:
                 return JSONResponse({"message": "no such plan"}, 404)
             view = service.calendar_view(
@@ -7529,6 +7545,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 service.proof_posts(store, token),
                 service.studied_apart(store, fresh, first, count, config.clock()),
             )
+            if by_hand:
+                undo.keep(token, was[0], fresh, config.clock())
+                room = service.made_room(was[0], fresh, config.clock(), {sid})
+                view |= {"made_room": room, "undo": True}
         except ValueError:
             return JSONResponse({"message": "not a change to a session"}, 400)
         except service.ServiceError as error:
@@ -7542,7 +7562,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         def change(current: service.Subscription, body: dict) -> service.Subscription:
             return service.move_test(
-                current,
+                service.stay_put(current, config.clock()),
                 str(body.get("at") or ""),
                 str(body.get("ref") or ""),
                 str(body.get("day") or ""),
@@ -7551,7 +7571,44 @@ def create_app(config: Config | None = None) -> FastAPI:
                 now=config.clock(),
             )
 
-        return await session_change(request, token, "", start, days, change, "test move")
+        return await session_change(request, token, "", start, days, change, "test move", by_hand=True)
+
+    # D413: a class of the timetable, or an exam the student gave the day of, put where it is.
+    @app.post("/p/{token}/lecture/move.json")
+    async def class_move(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            minutes = None if body.get("minutes") is None else int(body["minutes"])
+            at, ref, to = (str(body.get(k) or "") for k in ("at", "ref", "to"))
+            return service.move_class(current, at, ref, to, minutes, now=config.clock())
+
+        return await session_change(request, token, "", start, days, change, "class move", by_hand=True)
+
+    @app.post("/p/{token}/exam/move.json")
+    async def exam_move(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            course, to = str(body.get("course") or ""), str(body.get("to") or "")
+            return service.move_exam(current, course, to, now=config.clock())
+
+        return await session_change(request, token, "", start, days, change, "exam move", by_hand=True)
+
+    # D412: the last change by hand taken back whole, and the whole plan made again around the calendar.
+    @app.post("/p/{token}/undo.json")
+    async def undo_last(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        kept = undo.take(token, config.clock())
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            if kept is None:
+                raise service.nothing_to_undo()
+            return undo.back(current, *kept)
+
+        return await session_change(request, token, "", start, days, change, "undo")
+
+    @app.post("/p/{token}/again.json")
+    async def again(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            return service.plan_again(current, now=config.clock())
+
+        return await session_change(request, token, "", start, days, change, "plan again", by_hand=True)
 
     # A class of the timetable skipped, caught up on alone, or kept (D60).
     @app.post("/p/{token}/lecture.json")
@@ -7560,7 +7617,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         def change(current: service.Subscription, body: dict) -> service.Subscription:
             return service.change_lecture(
-                current,
+                service.stay_put(current, config.clock()),
                 str(body.get("at") or ""),
                 str(body.get("ref") or ""),
                 str(body.get("action") or ""),
@@ -7570,7 +7627,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 now=config.clock(),
             )
 
-        return await session_change(request, token, "", start, days, change, "lecture")
+        return await session_change(request, token, "", start, days, change, "lecture", by_hand=True)
 
     @app.post("/p/{token}/lecture")
     async def lecture_form(request: Request, token: str) -> Response:
@@ -7977,7 +8034,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 current, sid, str(body.get("to") or ""), minutes=minutes, now=config.clock()
             )
 
-        return await session_change(request, token, sid, start, days, change, "move")
+        return await session_change(request, token, sid, start, days, change, "move", by_hand=True)
 
     @app.post("/p/{token}/task.json")
     async def task_tick(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
@@ -7998,7 +8055,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         def change(current: service.Subscription, body: dict) -> service.Subscription:
             return service.change_routine(current, body, now=config.clock())
 
-        return await session_change(request, token, "", start, days, change, "routine")
+        return await session_change(request, token, "", start, days, change, "routine", by_hand=True)
 
     @app.post("/p/{token}/sessions/{sid}/unpin")
     async def unpin(

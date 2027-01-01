@@ -4,6 +4,8 @@
 
 ### Added
 
+- The calendar works like a calendar: a class, a test and an exam are dragged where they really are, like your sessions. What you move leaves the rest of your next two weeks where it was, and Undo, or Ctrl+Z, takes it back;
+  "Make the plan again" plans around it all when you want it (DECISIONS.md D412, D413).
 - Headquarters in your own order: drag an exam, a project or a piece where you want it, a piece onto another card too; its dots are also a menu, and a tap goes back to the order of the days (DECISIONS.md D410).
 - The study tips are stories: one a screen, drawn with a finger. What one does by habit beside what works better, in two drawings; what to do in a few words; and a button that opens the place where it is done, on your own courses where it can. Why, limits and
   sources are a tap away (DECISIONS.md D404).
@@ -505,6 +507,8 @@
 
 ### Fixed
 
+- On the calendar the short boxes' words are whole again, a narrow one gives its room to the title first, and a class you skip lies behind what you do instead (AUDIT 350).
+- A class at the hour of an exam is drawn as a class, and two exams at one hour are both there (AUDIT 351).
 - A line of the to-do list moved up or dragged takes its steps with it, and can be lifted by the whole of its grip (AUDIT 349).
 - What's new and /2027: the looks to try have their colours again (AUDIT 346), a day with every answer at its most stays in its tube (348), and the screens beside the words wear the Neurons look by night, violet and gold as the page is.
 - The avatars' cap faces whoever looks at it (AUDIT 347).
