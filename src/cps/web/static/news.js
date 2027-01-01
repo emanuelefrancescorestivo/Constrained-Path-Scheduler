@@ -389,11 +389,21 @@ for (const stories of all("[data-stories]")) {
   }
 }
 
-// A day to pour: a part's layer is as tall as its share of twenty-four hours; what is touched rises. It fills by itself
-// once, as one comes to it.
+// A day to pour: a part's layer is as tall as its share of the day; what is touched rises. A whole day stands a little
+// under the brim, and more than one (each answer at its most is twenty-five hours) makes every layer a little thinner
+// and is said. It fills by itself once, as one comes to it.
 for (const pour of all("[data-pour]")) {
-  const glass = pour.querySelector(".nw-glass");
-  const level = (part, minutes) => glass.querySelector(`[data-layer="${part}"]`).style.setProperty("--h", (minutes / 14.4).toFixed(2));
+  const glass = pour.querySelector(".nw-vial");
+  const full = 24 * 60;
+  const held = new Map();
+  const [fits, over] = ["[data-pour-fits]", "[data-pour-over]"].map((s) => pour.querySelector(s));
+  const level = (part, minutes) => {
+    held.set(part, minutes);
+    const sum = [...held.values()].reduce((a, b) => a + b, 0);
+    for (const [name, m] of held) glass.querySelector(`[data-layer="${name}"]`).style.setProperty("--h", ((94 * m) / Math.max(full, sum)).toFixed(2));
+    fits.hidden = sum > full;
+    over.hidden = sum <= full;
+  };
   const slosh = () => {
     glass.classList.remove("is-slosh");
     void glass.offsetWidth; // so that the same movement begins again

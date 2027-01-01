@@ -135,13 +135,14 @@ async function pages(lang, at, which) {
   await page.context().close();
 }
 
-/** The chapters' screens, in the same look. */
+/** The chapters' screens, in the same look by night: its violet and gold are the page's own (AUDIT 348). */
 async function chapters(lang, at) {
-  const page = await phone(lang);
-  await wear(page, at, "light", "neurons");
+  const page = await phone(lang, "dark");
+  await wear(page, at, "dark", "neuronsnight");
   for (const [name, path, to, gap, until] of [
     ["figures", "/play/figures", "", 0, '.draw-card[data-key="dprojection"][data-tap]:not([hidden])'],
     ["day", "/play/day"],
+    ["today", ""],
     ["league", "/community", "#league", 66], // under what is new for the student (D331)
     ["path", "/courses/0", ".path-exam, #path, [class*=path]", 80],
   ]) {
@@ -220,7 +221,7 @@ async function studying(plans) {
 }
 
 async function ofANewStudent(lang, base) {
-  const page = await phone(lang);
+  const page = await phone(lang, "dark");
   await page.goto(`${base}/start?lang=${lang}`);
   await page.waitForTimeout(600);
   await Promise.all([page.waitForURL(/settings/), page.setInputFiles("#file", join(ROOT, "examples/sample-semester.ics"))]);

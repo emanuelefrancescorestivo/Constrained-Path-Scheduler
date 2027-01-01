@@ -7374,4 +7374,5 @@ MESSAGES: dict[str, str] = {
     "Fill in today": "Llena el día de hoy",
     "Study tips at a glance": "Los consejos de estudio, de un vistazo",
     "One tip a screen: what one does by habit, what works better, and a button that does it now.": "Un consejo por pantalla: lo que se hace por costumbre, lo que funciona mejor, y un botón para hacerlo ya.",
+    "That is more than a day holds: some of it went together.": "Es más de lo que cabe en un día: algo fue a la vez.",
 }

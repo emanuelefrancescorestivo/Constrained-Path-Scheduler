@@ -502,6 +502,8 @@
 
 ### Fixed
 
+- What's new and /2027: the looks to try have their colours again (AUDIT 346), a day with every answer at its most stays in its tube (348), and the screens beside the words wear the Neurons look by night, violet and gold as the page is.
+- The avatars' cap faces whoever looks at it (AUDIT 347).
 - On You the round buttons no longer cover your name and your university (AUDIT 345).
 - The new-task sheet offers the courses by their names on every page: opened from Courses, or from the lectures missed, its menu showed lines of code (AUDIT 344).
 - The New Year greeting is right under the next step on Today, and what Today asks or says is above the feed: both stood under every post of it, thousands of pixels down (AUDIT 343).

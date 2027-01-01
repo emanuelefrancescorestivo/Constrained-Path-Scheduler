@@ -302,6 +302,24 @@ def test_the_tips_and_a_day_are_the_apps_own_to_try_on_the_page(tmp_path):
     assert sum(news.DAY.values()) < 24 * 60 and "Counted by themselves: focus 2 h, classes 4 h." in day
 
 
+def test_a_chapters_name_is_nothing_elses_on_the_page(tmp_path):
+    """AUDIT 346: the sections are named after the chapters' keys; a piece of one named so wore its rules."""
+    page = _web(tmp_path).get("/2027?lang=en").text
+    for chapter in news.CHAPTERS:
+        wears = re.findall(rf'<(\w+)[^>]*class="[^"]*(?<![\w-])nw-{chapter.key}(?![\w-])', page)
+        assert wears == ["section"], chapter.key
+
+
+def test_a_day_at_its_most_stays_in_its_tube(tmp_path):
+    """AUDIT 348: every answer at its most is more than a day; the page's script draws it within the glass."""
+    most = news.DAY["focus"] + news.DAY["classes"] + sum(max(c) for c in daybook.ASKED.values())
+    assert most > 24 * 60
+    page = _web(tmp_path).get("/2027?lang=en").text
+    assert "data-pour-over hidden" in page
+    script = (Path(service.__file__).parent / "web/static/news.js").read_text(encoding="utf-8")
+    assert "Math.max(full, sum)" in script and "over.hidden = sum <= full" in script
+
+
 def test_a_quiet_change_is_told_on_today_after_the_greeting_and_by_no_notification(tmp_path, monkeypatch):
     """D408: the greeting stands for what came with it, and a phone it was sent to is not woken again."""
     quiet = news.Entry(NEWEST.number + 1, NEWEST.day, "Quiet", "Said softly.", "/tips", "Look", quiet=True)
