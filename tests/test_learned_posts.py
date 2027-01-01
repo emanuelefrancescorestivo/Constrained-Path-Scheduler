@@ -73,7 +73,7 @@ def test_a_session_saved_keeps_what_it_taught_and_says_it_in_the_reader_s_langua
     sub = service.start_focus(sub, "Algebra 3", goal=25, now=after)
     sub = service.finish_focus(sub, now=after + timedelta(minutes=26))
     done = service.session_done_view(tmp_path, sub, after + timedelta(minutes=26))
-    assert done["learned"]["recalled"] == 1 and done["learned"]["rank"]["name"].startswith("Bronze")
+    assert done["learned"]["recalled"] == 1 and done["learned"]["rank"]["name"] == "Fifth magnitude"
     sub, post = service.log_session(
         tmp_path,
         sub,
@@ -83,7 +83,7 @@ def test_a_session_saved_keeps_what_it_taught_and_says_it_in_the_reader_s_langua
     assert post.data["learned"]["answered"] == 1 and "name" not in post.data["learned"]["rank"]
     with use("it"):
         card = service.post_card(post, viewer=None, now=after, zone=PARIS)
-    assert card["learned"]["rank"]["name"].startswith("Bronzo")  # named when shown, in Italian
+    assert card["learned"]["rank"]["name"] == "Quinta grandezza"  # named when shown, in Italian
 
 
 def test_study_like_this_starts_the_reader_s_own_focus_with_the_classmate_s_aim_and_steps(tmp_path):
@@ -147,7 +147,7 @@ def test_the_feed_shows_what_a_session_taught_and_study_like_this(tmp_path):
     )
     with TestClient(create_app(config)) as web:
         feed = unescape(web.get(f"/p/{reader.token}/community?tab=explore").text)
-        assert "1/1</b> recalled" in feed and "memory day" in feed and "Up to Bronze" in feed
+        assert "1/1</b> recalled" in feed and "memory day" in feed and "Now fifth magnitude" in feed
         assert "Study like this" in feed
         answer = web.post(f"/p/{reader.token}/post/{post.id}/study-like", follow_redirects=False)
         assert answer.status_code == 303 and answer.headers["location"] == f"/p/{reader.token}/focus"

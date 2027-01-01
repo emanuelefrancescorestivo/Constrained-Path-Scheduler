@@ -1,11 +1,9 @@
 {% extends "base.html" %}
 {% from "_art.html" import art %}
-{# D160: a topic's tips two to a row on a laptop, on a wider page. #}
-{% block site_class %}{% if view.topic %} tips-wide{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('tips.css') }}">{% if view.topic %}<script type="module" src="{{ asset('tips.js') }}"></script>{% endif %}{% endblock %}
+{% block site_class %} tips-page{% endblock %}
 {% block title %}{% if view.topic %}{{ view.name }} · {% endif %}{{ _("Study tips") }} · {{ APP }}{% endblock %}
 {% block main %}
-{# Each topic's picture (D99). #}
-{% set pictures = {"studying": "cap", "brain": "brain", "motivation": "trophy", "habits": "repeat", "breaks": "hourglass", "body": "moon"} %}
 {% macro strengths() %}
 <details class="card strengths-card">
   <summary>{{ _("What the labels mean") }}</summary>
@@ -15,33 +13,33 @@
 </details>
 {% endmacro %}
 {% if view.topic %}
+{# D404: a topic's tips as stories, one a screen, drawn sideways with a finger, the arrows or the keys (the owner's
+   "C", which takes in the other two): what one does by habit beside what works better, two words each; what to do and
+   why in a line; a button that opens the place where it is done. Why in full, limits and sources stay a tap away. It is
+   a row that scrolls, so it needs no script: tips.js adds the arrows, the keys and the movement. #}
 <p class="back"><a href="/p/{{ token }}/tips">{{ _("Study tips") }}</a></p>
-<div class="page-title">
-  <h1>{{ view.name }}</h1>
-  <p>{{ view.note }}</p>
-</div>
-
-<nav class="tip-topics" aria-label="{{ _('Topics') }}">
-  {% for t in view.topics %}<a href="/p/{{ token }}/tips?topic={{ t.key }}"{% if t.current %} aria-current="page"{% endif %}>{{ t.name }}</a>{% endfor %}
+<h1 class="tips-name">{{ view.name }}</h1>
+<nav class="tip-dots" aria-label="{{ view.name }}">
+  {% for tip in view.tips %}<a href="#tip-{{ tip.key }}" aria-label="{{ tip.short }}"{% if loop.first %} aria-current="true"{% endif %}></a>{% endfor %}
 </nav>
-
-{# D164: each tip with its cover, a small scene of what the advice asks across the top of
-   its card, and on it the study's number where it gives one (the owner's "2C", 2026-11-19;
-   D160's tile beside the text left it a narrow column on a phone); then the advice and its
-   evidence, the limits, the app and the sources in a fold, which opens without a script.
-   Two to a row on a laptop. #}
-<section class="section tip-topic" id="topic-{{ view.topic }}" aria-label="{{ view.name }}">
+<div class="tip-stage">
+<div class="tip-reel" id="topic-{{ view.topic }}" role="group" aria-label="{{ view.name }}" tabindex="0">
   {% for tip in view.tips %}
   <article class="card tip" id="tip-{{ tip.key }}">
-    <figure class="tip-cover-wrap">{{ tip_cover(tip.key) }}{% if tip.figure %}<figcaption>{{ tip.figure }}</figcaption>{% endif %}</figure>
-    <div class="tip-body">
-      <span class="strength strength-{{ tip.strength }}">{{ tip.strength_label }}</span>
-      <h3>{{ tip.advice }}</h3>
-      <p>{{ tip.why }}</p>
+    <div class="tip-pair">
+      <figure class="tip-was"><span class="sr-only">{{ _("Instead of") }}</span>{{ tip_picture(tip.key, False) }}<figcaption>{{ lucide('x') }}<span>{{ tip.instead }}</span></figcaption></figure>
+      <figure class="tip-now">{{ tip_picture(tip.key, True) }}<figcaption>{{ lucide('check') }}<span>{{ tip.better }}</span></figcaption></figure>
+    </div>
+    <div class="tip-words">
+      <h2>{{ tip.short }}</h2>
+      <p>{{ tip.line }}</p>
+      <a class="btn btn-primary" href="/p/{{ token }}{{ tip.does.href }}"{% if tip.does.href == "/coach" %} data-spark{% endif %}>{{ tip.does.says }}</a>
       <details class="tip-more">
-        <summary>{% if tip.in_app %}{{ _("Limits, in this app, sources") }}{% else %}{{ _("Limits and sources") }}{% endif %}</summary>
+        <summary><span class="strength strength-{{ tip.strength }}">{{ tip.strength_label }}</span>{% if tip.figure %}<span class="tip-count">{{ tip.figure }}</span>{% endif %}<b>{{ _("Why, limits and sources") }}</b></summary>
+        <p><b>{{ tip.advice }}</b></p>
+        <p>{{ tip.why }}</p>
         <p class="tip-note"><b>{{ _("Limits") }}</b> {{ tip.limits }}</p>
-        {% if tip.in_app %}<p class="tip-note tip-app"><b>{{ _("In this app") }}</b> {{ tip.in_app }}</p>{% endif %}
+        {% if tip.in_app %}<p class="tip-note"><b>{{ _("In this app") }}</b> {{ tip.in_app }}</p>{% endif %}
         <ul class="tip-sources" aria-label="{{ _('Sources') }}">
           {% for s in tip.sources %}<li><a href="{{ s.url }}" rel="noopener noreferrer" target="_blank">{{ s.cite }}</a>, <i>{{ s.venue }}</i> <span class="muted">· {{ _("read on {day}", day=s.checked) }}</span></li>{% endfor %}
         </ul>
@@ -49,7 +47,21 @@
     </div>
   </article>
   {% endfor %}
-</section>
+  {# The last screen leads to the next topic, and so round them all. #}
+  <article class="card tip tip-end">
+    {% set after = view.topics | selectattr("key", "equalto", view.after.key) | first %}
+    <figure class="tip-now">{{ tip_picture(after.first, True) }}</figure>
+    <div class="tip-words">
+      <h2>{{ after.name }}</h2>
+      <p>{{ after.note }}</p>
+      <a class="btn btn-primary" href="/p/{{ token }}/tips?topic={{ after.key }}">{{ _n("Go on, {n} tip", "Go on, {n} tips", after.count) }}</a>
+      <a class="link" href="/p/{{ token }}/tips">{{ _("All the topics") }}</a>
+    </div>
+  </article>
+</div>
+<button type="button" class="tip-go is-back" aria-label="{{ _('Previous tip') }}" hidden>{{ lucide('chevron-left') }}</button>
+<button type="button" class="tip-go is-on" aria-label="{{ _('Next tip') }}" hidden>{{ lucide('chevron-right') }}</button>
+</div>
 {{ strengths() }}
 {% else %}
 <p class="back"><a href="/p/{{ token }}/you">{{ _("You") }}</a></p>
@@ -58,21 +70,18 @@
   <p>{{ _("What research says about studying well, how sure it is, and where it comes from. Choose a topic.") }}</p>
 </div>
 
-<ul class="card list tip-topic-list" aria-label="{{ _('Topics') }}" data-tour="tip-topics">
+<ul class="tip-doors" aria-label="{{ _('Topics') }}" data-tour="tip-topics">
   {% for t in view.topics %}
-  <li>
-    <a class="grow tip-topic-link" href="/p/{{ token }}/tips?topic={{ t.key }}">{% if t.key in pictures %}{{ art(pictures[t.key]) }}{% endif %}<span class="grow"><b>{{ t.name }}</b><small>{{ t.note }} · {{ _n("{n} tip", "{n} tips", t.count) }}</small></span></a>
-    <span class="chev" aria-hidden="true">›</span>
-  </li>
+  <li><a class="card" href="/p/{{ token }}/tips?topic={{ t.key }}">{{ tip_picture(t.first, True) }}<b>{{ t.name }}</b><small>{{ _n("{n} tip", "{n} tips", t.count) }}</small></a></li>
   {% endfor %}
 </ul>
 
 <a class="card link-card cards-link with-art" data-tour="tip-coach" href="/p/{{ token }}/coach" data-spark>
-  {{ art("coach") }}<span class="grow"><b>{{ _("Ask the coach") }}</b>
+  {{ art("coach", tip=true) }}<span class="grow"><b>{{ _("Ask Spark") }}</b>
   <span>{{ _("A question about studying, answered from these tips.") }}</span></span>
 </a>
 <a class="card link-card cards-link with-art" href="/p/{{ token }}/weekly">
-  {{ art("letter") }}<span class="grow"><b>{{ _("The weekly note") }}</b>
+  {{ art("letter", tip=true) }}<span class="grow"><b>{{ _("The weekly note") }}</b>
   <span>{{ _("One study a week on how we learn, in plain words, with its source.") }}</span></span>
 </a>
 {{ strengths() }}

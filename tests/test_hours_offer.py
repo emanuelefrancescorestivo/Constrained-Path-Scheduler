@@ -105,6 +105,7 @@ def test_today_offers_the_hours_and_one_tap_plans_them(tmp_path):
     )
     with TestClient(create_app(config)) as client:
         client.post(f"/p/{sub.token}/usage", data={"yes": "0"})  # the question before it (D96)
+        client.post(f"/p/{sub.token}/week/not-now")  # and the week's, on a Tuesday (D414)
         page = unescape(client.get(f"/p/{sub.token}").text)
         card = re.search(r'<div class="card nudge-card section hours-offer">.*?</div>\s*</div>', page, re.S)
         assert card is not None

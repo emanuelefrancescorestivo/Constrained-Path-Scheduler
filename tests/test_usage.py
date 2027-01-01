@@ -206,4 +206,4 @@ def test_cps_metrics_prints_what_is_used(web, capsys):
     web.get(f"/p/{token}/coach")
     assert cli.main(["metrics", "--db", str(web.root)]) == 0
     out = capsys.readouterr().out
-    assert "1 said yes to counting, 0 said no" in out and "The coach" in out and "nobody used" in out
+    assert "1 said yes to counting, 0 said no" in out and "Questions to Spark" in out and "nobody used" in out

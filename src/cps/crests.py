@@ -220,7 +220,7 @@ FAMILIES = (
 )
 
 RARES = (
-    Rare("first", "First step", "Your first session done.", "sparkles"),
+    Rare("first", "First step", "Your first session done.", "footprints"),
     Rare(
         "odds", "Against the odds", "A topic recalled that the model gave less than even odds.", "lightbulb"
     ),

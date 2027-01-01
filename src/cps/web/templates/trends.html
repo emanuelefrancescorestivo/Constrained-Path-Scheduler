@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_charts.html" import columns, line, spark, key %}
+{% from "_charts.html" import columns, line, reach, spark, key %}
 {% block title %}{{ _("Trends") }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set t = view.tiles %}
@@ -22,7 +22,7 @@
 {% if t.direction %}<p class="trend-words">{% if t.direction == "up" %}{{ _("Your study time is rising: the last 4 weeks are above the 4 before.") }}{% elif t.direction == "down" %}{{ _("Your study time is lower than in the 4 weeks before. A lighter week is fine; the plan adapts.") }}{% else %}{{ _("Your study time is steady: the last 4 weeks match the 4 before.") }}{% endif %}</p>{% endif %}
 
 {% if climb %}
-{# D100: the hours added up, which only rise, with a flag at each milestone passed. #}
+{# D100: the hours added up, which only rise, with a star at each milestone passed. #}
 {% from "_charts.html" import climb as climb_chart %}
 <div class="section" id="climb">
   <div class="section-title"><h2>{{ _("Your climb") }}</h2></div>
@@ -31,9 +31,9 @@
       <p class="climb-total"><b><span data-count>{{ climb.total | hours }}</span> h</b><span>{{ _("studied since {day}", day=climb.since) }}</span></p>
       {% if climb.this_week %}<span class="badge badge-accent">{{ _("+{hours} h this week", hours=climb.this_week | hours) }}</span>{% endif %}
     </div>
-    {{ climb_chart(charts.climb(climb.totals, climb.passed, climb.next), climb.texts, _("Hours studied, added up week by week: {hours} h since {day}", hours=climb.total | hours, day=climb.since), _("Next flag: {n} h", n=climb.next) if climb.next else "") }}
+    {{ climb_chart(charts.climb(climb.totals, climb.passed, climb.next), climb.texts, _("Hours studied, added up week by week: {hours} h since {day}", hours=climb.total | hours, day=climb.since), _("Next star: {n} h", n=climb.next) if climb.next else "") }}
     <div class="climb-foot">
-      {% if climb.new %}<span class="climb-new">{{ _("Flag passed this week: {n} h", n=climb.new) }}</span>{% elif climb.flags %}<span>{{ _n("{n} flag passed", "{n} flags passed", climb.flags) }}</span>{% endif %}
+      {% if climb.new %}<span class="climb-new">{{ _("Star reached this week: {n} h", n=climb.new) }}</span>{% elif climb.flags %}<span>{{ _n("{n} star reached", "{n} stars reached", climb.flags) }}</span>{% endif %}
       {% if climb.biggest %}<span>{% if climb.biggest.now %}{{ _("Your biggest week yet") }}{% else %}{{ _("Biggest week: {hours} h, week of {day}", hours=climb.biggest.hours | hours, day=climb.biggest.first) }}{% endif %}</span>{% endif %}
     </div>
   </div>
@@ -43,15 +43,20 @@
 {% if view.forecast %}
 <div class="section">
   <div class="section-title"><h2>{{ _("Exam forecast") }}</h2></div>
-  {% for f in view.forecast %}
-  <article class="card forecast {% if f.color is not none %}c{{ f.color }}{% else %}cn{% endif %}">
-    <div class="card-title"><h3>{{ f.name }}</h3><span class="meta">{{ f.when }} · {{ _n("in {n} day", "in {n} days", f.days) }}</span></div>
-    <div class="meter-row"><span>{{ _("With your plan") }}</span><div class="meter"><span class="fill w{{ (f.with_plan // 10) * 10 }}"></span></div><b>{{ f.with_plan }} %</b></div>
-    <div class="meter-row"><span>{{ _("If you stopped today") }}</span><div class="meter"><span class="fill-muted w{{ (f.if_stopped // 10) * 10 }}"></span></div><b>{{ f.if_stopped }} %</b></div>
-    {% if f.unknown %}<p class="forecast-unsure">{{ _n("{n} self-test not reported is not counted yet: say how it went on Today.", "{n} self-tests not reported are not counted yet: say how they went on Today.", f.unknown) }}</p>{% endif %}
-    {% if f.path | length > 1 %}<div class="spark-row"><span class="meta">{{ _("Built so far, week by week") }}</span>{{ spark(f.path, _("Predicted recall on exam day from the sessions done, week by week: {values}", values=f.path | join(" %, ") ~ " %")) }}<b class="spark-ends">{{ f.path[0] }} → {{ f.path[-1] }} %</b></div>{% endif %}
-  </article>
-  {% endfor %}
+  <div class="card">
+    <p class="reach-key"><span><i class="is-now" aria-hidden="true"></i>{{ _("If you stopped today") }}</span><span><svg viewBox="-8 -8 16 16" aria-hidden="true"><path d="{{ emblems.star(8) }}"/></svg>{{ _("With your plan") }}</span></p>
+    <ul class="forecasts">
+      {% for f in view.forecast %}
+      <li class="forecast {% if f.color is not none %}c{{ f.color }}{% else %}cn{% endif %}">
+        <h3>{{ f.name }}<small>{{ f.when }} · {{ _n("in {n} day", "in {n} days", f.days) }}</small></h3>
+        {{ reach(f.if_stopped, f.with_plan) }}
+        <p class="forecast-ends"><span class="visually-hidden">{{ _("If you stopped today") }}</span> {{ f.if_stopped }} <span aria-hidden="true">→</span> <span class="visually-hidden">{{ _("With your plan") }}</span> <b>{{ f.with_plan }} %</b></p>
+        {% if f.unknown %}<p class="forecast-unsure">{{ _n("{n} self-test not reported is not counted yet: say how it went on Today.", "{n} self-tests not reported are not counted yet: say how they went on Today.", f.unknown) }}</p>{% endif %}
+        {% if f.path | length > 1 %}<div class="spark-row"><span class="meta">{{ _("Built so far, week by week") }}</span>{{ spark(f.path, _("Predicted recall on exam day from the sessions done, week by week: {values}", values=f.path | join(" %, ") ~ " %")) }}<b class="spark-ends">{{ f.path[0] }} → {{ f.path[-1] }} %</b></div>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
   <p class="hint">{{ _("Predicted recall of the course's topics on exam day, by the FSRS memory model with average memory, not yours, and a guessed start; rounded to 5 %. A self-test you answered counts as you said (nothing, some, most, all); one reported done counts as recalled, hard as forgotten, and one not reported a day after it is not counted until you say how it went.") }}</p>
 </div>
 {% endif %}

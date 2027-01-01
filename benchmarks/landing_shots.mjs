@@ -6,6 +6,7 @@
 //   SHOTS=today-phone node benchmarks/landing_shots.mjs   (only these pictures)
 //   SHOTS=link node benchmarks/landing_shots.mjs   (only link.jpg, below)
 //   SHOTS=alive node benchmarks/landing_shots.mjs   (only the screens the page's phone goes through, D366; ffmpeg)
+//   SHOTS=alive ONLY=focus node benchmarks/landing_shots.mjs   (one of them)
 //
 // It starts benchmarks/landing_server.py on an empty store with the app's clock held
 // on a Tuesday morning (2026-11-24, 10:40 in Paris), so the pictures are the same
@@ -20,7 +21,7 @@
 // (AUDIT 308): three exams typed on the real page, and the plan they make. 1200 × 630, the shape a chat gives
 // the whole width of the message to; seen there at a quarter of its size, so nothing small has to be read.
 import { execFileSync, spawn } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { createInterface } from "node:readline";
@@ -54,11 +55,22 @@ const EXAMS = {
 };
 const EXAM_DAYS = ["2026-12-04", "2026-12-08", "2026-12-11"];
 
+// What a session is for and its steps, the first one done (D416).
+const STEPS = {
+  en: ["Exercise sheet 7", "Read the two definitions", "Exercises 1 to 4", "Check with the solutions"],
+  fr: ["Feuille d'exercices 7", "Relire les deux définitions", "Exercices 1 à 4", "Comparer au corrigé"],
+  it: ["Foglio di esercizi 7", "Rileggere le due definizioni", "Esercizi da 1 a 4", "Confrontare con le soluzioni"],
+  es: ["Hoja de ejercicios 7", "Releer las dos definiciones", "Ejercicios 1 a 4", "Comparar con las soluciones"],
+};
+
 const store = mkdtempSync(join(tmpdir(), "cps-landing-"));
+const beside = mkdtempSync(join(tmpdir(), "cps-clock-")); // the store has to begin empty
+const later = join(beside, "later"); // by how many seconds the server's clock has moved on: for a session under way
+writeFileSync(later, "0");
 const server = spawn(PYTHON, [join(ROOT, "benchmarks/landing_server.py"), store, String(PORT)], {
   cwd: ROOT,
   stdio: ["ignore", "pipe", "inherit"],
-  env: { ...process.env, CPS_SHOTS_LOOK: "neurons" }, // D365: the look the front page wears
+  env: { ...process.env, CPS_SHOTS_LOOK: "neurons", CPS_SHOTS_CLOCK: later }, // D365: the look the front page wears
 });
 const plans = await new Promise((done, fail) => {
   server.on("exit", (code) => fail(new Error(`the server stopped (${code})`)));
@@ -99,9 +111,15 @@ const ALIVE = {
       await page.waitForTimeout(400);
     }
   },
-  focus: async (page, at) => {
-    await page.request.post(`${at}/focus/start`, { form: { course: "Algebra 3", goal: "45", ritual: "never", rhythm_set: "1", rhythm: "0", scene: "sea", sound: "off" }, maxRedirects: 0 });
+  focus: async (page, at, lang) => {
+    const [aim, ...steps] = STEPS[lang];
+    const post = (path, form) => page.request.post(`${at}/focus/${path}`, { form, maxRedirects: 0 });
+    await post("start", { course: "Algebra 3", goal: "45", aim, ritual: "never", rhythm_set: "1", rhythm: "0", scene: "sea", sound: "lofi" });
+    for (const step of steps) await post("step", { step });
+    await post("step/0", { done: "1" });
+    writeFileSync(later, String(25 * 60 + 8));
     await page.goto(`${at}/focus`);
+    await page.locator("#live-sound").click();
   },
 };
 
@@ -119,7 +137,7 @@ async function calm(page) {
 
 async function alive(lang, token) {
   const at = `${BASE}/p/${token}`;
-  for (const [name, go] of Object.entries(ALIVE)) {
+  for (const [name, go] of Object.entries(ALIVE).filter(([n]) => !process.env.ONLY || process.env.ONLY === n)) {
     for (const scheme of name === "focus" ? ["light"] : ["light", "dark"]) {
       const context = await browser.newContext({ ...SCREENS.phone, reducedMotion: "reduce", locale: lang, colorScheme: scheme, timezoneId: "Europe/Paris" });
       await context.addInitScript(() => {
@@ -130,14 +148,17 @@ async function alive(lang, token) {
         }
       });
       const page = await context.newPage();
-      await go(page, at);
+      await go(page, at, lang);
       await calm(page);
       const png = join(store, `${lang}-${name}-${scheme}.png`);
       const file = `${name}${scheme === "dark" ? "-dark" : ""}.webp`;
       await page.screenshot({ path: png });
       execFileSync("ffmpeg", ["-loglevel", "error", "-y", "-i", png, "-vf", "scale=468:-2", "-c:v", "libwebp", "-quality", "74", join(OUT, lang, file)]);
       console.log(lang, file);
-      if (name === "focus") await page.request.post(`${at}/focus/cancel`, { maxRedirects: 0 });
+      if (name === "focus") {
+        await page.request.post(`${at}/focus/cancel`, { maxRedirects: 0 });
+        writeFileSync(later, "0");
+      }
       await context.close();
     }
   }
@@ -227,5 +248,5 @@ try {
 } finally {
   await browser.close();
   server.kill();
-  rmSync(store, { recursive: true, force: true });
+  for (const folder of [store, beside]) rmSync(folder, { recursive: true, force: true });
 }

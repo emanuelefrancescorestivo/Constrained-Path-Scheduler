@@ -1,0 +1,6 @@
+{# D409: words of somebody's, with a link on whom they name. `names` is who the reader may open, by the handle in
+   lower case (service.talk.linked); `maths` reads the formulas in them too. #}
+{% macro said(words, names, token, maths=True) %}{% for text, handle in name_parts(words, names or {}) %}{% if handle %}<a class="named" href="/p/{{ token }}/u/{{ handle }}">{{ text }}</a>{% elif maths %}{{ text | maths_inline }}{% else %}{{ text }}{% endif %}{% endfor %}{% endmacro %}
+
+{# The people of a list, each a link: "@lena, @marco". #}
+{% macro people_links(people, token) %}{% for p in people %}<a href="/p/{{ token }}/u/{{ p.handle }}">@{{ p.handle }}</a>{% if not loop.last %}, {% endif %}{% endfor %}{% endmacro %}

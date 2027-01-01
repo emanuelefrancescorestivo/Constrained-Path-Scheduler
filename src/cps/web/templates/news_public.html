@@ -5,7 +5,7 @@
 {% set title = _("A Christmas gift for your exams") if story.gift else (_("New year, new {app}", app=APP) if story.year else _("Your exam revision, planned around your classes")) %}
 {% set about = _("Redrawn from top to bottom in three weeks: see it before and after. A free study app, made by a student.") if story.year else _("A free study app made by a student. Your timetable and your exams become a plan, your slides become games.") %}
 {% block title %}{{ _("What's new in {app}", app=APP) }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('skymap.css') }}"><link rel="stylesheet" href="{{ asset('news.css') }}"><script type="module" src="{{ asset('news.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}
+{% block head %}<link rel="stylesheet" href="{{ asset('skymap.css') }}"><link rel="stylesheet" href="{{ asset('tips.css') }}"><link rel="stylesheet" href="{{ asset('news.css') }}"><script type="module" src="{{ asset('news.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}
 {# The preview a chat app reads (Open Graph), as a class's link has (D285). #}
 {{ preview(title, about, url, picture) }}
 {% endblock %}

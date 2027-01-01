@@ -175,6 +175,7 @@ def test_today_asks_says_what_changed_and_undoes_it(tmp_path, sub):
     service.answer_usage(tmp_path, sub.token, False, LATER)
     before = _sessions(service.refresh_subscription(sub, now=LATER, reread=False))
     with _web(tmp_path, LATER) as web:
+        web.post(f"{today}/week/not-now")  # what the week holds is asked before it (D414)
         page = unescape(web.get(today).text)
         assert "When is your head clearest?" in page and "Make it more yours" in page
         page = unescape(

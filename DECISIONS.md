@@ -13480,3 +13480,318 @@ documents: they start once the finger has gone, and do not follow it. Turning th
 proposal: the app does not know how an exam went and no card says it (D395); the student may write it. Numbers along the film's edge: at a phone's size they are dust.
 
 **Disclosed.** Only sessions timed with Focus have a place, since D320: one logged by hand is not on it, so the frames are fewer than the sessions. Tried in Chromium only; the share sheet of an iPhone was not.
+
+## D403 One universe: the whole app in the glass and the sky
+
+**Status:** accepted (2027-01-01) by the owner, who asked for it ("bring icons, avatars, leagues, You, rewards, badges, settings into the new identity"), saw it drawn in six looks and answered "I approve it all, I find it impressive, except the
+study tips, which lose their purpose, to be understood at a glance". Built in nine phases, one pull request each (docs/VISUAL_REDESIGN_PLAN.md).
+
+**Decision.**
+
+- **What is earned is light; what is missing is engraved**, as on the semester's map (D396). One shape for each idea, so that one is never taken for another: a star is how well a topic is remembered, a constellation a level, a body in the sky a
+  league, a glass lens a badge. The reasons are in docs/VISUAL_COHESION_AUDIT.md, the rules in docs/DESIGN_SYSTEM_ALIGNMENT.md.
+- **Only the drawing changes**: points, thresholds, conditions, moves, records, saved avatars and decorations are as they were, and nothing new is kept.
+- **The study tips stay as they are.** Other ideas for them come after, understood at a glance.
+
+**Phase 1, the common ground.** The sizes of text written by hand were 83 in one style sheet (`benchmarks/design_audit.py`); now they are nine, and the corners six and a mark's. The nine are whole pixels, those that move the least of what was
+there; the largest is 30 and not 32, where some titles of a phone took a second line. Every kind of page was photographed before and after, at a phone's and a laptop's size: none is wider than its screen. A corner no longer passes to what lies in
+the card: a browser that draws continuous corners rounded a small thing as much as its card, and four rules were there to undo it. The material of glass is the one the app has (D394): what a small thing in glass needs is added with the first one
+that uses it.
+
+**Phase 2, leagues and levels.** One six-sided shield said four things: a level, a league, a badge's tier, a memory's rank. Now:
+
+- **A league is a body of the sky**: a ringed planet for bronze, the Moon for silver, the Sun for gold, a comet for ice, the northern lights for aurora; the same in every look, as the sky is. "How the league works" shows the five in their order, those ahead
+  as their outline.
+- **A level is a real constellation with as many stars as its number**, at their true places, from the Pole Star to Orion; above the eighth it stays Orion. The names are as they were.
+- **The week's league is a skyline**: each at the height of their points over a horizon, a line where one begins to move up. It takes the place of D223's podium, which showed three and said nothing of how far one was. Up to six have their names under them;
+  of more, a list follows.
+- **Moving is one scene**: the body one leaves sets, the new one rises, over a night sky, on the week's own screen and when a climb is announced (AUDIT 315). Going down is the same, without a word of blame. No confetti there; a second tap ends it.
+- **A memory's rank is a star**, as large as the topic holds, through the thirteen steps it always had, and is called by its magnitude, the first being the brightest: bronze, silver, gold and ice were the leagues' names too. A division (Silver II) is now only a larger star: its
+  days say how long it holds.
+
+Points, thresholds, who moves and when are untouched, and so is what is kept.
+
+**Phase 3, *You*, the league in front.** The page opened on the week's figures, and the level, the league, the badges and the map were a card, four tiles and a folded part. Now:
+
+- **The head says where one stands**: the face in a ring that fills as the next level comes nearer, the level's constellation, and the league with each friend at the height of their week. Without a league the head is the face and the level.
+- **The map is a picture**: the semester's own sky, its stars lit or not and the decorations where the student put them, and a tap opens the map. No name is on it: at that size none could be read.
+- **Four badges on a shelf**, the highest earned first, or the first to earn of each group, and how many of all. A badge is a lens of glass; what goes round it is its group (ticks for Habit, stars for Memory, a cross-hair for Focus, two orbits for Together),
+  its lit satellites its tier. The full collection takes the same drawing in phase 5.
+- **Your story, Rewards and Flashcards are a list**, each with an icon of its own: a line, one plane of glass, one lit star. The card that named the story a second time is gone.
+- Everything that was there is there, in the same words; the exams' bars keep the courses' colours and end in a star.
+
+The shelf reads the badges already announced (D267), not the whole count, which asks the store for everything the student ever did; a look at the page that announces one counts it. The league is read without the friends' levels, which ask each friend's plan.
+
+**Phase 4, icons.** Lucide drew everything, and its `sparkles` stood for AI, for the map, for a surprise, for points and for a comet; behind some twenty icons a tile had a colour of its own, the same in every look. Now there are two families:
+
+- **What one does is Lucide's**: close, add, share. Where one goes is the app's: twenty-one places with an icon of their own (the map, the league, badges, rewards, flashcards, your story, trends, activities, your days, methods, tips, focus, to-do, Spark, the week, exams, the account,
+  reminders, the look, your data, connections), on the same grid: one line, one plane of glass, one lit star, always one.
+- **Every tile takes the look's accent.** The study tips keep their colours, by the owner's word: there the colour is the topic's.
+- **`sparkles` is what AI writes**, and nothing else; a surprise is two dice, decorating a brush, points a bolt, a comet sent a paper plane.
+- **A line goes with the size it is seen at**: the grid's own up to 21 px, thinner from 22 and again from 28, where one width for all made a large icon coarse. The place one is in, on the phone's bar, has the heavier line.
+- **Two rows of a list never have the same drawing**: with the colours gone, the drawing alone tells them apart (tests/test_lively.py).
+- **The sidebar and the phone's bar keep Lucide's**: five signs met a hundred times a day, each already known, and some of them (today, community) are no place of their own.
+
+**Phase 5, badges, rewards, the sky's decorations.**
+
+- **A badge is a lens of glass wherever it shows**: the collection, a profile, a post, the front page, the moment it is announced. The metals are gone: they were the leagues' names, and a tier is told by its satellites. What is still to earn is its outline, with an arc for how far the
+  first step is. The collection is a card for each group; every condition and every threshold is there in the words it had.
+- **Nothing falls any more.** What was celebrated with confetti lights up where it stands: a thread is drawn round it, each star on it lights as it is reached, and they go out, in a second and a half. Once for each thing, as before; not at all where motion is reduced. The same on the front
+  page and in the holidays' gift.
+- **A badge is announced by the night**, as a change of league is: it waits engraved, and a tap lights the lens and its satellites one by one. The spin, the rays and the grey screen are gone; the sound and the buzz stay.
+- **The eight decorations of the map are drawn again** in the light of the leagues' bodies, each a file of its own (`benchmarks/emblems.py`), and stand where the student put them. While decorating, a free place is a light cross-hair; none is offered under a topic's name, and no name is
+  written over a decoration.
+- **Rewards**: a ring still to come is its dotted outline, a bar ends in a star and shows none at nothing, a session's rewards in a post are stars.
+
+**Phase 6, avatars.** In ink since D143, a black line round every shape: nothing else in the app has one any more.
+
+- **The same parts, under the same names, in another finish**: no line, the light from the upper left as on the leagues' bodies, hair made of strands, its shadow on the face, an iris and its glint. Nothing saved changes: an avatar is the names of its parts, and each was drawn beside what it
+  was before. A skin is no longer a tint of itself.
+- **An avatar is a picture of its own** (`web/faces.py`, `templates/face.svg`), at an address that is the names of its parts: drawn once by the server, kept for good by the browser, the same file in every look. It was in the page whole, once for each time it showed, painted by a hundred and fifty rules of the
+  style sheet; now a page names it (tests/test_avatar.py). The address says nothing of whose it is.
+- **The first background stays the look's colour**, painted by the page under the picture.
+- **The maker asks for the picture each choice makes**, from the moment the finger is down on it; the choices of the part shown follow, and so does the flag, which waited for Save. Without the script it shows what was saved, and still saves; before, it followed through the style sheet alone.
+
+**Phase 7, methods and statistics.** Each study method had a small scene in ink, a pencil, a book, a bulb (D299): it decorated, and said nothing of the method.
+
+- **A method is a ring**: from a star at the top, clockwise, an arc for each step as long as its minutes, each a tone lighter than the one before; its dot stands beside the step's name. A method a student wrote has the same ring, as it had no scene.
+- **Every chart ends in a lit star where the student is now**: over this week's column, at the end of a line, at the top of the climb, whose flags are stars too. The numbers are the same, from the same data.
+- **An exam's forecast is two points joined**: a ring where the student would be if they stopped today, a star where the plan takes them, in the course's colour, and both numbers beside. It was two bars, to be compared by eye.
+- The study tips are as they were, by the owner's word.
+
+**Phase 8, settings.** The icons took the look's colour in phase 4; what was left is order: the cards of a row are as tall as each other and their values begin on one line, an icon stands beside its title and not half way down the words, an e-mail address keeps to one line, and a part whose only
+title is the page's own no longer says it twice. The entries, their order, their words and their addresses are the same.
+
+**Phase 9, every look once more.** `legible.mjs` on the nine pages touched, in the twenty-four looks, found two texts under what they need, the two the audit had found before the redesign: the words for moderate evidence by night, and a weekday's letter in Neurons by night. Both are a little nearer
+to the text's own colour. `spaces.mjs` found nothing new on 154 pages at two sizes. Opening *You* costs a slow phone as much as before the redesign (`page_cost.mjs`), and a page with many faces weighs less.
+
+**The story of the year** (D400, the owner: "when you finish also update the landing page of repetita 2027") has two chapters more, the levels' constellations under a slider and faces to touch, and the league and the badges among the pages as they were and as they are; its pictures are of the finished
+app. It is no new entry of What's new: that would have put New Year's greeting behind it for who has not opened the app yet, and sent a second notification in two days.
+
+**Rejected.** A scale by ratio, as type foundries advise: it moves every page, and the sizes of a screen read at arm's length are a pixel apart for a reason. Sizes by role ("caption", "headline"): this app has more roles than sizes, and the
+names would be argued over. Leaving the sizes alone: each new page added one. Magnitudes to a decimal, as astronomers write them (4.7, then 4.3): exact, and nobody would read them at a glance, least of all that less is more. The stars' colours by rank:
+the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead. Three columns on a laptop: the page is as wide as its text, and the days of the month ran into each other. Icons for every thing one does: a close and a share are known from every other app. A star on those too: then it says nothing. A tint by group (settings green, study orange): the rainbow again, and a code nobody would learn. Keeping the metals inside the lens: two signs for one tier, and silver a league's. Stars that fall, in place of confetti: then it is confetti. Avatars of glass, or as constellations: a face is to be known at 24 pixels. A colour for each step of a method: the courses' colours, and a code to learn. Keeping the drawing in the page: a light and a shade on every shape doubled what was already sent ten times by a ranking of ten. A decoration larger on the map, as first drawn: those already placed would have come
+over the stars near them, and nothing placed was to move.
+
+## D404. The study tips as stories: instead of this, that, and do it now
+
+**Asked.** The owner, on 2027-01-01, approving the redesign but for the tips: in it they would "lose their purpose of being understood at a glance". Of three ways drawn they chose the third, "the stories, because it already takes in A and B".
+
+**What was wrong.** A tip was a scene, a label, its advice, sixty words of evidence and a fold; seven of them to a topic, one under the other, so that none was looked at first. And none could be done: what the app has for it was a line in the fold.
+
+**Chosen.**
+
+- **One tip a screen**, drawn sideways with a finger, the arrows or the keys, a strip of the next in sight. It is a row that scrolls and stops: without a script every tip is there, and each keeps the address it had, so every link to one still opens on it.
+- **Instead of this, that** (A): two drawings of the same hand, what one does by habit grey and pressed into the glass, what works better in colour and in front. Fifty-two are new (`web/pairs.py`); where the two are of one kind, a week, a row of nights, a cup, only what
+  changes is drawn apart.
+- **What to do in eight words at most, why in sixteen.** Every number in a line is one its sources state, held by the test that held the long text. The strength of the evidence and the number of studies stay in sight; the whole reason, the limits and the sources are one tap away, as they were.
+- **A button that does it** (B), in the student's own words where there are any: the cards due now, a quiz on a course whose questions are ready, the course whose exam is next, the next session; else the place in the app where it is done. No tip is without one.
+- **The last screen leads to the next topic**, and the list of topics is their pictures.
+
+**Rejected.** The two drawings in a list (A alone) and the button in a list (B alone): chosen against by the owner, and both are in it. All twenty-six in one row: nobody can say where they are in twenty-six. Turning by itself, as stories do elsewhere: who reads slowly loses the line. A count of
+the tips seen: new data on a student, for nothing they asked.
+
+**How to go back.** `templates/tips.html` and `static/tips.css` as they were at 5d0cb50; the covers (D164, D168) are still there, on Spark's posts.
+
+## D405. Your days, filled as a glass is
+
+**Asked.** The owner, on 2027-01-01, with a screenshot: "we can improve the UI in your day".
+
+**What was wrong.** Twenty-four grey slabs, the chosen ones in one green whatever they said; sleep, the largest part of a day, in a grey nobody saw; sport in the same green as focus; a chart of blocks over a table that said it again, with a column of dashes beside it.
+
+**Chosen.** An answer fills a tube of glass up to it, in the part's own colour, and ends in a drop: how much is seen before it is read. How the day was is its weather, rain, cloud, sun and cloud, sun. The two weeks are fourteen tubes with what was in each day, the empty ones engraved, their
+weather under them. Each average has its bar. The week before shows once there is one. Focus keeps the accent, and a part that would wear the same colour beside it takes another.
+Nothing asked, kept or compared has changed, and every answer is still one tap, with or without a script.
+
+**Rejected.** A slider: a finger has to find a place on it, where five places can be tapped. Faces for how the day was: the app has the student's own, and a sad one is a judgement.
+
+## D406. Light from inside
+
+**Asked.** The owner, on 2027-01-01: "i like how the liquid glass really creates depth and the effect of something softly and plastically coming out of the screen, but i think the small glow around the start focus and new activity reduce this nice effect, as well as the green border around study
+algebra"; asked for "other ways of making them stand out". Of three ways drawn on the real page (light from inside, a thick drop, a key set in the glass) they chose the first.
+
+**Chosen.**
+
+- **Nothing lets fall its own colour.** A shadow is grey, whatever casts it (`--drop-fall`, `--pane-fall`): a coloured one is a light behind the thing, and flattens it.
+- **The session to study is coloured glass**: the colour is in it, rises from the foot and gathers at the edge. It had been the one pane of the page with a drawn border and without the edge of light the others have.
+- **Start focus and New task are clear glass**, white all through, the accent only where the light gathers under them: the lightest thing on the page, in every look. Every other button keeps its look's colour. They alone wear it; a page with five of them would have none.
+- **The quiet words on coloured glass are less quiet**: measured in the twenty-four looks, they had fallen to 2.7:1 where the light is strongest; now none is under 4.5 (`benchmarks/legible.mjs`).
+- With the glass off and in High contrast the session's card is one flat tint.
+
+**How to go back.** The classes `btn-pearl` and the rules of `.nx` in `style.css`.
+
+## D407. The pages that explain the app wear it
+
+**Asked.** The owner, on 2027-01-01, with screenshots of How it works, The science behind it and The code: "let's update these pages with the new design too, they have been left very, very far behind".
+
+**What was wrong.** They had been on plain grey since D120, by the owner's own word of 2026-11-05 ("starting from removing liquid glass from those pages that explain"), when the glass was see-through over whatever passed under it and made the figures hard to follow (AUDIT 94). The glass of D394 lets
+through only lights that stand still. What was right then had become the one part of the app that looked like another app; the public guides had the same grey.
+
+**Chosen.**
+
+- **A plan's pages wear the plan's look**, as every other; the public ones, the guides among them, the front page's.
+- **The chapters are a list** to run an eye down, each number a drop of glass, where ten grey pills were thrown one after the other; their numbers are the same drop beside each chapter.
+- **Predicts, plans, learns have a picture each**, of the tips' hand (D404).
+- **A figure's pane is as tall as its figure.** Each filled its column, half of it empty, and the first was an empty box until it was scrolled to. The chart of forgetting has the whole width, the columns under it.
+- **A figure drawn from under a cover stands on a solid pane** (`.code-cover`), or the cover would be seen.
+- In Italian, French and Spanish "Day 1" ran under the first lights of its row; it ends before them now.
+
+What D120 decided on the words, the grid and the steps stays, and so does every number.
+
+**How to go back.** `dressed()` in `web/app.py` returns `{"sky": None}`, and the two lines on a plan's pages take it again.
+
+## D408. The year's page shows the day's work by letting one touch it
+
+**Asked.** The owner, on 2027-01-01: "insert all updates of today in the new year, new Repetita page, to send it again to my university and get them super impressed and willing to hop on it".
+
+**Chosen.**
+
+- **Two chapters to touch, not two more screens.** Six tips as the app shows them (D404), which go by themselves until one is tapped; and a day to fill (D405), with the app's own four questions: what is touched rises in a tube of glass, over the classes and the focus the app counts by itself. The
+  words and the drawings are the app's (`tips.STORIES`, `daybook.ASKED`), so the page cannot say what the app does not. What is tapped there asks the server for nothing.
+- **The light from inside (D406) is in the pictures**, taken again in four languages, and in the glass chapter's words.
+- **The screens beside the words are by night** (the owner, the same day: "since the background is purple use a theme that fits best with the background"): the Neurons look, which a new plan wears, in its dark half, whose violet and gold are the page's. The pages then and now stay by day, both: one by day beside one by night would show the hour, not the change.
+- **One more entry in the list, and no second notification.** An entry can be `quiet`: told on Today and on the page, by no phone. Who has not seen the New Year's greeting yet sees that, since it stands for them all.
+
+**Rejected.** A chapter on the explaining pages: one line in "And also" leads there. Before and after of the tips: what they became is seen faster by touching them.
+
+**How to go back.** The two entries of `news.CHAPTERS` and the two macros of `_news_sky.html`.
+
+## D409. What people say to each other in Community
+
+**Asked.** The owner, on 2027-01-01: "like a real social one should be able to react and answer to comments, mention someone in their description to challenge them or say they studied together like on Strava". The five lines of it were shown first, and built after their yes ("Vai con la community").
+
+**Chosen.**
+
+- **A comment has a heart and an answer under it.** One step in: an answer to an answer stands beside it, with the name of whom it is for. One box for them all at the foot of the page, which says to whom it answers; without a script, "Reply" loads the page with the box ready.
+- **@name in a comment, in a session's words or in any post**, offered as it is typed, a link for whoever may open that person, and a notice to the one named. Saved twice, it is told once; words kept for oneself tell nobody until they are shown.
+- **"Who was there?" where a session is written down**, a tap a person. Each is asked, and is on the session only by their own yes, which also puts it on their page; taken back whenever. Their minutes stay their own: a yes adds nothing to anybody's points.
+- **A challenge**: an hour, two, five or ten of Focus each, in the week from the yes. Two tubes, one a person, fill with what each has timed; typed minutes do not count (D67). One at a time between the same two, five in all.
+- **Whom it may reach is the heart of it.** Somebody is named, asked and challenged only by a person they follow themselves, and not at all once they untick it in their profile. It is one rule, `talk.may_name`, for the three. A no is told to nobody: to who asked, the question waits as before. A block ends all there was between the two.
+- **What is shown, and where it is said.** In a challenge the two see each other's minutes for it, until it ends, and nothing else; the invitation says so before the yes, and the privacy page has a line for all of this. No model reads any of it, and it costs nothing.
+- **Notices**: one for an answer, a name, a "with" or a challenge, the newest first, among those of replies; hearts are told in Community alone.
+
+**Rejected.** Anybody at the same university naming anybody: it is how a stranger gets in front of you. Counting a session shared for both: two rows in a league for one timer. A list of who won the most challenges: between two it is a game, in a table it is a ranking of people (D16).
+
+**How to go back.** The four tables `comment_likes`, `names`, `companions` and `focus_challenges` hold all of it, and `comments.answers`; without `talk.py`'s calls in `service` the pages are as before, and answers are comments like the others.
+
+## D410. The headquarters in the student's own order
+
+**Asked.** The owner, on 2027-01-01, with a screenshot of the headquarters: "change the icon for quartier generale; i want to be able to drag and drop here and reorganise the deadlines and tasks".
+
+**Chosen.**
+
+- **A card goes where it is put, a piece where it is put, also onto another card.** A piece carries its steps, and takes the course of the page it lands on. All of a card's pieces open in it: three in sight and the rest on another page could not be put in order.
+- **An order, never a day.** A card moved keeps its exam's day and its deadline; the plan does not change. What is added later goes where its day puts it, and "Back to the order of the days" undoes it all. Put back by hand as the days have it, the cards follow them again.
+- **The grip is a menu too.** Dragged by a finger it lifts at once, so the rest of the card still scrolls the page; tapped, it says where to move and gives a piece to today or tomorrow; the arrow keys work on it; and without scripts it is the way. A mouse lifts a card from anywhere on it.
+- **One script for every order** (`static/sort.js`): the cards, the pieces, the lines of the to-do list and the board's. The one lifted is drawn over the page and its place is a gap; what was pressed stays in the page until it is let go, since a phone may stop telling where the finger is once the thing under it is taken away.
+  It takes the place of the browser's own dragging (D202), which a phone does not have.
+- **A line moves with what is under it**: its steps, and a heading with its whole list. Moving one line at a time had left the steps to the line above (AUDIT 349).
+- **The icon is a base's flag with its star**, drawn as the app's other places (D403): the boxes of a board said "another list".
+
+**Rejected.** A long press to lift, as on a phone's home screen: a finger that rests on a card to read it would lift it, and a link under it opens its own menu. A deadline moved by dragging its card along the days: the calendar is where days are.
+
+**How to go back.** `hq_order` in a plan's options is the order; without it the cards are by day.
+
+## D411. The to-do list is the student's own
+
+**Asked.** The owner, on 2027-01-01, with a screenshot of thirty rows, most of them the pieces of four exams: "the to do list this way is useless and overwhelming if it takes steps from the headquarters without reorganising them; this should be a useful space for a student to write down their to do lists and organise work".
+
+**What was wrong.** A project's pieces waited on its page (D375), an exam's did not: written on the exam's page they were kept as lines of its course, and so stood in the list, on Today and on the board as if they had been written there.
+
+**Chosen.**
+
+- **The list holds what was written in it.** A line says the page it was written on, an exam's too. Under the list, what of the headquarters has a day in the next seven, then one fold for each exam and project with the pieces left, in the headquarters' order. "Today" beside a piece gives it a day, and it comes up.
+- **Lines kept from before are told apart by what they say**: one of an exam's course without a day is that exam's piece, its steps with it, and a heading whose lines all are. Nothing is rewritten; a line given a day is on the list again.
+- **A heading is a list**: "New list" under the lines, a "+" beside each heading for a line of it, and its lines go with it when it is moved.
+- **Once an exam is over** its pieces are folded under "the exam is over" and go in a tap; they are never taken away by themselves.
+- "Table" is called "Your list", and the board has the page's whole width.
+
+**Rejected.** Taking the exams' pieces off the page altogether: who works from the list would have to go and look for them. Lists with a page each: a heading is enough, and needs no name before the first line.
+
+**How to go back.** `_pages_of` in `service.py` says whose each line is; returning only the lines' own `page` of a project brings the old list back.
+
+## D412. A change by hand leaves the rest of the plan where it was
+
+**Asked.** The owner, on 2027-01-01, with a screenshot of the week: "the calendar should work like a calendar, there are still many things one cant do here, like simply dragging events without changing the plan".
+
+**What was wrong.** Every change made the whole plan again from nothing. On the sample semester, five weeks in, one session put some hours away moved 7.2 of the 21 others of the next two weeks on average, and all of them at worst (`benchmarks/calendar_moves.py`).
+
+**Chosen.**
+
+- **For two weeks from the last thing moved, the plan stays where it is** (`service.stay_put`, `assistant.Pin.stays`). Only what has lost its place goes elsewhere: 0.3 sessions of those 21 on average, two at most, none at all in 116 moves of 166. It costs 0.11 points of predicted recall on the exams' days on average, 0.34 at most.
+- **What the plan is for still comes first.** A topic the student has answered for since is planned by what they said. And where a deadline's hours, an exam's practice or a lecture to learn would no longer fit, the whole plan is made again (`_costs_work`): they are worth more than an unmoved self-test.
+- **Two weeks, not for good.** Further on a plan is a forecast, made again every day.
+- **It says what it did, and takes it back.** "The rest of the next two weeks stays as it was", or how many sessions made room; then Undo, on the message or with Ctrl+Z. What the plan was is kept fifteen minutes in the server's memory (`web/undo.py`), never in the store, and goes back only onto the plan it was taken from.
+- **"Make the plan again"** stands in the calendar's bar while the plan stays, on a phone beside the courses. A change of an exam, of the week's hours or of the day's does it by itself, as before.
+- The same holds for a busy time, lunch, a class skipped or marked as a test, and "I'm busy" on Today.
+- As in other calendars, Alt while dragging copies a busy time, and Delete takes out the one in focus.
+
+**Rejected.** The student's pin on every session of the week, once one is moved: pins are theirs, and a plan full of them could not learn from an answer. A question at each drag, this one alone or the plan too: one more tap each time, for an answer that is nearly always the same.
+
+**How to go back.** `stay_put` returning the plan as it is given: every change makes it again.
+
+## D413. A class, a test and an exam are put where they are
+
+**Asked.** The same words: on the calendar one could drag a session, a busy time and lunch, and nothing else.
+
+**Chosen.**
+
+- **A class to come is dragged like the rest, or pulled longer, this time only.** The other weeks stay as the timetable has them; its course learns it at its new time, and the trip to campus goes with it. It wears a pin, "Put it back" is in its sheet, and dragged back where it was nothing is kept. Marked as a test, or skipped, it stays where it was put.
+- **A test too, and an exam whose day the student gave.** One read from the timetable is not: its time would change back at the next reading, and the calendar says so.
+- **Without dragging**: "Is it at another time?", with the day and the hours, in each one's sheet.
+- Carried to another day at its own hour, a class of 8:35 stays at 8:35.
+
+**Rejected.** All the weeks' classes at once: a class that moves for good moves in the timetable, which the app reads again by itself.
+
+**How to go back.** `_where_put` returning the class as the timetable has it: what was moved is ignored, and nothing is lost.
+
+## D414. The week is set first, and the plan is made round it
+
+**Asked.** The owner, on 2027-01-01: "maybe you should let the user enter a planning mode in which they set all commitments they have that week and after they fill it the plan is shaped around those". Shown in five lines first, and built after their yes.
+
+**Chosen.**
+
+- **"Set up your week", in the calendar's bar**, on a phone an icon beside Today. The sessions fade and lie behind: they stay where they were, and cannot be touched.
+- **What, then when.** A row of chips names what can be put in: first what the student has put in before, by its own name, then the kinds. A tap puts an hour of it there, a drag its length, on that day alone; the message offers "Every week". Nothing is typed, but for "Something else…", which asks for its name.
+- **The whole of the calendar is theirs meanwhile**: a class, a test, an exam the student gave and lunch are dragged as on any day, or skipped from their sheet.
+- **Each change is saved as it is made (D165); only the plan waits** (`service.plan_waits`, `options["waits"]`): the calendar is read again under the sessions it had, which takes no planning. "Make the plan" makes all of it again, and says how many sessions have changed place.
+- **Nobody is left with a plan that ignores what they put in.** Who opens Today has the plan made then, and a calendar app's reading or the reminders' round has it made after ten minutes. Who comes back to the calendar finds the week as they left it. A page the phone only asks for ahead of a tap makes nothing.
+- **Two ways back.** "Undo" after the plan is made gives the week as it was put in, its plan waiting again; "Cancel" the calendar as it was before all of it, for three hours (`web/undo.py`).
+- **Today asks once a week**, from Sunday at five to Tuesday, when the week has sessions; "Not this week" puts it away until the next. Who has set their week by themselves is not asked.
+
+**Rejected.** A draft kept on the phone until the plan is made: a page closed by mistake would lose a week's dinners, and the laptop would not know of them. A form with a list of commitments: a week is a grid, and everybody already knows where Thursday evening is.
+
+**How to go back.** `plan_waits` yielding without a mark: each change plans at once, as on any day. What was put in stays.
+
+## D415. Spark, and no coach
+
+**Asked.** The owner, on 2027-01-01, of the page "Ask the coach": "i even forgot about this honestly what does it even do maybe we dont need it anymore". Told that it was Spark's older form, one question and one answer, they said yes to letting Spark take its place.
+
+**Chosen.** One name and one place. Every door says "Ask Spark" and opens the conversation where one is, the menu's too. What was the coach's page, at the same address for who had kept it, is a door to the same conversation; where a browser cannot open it, without scripts or popovers, it still takes a question and answers it. The tutor that answers a question to the class first is Spark by name as well, on the privacy page too.
+
+**Rejected.** Taking the address out: an old link, and who has no scripts, would find nothing.
+
+**How to go back.** The page's form without `data-without-spark`, and the old words.
+
+## D416. A session has a clock, a dock, and a Studio
+
+**Asked.** The owner, on 2027-01-01, with a long brief ("Repetita – Focus Section Redesign"): calm, ownership, progression. Dark glass where it helps and not everywhere, a blue for what is pressed and the colours of the place round it, the clock dominant, one unobtrusive dock, a hub for the path, the materials, the AI and the environment, a summary at the end with an optional self-assessment, and nothing of what is there taken out. Shown in five lines first, and built after their yes.
+
+**What was wrong.** The place was the best of the page and the rest lay over it: a title of two lines, a step, four round keys of one weight, and two sheets, "Tools" and "Where", in which a student looked for things by trying both. The sheets were white by day over a night scene. Spark could not be asked from there at all. A place changed the picture and nothing else.
+
+**Chosen.**
+
+- **The clock leads.** As large as the screen leaves it, over a darker round of the place, so the digits are read on a wood at noon as on a night sky. Under it a chip says where one is and what is heard: a tap on the one for silence, on the other to change either.
+- **One dock.** The step to do now, ticked there, over a mark for each step; then Studio, the pause in the middle, and Finish, which takes the blue when the length chosen is reached. A question to start with, or ten minutes more, takes its room from the clock: the page stays one screen.
+- **The Studio**: one panel with what "Tools" and "Where" held, in four parts. Path: the aim, the steps, how this week is studied, the day against the plan, the week's garden. Materials: the week's files, Moodle, all of the course, its flashcards. Spark, who was missing. Environment: the place, what is heard and how loud, the bells, and the app's own two settings of motion and glass, where what they change is in sight. Beside the clock on a laptop and on a phone lying down, from below elsewhere; on a phone, where it covers the clock, its head goes on telling the time.
+- **Each place lends two colours** (`data-scene`): a light one for the ring and for what is done, a deep one for the glass. What is pressed or chosen is the same blue in every place, 4.9:1 under white. The panel is the place's dark glass by day too.
+- **Glass on the dock and on what comes over it, and nowhere else.** Each blurred pane over a picture that moves is drawn again at every step of it: the chip and the keys at the top are flat, in the same colour.
+- **Spark is offered the step, not told it.** "Help me with this: …" is a button the student presses. What they wrote of their session, its aim and its steps, is not among what Spark is told (D383).
+- **The end, at a glance**: the time in a ring of the length chosen, what the session was for, its steps; then "Did you finish it?" and, to skip, "How much of it did you understand?", in four answers. The last one is kept with the session in the diary, is seen by its student alone whoever sees the session, and can be taken back with a second tap. Of a self-test it is not asked: how much came back says more.
+- **The plan does not use that answer.** Right after studying one feels surer than a test then shows (Koriat and Bjork 2005): the plan goes by the self-tests, and the page says so.
+
+**Rejected.** Glass on every key: the cost of five more panes, and a page of bubbles. The look's own colours on the running page: the twenty-four looks would each need its seven places. A tab for each part that opens a page: the sound would stop, and the clock be out of sight. Putting the length, the steps and the answer into one score of the session: a number nobody could say the meaning of. Making the diary's "Progress" private and using it for this: it is shown to who follows, and has been since D16.
+
+**Disclosed.** Looked at in Chromium only, at 320 to 1920 pixels, upright and lying down, with and without the script: never on an iPhone, where a blur over a moving picture is the phone's to bear. Whether any of this keeps somebody at their desk longer is for the pilot.
+
+**How to go back.** Revert the one release: the running page is one template with its rules, and what it keeps (`grasp`, in the session's own record) is ignored by the version before.

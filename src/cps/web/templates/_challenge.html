@@ -1,0 +1,29 @@
+{# D409: a challenge between two, as both see it: a tube each, filled to what each has done of the length, and the
+   days left. `c` from service._challenge_card. #}
+{% from "_people.html" import avatar %}
+{% macro challenge_tube(side, name, mine) %}
+<div class="ch-side{% if mine %} is-mine{% endif %}">
+  <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><rect x="0" y="{{ 100 - side.full }}" width="10" height="{{ side.full }}"/></svg>
+  <p><b>{{ side.time }}</b><small>{{ name }}</small></p>
+</div>
+{% endmacro %}
+
+{% macro challenge(c, token) %}
+<li class="ch ch-{{ c.state }}" id="ch-{{ c.id }}">
+  <div class="ch-head">{{ avatar(c.who) }}
+    <p class="grow">{% if c.state == "asks" %}<b>{{ _("@{handle} challenges you", handle=c.who.handle) }}</b><small>{{ _("{time} of Focus each, in the week from your yes.", time=c.goal) }}</small>
+    {% elif c.state == "sent" %}<b>{{ _("You challenged @{handle}", handle=c.who.handle) }}</b><small>{{ _("{time} of Focus each. It begins when they say yes.", time=c.goal) }}</small>
+    {% elif c.state == "on" %}<b>{{ _("You and @{handle}", handle=c.who.handle) }}</b><small>{{ _("{time} each", time=c.goal) }} · {{ _n("{n} day left", "{n} days left", c.days_left) }}</small>
+    {% else %}<b>{% if c.both %}{{ _("You both got there") }}{% elif c.first is none %}{{ _("Nobody got there, this time") }}{% elif c.first %}{{ _("You got there") }}{% else %}{{ _("@{handle} got there", handle=c.who.handle) }}{% endif %}</b><small>{{ _("{time} each, with @{handle}", time=c.goal, handle=c.who.handle) }}</small>{% endif %}</p>
+  </div>
+  {% if c.me %}<div class="ch-tubes">{{ challenge_tube(c.me, _("you"), true) }}{{ challenge_tube(c.them, "@" ~ c.who.handle, false) }}</div>
+  {% if c.state == "on" and c.first is not none %}<p class="hint">{% if c.both %}{{ _("You both got there.") }}{% elif c.first %}{{ _("You got there first. Your friend still has time.") }}{% else %}{{ _("@{handle} got there first. You still have time.", handle=c.who.handle) }}{% endif %}</p>{% endif %}{% endif %}
+  <form method="post" action="/p/{{ token }}/challenge/{{ c.id }}" class="ch-acts" data-async data-region="#challenges">
+    {% if c.state == "asks" %}<button type="submit" name="answer" value="yes" class="btn btn-sm btn-primary">{{ _("Take it") }}</button><button type="submit" name="answer" value="no" class="btn btn-sm btn-plain">{{ _("Not this time") }}</button>
+    {% elif c.state == "sent" %}<button type="submit" name="answer" value="end" class="btn btn-sm btn-plain">{{ _("Take it back") }}</button>
+    {% elif c.state == "on" %}<button type="submit" name="answer" value="end" class="btn btn-sm btn-plain">{{ _("End it") }}</button>
+    {% else %}<button type="submit" name="answer" value="end" class="btn btn-sm btn-plain">{{ _("Put it away") }}</button>{% endif %}
+  </form>
+  {% if c.state == "asks" %}<p class="hint">{{ _("You both see the minutes each does for it until it ends, and nothing else.") }}</p>{% endif %}
+</li>
+{% endmacro %}

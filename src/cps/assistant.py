@@ -79,6 +79,11 @@ moving "Algebra" from 17:00 to 20:00 would otherwise leave Algebra the most fade
 topic at 17:00. A pinned block of a task, or of exam practice, before its deadline
 counts towards the work due.
 
+Once the student has put something where they want it, the sessions of the coming days
+that the plan had stay where they were too (`Pin.stays`, D412): until `stay_until` the
+rules place only the work that has no place left, and the self-tests of the topics
+something happened to (`stirred`).
+
 Sessions say what to do, not only when: practice testing (recall first, then check)
 and distributed practice are the two techniques rated high utility in the review
 of ten study techniques by Dunlosky et al. (2013) [ref:dunlosky2013]; rereading and
@@ -94,7 +99,7 @@ student reports otherwise; reported sessions are replayed with their outcomes.
 from __future__ import annotations
 
 import math
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from .i18n import _, _n
@@ -225,6 +230,11 @@ class Quick:
     where: str = "gap"
 
 
+# D412: a self-test that stays where it was is moved on if another of its topic, which the student put just
+# before it, leaves more than this to recall: nothing would have faded yet.
+STILL_FRESH = 0.96
+
+
 @dataclass(frozen=True, slots=True)
 class Pin:
     """A session the student moved to `block`: what it studies (`kind` and `title`,
@@ -239,6 +249,8 @@ class Pin:
     hold_to: float = 0.0
     # Its length in study blocks (D303): 1 as planned, 1.5 once made half as long again.
     blocks: float = 1.0
+    # D412: not the student's, but the plan's own from before, kept where it was.
+    stays: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -280,6 +292,8 @@ def schedule(
     quick: Sequence[Quick] = (),
     quizzes: Sequence[Quiz] = (),
     since_catch_up: int | None = None,
+    stay_until: float = 0.0,
+    stirred: Collection[str] = (),
 ) -> Schedule:
     """Fill `blocks` by the rules in the module docstring.
 
@@ -290,14 +304,15 @@ def schedule(
     quick self-tests (D48), offered to rule 5 only. `quizzes` are quizzes in class
     still ahead (D253, rule 2). `since_catch_up` is how many sessions there were since the
     last one of catching up (D343), 0 right after it, when the next block is another's
-    turn; None when there was none."""
+    turn; None when there was none. Before the day `stay_until` no topic is self-tested but where
+    it was, unless it is one of `stirred` (D412)."""
     prefs = preferences or Preferences()
     # D343: the topics there is something to recall of, and those still to be learned, with the
     # blocks each still takes.
     known = [t for t in topics if t.learn <= 0]
     waiting = {t.name: t for t in topics if t.learn > 0}
     unlearned = {name: float(t.learn) for name, t in waiting.items()}
-    pins = [_pin_as_needed(p, waiting) for p in pins]
+    pins = _no_more_than_needed([_pin_as_needed(p, waiting) for p in pins], tasks, exams, waiting)
     pinned = {id(p.block): p for p in pins}
     short = {id(q.block): q for q in quick}
     needs_full = {t.name for t in topics if t.full_next}
@@ -306,7 +321,15 @@ def schedule(
     cap = prefs.cap
     size = prefs.block_minutes
 
+    loose = set(stirred)
+    tested = {t.name for t in topics}
+
     def held(kind: str, title: str, now: float) -> bool:
+        if now < stay_until and kind == "review" and title in tested and title not in loose:
+            return True
+        return placed(kind, title, now)
+
+    def placed(kind: str, title: str, now: float) -> bool:
         return any(
             p.title == title
             and (p.kind == kind or {p.kind, kind} <= {"review", "first review"})
@@ -354,6 +377,23 @@ def schedule(
     result = Schedule()
     quiz_left = {q.key: q.blocks for q in quizzes}
     quiz_last = {q.key: q.last_day for q in quizzes if q.last_day is not None}
+    # What stays where it was is counted before the rules begin: its time of the week's budget, and the
+    # days it prepares for a quiz (D412). Counted as they came, a free hour on Monday would be filled
+    # as if the rest of the week were.
+    for p in pins:
+        if p.stays:
+            used[week(p.block)] = used.get(week(p.block), 0) + round(p.blocks * size)
+    for q in quizzes:
+        prepares = {
+            p.block.day
+            for p in pins
+            if p.stays
+            and 0 < q.day - p.block.start_day <= prefs.quiz_days
+            and (p.course == q.key if p.kind == "practice" else p.course.casefold() == q.course.casefold())
+            and p.kind != "task"
+        }
+        quiz_left[q.key] = max(quiz_left[q.key] - len(prepares), 0)
+    by_hand = {p.title for p in pins if not p.stays}
 
     def prepared(session: Session) -> None:
         """A self-test of a quiz's course in the days before it, whichever rule placed
@@ -545,16 +585,31 @@ def schedule(
             missed = waiting.get(pin.title) if pin.kind == "learn" else None
             if missed is None and pin.kind == "learn":  # learned in an earlier session of theirs
                 pin = replace(pin, kind="review")
+            if pin.stays and pin.title in by_hand and pin.title in state and pin.kind != "learn":
+                # The student moved another session of this topic just before it: it is still fresh, and
+                # goes where it has faded.
+                memory, last = state[pin.title]
+                if prefs.model.retrievability(max(now - last, 0.0), memory.stability) > STILL_FRESH:
+                    used[week(block)] -= round(pin.blocks * size)
+                    loose.add(pin.title)
+                    continue
             forced = (
-                study(missed, block, _("You put it here."), blocks=pin.blocks, pinned=True)
+                study(
+                    missed,
+                    block,
+                    "" if pin.stays else _("You put it here."),
+                    blocks=pin.blocks,
+                    pinned=not pin.stays,
+                )
                 if missed is not None
                 else _pinned_session(pin, topic_by_name, state, reviewed, exam_day, prefs.model)
             )
             if forced.kind == "task":
                 finish[forced.title] = max(finish.get(forced.title, now), now)
-            used[week(block)] = used.get(week(block), 0) + round(pin.blocks * size)
             result.sessions.append(forced)
-            prepared(forced)
+            if not pin.stays:
+                used[week(block)] = used.get(week(block), 0) + round(pin.blocks * size)
+                prepared(forced)
             since = 0 if forced.kind == "learn" else since + 1
             continue
         if resting(block):
@@ -610,7 +665,7 @@ def schedule(
                     choice = study(behind, block, _quiz_learn_why(days))
                 else:
                     left_now = quiz_left[quiz.key]
-                    choice = _quiz_prep(block, quiz, left_now, known, state, reviewed, prefs, held)
+                    choice = _quiz_prep(block, quiz, left_now, known, state, reviewed, prefs, placed)
 
         # 3. A lecture the student missed, learned before it is tested (D343).
         if choice is None and (missed := catch_up(block, here + 1)) is not None:
@@ -688,6 +743,30 @@ def _pin_as_needed(pin: Pin, waiting: Mapping[str, Topic]) -> Pin:
     if pin.title not in waiting and pin.kind == "learn":
         return replace(pin, kind="review")
     return pin
+
+
+def _no_more_than_needed(
+    pins: Sequence[Pin], tasks: Sequence[Task], exams: Sequence[Exam], waiting: Mapping[str, Topic]
+) -> list[Pin]:
+    """The pins, and of what stays where it was (D412) as much as the work still needs: a session the
+    student made longer is one less elsewhere, and the one that goes is the last."""
+    need = {("task", t.name): t.blocks for t in tasks}
+    need |= {("practice", e.course): e.practice_blocks for e in exams}
+    need |= {("learn", name): t.learn for name, t in waiting.items()}
+    have: dict[tuple[str, str], float] = {("task", t.name): t.part for t in tasks}
+    have |= {("practice", e.course): e.part for e in exams}
+
+    def work(p: Pin) -> tuple[str, str]:
+        return p.kind, p.course if p.kind == "practice" else p.title
+
+    out = []
+    for p in sorted(pins, key=lambda p: (p.stays, p.block.start_day)):
+        key = work(p)
+        if p.stays and key in need and whole_blocks(have.get(key, 0.0)) >= need[key]:
+            continue
+        have[key] = have.get(key, 0.0) + p.blocks
+        out.append(p)
+    return out
 
 
 def learn_text(what: str, part: int = 0, parts: int = 0) -> str:
@@ -1028,7 +1107,7 @@ def _pinned_session(
     any review does; the work of a task or practice was counted when the schedule
     began."""
     now = pin.block.start_day
-    why = _("You put it here.")
+    why = _("It stays where the plan had put it.") if pin.stays else _("You put it here.")
     topic = topics.get(pin.title)
     if pin.kind in ("review", "first review") and topic is not None:
         memory, last = state[topic.name]
@@ -1037,6 +1116,13 @@ def _pinned_session(
         state[topic.name] = (after, now)
         first = topic.name not in reviewed
         reviewed.add(topic.name)
+        if pin.stays:
+            why = _(
+                "Predicted recall of {what} is down to about {recall}; testing yourself "
+                "now is when it helps most.",
+                what=topic.note or topic.name,
+                recall=f"{recall:.0%}",
+            )
         return Session(
             pin.block,
             "first review" if first else "review",
@@ -1047,7 +1133,7 @@ def _pinned_session(
             recall=recall,
             stability_before=memory.stability,
             stability_after=after.stability,
-            pinned=True,
+            pinned=not pin.stays,
         )
     if pin.kind == "practice":
         days = exam_day.get(pin.course, now) - now
@@ -1063,11 +1149,10 @@ def _pinned_session(
                 "that list is what the next sessions are for."
             ),
             _("{why} The exam is in {days} days.", why=why, days=f"{days:.0f}"),
-            pinned=True,
+            pinned=not pin.stays,
         )
-    return Session(
-        pin.block, pin.kind, pin.course, pin.title, _("Work on {name}.", name=pin.title), why, pinned=True
-    )
+    what = _("Work on {name}.", name=pin.title)
+    return Session(pin.block, pin.kind, pin.course, pin.title, what, why, pinned=not pin.stays)
 
 
 def _task_session(block: Block, task: Task, left: dict[str, int], reason: str) -> Session:

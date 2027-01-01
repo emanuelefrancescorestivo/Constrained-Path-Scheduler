@@ -2,6 +2,7 @@
    after under a pane of glass, a look to try, a semester's sky to drag through, a word with Spark, the sun
    that comes up at the foot. news.css dresses them, news.js moves them; without it each stands as it ends. #}
 {% from "_starchart.html" import chart_ground, chart_name, chart_star %}
+{% from "_crest.html" import league_orb, level_figure, level_sky %}
 
 {% macro star(size, class="") %}<svg class="nw-star {{ class }}" viewBox="-24 -24 48 48" aria-hidden="true"><circle class="nw-halo" r="23"/><use href="#nw-{{ size }}"/></svg>{% endmacro %}
 
@@ -62,6 +63,61 @@
     {% endfor %}
   </svg>
   <label class="nw-weeks"><b data-week-say data-said="{{ _('Week {n}', n='{n}') }}">{{ _("Week {n}", n=story.weeks) }}</b><input type="range" min="1" max="{{ story.weeks }}" value="{{ story.weeks }}" aria-label="{{ _('Week of the semester') }}"></label>
+</div>
+{% endmacro %}
+
+{# What a student reaches (D403): the eight levels' real constellations, one at a time under a slider, and the five
+   leagues in their order, each a file of the app. Without the script the seventh stands. #}
+{% macro reached() %}
+<div class="nw-climb">
+  <div class="nw-levels" data-levels>
+    {% for n in range(1, 9) %}<figure class="nw-level"{% if n != 7 %} hidden{% endif %}>{{ level_figure(n, "nw") }}<figcaption>{{ level_sky(n) }}</figcaption></figure>{% endfor %}
+    <label class="nw-weeks"><b data-level-say data-said="{{ _('Level {n}', n='{n}') }}">{{ _("Level {n}", n=7) }}</b><input type="range" min="1" max="8" value="7" aria-label="{{ _('Level') }}"></label>
+  </div>
+  <ol class="nw-leagues">{% for key, name in league_ladder() %}<li>{{ league_orb(key, "nw") }}<span>{{ name }}</span></li>{% endfor %}</ol>
+</div>
+{% endmacro %}
+
+{# Faces to tap: the large one is the one touched. #}
+{% macro faces(all) %}
+<div class="nw-faces" data-faces>
+  <span class="nw-portrait"><img src="{{ face_address(all[0]) }}" width="120" height="120" alt="" loading="lazy" decoding="async" data-face></span>
+  <div class="nw-heads" role="group" aria-label="{{ _('Which face') }}">{% for one in all %}<button type="button" class="nw-head" aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-label="{{ _('Face {n}', n=loop.index) }}"><img src="{{ face_address(one) }}" width="120" height="120" alt="" loading="lazy" decoding="async"></button>{% endfor %}</div>
+</div>
+{% endmacro %}
+
+{# D404: the tips as the app shows them, drawn sideways with a finger or a tap; they go by themselves until then. #}
+{% macro stories(tips) %}
+<div class="nw-stories" data-stories>
+  <div class="nw-bars" aria-hidden="true">{% for t in tips %}<i{% if loop.first %} class="is-now"{% endif %}></i>{% endfor %}</div>
+  <div class="nw-reel" role="group" aria-label="{{ _('Study tips') }}" tabindex="0">
+    {% for t in tips %}<article class="tip nw-tip">
+      <div class="tip-pair">
+        <figure class="tip-was"><span class="sr-only">{{ _("Instead of") }}</span>{{ tip_picture(t.key, False) }}<figcaption>{{ lucide("x") }}<span>{{ t.instead }}</span></figcaption></figure>
+        <figure class="tip-now">{{ tip_picture(t.key, True) }}<figcaption>{{ lucide("check") }}<span>{{ t.better }}</span></figcaption></figure>
+      </div>
+      <h3>{{ t.short }}</h3>
+      <p>{{ t.line }}</p>
+    </article>{% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+{# D405: a day to pour: each answer touched rises in the glass. Focus and classes are there already, as the app counts
+   them by itself. A tap here is kept nowhere. #}
+{% macro pour(day) %}
+<div class="nw-pour" data-pour>
+  <div class="nw-vial" aria-hidden="true">{% for p in day.parts | reverse %}<i class="tb-{{ p.part }}" data-layer="{{ p.part }}" data-minutes="{{ p.minutes }}"></i>{% endfor %}</div>
+  <div class="nw-day">
+    {% for r in day.rows %}
+    <div class="tb-{{ r.part }}" data-part="{{ r.part }}">
+      <p class="nw-part" id="nw-day-{{ r.part }}">{{ lucide(day_signs[r.part]) }}<span>{{ r.label }}</span></p>
+      <div class="nw-tube" role="group" aria-labelledby="nw-day-{{ r.part }}">{% for c in r.choices %}<button type="button" data-minutes="{{ c.value }}" aria-pressed="{{ 'true' if c.on else 'false' }}">{{ c.says }}</button>{% endfor %}</div>
+    </div>
+    {% endfor %}
+    <p class="nw-note" data-pour-fits>{{ _("Counted by themselves: focus {focus}, classes {classes}.", focus=day.focus, classes=day.classes) }}</p>
+    <p class="nw-note" data-pour-over hidden>{{ _("That is more than a day holds: some of it went together.") }}</p>
+  </div>
 </div>
 {% endmacro %}
 

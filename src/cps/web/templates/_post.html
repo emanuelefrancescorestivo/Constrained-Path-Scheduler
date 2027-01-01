@@ -3,6 +3,8 @@
    page to come back to after a tap. #}
 {% from "_people.html" import avatar %}
 {% from "_art.html" import art, grow %}
+{% from "_method_ring.html" import method_ring %}
+{% from "_named.html" import said, people_links %}
 <article class="card post" id="post-{{ p.id }}">
   <header class="post-head">
     {% if p.author %}{{ avatar(p.author) }}{% elif p.kind == "session" and p.work %}{{ art(p.work) }}{% endif %}
@@ -26,6 +28,7 @@
     <summary aria-label="{{ _('More') }}">···</summary>
     <div class="menu-items">
       <a href="/p/{{ token }}/report/post/{{ p.id }}">{{ _("Report") }}</a>
+      {% for m in p.mates | default([]) if m.me and not m.asked %}<form method="post" action="/p/{{ token }}/post/{{ p.id }}/with"><input type="hidden" name="next" value="{{ here }}"><button type="submit" name="there" value="0">{{ _("Take me off this session") }}</button></form>{% endfor %}
       {% if p.author %}<form method="post" action="/p/{{ token }}/u/{{ p.author.handle }}/block"><button type="submit" class="destructive">{{ _("Block @{handle}", handle=p.author.handle) }}</button></form>{% endif %}
     </div>
   </details>
@@ -34,12 +37,22 @@
   {% if p.kind == "session" %}
   {# D320: the place it was spent in, as it was left. #}
   {% if p.postcard %}<span class="post-postcard"><img src="{{ asset(p.postcard.picture) }}" alt="{{ p.postcard.words }}" width="84" height="63" loading="lazy"></span>{% endif %}
-  {% if p.title %}<p class="post-title">{{ p.title }}</p>{% endif %}
+  {% if p.title %}<p class="post-title">{{ said(p.title, p.names, token, False) }}</p>{% endif %}
+  {# D409: who it was spent with, by their own yes; whom its author has asked, to the two of them alone. #}
+  {% set there = p.mates | default([]) | rejectattr("asked") | list %}{% set asked = p.mates | default([]) | selectattr("asked") | list %}
+  {% if there %}{% set links %}{{ people_links(there, token) }}{% endset %}<p class="post-with">{{ lucide("users") }}<span>{{ _h("With {people}", people=links) }}</span></p>{% endif %}
+  {% if asked and p.mine %}{% set links %}{{ people_links(asked, token) }}{% endset %}<p class="post-with muted">{{ lucide("users") }}<span>{{ _h("Asked: {people}", people=links) }}</span></p>
+  {% elif asked and p.author %}<form method="post" action="/p/{{ token }}/post/{{ p.id }}/with" class="post-there">
+    <p><b>{{ _("@{handle} says you studied together", handle=p.author.handle) }}</b><small>{{ _("You are on the session only if you say yes.") }}</small></p>
+    <input type="hidden" name="next" value="{{ here }}#post-{{ p.id }}">
+    <button type="submit" name="there" value="1" class="btn btn-sm btn-primary">{{ _("Yes, I was there") }}</button><button type="submit" name="there" value="0" class="btn btn-sm btn-plain">{{ _("No") }}</button>
+  </form>{% endif %}
   {# D100: effort as bars that rise to it, progress as a plant that grows, rewards as medals. #}
   <dl class="post-stats">
     <div><dt>{{ _("Time") }}</dt><dd>{{ p.duration }}</dd></div>
     {% if p.effort %}<div><dt>{{ _("Effort") }}</dt><dd><span class="effort-bars" aria-hidden="true">{% for i in range(1, 11) %}<i class="e{{ i }}{% if i <= p.effort | int %} on{% endif %}"></i>{% endfor %}</span>{{ p.effort }}/10 <small>{{ p.effort_word }}</small></dd></div>{% endif %}
     {% if p.progress %}<div><dt>{{ _("Progress") }}</dt><dd>{{ grow(p.progress | int) }}{{ p.progress_word }}</dd></div>{% endif %}
+    {% if p.grasp %}<div><dt>{{ _("Understood") }}</dt><dd>{{ p.grasp }} <small>{{ _("for you only") }}</small></dd></div>{% endif %}
   </dl>
   <p class="post-focus">{{ p.focus }}{% if p.goal %} · {{ p.goal }}{% endif %}{% if p.turned %} · {{ p.turned }}{% endif %}</p>
   {# D301: the rewards open, in place, into what was earned: each reward of focus, and the badges
@@ -47,12 +60,12 @@
   {% set won = (p.rewards or 0) + (p.badges_day | default([]) | length) %}
   {% if won %}
   <details class="post-prizes">
-    <summary><span class="medals" aria-hidden="true">{% for _i in range([won, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", won) }}</summary>
+    <summary><span class="medals" aria-hidden="true">{% for _i in range([won, 5] | min) %}<svg viewBox="0 0 16 16" focusable="false"><path d="{{ emblems.star(7.6, 8, 8) }}"/></svg>{% endfor %}</span>{{ _n("{n} reward", "{n} rewards", won) }}</summary>
     <div class="prizes">
       <p class="kicker">{% if p.mine or not p.author %}{{ _("What you earned that day") }}{% else %}{{ _("What @{handle} earned that day", handle=p.author.handle) }}{% endif %}</p>
       <ul class="prize-list">
-        {% for r in p.reward_list | default([]) %}<li><svg class="prize-medal" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4.5 1h2.6l1 3.2L9 1h2.6L9.8 6.4H6.2Z" fill="#5b8cff"/><circle cx="8" cy="10.4" r="4.6" fill="#f5b301"/><circle cx="8" cy="10.4" r="2.6" fill="#ffd862"/></svg><span>{% if p.postcard %}{{ r.label }} · {{ r.at }}{% elif r.goal %}{{ _("Goal reached: {time} of focus.", time=r.label) }}{% else %}{{ _("{time} of focus!", time=r.label) }}{% endif %}</span></li>{% endfor %}
-        {% if p.badges_day %}{% from "_crest.html" import badge_crest %}{% for b in p.badges_day %}<li class="prize-badge">{{ badge_crest(b.icon, b.metal, b.roman, "sm") }}<span><b>{{ b.name }}{% if b.roman %} {{ b.roman }}{% endif %}</b><small>{{ b.how }}</small></span></li>{% endfor %}{% endif %}
+        {% for r in p.reward_list | default([]) %}<li><svg class="prize-medal" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="{{ emblems.star(7.6, 8, 8) }}"/></svg><span>{% if p.postcard %}{{ r.label }} · {{ r.at }}{% elif r.goal %}{{ _("Goal reached: {time} of focus.", time=r.label) }}{% else %}{{ _("{time} of focus!", time=r.label) }}{% endif %}</span></li>{% endfor %}
+        {% if p.badges_day %}{% from "_crest.html" import badge_lens %}{% for b in p.badges_day %}<li class="prize-badge">{{ badge_lens(b, "sm") }}<span><b>{{ b.name }}{% if b.roman %} {{ b.roman }}{% endif %}</b><small>{{ b.how }}</small></span></li>{% endfor %}{% endif %}
       </ul>
       {% if p.like and p.kudos is defined %}<form method="post" action="/p/{{ token }}/post/{{ p.id }}/study-like"><button type="submit" class="btn btn-sm btn-primary">{{ lucide('repeat') }}{{ _("Aim for the same: study like this") }}</button></form>{% endif %}
     </div>
@@ -60,44 +73,44 @@
   {% endif %}
   {# D218: what the day's self-tests of this course showed when it was shared. #}
   {% if p.learned %}{% set l = p.learned %}
-  <p class="post-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}<span class="rank-chip rank-{{ l.rank.tier }}">{{ _("Up to {rank}", rank=l.rank.name) }}</span>{% endif %}</p>
+  <p class="post-learned"><span><b>{{ l.recalled }}/{{ l.answered }}</b> {{ _("recalled") }}</span>{% if l.added %}<span><b>+{{ l.added }}</b> {{ _n("memory day", "memory days", l.added) }}</span>{% endif %}{% if l.rank %}{% from "_rank.html" import rank_star %}<span class="rank-chip">{{ rank_star(l.rank, "sm") }}{{ _("Now {rank}", rank=l.rank.said) }}</span>{% endif %}</p>
   {% endif %}
   {% if p.steps %}<p class="post-steps">{{ _("{done} of {n} steps done", done=p.steps | selectattr("done") | list | length, n=p.steps | length) }}{% if p.aim %} · {{ p.aim }}{% endif %}</p>{% endif %}
-  {% if p.simple and not compact %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p{% if not full %} class="clamp-long"{% endif %}>{{ p.simple | maths_inline }}</p>{% if not full and p.simple | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}</blockquote>{% endif %}
-  {% if p.note %}<p class="post-note{% if not compact and not full %} clamp-long{% endif %}">{% if compact %}{{ p.note | truncate(160) }}{% else %}{{ p.note | maths_inline }}{% endif %}</p>{% if not compact and not full and p.note | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}{% endif %}
+  {% if p.simple and not compact %}<blockquote class="post-simple"><p class="kicker">{{ _("In simple words") }}</p><p{% if not full %} class="clamp-long"{% endif %}>{{ said(p.simple, p.names, token) }}</p>{% if not full and p.simple | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}</blockquote>{% endif %}
+  {% if p.note %}<p class="post-note{% if not compact and not full %} clamp-long{% endif %}">{% if compact %}{{ said(p.note | truncate(160), p.names, token, False) }}{% else %}{{ said(p.note, p.names, token) }}{% endif %}</p>{% if not compact and not full and p.note | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}{% endif %}
   {% if p.unsaid %}<p class="post-more"><a href="/p/{{ token }}/log">{{ _("Say how it went") }}</a></p>{% endif %}
   {% elif p.kind == "cards" %}
   {# D249: a day's flashcards, counted by the app, never typed. #}
   <p class="post-learned"><span><b>{{ p.answered }}</b> {{ _n("card reviewed", "cards reviewed", p.answered) }}</span><span><b>{{ p.recalled }}/{{ p.answered }}</b> {{ _("recalled") }}</span><span><b>+{{ p.points }}</b> {{ _("points") }}</span></p>
   {% elif p.kind == "badge" %}
-  {# D282: a badge earned, its crest in its metal and how it is earned, in the reader's language. #}
-  {% if p.badge %}{% from "_crest.html" import badge_crest %}
-  <div class="post-badge">{{ badge_crest(p.badge.icon, p.badge.metal, p.badge.roman) }}<p><b>{{ _("New achievement!") }}</b> {{ p.badge.how }}</p></div>
+  {# D282: a badge earned, its lens and how it is earned, in the reader's language. #}
+  {% if p.badge %}{% from "_crest.html" import badge_lens %}
+  <div class="post-badge">{{ badge_lens(p.badge) }}<p><b>{{ _("New achievement!") }}</b> {{ p.badge.how }}</p></div>
   {% endif %}
   {% elif p.kind == "notes" %}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Notes") }}</span> {{ p.course }}{% if p.photos %} · {{ _n("{n} page", "{n} pages", p.photos | length) }}{% endif %}{% if p.top %} <span class="badge badge-top">{{ _("No. {rank} this month", rank=p.top) }}</span>{% endif %}{% if p.group and p.visibility == "group" and not p.mine %} · {{ _("shared with {group}", group=p.group.name) }}{% endif %}</p>
-  {% if p.note %}<p class="post-note">{{ p.note }}</p>{% endif %}
+  {% if p.note %}<p class="post-note">{{ said(p.note, p.names, token, False) }}</p>{% endif %}
   {% if p.body %}{% if full %}<div class="post-body">{{ p.body }}</div>{% else %}<div class="post-body clamp">{{ p.body | truncate(600) }}</div>{% if p.body | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}{% endif %}{% endif %}
   {% if p.cards_from and full %}<p class="post-cards"><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/cards/make?note={{ p.id }}">{{ _("Make flashcards from these notes") }}</a></p>{% endif %}
   {% elif p.kind == "method" %}{% set m = p.method %}
   {# D229: a study method a student wrote, in the app's shape (D225); its author's experience, which
      the card says, and "Use it now" starts Focus with its steps. #}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Study method") }}</span> {{ m.duration }} · {{ _("From a student: their experience, not a study") }}</p>
-  <ol class="method-plan method-plan-post">
+  <div class="method-whole is-post">{{ method_ring(m) }}<ol class="method-plan">
     {% for st in m.steps %}
-    <li><span class="method-n" aria-hidden="true">{{ loop.index }}</span><span class="grow"><b>{{ st.name }}</b> <small>{{ st.duration }}</small>{% if st.what %}<br>{{ st.what }}{% endif %}</span></li>
+    <li><i class="method-dot tone-{{ loop.index0 }}" aria-hidden="true"></i><span class="grow"><b>{{ st.name }}</b> <small>{{ st.duration }}</small>{% if st.what %}<br>{{ st.what }}{% endif %}</span></li>
     {% endfor %}
-  </ol>
-  {% if m.why %}<blockquote class="post-simple"><p class="kicker">{{ _("Why it works for them") }}</p><p>{{ m.why }}</p></blockquote>{% endif %}
+  </ol></div>
+  {% if m.why %}<blockquote class="post-simple"><p class="kicker">{{ _("Why it works for them") }}</p><p>{{ said(m.why, p.names, token, False) }}</p></blockquote>{% endif %}
   {% if token %}<p class="post-cards"><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/focus?method={{ m.key }}">{{ lucide("timer") }}{{ _("Use it now") }}</a></p>{% endif %}
   {% elif p.kind == "question" %}
   {# D240: a question to the course's classmates, and the tutor's first answer when AI wrote one,
      folded in a list and open on the question's own page. #}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Question") }}</span>{% if p.helped is defined and p.helped %} <span class="badge badge-ok">{{ _("Answered") }}</span>{% endif %}</p>
-  <p class="post-note question-text">{{ p.question }}</p>
+  <p class="post-note question-text">{{ said(p.question, p.names, token, False) }}</p>
   {% if p.tutor %}{% set t = p.tutor %}
   <details class="tutor-answer"{% if full %} open{% endif %}>
-    <summary>{{ lucide('sparkles') }} {{ _("The tutor's first answer, by AI") }}</summary>
+    <summary>{{ lucide('sparkles') }} {{ _("Spark's first answer, by AI") }}</summary>
     <p>{{ t.answer }}</p>
     {% if t.points %}<p class="kicker">{{ _("What matters") }}</p><ul class="coach-points">{% for x in t.points %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
     {% if t.check %}<p class="kicker">{{ _("Test yourself, then open the answer") }}</p>{% for c in t.check %}<details class="coach-check"><summary>{{ c.question }}</summary><p>{{ c.answer }}</p></details>{% endfor %}{% endif %}
@@ -107,7 +120,7 @@
   {% endif %}
   {% else %}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Explained simply") }}</span>{% if p.course %} {{ p.course }}{% endif %}</p>
-  <p class="post-note{% if not full %} clamp-long{% endif %}">{{ p.text | maths_inline }}</p>{% if not full and p.text | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}
+  <p class="post-note{% if not full %} clamp-long{% endif %}">{{ said(p.text, p.names, token) }}</p>{% if not full and p.text | length > 600 %}<p class="post-more"><a href="/p/{{ token }}/post/{{ p.id }}">{{ _("Read all") }}</a></p>{% endif %}
   {% endif %}
   {% if p.photos %}{% set shown_photos = p.photos[:1] if compact else p.photos %}<div class="photos n{{ shown_photos | length }}">{% for src in shown_photos %}<a href="{{ src }}"><img src="{{ src }}" alt="{{ _('Photo {n}', n=loop.index) }}" loading="lazy"></a>{% endfor %}</div>{% endif %}
   {% if p.pdfs %}<ul class="list post-pdfs">{% for f in p.pdfs %}<li><span class="file-icon" aria-hidden="true">PDF</span><span class="grow"><b>{{ f.title }}</b><small class="muted">{{ _n("{n} page", "{n} pages", f.pages) }}</small></span><a class="btn btn-sm" href="{{ f.src }}" download>{{ _("Download") }}</a></li>{% endfor %}</ul>{% endif %}

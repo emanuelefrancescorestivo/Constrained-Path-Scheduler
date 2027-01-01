@@ -1,15 +1,29 @@
 # Visual redesign: the plan
 
 The order in which [DESIGN_SYSTEM_ALIGNMENT.md](DESIGN_SYSTEM_ALIGNMENT.md) would be built, for the reasons in
-[VISUAL_COHESION_AUDIT.md](VISUAL_COHESION_AUDIT.md). **Status on 31 December 2026: proposed, waiting for the
-owner's yes. No phase has begun.**
+[VISUAL_COHESION_AUDIT.md](VISUAL_COHESION_AUDIT.md). **Status: approved by the owner on 1 January 2027, all but the
+study tips** ("they lose their purpose, to be understood at a glance"): those stay as they are, and other ideas for
+them come after. The five questions at the end were answered as advised.
+
+| Phase | State |
+| --- | --- |
+| 1. Common ground | Done (DECISIONS.md D403) |
+| 2. Leagues and levels | Done (D403) |
+| 3. *You* | Done (D403) |
+| 4. Icons | Done (D403) |
+| 5. Badges, rewards, decorations | Done (D403) |
+| 6. Avatars | Done (D403) |
+| 7. Methods, statistics | Done (D403) |
+| 8. Settings | Done (D403) |
+| 9. Every look | Done (D403) |
 
 ## How each phase goes
 
-1. It starts only after the owner approves the one before.
+1. The owner approved them all at once, so each starts when the one before is merged; they see each one's before
+   and after, and can stop or undo any.
 2. One branch, one pull request, one merge: undoing a phase is one revert, and no data has to be moved back,
    because no phase writes any.
-3. It ends with the pages before and after, the tests' result, what was measured, and a stop.
+3. It ends with the pages before and after, the tests' result, what was measured, and what is next.
 
 ## The order
 
@@ -24,7 +38,7 @@ third: they are what the owner asked to see first, and *You* is made of the leag
 | 4 | Icons: twenty places, one stroke for the rest | `_art.html`, the menu, tiles | 1 |
 | 5 | Badges, rewards, decorations | `rewards.html`, `_decor.html`, the gifts, the places offered on the map | 1, 2 |
 | 6 | Avatars: the new finish on every part | `_avatar.html`, `avatar.html` | 1 |
-| 7 | Methods, tips, statistics | `_method_art.html`, `methods.html`, `tips.html`, `trends.html` | 1 |
+| 7 | Methods, statistics | `_method_art.html`, `methods.html`, `trends.html` | 1 |
 | 8 | Settings | `settings.html`, `settings_part.html` | 1, 4 |
 | 9 | Every look once more: contrast, phone, keyboard, speed | nothing new | all |
 
@@ -53,8 +67,7 @@ condition word for word as before; the places offered on a full map, none over a
 before and after. All of it in one day: half the class in one hand and half in the other would look broken. Risk:
 the highest of the nine, somebody who no longer sees themselves. So it comes late, when the rest is ready for it.
 
-**7. Methods, tips, statistics.** The same numbers from the same data, old chart beside new; the figure of a tip
-with its source and the words that say it is not a measure.
+**7. Methods, statistics.** The same numbers from the same data, old chart beside new.
 
 **8. Settings.** The list of entries before and after, equal; keyboard and screen reader.
 
@@ -71,7 +84,7 @@ glass on, clear and off. What is found is mended before the last stop.
 - **The words.** Four languages; a new name is a new row in each.
 - **Updates.** Who has the app open while a phase goes live keeps the old sheet until the next page, as today.
 
-## Questions for the owner
+## Questions for the owner, answered on 1 January 2027
 
 1. Do the four shapes (star, constellation, body in the sky, lens) convince? Everything else rests on them.
 2. May the memory ranks be called as stars are, by magnitude, instead of bronze, silver, gold and ice like the

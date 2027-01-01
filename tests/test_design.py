@@ -17,13 +17,14 @@ from cps import service
 STATIC = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static"
 STYLE = STATIC / "style.css"
 
-# Counted on D222's style.css; lower them as values become tokens, never raise them.
+# Counted on D222's style.css and again on D403's, when the sizes of text became nine and the corners six;
+# lower them as values become tokens, never raise them.
 CEILINGS = {
-    "hex colours": 123,
-    "rgb colours": 51,
-    "font sizes": 90,
-    "corner radii": 36,
-    "shadows": 30,
+    "hex colours": 93,
+    "rgb colours": 36,
+    "font sizes": 36,
+    "corner radii": 3,
+    "shadows": 16,
 }
 
 
@@ -57,6 +58,25 @@ def test_no_new_value_typed_by_hand():
     counts = {kind: len(values) for kind, values in hand_typed().items()}
     over = {kind: (counts[kind], CEILINGS[kind]) for kind in CEILINGS if counts[kind] > CEILINGS[kind]}
     assert not over, f"values typed by hand in rules, (now, ceiling): {over}; use a token"
+
+
+def test_the_scales_are_one_ladder_each_and_every_sheet_stands_on_them():
+    """D403: nine sizes of text, none under 12 px, and the corners from a mark to a sheet. A sheet of the app
+    asks for a step of them by name, and a name that is not a step would silently be no size at all."""
+    css = STYLE.read_text(encoding="utf-8")
+    sizes = [float(v) * 16 for v in re.findall(r"^  --type-\d: ([\d.]+)rem;", css, flags=re.M)]
+    assert sizes == [12, 13, 14, 15, 16, 17, 20, 24, 30]
+    names = ("-mark", "-xs", "-sm", "", "-lg", "-xl")
+    corners = [float(re.search(rf"^  --radius{n}: ([\d.]+)px;", css, flags=re.M).group(1)) for n in names]
+    assert corners == sorted(corners)
+    # A corner is each element's own, and what a browser gives an element that sets none is the same step.
+    for name, px in zip(names[1:], corners[1:], strict=True):
+        own = f'{{ syntax: "<length>"; inherits: false; initial-value: {px:g}px; }}'
+        assert f"@property --radius{name} {own}" in css
+    steps = {f"--type-{n}" for n in range(1, 10)} | {f"--radius{n}" for n in (*names, "-full")}
+    for sheet in STATIC.glob("*.css"):
+        used = set(re.findall(r"var\((--(?:type-\w+|radius[\w-]*))\)", sheet.read_text(encoding="utf-8")))
+        assert used <= steps, (sheet.name, used - steps)
 
 
 def test_a_new_plan_wears_the_front_page_and_one_from_before_keeps_the_notebook():
@@ -184,3 +204,25 @@ def test_nothing_in_the_semester_hides_the_glass_it_stands_on():
     plain = re.sub(r"/\*.*?\*/", "", STYLE.read_text(encoding="utf-8"), flags=re.S)
     names = " ".join(re.findall(r"\.sem-grid tbody th \{([^}]*)\}", plain))
     assert "position: sticky" in names and "display: block" in names and "background" not in names
+
+
+def test_no_class_is_laid_out_in_two_ways():
+    """AUDIT 354: a new button took the name of a form already there, and its later rule made the form 32 px
+    wide. One class, alone in its selector, has one `display` outside the rules for a kind of screen, in the
+    sheet of every page and in each page's own beside it."""
+    inside = r"[^{}]*"
+    block = rf"\{{(?:{inside}\{{(?:{inside}\{{{inside}\}})*{inside}\}})*{inside}\}}"
+    found: dict[str, dict[str, set[str]]] = {}
+    for sheet in STATIC.glob("*.css"):
+        css = re.sub(r"/\*.*?\*/", "", sheet.read_text(encoding="utf-8"), flags=re.S)
+        for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(rf"@[^{{}};]+{block}", "", css)):
+            shown = re.search(r"(?:^|;)\s*display:\s*([a-z-]+)", body)
+            if shown is None or "(" in selector:
+                continue
+            for one in selector.split(","):
+                if re.fullmatch(r"\s*\.[\w-]+\s*", one):
+                    found.setdefault(one.strip(), {}).setdefault(sheet.name, set()).add(shown.group(1))
+    assert len(found) > 300  # the sheets are read
+    for name, sheets in found.items():
+        for sheet, ways in sheets.items():
+            assert len(ways | sheets.get("style.css", set())) == 1, f"{name} in {sheet}: {sorted(ways)}"

@@ -1,16 +1,18 @@
 {# D267 (the owner: "animations for achievements when a student gets them, like Duolingo, with sound effects,
    sparks, motion and haptic feedback: a rotating emblem, then boom, it lands and says well done"): a badge
-   earned since the last look, announced once. The emblem waits, dimmed, for a tap: the tap is what lets a
-   phone play the sound and buzz (no page may do either on its own). Then it spins, lands with a ring and a
-   burst of confetti, and says what was earned. cheer.js; without the script, nothing shows. #}
-{% from "_crest.html" import badge_crest %}
-<div class="cheer" data-cheer hidden role="dialog" aria-modal="true" aria-labelledby="cheer-title">
+   earned since the last look, announced once. It waits, engraved in the night, for a tap: the tap is what lets a
+   phone play the sound and buzz (no page may do either on its own). Then it lights up (D403): the lens, its
+   satellites one by one, and the stars round it; and the words say what was earned. cheer.js; without the
+   script, nothing shows.
+   A climb to a higher league (AUDIT 315) is told by the sky instead (D403): the body of the league one leaves
+   sets and the new one rises. #}
+{% from "_crest.html" import badge_lens, league_scene %}
+<div class="cheer{% if cheer.league %} is-league{% endif %}" data-cheer hidden role="dialog" aria-modal="true" aria-labelledby="cheer-title">
   <div class="cheer-stage">
     <p class="cheer-kicker" data-cheer-before>{% if cheer.league %}{{ _("Last week's league is over") }}{% else %}{{ _("New achievement!") }}{% endif %}</p>
     <button type="button" class="cheer-seal" data-cheer-open aria-label="{{ _('Tap to reveal') }}">
-      <span class="cheer-rays" aria-hidden="true"></span>
-      <span class="cheer-ring" aria-hidden="true"></span>
-      <span class="cheer-emblem">{{ badge_crest(cheer.icon, cheer.metal, cheer.roman, "xl") }}</span>
+      {% if cheer.league %}{{ league_scene(cheer.was, cheer.to) }}{% else %}<span class="cheer-off" aria-hidden="true">{{ badge_lens({"icon": cheer.icon, "group": cheer.group, "rare": cheer.rare, "tier": 0}, "xl") }}</span>
+      <span class="cheer-on" aria-hidden="true">{{ badge_lens(cheer, "xl") }}</span>{% endif %}
     </button>
     <p class="cheer-hint" data-cheer-before>{{ _("Tap to reveal") }}</p>
     <div class="cheer-words" data-cheer-after hidden>

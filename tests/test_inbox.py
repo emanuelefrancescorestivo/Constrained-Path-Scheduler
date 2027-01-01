@@ -237,6 +237,10 @@ TABLES = {
     "kudos": "kudos",
     "comments": "comments",
     "checks": "checks",  # D141: the explanations and notes the student said were right
+    "comment_likes": "comment_likes",  # D409: the hearts the student put on comments
+    "names": "names",  # D409: who named the student with @, and whom they named
+    "companions": "studied_with",  # D409: who a session was spent with, asked and answered
+    "focus_challenges": "challenges",  # D409: the challenges between two, never the other's sessions
     "reports": "reports",
     "ai_usage": "ai_usage",
     "ai_refused": "ai_refused",  # D312: asked of a model past a limit, so not answered

@@ -29,13 +29,14 @@ export function toast(text, { bad = false, action = null } = {}) {
   const words = document.createElement("span");
   words.textContent = text ? text[0].toUpperCase() + text.slice(1) : "";
   node.append(words);
-  if (action) {
+  const actions = [action].flat().filter(Boolean); // one, or a few (D412)
+  for (const { label, run } of actions) {
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = action.label;
+    button.textContent = label;
     button.addEventListener("click", () => {
       node.remove();
-      action.run();
+      run();
     });
     node.append(button);
   }
@@ -50,7 +51,7 @@ export function toast(text, { bad = false, action = null } = {}) {
   const covered = view ? innerHeight - view.offsetTop - view.height : 0;
   if (covered > 80) node.style.bottom = `${Math.round(covered + 14)}px`;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => leave(node), bad ? 6000 : action ? 6000 : 3500);
+  toastTimer = setTimeout(() => leave(node), bad || actions.length ? 6000 : 3500);
 }
 
 // The toast sinks away rather than vanishing (D30); without motion it just goes.
@@ -74,10 +75,10 @@ async function send(form, submitter, data = new FormData(form, submitter)) {
     const there = page.querySelector(selector);
     if (here && there) {
       there.querySelectorAll(".notice-ok").forEach((n) => n.remove()); // said by the toast
-      // A menu whose choices are saved as they are made stays open for the next one (D304).
+      // A menu whose choices are saved as they are made stays open for the next one (D304), and a fold as it was.
       here.querySelectorAll("details[data-keep][open]").forEach((d) => {
         const again = there.querySelector(`details[data-keep="${CSS.escape(d.dataset.keep)}"]`);
-        if (again && d.contains(form)) again.open = true;
+        if (again && (d.contains(form) || !d.matches(".menu"))) again.open = true;
       });
       swaps.push([here, document.adoptNode(there)]);
     }
@@ -182,7 +183,7 @@ document.addEventListener("submit", async (event) => {
     await understand(form, event.submitter);
     return;
   }
-  const task = form.closest(".task, .todo-now > li, .todo-row");
+  const task = form.closest(".task, .todo-now > li, .todo-row, .todo-piece");
   const isTask = form.action.endsWith("/tasks/done");
   const finishing = (isTask || "tick" in form.dataset) && form.elements.done && form.elements.done.value === "1";
   if (task && finishing) task.classList.add("ticking"); // the tick shows at once
@@ -471,7 +472,7 @@ async function reopen(form, name) {
 }
 
 // -- Spark, floating (D71) --------------------------------------------------------
-// The bubble is a link to the coach; where the browser knows popovers, it opens
+// Each door is a link to Spark's page; where the browser knows popovers, it opens
 // Spark's sheet instead.
 const sparkSheet = document.getElementById("spark-help");
 if (sparkSheet && "popover" in HTMLElement.prototype) {
@@ -479,14 +480,16 @@ if (sparkSheet && "popover" in HTMLElement.prototype) {
   const talk = async (words = "") => {
     sparkSheet.showPopover();
     const chat = await import(sparkSheet.dataset.src);
+    chat.settle(sparkSheet);
     if (words) chat.ask(words);
   };
-  document.querySelectorAll("[data-spark]").forEach((link) =>
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      talk(link.dataset.ask);
-    }),
-  );
+  // Every door, also one that comes into the page after it was opened (D416: an answer's own).
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.("[data-spark]");
+    if (!link) return;
+    event.preventDefault();
+    talk(link.dataset.ask);
+  });
   // Spark speaks first when an exam is near: once a day on this device, and never again once waved away.
   const says = document.querySelector("[data-spark-says]");
   if (says) {
@@ -512,6 +515,9 @@ if (sparkSheet && "popover" in HTMLElement.prototype) {
       talk(says.dataset.ask);
     });
   }
+  // D415: Spark's own page is a door to the conversation, and its form is for who cannot open it.
+  document.querySelectorAll("[data-with-spark]").forEach((part) => (part.hidden = false));
+  document.querySelectorAll("[data-without-spark]").forEach((part) => (part.hidden = true));
   if (document.querySelector("[data-spark-open]")) talk();
 }
 
@@ -882,6 +888,7 @@ if (anchored) {
 // chips under it, as the new-task sheet's times are (D159); typing still works, and the
 // server reads "HH:MM" either way. A phone keeps its own wheel. Layout and input only.
 const CLOCK_TIME = /^([01]?\d|2[0-3]):?([0-5]\d)$/;
+let clocks = 0; // a page may have two fields of one name: each panel is its own field's (AUDIT 357)
 
 export function clockField(input) {
   if (input.dataset.clockReady || !window.matchMedia("(pointer: fine)").matches) return;
@@ -895,7 +902,7 @@ export function clockField(input) {
   const panel = document.createElement("div");
   panel.className = "clock-pick";
   panel.hidden = true;
-  input.setAttribute("aria-controls", (panel.id = `${input.id || input.name}-clock`));
+  input.setAttribute("aria-controls", (panel.id = `${input.id || `${input.name}-${(clocks += 1)}`}-clock`));
   input.setAttribute("aria-expanded", "false");
   input.after(panel);
   // A tap on a chip keeps the field focused, so the panel stays until a quarter is chosen.

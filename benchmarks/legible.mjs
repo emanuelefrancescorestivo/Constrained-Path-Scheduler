@@ -14,7 +14,8 @@
 //   cps demo --store <folder> --port 8830     # prints @alex's link
 //   TOKEN=<alex> DEMO=http://localhost:8830 node benchmarks/legible.mjs
 //
-// THEMES="dark night,light sky" measures those only, ACCENT=blue in another colour than each theme's own.
+// THEMES="dark night,light sky" measures those only, ACCENT=blue in another colour than each theme's own,
+// PAGES="/trends,/settings" other pages of the plan than these nine.
 
 const { chromium } = await import(process.env.PLAYWRIGHT || "playwright");
 const DEMO = process.env.DEMO || "http://localhost:8830";
@@ -23,7 +24,7 @@ if (!TOKEN) throw new Error("TOKEN (@alex's plan in the demo) is required");
 const ACCENT = process.env.ACCENT || "auto";
 const ALL = "light spark,light sky,light paper,light softday,light star,light sakura,light riviera,light matcha,light cafe,light snow,light neurons,dark evening,dark night,dark calm,dark graphite,dark dim,dark contrast,dark starnight,dark aurora,dark neuronsnight,dark sakuranight,dark rivieranight,dark matchanight,dark cafenight";
 const THEMES = (process.env.THEMES || ALL).split(",").map((theme) => theme.trim().split(" "));
-const PAGES = ["", "/week", "/courses", "/you", "/cards", "/community", "/todo", "/tips", "/focus"];
+const PAGES = (process.env.PAGES ?? ",/week,/courses,/you,/cards,/community,/todo,/tips,/focus").split(",");
 const HOURS = Array.from({ length: 11 }, (_x, n) => n * 36); // of the hundred skies in skies.css
 const OF_THE_HOUR = ["spark", "sky", "evening", "night"];
 const TOPS = [0, 700, 1400]; // how far down a page is scrolled for each picture

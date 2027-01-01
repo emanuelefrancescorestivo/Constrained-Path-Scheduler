@@ -4,7 +4,7 @@
 //
 // - The app's own files are named under a version and never change under that name
 //   (D106), so the copy kept is the file: nothing is asked for again, nor written again.
-//   So is the live icon (/icon/..., D74). A file under its plain name is asked of the
+//   So are the live icon (/icon/..., D74) and the students' avatars (/face/..., D403). A file under its plain name is asked of the
 //   server first, as an update must show on the first visit after it (AUDIT 67).
 // - A screen of a plan the server says may be kept (its X-Page header names what it says)
 //   is shown at once from the copy made earlier the same day, and asked for again behind
@@ -286,7 +286,7 @@ self.addEventListener("fetch", (event) => {
   }
   // A part of a file, as a player asks for a sound: the browser's own business, which a whole file would confuse.
   if (request.headers.has("range")) return;
-  if (/^\/(static\/v|icon)\//.test(url.pathname)) {
+  if (/^\/(static\/v|icon|face)\//.test(url.pathname)) {
     event.respondWith(keptFirst(request));
   } else if (["/static/", "/sky/"].some((part) => url.pathname.startsWith(part))) {
     event.respondWith(freshFirst(request));

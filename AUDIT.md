@@ -2908,3 +2908,46 @@ step (464 pixels down), as the question on skipped lectures is (D344); every oth
 missed those are records, and its menu read "{'index': 0, 'course': 'Algebra 3', ...". Chosen, that was the task's course. So since the page of the courses has the records (D104), on a laptop above all, where "New task" is in the sidebar of every
 page; nobody had said so. Found by opening every page a made-up student can reach on 1 and 4 January, to look for dates that go wrong at the turn of the year: there were none. Status: fixed; the sheet has the names as its own, whatever page it is
 on, and a test reads every page of a plan for a record shown as the code writes it (`tests/test_pages_speak.py`).
+
+**345. On You at a laptop's width the three round buttons lay over the student's name.** Severity: medium, for who has the dashboard's button besides Share and Settings. The head of the page (D403) is half a card wide there, and in one row the ring of the
+level and three buttons left the name two letters, "@.", and the university under the buttons. The same row left a phone 120 pixels for both. Found by the owner, with a screenshot, on 1 January 2027; the made-up student it was checked with has two buttons. Status: fixed;
+the buttons stand under the name, which has the whole width beside the ring, on a phone too (`tests/test_you_and_terms.py`).
+
+**346. The looks to try on What's new lost their colours.** Severity: medium, live for an hour and a half on 1 January 2027, on What's new, /new and /2027. Each look is a bead in its colour; they were flat lines, and the whole chapter had a frame and a
+rounded foot of its own. A chapter's section is named after its key, `nw-glass` for the one on the glass, and the tube of the day to fill (D408) was given the same name, so its rules reached them. The two new chapters had been looked at, the old ones had
+not. Found by the owner, with a screenshot. Status: fixed; the tube is `nw-vial`, and a test holds that a chapter's name is nothing else's on the page (`tests/test_news.py`).
+
+**347. The cap was worn sideways, and drawn cut.** Severity: low. Its crown ended in a flat edge over the eyebrows and its peak began at the middle of the forehead, to one side, over an eye: the avatars of D403 kept the shape from before. The owner, of the
+faces on /2027: "how is the hat still off". Status: fixed; the crown is round over the forehead with its seams, the peak faces whoever looks and leaves the eyes free, seen with the twenty haircuts.
+
+**348. A day could be fuller than a day.** Severity: low. With each answer at its most the day to fill on /2027 makes twenty-five hours, and the tube was full to its brim, its roundness gone. Found by the owner. Status: fixed; a whole day stands under the brim,
+more than one makes every layer thinner, and the page says it: "some of it went together" (`tests/test_news.py`). On You the two weeks are drawn to the longest day, so none goes over.
+
+**349. A line of the to-do list moved without its steps, and its grip lay under its box.** Severity: medium, since D195 and D202. "Move up" and a drag moved one line: its steps stayed behind and became those of the line above, on the page, in an exam's pieces and in how far they are.
+Past a line already done, which is folded away, "Move up" seemed to do nothing. And where the list is narrower than 680 px, a laptop beside its column, the box's room for a finger covered the right half of the grip: a drag begun there ticked nothing and moved nothing. Found writing the headquarters' own
+order (D410) and trying it in Chromium. Status: fixed; a line goes with its steps and a heading with its list, among the lines in sight, and the grip is over the box's room (`tests/test_headquarters.py`).
+
+**350. The calendar cut its own words, and gave half a day to a class nobody went to.** Severity: low. A lunch or a trip of half an hour was cut at its foot, its padding taking the room of its one line. A class skipped kept half of the day's width beside what was there instead, an exam in the owner's own
+week. A class an hour and a half tall in a narrow lane said "Comput…". On a phone a session's title lost its second line to its points and its hours, and in the week the coloured bar lay over the first letters; the courses' button, once pressed, had its icon in the colour it stood on. Found by the owner, with a screenshot, and in the pictures taken of it. Status: fixed; half an hour is as tall as its
+line, a class skipped lies behind what is there and shows its edge, a narrow box gives its room to the title first, then its hours, then its points.
+
+**351. A class at the hour of an exam was drawn as the exam, and of two exams at one hour one was missing.** Severity: medium. The calendar told an exam by its hour alone: a class of another course which began when an exam the student gave did was red, under its own name, and the exam was nowhere. Two exams
+at one hour were one key of a dictionary. Found dragging an exam over a class (D413). Status: fixed; an event is the exam's by its hour and by its title, and the exam given stands beside the class (`tests/test_calendar_hand.py`, and every country's timetable in `tests/test_generality.py`).
+
+**352. The sheet of a class skipped said its time was free when it is kept busy.** Severity: low, since D275: a class skipped for an interview or a doctor keeps its hours unless they are given to the plan, and its sheet on the calendar still said the plan could use them. Found reading the sheets for D413. Status: fixed
+(`tests/test_calendar_hand.py`).
+
+**353. By day the bar of What's new was pale green over a midnight sky.** Severity: low, live since 31 December 2026 on /new and /2027. The page is night whatever the look, and the bar over it kept the look's own colours: on a phone in its light mode, a strip of mint above the stars. Found in the pictures of the live
+site. Status: fixed; the bar is the page's night, what opens from it is the look's (`news.css`).
+
+**354. On Today the line to add to the to-do was 32 pixels wide.** Severity: high, live on every screen from 18:02 UTC on 1 January 2027 to the release that carries this. The "+" that D411 put in a list's title was given a class name the form on Today already had, and its later rule squeezed the form: a "+" alone at the top of a tall empty box, "Add …" falling out of its foot. Found by the owner, on an iPhone: "this thing gets in the way, I don't know what it is". Status: fixed; the button has a name of its own, and so has the page of the diary, which shared one with the table of the days studied. A test refuses two layouts for one class (`tests/test_design.py`).
+
+**355. The steps of a focus session without an aim were lost at its end.** Severity: medium, since D178. A session's steps were kept with its aim, in the diary and in the draft of its page; but they can be written while it runs, in "Cut it into steps: the first one", where nothing asks for an aim. Such a session ended with no word of what had been ticked. Found writing the summary of a session (D416), whose
+steps would not have been in the diary the next day. Status: fixed; an aim or steps, each is kept (`tests/test_session_sum.py`).
+
+**356. The week's ring on Today was a grey circle.** Severity: low, live from about 14:30 UTC on 1 January 2027. A study method became a ring of its minutes (D403), and its arcs took the class the ring of a share already had: the rule for the one, later in the sheet, gave both a colour which only the method's page defines. So the ring of the week's sessions, and that of "The code", showed no share at all; the
+headquarters' have a colour of their own and kept it. Found drawing the ring of a session's time (D416). The same slip as 346 and 354: a name already taken. Status: fixed; the rule is said of a method's ring alone, and a test holds the other's colour (`tests/test_look.py`).
+
+**357. Small things that a screen reader, a keyboard or a finger met.** Severity: low, found by walking 129 pages of a made-up student and 90 of a first-year's, at 393 and 1280 pixels, and by running axe-core 4.10.2 (the WCAG 2.0 to 2.2 rules, A and AA) on 31 pages by day and by night, on 1 January 2027. No page failed, threw an error or went past its edge, and none of the 129 had a sentence left in English in Italian. Found: on a laptop each place of the side menu was a link inside the control that opens its fold; the links
+inside a sentence were told by their colour alone; two rows of What's new that scroll could not be reached with the keyboard; "This week" on the map said it was pressed, being a link; a small word took 11.7 pixels where the text round it takes 14; a page had no title and a field shared its clock's name with another; links that stand alone ("All tips", "Calendar") answered over 21 pixels of a phone; a rank's name on Night was at 4.0:1.
+Status: fixed (`tests/test_pages_speak.py`, `tests/test_sidebar.py`). Left: half an hour on the calendar is 19 pixels tall, as the hour's scale has it, until the hours are spread with two fingers. An automatic check sees a part of what a person meets: nobody has yet gone through the app with a screen reader.

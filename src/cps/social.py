@@ -27,7 +27,7 @@ from datetime import UTC, datetime, timedelta
 
 from . import focusplaces, pdftext, shield, universities
 from .i18n import _
-from .store import LEAVE_GROUPS, Store
+from .store import LEAVE_GROUPS, LEAVE_TALK, Store
 
 VISIBILITIES = ("me", "followers", "everyone")
 # Notes may also go to one study group (D85): its members only, while the author is one.
@@ -55,6 +55,7 @@ METHOD_STEP_MINUTES = 120
 # The method a session followed (D225): one of the app's by its key, or a student's (D229), "c-" and
 # its post's id; anything else is not kept.
 METHOD_KEY = re.compile(r"[a-z]+(-[a-z]+)*|c-[A-Za-z0-9_-]{6,24}")
+GRASPS = ("1", "2", "3", "4")  # D416: how much of a session its student says they understood, least first
 
 
 class SocialError(ValueError):
@@ -320,9 +321,10 @@ def create_post(
             # When the timer started (D80), for "starting on time": an instant, or nothing.
             with contextlib.suppress(ValueError):
                 clean["started"] = datetime.fromisoformat(str(data["started"])).isoformat(timespec="seconds")
-        if data.get("aim"):
-            # D178: what the session meant to finish, its steps, and whether it was finished.
-            clean["aim"] = " ".join(str(data["aim"]).split())[:120]
+        if data.get("aim") or data.get("steps"):
+            # D178: what the session meant to finish, its steps, and whether it was finished; steps written
+            # without an aim are kept as well (AUDIT 355).
+            clean["aim"] = " ".join(str(data.get("aim") or "").split())[:120]
             clean["finished"] = (
                 str(data.get("finished") or "")
                 if data.get("finished")
@@ -344,6 +346,8 @@ def create_post(
             clean["method"] = str(data["method"])[:40]
         if re.fullmatch(r"[a-z]{1,12}", str(data.get("how", ""))):
             clean["how"] = data["how"]  # D377: the way of working chosen before the timer, for its student
+        if str(data.get("grasp", "")) in GRASPS:
+            clean["grasp"] = int(data["grasp"])  # D416: how much they say they understood, for them alone
         spent = focusplaces.of(data)
         if spent is not None:
             # D320: the place the session was spent in and the moments seen there, its postcard.
@@ -542,7 +546,7 @@ def carry_over(store: Store, token: str, old_id: str, new_id: str) -> bool:
     with store.connection() as db:
         if db.execute("SELECT 1 FROM posts WHERE id = ? AND token = ?", (old_id, token)).fetchone() is None:
             return False
-        for table in ("kudos", "comments", "checks", "shared_cards"):
+        for table in ("kudos", "comments", "checks", "shared_cards", "names", "companions"):
             db.execute(f"UPDATE {table} SET post = ? WHERE post = ?", (new_id, old_id))
         db.execute("UPDATE reports SET target = ? WHERE target = ?", (new_id, old_id))
     return delete_post(store, token, old_id)
@@ -586,6 +590,11 @@ def delete_post(store: Store, token: str, post_id: str) -> bool:
         return False
     with store.connection() as db:
         db.execute("DELETE FROM reports WHERE target IN (SELECT id FROM comments WHERE post = ?)", (post_id,))
+        db.execute(
+            "DELETE FROM comment_likes WHERE comment IN (SELECT id FROM comments WHERE post = ?)", (post_id,)
+        )
+        db.execute("DELETE FROM names WHERE post = ?", (post_id,))
+        db.execute("DELETE FROM companions WHERE post = ?", (post_id,))
         db.execute("DELETE FROM comments WHERE post = ?", (post_id,))
         db.execute("DELETE FROM kudos WHERE post = ?", (post_id,))
         db.execute("DELETE FROM checks WHERE post = ?", (post_id,))
@@ -1070,8 +1079,8 @@ def replies_since(store: Store, token: str, since: datetime) -> list[Reply]:
     return out
 
 
-def happened_since(store: Store, token: str, since: datetime) -> list[tuple[str, str, str, str]]:
-    """What others did towards the student since `since`, newest first, as (kind, post, who, words): a
+def happened_since(store: Store, token: str, since: datetime) -> list[tuple[str, str, str, str, str]]:
+    """What others did towards the student since `since`, newest first, as (kind, post, who, words, when): a
     "comment" or a "reaction" on one of their posts, an "asked" to follow them, an "accepted" of theirs
     (D331). Names are left to whoever shows it: a number on every page needs none."""
     query = (
@@ -1097,8 +1106,7 @@ def happened_since(store: Store, token: str, since: datetime) -> list[tuple[str,
         + " ORDER BY 5 DESC"
     )
     with store.connection() as db:
-        rows = db.execute(query, {"v": token, "s": _now(since)}).fetchall()
-    return [(kind, post, who, words) for kind, post, who, words, _created in rows]
+        return [tuple(r) for r in db.execute(query, {"v": token, "s": _now(since)}).fetchall()]
 
 
 # --------------------------------------------------------------------------- #
@@ -1615,6 +1623,7 @@ class Comment:
     hidden: bool
     kind: str = "comment"  # or "fix": a correction suggested to its author (D141)
     accepted: bool = False  # a fix the post's author accepted (D141)
+    answers: str = ""  # the comment this one stands under, as an answer to it or to another there (D409)
 
 
 # Peer checks (D141): a reader of an explanation or of notes says "It's right" with one
@@ -1638,8 +1647,17 @@ COMMENT_KINDS = ("comment", "fix")
 
 
 def add_comment(
-    store: Store, token: str, post: Post, body: str, now: datetime | None = None, *, kind: str = "comment"
+    store: Store,
+    token: str,
+    post: Post,
+    body: str,
+    now: datetime | None = None,
+    *,
+    kind: str = "comment",
+    answers: str = "",
 ) -> Comment:
+    """A comment, a fix to suggest (D141), or an answer under a comment of the same post (D409): one level, so
+    an answer to an answer stands beside it, under the same comment."""
     if kind not in COMMENT_KINDS:
         raise SocialError(_("a comment, or a fix to suggest"))
     if not may_see(store, token, post):
@@ -1655,12 +1673,19 @@ def add_comment(
         raise SocialError(_("write something"))
     if len(body) > MAX_COMMENT:
         raise SocialError(_("at most {n} characters here", n=MAX_COMMENT))
-    comment = Comment(_new_id(), post.id, token, _now(now), body, False, kind)
     with store.connection() as db:
+        if answers:
+            row = db.execute(
+                "SELECT id, answers, token FROM comments WHERE id = ? AND post = ?", (answers, post.id)
+            ).fetchone()
+            if row is None or blocked_between(store, token, row[2]):
+                raise SocialError(_("this comment is not, or no longer, there"))
+            answers = row[1] or row[0]
+        comment = Comment(_new_id(), post.id, token, _now(now), body, False, kind, False, answers)
         db.execute(
-            "INSERT INTO comments (id, post, token, created, body, hidden, kind) "
-            "VALUES (?, ?, ?, ?, ?, 0, ?)",
-            (comment.id, post.id, token, comment.created, body, kind),
+            "INSERT INTO comments (id, post, token, created, body, hidden, kind, answers) "
+            "VALUES (?, ?, ?, ?, ?, 0, ?, ?)",
+            (comment.id, post.id, token, comment.created, body, kind, answers),
         )
     return comment
 
@@ -1671,7 +1696,7 @@ def comments_on(store: Store, viewer: str, post: Post) -> list[Comment]:
     with store.connection() as db:
         rows = db.execute(
             """
-            SELECT id, post, token, created, body, hidden, kind, accepted FROM comments c
+            SELECT id, post, token, created, body, hidden, kind, accepted, answers FROM comments c
             WHERE c.post = :p AND (c.hidden = 0 OR c.token = :v)
               AND c.token NOT IN (SELECT blocked FROM blocks WHERE blocker = :v)
               AND c.token NOT IN (SELECT blocker FROM blocks WHERE blocked = :v)
@@ -1679,7 +1704,7 @@ def comments_on(store: Store, viewer: str, post: Post) -> list[Comment]:
             """,
             {"p": post.id, "v": viewer},
         ).fetchall()
-    return [Comment(i, p, t, c, b, bool(h), k, bool(a)) for i, p, t, c, b, h, k, a in rows]
+    return [Comment(i, p, t, c, b, bool(h), k, bool(a), to) for i, p, t, c, b, h, k, a, to in rows]
 
 
 def comment_counts(store: Store, post_ids: Iterable[str]) -> dict[str, int]:
@@ -1710,7 +1735,8 @@ def helped_answers(store: Store, post_ids: Iterable[str]) -> set[str]:
 
 
 def delete_comment(store: Store, token: str, comment_id: str) -> bool:
-    """A comment goes when its author deletes it, or the author of the post."""
+    """A comment goes when its author deletes it, or the author of the post, with its hearts and who it
+    named; what answered it stays, on its own: it is somebody else's words (D409)."""
     with store.connection() as db:
         row = db.execute(
             "SELECT c.token, p.token FROM comments c JOIN posts p ON p.id = c.post WHERE c.id = ?",
@@ -1719,6 +1745,9 @@ def delete_comment(store: Store, token: str, comment_id: str) -> bool:
         if row is None or token not in row:
             return False
         db.execute("DELETE FROM reports WHERE target = ?", (comment_id,))
+        db.execute("DELETE FROM comment_likes WHERE comment = ?", (comment_id,))
+        db.execute("DELETE FROM names WHERE comment = ?", (comment_id,))
+        db.execute("UPDATE comments SET answers = '' WHERE answers = ?", (comment_id,))
         db.execute("DELETE FROM comments WHERE id = ?", (comment_id,))
     return True
 
@@ -1812,6 +1841,7 @@ def leave(store: Store, token: str) -> None:
     with what others left on them removed."""
     with store.connection() as db:
         for statement in (
+            *LEAVE_TALK,  # hearts, names, sessions spent with others and challenges (D409)
             "DELETE FROM reports WHERE target IN (SELECT c.id FROM comments c JOIN posts p ON p.id = c.post "
             "WHERE p.token = :t)",
             "DELETE FROM comments WHERE post IN (SELECT id FROM posts WHERE token = :t)",
@@ -1911,6 +1941,16 @@ def block(store: Store, blocker: str, blocked: str, now: datetime | None = None)
         db.execute(
             "DELETE FROM group_members WHERE joined IS NULL AND "
             "((token = ? AND invited_by = ?) OR (token = ? AND invited_by = ?))",
+            (blocker, blocked, blocked, blocker),
+        )
+        # D409: who was on the other's session is not any more, and a challenge between them goes.
+        db.execute(
+            "DELETE FROM companions WHERE (token = ? AND post IN (SELECT id FROM posts WHERE token = ?)) "
+            "OR (token = ? AND post IN (SELECT id FROM posts WHERE token = ?))",
+            (blocker, blocked, blocked, blocker),
+        )
+        db.execute(
+            "DELETE FROM focus_challenges WHERE (asker = ? AND asked = ?) OR (asker = ? AND asked = ?)",
             (blocker, blocked, blocked, blocker),
         )
         # Studying together ends, and an ask between them goes (D127).

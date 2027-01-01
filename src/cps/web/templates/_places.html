@@ -5,7 +5,7 @@
 <fieldset class="places bare">
   <legend{% if titled %} class="visually-hidden"{% endif %}>{{ _("Where?") }}</legend>
   <div class="place-tiles">
-    {% for p in scene.places %}<label class="place-tile"><input type="radio" name="scene" value="{{ p.key }}"{% if p.key == now %} checked{% endif %} data-sound="{{ p.sound }}" data-moments='{{ p.moments | tojson }}'><img src="{{ asset('places/' ~ p.key ~ '.webp') }}" alt="" width="96" height="96"><span>{{ p.name }}</span></label>{% endfor %}
+    {% for p in scene.places %}<label class="place-tile"><input type="radio" name="scene" value="{{ p.key }}"{% if p.key == now %} checked{% endif %} data-sound="{{ p.sound }}" data-heard="{{ p.heard }}" data-moments='{{ p.moments | tojson }}'><img src="{{ asset('places/' ~ p.key ~ '.webp') }}" alt="" width="96" height="96"><span>{{ p.name }}</span></label>{% endfor %}
   </div>
 </fieldset>
 {% endmacro %}

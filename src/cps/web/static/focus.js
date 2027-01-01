@@ -8,7 +8,7 @@ import { floats } from "./float.js";
 import { t } from "./i18n.js";
 import { buzz, jingle } from "./jingle.js";
 import { still } from "./motion.js";
-import { along, centre, stage } from "./places.js";
+import { along, stage } from "./places.js";
 import { able, arm, bell, greet, hear, heard, hush, louder, mix, onAir, onHeard, PHONE, settable } from "./sound.js";
 import { toast } from "./ui.js";
 
@@ -239,6 +239,12 @@ function sound(value) {
     hear(wanted());
   }
 }
+// D416: said beside the place's name: the music chosen, the place's own sound if its name does not say it, or silence.
+function sayHeard() {
+  const [scene, music] = [picked("scene"), picked("sound")];
+  document.getElementById("live-place").textContent = scene.closest("label").querySelector("span").textContent;
+  document.getElementById("live-heard").textContent = music.value ? music.closest("label").textContent.trim() : scene.dataset.heard;
+}
 if (able) {
   soundKey.hidden = false;
   const show = () => soundKey.setAttribute("aria-pressed", String(heard()));
@@ -247,6 +253,7 @@ if (able) {
   soundKey.addEventListener("click", () => {
     const value = heard() ? "off" : music;
     sound(value);
+    sayHeard();
     keep({ sound: value });
   });
   if (picked("sound").value !== "off" && !heard()) {
@@ -267,20 +274,38 @@ if (able) {
 placeForm.addEventListener("change", ({ target }) => {
   if (target.name === "scene") {
     place.show(target.value);
-    document.getElementById("live-where-now").src = target.closest("label").querySelector("img").src;
+    section.dataset.scene = target.value; // and its two colours with it (D416)
     if (heard()) hear(wanted());
     grow(focusedNow());
     setTimeout(band, 100);
   }
   if (target.name === "sound") sound(target.value);
   if (target.name === "bell" && target.value === "always") arm();
+  // The whole app's own two settings, seen here at once (D416).
+  if (target.name === "motion" || target.name === "glass") {
+    if (target.value === "auto") delete document.documentElement.dataset[target.name];
+    else document.documentElement.dataset[target.name] = target.value;
+  }
+  sayHeard();
   keep({ [target.name]: target.value });
 });
-document.getElementById("live-where").addEventListener("toggle", () => centre(placeForm.querySelector(".place-tiles")));
 const volume = document.getElementById("sound-volume");
 volume.addEventListener("input", () => louder(volume.value));
 if (!settable) volume.closest("label").hidden = true;
 if (PHONE) document.getElementById("sound-air").hidden = false;
+
+// D416: the Studio. A door opens it on its own part, or as it was left; Spark comes with the first look at his.
+const studio = document.getElementById("live-studio");
+const part = (key) => studio.querySelector(`input[name="studio"][value="${key}"]`);
+const chatting = document.getElementById("studio-chat");
+const studioClock = document.getElementById("studio-clock");
+section.addEventListener("click", ({ target }) => {
+  const door = target.closest("[data-studio]");
+  if (door?.dataset.studio) part(door.dataset.studio).checked = true;
+}, true);
+const talk = () => part("spark").checked && studio.matches(":popover-open") && import(chatting.dataset.src).then((spark) => spark.settle(chatting));
+studio.addEventListener("toggle", talk);
+studio.addEventListener("change", (event) => event.target.name === "studio" && talk());
 
 let turned = Number(section.dataset.turned || 0);
 // Cheers (D178, the owner's 4C): who cheered the student on, said once each as it comes.
@@ -325,6 +350,7 @@ function draw() {
   const focused = Math.floor(focusedNow());
   clock.textContent = clockText(focused);
   clock.classList.toggle("is-hours", focused >= 3600);  // D207: longer digits, a smaller size
+  studioClock.textContent = (pausing ? pauseClock : clock).textContent;
   if (nudge && nudge.hidden && Math.floor(now()) >= Number(nudge.dataset.breakAt)) nudge.hidden = false;
   grow(focused);
   small.say(
@@ -433,8 +459,8 @@ if (arrive) {
 }
 
 document.addEventListener("cps:changed", draw); // a step ticked, there or here, is seen there at once
-// What the tools open to study with, a file of the course or one's own AI, keeps the session in sight in the same tap.
-document.getElementById("live-tools").addEventListener("click", ({ target }) => target.closest('a[target="_blank"]') && small.keep());
+// What the Studio opens to study with, a file of the course or one's own AI, keeps the session in sight in the same tap.
+studio.addEventListener("click", ({ target }) => target.closest('a[target="_blank"]') && small.keep());
 
 // D241: who is in the study room now, and its minutes left, as the heartbeat says.
 function sayRoom(room) {

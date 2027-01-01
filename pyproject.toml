@@ -41,6 +41,10 @@ where = ["src"]
     "static/neuron/*",
     # The What's new story's screens, by language (D311).
     "static/news/*/*",
+    # the five leagues as bodies of the sky (D403)
+    "static/league/*",
+    # the map's decorations (D231, D403)
+    "static/decor/*",
 ]
 # The list of universities and its licence (D39).
 "cps" = ["data/*"]
@@ -111,12 +115,14 @@ ignore = [
 "src/cps/locales/*.py" = ["E501"]
 # The tips' covers (D164) are SVG path data, one shape per line; cut, they read worse.
 "src/cps/web/covers.py" = ["E501"]
+"src/cps/web/pairs.py" = ["E501"]  # drawings (D404)
 # The share cards' scenes (D224) are SVG too, one element per line, for the same reason.
 "src/cps/web/sharecards.py" = ["E501"]
 # So are the drawings of the looks with a place of their own (D349).
 "benchmarks/look_art.py" = ["E501"]
 # The outlines the glass is poured in (D394): path data again.
 "benchmarks/glass_art.py" = ["E501"]
+"benchmarks/emblems.py" = ["E501"]
 # The drawings' questions and what they teach (D345): sentences to translate, one per line.
 "src/cps/drawings/*.py" = ["E501"]
 # Its lists of words, and the rules read from left to right (D346).

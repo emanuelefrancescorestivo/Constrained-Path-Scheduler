@@ -16,6 +16,7 @@ The words the screens are made of, so a new one looks like the rest:
 | **header** | the sky of the hour (D76) as a band across the top of each page, under a 16 px grid, fading into the page | `--sky-base`, `--sky-1`, `--sky-2`, `--grid-line` |
 | **card** | glass (D394): a part of the look's card colour, light in its top left corner and a little in the one across, a bright edge, the accent gathered at its foot; one flat colour under them and one shadow, never a blur (AUDIT 330) | `--pane`, `--sheen`, `--pane-light`, `--g-top`, `--g-low` |
 | **drop** | what can be pressed: light on its top, its colour under it; it gives under the finger and comes back, and light gathers behind the glass where it is touched | `--beam`, `--drop-shine`, `--drop-top`, `--spring` |
+| **lit from inside** | the one thing to look at first on Today (D406): coloured glass, its light rising from the foot, and the two buttons pressed most, clear glass. What anything lets fall is grey, never its own colour | `--lit`, `--pearl`, `--pearl-ink`, `--drop-fall`, `--pane-fall` |
 | **field** | a step darker than the card | `--surface-2` |
 | **act** | orange: buttons, links, the selected tab | `--accent`, `--accent-ink` (text), `--on-accent` |
 | **meaning** | red for exams and today, green for done, the course colours for courses | `--danger`, `--ok`, `--c0` … `--c6` |
@@ -23,10 +24,26 @@ The words the screens are made of, so a new one looks like the rest:
 | **Spark** | the mascot speaks where the app explains itself; one drawing (`templates/_mascot.html`), its body a picture in glass (D394) | |
 | **hand** | Caveat (D228): what Spark says, Today's date, the pledge's sentence; never advice, explanations or numbers to compare | `--font-hand` |
 | **page** | Repetita Modern (D395), the letters mathematics is printed in: a finished course's cards, the titles and figures of Your story, the night its last star is lit, the names on a course's constellation and on the map (D396); nowhere else | `--font-page`, `--font-page-big` (`story.css`), `constellation.css`, `skymap.css` |
-| **stage** | the league's podium (D223): warm by day, dark at night, a cone of light over each step; a step's metal names the league it leads to | `--stage`, `--step-1` … `--step-3`, `--cone` |
+| **what is reached** | as the sky has it (D403): how well a topic is remembered is a star, a level a real constellation with as many stars as its number, a league a body (ringed planet, Moon, Sun, comet, northern lights). Lit once reached, its outline before. Stars and threads in the accent, bodies in their own colours in every look | `templates/_crest.html`, `_rank.html`, `web/emblems.py` |
+| **a badge** | a lens of glass: its group goes round it, its lit satellites are its tier; still to earn, its outline with an arc for how far it is. Flat, in the same outline, without glass | `badge_lens` in `_crest.html`, `.bd`, `web/emblems.py` |
+| **a place** | an icon of its own: a line, one plane of glass, one lit star, never two; on a tile in the accent, or alone over a title. What one does is Lucide's, and `sparkles` is what AI writes | `place_icon`, `art`, `OWN` in `web/icons.py` |
+| **an icon's line** | by the size it is seen at: up to 21 px, from 22, from 28 | `--pen`, `--pen-lg`, `--pen-xl` |
+| **the move** | from one league to the next: one body sets, the other rises, over a night that is the same in every look; under a second and a half, ended by a tap, still where motion is reduced; no confetti | `--scene`, `--scene-hill`, `--scene-halo` |
+| **something earned** | it lights up where it stands: a thread and a few stars round it, a second and a half, once; on the night when it is a badge. Nothing falls, spins or shakes | `celebrate` in `motion.js`, `.lit-sky`, `cheer.js` |
 
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
 and fails when one is added: a new value comes as a token. The other themes of Appearance (D156) keep their looks.
+
+The scales (D403), the same in every look:
+
+| scale | steps | tokens |
+|---|---|---|
+| **text** | 12, 13, 14, 15, 16, 17, 20, 24 and 30 px, in `rem` so that they follow the reader's own size (D329); 15 is a page's text, 17 a card's title, 30 a page's | `--type-1` … `--type-9` |
+| **corners** | a mark 4, a chip 7, a field 11, a tile 14, a card 20, a sheet 26 px, and round; a little more where the browser draws them continuous | `--radius-mark`, `-xs`, `-sm`, `--radius`, `-lg`, `-xl`, `-full` |
+
+Outside the scales, and written where they are: the words inside a drawing, as large as the drawing is; titles that
+grow with the screen (`clamp`); a phone's fields, 16 px whatever the reader's size (AUDIT 299); the tab bar's names on
+the narrowest phones; the clock of a session.
 
 ## Principles
 
@@ -54,8 +71,8 @@ D156's themes and D222's Spark and Evening redefine them per theme.
 | tint | `--accent`, `--accent-soft` | `#007aff` / `#0a84ff` |
 | meaning | `--danger`, `--warn`, `--ok`, `--now` | red (exams, today, risk), orange (soon), green (done) |
 | courses | `--c0` … `--c6`, `--c-none` | seven colours checked for colour-blind separation in both themes; no red |
-| shape | `--radius` 12, `--radius-sm` 10, `--radius-lg` 16 | |
-| type | system font: San Francisco on Apple devices, Segoe UI on Windows, Roboto on Android; 15 px body, titles at 2.1 rem | |
+| shape | the corners above (D403) | |
+| type | Plus Jakarta Sans (D139), the platform's own as the fallback; the sizes above (D403) | |
 | progress | `--ring` (the ring's colour: `--ok` when complete, `--accent` otherwise) | |
 
 ## Components
@@ -77,7 +94,7 @@ Added in this stage:
 | **stat tile** | a label, this week's value, and the student's own 4-week average beside it | deltas in muted text, never red or green: no guilt |
 | **column chart** | a value per week, the current week in the accent and the earlier ones a tint of it, the 4-week average as a line and the weekly limit as a hairline on the same axis | SVG stretched to the width, text in HTML, a tooltip on each column, a table below (D22) |
 | **meter** | the exam forecast: with the plan, and if the student stopped today, in the course's colour | rounded to 5 %, labelled as a model's estimate (D24) |
-| **avatar** | the handle's first letter on one of the seven course colours | no photos of people, so no faces to moderate |
+| **avatar** | the one the student made, a picture at an address of its own (`web/faces.py`, D403), the light from the upper left; until then the handle's first letter on one of the seven course colours | no photos of people, so no faces to moderate |
 | **person row** | avatar, handle, university and programme, one action (Accept, Unfollow, Remove) | an inset list, as in iOS Settings |
 | **typed task field** | one line in the new-task sheet: type a sentence, the fields below fill in | the fields stay editable; nothing is saved without "Add" |
 

@@ -164,6 +164,7 @@ def test_today_says_the_week(web, tmp_path):
     sub = _answer_until(_plan(tmp_path), date(2026, 10, 12), lambda s: "most")
     service.save_subscription(tmp_path, sub)
     web.clock["now"] = datetime(2026, 10, 13, 7, 0, tzinfo=PARIS)
+    web.post(f"/p/{sub.token}/week/not-now")  # what this week holds is asked before it (D414)
     panel = unescape(web.get(f"/p/{sub.token}/panel").text)
     assert "Last week, you recalled every self-test you answered." in panel
     assert "the week of 5 Oct: none forgotten." in panel

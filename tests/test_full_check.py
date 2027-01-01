@@ -188,10 +188,11 @@ def test_you_sends_its_fold_only_when_opened(tmp_path):
         closed = web.get(f"/p/{token}/you").text
         link = f'id="more" href="/p/{token}/you?more=1#more">'
         assert '<a class="more more-closed section progress-more" ' + link in closed
-        assert '<details class="more' not in closed and "Badges</h2>" not in closed
+        # The collection is in the fold; the shelf of four above it is not (D403).
+        assert '<details class="more' not in closed and 'id="badges"' not in closed
         opened = web.get(f"/p/{token}/you?more=1").text
         assert '<details class="more section progress-more" id="more" open>' in opened
-        assert "Badges</h2>" in unescape(opened)
+        assert 'id="badges"' in opened and "crest-tile" in opened and "crest-tile" not in closed
 
 
 def test_community_shows_ten_posts_then_more(tmp_path):

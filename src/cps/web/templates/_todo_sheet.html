@@ -31,8 +31,19 @@
   <button type="submit" class="todo-bin" aria-label="{{ _('Remove: {what}', what=r.text) }}" title="{{ _('Remove') }}">{{ lucide('trash-2') }}</button>
 </form>
 {%- endmacro %}
-{% macro newline(hint="") -%}
-<form method="post" action="/p/{{ token }}/todo" class="todo-new" data-async data-quiet data-lines data-region="{{ regions }}" id="todo-new">
+{# D411: a piece of an exam or a project where the student's own list is: ticked here, its day given in a tap,
+   its words the way to its page. `soon` says whose it is, where it is not under its name. #}
+{% macro gathered(r, soon=false) -%}
+<li class="todo-piece" data-id="{{ r.id }}">
+  <form method="post" action="/p/{{ token }}/todo/{{ r.id }}/tick" data-async data-quiet data-region="{{ regions }}" data-tick="{{ r.text }}" class="todo-tick">{{ ret() }}<input type="hidden" name="done" value="1">
+    <button type="submit" class="todo-box" aria-label="{{ _('Done: {what}', what=r.text) }}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></button></form>
+  <a class="grow" href="/p/{{ token }}/hq/{{ r.on.id }}#t-{{ r.id }}">{{ words(r.parts) }}{% if soon %} <small>{{ r.on.name }}</small>{% endif %}</a>
+  {% if r.hours %}<small class="{% if r.late %}is-late{% endif %}">{{ r.when }}</small>
+  {% else %}<form method="post" action="/p/{{ token }}/todo/{{ r.id }}/day" data-async data-quiet data-region="{{ regions }}" class="todo-give">{{ ret() }}{% if r.day %}<button type="submit" name="day" value="none" aria-pressed="true" class="{% if r.late %}is-late{% endif %}" aria-label="{{ _('{day}: take the day away', day=r.when) }}">{{ r.when }} ×</button>{% else %}<button type="submit" name="day" value="today">{{ _("Today") }}</button>{% endif %}</form>{% endif %}
+</li>
+{%- endmacro %}
+{% macro newline(hint="", cls="") -%}
+<form method="post" action="/p/{{ token }}/todo" class="todo-new{% if cls %} {{ cls }}{% endif %}" data-async data-quiet data-lines data-region="{{ regions }}" id="todo-new">
   <span class="todo-ring" aria-hidden="true"></span>
   <label class="visually-hidden" for="todo-line">{{ _("A new line") }}</label>
   {{ ret() }}
@@ -61,7 +72,7 @@
           <span class="todo-grow" data-words="{{ r.text }}"><textarea id="w-{{ r.id }}" name="text" rows="1" maxlength="160" autocomplete="off" enterkeyhint="enter" data-line="{{ r.id }}" class="todo-words{% if fmt %} is-fmt{% endif %}">{{ r.text }}</textarea>{% if fmt %}<span class="todo-fmt" aria-hidden="true">{{ words(r.parts) }}</span>{% endif %}</span>
           <noscript><button type="submit" class="btn btn-plain btn-sm">{{ _("Save") }}</button></noscript>
         </form>
-        {% if r.kind == "heading" %}<span class="todo-n">{{ _n("{n} open", "{n} open", r.open) }}</span>{% endif %}
+        {% if r.kind == "heading" %}<span class="todo-n">{{ _n("{n} open", "{n} open", r.open) }}</span><button type="button" class="todo-under" aria-label="{{ _('Add a line to {what}', what=r.text) }}" title="{{ _('Add a line') }}">{{ lucide('plus') }}</button>{% endif %}
         {{ chips(r) }}
         {% set course = "" if r.course_said or hq else r.course %}
         {% if r.when or r.hours or course %}
@@ -75,6 +86,7 @@
       {% else %}<span class="todo-course">{% if r.course %}<i class="sq{% if r.color is not none %} c{{ r.color }}{% endif %}" aria-hidden="true"></i>{{ r.course }}{% endif %}</span>{% endif %}
       {% endif %}
       <span class="todo-acts">
+        <span class="todo-grip by-touch" aria-hidden="true">{{ lucide('grip-vertical') }}</span>
         {% if r.kind in ("todo", "question") and not r.done %}
         <form method="post" action="/p/{{ token }}/todo/{{ r.id }}/day" data-async data-quiet data-region="{{ regions }}" class="todo-days">{{ ret() }}
           {# A day chosen is taken away by the same tap; a line with hours keeps one, for the plan. #}

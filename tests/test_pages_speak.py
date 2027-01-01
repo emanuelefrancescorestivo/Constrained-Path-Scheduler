@@ -129,3 +129,22 @@ def test_the_arrow_leads_up_the_same_branch_of_the_menu(walked):
     # The pages that explain the app are You's, and say so in the bar and in the laptop's sidebar.
     for name in ("garden", "science", "how", "news"):
         assert _lit(pages[f"/p/T/{name}"]) == "/p/T/you"
+
+
+def test_a_control_is_one_thing_with_one_name(walked):
+    """AUDIT 357: what axe-core found on these pages, held without a browser. Nothing to press inside what
+    opens a fold, a pressed state on buttons alone, each name on a page once, and a title on every page."""
+    pages, _asked = walked
+    wrong: dict[str, set[str]] = defaultdict(set)
+    for kind, whole in pages.items():
+        page = re.sub(r"<template\b.*?</template>", "", whole, flags=re.S)
+        for summary in re.findall(r"<summary\b.*?</summary>", page, re.S):
+            if re.search(r"<(?:a|button|input|select)\b", summary):
+                wrong["a control inside a fold's own"].add(kind)
+        if re.search(r"<a\b[^>]*\saria-pressed=", page):
+            wrong["a link that says it is pressed"].add(kind)
+        if "<h1" not in page:
+            wrong["no title"].add(kind)
+        names = re.findall(r'\sid="([^"]+)"', page)
+        wrong["a name given twice"].update(f"{kind}#{n}" for n in set(names) if names.count(n) > 1)
+    assert not {what: sorted(where)[:8] for what, where in wrong.items() if where}

@@ -228,6 +228,7 @@ def test_today_says_last_week_s_pledge_and_leads_to_this_week_s(tmp_path):
     service.save_subscription(tmp_path, sub)
     monday = datetime(2026, 10, 5, 6, 0, tzinfo=UTC)
     web = _web(tmp_path, monday)
+    web.post(f"/p/{sub.token}/week/not-now")  # what the week holds is asked before it (D414)
     today = unescape(web.get(f"/p/{sub.token}").text)
     assert "Last week's pledge" in today and f'href="/p/{sub.token}/pledge"' in today
     page = unescape(web.get(f"/p/{sub.token}/pledge").text)

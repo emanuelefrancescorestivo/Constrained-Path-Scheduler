@@ -3,10 +3,11 @@
 {% block garden %}{% endblock %}
 {% block main %}
 {# You's third tab (D381): where each day goes, by the plan, the timer and a few taps in the evening, and what the
-   better days had that the others had not. Only the student sees it. #}
+   better days had that the others had not. Only the student sees it.
+   D405: each day a glass tube filled with what was in it, with its weather under it; the averages as bars. #}
 {% set yat = "days" %}{% include "_you_head.html" %}
 {% set note = view.note %}{% set back = "days" %}
-<div class="days">
+<div class="days-page">
 {% include "_day_note.html" %}
 <section class="card" id="days-drawn" aria-labelledby="days-title">
   <h2 id="days-title">{{ _("Two weeks") }}</h2>
@@ -14,14 +15,15 @@
     {% for c in view.columns %}
     {% if c.open %}<a href="/p/{{ token }}/you/days?day={{ c.day }}#day-note"{% if c.day == note.day %} aria-current="true"{% endif %} aria-label="{{ c.name }}{% if c.said %}: {{ c.said }}{% endif %}" title="{{ c.name }}{% if c.said %}: {{ c.said }}{% endif %}">{% else %}<span title="{{ c.name }}{% if c.said %}: {{ c.said }}{% endif %}">{% endif %}
       <svg viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true">{% for b in c.blocks %}<rect class="tb-{{ b.part }}" x="0" y="{{ b.y }}" width="10" height="{{ b.height }}"/>{% endfor %}</svg>
-      <i class="day-dot day-s{{ c.score }}" aria-hidden="true"></i><small>{{ c.letter }}</small>
+      <i class="day-sign{% if c.score %} day-s{{ c.score }}{% endif %}" aria-hidden="true">{% if c.score %}{{ lucide(day_sky[c.score]) }}{% endif %}</i><small>{{ c.letter }}</small>
     {% if c.open %}</a>{% else %}</span>{% endif %}
     {% endfor %}
   </div>
   {% if view.means %}
+  {% set past = view.means | selectattr("before") | list %}
   <table class="days-means">
-    <thead><tr><th scope="col">{{ _("A day, on average") }}</th><th scope="col">{{ _("This week") }}</th><th scope="col">{{ _("Before") }}</th></tr></thead>
-    <tbody>{% for m in view.means %}<tr><th scope="row"><i class="tb-{{ m.part }}" aria-hidden="true"></i>{{ m.label }}</th><td>{{ m.time }}</td><td class="muted">{{ m.before or "–" }}</td></tr>{% endfor %}</tbody>
+    <thead><tr><th scope="col">{{ _("A day, on average") }}</th><td></td><th scope="col">{{ _("This week") }}</th>{% if past %}<th scope="col">{{ _("Before") }}</th>{% endif %}</tr></thead>
+    <tbody>{% for m in view.means %}<tr class="tb-{{ m.part }}"><th scope="row">{{ lucide(day_signs[m.part]) }}<span>{{ m.label }}</span></th><td class="days-long"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width="{{ m.long }}" height="10"/></svg></td><td>{{ m.time }}</td>{% if past %}<td class="muted">{{ m.before or "–" }}</td>{% endif %}</tr>{% endfor %}</tbody>
   </table>
   {% else %}<p class="muted">{{ _("Say how a day was, and it is drawn here.") }}</p>{% endif %}
 </section>
@@ -30,7 +32,7 @@
   {% if view.good or view.other %}
   <p>{{ _("It compares {n} good or great days with {n} others. Still to say: {good} and {other}.", n=view.side, good=view.good, other=view.other) }}</p>
   {% elif view.more %}
-  <ul class="days-more">{% for f in view.more %}<li><i class="tb-{{ f.part }}" aria-hidden="true"></i><b>{{ f.label }}</b> <span>{{ _("{good} on the better days, {other} on the others", good=f.good, other=f.other) }}</span></li>{% endfor %}</ul>
+  <ul class="days-more">{% for f in view.more %}<li class="tb-{{ f.part }}">{{ lucide(day_signs[f.part]) }}<b>{{ f.label }}</b> <span>{{ _("{good} on the better days, {other} on the others", good=f.good, other=f.other) }}</span></li>{% endfor %}</ul>
   <p class="hint">{{ _("They went together: it does not say that one made the other. A better day may also be a Sunday.") }}</p>
   {% else %}
   <p>{{ _("Nothing stands out yet. A difference is said only when chance alone would seldom make it, so more days help.") }}</p>

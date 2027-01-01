@@ -74,6 +74,7 @@ function window_({ key, card, how, scene, acts, moved }) {
     say(words, is) {
       const root = view?.document.querySelector(".float");
       if (!root) return;
+      root.dataset.scene = scene(); // the colours of the place (D416)
       for (const at of root.querySelectorAll("[data-says]")) {
         const said = words[at.dataset.says] || "";
         if (at.textContent !== said) at.textContent = said;

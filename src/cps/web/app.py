@@ -78,11 +78,14 @@ from . import (
     assets,
     charts,
     covers,
+    emblems,
+    faces,
     firing,
     forms,
     icon,
     icons,
     mathml,
+    pairs,
     recapcards,
     sharecards,
     sky,
@@ -90,6 +93,7 @@ from . import (
     yearsky,
 )
 from .limits import Bounded, Limiter
+from .undo import WEEK_KEPT, Undo
 
 HERE = Path(__file__).parent
 # The app's type faces (D73) go out as fonts whatever the host's own table says
@@ -153,7 +157,8 @@ PASSING = tuple(
         r' data-(?:hour|sun|sky)="[^"]*"',
         r"/icon/week-\d+-[\w.]+-\w+\.svg",
         r'"now":\{[^}]*\}',
-        r"pa\d+-round",
+        r'id="lv\d+"',  # a constellation's glow (D403), and where its stars ask for it
+        r"url\(#lv\d+\)",
         r"<span data-passing[^>]*>[^<]*</span>",
         r"dl-now dl-x\d+",
         r'class="path-line" points="[^"]*"',
@@ -345,6 +350,8 @@ NETWORK_NOTICES = {
     # D141: an explanation or notes others can see; what they can do with it.
     "shared": "Posted. Classmates can now tell you it's right, or suggest a fix.",
     "method": "Shared. Classmates can follow it in Focus, mark it helpful and comment on it.",
+    "challenged": "Challenge sent: its week begins when they say yes.",  # D409
+    "challenge_on": "The challenge is on: seven days from now.",
     "fix": "Fix sent. The author can accept it.",
     # D240: a question to a course's classmates.
     "asked": "Asked. Your classmates of this course see it; their answers come here.",
@@ -571,6 +578,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     feeds = service.Refresher(store, background=config.background, clock=config.clock, fetch=config.fetch)
     starts = Limiter(*config.start_limit)
     changes = Limiter(*config.change_limit)
+    undo = Undo()  # D412: the last change by hand on a calendar
+    weeks = Undo(WEEK_KEPT)  # D414: the plan as it was before the student began to set their week
     works = Limiter(*config.work_limit)
     errors_in = Limiter(10, 60.0)  # browser errors per address and minute (D43)
     asks = Limiter(60, 60.0)  # a phone's shield asking whether a session runs, per address (D321)
@@ -585,19 +594,25 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["familiarity"] = FAMILIARITY
     # Lucide's icons, drawn inline (D139): `lucide(name)`, and each picture's icon.
     templates.env.globals["lucide"] = icons.icon
+    templates.env.globals.update(day_sky=icons.DAY_SKY, day_signs=icons.DAY_SIGNS)  # D405
     templates.env.globals["sizes"] = service.SIZES  # of text and icons, on a phone (D329)
     templates.env.globals["viewport"] = _viewport
     templates.env.globals["neuron"] = firing.neuron  # an answer lit as much as was recalled (D306)
+    templates.env.globals["emblems"] = emblems  # a league's body, a level's stars, a memory's (D403)
+    templates.env.globals["league_ladder"] = service.league_ladder
+    templates.env.globals["place_icon"] = icons.place
     templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
     templates.env.globals["other_course"] = forms.OTHER_COURSE  # the sheet's "Other…" (D159)
     templates.env.globals["task_choices"] = service.task_choices  # a task's repetition and reminder (D304)
     templates.env.globals["busy_groups"] = service.busy_groups  # Settings' busy times (D173)
     templates.env.globals["busy_quick"] = service.quick_busy_view()
     templates.env.globals["tip_cover"] = covers.cover  # each tip's cover (D164)
+    templates.env.globals["tip_picture"] = pairs.picture  # and its two drawings, in the stories (D404)
     templates.env.globals["art_icons"] = icons.ART
+    templates.env.globals["tile_icon"] = icons.tile
     templates.env.globals["material_icons"] = icons.MATERIAL  # a course's materials (D174)
-    # D153: an id no other element of the page has, for each avatar's clip path, since a
-    # feed draws the same person's avatar once per post.
+    templates.env.globals["face_address"] = faces.address  # a student's avatar, a picture (D403)
+    # D153: an id no other element of the page has, for what a page draws more than once.
     ids = itertools.count(1)
     templates.env.globals["fresh_id"] = lambda prefix: f"{prefix}{next(ids)}"
     templates.env.filters["nice_date"] = _nice_date
@@ -624,6 +639,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["post_limits"] = service.social.LIMITS  # D373
     templates.env.globals["spark_most"] = service.SPARK_SAY_MOST  # D374
     templates.env.filters["maths_inline"] = _maths_inline
+    templates.env.globals["name_parts"] = service.talk.parts  # D409: a text, cut where it names somebody
+    templates.env.globals["with_most"] = service.talk.WITH_MOST
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -943,6 +960,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                             ),
                         )
                     context["cheer"] = cheer
+                    if changed is not None and "shelf" in context:
+                        context["shelf"] = service.badge_shelf(changed)  # D403: with what is announced now
                     if cheer:
                         context["tour"] = None  # one moment at a time: Spark's tour waits for the next page
             except Exception:
@@ -982,7 +1001,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             }  # fmt: skip
         response = templates.TemplateResponse(request, name, context, status_code=status)
         with_formulas(response)
-        once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live", "news_here"))
+        once = any(
+            context.get(key) for key in ("cheer", "hint", "setup", "new", "live", "news_here", "waits")
+        )
         if token and name in KEPT_PAGES and status == 200 and not request.url.query and not once:
             return kept(request, response)
         if context.get("news_here") and not unseen(request):
@@ -1692,6 +1713,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             return Response(status_code=404)
         return Response(drawing, media_type="image/svg+xml", headers=day_long)
 
+    @app.get("/face/{made}/{code}.svg")
+    def student_face(made: str, code: str) -> Response:
+        """A student's avatar (D115, D403): its address says what it shows, names of parts and nothing about
+        whose it is, so it is kept for good. A page kept from another release's gets this one, for a day."""
+        try:
+            drawing = faces.drawn(code)
+        except ValueError:
+            return Response(status_code=404)
+        kept = {"Cache-Control": YEAR_LONG} if made == faces.MADE else day_long
+        return Response(drawing, media_type="image/svg+xml", headers=kept)
+
     @app.get("/sky/{step:int}.css")
     def sky_sheet(step: int) -> Response:
         """The sky's colours at a moment of the day, light and dark (D76), for a page kept from before
@@ -1758,24 +1790,30 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- the science behind the engine (D89): for anyone, and inside a plan ----------
 
-    # The three explaining pages (How it works, the science, the code) are read, not
-    # used: no sky and no glass behind them, on a plan's pages as on the public ones
-    # (D120, the owner: "starting from removing liquid glass from those pages that
-    # explain"). D110 had dressed the public ones in dusk; `sky` set to nothing also
-    # keeps a plan's page from working out its own. The page is the app's plain grey,
-    # its panels solid, its accent the app's own.
-    plain: dict[str, Any] = {"sky": None}
+    # The explaining pages (How it works, the science, the code) and the guides were on the app's plain grey,
+    # without sky or glass (D120, the owner: "starting from removing liquid glass from those pages that
+    # explain"), from when the glass was see-through over whatever passed under it. The glass of D394 is not:
+    # since D407 a plan's pages wear the plan's look, as every other, the public ones the front page's.
+    def dressed() -> dict[str, Any]:
+        """What a page without a plan wears: the front page's look, by this hour; no garden of a streak."""
+        now = service.look_of(store, None, config.clock())
+        return {
+            "palette": dict(service.FRONT_LOOK),
+            "sky": now["sky"],
+            "sun": sky.step_of(now["daylight"]),
+            "garden": 0,
+        }
 
     @app.get("/science", response_class=HTMLResponse)
     def science(request: Request) -> HTMLResponse:
-        return page(request, "science.html", science=service.science_view(), **plain)
+        return page(request, "science.html", science=service.science_view(), **dressed())
 
     @app.get("/p/{token}/science", response_class=HTMLResponse)
     def plan_science(request: Request, token: str) -> HTMLResponse:
         if load(token) is None:
             return missing(request)
         view = service.science_view()
-        return page(request, "science.html", token=token, science=view, tab="about", **plain)
+        return page(request, "science.html", token=token, science=view, tab="about")
 
     # -- How it works (D116): the garden, for everyone; the month planned answered here --
 
@@ -1792,7 +1830,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             month = service.garden_month_view(ticks if asked else None, preset)
         except service.ServiceError as problem:
             month, error = service.garden_month_view(), str(problem)
-        context: dict[str, Any] = {"month": month, "error": error, **plain}
+        context: dict[str, Any] = {"month": month, "error": error, **({} if token else dressed())}
         if token:
             context.update(token=token, my_avatar=service.avatar_of(subscription), tab="about")
         if request.query_params.get("part") == "month":
@@ -1814,13 +1852,13 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/how", response_class=HTMLResponse)
     def how(request: Request) -> HTMLResponse:
-        return page(request, "how.html", how=service.code_view(), **plain)
+        return page(request, "how.html", how=service.code_view(), **dressed())
 
     @app.get("/p/{token}/how", response_class=HTMLResponse)
     def plan_how(request: Request, token: str) -> HTMLResponse:
         if load(token) is None:
             return missing(request)
-        return page(request, "how.html", token=token, how=service.code_view(), tab="about", **plain)
+        return page(request, "how.html", token=token, how=service.code_view(), tab="about")
 
     # -- the student's avatar (D115) ----------------------------------------------------
 
@@ -1864,6 +1902,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D143: the flag, the countries offered first, then every one.
             flags=service.flag_suggestions(store, subscription),
             countries=service.flag_countries(),
+            swatches=faces.SWATCHES,
             has_profile=service.profile_of(store, token) is not None,
         )
 
@@ -2061,13 +2100,19 @@ def create_app(config: Config | None = None) -> FastAPI:
             feeds.refresh(token)
         moodle_look(subscription)  # D214: the courses planned from Moodle, once a day
         service.log_visit(store, token, config.clock())
+        # D414: they left the week they were setting, and its plan is made; not for a page only asked for
+        # ahead of a tap, which the calendar does while they are at it, and which is then not one to keep.
+        left = tab == "today" and service.waits(subscription) and request.headers.get("x-ahead") != "1"
+        if left:
+            subscription = service.settle_week(store, token, config.clock()) or subscription
         today = config.clock().astimezone(ZoneInfo(subscription.options["tz"])).date()
         first = context.pop("first", None) or today.isoformat()
-        return page(
+        answer = page(
             request,
             "plan.html",
             status,
             token=token,
+            waits=tab == "today" and service.waits(subscription),
             first=first,
             today_iso=today.isoformat(),
             tab=tab,
@@ -2082,6 +2127,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             ),
             **context,
         )
+        if left:
+            answer.headers["X-Changed"] = "1"  # the phone's copies still have the sessions where they were
+        return answer
 
     def first_days(subscription: service.Subscription, first: str) -> str | None:
         """The calendar's first answer, written in its page (D325): the three weeks around the day it opens
@@ -2201,6 +2249,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             classes=context["classes"],
             hours=context["hours"],
             remind=service.remind_ask(store, subscription),
+            week=service.week_ask(subscription, now),
             recalled=context["recalled"],
             league=context["league_week"],
             pledge=context["pledge_week"],
@@ -2258,7 +2307,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             first = date.fromisoformat(day[:10]).isoformat() if day else None
         except ValueError:
             first = None
-        return plan_page(request, subscription, "calendar", new=bool(new), saved=_notice(saved), first=first)
+        # D414: from Today's question, the calendar opens ready to take the week's commitments.
+        setting = request.query_params.get("set") == "1"
+        said = _notice(saved)
+        return plan_page(
+            request, subscription, "calendar", new=bool(new), saved=said, first=first, set_week=setting
+        )
 
     @app.get("/p/{token}/timetable", response_class=HTMLResponse)
     def timetable(request: Request, token: str) -> HTMLResponse:
@@ -2760,8 +2814,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 store, subscription, (subscription.options.get("focus") or {}).get("opener")
             ),
             cards_due=service.cards_due(store, subscription, config.clock()),
-            # D169: today's minutes and the streak, under the sentence.
-            day=None if running else service.focus_day(store, subscription, config.clock()),
+            # D169: today's minutes and the streak, under the sentence; in the Studio while it runs (D416).
+            day=service.focus_day(store, subscription, config.clock()),
             tip=service.focus_tip(subscription),
             # While the timer runs: who the student follows is studying too (D108), and who
             # cheered them on (D178).
@@ -2798,11 +2852,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     def tips(request: Request, token: str, topic: str = "") -> HTMLResponse:
         """What research says about studying well, each tip with its evidence (D62),
         one topic at a time (D91)."""
-        if load(token) is None:
+        subscription = load(token)
+        if subscription is None:
             return missing(request)
         service.log_visit(store, token, config.clock())
         service.log_tips(store, token)
-        view = service.tips_view(topic[:20] or None)
+        view = service.tips_view(topic[:20] or None, store, subscription, config.clock())
         return page(request, "tips.html", token=token, view=view, tab="tips")
 
     def coach_page(
@@ -3045,6 +3100,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             "aim answered",
         )
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log", 303)
+
+    @app.post("/p/{token}/log/grasp")
+    async def log_grasp(request: Request, token: str) -> Response:
+        """How much of the session just ended the student says they understood, in one tap (D416)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.say_grasp(store, current, str(form.get("grasp") or "")),
+            "grasp said",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log#run-grasp", 303)
 
     @app.post("/p/{token}/focus/step")
     async def focus_step(request: Request, token: str) -> Response:
@@ -3439,11 +3505,16 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/focus/scene")
     async def focus_scene(request: Request, token: str) -> Response:
-        """D320: the place of the running session, its sound and its volume, saved as they change."""
+        """D320: the place of the running session, its sound and its volume, saved as they change; D416: how
+        much the app moves and its glass, which are the whole app's, changed from there too."""
 
         def change(current: service.Subscription, form: Any) -> service.Subscription:
             said = {k: str(form[k])[:20] for k in ("scene", "sound", "volume") if k in form}
-            return focus_ways(service.set_focus_scene(current, **said), form)
+            current = service.set_focus_scene(current, **said)
+            for key, keep in (("motion", service.set_motion), ("glass", service.set_glass)):
+                if key in form:
+                    current = keep(current, str(form[key])[:20])
+            return focus_ways(current, form)
 
         done = await focus_change(request, token, change, "focus place chosen")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
@@ -3471,6 +3542,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # The session's opening question, answered now (D128).
             question=service.opener_view(store, subscription, draft.get("opener")),
             profile=service.profile_of(store, token),
+            people=service.nameable_view(store, token),  # D409: who it may have been with
             share=service.session_shown_to(store, subscription)
             if timed
             else service.share_default(subscription),
@@ -3510,8 +3582,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 error=service.translate("These photos are too large together; send fewer or smaller ones."),
                 tab="focus",
             )
-        form = await request.form(max_files=service.social.MAX_PHOTOS, max_fields=20)
+        form = await request.form(max_files=service.social.MAX_PHOTOS, max_fields=60)
         fields = {k: str(v) for k, v in form.items() if not isinstance(v, UploadFile)}
+        if "with" in fields:  # D409: each of who it was spent with
+            fields["with"] = ",".join(str(x) for x in form.getlist("with"))
         photos = [await f.read() for f in form.getlist("photos") if isinstance(f, UploadFile) and f.filename]
         try:
             holder: dict[str, Any] = {}
@@ -3539,6 +3613,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 proof_points=service.POINTS_PROOF,
                 question=service.opener_view(store, subscription, draft.get("opener")),
                 profile=service.profile_of(store, token),
+                people=service.nameable_view(store, token),
                 share=service.share_default(subscription),
                 first=bool(draft["timed"]) and service.first_session(store, subscription),
                 error=str(error),
@@ -3651,7 +3726,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         # D331: what others did since the last look, said once: seen as the page is opened, not as a phone
         # asks for it ahead.
         news = service.community_news(store, subscription, now)
-        if news["lines"] and not unseen(request):
+        if news["new"] and not unseen(request):
             noted(subscription, lambda current: service.see_community(current, now))
         return page(
             request,
@@ -3660,6 +3735,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             view=view,
             league=league,
             news_here=news if news["lines"] else None,
+            asks=service.asks_view(store, subscription, now),  # D409
             community_new=0,
             saved=_notice(saved),
             tab="community",
@@ -3692,11 +3768,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         return RedirectResponse(back(form, token, f"/p/{token}/community"), 303)
 
     @app.get("/p/{token}/post/{post_id}", response_class=HTMLResponse)
-    def post_page(request: Request, token: str, post_id: str, saved: str = "") -> HTMLResponse:
+    def post_page(
+        request: Request, token: str, post_id: str, saved: str = "", answer: str = ""
+    ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        view = service.post_view(store, subscription, post_id, config.clock())
+        view = service.post_view(store, subscription, post_id, config.clock(), answer[:20])
         if view is None:
             return page(
                 request,
@@ -3773,22 +3851,98 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not works.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=4)
+        form = await request.form(max_files=0, max_fields=5)
         body = str(form.get("body") or "")
-        # D141: the same box sends a comment or a fix, by the button pressed.
+        answers = str(form.get("answers") or "")[:20]
+        # D141: the same box sends a comment or a fix, by the button pressed; D409: or an answer to a comment.
         kind = "fix" if form.get("kind") == "fix" else "comment"
         try:
-            service.add_comment(store, token, post_id, body, kind)
+            said = service.add_comment(store, token, post_id, body, kind, answers=answers, now=config.clock())
         except service.ServiceError as error:
-            view = service.post_view(store, subscription, post_id, config.clock())
+            view = service.post_view(store, subscription, post_id, config.clock(), answers)
             if view is None:
                 return refused(request, token, error)
             return page(
                 request, "post.html", 400, token=token, **view, error=str(error), draft=body, tab="community"
             )
-        service.log_event(store, token, "comment", kind if kind == "fix" else "")
+        service.log_event(store, token, "comment", "fix" if kind == "fix" else "answer" if answers else "")
         saved = "?saved=fix" if kind == "fix" else ""
-        return RedirectResponse(f"/p/{token}/post/{post_id}{saved}#comments", 303)
+        return RedirectResponse(f"/p/{token}/post/{post_id}{saved}#c-{said}", 303)
+
+    # D409: a heart on a comment, the same again takes it back.
+    @app.post("/p/{token}/comments/{comment_id}/like")
+    async def comment_like(request: Request, token: str, comment_id: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        try:
+            liked, post_id = service.like_comment(store, token, comment_id, config.clock())
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        if liked:
+            service.log_event(store, token, "comment liked")
+        return RedirectResponse(f"/p/{token}/post/{post_id}#c-{comment_id}", 303)
+
+    # D409: who the student may name, for what they write (mentions.js).
+    @app.get("/p/{token}/names.json")
+    def names(token: str) -> Response:
+        if load(token) is None:
+            return JSONResponse([], 404)
+        people = service.nameable_view(store, token)
+        kept = ("handle", "initial", "hue", "university")
+        return JSONResponse([{k: p[k] for k in kept} for p in people], headers={"Cache-Control": "no-store"})
+
+    # D409: whether the student was there at a session somebody says they spent together, now or later.
+    @app.post("/p/{token}/post/{post_id}/with")
+    async def post_with(request: Request, token: str, post_id: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=3)
+        yes = form.get("there") == "1"
+        try:
+            service.answer_with(store, token, post_id, yes, config.clock())
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "studied with", "yes" if yes else "no")
+        return RedirectResponse(back(form, token, f"/p/{token}/community"), 303)
+
+    # D409: a challenge between two, so many minutes of Focus each in the week from the yes.
+    @app.post("/p/{token}/challenge")
+    async def challenge(request: Request, token: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        handle = str(form.get("handle") or "")[:40]
+        try:
+            service.challenge(store, token, handle, form.get("minutes"), config.clock())
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "challenge", "sent")
+        return RedirectResponse(f"/p/{token}/community?saved=challenged#challenges", 303)
+
+    @app.post("/p/{token}/challenge/{challenge_id}")
+    async def challenge_answer(request: Request, token: str, challenge_id: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=3)
+        says = form.get("answer")
+        try:
+            if says in ("yes", "no"):
+                service.answer_challenge(store, token, challenge_id, says == "yes", config.clock())
+            else:
+                service.end_challenge(store, token, challenge_id)
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "challenge", str(says) if says in ("yes", "no") else "ended")
+        on = "?saved=challenge_on" if says == "yes" else ""
+        return RedirectResponse(f"/p/{token}/community{on}#challenges", 303)
 
     @app.post("/p/{token}/comments/{comment_id}/accept")
     async def comment_accept(request: Request, token: str, comment_id: str) -> Response:
@@ -3838,6 +3992,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             studying_now=service.studying_now_on(store, token),
             league_on=service.league_on(subscription),
             streak_shown=service.streak_shown(subscription),  # D220
+            named=current is None or service.named_ok(store, token),  # D409
             auto_share=service.auto_share(subscription),  # D278
             tab="community",
         )
@@ -3857,7 +4012,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not changes.allow(token):
             return too_many(request)
         subscription = load(token)
-        form = await request.form(max_files=0, max_fields=12)
+        form = await request.form(max_files=0, max_fields=14)
         fields = {k: str(v) for k, v in form.items()}
         before = service.profile_of(store, token)
         then = safe_next(token, fields.get("next", ""))
@@ -3878,10 +4033,12 @@ def create_app(config: Config | None = None) -> FastAPI:
                 studying_now=fields.get("studying_now") == "1",
                 league_on=fields.get("league") == "1",
                 streak_shown=fields.get("streak_shown") == "1",
+                named=fields.get("named") == "1",
                 error=str(error),
                 tab="community",
             )
         service.set_studying_now(store, token, fields.get("studying_now") == "1")
+        service.set_named_ok(store, token, fields.get("named") == "1")
         playing = fields.get("league") == "1"
         if subscription is not None and service.league_on(subscription) != playing:
             service.update_subscription(store, token, lambda s: service.set_league(s, playing))
@@ -7471,28 +7628,35 @@ def create_app(config: Config | None = None) -> FastAPI:
             return JSONResponse({"message": "Too many changes; try again in a while."}, 429)
         if int(request.headers.get("content-length") or 0) > 64 * 1024:
             return JSONResponse({"message": "too many busy times"}, 413)
+        was: list[service.Subscription] = []
+        now = config.clock()
+
+        def change(current: service.Subscription) -> service.Subscription:
+            was[:] = [current]
+            # D412: what the plan had stays where it was, but for what has no place left.
+            put = service.stay_put(current, now)
+            with service.plan_waits(setting_week(request)):
+                return service.revise_subscription(put, busy_rows=rows, now=now, strict=False)
+
         try:
             rows = await request.json()
             if not isinstance(rows, list) or len(rows) > 200 or not all(isinstance(r, dict) for r in rows):
                 raise service.InvalidInput("busy times come as a list of at most 200 rows")
             first, count = days_shown(start, days)
-            fresh = service.update_subscription(
-                store,
-                token,
-                lambda current: service.revise_subscription(
-                    current, busy_rows=rows, now=config.clock(), strict=False
-                ),
-            )
+            fresh = service.update_subscription(store, token, change)
             if fresh is None:
                 return JSONResponse({"message": "no such plan"}, 404)
+            undo.keep(token, was[0], fresh, now)
+            keep_week(request, was[0], fresh, now)
             view = service.calendar_view(
                 fresh,
                 first,
                 count,
-                config.clock(),
+                now,
                 service.proof_posts(store, token),
-                service.studied_apart(store, fresh, first, count, config.clock()),
+                service.studied_apart(store, fresh, first, count, now),
             )
+            view |= {"made_room": service.made_room(was[0], fresh, now), "undo": True}
         except ValueError:  # the body is not JSON
             return JSONResponse({"message": "not a list of busy times"}, 400)
         except service.ServiceError as error:
@@ -7508,9 +7672,12 @@ def create_app(config: Config | None = None) -> FastAPI:
         days: int,
         change: Callable[[service.Subscription, dict], service.Subscription],
         kind: str,
+        *,
+        by_hand: bool = False,
     ) -> Response:
         """A change to one session from the calendar (move, unpin, report): applied
-        without losing a concurrent write, answered with the new calendar."""
+        without losing a concurrent write, answered with the new calendar. One made `by_hand`, a box
+        put elsewhere, can be taken back, and says how many other sessions made room for it (D412)."""
         if load(token) is None:
             return JSONResponse({"message": "no such plan"}, 404)
         if not changes.allow(token):
@@ -7522,7 +7689,14 @@ def create_app(config: Config | None = None) -> FastAPI:
             if not isinstance(body, dict):
                 raise service.InvalidInput("not a change to a session")
             first, count = days_shown(start, days)
-            fresh = service.update_subscription(store, token, lambda current: change(current, body))
+            was: list[service.Subscription] = []
+
+            def changed(current: service.Subscription) -> service.Subscription:
+                was[:] = [current]
+                with service.plan_waits(setting_week(request)):
+                    return change(current, body)
+
+            fresh = service.update_subscription(store, token, changed)
             if fresh is None:
                 return JSONResponse({"message": "no such plan"}, 404)
             view = service.calendar_view(
@@ -7533,6 +7707,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 service.proof_posts(store, token),
                 service.studied_apart(store, fresh, first, count, config.clock()),
             )
+            keep_week(request, was[0], fresh, config.clock())
+            if by_hand:
+                undo.keep(token, was[0], fresh, config.clock())
+                room = service.made_room(was[0], fresh, config.clock(), {sid})
+                view |= {"made_room": room, "undo": True}
+                if service.waits(was[0]) and not service.waits(fresh):  # the week was set (D414)
+                    view["moved"] = service.sessions_moved(was[0], fresh, config.clock())
         except ValueError:
             return JSONResponse({"message": "not a change to a session"}, 400)
         except service.ServiceError as error:
@@ -7546,7 +7727,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         def change(current: service.Subscription, body: dict) -> service.Subscription:
             return service.move_test(
-                current,
+                service.stay_put(current, config.clock()),
                 str(body.get("at") or ""),
                 str(body.get("ref") or ""),
                 str(body.get("day") or ""),
@@ -7555,7 +7736,86 @@ def create_app(config: Config | None = None) -> FastAPI:
                 now=config.clock(),
             )
 
-        return await session_change(request, token, "", start, days, change, "test move")
+        return await session_change(request, token, "", start, days, change, "test move", by_hand=True)
+
+    # D413: a class of the timetable, or an exam the student gave the day of, put where it is.
+    @app.post("/p/{token}/lecture/move.json")
+    async def class_move(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            minutes = None if body.get("minutes") is None else int(body["minutes"])
+            at, ref, to = (str(body.get(k) or "") for k in ("at", "ref", "to"))
+            return service.move_class(current, at, ref, to, minutes, now=config.clock())
+
+        return await session_change(request, token, "", start, days, change, "class move", by_hand=True)
+
+    @app.post("/p/{token}/exam/move.json")
+    async def exam_move(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            course, to = str(body.get("course") or ""), str(body.get("to") or "")
+            return service.move_exam(current, course, to, now=config.clock())
+
+        return await session_change(request, token, "", start, days, change, "exam move", by_hand=True)
+
+    # D412: the last change by hand taken back whole, and the whole plan made again around the calendar.
+    @app.post("/p/{token}/undo.json")
+    async def undo_last(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        kept = undo.take(token, config.clock())
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            if kept is None:
+                raise service.nothing_to_undo()
+            return undo.back(current, *kept)
+
+        return await session_change(request, token, "", start, days, change, "undo")
+
+    @app.post("/p/{token}/again.json")
+    async def again(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            fresh = service.plan_again(current, now=config.clock())
+            return service.week_is_set(fresh, config.clock()) if body.get("week") else fresh
+
+        return await session_change(request, token, "", start, days, change, "plan again", by_hand=True)
+
+    # D414: the week's commitments put in while the plan waits. Each is saved as it is made, by the address
+    # that takes it on any other day, asked with `waits=1`; the plan is made by `again.json`, or by leaving.
+    def setting_week(request: Request) -> bool:
+        return request.query_params.get("waits") == "1"
+
+    def keep_week(
+        request: Request, was: service.Subscription, fresh: service.Subscription, now: datetime
+    ) -> None:
+        """What to go back to, all of it, from the first change made while setting the week."""
+        if not service.waits(fresh):
+            return
+        if setting_week(request) and not service.waits(was):
+            weeks.keep(fresh.token, was, fresh, now)
+        else:  # one more, or the plan just made taken back
+            weeks.follow(fresh.token, fresh)
+
+    @app.post("/p/{token}/week/back.json")
+    async def week_back(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        """Out of the setting of the week, as it was before it."""
+        kept = weeks.take(token, config.clock())
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            if not service.waits(current):
+                return current  # nothing was changed
+            if kept is None:
+                raise service.nothing_to_undo()
+            return undo.back(current, *kept)
+
+        return await session_change(request, token, "", start, days, change, "week back")
+
+    @app.post("/p/{token}/week/not-now")
+    async def week_not_now(request: Request, token: str) -> Response:
+        """Today's question about the week put away until the next."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        service.update_subscription(store, token, lambda s: service.week_is_set(s, config.clock()))
+        service.log_event(store, token, "week", "not now")
+        return RedirectResponse(f"/p/{token}", 303)
 
     # A class of the timetable skipped, caught up on alone, or kept (D60).
     @app.post("/p/{token}/lecture.json")
@@ -7564,7 +7824,7 @@ def create_app(config: Config | None = None) -> FastAPI:
 
         def change(current: service.Subscription, body: dict) -> service.Subscription:
             return service.change_lecture(
-                current,
+                service.stay_put(current, config.clock()),
                 str(body.get("at") or ""),
                 str(body.get("ref") or ""),
                 str(body.get("action") or ""),
@@ -7574,7 +7834,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 now=config.clock(),
             )
 
-        return await session_change(request, token, "", start, days, change, "lecture")
+        return await session_change(request, token, "", start, days, change, "lecture", by_hand=True)
 
     @app.post("/p/{token}/lecture")
     async def lecture_form(request: Request, token: str) -> Response:
@@ -7721,7 +7981,15 @@ def create_app(config: Config | None = None) -> FastAPI:
                 return service.todo_card(store, current, item, now)
             if what == "day":  # D202: a card dropped on the board's column
                 return service.plan_mind_item(current, item, fields.get("day", ""), now=now)
-            return service.change_todo(current, item, fields.get("how", ""), to=fields.get("to", ""), now=now)
+            return service.change_todo(
+                current,
+                item,
+                fields.get("how", ""),
+                to=fields.get("to", ""),
+                page=fields.get("page", ""),
+                onto=fields.get("onto"),  # D410: dropped on another page's card
+                now=now,
+            )
 
         try:
             service.update_subscription(store, token, change)
@@ -7753,14 +8021,27 @@ def create_app(config: Config | None = None) -> FastAPI:
         way = service.brief_ai(subscription)
         return page(request, "hq_page.html", token=token, tab="hq", v=view, brief_ai=way)
 
+    def hq_refused(request: Request, token: str, error: Exception, typed: str = "") -> HTMLResponse:
+        """The headquarters again, with why something was not done."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.hq_view(subscription, config.clock())
+        more = {"error": str(error), "typed": typed}
+        return page(request, "hq.html", 400, token=token, tab="hq", view=view, **more)
+
     @app.post("/p/{token}/hq")
     async def hq_add(request: Request, token: str) -> Response:
-        """A page from the line that names it, or from a deadline of the plan's; then the page itself."""
+        """A page from the line that names it, or from a deadline of the plan's; then the page itself. Or the
+        pages by their days again (D410)."""
         if load(token) is None:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
+        if form.get("sort") == "day":
+            service.update_subscription(store, token, service.hq_by_day)
+            return RedirectResponse(f"/p/{token}/hq", 303)
         line, task, now, made = str(form.get("line") or ""), str(form.get("task") or ""), config.clock(), ""
 
         def change(current: service.Subscription) -> service.Subscription:
@@ -7775,13 +8056,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         try:
             service.update_subscription(store, token, change)
         except service.ServiceError as error:
-            subscription = load(token)
-            if subscription is None:
-                return missing(request)
-            view = service.hq_view(subscription, now)
-            return page(
-                request, "hq.html", 400, token=token, tab="hq", view=view, error=str(error), typed=line
-            )
+            return hq_refused(request, token, error, line)
         service.log_event(store, token, "hq", "page")
         return RedirectResponse(f"/p/{token}/hq/{made}", 303)
 
@@ -7794,6 +8069,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=8)
         fields = {k: str(v) for k, v in form.items()}
         now = config.clock()
+        if "move" in fields:  # D410: its card, among the others
+            how, to = fields["move"], fields.get("to", "")
+            try:
+                service.update_subscription(
+                    store, token, lambda current: service.move_page(current, sheet, how, to=to, now=now)
+                )
+            except service.ServiceError as error:
+                return hq_refused(request, token, error)
+            return RedirectResponse(f"/p/{token}/hq", 303)
         try:
             service.update_subscription(
                 store, token, lambda current: service.change_page(current, sheet, fields, now=now)
@@ -7957,7 +8241,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 current, sid, str(body.get("to") or ""), minutes=minutes, now=config.clock()
             )
 
-        return await session_change(request, token, sid, start, days, change, "move")
+        return await session_change(request, token, sid, start, days, change, "move", by_hand=True)
 
     @app.post("/p/{token}/task.json")
     async def task_tick(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
@@ -7978,7 +8262,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         def change(current: service.Subscription, body: dict) -> service.Subscription:
             return service.change_routine(current, body, now=config.clock())
 
-        return await session_change(request, token, "", start, days, change, "routine")
+        return await session_change(request, token, "", start, days, change, "routine", by_hand=True)
 
     @app.post("/p/{token}/sessions/{sid}/unpin")
     async def unpin(
@@ -9366,7 +9650,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             picture=f"{base(request)}/static/news/{service.current_language()}/cover.jpg",
             words=service.moodle_key_words(),
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
-            **plain,
+            **dressed(),
         )
 
     @app.get("/guide/{way}", response_class=HTMLResponse)
@@ -9383,7 +9667,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             words=service.moodle_export_words(),
             url=f"{base(request)}/guide/{way}?lang={service.current_language()}",
             picture=f"{base(request)}/static/news/{service.current_language()}/cover.jpg",
-            **plain,
+            **dressed(),
         )
 
     @app.get("/new", response_class=HTMLResponse)
@@ -9405,7 +9689,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             mine=bool(account and account.token and load(account.token)),
             url=f"{here}{request.url.path}?lang={service.current_language()}",
             picture=f"{here}/static/news/{service.current_language()}/{cover}.jpg",
-            **plain,
+            **dressed(),
         )
         answer.headers.update(SOUND_HEADERS)
         return answer
@@ -9678,6 +9962,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         # holds is neither made nor sent.
         together = service.together_view(store, subscription, now)
         subscription = settle_league(subscription, now)
+        sky_map = service.chart_view(store, subscription, now)  # the map, as a picture (D403)
+        sky_geo = _chart_of(sky_map["courses"]) if sky_map else None
         badges = None
         if more:
             badges = service.crests_view(store, subscription, now, logged=logged, together=together)
@@ -9694,6 +9980,11 @@ def create_app(config: Config | None = None) -> FastAPI:
             trend=service.trends_view(store, subscription, now) if planned else None,
             together=together,
             crest=service.crest_of(store, subscription) if planned else None,
+            league=service.league_view(store, subscription, now, levels=False) if planned else None,
+            sky_map=sky_map,
+            sky_geo=sky_geo,
+            sky_decor=service.decor_placed(subscription, _stars_of(sky_geo)),
+            shelf=service.badge_shelf(subscription),
             review=service.review_with_ai(
                 store, subscription, service.weekly_review(subscription, now, logged=logged), now=now
             )
@@ -10098,7 +10389,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token) if name.endswith(".ics") else None
         if subscription is None or subscription.plan is None:
             return Response("no such feed\n", 404, media_type="text/plain")
-        if service.is_stale(subscription, config.clock()):
+        now = config.clock()
+        if service.is_stale(subscription, now) or service.waits(subscription, now, service.WAITS_MOST):
             feeds.refresh(token)
         return Response(
             service.feed_ics(subscription, base(request)),
@@ -10281,7 +10573,7 @@ def _notice(saved: str) -> str | None:
     if saved in ("ai", "theme", "usage", "pause"):
         return service.translate("Saved.")
     if saved == "premium":
-        return service.translate("Premium is on: the coach can answer with AI many more times a day.")
+        return service.translate("Premium is on: Spark can answer with AI many more times a day.")
     if saved == "today":
         return service.translate("Today shows what you chose. Edit Today changes it again.")
     if saved == "usage-yes":

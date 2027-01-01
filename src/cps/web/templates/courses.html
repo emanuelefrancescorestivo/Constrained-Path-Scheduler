@@ -11,7 +11,7 @@
    tutor and the classmates' notes, one tap each. #}
 <nav class="room-bar course-tools" aria-label="{{ _('Study with') }}">
   <a class="btn btn-sm{% if cards_due %} btn-tinted{% endif %}" href="/p/{{ token }}/cards">{{ lucide('layers') }}{{ _("Flashcards") }}{% if cards_due %} · {{ cards_due }}{% endif %}</a>
-  <a class="btn btn-sm" href="/p/{{ token }}/coach" data-spark>{{ lucide('message-circle-question') }}{{ _("Ask the tutor") }}</a>
+  <a class="btn btn-sm" href="/p/{{ token }}/coach" data-spark>{{ lucide('message-circle-question') }}{{ _("Ask Spark") }}</a>
   <a class="btn btn-sm" href="/p/{{ token }}/notes">{{ lucide('notebook-pen') }}{{ _("Classmates' notes") }}</a>
   {# D344: said later than Today asked it, or by who was not asked. #}
   {% if courses | selectattr("taught") | selectattr("exam") | list %}<a class="btn btn-sm" href="/p/{{ token }}/missed">{{ lucide('calendar-range') }}{{ _("Skipped some lectures?") }}</a>{% endif %}
@@ -119,7 +119,7 @@
   {% for c in courses %}{% set p = h.courses[c.index] %}{% set u = p.unit %}
   <li class="card course-card {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}" id="course-{{ c.index }}">
     <a class="cc-head" href="/p/{{ token }}/courses/{{ c.index }}{% if p.state == 'planned' or p.state == 'reading' %}#study-plan{% endif %}">
-      <span class="dot"></span><b class="grow">{{ c.course }}</b>{% set cr = course_ranks.get(c.course | lower) if course_ranks else None %}{% if cr %}{% from "_rank.html" import rank_chip %}{{ rank_chip(cr) }}{% endif %}{% if c.exam %}<small class="course-exam">{{ _("Exam {when}", when=c.exam.says) }}</small>{% endif %}<span class="chev" aria-hidden="true">›</span>
+      <span class="dot"></span><span class="cc-name"><b>{{ c.course }}</b>{% set cr = course_ranks.get(c.course | lower) if course_ranks else None %}{% if cr %}{% from "_rank.html" import rank_chip %}{{ rank_chip(cr) }}{% endif %}{% if c.exam %}<small class="course-exam">{{ _("Exam {when}", when=c.exam.says) }}</small>{% endif %}</span><span class="chev" aria-hidden="true">›</span>
     </a>
     {% if p.state == "reading" %}{{ reading(token, c.index, p.reading) }}
     {% elif p.out %}{{ reading(token, c.index, {"error": p.error, "out": true}) }}

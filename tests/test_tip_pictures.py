@@ -8,6 +8,7 @@ no cover is left without a tip; each is plain SVG in the theme's classes, with n
 caption in the page, translated, never drawn inside the picture. D168 drew the covers again
 (the owner, 2026-11-20: "it's not that hard to draw a sun with all its beams"): every class a
 cover uses has its colour in the style sheet, and every sun has all its eight beams.
+D404: in the stories each tip has two more, what one does by habit and what works better, held to the same.
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cps import service, tips
-from cps.web import Config, covers, create_app
+from cps.web import Config, covers, create_app, pairs
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 NOW = datetime(2026, 9, 29, 7, 0, tzinfo=UTC)
@@ -62,6 +63,26 @@ def test_every_tip_has_a_cover_in_the_themes_classes():
     assert str(covers.cover("no-such-tip")) == ""
 
 
+def test_every_tip_has_its_two_drawings_held_to_the_same():
+    keys = {t.key for t in tips.TIPS}
+    assert set(pairs.PAIRS) == set(tips.STORIES) == keys
+    for key in keys:
+        before, after = (str(pairs.picture(key, better)) for better in (False, True))
+        assert before != after and "tip-not" in before and "tip-do" in after, key
+        for svg in (before, after):
+            root = ET.fromstring(svg)
+            assert root.get("aria-hidden") == "true" and root.get("viewBox") == "0 0 120 100", key
+            for node in root.iter():
+                assert node.tag.split("}")[-1] in SHAPES and "style" not in node.attrib, key
+                assert node is root or "fill" not in node.attrib, key
+                classes = set((node.get("class") or "").split())
+                assert classes <= CLASSES | {"tip-cover", "tip-not", "tip-do"}, (key, classes)
+            # "M-5" and "5--3": a number the code put together badly draws nothing, and says nothing.
+            assert "--" not in svg and "nan" not in svg, key
+            assert "<text" not in svg, key
+    assert str(pairs.picture("no-such-tip", True)) == ""
+
+
 def test_every_number_under_a_picture_is_its_tips_own():
     keys = {t.key: t for t in tips.TIPS}
     assert set(tips.FIGURES) <= set(keys)
@@ -95,13 +116,15 @@ def test_the_page_covers_each_tip_with_its_number_and_folds_the_rest(web, tmp_pa
     )
     service.save_subscription(tmp_path, service.finish_first_run(sub))
     page = web.get(f"/p/{sub.token}/tips?topic=habits").text
-    assert page.count('class="tip-cover"') == 4 and page.count('<figure class="tip-cover-wrap">') == 4
-    captions = re.findall(r"<figcaption>([^<]+)</figcaption>", page)
-    assert captions == ["138 studies", "94 tests", "18 to 254 days"]
-    assert page.count('<details class="tip-more">') == 4 and "Limits, in this app, sources" in page
+    # D404: a tip a screen, each with its two drawings, and one more that leads to the next topic.
+    assert page.count('<article class="card tip"') == 4 and page.count("tip-cover tip-not") == 4
+    assert page.count("tip-cover tip-do") == 4 + 1 and "/tips?topic=breaks" in page
+    figures = re.findall(r'<span class="tip-count">([^<]+)</span>', page)
+    assert figures == ["138 studies", "94 tests", "18 to 254 days"]
+    assert page.count('<details class="tip-more">') == 4 and "Why, limits and sources" in page
     web.post(f"/p/{sub.token}/language", data={"lang": "fr"})
     french = web.get(f"/p/{sub.token}/tips?topic=habits").text
-    assert re.findall(r"<figcaption>([^<]+)</figcaption>", french) == [
+    assert re.findall(r'<span class="tip-count">([^<]+)</span>', french) == [
         "138 études",
         "94 tests",
         "18 à 254 jours",
@@ -130,8 +153,9 @@ def test_every_colour_a_cover_uses_is_in_the_style_sheet_and_every_sun_is_whole(
     )
     used = set()
     for key in covers.COVERS:
-        for node in ET.fromstring(str(covers.cover(key))).iter():
-            used |= set((node.get("class") or "").split()) - {"tip-cover"}
+        for svg in (covers.cover(key), pairs.picture(key, False), pairs.picture(key, True)):
+            for node in ET.fromstring(str(svg)).iter():
+                used |= set((node.get("class") or "").split()) - {"tip-cover", "tip-not", "tip-do"}
     for cls in used:
         assert re.search(rf"\.tip-cover \.{cls}\b[^{{]*\{{", css), cls
     # D164's sun had six beams; a sun is drawn whole, its eight beams evenly round it.

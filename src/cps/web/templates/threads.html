@@ -3,5 +3,6 @@
 {% block title %}{{ form.name }} · {{ APP }}{% endblock %}
 {% block main %}
 <p class="back"><a href="/p/{{ token }}/courses/{{ form.index }}">{{ form.course }}</a></p>
+<div class="page-title"><h1>{{ form.name }}</h1></div>
 <div class="card">{% include "_threads_form.html" %}</div>
 {% endblock %}

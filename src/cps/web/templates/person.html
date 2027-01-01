@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_people.html" import avatar %}
-{% from "_crest.html" import badge_crest %}
+{% from "_crest.html" import badge_lens %}
 {% block title %}@{{ person.handle }} · {{ APP }}{% endblock %}
 {% block main %}
 {% set here = request.url.path %}
@@ -22,7 +22,7 @@
   {% else %}
     {% if follows_me %}<span class="badge">{{ _("Follows you") }}</span>{% endif %}
     {% if compare %}<a class="btn btn-tinted btn-sm" href="/p/{{ token }}/u/{{ person.handle }}/compare">{{ lucide("trophy") }}{{ _("Compare with me") }}</a>{% endif %}
-    {% if their_sky %}<a class="btn btn-tinted btn-sm" href="/p/{{ token }}/u/{{ person.handle }}/sky">{{ lucide("sparkles") }}{{ _("Visit their sky") }}</a>{% endif %}
+    {% if their_sky %}<a class="btn btn-tinted btn-sm" href="/p/{{ token }}/u/{{ person.handle }}/sky">{{ place_icon("map") }}{{ _("Visit their sky") }}</a>{% endif %}
     {% if follow_state == "accepted" %}
     <form method="post" action="/p/{{ token }}/u/{{ person.handle }}/unfollow"><input type="hidden" name="next" value="{{ here }}"><button type="submit" class="btn btn-sm" title="{{ _('Unfollow') }}">{{ _("Following") }}</button></form>
     {% elif follow_state == "pending" %}
@@ -42,6 +42,18 @@
     {% endif %}
   {% endif %}
   </div>
+  {# D409: a challenge, in two taps; the one between them, while it lasts. #}
+  {% if challenge %}{% from "_challenge.html" import challenge as challenge_row with context %}<ul class="ch-list">{{ challenge_row(challenge, token) }}</ul>
+  {% elif challenge_lengths %}
+  <details class="ch-new">
+    <summary class="btn btn-sm btn-tinted">{{ lucide("trophy") }}{{ _("Challenge @{handle}", handle=person.handle) }}</summary>
+    <form method="post" action="/p/{{ token }}/challenge"><input type="hidden" name="handle" value="{{ person.handle }}">
+      <p class="label" id="ch-long">{{ _("How much Focus each, in a week") }}</p><div class="pills" role="radiogroup" aria-labelledby="ch-long">{% for n, words in challenge_lengths %}<label class="pill"><input type="radio" name="minutes" value="{{ n }}"{% if loop.index == 2 %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}</div>
+      <button type="submit" class="btn btn-primary btn-sm">{{ _("Send the challenge") }}</button>
+      <p class="hint">{{ _("You both see the minutes each does for it until it ends, and nothing else.") }}</p>
+    </form>
+  </details>
+  {% endif %}
   {% if not me and profile %}
   <details class="menu person-menu">
     <summary aria-label="{{ _('More') }}">···</summary>
@@ -58,7 +70,7 @@
 {% if badges %}
 <div class="section">
   <div class="section-title"><h2>{{ _("Achievements") }}</h2><small>{{ badges | length }}</small></div>
-  <ul class="card person-badges">{% for b in badges %}<li>{{ badge_crest(b.icon, b.metal, b.roman, "sm") }}<small>{{ b.name }}</small></li>{% endfor %}</ul>
+  <ul class="card person-badges">{% for b in badges %}<li>{{ badge_lens(b, "sm") }}<small>{{ b.name }}</small></li>{% endfor %}</ul>
 </div>
 {% endif %}
 

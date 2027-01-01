@@ -38,6 +38,7 @@ class Entry:
     button: str
     hour: int = 0  # no notification of it before this hour of its day, by the student's clock (D400)
     greets: bool = False  # its notification says the title alone, not "What's new: …" (D400)
+    quiet: bool = False  # told on Today and on the page, by no notification: one went out for the same story
 
 
 @dataclass(frozen=True)
@@ -78,7 +79,24 @@ SCREENS: tuple[Screen, ...] = (
         "It was a list of weeks. Now its topics are a constellation, and it says which one to start from.",
         "/courses",
     ),
-    Screen("you", "You", "It was a menu. Now it opens on your week, your streak and your days.", "/you"),
+    Screen(
+        "you",
+        "You",
+        "It was a menu. Now it opens on where you are: your level, your league, your sky.",
+        "/you",
+    ),
+    Screen(
+        "league",
+        "The league",
+        "It was a podium for three. Now everyone stands at the height of their week.",
+        "/community#league",
+    ),
+    Screen(
+        "badges",
+        "Badges",
+        "They were medals. Now each is a lens of glass, and one still to earn is its outline.",
+        "/you?more=1#badges",
+    ),
     Screen("week", "Calendar", "The same hours, on panes over the colours of your look.", "/week"),
 )
 
@@ -98,8 +116,8 @@ CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         "glass",
         "Every look is glass now",
-        "Panes let your look's light through, buttons give under your finger, and each look has things of "
-        "its own in glass: a cup, a sail, blossoms, a tent. Try one.",
+        "Panes let your look's light through, buttons give under your finger, and your next step is lit from "
+        "inside. Each look has things of its own in glass: a cup, a sail, blossoms, a tent. Try one.",
         "Rather not? Settings turns the glass off in one tap. High contrast stays without it, on purpose.",
         (),
         "/settings/look#looks",
@@ -114,6 +132,26 @@ CHAPTERS: tuple[Chapter, ...] = (
         (),
         "/sky",
         "Open your map",
+    ),
+    Chapter(
+        "reached",
+        "What you reach is up there too",
+        "Your level is a real constellation with as many stars as its number, from the Pole Star to Orion. "
+        "Your league is a body of the same sky, and every week it can rise.",
+        "Points and levels are the ones you had: only the drawing is new.",
+        (),
+        "/you",
+        "See where you are",
+    ),
+    Chapter(
+        "face",
+        "Your face, in a better light",
+        "The same hair, glasses and hats, drawn again in light and shade. With a friend beside you and a "
+        "place behind you, if you like.",
+        "These are made up. Of yours, only the names of its pieces are kept.",
+        (),
+        "/avatar",
+        "Make yours",
     ),
     Chapter(
         "spark",
@@ -134,6 +172,16 @@ CHAPTERS: tuple[Chapter, ...] = (
         (("paper", "The clock runs, you write"), ("marks", "Tick what was there, see what was missing")),
         "/play/exam",
         "Try a mock exam",
+    ),
+    # D404: the tips as they are in the app, one a screen (`_news_sky.html`, `stories`).
+    Chapter(
+        "tips",
+        "A study tip at a glance",
+        "What one does by habit, what works better, and a button that does it now. Tap for the next one.",
+        "Each comes from research. Why, its limits and its sources are one tap away.",
+        (),
+        "/tips",
+        "All the tips",
     ),
     # D326: the places of D320, alive on the page itself (`_news_window.html`).
     Chapter(
@@ -156,6 +204,17 @@ CHAPTERS: tuple[Chapter, ...] = (
         "/play/day",
         "Play today's round",
     ),
+    # D405: a day to fill on the page itself, with the app's own questions (`_news_sky.html`, `pour`).
+    Chapter(
+        "days",
+        "Your day, in a glass",
+        "Sleep, sport, company, screens: a few taps in the evening, and the day fills up. After a few weeks "
+        "it says what your better days had.",
+        "Only you see your days. What you tap here is kept nowhere.",
+        (),
+        "/you/days",
+        "Fill in today",
+    ),
     Chapter(
         "keep",
         "What you finish stays yours",
@@ -173,17 +232,112 @@ CHAPTERS: tuple[Chapter, ...] = (
     ),
 )
 
+# Faces to tap on the page itself (D403), made-up ones: each the names of an avatar's parts, as a student's
+# are kept; a part left out is as the maker starts.
+FACES: tuple[dict[str, str], ...] = (
+    {
+        "skin": "s2",
+        "hair": "waves",
+        "colour": "auburn",
+        "eyes": "lashes",
+        "outfit": "sweater",
+        "top": "c2",
+        "bg": "b3",
+    },
+    {
+        "skin": "s6",
+        "hair": "locs",
+        "colour": "black",
+        "mouth": "grin",
+        "outfit": "hoodie",
+        "top": "c3",
+        "bg": "b5",
+    },
+    {
+        "skin": "s1",
+        "hair": "fringe",
+        "colour": "blonde",
+        "eyes": "happy",
+        "glasses": "round",
+        "top": "c0",
+        "bg": "b1",
+        "pal": "cat",
+    },
+    {"skin": "s4", "hair": "scarf", "colour": "purple", "top": "c4", "bg": "b2"},
+    {
+        "skin": "s3",
+        "hair": "curly",
+        "eyes": "wide",
+        "mouth": "grin",
+        "head": "cap",
+        "top": "c5",
+        "bg": "b4",
+        "scene": "sea",
+    },
+    {
+        "skin": "s7",
+        "hair": "afro",
+        "colour": "black",
+        "glasses": "cateye",
+        "top": "c1",
+        "bg": "b4",
+        "pal": "fox",
+    },
+    {
+        "skin": "s2",
+        "hair": "topknot",
+        "colour": "brown",
+        "face": "moustache",
+        "head": "headphones",
+        "top": "k0",
+        "bg": "b6",
+    },
+    {
+        "skin": "s5",
+        "hair": "braids",
+        "colour": "dark",
+        "head": "crown",
+        "outfit": "labcoat",
+        "top": "c2",
+        "bg": "b4",
+        "scene": "stars",
+    },
+)
+
+# The tips shown on the page (`tips.STORIES`), and the made-up day it starts from, in minutes.
+TIPS = ("self-test", "spacing", "caffeine", "interleave", "sleep-after", "exercise")
+DAY = {"sleep": 480, "focus": 120, "classes": 240, "sport": 60, "people": 120, "screens": 60}
+
 # What else changed, a line each: an icon (static/vendor/lucide), the words, and where it is.
 ALSO: tuple[tuple[str, str, str], ...] = (
+    (
+        "message-circle",
+        "Reply to a comment, name a friend with @, challenge them to a week of Focus.",
+        "/community",
+    ),
+    (
+        "calendar-cog",
+        "Set up your week, a tap for each thing you have on, and the plan is made around it.",
+        "/week",
+    ),
+    (
+        "calendar-range",
+        "Drag a class or an exam to when it really is: the rest of your plan stays put.",
+        "/week",
+    ),
+    ("folder-kanban", "Your exams and projects in the order you want, and a to-do list of your own.", "/hq"),
     ("smartphone", "On a phone, swipe sideways to go from one page to the next.", ""),
     ("telescope", "Each star of a course says what it rests on, and why.", "/courses"),
     ("palette", "Surprise me: another look each time you open the app.", "/settings/look"),
     ("layers", "Flashcards go to Anki, and come from it.", "/cards"),
     ("list-checks", "An assignment's PDF becomes its steps, day by day.", "/tasks"),
     ("history", "Skipped some lectures? Say which, and you learn them first.", "/missed"),
-    ("notebook-pen", "A diary of your days: sleep, sport, company, screens.", "/you/days"),
     ("target", "Six questions, and the plan is more yours.", "/yours"),
     ("calendar-days", "A page for each timetable: Pegasus, ADE, Hyperplanning, Italy's.", ""),
+    ("timer", "A study method is a ring: each arc as long as its minutes.", "/methods"),
+    ("chart-column", "Where an exam would go today, and where your plan takes it.", "/trends"),
+    ("trophy", "What you earn lights up. Nothing falls from above any more.", "/rewards"),
+    ("flask-conical", "The science behind the app, told in three pictures.", "/science"),
 )
 
 # What the app already did, for someone who meets it now: on /new and /2027 alone.
@@ -191,7 +345,7 @@ ALREADY: tuple[tuple[str, str], ...] = (
     ("plan", "Your exams and your classes make a plan"),
     ("figures", "Your slides become six games"),
     ("path", "Each course says where you would be on exam day"),
-    ("is-today", "Every day, one next step"),
+    ("today", "Every day, one next step"),
 )
 
 
@@ -536,6 +690,64 @@ ENTRIES: tuple[Entry, ...] = (
         "See what changed",
         hour=11,
         greets=True,
+    ),
+    Entry(
+        37,
+        date(2027, 1, 1),
+        "Study tips at a glance",
+        "One tip a screen: what one does by habit, what works better, and a button that does it now.",
+        "/tips",
+        "All the tips",
+        quiet=True,
+    ),
+    Entry(
+        38,
+        date(2027, 1, 1),
+        "Headquarters in your own order",
+        "Drag an exam, a project or a piece to where you want it. Your to-do list holds what you write, and "
+        "the pieces wait under their exam.",
+        "/hq",
+        "Open Headquarters",
+        quiet=True,
+    ),
+    Entry(
+        39,
+        date(2027, 1, 1),
+        "A calendar you move by hand",
+        "Drag a class, a session or an exam to when it really is: the rest of your plan stays put, and Undo "
+        "takes it back.",
+        "/week",
+        "Open the calendar",
+        quiet=True,
+    ),
+    Entry(
+        40,
+        date(2027, 1, 1),
+        "Talk to each other in Community",
+        "Reply to a comment, put a heart on it, name a friend with @. Say who you studied with, and "
+        "challenge them to a week of Focus.",
+        "/community",
+        "Open Community",
+        quiet=True,
+    ),
+    Entry(
+        41,
+        date(2027, 1, 1),
+        "Your week first, then the plan",
+        "Put in training, work and dinners, a tap each, while the plan waits. Then it is made around them.",
+        "/week",
+        "Open the calendar",
+        quiet=True,
+    ),
+    Entry(
+        42,
+        date(2027, 1, 1),
+        "A calmer Focus",
+        "The clock leads and one bar holds the rest: steps, files, Spark and the place are in the Studio. "
+        "At the end, your session at a glance.",
+        "/focus",
+        "Open Focus",
+        quiet=True,
     ),
 )
 

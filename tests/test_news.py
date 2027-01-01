@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -32,14 +33,14 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
-from cps import focusplaces, i18n, news, service
+from cps import daybook, focusplaces, i18n, news, service, tips
 from cps.web import Config, create_app, yearsky
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 LIVE = max(e.day for e in news.ENTRIES)
 # The day after the newest went live, at 9:00 in Paris.
 MORNING = datetime.combine(LIVE + timedelta(days=1), datetime.min.time(), UTC) + timedelta(hours=8)
-NEWEST = max(news.ENTRIES, key=lambda e: e.number)
+NEWEST = max((e for e in news.ENTRIES if not e.quiet), key=lambda e: e.number)  # the one a phone is told
 DECEMBER = datetime(2026, 12, 25, 8, tzinfo=UTC)  # the page as a gift (D313)
 AFTER = datetime(LIVE.year, 2, 20, 8, tzinfo=UTC)  # the holidays and New Year over
 
@@ -151,7 +152,9 @@ def test_a_student_who_joined_after_is_not_told_and_a_later_entry_waits_for_its_
     assert service.news_today(late, MORNING) is None
     assert "New to you" not in _web(tmp_path).get(f"/p/{late.token}/news").text
 
-    soon = news.Entry(NEWEST.number + 1, LIVE + timedelta(days=7), "Move today's session", "x", "/week", "x")
+    soon = news.Entry(
+        news.ENTRIES[-1].number + 1, LIVE + timedelta(days=7), "Move today's session", "x", "/week", "x"
+    )
     monkeypatch.setattr(news, "ENTRIES", (*news.ENTRIES, soon))
     sub = _plan(tmp_path)
     assert service.news_today(sub, MORNING)["number"] == NEWEST.number  # not before its day
@@ -209,7 +212,8 @@ def test_new_years_day_is_not_woken_and_another_change_says_that_it_is_one(tmp_p
     other = _plan(tmp_path)
     service.add_push_device(tmp_path, other.token, _phone(), now=MORNING)
     service.send_due_reminders(tmp_path, day + timedelta(hours=9), send=send)
-    assert set(told[1:]) == {f"What's new: {news.ENTRIES[-1].title}"}
+    loudest = max((e for e in news.ENTRIES if not e.quiet), key=lambda e: e.number)
+    assert set(told[1:]) == {f"What's new: {loudest.title}"}
 
 
 def test_the_setting_turns_the_notification_off_and_on(tmp_path):
@@ -257,6 +261,76 @@ def test_the_story_is_on_whats_new_each_chapter_opening_what_it_tells(tmp_path):
     assert "https://wa.me/?text=" in page and "%2F2027%3Flang%3Den" in page  # sent to a friend, in one tap
     after = unescape(_web(tmp_path, AFTER).get(f"/p/{sub.token}/news").text)
     assert "%2Fnew%3Flang%3Den" in after
+
+
+def test_the_levels_and_the_faces_are_the_apps_own_to_try_on_the_page(tmp_path):
+    """D403: eight real constellations under a slider, the leagues' bodies in order, and faces to touch,
+    each a picture the app draws for anyone; without the script one of each stands."""
+    web = _web(tmp_path)
+    page = unescape(web.get("/2027?lang=en").text)
+    climb = page.split('class="nw-climb"', 1)[1].split("</ol>", 1)[0]
+    levels = climb.split("<figure")[1:]
+    assert [level.count('class="lv-at"') for level in levels] == list(range(1, 9))
+    assert sum(" hidden" not in level.split(">", 1)[0] for level in levels) == 1
+    assert "Southern Cross, 4 stars" in climb and "Orion, 8 stars" in climb
+    assert [climb.index(f"league/{key}.svg") for key, _n in service.league_ladder()] == sorted(
+        climb.index(f"league/{key}.svg") for key, _n in service.league_ladder()
+    )
+    faces = re.findall(r'src="(/face/[^"]+)"', page)
+    assert len(set(faces)) == len(news.FACES) and faces[0] == faces[1]  # the first is the one shown large
+    for address in set(faces):
+        assert web.get(address).status_code == 200, address
+    for face in news.FACES:  # each part under a name the app draws, or it would quietly be another
+        assert all(name in service.AVATAR_PARTS[part] for part, name in face.items()), face
+
+
+def test_the_tips_and_a_day_are_the_apps_own_to_try_on_the_page(tmp_path):
+    """D408: tips drawn and said as in the app, and a day to fill with the app's own questions, one answer of
+    each there to begin with. What is touched asks the server for nothing."""
+    page = unescape(_web(tmp_path).get("/2027?lang=en").text)
+    stories = page.split("data-stories", 1)[1].split("</section>", 1)[0]
+    assert stories.count('class="tip nw-tip"') == len(news.TIPS) == stories.count("tip-not")
+    for key in news.TIPS:
+        tip = tips.STORIES[key]
+        assert all(words in stories for words in (tip.instead, tip.better, tip.short, tip.line)), key
+    day = page.split("data-pour", 1)[1].split("</section>", 1)[0]
+    assert "<form" not in day and day.count('aria-pressed="true"') == len(daybook.ASKED)
+    for part in daybook.PARTS:
+        assert f'data-layer="{part}" data-minutes="{news.DAY[part]}"' in day, part
+    for part, choices in daybook.ASKED.items():
+        assert news.DAY[part] in choices and f'data-part="{part}"' in day, part
+    assert sum(news.DAY.values()) < 24 * 60 and "Counted by themselves: focus 2 h, classes 4 h." in day
+
+
+def test_a_chapters_name_is_nothing_elses_on_the_page(tmp_path):
+    """AUDIT 346: the sections are named after the chapters' keys; a piece of one named so wore its rules."""
+    page = _web(tmp_path).get("/2027?lang=en").text
+    for chapter in news.CHAPTERS:
+        wears = re.findall(rf'<(\w+)[^>]*class="[^"]*(?<![\w-])nw-{chapter.key}(?![\w-])', page)
+        assert wears == ["section"], chapter.key
+
+
+def test_a_day_at_its_most_stays_in_its_tube(tmp_path):
+    """AUDIT 348: every answer at its most is more than a day; the page's script draws it within the glass."""
+    most = news.DAY["focus"] + news.DAY["classes"] + sum(max(c) for c in daybook.ASKED.values())
+    assert most > 24 * 60
+    page = _web(tmp_path).get("/2027?lang=en").text
+    assert "data-pour-over hidden" in page
+    script = (Path(service.__file__).parent / "web/static/news.js").read_text(encoding="utf-8")
+    assert "Math.max(full, sum)" in script and "over.hidden = sum <= full" in script
+
+
+def test_a_quiet_change_is_told_on_today_after_the_greeting_and_by_no_notification(tmp_path, monkeypatch):
+    """D408: the greeting stands for what came with it, and a phone it was sent to is not woken again."""
+    quiet = news.Entry(NEWEST.number + 1, NEWEST.day, "Quiet", "Said softly.", "/tips", "Look", quiet=True)
+    greeting = news.Entry(NEWEST.number, NEWEST.day, "Hello", "All of it.", "/news", "See", greets=True)
+    monkeypatch.setattr(news, "ENTRIES", (greeting, quiet))
+    sub = _plan(tmp_path)
+    told = service.news_today(sub, MORNING)
+    assert told["title"] == "Hello" and told["more"] == 1
+    monkeypatch.setattr(news, "ENTRIES", (quiet,))
+    assert service.news_today(sub, MORNING)["title"] == "Quiet"
+    assert service._send_news(tmp_path, sub, MORNING, None, "", None) == 0
 
 
 def test_the_app_as_it_was_and_as_it_is_and_what_it_already_did_for_who_meets_it(tmp_path):

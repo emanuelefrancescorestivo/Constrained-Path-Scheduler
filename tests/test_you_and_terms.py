@@ -34,8 +34,9 @@ def _web(tmp_path) -> TestClient:
 
 def test_you_opens_on_the_students_numbers_with_its_tabs(tmp_path):
     """D332 (the owner: "instead of having progress as a sub page it should be like strava with immediately
-    your activities stats progress"): who they are, sharing and Settings beside it, Progress, Activities and
-    the days (D381) as tabs with an address each, then the week, the days, the exams, the level, the rest."""
+    your activities stats progress"): who they are, sharing and Settings beside it, the level and the league
+    (D403), Progress, Activities and the days (D381) as tabs with an address each, then the week, the days,
+    the sky, the exams, the badges, the rest."""
     sub = service.start_subscription(tz="Europe/Paris", ics=SEMESTER.read_bytes(), now=NOW)
     service.save_subscription(tmp_path, sub)
     base = f"/p/{sub.token}"
@@ -58,9 +59,14 @@ def test_you_opens_on_the_students_numbers_with_its_tabs(tmp_path):
             assert re.findall(r'class="you-do" href="([^"]+)"', head) == [f"{base}/show", f"{base}/settings"]
             assert f'href="{base}/profile"' in head and f'href="{base}/avatar"' in head
         you = pages["/you"]
-        order = ["you-week", "you-days", "you-exams", "crest-card", "you-tiles", "you-foot"]
-        places = [you.index(f'"{name}"') if f'"{name}"' in you else you.index(name) for name in order]
+        order = ["you-head", "you-level", "you-league", "you-tabs", "you-week", "you-days", "sky-card"]
+        order += ["you-exams", "you-shelf", "you-more", "you-foot"]
+        places = [re.search(rf'class="[^"]*\b{name}\b', you).start() for name in order]
         assert places == sorted(places)
+        # Where each place went (D403): the map is the sky's card, the rest a list with icons of their own.
+        cols = you[you.index('class="you-cols"') : you.index("you-foot")]
+        for path in ("trends", "sky", "you?more=1#badges", "story", "rewards", "cards"):
+            assert f'href="{base}/{path}"' in cols, path
         for step in ("you-week", "you-tabs", "you-settings"):  # Spark's tour of it
             assert you.count(f'data-tour="{step}"') == 1
         # The map, the rewards and Share have the way back to it, and a title of their own.
@@ -139,3 +145,14 @@ def test_the_terms_and_the_privacy_page_say_what_the_app_does_today(tmp_path):
     assert "given, without your name, to classmates whose Moodle has the same files" in privacy
     assert "nothing of yours is sent for it" in privacy
     assert "Una bozza del 26 dicembre 2026" in italian and "Cosa crea l'IA per la tua classe" in italian
+
+
+def test_the_head_leaves_the_name_the_width_beside_the_ring():
+    """AUDIT 345: in one row the ring and three buttons (the dashboard's is the third) left the name two
+    letters of a half card. The name has every column beside the ring, and the buttons the row under it."""
+    css = (Path(service.__file__).parent / "web/static/style.css").read_text(encoding="utf-8")
+    assert re.search(
+        r"\.you-hero \.you-head \{ display: grid; grid-template-columns: auto repeat\(3, 44px\)", css
+    )
+    assert ".you-hero .you-head > .grow { grid-column: 2 / -1;" in css
+    assert ".you-hero .you-do { grid-row: 2; }" in css

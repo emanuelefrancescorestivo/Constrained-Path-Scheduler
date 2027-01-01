@@ -9,7 +9,7 @@
 //   from their old values to the new ones instead of jumping (carryOver), and the
 //   swap is one view transition, in which elements marked data-vt slide to their
 //   new places (transition).
-// - Something marked data-celebrate="key" sends up a burst of confetti, once per key
+// - Something marked data-celebrate="key" lights up, a few stars round it, once per key
 //   on this device.
 // - The CSS's entrance animations run on a page's first paint only: the class
 //   "settled" on <html> turns them off once the page has arrived.
@@ -134,74 +134,51 @@ function firstTime(key) {
   }
 }
 
-function colours() {
-  const style = getComputedStyle(root);
-  return ["--c0", "--c1", "--c2", "--c3", "--c4", "--c6", "--accent"]
-    .map((name) => style.getPropertyValue(name).trim())
-    .filter(Boolean);
-}
+const SVG = "http://www.w3.org/2000/svg";
+const STAR = "M0-1Q.1-.1 1 0 .1.1 0 1-.1.1-1 0-.1-.1 0-1Z"; // the four points of every star here (web/emblems.py)
 
-// A burst of confetti from `node` (or the top of the screen), about a second and a
-// half, on a canvas nobody can click or read.
+const drawn = (name, into, marks) => {
+  const made = into.appendChild(document.createElementNS(SVG, name));
+  for (const [key, value] of Object.entries(marks)) made.setAttribute(key, value);
+  return made;
+};
+
+// What was earned lights up (D403; it was confetti): round `node` (or in the upper part of the screen) a thread is
+// drawn, each star on it lights as it is reached, and they go out. A second and a half, on a drawing nobody can
+// click or read; where motion is reduced, nothing: what was earned is on the page.
 export function celebrate(node) {
-  if (still()) return;
-  const canvas = document.createElement("canvas");
-  canvas.className = "confetti";
-  canvas.setAttribute("aria-hidden", "true");
-  document.body.append(canvas);
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = innerWidth * ratio;
-  canvas.height = innerHeight * ratio;
-  const pen = canvas.getContext("2d");
-  pen.scale(ratio, ratio);
+  if (still() || !document.body.animate) return;
   const box = node && node.getBoundingClientRect();
-  const visible = box && box.bottom > 0 && box.top < innerHeight;
-  const x = visible ? box.left + box.width / 2 : innerWidth / 2;
-  const y = visible ? box.top + box.height / 2 : innerHeight / 3;
-  const palette = colours();
-  const bits = Array.from({ length: 90 }, (_, i) => {
-    const angle = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 0.9;
-    const speed = 6 + Math.random() * 7;
-    return {
-      x,
-      y,
-      vx: Math.cos(angle) * speed,
-      vy: Math.sin(angle) * speed,
-      spin: (Math.random() - 0.5) * 0.4,
-      turn: Math.random() * Math.PI,
-      w: 5 + Math.random() * 4,
-      h: 8 + Math.random() * 6,
-      colour: palette[i % palette.length] || "#2a78d6",
-    };
+  const seen = box && box.bottom > 0 && box.top < innerHeight;
+  const x = seen ? box.left + box.width / 2 : innerWidth / 2;
+  const y = seen ? Math.max(box.top + box.height / 2, 90) : innerHeight / 3;
+  const wide = Math.min(seen ? Math.max(box.width * 0.55, 92) : 150, 210, innerWidth / 2 - 18);
+  const high = Math.min(seen ? Math.max(box.height * 0.6, 78) : 110, 130);
+  const sky = drawn("svg", document.body, { class: "lit-sky", "aria-hidden": "true", viewBox: `0 0 ${innerWidth} ${innerHeight}` });
+  const points = Array.from({ length: 8 }, (_, i) => {
+    const turn = Math.PI * (1.08 - i * 0.165 + (Math.random() - 0.5) * 0.07);
+    const far = 0.86 + Math.random() * 0.3;
+    return [x + Math.cos(turn) * wide * far, y - Math.sin(turn) * high * far];
   });
-  const began = performance.now();
-  const LIFE = 1600;
-  const frame = (now) => {
-    const age = now - began;
-    pen.clearRect(0, 0, innerWidth, innerHeight);
-    pen.globalAlpha = Math.max(0, Math.min(1, (LIFE - age) / 400));
-    for (const b of bits) {
-      b.vx *= 0.985;
-      b.vy = b.vy * 0.985 + 0.32;
-      b.x += b.vx;
-      b.y += b.vy;
-      b.turn += b.spin;
-      pen.save();
-      pen.translate(b.x, b.y);
-      pen.rotate(b.turn);
-      pen.scale(1, Math.cos(b.turn * 2)); // the flutter of a piece of paper
-      pen.fillStyle = b.colour;
-      pen.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
-      pen.restore();
-    }
-    if (age < LIFE) requestAnimationFrame(frame);
-    else canvas.remove();
-  };
-  requestAnimationFrame(frame);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join("");
+  const thread = drawn("path", sky, { class: "lit-thread", d: path, pathLength: "100" });
+  thread.animate([{ strokeDashoffset: 100 }, { strokeDashoffset: 0 }], { duration: 620, easing: "ease-out", fill: "backwards" });
+  points.forEach(([a, b], i) => {
+    const at = drawn("g", sky, { transform: `translate(${a.toFixed(1)} ${b.toFixed(1)}) scale(${(6 + Math.random() * 6).toFixed(1)})` });
+    drawn("path", at, { class: "lit-star", d: STAR }).animate(
+      [
+        { opacity: 0, transform: "scale(0.2)" },
+        { opacity: 1, transform: "scale(1.5)", offset: 0.55 },
+        { opacity: 1, transform: "scale(1)" },
+      ],
+      { duration: 340, delay: 40 + i * 74, easing: "ease-out", fill: "forwards" },
+    );
+  });
+  sky.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 1100, fill: "forwards" }).finished.finally(() => sky.remove());
 }
 
 // Every new key is remembered; several at once (milestones reached together) make
-// one burst, from the first.
+// one light, round the first.
 function celebrateIn(scope) {
   const nodes = [...(scope.matches("[data-celebrate]") ? [scope] : []), ...scope.querySelectorAll("[data-celebrate]")];
   const fresh = nodes.filter((node) => firstTime(node.dataset.celebrate));
@@ -230,7 +207,7 @@ celebrateIn(document.documentElement);
 new MutationObserver((changes) => {
   for (const change of changes) {
     change.addedNodes.forEach((node) => {
-      if (node.nodeType === 1 && !node.classList.contains("confetti")) celebrateIn(node);
+      if (node.nodeType === 1 && !node.classList.contains("lit-sky")) celebrateIn(node);
     });
   }
 }).observe(document.body, { childList: true, subtree: true });

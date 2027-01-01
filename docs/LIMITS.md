@@ -129,6 +129,8 @@ the same commit.
 - An achievement announced (D267): only on Today, You and the cards' review, one at a time; the sound and the
   buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
 - Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
+- The tips as stories (D404): fifty-two drawings and a line for each tip, checked against the tip's words and sources, not with students. A button speaks of the student's own courses only where the plan holds something to speak of, and the
+  page says nothing of which tips were seen. Checked in Chromium only, with a finger, the keys and without the script.
 - A profile's achievements (D269): seen by its owner and their accepted followers only.
 - The six questions (D382) set what the app already had; no answer is known to make anybody study better. What one changed
   is counted on the sessions still to come, so the same answer says other numbers another day.
@@ -322,7 +324,7 @@ the same commit.
 - How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
   evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
   themselves only where the browser ties animations to scrolling (Chrome, Edge, Safari 26);
-  checked in Chromium only, at phone size and 1280px. Since D120 the explaining pages have no sky (D110's dusk is gone).
+  checked in Chromium only, at phone size and 1280px. From D120 to D407 the explaining pages had no sky; they wear the plan's look now.
   The 3D (D111) is CSS only and still where motion is off; what a tilting card costs a slow
   device was not measured. The scenes that run as they are scrolled through (D112) need scroll
   timelines too (elsewhere each is complete, its steps a list); the search's disc draws the 114
@@ -356,11 +358,12 @@ the same commit.
   curtains, locs, cornrows among them), six eyes, five brows, five mouths, seventeen things on the head, eight
   details (one at a time), ten kinds of clothes, eight friends, eight places and a background, a choice and not every person; it
   is shown on the student's own pages, in How it works and, since D153, on their posts and profile
-  in Community once saved with a profile (before that, the initial on a colour). Since D143 it is
-  drawn in ink, and a flag of where the student is from, which they
+  in Community once saved with a profile (before that, the initial on a colour). A flag of where the
+  student is from, which they
   choose (none until then), is a round badge on it and on their initial in Community; the
   countries' names are in English; flag-icons 7.6.0 (MIT) is shipped with its licence.
-  Its preview needs CSS `:has` (elsewhere it shows the avatar as saved). Checked in Chromium only.
+  Since D403 it is a picture the server draws: without a network, a choice never tried before does not show in the
+  maker, and without the script its preview shows the avatar as saved. Checked in Chromium only.
   Since D283 its outlines are smooth curves, a point kept where a style has one, checked by the angles
   where curves meet for eight hair styles and the beard only; "Surprise me" draws at random among the
   parts, with no taste of its own, and a browser without `:has` shows the surprise only once saved.
@@ -443,8 +446,13 @@ the same commit.
 - Sharing a session (D224): the photo is put together on the device and never sent; since D233 a link to the session's
   own page gives a chat its preview. The share sheet was not tried (headless Chromium has none). Checked in Chromium only, at phone size
   and 1440 × 900, light and dark.
-- The league's podium (D223): its 30 % mixes and cones are the owner's pick from mock-ups; checked in Chromium only, at
-  phone size and 1440 × 900, light and dark, Today's card with the stylesheet alone.
+- Leagues, levels and ranks drawn as the sky (D403): the constellations are the stars' real places, flattened where
+  they stand, not a map projection, and only the stars that make the count; a friend with as many points as the last
+  who moves up stands over the line too, and the handle decides between them, as before. More than six in a league
+  have their names in the list under the picture. Seen in Chromium only, at a phone's and a laptop's size, in eight
+  looks; a climb was announced on a made-up week.
+- You (D403): the sky on its card is cut above and below on a phone, and the whole of it is a tap away. Its shelf
+  counts the badges already announced: one earned since is counted by the look that announces it.
 - One look (D222): every plan that never chose in Appearance changes look at once. Checked in Chromium only, at phone size
   and 1440 × 900, light and dark.
 - The handwriting (D228): Caveat, one weight, for Spark's lines, Today's date and the pledge's sentence; its Latin file is
@@ -501,13 +509,20 @@ the same commit.
   in Chromium only (LUFS, then at the output); not tried on a phone's speaker nor in Safari.
 - The places to focus in (D320): seven, what happens in each and at which thirds are choices; whether a place makes
   anyone stay longer is for the pilot, and the page claims nothing. A scene that moves costs a browser without a
-  graphics chip 41 to 57 % of one core at phone size, and 20 % once untouched for a minute
-  (`benchmarks/place_cost.mjs`); what it takes from a phone's battery is not measured. A page opened while a session
+  graphics chip 63 to 87 % of one core at phone size, and 31 % once untouched for a minute
+  (`benchmarks/place_cost.mjs`, 1 January 2027, with the dock's glass over it); what it takes from a phone's battery is not measured. A page opened while a session
   runs (from Today, or again) waits for the first tap to be heard. On an iPhone the place and its music are two
   players: if it lets one play at a time, the last one started is heard. A browser from before popovers (Safari before
   17) opens the page's sheets by the script. Drawn by hand, the scenes were looked at in Chromium only, at 393, 820,
   1280 and 1920 px, upright and lying down, with reduced motion and without the script. A postcard keeps the place a
   session ended in, wherever it had begun, and its moments are the clock's.
+- A session's dock and its Studio (D416): looked at in Chromium only, 320 to 1920 px, never on an iPhone. The dock's glass is
+  blurred over a picture that moves, which is drawn again at each step of it: in a browser without a
+  graphics chip that is 4 to 8 points of one core more than the page before it took on the same three places. A device that was
+  slow to blur gets flat panes (D93), and so does who turns the glass off. Where the screen is shorter than 640 px a question
+  to start with makes the page scroll.
+- How much of a session was understood (D416): what its student says right after it, which is known to run ahead of what a
+  test finds. Nothing reads it but the diary: not the plan, not the insights, not Spark.
 - The pauses of a focus session (D323): 25 + 5 and 50 + 10 are conventions. What the ways to rest are said to do is from
   abstracts: one study each, but for doing nothing (37 together); 18 women students for the stairs, 34 people for the water;
   the one on slow breaths is a month of five minutes a day, not one pause. The bell was heard by nobody: its loudness is measured in Chromium, and on
@@ -671,7 +686,7 @@ the same commit.
 - A study group's list (D204): members see who wrote and ticked each line, said on the page and the privacy page (approved by the
   owner on 2026-12-11, C2); no notice when a line is added; 100 lines and 200 characters are choices; a line sent from
   one's own list then lives apart. Checked in Chromium only, at 1280 px and phone size, light and dark.
-- The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; dragging needs a pointer and the script. Checked in Chromium only, at 1800 px dark, the board and phone size.
+- The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; without the script a line is moved from its menu. Checked in Chromium only, at 1800 px dark, the board and phone size.
 - The to-do list as a note (D355): of a list pasted, the first 60 lines and 160 characters of each; one level of steps, where Notes and Notion have
   several; what is read is the mark before a line (a box, a bullet, a number, "#"), so a list copied without marks gives a to-do a line, its title too. The
   columns need 680 px of list. Written on in Chromium at phone and laptop size, with a slow connection and with none, and in WebKitGTK; not on an iPhone.
@@ -773,6 +788,26 @@ the same commit.
 - AI (D12), the coach (D65) included, has answered the review page's one test question on the pilot's
   server (D234); no student's sentence has been tried yet. With no `ANTHROPIC_API_KEY`, the rules answer, as they do whenever
   the model is off, over the cap or wrong.
+- What people say to each other (D409): a name is a handle written whole with its @, and one written before its owner
+  changed it is a name of nobody. An edited profile does not take back a notice sent. A challenge counts the minutes of the
+  timer, which a phone left on a table also makes, and says nothing of what was learned. Who was at a session is two
+  people's word. Nothing reads what is written: a report is what brings it to the owner. Tried in Chromium by made-up
+  students, never between two phones.
+- The calendar by hand (D412, D413): tried with a mouse and with touches in Chromium, never on an iPhone or an iPad. What
+  stays is the plan of two weeks; what comes after is planned again. Only the last change is taken back, for fifteen minutes,
+  and a restart of the server forgets it. A class moved by the student is moved this time only, and if the timetable then
+  moves that class itself, it is where the timetable says. A class of a holiday the timetable takes out is gone wherever it
+  was put. How many sessions move with one, and what it costs, were measured on one semester made up, not on students.
+- The week set first (D414): tried with a mouse and with touches in Chromium, never on an iPhone. "Cancel" goes back for three
+  hours and not after a release, as what it goes back to is in the server's memory; what was put in can still be taken out one by
+  one. While the plan waits, a calendar app that reads it, and Focus, still have the sessions where they were, for ten minutes at
+  most once the student has left.
+- An order by hand (D410): dragged with a mouse and with touches in Chromium, never on an iPhone or an iPad, where the page's
+  bar and keyboard may move it under the finger. The order is the plan's, on all its devices. One card at a time, and nothing
+  is dropped on a fold that is closed.
+- The to-do list as the student's own (D411): a line kept from before 2027-01-01 did not say where it was written, so one
+  without a day written on the list for a course with an exam is folded under that exam too. A course's exam taken out of the
+  plan brings its pieces back to the list.
 - The headquarters (D375): a kind not told by its name is "Something else", to change on the page; an exam's weeks are
   those of the timetable, so a course without lectures there has only the pieces written. Hours planned stay as they
   are when a piece is said half done. No file is uploaded to a project's page, and a project is one student's.
@@ -799,7 +834,7 @@ the same commit.
 - Spark's search in a course's files (D386) compares words by their first five letters: an idea asked about in other words, or
   in a language whose word is not alike ("stimatore", "estimator"), is found only if another word of the question is. How often it
   finds the right passage in real lectures was not measured. The name of the file is said, not its page: the pages were not kept
-  when the files were read. The coach's page without a script still reads each file's first 12,000 characters.
+  when the files were read. Spark's page without a script still reads each file's first 12,000 characters.
 - An assignment read for a project (D385): never tried with the real model, whose steps can miss one or put two together; the
   rules see only numbered questions and a day beside a deadline's word. A scan is not read, a date all in numbers is read day
   first, and past 40,000 characters the rest is left out, which the page says.

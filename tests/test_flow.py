@@ -78,13 +78,15 @@ def test_every_part_is_a_row_of_words_and_figure(web, path):
 
 
 @pytest.mark.parametrize("path", PAGES)
-def test_the_explaining_pages_have_no_sky_and_no_glass(web, token, path):
-    """Prägnanz: the app's plain grey, solid panels, solid bars; on a plan's page too."""
-    for url in (path, f"/p/{token}{path}"):
-        page = web.get(url).text
-        assert "data-sky" not in page and "/sky/" not in page and 'class="garden"' not in page
-        assert re.search(r'<body class="[^"]*\breading\b', page)
+def test_the_explaining_pages_wear_the_look_of_the_rest(web, token, path):
+    """D407, in place of D120's plain grey: a plan's page has the plan's look, with the garden of its streak;
+    the page anyone may read has the front page's, and nobody's garden."""
+    public, own = web.get(path).text, web.get(f"/p/{token}{path}").text
+    for page in (public, own):
+        assert re.search(r'<body class="[^"]*\breading\b[^>]* data-sky="[a-z]+"', page)
         assert re.search(r'<main class="site[^"]*\bread\b', page)
+    assert 'data-dark="neuronsnight"' in public and 'class="garden"' not in public
+    assert 'class="garden"' in own
 
 
 def test_on_a_laptop_the_panel_stays_and_its_steps_are_read_together():

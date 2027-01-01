@@ -56,6 +56,7 @@ import unicodedata
 from collections import Counter
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, as_completed, wait
+from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, time, timedelta
 from itertools import pairwise
@@ -112,6 +113,7 @@ from . import story as _story
 from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
+from . import talk as talk
 from . import threads as _threads
 from . import timetables as _timetables
 from . import tips as _tips
@@ -566,6 +568,8 @@ def _iso(moment: datetime) -> str:
 # and may catch up on their own. A class is known by its start and its title, as
 # the timetable gives them, so a change outlives a reading of the timetable's link;
 # a class the university moves is a new class, and the change stays with the old.
+# One the student moves (D413) has "to" and "end", its time on their calendar; "moved" says nothing else
+# happened to it.
 LECTURE_ACTIONS = ("skip", "self")
 # A class may be a test (D61): a pop-up quiz, a mock exam, or a partial exam. It
 # stays busy; it is drawn and planned around as what it is.
@@ -604,16 +608,20 @@ def lecture_ref(summary: str) -> str:
     return hashlib.sha256(summary.encode("utf-8")).hexdigest()[:16]
 
 
-def _lecture_change(changes: Iterable[Mapping], event: BusyEvent, zone: ZoneInfo) -> Mapping | None:
+def _lecture_change(
+    changes: Iterable[Mapping], event: BusyEvent, zone: ZoneInfo, *, shown: bool = False
+) -> Mapping | None:
     """The change, once or weekly, that the timetable's `event` falls under: its own first, so that
-    a class skipped every week can still be one the student catches up on (D343)."""
+    a class skipped every week can still be one the student catches up on (D343). `shown`: the event
+    is as the calendar draws it, where the student moved it (D413), and not where the timetable has it."""
     local = event.start.astimezone(zone)
     weekly = None
     for change in changes:
         if change.get("summary") != event.summary:
             continue
         if change.get("at"):
-            if datetime.fromisoformat(change["at"]) == event.start:
+            at = change["to"] if shown and change.get("to") else change["at"]
+            if datetime.fromisoformat(at) == event.start:
                 return change
         elif (
             weekly is None
@@ -623,6 +631,14 @@ def _lecture_change(changes: Iterable[Mapping], event: BusyEvent, zone: ZoneInfo
         ):
             weekly = change
     return weekly
+
+
+def _where_put(event: BusyEvent, change: Mapping | None) -> BusyEvent:
+    """A class of the timetable where the student moved it (D413), or where it is."""
+    if not change or not change.get("to"):
+        return event
+    start, end = datetime.fromisoformat(change["to"]), datetime.fromisoformat(change["end"])
+    return replace(event, start=start, end=end)
 
 
 def _missed_since(change: Mapping | None) -> str:
@@ -776,19 +792,22 @@ def analyse_calendar(
         exams = {d.when for d in found}
         zone_ = _zone(tz)
 
-        def changed(e: BusyEvent, source: str) -> str:
+        def changed(e: BusyEvent, source: str) -> tuple[BusyEvent, str]:
             change = _lecture_change(lecture_changes, e, zone_) if source == "calendar" else None
             if change is None or e.start in exams:
-                return source
+                return e, source
+            e = _where_put(e, change)
+            if change["action"] == "moved":  # D413: a class like the others, at another time
+                return e, source
             # D275: a class skipped stays busy (an interview, a doctor), shown as skipped, unless
             # the student freed its time to study; a skip from before D275, saved without
             # `free`, kept its time free (D60), and still does. A test: busy, shown as it is (D61).
             if change["action"] == "skip" and change.get("free") is False:
                 held.add((e.start, e.summary))
-            return change["action"] if change["action"] in TEST_KINDS else "skipped"
+            return e, change["action"] if change["action"] in TEST_KINDS else "skipped"
 
         held: set[tuple[datetime, str]] = set()
-        tagged = [(e, changed(e, source)) for e, source in tagged]
+        tagged = [changed(e, source) for e, source in tagged]
         # A test the timetable does not have, added by the student (D194): busy, and a
         # test like a class marked as one.
         horizon = (
@@ -804,7 +823,11 @@ def analyse_calendar(
             if c.get("added") and c.get("action") in TEST_KINDS
         ]
         tagged = sorted(
-            tagged + [(e, kind) for e, kind in added if horizon[0] <= e.start < horizon[1]],
+            [
+                (e, kind)
+                for e, kind in (*tagged, *added)
+                if horizon[0] <= e.start < horizon[1] or kind not in TEST_KINDS
+            ],
             key=lambda pair: (pair[0].start, pair[0].end),
         )
     if commute_minutes:
@@ -953,7 +976,7 @@ def _classes_said(
     except (ValueError, TypeError, KeyError) as exc:
         raise InvalidCalendar(_no_calendar(ics_text)) from exc
     said = [(course, e, _lecture_change(changes, e, zone)) for course, e in find_lectures(events)]
-    return [x for x in said if (x[2] or {}).get("action") not in TEST_KINDS]
+    return [(c, _where_put(e, x), x) for c, e, x in said if (x or {}).get("action") not in TEST_KINDS]
 
 
 def _lectures(
@@ -1603,7 +1626,8 @@ def _partials(report: CalendarReport) -> list[dict[str, Any]]:
         if e.source != "partial":
             continue
         start = datetime.fromisoformat(e.start)
-        change = _lecture_change(report.lecture_changes, BusyEvent(start, start, e.summary), zone) or {}
+        at = BusyEvent(start, start, e.summary)
+        change = _lecture_change(report.lecture_changes, at, zone, shown=True) or {}
         course = course_of(e.summary) or short_title(e.summary)
         out.append(
             {
@@ -2291,12 +2315,12 @@ def calendar_week(
     """
     if isinstance(source, PlanReport):
         start, tz, days = source.settings.start, source.settings.tz, source.settings.horizon_days
-        exams = {s.exam: s.name for s in source.subjects}
+        exams = [(s.exam, s.name) for s in source.subjects]
         shown_sessions = source.history + source.sessions if history else source.sessions
         sessions = [(x.start, x.end, x.title, x) for x in shown_sessions]
     else:
         start, tz, days = source.start, source.tz, source.days
-        exams = {a.when: a.subject for a in source.assessments}
+        exams = [(a.when, a.subject) for a in source.assessments]
         sessions = []
     weeks = max(1, math.ceil(days / 7))
     if first is None:
@@ -2326,7 +2350,18 @@ def calendar_week(
                     }
                 )
 
-    shown_exams = set()
+    def its_exam(event: EventView) -> str | None:
+        """The exam this event of the timetable is: by its hour, and by its title. A class of another
+        course at the hour of an exam the student gave is still a class (AUDIT 351)."""
+        then = [name for when, name in exams if when == event.start]
+        if not then or event.source in ("commute", "lunch", "skipped", "personal"):
+            return None
+        course = (course_of(event.summary) or "").casefold()
+        at = datetime.fromisoformat(event.start)
+        called = find_deadlines([BusyEvent(at, at, event.summary)])
+        return next((n for n in then if n.casefold() == course), then[0] if called else None)
+
+    shown_exams: set[tuple[str, str]] = set()
     for event in source.events:
         if event.source == "typed" and not typed:
             continue
@@ -2335,9 +2370,10 @@ def calendar_week(
             if event.source in ("typed", "commute", "lunch", "skipped", "personal", *TEST_KINDS)
             else "calendar"
         )
-        if event.start in exams and event.source not in ("commute", "lunch", "skipped", "personal"):
+        examined = its_exam(event)
+        if examined is not None:
             kind = "exam"
-            shown_exams.add(event.start)
+            shown_exams.add((event.start, examined))
         label = (
             event.summary
             if kind == "exam"
@@ -2346,7 +2382,7 @@ def calendar_week(
             else short_title(event.summary)
         )
         plain = kind in ("commute", "lunch", "personal")
-        course = None if plain else exams.get(event.start) or course_of(event.summary)
+        course = None if plain else examined or course_of(event.summary)
         lo, hi = datetime.fromisoformat(event.start), datetime.fromisoformat(event.end)
         changeable = ("calendar", "skipped", *TEST_KINDS)
         named: dict[str, Any] = {}
@@ -2356,10 +2392,11 @@ def calendar_week(
         if kind != "typed" and _whole_days(lo.astimezone(zone), hi.astimezone(zone)):
             named |= {"all_day": True, "free": event.free}
         place(lo, hi, label, kind, course=course, **named)
-    for when, name in exams.items():
-        if when not in shown_exams:
+    for when, name in exams:
+        if (when, name) not in shown_exams:
             moment = datetime.fromisoformat(when)
-            place(moment, moment + timedelta(hours=1), _("Exam: {name}", name=name), "exam", course=name)
+            words = _("Exam: {name}", name=name)
+            place(moment, moment + timedelta(hours=1), words, "exam", course=name, given=True)
     for begin, end, label, session in sessions:
         extra: dict[str, Any] = {}
         if isinstance(session, SessionView):
@@ -2766,6 +2803,9 @@ def _refresh(
     subscription = _without_quiz_tasks(subscription)
     subscription = _with_repeated_tasks(subscription, now)
     options = subscription.options
+    if options.get("waits") and not _WAITS.get():
+        # D414: the week is set, or was left as it is: the whole plan is made round it.
+        options = {k: v for k, v in options.items() if k not in ("waits", "stay")}
     cached = subscription.ics_text
     try:
         if subscription.source_url and (reread or cached is None):
@@ -2789,6 +2829,7 @@ def _refresh(
             own_busy=own_busy_of(options),
         )
         done: tuple[SessionView, ...] = ()
+        stay: _Staying | None = None
         if subscription.plan is not None:
             previous = PlanReport.from_dict(subscription.plan)
             cut = _days_after(previous.settings.start, now.astimezone(_zone(previous.settings.tz)))
@@ -2798,19 +2839,29 @@ def _refresh(
                 for s in previous.history + previous.sessions
                 if s.start_day < cut or session_id(s) in reported
             )
+            stay = _what_stays(previous, done, options, now)
+            if _WAITS.get():
+                return _with_plan_waiting(subscription, previous, report, now)
         subjects = [SubjectSpec(**s) for s in subscription.subjects]
         if options.get("engine", "planner") == "assistant":
-            plan = make_schedule(
-                report,
-                subjects,
-                tasks=[TaskSpec(**t) for t in options.get("tasks", ())],
-                retention=options["retention"],
-                lectures_as_topics=options["lectures_as_topics"],
-                done=done,
-                now=now,
-                pins=options.get("pins", ()),
-                **options.get("preferences", {}),
-            )
+
+            def scheduled(stay: _Staying | None) -> PlanReport:
+                return make_schedule(
+                    report,
+                    subjects,
+                    tasks=[TaskSpec(**t) for t in options.get("tasks", ())],
+                    retention=options["retention"],
+                    lectures_as_topics=options["lectures_as_topics"],
+                    done=done,
+                    now=now,
+                    pins=options.get("pins", ()),
+                    stay=stay,
+                    **options.get("preferences", {}),
+                )
+
+            plan = scheduled(stay)
+            if stay is not None and _costs_work(plan, whole := scheduled(None)):
+                plan = whole  # what stayed took the room of a deadline, or of an exam's practice
         else:
             plan = continue_plan(
                 report,
@@ -2824,9 +2875,10 @@ def _refresh(
     except NothingToPlan as error:
         # A student whose exams are not out yet is told by Today what to add, not that something went
         # wrong (AUDIT 229). With a plan from before, why it stays as it was is still said.
-        return replace(subscription, error=str(error) if subscription.plan is not None else None)
+        said = str(error) if subscription.plan is not None else None
+        return replace(subscription, options=options, error=said)
     except ServiceError as error:
-        return replace(subscription, error=str(error))
+        return replace(subscription, options=options, error=str(error))
     # A pin behind now has done its work: its session is in the history.
     pins = [p for p in options.get("pins", ()) if datetime.fromisoformat(p["end"]) > now]
     apart = _studied_apart(subscription, plan, now)
@@ -2842,6 +2894,205 @@ def _refresh(
         refreshed=now.astimezone(UTC).isoformat(timespec="seconds"),
         error=None,
     )
+
+
+# D412 (the owner, 2027-01-01: "the calendar should work like a calendar, there are still many things one
+# cant do here, like simply dragging events without changing the plan"). Every change made the plan again
+# from nothing: a self-test put an hour later moved up to 14 of a plan's 31 other sessions. Once the
+# student has moved something by hand, what the plan had for the coming days stays where it was, and only
+# what has lost its place, or what something happened to, is planned again.
+STAY_DAYS = 14
+
+
+class _Staying(NamedTuple):
+    """The plan's own sessions of the coming days, which stay where they are (D412)."""
+
+    until: datetime
+    sessions: tuple[SessionView, ...]
+    stirred: frozenset[str]  # the topics something happened to since: planned as the rules say
+    specs: Mapping[str, Mapping]  # the topics as they were, by name
+
+
+def stay_put(subscription: Subscription, now: datetime) -> Subscription:
+    """The plan of the next `STAY_DAYS` days stays as it is from now on, but for what has no place left."""
+    zone = _zone(subscription.options["tz"])
+    until = now.astimezone(zone).date() + timedelta(days=STAY_DAYS)
+    return replace(subscription, options={**subscription.options, "stay": until.isoformat()})
+
+
+def plan_again(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
+    """The whole plan made again around what is on the calendar; what the student placed stays there."""
+    options = {k: v for k, v in subscription.options.items() if k != "stay"}
+    with plan_waits(False):
+        fresh = refresh_subscription(replace(subscription, options=options), now=now, reread=False)
+    if fresh.error:
+        raise InvalidInput(fresh.error)
+    return fresh
+
+
+def stays(subscription: Subscription, now: datetime) -> bool:
+    """Whether the plan is being kept where it is."""
+    until = str(subscription.options.get("stay") or "")
+    return until > f"{now.astimezone(_zone(subscription.options['tz'])):%Y-%m-%d}"
+
+
+def _what_stays(
+    previous: PlanReport, done: Sequence[SessionView], options: Mapping, now: datetime
+) -> _Staying | None:
+    """What of the `previous` plan stays where it is (`stay_put`), None when nothing has to."""
+    until = str(options.get("stay") or "")
+    if not until:
+        return None
+    zone = _zone(previous.settings.tz)
+    last = datetime.combine(date.fromisoformat(until), time(0, 0), tzinfo=zone)
+    if last <= now:
+        return None
+    before = {session_id(s): s for s in previous.history + previous.sessions}
+    said = {
+        s.title
+        for s in done
+        if (was := before.get(session_id(s))) is not None and (was.outcome, was.grade) != (s.outcome, s.grade)
+    }
+    ahead = tuple(s for s in previous.sessions if now < datetime.fromisoformat(s.start) < last)
+    return _Staying(last, ahead, frozenset(said), {str(s["name"]): s for s in previous.specs})
+
+
+def _costs_work(kept: PlanReport, whole: PlanReport) -> bool:
+    """Whether the plan that stays where it was has less of a task, of an exam's practice or of the
+    lectures to learn than the one made again: room for them is worth more than an unmoved self-test."""
+
+    def work(plan: PlanReport) -> Counter[tuple[str, str]]:
+        return Counter((s.kind, s.title) for s in plan.sessions if s.kind in ("task", "practice", "learn"))
+
+    return bool(work(whole) - work(kept))
+
+
+def nothing_to_undo() -> InvalidInput:
+    """Why the last change on the calendar is not taken back: another came after it, or time went by."""
+    return InvalidInput(_("there is nothing to undo any more"))
+
+
+def made_room(
+    before: Subscription | None, after: Subscription, now: datetime, moved: Collection[str] = ()
+) -> int:
+    """How many sessions of the coming days, those the plan keeps in their place (`stay_put`), are at another
+    time in the plan `after` than in the one `before`, those the student moved (`moved`, by their names
+    before) left out: what to say of a change on the calendar. Later ones are planned again all the time."""
+    until = str(after.options.get("stay") or "")
+    if before is None or before.plan is None or after.plan is None or not until:
+        return 0
+    zone = _zone(after.options["tz"])
+    there = {session_id(s) for s in PlanReport.from_dict(after.plan).sessions}
+    was = [s for s in PlanReport.from_dict(before.plan).sessions if datetime.fromisoformat(s.start) > now]
+    near = (session_id(s) for s in was if f"{_local(s.start, zone):%Y-%m-%d}" < until)
+    return sum(1 for sid in near if sid not in there and sid not in moved)
+
+
+# D414 (the owner, 2027-01-01: "maybe you should let the user enter a planning mode in which they set all
+# commitments they have that week and after they fill it the plan is shaped around those"). While they set
+# the week, each change is saved as it is made, and the plan waits: its sessions stay where they were, over
+# a calendar that changes under them. It is made when they say the week is set, or when they leave it.
+_WAITS: ContextVar[bool] = ContextVar("plan_waits", default=False)
+WAITS_MOST = timedelta(minutes=10)  # then a calendar app, or a reminder, has the plan made
+
+
+@contextlib.contextmanager
+def plan_waits(on: bool = True) -> Iterator[None]:
+    """A change made inside leaves the plan as it is, to be made later (`plan_again`)."""
+    mark = _WAITS.set(on)
+    try:
+        yield
+    finally:
+        _WAITS.reset(mark)
+
+
+def waits(subscription: Subscription, now: datetime | None = None, least: timedelta = timedelta(0)) -> bool:
+    """Whether the plan waits for the student to finish setting their week, since `least` ago or longer."""
+    since = subscription.options.get("waits")
+    if not since:
+        return False
+    return (now or datetime.now(UTC)) - datetime.fromisoformat(since) >= least
+
+
+def settle_week(store: str | os.PathLike, token: str, now: datetime | None = None) -> Subscription | None:
+    """The plan made round a week the student has left without saying it was set (D414)."""
+    now = now or datetime.now(UTC)
+
+    def settled(current: Subscription) -> Subscription:
+        return refresh_subscription(current, now=now, reread=False) if waits(current) else current
+
+    try:
+        return update_subscription(store, token, settled)
+    except Conflict:  # it keeps changing: whoever reads it next
+        return load_subscription(store, token)
+
+
+def _with_plan_waiting(
+    subscription: Subscription, plan: PlanReport, report: CalendarReport, now: datetime
+) -> Subscription:
+    """The calendar as it is now, under the sessions the plan had."""
+    days = plan.settings.horizon_days
+    zone = _zone(report.tz)
+    given = {
+        str(s["name"]): _iso(_local(str(s["exam"]), zone)) for s in subscription.subjects if s.get("exam")
+    }
+    waiting = replace(
+        plan,
+        events=(_extend(report, days) if days > report.days else report).events,
+        subjects=tuple(replace(s, exam=given.get(s.name, s.exam)) for s in plan.subjects),
+    )
+    since = now.astimezone(UTC).isoformat(timespec="seconds")
+    set_ = {"waits": since, "week_set": _week_to_set(subscription, now).isoformat()}
+    options = {**subscription.options, **set_}
+    return replace(subscription, options=options, plan=waiting.to_dict(), error=None)
+
+
+def sessions_moved(before: Subscription | None, after: Subscription, now: datetime) -> int:
+    """How many of the next two weeks' sessions are at another time, or gone, in the plan `after`: what the
+    week the student set changed."""
+    if before is None or before.plan is None or after.plan is None:
+        return 0
+    there = {session_id(s) for s in PlanReport.from_dict(after.plan).sessions}
+    until = now + timedelta(days=STAY_DAYS)
+    was = (
+        s for s in PlanReport.from_dict(before.plan).sessions if now < datetime.fromisoformat(s.start) < until
+    )
+    return sum(session_id(s) not in there for s in was)
+
+
+def _week_to_set(subscription: Subscription, now: datetime) -> date:
+    """The Monday of the week a student would set now: on a Sunday, the one that begins tomorrow."""
+    today = now.astimezone(_zone(subscription.options["tz"])).date()
+    ahead = today + timedelta(days=1) if today.weekday() == 6 else today
+    return ahead - timedelta(days=ahead.weekday())
+
+
+def week_ask(subscription: Subscription, now: datetime | None = None) -> bool:
+    """Whether Today asks what the week holds besides classes (D414): from Sunday at five in the afternoon to
+    Tuesday, once a week, when the plan has sessions in it; never over a first run."""
+    now = now or datetime.now(UTC)
+    if subscription.plan is None or first_run(subscription) is not None:
+        return False
+    local = now.astimezone(_zone(subscription.options["tz"]))
+    if not (local.weekday() in (0, 1) or (local.weekday() == 6 and local.hour >= WEEK_ASK_HOUR)):
+        return False
+    monday = _week_to_set(subscription, now)
+    if subscription.options.get("week_set") == monday.isoformat():
+        return False
+    days = {(monday + timedelta(days=k)).isoformat() for k in range(7)}
+    return any(
+        s.start[:10] in days and datetime.fromisoformat(s.start) > now
+        for s in PlanReport.from_dict(subscription.plan).sessions
+    )
+
+
+WEEK_ASK_HOUR = 17
+
+
+def week_is_set(subscription: Subscription, now: datetime | None = None) -> Subscription:
+    """This week was set, or the student said not this week: Today asks again about the next."""
+    monday = _week_to_set(subscription, now or datetime.now(UTC))
+    return replace(subscription, options={**subscription.options, "week_set": monday.isoformat()})
 
 
 def _studied_apart(subscription: Subscription, plan: PlanReport, now: datetime) -> list[dict]:
@@ -3103,17 +3354,16 @@ def move_session(
             "from": origin,
         }
     )
-    changed = replace(subscription, options={**subscription.options, "pins": pins})
-    if started:
-        # Not done at its time: out of the plan's past, so the plan does not count it as
-        # done (`_as_reported`) and the memory model does not take it as studied then.
-        left = replace(
-            plan,
-            sessions=tuple(s for s in plan.sessions if session_id(s) != sid),
-            history=tuple(s for s in plan.history if session_id(s) != sid),
-        )
-        changed = replace(changed, plan=left.to_dict())
-    fresh = refresh_subscription(changed, now=now, reread=False)
+    # Not at its old time any more, for the rest of the plan to stay (D412). One that had started was not
+    # done then: out of the plan's past, so the plan does not count it as done (`_as_reported`) and the
+    # memory model does not take it as studied then.
+    left = replace(
+        plan,
+        sessions=tuple(s for s in plan.sessions if session_id(s) != sid),
+        history=tuple(s for s in plan.history if session_id(s) != sid),
+    )
+    changed = replace(subscription, options={**subscription.options, "pins": pins}, plan=left.to_dict())
+    fresh = refresh_subscription(stay_put(changed, now), now=now, reread=False)
     if fresh.error:
         raise InvalidInput(fresh.error)
     return fresh
@@ -3455,21 +3705,22 @@ def change_lecture(
         if added:
             return remove_test(subscription, added[0]["summary"], added[0]["at"], now=now)
     text = subscription.ics_text
-    local = start.astimezone(zone)
-    day = _events(text, (), local.date(), 1, options["tz"]) if text is not None else []
-    event = next((e for e in day if e.start == start and which in (e.summary, lecture_ref(e.summary))), None)
+    changes = [dict(c) for c in options.get("lecture_changes", ())]
+    event, current, is_exam = _timetable_class(subscription, start, which, changes)
     if event is None:
         raise InvalidInput(_("this class is not in your timetable any more"))
     summary = event.summary
-    if any(d.when == start for d in find_deadlines(day)):
+    if is_exam:
         raise InvalidInput(_("an exam is not skipped here: give it another date in Settings"))
-    changes = [dict(c) for c in options.get("lecture_changes", ())]
+    put = {k: current[k] for k in ("to", "end") if current and current.get(k)}  # where they moved it (D413)
+    event = _where_put(event, current)
     tasks = _task_specs(subscription)
-    current = _lecture_change(changes, event, zone)
     if action == "restore":
         if current is None:
             raise InvalidInput(_("this class is not skipped"))
         changes = [c for c in changes if c != current]
+        if put and current["action"] != "moved":  # a class again, where it was put
+            changes.append({"at": current["at"], "summary": summary, "action": "moved", **put})
         brought = current.get("task")
         tasks = [t for t in tasks if t.done or t.name != brought]
         return revise_subscription(subscription, tasks=tasks, lecture_changes=changes, now=now, strict=False)
@@ -3479,13 +3730,17 @@ def change_lecture(
         raise InvalidInput(_("a class skipped every week is not caught up by itself: add the work as a task"))
     if every_week and action in TEST_KINDS:
         raise InvalidInput(_("a test is one class: mark each one"))
-    if current is not None:
+    its = datetime.fromisoformat(current["at"]) if current and current.get("at") else start
+    if current is not None and current.get("action") == "moved":
+        changes = [c for c in changes if c is not current]
+    elif current is not None:
         if current.get("action") in TEST_KINDS:
             raise InvalidInput(_("this class is already marked as a test"))
         # D343: one skipped, every week or once, can still be caught up on afterwards.
         if action != "self" or current.get("action") == "self" or start > now:
             raise InvalidInput(_("this class is already skipped"))
         changes = [c for c in changes if c is not current or not c.get("at")]
+    local = its.astimezone(zone)
     if every_week:
         change: dict = {
             "weekday": local.weekday(),
@@ -3493,7 +3748,7 @@ def change_lecture(
             "from": local.date().isoformat(),
         }
     else:
-        change = {"at": _iso(start)}
+        change = {"at": _iso(its), **put}
     change.update(summary=summary, action=action)
     if action == "skip":
         change["free"] = bool(free)  # D275
@@ -3507,7 +3762,8 @@ def change_lecture(
         later = [e.start for e in ahead if e.start > since and course_of(e.summary) == course_of(summary)]
         due = min(later, default=max(event.start, now) + timedelta(days=7)).astimezone(zone)
         hours = max(0.5, math.ceil(event.duration / timedelta(minutes=30)) / 2)
-        name = _("Catch up: {course}, class of {day}", course=course, day=format_date(local.date(), "short"))
+        when = format_date(event.start.astimezone(zone).date(), "short")
+        name = _("Catch up: {course}, class of {day}", course=course, day=when)
         task = TaskSpec(name, f"{due:%Y-%m-%d %H:%M}", hours, course)
     elif action == "partial":
         change["exempt"] = bool(exempt)
@@ -3520,6 +3776,107 @@ def change_lecture(
         change["task"] = task.name
     changes.append(change)
     return revise_subscription(subscription, tasks=tasks, lecture_changes=changes, now=now, strict=False)
+
+
+def _timetable_class(
+    subscription: Subscription, start: datetime, which: str, changes: Sequence[Mapping]
+) -> tuple[BusyEvent | None, Mapping | None, bool]:
+    """The class the calendar shows at `start`, as the timetable has it, with what the student said of it,
+    and whether it is an exam's; (None, None, False) when there is none. One they moved (D413) is found
+    by where it is now."""
+    text, tz = subscription.ics_text, subscription.options["tz"]
+    zone = _zone(tz)
+    moved = next(
+        (
+            c
+            for c in changes
+            if c.get("to")
+            and datetime.fromisoformat(c["to"]) == start
+            and which in (c["summary"], lecture_ref(c["summary"]))
+        ),
+        None,
+    )
+    at = datetime.fromisoformat(moved["at"]) if moved else start
+    day = _events(text, (), at.astimezone(zone).date(), 1, tz) if text is not None else []
+    event = next((e for e in day if e.start == at and which in (e.summary, lecture_ref(e.summary))), None)
+    if event is None:
+        return None, None, False
+    return event, _lecture_change(changes, event, zone), any(d.when == at for d in find_deadlines(day))
+
+
+def move_class(
+    subscription: Subscription,
+    at: str,
+    which: str,
+    to: str,
+    minutes: int | None = None,
+    *,
+    now: datetime | None = None,
+) -> Subscription:
+    """A class of the timetable put where it is this time (D413): `at` and `which` name it as the calendar
+    shows it, `to` is its new start, `minutes` its new length. Only this one, not those of the other weeks;
+    back where the timetable has it, nothing is kept. Its course learns it at its new time, and the rest
+    of the plan stays where it was."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    changes = [dict(c) for c in subscription.options.get("lecture_changes", ())]
+    try:
+        start, begin = (_local(x, zone).replace(second=0, microsecond=0) for x in (at, to))
+    except ValueError:
+        raise InvalidInput(_("this class is not in your timetable any more")) from None
+    event, current, is_exam = _timetable_class(subscription, start, which, changes)
+    if event is None:
+        raise InvalidInput(_("this class is not in your timetable any more"))
+    if is_exam:
+        raise InvalidInput(_("this exam is in your timetable: its time changes there"))
+    here = _where_put(event, current)
+    if here.start <= now:
+        raise InvalidInput(_("this class has already begun"))
+    if begin <= now:
+        raise InvalidInput(_("that time is already past"))
+    finish = begin + (here.end - here.start if minutes is None else timedelta(minutes=minutes))
+    midnight = datetime.combine(begin.date() + timedelta(days=1), time(0, 0), zone)
+    if (minutes is not None and minutes < SESSION_SHORTEST) or finish > midnight:
+        raise InvalidInput(_("a class ends after it begins, by midnight"))
+    if current is not None and not current.get("at"):
+        raise InvalidInput(_("this class is already skipped"))
+    kept = [c for c in changes if c != current]
+    change = dict(current) if current else {"summary": event.summary, "action": "moved"}
+    change = {k: v for k, v in change.items() if k not in ("to", "end")} | {"at": _iso(event.start)}
+    if (begin, finish) != (event.start, event.end):
+        kept.append({**change, "to": _iso(begin), "end": _iso(finish)})
+    elif change["action"] != "moved":
+        kept.append(change)
+    put = stay_put(subscription, now)
+    return revise_subscription(put, lecture_changes=kept, now=now, strict=False)
+
+
+def move_exam(
+    subscription: Subscription, course: str, to: str, *, now: datetime | None = None
+) -> Subscription:
+    """An exam the student gave the day of, at another time, from the calendar (D413). What prepares it is
+    planned again; the rest of the plan stays where it was."""
+    now = now or datetime.now(UTC)
+    zone = _zone(subscription.options["tz"])
+    name = course.strip().casefold()
+    mine = next((s for s in subscription.subjects if str(s["name"]).casefold() == name), None)
+    if mine is None or not mine.get("exam"):
+        raise InvalidInput(_("this exam is in your timetable: its time changes there"))
+    try:
+        begin = _local(to, zone).replace(second=0, microsecond=0)
+    except ValueError:
+        raise InvalidInput(_("give the test's day, and when it starts and ends")) from None
+    if begin <= now:
+        raise InvalidInput(_("this day is already behind you"))
+    subjects = tuple(
+        {**s, "exam": f"{begin:%Y-%m-%d %H:%M}"} if s is mine else s for s in subscription.subjects
+    )
+    fresh = refresh_subscription(
+        stay_put(replace(subscription, subjects=subjects), now), now=now, reread=False
+    )
+    if fresh.error:
+        raise InvalidInput(fresh.error)
+    return fresh
 
 
 # --------------------------------------------------------------------------- #
@@ -3612,13 +3969,16 @@ def _mark_missed(
         if (event.start in starts) == missed:
             continue
         changed = True
+        place = {"at": _iso(event.start)}
         if change is not None and change.get("at"):
             changes = [c for c in changes if c != change]
             brought = change.get("task")
             tasks = [t for t in tasks if t.done or t.name != brought]
+            place = {k: change[k] for k in ("at", "to", "end") if change.get(k)}
         if not missed:
-            mark = {"at": _iso(event.start), "summary": event.summary, "action": "self", "said": said}
-            changes.append(mark)
+            changes.append({**place, "summary": event.summary, "action": "self", "said": said})
+        elif "to" in place:
+            changes.append({**place, "summary": event.summary, "action": "moved"})
     if not changed:
         return subscription
     return revise_subscription(subscription, tasks=tasks, lecture_changes=changes, now=now, strict=False)
@@ -4284,6 +4644,7 @@ def revise_subscription(
     warm_up: bool | None = None,
     lecture_changes: Sequence[Mapping] | None = None,
     day: Mapping | None = None,
+    staying: bool = False,
     **options: Any,
 ) -> Subscription:
     """Change what the plan is made from (subjects, deadlines, activities, the trip
@@ -4292,8 +4653,12 @@ def revise_subscription(
     once from the calendar last read. A new `deadlines_url` ("" removes it) is read
     at once, which is the only network access here. A change that leaves nothing to
     plan is refused, unless `strict` is False: busy times drawn before any exam is
-    known are kept, with `error` saying what is missing."""
+    known are kept, with `error` saying what is missing. A change of the subjects or of the settings
+    makes the whole plan again, where it was kept in its place (D412), unless `staying`."""
     merged = dict(subscription.options)
+    asked = (subjects, preferences, commute_minutes, study_time, quick_tests, study_on_the_way, day)
+    if not staying and (options or any(x is not None for x in asked)):
+        merged.pop("stay", None)
     unknown = set(options) - set(merged)
     if unknown:
         raise InvalidInput(f"unknown settings: {', '.join(sorted(unknown))}")
@@ -4784,9 +5149,13 @@ def change_routine(
         raise InvalidInput(
             _("the trip to university must be 0 to {most} minutes", most=MAX_COMMUTE_MINUTES)
         ) from None
+    # Lunch put at another hour is a box moved like the others (D412); the rest is how the plan is made.
+    lunch = bool(day) and not {"wake", "bed"} & set(day) and commute is None
+    lunch = lunch and not any(changes.get(k) is not None for k in ("study_time", "on_the_way"))
     return revise_subscription(
-        subscription,
+        stay_put(subscription, now or datetime.now(UTC)) if lunch else subscription,
         day={**kept, **day} if day else None,
+        staying=lunch,
         commute_minutes=commute,
         study_time=None if changes.get("study_time") is None else str(changes["study_time"]),
         study_on_the_way=None if changes.get("on_the_way") is None else bool(changes["on_the_way"]),
@@ -4821,7 +5190,7 @@ def _change_lunch_days(subscription: Subscription, changes: Mapping, now: dateti
     kept = {d: h for d, h in (subscription.options.get("lunch_days") or {}).items() if d >= today.isoformat()}
     kept |= {(first + timedelta(days=k)).isoformat(): hours for k in range((last - first).days + 1)}
     changed = replace(subscription, options={**subscription.options, "lunch_days": kept})
-    return refresh_subscription(changed, now=now, reread=False)
+    return refresh_subscription(stay_put(changed, now), now=now, reread=False)
 
 
 # D275 (the owner, approved: "I'm busy" in one tap on Today): busy from now for an hour, two, the
@@ -4833,7 +5202,8 @@ BUSY_NOW_SPANS = ("60", "120", "day", "until")
 def busy_now(
     subscription: Subscription, span: str, until: str = "", now: datetime | None = None
 ) -> Subscription:
-    """Today busy from now (D275), as a block of the calendar; the plan made again around it."""
+    """Today busy from now (D275), as a block of the calendar: what was planned there goes elsewhere, and
+    the rest stays where it was (D412)."""
     now = now or datetime.now(UTC)
     if span not in BUSY_NOW_SPANS:
         raise InvalidInput(_("choose how long you are busy"))
@@ -4858,7 +5228,8 @@ def busy_now(
         "start": f"{start:%H:%M}",
         "end": end_text,
     }
-    return revise_subscription(subscription, busy_rows=[*subscription.busy_rows, row], now=now, strict=False)
+    rows = [*subscription.busy_rows, row]
+    return revise_subscription(stay_put(subscription, now), busy_rows=rows, now=now, strict=False)
 
 
 def _rows(busy_rows: Iterable[BusyRow | Mapping]) -> tuple[dict, ...]:
@@ -5345,6 +5716,8 @@ MESSAGES = (
     # The class of the timetable's lectures, with what it has (D392): before the way to Moodle it spares.
     "classes",
     "remind",
+    # A week begins (D414): what it holds besides classes, before what the last one was.
+    "week",
     "recalled",
     # Last week's friends' league (D189): where the student finished, said in the week after.
     "league",
@@ -7175,6 +7548,8 @@ def send_due_reminders(
     subject = _push_subject(contact, base_url)
     for token in tokens:
         subscription = load_subscription(store, token)
+        if subscription is not None and waits(subscription, now, WAITS_MOST):
+            subscription = settle_week(store, token, now)
         if subscription is not None:
             reached += _send_focus(where, subscription, now, key, subject, send)
             reached += _send_line_reminders(where, subscription, now, key, subject, send)
@@ -7182,7 +7557,7 @@ def send_due_reminders(
             reached += _send_news(where, subscription, now, key, subject, send)
             reached += _send_nudges(store, where, subscription, now, key, subject, send)
         lead = reminder_lead(subscription) if subscription is not None else 0
-        if subscription is None or subscription.plan is None or not lead:
+        if subscription is None or subscription.plan is None or not lead or waits(subscription):
             continue
         if not awake(subscription, now):
             continue  # never between bed and getting up (D129); still due, it waits till then
@@ -7445,7 +7820,7 @@ def news_today(subscription: Subscription, now: datetime | None = None) -> dict 
     unseen = [e for e in _news_out(subscription, now) if e.number > seen]
     if not unseen:
         return None
-    newest = max(unseen, key=lambda e: e.number)
+    newest = max(unseen, key=lambda e: (e.greets, e.number))  # a greeting stands for them all
     today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date()
     return {
         **_news_entry(newest, subscription.token, seen),
@@ -7507,6 +7882,17 @@ def news_story(token: str | None = None, now: datetime | None = None) -> dict:
         # A made-up semester, to go through on the page (D396's chart): each topic's week, in order.
         "sky": [{"name": name, "weeks": [week - 1 for week in weeks]} for name, weeks in _news.SEMESTER],
         "weeks": max(max(weeks) for _name, weeks in _news.SEMESTER) + 1,
+        "faces": [dict(face) for face in _news.FACES],
+        "tips": [
+            {"key": k, "instead": _(t.instead), "better": _(t.better), "short": _(t.short), "line": _(t.line)}
+            for k, t in ((key, _tips.STORIES[key]) for key in _news.TIPS)
+        ],
+        "day": {
+            "rows": _day_rows(_news.DAY),
+            "parts": [{"part": part, "minutes": _news.DAY[part]} for part in _daybook.PARTS],
+            "focus": duration_words(_news.DAY["focus"]),
+            "classes": duration_words(_news.DAY["classes"]),
+        },
         "window": story_places("fire" if gift else "sea"),
     }
 
@@ -7572,7 +7958,7 @@ def _send_news(
     """D286: the newest entry, once, to the devices of a student who was not told about it
     and did not turn this off, in the `NEWS_PUSH_DAYS` after it went live, never between
     going to bed and getting up; the number of devices reached."""
-    out = _news_out(subscription, now)
+    out = [e for e in _news_out(subscription, now) if not e.quiet]
     if not out:
         return 0
     newest = max(out, key=lambda e: e.number)
@@ -7779,6 +8165,41 @@ def _nudge_replies(where: Store, sub: Subscription, now: datetime) -> list:
         body = _("Open it to see who.")
     payload = {"title": title, "body": body, "url": f"/p/{sub.token}/post/{first.post}", "tag": "replies"}
     return [(f"push-replies-{first.key}", payload, [f"seen-{r.key}" for r in fresh])]
+
+
+def _nudge_talk(where: Store, sub: Subscription, now: datetime) -> list:
+    """An answer to the student's comment, their name in somebody's words, a session they are asked about, a
+    challenge and its yes (D409), as one; a heart is told in Community alone."""
+    fresh = [
+        x
+        for x in talk.happened_since(where, sub.token, now - NUDGE_WINDOW)
+        if x[0] not in ("liked", "with_yes")
+        and not _reminders.sent_since(where, sub.token, f"seen-{x[0]}-{x[1]}", now - timedelta(days=3))
+    ]
+    who = social.get_profile(where, fresh[0][3]) if fresh else None
+    if who is None:
+        return []
+    kind, key, post, _who, words, _when = fresh[0]
+    name = _name(who)
+    title, body = {
+        "answered": lambda: (_("{name} answered your comment", name=name), words[:120]),
+        "named": lambda: (_("{name} mentioned you", name=name), words[:120] or _("Open it to read it.")),
+        "with": lambda: (
+            _("{name} says you studied together", name=name),
+            _("Were you there? You are on the session only if you say yes."),
+        ),
+        "challenged": lambda: (
+            _("{name} challenges you", name=name),
+            _("{time} of Focus each, in the week from your yes.", time=duration_words(int(words))),
+        ),
+        "challenge_yes": lambda: (
+            _("{name} takes your challenge", name=name),
+            _("{time} of Focus each, by the week's end.", time=duration_words(int(words))),
+        ),
+    }[kind]()
+    url = f"/p/{sub.token}/post/{post}" if post and kind != "with" else f"/p/{sub.token}/community"
+    payload = {"title": title, "body": body, "url": url, "tag": "replies"}
+    return [(f"push-talk-{kind}-{key}", payload, [f"seen-{x[0]}-{x[1]}" for x in fresh])]
 
 
 def _nudge_follows(where: Store, sub: Subscription, now: datetime) -> list:
@@ -8004,7 +8425,7 @@ def _send_nudges(
         return 0
     makers = {
         "surprise": lambda: _nudge_surprise(store, where, subscription, now),
-        "replies": lambda: _nudge_replies(where, subscription, now),
+        "replies": lambda: _nudge_replies(where, subscription, now) or _nudge_talk(where, subscription, now),
         "follows": lambda: _nudge_follows(where, subscription, now),
         "streak": lambda: _nudge_streak(store, where, subscription, now),
         "league": lambda: _nudge_league(store, subscription, now),
@@ -9670,29 +10091,38 @@ def _memory_words(gain: Mapping | None, answer: str | None, zone: ZoneInfo, now:
 
 
 def rank_words(found: _learning.Rank | None) -> dict | None:
-    """A memory rank (D217) as the pages say it: "Silver II", its tier for its colour,
-    the days it starts at, and the next rank with the days it starts at."""
+    """A memory rank (D217) as the pages say it: its magnitude, at the head of a sentence and inside one, the
+    step its star is drawn at, the days it starts at, and the next magnitude with the days it starts at."""
     if found is None:
         return None
-    following = _learning.rank(found.next_floor) if found.next_floor is not None else None
+    above = (_learning.rank(floor) for floor, _tier, _division in _learning.RANK_FLOORS[found.step :])
+    following = next((r for r in above if r and r.tier != found.tier), None)
+    name = _rank_name(found)
     return {
-        "name": _rank_name(found),
+        "name": name,
+        "said": name[:1].lower() + name[1:],
         "tier": found.tier,
-        "division": found.division,
-        "roman": ("", "I", "II", "III")[found.division],
         "step": found.step,
         "floor": round(found.floor),
         "next": _rank_name(following) if following else None,
-        "next_days": round(found.next_floor) if found.next_floor is not None else None,
+        "next_days": round(following.floor) if following else None,
     }
 
 
-RANK_TIER_WORDS = {"bronze": "Bronze", "silver": "Silver", "gold": "Gold", "ice": "Ice", "mastery": "Mastery"}
+# D403: a rank is how bright a topic's star is, by the scale of astronomers: the first magnitude is the
+# brightest. (They were bronze, silver, gold and ice, the leagues' names, with three divisions each; a
+# division is now only a larger star, and the days beside it say how long it holds.)
+RANK_TIER_WORDS = {
+    "bronze": "Fifth magnitude",
+    "silver": "Fourth magnitude",
+    "gold": "Third magnitude",
+    "ice": "Second magnitude",
+    "mastery": "First magnitude",
+}
 
 
 def _rank_name(found: _learning.Rank) -> str:
-    tier = _(RANK_TIER_WORDS[found.tier])
-    return f"{tier} {('', 'I', 'II', 'III')[found.division]}".strip()
+    return _(RANK_TIER_WORDS[found.tier])
 
 
 def _rank_change(gain: Mapping, after: float) -> dict | None:
@@ -9703,11 +10133,13 @@ def _rank_change(gain: Mapping, after: float) -> dict | None:
     if now_rank is None or (before is not None and before.step == now_rank.step):
         return None
     change = "first" if before is None else "up" if now_rank.step > before.step else "down"
-    # A new metal is the one moment celebrated (D30): a division or a first rank is said
-    # without confetti, so the one D125 keeps for a recall against the odds stays rare.
-    new_tier = change == "up" and before is not None and before.tier != now_rank.tier
-    # Whole days it holds, never rounded up: 9.6 days read "holds 10 days. Silver I at 10 days" (AUDIT 213).
-    return {**(rank_words(now_rank) or {}), "change": change, "days": int(after), "new_tier": new_tier}
+    # A new magnitude is the one moment celebrated (D30): a step inside one, or a first rank, is said and no
+    # more, so that what D125 keeps for a recall against the odds stays rare.
+    moved = before is not None and before.tier != now_rank.tier
+    # Whole days it holds, never rounded up: 9.6 days read "holds 10 days", and the next rank "at 10 days"
+    # (AUDIT 213).
+    said = {"change": change, "moved": moved, "days": int(after), "new_tier": change == "up" and moved}
+    return {**(rank_words(now_rank) or {}), **said}
 
 
 # D341 (the owner, of Today's card, the calendar's sheet and the session's page: "there is a bunch of text
@@ -10147,26 +10579,33 @@ def calendar_view(
     ends = _exams_ahead(planned, moment) if planned else {}
     changes = tuple(options.get("lecture_changes", ()))
     changed = ("skipped", *TEST_KINDS)
-    titles = {(e.start, lecture_ref(e.summary)): e.summary for e in source.events if e.source in changed}
+    classes = ("calendar", *changed)
+    titles = {(e.start, lecture_ref(e.summary)): e.summary for e in source.events if e.source in classes}
     for item in week["items"]:
         course = str(item.get("course") or "").casefold()
         # Practice for a partial exam (D61) wears its course's colour.
         item["color"] = colours.get(
             course, next((v for k, v in colours.items() if course.startswith(f"{k},")), None)
         )
-        if item["kind"] in changed:
+        if item["kind"] in classes:
             at = datetime.fromisoformat(item["at"])
             title = titles.get((item["at"], item["ref"]), "")
-            change = _lecture_change(changes, BusyEvent(at, at, title), zone) or {}
+            change = _lecture_change(changes, BusyEvent(at, at, title), zone, shown=True) or {}
+            item["past"] = at <= moment
+            # D413: a class to come is put where it is this time, as any event of a calendar.
+            item["movable"] = item["kind"] != "skipped" and not item["past"] and not item.get("all_day")
+            item["put"] = bool(change.get("to"))
+            # D343: a class of a course with an exam ahead can be caught up on after it too.
+            item["catchable"] = item["past"] and item["at"] < ends.get(course, "")
+        if item["kind"] in changed:
             item["weekly"] = not change.get("at")
+            item["busy"] = change.get("action") == "skip" and change.get("free") is False  # D275
             item["catch_up"] = change.get("task")  # a catch-up (D60) or a quiz's preparation (D61)
             item["exempt"] = bool(change.get("exempt"))
             if _missed_since(change):
                 item["missed"] = learnt.get(item["at"], {"says": "", "sid": ""})
-        if item["kind"] in ("calendar", *changed):
-            item["past"] = datetime.fromisoformat(item["at"]) <= moment
-            # D343: a class of a course with an exam ahead can be caught up on after it too.
-            item["catchable"] = item["past"] and item["at"] < ends.get(course, "")
+        if item.get("given"):  # an exam's day the student gave, not the timetable's
+            item["movable"] = first + timedelta(days=item["day"]) > moment.date()
         if item["kind"] == "study":
             started = _local(item["at"], zone) <= moment
             item["started"] = started
@@ -10253,6 +10692,8 @@ def calendar_view(
         "window": list(options["study_window"]),
         "first": first.isoformat(),
         "planned": subscription.plan is not None,
+        "stays": stays(subscription, moment),  # D412: kept where it is, until made again
+        "waits": waits(subscription),  # D414: the student is setting their week
         "error": subscription.error,
         # Where the sun is at each hour of today (D157), for the ribbon beside the hours.
         "sun": sun_hours(options["tz"], moment.date()),
@@ -11227,7 +11668,22 @@ def day_note(
     day, today = _day_said(subscription, now, said), _day_of(subscription, now)
     kept = _days_kept(store, subscription, day).get(day, _daybook.Day(day))
     known = {**_day_from_plan(subscription, day), **kept.minutes}
-    rows = [
+    return {
+        "day": day.isoformat(),
+        "today": day == today,
+        "name": format_date(day, "long"),
+        "scores": [{"value": v, "says": _(w), "on": kept.score == v} for v, w in DAY_SCORES.items()],
+        "said": kept.score is not None,
+        "rows": _day_rows(known),
+        "whole": kept.score is not None and all(p in kept.minutes for p in _daybook.ASKED),
+        "focus": duration_words(round(known.get("focus", 0))),
+        "classes": duration_words(round(known.get("classes", 0))),
+    }
+
+
+def _day_rows(known: Mapping[str, float]) -> list[dict]:
+    """What is asked of a day, part by part, each answer a tap, the one there is marked."""
+    return [
         {
             "part": part,
             "label": _(DAY_PARTS[part]),
@@ -11237,17 +11693,6 @@ def day_note(
         }
         for part, choices in _daybook.ASKED.items()
     ]
-    return {
-        "day": day.isoformat(),
-        "today": day == today,
-        "name": format_date(day, "long"),
-        "scores": [{"value": v, "says": _(w), "on": kept.score == v} for v, w in DAY_SCORES.items()],
-        "said": kept.score is not None,
-        "rows": rows,
-        "whole": kept.score is not None and all(p in kept.minutes for p in _daybook.ASKED),
-        "focus": duration_words(round(known.get("focus", 0))),
-        "classes": duration_words(round(known.get("classes", 0))),
-    }
 
 
 def _day_choice(part: str, minutes: int) -> str:
@@ -11286,8 +11731,8 @@ def days_view(
         for part in _daybook.PARTS:
             height = 100 * there.minutes.get(part, 0.0) / tallest
             y -= height
-            if height > 0:
-                blocks.append({"part": part, "y": round(y, 1), "height": round(height, 1)})
+            if height > 0:  # a hair of the tube between one part and the next
+                blocks.append({"part": part, "y": round(y, 1), "height": round(max(0.8, height - 1.2), 1)})
         columns.append(
             {
                 "day": d.isoformat(),
@@ -11307,6 +11752,7 @@ def days_view(
         _daybook.means([x for d, x in kept.items() if a <= (today - d).days < a + 7]) for a in (0, 7)
     )
     found = _daybook.better(list(kept.values()))
+    longest = max(week.values(), default=0) or 1.0
     return {
         "note": day_note(store, subscription, now, said),
         "columns": columns,
@@ -11316,6 +11762,7 @@ def days_view(
                 "part": p,
                 "label": _(DAY_PARTS[p]),
                 "time": duration_words(round(week[p])),
+                "long": round(100 * week[p] / longest, 1),
                 "before": duration_words(round(before[p])) if p in before else "",
             }
             for p in _daybook.PARTS
@@ -11506,7 +11953,8 @@ def add_to_mind(
     if not text:
         raise InvalidInput(_("write what is on your mind"))
     items = _mind(subscription)
-    items.append({"id": secrets.token_hex(4), "text": text, "day": _mind_day(when, today), "kind": "todo"})
+    items.append({"id": secrets.token_hex(4), "text": text, "day": _mind_day(when, today), "kind": "todo",
+                  "page": ""})  # fmt: skip
     return _with_mind(subscription, _kept(items))
 
 
@@ -11699,7 +12147,7 @@ def _todo_line(
     if not text:
         raise InvalidInput(_("write what is on your mind"))
     item = {"id": secrets.token_hex(4), "text": text, "day": "", "kind": kind, "done": done,
-            "indent": indent, "task": "", "course": "", "links": links}  # fmt: skip
+            "indent": indent, "task": "", "course": "", "links": links, "page": ""}  # fmt: skip
     if kind == "heading":
         return item, None
     zone = _zone(subscription.options["tz"])
@@ -11759,10 +12207,10 @@ def add_todo(
     """A line written on the to-do page, after the line `after` ("top": before them all; else at the
     end). A line that names a day and hours is planned at once. `course` gives it a course when it names none
     (a line written on a course's page, D202); `page` is the headquarters' page it is written on (D375), whose
-    course and day it takes."""
+    course and day it takes, or an exam's (D411)."""
     now = now or datetime.now(UTC)
-    on = _project(subscription, page) if page else {}
-    item, task = _todo_line(subscription, line, now, on)
+    on = _page_at(subscription, page) if page else {}
+    item, task = _todo_line(subscription, line, now, {} if on.get("auto") else on)
     course = course or on.get("course", "")
     if on:
         item["page"] = page
@@ -11884,11 +12332,12 @@ def add_template(
     items = _mind(subscription)
     heading = f"{title} · {course}" if course else title
     items.append({"id": secrets.token_hex(4), "text": heading[:MIND_TEXT], "day": "", "kind": "heading",
-                  "done": False, "indent": 0, "task": "", "course": course, "links": []})  # fmt: skip
+                  "done": False, "indent": 0, "task": "", "course": course, "links": [],
+                  "page": ""})  # fmt: skip
     for text in lines:
         kind = "question" if text.endswith("?") else "todo"
         items.append({"id": secrets.token_hex(4), "text": text, "day": "", "kind": kind, "done": False,
-                      "indent": 0, "task": "", "course": course, "links": []})  # fmt: skip
+                      "indent": 0, "task": "", "course": course, "links": [], "page": ""})  # fmt: skip
     return _with_mind(subscription, _kept(items))
 
 
@@ -11960,13 +12409,15 @@ def edit_todo(
     items[i] = {**was, "text": words}
     if was["kind"] != "todo" or was["day"] or was["task"] or was["done"] or words == was["text"]:
         return _with_mind(subscription, items)
-    on = next((p for p in _hq_pages(subscription) if p["id"] == was.get("page")), None)
+    mine = (p for p in _hq_pages(subscription) if p["kind"] != "auto" and p["id"] == was.get("page"))
+    on = next(mine, None)
     read, task = _todo_line(subscription, words, now, on)
     if read["kind"] != "todo" or not read["day"]:
         return _with_mind(subscription, items)
     course = was["course"] or read["course"]
     items[i] = {**was, **read, "id": was["id"], "indent": was["indent"], "course": course,
-                "links": [*(was.get("links") or ()), *read["links"]]}  # fmt: skip
+                "links": [*(was.get("links") or ()), *read["links"]],
+                **{k: was[k] for k in ("page",) if k in was}}  # fmt: skip
     changed = _with_mind(subscription, items)
     return add_task(changed, replace(task, course=course), now=now) if task is not None else changed
 
@@ -11979,28 +12430,113 @@ def _move_task_due(subscription: Subscription, name: str, day: date, now: dateti
     return revise_subscription(subscription, tasks=tasks, now=now, strict=False)
 
 
-def change_todo(
-    subscription: Subscription, item: str, how: str, *, to: str = "", now: datetime | None = None
+def _with_it(lines: Sequence[Mapping], i: int) -> int:
+    """How many lines move with line `i`, itself counted: a line's steps, and a heading's whole list."""
+    n = i + 1
+    if lines[i]["kind"] == "heading":
+        while n < len(lines) and lines[n]["kind"] != "heading":
+            n += 1
+    elif not lines[i]["indent"]:
+        while n < len(lines) and lines[n]["indent"]:
+            n += 1
+    return n - i
+
+
+def _moved(lines: list[dict], item: str, how: str, to: str = "") -> list[dict]:
+    """The lines with one moved, and what goes with it (D410): "up" or "down" past the next in sight (a list
+    past a list), or "before" or "after" the line `to`. What is not a step never comes between a line and its
+    steps."""
+    i = _mind_index(lines, item)
+    n = _with_it(lines, i)
+    block, rest = lines[i : i + n], lines[:i] + lines[i + n :]
+    x = block[0]
+    heading, step = x["kind"] == "heading", bool(x["indent"])
+
+    def beside(y: Mapping) -> bool:
+        if y["done"] and not x["done"]:
+            return False  # among those done, folded away
+        return y["kind"] == "heading" if heading else step or not y["indent"]
+
+    at = i
+    if how == "up":
+        at = next((k for k in range(i - 1, -1, -1) if beside(rest[k])), 0 if heading else i)
+    elif how == "down":
+        k = next((k for k in range(i, len(rest)) if beside(rest[k])), None)
+        if k is not None:
+            one = step or (rest[k]["kind"] == "heading" and not heading)
+            at = k + (1 if one else _with_it(rest, k))
+    elif to not in {y["id"] for y in block}:
+        at = _mind_index(rest, to) + (how == "after")
+        while not step and at < len(rest) and rest[at]["indent"]:
+            at += 1
+    out = rest[:at] + block + rest[at:]
+    if out[0]["indent"]:
+        out[0] = {**out[0], "indent": 0}  # a step needs a line above it
+    return out
+
+
+def _move_line(
+    subscription: Subscription, item: str, how: str, *, to: str = "", page: str = "", onto: str | None = None
 ) -> Subscription:
-    """Move a line up or down or to a place (`to`, the index it takes), make it a step or
-    not, change its kind, move it to tomorrow (its task's day with it, D202), or remove it
-    (its planned task with it)."""
+    """A line moved among those in sight with it, which are those of the page of the headquarters it is seen
+    on (`page`), or its own page's, or the student's own (D411); the others keep their places. `onto` makes
+    it, and its steps, a piece of another page first, or the student's own with ""."""
+    items = _mind(subscription)
+    _mind_index(items, item)  # still on the list
+    of = _pages_of(subscription, items)
+
+    def beside(where: str) -> set[str]:
+        """The lines in sight on a page; on none, the student's own."""
+        if where:
+            return {x["id"] for x in _hq_lines(subscription, _page_at(subscription, where))}
+        return {k for k, one in of.items() if not one}
+
+    seen = beside(page) if page else set()
+    if item not in seen:
+        seen = beside(of[item]) | {item}
+    if onto is not None and onto != of[item]:
+        lines = [x for x in items if x["id"] in seen]
+        at = _mind_index(lines, item)
+        going = {x["id"] for x in lines[at : at + _with_it(lines, at)]}
+        new = {"page": onto} | ({"course": _page_at(subscription, onto)["course"]} if onto else {})
+        items = [{**x, **new} if x["id"] in going else x for x in items]
+        there = beside(onto) - going
+        seen = there | going
+        if to not in there:  # at the end of them
+            how, to = "after", next((x["id"] for x in reversed(items) if x["id"] in there), item)
+    elif how not in ("up", "down") and not to:
+        return subscription
+    places = [k for k, x in enumerate(items) if x["id"] in seen]
+    for k, x in zip(places, _moved([items[k] for k in places], item, how, to), strict=True):
+        items[k] = x
+    return _with_mind(subscription, items)
+
+
+def change_todo(
+    subscription: Subscription,
+    item: str,
+    how: str,
+    *,
+    to: str = "",
+    page: str = "",
+    onto: str | None = None,
+    now: datetime | None = None,
+) -> Subscription:
+    """Move a line up or down, or "before" or "after" another (`to`, its id), or onto another page of the
+    headquarters (D410), make it a step or not, change its kind, move it to tomorrow (its task's day with
+    it, D202), or remove it (its planned task with it)."""
     now = now or datetime.now(UTC)
     items = _mind(subscription)
     i = _mind_index(items, item)
-    if how in ("up", "down"):
-        # Past the next line of the same page (D375): the lines of the others are not in sight.
-        beside = range(i - 1, -1, -1) if how == "up" else range(i + 1, len(items))
-        j = next((k for k in beside if items[k].get("page") == items[i].get("page")), None)
-        if j is not None:
-            items[i], items[j] = items[j], items[i]
-    elif how == "to":
+    if how == "to":  # a place in the whole list, as a page opened before D410 says it
         try:
             j = max(0, min(len(items) - 1, int(to)))
         except ValueError:
             raise InvalidInput(_("move the line, make it a step, change its kind, or remove it")) from None
-        items.insert(j, items.pop(i))
-    elif how in ("indent", "outdent"):
+        return _with_mind(subscription, _moved(items, item, "after" if i < j else "before", items[j]["id"]))
+    if how in ("up", "down", "before", "after", "onto"):
+        return _move_line(subscription, item, how, to=to, page=page, onto=onto)
+    if how in ("indent", "outdent"):
         items[i] = {**items[i], "indent": 1 if how == "indent" and i > 0 else 0}
     elif how in TODO_KINDS:
         # A heading is never a step; a heading or a note is never done.
@@ -12147,8 +12683,9 @@ def todo_view(
     its links as labels, a note's flashcard; the lines done apart; the plan's other tasks
     (a learning platform's deadlines, those added before D195); and D202's board by day,
     templates and today's fit. `course` keeps a course's lines only (its page, D202), `page` those of
-    one of the headquarters' pages (D375); without either, the lines of those pages are not in the list, only
-    on the board, on their day."""
+    one of the headquarters' pages (D375). Without either the list is the student's own (D411): the pieces of
+    those pages are on the board on their day, and under the list, this week's first and the others folded
+    under the page they are of."""
     now = now or datetime.now(UTC)
     zone = _zone(subscription.options["tz"])
     local = now.astimezone(zone)
@@ -12178,17 +12715,19 @@ def todo_view(
     rows: list[dict] = []
     done: list[dict] = []
     parent_done = False  # a step of a line done goes with it
-    items = list(enumerate(_mind(subscription)))  # each line's place in the whole list, for a drag
+    items = list(enumerate(_mind(subscription)))
+    of = _pages_of(subscription, [x for _pos, x in items])
     if course:
         items = [(pos, x) for pos, x in items if x["course"].casefold() == course.casefold()]
-    names_of = {p["id"]: p["name"] for p in _hq_pages(subscription) if p["kind"] != "auto"}
+    names_of = {ident: name for name, ident in _exam_ids(subscription).items()}
+    names_of |= {p["id"]: p["name"] for p in _hq_pages(subscription) if p["kind"] != "auto"}
     if page is not None:
         own = {x["id"] for x in _hq_lines(subscription, page)}
         items = [(pos, x) for pos, x in items if x["id"] in own]
     elif not course:
         away = _put_away(subscription)
-        items = [(pos, x) for pos, x in items if x.get("page") not in away]
-        items.sort(key=lambda one: bool(one[1].get("page")))  # the pages' own after the list's
+        items = [(pos, x) for pos, x in items if of[x["id"]] not in away]
+        items.sort(key=lambda one: bool(of[one[1]["id"]]))  # the pages' own after the list's
     fars = {x["id"]: far for x, far in _hq.pieces([x for _pos, x in items])}
     for pos, x in items:
         if not x["indent"]:
@@ -12211,7 +12750,7 @@ def todo_view(
             "card_pair": {"front": pair[0], "back": pair[1]} if pair else None,
             "pos": pos,
             "far": fars.get(x["id"]),  # None for what is not a piece (a step, a note)
-            "on": {"id": x["page"], "name": names_of[x["page"]]} if x.get("page") in names_of else None,
+            "on": {"id": of[x["id"]], "name": names_of[of[x["id"]]]} if of[x["id"]] else None,
         }
         (done if parent_done else rows).append(row)
     everything = rows
@@ -12319,7 +12858,30 @@ def todo_view(
         "days": {"today": today.isoformat(), "tomorrow": (today + timedelta(days=1)).isoformat()},
         "templates": [{"key": k, "title": t} for k, (t, _lines) in _todo_templates().items()],
         "courses": course_names(subscription),
+        "pieces": _todo_pieces(subscription, everything, now) if page is None and not course else None,
     }
+
+
+def _todo_pieces(subscription: Subscription, rows: Sequence[Mapping], now: datetime) -> dict:
+    """What of the headquarters stands under the student's own list (D411): the pieces with a day within the
+    week, in the order of their days; the others by the page they are of, the pages as the headquarters has
+    them; and those of an exam that is over, to be cleared at once."""
+    last = now.astimezone(_zone(subscription.options["tz"])).date() + timedelta(days=TODO_SOON - 1)
+    left = [r for r in rows if r["on"] and r["kind"] in TODO_TICKED and not r["done"] and not r["indent"]]
+    soon = [r for r in left if r["day"] and date.fromisoformat(r["day"]) <= last]
+    later = [r for r in left if r not in soon]
+    groups = []
+    cards = hq_view(subscription, now)["cards"] if left else []
+    for card in cards:
+        mine = [r for r in later if r["on"]["id"] == card["id"]]
+        if mine:
+            groups.append({**card, "over": False, "rows": mine})
+    there = {c["id"] for c in cards}
+    gone = {r["on"]["id"]: r for r in later if r["on"]["id"] not in there}
+    for ident, r in gone.items():
+        mine = [x for x in later if x["on"]["id"] == ident]
+        groups.append({"id": ident, "name": r["on"]["name"], "color": r["color"], "over": True, "rows": mine})
+    return {"soon": sorted(soon, key=lambda r: r["day"]), "groups": groups}
 
 
 # Today's to-do (D331; the owner, 2026-12-24: "to-do and focus also more frictionless and easily reachable
@@ -12349,13 +12911,15 @@ def todo_today(
     entries: list[dict] = []
     # A page's pieces without a day wait on their page (D375), and all of one put away.
     away = _put_away(subscription)
-    names_of = {p["id"]: p["name"] for p in _hq_pages(subscription) if p["kind"] != "auto"}
+    names_of = {ident: name for name, ident in _exam_ids(subscription).items()}
+    names_of |= {p["id"]: p["name"] for p in _hq_pages(subscription) if p["kind"] != "auto"}
+    of = _pages_of(subscription, _mind(subscription))
     lines = [
         x
         for x in _mind(subscription)
         if x["kind"] == "todo"
-        and not (x["done"] or x["indent"] or x.get("page") in away)
-        and (x["day"] or not x.get("page"))
+        and not (x["done"] or x["indent"] or of[x["id"]] in away)
+        and (x["day"] or not of[x["id"]])
     ]
     # Those of a day as they were written, tomorrow's first three in their order; the rest newest first.
     for x in [x for x in lines if x["day"]] + [x for x in reversed(lines) if not x["day"]]:
@@ -12363,8 +12927,8 @@ def todo_today(
         entries.append(
             {
                 "id": x["id"],
-                "page": x.get("page", ""),
-                "of": names_of.get(x.get("page", ""), ""),
+                "page": of[x["id"]],
+                "of": names_of.get(of[x["id"]], ""),
                 "text": x["text"],
                 "parts": todo_parts(x["text"]),
                 "day": x["day"],
@@ -12459,6 +13023,48 @@ def _project(subscription: Subscription, page: str) -> dict:
     return found
 
 
+def _exam_ids(subscription: Subscription) -> dict[str, str]:
+    """The id of each exam's page, by its course; of those over too, whose pieces are still theirs."""
+    if subscription.plan is None:
+        return {}
+    return {x.name: _exam_page_id(x.name) for x in PlanReport.from_dict(subscription.plan).subjects if x.exam}
+
+
+def _page_at(subscription: Subscription, page: str) -> dict:
+    """The page a line is written on or moved to: an exam's, or a project's."""
+    course = next((name for name, ident in _exam_ids(subscription).items() if ident == page), None)
+    if course is None:
+        return _project(subscription, page)
+    return {"id": page, "name": course, "kind": "exam", "course": course, "due": "", "auto": True}
+
+
+def _pages_of(subscription: Subscription, items: Sequence[Mapping]) -> dict[str, str]:
+    """The page each line is a piece of, by the line's id; "" for the student's own (D411). A line kept from
+    before says nothing of whether it was written on its exam's page or on the list: one without a day, of a
+    course with an exam, is the exam's, its steps with it, and so is a heading whose lines all are."""
+    exams = {course_key(name): ident for name, ident in _exam_ids(subscription).items()}
+    known = {p["id"] for p in _hq_pages(subscription) if p["kind"] != "auto"} | set(exams.values())
+    out: dict[str, str] = {}
+    above = ""
+    for x in items:
+        if "page" in x:
+            page = x["page"] if x["page"] in known else ""
+        elif x["indent"]:
+            page = above
+        else:
+            unsaid = x["course"] and not x["day"] and x["kind"] != "heading"
+            page = exams.get(course_key(x["course"]), "") if unsaid else ""
+        if not x["indent"]:
+            above = page
+        out[x["id"]] = page
+    for i, x in enumerate(items):
+        if x["kind"] == "heading" and "page" not in x:
+            under = {out[y["id"]] for y in items[i + 1 : i + _with_it(items, i)]}
+            if len(under) == 1:
+                out[x["id"]] = under.pop()
+    return out
+
+
 def _exam_pages(subscription: Subscription, now: datetime) -> list[dict]:
     """The page of each exam ahead, from the plan."""
     if subscription.plan is None:
@@ -12486,10 +13092,19 @@ def _put_away(subscription: Subscription) -> set[str]:
 
 
 def _hq_lines(subscription: Subscription, page: Mapping) -> list[dict]:
-    """A page's lines: those written on it; an exam's are its course's that no project has."""
+    """A page's lines: those written on it; on an exam's, those of its course in the student's own list too,
+    each with its steps."""
     if page.get("auto"):
-        key = course_key(page["course"])
-        return [x for x in _mind(subscription) if not x.get("page") and course_key(x["course"]) == key]
+        key, here = course_key(page["course"]), page["id"]
+        out, with_it = [], False
+        for x in _mind(subscription):
+            if x.get("page", "") not in ("", here):
+                continue
+            if not x["indent"]:
+                with_it = x.get("page") == here or course_key(x["course"]) == key
+            if with_it or x.get("page") == here:
+                out.append(x)
+        return out
     return [x for x in _mind(subscription) if x.get("page") == page["id"]]
 
 
@@ -12542,7 +13157,15 @@ def _hq_card(
     due = datetime.fromisoformat(page["due"]) if page.get("due") else None
     days = (due.date() - local.date()).days if due else None
     left = [
-        {"id": x["id"], "text": x["text"], "parts": todo_parts(x["text"]), "far": far}
+        {
+            "id": x["id"],
+            "text": x["text"],
+            "parts": todo_parts(x["text"]),
+            "far": far,
+            "when": _todo_day(x["day"], local.date()),
+            "late": bool(x["day"]) and x["day"] < f"{local:%Y-%m-%d}",
+            "hours": bool(x["task"]),
+        }
         for x, far in found
         if far < 100
     ]
@@ -12567,6 +13190,7 @@ def _hq_card(
         "progress": _hq.progress([far for _x, far in found], len(weeks), reviewed),
         "weeks": {"of": len(weeks), "done": reviewed, "all": list(weeks)} if weeks else None,
         "pieces": left[:HQ_SHOWN],
+        "rest": left[HQ_SHOWN:],
         "more": max(0, len(left) - HQ_SHOWN),
         "written": len(found),
         "brief": bool(page.get("brief")),
@@ -12580,9 +13204,56 @@ def _hq_colours(subscription: Subscription) -> dict[str, int]:
     return {name.casefold(): index for name, index in drawn}
 
 
+def _hq_by_day(card: Mapping) -> tuple[str, str, str]:
+    return card["due"] or "9999", card["at"], card["name"].casefold()
+
+
+def _hq_ordered(subscription: Subscription, cards: list[dict]) -> list[dict]:
+    """The cards, which come by day, as the student put them (D410). One the order does not know yet goes
+    before the first that is due after it."""
+    said = {page: n for n, page in enumerate(subscription.options.get("hq_order", ()))}
+    out = sorted((c for c in cards if c["id"] in said), key=lambda c: said[c["id"]])
+    for c in (c for c in cards if c["id"] not in said):
+        at = next((k for k, other in enumerate(out) if _hq_by_day(other) > _hq_by_day(c)), len(out))
+        out.insert(at, c)
+    return out
+
+
+def move_page(
+    subscription: Subscription, page: str, how: str, *, to: str = "", now: datetime | None = None
+) -> Subscription:
+    """A page's card moved among those ahead (D410): "up" or "down" one place, "first", or "before" or
+    "after" the card `to`. Its day stays what it is. Back in the order of their days, they follow it again."""
+    ids = [c["id"] for c in hq_view(subscription, now)["cards"]]
+    if page not in ids or (how in ("before", "after") and to not in ids):
+        raise InvalidInput(_("this page is no longer in your headquarters"))
+    i = ids.index(page)
+    rest = [x for x in ids if x != page]
+    places = {"up": max(0, i - 1), "down": i + 1, "first": 0}
+    if how in places:
+        at = places[how]
+    elif how in ("before", "after"):
+        at = i if to == page else rest.index(to) + (how == "after")
+    else:
+        raise InvalidInput(_("move the line, make it a step, change its kind, or remove it"))
+    changed = _by_day(subscription, [*rest[:at], page, *rest[at:]])
+    return changed if hq_view(changed, now)["ordered"] else _by_day(changed)
+
+
+def _by_day(subscription: Subscription, order: Sequence[str] = ()) -> Subscription:
+    """The headquarters in this order, or by their days again."""
+    options = {k: v for k, v in subscription.options.items() if k != "hq_order"}
+    return replace(subscription, options=options | ({"hq_order": list(order)} if order else {}))
+
+
+def hq_by_day(subscription: Subscription) -> Subscription:
+    """The headquarters by their days again."""
+    return _by_day(subscription)
+
+
 def hq_view(subscription: Subscription, now: datetime | None = None) -> dict:
-    """The headquarters: every exam ahead and every project, the nearest first; those put away; and the
-    deadlines the plan knows of that have no page yet."""
+    """The headquarters: every exam ahead and every project, the nearest first or in the student's own order
+    (D410); those put away; and the deadlines the plan knows of that have no page yet."""
     now = now or datetime.now(UTC)
     colours, weeks = _hq_colours(subscription), _exam_weeks(subscription, now)
     projects = [p for p in _hq_pages(subscription) if p["kind"] != "auto"]
@@ -12592,8 +13263,8 @@ def hq_view(subscription: Subscription, now: datetime | None = None) -> dict:
         )
         for p in _exam_pages(subscription, now) + projects
     ]
-    cards.sort(key=lambda c: (c["due"] or "9999", c["at"], c["name"].casefold()))
-    ahead = [c for c in cards if not c["done"]]
+    cards.sort(key=_hq_by_day)
+    ahead = _hq_ordered(subscription, [c for c in cards if not c["done"]])
     today = now.astimezone(_zone(subscription.options["tz"])).date()
     linked = {str(x["task"]).casefold() for x in _mind(subscription) if x["task"]}
     others = []
@@ -12610,6 +13281,7 @@ def hq_view(subscription: Subscription, now: datetime | None = None) -> dict:
             )
     return {
         "cards": ahead,
+        "ordered": [c["id"] for c in ahead] != [c["id"] for c in cards if not c["done"]],
         "done": [c for c in cards if c["done"]],
         "others": sorted(others, key=lambda o: o["due"]),
         "kinds": [{"key": k.key, "label": _(k.label), "icon": k.icon} for k in _hq.KINDS],
@@ -14110,6 +14782,26 @@ def _league_words(tier: int) -> dict:
     return {"league": key, "league_name": names[key], "tier": tier}
 
 
+def league_ladder() -> list[tuple[str, str]]:
+    """The five leagues in their order: their keys, and their names in the reader's language."""
+    return [(w["league"], w["league_name"]) for w in map(_league_words, range(len(_crests.LEAGUES)))]
+
+
+def _badge_look(badge: _crests.Family | _crests.Rare, tier: int = 0) -> dict:
+    """A badge's name and what its drawing needs (`badge_lens`, D403): its icon, its group, its tier, the
+    numeral of it, and whether it is earned. A rare one has a tier only, and no group."""
+    rare = isinstance(badge, _crests.Rare)
+    return {
+        "name": _(badge.name),
+        "icon": badge.icon,
+        "group": "" if isinstance(badge, _crests.Rare) else badge.group,
+        "tier": 0 if rare else tier,
+        "roman": "" if rare or not tier else _crests.TIER_ROMAN[tier - 1],
+        "rare": rare,
+        "lit": tier > 0,
+    }
+
+
 def crests_view(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -14144,15 +14836,12 @@ def crests_view(
                 status = _("{n} of {next}", n=format_number(min(have, nxt)), next=format_number(nxt))
             items.append(
                 {
+                    **_badge_look(f, tier),
                     "key": f.key,
-                    "name": _(f.name),
                     "how": _(f.how),
-                    "icon": f.icon,
                     "ladder": _ladder_words(f),
-                    "tier": tier,
-                    "metal": _crests.TIERS[tier - 1] if tier else "none",
-                    "roman": _crests.TIER_ROMAN[tier - 1] if tier else "",
                     "next": nxt,
+                    "percent": min(99, int(100 * have / nxt)) if nxt else 100,
                     "status": status,
                     "earned": format_date(reached, "day")
                     if reached is not None and reached != _crests.UNDATED
@@ -14170,10 +14859,9 @@ def crests_view(
             bonus += _crests.RARE_POINTS
         rares.append(
             {
+                **_badge_look(r, 0 if day is None else 1),
                 "key": r.key,
-                "name": _(r.name),
                 "how": _(r.how),
-                "icon": r.icon,
                 "earned": format_date(day, "day") if day is not None and day != _crests.UNDATED else None,
                 "got": day is not None,
                 "celebrate": "milestone-first" if r.key == "first" else f"crest-rare-{r.key}",
@@ -14224,8 +14912,8 @@ def _league_cheer(
         k: result[k] for k in ("rank", "size")
     })  # fmt: skip
     cheer = {
-        "name": result["league_name"], "how": how, "icon": "trophy", "metal": result["league"],
-        "roman": "", "rare": False, "key": key, "more": 0, "league": True,
+        "name": result["league_name"], "how": how, "to": result["league"],
+        "roman": "", "rare": False, "key": key, "more": 0, "league": True, "was": result["was"],
     }  # fmt: skip
     return cheer, replace(base, options={**base.options, "cheered": kept})
 
@@ -14243,26 +14931,12 @@ def achievement_cheer(
     for f in _crests.FAMILIES:
         for tier, day in enumerate(tiers.get(f.key, []), 1):
             if day is not None:
-                item = {
-                    "name": _(f.name),
-                    "how": _(f.how),
-                    "icon": f.icon,
-                    "metal": _crests.TIERS[tier - 1],
-                    "roman": _crests.TIER_ROMAN[tier - 1],
-                    "rare": False,
-                }
+                item = {**_badge_look(f, tier), "how": _(f.how)}
                 earned.append((f"{f.key}-{tier}", day, tier, item))
     for r in _crests.RARES:
         day = rare.get(r.key)
         if day is not None:
-            item = {
-                "name": _(r.name),
-                "how": _(r.how),
-                "icon": r.icon,
-                "metal": "aurora",
-                "roman": "",
-                "rare": True,
-            }
+            item = {**_badge_look(r, 1), "how": _(r.how)}
             earned.append((f"rare-{r.key}", day, 5, item))
     kept = subscription.options.get("cheered")
     if kept is None:
@@ -14290,24 +14964,47 @@ CARDS_POST_AFTER = 10  # the day's cards go to the feed after this many answers,
 
 
 def badge_words(key: str) -> dict | None:
-    """A badge's name, how it is earned, its icon, metal and tier, from its key ("streak-2",
+    """A badge's name, how it is earned and what its drawing needs, from its key ("streak-2",
     "rare-first") in the reader's language; None for a key the app no longer has."""
     if key.startswith("rare-"):
         rare = next((r for r in _crests.RARES if f"rare-{r.key}" == key), None)
         if rare is None:
             return None
-        return {"name": _(rare.name), "how": _(rare.how), "icon": rare.icon, "metal": "aurora", "roman": ""}
+        return {**_badge_look(rare, 1), "how": _(rare.how)}
     family_key, _sep, tier_text = key.rpartition("-")
     family = next((f for f in _crests.FAMILIES if f.key == family_key), None)
     if family is None or not tier_text.isdigit() or not 1 <= int(tier_text) <= len(_crests.TIERS):
         return None
-    tier = int(tier_text)
+    return {**_badge_look(family, int(tier_text)), "how": _(family.how)}
+
+
+SHELF_BADGES = 4  # on You's shelf (D403): the highest earned, or the first to earn, one of each group
+
+
+def badge_shelf(subscription: Subscription) -> dict:
+    """You's shelf of badges (D403): the highest the student has, and how many of all. Read from those already
+    announced (D267), which every look at Today or You brings up to date, so that nothing is counted twice;
+    with fewer than `SHELF_BADGES`, the first of the groups not there yet, still to earn."""
+    tiers: dict[str, int] = {}
+    earned = 0
+    for key in subscription.options.get("cheered") or ():
+        if badge_words(key) is None:
+            continue  # a climb in the league, or a badge the app no longer has
+        family, _sep, tier = key.rpartition("-")
+        rare = family == "rare"
+        tiers[key if rare else family] = 5 if rare else max(int(tier), tiers.get(family, 0))
+        earned += 1
+    shelf = [_badge_look(r, 1) for r in _crests.RARES if f"rare-{r.key}" in tiers][:1]
+    mine = [(tiers.get(f.key, 0), f) for f in _crests.FAMILIES]
+    shelf += [_badge_look(f, tier) for tier, f in sorted((m for m in mine if m[0]), key=lambda m: -m[0])]
+    there = {b["group"] for b in shelf}
+    for group, _name, _line in _crests.GROUPS:
+        if len(shelf) < SHELF_BADGES and group not in there:
+            shelf.append(_badge_look(next(f for _tier, f in mine if f.group == group)))
     return {
-        "name": _(family.name),
-        "how": _(family.how),
-        "icon": family.icon,
-        "metal": _crests.TIERS[tier - 1],
-        "roman": _crests.TIER_ROMAN[tier - 1],
+        "top": shelf[:SHELF_BADGES],
+        "earned": earned,
+        "total": 4 * len(_crests.FAMILIES) + len(_crests.RARES),
     }
 
 
@@ -14536,11 +15233,14 @@ def settle_league(
     return replace(subscription, options={**subscription.options, "league": state})
 
 
-def league_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+def league_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, *, levels: bool = True
+) -> dict:
     """This week's league (D189): the student and the friends who play, each with their
     avatar, their level on a small crest and their points this week, in order; who moves
     up and who may move down; the days left. `enough` is False below `LEAGUE_LEAST`,
-    when the table moves no one yet."""
+    when the table moves no one yet. Without `levels` (You, D403) the friends' are not
+    worked out: half the time this takes."""
     now = now or datetime.now(UTC)
     if not league_on(subscription):
         return {"on": False}
@@ -14564,7 +15264,6 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     table = []
     for rank, key in enumerate(order, start=1):
         _key, profile, sub = next(r for r in rows if r[0] == key)
-        crest = crest_of(store, sub)
         move = _crests.league_move(rank, size, days_of[key], points=points[key]) if enough else 0
         public = profile.public() if profile else {"handle": "", "initial": "?", "hue": "c0", "face": None}
         if key == subscription.token and not public.get("face"):
@@ -14575,8 +15274,7 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
                 "me": key == subscription.token,
                 "rank": rank,
                 "points": points[key],
-                "level": crest["n"],
-                "metal": crest["league"],
+                "level": crest_of(store, sub)["n"] if levels else None,
                 "zone": "up" if move > 0 else "down" if move < 0 else "stay",  # AUDIT 153: a point to go up
                 "days": days_of[key],
             }
@@ -14586,13 +15284,6 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     return {
         "on": True,
         "profile": me is not None,
-        # D223: the top three on a podium once the table moves anyone, the rest below it;
-        # the steps wear the metal of the league they climb to (Aurora's own at the top).
-        # AUDIT 153: only those who go up stand on it, so at a week's start, all at zero, it is empty.
-        "podium": [r for r in table if r["zone"] == "up"],
-        "below": [r for r in table if r["zone"] != "up"],
-        "step_metal": _step_metal(tier),
-        "lower_metal": _crests.LEAGUES[max(tier - 1, 0)],
         **_league_words(tier),
         "next_league": _league_words(min(tier + 1, len(_crests.LEAGUES) - 1))["league_name"],
         "lower_league": _league_words(max(tier - 1, 0))["league_name"],
@@ -14894,6 +15585,7 @@ def ask_question(
             where, subscription.token, "question", day=day, visibility=visibility, data=data, now=now
         )
     )
+    _tell_named(where, post, now)
     log_event(store, subscription.token, "question", "tutor" if "tutor" in data else "classmates")
     return post
 
@@ -14959,16 +15651,11 @@ def share_method(
             _store(store), subscription.token, "method", day=day, visibility=visibility, data=data, now=now
         )
     )
+    _tell_named(_store(store), post, now)
     return post
 
 
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
-
-
-def _step_metal(tier: int) -> str:
-    """The metal of a podium's steps in the league of `tier` (D223): the league its top
-    three climb to, so a metal always names a league; Aurora, the last, keeps its own."""
-    return _crests.LEAGUES[min(tier + 1, len(_crests.LEAGUES) - 1)]
 
 
 def _last_result(subscription: Subscription) -> dict | None:
@@ -14979,10 +15666,9 @@ def _last_result(subscription: Subscription) -> dict | None:
 def league_week_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> dict | None:
-    """The last week of the league settled, as its own screen (D223): the rank among how
-    many, the points, the league it led to, and the student on their step when they were in
-    the top three (the step in the metal of the league reached), else on the floor. None
-    when no week was settled with a table large enough to move anyone."""
+    """The last week of the league settled, as its own screen (D223): the rank among how many, the points, the
+    league played in that week (`was`) and the one it led to. None when no week was settled with a table large
+    enough to move anyone."""
     if not league_on(subscription):
         return None
     found = _last_result(subscription)
@@ -15002,12 +15688,10 @@ def league_week_view(
         "points": int(found.get("points", 0)),
         "up": to > was,
         "down": to < was,
-        "place": rank if rank <= _crests.LEAGUE_MOVE and found.get("points", 0) else 0,
-        "step_metal": _step_metal(was),
         "week": format_date(monday, "day"),
         "week_end": format_date(monday + timedelta(days=6), "day"),
-        "me": {**public, "me": True, "level": crest["n"], "metal": crest["league"]},
-        "from": _league_words(was),
+        "me": {**public, "me": True, "level": crest["n"]},
+        "was": _crests.LEAGUES[was],
         **_league_words(to),
     }
 
@@ -15041,8 +15725,7 @@ def league_result(subscription: Subscription, now: datetime | None = None) -> di
         "points": int(found.get("points", 0)),
         "up": to > int(found["from"]),
         "down": to < int(found["from"]),
-        "place": rank if rank <= _crests.LEAGUE_MOVE and found.get("points", 0) else 0,  # D223: its step
-        "step_metal": _step_metal(int(found["from"])),
+        "was": _crests.LEAGUES[int(found["from"])],
         **_league_words(to),
     }
 
@@ -17002,6 +17685,8 @@ def focus_scene(subscription: Subscription) -> dict:
         volume = FOCUS_VOLUME
     on = bool(chosen.get("on", True))
     names = {key: _(name) for key, name, _icon in FOCUS_SOUNDS}
+    # D416: what is heard, said beside the place's name: its own sound where the name does not say it already.
+    own = {s.key: "" if names[s.sound] == _(s.name) else names[s.sound] for s in _focusplaces.SCENES}
     return {
         "key": scene.key,
         "name": _(scene.name),
@@ -17010,6 +17695,7 @@ def focus_scene(subscription: Subscription) -> dict:
         "music": music,
         "on": on,
         "sound": music if on else "off",  # the one choice the page asks: the place, with music, silence
+        "heard": _("Silence") if not on else names[music] if music else own[scene.key],
         "volume": volume,
         "pad": FOCUS_PAD,
         "places": [
@@ -17017,6 +17703,7 @@ def focus_scene(subscription: Subscription) -> dict:
                 "key": s.key,
                 "name": _(s.name),
                 "sound": s.sound,
+                "heard": own[s.key],
                 "moments": [_(what) for what in s.moments],
             }
             for s in _focusplaces.SCENES
@@ -17551,6 +18238,45 @@ def answer_aim(store: str | os.PathLike, subscription: Subscription, answer: str
     return replace(subscription, options={**subscription.options, "focus_draft": draft})
 
 
+# D416 (the owner's "optional self-assessment"): how much of it the student says they understood, asked once
+# at the end of a session, never of a self-test, whose own question is worth more. Theirs alone, whoever sees
+# the session; and the plan does not use it, for what one feels right after studying is not what comes back
+# later (Koriat and Bjork 2005): it goes by the self-tests.
+GRASP_WORDS = {1: "Not yet", 2: "In part", 3: "Mostly", 4: "All of it"}
+
+
+def say_grasp(store: str | os.PathLike, subscription: Subscription, answer: str) -> Subscription:
+    """How much of the session just ended the student says they understood, kept with it in the diary at once;
+    "0" takes it back."""
+    draft = subscription.options.get("focus_draft") or {}
+    if answer not in ("0", *social.GRASPS):
+        raise InvalidInput(_("choose one of the options shown"))
+    if not draft.get("post"):
+        return subscription
+    social.change_data(_store(store), subscription.token, str(draft["post"]), grasp=int(answer))
+    draft = {**draft, "grasp": int(answer)}
+    return replace(subscription, options={**subscription.options, "focus_draft": draft})
+
+
+def _session_sum(draft: Mapping, *, asks: bool) -> dict:
+    """A session at a glance (D416): its time against the length chosen, its steps, and the question of how
+    much was understood, where it is asked (`asks`)."""
+    minutes, goal = int(draft.get("minutes") or 0), int(draft.get("goal") or 0)
+    steps = [bool(x.get("done")) for x in draft.get("steps") or []]
+    said = int(draft.get("grasp") or 0)
+    return {
+        "time": duration_words(minutes),
+        "of": duration_words(goal) if goal else "",
+        "share": min(100, round(100 * minutes / goal)) if goal else 100,
+        "steps": steps,
+        "done": sum(steps),
+        "grasp": [{"key": k, "words": _(w), "said": k == said} for k, w in GRASP_WORDS.items()]
+        if asks
+        else [],
+        "said": said,
+    }
+
+
 def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
     """Stop the timer; what it measured becomes the draft of the session's log.
     Without a single heartbeat (a browser without the script), the time is the time
@@ -17696,6 +18422,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             of_week=_capital(_weeks_words([date.fromisoformat(w) for w in weeks])),
             materials=week_materials(subscription, running, now, weeks) if running else [],
             study=week_study(subscription, running, now, weeks) if running else None,
+            course_page=_course_index(subscription, running) if running else None,  # D416: all of the course
             course=focus["course"],
             started=_iso(started),
             started_local=f"{started.astimezone(zone):%H:%M}",
@@ -18062,6 +18789,7 @@ def session_done_view(
         "unlocks": unlocks_next(store, subscription, now) if counts else [],  # D206
         "gift": counts and gift_earned(store, subscription, now),  # D350
         "aim": {"text": draft["aim"], "answer": draft.get("finished") or ""} if draft.get("aim") else None,
+        "sum": _session_sum(draft, asks=bool(kept) and test is None),  # D416
         "instead": _instead_words(subscription, draft.get("instead")),
         # D218: what today's self-tests of the course showed, the best rank raised among it.
         "learned": _learned_words(
@@ -18256,13 +18984,15 @@ def log_session(
         "kept": bool(kept),  # its effort and progress may stay unsaid
     }
     # D178: what the session meant to finish, its steps, and whether it was finished.
-    if draft.get("aim"):
+    if draft.get("aim") or draft.get("steps"):
         finished = str(form.get("finished") or draft.get("finished") or "")
-        data["aim"] = draft["aim"]
+        data["aim"] = draft.get("aim") or ""
         data["finished"] = finished if finished in FOCUS_FINISHED else ""
         data["steps"] = [{"text": x["text"], "done": bool(x.get("done"))} for x in draft.get("steps") or []]
     if draft.get("how"):
         data["how"] = draft["how"]  # D377
+    if draft.get("grasp"):
+        data["grasp"] = draft["grasp"]  # D416
     if timed and (
         draft.get("method") in _methods.BY_KEY
         or str(draft.get("method") or "").startswith(SHARED_METHOD_PREFIX)
@@ -18310,6 +19040,10 @@ def log_session(
         raise InvalidInput(str(error)) from None
     if kept:  # D278, D318: the one kept when the timer ended, now said in full
         social.carry_over(_store(store), subscription.token, kept, post.id)
+    if form.get("with") is not None:  # D409: who it was spent with, each asked
+        with contextlib.suppress(social.SocialError):
+            talk.say_with(_store(store), subscription.token, post, form["with"].split(","), now)
+    _tell_named(_store(store), post, now)
     changed = subscription
     if draft["timed"]:  # a session written by hand leaves the one just timed to its questions
         options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
@@ -18567,9 +19301,11 @@ def keep_finished_session(
             "started": started,
             "auto": True,
         }
-        if draft.get("aim"):
+        if draft.get("aim") or draft.get("steps"):
             data.update(
-                aim=draft["aim"], finished=draft.get("finished") or "", steps=draft.get("steps") or []
+                aim=draft.get("aim") or "",
+                finished=draft.get("finished") or "",
+                steps=draft.get("steps") or [],
             )
         if draft.get("how"):
             data["how"] = draft["how"]  # D377
@@ -19093,6 +19829,9 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         postcard = _postcard(d)
         if postcard is not None:
             card["postcard"] = postcard  # D320
+        # D416: how much of it its student says they understood, for them alone.
+        said = GRASP_WORDS.get(int(d.get("grasp") or 0)) if card["mine"] else None
+        card["grasp"] = _(said) if said else ""
         # D321: how often the phone turned an app away, for the one it happened to alone.
         turned = int(d.get("turned") or 0) if card["mine"] else 0
         card["turned"] = (
@@ -19248,10 +19987,15 @@ def delete_post(store: str | os.PathLike, token: str, post_id: str) -> bool:
 
 def set_post_visibility(store: str | os.PathLike, token: str, post_id: str, visibility: str) -> bool:
     visibility = _sharing(store, token, visibility, "me")
+    where = _store(store)
     try:
-        return social.set_visibility(_store(store), token, post_id, visibility)
+        done = social.set_visibility(where, token, post_id, visibility)
     except social.SocialError as error:
         raise InvalidInput(str(error)) from None
+    post = social.get_post(where, post_id) if done else None
+    if post is not None:  # who its words name may see it only now (D409)
+        _tell_named(where, post)
+    return done
 
 
 def photo_for(store: str | os.PathLike, viewer: str | None, name: str) -> tuple[bytes, str] | None:
@@ -19386,6 +20130,8 @@ def _cards(
     checks = social.checks_of(store, checked + vouched, viewer)
     fixes = social.fixes_of(store, checked)
     tops = social.top_notes(store, _month_start(now)) if any(p.kind == "notes" for p in posts) else {}
+    names = talk.linked(store, viewer, map(_post_words, posts))  # D409: who their words name
+    mates = talk.with_of(store, posts, viewer)
     authors: dict[str, dict | None] = {}
     badges_kept: dict[str, list[social.Post]] = {}
     out = []
@@ -19404,6 +20150,11 @@ def _cards(
             kudos_given=given,
             comments=comments.get(post.id, 0),
             top=tops.get(post.id),
+            names=names,
+            mates=[
+                {**p.public(), "asked": state == "asked", "me": p.token == viewer}
+                for p, state in mates.get(post.id, ())
+            ],
         )
         if post.id in checks:  # "It's right" and the fixes suggested (D141)
             count, mine = checks[post.id]
@@ -19480,20 +20231,23 @@ def _happened(
     store: str | os.PathLike, subscription: Subscription, now: datetime
 ) -> list[tuple[str, str, list[str], str]]:
     """What happened since, newest first, as (kind, post, who, words): the reactions to one post are one
-    line with everyone in it, a comment or a request each its own."""
+    line with everyone in it, as are the hearts on one comment (D409); a comment or a request each its own."""
     since = now - COMMUNITY_NEWS
     seen = subscription.options.get("community_seen")
     if seen:
         since = max(since, datetime.fromisoformat(seen) + timedelta(seconds=1))
+    found = [(*x[:1], "", *x[1:]) for x in social.happened_since(_store(store), subscription.token, since)]
+    found += talk.happened_since(_store(store), subscription.token, since)
     lines: list[tuple[str, str, list[str], str]] = []
-    reacted: dict[str, list[str]] = {}
-    for kind, post, who, words in social.happened_since(_store(store), subscription.token, since):
-        if kind == "reaction" and post in reacted:
-            reacted[post].append(who)
+    gathered: dict[str, list[str]] = {}
+    for kind, key, post, who, words, _when in sorted(found, key=lambda x: x[5], reverse=True):
+        about = post if kind == "reaction" else key.split(":")[0] if kind == "liked" else ""
+        if about and about in gathered:
+            gathered[about].append(who)
             continue
         people = [who]
-        if kind == "reaction":
-            reacted[post] = people
+        if about:
+            gathered[about] = people
         lines.append((kind, post, people, words))
     return lines
 
@@ -19504,9 +20258,12 @@ def community_count(store: str | os.PathLike, subscription: Subscription, now: d
 
 
 def community_news(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
-    """Community's first lines (D331): who reacted to the student's posts or wrote under them, who asks to
-    follow them and who accepted, since they last looked, each a way to it; and how many there are besides."""
-    happened = _happened(store, subscription, now or datetime.now(UTC))
+    """Community's first lines (D331): who reacted to the student's posts or wrote under them, answered or
+    liked their comments and named them (D409), who asks to follow them and who accepted, since they last
+    looked, each a way to it; and how many there are besides. What waits for a yes or a no stands apart, until
+    it has one (`asks_view`)."""
+    every = _happened(store, subscription, now or datetime.now(UTC))
+    happened = [x for x in every if x[0] not in TALK_ASKS]
     lines = []
     for kind, post, people, words in happened[:COMMUNITY_NEWS_SHOWN]:
         who = social.get_profile(_store(store), people[0])
@@ -19515,6 +20272,19 @@ def community_news(store: str | os.PathLike, subscription: Subscription, now: da
         name, others = _name(who), len(people) - 1
         if kind == "comment":
             says = _("{name} commented on your post", name=name)
+        elif kind == "answered":
+            says = _("{name} answered your comment", name=name)
+        elif kind == "named":
+            says = _("{name} mentioned you", name=name)
+        elif kind == "with_yes":
+            says = _("{name} says yes: you studied together", name=name)
+        elif kind == "challenge_yes":
+            says = _("{name} takes your challenge", name=name)
+            words = _("{time} of Focus each, by the week's end.", time=duration_words(int(words)))
+        elif kind == "liked" and others:
+            says = _("{name} and {n} more like your comment", name=name, n=others)
+        elif kind == "liked":
+            says = _("{name} likes your comment", name=name)
         elif kind == "asked":
             says = _("{name} asks to follow you", name=name)
         elif kind == "accepted":
@@ -19524,8 +20294,138 @@ def community_news(store: str | os.PathLike, subscription: Subscription, now: da
         else:
             says = _("{name} reacted to your post", name=name)
         href = f"/post/{post}" if post else "/people" if kind == "asked" else f"/u/{who.handle}"
+        if kind in ("comment", "answered", "liked", "named") and words:
+            href += "#comments"
         lines.append({"who": who.public(), "says": says, "words": words[:120], "href": href})
-    return {"lines": lines, "more": max(0, len(happened) - COMMUNITY_NEWS_SHOWN)}
+    return {"lines": lines, "more": max(0, len(happened) - COMMUNITY_NEWS_SHOWN), "new": len(every)}
+
+
+# What people say to each other (D409): a name in some words, a session spent together, a challenge. The rules
+# are `talk`'s; here is what the pages show of them.
+
+TALK_ASKS = ("with", "challenged")  # what waits for the student's own yes
+POST_WORDS = ("title", "note", "simple", "text", "question", "why")  # what a post says in its author's words
+
+
+def _post_words(post: social.Post) -> str:
+    return "\n".join(str(post.data.get(k) or "") for k in POST_WORDS)
+
+
+def _tell_named(where: Store, post: social.Post, now: datetime | None = None) -> None:
+    """Who a post's words name is told, if they may see it and let its author name them."""
+    talk.name_people(where, post, _post_words(post), now=now)
+
+
+def nameable_view(store: str | os.PathLike, token: str) -> list[dict]:
+    """Who the student may name, say they studied with or challenge, as the pages list them: who follows
+    them and lets them."""
+    return [p.public() for p in talk.nameable(_store(store), token)]
+
+
+def _challenge_card(where: Store, token: str, told: talk.Challenge, now: datetime) -> dict | None:
+    """A challenge as its two see it: the minutes of each, what is left of the week, and how it ended."""
+    other = social.get_profile(where, told.other(token))
+    if other is None:
+        return None
+    card: dict[str, Any] = {
+        "id": told.id,
+        "who": other.public(),
+        "goal": duration_words(told.minutes),
+        "state": "on" if told.starts else "asks" if told.asked == token else "sent",
+    }
+    if told.starts is None or told.ends is None:
+        return card
+    left = datetime.fromisoformat(told.ends) - now
+    mine, when = talk.reached(talk.focused(where, token, told.starts), told)
+    theirs, when_theirs = talk.reached(talk.focused(where, other.token, told.starts), told)
+
+    def side(minutes: int) -> dict:
+        return {"time": duration_words(minutes), "full": min(100, round(100 * minutes / told.minutes))}
+
+    card |= {
+        "me": side(mine),
+        "them": side(theirs),
+        "both": when is not None and when_theirs is not None,
+        "first": None if when is None and when_theirs is None else (when or "~") <= (when_theirs or "~"),
+        "days_left": max(0, math.ceil(left / timedelta(days=1))),
+    }
+    if left <= timedelta():
+        card["state"] = "over"
+    return card
+
+
+def asks_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """What waits for the student in Community until they answer it, and their challenges: the sessions
+    others say they spent together, the challenges asked, sent, running and just ended, and whom they can
+    challenge."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    token = subscription.token
+    if social.get_profile(where, token) is None:
+        return {"with": [], "challenges": [], "people": [], "lengths": []}
+    with_me = []
+    for post in talk.asked_with(where, token):
+        author = social.get_profile(where, post.token)
+        if author is not None:
+            with_me.append(
+                {
+                    "post": post.id,
+                    "who": author.public(),
+                    "course": str(post.data.get("course") or ""),
+                    "time": duration_words(int(post.data.get("minutes") or 0)),
+                    "day": format_date(date.fromisoformat(post.day), "short"),
+                }
+            )
+    drawn = [_challenge_card(where, token, d, now) for d in talk.challenges_of(where, token, now)]
+    shown = [d for d in drawn if d is not None]
+    shown.sort(key=lambda d: ("asks", "on", "sent", "over").index(d["state"]))
+    taken = {d["who"]["handle"] for d in shown if d["state"] != "over"}
+    return {
+        "with": with_me,
+        "challenges": shown,
+        "people": [p for p in nameable_view(store, token) if p["handle"] not in taken],
+        "lengths": [(m, duration_words(m)) for m in talk.CHALLENGE_MINUTES],
+    }
+
+
+def like_comment(
+    store: str | os.PathLike, token: str, comment_id: str, now: datetime | None = None
+) -> tuple[bool, str]:
+    """A heart on a comment, or taking it back (D409): whether it is there now, and the post's id."""
+    done: tuple[bool, str] = _social(lambda: talk.toggle_like(_store(store), token, comment_id, now))
+    return done
+
+
+def answer_with(
+    store: str | os.PathLike, token: str, post_id: str, yes: bool, now: datetime | None = None
+) -> bool:
+    """Whether the student was there at a session somebody says they spent together; taken back whenever."""
+    return bool(_social(lambda: talk.answer_with(_store(store), token, post_id, yes, now)))
+
+
+def challenge(
+    store: str | os.PathLike, token: str, handle: str, minutes: object, now: datetime | None = None
+) -> None:
+    """Challenge somebody: so many minutes of Focus each, in the week from their yes (D409)."""
+    _social(lambda: talk.challenge(_store(store), token, handle, minutes, now))
+
+
+def answer_challenge(
+    store: str | os.PathLike, token: str, challenge_id: str, yes: bool, now: datetime | None = None
+) -> bool:
+    return bool(_social(lambda: talk.answer_challenge(_store(store), token, challenge_id, yes, now)))
+
+
+def end_challenge(store: str | os.PathLike, token: str, challenge_id: str) -> None:
+    talk.end_challenge(_store(store), token, challenge_id)
+
+
+def named_ok(store: str | os.PathLike, token: str) -> bool:
+    return talk.named_ok(_store(store), token)
+
+
+def set_named_ok(store: str | os.PathLike, token: str, on: bool) -> None:
+    talk.set_named_ok(_store(store), token, on)
 
 
 def see_community(subscription: Subscription, now: datetime | None = None) -> Subscription:
@@ -19615,9 +20515,14 @@ def community_context(
 
 
 def post_view(
-    store: str | os.PathLike, subscription: Subscription, post_id: str, now: datetime | None = None
+    store: str | os.PathLike,
+    subscription: Subscription,
+    post_id: str,
+    now: datetime | None = None,
+    answering: str = "",
 ) -> dict | None:
-    """One post with its comments, if the student may see it."""
+    """One post with its comments, if the student may see it, each with its hearts and with what answers it
+    (D409). `answering` is the comment the student is about to answer, None when it is not there."""
     now = now or datetime.now(UTC)
     where = _store(store)
     post = social.get_post(where, post_id)
@@ -19625,26 +20530,35 @@ def post_view(
         return None
     zone = _zone(subscription.options["tz"])
     card = _cards(where, subscription.token, [post], now, zone)[0]
-    comments = []
-    for c in social.comments_on(where, subscription.token, post):
+    comments: list[dict] = []
+    rows: dict[str, dict] = {}
+    found = social.comments_on(where, subscription.token, post)
+    links = talk.linked(where, subscription.token, [c.body for c in found])
+    hearts = talk.likes_of(where, [c.id for c in found], subscription.token)
+    for c in found:
         author = social.get_profile(where, c.token)
-        comments.append(
-            {
-                "id": c.id,
-                "body": c.body,
-                "hidden": c.hidden,
-                "author": author.public() if author else None,
-                "when": format_date(datetime.fromisoformat(c.created).astimezone(zone).date(), "short"),
-                "can_delete": subscription.token in (c.token, post.token),
-                "mine": c.token == subscription.token,
-                "kind": c.kind,  # "comment" or "fix" (D141)
-                "accepted": c.accepted,
-                # D240: the asker marks an answer that helped, as an author accepts a fix.
-                "can_accept": post.token == subscription.token
-                and not c.hidden
-                and (c.kind == "fix" or (post.kind == "question" and c.token != post.token)),
-            }
-        )
+        under = rows.get(c.answers)  # one that answers a comment the reader does not see stands on its own
+        rows[c.id] = {
+            "id": c.id,
+            "body": c.body,
+            "said": talk.parts(c.body, links),
+            "likes": hearts[c.id][0],
+            "liked": hearts[c.id][1],
+            "answers": [],
+            "hidden": c.hidden,
+            "author": author.public() if author else None,
+            "when": format_date(datetime.fromisoformat(c.created).astimezone(zone).date(), "short"),
+            "can_delete": subscription.token in (c.token, post.token),
+            "mine": c.token == subscription.token,
+            "kind": c.kind,  # "comment" or "fix" (D141)
+            "accepted": c.accepted,
+            # D240: the asker marks an answer that helped, as an author accepts a fix.
+            "can_accept": post.token == subscription.token
+            and not c.hidden
+            and not c.answers
+            and (c.kind == "fix" or (post.kind == "question" and c.token != post.token)),
+        }
+        (under["answers"] if under else comments).append(rows[c.id])
     # A fix the author accepted comes first: readers see the correction before the rest.
     comments.sort(key=lambda c: not c["accepted"])
     can_comment = social.get_profile(where, subscription.token) is not None
@@ -19656,6 +20570,8 @@ def post_view(
     return {
         "post": card,
         "comments": comments,
+        "said": len(found),
+        "answering": rows.get(answering),
         "can_comment": can_comment,
         "can_fix": can_fix,
         "course_index": course_index,
@@ -19674,9 +20590,22 @@ def person_view(
         return None
     zone = _zone(subscription.options["tz"])
     posts = social.posts_by(where, subscription.token, person.token)
+    # D409: others' sessions they were at, by their own yes, stand on their page too.
+    posts += [p for p in talk.posts_with(where, subscription.token, person.token) if p.token != person.token]
+    posts = sorted(posts, key=lambda p: p.created, reverse=True)[:30]
+    between = [
+        d
+        for d in talk.challenges_of(where, subscription.token, now)
+        if d.other(subscription.token) == person.token
+    ]
     return {
         "person": person.public(),
         "me": person.token == subscription.token,
+        # D409: one they follow back can be challenged, one challenge at a time.
+        "challenge": next((_challenge_card(where, subscription.token, d, now) for d in between), None),
+        "challenge_lengths": [(m, duration_words(m)) for m in talk.CHALLENGE_MINUTES]
+        if talk.may_name(where, subscription.token, person.token)
+        else [],
         "follow_state": social.follow_status(where, subscription.token, person.token),
         "follows_me": social.follow_status(where, person.token, subscription.token) == "accepted",
         # Studying together (D127): the pair's state, and whether one more fits.
@@ -19712,20 +20641,8 @@ def _earned_badges(store: str | os.PathLike, token: str, now: datetime) -> list[
     for f in _crests.FAMILIES:
         tier = _crests.tier_of(tiers.get(f.key, [None] * 4))
         if tier:
-            out.append(
-                {
-                    "name": _(f.name),
-                    "icon": f.icon,
-                    "metal": _crests.TIERS[tier - 1],
-                    "roman": _crests.TIER_ROMAN[tier - 1],
-                }
-            )
-    out += [
-        {"name": _(r.name), "icon": r.icon, "metal": "aurora", "roman": ""}
-        for r in _crests.RARES
-        if rare.get(r.key)
-    ]
-    return out
+            out.append(_badge_look(f, tier))
+    return out + [_badge_look(r, 1) for r in _crests.RARES if rare.get(r.key)]
 
 
 def _shown_streak(store: str | os.PathLike, token: str, now: datetime) -> int | None:
@@ -24931,12 +25848,25 @@ def react(
 
 
 def add_comment(
-    store: str | os.PathLike, token: str, post_id: str, body: str, kind: object = "comment"
-) -> None:
-    """A comment, or a fix suggested to an explanation or notes (D141)."""
+    store: str | os.PathLike,
+    token: str,
+    post_id: str,
+    body: str,
+    kind: object = "comment",
+    *,
+    answers: str = "",
+    now: datetime | None = None,
+) -> str:
+    """A comment, a fix suggested to an explanation or notes (D141), or an answer to a comment (D409); who it
+    names is told. Its id."""
     where = _store(store)
     what = str(kind or "comment")
-    _social(lambda: social.add_comment(where, token, _visible_post(where, token, post_id), body, kind=what))
+    post = _social(lambda: _visible_post(where, token, post_id))
+    said: social.Comment = _social(
+        lambda: social.add_comment(where, token, post, body, now, kind=what, answers=answers)
+    )
+    talk.name_people(where, post, said.body, said, now)
+    return said.id
 
 
 def toggle_check(store: str | os.PathLike, token: str, post_id: str, now: datetime | None = None) -> bool:
@@ -25361,6 +26291,7 @@ def post_notes(
             now=now,
         )
     )
+    _tell_named(where, post, now)
     return post
 
 
@@ -25467,6 +26398,7 @@ def post_explanation(
             now=now,
         )
     )
+    _tell_named(where, post, now)
     return post
 
 
@@ -25522,12 +26454,107 @@ def _tip(tip: _tips.Tip) -> dict:
     }
 
 
-def tips_view(topic: str | None = None) -> dict:
+# What a tip's button opens (D404): the place in the app where its advice is done, so that reading it and
+# doing it are one tap apart. Words and address, the address under the plan's own.
+TIP_DOORS: dict[str, tuple[str, str]] = {
+    "self-test": ("Make your first cards", "/cards/make"),
+    "spacing": ("See your sessions", "/week"),
+    "class-quizzes": ("Mark a quiz in your calendar", "/week"),
+    "interleave": ("See how to mix them", "/methods/interleave"),
+    "pretest": ("Turn on the warm-up", "/settings/week#your-week"),
+    "attend": ("See your next classes", "/week"),
+    "sleep-after": ("Set when your day ends", "/settings/week#your-week"),
+    "sleep-regular": ("Set your hours", "/settings/week#your-week"),
+    "bedtime-list": ("Write tomorrow's list", "/todo"),
+    "exercise": ("Put a workout in your week", "/settings/week#busy"),
+    "caffeine": ("Choose when you study", "/settings/week#your-week"),
+    "breaks": ("Start with the breaks set", "/focus"),
+    "recall-strengthens": ("Try it on a topic", "/methods/recall-first"),
+    "surprise": ("Try first, then study", "/methods/try-first"),
+    "spacing-cells": ("See which memories are fading", "/sky"),
+    "curiosity": ("Ask Spark a question", "/coach"),
+    "reward-memory": ("Make this week's promise", "/pledge"),
+    "rewards": ("See your progress", "/you"),
+    "choice": ("Move a session where you like", "/week"),
+    "effort-feels": ("Choose a method", "/methods"),
+    "effort-reward": ("See all you have done", "/you/activities"),
+    "mindset": ("Choose a method", "/methods"),
+    "track": ("Write down a session", "/log?new=1"),
+    "if-then": ("See your sessions", "/week"),
+    "plan-it": ("Put it on your list", "/todo"),
+    "habit": ("See your garden", "/garden"),
+}
+
+
+def _tip_doors(
+    store: str | os.PathLike, subscription: Subscription, topic: str, now: datetime
+) -> dict[str, tuple[str, str]]:
+    """The buttons that can speak of this student's own courses: the cards due, a game that is ready, the
+    course whose exam is next, the next session. Each only where there is such a thing; else the button says
+    what it says to everyone (`TIP_DOORS`)."""
+    doors: dict[str, tuple[str, str]] = {}
+    local = now.astimezone(_zone(subscription.options["tz"]))
+    plan = PlanReport.from_dict(subscription.plan) if subscription.plan is not None else None
+    if topic == "studying" and (due := cards_due(store, subscription, now)):
+        doors["self-test"] = (_n("Answer {n} card now", "Answer {n} cards now", due), "/cards/review")
+    if topic in ("studying", "brain"):
+        games = games_view(store, subscription)
+        for key, game, words, path in (
+            ("recall-strengthens", "quiz", "A quiz on {course}", "/play/quiz?course="),
+            ("interleave", "mix", "A mixed round on {course}", "/play/quiz?kind=mix&course="),
+            ("surprise", "truth", "True or false on {course}", "/play/truth?course="),
+        ):
+            if games.get(game):
+                course = games[game][0]["course"]
+                doors[key] = (_(words, course=course), path + quote(course))
+    if topic == "studying" and plan is not None:
+        courses = topic_courses(subscription)
+        exams = ((datetime.fromisoformat(s.exam), s.name) for s in plan.subjects if s.name in courses)
+        nearest = min((x for x in exams if x[0] > now), default=None)
+        if nearest:
+            at = f"/courses/{courses.index(nearest[1])}"
+            doors["spacing"] = (_("See when {course} comes back", course=nearest[1]), at)
+    if topic == "studying" and subscription.options.get("warm_up"):
+        doors["pretest"] = (_("Try first, then study"), "/methods/try-first")
+    if topic == "habits" and plan is not None:
+        starts = (datetime.fromisoformat(s.start) for s in plan.sessions)
+        ahead = min((x for x in starts if x > now), default=None)
+        if ahead:
+            when = _when(ahead.astimezone(local.tzinfo), local)
+            doors["if-then"] = (_("Next session: {when}", when=when), "/week")
+    return doors
+
+
+def tips_view(
+    topic: str | None = None,
+    store: str | os.PathLike | None = None,
+    subscription: Subscription | None = None,
+    now: datetime | None = None,
+) -> dict:
     """The tips page (D62) by topic (D91): every topic with what it is about and how
     many tips it holds, and the chosen topic's tips, in the plan's language, with
     what their evidence is worth and where it comes from. No topic chosen: the list
-    of topics alone."""
+    of topics alone. D404: each tip is one screen, with the button that does it."""
     chosen = topic if topic in _tips.TOPICS else None
+    doors: dict[str, tuple[str, str]] = {}
+    if chosen and store is not None and subscription is not None:
+        doors = _tip_doors(store, subscription, chosen, now or datetime.now(UTC))
+
+    def story(tip: _tips.Tip) -> dict:
+        told = _tips.STORIES[tip.key]
+        words, path = TIP_DOORS[tip.key]
+        says, href = doors.get(tip.key) or (_(words), path)
+        return {
+            **_tip(tip),
+            "instead": _(told.instead),
+            "better": _(told.better),
+            "short": _(told.short),
+            "line": _(told.line),
+            "does": {"says": says, "href": href},
+        }
+
+    order = list(_tips.TOPICS)
+    after = order[(order.index(chosen) + 1) % len(order)] if chosen else ""
     return {
         "strengths": [
             {"key": key, "label": _(label), "meaning": _(meaning)}
@@ -25539,6 +26566,7 @@ def tips_view(topic: str | None = None) -> dict:
                 "name": _(name),
                 "note": _(_tips.TOPIC_NOTES[key]),
                 "count": sum(1 for t in _tips.TIPS if t.topic == key),
+                "first": next(t.key for t in _tips.TIPS if t.topic == key),
                 "current": key == chosen,
             }
             for key, name in _tips.TOPICS.items()
@@ -25546,7 +26574,8 @@ def tips_view(topic: str | None = None) -> dict:
         "topic": chosen,
         "name": _(_tips.TOPICS[chosen]) if chosen else "",
         "note": _(_tips.TOPIC_NOTES[chosen]) if chosen else "",
-        "tips": [_tip(t) for t in _tips.TIPS if t.topic == chosen] if chosen else [],
+        "tips": [story(t) for t in _tips.TIPS if t.topic == chosen] if chosen else [],
+        "after": {"key": after, "name": _(_tips.TOPICS[after])} if after else None,
     }
 
 
@@ -26497,7 +27526,9 @@ def spark_here(
     elif parts[2] == "focus":
         running = subscription.options.get("focus") or {}
         here["course"] = str(running.get("course") or said)
-        here["aim"] = str(running.get("aim") or "")
+        # D416: what the student is on, offered as the words of a message; told to nobody until they send it.
+        todo = next((str(x["text"]) for x in running.get("steps") or () if not x.get("done")), "")
+        here["doing"] = todo or str(running.get("aim") or "")
         sid = str(running.get("sid") or query.get("sid") or "")
         here["week"] = next(iter(_session_weeks(subscription, sid)), "")
     else:
@@ -26677,8 +27708,6 @@ def _spark_context(
     if here.get("session"):
         on["session"] = session_label(here["session"])
         on["topics"] = list(_syllabus_of(here["session"], index))[:6]
-    if here.get("aim"):
-        on["aim"] = here["aim"]
     if here.get("project"):
         on["project"] = here["project"]
     return {
@@ -27144,7 +28173,9 @@ def spark_hello(
         words, chips = _("Ready for {what}? I can go through it with you.", what=about), study
     elif here["page"] == "focus" and course:
         words = _("I am here while you study {course}. Stuck on something?", course=course)
-        chips = [_("Quiz me: five questions"), _("I am stuck: help me with the next step"), study[0]]
+        doing = here.get("doing")
+        stuck = _("Help me with this: {what}", what=doing) if doing else None
+        chips = [stuck or _("I am stuck: help me with the next step"), study[0], study[1], study[2]]
     elif here["project"]:
         words = _("{what}: ask me anything about it.", what=about)
         chips = [
@@ -29268,7 +30299,7 @@ def agenda(subscription: Subscription, week: int, now: datetime | None = None) -
         extra: dict[str, Any] = {}
         if kind in ("calendar", "skipped", *TEST_KINDS):
             # A class can be skipped from here too, without the calendar's script (D60).
-            change = _lecture_change(changes, BusyEvent(begin, begin, e.summary), zone) or {}
+            change = _lecture_change(changes, BusyEvent(begin, begin, e.summary), zone, shown=True) or {}
             extra = {
                 "at": e.start,
                 "ref": lecture_ref(e.summary),
@@ -29353,6 +30384,7 @@ def make_schedule(
     model: str = "fsrs-6",
     pauses: Sequence[Mapping] = (),
     quiz_ready: Sequence[str] = (),
+    stay: _Staying | None = None,
 ) -> PlanReport:
     """The student's week, scheduled by the assistant's rules (`cps.assistant`):
     deadlines first when they get close, exam practice before each exam, self-testing
@@ -29516,7 +30548,8 @@ def make_schedule(
     kept = [x for x in done if x.title in known or on_its_weeks(x)]
     history = tuple(replace(x, index=i) for i, x in enumerate(sorted(kept, key=lambda x: x.start_day)))
     after = _days_after(report.start, now.astimezone(zone)) if now is not None else -1.0
-    return _assist(settings, specs, views, report.blocks + report.quick, report.events, history, after, pins)
+    blocks = report.blocks + report.quick
+    return _assist(settings, specs, views, blocks, report.events, history, after, pins, stay)
 
 
 def _assist(
@@ -29528,11 +30561,13 @@ def _assist(
     history: tuple[SessionView, ...],
     after_day: float,
     pins: Sequence[Mapping] = (),
+    stay: _Staying | None = None,
 ) -> PlanReport:
     """Run the assistant on the blocks after `after_day`, from the state `history`
     leaves, and report it in the shape every front end already reads. `pins` are the
     sessions the student moved (`move_session`); the free blocks they overlap are
-    left out, and a pin whose task, topic or exam is gone is dropped."""
+    left out, and a pin whose task, topic or exam is gone is dropped. `stay` is what
+    stays where it was (D412)."""
     prefs = settings.preferences
     minutes = settings.block_minutes
     zone = _zone(settings.tz)
@@ -29565,6 +30600,16 @@ def _assist(
         if h.outcome != "skipped"
         and h.start_day <= after_day < _days_after(settings.start, _local(h.end, zone))
     ]
+    stirred: set[str] = set()
+    if stay is not None:
+        kept, stirred = _still_fits(stay, settings, specs, tasks, events, taken, pins)
+        for x in kept:
+            slot = -1 - len(pins) - len(pinned_views)
+            view = BlockView(slot=slot, day=x.day, start_day=x.start_day, start=x.start, end=x.end)
+            pinned_views.append(view)
+            length, at = session_minutes(x) / minutes, x.start_day
+            forced.append(Pin(view.as_block(), x.kind, x.title, x.subject, at, at, length, stays=True))
+            taken.append((datetime.fromisoformat(x.start), datetime.fromisoformat(x.end)))
 
     def overlaps(b: BlockView) -> bool:
         lo, hi = datetime.fromisoformat(b.start), datetime.fromisoformat(b.end)
@@ -29710,6 +30755,8 @@ def _assist(
         quick=[Quick(b.as_block(), b.minutes, b.quick) for b in ahead if b.quick],
         quizzes=[q for q in quizzes if q.day > after_day],
         since_catch_up=since,
+        stay_until=_days_after(settings.start, stay.until) if stay is not None else 0.0,
+        stirred=stirred,
     )
     # A lecture missed is known from the day the plan has it learned, or not before its exam (D343).
     specs = [
@@ -29846,6 +30893,64 @@ def _assist(
         warnings=tuple(warnings),
         tasks=tuple(task_views),
     )
+
+
+def _still_fits(
+    stay: _Staying,
+    settings: PlanSettings,
+    specs: Sequence[Mapping],
+    tasks: Sequence[TaskView],
+    events: Sequence[EventView],
+    taken: Sequence[tuple[datetime, datetime]],
+    pins: Sequence[Mapping],
+) -> tuple[list[SessionView], set[str]]:
+    """The sessions that stay where they were (D412), and the topics that are planned again: those of a
+    session whose time is taken or whose day is free now, those something happened to, and those the
+    plan had not."""
+    zone = _zone(settings.tz)
+    prefs = settings.preferences
+    busy = [*taken]
+    busy += [
+        (datetime.fromisoformat(e.start), datetime.fromisoformat(e.end))
+        for e in events
+        if not e.free and e.source != "skipped"
+    ]
+    free = _progress.pause_days(pauses_of(prefs)) or set()
+    by_name = {str(s["name"]): s for s in specs}
+    ends = {t.name: t.due_day for t in tasks if not t.done}
+    ends |= {name: s["exam_day"] for name, s in by_name.items()}
+    ends |= {f"Exam practice: {s.get('subject', s['name'])}": s["exam_day"] for s in specs}
+    ends |= {f"Exam practice: {p['key']}": p["exam_day"] for p in prefs.get("partials") or ()}
+    ends |= {_("Quiz prep: {course}", course=q["course"]): q["day"] for q in prefs.get("quizzes") or ()}
+    was = ("learn", "exam_day")
+    stirred = {
+        name
+        for name, s in by_name.items()
+        if (old := stay.specs.get(name)) is None or any(old.get(k) != s.get(k) for k in was)
+    }
+    stirred |= stay.stirred
+    placed = {(str(p["title"]), _local(p["start"], zone)) for p in pins}
+    kept = []
+    for s in stay.sessions:
+        start, end = datetime.fromisoformat(s.start), datetime.fromisoformat(s.end)
+        if s.pinned:
+            if (s.title, start) not in placed:  # given back to the plan
+                stirred.add(s.title)
+            continue
+        day = _local(s.start, zone)
+        fits = (
+            s.title not in stirred
+            and not any(lo < end and start < hi for lo, hi in busy)
+            and day.date() not in free
+            and WEEKDAY_NAMES[day.weekday()] not in (prefs.get("rest_days") or ())
+            and _days_after(settings.start, end) <= ends.get(s.title, -1.0)
+            and s.start_day >= by_name.get(s.title, {}).get("available_day", 0.0)
+        )
+        if fits:
+            kept.append(s)
+        else:
+            stirred.add(s.title)
+    return kept, stirred
 
 
 def _not_caught_up(course: str, members: Sequence[Mapping], left: Collection[str]) -> str:
@@ -31469,7 +32574,8 @@ def _ranks_view(
     ranked, each course's with its weeks in order, each a rank or none yet."""
     found = _learning.ranks(topics, answered)
     return {
-        "ladder": [rank_words(_learning.rank(floor)) for floor, _tier, _division in _learning.RANK_FLOORS],
+        # Each magnitude once, from the days it starts at.
+        "ladder": [rank_words(_learning.rank(f)) for f, _tier, step in _learning.RANK_FLOORS if step < 2],
         "overall": rank_words(found["overall"]),
         "ranked": found["ranked"],
         "least": found["least"],
@@ -31594,25 +32700,29 @@ def decor_spots(subscription: Subscription, taken: Sequence[tuple[float, float]]
     return found[:SKY_DECOR_SPOTS]
 
 
+def decor_placed(subscription: Subscription, taken: Sequence[tuple[float, float]] = ()) -> list[dict]:
+    """What the student placed in their sky, where it is drawn among the stars (`taken`)."""
+    return [
+        {"i": i, "kind": d["kind"], "x": d["x"], "y": d["y"], "name": _(SKY_DECOR_NAME[d["kind"]])}
+        for i, d in enumerate(decor_drawn(subscription.options.get("sky_decor") or [], taken))
+        if d.get("kind") in SKY_DECOR_LEVEL
+    ]
+
+
 def decorations_view(
     store: str | os.PathLike, subscription: Subscription, taken: Sequence[tuple[float, float]] = ()
 ) -> dict:
     """D231: what the student may place in their sky and at which level, what they placed, where it is
     drawn among the stars (`taken`), and how many places are left."""
     level = crest_of(store, subscription)["n"]
-    placed = decor_drawn(subscription.options.get("sky_decor") or [], taken)
     return {
         "level": level,
         "kinds": [
             {"key": key, "name": _(name), "level": needs, "unlocked": level >= needs}
             for key, name, needs in SKY_DECORATIONS
         ],
-        "placed": [
-            {"i": i, "kind": d["kind"], "x": d["x"], "y": d["y"], "name": _(SKY_DECOR_NAME[d["kind"]])}
-            for i, d in enumerate(placed)
-            if d.get("kind") in SKY_DECOR_LEVEL
-        ],
-        "left": max(0, SKY_DECOR_MOST - len(placed)),
+        "placed": decor_placed(subscription, taken),
+        "left": max(0, SKY_DECOR_MOST - len(subscription.options.get("sky_decor") or [])),
         "most": SKY_DECOR_MOST,
     }
 
@@ -37376,12 +38486,7 @@ def _landing_play() -> dict:
         ],
         "repair": REPAIR_MINUTES,
         "points": {"done": POINTS_DONE, "proof": POINTS_PROOF},
-        "badge": {
-            "name": _(family.name),
-            "icon": family.icon,
-            "metal": _crests.TIERS[tier - 1],
-            "roman": _crests.TIER_ROMAN[tier - 1],
-        },
+        "badge": _badge_look(family, tier),
         "looks": [
             {
                 "key": key,

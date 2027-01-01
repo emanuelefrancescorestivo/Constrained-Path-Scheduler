@@ -1,7 +1,7 @@
 {# What an answered self-test did (D125): `m` is card.memory from service, `card` the
    session's card. The answer is set against the model's chance of recalling it, and
    the memory days it added; a recall the model gave less than even odds is the one
-   moment celebrated (confetti once, D30). Forgetting is said as information, never
+   moment celebrated (lit once, D30, D403). Forgetting is said as information, never
    as a loss. Every figure is a model's estimate (D24). #}
 {% macro banked(m, card) %}
 {% if m.verdict == "beaten" %}
@@ -13,11 +13,11 @@
 {% elif m.verdict == "forgot" %}
 <p class="banked">{{ _("Forgotten at a {chance} % chance: good to know now.", chance=m.chance) }} {% if m.next %}{{ _("It comes back {when}.", when=m.next) }}{% else %}{{ _("The plan brings it back.") }}{% endif %} <small>{{ _("A model's estimate.") }}</small></p>
 {% endif %}
-{# D217: the rank this answer gave, raised or lowered. A new metal is celebrated once
-   (D30); a first rank or a division up is said; a rank down is information, with the
-   way back. #}
-{% if m.rank %}{% from "_rank.html" import rank_crest %}{% set r = m.rank %}
-<p class="banked banked-rank"{% if r.new_tier %} data-celebrate="rank-{{ card.id }}"{% endif %}>{{ rank_crest(r, "sm") }}<span>{% if r.change == "first" %}{{ _n("First rank: {rank}. This topic holds {n} day.", "First rank: {rank}. This topic holds {n} days.", r.days, rank=r.name) }}{% elif r.change == "up" %}{{ _n("Up to {rank}: this topic now holds {n} day.", "Up to {rank}: this topic now holds {n} days.", r.days, rank=r.name) }}{% else %}{{ _("Down to {rank}: forgotten, it holds less now. Recalled next time, it climbs back.", rank=r.name) }}{% endif %}{% if r.next and r.change != "down" %} {{ _("{rank} at {n} days.", rank=r.next, n=r.next_days) }}{% endif %}</span></p>
+{# D217: the rank this answer gave, raised or lowered. A new magnitude is celebrated once
+   (D30); a first rank or a brighter star inside one is said; a rank down is information,
+   with the way back. #}
+{% if m.rank %}{% from "_rank.html" import rank_star %}{% set r = m.rank %}
+<p class="banked banked-rank"{% if r.new_tier %} data-celebrate="rank-{{ card.id }}"{% endif %}>{{ rank_star(r) }}<span>{% if r.change == "first" %}{{ _n("First rank: {rank}. This topic holds {n} day.", "First rank: {rank}. This topic holds {n} days.", r.days, rank=r.said) }}{% elif r.change == "up" and r.moved %}{{ _n("Up to {rank}: this topic now holds {n} day.", "Up to {rank}: this topic now holds {n} days.", r.days, rank=r.said) }}{% elif r.change == "up" %}{{ _n("Brighter: this topic now holds {n} day.", "Brighter: this topic now holds {n} days.", r.days) }}{% elif r.moved %}{{ _("Down to {rank}: forgotten, it holds less now. Recalled next time, it climbs back.", rank=r.said) }}{% else %}{{ _("Fainter: forgotten, it holds less now. Recalled next time, it climbs back.") }}{% endif %}{% if r.next and r.change != "down" %} {{ _("{rank} at {n} days.", rank=r.next, n=r.next_days) }}{% endif %}</span></p>
 {% endif %}
 {# An unannounced moment (D130): this recall took the topic past a month, once. #}
 {% if m.month %}<p class="banked banked-bloom" data-celebrate="month-{{ card.id }}">{{ _("A first for this topic: it now holds more than a month.") }}</p>{% endif %}

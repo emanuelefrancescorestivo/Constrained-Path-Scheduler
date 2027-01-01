@@ -321,8 +321,9 @@ def test_an_invitation_link_opens_joins_and_needs_a_handle_first(web):
 def test_the_progress_page_shows_the_level_and_the_crests(web):
     token = _start(web)
     first = web.get(f"/p/{token}/you").text
-    # The level's card is above "More detail", a link to the league (D189).
-    assert 'class="card crest-card link-card"' in first and f"/p/{token}/community#league" in first
+    # The level and the league are You's head (D403), the league's name a link to it (D189).
+    hero = first[first.index('class="card you-hero"') : first.index("you-tabs")]
+    assert 'class="you-level"' in hero and f"/p/{token}/community#league" in hero
     page = web.get(f"/p/{token}/you?more=1").text  # the collection is inside "More detail" (D103, D106)
     assert page.count('class="crest-tile') == len(crests.FAMILIES) + len(crests.RARES)
     assert f"each tier adds {crests.TIER_POINTS} points to your level" in page

@@ -3,8 +3,8 @@
 {# The science behind the engine (D89): how a plan is made, the memory model under
    it with its maths, and the research it rests on. Every number is computed by
    service.science_view from the model the app runs; every study cited is a checked
-   entry of docs/REFERENCES.md. Charts are SVG drawn here, in the memory colours, on
-   solid panels (D112), and since D120 on the app's plain grey, without the sky.
+   entry of docs/REFERENCES.md. Charts are SVG drawn here, in the memory colours, on the
+   app's own glass since D407 (it was on plain grey, D120).
    Three scenes run as they are scrolled through (D113, the code page's `.code-pin`):
    memory fading at three paces, the spacing effect as a landscape in 3D, and one topic
    kept up against the same topic left alone. D120: every part of the page is a row of
@@ -33,9 +33,9 @@
   <a class="card gd-start" href="{{ base }}/garden">{{ art("garden") }}<span class="grow"><b>{{ _("New here? Start with How it works") }}</b><small>{{ _("Six short chapters and a month to plan, told as a garden") }}</small></span><span class="chev" aria-hidden="true">›</span></a>
   </div>
   <div class="science-three scroll-fig">
-    <article class="card st1"><span class="sci-step">1</span><h2>{{ _("It predicts") }}</h2><p>{{ _("For every topic of every course, how likely you are to remember it today, and on exam day.") }}</p></article>
-    <article class="card st2"><span class="sci-step">2</span><h2>{{ _("It plans") }}</h2><p>{{ _("It fills your free time around your classes with short self-tests, at the moment each topic starts to fade.") }}</p></article>
-    <article class="card st3"><span class="sci-step">3</span><h2>{{ _("It learns") }}</h2><p>{{ _("One tap after each session, and the next plan starts from what really happened.") }}</p></article>
+    <article class="card st1">{{ tip_picture("recall-strengthens", True) }}<div><h2><span class="sci-step">1</span>{{ _("It predicts") }}</h2><p>{{ _("For every topic of every course, how likely you are to remember it today, and on exam day.") }}</p></div></article>
+    <article class="card st2">{{ tip_picture("spacing", True) }}<div><h2><span class="sci-step">2</span>{{ _("It plans") }}</h2><p>{{ _("It fills your free time around your classes with short self-tests, at the moment each topic starts to fade.") }}</p></div></article>
+    <article class="card st3">{{ tip_picture("track", True) }}<div><h2><span class="sci-step">3</span>{{ _("It learns") }}</h2><p>{{ _("One tap after each session, and the next plan starts from what really happened.") }}</p></div></article>
   </div>
 </header>
 

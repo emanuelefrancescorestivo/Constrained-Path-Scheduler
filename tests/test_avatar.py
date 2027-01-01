@@ -7,12 +7,13 @@ import random
 import re
 from datetime import UTC, datetime
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 from fastapi.testclient import TestClient
 
 from cps import service, usage
-from cps.web import Config, create_app
+from cps.web import Config, create_app, faces
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "src/cps/web/static"
@@ -85,9 +86,10 @@ def test_the_student_makes_it_and_then_it_is_them_in_how_it_works(web, token):
             f'id="av-{part}-{service.AVATAR_START[part]}" value="{service.AVATAR_START[part]}" checked'
             in maker
         )
-    # The preview draws every part, for the radios to choose from without a script.
-    for style in service.AVATAR_PARTS["hair"]:
-        assert f"hs-{style}" in maker
+    # D403: each choice is a picture of its own, in the part's place among the names in its address.
+    place = list(service.AVATAR_PARTS).index("hair")
+    faced = {code.split("-")[place] for code in re.findall(rf"/face/{faces.MADE}/([\w-]+)\.svg", maker)}
+    assert faced == set(service.AVATAR_PARTS["hair"])
     assert web.get(f"/p/{token}/garden").text.count("av-ghost") >= 1  # not made yet
     saved = web.post(f"/p/{token}/avatar", data=MINE, follow_redirects=False)
     assert saved.status_code == 303 and saved.headers["location"] == f"/p/{token}/avatar?saved=1"
@@ -95,51 +97,53 @@ def test_the_student_makes_it_and_then_it_is_them_in_how_it_works(web, token):
     assert "Your avatar" in web.get(f"/p/{token}/you").text
     page = web.get(f"/p/{token}/garden").text
     chats = page.count('class="chat scroll-fig"')
-    drawn = page.count('class="av-face av skin-s5 col-auburn top-c3 bg-b3"')
+    mine = faces.address(MINE)
+    drawn = page.count(f'src="{mine}"')
     assert chats == 1 and drawn == chats and "av-ghost" not in page
-    assert "hs-curly" in page and "fh-beard" in page and "gl-round" in page
-    for drawn_part in ("ey-happy", "mo-grin", "hd-cap", "dt-freckles", "ot-hoodie", "is-thick"):
-        assert drawn_part in page, drawn_part
-    assert "ey-wide" not in page and "ot-tee" not in page and "hd-beanie" not in page
-    assert 'class="avo hs-long av-hair"' not in page
+    assert re.fullmatch(
+        r"/face/[0-9a-f]{8}/s5-curly-auburn-happy-thick-grin-beard-round-cap-none-freckles-hoodie-c3-b3-none\.svg",
+        mine,
+    )
     # The technical pages are for the curious again (D116): no chat, no avatar.
     for path in ("how", "science"):
         assert "chat scroll-fig" not in web.get(f"/p/{token}/{path}").text
     refused = web.post(f"/p/{token}/avatar", data={**MINE, "top": "gold"}, follow_redirects=False)
     assert refused.status_code == 400
-    assert 'class="av-face av skin-s5 col-auburn top-c3 bg-b3"' in web.get(f"/p/{token}/garden").text  # kept
+    assert f'src="{mine}"' in web.get(f"/p/{token}/garden").text  # kept
     assert web.get("/p/not-a-plan/avatar").status_code == 404
 
 
-def test_the_preview_follows_the_radios_with_the_avatars_own_colours():
+def test_an_avatar_is_a_picture_whose_address_says_what_it_shows(web):
+    """D403: drawn once by the server and kept by the browser for good; only names the app has are drawn, and
+    an address says nothing about whose avatar it is."""
+    mine = faces.address(MINE)
+    kept = web.get(mine)
+    assert kept.status_code == 200 and kept.headers["content-type"].startswith("image/svg+xml")
+    assert "immutable" in kept.headers["cache-control"]
+    # Kept by a page of an earlier finish: today's drawing, for a day.
+    old = web.get(f"/face/0123abcd/{faces.code(MINE)}.svg")
+    assert old.text == kept.text and "immutable" not in old.headers["cache-control"]
+    for wrong in ("s5", "x-" + faces.code(MINE), faces.code(MINE).replace("curly", "mohawk")):
+        assert web.get(f"/face/{faces.MADE}/{wrong}.svg").status_code == 404
+    # A part left out, or saved under a name no longer drawn, is as the maker starts.
+    assert faces.code({"glasses": "monocle"}) == faces.code(service.AVATAR_START)
+    assert token_free(mine)
+    # The service worker keeps it with the app's own files.
+    assert r"(static\/v|icon|face)" in (STATIC / "sw.js").read_text(encoding="utf-8")
+
+
+def token_free(address: str) -> bool:
+    return address.count("/") == 3 and set(address) <= set("abcdefghijklmnopqrstuvwxyz0123456789-./")
+
+
+def test_the_style_sheet_paints_no_part_of_it():
+    # Before D403 a hundred and fifty rules did, one for each choice; the first background is the look's.
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    word = {"skin": "skin", "col": "colour", "top": "top", "bg": "bg"}
-    own = dict(
-        ((k, v), d) for k, v, d in re.findall(r"^\.av\.(skin|col|top|bg)-([a-z0-9]+) (\{[^}]*\})$", css, re.M)
-    )
-    shown = dict(
-        ((k, v), d)
-        for k, v, d in re.findall(
-            r"^\.av-maker:has\(#av-(skin|colour|top|bg)-([a-z0-9]+):checked\) \.av-preview (\{[^}]*\})$",
-            css,
-            re.M,
-        )
-    )
-    for short, part in word.items():
+    assert ":has(#av-" not in css and "--av-" not in css
+    assert ".av-face.is-look { background:" in css and ("bg", "b0") not in faces.SWATCHES
+    for part in ("skin", "colour", "top", "bg"):
         for name in service.AVATAR_PARTS[part]:
-            assert own[(short, name)] == shown[(part, name)]  # the same colours both ways
-    # Every style, beard, moustache and pair of glasses shows when its radio is checked,
-    # and every eye, brow, mouth, hat, detail and garment of D137.
-    shapes = (("hair", "hs"), ("face", "fh"), ("glasses", "gl"), ("eyes", "ey"), ("brows", "br"))
-    shapes += (("mouth", "mo"), ("head", "hd"), ("detail", "dt"), ("outfit", "ot"))
-    shapes += (("pal", "pl"), ("scene", "sc"))  # D351
-    for part, prefix in shapes:
-        for name in service.AVATAR_PARTS[part]:
-            if name != "none":
-                assert f".av-maker:has(#av-{part}-{name}:checked) .{prefix}-{name}" in css
-    # A browser without :has keeps the avatar's colours and shows it as saved.
-    assert not re.search(r"^\.av\.[^{]*,[^{]*:has", css, re.M)
-    assert "@supports not selector(:has(*))" in css
+            assert name == "b0" or re.fullmatch("#[0-9a-f]{6}", faces.SWATCHES[(part, name)])
 
 
 def test_making_it_counts_as_you():
@@ -173,7 +177,7 @@ def test_a_flag_is_where_you_are_from_on_your_avatar_and_your_initial(web, token
     saved = web.post(f"/p/{token}/avatar", data=picked, follow_redirects=False)
     assert saved.status_code == 303
     you = web.get(f"/p/{token}/you").text
-    assert re.search(r'<image href="/static/v/[0-9a-f]{10}/vendor/flags/1x1/it\.svg"', you)
+    assert re.search(r'<img class="avatar-flag" src="/static/v/[0-9a-f]{10}/vendor/flags/1x1/it\.svg"', you)
     # Community: the badge comes with the handle, and follows the avatar's flag.
     person = web.get(f"/p/{token}/u/flagged")
     assert person.status_code == 404  # no handle yet: nothing in Community
@@ -195,24 +199,27 @@ def test_a_flag_is_where_you_are_from_on_your_avatar_and_your_initial(web, token
 
 
 def test_every_option_is_drawn_and_the_hair_has_no_line_through_it():
-    # D150 (the owner, 2026-11-19): "you can still see the border of the head" was the
-    # sheen, shown on the maker by the hair's own rule; "hair is too tall" was the swept
-    # cut, its crown at 6 over a head at 23. Every option of a shape is drawn, tagged.
-    drawing = (STATIC.parent / "templates" / "_avatar.html").read_text(encoding="utf-8")
-    css = (STATIC / "style.css").read_text(encoding="utf-8")
-    assert "av-sheen" not in drawing and "av-sheen" not in css
-    swept = re.search(r'hs-swept"><path class="av-hair" d="([^"]+)"', drawing).group(1)
+    # D150 (the owner, 2026-11-19): "you can still see the border of the head" was the sheen; "hair is too
+    # tall" was the swept cut, its crown at 6 over a head at 23. Every option makes a drawing of its own,
+    # and a whole one: read as one, every gradient and shape it names in it.
+    seen = {}
+    for part, names in service.AVATAR_PARTS.items():
+        for name in names:
+            drawing = faces.drawn(faces.code({part: name}))
+            tree = ElementTree.fromstring(drawing)
+            ids = {e.get("id") for e in tree.iter() if e.get("id")}
+            assert set(re.findall(r"url\(#([\w-]+)\)|href=\"#([\w-]+)\"", drawing)) <= {
+                pair for i in ids for pair in ((i, ""), ("", i))
+            }, (part, name)
+            seen.setdefault(drawing, []).append((part, name))
+            assert len(drawing) < 9000, (part, name)
+    start = [(part, name) for part, name in service.AVATAR_START.items()]
+    assert sorted(seen.pop(faces.drawn(faces.code({})))) == sorted(start)
+    assert all(len(same) == 1 for same in seen.values()), [s for s in seen.values() if len(s) > 1]
+    drawing = (faces.TEMPLATES / "face.svg").read_text(encoding="utf-8")
+    swept = re.search(r's\.hair in \("swept",\) %\}<g>\{\{ hair\("([^"]+)"\)', drawing).group(1)
     ys = [float(y) for y in re.findall(r"[-\d.]+ ([-\d.]+)", swept)]
     assert min(ys) >= 16
-    shapes = (("hair", "hs"), ("face", "fh"), ("glasses", "gl"), ("eyes", "ey"), ("brows", "br"))
-    shapes += (("mouth", "mo"), ("head", "hd"), ("detail", "dt"), ("outfit", "ot"))
-    shapes += (("pal", "pl"), ("scene", "sc"))  # D351
-    for part, prefix in shapes:
-        for name in service.AVATAR_PARTS[part]:
-            if name != "none":
-                assert re.search(rf'class="avo [^"]*\b{prefix}-{name}\b', drawing), (part, name)
-    for name in ("fade", "mullet", "curtains", "crop", "wolf", "locs", "spacebuns", "pixie", "cornrows"):
-        assert name in service.AVATAR_PARTS["hair"]
 
 
 def test_the_avatar_a_student_made_is_on_their_posts_and_community_is_a_main_section(web):
@@ -232,14 +239,15 @@ def test_the_avatar_a_student_made_is_on_their_posts_and_community_is_a_main_sec
     assert '<span class="avatar c' in initials and ">D<" in initials  # no avatar yet: the initial
     web.post(f"/p/{mine}/avatar", data={**MINE, "flag": "it"})
     feed = web.get(f"/p/{mine}/community").text
-    # What D153 says a drawing weighs: under 4 KB each time it is drawn, before gzip.
-    one = re.search(r'<span class="avatar avatar-face".*?</span>', feed, re.S).group(0)
-    assert len(one.encode()) < 4000
-    face = r'<span class="avatar avatar-face" aria-hidden="true">\s*<svg class="av-face av ([^"]+)"'
-    drawn = re.findall(face, feed)
-    assert len(drawn) >= 2 and all("skin-s5" in d and "col-auburn" in d for d in drawn)
-    ids = re.findall(r'<clipPath id="(pa\d+)-round">', feed)
-    assert len(ids) >= 2 and len(ids) == len(set(ids))  # one id per drawing
+    # D403: a face is its picture's address, the same each time it is drawn, so it is fetched once.
+    drawn = re.findall(r'<span class="avatar avatar-face" aria-hidden="true">(.*?)</span>', feed, re.S)
+    assert len(drawn) >= 2 and all(
+        f'src="{faces.address(MINE)}"' in d and len(d.encode()) < 500 for d in drawn
+    )
+    assert all(
+        d.count("avatar-flag") <= 1
+        for d in re.findall(r'<span class="avatar avatar-face".*?</span>.*?</span>', feed)
+    )
     assert re.search(r'<img class="avatar-flag" src="/static/v/[0-9a-f]{10}/vendor/flags/1x1/it\.svg"', feed)
     # Only part names reach the page: anything else kept on a profile is dropped.
     from cps import social
@@ -250,7 +258,7 @@ def test_the_avatar_a_student_made_is_on_their_posts_and_community_is_a_main_sec
     # head of a fold of what lives in it, but for Today, the to-do and Focus, a row each (D331).
     side = web.get(f"/p/{mine}").text.split('class="side-nav side-tree"', 1)[1].split("</nav>", 1)[0]
     rows = re.findall(r'<a class="side-row" href="/p/[^/"]+(/[a-z]*)?"', side)
-    heads = re.findall(r'<summary><a href="/p/[^/"]+(/[a-z]*)?"', side)
+    heads = re.findall(r'<div class="side-fold">\s*<a href="/p/[^/"]+(/[a-z]*)?"', side)
     assert (rows, heads) == (["", "/hq", "/todo", "/focus"], ["/week", "/courses", "/community", "/you"])
 
 
@@ -299,16 +307,19 @@ def test_the_outlines_are_smooth_where_hair_has_no_point():
     """D283 (the owner: "fix the svgs as they look very polygonal"): a hairline is one sweep, its
     curves meeting in line; before, the short cut's met at 35 and 43 degrees, the long one's at 67.
     A point is left where hair has one: at the temple, where the crown turns into the hairline."""
-    drawing = (STATIC.parent / "templates" / "_avatar.html").read_text(encoding="utf-8")
+    drawing = (faces.TEMPLATES / "face.svg").read_text(encoding="utf-8")
     smooth = ("short", "long", "bob", "mullet", "curtains", "locs", "pixie", "crop")
     for name in smooth:
-        for d in re.findall(rf'class="avo [^"]*\bhs-{name}\b[^"]*"[^>]*\bd="([^"]+)"', drawing):
+        lines = re.findall(rf's\.hair in \([^)]*"{name}"[^)]*\) %\}}(.*)', drawing)
+        found = [d for line in lines for d in re.findall(r'hair\("([^"]+)"\)', line)]
+        assert found, name
+        for d in found:
             assert [c for c in _corners(d) if c[0][0] < 86] == [], name
-    beard = re.search(r'class="avo fh-beard av-hair" d="([^"]+)"', drawing).group(1)
+    beard = re.search(r'\("beard",\) %\}\{\{ beard\("([^"]+)"', drawing).group(1)
     assert [c for c in _corners(beard) if c[0][0] < 86] == []
     # The locs are strands, no longer bars; the braids are plaited, link under link.
-    assert "hs-locs" in drawing and '<rect x="25" y="44"' not in drawing
-    assert re.search(r'hs-braids av-hair">\{% for y in', drawing)
+    assert '<rect x="25" y="44"' not in drawing
+    assert re.search(r's\.hair in \("braids",\) %\}<g fill="url\(#hair\)">\{% for y in', drawing)
 
 
 def test_surprise_me_draws_a_whole_avatar_to_keep_and_never_saves_it(web, token):
@@ -328,9 +339,9 @@ def test_surprise_me_draws_a_whole_avatar_to_keep_and_never_saves_it(web, token)
     assert 70 < nones < 130  # none about half the time, not one time in four
 
     def saved() -> str:
-        """The avatar as saved: the maker's own face of it, drawn from what is kept."""
+        """The avatar as saved: the maker's preview, drawn from what is kept."""
         page = web.get(f"/p/{token}/avatar").text
-        return re.search(r'<svg class="av-face av [^"]* av-saved".*?</svg>', page, re.S).group(0)
+        return re.search(r'<picture class="av-face av[^"]* av-preview".*?</picture>', page, re.S).group(0)
 
     before = saved()
     page = web.get(f"/p/{token}/avatar?surprise=1").text
@@ -349,14 +360,15 @@ def test_every_shape_is_chosen_by_its_drawing_on_the_student_s_own_face(web, tok
     assert len(shapes) > 80
     for part, name in shapes:
         tile = maker.split(f'for="av-{part}-{name}">', 1)[1].split("</label>", 1)[0]
-        assert "av-preview av-mini" in tile and f'id="m-{part}-{name}-round"' in tile, (part, name)
-        assert "<image" not in tile  # no flag to fetch a hundred times
+        code = re.search(rf'src="/face/{faces.MADE}/([\w-]+)\.svg"', tile).group(1).split("-")
+        assert code[list(service.AVATAR_PARTS).index(part)] == name, (part, name)
+        assert "avatar-flag" not in tile and 'loading="lazy"' in tile  # a part not shown asks for nothing
     # A choice is not hidden by another part: no hat over the hair, no dark glasses over the eyes.
     web.post(f"/p/{token}/avatar", data={**MINE, "head": "cap", "glasses": "sun"})
     maker = web.get(f"/p/{token}/avatar").text
     hair = maker.split('for="av-hair-bun">', 1)[1].split("</label>", 1)[0]
     eyes = maker.split('for="av-eyes-wide">', 1)[1].split("</label>", 1)[0]
-    assert "hs-bun" in hair and "hd-cap" not in hair and "gl-sun" not in eyes and "ey-wide" in eyes
+    assert "-bun-" in hair and "-cap-" not in hair and "-sun-" not in eyes and "-wide-" in eyes
     # The tabs are the script's: without it none shows and no part is hidden.
     assert '<div class="av-tabs" data-tabs hidden>' in maker and maker.count("<fieldset") == 16
     tabs = re.findall(r'class="av-tab" value="(\w+)"', maker)

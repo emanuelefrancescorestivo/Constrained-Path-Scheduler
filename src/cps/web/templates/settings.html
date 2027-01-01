@@ -63,7 +63,7 @@
     <a href="/p/{{ token }}/settings/{{ row.part }}" data-anchors="{{ row.anchors | join(' ') }}">{{ art(row.art) }}<span class="grow"><b id="set-{{ row.part }}">{{ row.title }}</b><small>{{ row.line }}</small></span><span class="set-change">{{ _("Change") }} <span aria-hidden="true">›</span></span></a>
     {% if overview and overview[row.part] %}
     <dl class="set-values">
-      {% for v in overview[row.part] %}<div><dt>{{ v.label }}</dt><dd>{{ v.value }}</dd></div>{% endfor %}
+      {% for v in overview[row.part] %}<div><dt>{{ v.label }}</dt><dd{% if "@" in v.value %} class="is-address" title="{{ v.value }}"{% endif %}>{{ v.value }}</dd></div>{% endfor %}
     </dl>
     {% endif %}
   </section>
@@ -77,7 +77,7 @@
 <h2 class="section settings-links">{{ _("What your plan is linked to") }}</h2>
 <ul class="card list you-list">
   <li><a href="/p/{{ token }}/connections">{{ art("connections") }}<span class="grow"><b>{{ _("Connections") }}</b><small>{{ _("Moodle, your timetable, your calendar, your devices: what is linked, and whether it works") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
-  <li><a href="/p/{{ token }}/feed">{{ art("calendar") }}<span class="grow"><b>{{ _("Connect calendar") }}</b><small>{{ _("Your sessions in your phone's calendar") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
+  <li><a href="/p/{{ token }}/feed">{{ art("phone") }}<span class="grow"><b>{{ _("Connect calendar") }}</b><small>{{ _("Your sessions in your phone's calendar") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>
   {% if sidebar and sidebar.moodle %}<li><a href="{{ sidebar.moodle.courses }}" rel="noopener noreferrer" target="_blank">{{ art("cap") }}<span class="grow"><b>{{ _("Moodle") }} ↗</b><small>{{ _("Your courses on {site}: materials, assignments, grades", site=sidebar.moodle.host) }}</small></span></a></li>
   {% else %}<li><a href="/p/{{ token }}/settings/exams#deadlines">{{ art("cap") }}<span class="grow"><b>{{ _("Moodle") }}</b><small>{{ _("Link your university's Moodle: its deadlines here, its courses one tap away") }}</small></span><span class="chev" aria-hidden="true">›</span></a></li>{% endif %}
 </ul>

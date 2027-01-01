@@ -178,7 +178,7 @@ def test_the_pages_open_a_gift_and_put_it_on(tmp_path):
         _timed(tmp_path, sub, 3)
         page = web.get(f"{at}/rewards").text
         assert "2 gifts are waiting for you" in page and "The next one in 3 sessions timed with Focus" in page
-        assert '<i aria-label="2 gifts to open">2</i>' in web.get(f"{at}/you").text
+        assert "<small>2 gifts to open</small>" in web.get(f"{at}/you").text
         opened = web.post(f"{at}/rewards/gift", follow_redirects=False)
         assert opened.status_code == 303 and opened.headers["location"] == f"{at}/rewards?opened=1#gifts"
         kept = service.load_subscription(tmp_path, sub.token)

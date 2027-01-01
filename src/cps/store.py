@@ -100,6 +100,45 @@ CREATE TABLE IF NOT EXISTS comments (
     hidden  INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS comments_by_post ON comments (post, created);
+-- D409: what people say to each other. A heart on a comment, one a person; who a comment or a session's
+-- words name (`comment` is '' for the session's own), so that they are told once; who a session was spent
+-- with, on its post only by their own yes ('asked', 'yes', or 'no', kept so that they are not asked again
+-- and that nobody is told);
+-- and a challenge between two, minutes of Focus each in the week from the yes (`starts` NULL until then).
+CREATE TABLE IF NOT EXISTS comment_likes (
+    comment TEXT NOT NULL,
+    token   TEXT NOT NULL,
+    created TEXT NOT NULL,
+    PRIMARY KEY (comment, token)
+);
+CREATE TABLE IF NOT EXISTS names (
+    post    TEXT NOT NULL,
+    comment TEXT NOT NULL DEFAULT '',
+    token   TEXT NOT NULL,
+    by      TEXT NOT NULL,
+    created TEXT NOT NULL,
+    PRIMARY KEY (post, comment, token)
+);
+CREATE INDEX IF NOT EXISTS names_by_token ON names (token, created);
+CREATE TABLE IF NOT EXISTS companions (
+    post     TEXT NOT NULL,
+    token    TEXT NOT NULL,
+    state    TEXT NOT NULL,
+    created  TEXT NOT NULL,
+    answered TEXT,
+    PRIMARY KEY (post, token)
+);
+CREATE INDEX IF NOT EXISTS companions_by_token ON companions (token, state);
+CREATE TABLE IF NOT EXISTS focus_challenges (
+    id      TEXT PRIMARY KEY,
+    asker   TEXT NOT NULL,
+    asked   TEXT NOT NULL,
+    minutes INTEGER NOT NULL,
+    created TEXT NOT NULL,
+    starts  TEXT,
+    ends    TEXT,
+    refused INTEGER NOT NULL DEFAULT 0 -- its asker sees it wait as before: a no is told to nobody
+);
 -- D141: a reader's "It's right" on an explanation or notes, one per person per post.
 CREATE TABLE IF NOT EXISTS checks (
     post    TEXT NOT NULL,
@@ -723,6 +762,9 @@ _ADDED_COLUMNS = (
     # post's author accepted it.
     ("comments", "kind", "TEXT NOT NULL DEFAULT 'comment'"),
     ("comments", "accepted", "INTEGER NOT NULL DEFAULT 0"),
+    # D409: the comment this one answers, "" for none; and whether the people a student follows may name them.
+    ("comments", "answers", "TEXT NOT NULL DEFAULT ''"),
+    ("profiles", "named", "INTEGER NOT NULL DEFAULT 1"),
     # D143: where the student is from, a flag they chose for their avatar; "" for none.
     ("profiles", "flag", "TEXT NOT NULL DEFAULT ''"),
     # D153: the avatar a student made, its parts' names as JSON, shown on their posts; "" for none.
@@ -764,9 +806,21 @@ LEAVE_GROUPS = (
     "DELETE FROM group_lines WHERE grp NOT IN (SELECT id FROM study_groups)",
 )
 
+# D409: what hangs from the posts and the comments that go goes first, while they say whose they are; a
+# comment that answered one that went stands on its own, since it is somebody else's words.
+LEAVE_TALK = (
+    "DELETE FROM comment_likes WHERE token = :t OR comment IN (SELECT c.id FROM comments c "
+    "JOIN posts p ON p.id = c.post WHERE c.token = :t OR p.token = :t)",
+    "DELETE FROM names WHERE token = :t OR by = :t OR post IN (SELECT id FROM posts WHERE token = :t)",
+    "DELETE FROM companions WHERE token = :t OR post IN (SELECT id FROM posts WHERE token = :t)",
+    "DELETE FROM focus_challenges WHERE asker = :t OR asked = :t",
+    "UPDATE comments SET answers = '' WHERE answers IN (SELECT id FROM comments WHERE token = :t)",
+)
+
 # What deleting a plan removes from the network: its own rows, and what others
 # left on its posts (comments, kudos, reports on them).
 _FORGET = (
+    *LEAVE_TALK,
     "DELETE FROM reports WHERE target IN (SELECT c.id FROM comments c JOIN posts p ON p.id = c.post "
     "WHERE p.token = :t)",
     "DELETE FROM comments WHERE post IN (SELECT id FROM posts WHERE token = :t)",
@@ -847,8 +901,24 @@ _EXPORT = {
     "WHERE token = :t",
     "posts": "SELECT id, kind, created, day, visibility, data, hidden FROM posts WHERE token = :t "
     "ORDER BY created",
-    "comments": "SELECT id, post, created, body, hidden, kind, accepted FROM comments WHERE token = :t "
-    "ORDER BY created",
+    "comments": "SELECT id, post, created, body, hidden, kind, accepted, answers FROM comments "
+    "WHERE token = :t ORDER BY created",
+    # D409: hearts given; who named the student and whom they named; sessions spent with others; challenges.
+    "comment_likes": "SELECT comment, created FROM comment_likes WHERE token = :t ORDER BY created",
+    "names": "SELECT CASE WHEN n.by = :t THEN 'you named' ELSE 'named you' END AS direction, "
+    "COALESCE(p.handle, '') AS handle, n.post, n.created FROM names n LEFT JOIN profiles p "
+    "ON p.token = CASE WHEN n.by = :t THEN n.token ELSE n.by END "
+    "WHERE n.by = :t OR n.token = :t ORDER BY n.created",
+    "studied_with": "SELECT CASE WHEN c.token = :t THEN 'they say with you' ELSE 'you say with' END "
+    "AS direction, COALESCE(h.handle, '') AS handle, c.post, c.state, c.created FROM companions c "
+    "JOIN posts p ON p.id = c.post LEFT JOIN profiles h "
+    "ON h.token = CASE WHEN c.token = :t THEN p.token ELSE c.token END "
+    "WHERE (c.token = :t OR p.token = :t) AND (c.state != 'no' OR c.token = :t) ORDER BY c.created",
+    "challenges": "SELECT CASE WHEN d.asker = :t THEN 'you challenged' ELSE 'challenged you' END "
+    "AS direction, COALESCE(p.handle, '') AS handle, d.minutes, d.created, d.starts, d.ends "
+    "FROM focus_challenges d LEFT JOIN profiles p "
+    "ON p.token = CASE WHEN d.asker = :t THEN d.asked ELSE d.asker END "
+    "WHERE d.asker = :t OR d.asked = :t ORDER BY d.created",
     "kudos": "SELECT post, kind, created FROM kudos WHERE token = :t ORDER BY created",
     "checks": "SELECT post, created FROM checks WHERE token = :t ORDER BY created",  # D141
     "studying_now": "SELECT x.course, x.started, x.until, COALESCE(p.name, '') AS place FROM presence x "

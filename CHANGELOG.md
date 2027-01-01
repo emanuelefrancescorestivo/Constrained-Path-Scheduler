@@ -4,6 +4,20 @@
 
 ### Added
 
+- A focus session, made calmer: the clock leads, one bar holds the step to do, the pause and Finish, and the Studio keeps the rest together: your path, the week's materials, Spark, and the place with its sound. Each place lends its own two colours. At
+  the end your session is there at a glance, with one question to skip, how much of it you understood, that only you see (DECISIONS.md D416).
+- Set up your week: in the calendar, pick what you have on and tap when. Your sessions fade and wait, then the plan is made around the whole week in one go; Undo gives it back. Today offers it once as a week begins (DECISIONS.md D414).
+- In Community people talk to each other: a heart and a reply on a comment, @name in any words, "Who was there?" on a session, and a challenge between two, so much Focus each in a week, in two tubes of glass. Only somebody you follow can name, ask or
+  challenge you, each stands only by your yes, and your profile turns it off (DECISIONS.md D409).
+- The calendar works like a calendar: a class, a test and an exam are dragged where they really are, like your sessions. What you move leaves the rest of your next two weeks where it was, and Undo, or Ctrl+Z, takes it back;
+  "Make the plan again" plans around it all when you want it (DECISIONS.md D412, D413).
+- Headquarters in your own order: drag an exam, a project or a piece where you want it, a piece onto another card too; its dots are also a menu, and a tap goes back to the order of the days (DECISIONS.md D410).
+- The study tips are stories: one a screen, drawn with a finger. What one does by habit beside what works better, in two drawings; what to do in a few words; and a button that opens the place where it is done, on your own courses where it can. Why, limits and
+  sources are a tap away (DECISIONS.md D404).
+- Your days: each answer fills a tube of glass in its own colour, how the day was is its weather, and two weeks stand side by side (DECISIONS.md D405).
+- The session to study is glass lit from inside, Start focus and New task are clear glass, and no button glows any more (DECISIONS.md D406).
+- How it works, The science behind it, The code and the public guides wear the look of the rest of the app: sky, glass and pictures (DECISIONS.md D407).
+- What's new, /new and /2027 have two more chapters to touch: six study tips as the app shows them, and a day that fills a tube of glass as you answer (DECISIONS.md D408).
 - A semester as a photographer's contact sheet, to share from Your story after the first exam: a black and white frame for each Focus session in the place it was spent in, and in colour, circled in red, the last one
   before each exam. The words in red pencil are yours to write (DECISIONS.md D402).
 - On a phone a finger across the screen turns the page: Today, the calendar, Focus, Community and You lie side by side, and the next one comes in under the finger. A finger slid along the bar carries its drop
@@ -339,6 +353,26 @@
 
 ### Changed
 
+- One AI, one name: "Ask the coach" and "Ask the tutor" are Spark, who opens where you are (DECISIONS.md D415).
+- The to-do list holds what you write there. The pieces of your exams and projects are under it, this week's first and the others folded under their exam or project; "New list" starts a list, and a heading is moved with what is under it (DECISIONS.md D411).
+- Headquarters has an icon of its own, and all of a card's pieces open in it. The board has the page's whole width (DECISIONS.md D410, D411).
+- repetita.eu/2027 tells the rest of the redesign: slide through the constellations of the levels, touch a face to see it large, and drag the glass over the league and the badges as they were (DECISIONS.md D403).
+- Settings line up: cards of one height, values that begin together, your e-mail on one line (DECISIONS.md D403).
+- A study method is a ring, an arc for each step as long as its minutes, in place of a small scene. In Trends every chart ends in a lit star where you are now, and an exam's forecast is two points joined: if you stopped today, and with your plan (DECISIONS.md D403).
+- Your avatar, and everyone's, is drawn again in light and shade instead of ink: the same face, the same choices. In the maker the flag shows as soon as you choose it, and pages with many faces weigh less (DECISIONS.md D403).
+- Badges are lenses of glass in the colour of your theme: what goes round one says its group, its lit satellites its step; one still to earn is its outline, with how far you are. What earns them has not changed (DECISIONS.md D403).
+- What you earn lights up, with a few stars round it, where paper bits used to fall; and a new badge is announced on a night sky (DECISIONS.md D403).
+- The decorations of your map are drawn again, where you put them, and a place is offered only where no topic's name is (DECISIONS.md D403).
+- The app's places have icons of their own, each with one lit star, in the colour of your theme; they had a different colour for each. The study tips keep theirs (DECISIONS.md D403).
+- You opens on where you stand: your face in a ring that fills towards the next level, the level's constellation, and your league with each friend at the height of their week. Under it, your semester's sky as a picture, four badges in glass and your exams
+  (DECISIONS.md D403).
+- Your league is a body of the sky: a ringed planet, the Moon, the Sun, a comet, the northern lights. In Community each friend stands at the height of their week's points, over a horizon, with a line where
+  one starts to move up; and when you change league one body sets and the other rises (DECISIONS.md D403).
+- Your level is a real constellation with as many stars as its number: the Southern Cross at 4, Cassiopeia at 5, the Big Dipper at 7, Orion at 8 (DECISIONS.md D403).
+- How well you remember a topic is a star, larger the longer it holds, and the memory ranks are called as stars are, from the fifth magnitude to the first, the brightest. What they ask for has not changed
+  (DECISIONS.md D403).
+- One size for the same thing, on every page: the text has nine sizes where it had 83, and the corners of cards, fields and buttons six. Most things moved by less than a pixel; it is the ground for the new
+  drawings of leagues, levels, badges and icons (DECISIONS.md D403).
 - Linking Moodle is quick for whoever is not the first of their class: a lecture is downloaded and read once for everybody your Moodle shows it to
   (DECISIONS.md D348).
 - Focus: the stars and the library no longer play music with a tune by themselves. The stars have long, soft chords, the library a low steady hush,
@@ -481,6 +515,16 @@
 
 ### Fixed
 
+- Easier to use with a keyboard, a screen reader or a thumb: the side menu's names and arrows are two controls, a link inside a sentence is underlined, no word is smaller than 12 pixels, and the lone links of Today answer over a whole finger (AUDIT 357).
+- The week's ring on Today has its colour again (AUDIT 356), and the steps you write during a focus session stay in your diary even without an aim (AUDIT 355).
+- On Today the line to add to the to-do is a line again: it had become a tall box with a "+" and half a word (AUDIT 354).
+- On /new and /2027 the bar is as dark as the sky under it, in the light mode too (AUDIT 353).
+- On the calendar the short boxes' words are whole again, a narrow one gives its room to the title first, and a class you skip lies behind what you do instead (AUDIT 350).
+- A class at the hour of an exam is drawn as a class, and two exams at one hour are both there (AUDIT 351); the sheet of a class you skip says whether its time stays busy (AUDIT 352).
+- A line of the to-do list moved up or dragged takes its steps with it, and can be lifted by the whole of its grip (AUDIT 349).
+- What's new and /2027: the looks to try have their colours again (AUDIT 346), a day with every answer at its most stays in its tube (348), and the screens beside the words wear the Neurons look by night, violet and gold as the page is.
+- The avatars' cap faces whoever looks at it (AUDIT 347).
+- On You the round buttons no longer cover your name and your university (AUDIT 345).
 - The new-task sheet offers the courses by their names on every page: opened from Courses, or from the lectures missed, its menu showed lines of code (AUDIT 344).
 - The New Year greeting is right under the next step on Today, and what Today asks or says is above the feed: both stood under every post of it, thousands of pixels down (AUDIT 343).
 - On Focus a finger that starts on the row of places, in the middle of the screen, turns the page too, once the row has no more to show that way (AUDIT 342).

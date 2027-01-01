@@ -278,7 +278,7 @@ def test_a_length_reached_is_in_the_diary_and_earns_deep_focus(sub, tmp_path):
         return next(b for g in view["groups"] for b in g["badges"] if b["key"] == "deep_focus")
 
     reached = deep(logged, NOW + timedelta(minutes=65))
-    assert reached["tier"] == 2 and reached["metal"] == "silver"  # 30 minutes and 1 h, not 1 h 45
+    assert reached["tier"] == 2 and reached["roman"] == "II"  # 30 minutes and 1 h, not 1 h 45
     assert reached["status"] == "Next: one session of 1 h 45" and reached["celebrate"] == "badge-focus_60"
     # Minutes typed by hand earn nothing: the session is no longer timed.
     typed, _ = service.log_session(
