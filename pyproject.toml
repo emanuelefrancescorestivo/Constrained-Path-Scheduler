@@ -115,6 +115,7 @@ ignore = [
 "src/cps/locales/*.py" = ["E501"]
 # The tips' covers (D164) are SVG path data, one shape per line; cut, they read worse.
 "src/cps/web/covers.py" = ["E501"]
+"src/cps/web/pairs.py" = ["E501"]  # drawings (D404)
 # The share cards' scenes (D224) are SVG too, one element per line, for the same reason.
 "src/cps/web/sharecards.py" = ["E501"]
 # So are the drawings of the looks with a place of their own (D349).

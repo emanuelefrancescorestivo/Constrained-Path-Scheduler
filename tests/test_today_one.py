@@ -82,7 +82,7 @@ def test_today_is_one_band_one_button_and_the_day_across(tmp_path):
     # One way to start a session on Today, where it had three (the owner's screenshot).
     assert len(re.findall(r'action="/p/[^"]+/focus/start"', page)) == 1
     band = re.search(r'<section class="w w-next w-wide nx[^"]*"[^>]*>.*?</section>', page, re.S)
-    assert band is not None and 'class="btn btn-primary nx-go"' in band.group(0)
+    assert band is not None and 'class="btn btn-primary btn-pearl nx-go"' in band.group(0)
     assert "Study something else" in band.group(0) and "How, and why now" in band.group(0)
     # The day across the page, each item placed by class (no style attribute: the CSP).
     day = re.search(r'<section class="w w-day w-wide".*?</section>', page, re.S).group(0)

@@ -125,6 +125,8 @@ the same commit.
 - An achievement announced (D267): only on Today, You and the cards' review, one at a time; the sound and the
   buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
 - Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
+- The tips as stories (D404): fifty-two drawings and a line for each tip, checked against the tip's words and sources, not with students. A button speaks of the student's own courses only where the plan holds something to speak of, and the
+  page says nothing of which tips were seen. Checked in Chromium only, with a finger, the keys and without the script.
 - A profile's achievements (D269): seen by its owner and their accepted followers only.
 - The six questions (D382) set what the app already had; no answer is known to make anybody study better. What one changed
   is counted on the sessions still to come, so the same answer says other numbers another day.
@@ -318,7 +320,7 @@ the same commit.
 - How the code works (D109) runs demo.py's small example, whose optimum leaves the week free (five
   evenings cannot reach the target); the page says so. Its figures, and the science page's, draw
   themselves only where the browser ties animations to scrolling (Chrome, Edge, Safari 26);
-  checked in Chromium only, at phone size and 1280px. Since D120 the explaining pages have no sky (D110's dusk is gone).
+  checked in Chromium only, at phone size and 1280px. From D120 to D407 the explaining pages had no sky; they wear the plan's look now.
   The 3D (D111) is CSS only and still where motion is off; what a tilting card costs a slow
   device was not measured. The scenes that run as they are scrolled through (D112) need scroll
   timelines too (elsewhere each is complete, its steps a list); the search's disc draws the 114

@@ -85,6 +85,7 @@ from . import (
     icon,
     icons,
     mathml,
+    pairs,
     recapcards,
     sharecards,
     sky,
@@ -586,6 +587,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["familiarity"] = FAMILIARITY
     # Lucide's icons, drawn inline (D139): `lucide(name)`, and each picture's icon.
     templates.env.globals["lucide"] = icons.icon
+    templates.env.globals.update(day_sky=icons.DAY_SKY, day_signs=icons.DAY_SIGNS)  # D405
     templates.env.globals["sizes"] = service.SIZES  # of text and icons, on a phone (D329)
     templates.env.globals["viewport"] = _viewport
     templates.env.globals["neuron"] = firing.neuron  # an answer lit as much as was recalled (D306)
@@ -598,6 +600,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["busy_groups"] = service.busy_groups  # Settings' busy times (D173)
     templates.env.globals["busy_quick"] = service.quick_busy_view()
     templates.env.globals["tip_cover"] = covers.cover  # each tip's cover (D164)
+    templates.env.globals["tip_picture"] = pairs.picture  # and its two drawings, in the stories (D404)
     templates.env.globals["art_icons"] = icons.ART
     templates.env.globals["tile_icon"] = icons.tile
     templates.env.globals["material_icons"] = icons.MATERIAL  # a course's materials (D174)
@@ -1776,24 +1779,30 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     # -- the science behind the engine (D89): for anyone, and inside a plan ----------
 
-    # The three explaining pages (How it works, the science, the code) are read, not
-    # used: no sky and no glass behind them, on a plan's pages as on the public ones
-    # (D120, the owner: "starting from removing liquid glass from those pages that
-    # explain"). D110 had dressed the public ones in dusk; `sky` set to nothing also
-    # keeps a plan's page from working out its own. The page is the app's plain grey,
-    # its panels solid, its accent the app's own.
-    plain: dict[str, Any] = {"sky": None}
+    # The explaining pages (How it works, the science, the code) and the guides were on the app's plain grey,
+    # without sky or glass (D120, the owner: "starting from removing liquid glass from those pages that
+    # explain"), from when the glass was see-through over whatever passed under it. The glass of D394 is not:
+    # since D407 a plan's pages wear the plan's look, as every other, the public ones the front page's.
+    def dressed() -> dict[str, Any]:
+        """What a page without a plan wears: the front page's look, by this hour; no garden of a streak."""
+        now = service.look_of(store, None, config.clock())
+        return {
+            "palette": dict(service.FRONT_LOOK),
+            "sky": now["sky"],
+            "sun": sky.step_of(now["daylight"]),
+            "garden": 0,
+        }
 
     @app.get("/science", response_class=HTMLResponse)
     def science(request: Request) -> HTMLResponse:
-        return page(request, "science.html", science=service.science_view(), **plain)
+        return page(request, "science.html", science=service.science_view(), **dressed())
 
     @app.get("/p/{token}/science", response_class=HTMLResponse)
     def plan_science(request: Request, token: str) -> HTMLResponse:
         if load(token) is None:
             return missing(request)
         view = service.science_view()
-        return page(request, "science.html", token=token, science=view, tab="about", **plain)
+        return page(request, "science.html", token=token, science=view, tab="about")
 
     # -- How it works (D116): the garden, for everyone; the month planned answered here --
 
@@ -1810,7 +1819,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             month = service.garden_month_view(ticks if asked else None, preset)
         except service.ServiceError as problem:
             month, error = service.garden_month_view(), str(problem)
-        context: dict[str, Any] = {"month": month, "error": error, **plain}
+        context: dict[str, Any] = {"month": month, "error": error, **({} if token else dressed())}
         if token:
             context.update(token=token, my_avatar=service.avatar_of(subscription), tab="about")
         if request.query_params.get("part") == "month":
@@ -1832,13 +1841,13 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.get("/how", response_class=HTMLResponse)
     def how(request: Request) -> HTMLResponse:
-        return page(request, "how.html", how=service.code_view(), **plain)
+        return page(request, "how.html", how=service.code_view(), **dressed())
 
     @app.get("/p/{token}/how", response_class=HTMLResponse)
     def plan_how(request: Request, token: str) -> HTMLResponse:
         if load(token) is None:
             return missing(request)
-        return page(request, "how.html", token=token, how=service.code_view(), tab="about", **plain)
+        return page(request, "how.html", token=token, how=service.code_view(), tab="about")
 
     # -- the student's avatar (D115) ----------------------------------------------------
 
@@ -2815,11 +2824,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     def tips(request: Request, token: str, topic: str = "") -> HTMLResponse:
         """What research says about studying well, each tip with its evidence (D62),
         one topic at a time (D91)."""
-        if load(token) is None:
+        subscription = load(token)
+        if subscription is None:
             return missing(request)
         service.log_visit(store, token, config.clock())
         service.log_tips(store, token)
-        view = service.tips_view(topic[:20] or None)
+        view = service.tips_view(topic[:20] or None, store, subscription, config.clock())
         return page(request, "tips.html", token=token, view=view, tab="tips")
 
     def coach_page(
@@ -9351,7 +9361,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             picture=f"{base(request)}/static/news/{service.current_language()}/cover.jpg",
             words=service.moodle_key_words(),
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
-            **plain,
+            **dressed(),
         )
 
     @app.get("/guide/{way}", response_class=HTMLResponse)
@@ -9368,7 +9378,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             words=service.moodle_export_words(),
             url=f"{base(request)}/guide/{way}?lang={service.current_language()}",
             picture=f"{base(request)}/static/news/{service.current_language()}/cover.jpg",
-            **plain,
+            **dressed(),
         )
 
     @app.get("/new", response_class=HTMLResponse)
@@ -9390,7 +9400,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             mine=bool(account and account.token and load(account.token)),
             url=f"{here}{request.url.path}?lang={service.current_language()}",
             picture=f"{here}/static/news/{service.current_language()}/{cover}.jpg",
-            **plain,
+            **dressed(),
         )
         answer.headers.update(SOUND_HEADERS)
         return answer

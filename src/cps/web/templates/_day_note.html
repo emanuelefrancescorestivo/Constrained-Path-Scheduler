@@ -1,5 +1,6 @@
 {# D381: how a day was, one tap an answer, each kept as it is tapped and taken back by tapping it again. On Today
-   in the evening and on You's third tab. Before including: `note` (service.day_note) and `back`. #}
+   in the evening and on You's third tab. Before including: `note` (service.day_note) and `back`.
+   D405: the day's weather, then each part as a glass tube that fills up to the answer, in the part's own colour. #}
 <section class="card day-note" id="day-note" aria-labelledby="day-note-title">
   {% if back == "today" and note.whole %}{# all said: one line, and the page to change it #}
   <div class="day-top"><h2 id="day-note-title">{{ _("Your day is noted") }}</h2><a class="w-link" href="/p/{{ token }}/you/days">{{ _("Your days") }} ›</a></div>
@@ -8,14 +9,16 @@
     <input type="hidden" name="day" value="{{ note.day }}"><input type="hidden" name="back" value="{{ back }}">
     <div class="day-top"><h2 id="day-note-title">{% if note.today %}{{ _("How was today?") }}{% else %}{{ _("How was {day}?", day=note.name) }}{% endif %}</h2>
     {% if back == "today" %}<a class="w-link" href="/p/{{ token }}/you/days">{{ _("Your days") }} ›</a>{% endif %}</div>
-    <div class="day-row day-scores" role="group" aria-labelledby="day-note-title">
-      {% for s in note.scores %}<button type="submit" name="score" value="{{ '' if s.on else s.value }}" class="day-pick day-s{{ s.value }}" aria-pressed="{{ 'true' if s.on else 'false' }}">{{ s.says }}</button>{% endfor %}
+    <div class="day-tube day-scores" role="group" aria-labelledby="day-note-title">
+      {% for s in note.scores %}<button type="submit" name="score" value="{{ '' if s.on else s.value }}" class="day-pick day-s{{ s.value }}" aria-pressed="{{ 'true' if s.on else 'false' }}">{{ lucide(day_sky[s.value]) }}<span>{{ s.says }}</span></button>{% endfor %}
     </div>
     {% if note.said or back != "today" %}
-    {% for r in note.rows %}
-    <p class="day-label" id="day-{{ r.part }}"><i class="tb-{{ r.part }}" aria-hidden="true"></i>{{ r.label }}</p>
-    <div class="day-row" role="group" aria-labelledby="day-{{ r.part }}">
-      {% for c in r.choices %}<button type="submit" name="{{ r.part }}" value="{{ '' if c.on else c.value }}" class="day-pick" aria-pressed="{{ 'true' if c.on else 'false' }}">{{ c.says }}</button>{% endfor %}
+    {% for r in note.rows %}{% set at = (r.choices | selectattr("on") | map(attribute="value") | first) | default(-1) %}
+    <div class="day-line tb-{{ r.part }}">
+      <p class="day-label" id="day-{{ r.part }}">{{ lucide(day_signs[r.part]) }}<span>{{ r.label }}</span></p>
+      <div class="day-tube" role="group" aria-labelledby="day-{{ r.part }}">
+        {% for c in r.choices %}<button type="submit" name="{{ r.part }}" value="{{ '' if c.on else c.value }}" class="day-pick{% if c.value < at %} is-in{% elif c.on and not c.value %} is-none{% endif %}" aria-pressed="{{ 'true' if c.on else 'false' }}">{{ c.says }}</button>{% endfor %}
+      </div>
     </div>
     {% endfor %}
     <p class="hint">{{ _("Counted by themselves: focus {focus}, classes {classes}.", focus=note.focus, classes=note.classes) }}</p>

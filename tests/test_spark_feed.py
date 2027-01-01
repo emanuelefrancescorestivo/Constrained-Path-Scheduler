@@ -25,7 +25,7 @@ import pytest
 pytest.importorskip("fastapi")
 
 from cps import i18n, service, social, tips
-from cps.web import covers
+from cps.web import covers, pairs
 from tests.test_news import EXAMPLES, _web
 
 MADE = datetime(2026, 10, 5, 6, 0, tzinfo=UTC)  # a Monday
@@ -125,8 +125,9 @@ def test_a_tip_in_the_feed_says_whole_sentences_that_stand_alone(lang):
     assert not [t.key for t in tips.TIPS if "that review" in t.why]
 
 
-def test_spark_s_tip_has_the_picture_of_the_tips_page(tmp_path):
-    """D310 (the owner: "should spark share thought with the image directly from the study tips page?")"""
+def test_spark_s_tip_has_its_picture_and_leads_to_its_screen(tmp_path):
+    """D310 (the owner: "should spark share thought with the image directly from the study tips page?"). Since
+    D404 the page has the tip on one screen with two drawings of its own; the post keeps its scene."""
     sub = _person(tmp_path, "ada")
     day = MADE + timedelta(days=2, hours=3)
     web = _web(tmp_path, day)
@@ -137,7 +138,8 @@ def test_spark_s_tip_has_the_picture_of_the_tips_page(tmp_path):
     page = unescape(
         web.get(f"/p/{sub.token}/tips?topic={next(t.topic for t in tips.TIPS if t.key == key)}").text
     )
-    assert str(covers.cover(key)) in post and str(covers.cover(key)) in page
+    assert str(covers.cover(key)) in post
+    assert f'id="tip-{key}"' in page and str(pairs.picture(key, True)) in page
     # The picture and the title lead to the tip; only the title is a stop for a keyboard.
     assert post.count(f"#tip-{key}") == 3 and post.count('tabindex="-1" aria-hidden="true"') == 1
     assert 'class="strength strength-' in post and " style=" not in post

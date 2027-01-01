@@ -198,14 +198,14 @@ def test_the_calendar_drawn_is_the_bits(view):
 
 
 def test_the_pages_wear_the_apps_look(web, view):
-    """The topics in the first two course colours, the exam in red. The dusk sky of D110
-    is gone since D120: the explaining pages are read on the app's plain grey."""
+    """The topics in the first two course colours, the exam in red. D407: read by anyone, a page wears the
+    front page's look (it was on plain grey since D120)."""
     page = web.get("/how").text
-    assert "data-sky" not in page and "/sky/" not in page
+    assert "data-sky" in page and 'data-dark="neuronsnight"' in page
     assert 'class="dot c0"' in page and 'class="dot c1"' in page
     assert 'class="code-exam"' in page and 'class="code-exam-line"' in page
     assert 'class="code-progress"' in page
-    assert "data-sky" not in web.get("/science").text
+    assert all("data-sky" in web.get(path).text for path in ("/science", "/garden", "/guide", "/guide/ade"))
     css = (STATIC / "style.css").read_text(encoding="utf-8")
     assert ".code-progress { display: none; }" in css  # a bar only where scrolling fills it
     assert "animation-timeline: scroll(root);" in css
@@ -364,22 +364,17 @@ def test_the_scenes_that_run_have_their_steps_and_stand_still_without_motion(web
     assert not re.search(r"@keyframes code-[a-z-]+ \{[^@]*infinite", css)
 
 
-def test_the_technical_pages_are_solid_not_glass(web):
-    """The owner's report (AUDIT 94): see-through panes made the figures hard to follow.
-    Since D120 the code and science pages have no sky at all, so no glass rule (each
-    is under `body[data-sky]`) reaches their panels, and their bars are solid."""
-    mains = (
-        ("/how", '<main class="site code-page read tech">'),
-        ("/science", '<main class="site read tech">'),
-    )
-    for path, main in mains:
+def test_a_figure_drawn_from_under_a_cover_stands_on_a_solid_pane(web):
+    """The owner's report (AUDIT 94): see-through panes made the figures hard to follow. The glass of D394
+    lets through only lights that stand still, and since D407 these pages have it; but a figure whose lines
+    come out from under a cover of the pane's colour needs that pane whole, or the cover is seen."""
+    for path, main in (("/how", "site code-page read tech"), ("/science", "site read tech")):
         page = web.get(path).text
-        assert main in page and "data-sky" not in page and 'class=" reading"' in page
+        assert f'<main class="{main}">' in page and "code-cover" in page
     css = (STATIC / "style.css").read_text(encoding="utf-8")
-    glass = re.findall(r"^([^{}\n]*)\{[^}]*backdrop-filter: blur", css, flags=re.M)
-    assert not [rule for rule in glass if "reading" in rule or "main.tech" in rule]
-    bars = re.search(r"body\.reading \.topbar, body\.reading \.tabbar \{([^}]*)\}", css)
-    assert bars and "background: var(--bg)" in bars[1] and "backdrop-filter: none" in bars[1]
+    assert ".code-cover { fill: var(--surface); display: none; }" in css
+    assert "body[data-sky] .card:has(.code-cover) { background: var(--surface); }" in css
+    assert "body.reading .topbar" not in css  # the bars are every page's
 
 
 # --------------------------------------------------------------------------- #

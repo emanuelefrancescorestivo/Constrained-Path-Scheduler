@@ -81,19 +81,18 @@ def test_each_row_of_settings_has_its_own_picture(web):
 
 def test_each_topic_of_study_tips_has_its_own_picture(web):
     # D99 again, on the owner's word for Study tips (2026-10-26): six topics, the coach
-    # and the weekly note, each with a drawing of its own.
+    # and the weekly note, each with a drawing of its own. D404: a topic's is its first tip's.
     from cps import tips
 
     token = _start(web)
     page = web.get(f"/p/{token}/tips").text
-    topics = re.findall(r'href="/p/[^"]+/tips\?topic=([a-z]+)"><span class="art art-([a-z]+) is-tip"', page)
-    assert [key for key, _ in topics] == list(tips.TOPICS)
+    doors = re.findall(r'href="/p/[^"]+/tips\?topic=([a-z]+)">(<svg class="tip-cover tip-do".*?</svg>)', page)
+    assert [key for key, _ in doors] == list(tips.TOPICS)
+    assert len({drawing for _, drawing in doors}) == 6
     links = re.findall(
         r'href="/p/[^"]+/(coach|weekly)"(?: data-spark)?>\s*<span class="art art-([a-z]+) is-tip"', page
     )
-    assert [where for where, _ in links] == ["coach", "weekly"]
-    drawn = [name for _, name in topics + links]
-    assert len(set(drawn)) == len(drawn) == 8
+    assert links == [("coach", "coach"), ("weekly", "letter")]
 
 
 def test_the_lengths_on_focus_are_no_pane_of_their_own(web):

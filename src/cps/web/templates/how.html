@@ -5,7 +5,7 @@
    one worked example, scene by scene, each figure drawing itself as the page is
    scrolled (CSS scroll-driven animations, `.scroll-fig` and its stages `.st1`..`.st5`;
    elsewhere, and under reduced motion, every figure is simply there). The page is on
-   the app's plain grey since D120 (no sky, no glass), the two topics the app's first
+   the plan's own look since D407 (plain grey, D120), the two topics the app's first
    two course colours, the exam its red, its figures on solid panels (D112, `main.tech`);
    on a laptop every part is a row of two columns, as on the other two explaining pages,
    a pinned scene's steps listed under its figure. Four scenes run as they are scrolled
@@ -69,10 +69,10 @@
   <div class="code-pin">
   <div class="code-pin-stage">
   <figure class="card code-fig code-leds-fig">
-    <svg class="code-chart code-leds" viewBox="0 0 330 190" role="img" aria-label="{{ _('{days} days of half-hour lights: off when free, lit by sleep and classes, and the study blocks cut from what stays off', days=h.day_count) }}">
+    <svg class="code-chart code-leds" viewBox="-14 0 344 190" role="img" aria-label="{{ _('{days} days of half-hour lights: off when free, lit by sleep and classes, and the study blocks cut from what stays off', days=h.day_count) }}">
       {% for hour in (0, 6, 12, 18, 24) %}<text class="code-tick" x="{{ 40 + hour * 12 }}" y="14" text-anchor="middle">{{ '%02d' % hour }}</text>{% endfor %}
       {% for d in h.days %}{% set y = 24 + d.day * 32 %}
-      <text class="code-tick" x="0" y="{{ y + 16 }}">{{ _("Day {n}", n=d.day + 1) }}</text>
+      <text class="code-tick" x="35" text-anchor="end" y="{{ y + 16 }}">{{ _("Day {n}", n=d.day + 1) }}</text>
       {% for bit in d.bits %}<rect class="led0" x="{{ 40 + loop.index0 * 6 }}" y="{{ y }}" width="4.4" height="22" rx="1.6"></rect>{% endfor %}
       {% endfor %}
       <g class="lay-sleep">{% for d in h.days %}{% set y = 24 + d.day * 32 %}{% for s in d.set if s.kind == "sleep" %}{% for k in s.slots %}<rect class="led-sleep" x="{{ 40 + k * 6 }}" y="{{ y }}" width="4.4" height="22" rx="1.6"></rect>{% endfor %}{% endfor %}{% endfor %}</g>

@@ -12,6 +12,7 @@ alone.
 from __future__ import annotations
 
 import random
+import re
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 
@@ -162,3 +163,27 @@ def test_it_says_how_many_days_it_still_needs_and_then_the_strongest_first():
     close = [Day(d.day, d.score, {"sleep": 480.0 + (10 if d.score == 3 else 0)}) for d in good + poor]
     assert daybook.better(close)["more"] == []
     assert daybook.better([*good, *(Day(monday, 1, {}) for _ in range(5))])["more"] == []
+
+
+def test_a_part_fills_its_tube_up_to_the_answer_and_a_day_has_its_weather(tmp_path):
+    """D405: the choices under the one tapped are in its colour, none of those over it; "none" fills nothing.
+    The averages have a bar each, the longest whole, and no column of dashes before there is a week before."""
+    sub, _ = _student(tmp_path)
+    for part, value in (("score", "4"), ("sleep", "420"), ("people", "0")):
+        service.note_day(tmp_path, sub, "", part, value, EVENING)
+    with _web(tmp_path) as web:
+        page = unescape(web.get(f"/p/{sub.token}/you/days").text)
+        assert re.findall(r'name="sleep" value="(\d*)" class="day-pick( is-in)?"', page) == [
+            ("300", " is-in"),
+            ("360", " is-in"),
+            ("", ""),
+            ("480", ""),
+            ("540", ""),
+        ]
+        assert 'name="people" value="" class="day-pick is-none" aria-pressed="true"' in page
+        assert 'class="day-sign day-s4"' in page
+        assert "Before</th>" not in page
+        service.note_day(tmp_path, sub, "", "sleep", "480", EVENING - timedelta(days=8))
+        assert "Before</th>" in unescape(web.get(f"/p/{sub.token}/you/days").text)
+    means = service.days_view(tmp_path, sub, EVENING)["means"]
+    assert max(m["long"] for m in means) == 100 and all(0 <= m["long"] <= 100 for m in means)

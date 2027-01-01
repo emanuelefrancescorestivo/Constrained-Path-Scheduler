@@ -13541,3 +13541,70 @@ app. It is no new entry of What's new: that would have put New Year's greeting b
 names would be argued over. Leaving the sizes alone: each new page added one. Magnitudes to a decimal, as astronomers write them (4.7, then 4.3): exact, and nobody would read them at a glance, least of all that less is more. The stars' colours by rank:
 the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead. Three columns on a laptop: the page is as wide as its text, and the days of the month ran into each other. Icons for every thing one does: a close and a share are known from every other app. A star on those too: then it says nothing. A tint by group (settings green, study orange): the rainbow again, and a code nobody would learn. Keeping the metals inside the lens: two signs for one tier, and silver a league's. Stars that fall, in place of confetti: then it is confetti. Avatars of glass, or as constellations: a face is to be known at 24 pixels. A colour for each step of a method: the courses' colours, and a code to learn. Keeping the drawing in the page: a light and a shade on every shape doubled what was already sent ten times by a ranking of ten. A decoration larger on the map, as first drawn: those already placed would have come
 over the stars near them, and nothing placed was to move.
+
+## D404. The study tips as stories: instead of this, that, and do it now
+
+**Asked.** The owner, on 2027-01-01, approving the redesign but for the tips: in it they would "lose their purpose of being understood at a glance". Of three ways drawn they chose the third, "the stories, because it already takes in A and B".
+
+**What was wrong.** A tip was a scene, a label, its advice, sixty words of evidence and a fold; seven of them to a topic, one under the other, so that none was looked at first. And none could be done: what the app has for it was a line in the fold.
+
+**Chosen.**
+
+- **One tip a screen**, drawn sideways with a finger, the arrows or the keys, a strip of the next in sight. It is a row that scrolls and stops: without a script every tip is there, and each keeps the address it had, so every link to one still opens on it.
+- **Instead of this, that** (A): two drawings of the same hand, what one does by habit grey and pressed into the glass, what works better in colour and in front. Fifty-two are new (`web/pairs.py`); where the two are of one kind, a week, a row of nights, a cup, only what
+  changes is drawn apart.
+- **What to do in eight words at most, why in sixteen.** Every number in a line is one its sources state, held by the test that held the long text. The strength of the evidence and the number of studies stay in sight; the whole reason, the limits and the sources are one tap away, as they were.
+- **A button that does it** (B), in the student's own words where there are any: the cards due now, a quiz on a course whose questions are ready, the course whose exam is next, the next session; else the place in the app where it is done. No tip is without one.
+- **The last screen leads to the next topic**, and the list of topics is their pictures.
+
+**Rejected.** The two drawings in a list (A alone) and the button in a list (B alone): chosen against by the owner, and both are in it. All twenty-six in one row: nobody can say where they are in twenty-six. Turning by itself, as stories do elsewhere: who reads slowly loses the line. A count of
+the tips seen: new data on a student, for nothing they asked.
+
+**How to go back.** `templates/tips.html` and `static/tips.css` as they were at 5d0cb50; the covers (D164, D168) are still there, on Spark's posts.
+
+## D405. Your days, filled as a glass is
+
+**Asked.** The owner, on 2027-01-01, with a screenshot: "we can improve the UI in your day".
+
+**What was wrong.** Twenty-four grey slabs, the chosen ones in one green whatever they said; sleep, the largest part of a day, in a grey nobody saw; sport in the same green as focus; a chart of blocks over a table that said it again, with a column of dashes beside it.
+
+**Chosen.** An answer fills a tube of glass up to it, in the part's own colour, and ends in a drop: how much is seen before it is read. How the day was is its weather, rain, cloud, sun and cloud, sun. The two weeks are fourteen tubes with what was in each day, the empty ones engraved, their
+weather under them. Each average has its bar. The week before shows once there is one. Focus keeps the accent, and a part that would wear the same colour beside it takes another.
+Nothing asked, kept or compared has changed, and every answer is still one tap, with or without a script.
+
+**Rejected.** A slider: a finger has to find a place on it, where five places can be tapped. Faces for how the day was: the app has the student's own, and a sad one is a judgement.
+
+## D406. Light from inside
+
+**Asked.** The owner, on 2027-01-01: "i like how the liquid glass really creates depth and the effect of something softly and plastically coming out of the screen, but i think the small glow around the start focus and new activity reduce this nice effect, as well as the green border around study
+algebra"; asked for "other ways of making them stand out". Of three ways drawn on the real page (light from inside, a thick drop, a key set in the glass) they chose the first.
+
+**Chosen.**
+
+- **Nothing lets fall its own colour.** A shadow is grey, whatever casts it (`--drop-fall`, `--pane-fall`): a coloured one is a light behind the thing, and flattens it.
+- **The session to study is coloured glass**: the colour is in it, rises from the foot and gathers at the edge. It had been the one pane of the page with a drawn border and without the edge of light the others have.
+- **Start focus and New task are clear glass**, white all through, the accent only where the light gathers under them: the lightest thing on the page, in every look. Every other button keeps its look's colour. They alone wear it; a page with five of them would have none.
+- **The quiet words on coloured glass are less quiet**: measured in the twenty-four looks, they had fallen to 2.7:1 where the light is strongest; now none is under 4.5 (`benchmarks/legible.mjs`).
+- With the glass off and in High contrast the session's card is one flat tint.
+
+**How to go back.** The classes `btn-pearl` and the rules of `.nx` in `style.css`.
+
+## D407. The pages that explain the app wear it
+
+**Asked.** The owner, on 2027-01-01, with screenshots of How it works, The science behind it and The code: "let's update these pages with the new design too, they have been left very, very far behind".
+
+**What was wrong.** They had been on plain grey since D120, by the owner's own word of 2026-11-05 ("starting from removing liquid glass from those pages that explain"), when the glass was see-through over whatever passed under it and made the figures hard to follow (AUDIT 94). The glass of D394 lets
+through only lights that stand still. What was right then had become the one part of the app that looked like another app; the public guides had the same grey.
+
+**Chosen.**
+
+- **A plan's pages wear the plan's look**, as every other; the public ones, the guides among them, the front page's.
+- **The chapters are a list** to run an eye down, each number a drop of glass, where ten grey pills were thrown one after the other; their numbers are the same drop beside each chapter.
+- **Predicts, plans, learns have a picture each**, of the tips' hand (D404).
+- **A figure's pane is as tall as its figure.** Each filled its column, half of it empty, and the first was an empty box until it was scrolled to. The chart of forgetting has the whole width, the columns under it.
+- **A figure drawn from under a cover stands on a solid pane** (`.code-cover`), or the cover would be seen.
+- In Italian, French and Spanish "Day 1" ran under the first lights of its row; it ends before them now.
+
+What D120 decided on the words, the grid and the steps stays, and so does every number.
+
+**How to go back.** `dressed()` in `web/app.py` returns `{"sky": None}`, and the two lines on a plan's pages take it again.

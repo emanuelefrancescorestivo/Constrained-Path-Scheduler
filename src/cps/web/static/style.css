@@ -1273,8 +1273,8 @@ label.radio-row + label.radio-row { border-top: 0.5px solid var(--line); }
   box-shadow: inset 0 1px 0 var(--glass-rim); transition: transform 0.18s var(--ease-out);
 }
 .art svg { display: block; width: 22px; height: 22px; stroke-width: var(--pen-lg); }
-:is(.you-list, .tip-topic-list) a:hover .art, :is(.you-list, .tip-topic-list) a:focus-visible .art { transform: translateY(-1px); }
-:is(.you-list, .tip-topic-list) a:active .art { transform: scale(0.94); }
+.you-list a:hover .art, .you-list a:focus-visible .art { transform: translateY(-1px); }
+.you-list a:active .art { transform: scale(0.94); }
 :root[data-motion="reduce"] .art { transition: none; }
 @media (prefers-reduced-motion: reduce) { .art { transition: none; } }
 .art.is-tip { color: var(--hue); background: color-mix(in srgb, var(--hue) var(--t-mix), var(--surface)); box-shadow: none; }
@@ -2343,25 +2343,8 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
 .strengths { display: grid; grid-template-columns: max-content 1fr; gap: 10px 12px; align-items: baseline; margin: 0 0 14px; }
 .strengths div { display: contents; }
 .strengths dd { margin: 0; color: var(--muted); font-size: var(--type-4); }
-.tip-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 4px; }
-.tip-topics a {
-  padding: 6px 12px; border-radius: var(--radius-full); background: var(--fill-3); color: var(--text);
-  font-size: var(--type-3); font-weight: 550; text-decoration: none;
-}
-/* One topic at a time (D91): the chosen one filled, the list of topics a grouped list. */
-.tip-topics a[aria-current="page"] { background: var(--accent); color: var(--on-accent); }
-.tip-topic-list > li { align-items: center; padding: 12px 0; }
-.tip-topic-list small { display: block; color: var(--muted); }
-/* A topic's picture, then its words (D99). */
-.tip-topic-link { display: flex; align-items: center; gap: 12px; min-width: 0; color: inherit; text-decoration: none !important; }
-.tip-topic-link .grow { min-width: 0; }
-.tip-topic-link b { display: block; }
 .strengths-card summary { cursor: pointer; font-weight: 600; }
 .strengths-card .strengths { margin: 12px 0 0; }
-.tip, .tip-topic { scroll-margin-top: calc(var(--topbar) + 8px); }
-.tip:target { box-shadow: 0 0 0 2px var(--accent); }
-.tip h3 { margin: 8px 0 6px; font-size: var(--type-6); letter-spacing: -0.01em; }
-.tip p { margin: 0 0 8px; }
 .tip-note { font-size: var(--type-4); color: var(--muted); }
 .tip-note b { color: var(--text); font-weight: 600; margin-right: 4px; }
 .tip-sources {
@@ -2604,6 +2587,10 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
   --glass-drop: 0 16px 32px -18px rgb(36 48 92 / 30%);
   --drop-shine: linear-gradient(rgb(255 255 255 / 34%), rgb(255 255 255 / 6%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 5%));
   --drop-top: rgb(255 255 255 / 60%);
+  --pearl: linear-gradient(rgb(255 255 255), rgb(244 248 247) 48%, rgb(229 237 234) 52%, rgb(253 255 254)); --pearl-rim: rgb(255 255 255);
+  --pearl-ink: color-mix(in srgb, var(--accent) 34%, rgb(4 16 12));
+  --drop-fall: 0 1px 2px rgb(20 32 64 / 22%), 0 12px 16px -10px rgb(20 32 64 / 50%);
+  --pane-fall: 0 28px 42px -26px rgb(24 36 76 / 52%);
   --beam: rgb(255 255 255); --spot: 70%;
   --lit-high: 62%; --lit-low: 54%;
   --foot: 6%;
@@ -2623,6 +2610,8 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
     --glass-drop: 0 16px 32px -16px rgb(0 0 0 / 62%);
     --drop-shine: linear-gradient(rgb(255 255 255 / 36%), rgb(255 255 255 / 8%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 8%));
     --drop-top: rgb(255 255 255 / 55%);
+    --drop-fall: 0 1px 2px rgb(0 0 0 / 42%), 0 14px 18px -10px rgb(0 0 0 / 74%);
+    --pane-fall: 0 32px 44px -24px rgb(0 0 0 / 80%);
     --beam: var(--accent); --spot: 10%;
     --lit-high: 40%; --lit-low: 34%;
     --foot: 9%;
@@ -2642,6 +2631,8 @@ html:has(> body.home) { overflow-x: hidden; overflow-x: clip; }
   --glass-drop: 0 16px 32px -16px rgb(0 0 0 / 62%);
   --drop-shine: linear-gradient(rgb(255 255 255 / 36%), rgb(255 255 255 / 8%) 46%, rgb(255 255 255 / 0%) 54%, rgb(0 0 0 / 8%));
   --drop-top: rgb(255 255 255 / 55%);
+  --drop-fall: 0 1px 2px rgb(0 0 0 / 42%), 0 14px 18px -10px rgb(0 0 0 / 74%);
+  --pane-fall: 0 32px 44px -24px rgb(0 0 0 / 80%);
   --beam: var(--accent); --spot: 10%;
   --lit-high: 40%; --lit-low: 34%;
   --foot: 9%;
@@ -2778,9 +2769,19 @@ body[data-sky] .topbar { animation: none; }
 /* What is pressed is a drop: light on its top, its own colour under it (D394). */
 body[data-sky] :is(.btn-primary, .btn[aria-pressed="true"]) {
   background: var(--drop-shine), var(--accent);
-  box-shadow: inset 0 1px 0 var(--drop-top), 0 10px 20px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+  box-shadow: inset 0 1px 0 var(--drop-top), var(--drop-fall);
 }
 body[data-sky] .btn-primary:hover { background: var(--drop-shine), var(--accent-hover); }
+/* D406, the owner's "Luce dentro" (2027-01-01: a glow around a button, a coloured edge around a pane "reduce this nice
+   effect" of something coming softly out of the screen). What is to be seen first is lit from inside, and what it lets
+   fall is grey. The two things one presses most are clear glass, white all through, the accent only where the light
+   gathers at the foot. */
+body[data-sky] .btn.btn-pearl, body[data-sky] .btn.btn-pearl:hover {
+  color: var(--pearl-ink); background: var(--pearl);
+  box-shadow: inset 0 1px 0 var(--pearl-rim), inset 0 -7px 9px -6px color-mix(in srgb, var(--accent) 70%, transparent), 0 0 0 0.5px var(--glass-cut), var(--drop-fall);
+}
+body[data-sky] .btn.btn-pearl:hover { filter: none; box-shadow: inset 0 1px 0 var(--pearl-rim), inset 0 -11px 12px -6px color-mix(in srgb, var(--accent) 80%, transparent), 0 0 0 0.5px var(--glass-cut), var(--drop-fall); }
+body[data-sky] .btn.btn-pearl:active { box-shadow: inset 0 2px 5px var(--glass-cut), inset 0 -5px 8px -6px color-mix(in srgb, var(--accent) 70%, transparent); }
 body[data-sky] .btn-tinted { box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut); }
 body[data-sky] .btn:not(.btn-primary, .btn-tinted, .btn-ghost, .btn-plain, .btn-danger, .btn-destructive, [aria-pressed="true"]) {
   background: var(--glass-sheen), var(--glass-top); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 1px 2px var(--glass-cut);
@@ -2825,7 +2826,7 @@ body[data-sky] .sticky-actions .btn { box-shadow: 0 8px 24px rgb(0 0 0 / 0.22), 
     position: absolute; left: calc(50% - 30px); top: -22px; width: 60px; height: 60px; display: grid; place-items: center;
     border-radius: 50%; color: var(--on-accent); border: 3px solid var(--glass-rim); background-clip: padding-box;
     background-image: radial-gradient(circle at 32% 20%, color-mix(in srgb, var(--accent) 46%, rgb(255 255 255)), transparent 44%), radial-gradient(circle at 50% 118%, color-mix(in srgb, var(--accent) 60%, rgb(255 255 255)), transparent 46%); background-color: var(--accent);
-    box-shadow: inset 0 1px 1px var(--drop-top), 0 0 0 0.5px var(--glass-cut), 0 10px 22px -6px color-mix(in srgb, var(--accent) 70%, transparent); transition: transform 0.5s var(--spring);
+    box-shadow: inset 0 1px 1px var(--drop-top), 0 0 0 0.5px var(--glass-cut), var(--drop-fall); transition: transform 0.5s var(--spring);
   }
   .tab-focus:active .tab-disc { transform: scale(0.9, 0.86); transition-duration: 0.08s; }
   .tabbar .tab-disc > svg { width: 25px; height: 25px; margin-left: 3px; fill: currentColor; }
@@ -3214,10 +3215,14 @@ body[data-sky] .brand-menu[popover] { background: var(--elevated); -webkit-backd
 .science-head .kicker { color: var(--accent-ink); font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; font-size: var(--type-1); margin: 0 0 4px; }
 .science-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
 .science-three .card { margin: 0; }
+.science-three .sci-step { margin-right: 8px; }
+.science-three svg.tip-cover { width: 100%; max-width: 110px; max-height: none; aspect-ratio: 120 / 100; }
 .science-three h2 { font-family: var(--font-text); font-weight: 650; letter-spacing: -0.02em; margin: 6px 0 4px; font-size: var(--type-5); }
 .science-three p { margin: 0; font-size: var(--type-3); color: var(--muted); }
 @media (max-width: 640px) { .science-three { grid-template-columns: 1fr; } }
 .sci-step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; font-size: var(--type-2); flex: none; }
+/* D407: a number on the glass is a drop of it. */
+body[data-sky] .sci-step { color: var(--text); background: var(--glass-sheen), color-mix(in srgb, var(--accent) 26%, var(--surface)); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut); }
 .science-block h2 { font-size: var(--type-7); margin: 0 0 8px; }
 .science-block > p { line-height: 1.55; }
 .sci-figure { margin: 12px 0; }
@@ -3481,9 +3486,7 @@ main.site.code-page { max-width: 64rem; }
 }
 .code-stats { perspective: 900px; }
 
-/* The engine as it runs (D112). The technical pages kept the app's sky but not its
-   glass (AUDIT 94); since D120 they have no sky either (the explaining pages, read,
-   below), so their panels are the app's plain solid cards. */
+/* The engine as it runs (D112). */
 /* A scene that runs while it is scrolled through: its words first, then a stage that
    stays in view (below, where scrolling drives animations) with the figure and the
    step it is at. Elsewhere the figure is complete and the steps are a list. */
@@ -3504,21 +3507,26 @@ main.site.code-page { max-width: 64rem; }
 /* -- the explaining pages, read (D120) ---------------------------------------------
    How it works, the science and the code, laid out by seven laws of UX (DECISIONS.md
    D120; the owner: the formatting was not even, the text sparse, the laptop's screen
-   mostly empty). Prägnanz: no sky and no glass behind them, the app's plain grey with
-   solid panels and solid bars. Similarity and Jakob's law: one width, one grid, one
+   mostly empty). Since D407 they wear the look of every other page; they had
+   been on plain grey. Similarity and Jakob's law: one width, one grid, one
    type for all three pages, laid out as articles are, the words on the left and the
    figure on the right. Proximity and common region: each row holds its words beside
    what they describe; a pinned scene's steps sit together under its figure. Miller's
    law: those steps are read as one list of three to five, not one at a time far apart;
    the Von Restorff effect: the step the figure is at is the one lit. D118's laptop
    story, whose steps were spaced down a tall column with only one lit, gives way. */
-body.reading .topbar, body.reading .tabbar { background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; }
 main.site.read { max-width: 74rem; }
 .read { --read-cols: minmax(0, 5fr) minmax(0, 7fr); --read-gap: 56px; }
 .read .code-hero { max-width: none; margin: 4px 0 0; padding-bottom: 32px; }
 .read .code-hero h1 { font-size: clamp(2.3rem, 4.4vw, 3.4rem); line-height: 1.03; letter-spacing: -0.04em; margin: 2px 0 14px; }
 .read .code-hero .lede { max-width: none; font-size: var(--type-6); line-height: 1.5; margin: 0 0 16px; }
 .read .code-hero .code-steps { margin: 0 0 16px; }
+/* The chapters as a list one can run an eye down, two to a row, each number a drop (D407; they were grey pills). */
+.read .code-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 136px), 1fr)); gap: 2px 10px; margin-inline: -8px; }
+.read .code-steps a { min-height: 44px; gap: 10px; padding: 5px 8px; border-radius: var(--radius-sm); background: none; line-height: 1.25; }
+.read .code-steps a:is(:hover, :focus-visible) { background: var(--fill-4); }
+.read .code-steps .sci-step { width: 28px; height: 28px; font-size: var(--type-2); }
+.has-sidebar .read .code-hero h1 { font-size: clamp(2.1rem, 3.5vw, 3.3rem); }
 .read .code-hero .chat { margin: 18px 0 0; }
 .read :is(.code-scene, .code-row) { margin: 0; padding: 56px 0; scroll-margin-top: var(--topbar); }
 .read :is(.code-scene, .code-row) h2 { font-size: clamp(1.55rem, 2.6vw, 2.25rem); line-height: 1.1; letter-spacing: -0.03em; margin: 4px 0 12px; }
@@ -3552,6 +3560,8 @@ main.site.read { max-width: 74rem; }
   .read .code-hero > .code-copy { position: static; }
   .read .code-hero { align-items: center; }
   .read .science-three { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .read .science-three .card { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 18px; padding: 12px 20px 12px 16px; }
+  .read .science-three h2 { font-size: var(--type-7); }
   /* A pinned scene: one panel, all its words on the left (what it says, then its steps)
      and its figure on the right. The track and the stage, which a phone pins, give
      their pieces to the panel's grid; the garden's words, in its stage, find the same
@@ -3575,6 +3585,7 @@ main.site.read { max-width: 74rem; }
 @media (min-width: 861px) {
   main.site.read.garden-page { max-width: 100rem; }
   main.site.read.garden-page { --read-cols: minmax(0, 4fr) minmax(0, 8fr); }
+  .garden-page .code-hero { --read-cols: minmax(0, 5fr) minmax(0, 7fr); }
   .read .gd-month { grid-template-areas: "copy stage" "lanes lanes" "score score"; row-gap: 24px; }
   .read .gd-month > .code-copy { grid-area: copy; position: static; align-self: center; }
   .read .gd-month > .gd-month-form { display: contents; }
@@ -3622,6 +3633,8 @@ main.site.read { max-width: 74rem; }
 .code-blind { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linejoin: round; }
 .code-opt { stroke: var(--text); stroke-width: 1.1; stroke-dasharray: 4 3; }
 .code-cover { fill: var(--surface); display: none; }
+/* A figure drawn from under a cover of the pane's colour stands on a solid one (D407; AUDIT 94). */
+body[data-sky] .card:has(.code-cover) { background: var(--surface); }
 .code-key.code-guided { background: var(--accent); height: 3px; vertical-align: 3px; }
 .code-key.code-blind { background: var(--muted); height: 2px; vertical-align: 3px; }
 .code-key.code-pedge { background: var(--accent); height: 4px; vertical-align: 3px; }
@@ -3653,8 +3666,8 @@ main.site.read { max-width: 74rem; }
    value table's towers. */
 main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .sci-cursor { display: none; stroke: var(--text); stroke-width: 1.4; stroke-dasharray: 3 3; }
-.sci-fade { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: center; }
-.sci-glasses { display: grid; place-items: center; width: 170px; height: 210px; perspective: 900px; }
+.sci-fade { display: grid; gap: 8px 16px; align-items: center; }
+.sci-glasses { display: grid; place-items: center; width: 100%; height: 180px; perspective: 900px; }
 .sci-glasses-plane { display: grid; grid-template-columns: repeat(3, 34px); gap: 12px; transform-style: preserve-3d; transform: rotateX(58deg) rotateZ(-34deg); margin-top: 70px; }
 .sci-glasses .code-tower { width: 34px; height: 34px; --u: 6px; }
 .sci-glasses .code-tower :is(.f-front, .f-back) { width: 34px; }
@@ -3664,7 +3677,6 @@ main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr
 .code-tower.lvl-strong { --bar: var(--mem-strong); --bar-ink: var(--mem-ink-strong); }
 .code-readout .lvl-key { margin: 0 4px 0 0; }
 @media (max-width: 560px) {
-  .sci-fade { grid-template-columns: minmax(0, 1fr); }
   .sci-glasses { width: 100%; height: 150px; }
   .sci-glasses-plane { grid-template-columns: repeat(3, 28px); gap: 10px; margin-top: 46px; }
   .sci-glasses .code-tower { width: 28px; height: 28px; --u: 4.4px; }
@@ -3681,8 +3693,8 @@ main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr
 .chat-bubble { margin: 0; max-width: 34rem; padding: 10px 14px; border-radius: var(--radius-lg); font-size: var(--type-5); line-height: 1.45; }
 .chat-ask .chat-bubble { background: var(--fill-3); border-bottom-left-radius: var(--radius-xs); }
 .chat-answer .chat-bubble { background: var(--accent-soft); color: var(--text); border-bottom-right-radius: var(--radius-xs); }
-.chat-who { display: block; font-size: var(--type-1); font-weight: 700; letter-spacing: 0.02em; color: var(--muted); margin-bottom: 2px; }
-.chat-answer .chat-who { color: var(--accent-ink); }
+.chat-who { display: block; font-size: var(--type-1); font-weight: 700; letter-spacing: 0.02em; color: color-mix(in srgb, var(--muted) 78%, var(--text)); margin-bottom: 2px; }
+.chat-answer .chat-who { color: color-mix(in srgb, var(--accent-ink) 72%, var(--text)); }
 .metaphor-limit { margin: 0 0 14px; font-size: var(--type-3); color: var(--muted); }
 .metaphor-limit b { color: var(--text); font-weight: 650; margin-right: 4px; }
 @media (max-width: 560px) {
@@ -3856,7 +3868,7 @@ body[data-sky] .card.av-stage { background: var(--glass-sheen), var(--surface); 
    by (garden.js shows it where the scenes run). */
 .gd-timeline { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px;
   padding: 6px max(32px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(32px, env(safe-area-inset-left, 0px));
-  background: var(--bg); box-shadow: 0 -1px 0 var(--line); }
+  background: var(--glass-bar, var(--bg)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 -1px 0 var(--line); }
 .gd-timeline[hidden] { display: none; }
 .gd-timeline a { display: grid; gap: 6px; align-content: center; min-height: 44px; min-width: 0; color: var(--muted); font-size: var(--type-2); font-weight: 650; text-decoration: none; }
 .gd-timeline a span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -4036,7 +4048,7 @@ body[data-sky] .card.av-stage { background: var(--glass-sheen), var(--surface); 
       :root:not([data-motion="reduce"]) .read .code-panel {
         position: sticky; top: var(--topbar); height: calc(100svh - var(--topbar)); padding: 28px 0; align-content: stretch;
       }
-      :root:not([data-motion="reduce"]) .read .code-panel .code-pin-stage > figure { align-self: stretch; align-content: center; }
+      :root:not([data-motion="reduce"]) .garden-page .code-panel .code-pin-stage > figure { align-self: stretch; align-content: center; } /* D407: a figure's pane is as tall as its figure; the plants take the height */
       /* A garden's plants take the card's height that their names leave. */
       :root:not([data-motion="reduce"]) .read .code-panel .gd-fig:not(.gd-tap) { display: flex; flex-direction: column; }
       :root:not([data-motion="reduce"]) .read .code-panel .gd-fig:not(.gd-tap) > .gd-scene { flex: 1 1 auto; height: auto; min-height: 0; }
@@ -4784,17 +4796,34 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .tb-free { --tb: var(--t-green); }
 .time-bar rect, .days-cols rect { fill: var(--tb); }
 /* D381: the diary of the days: a tap an answer; two weeks as columns; the parts in the time bar's colours. */
-.tb-focus { --tb: var(--accent); } .tb-sleep { --tb: color-mix(in srgb, var(--t-grey) 45%, transparent); } .tb-sport { --tb: var(--t-green); }
-.tb-people { --tb: var(--t-amber); } .tb-screens { --tb: var(--t-pink); }
+.tb-focus { --tb: var(--accent); } .tb-sleep { --tb: var(--t-indigo); } .tb-sport { --tb: var(--t-orange); }
+.tb-people { --tb: var(--t-pink); } .tb-screens { --tb: color-mix(in srgb, var(--t-grey) 88%, var(--text)); } .days .tb-classes { --tb: var(--t-teal); }
+/* Focus is in the accent: what would wear the same colour beside it takes another (D405). */
+[data-accent="orange"] .tb-sport, [data-accent="amber"] .tb-sport { --tb: var(--t-green); }
+[data-accent="rose"] .tb-people { --tb: var(--t-amber); } [data-accent="violet"] .tb-sleep { --tb: var(--t-grey); }
+[data-accent="violet"] .tb-screens { --tb: var(--t-amber); } :is([data-accent="teal"], [data-accent="green"]) .days .tb-classes { --tb: var(--t-amber); }
 .day-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .day-top h2 { margin: 0; }
-.day-top + .day-row { margin-top: 10px; }
-.day-label { display: flex; align-items: center; gap: 7px; margin: 14px 0 6px; font-weight: 600; font-size: var(--type-3); }
-:is(.day-label, .days-means, .days-more) i { flex: none; display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-mark); background: var(--tb); }
-.day-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; }
-.day-pick { min-height: 44px; padding: 6px 2px; border: 0; border-radius: var(--radius-sm); background: var(--fill-3); color: var(--text); font: inherit; font-size: var(--type-3); font-weight: 600; cursor: pointer; }
-.day-scores .day-pick { min-height: 52px; font-size: var(--type-4); }
-.day-pick[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.day-top + .day-tube { margin-top: 12px; }
+/* A tube of glass, empty: what is pressed into the pane. What fills it is lit, and its end is a drop (D405). */
+.day-tube, .days-cols svg, .days-long svg { background: var(--fill-4); box-shadow: inset 0 1px 3px var(--glass-cut), inset 0 0 0 0.5px var(--glass-cut), 0 1px 0 var(--glass-lo); }
+.day-tube { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; border-radius: var(--radius-full); }
+.day-line { display: grid; grid-template-columns: minmax(104px, 0.3fr) minmax(0, 1fr); align-items: center; gap: 8px; margin-top: 10px; }
+.day-label { display: flex; align-items: center; gap: 7px; margin: 0; font-weight: 600; font-size: var(--type-3); line-height: 1.2; }
+:is(.day-label, .days-means th, .days-more) > svg { flex: none; width: 18px; height: 18px; color: var(--tb); }
+.day-pick { min-height: 44px; margin: -3px 0; padding: 3px 1px; border: 0; border-radius: var(--radius-full); background: none; background-clip: content-box; color: var(--muted); font: inherit; font-size: var(--type-2); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.day-pick.is-in { border-radius: 0; background: color-mix(in srgb, var(--tb) 34%, transparent) content-box; color: var(--text); padding-inline: 0; }
+.day-tube > .is-in:first-child { border-radius: var(--radius-full) 0 0 var(--radius-full); }
+.day-pick[aria-pressed="true"] { position: relative; z-index: 0; color: var(--surface); font-weight: 700; }
+.day-pick[aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 3px 0; border-radius: var(--radius-full); background: linear-gradient(color-mix(in srgb, var(--drop-top) 30%, transparent), transparent 46%), var(--tb); box-shadow: inset 0 1px 0 var(--drop-top), 0 2px 5px -1px var(--glass-cut); }
+.is-in + .day-pick[aria-pressed="true"]::after { content: ""; position: absolute; z-index: -2; inset: 3px 50% 3px 0; background: color-mix(in srgb, var(--tb) 34%, transparent); }
+:is(.day-pick.is-none, .day-scores .day-pick)[aria-pressed="true"] { color: var(--text); }
+:is(.day-pick.is-none, .day-scores .day-pick)[aria-pressed="true"]::before { background: var(--glass-sheen), var(--thumb); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 4px 10px -4px var(--glass-cut); }
+.day-scores { border-radius: var(--radius-lg); }
+.day-scores .day-pick { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 72px; font-size: var(--type-3); }
+.day-scores .day-pick[aria-pressed="true"]::before { border-radius: var(--radius); }
+.day-scores svg { width: 26px; height: 26px; stroke-width: var(--pen-lg); }
+:is(.day-scores [aria-pressed="true"], .day-sign):is(.day-s3, .day-s4) svg { color: var(--t-amber); } :is(.day-scores [aria-pressed="true"], .day-sign):is(.day-s1, .day-s2) svg { color: var(--t-indigo); }
 .day-note .hint { margin: 14px 0 0; }
 .day-note form + form { margin-top: 8px; }
 /* D382: how the student studies: an answer a tap, with what it does under it. */
@@ -4828,24 +4857,28 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .knows-never svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
 .nx-easy { margin: 6px 0 0; font-size: var(--type-3); }
 .settings-yours { margin-top: 14px; }
-.days { display: grid; gap: 12px; }
-.days > * { margin: 0; }
-.days-cols { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; margin: 4px 0 14px; }
-.days-cols > * { display: grid; justify-items: center; gap: 4px; padding: 4px 0; border-radius: var(--radius-sm); color: var(--muted); text-decoration: none !important; }
-.days-cols > [aria-current] { background: var(--accent-soft); color: var(--accent-ink); }
-.days-cols svg { width: 70%; height: 120px; border-radius: var(--radius-mark); overflow: hidden; }
+.days { display: grid; gap: 14px; }
+.days > *, .days > .card + .card { margin: 0; min-width: 0; }
+.days-cols { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 2px; margin: 10px 0 16px; }
+.days-cols > * { display: grid; justify-items: center; gap: 5px; padding: 8px 0 6px; border-radius: var(--radius); color: var(--muted); text-decoration: none !important; }
+.days-cols > [aria-current] { background: var(--glass-sheen), var(--thumb); color: var(--text); font-weight: 700; box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 6px 14px -8px var(--glass-cut); }
+.days-cols > * > svg { width: 58%; max-width: 22px; height: 136px; border-radius: var(--radius-full); overflow: hidden; }
+.days-cols > [aria-current] small { color: var(--text); }
 .days-cols > :not([aria-current]) small { color: color-mix(in srgb, var(--muted) 75%, var(--text)); }
-.day-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--fill-3); }
-.day-dot.day-s1, .day-dot.day-s2 { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
-.day-dot.day-s3, .day-dot.day-s4 { background: var(--ok); }
+.day-sign { display: block; height: 16px; } .day-sign svg { display: block; width: 16px; height: 16px; }
 .days-means { width: 100%; border-collapse: collapse; font-size: var(--type-3); }
-.days-means :is(th, td) { padding: 7px 0; border-top: 1px solid var(--line, var(--fill-3)); text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
-.days-means th:first-child { text-align: left; }
-.days-means thead th { border: 0; color: var(--muted); font-size: var(--type-2); }
-.days-means i { margin-right: 7px; }
+.days-means :is(th, td) { padding: 9px 0 9px 8px; border-top: 1px solid var(--line, var(--fill-3)); text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.days-means th:first-child { padding-left: 0; text-align: left; }
+.days-means thead :is(th, td) { border: 0; color: var(--muted); font-size: var(--type-2); }
+.days-means tbody th svg { margin-right: 8px; vertical-align: -4px; }
+.days-means td { white-space: nowrap; }
+.days-means .days-long { width: 30%; padding-inline: 10px; }
+.days-long svg { display: block; width: 100%; height: 8px; border-radius: var(--radius-full); overflow: hidden; }
+.days-long rect { fill: var(--tb); }
 .days-more { display: grid; gap: 10px; margin: 0 0 8px; padding: 0; list-style: none; }
 .days-more li { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; }
 .days-more span { grid-column: 2; }
+.days-forget > summary { margin: 0; }
 .days-forget > summary::before { content: none; }
 .days-forget[open] > form { margin-top: 8px; }
 #days-found h2 { margin-bottom: 8px; }
@@ -5472,33 +5505,11 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .course-choice { display: grid; gap: 8px; }
 /* -- end of D159 */
 
-/* -- D160: shorter tip cards ---------------------------------------------------------------
-   The label, the advice and its evidence first; limits, the app and the sources in a fold.
-   Two cards to a row from 900px. (D160's tile beside the text gave way to D164's cover.) */
-.tip-topic { display: grid; gap: 12px; align-items: start; }
-@media (min-width: 900px) {
-  main.site.tips-wide { max-width: 72rem; }
-  .tip-topic { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.tip-topic > .tip { margin: 0; }
-.tip-topic + .strengths-card { margin-top: 12px; } /* AUDIT 222: it touched the last tip */
-.tip-more { margin-top: 2px; }
-.tip-more > summary {
-  cursor: pointer; list-style: none; font-size: var(--type-3); font-weight: 600; color: var(--accent-ink);
-  min-height: 32px; display: inline-flex; align-items: center;
-}
-.tip-more > summary::-webkit-details-marker { display: none; }
-.tip-more .tip-note:first-of-type { margin-top: 4px; }
-/* -- end of D160 */
-
 /* -- D164: each tip's cover --------------------------------------------------------------
    A scene across the top of the card on the accent's faint ground, the text the card's full
    width under it. The scene keeps its proportions and is centred; where the card is wider,
    the ground fills the sides. The study's number has its own band under the scene, so it
    never covers the drawing and never leaves the cover (AUDIT 113). */
-.tip { display: grid; gap: 10px; align-content: start; }
-.tip-body { min-width: 0; }
-.tip-body h3 { margin-top: 6px; }
 .tip-cover-wrap {
   margin: 0; display: flex; flex-direction: column; border-radius: var(--radius); overflow: hidden;
   background: color-mix(in srgb, var(--accent) 12%, var(--surface));
@@ -5656,11 +5667,20 @@ main.site:has(.settings-dash) { max-width: 72rem; }
    the page, in its course's colour with the target's picture, one button; the day as one strip
    of time under it; then the widgets. */
 .nx {
-  display: grid; gap: 18px 36px; padding: clamp(20px, 2.6vw, 32px); border-radius: var(--radius-lg);
-  background: linear-gradient(115deg, color-mix(in srgb, var(--cc, var(--accent)) 20%, var(--glass-solid, var(--surface))) 0%, var(--glass-solid, var(--surface)) 62%);
-  border: 1px solid color-mix(in srgb, var(--cc, var(--accent)) 40%, var(--line));
-  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+  --lit: var(--cc, var(--accent)); --muted: color-mix(in srgb, var(--text) 92%, transparent); /* its quiet words stand on a colour */
+  display: grid; gap: 18px 36px; padding: clamp(20px, 2.6vw, 32px); border-radius: var(--radius-xl); border: 0;
+  /* D406: coloured glass. The colour is in it, rises from the foot and gathers at the edge, as light does in a glass. */
+  background:
+    var(--star-spray, none) right -10px bottom -6px / clamp(150px, 46%, 210px) auto no-repeat,
+    radial-gradient(64% 76% at 24% 120%, color-mix(in srgb, var(--lit) 60%, transparent), transparent 76%),
+    linear-gradient(160deg, color-mix(in srgb, var(--lit) 30%, transparent), color-mix(in srgb, var(--lit) 10%, transparent) 70%),
+    var(--pane, var(--surface));
+  box-shadow:
+    inset 0 1.5px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-lo), inset 0 -2px 1px -1px color-mix(in srgb, var(--lit) 55%, var(--glass-hi)),
+    inset 0 -20px 22px -18px color-mix(in srgb, var(--lit) 70%, var(--glass-hi)), var(--pane-fall);
 }
+/* With the glass off, or High contrast, its colour is flat and only as strong as its words can bear. */
+:root[data-glass="solid"] .nx { background: color-mix(in srgb, var(--lit) 14%, var(--surface)); box-shadow: none; }
 @media (min-width: 900px) { .nx:has(.nx-side) { grid-template-columns: minmax(0, 1.8fr) minmax(200px, 1fr); align-items: center; } }
 .nx-main { display: grid; gap: 8px; justify-items: start; min-width: 0; margin: 0; }
 .nx-kicker { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--type-3); font-weight: 650; color: var(--muted); }
@@ -8172,13 +8192,7 @@ body[data-sky] .look-scene { display: var(--scene, none); }
 .group-suggest .glance .grow { flex: 1; }
 
 /* D302: Today's next step in the look's colour, its course's kept on its dot; its icon the student's. */
-.nx.nx-look {
-  background:
-    var(--star-spray, none) right -10px bottom -6px / clamp(150px, 46%, 210px) auto no-repeat,
-    radial-gradient(100% 100% at 0 0, color-mix(in srgb, var(--accent) 22%, transparent), transparent) 0 0 / 76% 100% no-repeat,
-    var(--pane);
-  border-color: color-mix(in srgb, var(--accent) 26%, var(--glass-rim));
-}
+.nx.nx-look { --lit: var(--accent); }
 .art.nx-icon { color: var(--cc, var(--accent-ink)); background: color-mix(in srgb, var(--cc, var(--accent)) var(--t-mix), var(--surface)); }
 .nx-look .art.nx-icon { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) var(--t-mix), var(--surface)); }
 .nx-look .nx-stat { border-left-color: color-mix(in srgb, var(--accent) 60%, transparent); }
@@ -8887,7 +8901,11 @@ body.is-float { margin: 0; overflow: hidden; background: var(--place-dark); }
 .you-do svg { width: 20px; height: 20px; }
 /* Where one stands (D403): who, in the ring of the level; its constellation; and the league, half the width of it. */
 .you-hero { display: grid; gap: 14px; }
-.you-hero .you-head { margin: 0; }
+.you-hero .you-head { display: grid; grid-template-columns: auto repeat(3, 44px) minmax(0, 1fr); gap: 6px 10px; margin: 0; }
+/* AUDIT 345: in a row, the ring and three buttons left the name two letters of a half card. They stand under it. */
+.you-hero .you-head > .you-face { grid-row: 1 / 3; margin-inline-end: 4px; }
+.you-hero .you-head > .grow { grid-column: 2 / -1; align-self: end; }
+.you-hero .you-do { grid-row: 2; }
 .you-hero + .you-tabs { margin-top: 14px; }
 .you-face.has-ring { position: relative; display: grid; place-items: center; width: 84px; height: 84px; }
 .you-face.has-ring > svg:first-child { position: absolute; inset: 0; overflow: visible; }
@@ -9168,7 +9186,7 @@ body[data-sky] :is(.pill span, .pill-btn, .file-chip, .side-chip, .spark-mood, .
   border-radius: var(--radius-full); background-image: var(--glass-sheen); background-color: var(--glass-top); border-color: transparent; box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 5px 10px -8px var(--glass-cut);
 }
 body[data-sky] :is(.pill input:checked + span, .pill-btn[aria-pressed="true"], .seg-links.course-chips > a[aria-current="page"]) {
-  color: var(--on-accent); background: var(--drop-shine), var(--accent); box-shadow: inset 0 1px 0 var(--drop-top), 0 8px 16px -10px color-mix(in srgb, var(--accent) 80%, transparent);
+  color: var(--on-accent); background: var(--drop-shine), var(--accent); box-shadow: inset 0 1px 0 var(--drop-top), var(--drop-fall);
 }
 /* Over a place's picture the pane is nearly whole, or its first line is read on a sea. */
 body[data-sky] .focus-start { --pane: var(--sheen), color-mix(in srgb, var(--surface) 91%, transparent); }

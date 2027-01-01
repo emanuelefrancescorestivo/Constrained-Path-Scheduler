@@ -78,6 +78,9 @@ def test_every_number_in_a_tip_or_a_note_is_one_its_sources_state():
     from memory."""
     found = entries()
     texts = [(t.key, t.sources, f"{t.why} {t.limits}") for t in tips.TIPS]
+    for t in tips.TIPS:  # the one line of its story (D404)
+        told = tips.STORIES[t.key]
+        texts.append((t.key, t.sources, f"{told.instead} {told.better} {told.short} {told.line}"))
     for n in weekly.NOTES:
         texts.append((n.key, n.sources, " ".join((n.title, *n.paragraphs, n.for_you, n.limits))))
     for key, sources, text in texts:
@@ -105,6 +108,41 @@ def test_every_tip_reads_in_french_and_italian():
     assert first["advice"] == ITALIAN[tips.TIPS[0].advice]
     assert first["strength_label"] == "Prove solide"
     assert first["sources"][0]["checked"] == "15 ott 2026"
+
+
+def test_a_story_is_read_at_a_glance_and_opens_where_it_is_done(semester, tmp_path):
+    """D404: few words in each, and a button whose page is there. What speaks of the student's own courses is
+    said only where there is such a thing."""
+    for key, told in tips.STORIES.items():
+        assert len(told.instead) <= 34 and len(told.better) <= 34, key  # two lines under a small drawing
+        assert len(told.short.split()) <= 8 and len(told.line.split()) <= 16, key
+    assert set(service.TIP_DOORS) == set(tips.STORIES)
+    for catalogue in (FRENCH, ITALIAN):
+        assert not {words for words, _path in service.TIP_DOORS.values()} - catalogue.keys()
+    service.save_subscription(tmp_path, service.finish_first_run(semester))
+    config = Config(store=tmp_path, clock=lambda: MORNING, background=False, sweep_every=None)
+    doors = {path for _words, path in service.TIP_DOORS.values()}
+    with TestClient(create_app(config)) as web:
+        for topic in tips.TOPICS:
+            view = service.tips_view(topic, tmp_path, semester, MORNING)
+            doors |= {t["does"]["href"] for t in view["tips"]}
+        for path in doors:
+            assert web.get(f"/p/{semester.token}{path}").status_code == 200, path
+        studying = {
+            t["key"]: t["does"]["says"]
+            for t in service.tips_view("studying", tmp_path, semester, MORNING)["tips"]
+        }
+        assert studying["self-test"] == "Make your first cards"  # no card yet
+        service.add_cards(tmp_path, semester, {"course": "Algebra 3", "front": "1 + 1", "back": "2"}, MORNING)
+        studying = service.tips_view("studying", tmp_path, semester, MORNING)["tips"]
+        assert studying[0]["does"] == {"says": "Answer 1 card now", "href": "/cards/review"}
+        habits = {
+            t["key"]: t["does"] for t in service.tips_view("habits", tmp_path, semester, MORNING)["tips"]
+        }
+        assert habits["if-then"]["says"].startswith("Next session: ")
+    # Without a plan at hand each says what it says to everyone.
+    plain = service.tips_view("habits")["tips"]
+    assert [t["does"]["says"] for t in plain] == [service.TIP_DOORS[t["key"]][0] for t in plain]
 
 
 def test_one_tip_a_day_and_every_tip_in_turn():
@@ -248,12 +286,15 @@ def test_the_tips_page_without_its_scripts_and_today_s_tip(tmp_path, lang, catal
             assert f'href="/p/{token}/tips?topic={key}"' in listed
             assert (catalogue or {}).get(name, name) in listed
             shown = unescape(web.get(f"/p/{token}/tips?topic={key}").text)
-            assert 'aria-current="page">' + (catalogue or {}).get(name, name) in shown
+            assert f'<h1 class="tips-name">{(catalogue or {}).get(name, name)}</h1>' in shown
             for tip in tips.TIPS:
                 assert (f'id="tip-{tip.key}"' in shown) == (tip.topic == key)
             text += shown
         for tip in tips.TIPS:
             assert (catalogue or {}).get(tip.advice, tip.advice) in text
+            told = tips.STORIES[tip.key]
+            for said in (told.instead, told.better, told.short, told.line):
+                assert (catalogue or {}).get(said, said) in text
             assert (catalogue or {}).get(tip.limits, tip.limits) in text
         for source in {tips.SOURCES[key] for tip in tips.TIPS for key in tip.sources}:
             assert f'href="{source.url}"' in text and source.cite in text

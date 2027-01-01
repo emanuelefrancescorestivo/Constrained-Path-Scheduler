@@ -11258,8 +11258,8 @@ def days_view(
         for part in _daybook.PARTS:
             height = 100 * there.minutes.get(part, 0.0) / tallest
             y -= height
-            if height > 0:
-                blocks.append({"part": part, "y": round(y, 1), "height": round(height, 1)})
+            if height > 0:  # a hair of the tube between one part and the next
+                blocks.append({"part": part, "y": round(y, 1), "height": round(max(0.8, height - 1.2), 1)})
         columns.append(
             {
                 "day": d.isoformat(),
@@ -11279,6 +11279,7 @@ def days_view(
         _daybook.means([x for d, x in kept.items() if a <= (today - d).days < a + 7]) for a in (0, 7)
     )
     found = _daybook.better(list(kept.values()))
+    longest = max(week.values(), default=0) or 1.0
     return {
         "note": day_note(store, subscription, now, said),
         "columns": columns,
@@ -11288,6 +11289,7 @@ def days_view(
                 "part": p,
                 "label": _(DAY_PARTS[p]),
                 "time": duration_words(round(week[p])),
+                "long": round(100 * week[p] / longest, 1),
                 "before": duration_words(round(before[p])) if p in before else "",
             }
             for p in _daybook.PARTS
@@ -25129,12 +25131,107 @@ def _tip(tip: _tips.Tip) -> dict:
     }
 
 
-def tips_view(topic: str | None = None) -> dict:
+# What a tip's button opens (D404): the place in the app where its advice is done, so that reading it and
+# doing it are one tap apart. Words and address, the address under the plan's own.
+TIP_DOORS: dict[str, tuple[str, str]] = {
+    "self-test": ("Make your first cards", "/cards/make"),
+    "spacing": ("See your sessions", "/week"),
+    "class-quizzes": ("Mark a quiz in your calendar", "/week"),
+    "interleave": ("See how to mix them", "/methods/interleave"),
+    "pretest": ("Turn on the warm-up", "/settings/week#your-week"),
+    "attend": ("See your next classes", "/week"),
+    "sleep-after": ("Set when your day ends", "/settings/week#your-week"),
+    "sleep-regular": ("Set your hours", "/settings/week#your-week"),
+    "bedtime-list": ("Write tomorrow's list", "/todo"),
+    "exercise": ("Put a workout in your week", "/settings/week#busy"),
+    "caffeine": ("Choose when you study", "/settings/week#your-week"),
+    "breaks": ("Start with the breaks set", "/focus"),
+    "recall-strengthens": ("Try it on a topic", "/methods/recall-first"),
+    "surprise": ("Try first, then study", "/methods/try-first"),
+    "spacing-cells": ("See which memories are fading", "/sky"),
+    "curiosity": ("Ask Spark a question", "/coach"),
+    "reward-memory": ("Make this week's promise", "/pledge"),
+    "rewards": ("See your progress", "/you"),
+    "choice": ("Move a session where you like", "/week"),
+    "effort-feels": ("Choose a method", "/methods"),
+    "effort-reward": ("See all you have done", "/you/activities"),
+    "mindset": ("Choose a method", "/methods"),
+    "track": ("Write down a session", "/log?new=1"),
+    "if-then": ("See your sessions", "/week"),
+    "plan-it": ("Put it on your list", "/todo"),
+    "habit": ("See your garden", "/garden"),
+}
+
+
+def _tip_doors(
+    store: str | os.PathLike, subscription: Subscription, topic: str, now: datetime
+) -> dict[str, tuple[str, str]]:
+    """The buttons that can speak of this student's own courses: the cards due, a game that is ready, the
+    course whose exam is next, the next session. Each only where there is such a thing; else the button says
+    what it says to everyone (`TIP_DOORS`)."""
+    doors: dict[str, tuple[str, str]] = {}
+    local = now.astimezone(_zone(subscription.options["tz"]))
+    plan = PlanReport.from_dict(subscription.plan) if subscription.plan is not None else None
+    if topic == "studying" and (due := cards_due(store, subscription, now)):
+        doors["self-test"] = (_n("Answer {n} card now", "Answer {n} cards now", due), "/cards/review")
+    if topic in ("studying", "brain"):
+        games = games_view(store, subscription)
+        for key, game, words, path in (
+            ("recall-strengthens", "quiz", "A quiz on {course}", "/play/quiz?course="),
+            ("interleave", "mix", "A mixed round on {course}", "/play/quiz?kind=mix&course="),
+            ("surprise", "truth", "True or false on {course}", "/play/truth?course="),
+        ):
+            if games.get(game):
+                course = games[game][0]["course"]
+                doors[key] = (_(words, course=course), path + quote(course))
+    if topic == "studying" and plan is not None:
+        courses = topic_courses(subscription)
+        exams = ((datetime.fromisoformat(s.exam), s.name) for s in plan.subjects if s.name in courses)
+        nearest = min((x for x in exams if x[0] > now), default=None)
+        if nearest:
+            at = f"/courses/{courses.index(nearest[1])}"
+            doors["spacing"] = (_("See when {course} comes back", course=nearest[1]), at)
+    if topic == "studying" and subscription.options.get("warm_up"):
+        doors["pretest"] = (_("Try first, then study"), "/methods/try-first")
+    if topic == "habits" and plan is not None:
+        starts = (datetime.fromisoformat(s.start) for s in plan.sessions)
+        ahead = min((x for x in starts if x > now), default=None)
+        if ahead:
+            when = _when(ahead.astimezone(local.tzinfo), local)
+            doors["if-then"] = (_("Next session: {when}", when=when), "/week")
+    return doors
+
+
+def tips_view(
+    topic: str | None = None,
+    store: str | os.PathLike | None = None,
+    subscription: Subscription | None = None,
+    now: datetime | None = None,
+) -> dict:
     """The tips page (D62) by topic (D91): every topic with what it is about and how
     many tips it holds, and the chosen topic's tips, in the plan's language, with
     what their evidence is worth and where it comes from. No topic chosen: the list
-    of topics alone."""
+    of topics alone. D404: each tip is one screen, with the button that does it."""
     chosen = topic if topic in _tips.TOPICS else None
+    doors: dict[str, tuple[str, str]] = {}
+    if chosen and store is not None and subscription is not None:
+        doors = _tip_doors(store, subscription, chosen, now or datetime.now(UTC))
+
+    def story(tip: _tips.Tip) -> dict:
+        told = _tips.STORIES[tip.key]
+        words, path = TIP_DOORS[tip.key]
+        says, href = doors.get(tip.key) or (_(words), path)
+        return {
+            **_tip(tip),
+            "instead": _(told.instead),
+            "better": _(told.better),
+            "short": _(told.short),
+            "line": _(told.line),
+            "does": {"says": says, "href": href},
+        }
+
+    order = list(_tips.TOPICS)
+    after = order[(order.index(chosen) + 1) % len(order)] if chosen else ""
     return {
         "strengths": [
             {"key": key, "label": _(label), "meaning": _(meaning)}
@@ -25146,6 +25243,7 @@ def tips_view(topic: str | None = None) -> dict:
                 "name": _(name),
                 "note": _(_tips.TOPIC_NOTES[key]),
                 "count": sum(1 for t in _tips.TIPS if t.topic == key),
+                "first": next(t.key for t in _tips.TIPS if t.topic == key),
                 "current": key == chosen,
             }
             for key, name in _tips.TOPICS.items()
@@ -25153,7 +25251,8 @@ def tips_view(topic: str | None = None) -> dict:
         "topic": chosen,
         "name": _(_tips.TOPICS[chosen]) if chosen else "",
         "note": _(_tips.TOPIC_NOTES[chosen]) if chosen else "",
-        "tips": [_tip(t) for t in _tips.TIPS if t.topic == chosen] if chosen else [],
+        "tips": [story(t) for t in _tips.TIPS if t.topic == chosen] if chosen else [],
+        "after": {"key": after, "name": _(_tips.TOPICS[after])} if after else None,
     }
 
 

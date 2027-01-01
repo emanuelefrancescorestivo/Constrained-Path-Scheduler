@@ -134,6 +134,9 @@ PLACES: tuple[str, ...] = (
     "paintbrush",  # decorating the map
     "send",  # a comet left in a friend's sky
     "zap",  # the points of a review
+    # The tips' stories (D404): instead of this, that.
+    "x",
+    "check",
 )
 
 _NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -172,9 +175,22 @@ MATERIAL: dict[str, str] = {
 }
 
 
+# How a day was, as its weather, and each part of it (D405): the templates ask for them by these names.
+DAY_SKY: dict[int, str] = {1: "cloud-rain", 2: "cloud", 3: "cloud-sun", 4: "sun"}
+DAY_SIGNS: dict[str, str] = {
+    "sleep": "moon",
+    "focus": "timer",
+    "classes": "graduation-cap",
+    "sport": "dumbbell",
+    "people": "users",
+    "screens": "smartphone",
+}
+
+
 def shipped() -> set[str]:
     """Every icon the app may draw."""
-    return set(ART.values()) | set(CRESTS) | set(PLACES) | set(MATERIAL.values()) | set(SOUNDS)
+    days = {*DAY_SKY.values(), *DAY_SIGNS.values()}
+    return set(ART.values()) | set(CRESTS) | set(PLACES) | set(MATERIAL.values()) | set(SOUNDS) | days
 
 
 # D403: the app's own places, each with an icon of its own on Lucide's grid: a line, one plane of glass, and
