@@ -72,7 +72,7 @@
           <span class="todo-grow" data-words="{{ r.text }}"><textarea id="w-{{ r.id }}" name="text" rows="1" maxlength="160" autocomplete="off" enterkeyhint="enter" data-line="{{ r.id }}" class="todo-words{% if fmt %} is-fmt{% endif %}">{{ r.text }}</textarea>{% if fmt %}<span class="todo-fmt" aria-hidden="true">{{ words(r.parts) }}</span>{% endif %}</span>
           <noscript><button type="submit" class="btn btn-plain btn-sm">{{ _("Save") }}</button></noscript>
         </form>
-        {% if r.kind == "heading" %}<span class="todo-n">{{ _n("{n} open", "{n} open", r.open) }}</span><button type="button" class="todo-add" aria-label="{{ _('Add a line to {what}', what=r.text) }}" title="{{ _('Add a line') }}">{{ lucide('plus') }}</button>{% endif %}
+        {% if r.kind == "heading" %}<span class="todo-n">{{ _n("{n} open", "{n} open", r.open) }}</span><button type="button" class="todo-under" aria-label="{{ _('Add a line to {what}', what=r.text) }}" title="{{ _('Add a line') }}">{{ lucide('plus') }}</button>{% endif %}
         {{ chips(r) }}
         {% set course = "" if r.course_said or hq else r.course %}
         {% if r.when or r.hours or course %}

@@ -509,6 +509,7 @@
 
 ### Fixed
 
+- On Today the line to add to the to-do is a line again: it had become a tall box with a "+" and half a word (AUDIT 354).
 - On /new and /2027 the bar is as dark as the sky under it, in the light mode too (AUDIT 353).
 - On the calendar the short boxes' words are whole again, a narrow one gives its room to the title first, and a class you skip lies behind what you do instead (AUDIT 350).
 - A class at the hour of an exam is drawn as a class, and two exams at one hour are both there (AUDIT 351); the sheet of a class you skip says whether its time stays busy (AUDIT 352).

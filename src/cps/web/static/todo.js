@@ -497,7 +497,7 @@ sortable({
 // -- a list among the lists (D411) ------------------------------------------------------------------------
 // A heading's "+" opens a line at the end of its list; "New list" writes a heading where the next line goes.
 document.addEventListener("click", (event) => {
-  const add = event.target.closest?.(".todo-add");
+  const add = event.target.closest?.(".todo-under");
   if (add) {
     let last = add.closest(".todo-row");
     while (last.nextElementSibling && !last.nextElementSibling.matches(".is-heading")) last = last.nextElementSibling;
