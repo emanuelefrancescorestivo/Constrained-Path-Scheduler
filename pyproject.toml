@@ -43,6 +43,8 @@ where = ["src"]
     "static/news/*/*",
     # the five leagues as bodies of the sky (D403)
     "static/league/*",
+    # the map's decorations (D231, D403)
+    "static/decor/*",
 ]
 # The list of universities and its licence (D39).
 "cps" = ["data/*"]

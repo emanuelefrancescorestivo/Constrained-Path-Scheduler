@@ -13501,6 +13501,27 @@ The shelf reads the badges already announced (D267), not the whole count, which 
 - **Two rows of a list never have the same drawing**: with the colours gone, the drawing alone tells them apart (tests/test_lively.py).
 - **The sidebar and the phone's bar keep Lucide's**: five signs met a hundred times a day, each already known, and some of them (today, community) are no place of their own.
 
+**Phase 5, badges, rewards, the sky's decorations.**
+
+- **A badge is a lens of glass wherever it shows**: the collection, a profile, a post, the front page, the moment it is announced. The metals are gone: they were the leagues' names, and a tier is told by its satellites. What is still to earn is its outline, with an arc for how far the
+  first step is. The collection is a card for each group; every condition and every threshold is there in the words it had.
+- **Nothing falls any more.** What was celebrated with confetti lights up where it stands: a thread is drawn round it, each star on it lights as it is reached, and they go out, in a second and a half. Once for each thing, as before; not at all where motion is reduced. The same on the front
+  page and in the holidays' gift.
+- **A badge is announced by the night**, as a change of league is: it waits engraved, and a tap lights the lens and its satellites one by one. The spin, the rays and the grey screen are gone; the sound and the buzz stay.
+- **The eight decorations of the map are drawn again** in the light of the leagues' bodies, each a file of its own (`benchmarks/emblems.py`), and stand where the student put them. While decorating, a free place is a light cross-hair; none is offered under a topic's name, and no name is
+  written over a decoration.
+- **Rewards**: a ring still to come is its dotted outline, a bar ends in a star and shows none at nothing, a session's rewards in a post are stars.
+
+**Phase 6, avatars.** In ink since D143, a black line round every shape: nothing else in the app has one any more.
+
+- **The same parts, under the same names, in another finish**: no line, the light from the upper left as on the leagues' bodies, hair made of strands, its shadow on the face, an iris and its glint. Nothing saved changes: an avatar is the names of its parts, and each was drawn beside what it
+  was before. A skin is no longer a tint of itself.
+- **An avatar is a picture of its own** (`web/faces.py`, `templates/face.svg`), at an address that is the names of its parts: drawn once by the server, kept for good by the browser, the same file in every look. It was in the page whole, once for each time it showed, painted by a hundred and fifty rules of the
+  style sheet; now a page names it (tests/test_avatar.py). The address says nothing of whose it is.
+- **The first background stays the look's colour**, painted by the page under the picture.
+- **The maker asks for the picture each choice makes**, from the moment the finger is down on it; the choices of the part shown follow, and so does the flag, which waited for Save. Without the script it shows what was saved, and still saves; before, it followed through the style sheet alone.
+
 **Rejected.** A scale by ratio, as type foundries advise: it moves every page, and the sizes of a screen read at arm's length are a pixel apart for a reason. Sizes by role ("caption", "headline"): this app has more roles than sizes, and the
 names would be argued over. Leaving the sizes alone: each new page added one. Magnitudes to a decimal, as astronomers write them (4.7, then 4.3): exact, and nobody would read them at a glance, least of all that less is more. The stars' colours by rank:
-the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead. Three columns on a laptop: the page is as wide as its text, and the days of the month ran into each other. Icons for every thing one does: a close and a share are known from every other app. A star on those too: then it says nothing. A tint by group (settings green, study orange): the rainbow again, and a code nobody would learn.
+the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead. Three columns on a laptop: the page is as wide as its text, and the days of the month ran into each other. Icons for every thing one does: a close and a share are known from every other app. A star on those too: then it says nothing. A tint by group (settings green, study orange): the rainbow again, and a code nobody would learn. Keeping the metals inside the lens: two signs for one tier, and silver a league's. Stars that fall, in place of confetti: then it is confetti. Avatars of glass, or as constellations: a face is to be known at 24 pixels. Keeping the drawing in the page: a light and a shade on every shape doubled what was already sent ten times by a ranking of ten. A decoration larger on the map, as first drawn: those already placed would have come
+over the stars near them, and nothing placed was to move.

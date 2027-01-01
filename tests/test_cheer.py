@@ -55,9 +55,7 @@ def test_a_first_session_is_announced_once_and_old_badges_are_not(tmp_path):
     service.save_subscription(tmp_path, sub)
     later = NOW + timedelta(days=3)
     cheer, changed = service.achievement_cheer(tmp_path, sub, later)
-    assert (
-        cheer is not None and cheer["name"] == "First step" and cheer["rare"] and cheer["metal"] == "aurora"
-    )
+    assert cheer is not None and cheer["name"] == "First step" and cheer["rare"] and cheer["lit"]
     assert "rare-first" in changed.options["cheered"]
     again, unchanged = service.achievement_cheer(tmp_path, changed, later)
     assert again is None and unchanged is None

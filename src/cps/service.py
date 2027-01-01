@@ -14086,6 +14086,21 @@ def league_ladder() -> list[tuple[str, str]]:
     return [(w["league"], w["league_name"]) for w in map(_league_words, range(len(_crests.LEAGUES)))]
 
 
+def _badge_look(badge: _crests.Family | _crests.Rare, tier: int = 0) -> dict:
+    """A badge's name and what its drawing needs (`badge_lens`, D403): its icon, its group, its tier, the
+    numeral of it, and whether it is earned. A rare one has a tier only, and no group."""
+    rare = isinstance(badge, _crests.Rare)
+    return {
+        "name": _(badge.name),
+        "icon": badge.icon,
+        "group": "" if isinstance(badge, _crests.Rare) else badge.group,
+        "tier": 0 if rare else tier,
+        "roman": "" if rare or not tier else _crests.TIER_ROMAN[tier - 1],
+        "rare": rare,
+        "lit": tier > 0,
+    }
+
+
 def crests_view(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -14120,15 +14135,12 @@ def crests_view(
                 status = _("{n} of {next}", n=format_number(min(have, nxt)), next=format_number(nxt))
             items.append(
                 {
+                    **_badge_look(f, tier),
                     "key": f.key,
-                    "name": _(f.name),
                     "how": _(f.how),
-                    "icon": f.icon,
                     "ladder": _ladder_words(f),
-                    "tier": tier,
-                    "metal": _crests.TIERS[tier - 1] if tier else "none",
-                    "roman": _crests.TIER_ROMAN[tier - 1] if tier else "",
                     "next": nxt,
+                    "percent": min(99, int(100 * have / nxt)) if nxt else 100,
                     "status": status,
                     "earned": format_date(reached, "day")
                     if reached is not None and reached != _crests.UNDATED
@@ -14146,10 +14158,9 @@ def crests_view(
             bonus += _crests.RARE_POINTS
         rares.append(
             {
+                **_badge_look(r, 0 if day is None else 1),
                 "key": r.key,
-                "name": _(r.name),
                 "how": _(r.how),
-                "icon": r.icon,
                 "earned": format_date(day, "day") if day is not None and day != _crests.UNDATED else None,
                 "got": day is not None,
                 "celebrate": "milestone-first" if r.key == "first" else f"crest-rare-{r.key}",
@@ -14200,7 +14211,7 @@ def _league_cheer(
         k: result[k] for k in ("rank", "size")
     })  # fmt: skip
     cheer = {
-        "name": result["league_name"], "how": how, "icon": "trophy", "metal": result["league"],
+        "name": result["league_name"], "how": how, "to": result["league"],
         "roman": "", "rare": False, "key": key, "more": 0, "league": True, "was": result["was"],
     }  # fmt: skip
     return cheer, replace(base, options={**base.options, "cheered": kept})
@@ -14219,26 +14230,12 @@ def achievement_cheer(
     for f in _crests.FAMILIES:
         for tier, day in enumerate(tiers.get(f.key, []), 1):
             if day is not None:
-                item = {
-                    "name": _(f.name),
-                    "how": _(f.how),
-                    "icon": f.icon,
-                    "metal": _crests.TIERS[tier - 1],
-                    "roman": _crests.TIER_ROMAN[tier - 1],
-                    "rare": False,
-                }
+                item = {**_badge_look(f, tier), "how": _(f.how)}
                 earned.append((f"{f.key}-{tier}", day, tier, item))
     for r in _crests.RARES:
         day = rare.get(r.key)
         if day is not None:
-            item = {
-                "name": _(r.name),
-                "how": _(r.how),
-                "icon": r.icon,
-                "metal": "aurora",
-                "roman": "",
-                "rare": True,
-            }
+            item = {**_badge_look(r, 1), "how": _(r.how)}
             earned.append((f"rare-{r.key}", day, 5, item))
     kept = subscription.options.get("cheered")
     if kept is None:
@@ -14266,25 +14263,18 @@ CARDS_POST_AFTER = 10  # the day's cards go to the feed after this many answers,
 
 
 def badge_words(key: str) -> dict | None:
-    """A badge's name, how it is earned, its icon, metal and tier, from its key ("streak-2",
+    """A badge's name, how it is earned and what its drawing needs, from its key ("streak-2",
     "rare-first") in the reader's language; None for a key the app no longer has."""
     if key.startswith("rare-"):
         rare = next((r for r in _crests.RARES if f"rare-{r.key}" == key), None)
         if rare is None:
             return None
-        return {"name": _(rare.name), "how": _(rare.how), "icon": rare.icon, "metal": "aurora", "roman": ""}
+        return {**_badge_look(rare, 1), "how": _(rare.how)}
     family_key, _sep, tier_text = key.rpartition("-")
     family = next((f for f in _crests.FAMILIES if f.key == family_key), None)
     if family is None or not tier_text.isdigit() or not 1 <= int(tier_text) <= len(_crests.TIERS):
         return None
-    tier = int(tier_text)
-    return {
-        "name": _(family.name),
-        "how": _(family.how),
-        "icon": family.icon,
-        "metal": _crests.TIERS[tier - 1],
-        "roman": _crests.TIER_ROMAN[tier - 1],
-    }
+    return {**_badge_look(family, int(tier_text)), "how": _(family.how)}
 
 
 SHELF_BADGES = 4  # on You's shelf (D403): the highest earned, or the first to earn, one of each group
@@ -14303,30 +14293,13 @@ def badge_shelf(subscription: Subscription) -> dict:
         rare = family == "rare"
         tiers[key if rare else family] = 5 if rare else max(int(tier), tiers.get(family, 0))
         earned += 1
-    shelf = [
-        {"name": _(r.name), "icon": r.icon, "tier": 0, "group": "", "rare": True, "lit": True}
-        for r in _crests.RARES
-        if f"rare-{r.key}" in tiers
-    ][:1]
+    shelf = [_badge_look(r, 1) for r in _crests.RARES if f"rare-{r.key}" in tiers][:1]
     mine = [(tiers.get(f.key, 0), f) for f in _crests.FAMILIES]
-    for tier, f in sorted((m for m in mine if m[0]), key=lambda m: -m[0]):
-        shelf.append(
-            {"name": _(f.name), "icon": f.icon, "tier": tier, "group": f.group, "rare": False, "lit": True}
-        )
+    shelf += [_badge_look(f, tier) for tier, f in sorted((m for m in mine if m[0]), key=lambda m: -m[0])]
     there = {b["group"] for b in shelf}
     for group, _name, _line in _crests.GROUPS:
         if len(shelf) < SHELF_BADGES and group not in there:
-            first = next(f for _tier, f in mine if f.group == group)
-            shelf.append(
-                {
-                    "name": _(first.name),
-                    "icon": first.icon,
-                    "tier": 0,
-                    "group": group,
-                    "rare": False,
-                    "lit": False,
-                }
-            )
+            shelf.append(_badge_look(next(f for _tier, f in mine if f.group == group)))
     return {
         "top": shelf[:SHELF_BADGES],
         "earned": earned,
@@ -15014,7 +14987,7 @@ def league_week_view(
         "down": to < was,
         "week": format_date(monday, "day"),
         "week_end": format_date(monday + timedelta(days=6), "day"),
-        "me": {**public, "me": True, "level": crest["n"], "metal": crest["league"]},
+        "me": {**public, "me": True, "level": crest["n"]},
         "was": _crests.LEAGUES[was],
         **_league_words(to),
     }
@@ -19719,20 +19692,8 @@ def _earned_badges(store: str | os.PathLike, token: str, now: datetime) -> list[
     for f in _crests.FAMILIES:
         tier = _crests.tier_of(tiers.get(f.key, [None] * 4))
         if tier:
-            out.append(
-                {
-                    "name": _(f.name),
-                    "icon": f.icon,
-                    "metal": _crests.TIERS[tier - 1],
-                    "roman": _crests.TIER_ROMAN[tier - 1],
-                }
-            )
-    out += [
-        {"name": _(r.name), "icon": r.icon, "metal": "aurora", "roman": ""}
-        for r in _crests.RARES
-        if rare.get(r.key)
-    ]
-    return out
+            out.append(_badge_look(f, tier))
+    return out + [_badge_look(r, 1) for r in _crests.RARES if rare.get(r.key)]
 
 
 def _shown_streak(store: str | os.PathLike, token: str, now: datetime) -> int | None:
@@ -37006,12 +36967,7 @@ def _landing_play() -> dict:
         ],
         "repair": REPAIR_MINUTES,
         "points": {"done": POINTS_DONE, "proof": POINTS_PROOF},
-        "badge": {
-            "name": _(family.name),
-            "icon": family.icon,
-            "metal": _crests.TIERS[tier - 1],
-            "roman": _crests.TIER_ROMAN[tier - 1],
-        },
+        "badge": _badge_look(family, tier),
         "looks": [
             {
                 "key": key,

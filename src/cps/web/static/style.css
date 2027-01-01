@@ -1039,7 +1039,7 @@ td.d { display: table-cell; padding: 0; }
 .effort-bars .e7 { height: 70%; } .effort-bars .e8 { height: 80%; } .effort-bars .e9 { height: 90%; }
 .effort-bars .e10 { height: 100%; }
 .medals { display: inline-flex; }
-.medals svg { width: 15px; height: 15px; margin-right: -3px; }
+.medals svg { width: 15px; height: 15px; margin-right: -3px; fill: var(--accent); }
 .medals svg:last-child { margin-right: 1px; }
 .post-note { margin: 10px 0 0; white-space: pre-line; }
 .post-simple { margin: 12px 0 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
@@ -1815,8 +1815,10 @@ html:not(.settled) :is(.feed, .library, .group-list, .tiles) > :nth-child(n+5) {
 .flash-answer[open] .grade:nth-child(3) { animation-delay: 0.08s; }
 .flash-answer[open] .grade:nth-child(4) { animation-delay: 0.12s; }
 
-/* Confetti (motion.js): drawn on a canvas over everything, never in the way. */
-.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 100; pointer-events: none; }
+/* Something earned lights up where it stands (D403, motion.js): a few stars round it, the thread that joins them. */
+.lit-sky { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 100; color: var(--accent-ink); pointer-events: none; }
+.lit-sky .lit-thread { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-dasharray: 100; opacity: 0.55; }
+.lit-sky .lit-star { fill: currentColor; opacity: 0; }
 
 /* -- silk (D37): the small things that make it feel like Apple's own apps ------- */
 
@@ -1983,6 +1985,7 @@ h2[id] { scroll-margin-top: 72px; }
 }
 .star-bar { display: block; height: 6px; margin: 4px 7px 4px 0; border-radius: var(--radius-full); background: var(--fill-2); }
 .star-bar > span { position: relative; display: block; min-width: 6px; height: 100%; border-radius: inherit; background: var(--accent); }
+.star-bar > .w0 { visibility: hidden; } /* nothing yet is nothing lit */
 .star-bar > span::after { content: ""; position: absolute; right: -7px; top: -4px; width: 14px; height: 14px; background: var(--accent); clip-path: path("M7 0Q7.7 6.3 14 7 7.7 7.7 7 14 6.3 7.7 0 7 6.3 6.3 7 0Z"); }
 /* A memory's star (D217), by its step; the ring of a topic not ranked yet is the map's. */
 .mem { display: inline-block; flex: none; width: 24px; height: 24px; overflow: visible; }
@@ -2004,6 +2007,8 @@ h2[id] { scroll-margin-top: 72px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bd { --lens: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--accent) 48%, var(--surface)), color-mix(in srgb, var(--accent) 21%, var(--surface)) 56%, color-mix(in srgb, var(--accent) 7%, var(--bg))); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 34%), transparent); --lens-rim: color-mix(in srgb, var(--accent) 62%, transparent); --lens-sign: var(--text); } }
 :root[data-theme="dark"] .bd { --lens: radial-gradient(circle at 36% 26%, color-mix(in srgb, var(--accent) 48%, var(--surface)), color-mix(in srgb, var(--accent) 21%, var(--surface)) 56%, color-mix(in srgb, var(--accent) 7%, var(--bg))); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 34%), transparent); --lens-rim: color-mix(in srgb, var(--accent) 62%, transparent); --lens-sign: var(--text); }
 :root[data-glass="solid"] .bd { --lens: color-mix(in srgb, var(--accent) 14%, var(--surface)); --lens-sheen: none; }
+.bd-sm { width: 58px; }
+.bd-xl { width: 176px; }
 .bd.is-lit::before { content: ""; position: absolute; inset: 15.8%; border-radius: 50%; background: var(--lens-sheen, none), var(--lens); box-shadow: inset 0 0 0 1px var(--lens-rim), 0 0 14px color-mix(in srgb, var(--accent) 22%, transparent); }
 .bd > svg { position: relative; grid-area: 1 / 1; width: 100%; height: 100%; overflow: visible; }
 .bd > svg + svg { width: 36%; height: 36%; stroke: var(--lens-sign); stroke-width: 1.9; }
@@ -2026,52 +2031,17 @@ h2[id] { scroll-margin-top: 72px; }
 .ic-star { fill: var(--accent); }
 :is(.btn-primary, .is-tip) .ic-star { fill: currentColor; }
 
-/* -- a badge's crest (D189): a six-sided shield in its tier's metal, its icon inside; not yet earned it is grey.
-   The metals are the same in light and dark: a crest is an emblem, like a coin. */
-.crest {
-  position: relative; flex: none; display: inline-grid; place-items: center;
-  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: var(--metal, var(--fill-2));
-}
-.metal-bronze { --metal: linear-gradient(135deg, #f0c09a, #a4643a); --metal-ink: #e0a877; }
-.metal-silver { --metal: linear-gradient(135deg, #f4f7fb, #8d97a6); --metal-ink: #d5dce6; }
-.metal-gold { --metal: linear-gradient(135deg, #ffe7a0, #c88f12); --metal-ink: #f2c14e; }
-.metal-ice { --metal: linear-gradient(135deg, #e0f7ff, #3aa0d8); --metal-ink: #7dd3fc; }
-.metal-aurora { --metal: linear-gradient(135deg, #b197fc, #2fd4c4); --metal-ink: #c4b5fd; }
-.metal-none { --metal: var(--fill-2); --metal-ink: var(--muted); }
-/* The tier's numeral is a ribbon across the crest's lower point; its room is kept under
-   every crest, earned or not, so a row of tiles keeps one line. */
-.crest-badge { position: relative; display: inline-flex; flex-direction: column; align-items: center; padding-bottom: 10px; }
-.crest-fill { width: 60px; height: 66px; color: #1a1c23; }
-.crest-fill svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: var(--pen-xl); stroke-linecap: round; stroke-linejoin: round; }
-.crest-fill.metal-none { color: var(--faint); }
-.crest-badge-sm .crest-fill { width: 44px; height: 48px; }
-.crest-badge-sm .crest-fill svg { width: 20px; height: 20px; }
-.crest-roman {
-  position: absolute; bottom: 0; left: 50%; translate: -50% 0; min-width: 2.2em; padding: 1px 8px; border-radius: var(--radius-xs);
-  text-align: center; background: #15171c; color: var(--metal-ink); box-shadow: 0 0 0 2px var(--surface);
-  font-size: var(--type-1); font-weight: 800; letter-spacing: 0.06em; line-height: 1.4;
-}
-.metal-ink-bronze { --metal-ink: #e0a877; } .metal-ink-silver { --metal-ink: #d5dce6; }
-.metal-ink-gold { --metal-ink: #f2c14e; } .metal-ink-ice { --metal-ink: #7dd3fc; }
-.crests { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.crest-tile {
-  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
-  padding: 16px 10px 14px; border-radius: var(--radius); background: var(--surface);
-}
-.crest-tile b { font-size: var(--type-3); line-height: 1.25; margin-top: 4px; }
-.crest-tile small { font-size: var(--type-1); color: var(--muted); line-height: 1.3; }
-.crest-tile .crest-ladder { color: var(--text); font-weight: 600; }
-.crest-tile:not(.earned) b { color: var(--muted); }
-.crest-pips { display: flex; gap: 4px; margin: 2px 0; }
-.crest-pips span {
-  width: 12px; height: 13px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-  background: var(--metal, var(--fill-2));
-}
-.crest-group { margin: 18px 4px 8px; font-size: var(--type-6); }
-.crest-group small { margin-left: 6px; font-weight: 500; color: var(--muted); font-size: var(--type-3); }
+/* The collection of badges, a card for each group (D403). */
+.crests > ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 18px 10px; }
+.crest-tile { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.crest-tile b { margin-top: 2px; font-size: var(--type-3); line-height: 1.25; }
+.crest-tile small { color: var(--muted); font-size: var(--type-1); line-height: 1.3; }
+.crest-tile .crest-status { color: var(--text); font-weight: 600; }
+.crest-tile:not(.earned) :is(b, .crest-status) { color: var(--muted); }
+.crest-group { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.crest-group h3 { margin: 0; font-size: var(--type-6); }
+.crest-group small { color: var(--muted); font-size: var(--type-3); text-align: right; }
 .crests-note { margin: 12px 4px 0; }
-@supports (corner-shape: squircle) { .crest-tile { corner-shape: squircle; } }
 /* The league's week (D189): each friend at the height of their points, over a horizon (D403). */
 .league-head { display: flex; align-items: center; gap: 12px; margin: -4px 0 6px -6px; }
 .league-head h2, .league-head p { margin: 0; }
@@ -2755,13 +2725,13 @@ body[data-sky]::after {
 /* -- the glass ------------------------------------------------------------------- */
 /* No pane blurs what is behind it: nothing sharp is, only the lights, so it costs a phone what a flat card did
    (D93), and Safari never leaves its words unpainted (AUDIT 188). The bars and what opens over a page do blur. */
-body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
+body[data-sky] :is(.card, fieldset:not(.bare), .stat, .tile, .sheet-group, .cards-due, .more > summary, a.more-closed) {
   background: linear-gradient(to top, color-mix(in srgb, var(--accent) var(--foot), transparent), transparent) 0 100% / 100% 18px no-repeat, var(--pane);
   border: 1px solid var(--glass-rim); box-shadow: var(--pane-light);
 }
 body[data-sky] :is(.card, fieldset, .strip) { border-radius: var(--radius-xl); }
 /* Glass inside glass: thinner, with its edge and no second shadow. */
-body[data-sky] :is(.card, fieldset, .sheet[popover]) :is(.card, fieldset:not(.bare), .stat, .tile, .crest-tile, .sheet-group) {
+body[data-sky] :is(.card, fieldset, .sheet[popover]) :is(.card, fieldset:not(.bare), .stat, .tile, .sheet-group) {
   background: var(--glass-field); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut);
 }
 body[data-sky] .panel { background: transparent; }
@@ -2961,7 +2931,7 @@ body[data-sky] :is(.ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ev.ghost) { ba
    when this device blurred too slowly while a page arrived; "See-through" keeps the
    glass whatever the device says. */
 @media (prefers-reduced-transparency: reduce) {
-  :root:not([data-glass="clear"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group,
+  :root:not([data-glass="clear"]) body[data-sky] :is(.card, fieldset, .stat, .tile, .sheet-group,
     .strip-item, .cards-due, .more > summary, a.more-closed, .board, .sheet[popover], .pop[popover], .tabbar) {
     background: var(--surface);
   }
@@ -2970,7 +2940,7 @@ body[data-sky] :is(.ev-own, .ev-commute, .ev-lunch, .ev-skipped, .ev.ghost) { ba
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
 }
-:root[data-glass="solid"] body[data-sky] :is(.card, fieldset, .stat, .tile, .crest-tile, .sheet-group, .strip-item,
+:root[data-glass="solid"] body[data-sky] :is(.card, fieldset, .stat, .tile, .sheet-group, .strip-item,
   .cards-due, .more > summary, a.more-closed, .board, .sheet[popover], .pop[popover], .tabbar) {
   background: var(--surface);
 }
@@ -3698,99 +3668,17 @@ main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr
   .chat .av-face, .chat .mascot { width: 40px; height: 40px; }
   .chat-bubble { font-size: var(--type-4); }
 }
-/* The student's avatar (D115): its colours are custom properties set by class, on the
-   avatar (`skin-*`, `col-*`, `top-*`) or, on the avatar page, by the radio checked
-   (`.av-maker:has(...)`, which weighs more), so the preview follows each choice with no
-   script. Every part's fill comes from them. */
-.av { --av-skin: #dba67f; --av-shade: #c98f68; --av-deep: #ae7552; --av-hair: #3f2618; --av-brow: #2b1a10; --av-top: var(--c0); }
-.av.skin-s1 { --av-skin: #f7dcc8; --av-shade: #ebc3a8; --av-deep: #d29f84; }
-.av.skin-s2 { --av-skin: #f1c7a5; --av-shade: #e2ab88; --av-deep: #c98c6c; }
-.av.skin-s3 { --av-skin: #dba67f; --av-shade: #c98f68; --av-deep: #ae7552; }
-.av.skin-s4 { --av-skin: #b97e57; --av-shade: #a56a45; --av-deep: #8a5536; }
-.av.skin-s5 { --av-skin: #8d5a3b; --av-shade: #7a4a2e; --av-deep: #5e3520; }
-.av.skin-s6 { --av-skin: #5e3b27; --av-shade: #4e2f1e; --av-deep: #33200f; }
-.av.col-dark { --av-hair: #3f2618; --av-brow: #2b1a10; }
-.av.col-black { --av-hair: #23201f; --av-brow: #151312; }
-.av.col-brown { --av-hair: #6b4430; --av-brow: #4a2e1f; }
-.av.col-auburn { --av-hair: #8d3f22; --av-brow: #5e2a17; }
-.av.col-blonde { --av-hair: #d8b26a; --av-brow: #9c7a45; }
-.av.col-grey { --av-hair: #a9a5a0; --av-brow: #77736e; }
-.av.col-pink { --av-hair: #e58bb5; --av-brow: #6b4b3a; }
-.av.col-blue { --av-hair: #5a7fd6; --av-brow: #4a3a30; }
-.av.top-c0 { --av-top: var(--c0); }
-.av.top-c1 { --av-top: var(--c1); }
-.av.top-c2 { --av-top: var(--c2); }
-.av.top-c3 { --av-top: var(--c3); }
-.av.top-c4 { --av-top: var(--c4); }
-.av.top-c5 { --av-top: var(--c5); }
-.av.top-c6 { --av-top: var(--c6); }
-/* The same colours on the avatar page's preview, from the radio checked; apart, so that a
-   browser without :has drops only these (tests/test_avatar.py keeps the two the same). */
-.av-maker:has(#av-skin-s1:checked) .av-preview { --av-skin: #f7dcc8; --av-shade: #ebc3a8; --av-deep: #d29f84; }
-.av-maker:has(#av-skin-s2:checked) .av-preview { --av-skin: #f1c7a5; --av-shade: #e2ab88; --av-deep: #c98c6c; }
-.av-maker:has(#av-skin-s3:checked) .av-preview { --av-skin: #dba67f; --av-shade: #c98f68; --av-deep: #ae7552; }
-.av-maker:has(#av-skin-s4:checked) .av-preview { --av-skin: #b97e57; --av-shade: #a56a45; --av-deep: #8a5536; }
-.av-maker:has(#av-skin-s5:checked) .av-preview { --av-skin: #8d5a3b; --av-shade: #7a4a2e; --av-deep: #5e3520; }
-.av-maker:has(#av-skin-s6:checked) .av-preview { --av-skin: #5e3b27; --av-shade: #4e2f1e; --av-deep: #33200f; }
-.av-maker:has(#av-colour-dark:checked) .av-preview { --av-hair: #3f2618; --av-brow: #2b1a10; }
-.av-maker:has(#av-colour-black:checked) .av-preview { --av-hair: #23201f; --av-brow: #151312; }
-.av-maker:has(#av-colour-brown:checked) .av-preview { --av-hair: #6b4430; --av-brow: #4a2e1f; }
-.av-maker:has(#av-colour-auburn:checked) .av-preview { --av-hair: #8d3f22; --av-brow: #5e2a17; }
-.av-maker:has(#av-colour-blonde:checked) .av-preview { --av-hair: #d8b26a; --av-brow: #9c7a45; }
-.av-maker:has(#av-colour-grey:checked) .av-preview { --av-hair: #a9a5a0; --av-brow: #77736e; }
-.av-maker:has(#av-colour-pink:checked) .av-preview { --av-hair: #e58bb5; --av-brow: #6b4b3a; }
-.av-maker:has(#av-colour-blue:checked) .av-preview { --av-hair: #5a7fd6; --av-brow: #4a3a30; }
-.av-maker:has(#av-top-c0:checked) .av-preview { --av-top: var(--c0); }
-.av-maker:has(#av-top-c1:checked) .av-preview { --av-top: var(--c1); }
-.av-maker:has(#av-top-c2:checked) .av-preview { --av-top: var(--c2); }
-.av-maker:has(#av-top-c3:checked) .av-preview { --av-top: var(--c3); }
-.av-maker:has(#av-top-c4:checked) .av-preview { --av-top: var(--c4); }
-.av-maker:has(#av-top-c5:checked) .av-preview { --av-top: var(--c5); }
-.av-maker:has(#av-top-c6:checked) .av-preview { --av-top: var(--c6); }
-.av-face { display: block; }
+/* The student's avatar (D115, D403): a picture of its own (faces.py), which has its colours in it; the first
+   background alone is the look's, painted here under it. */
+.av-face { display: block; position: relative; border-radius: 50%; }
+.av-drawn { display: block; width: 100%; height: 100%; }
+.av-face.is-look { background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 40%, #fff) 95%, transparent 97%); }
+.av-face > .avatar-flag { right: 2%; bottom: 2%; width: 31%; height: 31%; }
 .av-bg { fill: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
 .av-ghost-fill { fill: color-mix(in srgb, var(--accent) 36%, var(--surface)); }
-.av-skin { fill: var(--av-skin); }
-.av-shade { fill: var(--av-shade); }
-.av-hair { fill: var(--av-hair); }
-.av-hair-deep { fill: var(--av-brow); }
-.av-stubble { opacity: 0.32; }
-/* D150's parts: lashes, a nose ring, dimples, lipstick, cornrows' rows. */
-.av-lash { fill: none; stroke: #3a2418; stroke-width: 1.2; stroke-linecap: round; }
-.av-ring { fill: none; stroke: #c9a227; stroke-width: 1.2; }
-.av-dimple { fill: none; stroke: var(--av-deep); stroke-width: 1.1; stroke-linecap: round; opacity: 0.7; }
-.av-lips { fill: #c4575a; }
-.av-rows { fill: none; stroke: var(--av-brow); stroke-width: 1.4; stroke-linecap: round; }
-.av-light { fill: #fff; opacity: 0.14; }
-.av-blush { fill: #f29a8a; opacity: 0.3; }
-.av-top { fill: var(--av-top); }
-.av-collar { fill: none; stroke: rgb(0 0 0 / 22%); stroke-width: 1.6; stroke-linejoin: round; }
-.av-brow { fill: none; stroke: var(--av-brow); stroke-width: 3.6; stroke-linecap: round; }
-.av-eye { fill: #3a2418; }
-.av-glint { fill: #fff; }
-.av-line { fill: none; stroke: var(--av-deep); stroke-width: 1.5; stroke-linecap: round; }
-.av-mouth { fill: none; stroke: #b56a5a; stroke-width: 1.7; stroke-linecap: round; }
-.av-glasses { fill: rgb(255 255 255 / 16%); stroke: #2b2b2b; stroke-width: 1.7; stroke-linecap: round; }
-.av-glasses path { fill: none; }
-.av-pal-edge { fill: var(--surface); stroke: var(--surface); stroke-width: 4.5; stroke-linejoin: round; } /* D351: a friend, cut out as a sticker */
-/* The maker: every part is drawn in the preview, and only the ones checked show. A
-   browser without :has shows the avatar as saved instead. */
-@supports selector(:has(*)) {
-  .av-maker .avo { display: none; }
-  .av-maker .av-mini .avo { display: inline; } /* D351: a choice's own drawing has only what it shows */
-  .av-stage .av-saved { display: none; }
-}
-@supports not selector(:has(*)) {
-  .av-stage .av-preview { display: none; }
-}
-.av-maker:has(#av-hair-short:checked) .hs-short, .av-maker:has(#av-hair-swept:checked) .hs-swept,
-.av-maker:has(#av-hair-long:checked) .hs-long, .av-maker:has(#av-hair-curly:checked) .hs-curly,
-.av-maker:has(#av-hair-bun:checked) .hs-bun, .av-maker:has(#av-hair-shaved:checked) .hs-shaved,
-.av-maker:has(#av-hair-scarf:checked) .hs-scarf,
-.av-maker:has(#av-face-moustache:checked) .fh-moustache, .av-maker:has(#av-face-beard:checked) .fh-beard,
-.av-maker:has(#av-glasses-round:checked) .gl-round, .av-maker:has(#av-glasses-square:checked) .gl-square { display: inline; }
 .av-maker { display: grid; gap: 12px; }
 .av-stage { position: sticky; top: calc(var(--topbar, 56px) + 8px); z-index: 2; padding: 14px; }
+body[data-sky] .card.av-stage { background: var(--glass-sheen), var(--surface); } /* what goes by under it does not mix with its words */
 .av-stage .av-face { width: 148px; height: 148px; }
 /* D283: Save and Surprise me beside the preview, in view while the parts are chosen. */
 .av-stage-top { display: grid; grid-template-columns: auto auto; place-items: center; justify-content: center; gap: 12px 20px; }
@@ -3799,7 +3687,7 @@ main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr
 .av-stage-acts .btn svg { width: 16px; height: 16px; }
 .av-stage-acts .hint { margin: 0; max-width: 14em; }
 @media (max-width: 599px) { .av-stage .av-face { width: 112px; height: 112px; } }
-.av-part { margin: 0; border: 0; padding: 12px 16px 14px; min-width: 0; }
+.av-part { margin: 0; border: 0; padding: 12px 16px 14px; min-width: 0; content-visibility: auto; contain-intrinsic-size: auto 320px; } /* a part below asks for none of its pictures */
 .av-part legend { float: left; width: 100%; margin-bottom: 8px; padding: 0; }
 .av-chips { clear: both; display: flex; flex-wrap: wrap; gap: 8px; }
 .av-pick { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
@@ -3807,11 +3695,9 @@ main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr
 .av-chip-swatch { padding: 0; width: 44px; }
 .av-pick:checked + .av-chip { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
 .av-pick:focus-visible + .av-chip { outline: 2px solid var(--accent); outline-offset: 2px; }
-.av-swatch { display: block; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 12%); }
-.av-swatch-skin { background: var(--av-skin); }
-.av-swatch-hair { background: var(--av-hair); }
-.av-swatch-top { background: var(--av-top); }
-.av-swatch-bg { background: var(--av-bg); }
+.av-swatch { display: block; width: 30px; height: 30px; }
+.av-swatch circle { stroke: rgb(0 0 0 / 14%); }
+.av-swatch .is-look { fill: color-mix(in srgb, var(--accent) 40%, #fff); }
 /* D351: a shape is chosen by its drawing, on the student's own face, close to where it is; its colours follow those
    checked, as the preview's do. */
 .av-tiles { clear: both; display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px 6px; }
@@ -3826,10 +3712,11 @@ main.tech:not(.code-page) .code-pin-stage { grid-template-columns: minmax(0, 1fr
 .av-mini-box { display: block; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; }
 .av-mini-box .av-face { width: 100%; height: 100%; }
 .av-z-pal { overflow: visible; }
-:is(.av-z-eyes, .av-z-brows) .av-face { transform: scale(2.1); transform-origin: 50% 41%; }
-.av-z-mouth .av-face { transform: scale(2.1); transform-origin: 50% 68%; }
-:is(.av-z-face, .av-z-glasses, .av-z-detail) .av-face { transform: scale(1.5); transform-origin: 50% 54%; }
-.av-z-outfit .av-face { transform: scale(1.4); transform-origin: 50% 100%; }
+/* Near what the choice is about, drawn at that size: a picture stretched by a transform is a blurred one. */
+:is(.av-z-eyes, .av-z-brows) .av-face { width: 210%; height: 210%; margin: -45% 0 0 -55%; }
+.av-z-mouth .av-face { width: 210%; height: 210%; margin: -75% 0 0 -55%; }
+:is(.av-z-face, .av-z-glasses, .av-z-detail) .av-face { width: 150%; height: 150%; margin: -27% 0 0 -25%; }
+.av-z-outfit .av-face { width: 140%; height: 140%; margin: -40% 0 0 -20%; }
 .av-tabs { display: flex; gap: 6px; margin: 12px -14px -4px; padding: 0 14px; overflow-x: auto; scrollbar-width: none; }
 .av-tabs[hidden] { display: none; }
 .av-tab { flex: none; min-height: 40px; padding: 0 13px; border: 0; border-radius: var(--radius-full); background: var(--fill-3); color: var(--text); font: inherit; font-size: var(--type-3); font-weight: 600; cursor: pointer; }
@@ -4758,152 +4645,6 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .side-courses li a small.is-soon { color: var(--danger-text); font-weight: 600; }
 .side-courses .hint, .side-more-courses { margin: 4px 8px; font-size: var(--type-3); }
 
-/* D137: more parts. Colours as before (a class on the avatar, or the radio checked on the
-   maker); each new shape shows on the maker when one of the options it belongs to is
-   checked. Thick brows and dark lenses are the same shapes, drawn heavier. */
-.av.skin-s0 { --av-skin: #fbe8dc; --av-shade: #f0cfba; --av-deep: #d9ab90; }
-.av.skin-s7 { --av-skin: #43291b; --av-shade: #371f13; --av-deep: #24140b; }
-.av.col-red { --av-hair: #b8391c; --av-brow: #7a2410; }
-.av.col-platinum { --av-hair: #eee4cf; --av-brow: #b8a98a; }
-.av.col-green { --av-hair: #4fae7f; --av-brow: #4a3a30; }
-.av.col-purple { --av-hair: #8e6bd8; --av-brow: #4a3a30; }
-.av.top-k0 { --av-top: #3a3d46; }
-.av.top-k1 { --av-top: #f2f1ee; }
-.av.top-k2 { --av-top: #d6bf98; }
-.av.bg-b0 { --av-bg: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
-.av.bg-b1 { --av-bg: #cfeedf; }
-.av.bg-b2 { --av-bg: #ffd9c7; }
-.av.bg-b3 { --av-bg: #e0d6fb; }
-.av.bg-b4 { --av-bg: #cfe6ff; }
-.av.bg-b5 { --av-bg: #f3e6c4; }
-.av.bg-b6 { --av-bg: #3c4356; }
-.av-maker:has(#av-skin-s0:checked) .av-preview { --av-skin: #fbe8dc; --av-shade: #f0cfba; --av-deep: #d9ab90; }
-.av-maker:has(#av-skin-s7:checked) .av-preview { --av-skin: #43291b; --av-shade: #371f13; --av-deep: #24140b; }
-.av-maker:has(#av-colour-red:checked) .av-preview { --av-hair: #b8391c; --av-brow: #7a2410; }
-.av-maker:has(#av-colour-platinum:checked) .av-preview { --av-hair: #eee4cf; --av-brow: #b8a98a; }
-.av-maker:has(#av-colour-green:checked) .av-preview { --av-hair: #4fae7f; --av-brow: #4a3a30; }
-.av-maker:has(#av-colour-purple:checked) .av-preview { --av-hair: #8e6bd8; --av-brow: #4a3a30; }
-.av-maker:has(#av-top-k0:checked) .av-preview { --av-top: #3a3d46; }
-.av-maker:has(#av-top-k1:checked) .av-preview { --av-top: #f2f1ee; }
-.av-maker:has(#av-top-k2:checked) .av-preview { --av-top: #d6bf98; }
-.av-maker:has(#av-bg-b0:checked) .av-preview { --av-bg: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
-.av-maker:has(#av-bg-b1:checked) .av-preview { --av-bg: #cfeedf; }
-.av-maker:has(#av-bg-b2:checked) .av-preview { --av-bg: #ffd9c7; }
-.av-maker:has(#av-bg-b3:checked) .av-preview { --av-bg: #e0d6fb; }
-.av-maker:has(#av-bg-b4:checked) .av-preview { --av-bg: #cfe6ff; }
-.av-maker:has(#av-bg-b5:checked) .av-preview { --av-bg: #f3e6c4; }
-.av-maker:has(#av-bg-b6:checked) .av-preview { --av-bg: #3c4356; }
-.av-maker:has(#av-hair-fringe:checked) .hs-fringe,
-.av-maker:has(#av-hair-waves:checked) .hs-waves,
-.av-maker:has(#av-hair-pigtails:checked) .hs-pigtails,
-.av-maker:has(#av-hair-topknot:checked) .hs-topknot,
-.av-maker:has(#av-glasses-hearts:checked) .gl-hearts,
-.av-maker:has(#av-glasses-cateye:checked) .gl-cateye,
-.av-maker:has(#av-glasses-half:checked) .gl-half,
-.av-maker:has(#av-glasses-stars:checked) .gl-stars,
-.av-maker:has(#av-head-santa:checked) .hd-santa,
-.av-maker:has(#av-head-beret:checked) .hd-beret,
-.av-maker:has(#av-head-party:checked) .hd-party,
-.av-maker:has(#av-head-catears:checked) .hd-catears,
-.av-maker:has(#av-head-bow:checked) .hd-bow,
-.av-maker:has(#av-head-wizard:checked) .hd-wizard,
-.av-maker:has(#av-head-helmet:checked) .hd-helmet,
-.av-maker:has(#av-pal-cat:checked) .pl-cat,
-.av-maker:has(#av-pal-dog:checked) .pl-dog,
-.av-maker:has(#av-pal-fox:checked) .pl-fox,
-.av-maker:has(#av-pal-frog:checked) .pl-frog,
-.av-maker:has(#av-pal-panda:checked) .pl-panda,
-.av-maker:has(#av-pal-robot:checked) .pl-robot,
-.av-maker:has(#av-pal-ghost:checked) .pl-ghost,
-.av-maker:has(#av-pal-axolotl:checked) .pl-axolotl,
-.av-maker:has(#av-detail-patches:checked) .dt-patches,
-.av-maker:has(#av-detail-plaster:checked) .dt-plaster,
-.av-maker:has(#av-outfit-varsity:checked) .ot-varsity,
-.av-maker:has(#av-outfit-overalls:checked) .ot-overalls,
-.av-maker:has(#av-outfit-labcoat:checked) .ot-labcoat,
-.av-maker:has(#av-outfit-muffler:checked) .ot-muffler,
-.av-maker:has(#av-scene-stars:checked) .sc-stars,
-.av-maker:has(#av-scene-sea:checked) .sc-sea,
-.av-maker:has(#av-scene-petals:checked) .sc-petals,
-.av-maker:has(#av-scene-snowfall:checked) .sc-snowfall,
-.av-maker:has(#av-scene-books:checked) .sc-books,
-.av-maker:has(#av-scene-aurora:checked) .sc-aurora,
-.av-maker:has(#av-scene-city:checked) .sc-city,
-.av-maker:has(#av-scene-space:checked) .sc-space,
-.av-maker:has(#av-hair-fade:checked) .hs-fade,
-.av-maker:has(#av-hair-mullet:checked) .hs-mullet,
-.av-maker:has(#av-hair-curtains:checked) .hs-curtains,
-.av-maker:has(#av-hair-crop:checked) .hs-crop,
-.av-maker:has(#av-hair-wolf:checked) .hs-wolf,
-.av-maker:has(#av-hair-locs:checked) .hs-locs,
-.av-maker:has(#av-hair-spacebuns:checked) .hs-spacebuns,
-.av-maker:has(#av-hair-pixie:checked) .hs-pixie,
-.av-maker:has(#av-hair-cornrows:checked) .hs-cornrows,
-.av-maker:has(#av-eyes-lashes:checked) .ey-lashes,
-.av-maker:has(#av-eyes-sleepy:checked) .ey-sleepy,
-.av-maker:has(#av-brows-slit:checked) .br-slit,
-.av-maker:has(#av-mouth-smirk:checked) .mo-smirk,
-.av-maker:has(#av-mouth-lips:checked) .mo-lips,
-.av-maker:has(#av-head-bandana:checked) .hd-bandana,
-.av-maker:has(#av-head-bucket:checked) .hd-bucket,
-.av-maker:has(#av-head-headband:checked) .hd-headband,
-.av-maker:has(#av-detail-nosering:checked) .dt-nosering,
-.av-maker:has(#av-detail-studs:checked) .dt-studs,
-.av-maker:has(#av-detail-dimples:checked) .dt-dimples,
-.av-maker:has(#av-outfit-jacket:checked) .ot-jacket,
-.av-maker:has(#av-outfit-turtleneck:checked) .ot-turtleneck,
-.av-maker:has(#av-hair-bald:checked) .hs-bald,
-.av-maker:has(#av-hair-afro:checked) .hs-afro,
-.av-maker:has(#av-hair-bob:checked) .hs-bob,
-.av-maker:has(#av-hair-ponytail:checked) .hs-ponytail,
-.av-maker:has(#av-hair-braids:checked) .hs-braids,
-.av-maker:has(#av-eyes-soft:checked) .ey-soft,
-.av-maker:has(#av-eyes-wide:checked) .ey-wide,
-.av-maker:has(#av-eyes-happy:checked) .ey-happy,
-.av-maker:has(#av-eyes-wink:checked) .ey-wink,
-.av-maker:has(#av-brows-soft:checked) .br-soft,
-.av-maker:has(#av-brows-thick:checked) .br-thick,
-.av-maker:has(#av-brows-straight:checked) .br-straight,
-.av-maker:has(#av-brows-raised:checked) .br-raised,
-.av-maker:has(#av-mouth-smile:checked) .mo-smile,
-.av-maker:has(#av-mouth-grin:checked) .mo-grin,
-.av-maker:has(#av-mouth-neutral:checked) .mo-neutral,
-.av-maker:has(#av-face-goatee:checked) .fh-goatee,
-.av-maker:has(#av-face-stubble:checked) .fh-stubble,
-.av-maker:has(#av-glasses-sun:checked) .gl-sun,
-.av-maker:has(#av-head-cap:checked) .hd-cap,
-.av-maker:has(#av-head-beanie:checked) .hd-beanie,
-.av-maker:has(#av-head-headphones:checked) .hd-headphones,
-.av-maker:has(#av-head-flower:checked) .hd-flower,
-.av-maker:has(#av-detail-freckles:checked) .dt-freckles,
-.av-maker:has(#av-detail-earrings:checked) .dt-earrings,
-.av-maker:has(#av-detail-mole:checked) .dt-mole,
-.av-maker:has(#av-outfit-tee:checked) .ot-tee,
-.av-maker:has(#av-outfit-hoodie:checked) .ot-hoodie,
-.av-maker:has(#av-outfit-shirt:checked) .ot-shirt,
-.av-maker:has(#av-outfit-sweater:checked) .ot-sweater { display: inline; }
-.av-bg { fill: var(--av-bg, color-mix(in srgb, var(--accent) 16%, var(--surface))); }
-.av-top-deep { fill: var(--av-top); filter: brightness(0.86); }
-.av-string { fill: none; stroke: rgb(255 255 255 / 75%); stroke-width: 1.6; stroke-linecap: round; }
-.av-shirt { fill: #fbfbf8; stroke: rgb(0 0 0 / 12%); stroke-width: 0.8; stroke-linejoin: round; }
-.av-button { fill: rgb(0 0 0 / 30%); }
-.av-rib { fill: none; stroke: rgb(0 0 0 / 22%); stroke-width: 3; stroke-linecap: round; }
-.av-freckles { fill: var(--av-deep); opacity: 0.55; }
-.av-mole { fill: var(--av-deep); }
-.av-earring { fill: #f2c94c; stroke: #c99a26; stroke-width: 0.8; }
-.av-eye-arc { fill: none; stroke: #3a2418; stroke-width: 2.2; stroke-linecap: round; }
-.av-grin { fill: #7a2e2a; }
-.av-teeth { fill: #fff; }
-.av-hat { fill: var(--av-top); }
-.av-hat-deep { fill: var(--av-top); filter: brightness(0.82); }
-.av-phones { fill: #2c2f36; }
-.av-phones-band { fill: none; stroke: #2c2f36; stroke-width: 4.5; stroke-linecap: round; }
-.av-petal { fill: #f59ac0; }
-.av-flower-heart { fill: #ffd25e; }
-.av-bald { fill: #fff; opacity: 0.22; }
-.av-brows.is-thick .av-brow, .av-maker:has(#av-brows-thick:checked) .av-preview .av-brows .av-brow { stroke-width: 5.6; }
-.av-glasses.is-sun rect, .av-maker:has(#av-glasses-sun:checked) .av-preview .gl-sun rect { fill: #23252b; fill-opacity: 0.9; }
-
 /* D138: turning AI on for cards, inside the cards' own pages. */
 .ai-offer { display: grid; gap: 6px; justify-items: start; }
 .card-make .ai-offer { margin: 14px 0 0; padding: 12px 14px; background: var(--fill-3); box-shadow: none; }
@@ -5271,39 +5012,8 @@ body[data-sky] .study-map { -webkit-backdrop-filter: none; backdrop-filter: none
 .formula.formula-wraps { white-space: normal; overflow: visible; text-wrap: balance; }
 .formula.formula-wraps > span { display: inline-block; white-space: nowrap; }
 
-/* D143: the avatar in ink, the owner's choice ("Avatar: Ink"): a dark line round every
-   shape, flat fills, no shading or shine, as a drawn portrait. The same parts and every
-   option of D137 stay; a skin tone is kept as a tint of itself, so that the drawing is
-   still the person, and the clothes keep their colour, softened. */
-.av { --av-ink: #1f1d1a; }
-.av .av-bg { fill: color-mix(in srgb, var(--av-bg, #f4f2ec) 50%, #fbfaf7); }
-.av .av-skin, .av .av-shade {
-  fill: color-mix(in srgb, var(--av-skin) 82%, #fffdf9); stroke: var(--av-ink); stroke-width: 2.4; stroke-linejoin: round;
-}
-.av .av-hair { stroke: var(--av-ink); stroke-width: 2.2; stroke-linejoin: round; }
-.av .av-hair.av-stubble { stroke: none; opacity: 0.4; }
-.av .av-top, .av .av-hat {
-  fill: color-mix(in srgb, var(--av-top) 55%, #fffdf9); stroke: var(--av-ink); stroke-width: 2.4; stroke-linejoin: round;
-}
-.av .av-top-deep, .av .av-hat-deep {
-  fill: color-mix(in srgb, var(--av-top) 78%, #fffdf9); filter: none; stroke: var(--av-ink); stroke-width: 2; stroke-linejoin: round;
-}
-.av .av-shirt { stroke: var(--av-ink); stroke-width: 1.8; }
-.av .av-light { display: none; }
-.av :is(.av-lash, .av-rows) { stroke: var(--av-ink); }
-.av .av-lips { stroke: var(--av-ink); stroke-width: 1.6; stroke-linejoin: round; }
-.av .av-blush { opacity: 0.16; }
-.av .av-eye { fill: var(--av-ink); }
-.av :is(.av-eye-arc, .av-brow, .av-mouth, .av-line, .av-collar, .av-rib) { stroke: var(--av-ink); }
-.av .av-brow { stroke-width: 3; }
-.av .av-line { stroke-width: 1.9; }
-.av .av-mouth { stroke-width: 2.3; }
-.av .av-glasses { stroke: var(--av-ink); stroke-width: 2.1; }
-.av .av-own { stroke: var(--av-ink); stroke-width: 2.1; stroke-linejoin: round; } /* D351: what has a colour of its own, in the same ink */
-.av [class*="pl-"] .av-own { stroke-width: 1.7; }
-/* The flag: a round badge in a ring of the surface's colour, on the avatar and on a
-   person's initial in Community. */
-.av-flag-ring { fill: var(--surface); }
+/* The flag (D143): a round badge in a ring of the surface's colour, on the avatar and on a person's initial in
+   Community. */
 .avatar { position: relative; }
 /* D153: the avatar a person made, in place of their initial: the drawing is its own circle,
    a little larger than an initial so its face reads, and its flag smaller so as not to hide it. */
@@ -6750,19 +6460,6 @@ main.site.todo-wide { max-width: none; }
 .todo-group-head small { color: var(--muted); }
 
 /* D206: rewards. The avatar's accessories a level unlocks. */
-.av-board, .av-board-top { fill: #232a3a; }
-.av-board-top { filter: brightness(1.25); }
-.av-tassel { fill: none; stroke: #f2c14e; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.av-tassel-end { fill: #f2c14e; }
-.av-laurel { fill: #5f9e43; }
-.av-laurel-stem { fill: none; stroke: #4a7f33; stroke-width: 2; stroke-linecap: round; }
-.av-crown { fill: #f5c542; }
-.av-crown-band { fill: #e0a92c; }
-.av-gem { fill: #e5484d; }
-.av-gem.is-blue { fill: #3b82f6; }
-.av-maker:has(#av-head-mortarboard:checked) .hd-mortarboard,
-.av-maker:has(#av-head-laurel:checked) .hd-laurel,
-.av-maker:has(#av-head-crown:checked) .hd-crown { display: inline; }
 .av-chip.is-locked { opacity: 0.55; cursor: not-allowed; }
 .av-chip.is-locked svg { width: 13px; height: 13px; margin-right: 3px; vertical-align: -2px; }
 
@@ -6781,7 +6478,10 @@ main.site.todo-wide { max-width: none; }
 .rw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .rw-grid > .rw-item { display: grid; justify-items: center; align-content: start; gap: 6px; margin: 0; padding: 16px 12px; text-align: center; }
 .rw-item.is-chosen { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
-.rw-item.is-locked .rw-ring, .rw-item.is-locked .rw-face { filter: grayscale(1); opacity: 0.55; }
+/* Still to come is engraved (D403): a ring is its dotted outline, a face has no colour. */
+.rw-item.is-locked .rw-face { filter: grayscale(1); opacity: 0.55; }
+.rw-item.is-locked .rw-track { stroke: none; }
+.rw-item.is-locked .rw-ring.rw-ring .rw-fill { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 0.4 2.6; opacity: 0.6; }
 .rw-ring { width: 84px; height: 84px; transform: rotate(-90deg); }
 .rw-track { fill: none; stroke: var(--fill-3); stroke-width: 7; }
 .rw-fill { fill: none; stroke: var(--ok); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 72 100; }
@@ -6792,8 +6492,7 @@ main.site.todo-wide { max-width: none; }
 .rw-on, .rw-lock { display: inline-flex; align-items: center; gap: 5px; margin: 0; color: var(--muted); font-size: var(--type-3); font-weight: 600; }
 .rw-on { color: var(--accent-ink); }
 .rw-on svg, .rw-lock svg { width: 15px; height: 15px; }
-.rw-bar { display: block; width: 100%; height: 6px; overflow: hidden; border-radius: var(--radius-full); background: var(--fill-2); }
-.rw-bar i { display: block; height: 100%; border-radius: var(--radius-full); background: var(--accent); }
+.rw-item .star-bar, .gf-card .star-bar { width: calc(100% - 14px); }
 /* D350: Spark's gifts: the box in the look's colour, shaking a little while it waits; opened, its lid flies off and
    what was inside comes up, once; on the shelf under it, what was found and the boxes still to come. */
 .gf-card { display: grid; justify-items: center; gap: 10px; padding: 18px 16px; text-align: center; }
@@ -7814,9 +7513,9 @@ main.site:has(.truth) { display: flex; flex-direction: column; min-height: calc(
 }
 
 /* -- D267: an achievement, announced -------------------------------------------------------------- */
-.cheer { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: rgb(30 30 32 / 92%); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); color: white; opacity: 0; transition: opacity 0.25s; }
+.cheer { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; padding: 24px 16px; background: var(--scene-night), var(--scene-hill); color: var(--scene-ink); opacity: 0; transition: opacity 0.25s; }
 .cheer-seal:focus { outline: none; }
-body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not under it */
+body:has(.cheer) .lit-sky { z-index: 2001; color: var(--scene-lit); } /* over the moment, not under it */
 .cheer[hidden] { display: none; }
 .cheer.is-in { opacity: 1; }
 .cheer.is-out { opacity: 0; }
@@ -7824,23 +7523,25 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .cheer-kicker { margin: 0; font-size: var(--type-3); font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
 .cheer-hint { margin: 0; opacity: 0.8; animation: cheer-breathe 1.6s ease-in-out 8; }
 .cheer-seal { position: relative; display: grid; place-items: center; width: 220px; height: 220px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
-.crest-badge-xl .crest-fill { width: 120px; height: 132px; }
-.crest-badge-xl .crest-fill svg { width: 56px; height: 56px; }
-.crest-badge-xl .crest-roman { font-size: var(--type-6); }
-.cheer-emblem { position: relative; display: inline-block; filter: grayscale(1) brightness(0.55); animation: cheer-float 1.6s ease-in-out 8; }
-.cheer-ring { position: absolute; inset: 40px; border: 3px solid var(--accent); border-radius: 50%; opacity: 0; pointer-events: none; }
-.cheer-rays { position: absolute; inset: 0; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(from 0deg, rgb(255 214 90 / 90%) 0deg 8deg, rgb(255 214 90 / 0%) 8deg 30deg); -webkit-mask-image: radial-gradient(closest-side, black 30%, transparent); mask-image: radial-gradient(closest-side, black 30%, transparent); pointer-events: none; }
-.cheer.is-open .cheer-emblem { filter: none; animation: cheer-spin 0.6s cubic-bezier(0.3, 0.1, 0.3, 1) both, cheer-land 0.55s 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.cheer.is-open .cheer-ring { animation: cheer-ring 0.7s 0.6s ease-out both; }
-.cheer.is-open .cheer-rays { animation: cheer-rays-in 0.5s 0.6s ease-out both, cheer-turn 12s 0.6s linear 3; }
+.cheer-off, .cheer-on { grid-area: 1 / 1; display: grid; }
+.cheer .bd { --lens-sign: var(--scene-ink); color: var(--scene-soft); }
+.cheer .bd.is-lit { --accent: var(--scene-lit); --lens: radial-gradient(circle at 36% 26%, #fff6dc, #e9bf6a 56%, #8a5a1c); --lens-sheen: radial-gradient(60% 42% at 36% 20%, rgb(255 255 255 / 80%), transparent); --lens-rim: #fff1cf; --lens-sign: #4a2c08; }
+.cheer-off { animation: cheer-breathe 1.6s ease-in-out 8; }
+.cheer-on { opacity: 0; }
+.cheer.is-open .cheer-off { animation: cheer-out 0.5s both; }
+.cheer.is-open .cheer-on { animation: cheer-light 0.7s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.cheer.is-open .cheer-on .bd-sat.is-on { animation: cheer-breathe-in 0.3s both; }
+.cheer.is-open .cheer-on .bd-sat.is-on:nth-last-of-type(3) { animation-delay: 0.16s; }
+.cheer.is-open .cheer-on .bd-sat.is-on:nth-last-of-type(2) { animation-delay: 0.32s; }
+.cheer.is-open .cheer-on .bd-sat.is-on:nth-last-of-type(1) { animation-delay: 0.48s; }
 .cheer-words { display: grid; justify-items: center; gap: 6px; animation: cheer-rise 0.45s ease-out both; }
 .cheer-words h2 { margin: 0; font-size: var(--type-9); line-height: 1.15; }
 .cheer-how { margin: 0; opacity: 0.85; }
-.cheer-well { margin: 4px 0 0; font-size: var(--type-7); font-weight: 800; color: rgb(255 214 90 / 90%); }
+.cheer-well { margin: 4px 0 0; font-size: var(--type-7); font-weight: 800; color: var(--scene-lit); }
 .cheer-more { margin: 0; opacity: 0.75; }
 .cheer-go { margin-top: 10px; min-width: 180px; }
 /* A climb in the league (AUDIT 315, D403): the whole screen is the sky it happens in, and waits for the tap. */
-.cheer.is-league { place-items: end center; padding: 0; background: var(--scene-hill); color: var(--scene-ink); }
+.cheer.is-league { place-items: end center; padding: 0; background: var(--scene-hill); }
 .cheer.is-league .cheer-stage { padding: 24px 20px calc(36px + env(safe-area-inset-bottom, 0px)); min-height: 210px; align-content: start; }
 .cheer.is-league .cheer-stage > :not(.cheer-seal) { position: relative; z-index: 1; }
 .cheer.is-league .cheer-stage > [data-cheer-before] { pointer-events: none; }
@@ -7851,21 +7552,17 @@ body:has(.cheer) .confetti { z-index: 2001; } /* the burst over the moment, not 
 .cheer.is-league .scene-hill { left: -40%; right: -40%; bottom: -120px; height: 380px; }
 .cheer.is-league:not(.is-open) .league-scene * { animation-play-state: paused !important; }
 .cheer.is-league .cheer-well { display: none; }
-@keyframes cheer-float { 50% { transform: translateY(-6px) scale(1.03); } }
 @keyframes cheer-breathe { 50% { opacity: 0.45; } }
-@keyframes cheer-spin { from { transform: perspective(600px) rotateY(0) scale(0.7); } to { transform: perspective(600px) rotateY(1080deg) scale(1.35); } }
-@keyframes cheer-land { 0% { transform: scale(1.35); } 55% { transform: scale(0.9); } 100% { transform: scale(1); } }
-@keyframes cheer-ring { from { opacity: 0.9; transform: scale(0.5); } to { opacity: 0; transform: scale(2.2); } }
-@keyframes cheer-rays-in { from { opacity: 0; transform: scale(0.6); } to { opacity: 0.55; transform: scale(1); } }
-@keyframes cheer-turn { to { rotate: 360deg; } }
+@keyframes cheer-light { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes cheer-breathe-in { from { opacity: 0; } }
+@keyframes cheer-out { from { opacity: 0.9; } to { opacity: 0; } }
 @keyframes cheer-rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .cheer-emblem, .cheer-hint, .cheer.is-open .cheer-emblem, .cheer.is-open .cheer-ring, .cheer.is-open .cheer-rays, .cheer-words { animation: none; }
-  .cheer.is-open .cheer-rays { opacity: 0.4; }
-}
-:root[data-motion="reduce"] :is(.cheer-emblem, .cheer-hint, .cheer-words), :root[data-motion="reduce"] .cheer.is-open :is(.cheer-emblem, .cheer-ring, .cheer-rays) { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cheer-hint, .cheer-words, .cheer-off, .cheer.is-open :is(.cheer-off, .cheer-on, .bd-sat.is-on) { animation: none; } .cheer.is-open .cheer-on { opacity: 1; } .cheer.is-open .cheer-off { opacity: 0; } }
+:root[data-motion="reduce"] :is(.cheer-hint, .cheer-words, .cheer-off), :root[data-motion="reduce"] .cheer.is-open :is(.cheer-off, .cheer-on, .bd-sat.is-on) { animation: none; }
+:root[data-motion="reduce"] .cheer.is-open .cheer-on { opacity: 1; }
+:root[data-motion="reduce"] .cheer.is-open .cheer-off { opacity: 0; }
 
-/* D269: a profile's achievements, small crests in a row that wraps. */
+/* D269: a profile's achievements, small lenses in a row that wraps. */
 .person-badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; margin: 0; padding: 14px; list-style: none; }
 .person-badges li { display: grid; justify-items: center; gap: 4px; text-align: center; }
 .person-badges small { color: var(--muted); line-height: 1.25; }
@@ -8015,12 +7712,10 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
 .is-gift .is-wrapped .gift { transform: translateY(-52px) scale(1.12); cursor: pointer; animation: gift-shake 2.8s ease-in-out infinite; }
 .is-wrapped .gift-phone { visibility: hidden; transform: translateY(34px) scale(0.5); }
 .is-wrapped .gift-glow { opacity: 0; }
-.gift-side { fill: var(--gift); } .gift-shade { fill: var(--gift-dark); } .gift-band { fill: var(--night-tip); } .gift-knot { fill: var(--night-core); }
+.gift-side { fill: var(--gift); } .gift-shade { fill: var(--gift-dark); } .gift-band { fill: var(--night-tip); } .gift-knot { fill: var(--night-core); } .gift-light { fill: #fff; opacity: 0.2; }
 .gift-fold { fill: none; stroke: var(--gift-dark); stroke-width: 2.5; stroke-linecap: round; opacity: 0.45; }
 .gift-lid { transform-box: fill-box; transform-origin: 90% 100%; transition: transform 0.75s var(--ease-out), opacity 0.4s 0.35s; }
 .ns-band:not(.is-wrapped) .gift-lid { transform: translate(70px, -96px) rotate(58deg); opacity: 0; }
-.gift-bit { position: absolute; left: 50%; top: 34%; width: 8px; height: 12px; border-radius: var(--radius-mark); background: var(--night-tip); pointer-events: none; }
-.gift-bit-1 { background: var(--night-on); } .gift-bit-2 { background: var(--gift-paper); } .gift-bit-3 { background: var(--gift-green); }
 /* D326: a chapter's paper, two sheets with a ribbon down each edge and a bow where they meet. */
 .is-gift .nw-band > .ns-paper { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
 .ns-paper i { position: absolute; inset: 0 50% 0 0; background: radial-gradient(circle at 50% 50%, var(--gift-paper) 0 2px, transparent 3px) 0 0 / 44px 44px, radial-gradient(circle at 50% 50%, var(--gift-dark) 0 3px, transparent 4px) 22px 22px / 44px 44px, var(--gift); border-right: 9px solid var(--night-tip); transition: transform 0.7s var(--ease-out); }
@@ -8448,7 +8143,7 @@ body[data-sky] .look-scene { display: var(--scene, none); }
 .prizes .kicker { margin: 0 0 6px; }
 .prize-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .prize-list li { display: flex; align-items: center; gap: 10px; font-size: var(--type-3); }
-.prize-medal { width: 22px; height: 22px; flex: none; }
+.prize-medal { width: 20px; height: 20px; flex: none; fill: var(--accent); }
 .prize-badge span { display: flex; flex-direction: column; }
 .prize-badge small { color: var(--muted); }
 .prizes form { margin: 10px 0 0; }
@@ -9471,7 +9166,7 @@ body[data-sky] .cal-day.today .cal-day-in { background: linear-gradient(rgb(255 
 body[data-sky] .cal-ribbon { box-shadow: inset 1px 0 0 var(--drop-top); }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root:not([data-motion="reduce"]) body[data-sky] :is(a.card, a.tile, a.stat, a.crest-tile, .cards-due) { transition: transform 0.6s var(--spring); }
+  :root:not([data-motion="reduce"]) body[data-sky] :is(a.card, a.tile, a.stat, .cards-due) { transition: transform 0.6s var(--spring); }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill span, .pill-btn, .tabbar a, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip, .ev) { transition: transform 0.6s var(--spring), background-color 0.2s, color 0.2s, opacity 0.2s, box-shadow 0.2s; }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.btn, .pill-btn, .seg-links a, .seg-views a, .todo-views a, .side-chip, .file-chip):active { transform: scale(0.95, 0.91); transition-duration: 0.09s; }
   :root:not([data-motion="reduce"]) body[data-sky] :is(.tabbar a:not(.tab-focus), .pill):active :is(svg, span) { transform: scale(0.9); }

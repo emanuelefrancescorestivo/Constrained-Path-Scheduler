@@ -245,7 +245,7 @@ def test_a_first_look_starts_in_bronze_and_a_week_won_moves_up(tmp_path, league)
         if cheer is None:
             break
         seen = cheer
-    assert seen["league"] and seen["name"] == "Silver league" and seen["metal"] == "silver"
+    assert seen["league"] and seen["name"] == "Silver league" and seen["to"] == "silver"
     assert "1 of 4" in seen["how"] and service.achievement_cheer(tmp_path, ada, next_week)[0] is None
     # dan finished last of four: nobody moves down below seven.
     dan = service.settle_league(tmp_path, service.settle_league(tmp_path, dan, NOW), next_week)
@@ -290,7 +290,7 @@ def test_the_crests_count_what_the_app_already_counts(tmp_path):
     assert finished.options["place_sessions"] == ["2026-09-29"]
     view = service.crests_view(tmp_path, finished, NOW + timedelta(hours=1))
     by_key = {b["key"]: b for g in view["groups"] for b in g["badges"]}
-    assert by_key["explorer"]["tier"] == 1 and by_key["explorer"]["metal"] == "bronze"
+    assert by_key["explorer"]["tier"] == 1 and by_key["explorer"]["lit"]
     assert by_key["cheers"]["tier"] == 0 and by_key["cheers"]["status"] == "1 of 5"
     # The snapshot a friend's level is read from is kept only when it changed.
     kept = service.keep_crest(finished, view)
@@ -465,7 +465,7 @@ def test_the_week_s_own_screen_tells_the_move(tmp_path, web, league):
 
 def test_a_climb_is_announced_by_the_sky(tmp_path, web, league):
     """AUDIT 315, D403: once, on the new week's first days: the body of the league one leaves and the one that
-    rises, over the whole screen, with no confetti (cheer.js); the words say the rest."""
+    rises, over the whole screen, with no stars thrown about (cheer.js); the words say the rest."""
     won = {"week": "2026-09-21", "rank": 2, "size": 5, "points": 30, "from": 0, "to": 1}
     state = {"tier": 1, "week": "2026-09-28", "results": [won]}
     ada = dataclasses.replace(league[0], options={**league[0].options, "league": state})
@@ -475,7 +475,7 @@ def test_a_climb_is_announced_by_the_sky(tmp_path, web, league):
     moment = moment[: moment.index("data-cheer-close")]
     assert re.findall(r"league/(\w+)\.svg", moment) == ["bronze", "silver"]
     assert "You moved up!" in moment and "You finished 2 of 5 last week" in moment
-    assert "crest-badge" not in moment and "cheer-rays" not in moment
+    assert "cheer-on" not in moment and 'class="bd' not in moment
     script = (Path(service.__file__).parent / "web" / "static" / "cheer.js").read_text(encoding="utf-8")
     assert "if (!league) celebrate(seal);" in script
     assert 'class="cheer is-league"' not in web.get(f"/p/{ada.token}").text  # once
@@ -578,6 +578,6 @@ def test_the_sky_s_card_is_the_map_as_a_picture(tmp_path, web, league):
     drawn = card.count('class="ys-star') + card.count('class="ys-hole"')
     assert drawn == sum(len(c["stars"]) for c in sky["courses"])
     assert "<text" not in card and card.count("<a ") == 1
-    assert card.count("<g transform=") == 1 and "#ffe7a8" in card  # the moon; a kind the app lost is left out
+    assert re.findall(r"/decor/(\w+)\.svg", card) == ["moon"]  # a kind the app lost is left out
     for c in sky["courses"]:
         assert c["course"] not in card

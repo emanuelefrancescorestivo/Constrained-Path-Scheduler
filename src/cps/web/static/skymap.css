@@ -98,8 +98,12 @@
 .decor-kind.is-locked { opacity: 0.55; cursor: default; }
 .decor-kind small { display: block; color: #b9c8f2; }
 .decor-icon { flex: none; width: 32px; height: 32px; }
-.decor-spot circle { fill: rgb(12 18 48 / 45%); stroke: #ffb797; stroke-width: 2; stroke-dasharray: 4 5; }
-.decor-spot text { fill: #ffc9a8; }
+/* A place that is free (D403): a light cross-hair, its number for who chooses by it. */
+.decor-spot { opacity: 0.62; }
+.decor-spot[hidden] { display: none; }
+.decor-spot :is(circle, path) { fill: none; stroke: var(--scene-soft); stroke-width: 1.3; }
+.decor-spot circle { stroke-dasharray: 2 4; }
+.decor-spot text { fill: var(--scene-soft); }
 .map-stage.is-decorating .map-svg { cursor: crosshair; }
 .decor-form { display: grid; gap: 8px; }
 .decor-place { display: flex; gap: 10px; }

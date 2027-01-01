@@ -2,7 +2,7 @@
 {# D143: the flag a person chose as where they're from, a round badge on their initial.
    D153: the avatar a person made is drawn in its place; without one, the initial. #}
 {% from "_avatar.html" import face %}
-{% macro avatar(person, size="") %}<span class="avatar {% if person.face %}avatar-face{% else %}{{ person.hue }}{% endif %}{% if size %} avatar-{{ size }}{% endif %}" aria-hidden="true">{% if person.face %}{{ face(person.face, uid=fresh_id("pa")) }}{% else %}{{ person.initial }}{% endif %}{% if person.badge %}<img class="avatar-flag" src="{{ asset('vendor/flags/1x1/' ~ person.badge ~ '.svg') }}" alt="" loading="lazy">{% endif %}</span>{% endmacro %}
+{% macro avatar(person, size="") %}<span class="avatar {% if person.face %}avatar-face{% else %}{{ person.hue }}{% endif %}{% if size %} avatar-{{ size }}{% endif %}" aria-hidden="true">{% if person.face %}{{ face(person.face, flag=not person.badge) }}{% else %}{{ person.initial }}{% endif %}{% if person.badge %}<img class="avatar-flag" src="{{ asset('vendor/flags/1x1/' ~ person.badge ~ '.svg') }}" alt="" loading="lazy">{% endif %}</span>{% endmacro %}
 
 {% macro person_row(person, token) %}
 <li>

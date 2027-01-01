@@ -352,11 +352,12 @@ the same commit.
   curtains, locs, cornrows among them), six eyes, five brows, five mouths, seventeen things on the head, eight
   details (one at a time), ten kinds of clothes, eight friends, eight places and a background, a choice and not every person; it
   is shown on the student's own pages, in How it works and, since D153, on their posts and profile
-  in Community once saved with a profile (before that, the initial on a colour). Since D143 it is
-  drawn in ink, and a flag of where the student is from, which they
+  in Community once saved with a profile (before that, the initial on a colour). A flag of where the
+  student is from, which they
   choose (none until then), is a round badge on it and on their initial in Community; the
   countries' names are in English; flag-icons 7.6.0 (MIT) is shipped with its licence.
-  Its preview needs CSS `:has` (elsewhere it shows the avatar as saved). Checked in Chromium only.
+  Since D403 it is a picture the server draws: without a network, a choice never tried before does not show in the
+  maker, and without the script its preview shows the avatar as saved. Checked in Chromium only.
   Since D283 its outlines are smooth curves, a point kept where a style has one, checked by the angles
   where curves meet for eight hair styles and the beard only; "Surprise me" draws at random among the
   parts, with no taste of its own, and a browser without `:has` shows the surprise only once saved.

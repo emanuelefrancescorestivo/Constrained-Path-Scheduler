@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import math
 import re
+from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
@@ -13,7 +14,7 @@ import pytest
 from cps import crests, service
 
 pytest.importorskip("fastapi")
-from cps.web import emblems
+from cps.web import emblems, icons
 
 
 @pytest.mark.parametrize("number", range(1, 9))
@@ -80,3 +81,58 @@ def test_every_league_has_a_body_that_loads_nothing_and_an_outline():
 
 def test_a_star_is_as_wide_as_asked():
     assert emblems.star(6) == "M0 -6Q0.6 -0.6 6 0Q0.6 0.6 0 6Q-0.6 0.6 -6 0Q-0.6 -0.6 0 -6Z"
+
+
+def test_every_decoration_of_the_sky_is_a_file_that_loads_nothing():
+    """D231: what a student may put in their sky, drawn round its middle, lit as the leagues' bodies."""
+    folder = emblems.BODIES.parent / "decor"
+    assert {p.stem for p in folder.iterdir()} == {key for key, _name, _level in service.SKY_DECORATIONS}
+    for file in folder.iterdir():
+        text = file.read_text(encoding="utf-8")
+        drawing = ElementTree.fromstring(text)
+        assert drawing.get("viewBox") == "-34 -34 68 68", file.name
+        assert not re.search(
+            r"<(?:image|script|style|foreignObject)|https?://(?!www\.w3\.org/2000/svg)", text
+        )
+        assert len(text) < 2_500, file.name
+        assert set(re.findall(r"url\(#(\w+)\)", text)) <= set(re.findall(r'id="(\w+)"', text)), file.name
+
+
+def _lens(badge, **how) -> str:
+    """`badge_lens` of _crest.html, drawn on its own."""
+    from jinja2 import Environment, FileSystemLoader
+
+    pages = Path(emblems.__file__).parent / "templates"
+    env = Environment(loader=FileSystemLoader(pages), autoescape=True)
+    env.globals.update(emblems=emblems, lucide=icons.icon, asset=str, _=str, _n=str)
+    env.filters["hours"] = str
+    return str(env.get_template("_crest.html").module.badge_lens(badge, **how))
+
+
+def test_a_badge_says_its_group_round_it_and_its_tier_in_lit_satellites():
+    """Earned, a lens of glass with as many satellites lit as its tier; still to earn, its outline with an arc
+    for how far it is, and nothing lit; a rare one has its corona and no satellites."""
+    family = next(f for f in crests.FAMILIES if f.key == "streak")
+    for tier in range(5):
+        drawn = _lens(service._badge_look(family, tier), percent=40)
+        assert drawn.count('class="bd-sat') == 4 and drawn.count("is-on") == tier
+        assert ("is-lit" in drawn) == (tier > 0) == ("bd-off" not in drawn) == ("bd-way" not in drawn)
+        assert str(emblems.RINGS["habit"]) in drawn
+    for got in (0, 1):
+        drawn = _lens(service._badge_look(crests.RARES[0], got))
+        assert "bd-sat" not in drawn and str(emblems.RINGS[""]) in drawn and ("is-lit" in drawn) == bool(got)
+    assert len({str(ring) for ring in emblems.RINGS.values()}) == len(crests.GROUPS) + 1
+
+
+def test_what_is_earned_lights_up_and_nothing_falls():
+    """D403: a few stars round what was earned, for a second and a half, and none where motion is reduced. No
+    paper bits anywhere: the word is left in one comment, which says what was there before."""
+    static = emblems.BODIES.parent
+    motion = (static / "motion.js").read_text(encoding="utf-8")
+    light = motion[motion.index("export function celebrate(node) {") :]
+    assert light.split("\n")[1].strip().startswith("if (still()")
+    assert "canvas" not in motion and 'class: "lit-sky"' in motion
+    for script in static.glob("*.js"):
+        assert not re.search(r"\bconfetti\(", script.read_text(encoding="utf-8")), script.name
+    css = (static / "style.css").read_text(encoding="utf-8")
+    assert ".confetti" not in css and ".gift-bit" not in css and ".lit-sky" in css

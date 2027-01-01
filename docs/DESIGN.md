@@ -28,6 +28,7 @@ The words the screens are made of, so a new one looks like the rest:
 | **a place** | an icon of its own: a line, one plane of glass, one lit star, never two; on a tile in the accent, or alone over a title. What one does is Lucide's, and `sparkles` is what AI writes | `place_icon`, `art`, `OWN` in `web/icons.py` |
 | **an icon's line** | by the size it is seen at: up to 21 px, from 22, from 28 | `--pen`, `--pen-lg`, `--pen-xl` |
 | **the move** | from one league to the next: one body sets, the other rises, over a night that is the same in every look; under a second and a half, ended by a tap, still where motion is reduced; no confetti | `--scene`, `--scene-hill`, `--scene-halo` |
+| **something earned** | it lights up where it stands: a thread and a few stars round it, a second and a half, once; on the night when it is a badge. Nothing falls, spins or shakes | `celebrate` in `motion.js`, `.lit-sky`, `cheer.js` |
 
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
 and fails when one is added: a new value comes as a token. The other themes of Appearance (D156) keep their looks.
@@ -92,7 +93,7 @@ Added in this stage:
 | **stat tile** | a label, this week's value, and the student's own 4-week average beside it | deltas in muted text, never red or green: no guilt |
 | **column chart** | a value per week, the current week in the accent and the earlier ones a tint of it, the 4-week average as a line and the weekly limit as a hairline on the same axis | SVG stretched to the width, text in HTML, a tooltip on each column, a table below (D22) |
 | **meter** | the exam forecast: with the plan, and if the student stopped today, in the course's colour | rounded to 5 %, labelled as a model's estimate (D24) |
-| **avatar** | the handle's first letter on one of the seven course colours | no photos of people, so no faces to moderate |
+| **avatar** | the one the student made, a picture at an address of its own (`web/faces.py`, D403), the light from the upper left; until then the handle's first letter on one of the seven course colours | no photos of people, so no faces to moderate |
 | **person row** | avatar, handle, university and programme, one action (Accept, Unfollow, Remove) | an inset list, as in iOS Settings |
 | **typed task field** | one line in the new-task sheet: type a sentence, the fields below fill in | the fields stay editable; nothing is saved without "Add" |
 

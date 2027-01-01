@@ -25,14 +25,10 @@
 <span class="lv-chip" aria-hidden="true">{{ n }}</span>
 {%- endmacro %}
 
-{% macro badge_crest(icon, metal, roman="", size="") -%}
-<span class="crest-badge{% if size %} crest-badge-{{ size }}{% endif %}" aria-hidden="true"><span class="crest crest-fill metal-{{ metal }}">{{ lucide(icon) }}</span>{% if roman %}<span class="crest-roman metal-ink-{{ metal }}">{{ roman }}</span>{% endif %}</span>
-{%- endmacro %}
-
 {# A badge as a lens of glass (D403): what goes round it is its group, its lit satellites its tier; one still to
    earn is its outline, with an arc for how far it is. The glass is the style sheet's. #}
-{% macro badge_lens(b, percent=0) -%}
-<span class="bd{% if b.lit %} is-lit{% endif %}{% if b.rare %} is-rare{% endif %}" aria-hidden="true"><svg viewBox="0 0 120 120">{{ emblems.RINGS[b.group] }}{% if not b.lit %}<circle class="bd-off" cx="60" cy="60" r="41"/>{% if percent %}<circle class="bd-way" cx="60" cy="60" r="41" pathLength="100" stroke-dasharray="{{ percent }} 100" transform="rotate(-90 60 60)"/>{% endif %}{% endif %}{% if not b.rare %}{% for x, y in emblems.SATELLITES %}<circle class="bd-sat{% if loop.index <= b.tier %} is-on{% endif %}" cx="{{ x }}" cy="{{ y }}" r="{{ 4.6 if loop.index <= b.tier else 3.6 }}"/>{% endfor %}{% endif %}</svg>{{ lucide(b.icon) }}</span>
+{% macro badge_lens(b, size="", percent=0) -%}
+<span class="bd{% if size %} bd-{{ size }}{% endif %}{% if b.lit %} is-lit{% endif %}" aria-hidden="true"><svg viewBox="0 0 120 120">{{ emblems.RINGS[b.group] }}{% if not b.lit %}<circle class="bd-off" cx="60" cy="60" r="41"/>{% if percent %}<circle class="bd-way" cx="60" cy="60" r="41" pathLength="100" stroke-dasharray="{{ percent }} 100" transform="rotate(-90 60 60)"/>{% endif %}{% endif %}{% if not b.rare %}{% for x, y in emblems.SATELLITES %}<circle class="bd-sat{% if loop.index <= b.tier %} is-on{% endif %}" cx="{{ x }}" cy="{{ y }}" r="{{ 4.6 if loop.index <= b.tier else 3.6 }}"/>{% endfor %}{% endif %}</svg>{{ lucide(b.icon) }}</span>
 {%- endmacro %}
 
 {# How far along, ending in a star. #}
@@ -53,35 +49,35 @@
 </div>
 {%- endmacro %}
 
-{# Progress's collection: each family at its tier, how far to the next, and the rare ones. #}
+{# The collection, a card for each group (D403): each badge at its tier, how it is earned, its four steps and how
+   far the next is; then the rare ones. #}
 {% macro collection(c) -%}
 {% for g in c.groups %}
-<h3 class="crest-group">{{ g.name }} <small>{{ g.line }}</small></h3>
-<ul class="crests">
+<section class="card crests"><div class="crest-group"><h3>{{ g.name }}</h3><small>{{ g.line }}</small></div>
+<ul>
   {% for b in g.badges %}
   <li class="crest-tile{% if b.tier %} earned{% endif %}"{% if b.tier %} data-celebrate="{{ b.celebrate }}"{% endif %}>
-    {{ badge_crest(b.icon, b.metal, b.roman) }}
+    {{ badge_lens(b, percent=b.percent) }}
     <b>{{ b.name }}</b>
+    <small class="crest-status">{{ b.status }}</small>
     <small>{{ b.how }}</small>
     <small class="crest-ladder">{{ b.ladder }}</small>
-    <span class="crest-pips" aria-hidden="true">{% for k in range(4) %}<span class="{% if k < b.tier %}metal-{{ ('bronze', 'silver', 'gold', 'ice')[k] }}{% endif %}"></span>{% endfor %}</span>
-    <small class="crest-status">{{ b.status }}</small>
     <span class="visually-hidden">{% if b.tier %}{{ _("Tier {n} of 4", n=b.tier) }}{% if b.earned %}, {{ _("earned {date}", date=b.earned) }}{% endif %}{% else %}{{ _("not yet") }}{% endif %}</span>
   </li>
   {% endfor %}
-</ul>
+</ul></section>
 {% endfor %}
-<h3 class="crest-group">{{ _("Rare ones") }} <small>{{ _("one tier only") }}</small></h3>
-<ul class="crests crests-rare">
+<section class="card crests"><div class="crest-group"><h3>{{ _("Rare ones") }}</h3><small>{{ _("one tier only") }}</small></div>
+<ul>
   {% for r in c.rare %}
   <li class="crest-tile{% if r.got %} earned{% endif %}"{% if r.got %} data-celebrate="{{ r.celebrate }}"{% endif %}>
-    {{ badge_crest(r.icon, "aurora" if r.got else "none") }}
+    {{ badge_lens(r) }}
     <b>{{ r.name }}</b>
-    <small>{{ r.how }}</small>
     <small class="crest-status">{% if r.earned %}{{ _("Earned {date}", date=r.earned) }}{% elif r.got %}{{ _("Earned") }}{% else %}{{ _("Not yet") }}{% endif %}</small>
+    <small>{{ r.how }}</small>
   </li>
   {% endfor %}
-</ul>
+</ul></section>
 {%- endmacro %}
 
 {# The week's league (D189), each at the height of their points over a horizon, the one ahead on the right, a

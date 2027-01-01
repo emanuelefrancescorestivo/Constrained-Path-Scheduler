@@ -26,6 +26,12 @@ document.querySelectorAll("svg[data-pan]").forEach((svg) => {
     const { name, size: bright } = g.parentNode.dataset;
     return { g, x, y, name, bright: Number(bright), hot: g.parentNode.matches(".is-fading") };
   });
+  // D231: the places offered while decorating, and what is placed: a name is not written over a decoration, nor a
+  // place offered under a name.
+  const middles = (kind) =>
+    [...svg.querySelectorAll(kind)].map((g) => [g, ...g.getAttribute("transform").match(/-?[\d.]+/g).slice(0, 2).map(Number)]);
+  const spots = middles(".decor-spot");
+  const decor = middles(".decor");
   const named = layer ? stars.filter((s) => s.name).sort((a, b) => a.bright - b.bright) : [];
   for (const s of named) {
     s.text = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -48,6 +54,7 @@ document.querySelectorAll("svg[data-pan]").forEach((svg) => {
     // Too far to be read apart, as on a phone that shows it all: none.
     let left = unit > 2 ? 0 : (NAMED * size) / box.side;
     const taken = stars.map((s) => [s.x - 9 * unit, s.y - 9 * unit, s.x + 9 * unit, s.y + 9 * unit]);
+    for (const [, x, y] of decor) taken.push([x - 30, y - 26, x + 30, y + 26]);
     for (const s of named) {
       let at = null;
       // On the side it was on, if it still has room there: a name that jumps cannot be read.
@@ -66,6 +73,10 @@ document.querySelectorAll("svg[data-pan]").forEach((svg) => {
       taken.push(at[1]);
       s.text.setAttribute("x", at[0].toFixed(1));
       s.text.setAttribute("y", (s.y + 4.6 * unit).toFixed(1));
+    }
+    const names = taken.slice(stars.length + decor.length);
+    for (const [g, x, y] of spots) {
+      g.toggleAttribute("hidden", names.some((q) => x + 20 > q[0] && x - 20 < q[2] && y + 20 > q[1] && y - 20 < q[3]));
     }
   };
 
