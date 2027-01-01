@@ -599,6 +599,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["busy_quick"] = service.quick_busy_view()
     templates.env.globals["tip_cover"] = covers.cover  # each tip's cover (D164)
     templates.env.globals["art_icons"] = icons.ART
+    templates.env.globals["tile_icon"] = icons.tile
     templates.env.globals["material_icons"] = icons.MATERIAL  # a course's materials (D174)
     # D153: an id no other element of the page has, for each avatar's clip path, since a
     # feed draws the same person's avatar once per post.

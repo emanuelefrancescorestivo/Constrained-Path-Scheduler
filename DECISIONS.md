@@ -13491,6 +13491,16 @@ Points, thresholds, who moves and when are untouched, and so is what is kept.
 
 The shelf reads the badges already announced (D267), not the whole count, which asks the store for everything the student ever did; a look at the page that announces one counts it. The league is read without the friends' levels, which ask each friend's plan.
 
+**Phase 4, icons.** Lucide drew everything, and its `sparkles` stood for AI, for the map, for a surprise, for points and for a comet; behind some twenty icons a tile had a colour of its own, the same in every look. Now there are two families:
+
+- **What one does is Lucide's**: close, add, share. Where one goes is the app's: twenty-one places with an icon of their own (the map, the league, badges, rewards, flashcards, your story, trends, activities, your days, methods, tips, focus, to-do, Spark, the week, exams, the account,
+  reminders, the look, your data, connections), on the same grid: one line, one plane of glass, one lit star, always one.
+- **Every tile takes the look's accent.** The study tips keep their colours, by the owner's word: there the colour is the topic's.
+- **`sparkles` is what AI writes**, and nothing else; a surprise is two dice, decorating a brush, points a bolt, a comet sent a paper plane.
+- **A line goes with the size it is seen at**: the grid's own up to 21 px, thinner from 22 and again from 28, where one width for all made a large icon coarse. The place one is in, on the phone's bar, has the heavier line.
+- **Two rows of a list never have the same drawing**: with the colours gone, the drawing alone tells them apart (tests/test_lively.py).
+- **The sidebar and the phone's bar keep Lucide's**: five signs met a hundred times a day, each already known, and some of them (today, community) are no place of their own.
+
 **Rejected.** A scale by ratio, as type foundries advise: it moves every page, and the sizes of a screen read at arm's length are a pixel apart for a reason. Sizes by role ("caption", "headline"): this app has more roles than sizes, and the
 names would be argued over. Leaving the sizes alone: each new page added one. Magnitudes to a decimal, as astronomers write them (4.7, then 4.3): exact, and nobody would read them at a glance, least of all that less is more. The stars' colours by rank:
-the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead. Three columns on a laptop: the page is as wide as its text, and the days of the month ran into each other.
+the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead. Three columns on a laptop: the page is as wide as its text, and the days of the month ran into each other. Icons for every thing one does: a close and a share are known from every other app. A star on those too: then it says nothing. A tint by group (settings green, study orange): the rainbow again, and a code nobody would learn.

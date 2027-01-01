@@ -602,7 +602,7 @@
     <ul class="day-tips">
       {% set pictures = {"studying": "cap", "brain": "brain", "motivation": "trophy", "habits": "repeat", "breaks": "hourglass", "body": "moon"} %}
       {% for t in day_tips %}
-      <li><a href="/p/{{ token }}/tips?topic={{ t.topic }}#tip-{{ t.key }}">{{ art(pictures[t.topic], "sm") }}<span class="grow"><small>{% if t.kind == "study" %}{{ _("To study") }}{% else %}{{ _("To live well") }}{% endif %} · {{ t.topic_name }}</small><b>{{ t.advice }}</b><small class="tip-strength">{{ t.strength }} · {{ _("Why, and the evidence") }} ›</small></span></a></li>
+      <li><a href="/p/{{ token }}/tips?topic={{ t.topic }}#tip-{{ t.key }}">{{ art(pictures[t.topic], "sm", tip=true) }}<span class="grow"><small>{% if t.kind == "study" %}{{ _("To study") }}{% else %}{{ _("To live well") }}{% endif %} · {{ t.topic_name }}</small><b>{{ t.advice }}</b><small class="tip-strength">{{ t.strength }} · {{ _("Why, and the evidence") }} ›</small></span></a></li>
       {% endfor %}
     </ul>
   </div>

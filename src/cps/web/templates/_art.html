@@ -1,10 +1,10 @@
-{# A small picture for each place under You (D99): since D139 one of Lucide's line icons
-   (web/icons.py) in the place's own colour on a soft tile of it, as the sidebar's rows,
-   in place of D99's drawings on bright gradients, which the owner found loud and
-   imprecise (2026-11-16). `art_icons` names each place's icon. Decoration: hidden from
-   screen readers, the row's words say the same. Nothing moves. #}
-{% macro art(name, size="") -%}
-<span class="art art-{{ name }}{% if size %} art-{{ size }}{% endif %}" aria-hidden="true">{{ lucide(art_icons[name]) }}</span>
+{# A small picture for each place under You (D99), a line icon on a soft tile (D139), in place of D99's
+   drawings on bright gradients, which the owner found loud and imprecise (2026-11-16). Since D403 the
+   tile is of glass in the look's accent, and a place of the app has an icon of its own (`tile_icon`,
+   web/icons.py); a study tip's topic (`tip`) keeps its colour and Lucide's. Decoration: hidden from screen
+   readers, the row's words say the same. Nothing moves. #}
+{% macro art(name, size="", tip=false) -%}
+<span class="art art-{{ name }}{% if tip %} is-tip{% endif %}{% if size %} art-{{ size }}{% endif %}" aria-hidden="true">{{ lucide(art_icons[name]) if tip else tile_icon(name) }}</span>
 {%- endmacro %}
 
 {# How a session went (D100), drawn as a plant: from a seed (stuck) to a flower (a

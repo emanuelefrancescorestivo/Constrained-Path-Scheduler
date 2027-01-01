@@ -34,7 +34,7 @@
       {% if week %}<p>{{ _n("{n} star tested this week", "{n} stars tested this week", universe.fresh) }}</p>
       {% else %}<p class="sky-counts">{{ counts(universe) }}</p>{% endif %}
     </div>
-    <a class="map-chip" href="/p/{{ token }}/sky?decorate=1">{{ lucide("sparkles") }}{{ _("Decorate") }}</a>
+    <a class="map-chip" href="/p/{{ token }}/sky?decorate=1">{{ lucide("paintbrush") }}{{ _("Decorate") }}</a>
     {% endif %}
   </header>
   <svg id="sky" class="map-svg{% if week %} is-week{% endif %}" viewBox="0 0 {{ geo.size }} {{ geo.size }}" data-pan data-size="{{ geo.size }}"{% if decorate %} data-place="decor-form"{% endif %} role="{{ 'img' if decorate else 'group' }}" aria-label="{{ _n('{n} star lit', '{n} stars lit', universe.lit) }}">
@@ -105,7 +105,7 @@
       <button type="submit" class="btn btn-sm{% if sky_open %} btn-plain{% else %} btn-tinted{% endif %}" aria-pressed="{{ 'true' if sky_open else 'false' }}">{% if sky_open %}{{ _("Turn off") }}{% else %}{{ _("Turn on") }}{% endif %}</button>
     </form>
     {% if comets %}{% set names %}{% for c in comets %}@{{ c.handle }}{% if not loop.last %}, {% endif %}{% endfor %}{% endset %}
-    <p class="sky-comets">{{ lucide("sparkles") }}<span>{{ _n("A comet this week from {names}", "{n} comets this week, from {names}", comets | length, names=names) }}</span></p>{% endif %}
+    <p class="sky-comets">{{ decor_icon("comet") }}<span>{{ _n("A comet this week from {names}", "{n} comets this week, from {names}", comets | length, names=names) }}</span></p>{% endif %}
   </div>
 </section>
 
@@ -115,7 +115,7 @@
   <li class="is-fading"><svg viewBox="-22 -22 44 44" aria-hidden="true"><use href="#sky-3"/><circle class="sky-ring" r="18"/></svg>{{ _("fading today") }}</li>
   <li class="is-new"><svg viewBox="-22 -22 44 44" aria-hidden="true"><circle class="sky-hole" r="6"/></svg>{{ _("not tried yet") }}</li>
 </ul>
-<p><a class="btn btn-tinted btn-block" href="/p/{{ token }}/story/sky">{{ lucide("sparkles") }}{{ _("Share my sky") }}</a></p>
+<p><a class="btn btn-tinted btn-block" href="/p/{{ token }}/story/sky">{{ lucide("share") }}{{ _("Share my sky") }}</a></p>
 
 <section class="section">
   <div class="section-title"><h2>{{ _("Your courses") }}</h2></div>
