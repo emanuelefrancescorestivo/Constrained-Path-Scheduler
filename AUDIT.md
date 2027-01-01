@@ -2897,3 +2897,9 @@ not kept says its minutes and the place it was spent in, and no streak, points, 
 row of places lies in the middle of the screen, where a thumb falls, and a finger drawn to the right from there did nothing with the row at its start, where it opens; the calendar beside was reached from above or from
 below it alone. Found walking the app as a student who uses it, on the demo set to New Year's Day. Status: fixed; a row keeps the finger only the way it still has something to show, as in an app, and at its end the page
 turns; the row does not bounce under it (`overscroll-behavior-x`). The calendar's hours keep theirs always: their days have no end (`tests/test_swipe.py`, `benchmarks/place_swipes.mjs`). Touches in Chromium, not an iPhone.
+
+**343. What Today had to say stood under the whole feed.** Severity: medium. Today's one message (D97) came after Community, from when that was three lines; since it is a feed (D278) the message was under every post of it. For the demo's student on New
+Year's Day the greeting to everyone (D400) began 4405 pixels down a phone's page of 5309, and so would the way to save a streak, or the question on an exam just sat. A second one with it: who had read What's new and came back to Today could
+find the greeting still there, in the copy of the page the phone had kept (D325). Found by walking the app as a student who uses it, on the demo set to that morning, before the notification was due. Status: fixed. The greeting is under the next
+step (464 pixels down), as the question on skipped lectures is (D344); every other message is above the feed; opening What's new, or a weekly note, drops the phone's copies, as opening Community does (`tests/test_news.py`,
+`tests/test_tips.py`).

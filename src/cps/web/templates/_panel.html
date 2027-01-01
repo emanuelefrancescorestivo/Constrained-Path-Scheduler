@@ -172,6 +172,10 @@
 </form>
 {% endif %}
 
+{# D400: a greeting from the app is for everyone and for a few days: under the next step too, as far down as
+   the messages are nobody would see it in time (AUDIT 343). #}
+{% if message == "greeting" %}{% set nw = news %}<div class="w-wide hub-message">{% include "_news_card.html" %}</div>{% endif %}
+
 {# D331 (the owner: "to-do and focus also more frictionless and easily reachable because they are the node of
    a students work"): the to-do, always here: what presses, ticked off in place, and a line to write the
    next one, read as the list's own (D195: a day it names is its day, hours of work are planned). One list,
@@ -276,89 +280,14 @@
   {% if asked | length > 1 %}<p class="hint">{{ _n("The session before it counts as done. To change that, open it on the calendar.", "The {n} sessions before it count as done. To change one, open it on the calendar.", asked | length - 1) }}</p>{% endif %}
 </section>
 {% endif %}
-
-{# Community (D140, D177): who is studying now (D108) and what the people followed shared,
-   under what the student has to do (D331); with nothing to show yet, the way in. #}
-{% if classmates %}
-<section class="w w-friends w-wide feed-today">
-  {{ head(_("Community"), "group", "/p/" ~ token ~ "/community", _("See all")) }}
-  {% from "_people.html" import avatar %}
-  {# D278 (the owner's pitch): the feed of what people did, as on Strava. Who studies now, in one
-     row; then the latest activities, each with its reactions; while the people followed have shown
-     little, what the student's university shared and people to follow. #}
-  {% if classmates.now %}
-  <ul class="feed-now" aria-label="{{ _('Studying now') }}">
-    {% for s in classmates.now %}
-    <li><span class="live-dot" aria-hidden="true"></span>{{ avatar(s) }}<a href="/p/{{ token }}/u/{{ s.handle }}"><b>@{{ s.handle }}</b><small>{{ s.course }}</small></a>
-      {% if not focus %}<form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ s.join }}"><input type="hidden" name="goal" value="{{ classmates.join_minutes }}"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Join") }}</button></form>{% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-  {% endif %}
-  {% set here = "/p/" ~ token %}{% set compact = true %}
-  {# D290: Spark's posts among the people's, each before the post its `at` names; after them all
-     when the feed is shorter. #}
-  {% for p in classmates.posts %}
-  {% set at = loop.index0 %}{% for s in spark if s.at == at %}{% include "_spark_post.html" %}{% endfor %}
-  {% if p.from_class and (loop.first or not loop.previtem.from_class) %}<p class="feed-from">{{ _("At {university}", university=classmates.university) }}</p>{% endif %}
-  {% include "_post.html" %}
-  {% else %}
-  <p class="card muted feed-empty">{{ _("Nothing yet from the people you follow. When they study, their sessions show here.") }}</p>
-  {% endfor %}
-  {% for s in spark if s.at >= classmates.posts | length %}{% include "_spark_post.html" %}{% endfor %}
-  {% if classmates.invite %}
-  {# D285: the class brought in one tap: WhatsApp opens with the class link, made now if need be;
-     the line under it says what the link shows, as making it is the yes to that (D104). #}
-  <form method="post" action="/p/{{ token }}/class-link" target="_blank" class="class-invite"><input type="hidden" name="action" value="whatsapp"><button type="submit" class="btn btn-tinted btn-block">{{ lucide('users') }} {{ _("Invite your class on WhatsApp") }}</button></form>
-  <p class="hint class-invite-note">{{ _("They see your courses and their topics, and the university and programme of your profile; never your handle, your plan or your sessions.") }}</p>
-  {% endif %}
-  {% if classmates.suggest %}
-  <div class="card feed-suggest">
-    <p class="w-sub">{{ _("People to follow") }}</p>
-    <ul class="glance">
-      {% for person in classmates.suggest %}
-      <li>{{ avatar(person) }}<a class="grow" href="/p/{{ token }}/u/{{ person.handle }}"><b>@{{ person.handle }}</b>{% if person.programme %}<small>{{ person.programme }}</small>{% endif %}</a>
-        <form method="post" action="/p/{{ token }}/u/{{ person.handle }}/follow"><input type="hidden" name="next" value="/p/{{ token }}"><button type="submit" class="btn btn-sm btn-primary">{{ _("Follow") }}</button></form></li>
-      {% endfor %}
-    </ul>
-  </div>
-  {% endif %}
-</section>
-{% elif community_way %}
-<section class="w w-friends">
-  {{ head(_("Community"), "group", "/p/" ~ token ~ "/community", _("See all")) }}
-  <a class="card link-card community-way" href="/p/{{ token }}/{% if community_way == 'handle' %}community{% else %}people{% endif %}">
-    <b>{% if community_way == "handle" %}{{ _("Study alongside your classmates") }}{% else %}{{ _("Nobody you follow is studying right now") }}{% endif %}</b>
-    <span>{% if community_way == "handle" %}{{ _("Choose a handle, follow them, and see who is studying now.") }}{% else %}{{ _("Find classmates to follow: what they study and share shows here.") }}{% endif %} ›</span>
-  </a>
-  {% for s in spark %}{% include "_spark_post.html" %}{% endfor %}
-</section>
-{% endif %}
 {% endif %}
 
-{# One message at a time (D97): which one is service.today_message's choice. #}
+{# One message at a time (D97): which one is service.today_message's choice. Above the feed, which has no end
+   to come after (AUDIT 343). #}
 {% set said %}
 {% if new %}{# setting up (D98): no message beside the week #}
-{% elif message in ("news", "greeting") %}{% set nw = news %}
-{# What is new in the app (D286): the newest change not told yet, once; "Got it" or its
-   button tells them all, and What's new lists every one. D311: when there are several, the
-   screen that tells their story, one tap away, with a picture from it. #}
-{% if nw.more %}
-<form method="post" action="/p/{{ token }}/news/seen" class="card nudge-card section news-card news-many">
-  <a class="news-cover" href="/p/{{ token }}/news" tabindex="-1" aria-hidden="true"><img src="{{ asset('news/' ~ lang() ~ ('/focus.webp' if nw.gift else '/look-starnight.webp')) }}" width="585" height="1266" alt="" loading="lazy" decoding="async"></a>
-  <span class="tip-reason">{% if nw.gift %}{{ _("A Christmas gift from Spark") }}{% else %}{{ _("What's new") }}{% endif %}</span>
-  <b>{% if nw.greets %}{{ nw.title }}{% else %}{{ _n("{n} new thing since you last looked", "{n} new things since you last looked", nw.more + 1) }}{% endif %}</b>
-  <span class="muted">{% if nw.greets %}{{ nw.says }}{% else %}{{ _("The latest: {title}.", title=nw.title) }}{% endif %}</span>
-  <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Got it") }}</button><a class="btn btn-primary btn-sm" href="/p/{{ token }}/news">{% if nw.greets %}{{ nw.button }}{% else %}{{ _("See what's new") }}{% endif %}</a></div>
-</form>
-{% else %}
-<form method="post" action="/p/{{ token }}/news/seen" class="card nudge-card section news-card">
-  <span class="tip-reason">{{ _("What's new") }}</span>
-  <b>{{ nw.title }}</b>
-  <span class="muted">{{ nw.says }}</span>
-  <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Got it") }}</button><button type="submit" name="go" value="{{ nw.number }}" class="btn btn-primary btn-sm">{{ nw.button }}</button></div>
-</form>
-{% endif %}
+{% elif message == "greeting" %}{# under the next step (D400) #}
+{% elif message == "news" %}{% set nw = news %}{% include "_news_card.html" %}
 {% elif message == "usage" %}
 <form method="post" action="/p/{{ token }}/usage" class="card nudge-card usage-ask">
   <input type="hidden" name="back" value="today">
@@ -499,6 +428,66 @@
 {% if said | trim %}<div class="w-wide hub-message">{{ said }}</div>{% endif %}
 {# D395: a course is behind: beside the question on its exam, not in its place. #}
 {% if finished %}<a class="card link-card nudge-card section w-wide finished-way" href="/p/{{ token }}/story/done/{{ finished.id }}"><span class="tip-reason">{{ _("{course} is behind you", course=finished.course) }}</span><b>{{ _("One star is missing: light it") }}</b><span class="muted">{{ finished.line }}</span></a>{% endif %}
+
+{% if view.planned %}
+{# Community (D140, D177): who is studying now (D108) and what the people followed shared,
+   under what the student has to do (D331); with nothing to show yet, the way in. #}
+{% if classmates %}
+<section class="w w-friends w-wide feed-today">
+  {{ head(_("Community"), "group", "/p/" ~ token ~ "/community", _("See all")) }}
+  {% from "_people.html" import avatar %}
+  {# D278 (the owner's pitch): the feed of what people did, as on Strava. Who studies now, in one
+     row; then the latest activities, each with its reactions; while the people followed have shown
+     little, what the student's university shared and people to follow. #}
+  {% if classmates.now %}
+  <ul class="feed-now" aria-label="{{ _('Studying now') }}">
+    {% for s in classmates.now %}
+    <li><span class="live-dot" aria-hidden="true"></span>{{ avatar(s) }}<a href="/p/{{ token }}/u/{{ s.handle }}"><b>@{{ s.handle }}</b><small>{{ s.course }}</small></a>
+      {% if not focus %}<form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ s.join }}"><input type="hidden" name="goal" value="{{ classmates.join_minutes }}"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Join") }}</button></form>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% set here = "/p/" ~ token %}{% set compact = true %}
+  {# D290: Spark's posts among the people's, each before the post its `at` names; after them all
+     when the feed is shorter. #}
+  {% for p in classmates.posts %}
+  {% set at = loop.index0 %}{% for s in spark if s.at == at %}{% include "_spark_post.html" %}{% endfor %}
+  {% if p.from_class and (loop.first or not loop.previtem.from_class) %}<p class="feed-from">{{ _("At {university}", university=classmates.university) }}</p>{% endif %}
+  {% include "_post.html" %}
+  {% else %}
+  <p class="card muted feed-empty">{{ _("Nothing yet from the people you follow. When they study, their sessions show here.") }}</p>
+  {% endfor %}
+  {% for s in spark if s.at >= classmates.posts | length %}{% include "_spark_post.html" %}{% endfor %}
+  {% if classmates.invite %}
+  {# D285: the class brought in one tap: WhatsApp opens with the class link, made now if need be;
+     the line under it says what the link shows, as making it is the yes to that (D104). #}
+  <form method="post" action="/p/{{ token }}/class-link" target="_blank" class="class-invite"><input type="hidden" name="action" value="whatsapp"><button type="submit" class="btn btn-tinted btn-block">{{ lucide('users') }} {{ _("Invite your class on WhatsApp") }}</button></form>
+  <p class="hint class-invite-note">{{ _("They see your courses and their topics, and the university and programme of your profile; never your handle, your plan or your sessions.") }}</p>
+  {% endif %}
+  {% if classmates.suggest %}
+  <div class="card feed-suggest">
+    <p class="w-sub">{{ _("People to follow") }}</p>
+    <ul class="glance">
+      {% for person in classmates.suggest %}
+      <li>{{ avatar(person) }}<a class="grow" href="/p/{{ token }}/u/{{ person.handle }}"><b>@{{ person.handle }}</b>{% if person.programme %}<small>{{ person.programme }}</small>{% endif %}</a>
+        <form method="post" action="/p/{{ token }}/u/{{ person.handle }}/follow"><input type="hidden" name="next" value="/p/{{ token }}"><button type="submit" class="btn btn-sm btn-primary">{{ _("Follow") }}</button></form></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</section>
+{% elif community_way %}
+<section class="w w-friends">
+  {{ head(_("Community"), "group", "/p/" ~ token ~ "/community", _("See all")) }}
+  <a class="card link-card community-way" href="/p/{{ token }}/{% if community_way == 'handle' %}community{% else %}people{% endif %}">
+    <b>{% if community_way == "handle" %}{{ _("Study alongside your classmates") }}{% else %}{{ _("Nobody you follow is studying right now") }}{% endif %}</b>
+    <span>{% if community_way == "handle" %}{{ _("Choose a handle, follow them, and see who is studying now.") }}{% else %}{{ _("Find classmates to follow: what they study and share shows here.") }}{% endif %} ›</span>
+  </a>
+  {% for s in spark %}{% include "_spark_post.html" %}{% endfor %}
+</section>
+{% endif %}
+{% endif %}
 
 {# The day as one strip across the page (D171): classes, sessions and busy times where
    they fall between getting up and going to bed, each in its course's colour, a red line

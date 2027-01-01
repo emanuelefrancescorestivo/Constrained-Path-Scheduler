@@ -2924,7 +2924,10 @@ def create_app(config: Config | None = None) -> FastAPI:
         if note["unread"]:
             noted(subscription, lambda current: service.mark_note_read(current, key))
         service.log_event(store, token, "weekly", key)
-        return page(request, "weekly_note.html", token=token, note=note, tab="tips")
+        answer = page(request, "weekly_note.html", token=token, note=note, tab="tips")
+        if note["unread"]:
+            answer.headers["X-Changed"] = "1"  # as What's new does (AUDIT 343)
+        return answer
 
     async def focus_change(
         request: Request,
@@ -9281,7 +9284,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         service.log_visit(store, token, config.clock())
         now = config.clock()
         entries = service.news_view(subscription, now)  # marked new before they are told
-        if any(e["new"] for e in entries):
+        told = any(e["new"] for e in entries)
+        if told:
             noted(subscription, lambda current: service.mark_news_seen(current, now))
             service.log_event(store, token, "news", "opened")
         story = service.news_story(token, now)
@@ -9303,6 +9307,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             whatsapp=f"https://wa.me/?text={quote(share, safe='')}",
         )
         answer.headers.update(SOUND_HEADERS)
+        if told:
+            answer.headers["X-Changed"] = "1"  # the phone's copy of Today still says it (AUDIT 343)
         return answer
 
     @app.get("/guide", response_class=HTMLResponse)
