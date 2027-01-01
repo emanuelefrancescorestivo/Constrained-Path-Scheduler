@@ -204,3 +204,25 @@ def test_nothing_in_the_semester_hides_the_glass_it_stands_on():
     plain = re.sub(r"/\*.*?\*/", "", STYLE.read_text(encoding="utf-8"), flags=re.S)
     names = " ".join(re.findall(r"\.sem-grid tbody th \{([^}]*)\}", plain))
     assert "position: sticky" in names and "display: block" in names and "background" not in names
+
+
+def test_no_class_is_laid_out_in_two_ways():
+    """AUDIT 354: a new button took the name of a form already there, and its later rule made the form 32 px
+    wide. One class, alone in its selector, has one `display` outside the rules for a kind of screen, in the
+    sheet of every page and in each page's own beside it."""
+    inside = r"[^{}]*"
+    block = rf"\{{(?:{inside}\{{(?:{inside}\{{{inside}\}})*{inside}\}})*{inside}\}}"
+    found: dict[str, dict[str, set[str]]] = {}
+    for sheet in STATIC.glob("*.css"):
+        css = re.sub(r"/\*.*?\*/", "", sheet.read_text(encoding="utf-8"), flags=re.S)
+        for selector, body in re.findall(r"([^{}]+)\{([^{}]*)\}", re.sub(rf"@[^{{}};]+{block}", "", css)):
+            shown = re.search(r"(?:^|;)\s*display:\s*([a-z-]+)", body)
+            if shown is None or "(" in selector:
+                continue
+            for one in selector.split(","):
+                if re.fullmatch(r"\s*\.[\w-]+\s*", one):
+                    found.setdefault(one.strip(), {}).setdefault(sheet.name, set()).add(shown.group(1))
+    assert len(found) > 300  # the sheets are read
+    for name, sheets in found.items():
+        for sheet, ways in sheets.items():
+            assert len(ways | sheets.get("style.css", set())) == 1, f"{name} in {sheet}: {sorted(ways)}"

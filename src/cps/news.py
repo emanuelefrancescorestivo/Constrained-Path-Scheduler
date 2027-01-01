@@ -310,6 +310,17 @@ DAY = {"sleep": 480, "focus": 120, "classes": 240, "sport": 60, "people": 120, "
 
 # What else changed, a line each: an icon (static/vendor/lucide), the words, and where it is.
 ALSO: tuple[tuple[str, str, str], ...] = (
+    (
+        "message-circle",
+        "Reply to a comment, name a friend with @, challenge them to a week of Focus.",
+        "/community",
+    ),
+    (
+        "calendar-range",
+        "Drag a class or an exam to when it really is: the rest of your plan stays put.",
+        "/week",
+    ),
+    ("folder-kanban", "Your exams and projects in the order you want, and a to-do list of your own.", "/hq"),
     ("smartphone", "On a phone, swipe sideways to go from one page to the next.", ""),
     ("telescope", "Each star of a course says what it rests on, and why.", "/courses"),
     ("palette", "Surprise me: another look each time you open the app.", "/settings/look"),
@@ -702,6 +713,16 @@ ENTRIES: tuple[Entry, ...] = (
         "takes it back.",
         "/week",
         "Open the calendar",
+        quiet=True,
+    ),
+    Entry(
+        40,
+        date(2027, 1, 1),
+        "Talk to each other in Community",
+        "Reply to a comment, put a heart on it, name a friend with @. Say who you studied with, and "
+        "challenge them to a week of Focus.",
+        "/community",
+        "Open Community",
         quiet=True,
     ),
 )

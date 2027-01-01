@@ -482,7 +482,7 @@ def test_what_is_lifted_is_on_the_pages():
     }
     for name in ("hq-piece", "hq-pieces", "hq-card", "hq-grid", "hq-grip", "hq-way"):
         assert f".{name}" in script["hq.js"] and name in pages["hq.html"]
-    for name in ("todo-row", "todo-grip", "todo-add"):
+    for name in ("todo-row", "todo-grip", "todo-under"):
         assert f".{name}" in script["todo.js"] and name in pages["_todo_sheet.html"]
     for name in ("todo-cardrow", "todo-cards", "todo-col", "todo-list-new"):
         assert name in script["todo.js"] and name in pages["todo.html"]

@@ -350,6 +350,8 @@ NETWORK_NOTICES = {
     # D141: an explanation or notes others can see; what they can do with it.
     "shared": "Posted. Classmates can now tell you it's right, or suggest a fix.",
     "method": "Shared. Classmates can follow it in Focus, mark it helpful and comment on it.",
+    "challenged": "Challenge sent: its week begins when they say yes.",  # D409
+    "challenge_on": "The challenge is on: seven days from now.",
     "fix": "Fix sent. The author can accept it.",
     # D240: a question to a course's classmates.
     "asked": "Asked. Your classmates of this course see it; their answers come here.",
@@ -634,6 +636,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["post_limits"] = service.social.LIMITS  # D373
     templates.env.globals["spark_most"] = service.SPARK_SAY_MOST  # D374
     templates.env.filters["maths_inline"] = _maths_inline
+    templates.env.globals["name_parts"] = service.talk.parts  # D409: a text, cut where it names somebody
+    templates.env.globals["with_most"] = service.talk.WITH_MOST
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -3500,6 +3504,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # The session's opening question, answered now (D128).
             question=service.opener_view(store, subscription, draft.get("opener")),
             profile=service.profile_of(store, token),
+            people=service.nameable_view(store, token),  # D409: who it may have been with
             share=service.session_shown_to(store, subscription)
             if timed
             else service.share_default(subscription),
@@ -3539,8 +3544,10 @@ def create_app(config: Config | None = None) -> FastAPI:
                 error=service.translate("These photos are too large together; send fewer or smaller ones."),
                 tab="focus",
             )
-        form = await request.form(max_files=service.social.MAX_PHOTOS, max_fields=20)
+        form = await request.form(max_files=service.social.MAX_PHOTOS, max_fields=60)
         fields = {k: str(v) for k, v in form.items() if not isinstance(v, UploadFile)}
+        if "with" in fields:  # D409: each of who it was spent with
+            fields["with"] = ",".join(str(x) for x in form.getlist("with"))
         photos = [await f.read() for f in form.getlist("photos") if isinstance(f, UploadFile) and f.filename]
         try:
             holder: dict[str, Any] = {}
@@ -3568,6 +3575,7 @@ def create_app(config: Config | None = None) -> FastAPI:
                 proof_points=service.POINTS_PROOF,
                 question=service.opener_view(store, subscription, draft.get("opener")),
                 profile=service.profile_of(store, token),
+                people=service.nameable_view(store, token),
                 share=service.share_default(subscription),
                 first=bool(draft["timed"]) and service.first_session(store, subscription),
                 error=str(error),
@@ -3680,7 +3688,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         # D331: what others did since the last look, said once: seen as the page is opened, not as a phone
         # asks for it ahead.
         news = service.community_news(store, subscription, now)
-        if news["lines"] and not unseen(request):
+        if news["new"] and not unseen(request):
             noted(subscription, lambda current: service.see_community(current, now))
         return page(
             request,
@@ -3689,6 +3697,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             view=view,
             league=league,
             news_here=news if news["lines"] else None,
+            asks=service.asks_view(store, subscription, now),  # D409
             community_new=0,
             saved=_notice(saved),
             tab="community",
@@ -3721,11 +3730,13 @@ def create_app(config: Config | None = None) -> FastAPI:
         return RedirectResponse(back(form, token, f"/p/{token}/community"), 303)
 
     @app.get("/p/{token}/post/{post_id}", response_class=HTMLResponse)
-    def post_page(request: Request, token: str, post_id: str, saved: str = "") -> HTMLResponse:
+    def post_page(
+        request: Request, token: str, post_id: str, saved: str = "", answer: str = ""
+    ) -> HTMLResponse:
         subscription = load(token)
         if subscription is None:
             return missing(request)
-        view = service.post_view(store, subscription, post_id, config.clock())
+        view = service.post_view(store, subscription, post_id, config.clock(), answer[:20])
         if view is None:
             return page(
                 request,
@@ -3802,22 +3813,98 @@ def create_app(config: Config | None = None) -> FastAPI:
             return missing(request)
         if not works.allow(token):
             return too_many(request)
-        form = await request.form(max_files=0, max_fields=4)
+        form = await request.form(max_files=0, max_fields=5)
         body = str(form.get("body") or "")
-        # D141: the same box sends a comment or a fix, by the button pressed.
+        answers = str(form.get("answers") or "")[:20]
+        # D141: the same box sends a comment or a fix, by the button pressed; D409: or an answer to a comment.
         kind = "fix" if form.get("kind") == "fix" else "comment"
         try:
-            service.add_comment(store, token, post_id, body, kind)
+            said = service.add_comment(store, token, post_id, body, kind, answers=answers, now=config.clock())
         except service.ServiceError as error:
-            view = service.post_view(store, subscription, post_id, config.clock())
+            view = service.post_view(store, subscription, post_id, config.clock(), answers)
             if view is None:
                 return refused(request, token, error)
             return page(
                 request, "post.html", 400, token=token, **view, error=str(error), draft=body, tab="community"
             )
-        service.log_event(store, token, "comment", kind if kind == "fix" else "")
+        service.log_event(store, token, "comment", "fix" if kind == "fix" else "answer" if answers else "")
         saved = "?saved=fix" if kind == "fix" else ""
-        return RedirectResponse(f"/p/{token}/post/{post_id}{saved}#comments", 303)
+        return RedirectResponse(f"/p/{token}/post/{post_id}{saved}#c-{said}", 303)
+
+    # D409: a heart on a comment, the same again takes it back.
+    @app.post("/p/{token}/comments/{comment_id}/like")
+    async def comment_like(request: Request, token: str, comment_id: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        try:
+            liked, post_id = service.like_comment(store, token, comment_id, config.clock())
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        if liked:
+            service.log_event(store, token, "comment liked")
+        return RedirectResponse(f"/p/{token}/post/{post_id}#c-{comment_id}", 303)
+
+    # D409: who the student may name, for what they write (mentions.js).
+    @app.get("/p/{token}/names.json")
+    def names(token: str) -> Response:
+        if load(token) is None:
+            return JSONResponse([], 404)
+        people = service.nameable_view(store, token)
+        kept = ("handle", "initial", "hue", "university")
+        return JSONResponse([{k: p[k] for k in kept} for p in people], headers={"Cache-Control": "no-store"})
+
+    # D409: whether the student was there at a session somebody says they spent together, now or later.
+    @app.post("/p/{token}/post/{post_id}/with")
+    async def post_with(request: Request, token: str, post_id: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=3)
+        yes = form.get("there") == "1"
+        try:
+            service.answer_with(store, token, post_id, yes, config.clock())
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "studied with", "yes" if yes else "no")
+        return RedirectResponse(back(form, token, f"/p/{token}/community"), 303)
+
+    # D409: a challenge between two, so many minutes of Focus each in the week from the yes.
+    @app.post("/p/{token}/challenge")
+    async def challenge(request: Request, token: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not works.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=4)
+        handle = str(form.get("handle") or "")[:40]
+        try:
+            service.challenge(store, token, handle, form.get("minutes"), config.clock())
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "challenge", "sent")
+        return RedirectResponse(f"/p/{token}/community?saved=challenged#challenges", 303)
+
+    @app.post("/p/{token}/challenge/{challenge_id}")
+    async def challenge_answer(request: Request, token: str, challenge_id: str) -> Response:
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        form = await request.form(max_files=0, max_fields=3)
+        says = form.get("answer")
+        try:
+            if says in ("yes", "no"):
+                service.answer_challenge(store, token, challenge_id, says == "yes", config.clock())
+            else:
+                service.end_challenge(store, token, challenge_id)
+        except service.ServiceError as error:
+            return refused(request, token, error)
+        service.log_event(store, token, "challenge", str(says) if says in ("yes", "no") else "ended")
+        on = "?saved=challenge_on" if says == "yes" else ""
+        return RedirectResponse(f"/p/{token}/community{on}#challenges", 303)
 
     @app.post("/p/{token}/comments/{comment_id}/accept")
     async def comment_accept(request: Request, token: str, comment_id: str) -> Response:
@@ -3867,6 +3954,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             studying_now=service.studying_now_on(store, token),
             league_on=service.league_on(subscription),
             streak_shown=service.streak_shown(subscription),  # D220
+            named=current is None or service.named_ok(store, token),  # D409
             auto_share=service.auto_share(subscription),  # D278
             tab="community",
         )
@@ -3886,7 +3974,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         if not changes.allow(token):
             return too_many(request)
         subscription = load(token)
-        form = await request.form(max_files=0, max_fields=12)
+        form = await request.form(max_files=0, max_fields=14)
         fields = {k: str(v) for k, v in form.items()}
         before = service.profile_of(store, token)
         then = safe_next(token, fields.get("next", ""))
@@ -3907,10 +3995,12 @@ def create_app(config: Config | None = None) -> FastAPI:
                 studying_now=fields.get("studying_now") == "1",
                 league_on=fields.get("league") == "1",
                 streak_shown=fields.get("streak_shown") == "1",
+                named=fields.get("named") == "1",
                 error=str(error),
                 tab="community",
             )
         service.set_studying_now(store, token, fields.get("studying_now") == "1")
+        service.set_named_ok(store, token, fields.get("named") == "1")
         playing = fields.get("league") == "1"
         if subscription is not None and service.league_on(subscription) != playing:
             service.update_subscription(store, token, lambda s: service.set_league(s, playing))

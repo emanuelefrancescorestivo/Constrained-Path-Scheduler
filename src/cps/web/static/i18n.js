@@ -274,6 +274,7 @@ const FR = {
   "You put it here, this time only.": "Tu l'as mis ici, pour cette fois seulement.",
   "Put it back": "Remettre à sa place",
   "Back where your timetable has it.": "De nouveau à sa place, comme dans ton emploi du temps.",
+  "People you can name": "Les personnes que tu peux mentionner",
 };
 
 
@@ -549,6 +550,7 @@ const IT = {
   "You put it here, this time only.": "Qui l'hai messa tu, solo per questa volta.",
   "Put it back": "Rimettila a posto",
   "Back where your timetable has it.": "Di nuovo al suo posto, come nel tuo orario.",
+  "People you can name": "Le persone che puoi nominare",
 };
 
 
@@ -816,6 +818,7 @@ const ES = {
   "You put it here, this time only.": "La has puesto aquí tú, solo por esta vez.",
   "Put it back": "Devolverla a su sitio",
   "Back where your timetable has it.": "De nuevo en su sitio, como en tu horario.",
+  "People you can name": "Las personas que puedes mencionar",
 };
 
 const CATALOGUES = { fr: FR, it: IT, es: ES };

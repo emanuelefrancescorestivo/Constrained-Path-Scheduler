@@ -30,6 +30,14 @@
 </section>
 {% endif %}
 
+{# D409: what waits for the student's own yes, until they answer it. #}
+{% for w in asks["with"] %}
+<section class="card section ask-with" aria-label="{{ _('@{handle} says you studied together', handle=w.who.handle) }}">
+  {{ avatar(w.who) }}<p class="grow"><b>{{ _("@{handle} says you studied together", handle=w.who.handle) }}</b><small><a href="/p/{{ token }}/post/{{ w.post }}">{{ w.course }} · {{ w.time }} · {{ w.day }}</a></small></p>
+  <form method="post" action="/p/{{ token }}/post/{{ w.post }}/with"><input type="hidden" name="next" value="/p/{{ token }}/community"><button type="submit" name="there" value="1" class="btn btn-sm btn-primary">{{ _("Yes, I was there") }}</button><button type="submit" name="there" value="0" class="btn btn-sm btn-plain">{{ _("No") }}</button></form>
+</section>
+{% endfor %}
+
 {% if not view.profile %}
 <section class="card join" data-tour="community-join">
   <span class="join-mark" aria-hidden="true">{{ lucide('users') }}</span>
@@ -70,6 +78,25 @@
     {{ league_way(league.tier) }}
     <p class="hint">{{ _("Each week, Monday to Sunday: +{done} for a session done, +{proof} more once a classmate vouches for it (once a day). A round with your class: +{right} for each right answer. The top {n} move up a league; the bottom {n} move down, unless they studied on {days} days of the week. Your hours and what you study are never shown.", done=league.rule.done, proof=league.rule.proof, right=league.rule.right, n=league.move, days=league.floor) }} {{ _("Flashcards: +1 for each card you review, up to +{n} a day.", n=league.rule.cards) }}</p>
     <form method="post" action="/p/{{ token }}/league" class="league-off"><input type="hidden" name="on" value="0"><button type="submit" class="btn btn-sm">{{ _("Leave the league") }}</button></form>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+{# D409: challenges between two, each in two tubes; and a new one in two taps. #}
+{% if view.tab != "explore" and view.profile and (asks.challenges or asks.people) %}{% from "_challenge.html" import challenge with context %}
+<section class="card challenges section" id="challenges" aria-labelledby="ch-title">
+  <h2 id="ch-title">{{ _("Challenges") }}</h2>
+  {% if asks.challenges %}<ul class="ch-list">{% for c in asks.challenges %}{{ challenge(c, token) }}{% endfor %}</ul>{% endif %}
+  {% if asks.people %}
+  <details class="ch-new" data-keep="ch-new">
+    <summary class="btn btn-sm btn-tinted">{{ _("Challenge a friend") }}</summary>
+    <form method="post" action="/p/{{ token }}/challenge">
+      <label for="ch-who">{{ _("Who") }}</label>
+      <select id="ch-who" name="handle" required>{% for p in asks.people %}<option value="{{ p.handle }}">@{{ p.handle }}</option>{% endfor %}</select>
+      <p class="label" id="ch-long">{{ _("How much Focus each, in a week") }}</p><div class="pills" role="radiogroup" aria-labelledby="ch-long">{% for n, words in asks.lengths %}<label class="pill"><input type="radio" name="minutes" value="{{ n }}"{% if loop.index == 2 %} checked{% endif %}><span>{{ words }}</span></label>{% endfor %}</div>
+      <button type="submit" class="btn btn-primary btn-sm">{{ _("Send the challenge") }}</button>
+      <p class="hint">{{ _("You both see the minutes each does for it until it ends, and nothing else.") }}</p>
+    </form>
   </details>
   {% endif %}
 </section>

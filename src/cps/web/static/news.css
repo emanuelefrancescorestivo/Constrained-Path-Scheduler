@@ -281,3 +281,10 @@ main.ns > .nw { margin-inline: 0; }
 @keyframes nw-dawn { from { translate: 0 82%; } }
 @media (prefers-reduced-motion: reduce) { .nw *, .nw *::before, .nw *::after { transition: none !important; animation: none !important; } }
 :root[data-motion="reduce"] .nw :is(*, *::before, *::after) { transition: none !important; animation: none !important; }
+
+/* The page is night whatever the look, and so is the bar over it: by day it was the look's own, pale green over the
+   dark sky. What opens from it keeps the look's colours, as its words do. */
+:root body[data-sky]:has(main.ns) .topbar { background: rgb(8 12 38 / 88%); border-bottom-color: rgb(255 255 255 / 12%); animation: none; }
+body:has(main.ns) .topbar > .brand, body:has(main.ns) .front-switch :is(summary, .mode-flip) { color: #f6f3ff; }
+body:has(main.ns) .front-switch :is(summary, .mode-flip) { background: rgb(255 255 255 / 10%); border-color: rgb(255 255 255 / 26%); }
+body:has(main.ns) .front-switch :is(summary, .mode-flip):hover, body:has(main.ns) .front-switch details[open] > summary { background: rgb(255 255 255 / 20%); }

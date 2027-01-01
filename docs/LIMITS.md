@@ -777,6 +777,11 @@ the same commit.
 - AI (D12), the coach (D65) included, has answered the review page's one test question on the pilot's
   server (D234); no student's sentence has been tried yet. With no `ANTHROPIC_API_KEY`, the rules answer, as they do whenever
   the model is off, over the cap or wrong.
+- What people say to each other (D409): a name is a handle written whole with its @, and one written before its owner
+  changed it is a name of nobody. An edited profile does not take back a notice sent. A challenge counts the minutes of the
+  timer, which a phone left on a table also makes, and says nothing of what was learned. Who was at a session is two
+  people's word. Nothing reads what is written: a report is what brings it to the owner. Tried in Chromium by made-up
+  students, never between two phones.
 - The calendar by hand (D412, D413): tried with a mouse and with touches in Chromium, never on an iPhone or an iPad. What
   stays is the plan of two weeks; what comes after is planned again. Only the last change is taken back, for fifteen minutes,
   and a restart of the server forgets it. A class moved by the student is moved this time only, and if the timetable then
