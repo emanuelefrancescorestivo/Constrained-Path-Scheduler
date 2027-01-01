@@ -109,7 +109,7 @@
   <p class="post-note question-text">{{ said(p.question, p.names, token, False) }}</p>
   {% if p.tutor %}{% set t = p.tutor %}
   <details class="tutor-answer"{% if full %} open{% endif %}>
-    <summary>{{ lucide('sparkles') }} {{ _("The tutor's first answer, by AI") }}</summary>
+    <summary>{{ lucide('sparkles') }} {{ _("Spark's first answer, by AI") }}</summary>
     <p>{{ t.answer }}</p>
     {% if t.points %}<p class="kicker">{{ _("What matters") }}</p><ul class="coach-points">{% for x in t.points %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
     {% if t.check %}<p class="kicker">{{ _("Test yourself, then open the answer") }}</p>{% for c in t.check %}<details class="coach-check"><summary>{{ c.question }}</summary><p>{{ c.answer }}</p></details>{% endfor %}{% endif %}

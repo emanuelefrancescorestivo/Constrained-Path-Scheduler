@@ -4,6 +4,7 @@
 
 ### Added
 
+- Set up your week: in the calendar, pick what you have on and tap when. Your sessions fade and wait, then the plan is made around the whole week in one go; Undo gives it back. Today offers it once as a week begins (DECISIONS.md D414).
 - In Community people talk to each other: a heart and a reply on a comment, @name in any words, "Who was there?" on a session, and a challenge between two, so much Focus each in a week, in two tubes of glass. Only somebody you follow can name, ask or
   challenge you, each stands only by your yes, and your profile turns it off (DECISIONS.md D409).
 - The calendar works like a calendar: a class, a test and an exam are dragged where they really are, like your sessions. What you move leaves the rest of your next two weeks where it was, and Undo, or Ctrl+Z, takes it back;
@@ -348,6 +349,7 @@
 
 ### Changed
 
+- One AI, one name: "Ask the coach" and "Ask the tutor" are Spark, who opens where you are (DECISIONS.md D415).
 - The to-do list holds what you write there. The pieces of your exams and projects are under it, this week's first and the others folded under their exam or project; "New list" starts a list, and a heading is moved with what is under it (DECISIONS.md D411).
 - Headquarters has an icon of its own, and all of a card's pieces open in it. The board has the page's whole width (DECISIONS.md D410, D411).
 - repetita.eu/2027 tells the rest of the redesign: slide through the constellations of the levels, touch a face to see it large, and drag the glass over the league and the badges as they were (DECISIONS.md D403).

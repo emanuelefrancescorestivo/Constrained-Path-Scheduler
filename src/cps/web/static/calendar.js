@@ -9,6 +9,8 @@
 // What is moved leaves the rest of the plan where it was, and is taken back in one tap or
 // with Ctrl+Z (D412); Delete takes a busy time out. Above the hours, a row for what lasts
 // the whole day, deadlines and pauses.
+// While the week is set (D414) the sessions fade and stay where they are: what is picked in the
+// bar above is put with one tap, or drawn to its length, and the plan is made when they say so.
 // Touch, as Google Calendar does (D294): a tap on empty time puts a placeholder there and
 // a tap on the placeholder opens the form, so a tap that only stops a scroll adds nothing;
 // tap anything for details; a swipe scrolls, on a busy time or a session too; a finger
@@ -56,6 +58,7 @@ const LEARNED = [["struggled", "More to do"], ["done", "Learned"], ["skipped", "
 const RECALL = [["forgot", "Nothing"], ["some", "Some"], ["most", "Most"], ["all", "All"], ["skipped", "Skipped"]];
 const SELF_TESTS = ["review", "first review"];
 const TESTS = ["quiz", "mock", "partial"]; // classes that are tests (D61)
+const STUDY = ["study", "studied"];
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; // as the server names them
 const MARKS = { done: "✓", skipped: "–", struggled: "!", forgot: "!", some: "~", most: "✓", all: "✓" };
 
@@ -152,13 +155,16 @@ function pinIcon() {
 
 // A class the student skips keeps its place, but behind what is there instead, which leaves only its edge
 // to be seen and tapped (AUDIT 350: beside an exam it took half of the day).
-function lanes(boxes) {
+// While the week is set, so do the sessions, which wait behind what is put in (D414).
+function lanes(boxes, setting = false) {
+  const waits = (box) => setting && STUDY.includes(box.kind);
+  const waiting = sideBySide(boxes.filter(waits));
   const skipped = sideBySide(boxes.filter((box) => box.kind === "skipped"));
-  const there = sideBySide(boxes.filter((box) => box.kind !== "skipped"));
+  const there = sideBySide(boxes.filter((box) => box.kind !== "skipped" && !waits(box)));
   for (const box of there) box.over = skipped.some((s) => s.start < box.end && box.start < s.end);
   // Covered where its title is, it shows none: the first letters alone stuck out.
   for (const box of skipped) box.under = there.some((b) => b.start < box.start + 30 && box.start < b.end);
-  return [...skipped, ...there];
+  return [...waiting, ...skipped, ...there];
 }
 
 // The lines that words as wide as these take in `room`, one wider than it going on with the next line.
@@ -207,7 +213,7 @@ function sideBySide(boxes) {
 }
 
 export class Calendar {
-  constructor(root, { token, first, today, onChanged, toast, onRange, onLegend, onStays, setup = false, picture = false }) {
+  constructor(root, { token, first, today, onChanged, toast, onRange, onLegend, onStays, onWeek, setup = false, picture = false }) {
     this.root = root;
     // D401: a picture of itself, on the page beside this one (swipe.js): drawn once from the days it came with,
     // and nothing listened to.
@@ -229,7 +235,10 @@ export class Calendar {
     this.toast = toast || (() => {});
     this.onRange = onRange || (() => {});
     this.onLegend = onLegend || (() => {});
-    this.onStays = onStays || (() => {}); // whether the plan is kept where it is (D412)
+    this.onStays = onStays || (() => {}); // whether the plan is kept where it is (D412), and whether there is one
+    this.onWeek = onWeek || (() => {});
+    this.week = false; // the week is being set, and the plan waits (D414)
+    this.brush = null; // what a tap puts in, while it is: {label, kind}
     this.undoable = false; // the last change can be taken back
     this.hidden = this.savedHidden();
     this.byCourse = savedColour();
@@ -346,7 +355,7 @@ export class Calendar {
       class: "legend-chip legend-day",
       onclick: (event) => this.openRoutine(event.currentTarget),
     }, t("Your day"));
-    const again = this.data.stays ? h("button", { type: "button", class: "legend-chip legend-day", onclick: () => this.again() }, t("Make the plan again")) : null;
+    const again = this.data.stays && !this.week ? h("button", { type: "button", class: "legend-chip legend-day", onclick: () => this.again() }, t("Make the plan again")) : null;
     if (!rows.length) return narrow() && day ? h("div", { class: "legend" }, again, day) : null;
     return h("div", { class: "legend", role: "group", "aria-label": t("Courses shown") }, again,
       rows.map((l) => h("button", {
@@ -378,7 +387,8 @@ export class Calendar {
   }
 
   async request(path, body) {
-    const response = await fetch(`/p/${this.token}/${path}?${this.query()}`, {
+    const waits = this.week && body !== undefined ? "&waits=1" : ""; // saved, and the plan left as it is (D414)
+    const response = await fetch(`/p/${this.token}/${path}?${this.query()}${waits}`, {
       method: body === undefined ? "GET" : "POST",
       headers: body === undefined ? {} : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -514,7 +524,7 @@ export class Calendar {
   // no place left: the message says how much of it went elsewhere, and one tap takes the whole change back.
   byHand(path, body, done, more = null) {
     const said = (answer) => {
-      if (!answer.planned) return done;
+      if (!answer.planned || answer.waits) return done;
       const n = answer.made_room || 0;
       const rest = !answer.stays
         ? t("The plan has moved around it.")
@@ -541,20 +551,130 @@ export class Calendar {
     this.change("again.json", {}, t("Planned again, around what is on your calendar."), this.undoing);
   }
 
-  saveActivities(rows, done) {
+  saveActivities(rows, done, more = null) {
     const clean = rows.map(({ label, kind, weekday, date, start, end }) => ({
       label, kind, weekday: weekday || null, date: date || null, start, end,
     }));
-    return this.byHand("activities", clean, done);
+    return this.byHand("activities", clean, done, more);
   }
 
   removeActivity(index) {
     this.saveActivities(this.data.activities.filter((_, i) => i !== index), t("Removed."));
   }
 
+  // -- the week set before the plan (DECISIONS.md D414) --------------------------------
+
+  // In and out of it. Each change is saved as it is made; only the plan waits, here and on the server.
+  setWeek(on) {
+    if (this.week === on || this.setup || this.picture) return;
+    this.closePop();
+    this.week = on;
+    this.brush = null;
+    if (on && this.month) this.view = narrow() ? 3 : 7; // a month has no hours to put anything at
+    this.onWeek(on);
+    if (!this.data) return;
+    if (on && this.data.days.length > 21) this.load(); // the month's days
+    else this.draw(this.data);
+  }
+
+  // Out of it with the calendar the server answers: what is drawn now still waits, and would open it again.
+  leaveWeek(answer) {
+    this.week = false;
+    this.brush = null;
+    this.onWeek(false);
+    this.draw(answer, true);
+  }
+
+  // What can be put in with a tap: what they have put in before, by its name, then the kinds; the last asks
+  // for a name.
+  get brushes() {
+    const named = new Map();
+    for (const { label, kind } of this.data.activities) if (kind !== "class" && !named.has(label.toLowerCase())) named.set(label.toLowerCase(), { label, kind });
+    const kinds = this.data.kinds.filter((k) => !["class", "other"].includes(k.id) && !named.has(k.label.toLowerCase())).map((k) => ({ label: k.label, kind: k.id }));
+    return [...[...named.values()].slice(0, 6), ...kinds, { label: "", kind: "other" }];
+  }
+
+  drawBrushes() {
+    const row = document.getElementById("week-brush");
+    if (!row || !this.week) return;
+    const all = this.brushes;
+    const same = (a, b) => a.label.toLowerCase() === b.label.toLowerCase() && (a.label || a.kind === b.kind);
+    this.brush = (this.brush && all.find((x) => same(x, this.brush))) || all[0];
+    row.replaceChildren(...all.map((x) => h("button", {
+      type: "button",
+      class: "btn btn-sm",
+      "aria-pressed": x === this.brush ? "true" : "false",
+      onclick: () => {
+        this.brush = x;
+        this.drawBrushes();
+      },
+    }, x.label || t("Something else…"))));
+    row.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  // What is picked, put where it was drawn, on that day alone; every week with one more tap. What has no name
+  // yet asks for it.
+  dab(d, from, to, ghost) {
+    if (!this.brush || !this.brush.label) {
+      this.openCreate(d, from, to, ghost);
+      return;
+    }
+    const day = this.data.days[d];
+    const row = { ...this.brush, weekday: null, date: day.date, start: toClock(from), end: toClock(to) };
+    const words = { what: row.label, day: day.label, start: row.start, end: row.end };
+    this.saveActivities([...this.data.activities, row], t("{what}: {day}, {start}–{end}.", words), {
+      label: t("Every week"),
+      run: () => {
+        const rows = this.data.activities.map((r) => ({ ...r }));
+        const mine = rows.find((r) => r.date === row.date && r.start === row.start && r.label === row.label);
+        if (!mine) return;
+        [mine.weekday, mine.date] = [day.weekday, null];
+        this.saveActivities(rows, t("{what}: every {day}, {start}–{end}.", { ...words, day: day.label.split(" ")[0] }));
+      },
+    });
+  }
+
+  // It is set: the plan is made round all of it, and each session goes to its new place.
+  async weekDone() {
+    this.closePop();
+    try {
+      const answer = await this.request("again.json", { week: true });
+      this.undoable = Boolean(answer.undo);
+      this.leaveWeek(answer);
+      const n = answer.moved || 0;
+      const moved = !n ? t("Every session stays where it was.") : n === 1 ? t("One session has changed place.") : t("{n} sessions have changed place.", { n });
+      this.toast(`${t("Your plan is made around your week.")} ${moved}`, false, this.undoing);
+      this.onChanged();
+    } catch (error) {
+      this.toast(error.message, true);
+    }
+  }
+
+  // Out of it as it was before: what was put in goes, all of it.
+  async weekBack() {
+    this.closePop();
+    if (!this.data || !this.data.waits) {
+      this.setWeek(false);
+      return;
+    }
+    try {
+      const answer = await this.request("week/back.json", {});
+      this.undoable = false;
+      this.leaveWeek(answer);
+      this.toast(t("Back as it was."));
+    } catch (error) {
+      this.toast(error.message, true);
+    }
+  }
+
   // -- drawing ---------------------------------------------------------------
 
   draw(data, moving = false) {
+    if (data.waits && !this.week && !this.setup && !this.picture) { // left open, or its plan taken back
+      this.data = data;
+      this.setWeek(true);
+      return;
+    }
     if (this.month) {
       this.drawMonth(data);
       return;
@@ -563,7 +683,8 @@ export class Calendar {
     if (scroller && this.data) this.scrolled = scroller.scrollTop;
     const before = moving ? this.positions() : null;
     this.data = data;
-    this.onStays(Boolean(data.stays));
+    this.onStays(Boolean(data.stays), Boolean(data.planned));
+    this.drawBrushes();
     this.loadedAt = data.at ||= Date.now(); // drawn again (a turned phone), the same present
     const days = data.days;
     // The whole day, midnight to midnight, as Apple Calendar draws it (D59): an
@@ -671,7 +792,7 @@ export class Calendar {
     const byDay = days.map(() => []);
     for (const box of boxes) if (byDay[box.day] && !this.isHidden(box)) byDay[box.day].push(box);
     byDay.forEach((list, d) => {
-      for (const box of lanes(list)) this.columns[d].append(this.box(box, d));
+      for (const box of lanes(list, this.week)) this.columns[d].append(this.box(box, d));
     });
 
     // The day names ride along with the columns, held at the top; the hours, at the
@@ -1030,7 +1151,9 @@ export class Calendar {
     // once it ended (above).
     if (box.kind !== "study" && box.past) cls += " past";
     else if (box.kind === "own" && box.own === "class") cls += ` ev-class${colour}`;
-    if (box.movable) cls += " movable";
+    const waits = this.week && STUDY.includes(box.kind); // behind what is put in, and not to be touched (D414)
+    if (waits) cls += " waiting";
+    else if (box.movable) cls += " movable";
     const tall = (to - from) * px();
     if (tall < 34) cls += " short";
     if (box.under) cls += " under";
@@ -1049,8 +1172,9 @@ export class Calendar {
     const span = `${toClock(box.start)}–${toClock(box.end)}`;
     const node = h("div", {
       class: cls,
-      tabindex: "0",
+      tabindex: waits ? "-1" : "0",
       role: "button",
+      "aria-disabled": waits ? "true" : null,
       title: `${label}\n${span}`,
       "data-full": label,
       "data-short": short || null,
@@ -1073,6 +1197,7 @@ export class Calendar {
     if (box.pinned || box.put) node.append(pinIcon());
     // Done is the ✓ before the title (D157); the other answers keep their mark in the corner.
     if (box.reported && !DONE.includes(box.reported)) node.append(h("span", { class: "mark", "aria-hidden": "true" }, MARKS[box.reported] || ""));
+    if (waits) return node;
     // D413: a class, a test and an exam whose day the student gave are moved like the rest. An exam lasts what
     // it lasts: it has no edge to pull.
     const draggable = box.kind === "own" || box.kind === "lunch" || Boolean(box.movable);
@@ -1353,6 +1478,10 @@ export class Calendar {
     column.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || event.target !== column) return;
       const origin = snap(this.minuteAt(column, event.clientY));
+      if (this.week && this.pop) { // a click beside an open sheet closes it, and puts nothing in
+        this.closePop();
+        return;
+      }
       if (event.pointerType === "touch") {
         // D294, as Google Calendar does: a tap puts a placeholder of an hour there, and a tap on
         // the placeholder opens the form; a tap that only stopped a scroll, or a swipe (up and
@@ -1363,7 +1492,9 @@ export class Calendar {
         const up = (e) => {
           column.removeEventListener("pointerup", up);
           column.removeEventListener("pointercancel", off);
-          if (calm && Math.abs(e.clientY - y0) < 10 && Math.abs(e.clientX - x0) < 10) this.placeholder(d, origin);
+          if (!calm || Math.abs(e.clientY - y0) >= 10 || Math.abs(e.clientX - x0) >= 10) return;
+          if (this.week && this.brush?.label) this.dab(d, Math.min(origin, 1440 - 60), Math.min(origin + 60, 1440));
+          else this.placeholder(d, origin);
         };
         const off = () => {
           column.removeEventListener("pointerup", up);
@@ -1405,7 +1536,8 @@ export class Calendar {
         stop();
         if (to - from <= SNAP) to = Math.min(from + 60, 1440);
         drawGhost();
-        this.openCreate(d, from, to, ghost);
+        if (this.week) this.dab(d, from, to, ghost);
+        else this.openCreate(d, from, to, ghost);
       };
       column.addEventListener("pointermove", move);
       column.addEventListener("pointerup", up);
@@ -1550,6 +1682,7 @@ export class Calendar {
   openPop(anchor, content, label) {
     this.closePop();
     const sheet = narrow();
+    if (sheet) document.querySelectorAll(".toast").forEach((said) => said.remove()); // it lay over the sheet's fields
     const node = h("div", { class: `pop${sheet ? " sheet" : ""}`, role: "dialog", "aria-label": label }, content);
     const backdrop = sheet ? h("div", { class: "backdrop" }) : null;
     if (backdrop) {
@@ -1989,7 +2122,7 @@ export class Calendar {
         h("button", { type: "button", class: "btn", onclick: () => this.closePop() }, t("Cancel")),
         h("button", { type: "submit", class: "btn btn-primary" }, isNew ? (this.setup ? t("Add") : t("Block it")) : t("Save"))));
     this.openPop(anchor, form, title.textContent);
-    if (this.setup && isNew) name.focus();
+    if ((this.setup || this.week) && isNew) name.focus();
   }
 
   // The student's day and trip, where they are drawn (D303): lunch or the trip alone when
@@ -2067,13 +2200,14 @@ export class Calendar {
         h("button", { type: "submit", class: "btn btn-primary" }, t("Save")))), title);
   }
 
-  // What a new busy time is at first: a class while drawing a week, else training.
+  // What a new busy time is at first: a class while drawing a week, else training; while the week is set,
+  // what the chips do not name.
   get newKind() {
-    return this.setup ? "class" : "training";
+    return this.setup ? "class" : this.week ? "other" : "training";
   }
 
   openCreate(d, from, to, anchor) {
-    this.activityForm({ kind: this.newKind, start: toClock(from), end: toClock(to) }, d, true, anchor || this.columns[d]);
+    this.activityForm({ kind: this.newKind, start: toClock(from), end: toClock(to), weekly: !this.week }, d, true, anchor || this.columns[d]);
   }
 
   openActivity(index, d, anchor) {

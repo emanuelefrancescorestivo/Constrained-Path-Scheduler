@@ -358,6 +358,9 @@ def test_today_says_last_week_s_league_on_monday(tmp_path, web, league):
     for k in range(7):  # a session in the diary every day of the week, Monday to Sunday
         _log(tmp_path, service.load_subscription(tmp_path, ada.token), date(2026, 9, 28) + timedelta(days=k))
     web.clock["now"] = NOW + timedelta(days=6)  # the Monday after, 8:00 in Rome
+    # What the new week holds is asked first (D414), and put away in a tap.
+    assert "What do you have on this week?" in web.get(f"/p/{ada.token}").text
+    web.post(f"/p/{ada.token}/week/not-now")
     page = unescape(web.get(f"/p/{ada.token}").text)
     assert re.findall(r'class="tip-reason">([^<]+)<', page)[0] == "Last week's league"
     # D223: the card opens the week's own screen.
@@ -447,6 +450,7 @@ def test_the_week_s_own_screen_tells_the_move(tmp_path, web, league):
     for k in range(7):
         _log(tmp_path, service.load_subscription(tmp_path, ada.token), date(2026, 9, 28) + timedelta(days=k))
     web.clock["now"] = NOW + timedelta(days=6)  # the Monday after
+    web.post(f"/p/{ada.token}/week/not-now")  # D414's question, before it
     today = unescape(web.get(f"/p/{ada.token}").text)
     card = today[today.index('section league-week"') :]
     assert "league/silver.svg" in card[: card.index("</a>")]

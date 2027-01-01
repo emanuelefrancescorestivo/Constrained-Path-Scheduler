@@ -93,7 +93,7 @@ from . import (
     yearsky,
 )
 from .limits import Bounded, Limiter
-from .undo import Undo
+from .undo import WEEK_KEPT, Undo
 
 HERE = Path(__file__).parent
 # The app's type faces (D73) go out as fonts whatever the host's own table says
@@ -577,6 +577,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     starts = Limiter(*config.start_limit)
     changes = Limiter(*config.change_limit)
     undo = Undo()  # D412: the last change by hand on a calendar
+    weeks = Undo(WEEK_KEPT)  # D414: the plan as it was before the student began to set their week
     works = Limiter(*config.work_limit)
     errors_in = Limiter(10, 60.0)  # browser errors per address and minute (D43)
     asks = Limiter(60, 60.0)  # a phone's shield asking whether a session runs, per address (D321)
@@ -998,7 +999,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             }  # fmt: skip
         response = templates.TemplateResponse(request, name, context, status_code=status)
         with_formulas(response)
-        once = any(context.get(key) for key in ("cheer", "hint", "setup", "new", "live", "news_here"))
+        once = any(
+            context.get(key) for key in ("cheer", "hint", "setup", "new", "live", "news_here", "waits")
+        )
         if token and name in KEPT_PAGES and status == 200 and not request.url.query and not once:
             return kept(request, response)
         if context.get("news_here") and not unseen(request):
@@ -2095,13 +2098,19 @@ def create_app(config: Config | None = None) -> FastAPI:
             feeds.refresh(token)
         moodle_look(subscription)  # D214: the courses planned from Moodle, once a day
         service.log_visit(store, token, config.clock())
+        # D414: they left the week they were setting, and its plan is made; not for a page only asked for
+        # ahead of a tap, which the calendar does while they are at it, and which is then not one to keep.
+        left = tab == "today" and service.waits(subscription) and request.headers.get("x-ahead") != "1"
+        if left:
+            subscription = service.settle_week(store, token, config.clock()) or subscription
         today = config.clock().astimezone(ZoneInfo(subscription.options["tz"])).date()
         first = context.pop("first", None) or today.isoformat()
-        return page(
+        answer = page(
             request,
             "plan.html",
             status,
             token=token,
+            waits=tab == "today" and service.waits(subscription),
             first=first,
             today_iso=today.isoformat(),
             tab=tab,
@@ -2116,6 +2125,9 @@ def create_app(config: Config | None = None) -> FastAPI:
             ),
             **context,
         )
+        if left:
+            answer.headers["X-Changed"] = "1"  # the phone's copies still have the sessions where they were
+        return answer
 
     def first_days(subscription: service.Subscription, first: str) -> str | None:
         """The calendar's first answer, written in its page (D325): the three weeks around the day it opens
@@ -2233,6 +2245,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             skipped=context["skipped"],
             hours=context["hours"],
             remind=service.remind_ask(store, subscription),
+            week=service.week_ask(subscription, now),
             recalled=context["recalled"],
             league=context["league_week"],
             pledge=context["pledge_week"],
@@ -2290,7 +2303,12 @@ def create_app(config: Config | None = None) -> FastAPI:
             first = date.fromisoformat(day[:10]).isoformat() if day else None
         except ValueError:
             first = None
-        return plan_page(request, subscription, "calendar", new=bool(new), saved=_notice(saved), first=first)
+        # D414: from Today's question, the calendar opens ready to take the week's commitments.
+        setting = request.query_params.get("set") == "1"
+        said = _notice(saved)
+        return plan_page(
+            request, subscription, "calendar", new=bool(new), saved=said, first=first, set_week=setting
+        )
 
     @app.get("/p/{token}/timetable", response_class=HTMLResponse)
     def timetable(request: Request, token: str) -> HTMLResponse:
@@ -7566,7 +7584,8 @@ def create_app(config: Config | None = None) -> FastAPI:
             was[:] = [current]
             # D412: what the plan had stays where it was, but for what has no place left.
             put = service.stay_put(current, now)
-            return service.revise_subscription(put, busy_rows=rows, now=now, strict=False)
+            with service.plan_waits(setting_week(request)):
+                return service.revise_subscription(put, busy_rows=rows, now=now, strict=False)
 
         try:
             rows = await request.json()
@@ -7577,6 +7596,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             if fresh is None:
                 return JSONResponse({"message": "no such plan"}, 404)
             undo.keep(token, was[0], fresh, now)
+            keep_week(request, was[0], fresh, now)
             view = service.calendar_view(
                 fresh,
                 first,
@@ -7622,7 +7642,8 @@ def create_app(config: Config | None = None) -> FastAPI:
 
             def changed(current: service.Subscription) -> service.Subscription:
                 was[:] = [current]
-                return change(current, body)
+                with service.plan_waits(setting_week(request)):
+                    return change(current, body)
 
             fresh = service.update_subscription(store, token, changed)
             if fresh is None:
@@ -7635,10 +7656,13 @@ def create_app(config: Config | None = None) -> FastAPI:
                 service.proof_posts(store, token),
                 service.studied_apart(store, fresh, first, count, config.clock()),
             )
+            keep_week(request, was[0], fresh, config.clock())
             if by_hand:
                 undo.keep(token, was[0], fresh, config.clock())
                 room = service.made_room(was[0], fresh, config.clock(), {sid})
                 view |= {"made_room": room, "undo": True}
+                if service.waits(was[0]) and not service.waits(fresh):  # the week was set (D414)
+                    view["moved"] = service.sessions_moved(was[0], fresh, config.clock())
         except ValueError:
             return JSONResponse({"message": "not a change to a session"}, 400)
         except service.ServiceError as error:
@@ -7696,9 +7720,51 @@ def create_app(config: Config | None = None) -> FastAPI:
     @app.post("/p/{token}/again.json")
     async def again(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
         def change(current: service.Subscription, body: dict) -> service.Subscription:
-            return service.plan_again(current, now=config.clock())
+            fresh = service.plan_again(current, now=config.clock())
+            return service.week_is_set(fresh, config.clock()) if body.get("week") else fresh
 
         return await session_change(request, token, "", start, days, change, "plan again", by_hand=True)
+
+    # D414: the week's commitments put in while the plan waits. Each is saved as it is made, by the address
+    # that takes it on any other day, asked with `waits=1`; the plan is made by `again.json`, or by leaving.
+    def setting_week(request: Request) -> bool:
+        return request.query_params.get("waits") == "1"
+
+    def keep_week(
+        request: Request, was: service.Subscription, fresh: service.Subscription, now: datetime
+    ) -> None:
+        """What to go back to, all of it, from the first change made while setting the week."""
+        if not service.waits(fresh):
+            return
+        if setting_week(request) and not service.waits(was):
+            weeks.keep(fresh.token, was, fresh, now)
+        else:  # one more, or the plan just made taken back
+            weeks.follow(fresh.token, fresh)
+
+    @app.post("/p/{token}/week/back.json")
+    async def week_back(request: Request, token: str, start: str | None = None, days: int = 7) -> Response:
+        """Out of the setting of the week, as it was before it."""
+        kept = weeks.take(token, config.clock())
+
+        def change(current: service.Subscription, body: dict) -> service.Subscription:
+            if not service.waits(current):
+                return current  # nothing was changed
+            if kept is None:
+                raise service.nothing_to_undo()
+            return undo.back(current, *kept)
+
+        return await session_change(request, token, "", start, days, change, "week back")
+
+    @app.post("/p/{token}/week/not-now")
+    async def week_not_now(request: Request, token: str) -> Response:
+        """Today's question about the week put away until the next."""
+        if load(token) is None:
+            return missing(request)
+        if not changes.allow(token):
+            return too_many(request)
+        service.update_subscription(store, token, lambda s: service.week_is_set(s, config.clock()))
+        service.log_event(store, token, "week", "not now")
+        return RedirectResponse(f"/p/{token}", 303)
 
     # A class of the timetable skipped, caught up on alone, or kept (D60).
     @app.post("/p/{token}/lecture.json")
@@ -10271,7 +10337,8 @@ def create_app(config: Config | None = None) -> FastAPI:
         subscription = load(token) if name.endswith(".ics") else None
         if subscription is None or subscription.plan is None:
             return Response("no such feed\n", 404, media_type="text/plain")
-        if service.is_stale(subscription, config.clock()):
+        now = config.clock()
+        if service.is_stale(subscription, now) or service.waits(subscription, now, service.WAITS_MOST):
             feeds.refresh(token)
         return Response(
             service.feed_ics(subscription, base(request)),
@@ -10454,7 +10521,7 @@ def _notice(saved: str) -> str | None:
     if saved in ("ai", "theme", "usage", "pause"):
         return service.translate("Saved.")
     if saved == "premium":
-        return service.translate("Premium is on: the coach can answer with AI many more times a day.")
+        return service.translate("Premium is on: Spark can answer with AI many more times a day.")
     if saved == "today":
         return service.translate("Today shows what you chose. Edit Today changes it again.")
     if saved == "usage-yes":

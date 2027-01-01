@@ -109,6 +109,7 @@ PLACES: tuple[str, ...] = (
     "message-circle",
     "upload",
     "calendar-range",
+    "calendar-cog",  # the week set before the plan (D414)
     "play",
     "circle-check",
     "graduation-cap",

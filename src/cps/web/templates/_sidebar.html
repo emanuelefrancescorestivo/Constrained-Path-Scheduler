@@ -62,7 +62,7 @@
     </div>
     {# D280 (the owner's cleanup B3): the games live in Flashcards, so one row for both. #}
     {{ sub("/cards", _("Flashcards"), sidebar.cards_due, also=("/play", "/play/quiz", "/play/match", "/play/truth")) }}
-    {{ sub("/coach", _("Ask the tutor")) }}
+    <a href="/p/{{ token }}/coach" data-spark><span class="grow">{{ _("Ask Spark") }}</span></a>
     {% endcall %}
     {% call group("community", "/community", _("Community"), "users", community_new) %}
       {{ sub("/community?tab=explore", _("Explore")) }}

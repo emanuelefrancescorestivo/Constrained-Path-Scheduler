@@ -193,9 +193,9 @@ def test_the_pages_say_what_is_left_and_premium_comes_from_the_owners_page(tmp_p
         page = unescape(web.get(f"/p/{token}/coach").text)
         assert "30 answers with AI left today." in page and "what your plan says today" in page
         asked = unescape(web.post(f"/p/{token}/coach", data={"question": QUESTION}).text)
-        assert "The coach, with AI" in asked and "29 answers with AI left today." in asked
+        assert "Spark, with AI" in asked and "29 answers with AI left today." in asked
         data = unescape(web.get(f"/p/{token}/settings/data").text)
-        assert "Free: the coach answers with AI 30 times a day, then from the tips." in data
+        assert "Free: Spark answers with AI 30 times a day, then from the tips." in data
         assert 'action="/p/' + token + '/premium"' in data and "your next exams and their dates" in data
 
         assert web.get("/admin/wrong-key-" + "y" * 20 + "/premium").status_code == 404
@@ -215,4 +215,4 @@ def test_the_pages_say_what_is_left_and_premium_comes_from_the_owners_page(tmp_p
         assert "Premium is on" in data and "up to 200 times a day." in data and "Premium code" not in data
         assert "199 answers with AI left today." in unescape(web.get(f"/p/{token}/coach").text)
         owner = unescape(web.get(f"/admin/{ADMIN}/premium").text)
-        assert "1 of 30 used" in owner and "The coach answered with AI 1 time." in owner
+        assert "1 of 30 used" in owner and "Spark answered with AI 1 time." in owner

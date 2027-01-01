@@ -2,7 +2,7 @@
 {% block title %}{% if tab == 'calendar' %}{{ _("Calendar") }}{% else %}{{ _("Today") }}{% endif %} · {{ APP }}{% endblock %}
 {% block head %}<script type="module" src="{{ asset('app.js') }}"></script>{% endblock %}
 {% block body %}
-<div class="plan{% if setup %} setup{% endif %}" role="main" data-tab="{{ tab }}" data-token="{{ token }}" data-first="{{ first }}" data-today="{{ today_iso }}"{% if setup %} data-setup="classes"{% endif %}>
+<div class="plan{% if setup %} setup{% endif %}" role="main" data-tab="{{ tab }}" data-token="{{ token }}" data-first="{{ first }}" data-today="{{ today_iso }}"{% if setup %} data-setup="classes"{% endif %}{% if set_week %} data-set-week="1"{% endif %}>
   {# D140: Today is the app's home, its widgets without the calendar; Calendar is the
      calendar alone, full width. D73 to D139 drew the day's panel beside the calendar
      on both, so on a laptop the two were one page. #}
@@ -62,6 +62,17 @@
     {# D135 put planning's tip in a line above the grid; the owner found it pushed the
        calendar down (2026-11-19), so the calendar has none: planning's tips are on the
        tips page and Today's. #}
+    {% if not setup %}
+    {# D414 (the owner: "a planning mode in which they set all commitments they have that week and after they fill
+       it the plan is shaped around those"): what to put in, picked once and then tapped where it is; the plan waits
+       under it. Opened and filled by the calendar's script, as the grid is. #}
+    <div class="week-bar" id="week-bar" role="group" aria-labelledby="week-bar-title" hidden>
+      <button type="button" class="btn btn-sm btn-plain" data-go="week-back">{{ _("Cancel") }}</button>
+      <p><b id="week-bar-title">{{ _("Set up your week") }}</b><small>{{ _("Pick what, tap when. The plan waits.") }}</small></p>
+      <button type="button" class="btn btn-sm btn-primary" data-go="week-done">{{ _("Make the plan") }}</button>
+      <div class="week-brush" id="week-brush" role="group" aria-label="{{ _('What to put in') }}"></div>
+    </div>
+    {% endif %}
     {# D157: a quiet header, as Notion Calendar's: the month and the week, one menu for the
        days shown, then Today and the arrows. D59 to D156 had a segmented control of four. #}
     <div class="board-bar" id="calendar-bar" hidden>
@@ -88,7 +99,8 @@
       {# D412: what the student moves by hand leaves the rest of the plan where it was; this makes it again. #}
       <button type="button" class="btn btn-sm wide-only" data-go="again" title="{{ _('Your plan stays where you put it. This makes it again, around what is on your calendar.') }}" hidden>{{ _("Make the plan again") }}</button>
       <button type="button" class="btn btn-sm wide-only" data-go="day">{{ _("Your day") }}</button>
-      <button type="button" class="btn btn-sm btn-tinted wide-only" data-go="busy" data-tour="block">{{ _("Block time") }}</button>{% endif %}
+      <button type="button" class="btn btn-sm week-key" data-go="week-set" aria-label="{{ _('Set up your week') }}" title="{{ _('Put in what you have on first; then the plan is made around it.') }}" hidden>{{ lucide('calendar-cog') }}<span>{{ _("Set up your week") }}</span></button>
+      <button type="button" class="btn btn-sm btn-tinted wide-only busy-key" data-go="busy" data-tour="block" aria-label="{{ _('Block time') }}" title="{{ _('Block time') }}">{{ lucide('plus') }}<span>{{ _("Block time") }}</span></button>{% endif %}
     </div>
     {% if calendar %}<script type="application/json" id="calendar-days">{{ calendar }}</script>{% endif %}
     <div id="calendar">

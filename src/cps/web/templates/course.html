@@ -135,7 +135,7 @@
       <select id="ask-who" name="visibility"><option value="everyone">{{ _("Everyone") }}</option><option value="followers"{% if a.visibility == 'followers' %} selected{% endif %}>{{ _("Followers") }}</option></select>
       <button type="submit" class="btn btn-primary btn-sm">{{ _("Ask") }}</button>
     </div>
-    <p class="hint">{% if r.ai %}{{ _("The tutor answers first, by AI, from your course's files; then your classmates.") }}{% else %}{{ _("Your classmates of this course see it and answer.") }}{% endif %}</p>
+    <p class="hint">{% if r.ai %}{{ _("Spark answers first, by AI, from your course's files; then your classmates.") }}{% else %}{{ _("Your classmates of this course see it and answer.") }}{% endif %}</p>
   </form>
   {% if r.lectures %}<datalist id="ask-lectures">{% for l in r.lectures %}<option value="{{ l }}">{% endfor %}</datalist>{% endif %}
   {% else %}
@@ -144,7 +144,7 @@
   {% if r.questions %}
   <ul class="card list room-questions">
     {% for q in r.questions %}
-    <li><a class="grow" href="/p/{{ token }}/post/{{ q.id }}"><b>{{ q.question | truncate(160) }}</b><br><small>{% if q.lecture %}{{ q.lecture }} · {% endif %}{% if q.author %}@{{ q.author.handle }} · {% endif %}{{ q.when }} · {{ _n("{n} answer", "{n} answers", q.answers) }}{% if q.tutor %} · {{ _("the tutor answered") }}{% endif %}{% if q.helped %} · {{ _("it helped") }}{% endif %}</small></a></li>
+    <li><a class="grow" href="/p/{{ token }}/post/{{ q.id }}"><b>{{ q.question | truncate(160) }}</b><br><small>{% if q.lecture %}{{ q.lecture }} · {% endif %}{% if q.author %}@{{ q.author.handle }} · {% endif %}{{ q.when }} · {{ _n("{n} answer", "{n} answers", q.answers) }}{% if q.tutor %} · {{ _("Spark answered") }}{% endif %}{% if q.helped %} · {{ _("it helped") }}{% endif %}</small></a></li>
     {% endfor %}
   </ul>
   {% else %}
@@ -377,7 +377,7 @@
     {% endfor %}
     <li id="document">
       <form method="post" action="/p/{{ token }}/courses/{{ v.index }}/document" enctype="multipart/form-data" class="doc-upload grow">
-        <label for="doc-file"><b>{{ _("Upload a document") }}</b><br><small>{{ _("The syllabus, slides or notes: PDF, Word, PowerPoint or text. Its text is read for flashcards and the tutor, a program goes on your weeks; the file is not kept.") }}</small></label>
+        <label for="doc-file"><b>{{ _("Upload a document") }}</b><br><small>{{ _("The syllabus, slides or notes: PDF, Word, PowerPoint or text. Its text is read for flashcards and Spark, a program goes on your weeks; the file is not kept.") }}</small></label>
         <div class="row-input"><input id="doc-file" name="document" type="file" required accept=".pdf,.docx,.pptx,.odt,.odp,.txt,.md"><button type="submit" class="btn btn-sm btn-tinted">{{ _("Upload") }}</button></div>
       </form>
     </li>

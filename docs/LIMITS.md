@@ -787,6 +787,10 @@ the same commit.
   and a restart of the server forgets it. A class moved by the student is moved this time only, and if the timetable then
   moves that class itself, it is where the timetable says. A class of a holiday the timetable takes out is gone wherever it
   was put. How many sessions move with one, and what it costs, were measured on one semester made up, not on students.
+- The week set first (D414): tried with a mouse and with touches in Chromium, never on an iPhone. "Cancel" goes back for three
+  hours and not after a release, as what it goes back to is in the server's memory; what was put in can still be taken out one by
+  one. While the plan waits, a calendar app that reads it, and Focus, still have the sessions where they were, for ten minutes at
+  most once the student has left.
 - An order by hand (D410): dragged with a mouse and with touches in Chromium, never on an iPhone or an iPad, where the page's
   bar and keyboard may move it under the finger. The order is the plan's, on all its devices. One card at a time, and nothing
   is dropped on a fold that is closed.
@@ -819,7 +823,7 @@ the same commit.
 - Spark's search in a course's files (D386) compares words by their first five letters: an idea asked about in other words, or
   in a language whose word is not alike ("stimatore", "estimator"), is found only if another word of the question is. How often it
   finds the right passage in real lectures was not measured. The name of the file is said, not its page: the pages were not kept
-  when the files were read. The coach's page without a script still reads each file's first 12,000 characters.
+  when the files were read. Spark's page without a script still reads each file's first 12,000 characters.
 - An assignment read for a project (D385): never tried with the real model, whose steps can miss one or put two together; the
   rules see only numbered questions and a day beside a deadline's word. A scan is not read, a date all in numbers is read day
   first, and past 40,000 characters the rest is left out, which the page says.

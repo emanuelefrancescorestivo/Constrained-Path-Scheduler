@@ -11,7 +11,7 @@
    tutor and the classmates' notes, one tap each. #}
 <nav class="room-bar course-tools" aria-label="{{ _('Study with') }}">
   <a class="btn btn-sm{% if cards_due %} btn-tinted{% endif %}" href="/p/{{ token }}/cards">{{ lucide('layers') }}{{ _("Flashcards") }}{% if cards_due %} · {{ cards_due }}{% endif %}</a>
-  <a class="btn btn-sm" href="/p/{{ token }}/coach" data-spark>{{ lucide('message-circle-question') }}{{ _("Ask the tutor") }}</a>
+  <a class="btn btn-sm" href="/p/{{ token }}/coach" data-spark>{{ lucide('message-circle-question') }}{{ _("Ask Spark") }}</a>
   <a class="btn btn-sm" href="/p/{{ token }}/notes">{{ lucide('notebook-pen') }}{{ _("Classmates' notes") }}</a>
   {# D344: said later than Today asked it, or by who was not asked. #}
   {% if courses | selectattr("taught") | selectattr("exam") | list %}<a class="btn btn-sm" href="/p/{{ token }}/missed">{{ lucide('calendar-range') }}{{ _("Skipped some lectures?") }}</a>{% endif %}

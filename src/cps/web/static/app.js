@@ -52,9 +52,15 @@ const calendar = board && new Calendar(board, {
     if (pick) pick.value = String(view);
   },
   onLegend: sideCourses,
-  onStays: (stays) => {
+  onStays: (stays, planned) => {
     const again = bar?.querySelector("[data-go=again]");
     if (again) again.hidden = !stays;
+    const set = bar?.querySelector("[data-go=week-set]");
+    if (set) set.hidden = !planned;
+  },
+  onWeek: (on) => {
+    plan.classList.toggle("is-week", on);
+    document.getElementById("week-bar").hidden = !on;
   },
 });
 
@@ -212,8 +218,15 @@ bar?.addEventListener("click", (event) => {
   if (button.dataset.go === "busy") calendar.addBusy(button);
   else if (button.dataset.go === "day") calendar.openRoutine(button);
   else if (button.dataset.go === "again") calendar.again();
+  else if (button.dataset.go === "week-set") calendar.setWeek(true);
   else if (button.dataset.go === "legend") button.setAttribute("aria-pressed", String(calendar.toggleLegend()));
   else calendar.go(button.dataset.go);
+});
+// D414: the week set, or left as it was.
+document.getElementById("week-bar")?.addEventListener("click", (event) => {
+  const go = event.target.closest("[data-go]")?.dataset.go;
+  if (go === "week-done") calendar.weekDone();
+  else if (go === "week-back") calendar.weekBack();
 });
 // The arrow keys move through days, as in Calendar; T goes to today.
 document.addEventListener("keydown", (event) => {
@@ -231,4 +244,5 @@ document.addEventListener("keydown", (event) => {
   event.preventDefault();
 });
 wirePanel();
+if (calendar && plan.dataset.setWeek) calendar.setWeek(true);
 if (calendar) calendar.load();

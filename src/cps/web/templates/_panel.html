@@ -396,6 +396,14 @@
   <span class="muted">{{ _("Rest: nothing is planned on those days and your streak waits; their sessions move to the days after.") }}</span>
   <div class="row-end"><button type="submit" name="answer" value="study" class="btn btn-plain btn-sm">{{ _("Keep studying") }}</button><button type="submit" name="answer" value="rest" class="btn btn-primary btn-sm">{{ _("Rest those days") }}</button></div>
 </form>
+{% elif message == "week" %}
+{# A week begins (D414): what it holds besides classes goes on the calendar first, and the plan around it. #}
+<form method="post" action="/p/{{ token }}/week/not-now" class="card nudge-card section week-ask">
+  <span class="tip-reason">{{ _("A new week") }}</span>
+  <b>{{ _("What do you have on this week?") }}</b>
+  <span class="muted">{{ _("Training, work, dinners, trips: put them on the calendar, and your plan is made around them.") }}</span>
+  <div class="row-end"><button type="submit" class="btn btn-plain btn-sm">{{ _("Not this week") }}</button><a class="btn btn-primary btn-sm" href="/p/{{ token }}/week?set=1">{{ _("Set up your week") }}</a></div>
+</form>
 {% elif message == "semester" %}
 {# Exams are over: the semester in numbers first (D131), then the next one. #}
 <a class="card nudge-card section recap-card" href="/p/{{ token }}/recap"><span class="tip-reason">{{ _("Exams are over") }}</span><b>{{ _("See your semester in numbers") }}</b><span class="muted">{{ _("Then start the next one: your streak, diary, flashcards and people come with you.") }}</span></a>
