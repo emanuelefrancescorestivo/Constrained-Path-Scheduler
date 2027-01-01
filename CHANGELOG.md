@@ -337,6 +337,7 @@
 
 ### Changed
 
+- A study method is a ring, an arc for each step as long as its minutes, in place of a small scene. In Trends every chart ends in a lit star where you are now, and an exam's forecast is two points joined: if you stopped today, and with your plan (DECISIONS.md D403).
 - Your avatar, and everyone's, is drawn again in light and shade instead of ink: the same face, the same choices. In the maker the flag shows as soon as you choose it, and pages with many faces weigh less (DECISIONS.md D403).
 - Badges are lenses of glass in the colour of your theme: what goes round one says its group, its lit satellites its step; one still to earn is its outline, with how far you are. What earns them has not changed (DECISIONS.md D403).
 - What you earn lights up, with a few stars round it, where paper bits used to fall; and a new badge is announced on a night sky (DECISIONS.md D403).

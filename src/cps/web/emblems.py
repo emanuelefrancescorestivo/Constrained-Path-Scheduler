@@ -123,6 +123,23 @@ def star(r: float, x: float = 0, y: float = 0) -> str:
     ) + "Z"  # fmt: skip
 
 
+def ring(minutes: Sequence[int]) -> dict:
+    """A session's steps round a ring of 45 in a square of `SIDE`, from the star at the top: an arc for each,
+    as long as its minutes, with air for the round ends. A minute among many is a dot, not nothing."""
+    whole, at, arcs = sum(minutes), -90.0, []
+    for one in minutes:
+        sweep = 360 * one / whole if whole else 0.0
+        air = min(5.5, sweep * 0.45)
+        (x1, y1), (x2, y2) = _round(at + air), _round(at + sweep - air)
+        arcs.append(f"M{n(x1)} {n(y1)}A45 45 0 {int(sweep - 2 * air > 180)} 1 {n(x2)} {n(y2)}")
+        at += sweep
+    return {"arcs": arcs, "star": star(8.5, 60, 15)}
+
+
+def _round(degrees: float) -> tuple[float, float]:
+    return 60 + 45 * math.cos(math.radians(degrees)), 60 + 45 * math.sin(math.radians(degrees))
+
+
 @lru_cache(maxsize=16)
 def level(number: int) -> dict:
     """A level's constellation in a square of `SIDE`: its stars, the brightest with rays, and its threads,

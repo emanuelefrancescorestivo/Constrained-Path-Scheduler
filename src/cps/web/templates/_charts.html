@@ -1,16 +1,20 @@
 {# Charts drawn on the server (DECISIONS.md D22): SVG marks stretched to the width,
-   every text in HTML beside them; each mark carries its value as a tooltip. #}
+   every text in HTML beside them; each mark carries its value as a tooltip. Since D403 a chart ends in a lit star
+   where the student is now: on this week's column, at the end of a line. It stands in an SVG of its own over the
+   stretched one, at a share of its width and height, so it keeps its shape. #}
+
+{% macro lit(at, r=7, up=0) %}{% if at %}<svg class="chart-lit" x="{{ at.x }}%" y="{{ at.y }}%" overflow="visible" aria-hidden="true"><path d="{{ emblems.star(r, 0, -up) }}"/></svg>{% endif %}{% endmacro %}
 
 {% macro columns(c, values_text, label, ticks, legend, mini=False) %}
 <figure class="chart{% if mini %} chart-mini{% endif %}">
   <div class="chart-plot">
     {% if not mini %}<div class="yaxis" aria-hidden="true"><span>{{ ticks[0] }}</span><span>{{ ticks[1] }}</span><span>0</span></div>{% endif %}
-    <svg viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none" role="img" aria-label="{{ label }}" focusable="false">
+    <svg role="img" aria-label="{{ label }}" focusable="false"><svg viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none">
       {% if not mini %}{% for y in c.grid %}<line class="grid" x1="0" x2="{{ c.w }}" y1="{{ y }}" y2="{{ y }}"/>{% endfor %}{% endif %}
       {% for b in c.bars %}<g class="col{% if b.current %} now{% endif %}"><rect class="hit" x="{{ b.slot_x }}" y="0" width="{{ b.slot_w }}" height="{{ c.h }}"/>{% if b.d %}<path class="bar" d="{{ b.d }}"/>{% endif %}<title>{{ values_text[loop.index0] }}</title></g>{% endfor %}
       {% if c.average %}<path class="avg" d="{{ c.average }}"/>{% endif %}
       {% if c.limit is not none %}<line class="limit" x1="0" x2="{{ c.w }}" y1="{{ c.limit }}" y2="{{ c.limit }}"/>{% endif %}
-    </svg>
+    </svg>{% if not mini %}{{ lit(c.lit, up=10) }}{% endif %}</svg>
   </div>
   {% if not mini %}<div class="xaxis" aria-hidden="true">{% for l in c.labels %}<span{% if c.spare[loop.index0] %} class="spare"{% endif %}>{{ l }}</span>{% endfor %}</div>{% endif %}
   {% if legend %}<figcaption class="chart-legend">{{ legend }}</figcaption>{% endif %}
@@ -21,12 +25,12 @@
 <figure class="chart">
   <div class="chart-plot">
     <div class="yaxis" aria-hidden="true">{% if ticks %}<span>{{ ticks[0] }}</span><span>{{ ticks[1] }}</span>{% else %}<span>100 %</span><span>50 %</span>{% endif %}<span>0</span></div>
-    <svg viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none" role="img" aria-label="{{ label }}" focusable="false">
+    <svg role="img" aria-label="{{ label }}" focusable="false"><svg viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none">
       {% for y in c.grid %}<line class="grid" x1="0" x2="{{ c.w }}" y1="{{ y }}" y2="{{ y }}"/>{% endfor %}
       {% if c.area %}<path class="wash" d="{{ c.area }}"/>{% endif %}
       <path class="trend" d="{{ c.d }}"/>
       {% for s in c.slots %}<rect class="hit" x="{{ s.x }}" y="0" width="{{ s.w }}" height="{{ c.h }}"><title>{{ values_text[loop.index0] }}</title></rect>{% endfor %}
-    </svg>
+    </svg>{{ lit(c.lit) }}</svg>
   </div>
   <div class="xaxis" aria-hidden="true">{% for l in c.labels %}<span{% if c.spare[loop.index0] %} class="spare"{% endif %}>{{ l }}</span>{% endfor %}</div>
   {% if legend %}<figcaption class="chart-legend">{{ legend }}</figcaption>{% endif %}
@@ -35,13 +39,17 @@
 
 {% macro spark(values, label) %}
 {% set c = charts.sparkline(values) %}
-<svg class="spark" viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none" role="img" aria-label="{{ label }}" focusable="false"><line class="grid" x1="0" x2="{{ c.w }}" y1="{{ c.h }}" y2="{{ c.h }}"/><path class="trend" d="{{ c.d }}"/></svg>
+<svg class="spark" role="img" aria-label="{{ label }}" focusable="false"><svg viewBox="0 0 {{ c.w }} {{ c.h }}" preserveAspectRatio="none"><line class="grid" x1="0" x2="{{ c.w }}" y1="{{ c.h }}" y2="{{ c.h }}"/><path class="trend" d="{{ c.d }}"/></svg>{{ lit(c.lit) }}</svg>
 {% endmacro %}
 
 {% macro key(kind) %}<span class="key key-{{ kind }}" aria-hidden="true"></span>{% endmacro %}
 
+{# An exam's forecast (D403): on one way from nothing to all, a ring where the student would be if they stopped today,
+   a star where the plan takes them, and the way between the two in the course's colour. #}
+{% macro reach(stopped, planned) %}<svg class="reach" aria-hidden="true" focusable="false"><line class="reach-way" x1="0" x2="100%" y1="12" y2="12"/><line class="reach-won" x1="{{ stopped }}%" x2="{{ planned }}%" y1="12" y2="12"/><circle class="reach-now" cx="{{ stopped }}%" cy="12" r="5.5"/><svg x="{{ planned }}%" y="12" overflow="visible"><path class="reach-star" d="{{ emblems.star(11) }}"/></svg></svg>{% endmacro %}
+
 {# D100: the climb. An outer SVG in pixels holds the line's box, stretched to its width
-   only, and the flags, the next flag's words and the summit, placed at a share of the
+   only, and the milestones' stars, the next one's words and the summit, placed at a share of the
    width so they keep their shape. `g` from charts.climb, `texts` one per week. #}
 {% macro climb(g, texts, label, next_words) %}
 <svg class="climb-plot" width="100%" height="{{ g.h }}" overflow="visible" role="img" aria-label="{{ label }}" focusable="false">
@@ -54,8 +62,8 @@
     {% for h in g.hits %}<rect class="hit" x="{{ h.x }}" y="0" width="{{ h.w }}" height="{{ g.h }}"><title>{{ texts[loop.index0] }}</title></rect>{% endfor %}
   </svg>
   {% if g.next %}<text class="climb-next-words" x="0" y="{{ g.next.y - 7 }}">{{ next_words }}</text>{% endif %}
-  {% for f in g.flags %}<svg class="climb-flag" x="{{ f.x }}%" y="{{ f.y }}" overflow="visible"><line x1="0" y1="1" x2="0" y2="-25"/><path d="M0.8 -25 L15 -20 L0.8 -15 Z"/><text x="{{ -5 if f.end else 18 }}" y="-16" text-anchor="{{ 'end' if f.end else 'start' }}">{{ f.m }} h</text></svg>{% endfor %}
-  <circle class="climb-halo" cx="100%" cy="{{ g.summit }}" r="10"/>
-  <circle class="climb-summit" cx="100%" cy="{{ g.summit }}" r="5.5"/>
+  {% for f in g.flags %}<svg class="climb-star" x="{{ f.x }}%" y="{{ f.y }}" overflow="visible"><line x1="0" y1="0" x2="0" y2="{{ g.base - f.y }}"/><path d="{{ emblems.star(6.5) }}"/><text x="{{ 2 if f.end else 0 }}" y="-12" text-anchor="{{ 'end' if f.end else 'start' if f.x < 6 else 'middle' }}">{{ f.m }} h</text></svg>{% endfor %}
+  <circle class="climb-halo" cx="100%" cy="{{ g.summit }}" r="12"/>
+  <svg x="100%" y="{{ g.summit }}" overflow="visible"><path class="climb-summit" d="{{ emblems.star(10) }}"/></svg>
 </svg>
 {% endmacro %}

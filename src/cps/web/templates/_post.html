@@ -3,6 +3,7 @@
    page to come back to after a tap. #}
 {% from "_people.html" import avatar %}
 {% from "_art.html" import art, grow %}
+{% from "_method_ring.html" import method_ring %}
 <article class="card post" id="post-{{ p.id }}">
   <header class="post-head">
     {% if p.author %}{{ avatar(p.author) }}{% elif p.kind == "session" and p.work %}{{ art(p.work) }}{% endif %}
@@ -83,11 +84,11 @@
   {# D229: a study method a student wrote, in the app's shape (D225); its author's experience, which
      the card says, and "Use it now" starts Focus with its steps. #}
   <p class="explain-tag"><span class="badge badge-accent">{{ _("Study method") }}</span> {{ m.duration }} · {{ _("From a student: their experience, not a study") }}</p>
-  <ol class="method-plan method-plan-post">
+  <div class="method-whole is-post">{{ method_ring(m) }}<ol class="method-plan">
     {% for st in m.steps %}
-    <li><span class="method-n" aria-hidden="true">{{ loop.index }}</span><span class="grow"><b>{{ st.name }}</b> <small>{{ st.duration }}</small>{% if st.what %}<br>{{ st.what }}{% endif %}</span></li>
+    <li><i class="method-dot tone-{{ loop.index0 }}" aria-hidden="true"></i><span class="grow"><b>{{ st.name }}</b> <small>{{ st.duration }}</small>{% if st.what %}<br>{{ st.what }}{% endif %}</span></li>
     {% endfor %}
-  </ol>
+  </ol></div>
   {% if m.why %}<blockquote class="post-simple"><p class="kicker">{{ _("Why it works for them") }}</p><p>{{ m.why }}</p></blockquote>{% endif %}
   {% if token %}<p class="post-cards"><a class="btn btn-tinted btn-sm" href="/p/{{ token }}/focus?method={{ m.key }}">{{ lucide("timer") }}{{ _("Use it now") }}</a></p>{% endif %}
   {% elif p.kind == "question" %}

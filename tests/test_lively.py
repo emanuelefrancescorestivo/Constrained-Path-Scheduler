@@ -162,8 +162,8 @@ def test_trends_shows_the_climb_and_you_a_picture_on_each_insight(web, clock):
         clock.now = MORNING + timedelta(days=day)
         _log(web, token, title, minutes="90")
     page = unescape(web.get(f"/p/{token}/trends").text)  # the climb is there since D332
-    assert "Your climb" in page and "4.5 h" in page and "Next flag: 5 h" in page
-    assert 'class="climb-plot"' in page and 'class="climb-flag"' in page and "style=" not in page
+    assert "Your climb" in page and "4.5 h" in page and "Next star: 5 h" in page
+    assert 'class="climb-plot"' in page and 'class="climb-star"' in page and "style=" not in page
     page = unescape(web.get(f"/p/{token}/you?more=1").text)  # the insights are in the fold (D106)
     pictured = (
         r'<article class="card insight insight-([a-z_]+)[^>]*>\s*<header>\s*'
@@ -238,6 +238,6 @@ def test_a_week_with_no_session_counts_its_entries(web):
 def test_the_climb_starts_with_the_plan(web):
     token = _start(web)
     page = unescape(web.get(f"/p/{token}/trends").text)
-    assert "Your climb" in page and "Next flag: 1 h" in page and 'class="climb-flag"' not in page
+    assert "Your climb" in page and "Next star: 1 h" in page and 'class="climb-star"' not in page
     plan = service.load_subscription(web.root, token)
     assert date.fromisoformat(plan.options["start"]) <= MORNING.date()

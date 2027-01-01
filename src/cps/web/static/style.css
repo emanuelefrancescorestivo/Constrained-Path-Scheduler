@@ -37,7 +37,6 @@
   --accent: #0058aa; /* D288: white text on it 7.1:1 (D106 had #006ae0, 5.1:1) */
   --accent-hover: #004d96;
   --accent-soft: rgb(0 88 170 / 12%);
-  --flag: #f5a400; /* the climb's flags (D100): gold, for something reached */
   --accent-ink: #0a499d; /* text in the accent; a sky's own sheet sets it (D76) */
   --on-accent: #ffffff;
   --on-hour-dark: #080c16; /* D288: letters on the hour's bright accent in the dark (web/sky.py ON_DARK) */
@@ -159,7 +158,6 @@
     --accent: #5b9eff; --on-accent: #03101f; /* D288: a bright button under dark letters, 7.1:1 */
     --accent-hover: #75adff;
     --accent-soft: rgb(91 158 255 / 22%);
-    --flag: #ffc53d;
     --accent-ink: #9dc5ff;
     --danger: #ff453a;
     --danger-text: #ff6961;
@@ -209,7 +207,6 @@
   --accent: #5b9eff; --on-accent: #03101f; /* D288: a bright button under dark letters, 7.1:1 */
   --accent-hover: #75adff;
   --accent-soft: rgb(91 158 255 / 22%);
-  --flag: #ffc53d;
   --accent-ink: #9dc5ff;
   --danger: #ff453a;
   --danger-text: #ff6961;
@@ -1479,6 +1476,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .chart { margin: 0; }
 .chart-plot { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: stretch; }
 .chart svg { display: block; width: 100%; height: 160px; overflow: visible; }
+.chart-lit path { fill: var(--cc, var(--accent)); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
 .chart-mini svg { height: 44px; }
 .chart-mini .chart-plot { grid-template-columns: 1fr; }
 .yaxis { display: flex; flex-direction: column; justify-content: space-between; font-size: var(--type-1); color: var(--muted); text-align: right; min-width: 2.2rem; font-variant-numeric: tabular-nums; }
@@ -1501,6 +1499,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .chart .trend, .spark .trend { fill: none; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
 .chart .wash { fill: var(--accent); fill-opacity: 0.1; }
 .spark { display: block; width: 100%; height: 36px; overflow: visible; }
+.spark > svg { width: 100%; height: 100%; overflow: visible; }
 .forecast .spark .trend { stroke: var(--cc, var(--accent)); }
 .spark .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .chart-legend { margin: 10px 0 0; font-size: var(--type-1); line-height: 1.7; color: var(--muted); }
@@ -1510,9 +1509,31 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .key-now { background: var(--accent); }
 .key-avg { height: 2px; border-radius: var(--radius-mark); background: var(--text); opacity: 0.55; width: 16px; }
 .key-limit { height: 1px; border-radius: 0; background: var(--warn); width: 16px; }
-.forecast .card-title { margin-bottom: 8px; }
-.forecast .card-title h3 { margin: 0; }
+/* An exam's forecast (D403): where the student would be if they stopped today, and where the plan takes them, joined. */
+.reach-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 6px; color: var(--muted); font-size: var(--type-3); }
+.reach-key > span { display: inline-flex; align-items: center; gap: 7px; }
+.reach-key .is-now { width: 11px; height: 11px; border: 2.5px solid var(--muted); border-radius: 50%; }
+.reach-key svg { width: 16px; height: 16px; fill: var(--muted); }
+.forecasts { margin: 0; padding: 0; list-style: none; }
+.forecast { display: grid; grid-template-columns: minmax(8rem, 15rem) minmax(0, 1fr) auto; align-items: center; gap: 6px 24px; padding: 12px 0; }
+.forecast + .forecast { border-top: 0.5px solid var(--line); }
+.forecast h3 { margin: 0; font-size: var(--type-5); }
+.forecast h3 small { display: block; margin-top: 2px; color: var(--muted); font-size: var(--type-2); font-weight: 400; }
 .forecast .meta { font-size: var(--type-2); color: var(--muted); }
+.forecast > :is(.forecast-unsure, .spark-row) { grid-column: 1 / -1; }
+@supports (grid-template-columns: subgrid) { .forecast > .spark-row { grid-template-columns: subgrid; } }
+@media (max-width: 640px) {
+  .forecast { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 14px; }
+  .forecast > .reach { grid-area: 2 / 1 / auto / -1; }
+  .forecast > .spark-row { grid-template-columns: 7.2rem 1fr auto; }
+}
+.forecast-ends { min-width: 5.6rem; margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.reach { display: block; width: calc(100% - 12px); height: 24px; overflow: visible; }
+.reach line { stroke-width: 7; stroke-linecap: round; }
+.reach-way { stroke: var(--fill-3); }
+.reach-won { stroke: color-mix(in srgb, var(--cc, var(--accent)) 42%, var(--surface)); }
+.reach-now { fill: var(--surface); stroke: var(--cc, var(--accent)); stroke-width: 2.5; }
+.reach-star { fill: var(--cc, var(--accent)); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
 .meter-row { display: grid; grid-template-columns: 9.5rem 1fr 5rem; align-items: center; gap: 10px; margin: 6px 0; font-size: var(--type-3); }
 .meter-row b { text-align: right; font-variant-numeric: tabular-nums; }
 .meter { height: 8px; border-radius: var(--radius-full); background: var(--fill-3); overflow: hidden; }
@@ -1539,7 +1560,7 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .link-card { color: inherit; text-decoration: none !important; }
 .tile-stack { display: flex; flex-direction: column; gap: 2px; }
 .spark-ends { font-size: var(--type-2); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-/* The climb (D100): the hours added up, rising, with a flag at each milestone. */
+/* The climb (D100): the hours added up, rising, with a star at each milestone (D403). */
 .climb { display: block; }
 .climb-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .climb-total { display: flex; flex-direction: column; margin: 0; }
@@ -1553,11 +1574,11 @@ label.check.check-long input { margin-top: 3px; flex: none; }
 .climb-wash-bottom { stop-color: var(--accent); stop-opacity: 0.02; }
 .climb-line { fill: none; stroke: var(--accent); stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .climb-plot text { font-size: 11.5px; font-weight: 650; fill: var(--muted); font-variant-numeric: tabular-nums; }
-.climb-flag line { stroke: var(--text); stroke-opacity: 0.55; stroke-width: 1.5; }
-.climb-flag path { fill: var(--flag); }
-.climb-flag text { fill: var(--text); }
+.climb-star line { stroke: var(--accent); stroke-opacity: 0.45; stroke-width: 1.2; stroke-dasharray: 2 4; }
+.climb-star path { fill: var(--accent); stroke: var(--surface); stroke-width: 2; paint-order: stroke; }
+.climb-star text { fill: var(--text); }
 .climb-halo { fill: var(--accent); fill-opacity: 0.18; }
-.climb-summit { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; }
+.climb-summit { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; paint-order: stroke; }
 .climb-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: var(--type-3); color: var(--muted); }
 .climb-new { color: var(--text); font-weight: 650; }
 .gain { font-size: var(--type-3); color: var(--muted); margin: 6px 0 0; }
@@ -6921,23 +6942,38 @@ main.site.todo-wide { max-width: none; }
 .method-best small { display: block; color: var(--muted); }
 .method-list { display: grid; gap: 12px; margin: 16px 0 0; padding: 0; list-style: none; }
 @media (min-width: 760px) { .method-list { grid-template-columns: 1fr 1fr; } }
-.method-card { display: grid; gap: 10px; align-content: start; height: 100%; color: inherit; text-decoration: none !important; }
+/* A method is a ring whose arcs are as long as its minutes, each step a tone lighter than the one before (D403). */
+.method-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; align-content: center; height: 100%; color: inherit; text-decoration: none !important; }
 .method-card:hover { box-shadow: 0 0 0 2px var(--accent); }
-.method-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.method-head b { font-size: var(--type-6); }
-.method-time { color: var(--muted); white-space: nowrap; }
-.method-steps { display: flex; flex-wrap: wrap; gap: 6px; }
-.method-step { padding: 2px 10px; border-radius: var(--radius-full); background: var(--fill-3); font-size: var(--type-3); }
-.method-step small { color: var(--muted); }
+.method-card > .method-ring { grid-row: 1 / span 3; align-self: center; }
+.method-name { align-self: end; font-size: var(--type-6); line-height: 1.25; }
+.method-steps { display: grid; gap: 3px; font-size: var(--type-4); }
+.method-step { display: flex; align-items: baseline; gap: 8px; }
+.method-step small { margin-left: auto; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.method-step i, .method-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--tone); }
+.method-ring { display: block; flex: none; width: 112px; height: 112px; overflow: visible; }
+.method-ring.is-lg { width: 168px; height: 168px; }
+.method-ring text { fill: var(--text); font-size: 17px; font-weight: 750; letter-spacing: -0.02em; }
+.ring-round { fill: none; stroke: var(--fill-2); stroke-width: 9; }
+.ring-pane { fill: color-mix(in srgb, var(--accent) 9%, transparent); }
+.ring-arc { fill: none; stroke: var(--tone); stroke-width: 9; stroke-linecap: round; }
+.ring-star { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; paint-order: stroke; }
+.tone-0 { --tone: var(--accent); }
+.tone-1 { --tone: color-mix(in srgb, var(--accent) 70%, var(--surface)); }
+.tone-2 { --tone: color-mix(in srgb, var(--accent) 48%, var(--surface)); }
+.tone-3 { --tone: color-mix(in srgb, var(--accent) 32%, var(--surface)); }
+.tone-4 { --tone: color-mix(in srgb, var(--accent) 84%, var(--surface)); } /* the fifth, beside the first again */
 .method-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--muted); }
-.method-plan { display: grid; gap: 14px; margin: 0 0 16px; padding: 16px; list-style: none; }
+.method-whole { display: grid; justify-items: center; gap: 18px; margin: 0 0 16px; }
+@media (min-width: 700px) { .method-whole { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 32px; padding: 24px 28px; } }
+.method-plan { display: grid; gap: 14px; width: 100%; margin: 0; padding: 0; list-style: none; }
+.method-plan .method-dot { margin-top: 0.45em; }
 .method-plan li { display: flex; gap: 12px; align-items: flex-start; }
 .method-plan small { color: var(--muted); }
-.method-n { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
 .method-why p { margin: 0 0 10px; }
 /* D229: a student's method: the form's step rows (a name beside its minutes), the card in a post. */
 .method-row .row { grid-template-columns: 1fr 6.5rem; }
-.method-plan-post { padding: 0; margin: 12px 0; }
+.method-whole.is-post { padding: 0; margin: 12px 0; }
 .method-shared-hint { margin: 0 16px 10px; }
 .focus-method { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--type-4); }
 .focus-method svg { flex: none; width: 20px; height: 20px; color: var(--accent-ink); }
@@ -8018,27 +8054,6 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
 
 /* -- D299: the study methods' drawings: the notebook's ink over the theme's soft fills and the course
    colours, on a tinted panel at the top of each method's card and page. ----------------------------- */
-.method-art { display: grid; place-items: center; padding: 8px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 8%, var(--surface)); }
-.method-art .m-art { display: block; width: 100%; max-width: 240px; height: 84px; }
-.method-art-lg { margin: 0 0 14px; }
-.method-art-lg .m-art { max-width: 360px; height: 130px; }
-.m-art .ma-ink, .m-art .ma-line, .m-art .ma-dash, .m-art .ma-tick, .m-art .ma-on { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.m-art .ma-ink { stroke: var(--text); stroke-width: 2.2; }
-.m-art .ma-line { stroke: var(--muted); stroke-width: 2; }
-.m-art .ma-dash { stroke: var(--muted); stroke-width: 2; stroke-dasharray: 4 5; }
-.m-art .ma-tick { stroke: var(--ok); stroke-width: 2.8; }
-.m-art .ma-on { stroke: var(--on-accent); stroke-width: 2.6; }
-.m-art .ma-paper { fill: var(--surface); stroke: var(--text); stroke-width: 2.2; }
-.m-art .ma-edge { stroke: var(--text); stroke-width: 2.2; }
-.m-art .ma-soft { fill: var(--accent-soft); }
-.m-art .ma-a { fill: var(--accent); }
-.m-art .ma-dot { fill: var(--text); }
-.m-art .ma-c0 { fill: color-mix(in srgb, var(--c0) 45%, var(--surface)); }
-.m-art .ma-c1 { fill: color-mix(in srgb, var(--c1) 45%, var(--surface)); }
-.m-art .ma-c2 { fill: color-mix(in srgb, var(--c2) 45%, var(--surface)); }
-.m-art .ma-c4 { fill: color-mix(in srgb, var(--c4) 45%, var(--surface)); }
-.m-art .ma-hand.ma-letter { fill: var(--text); }
-.m-art .ma-hand { font-family: var(--font-hand); font-size: 24px; font-weight: 600; fill: var(--accent-ink); }
 
 /* -- D300, D349: the header of the looks with a place of their own: its colours, a quiet sky, and where Today says hello
    its scene, in glass (D394), beside the title. ----------------------------------------------------------------------- */
