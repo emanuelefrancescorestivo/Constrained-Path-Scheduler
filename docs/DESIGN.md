@@ -23,7 +23,8 @@ The words the screens are made of, so a new one looks like the rest:
 | **Spark** | the mascot speaks where the app explains itself; one drawing (`templates/_mascot.html`), its body a picture in glass (D394) | |
 | **hand** | Caveat (D228): what Spark says, Today's date, the pledge's sentence; never advice, explanations or numbers to compare | `--font-hand` |
 | **page** | Repetita Modern (D395), the letters mathematics is printed in: a finished course's cards, the titles and figures of Your story, the night its last star is lit, the names on a course's constellation and on the map (D396); nowhere else | `--font-page`, `--font-page-big` (`story.css`), `constellation.css`, `skymap.css` |
-| **stage** | the league's podium (D223): warm by day, dark at night, a cone of light over each step; a step's metal names the league it leads to | `--stage`, `--step-1` … `--step-3`, `--cone` |
+| **what is reached** | as the sky has it (D403): how well a topic is remembered is a star, a level a real constellation with as many stars as its number, a league a body (ringed planet, Moon, Sun, comet, northern lights). Lit once reached, its outline before. Stars and threads in the accent, bodies in their own colours in every look | `templates/_crest.html`, `_rank.html`, `web/emblems.py` |
+| **the move** | from one league to the next: one body sets, the other rises, over a night that is the same in every look; under a second and a half, ended by a tap, still where motion is reduced; no confetti | `--scene`, `--scene-hill`, `--scene-halo` |
 
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
 and fails when one is added: a new value comes as a token. The other themes of Appearance (D156) keep their looks.

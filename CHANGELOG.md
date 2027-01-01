@@ -337,6 +337,11 @@
 
 ### Changed
 
+- Your league is a body of the sky: a ringed planet, the Moon, the Sun, a comet, the northern lights. In Community each friend stands at the height of their week's points, over a horizon, with a line where
+  one starts to move up; and when you change league one body sets and the other rises (DECISIONS.md D403).
+- Your level is a real constellation with as many stars as its number: the Southern Cross at 4, Cassiopeia at 5, the Big Dipper at 7, Orion at 8 (DECISIONS.md D403).
+- How well you remember a topic is a star, larger the longer it holds, and the memory ranks are called as stars are, from the fifth magnitude to the first, the brightest. What they ask for has not changed
+  (DECISIONS.md D403).
 - One size for the same thing, on every page: the text has nine sizes where it had 83, and the corners of cards, fields and buttons six. Most things moved by less than a pixel; it is the ground for the new
   drawings of leagues, levels, badges and icons (DECISIONS.md D403).
 - Linking Moodle is quick for whoever is not the first of their class: a lecture is downloaded and read once for everybody your Moodle shows it to

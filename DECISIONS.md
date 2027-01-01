@@ -13467,5 +13467,19 @@ there; the largest is 30 and not 32, where some titles of a phone took a second 
 the card: a browser that draws continuous corners rounded a small thing as much as its card, and four rules were there to undo it. The material of glass is the one the app has (D394): what a small thing in glass needs is added with the first one
 that uses it.
 
+**Phase 2, leagues and levels.** One six-sided shield said four things: a level, a league, a badge's tier, a memory's rank. Now:
+
+- **A league is a body of the sky**: a ringed planet for bronze, the Moon for silver, the Sun for gold, a comet for ice, the northern lights for aurora; the same in every look, as the sky is. "How the league works" shows the five in their order, those ahead
+  as their outline.
+- **A level is a real constellation with as many stars as its number**, at their true places, from the Pole Star to Orion; above the eighth it stays Orion. The names are as they were.
+- **The week's league is a skyline**: each at the height of their points over a horizon, a line where one begins to move up. It takes the place of D223's podium, which showed three and said nothing of how far one was. Up to six have their names under them;
+  of more, a list follows.
+- **Moving is one scene**: the body one leaves sets, the new one rises, over a night sky, on the week's own screen and when a climb is announced (AUDIT 315). Going down is the same, without a word of blame. No confetti there; a second tap ends it.
+- **A memory's rank is a star**, as large as the topic holds, through the thirteen steps it always had, and is called by its magnitude, the first being the brightest: bronze, silver, gold and ice were the leagues' names too. A division (Silver II) is now only a larger star: its
+  days say how long it holds.
+
+Points, thresholds, who moves and when are untouched, and so is what is kept.
+
 **Rejected.** A scale by ratio, as type foundries advise: it moves every page, and the sizes of a screen read at arm's length are a pixel apart for a reason. Sizes by role ("caption", "headline"): this app has more roles than sizes, and the
-names would be argued over. Leaving the sizes alone: each new page added one.
+names would be argued over. Leaving the sizes alone: each new page added one. Magnitudes to a decimal, as astronomers write them (4.7, then 4.3): exact, and nobody would read them at a glance, least of all that less is more. The stars' colours by rank:
+the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead.

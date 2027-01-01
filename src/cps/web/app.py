@@ -78,6 +78,7 @@ from . import (
     assets,
     charts,
     covers,
+    emblems,
     firing,
     forms,
     icon,
@@ -154,6 +155,8 @@ PASSING = tuple(
         r"/icon/week-\d+-[\w.]+-\w+\.svg",
         r'"now":\{[^}]*\}',
         r"pa\d+-round",
+        r'id="lv\d+"',  # a constellation's glow (D403), and where its stars ask for it
+        r"url\(#lv\d+\)",
         r"<span data-passing[^>]*>[^<]*</span>",
         r"dl-now dl-x\d+",
         r'class="path-line" points="[^"]*"',
@@ -586,6 +589,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["sizes"] = service.SIZES  # of text and icons, on a phone (D329)
     templates.env.globals["viewport"] = _viewport
     templates.env.globals["neuron"] = firing.neuron  # an answer lit as much as was recalled (D306)
+    templates.env.globals["emblems"] = emblems  # a league's body, a level's stars, a memory's (D403)
+    templates.env.globals["league_ladder"] = service.league_ladder
     templates.env.globals["APP"] = service.APP_NAME  # the app's name, never translated (D235)
     templates.env.globals["other_course"] = forms.OTHER_COURSE  # the sheet's "Other…" (D159)
     templates.env.globals["task_choices"] = service.task_choices  # a task's repetition and reminder (D304)

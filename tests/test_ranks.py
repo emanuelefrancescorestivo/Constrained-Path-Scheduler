@@ -68,19 +68,24 @@ def test_only_answered_topics_are_ranked_and_the_student_s_rank_comes_after_ten(
 
 
 def test_an_answer_says_the_rank_it_gave_raised_or_lowered():
+    """A rank is a magnitude (D403); inside one the star only grows, and nothing is celebrated."""
     first = service._rank_change({"added": 5.0, "ranked_before": False}, 6.0)
-    assert (first["name"], first["change"], first["new_tier"]) == ("Bronze II", "first", False)
-    division = service._rank_change({"added": 3.0, "ranked_before": True}, 8.0)
-    assert (division["name"], division["change"], division["new_tier"]) == ("Bronze III", "up", False)
-    metal = service._rank_change({"added": 9.0, "ranked_before": True}, 15.0)
-    assert (metal["name"], metal["change"], metal["new_tier"], metal["next"]) == (
-        "Silver II",
+    assert (first["name"], first["change"], first["new_tier"]) == ("Fifth magnitude", "first", False)
+    assert (first["said"], first["next"], first["next_days"]) == ("fifth magnitude", "Fourth magnitude", 10)
+    brighter = service._rank_change({"added": 3.0, "ranked_before": True}, 8.0)
+    assert (brighter["name"], brighter["change"], brighter["moved"]) == ("Fifth magnitude", "up", False)
+    assert brighter["step"] > first["step"] and not brighter["new_tier"]
+    magnitude = service._rank_change({"added": 9.0, "ranked_before": True}, 15.0)
+    assert (magnitude["name"], magnitude["change"], magnitude["new_tier"], magnitude["next"]) == (
+        "Fourth magnitude",
         "up",
         True,
-        "Silver III",
+        "Third magnitude",
     )
     down = service._rank_change({"added": -12.0, "ranked_before": True}, 8.0)
-    assert (down["name"], down["change"]) == ("Bronze III", "down")
+    assert (down["name"], down["change"], down["moved"]) == ("Fifth magnitude", "down", True)
+    fainter = service._rank_change({"added": -3.0, "ranked_before": True}, 5.5)
+    assert (fainter["change"], fainter["moved"], fainter["new_tier"]) == ("down", False, False)
     assert service._rank_change({"added": 0.2, "ranked_before": True}, 8.0) is None  # the same rank
     assert service._rank_change({"added": 1.0, "ranked_before": False}, 2.0) is None  # still unranked
 
@@ -116,8 +121,14 @@ def test_self_tests_answered_rank_their_topics_and_the_course():
     algebra = ranks["courses"][0]
     assert algebra["rank"]["name"] == changes[1]["name"] and algebra["ranked"] == 1
     assert ranks["overall"] is None and ranks["least"] == learning.RANK_OVERALL_LEAST
-    assert [r["name"] for r in ranks["ladder"]][:3] == ["Bronze I", "Bronze II", "Bronze III"]
-    assert ranks["ladder"][-1]["name"] == "Mastery" and ranks["ladder"][-1]["floor"] == 365
+    # The ladder has each magnitude once, from the days it starts at.
+    assert [(r["name"], r["floor"]) for r in ranks["ladder"]] == [
+        ("Fifth magnitude", 3),
+        ("Fourth magnitude", 10),
+        ("Third magnitude", 30),
+        ("Second magnitude", 90),
+        ("First magnitude", 365),
+    ]
 
 
 def test_progress_and_courses_show_the_ranks(tmp_path):
@@ -138,10 +149,10 @@ def test_progress_and_courses_show_the_ranks(tmp_path):
     with TestClient(create_app(config)) as web:
         progress = unescape(web.get(f"/p/{sub.token}/you").text)
         assert "Memory ranks" in progress and "Your rank comes after 10 topics" in progress
-        assert "1 of 10 so far" in progress and 'class="rank-chip rank-bronze">Bronze II' in progress
+        assert "1 of 10 so far" in progress and "</svg>Fifth magnitude</span>" in progress
         assert progress.index('id="ranks"') < progress.index('id="more"')  # above the fold
         assert "How ranks work" in progress
         courses = unescape(web.get(f"/p/{sub.token}/courses").text)
-        assert 'class="rank-chip rank-bronze">Bronze II' in courses
+        assert "</svg>Fifth magnitude</span>" in courses
         card = unescape(web.get(f"/s/{sub.token}/{service.session_id(test)}").text)
-        assert "First rank: Bronze II." in card and "Bronze III at 7 days." in card
+        assert "First rank: fifth magnitude." in card and "Fourth magnitude at 10 days." in card
