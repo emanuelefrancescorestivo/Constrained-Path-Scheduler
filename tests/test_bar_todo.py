@@ -196,7 +196,7 @@ def test_community_counts_what_others_did_and_says_it_once(web, clock):
     assert "Clear at last" in said and "Not for her" not in said
     assert re.findall(r'<a href="/p/[^/]+(/[^"]+)"', said) == [
         "/people",
-        f"/post/{post.id}",
+        f"/post/{post.id}#comments",  # where the comment is, not the top of the post (D409)
         f"/post/{post.id}",
     ]
     # Said once: the number is gone from the bar, here and on the screens a phone had kept (sw.js).

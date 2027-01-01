@@ -13625,6 +13625,24 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 
 **How to go back.** The two entries of `news.CHAPTERS` and the two macros of `_news_sky.html`.
 
+## D409. What people say to each other in Community
+
+**Asked.** The owner, on 2027-01-01: "like a real social one should be able to react and answer to comments, mention someone in their description to challenge them or say they studied together like on Strava". The five lines of it were shown first, and built after their yes ("Vai con la community").
+
+**Chosen.**
+
+- **A comment has a heart and an answer under it.** One step in: an answer to an answer stands beside it, with the name of whom it is for. One box for them all at the foot of the page, which says to whom it answers; without a script, "Reply" loads the page with the box ready.
+- **@name in a comment, in a session's words or in any post**, offered as it is typed, a link for whoever may open that person, and a notice to the one named. Saved twice, it is told once; words kept for oneself tell nobody until they are shown.
+- **"Who was there?" where a session is written down**, a tap a person. Each is asked, and is on the session only by their own yes, which also puts it on their page; taken back whenever. Their minutes stay their own: a yes adds nothing to anybody's points.
+- **A challenge**: an hour, two, five or ten of Focus each, in the week from the yes. Two tubes, one a person, fill with what each has timed; typed minutes do not count (D67). One at a time between the same two, five in all.
+- **Whom it may reach is the heart of it.** Somebody is named, asked and challenged only by a person they follow themselves, and not at all once they untick it in their profile. It is one rule, `talk.may_name`, for the three. A no is told to nobody: to who asked, the question waits as before. A block ends all there was between the two.
+- **What is shown, and where it is said.** In a challenge the two see each other's minutes for it, until it ends, and nothing else; the invitation says so before the yes, and the privacy page has a line for all of this. No model reads any of it, and it costs nothing.
+- **Notices**: one for an answer, a name, a "with" or a challenge, the newest first, among those of replies; hearts are told in Community alone.
+
+**Rejected.** Anybody at the same university naming anybody: it is how a stranger gets in front of you. Counting a session shared for both: two rows in a league for one timer. A list of who won the most challenges: between two it is a game, in a table it is a ranking of people (D16).
+
+**How to go back.** The four tables `comment_likes`, `names`, `companions` and `focus_challenges` hold all of it, and `comments.answers`; without `talk.py`'s calls in `service` the pages are as before, and answers are comments like the others.
+
 ## D410. The headquarters in the student's own order
 
 **Asked.** The owner, on 2027-01-01, with a screenshot of the headquarters: "change the icon for quartier generale; i want to be able to drag and drop here and reorganise the deadlines and tasks".

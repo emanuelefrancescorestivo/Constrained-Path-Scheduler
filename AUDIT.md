@@ -2936,3 +2936,6 @@ at one hour were one key of a dictionary. Found dragging an exam over a class (D
 
 **352. The sheet of a class skipped said its time was free when it is kept busy.** Severity: low, since D275: a class skipped for an interview or a doctor keeps its hours unless they are given to the plan, and its sheet on the calendar still said the plan could use them. Found reading the sheets for D413. Status: fixed
 (`tests/test_calendar_hand.py`).
+
+**353. By day the bar of What's new was pale green over a midnight sky.** Severity: low, live since 31 December 2026 on /new and /2027. The page is night whatever the look, and the bar over it kept the look's own colours: on a phone in its light mode, a strip of mint above the stars. Found in the pictures of the live
+site. Status: fixed; the bar is the page's night, what opens from it is the look's (`news.css`).

@@ -260,7 +260,9 @@ def test_french_speaks_to_one_student_as_tu():
     # plan" beside the app's "tu". "Vous" stays where the English speaks to two or more
     # ("you both", "one of you"), and "Chez" is a preposition, not a verb.
     plural = re.compile(
-        r"\b(both|each other|all of you|either of you|one of you|neither of you|your handles)\b", re.I
+        r"\b(both|each other|all of you|either of you|one of you|neither of you|the two of you|your handles"
+        r"|you studied together)\b",
+        re.I,
     )
     formal = re.compile(r"\b(vous|votre|vos)\b|\b(?!Chez\b)[A-Z][a-zéè]+ez(-le|-la|-les|-vous)?\b")
     found = []

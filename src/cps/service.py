@@ -111,6 +111,7 @@ from . import story as _story
 from . import studymethods as _methods
 from . import studyplan as _studyplan
 from . import syllabus as _syllabus
+from . import talk as talk
 from . import threads as _threads
 from . import timetables as _timetables
 from . import tips as _tips
@@ -8044,6 +8045,41 @@ def _nudge_replies(where: Store, sub: Subscription, now: datetime) -> list:
     return [(f"push-replies-{first.key}", payload, [f"seen-{r.key}" for r in fresh])]
 
 
+def _nudge_talk(where: Store, sub: Subscription, now: datetime) -> list:
+    """An answer to the student's comment, their name in somebody's words, a session they are asked about, a
+    challenge and its yes (D409), as one; a heart is told in Community alone."""
+    fresh = [
+        x
+        for x in talk.happened_since(where, sub.token, now - NUDGE_WINDOW)
+        if x[0] not in ("liked", "with_yes")
+        and not _reminders.sent_since(where, sub.token, f"seen-{x[0]}-{x[1]}", now - timedelta(days=3))
+    ]
+    who = social.get_profile(where, fresh[0][3]) if fresh else None
+    if who is None:
+        return []
+    kind, key, post, _who, words, _when = fresh[0]
+    name = _name(who)
+    title, body = {
+        "answered": lambda: (_("{name} answered your comment", name=name), words[:120]),
+        "named": lambda: (_("{name} mentioned you", name=name), words[:120] or _("Open it to read it.")),
+        "with": lambda: (
+            _("{name} says you studied together", name=name),
+            _("Were you there? You are on the session only if you say yes."),
+        ),
+        "challenged": lambda: (
+            _("{name} challenges you", name=name),
+            _("{time} of Focus each, in the week from your yes.", time=duration_words(int(words))),
+        ),
+        "challenge_yes": lambda: (
+            _("{name} takes your challenge", name=name),
+            _("{time} of Focus each, by the week's end.", time=duration_words(int(words))),
+        ),
+    }[kind]()
+    url = f"/p/{sub.token}/post/{post}" if post and kind != "with" else f"/p/{sub.token}/community"
+    payload = {"title": title, "body": body, "url": url, "tag": "replies"}
+    return [(f"push-talk-{kind}-{key}", payload, [f"seen-{x[0]}-{x[1]}" for x in fresh])]
+
+
 def _nudge_follows(where: Store, sub: Subscription, now: datetime) -> list:
     """A request to follow the student, or theirs accepted, in the last three hours."""
     out = []
@@ -8233,7 +8269,7 @@ def _send_nudges(
         return 0
     makers = {
         "surprise": lambda: _nudge_surprise(store, where, subscription, now),
-        "replies": lambda: _nudge_replies(where, subscription, now),
+        "replies": lambda: _nudge_replies(where, subscription, now) or _nudge_talk(where, subscription, now),
         "follows": lambda: _nudge_follows(where, subscription, now),
         "streak": lambda: _nudge_streak(store, where, subscription, now),
         "league": lambda: _nudge_league(store, subscription, now),
@@ -15389,6 +15425,7 @@ def ask_question(
             where, subscription.token, "question", day=day, visibility=visibility, data=data, now=now
         )
     )
+    _tell_named(where, post, now)
     log_event(store, subscription.token, "question", "tutor" if "tutor" in data else "classmates")
     return post
 
@@ -15454,6 +15491,7 @@ def share_method(
             _store(store), subscription.token, "method", day=day, visibility=visibility, data=data, now=now
         )
     )
+    _tell_named(_store(store), post, now)
     return post
 
 
@@ -18795,6 +18833,10 @@ def log_session(
         raise InvalidInput(str(error)) from None
     if kept:  # D278, D318: the one kept when the timer ended, now said in full
         social.carry_over(_store(store), subscription.token, kept, post.id)
+    if form.get("with") is not None:  # D409: who it was spent with, each asked
+        with contextlib.suppress(social.SocialError):
+            talk.say_with(_store(store), subscription.token, post, form["with"].split(","), now)
+    _tell_named(_store(store), post, now)
     changed = subscription
     if draft["timed"]:  # a session written by hand leaves the one just timed to its questions
         options = {k: v for k, v in subscription.options.items() if k != "focus_draft"}
@@ -19733,10 +19775,15 @@ def delete_post(store: str | os.PathLike, token: str, post_id: str) -> bool:
 
 def set_post_visibility(store: str | os.PathLike, token: str, post_id: str, visibility: str) -> bool:
     visibility = _sharing(store, token, visibility, "me")
+    where = _store(store)
     try:
-        return social.set_visibility(_store(store), token, post_id, visibility)
+        done = social.set_visibility(where, token, post_id, visibility)
     except social.SocialError as error:
         raise InvalidInput(str(error)) from None
+    post = social.get_post(where, post_id) if done else None
+    if post is not None:  # who its words name may see it only now (D409)
+        _tell_named(where, post)
+    return done
 
 
 def photo_for(store: str | os.PathLike, viewer: str | None, name: str) -> tuple[bytes, str] | None:
@@ -19871,6 +19918,8 @@ def _cards(
     checks = social.checks_of(store, checked + vouched, viewer)
     fixes = social.fixes_of(store, checked)
     tops = social.top_notes(store, _month_start(now)) if any(p.kind == "notes" for p in posts) else {}
+    names = talk.linked(store, viewer, map(_post_words, posts))  # D409: who their words name
+    mates = talk.with_of(store, posts, viewer)
     authors: dict[str, dict | None] = {}
     badges_kept: dict[str, list[social.Post]] = {}
     out = []
@@ -19889,6 +19938,11 @@ def _cards(
             kudos_given=given,
             comments=comments.get(post.id, 0),
             top=tops.get(post.id),
+            names=names,
+            mates=[
+                {**p.public(), "asked": state == "asked", "me": p.token == viewer}
+                for p, state in mates.get(post.id, ())
+            ],
         )
         if post.id in checks:  # "It's right" and the fixes suggested (D141)
             count, mine = checks[post.id]
@@ -19965,20 +20019,23 @@ def _happened(
     store: str | os.PathLike, subscription: Subscription, now: datetime
 ) -> list[tuple[str, str, list[str], str]]:
     """What happened since, newest first, as (kind, post, who, words): the reactions to one post are one
-    line with everyone in it, a comment or a request each its own."""
+    line with everyone in it, as are the hearts on one comment (D409); a comment or a request each its own."""
     since = now - COMMUNITY_NEWS
     seen = subscription.options.get("community_seen")
     if seen:
         since = max(since, datetime.fromisoformat(seen) + timedelta(seconds=1))
+    found = [(*x[:1], "", *x[1:]) for x in social.happened_since(_store(store), subscription.token, since)]
+    found += talk.happened_since(_store(store), subscription.token, since)
     lines: list[tuple[str, str, list[str], str]] = []
-    reacted: dict[str, list[str]] = {}
-    for kind, post, who, words in social.happened_since(_store(store), subscription.token, since):
-        if kind == "reaction" and post in reacted:
-            reacted[post].append(who)
+    gathered: dict[str, list[str]] = {}
+    for kind, key, post, who, words, _when in sorted(found, key=lambda x: x[5], reverse=True):
+        about = post if kind == "reaction" else key.split(":")[0] if kind == "liked" else ""
+        if about and about in gathered:
+            gathered[about].append(who)
             continue
         people = [who]
-        if kind == "reaction":
-            reacted[post] = people
+        if about:
+            gathered[about] = people
         lines.append((kind, post, people, words))
     return lines
 
@@ -19989,9 +20046,12 @@ def community_count(store: str | os.PathLike, subscription: Subscription, now: d
 
 
 def community_news(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
-    """Community's first lines (D331): who reacted to the student's posts or wrote under them, who asks to
-    follow them and who accepted, since they last looked, each a way to it; and how many there are besides."""
-    happened = _happened(store, subscription, now or datetime.now(UTC))
+    """Community's first lines (D331): who reacted to the student's posts or wrote under them, answered or
+    liked their comments and named them (D409), who asks to follow them and who accepted, since they last
+    looked, each a way to it; and how many there are besides. What waits for a yes or a no stands apart, until
+    it has one (`asks_view`)."""
+    every = _happened(store, subscription, now or datetime.now(UTC))
+    happened = [x for x in every if x[0] not in TALK_ASKS]
     lines = []
     for kind, post, people, words in happened[:COMMUNITY_NEWS_SHOWN]:
         who = social.get_profile(_store(store), people[0])
@@ -20000,6 +20060,19 @@ def community_news(store: str | os.PathLike, subscription: Subscription, now: da
         name, others = _name(who), len(people) - 1
         if kind == "comment":
             says = _("{name} commented on your post", name=name)
+        elif kind == "answered":
+            says = _("{name} answered your comment", name=name)
+        elif kind == "named":
+            says = _("{name} mentioned you", name=name)
+        elif kind == "with_yes":
+            says = _("{name} says yes: you studied together", name=name)
+        elif kind == "challenge_yes":
+            says = _("{name} takes your challenge", name=name)
+            words = _("{time} of Focus each, by the week's end.", time=duration_words(int(words)))
+        elif kind == "liked" and others:
+            says = _("{name} and {n} more like your comment", name=name, n=others)
+        elif kind == "liked":
+            says = _("{name} likes your comment", name=name)
         elif kind == "asked":
             says = _("{name} asks to follow you", name=name)
         elif kind == "accepted":
@@ -20009,8 +20082,138 @@ def community_news(store: str | os.PathLike, subscription: Subscription, now: da
         else:
             says = _("{name} reacted to your post", name=name)
         href = f"/post/{post}" if post else "/people" if kind == "asked" else f"/u/{who.handle}"
+        if kind in ("comment", "answered", "liked", "named") and words:
+            href += "#comments"
         lines.append({"who": who.public(), "says": says, "words": words[:120], "href": href})
-    return {"lines": lines, "more": max(0, len(happened) - COMMUNITY_NEWS_SHOWN)}
+    return {"lines": lines, "more": max(0, len(happened) - COMMUNITY_NEWS_SHOWN), "new": len(every)}
+
+
+# What people say to each other (D409): a name in some words, a session spent together, a challenge. The rules
+# are `talk`'s; here is what the pages show of them.
+
+TALK_ASKS = ("with", "challenged")  # what waits for the student's own yes
+POST_WORDS = ("title", "note", "simple", "text", "question", "why")  # what a post says in its author's words
+
+
+def _post_words(post: social.Post) -> str:
+    return "\n".join(str(post.data.get(k) or "") for k in POST_WORDS)
+
+
+def _tell_named(where: Store, post: social.Post, now: datetime | None = None) -> None:
+    """Who a post's words name is told, if they may see it and let its author name them."""
+    talk.name_people(where, post, _post_words(post), now=now)
+
+
+def nameable_view(store: str | os.PathLike, token: str) -> list[dict]:
+    """Who the student may name, say they studied with or challenge, as the pages list them: who follows
+    them and lets them."""
+    return [p.public() for p in talk.nameable(_store(store), token)]
+
+
+def _challenge_card(where: Store, token: str, told: talk.Challenge, now: datetime) -> dict | None:
+    """A challenge as its two see it: the minutes of each, what is left of the week, and how it ended."""
+    other = social.get_profile(where, told.other(token))
+    if other is None:
+        return None
+    card: dict[str, Any] = {
+        "id": told.id,
+        "who": other.public(),
+        "goal": duration_words(told.minutes),
+        "state": "on" if told.starts else "asks" if told.asked == token else "sent",
+    }
+    if told.starts is None or told.ends is None:
+        return card
+    left = datetime.fromisoformat(told.ends) - now
+    mine, when = talk.reached(talk.focused(where, token, told.starts), told)
+    theirs, when_theirs = talk.reached(talk.focused(where, other.token, told.starts), told)
+
+    def side(minutes: int) -> dict:
+        return {"time": duration_words(minutes), "full": min(100, round(100 * minutes / told.minutes))}
+
+    card |= {
+        "me": side(mine),
+        "them": side(theirs),
+        "both": when is not None and when_theirs is not None,
+        "first": None if when is None and when_theirs is None else (when or "~") <= (when_theirs or "~"),
+        "days_left": max(0, math.ceil(left / timedelta(days=1))),
+    }
+    if left <= timedelta():
+        card["state"] = "over"
+    return card
+
+
+def asks_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+    """What waits for the student in Community until they answer it, and their challenges: the sessions
+    others say they spent together, the challenges asked, sent, running and just ended, and whom they can
+    challenge."""
+    now = now or datetime.now(UTC)
+    where = _store(store)
+    token = subscription.token
+    if social.get_profile(where, token) is None:
+        return {"with": [], "challenges": [], "people": [], "lengths": []}
+    with_me = []
+    for post in talk.asked_with(where, token):
+        author = social.get_profile(where, post.token)
+        if author is not None:
+            with_me.append(
+                {
+                    "post": post.id,
+                    "who": author.public(),
+                    "course": str(post.data.get("course") or ""),
+                    "time": duration_words(int(post.data.get("minutes") or 0)),
+                    "day": format_date(date.fromisoformat(post.day), "short"),
+                }
+            )
+    drawn = [_challenge_card(where, token, d, now) for d in talk.challenges_of(where, token, now)]
+    shown = [d for d in drawn if d is not None]
+    shown.sort(key=lambda d: ("asks", "on", "sent", "over").index(d["state"]))
+    taken = {d["who"]["handle"] for d in shown if d["state"] != "over"}
+    return {
+        "with": with_me,
+        "challenges": shown,
+        "people": [p for p in nameable_view(store, token) if p["handle"] not in taken],
+        "lengths": [(m, duration_words(m)) for m in talk.CHALLENGE_MINUTES],
+    }
+
+
+def like_comment(
+    store: str | os.PathLike, token: str, comment_id: str, now: datetime | None = None
+) -> tuple[bool, str]:
+    """A heart on a comment, or taking it back (D409): whether it is there now, and the post's id."""
+    done: tuple[bool, str] = _social(lambda: talk.toggle_like(_store(store), token, comment_id, now))
+    return done
+
+
+def answer_with(
+    store: str | os.PathLike, token: str, post_id: str, yes: bool, now: datetime | None = None
+) -> bool:
+    """Whether the student was there at a session somebody says they spent together; taken back whenever."""
+    return bool(_social(lambda: talk.answer_with(_store(store), token, post_id, yes, now)))
+
+
+def challenge(
+    store: str | os.PathLike, token: str, handle: str, minutes: object, now: datetime | None = None
+) -> None:
+    """Challenge somebody: so many minutes of Focus each, in the week from their yes (D409)."""
+    _social(lambda: talk.challenge(_store(store), token, handle, minutes, now))
+
+
+def answer_challenge(
+    store: str | os.PathLike, token: str, challenge_id: str, yes: bool, now: datetime | None = None
+) -> bool:
+    return bool(_social(lambda: talk.answer_challenge(_store(store), token, challenge_id, yes, now)))
+
+
+def end_challenge(store: str | os.PathLike, token: str, challenge_id: str) -> None:
+    talk.end_challenge(_store(store), token, challenge_id)
+
+
+def named_ok(store: str | os.PathLike, token: str) -> bool:
+    return talk.named_ok(_store(store), token)
+
+
+def set_named_ok(store: str | os.PathLike, token: str, on: bool) -> None:
+    talk.set_named_ok(_store(store), token, on)
 
 
 def see_community(subscription: Subscription, now: datetime | None = None) -> Subscription:
@@ -20100,9 +20303,14 @@ def community_context(
 
 
 def post_view(
-    store: str | os.PathLike, subscription: Subscription, post_id: str, now: datetime | None = None
+    store: str | os.PathLike,
+    subscription: Subscription,
+    post_id: str,
+    now: datetime | None = None,
+    answering: str = "",
 ) -> dict | None:
-    """One post with its comments, if the student may see it."""
+    """One post with its comments, if the student may see it, each with its hearts and with what answers it
+    (D409). `answering` is the comment the student is about to answer, None when it is not there."""
     now = now or datetime.now(UTC)
     where = _store(store)
     post = social.get_post(where, post_id)
@@ -20110,26 +20318,35 @@ def post_view(
         return None
     zone = _zone(subscription.options["tz"])
     card = _cards(where, subscription.token, [post], now, zone)[0]
-    comments = []
-    for c in social.comments_on(where, subscription.token, post):
+    comments: list[dict] = []
+    rows: dict[str, dict] = {}
+    found = social.comments_on(where, subscription.token, post)
+    links = talk.linked(where, subscription.token, [c.body for c in found])
+    hearts = talk.likes_of(where, [c.id for c in found], subscription.token)
+    for c in found:
         author = social.get_profile(where, c.token)
-        comments.append(
-            {
-                "id": c.id,
-                "body": c.body,
-                "hidden": c.hidden,
-                "author": author.public() if author else None,
-                "when": format_date(datetime.fromisoformat(c.created).astimezone(zone).date(), "short"),
-                "can_delete": subscription.token in (c.token, post.token),
-                "mine": c.token == subscription.token,
-                "kind": c.kind,  # "comment" or "fix" (D141)
-                "accepted": c.accepted,
-                # D240: the asker marks an answer that helped, as an author accepts a fix.
-                "can_accept": post.token == subscription.token
-                and not c.hidden
-                and (c.kind == "fix" or (post.kind == "question" and c.token != post.token)),
-            }
-        )
+        under = rows.get(c.answers)  # one that answers a comment the reader does not see stands on its own
+        rows[c.id] = {
+            "id": c.id,
+            "body": c.body,
+            "said": talk.parts(c.body, links),
+            "likes": hearts[c.id][0],
+            "liked": hearts[c.id][1],
+            "answers": [],
+            "hidden": c.hidden,
+            "author": author.public() if author else None,
+            "when": format_date(datetime.fromisoformat(c.created).astimezone(zone).date(), "short"),
+            "can_delete": subscription.token in (c.token, post.token),
+            "mine": c.token == subscription.token,
+            "kind": c.kind,  # "comment" or "fix" (D141)
+            "accepted": c.accepted,
+            # D240: the asker marks an answer that helped, as an author accepts a fix.
+            "can_accept": post.token == subscription.token
+            and not c.hidden
+            and not c.answers
+            and (c.kind == "fix" or (post.kind == "question" and c.token != post.token)),
+        }
+        (under["answers"] if under else comments).append(rows[c.id])
     # A fix the author accepted comes first: readers see the correction before the rest.
     comments.sort(key=lambda c: not c["accepted"])
     can_comment = social.get_profile(where, subscription.token) is not None
@@ -20141,6 +20358,8 @@ def post_view(
     return {
         "post": card,
         "comments": comments,
+        "said": len(found),
+        "answering": rows.get(answering),
         "can_comment": can_comment,
         "can_fix": can_fix,
         "course_index": course_index,
@@ -20159,9 +20378,22 @@ def person_view(
         return None
     zone = _zone(subscription.options["tz"])
     posts = social.posts_by(where, subscription.token, person.token)
+    # D409: others' sessions they were at, by their own yes, stand on their page too.
+    posts += [p for p in talk.posts_with(where, subscription.token, person.token) if p.token != person.token]
+    posts = sorted(posts, key=lambda p: p.created, reverse=True)[:30]
+    between = [
+        d
+        for d in talk.challenges_of(where, subscription.token, now)
+        if d.other(subscription.token) == person.token
+    ]
     return {
         "person": person.public(),
         "me": person.token == subscription.token,
+        # D409: one they follow back can be challenged, one challenge at a time.
+        "challenge": next((_challenge_card(where, subscription.token, d, now) for d in between), None),
+        "challenge_lengths": [(m, duration_words(m)) for m in talk.CHALLENGE_MINUTES]
+        if talk.may_name(where, subscription.token, person.token)
+        else [],
         "follow_state": social.follow_status(where, subscription.token, person.token),
         "follows_me": social.follow_status(where, person.token, subscription.token) == "accepted",
         # Studying together (D127): the pair's state, and whether one more fits.
@@ -25042,12 +25274,25 @@ def react(
 
 
 def add_comment(
-    store: str | os.PathLike, token: str, post_id: str, body: str, kind: object = "comment"
-) -> None:
-    """A comment, or a fix suggested to an explanation or notes (D141)."""
+    store: str | os.PathLike,
+    token: str,
+    post_id: str,
+    body: str,
+    kind: object = "comment",
+    *,
+    answers: str = "",
+    now: datetime | None = None,
+) -> str:
+    """A comment, a fix suggested to an explanation or notes (D141), or an answer to a comment (D409); who it
+    names is told. Its id."""
     where = _store(store)
     what = str(kind or "comment")
-    _social(lambda: social.add_comment(where, token, _visible_post(where, token, post_id), body, kind=what))
+    post = _social(lambda: _visible_post(where, token, post_id))
+    said: social.Comment = _social(
+        lambda: social.add_comment(where, token, post, body, now, kind=what, answers=answers)
+    )
+    talk.name_people(where, post, said.body, said, now)
+    return said.id
 
 
 def toggle_check(store: str | os.PathLike, token: str, post_id: str, now: datetime | None = None) -> bool:
@@ -25472,6 +25717,7 @@ def post_notes(
             now=now,
         )
     )
+    _tell_named(where, post, now)
     return post
 
 
@@ -25578,6 +25824,7 @@ def post_explanation(
             now=now,
         )
     )
+    _tell_named(where, post, now)
     return post
 
 

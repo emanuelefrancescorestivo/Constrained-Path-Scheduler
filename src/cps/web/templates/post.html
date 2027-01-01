@@ -3,6 +3,7 @@
 {# What the post is about: the tab's title, and the page's for a screen reader (AUDIT 230). #}
 {% set about %}{% if post.kind == "explain" %}{{ post.concept }}{% elif post.kind == "notes" %}{{ post.title }}{% elif post.kind == "question" %}{{ post.question | truncate(60) }}{% elif post.kind == "cards" %}{{ _("Flashcards") }}{% elif post.kind == "method" %}{{ post.method.name }}{% elif post.kind == "badge" and post.badge %}{{ post.badge.name }}{% else %}{{ post.course or _("Community") }}{% endif %}{% endset %}
 {% block title %}{{ about }} · {{ APP }}{% endblock %}
+{% block head %}{% if can_comment %}<script type="module" src="{{ asset('talk.js') }}"></script>{% endif %}{% endblock %}
 {% block main %}
 <h1 class="visually-hidden">{{ about }}</h1>
 {% set here = request.url.path %}
@@ -21,39 +22,39 @@
   </ul></div>
 </div>
 {% endif %}
-<div class="section" id="comments">
-  {% set asked = post.kind == "question" %}
-  <div class="section-title"><h2>{% if asked %}{{ _n("{n} answer", "{n} answers", comments | length) }}{% else %}{{ _n("{n} comment", "{n} comments", comments | length) }}{% endif %}</h2></div>
-  {% if comments %}
-  <div class="card"><ul class="list comments">
-    {% for c in comments %}
-    <li{% if c.kind == "fix" or (asked and c.accepted) %} class="comment-fix{% if c.accepted %} is-accepted{% endif %}"{% endif %}>
-      {% if c.author %}{{ avatar(c.author) }}{% else %}<span class="avatar" aria-hidden="true">?</span>{% endif %}
-      <div class="grow">
-        <span class="meta">{% if c.author %}<a href="/p/{{ token }}/u/{{ c.author.handle }}">@{{ c.author.handle }}</a>{% else %}{{ _("someone who left") }}{% endif %} · {{ c.when }}{% if c.kind == "fix" %} <span class="badge {% if c.accepted %}badge-ok{% else %}badge-accent{% endif %}">{% if c.accepted %}{{ _("Fix accepted by the author") }}{% else %}{{ _("Suggested fix") }}{% endif %}</span>{% elif asked and c.accepted %} <span class="badge badge-ok">{{ _("It helped the asker") }}</span>{% endif %}</span>
-        <p class="comment-body">{{ c.body }}</p>
-        {% if c.can_accept %}
-        <form method="post" action="/p/{{ token }}/comments/{{ c.id }}/accept" class="accept-fix">
-          <button type="submit" class="btn btn-sm {% if c.accepted %}btn-plain{% else %}btn-tinted{% endif %}">{% if c.accepted %}{{ _("Take the acceptance back") }}{% elif asked %}{{ lucide('circle-check') }} {{ _("It helped") }}{% else %}{{ lucide('circle-check') }} {{ _("Accept the fix") }}{% endif %}</button>
-        </form>
-        {% endif %}
-      </div>
+{# D409: comments as people know them: each in its bubble, a heart, an answer under it. One box for them all: "Answer"
+   says in it to whom, without a script by loading the page with it (`?answer=`), with one in place (talk.js). #}
+{% set asked = post.kind == "question" %}
+{% macro one(c) %}
+<li id="c-{{ c.id }}" class="said{% if c.kind == "fix" or (asked and c.accepted) %} comment-fix{% if c.accepted %} is-accepted{% endif %}{% endif %}">
+  {% if c.author %}{{ avatar(c.author, "sm") }}{% else %}<span class="avatar avatar-sm" aria-hidden="true">?</span>{% endif %}
+  <div class="said-of">
+    <div class="bubble">
+      <p class="meta">{% if c.author %}<a href="/p/{{ token }}/u/{{ c.author.handle }}">@{{ c.author.handle }}</a>{% else %}{{ _("someone who left") }}{% endif %} · {{ c.when }}{% if c.kind == "fix" %} <span class="badge {% if c.accepted %}badge-ok{% else %}badge-accent{% endif %}">{% if c.accepted %}{{ _("Fix accepted by the author") }}{% else %}{{ _("Suggested fix") }}{% endif %}</span>{% elif asked and c.accepted %} <span class="badge badge-ok">{{ _("It helped the asker") }}</span>{% endif %}</p>
+      <p class="comment-body">{% for text, handle in c.said %}{% if handle %}<a class="named" href="/p/{{ token }}/u/{{ handle }}">{{ text }}</a>{% else %}{{ text }}{% endif %}{% endfor %}</p>
+    </div>
+    <div class="said-acts" id="acts-c-{{ c.id }}">
+      {% if c.mine or not can_comment %}{% if c.likes %}<span class="heart" title="{{ _n('{n} likes it', '{n} like it', c.likes) }}">{{ lucide("heart") }}<span class="act-count" aria-hidden="true">{{ c.likes }}</span><span class="visually-hidden">{{ _n("{n} likes it", "{n} like it", c.likes) }}</span></span>{% endif %}
+      {% else %}<form method="post" action="/p/{{ token }}/comments/{{ c.id }}/like" data-async data-region="#acts-c-{{ c.id }}" data-quiet><button type="submit" class="heart{% if c.liked %} given{% endif %}" aria-pressed="{{ 'true' if c.liked else 'false' }}">{{ lucide("heart") }}{% if c.likes %}<span class="act-count" aria-hidden="true">{{ c.likes }}</span>{% endif %}<span class="visually-hidden">{{ _("I like it") }}{% if c.likes %}: {{ c.likes }}{% endif %}</span></button></form>{% endif %}
+      {% if can_comment and c.author %}<a href="/p/{{ token }}/post/{{ post.id }}?answer={{ c.id }}#comment-form" data-answer="{{ c.id }}" data-to="{{ c.author.handle }}">{{ _("Reply") }}</a>{% endif %}
+      {% if c.can_accept %}<form method="post" action="/p/{{ token }}/comments/{{ c.id }}/accept" class="accept-fix"><button type="submit" class="btn btn-sm {% if c.accepted %}btn-plain{% else %}btn-tinted{% endif %}">{% if c.accepted %}{{ _("Take the acceptance back") }}{% elif asked %}{{ lucide('circle-check') }} {{ _("It helped") }}{% else %}{{ lucide('circle-check') }} {{ _("Accept the fix") }}{% endif %}</button></form>{% endif %}
+      {% if c.can_delete %}<form method="post" action="/p/{{ token }}/comments/{{ c.id }}/delete" data-async data-region="#comments" data-quiet><input type="hidden" name="next" value="{{ here }}#comments"><button type="submit" class="said-drop" aria-label="{{ _('Delete this comment') }}">{{ _("Delete") }}</button></form>{% endif %}
       {% if not c.mine %}<a class="comment-report" href="/p/{{ token }}/report/comment/{{ c.id }}">{{ _("Report") }}</a>{% endif %}
-      {% if c.can_delete %}
-      <form method="post" action="/p/{{ token }}/comments/{{ c.id }}/delete">
-        <input type="hidden" name="next" value="{{ here }}#comments">
-        <button type="submit" class="btn btn-destructive btn-sm" aria-label="{{ _('Delete this comment') }}">{{ _("Delete") }}</button>
-      </form>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul></div>
-  {% endif %}
+    </div>
+    {% if c.answers %}<ul class="said-under">{% for a in c.answers %}{{ one(a) }}{% endfor %}</ul>{% endif %}
+  </div>
+</li>
+{% endmacro %}
+<div class="section" id="comments">
+  <div class="section-title"><h2>{% if asked %}{{ _n("{n} answer", "{n} answers", said) }}{% else %}{{ _n("{n} comment", "{n} comments", said) }}{% endif %}</h2></div>
+  {% if comments %}<ul class="comments">{% for c in comments %}{{ one(c) }}{% endfor %}</ul>{% endif %}
   {% if error %}<p class="alert" role="alert">{{ error }}</p>{% endif %}
   {% if can_comment %}
-  <form method="post" action="/p/{{ token }}/post/{{ post.id }}/comments" class="card comment-form">
+  <form method="post" action="/p/{{ token }}/post/{{ post.id }}/comments" class="card comment-form" id="comment-form" data-async data-region="#comments" data-quiet>
+    <input type="hidden" name="answers" value="{{ answering.id if answering else '' }}">
+    <p class="answering" data-answering{% if not answering %} hidden{% endif %}><span>{{ _("Replying to") }} <b data-to>{% if answering and answering.author %}@{{ answering.author.handle }}{% endif %}</b></span><a href="/p/{{ token }}/post/{{ post.id }}#comments" data-answer-off aria-label="{{ _('A comment of its own instead') }}">{{ lucide("x") }}</a></p>
     <label for="comment-body" class="sr-only">{{ _("Your comment") }}</label>
-    <textarea id="comment-body" name="body" rows="2" maxlength="600" required placeholder="{% if asked %}{{ _('Your answer: what you understood, or where to find it…') }}{% elif post.kind == 'explain' %}{{ _('A question, or what made it click…') }}{% elif post.kind == 'notes' %}{{ _('What helped, or a question about a page…') }}{% else %}{{ _('Say something encouraging, or ask how they did it…') }}{% endif %}">{{ draft or '' }}</textarea>
+    <textarea id="comment-body" name="body" rows="2" maxlength="600" required data-names placeholder="{% if asked %}{{ _('Your answer: what you understood, or where to find it…') }}{% elif post.kind == 'explain' %}{{ _('A question, or what made it click…') }}{% elif post.kind == 'notes' %}{{ _('What helped, or a question about a page…') }}{% else %}{{ _('Say something encouraging, or ask how they did it…') }}{% endif %}">{{ draft or '' }}</textarea>
     {# The owner ("I cannot comment with an emoji!"): a laptop has no emoji key at hand; one tap puts one in
        where the cursor is (ui.js). Without the script the row stays hidden; the keyboard's own picker works. #}
     <div class="emoji-row" data-emoji-for="comment-body" role="group" aria-label="{{ _('Add an emoji') }}" hidden>{% for e in ("👏", "🔥", "💪", "🧠", "🎉", "😂", "❤️", "🙌", "👍", "💯") %}<button type="button" class="emoji-btn" data-emoji="{{ e }}">{{ e }}</button>{% endfor %}</div>

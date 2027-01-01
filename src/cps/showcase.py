@@ -38,7 +38,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from . import service, social
+from . import service, social, talk
 from .store import Store
 
 MARKER = "showcase.json"
@@ -1260,7 +1260,15 @@ def add_student(
         started = now - timedelta(minutes=minutes)
         social.mark_present(Store(where), people[other], course, started, started + timedelta(minutes=70))
     if shared:
-        service.add_comment(where, people["marco"], shared[0].id, "Nice one. Same sheet tomorrow for me.")
+        nice = "Nice one. Same sheet tomorrow for me."
+        line = service.add_comment(where, people["marco"], shared[0].id, nice, now=now - timedelta(hours=2))
+        # D409: answered, liked, lena was there too, and marco has a challenge for them, while he has room.
+        service.add_comment(where, you.token, shared[0].id, "At ten, at the library?", answers=line, now=now)
+        service.like_comment(where, people["lena"], line, now)
+        talk.say_with(Store(where), you.token, shared[0], ["lena"], now - timedelta(hours=1))
+        service.answer_with(where, people["lena"], shared[0].id, True, now)
+        with contextlib.suppress(service.InvalidInput):
+            service.challenge(where, people["marco"], handle, 120, now)
     # Proof of work (D158): two of their sessions that say what was done, vouched for, on
     # days the plan had a session of their course, so the calendar shows them proven.
     latest = service.load_subscription(where, you.token)

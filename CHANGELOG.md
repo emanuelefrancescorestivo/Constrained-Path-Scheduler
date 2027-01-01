@@ -4,6 +4,8 @@
 
 ### Added
 
+- In Community people talk to each other: a heart and a reply on a comment, @name in any words, "Who was there?" on a session, and a challenge between two, so much Focus each in a week, in two tubes of glass. Only somebody you follow can name, ask or
+  challenge you, each stands only by your yes, and your profile turns it off (DECISIONS.md D409).
 - The calendar works like a calendar: a class, a test and an exam are dragged where they really are, like your sessions. What you move leaves the rest of your next two weeks where it was, and Undo, or Ctrl+Z, takes it back;
   "Make the plan again" plans around it all when you want it (DECISIONS.md D412, D413).
 - Headquarters in your own order: drag an exam, a project or a piece where you want it, a piece onto another card too; its dots are also a menu, and a tap goes back to the order of the days (DECISIONS.md D410).
@@ -507,6 +509,7 @@
 
 ### Fixed
 
+- On /new and /2027 the bar is as dark as the sky under it, in the light mode too (AUDIT 353).
 - On the calendar the short boxes' words are whole again, a narrow one gives its room to the title first, and a class you skip lies behind what you do instead (AUDIT 350).
 - A class at the hour of an exam is drawn as a class, and two exams at one hour are both there (AUDIT 351); the sheet of a class you skip says whether its time stays busy (AUDIT 352).
 - A line of the to-do list moved up or dragged takes its steps with it, and can be lifted by the whole of its grip (AUDIT 349).

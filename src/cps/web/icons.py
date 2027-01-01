@@ -136,6 +136,7 @@ PLACES: tuple[str, ...] = (
     "zap",  # the points of a review
     # The tips' stories (D404): instead of this, that.
     "x",
+    "heart",  # D409: on a comment
     "check",
 )
 
