@@ -13449,3 +13449,23 @@ documents: they start once the finger has gone, and do not follow it. Turning th
 proposal: the app does not know how an exam went and no card says it (D395); the student may write it. Numbers along the film's edge: at a phone's size they are dust.
 
 **Disclosed.** Only sessions timed with Focus have a place, since D320: one logged by hand is not on it, so the frames are fewer than the sessions. Tried in Chromium only; the share sheet of an iPhone was not.
+
+## D403 One universe: the whole app in the glass and the sky
+
+**Status:** accepted (2027-01-01) by the owner, who asked for it ("bring icons, avatars, leagues, You, rewards, badges, settings into the new identity"), saw it drawn in six looks and answered "I approve it all, I find it impressive, except the
+study tips, which lose their purpose, to be understood at a glance". Built in nine phases, one pull request each (docs/VISUAL_REDESIGN_PLAN.md).
+
+**Decision.**
+
+- **What is earned is light; what is missing is engraved**, as on the semester's map (D396). One shape for each idea, so that one is never taken for another: a star is how well a topic is remembered, a constellation a level, a body in the sky a
+  league, a glass lens a badge. The reasons are in docs/VISUAL_COHESION_AUDIT.md, the rules in docs/DESIGN_SYSTEM_ALIGNMENT.md.
+- **Only the drawing changes**: points, thresholds, conditions, moves, records, saved avatars and decorations are as they were, and nothing new is kept.
+- **The study tips stay as they are.** Other ideas for them come after, understood at a glance.
+
+**Phase 1, the common ground.** The sizes of text written by hand were 83 in one style sheet (`benchmarks/design_audit.py`); now they are nine, and the corners six and a mark's. The nine are whole pixels, those that move the least of what was
+there; the largest is 30 and not 32, where some titles of a phone took a second line. Every kind of page was photographed before and after, at a phone's and a laptop's size: none is wider than its screen. A corner no longer passes to what lies in
+the card: a browser that draws continuous corners rounded a small thing as much as its card, and four rules were there to undo it. The material of glass is the one the app has (D394): what a small thing in glass needs is added with the first one
+that uses it.
+
+**Rejected.** A scale by ratio, as type foundries advise: it moves every page, and the sizes of a screen read at arm's length are a pixel apart for a reason. Sizes by role ("caption", "headline"): this app has more roles than sizes, and the
+names would be argued over. Leaving the sizes alone: each new page added one.

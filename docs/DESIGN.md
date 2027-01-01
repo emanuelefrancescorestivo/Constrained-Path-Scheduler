@@ -28,6 +28,17 @@ The words the screens are made of, so a new one looks like the rest:
 Rules use tokens. `tests/test_design.py` counts the colours, font sizes, radii and shadows typed by hand in rules
 and fails when one is added: a new value comes as a token. The other themes of Appearance (D156) keep their looks.
 
+The scales (D403), the same in every look:
+
+| scale | steps | tokens |
+|---|---|---|
+| **text** | 12, 13, 14, 15, 16, 17, 20, 24 and 30 px, in `rem` so that they follow the reader's own size (D329); 15 is a page's text, 17 a card's title, 30 a page's | `--type-1` … `--type-9` |
+| **corners** | a mark 4, a chip 7, a field 11, a tile 14, a card 20, a sheet 26 px, and round; a little more where the browser draws them continuous | `--radius-mark`, `-xs`, `-sm`, `--radius`, `-lg`, `-xl`, `-full` |
+
+Outside the scales, and written where they are: the words inside a drawing, as large as the drawing is; titles that
+grow with the screen (`clamp`); a phone's fields, 16 px whatever the reader's size (AUDIT 299); the tab bar's names on
+the narrowest phones; the clock of a session.
+
 ## Principles
 
 1. **One question per screen.** Today answers "what now?"; Calendar "when?"; Tasks
@@ -54,8 +65,8 @@ D156's themes and D222's Spark and Evening redefine them per theme.
 | tint | `--accent`, `--accent-soft` | `#007aff` / `#0a84ff` |
 | meaning | `--danger`, `--warn`, `--ok`, `--now` | red (exams, today, risk), orange (soon), green (done) |
 | courses | `--c0` … `--c6`, `--c-none` | seven colours checked for colour-blind separation in both themes; no red |
-| shape | `--radius` 12, `--radius-sm` 10, `--radius-lg` 16 | |
-| type | system font: San Francisco on Apple devices, Segoe UI on Windows, Roboto on Android; 15 px body, titles at 2.1 rem | |
+| shape | the corners above (D403) | |
+| type | Plus Jakarta Sans (D139), the platform's own as the fallback; the sizes above (D403) | |
 | progress | `--ring` (the ring's colour: `--ok` when complete, `--accent` otherwise) | |
 
 ## Components
