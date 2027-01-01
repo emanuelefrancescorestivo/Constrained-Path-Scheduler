@@ -2,7 +2,7 @@
 {% import "_gift.html" as gift with context %}
 {% import "_news_sky.html" as sky with context %}
 {% block title %}{{ _("What's new") }} · {{ APP }}{% endblock %}
-{% block head %}<link rel="stylesheet" href="{{ asset('skymap.css') }}"><link rel="stylesheet" href="{{ asset('news.css') }}"><script type="module" src="{{ asset('news.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('skymap.css') }}"><link rel="stylesheet" href="{{ asset('tips.css') }}"><link rel="stylesheet" href="{{ asset('news.css') }}"><script type="module" src="{{ asset('news.js') }}"></script><script type="module" src="{{ asset('newsplace.js') }}"></script>{% if story.gift %}<script type="module" src="{{ asset('gift.js') }}"></script>{% endif %}{% endblock %}
 {% block site_class %} ns{% if story.gift %} is-gift{% endif %}{% endblock %}
 {% block main %}
 {# D286: the changes worth telling, newest first, each with where to try it; the ones not told yet

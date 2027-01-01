@@ -13608,3 +13608,18 @@ through only lights that stand still. What was right then had become the one par
 What D120 decided on the words, the grid and the steps stays, and so does every number.
 
 **How to go back.** `dressed()` in `web/app.py` returns `{"sky": None}`, and the two lines on a plan's pages take it again.
+
+## D408. The year's page shows the day's work by letting one touch it
+
+**Asked.** The owner, on 2027-01-01: "insert all updates of today in the new year, new Repetita page, to send it again to my university and get them super impressed and willing to hop on it".
+
+**Chosen.**
+
+- **Two chapters to touch, not two more screens.** Six tips as the app shows them (D404), which go by themselves until one is tapped; and a day to fill (D405), with the app's own four questions: what is touched rises in a tube of glass, over the classes and the focus the app counts by itself. The
+  words and the drawings are the app's (`tips.STORIES`, `daybook.ASKED`), so the page cannot say what the app does not. What is tapped there asks the server for nothing.
+- **The light from inside (D406) is in the pictures**, taken again in four languages, and in the glass chapter's words.
+- **One more entry in the list, and no second notification.** An entry can be `quiet`: told on Today and on the page, by no phone. Who has not seen the New Year's greeting yet sees that, since it stands for them all.
+
+**Rejected.** A chapter on the explaining pages: one line in "And also" leads there. Before and after of the tips: what they became is seen faster by touching them.
+
+**How to go back.** The two entries of `news.CHAPTERS` and the two macros of `_news_sky.html`.

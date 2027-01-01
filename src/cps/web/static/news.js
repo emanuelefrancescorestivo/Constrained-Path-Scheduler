@@ -345,6 +345,87 @@ for (const semester of all("[data-semester]")) {
   }
 }
 
+// The tips, one after another until one is touched; then a tap on the right goes on, on the left back, and the row is
+// drawn sideways with a finger as it is in the app.
+for (const stories of all("[data-stories]")) {
+  const reel = stories.querySelector(".nw-reel");
+  const tips = all(".nw-tip", reel);
+  const bars = all(".nw-bars i", stories);
+  let [now, touched, inSight, from] = [0, false, false, 0];
+  const mark = (n) => {
+    now = n;
+    bars.forEach((bar, i) => { bar.className = i < n ? "is-past" : i === n ? "is-now" : ""; });
+    tips.forEach((tip, i) => tip.classList.toggle("is-here", i === n));
+  };
+  const go = (n) => reel.scrollTo({ left: tips[n].offsetLeft - tips[0].offsetLeft, behavior: still() ? "auto" : "smooth" });
+  const touch = () => {
+    touched = true;
+    stories.classList.remove("is-going");
+  };
+  if (!still()) reel.classList.add("is-alive");
+  mark(0);
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) if (entry.isIntersecting) mark(tips.indexOf(entry.target));
+  }, { root: reel, threshold: 0.6 });
+  for (const tip of tips) seen.observe(tip);
+  reel.addEventListener("pointerdown", (e) => { from = e.clientX; touch(); });
+  reel.addEventListener("keydown", touch);
+  reel.addEventListener("click", (e) => {
+    if (Math.abs(e.clientX - from) > 8) return;
+    const box = reel.getBoundingClientRect();
+    go((now + (e.clientX - box.left < box.width * 0.34 ? tips.length - 1 : 1)) % tips.length);
+  });
+  new IntersectionObserver(([it]) => { inSight = it.isIntersecting; }, { threshold: 0.3 }).observe(stories);
+  if (!still()) {
+    reached(stories, async () => {
+      stories.classList.add("is-going");
+      while (!touched && now < tips.length - 1) {
+        await wait(3600);
+        if (touched || "rest" in root.dataset) break;
+        if (inSight && !document.hidden) go(now + 1);
+      }
+      stories.classList.remove("is-going");
+    }, 0.5);
+  }
+}
+
+// A day to pour: a part's layer is as tall as its share of twenty-four hours; what is touched rises. It fills by itself
+// once, as one comes to it.
+for (const pour of all("[data-pour]")) {
+  const glass = pour.querySelector(".nw-glass");
+  const level = (part, minutes) => glass.querySelector(`[data-layer="${part}"]`).style.setProperty("--h", (minutes / 14.4).toFixed(2));
+  const slosh = () => {
+    glass.classList.remove("is-slosh");
+    void glass.offsetWidth; // so that the same movement begins again
+    glass.classList.add("is-slosh");
+  };
+  let touched = false;
+  const layers = all("[data-layer]", glass).reverse();
+  for (const row of all("[data-part]", pour)) {
+    for (const answer of all("button", row)) {
+      answer.addEventListener("click", () => {
+        touched = true;
+        for (const one of all("button", row)) one.setAttribute("aria-pressed", String(one === answer));
+        level(row.dataset.part, Number(answer.dataset.minutes));
+        slosh();
+        navigator.vibrate?.(8);
+      });
+    }
+  }
+  const fill = (layer) => level(layer.dataset.layer, Number(pour.querySelector(`[data-part="${layer.dataset.layer}"] [aria-pressed="true"]`)?.dataset.minutes ?? layer.dataset.minutes));
+  if (still()) layers.forEach(fill);
+  else {
+    for (const layer of layers) level(layer.dataset.layer, 0);
+    reached(glass, async () => {
+      for (const layer of layers) {
+        fill(layer);
+        slosh();
+        if (!touched) await wait(420);
+      }
+    }, 0.5);
+  }
+}
+
 // The made-up exchange with Spark: one more question, and its answer to yours.
 for (const talk of all("[data-talk]")) {
   const come = (element) => {

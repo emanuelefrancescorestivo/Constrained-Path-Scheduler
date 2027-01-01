@@ -7442,7 +7442,7 @@ def news_today(subscription: Subscription, now: datetime | None = None) -> dict 
     unseen = [e for e in _news_out(subscription, now) if e.number > seen]
     if not unseen:
         return None
-    newest = max(unseen, key=lambda e: e.number)
+    newest = max(unseen, key=lambda e: (e.greets, e.number))  # a greeting stands for them all
     today = (now or datetime.now(UTC)).astimezone(_zone(subscription.options["tz"])).date()
     return {
         **_news_entry(newest, subscription.token, seen),
@@ -7505,6 +7505,16 @@ def news_story(token: str | None = None, now: datetime | None = None) -> dict:
         "sky": [{"name": name, "weeks": [week - 1 for week in weeks]} for name, weeks in _news.SEMESTER],
         "weeks": max(max(weeks) for _name, weeks in _news.SEMESTER) + 1,
         "faces": [dict(face) for face in _news.FACES],
+        "tips": [
+            {"key": k, "instead": _(t.instead), "better": _(t.better), "short": _(t.short), "line": _(t.line)}
+            for k, t in ((key, _tips.STORIES[key]) for key in _news.TIPS)
+        ],
+        "day": {
+            "rows": _day_rows(_news.DAY),
+            "parts": [{"part": part, "minutes": _news.DAY[part]} for part in _daybook.PARTS],
+            "focus": duration_words(_news.DAY["focus"]),
+            "classes": duration_words(_news.DAY["classes"]),
+        },
         "window": story_places("fire" if gift else "sea"),
     }
 
@@ -7570,7 +7580,7 @@ def _send_news(
     """D286: the newest entry, once, to the devices of a student who was not told about it
     and did not turn this off, in the `NEWS_PUSH_DAYS` after it went live, never between
     going to bed and getting up; the number of devices reached."""
-    out = _news_out(subscription, now)
+    out = [e for e in _news_out(subscription, now) if not e.quiet]
     if not out:
         return 0
     newest = max(out, key=lambda e: e.number)
@@ -11199,7 +11209,22 @@ def day_note(
     day, today = _day_said(subscription, now, said), _day_of(subscription, now)
     kept = _days_kept(store, subscription, day).get(day, _daybook.Day(day))
     known = {**_day_from_plan(subscription, day), **kept.minutes}
-    rows = [
+    return {
+        "day": day.isoformat(),
+        "today": day == today,
+        "name": format_date(day, "long"),
+        "scores": [{"value": v, "says": _(w), "on": kept.score == v} for v, w in DAY_SCORES.items()],
+        "said": kept.score is not None,
+        "rows": _day_rows(known),
+        "whole": kept.score is not None and all(p in kept.minutes for p in _daybook.ASKED),
+        "focus": duration_words(round(known.get("focus", 0))),
+        "classes": duration_words(round(known.get("classes", 0))),
+    }
+
+
+def _day_rows(known: Mapping[str, float]) -> list[dict]:
+    """What is asked of a day, part by part, each answer a tap, the one there is marked."""
+    return [
         {
             "part": part,
             "label": _(DAY_PARTS[part]),
@@ -11209,17 +11234,6 @@ def day_note(
         }
         for part, choices in _daybook.ASKED.items()
     ]
-    return {
-        "day": day.isoformat(),
-        "today": day == today,
-        "name": format_date(day, "long"),
-        "scores": [{"value": v, "says": _(w), "on": kept.score == v} for v, w in DAY_SCORES.items()],
-        "said": kept.score is not None,
-        "rows": rows,
-        "whole": kept.score is not None and all(p in kept.minutes for p in _daybook.ASKED),
-        "focus": duration_words(round(known.get("focus", 0))),
-        "classes": duration_words(round(known.get("classes", 0))),
-    }
 
 
 def _day_choice(part: str, minutes: int) -> str:
