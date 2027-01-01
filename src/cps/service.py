@@ -19790,7 +19790,8 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         if postcard is not None:
             card["postcard"] = postcard  # D320
         # D416: how much of it its student says they understood, for them alone.
-        card["grasp"] = _(GRASP_WORDS.get(int(d.get("grasp") or 0), "")) if card["mine"] else ""
+        said = GRASP_WORDS.get(int(d.get("grasp") or 0)) if card["mine"] else None
+        card["grasp"] = _(said) if said else ""
         # D321: how often the phone turned an app away, for the one it happened to alone.
         turned = int(d.get("turned") or 0) if card["mine"] else 0
         card["turned"] = (
