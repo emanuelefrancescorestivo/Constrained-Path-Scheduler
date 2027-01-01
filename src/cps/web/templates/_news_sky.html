@@ -86,6 +86,40 @@
 </div>
 {% endmacro %}
 
+{# D404: the tips as the app shows them, drawn sideways with a finger or a tap; they go by themselves until then. #}
+{% macro stories(tips) %}
+<div class="nw-stories" data-stories>
+  <div class="nw-bars" aria-hidden="true">{% for t in tips %}<i{% if loop.first %} class="is-now"{% endif %}></i>{% endfor %}</div>
+  <div class="nw-reel" role="group" aria-label="{{ _('Study tips') }}" tabindex="0">
+    {% for t in tips %}<article class="tip nw-tip">
+      <div class="tip-pair">
+        <figure class="tip-was"><span class="sr-only">{{ _("Instead of") }}</span>{{ tip_picture(t.key, False) }}<figcaption>{{ lucide("x") }}<span>{{ t.instead }}</span></figcaption></figure>
+        <figure class="tip-now">{{ tip_picture(t.key, True) }}<figcaption>{{ lucide("check") }}<span>{{ t.better }}</span></figcaption></figure>
+      </div>
+      <h3>{{ t.short }}</h3>
+      <p>{{ t.line }}</p>
+    </article>{% endfor %}
+  </div>
+</div>
+{% endmacro %}
+
+{# D405: a day to pour: each answer touched rises in the glass. Focus and classes are there already, as the app counts
+   them by itself. A tap here is kept nowhere. #}
+{% macro pour(day) %}
+<div class="nw-pour" data-pour>
+  <div class="nw-glass" aria-hidden="true">{% for p in day.parts | reverse %}<i class="tb-{{ p.part }}" data-layer="{{ p.part }}" data-minutes="{{ p.minutes }}"></i>{% endfor %}</div>
+  <div class="nw-day">
+    {% for r in day.rows %}
+    <div class="tb-{{ r.part }}" data-part="{{ r.part }}">
+      <p class="nw-part" id="nw-day-{{ r.part }}">{{ lucide(day_signs[r.part]) }}<span>{{ r.label }}</span></p>
+      <div class="nw-tube" role="group" aria-labelledby="nw-day-{{ r.part }}">{% for c in r.choices %}<button type="button" data-minutes="{{ c.value }}" aria-pressed="{{ 'true' if c.on else 'false' }}">{{ c.says }}</button>{% endfor %}</div>
+    </div>
+    {% endfor %}
+    <p class="nw-note">{{ _("Counted by themselves: focus {focus}, classes {classes}.", focus=day.focus, classes=day.classes) }}</p>
+  </div>
+</div>
+{% endmacro %}
+
 {# An exchange with Spark, made up and called so: a question, an answer with its file, and one question back. #}
 {% macro talk(spark) %}
 <div class="nw-talk" data-talk>

@@ -33,14 +33,14 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi.testclient import TestClient
 
-from cps import focusplaces, i18n, news, service
+from cps import daybook, focusplaces, i18n, news, service, tips
 from cps.web import Config, create_app, yearsky
 
 EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
 LIVE = max(e.day for e in news.ENTRIES)
 # The day after the newest went live, at 9:00 in Paris.
 MORNING = datetime.combine(LIVE + timedelta(days=1), datetime.min.time(), UTC) + timedelta(hours=8)
-NEWEST = max(news.ENTRIES, key=lambda e: e.number)
+NEWEST = max((e for e in news.ENTRIES if not e.quiet), key=lambda e: e.number)  # the one a phone is told
 DECEMBER = datetime(2026, 12, 25, 8, tzinfo=UTC)  # the page as a gift (D313)
 AFTER = datetime(LIVE.year, 2, 20, 8, tzinfo=UTC)  # the holidays and New Year over
 
@@ -152,7 +152,7 @@ def test_a_student_who_joined_after_is_not_told_and_a_later_entry_waits_for_its_
     assert service.news_today(late, MORNING) is None
     assert "New to you" not in _web(tmp_path).get(f"/p/{late.token}/news").text
 
-    soon = news.Entry(NEWEST.number + 1, LIVE + timedelta(days=7), "Move today's session", "x", "/week", "x")
+    soon = news.Entry(news.ENTRIES[-1].number + 1, LIVE + timedelta(days=7), "Move today's session", "x", "/week", "x")
     monkeypatch.setattr(news, "ENTRIES", (*news.ENTRIES, soon))
     sub = _plan(tmp_path)
     assert service.news_today(sub, MORNING)["number"] == NEWEST.number  # not before its day
@@ -210,7 +210,8 @@ def test_new_years_day_is_not_woken_and_another_change_says_that_it_is_one(tmp_p
     other = _plan(tmp_path)
     service.add_push_device(tmp_path, other.token, _phone(), now=MORNING)
     service.send_due_reminders(tmp_path, day + timedelta(hours=9), send=send)
-    assert set(told[1:]) == {f"What's new: {news.ENTRIES[-1].title}"}
+    loudest = max((e for e in news.ENTRIES if not e.quiet), key=lambda e: e.number)
+    assert set(told[1:]) == {f"What's new: {loudest.title}"}
 
 
 def test_the_setting_turns_the_notification_off_and_on(tmp_path):
@@ -279,6 +280,37 @@ def test_the_levels_and_the_faces_are_the_apps_own_to_try_on_the_page(tmp_path):
         assert web.get(address).status_code == 200, address
     for face in news.FACES:  # each part under a name the app draws, or it would quietly be another
         assert all(name in service.AVATAR_PARTS[part] for part, name in face.items()), face
+
+
+def test_the_tips_and_a_day_are_the_apps_own_to_try_on_the_page(tmp_path):
+    """D408: tips drawn and said as in the app, and a day to fill with the app's own questions, one answer of
+    each there to begin with. What is touched asks the server for nothing."""
+    page = unescape(_web(tmp_path).get("/2027?lang=en").text)
+    stories = page.split("data-stories", 1)[1].split("</section>", 1)[0]
+    assert stories.count('class="tip nw-tip"') == len(news.TIPS) == stories.count("tip-not")
+    for key in news.TIPS:
+        tip = tips.STORIES[key]
+        assert all(words in stories for words in (tip.instead, tip.better, tip.short, tip.line)), key
+    day = page.split("data-pour", 1)[1].split("</section>", 1)[0]
+    assert "<form" not in day and day.count('aria-pressed="true"') == len(daybook.ASKED)
+    for part in daybook.PARTS:
+        assert f'data-layer="{part}" data-minutes="{news.DAY[part]}"' in day, part
+    for part, choices in daybook.ASKED.items():
+        assert news.DAY[part] in choices and f'data-part="{part}"' in day, part
+    assert sum(news.DAY.values()) < 24 * 60 and "Counted by themselves: focus 2 h, classes 4 h." in day
+
+
+def test_a_quiet_change_is_told_on_today_after_the_greeting_and_by_no_notification(tmp_path, monkeypatch):
+    """D408: the greeting stands for what came with it, and a phone it was sent to is not woken again."""
+    quiet = news.Entry(NEWEST.number + 1, NEWEST.day, "Quiet", "Said softly.", "/tips", "Look", quiet=True)
+    greeting = news.Entry(NEWEST.number, NEWEST.day, "Hello", "All of it.", "/news", "See", greets=True)
+    monkeypatch.setattr(news, "ENTRIES", (greeting, quiet))
+    sub = _plan(tmp_path)
+    told = service.news_today(sub, MORNING)
+    assert told["title"] == "Hello" and told["more"] == 1
+    monkeypatch.setattr(news, "ENTRIES", (quiet,))
+    assert service.news_today(sub, MORNING)["title"] == "Quiet"
+    assert service._send_news(tmp_path, sub, MORNING, None, "", None) == 0
 
 
 def test_the_app_as_it_was_and_as_it_is_and_what_it_already_did_for_who_meets_it(tmp_path):

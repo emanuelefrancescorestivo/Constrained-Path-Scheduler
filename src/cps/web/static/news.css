@@ -165,6 +165,50 @@ main.ns > .nw { margin-inline: 0; }
 .nw-said.is-new { animation: nw-said 0.42s var(--ease-spring) backwards; }
 @keyframes nw-said { from { opacity: 0; transform: translateY(14px) scale(0.94); } }
 
+/* -- The tips, as the app shows them (D404, tips.css): one a screen, on panes of clear glass over the night. */
+.nw-stories { display: grid; gap: 14px; width: min(100%, 470px); min-width: 0; margin-inline: auto; }
+.nw-bars { display: flex; gap: 6px; }
+.nw-bars i { flex: 1; height: 4px; border-radius: var(--radius-full); background: linear-gradient(var(--nw-gold), var(--nw-gold)) 0 / 0 100% no-repeat var(--nw-pane-2); }
+.nw-bars :is(.is-past, .is-now) { background-size: 100% 100%; }
+.is-going .nw-bars .is-now { animation: nw-fill 3.6s linear; }
+@keyframes nw-fill { from { background-size: 0 100%; } }
+.nw-reel {
+  --surface: #fff; --bg: #fff; --accent: #0c8a7e; --text: #1b1440; --muted: #67638a; --fill-4: rgb(27 20 64 / 6%); --glass-hi: #fff; --glass-lo: rgb(255 255 255 / 70%); --glass-cut: rgb(27 20 64 / 16%);
+  display: flex; gap: 14px; margin-inline: calc(-1 * var(--nw-side)); padding: 4px var(--nw-side) 64px; margin-bottom: -40px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; cursor: pointer;
+}
+.nw-tip {
+  flex: 0 0 100%; display: grid; align-content: start; gap: 10px; min-width: 0; padding: 16px 16px 20px; border-radius: 30px; scroll-snap-align: center; scroll-snap-stop: always; color: var(--text);
+  background: linear-gradient(160deg, #fff, #f4f2ff 54%, #e6ecff); box-shadow: inset 0 1.5px 0 #fff, inset 0 -12px 26px rgb(120 130 220 / 18%), 0 0 0 1px var(--nw-edge), 0 24px 40px -18px rgb(2 5 26 / 70%);
+}
+.nw-tip h3 { margin: 4px 0 0; font-size: clamp(1.5rem, 6vw, 1.95rem); letter-spacing: -0.03em; line-height: 1.1; text-wrap: balance; }
+.nw-tip > p { font-size: var(--type-5); line-height: 1.45; text-wrap: pretty; }
+
+/* -- A day to pour (D405): what is touched rises in the glass, a layer a part. */
+.nw-pour { --t-indigo: #8d9bff; --t-orange: #ffb057; --t-pink: #ff93bf; --t-teal: #57d8dc; display: grid; grid-template-columns: clamp(80px, 22vw, 104px) minmax(0, 1fr); gap: clamp(14px, 4vw, 26px); align-items: stretch; width: min(100%, 540px); min-width: 0; margin-inline: auto; }
+.nw-pour .tb-focus { --tb: #6ff0c6; } .nw-pour .tb-classes { --tb: var(--t-teal); } .nw-pour .tb-screens { --tb: #c3c7df; }
+.nw-pour .tb-sleep { --tb: var(--t-indigo); } .nw-pour .tb-sport { --tb: var(--t-orange); } .nw-pour .tb-people { --tb: var(--t-pink); }
+.nw-glass {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 380px; padding: 7px; overflow: hidden; border-radius: 26px 26px 52px 52px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 20%), rgb(255 255 255 / 5%) 26%, rgb(255 255 255 / 5%) 72%, rgb(255 255 255 / 24%)); box-shadow: inset 0 0 0 1.5px var(--nw-edge), inset 0 14px 20px rgb(2 5 26 / 30%), var(--nw-fall);
+}
+.nw-glass::after { content: ""; position: absolute; left: 15px; top: 16px; bottom: 44px; width: 9px; border-radius: var(--radius-full); background: linear-gradient(rgb(255 255 255 / 74%), rgb(255 255 255 / 10%)); }
+.nw-glass i { position: relative; flex: none; height: calc(var(--h, 0) * 1%); background: linear-gradient(90deg, color-mix(in srgb, var(--tb) 72%, #fff), var(--tb) 34%, color-mix(in srgb, var(--tb) 78%, #10164a)); transition: height 0.75s cubic-bezier(0.3, 1.35, 0.5, 1); }
+.nw-glass i::before { content: ""; position: absolute; z-index: 1; left: 0; right: 0; top: -5px; height: 10px; border-radius: 50%; background: color-mix(in srgb, var(--tb) 60%, #fff); opacity: clamp(0, var(--h, 0), 1); }
+@media (scripting: none) { /* the day it starts from, news.DAY, over twenty-four hours */
+  .nw-glass .tb-sleep { --h: 33.3; } .nw-glass .tb-classes { --h: 16.7; } .nw-glass :is(.tb-focus, .tb-people) { --h: 8.3; } .nw-glass :is(.tb-sport, .tb-screens) { --h: 4.2; }
+}
+.nw-glass i:last-child { border-radius: 0 0 45px 45px / 0 0 45px 45px; }
+.nw-glass.is-slosh i::before { animation: nw-slosh 0.9s ease-out; }
+@keyframes nw-slosh { 20% { transform: rotate(-5deg) scaleY(1.5); } 48% { transform: rotate(4deg) scaleY(1.25); } 74% { transform: rotate(-2deg); } }
+.nw-day { display: grid; gap: 14px; align-content: center; min-width: 0; }
+.nw-day .nw-part { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 650; }
+.nw-part svg { width: 20px; height: 20px; color: var(--tb); }
+.nw-tube { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; border-radius: var(--radius-full); background: rgb(2 5 26 / 34%); box-shadow: inset 0 2px 6px rgb(2 5 26 / 50%), inset 0 0 0 1px var(--nw-line); }
+.nw-tube button { position: relative; z-index: 0; min-height: 44px; margin: -2px 0; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--nw-soft); font: inherit; font-size: var(--type-2); font-weight: 600; white-space: nowrap; cursor: pointer; }
+.nw-tube [aria-pressed="true"] { color: var(--nw-dark); font-weight: 750; }
+.nw-tube [aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; inset: 2px 0; border-radius: var(--radius-full); background: linear-gradient(rgb(255 255 255 / 62%), transparent 46%), var(--tb); box-shadow: inset 0 1px 0 #fff, 0 3px 10px rgb(2 5 26 / 40%); }
+.nw-tube button:active { transform: scale(0.94); }
+
 /* -- Screens beside the words; the cards a course leaves, held as a hand of cards. */
 .nw-shots { display: flex; justify-content: center; align-items: flex-start; gap: 16px; min-width: 0; }
 .nw-shots figure { flex: 0 1 260px; min-width: 0; }
@@ -196,7 +240,7 @@ main.ns > .nw { margin-inline: 0; }
 
 @media (min-width: 900px) {
   .nw-band:not(.nw-door, .nw-also, .nw-already, .nw-honest, .nw-dawn, .nw-keep) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 72px; }
-  .nw-band:is(.nw-sky, .nw-face, .nw-exam, .nw-class) .nw-words { order: 2; }
+  .nw-band:is(.nw-sky, .nw-face, .nw-exam, .nw-focus, .nw-days) .nw-words { order: 2; }
   .nw-words p { font-size: var(--type-7); }
   .nw-words .nw-small { font-size: var(--type-5); }
   .nw-year { width: min(62vw, 116svh, 860px); }
@@ -220,6 +264,8 @@ main.ns > .nw { margin-inline: 0; }
   .nw-shots.is-cards figure:nth-child(1) { transform: translateY(26px) rotate(-7deg); } .nw-shots.is-cards figure:nth-child(2) { transform: rotate(-2.4deg); }
   .nw-shots.is-cards figure:nth-child(3) { transform: rotate(2.4deg); } .nw-shots.is-cards figure:nth-child(4) { transform: translateY(26px) rotate(7deg); }
   .nw-shots.is-cards figure:hover { z-index: 1; transform: translateY(-16px); }
+  .nw-reel { margin-inline: 0; padding-inline: 0; } .nw-tip { padding: 22px 22px 26px; }
+  .nw-glass { min-height: 430px; }
   .nw-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .nw-honest { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 }
@@ -227,7 +273,7 @@ main.ns > .nw { margin-inline: 0; }
 /* Screens rise a little as they come, moved by the device itself where it can (D367); elsewhere they are there. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="reduce"]) .nw :is(.nw-shots:not(.is-cards, .is-row) figure, .nw-cut, .nw-dress .nw-phone, .nw-chart, .nw-level, .nw-portrait, .nw-talk) { animation: nw-rise both linear; animation-timeline: view(); animation-range: entry 0% entry 74%; }
+    :root:not([data-motion="reduce"]) .nw :is(.nw-shots:not(.is-cards, .is-row) figure, .nw-cut, .nw-dress .nw-phone, .nw-chart, .nw-level, .nw-portrait, .nw-talk, .nw-stories, .nw-pour) { animation: nw-rise both linear; animation-timeline: view(); animation-range: entry 0% entry 74%; }
     :root:not([data-motion="reduce"]) .nw-sun { animation: nw-dawn both linear; animation-timeline: view(); animation-range: entry 34% cover 58%; }
   }
 }

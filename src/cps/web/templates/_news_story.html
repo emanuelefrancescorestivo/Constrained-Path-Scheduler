@@ -33,6 +33,8 @@
   {% elif c.key == "reached" %}{{ sky.reached() }}
   {% elif c.key == "face" %}{{ sky.faces(story.faces) }}
   {% elif c.key == "spark" %}{{ sky.talk(mascot("wave", "nw-drop")) }}
+  {% elif c.key == "tips" %}{{ sky.stories(story.tips) }}
+  {% elif c.key == "days" %}{{ sky.pour(story.day) }}
   {% elif c.key == "focus" %}{{ places.window(story.window) }}{% endif %}
   {% if c.pictures %}<div class="nw-shots{% if c.key == 'keep' %} is-cards{% endif %}">
     {% for x in c.pictures %}<figure>{% if c.key == "keep" %}<img class="nw-card" src="{{ asset(shots ~ x.name ~ '.webp') }}" width="540" height="960" alt="" loading="lazy" decoding="async">{% else %}{{ sky.phone(shots ~ x.name ~ ".webp") }}{% endif %}<figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}

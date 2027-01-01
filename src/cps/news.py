@@ -38,6 +38,7 @@ class Entry:
     button: str
     hour: int = 0  # no notification of it before this hour of its day, by the student's clock (D400)
     greets: bool = False  # its notification says the title alone, not "What's new: …" (D400)
+    quiet: bool = False  # told on Today and on the page, by no notification: one went out for the same story
 
 
 @dataclass(frozen=True)
@@ -115,8 +116,8 @@ CHAPTERS: tuple[Chapter, ...] = (
     Chapter(
         "glass",
         "Every look is glass now",
-        "Panes let your look's light through, buttons give under your finger, and each look has things of "
-        "its own in glass: a cup, a sail, blossoms, a tent. Try one.",
+        "Panes let your look's light through, buttons give under your finger, and your next step is lit from "
+        "inside. Each look has things of its own in glass: a cup, a sail, blossoms, a tent. Try one.",
         "Rather not? Settings turns the glass off in one tap. High contrast stays without it, on purpose.",
         (),
         "/settings/look#looks",
@@ -172,6 +173,16 @@ CHAPTERS: tuple[Chapter, ...] = (
         "/play/exam",
         "Try a mock exam",
     ),
+    # D404: the tips as they are in the app, one a screen (`_news_sky.html`, `stories`).
+    Chapter(
+        "tips",
+        "A study tip at a glance",
+        "What one does by habit, what works better, and a button that does it now. Tap for the next one.",
+        "Each comes from research. Why, its limits and its sources are one tap away.",
+        (),
+        "/tips",
+        "All the tips",
+    ),
     # D326: the places of D320, alive on the page itself (`_news_window.html`).
     Chapter(
         "focus",
@@ -192,6 +203,17 @@ CHAPTERS: tuple[Chapter, ...] = (
         (("day", "Today's three"),),
         "/play/day",
         "Play today's round",
+    ),
+    # D405: a day to fill on the page itself, with the app's own questions (`_news_sky.html`, `pour`).
+    Chapter(
+        "days",
+        "Your day, in a glass",
+        "Sleep, sport, company, screens: a few taps in the evening, and the day fills up. After a few weeks "
+        "it says what your better days had.",
+        "Only you see your days. What you tap here is kept nowhere.",
+        (),
+        "/you/days",
+        "Fill in today",
     ),
     Chapter(
         "keep",
@@ -282,6 +304,10 @@ FACES: tuple[dict[str, str], ...] = (
     },
 )
 
+# The tips shown on the page (`tips.STORIES`), and the made-up day it starts from, in minutes.
+TIPS = ("self-test", "spacing", "caffeine", "interleave", "sleep-after", "exercise")
+DAY = {"sleep": 480, "focus": 120, "classes": 240, "sport": 60, "people": 120, "screens": 60}
+
 # What else changed, a line each: an icon (static/vendor/lucide), the words, and where it is.
 ALSO: tuple[tuple[str, str, str], ...] = (
     ("smartphone", "On a phone, swipe sideways to go from one page to the next.", ""),
@@ -290,12 +316,12 @@ ALSO: tuple[tuple[str, str, str], ...] = (
     ("layers", "Flashcards go to Anki, and come from it.", "/cards"),
     ("list-checks", "An assignment's PDF becomes its steps, day by day.", "/tasks"),
     ("history", "Skipped some lectures? Say which, and you learn them first.", "/missed"),
-    ("notebook-pen", "A diary of your days: sleep, sport, company, screens.", "/you/days"),
     ("target", "Six questions, and the plan is more yours.", "/yours"),
     ("calendar-days", "A page for each timetable: Pegasus, ADE, Hyperplanning, Italy's.", ""),
     ("timer", "A study method is a ring: each arc as long as its minutes.", "/methods"),
     ("chart-column", "Where an exam would go today, and where your plan takes it.", "/trends"),
     ("trophy", "What you earn lights up. Nothing falls from above any more.", "/rewards"),
+    ("flask-conical", "The science behind the app, told in three pictures.", "/science"),
 )
 
 # What the app already did, for someone who meets it now: on /new and /2027 alone.
@@ -648,6 +674,15 @@ ENTRIES: tuple[Entry, ...] = (
         "See what changed",
         hour=11,
         greets=True,
+    ),
+    Entry(
+        37,
+        date(2027, 1, 1),
+        "Study tips at a glance",
+        "One tip a screen: what one does by habit, what works better, and a button that does it now.",
+        "/tips",
+        "All the tips",
+        quiet=True,
     ),
 )
 
