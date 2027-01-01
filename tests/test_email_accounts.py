@@ -192,6 +192,13 @@ def test_a_plan_made_while_signed_in_belongs_to_the_account(web, owned):
     assert web.store.count() == 1
 
 
+def test_the_settings_keep_the_address_on_one_line(web, owned):
+    """D403, phase 8: it was broken over two lines, and read twice to be sure of it."""
+    page = web.get(f"/p/{owned}/settings").text
+    assert f'<dd class="is-address" title="{EMAIL}">{EMAIL}</dd>' in page
+    assert page.count('class="is-address"') == 1  # a day or a number is no address
+
+
 def test_nobody_else_opens_it_even_with_its_address(web, owned):
     other = TestClient(web.app)
     for path in (f"/p/{owned}", f"/p/{owned}/settings", f"/p/{owned}/export", f"/s/{owned}/s0"):

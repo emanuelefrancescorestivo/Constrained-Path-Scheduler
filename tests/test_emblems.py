@@ -136,3 +136,25 @@ def test_what_is_earned_lights_up_and_nothing_falls():
         assert not re.search(r"\bconfetti\(", script.read_text(encoding="utf-8")), script.name
     css = (static / "style.css").read_text(encoding="utf-8")
     assert ".confetti" not in css and ".gift-bit" not in css and ".lit-sky" in css
+
+
+@pytest.mark.parametrize("minutes", [(10, 15, 20, 5), (30, 10), (59, 1), (1, 1, 118), (25, 5, 25, 5, 60)])
+def test_a_methods_ring_has_an_arc_as_long_as_each_steps_minutes(minutes):
+    """Phase 7: clockwise from the star at the top, each arc where the one before ends, with the same air
+    between any two and never over the next."""
+
+    def turn(x: str, y: str) -> float:
+        return (math.degrees(math.atan2(float(y) - 60, float(x) - 60)) + 90) % 360
+
+    drawn = emblems.ring(minutes)
+    assert len(drawn["arcs"]) == len(minutes) and drawn["star"].startswith("M60 6.5")
+    at = 0.0
+    for one, d in zip(minutes, drawn["arcs"], strict=True):
+        sweep = 360 * one / sum(minutes)
+        x1, y1, large, x2, y2 = re.fullmatch(r"M(\S+) (\S+)A45 45 0 ([01]) 1 (\S+) (\S+)", d).groups()
+        start, end = turn(x1, y1), turn(x2, y2)
+        air = min(5.5, 0.45 * sweep)
+        assert start == pytest.approx(at + air, abs=0.2) and end == pytest.approx(at + sweep - air, abs=0.2)
+        assert int(large) == (end - start > 180)
+        at += sweep
+    assert emblems.ring(()) == {"arcs": [], "star": drawn["star"]}

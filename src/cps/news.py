@@ -78,7 +78,24 @@ SCREENS: tuple[Screen, ...] = (
         "It was a list of weeks. Now its topics are a constellation, and it says which one to start from.",
         "/courses",
     ),
-    Screen("you", "You", "It was a menu. Now it opens on your week, your streak and your days.", "/you"),
+    Screen(
+        "you",
+        "You",
+        "It was a menu. Now it opens on where you are: your level, your league, your sky.",
+        "/you",
+    ),
+    Screen(
+        "league",
+        "The league",
+        "It was a podium for three. Now everyone stands at the height of their week.",
+        "/community#league",
+    ),
+    Screen(
+        "badges",
+        "Badges",
+        "They were medals. Now each is a lens of glass, and one still to earn is its outline.",
+        "/you?more=1#badges",
+    ),
     Screen("week", "Calendar", "The same hours, on panes over the colours of your look.", "/week"),
 )
 
@@ -114,6 +131,26 @@ CHAPTERS: tuple[Chapter, ...] = (
         (),
         "/sky",
         "Open your map",
+    ),
+    Chapter(
+        "reached",
+        "What you reach is up there too",
+        "Your level is a real constellation with as many stars as its number, from the Pole Star to Orion. "
+        "Your league is a body of the same sky, and every week it can rise.",
+        "Points and levels are the ones you had: only the drawing is new.",
+        (),
+        "/you",
+        "See where you are",
+    ),
+    Chapter(
+        "face",
+        "Your face, in a better light",
+        "The same hair, glasses and hats, drawn again in light and shade. With a friend beside you and a "
+        "place behind you, if you like.",
+        "These are made up. Of yours, only the names of its pieces are kept.",
+        (),
+        "/avatar",
+        "Make yours",
     ),
     Chapter(
         "spark",
@@ -173,6 +210,78 @@ CHAPTERS: tuple[Chapter, ...] = (
     ),
 )
 
+# Faces to tap on the page itself (D403), made-up ones: each the names of an avatar's parts, as a student's
+# are kept; a part left out is as the maker starts.
+FACES: tuple[dict[str, str], ...] = (
+    {
+        "skin": "s2",
+        "hair": "waves",
+        "colour": "auburn",
+        "eyes": "lashes",
+        "outfit": "sweater",
+        "top": "c2",
+        "bg": "b3",
+    },
+    {
+        "skin": "s6",
+        "hair": "locs",
+        "colour": "black",
+        "mouth": "grin",
+        "outfit": "hoodie",
+        "top": "c3",
+        "bg": "b5",
+    },
+    {
+        "skin": "s1",
+        "hair": "fringe",
+        "colour": "blonde",
+        "eyes": "happy",
+        "glasses": "round",
+        "top": "c0",
+        "bg": "b1",
+        "pal": "cat",
+    },
+    {"skin": "s4", "hair": "scarf", "colour": "purple", "top": "c4", "bg": "b2"},
+    {
+        "skin": "s3",
+        "hair": "curly",
+        "eyes": "wide",
+        "mouth": "grin",
+        "head": "cap",
+        "top": "c5",
+        "bg": "b4",
+        "scene": "sea",
+    },
+    {
+        "skin": "s7",
+        "hair": "afro",
+        "colour": "black",
+        "glasses": "cateye",
+        "top": "c1",
+        "bg": "b4",
+        "pal": "fox",
+    },
+    {
+        "skin": "s2",
+        "hair": "topknot",
+        "colour": "brown",
+        "face": "moustache",
+        "head": "headphones",
+        "top": "k0",
+        "bg": "b6",
+    },
+    {
+        "skin": "s5",
+        "hair": "braids",
+        "colour": "dark",
+        "head": "crown",
+        "outfit": "labcoat",
+        "top": "c2",
+        "bg": "b4",
+        "scene": "stars",
+    },
+)
+
 # What else changed, a line each: an icon (static/vendor/lucide), the words, and where it is.
 ALSO: tuple[tuple[str, str, str], ...] = (
     ("smartphone", "On a phone, swipe sideways to go from one page to the next.", ""),
@@ -184,6 +293,9 @@ ALSO: tuple[tuple[str, str, str], ...] = (
     ("notebook-pen", "A diary of your days: sleep, sport, company, screens.", "/you/days"),
     ("target", "Six questions, and the plan is more yours.", "/yours"),
     ("calendar-days", "A page for each timetable: Pegasus, ADE, Hyperplanning, Italy's.", ""),
+    ("timer", "A study method is a ring: each arc as long as its minutes.", "/methods"),
+    ("chart-column", "Where an exam would go today, and where your plan takes it.", "/trends"),
+    ("trophy", "What you earn lights up. Nothing falls from above any more.", "/rewards"),
 )
 
 # What the app already did, for someone who meets it now: on /new and /2027 alone.

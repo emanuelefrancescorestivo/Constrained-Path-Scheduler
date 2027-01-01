@@ -1,0 +1,13 @@
+{# A study method as a ring (D403, phase 7): from the star at the top, clockwise, an arc for each step, as long as its
+   minutes, each in a lighter tone than the one before; the whole session in the middle. The steps beside it have
+   the dot of their arc and say their minutes: the drawing is hidden from screen readers. A method a student wrote
+   has the same ring. #}
+{% macro method_ring(m, size="") -%}
+{% set r = emblems.ring(m.steps | map(attribute="minutes") | list) %}
+<svg class="method-ring{% if size %} is-{{ size }}{% endif %}" viewBox="0 0 120 120" aria-hidden="true" focusable="false"><circle class="ring-round" cx="60" cy="60" r="45"/><circle class="ring-pane" cx="60" cy="60" r="34"/>{% for d in r.arcs %}<path class="ring-arc tone-{{ loop.index0 }}" d="{{ d }}"/>{% endfor %}<path class="ring-star" d="{{ r.star }}"/><text x="60" y="66" text-anchor="middle">{{ m.duration }}</text></svg>
+{%- endmacro %}
+
+{# Its steps in few words, each with its arc's dot. #}
+{% macro method_steps(m) -%}
+<span class="method-steps">{% for st in m.steps %}<span class="method-step"><i class="tone-{{ loop.index0 }}" aria-hidden="true"></i><span>{{ st.name }}</span><small>{{ st.duration }}</small></span>{% endfor %}</span>
+{%- endmacro %}

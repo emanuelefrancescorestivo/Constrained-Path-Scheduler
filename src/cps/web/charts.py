@@ -72,6 +72,15 @@ def _spare(labels: Sequence[str]) -> list[bool]:
     return [i in left_out for i in range(len(labels))]
 
 
+def _lit(x: float, value: float | None, top: float) -> dict | None:
+    """Where a chart's star is lit, in hundredths of its width and height: where the student is now (D403)."""
+    return (
+        None
+        if value is None
+        else {"x": round(100 * x / WIDTH, 1), "y": round(100 * _y(value, top) / HEIGHT, 1)}
+    )
+
+
 def columns(
     values: Sequence[float],
     labels: Sequence[str],
@@ -99,11 +108,13 @@ def columns(
             }
         )
     centres = [slot * i + slot / 2 for i in range(len(values))]
+    now = next((i for i, b in enumerate(bars) if b["current"] and b["d"]), None)
     return {
         "w": WIDTH,
         "h": HEIGHT,
         "top": top,
         "bars": bars,
+        "lit": None if now is None else _lit(centres[now], values[now], top),
         "average": _path(list(zip(centres, average, strict=True)), top) if average else "",
         "limit": round(_y(limit, top), 1) if limit else None,
         "labels": _labels(labels),
@@ -118,6 +129,7 @@ def line(values: Sequence[float | None], labels: Sequence[str], *, top: float = 
     slot = WIDTH / n
     centres = [slot * i + slot / 2 for i in range(len(values))]
     d = _path(list(zip(centres, values, strict=True)), top)
+    last = next((i for i in reversed(range(len(values))) if values[i] is not None), None)
     area = ""
     if len(values) >= 2 and all(v is not None for v in values):  # a wash only under an unbroken line
         area = f"{d} L{centres[-1]:.1f},{HEIGHT} L{centres[0]:.1f},{HEIGHT} Z"
@@ -126,6 +138,7 @@ def line(values: Sequence[float | None], labels: Sequence[str], *, top: float = 
         "h": HEIGHT,
         "top": top,
         "d": d,
+        "lit": None if last is None else _lit(centres[last], values[last], top),
         "area": area,
         "slots": [{"x": round(slot * i, 1), "w": round(slot, 1)} for i in range(len(values))],
         "labels": _labels(labels),
@@ -138,28 +151,34 @@ def sparkline(values: Sequence[float], *, top: float = 100.0) -> dict:
     """A small line of a few points, for the exam forecast's path."""
     n = len(values)
     if n == 0:
-        return {"d": "", "w": WIDTH, "h": HEIGHT}
+        return {"d": "", "lit": None, "w": WIDTH, "h": HEIGHT}
     if n == 1:
         y = _y(values[0], top)
-        return {"d": f"M0,{y:.1f} L{WIDTH},{y:.1f}", "w": WIDTH, "h": HEIGHT}
+        return {
+            "d": f"M0,{y:.1f} L{WIDTH},{y:.1f}",
+            "lit": _lit(WIDTH, values[0], top),
+            "w": WIDTH,
+            "h": HEIGHT,
+        }
     step = WIDTH / (n - 1)
-    return {"d": _path([(step * i, v) for i, v in enumerate(values)], top), "w": WIDTH, "h": HEIGHT}
+    d = _path([(step * i, v) for i, v in enumerate(values)], top)
+    return {"d": d, "lit": _lit(WIDTH, values[-1], top), "w": WIDTH, "h": HEIGHT}
 
 
 # D100: the climb on Progress. Its line is drawn in a box stretched to the card's width
-# only: the height is in pixels, so flags and words placed at a share of the width and
+# only: the height is in pixels, so stars and words placed at a share of the width and
 # a number of pixels down keep their shape at every width.
 CLIMB_W = 1000
 CLIMB_H = 150
-CLIMB_TOP = 40  # room above the highest point for a flag
+CLIMB_TOP = 40  # room above the highest point for a star and its words
 CLIMB_BASE = 142
-FLAGS_SHOWN = 4  # the latest flags; older ones are counted, not drawn
-FLAG_GAP = 9.0  # per cent of the width: a flag closer than this to the next is left out
+FLAGS_SHOWN = 4  # the latest milestones; older ones are counted, not drawn
+FLAG_GAP = 9.0  # per cent of the width: one closer than this to the next is left out
 
 
 def climb(totals: Sequence[float], passed: Sequence[tuple[int, float]], next_flag: int | None) -> dict:
     """The running total rising from nothing at the start, a wash under it, the latest
-    flags passed where they were passed, the next flag's level and the summit, now."""
+    milestones where they were passed, the next one's level and the summit, now."""
     n = max(len(totals), 1)
     top = float(max([next_flag or 0, *totals, 1]))
 

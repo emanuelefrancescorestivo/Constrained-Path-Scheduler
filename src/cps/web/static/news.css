@@ -130,6 +130,23 @@ main.ns > .nw { margin-inline: 0; }
 .nw-topic:not(.is-ahead) .sky-dot { opacity: 0; }
 .nw-chart .sky-thread { transition: opacity 0.5s; }
 .nw-chart .sky-thread.is-ahead { opacity: 0.1; }
+/* What a student reaches (D403): a level's constellation under its slider, and the five leagues. */
+.nw-climb { --accent: #ffe6ae; display: grid; gap: 34px; justify-items: center; min-width: 0; }
+.nw-levels { display: grid; justify-items: center; gap: 12px; width: 100%; }
+.nw-level { display: grid; justify-items: center; gap: 4px; }
+.nw-level[hidden] { display: none; }
+.nw-level .lv { width: min(74vw, 360px); height: auto; aspect-ratio: 1; }
+.nw-level figcaption { color: var(--nw-soft); font-size: var(--type-5); }
+.nw-leagues { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 22px; margin: 0; padding: 0; list-style: none; }
+.nw-leagues li { display: grid; justify-items: center; gap: 6px; font-size: var(--nw-small); font-weight: 650; }
+.nw-leagues .orb { width: 76px; height: 76px; }
+.nw-faces { display: grid; justify-items: center; gap: 22px; min-width: 0; }
+.nw-portrait { display: block; width: min(64vw, 300px); padding: 12px; border-radius: 50%; background: var(--nw-pane); box-shadow: var(--nw-rim), var(--nw-fall); }
+.nw-portrait img, .nw-head img { display: block; width: 100%; height: auto; }
+.nw-heads { display: grid; grid-template-columns: repeat(4, 62px); gap: 12px; }
+.nw-head { min-height: 0; padding: 3px; border: 0; border-radius: 50%; background: var(--nw-pane); box-shadow: inset 0 0 0 1px var(--nw-line); cursor: pointer; transition: transform 0.32s var(--ease-spring); }
+.nw-head:active { transform: scale(0.92); }
+.nw-head[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--nw-gold); }
 .nw-weeks { display: grid; gap: 8px; width: min(100%, 420px); text-align: center; }
 .nw-weeks b { font-size: var(--type-6); }
 .nw-weeks input { width: 100%; height: 40px; margin: 0; accent-color: var(--nw-gold); }
@@ -179,10 +196,11 @@ main.ns > .nw { margin-inline: 0; }
 
 @media (min-width: 900px) {
   .nw-band:not(.nw-door, .nw-also, .nw-already, .nw-honest, .nw-dawn, .nw-keep) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 72px; }
-  .nw-band:is(.nw-sky, .nw-exam, .nw-class) .nw-words { order: 2; }
+  .nw-band:is(.nw-sky, .nw-face, .nw-exam, .nw-class) .nw-words { order: 2; }
   .nw-words p { font-size: var(--type-7); }
   .nw-words .nw-small { font-size: var(--type-5); }
   .nw-year { width: min(62vw, 116svh, 860px); }
+  .nw-leagues { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; align-items: start; width: 100%; text-align: center; }
   .nw-door { padding-top: clamp(20px, 4svh, 60px); }
   .nw-fan { height: clamp(200px, 30svh, 460px); }
   .nw-fan .nw-phone { --w: 300px; } .nw-fan :is(.is-left, .is-right) { --w: 256px; }
@@ -209,7 +227,7 @@ main.ns > .nw { margin-inline: 0; }
 /* Screens rise a little as they come, moved by the device itself where it can (D367); elsewhere they are there. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    :root:not([data-motion="reduce"]) .nw :is(.nw-shots:not(.is-cards, .is-row) figure, .nw-cut, .nw-dress .nw-phone, .nw-chart, .nw-talk) { animation: nw-rise both linear; animation-timeline: view(); animation-range: entry 0% entry 74%; }
+    :root:not([data-motion="reduce"]) .nw :is(.nw-shots:not(.is-cards, .is-row) figure, .nw-cut, .nw-dress .nw-phone, .nw-chart, .nw-level, .nw-portrait, .nw-talk) { animation: nw-rise both linear; animation-timeline: view(); animation-range: entry 0% entry 74%; }
     :root:not([data-motion="reduce"]) .nw-sun { animation: nw-dawn both linear; animation-timeline: view(); animation-range: entry 34% cover 58%; }
   }
 }

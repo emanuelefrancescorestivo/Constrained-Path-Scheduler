@@ -151,6 +151,22 @@ def reported() -> service.Subscription:
         )
 
 
+def test_a_chart_ends_in_a_star_where_the_student_is_now():
+    """D403, phase 7: on this week's column, at the last point of a line, in hundredths of the drawing; none
+    where there is nothing yet."""
+    weeks, now = ["a", "b", "c", "d"], [False, False, False, True]
+    drawn = charts.columns([2.0, 0.0, 4.0, 5.0], weeks, current=now)
+    assert drawn["lit"] == {"x": 87.5, "y": round(100 * (1 - 5.0 / drawn["top"]), 1)}
+    assert (
+        charts.columns([2.0, 0.0, 4.0, 0.0], weeks, current=now)["lit"] is None
+    )  # an empty week lights none
+    assert charts.columns([2.0, 1.0, 4.0, 3.0], weeks)["lit"] is None  # no week of these is this one
+    assert charts.line([50.0, None, 80.0, None], weeks)["lit"] == {"x": 62.5, "y": 20.0}
+    assert charts.line([None, None], weeks[:2])["lit"] is None
+    assert charts.sparkline([40.0, 65.0])["lit"] == {"x": 100.0, "y": 35.0}
+    assert charts.sparkline([])["lit"] is None
+
+
 def test_the_forecast_rises_with_the_sessions_done(tmp_path, reported):
     now = datetime(2026, 10, 21, 8, 0, tzinfo=UTC)
     plan = service.PlanReport.from_dict(reported.plan)

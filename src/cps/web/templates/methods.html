@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_method_art.html" import method_art %}
+{% from "_method_ring.html" import method_ring, method_steps %}
 {% block title %}{{ _("Study methods") }} · {{ APP }}{% endblock %}
 {% block main %}
 {# D225 (the owner: "templates with study frameworks to try ... with a solid anecdotal or
@@ -23,9 +23,9 @@
 <ul class="method-list">
   {% for m in view.methods %}
   <li><a class="card method-card" href="/p/{{ token }}/methods/{{ m.key }}">
-    <span class="method-art">{{ method_art(m.key) }}</span>
-    <span class="method-head"><b>{{ m.name }}</b><span class="method-time">{{ m.duration }}</span></span>
-    <span class="method-steps">{% for st in m.steps %}<span class="method-step">{{ st.name }} <small>{{ st.duration }}</small></span>{% endfor %}</span>
+    {{ method_ring(m) }}
+    <b class="method-name">{{ m.name }}</b>
+    {{ method_steps(m) }}
     <span class="method-foot"><span class="strength strength-{{ m.strength }}"><span class="dots" aria-hidden="true">{% for i in range(3) %}<i{% if i < m.dots %} class="on"{% endif %}></i>{% endfor %}</span>{{ m.strength_label }}</span>
     {% if m.used %}<small>{{ _n("used {n} time", "used {n} times", m.used) }}</small>{% endif %}</span>
   </a></li>
@@ -41,8 +41,9 @@
   <ul class="method-list">
     {% for c in view.shared %}{% set m = c.method %}
     <li><a class="card method-card" href="/p/{{ token }}/post/{{ c.id }}">
-      <span class="method-head"><b>{{ m.name }}</b><span class="method-time">{{ m.duration }}</span></span>
-      <span class="method-steps">{% for st in m.steps %}<span class="method-step">{{ st.name }} <small>{{ st.duration }}</small></span>{% endfor %}</span>
+      {{ method_ring(m) }}
+      <b class="method-name">{{ m.name }}</b>
+      {{ method_steps(m) }}
       <span class="method-foot"><span>{% if c.mine %}{{ _("Your method") }}{% if c.hidden %} · {{ _("Hidden while it is reviewed") }}{% elif c.visibility == "me" %} · {{ _("Only me") }}{% endif %}{% elif c.author %}@{{ c.author.handle }}{% endif %}</span>
       <small>{% if c.kudos %}{{ _n("{n} helpful mark", "{n} helpful marks", c.kudos) }}{% endif %}{% if c.kudos and m.used %} · {% endif %}{% if m.used %}{{ _n("used {n} time", "used {n} times", m.used) }}{% endif %}</small></span>
     </a></li>

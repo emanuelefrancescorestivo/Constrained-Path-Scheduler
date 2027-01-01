@@ -13,7 +13,9 @@ them come after. The five questions at the end were answered as advised.
 | 4. Icons | Done (D403) |
 | 5. Badges, rewards, decorations | Done (D403) |
 | 6. Avatars | Done (D403) |
-| 7 to 9 | To do, in this order |
+| 7. Methods, statistics | Done (D403) |
+| 8. Settings | Done (D403) |
+| 9. Every look | Done (D403) |
 
 ## How each phase goes
 
