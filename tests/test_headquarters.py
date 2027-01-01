@@ -237,6 +237,159 @@ def test_a_deadline_of_the_plan_gets_a_page_and_the_calendar_says_a_projects_day
     ]
 
 
+# -- in the student's own order (D410) ---------------------------------------------------------------------
+
+
+def _names(sub) -> list[str]:
+    return [c["name"] for c in service.hq_view(sub, NOW)["cards"]]
+
+
+def test_the_cards_go_where_they_are_put_and_their_days_stay(sub):
+    sub, talk = _page(sub, "Biology presentation 21 January")
+    sub, essay = _page(sub, "Ethics essay")  # without a day: the last
+    by_day = ["Biology presentation", *COURSES, "Ethics essay"]
+    assert _names(sub) == by_day and not service.hq_view(sub, NOW)["ordered"]
+    algebra = next(c["id"] for c in service.hq_view(sub, NOW)["cards"] if c["name"] == "Algebra 3")
+    exams = {s["name"]: s["exam"] for s in sub.plan["subjects"]}
+
+    moved = service.move_page(sub, essay, "first", now=NOW)
+    assert _names(moved) == ["Ethics essay", "Biology presentation", *COURSES]
+    assert _names(service.move_page(moved, essay, "down", now=NOW))[:2] == _names(moved)[1::-1]
+    assert _names(service.move_page(moved, essay, "up", now=NOW)) == _names(moved)  # first already
+    moved = service.move_page(moved, algebra, "before", to=talk, now=NOW)
+    assert _names(moved) == ["Ethics essay", "Algebra 3", "Biology presentation", "Analysis 3"]
+    assert _names(service.move_page(moved, talk, "after", to=talk, now=NOW)) == _names(moved)
+    assert {s["name"]: s["exam"] for s in moved.plan["subjects"]} == exams  # an order, never a day
+    assert service.hq_view(moved, NOW)["ordered"]
+    assert [c["name"] for c in service.hq_today(moved, NOW)] == _names(moved)
+
+    # What comes after goes where its day puts it, and nothing is lost with what goes away.
+    moved = _page(moved, "Physics report 15 January")[0]
+    assert _names(moved) == ["Physics report", *_names(moved)[1:]]
+    moved = service.change_page(moved, essay, {"done": "1"}, now=NOW)
+    assert "Ethics essay" not in _names(moved) and len(_names(moved)) == 4
+    assert _names(service.hq_by_day(moved)) == ["Physics report", "Biology presentation", *COURSES]
+    # Put back by hand in the order of the days, it follows them again.
+    back = service.move_page(sub, talk, "down", now=NOW)
+    assert "hq_order" in back.options
+    assert "hq_order" not in service.move_page(back, talk, "up", now=NOW).options
+    for how, to in (("sideways", ""), ("before", "nowhere")):
+        with pytest.raises(service.InvalidInput):
+            service.move_page(sub, talk, how, to=to, now=NOW)
+    with pytest.raises(service.InvalidInput):
+        service.move_page(sub, "gone", "up", now=NOW)
+
+
+def test_a_piece_goes_to_another_page_with_its_steps(sub):
+    sub, talk = _page(sub, "Algebra presentation 21 January")
+    exam = next(c["id"] for c in service.hq_view(sub, NOW)["cards"] if c["name"] == "Analysis 3")
+    sub = service.add_todo(sub, "Past paper 2024", page=exam, now=NOW)
+    sub = service.add_todo(sub, "- Its last exercise", page=exam, now=NOW)
+    sub = service.add_todo(sub, "Ask about the room", course="Analysis 3", now=NOW)  # the student's own
+    paper = _pieces(sub, exam)["Past paper 2024"]["id"]
+    slides, room = _pieces(sub, talk)["Slides"]["id"], _pieces(sub, exam)["Ask about the room"]["id"]
+
+    there = service.change_todo(sub, paper, "before", to=slides, page=exam, onto=talk, now=NOW)
+    rows = list(_pieces(there, talk).values())
+    at = [r["text"] for r in rows].index("Slides")
+    assert [r["text"] for r in rows[at - 2 : at]] == ["Past paper 2024", "Its last exercise"]
+    assert {r["course"] for r in rows[at - 2 : at]} == {"Algebra 3"}  # the page's own course
+    assert list(_pieces(there, exam)) == ["Ask about the room"]
+    # On a card with nothing on it, and beside a line of the student's own that an exam's page shows too.
+    empty = next(c["id"] for c in service.hq_view(sub, NOW)["cards"] if c["name"] == "Algebra 3")
+    assert list(_pieces(service.change_todo(sub, paper, "onto", onto=empty, now=NOW), empty)) == [
+        "Past paper 2024",
+        "Its last exercise",
+    ]
+    back = service.change_todo(there, slides, "after", to=room, page=talk, onto=exam, now=NOW)
+    assert list(_pieces(back, exam)) == ["Ask about the room", "Slides"]
+    # In the same page it is only its place.
+    same = service.change_todo(sub, room, "before", to=paper, page=exam, now=NOW)
+    assert list(_pieces(same, exam)) == ["Ask about the room", "Past paper 2024", "Its last exercise"]
+    with pytest.raises(service.InvalidInput):
+        service.change_todo(sub, paper, "onto", onto="gone", now=NOW)
+
+
+# -- the list is the student's own (D411) --------------------------------------------------------------------
+
+
+def test_an_exams_pieces_are_folded_under_it_and_not_in_the_list(sub):
+    exam = service.hq_view(sub, NOW)["cards"][0]["id"]
+    for n in range(1, 5):
+        sub = service.add_todo(sub, f"Sheet {n}", page=exam, now=NOW)
+    sub = service.add_todo(sub, "Read Algebra 3 chapter 2", now=NOW)  # written on the list: it stays there
+    view = service.todo_view(sub, NOW)
+    assert [r["text"] for r in view["rows"]] == ["Read Algebra 3 chapter 2"] and view["open"] == 1
+    assert [(g["name"], len(g["rows"])) for g in view["pieces"]["groups"]] == [("Algebra 3", 4)]
+    assert not view["pieces"]["soon"]
+    assert [x["text"] for x in service.todo_today(sub, NOW)["entries"]] == ["Read Algebra 3 chapter 2"]
+    assert len(service.hq_page(sub, exam, NOW)["list"]["rows"]) == 5  # its page shows both
+    # Given a day, it is there for this week, and on Today; further off it waits under its exam.
+    ids = [r["id"] for r in view["pieces"]["groups"][0]["rows"]]
+    sub = service.plan_mind_item(sub, ids[1], "tomorrow", now=NOW)
+    sub = service.plan_mind_item(sub, ids[2], "today", now=NOW)
+    sub = service.plan_mind_item(sub, ids[3], "2027-01-25", now=NOW)
+    pieces = service.todo_view(sub, NOW)["pieces"]
+    assert [r["text"] for r in pieces["soon"]] == ["Sheet 3", "Sheet 2"]
+    assert [r["text"] for r in pieces["groups"][0]["rows"]] == ["Sheet 1", "Sheet 4"]
+    today = [(x["text"], x["of"]) for x in service.todo_today(sub, NOW)["entries"]]
+    assert today[:2] == [("Sheet 3", "Algebra 3"), ("Sheet 2", "Algebra 3")]
+    # The exam over, they are said to be, and go in one tap.
+    after = NOW + timedelta(days=60)
+    over = service.todo_view(sub, after)["pieces"]["groups"]
+    assert [(g["name"], g["over"]) for g in over] == [("Algebra 3", True)]
+    sub = service.drop_todo(sub, [r["id"] for r in over[0]["rows"]], now=after)
+    assert not service.todo_view(sub, after)["pieces"]["groups"]
+
+
+def test_lines_kept_from_before_are_told_apart(sub):
+    """A line did not say where it was written: one of an exam's course without a day is read as its piece."""
+    before = [
+        {"id": "a", "text": "Errands", "kind": "heading", "day": ""},
+        {"id": "b", "text": "Buy ink", "day": ""},
+        {"id": "c", "text": "Week 5", "kind": "heading", "day": "", "course": "Algebra 3"},
+        {"id": "d", "text": "Sheet 5", "day": "", "course": "Algebra 3"},
+        {"id": "e", "text": "its data", "day": "", "indent": 1},
+        {"id": "h", "text": "Letters", "kind": "heading", "day": "", "course": "Algebra 3"},
+        {"id": "f", "text": "Hand in the sheet", "day": "2027-01-11", "course": "Algebra 3"},
+        {"id": "g", "text": "Old project's", "day": "", "page": "deadbeef"},
+    ]
+    sub = service._with_mind(sub, before)
+    view = service.todo_view(sub, NOW)
+    # A heading goes with its lines when they all do; what has a day stays, and what a page that is gone left.
+    assert [r["id"] for r in view["rows"]] == ["a", "b", "h", "f", "g"]
+    assert [[r["id"] for r in g["rows"]] for g in view["pieces"]["groups"]] == [["d"]]
+    exam = view["pieces"]["groups"][0]["id"]
+    assert [r["id"] for r in service.hq_page(sub, exam, NOW)["list"]["rows"]] == ["c", "d", "e", "h", "f"]
+
+
+def test_a_line_moves_with_what_is_under_it(sub):
+    for line in ("Buy ink", "# Lab", "Protocol", "- Its data", "Poster", "# Home", "Rent"):
+        sub = service.add_todo(sub, line, now=NOW)
+    sub, page = _page(sub, "Biology presentation 21 January")
+    ids = {r["text"]: r["id"] for r in service.todo_view(sub, NOW)["rows"]}
+
+    def after(how: str, what: str, to: str = "") -> list[str]:
+        changed = service.change_todo(sub, ids[what], how, to=ids.get(to, ""), now=NOW)
+        assert set(_pieces(changed, page)) == set(_pieces(sub, page))  # the others' places are theirs
+        return [r["text"] for r in service.todo_view(changed, NOW)["rows"]]
+
+    assert after("down", "Protocol") == ["Buy ink", "Lab", "Poster", "Protocol", "Its data", "Home", "Rent"]
+    assert after("up", "Poster") == ["Buy ink", "Lab", "Poster", "Protocol", "Its data", "Home", "Rent"]
+    lists = ["Buy ink", "Home", "Rent", "Lab", "Protocol", "Its data", "Poster"]
+    assert after("down", "Lab") == after("up", "Home") == after("before", "Home", "Lab") == lists
+    assert after("up", "Lab")[:4] == ["Lab", "Protocol", "Its data", "Poster"]  # above what has no list
+    # Not between a line and its step; a step goes alone, and is one no more at the top.
+    assert after("after", "Rent", "Protocol")[2:5] == ["Protocol", "Its data", "Rent"]
+    assert after("before", "Its data", "Buy ink")[:2] == ["Its data", "Buy ink"]
+    first = service.change_todo(sub, ids["Its data"], "before", to=ids["Buy ink"], now=NOW)
+    assert service._mind(first)[0]["indent"] == 0
+    # Past the lines done, which are folded away.
+    done = service.tick_todo(sub, ids["Protocol"], True, now=NOW)
+    done = service.change_todo(done, ids["Poster"], "up", now=NOW)
+    assert [r["text"] for r in service.todo_view(done, NOW)["rows"]][:3] == ["Buy ink", "Poster", "Lab"]
+
+
 # -- the pages -------------------------------------------------------------------------------------------
 
 
@@ -260,7 +413,8 @@ def test_the_pages_work_without_a_script(sub, tmp_path):
         assert web.post(f"/p/{sub.token}/todo/{slides}/far", data={"far": "half"}).status_code == 404
         added = web.post(f"/p/{sub.token}/todo", data={**back, "line": "Ask Ann"}, follow_redirects=False)
         assert added.headers["location"] == page and "Ask Ann" in web.get(page).text
-        assert "Ask Ann" not in web.get(f"/p/{sub.token}/todo").text
+        mine, gathered = web.get(f"/p/{sub.token}/todo").text.split('id="todo-pieces"')
+        assert "Ask Ann" not in mine and "Ask Ann" in gathered  # folded under its page (D411)
         kept = web.post(page, data={"note": "$x^2$ <b>"}, follow_redirects=False)
         assert kept.headers["location"] == page and "$x^2$ &lt;b&gt;" in web.get(page).text
         board = unescape(web.get(home).text)
@@ -279,3 +433,58 @@ def test_the_pages_work_without_a_script(sub, tmp_path):
         gone = web.get(page, follow_redirects=False)
         assert gone.status_code == 303 and gone.headers["location"] == home
         assert web.get("/p/nobody/hq").status_code == 404
+
+
+def test_cards_and_pieces_are_moved_without_a_script(sub, tmp_path):
+    config = Config(store=tmp_path, clock=lambda: NOW, background=False, sweep_every=None)
+    with TestClient(create_app(config)) as web:
+        plan = f"/p/{sub.token}"
+        talk = web.post(
+            f"{plan}/hq", data={"line": "Biology presentation 21 January"}, follow_redirects=False
+        )
+        talk = talk.headers["location"].rsplit("/", 1)[1]
+
+        def kept() -> service.Subscription:
+            return service.load_subscription(tmp_path, sub.token)
+
+        page = unescape(web.get(f"{plan}/hq").text)
+        # Each card and each piece has its grip, a menu too; all of a card's pieces are in it.
+        assert page.count('class="menu hq-grip"') == 3 + 5 and "Rehearse aloud, timed" in page
+        assert "Move Slides: drag it, or choose where" in page and 'name="sort"' not in page
+        moved = web.post(f"{plan}/hq/{talk}", data={"move": "down"}, follow_redirects=False)
+        assert moved.status_code == 303 and moved.headers["location"] == f"{plan}/hq"
+        assert _names(kept())[1] == "Biology presentation"
+        assert 'name="sort" value="day"' in web.get(f"{plan}/hq").text
+        assert web.post(f"{plan}/hq/gone", data={"move": "up"}).status_code == 400
+        web.post(f"{plan}/hq", data={"sort": "day"})
+        assert _names(kept())[0] == "Biology presentation"
+        # A piece to another card, and one for today from its menu.
+        exam = service.hq_view(kept(), NOW)["cards"][1]["id"]
+        slides = _pieces(kept(), talk)["Slides"]["id"]
+        sent = {"how": "onto", "onto": exam, "page": talk, "back": "hq"}
+        assert web.post(f"{plan}/todo/{slides}/change", data=sent).status_code == 200
+        assert list(_pieces(kept(), exam)) == ["Slides"]
+        web.post(f"{plan}/todo/{slides}/day", data={"day": "today", "back": "hq"})
+        mine, gathered = unescape(web.get(f"{plan}/todo").text).split('id="todo-pieces"')
+        assert "Slides" not in mine and 'aria-label="This week"' in gathered and "today ×" in gathered
+        # A new list, and a line of it.
+        web.post(f"{plan}/todo", data={"line": "# New list"})
+        page = web.get(f"{plan}/todo").text
+        assert 'aria-label="Add a line to New list"' in page and 'style="' not in page
+
+
+def test_what_is_lifted_is_on_the_pages():
+    """The script's selectors, in the pages it works on."""
+    folder = Path(service.__file__).parent / "web"
+    script = {n: (folder / "static" / n).read_text("utf-8") for n in ("sort.js", "hq.js", "todo.js")}
+    pages = {
+        n: (folder / "templates" / n).read_text("utf-8") for n in ("hq.html", "_todo_sheet.html", "todo.html")
+    }
+    for name in ("hq-piece", "hq-pieces", "hq-card", "hq-grid", "hq-grip", "hq-way"):
+        assert f".{name}" in script["hq.js"] and name in pages["hq.html"]
+    for name in ("todo-row", "todo-grip", "todo-add"):
+        assert f".{name}" in script["todo.js"] and name in pages["_todo_sheet.html"]
+    for name in ("todo-cardrow", "todo-cards", "todo-col", "todo-list-new"):
+        assert name in script["todo.js"] and name in pages["todo.html"]
+    assert 'from "./sort.js"' in script["hq.js"] and 'from "./sort.js"' in script["todo.js"]
+    assert "still()" in script["sort.js"]  # no movement for who asked for none

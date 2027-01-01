@@ -190,7 +190,7 @@ def test_the_page_writes_ticks_changes_and_clears_without_a_script(tmp_path):
         # D202 the column beside the list too.
         assert re.search(r'id="todo-count">2 to do<', page)
         assert page.count('data-region="#todo"') == 0
-        regions = 'data-region="#todo, #todo-count, #todo-done, #todo-side"'
+        regions = 'data-region="#todo, #todo-count, #todo-done, #todo-side, #todo-pieces"'
         assert page.count(regions) == page.count('data-region="#todo')
         stored = service.load_subscription(tmp_path, sub.token)
         report = _id(stored, "Stats report")
@@ -200,7 +200,9 @@ def test_the_page_writes_ticks_changes_and_clears_without_a_script(tmp_path):
         client.post(f"{base}/{report}/edit", data={"text": "Stats report, final"})
         client.post(f"{base}/{report}/change", data={"how": "up"})
         stored = service.load_subscription(tmp_path, sub.token)
-        assert [x["text"] for x in stored.options["mind"]][:2] == ["Stats report, final", "Week 5"]
+        # A line goes up with its steps (D410).
+        words = [x["text"] for x in stored.options["mind"]]
+        assert words[:3] == ["Stats report, final", "the data", "Week 5"]
         client.post(f"{base}/clear")
         assert service.todo_view(service.load_subscription(tmp_path, sub.token), NOW)["done"] == []
         # A refusal comes back on the page, with its reason; an unknown action is not found.

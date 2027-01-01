@@ -7717,7 +7717,15 @@ def create_app(config: Config | None = None) -> FastAPI:
                 return service.todo_card(store, current, item, now)
             if what == "day":  # D202: a card dropped on the board's column
                 return service.plan_mind_item(current, item, fields.get("day", ""), now=now)
-            return service.change_todo(current, item, fields.get("how", ""), to=fields.get("to", ""), now=now)
+            return service.change_todo(
+                current,
+                item,
+                fields.get("how", ""),
+                to=fields.get("to", ""),
+                page=fields.get("page", ""),
+                onto=fields.get("onto"),  # D410: dropped on another page's card
+                now=now,
+            )
 
         try:
             service.update_subscription(store, token, change)
@@ -7749,14 +7757,27 @@ def create_app(config: Config | None = None) -> FastAPI:
         way = service.brief_ai(subscription)
         return page(request, "hq_page.html", token=token, tab="hq", v=view, brief_ai=way)
 
+    def hq_refused(request: Request, token: str, error: Exception, typed: str = "") -> HTMLResponse:
+        """The headquarters again, with why something was not done."""
+        subscription = load(token)
+        if subscription is None:
+            return missing(request)
+        view = service.hq_view(subscription, config.clock())
+        more = {"error": str(error), "typed": typed}
+        return page(request, "hq.html", 400, token=token, tab="hq", view=view, **more)
+
     @app.post("/p/{token}/hq")
     async def hq_add(request: Request, token: str) -> Response:
-        """A page from the line that names it, or from a deadline of the plan's; then the page itself."""
+        """A page from the line that names it, or from a deadline of the plan's; then the page itself. Or the
+        pages by their days again (D410)."""
         if load(token) is None:
             return missing(request)
         if not changes.allow(token):
             return too_many(request)
         form = await request.form(max_files=0, max_fields=4)
+        if form.get("sort") == "day":
+            service.update_subscription(store, token, service.hq_by_day)
+            return RedirectResponse(f"/p/{token}/hq", 303)
         line, task, now, made = str(form.get("line") or ""), str(form.get("task") or ""), config.clock(), ""
 
         def change(current: service.Subscription) -> service.Subscription:
@@ -7771,13 +7792,7 @@ def create_app(config: Config | None = None) -> FastAPI:
         try:
             service.update_subscription(store, token, change)
         except service.ServiceError as error:
-            subscription = load(token)
-            if subscription is None:
-                return missing(request)
-            view = service.hq_view(subscription, now)
-            return page(
-                request, "hq.html", 400, token=token, tab="hq", view=view, error=str(error), typed=line
-            )
+            return hq_refused(request, token, error, line)
         service.log_event(store, token, "hq", "page")
         return RedirectResponse(f"/p/{token}/hq/{made}", 303)
 
@@ -7790,6 +7805,15 @@ def create_app(config: Config | None = None) -> FastAPI:
         form = await request.form(max_files=0, max_fields=8)
         fields = {k: str(v) for k, v in form.items()}
         now = config.clock()
+        if "move" in fields:  # D410: its card, among the others
+            how, to = fields["move"], fields.get("to", "")
+            try:
+                service.update_subscription(
+                    store, token, lambda current: service.move_page(current, sheet, how, to=to, now=now)
+                )
+            except service.ServiceError as error:
+                return hq_refused(request, token, error)
+            return RedirectResponse(f"/p/{token}/hq", 303)
         try:
             service.update_subscription(
                 store, token, lambda current: service.change_page(current, sheet, fields, now=now)

@@ -23,14 +23,20 @@
    effortless to switch"): the list reads as a note does. A round box, words that wrap, the next
    line written under the last, Return in a line for one under it, Backspace in an empty one to
    take it away; on a phone nothing else on a line until it is tapped. A list copied from another
-   app is pasted as it is. The table's columns stay where there is room for them. #}
-{% set regions = "#todo, #todo-count, #todo-done, #todo-side" %}
+   app is pasted as it is. The table's columns stay where there is room for them.
+   D411 (the owner, 2027-01-01: "the to do list this way is useless and overwhelming if it takes steps from
+   the headquarters [...] this should be a useful space for a student to write down their to do lists and
+   organise work"): the list is what the student wrote here. Under it, what of the headquarters is for this
+   week, and the other pieces folded under the exam or the project they are of. A heading is a list: it has
+   a line to add to it, and is moved with what is under it. #}
+{% set regions = "#todo, #todo-count, #todo-done, #todo-side, #todo-pieces" %}
 {% set back = "board" if board else "" %}
 {% import "_todo_words.html" as tw with context %}
 {% set words = tw.words %}
 {% set hq = none %}
 {% set groups = groups if groups is defined else [] %}
 {% import "_todo_sheet.html" as sheet with context %}
+{% from "_ring.html" import ring %}
 
 <div class="todo-top">
   <div class="page-title todo-title">
@@ -41,16 +47,16 @@
 </div>
 {% if error %}<p class="alert section" role="alert">{{ error }}</p>{% endif %}
 
-<div class="with-context todo-layout">
+<div class="with-context todo-layout{% if board %} is-board{% endif %}">
 <div class="list-col">
-{% if board %}{{ sheet.newline() }}{% endif %}
+{% if board %}{{ sheet.newline(cls="card") }}{% endif %}
 <div class="todo-paper{% if board %} is-board{% else %} card{% endif %}">
 <div id="todo" class="todo-sheet{% if board %} is-board{% endif %}" data-token="{{ token }}">
   {% if board %}
   {# D202: the board, the open lines by day; a card dropped on a column takes its day. #}
   <div class="todo-board">
     {% for col in view.board %}
-    <section class="todo-col" data-drop="{{ col.drop }}" aria-labelledby="col-{{ col.key }}">
+    <section class="card todo-col" data-drop="{{ col.drop }}" aria-labelledby="col-{{ col.key }}">
       <h2 id="col-{{ col.key }}">{{ col.label }} <span class="muted">{{ col.rows | length }}</span></h2>
       <ul class="todo-cards">
         {% for r in col.rows %}
@@ -66,6 +72,7 @@
             {% if r.course or r.on or meta %}<span class="todo-meta">{% if r.on %}<a href="/p/{{ token }}/hq/{{ r.on.id }}">{{ r.on.name }}</a>{% if meta %} · {% endif %}{% elif r.course %}<i class="sq{% if r.color is not none %} c{{ r.color }}{% endif %}" aria-hidden="true"></i>{{ r.course }}{% if meta %} · {% endif %}{% endif %}<span class="{% if r.late %}is-late{% endif %}">{{ meta | join(" · ") }}</span></span>{% endif %}
           </div>
           {{ sheet.bin(r) }}
+          <span class="todo-grip by-touch" aria-hidden="true">{{ lucide('grip-vertical') }}</span>
         </li>
         {% else %}
         <li class="todo-col-empty muted">—</li>
@@ -82,7 +89,29 @@
 {{ sheet.blank() }}
 {{ sheet.finished(view) }}
 </div>
+{% if not board %}
+<form method="post" action="/p/{{ token }}/todo" class="todo-lists" data-async data-quiet data-region="{{ regions }}"><input type="hidden" name="line" value="# {{ _('New list') }}"><button type="submit" id="todo-list-new" class="btn btn-plain btn-sm">{{ lucide('plus') }}{{ _("New list") }}</button></form>
+{% endif %}
 <p class="todo-keys" id="todo-keys"><span><kbd>#</kbd> {{ _("heading") }}</span><span><kbd>&gt;</kbd> {{ _("note") }}</span><span><kbd>?</kbd> {{ _("question") }}</span><span class="todo-key-tab"><kbd>Tab</kbd> {{ _("step") }}</span><span class="todo-key-dash"><kbd>-</kbd> {{ _("step") }}</span><span class="todo-key-slash"><kbd>/</kbd> {{ _("menu") }}</span><span><kbd>**</kbd>{{ _("bold") }}<kbd>**</kbd></span></p>
+{% set p = view.pieces %}
+<div id="todo-pieces">
+{% if not board and p and (p.soon or p.groups) %}
+<section class="todo-pieces" aria-labelledby="todo-pieces-title">
+  <div class="section-title"><h2 id="todo-pieces-title">{{ _("From Headquarters") }}</h2><a href="/p/{{ token }}/hq">{{ _("All") }} ›</a></div>
+  {% if p.soon %}<ul class="card todo-gathered" aria-label="{{ _('This week') }}">{% for r in p.soon %}{{ sheet.gathered(r, true) }}{% endfor %}</ul>{% endif %}
+  {% if p.groups %}<div class="card">
+  {% for g in p.groups %}
+  <details class="todo-of {% if g.color is not none %}c{{ g.color }}{% else %}cn{% endif %}" data-keep="of-{{ g.id }}">
+    <summary>{% if not g.over %}<span class="hq-ring">{{ ring(g.progress.percent if g.progress else 0, "sm", _("{n} % done", n=g.progress.percent if g.progress else 0)) }}<b aria-hidden="true">{{ lucide(g.icon) }}</b></span>{% endif %}<span class="grow"><b>{{ g.name }}</b> <small>{{ _n("{n} piece", "{n} pieces", g.rows | length) }}{% if g.over %} · {{ _("the exam is over") }}{% elif g.when %} · <span class="{% if g.late %}is-late{% elif g.soon %}is-soon{% endif %}">{{ g.when }}</span>{% endif %}</small></span></summary>
+    <ul class="todo-gathered">{% for r in g.rows %}{{ sheet.gathered(r) }}{% endfor %}</ul>
+    {% if g.over %}<form method="post" action="/p/{{ token }}/todo/clear" data-async data-quiet data-region="{{ regions }}"><input type="hidden" name="lines" value="{{ g.rows | map(attribute='id') | join(' ') }}"><button type="submit" class="btn btn-plain btn-sm">{{ _("Take them away") }}</button></form>
+    {% else %}<p class="todo-of-way"><a class="link" href="/p/{{ token }}/hq/{{ g.id }}">{{ _("Open its page") }} ›</a></p>{% endif %}
+  </details>
+  {% endfor %}
+  </div>{% endif %}
+</section>
+{% endif %}
+</div>
 </div>
 
 <aside class="context-col todo-side" id="todo-side" aria-label="{{ _('Beside the list') }}">

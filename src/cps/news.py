@@ -684,6 +684,16 @@ ENTRIES: tuple[Entry, ...] = (
         "All the tips",
         quiet=True,
     ),
+    Entry(
+        38,
+        date(2027, 1, 1),
+        "Headquarters in your own order",
+        "Drag an exam, a project or a piece to where you want it. Your to-do list holds what you write, and "
+        "the pieces wait under their exam.",
+        "/hq",
+        "Open Headquarters",
+        quiet=True,
+    ),
 )
 
 

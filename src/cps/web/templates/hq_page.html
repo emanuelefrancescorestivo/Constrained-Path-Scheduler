@@ -9,7 +9,7 @@
 {% set regions = "#todo, #todo-count, #todo-done, #todo-side, #hq-top" %}
 {% set back = "hq/" ~ v.id %}
 {% set view = v.list %}
-{% set hq = {"page": "" if v.auto else v.id, "course": v.course if v.auto else ""} %}
+{% set hq = {"page": v.id, "course": v.course if v.auto else ""} %}
 {% set groups = [] %}
 {% import "_todo_sheet.html" as sheet with context %}
 {% from "_ring.html" import ring %}

@@ -9,12 +9,14 @@
 // - "/" in a new line offers the kinds (read from the line of keys under the list, so the words are the
 //   page's own); Ctrl+Enter ticks the line being edited; Ctrl+B and Ctrl+I wrap the selection in ** and *.
 // - A line half written is kept when a link is tapped, the page is closed or the phone is put away.
-// - A line is dragged by its grip to another place, and a card on the board to another day's column (D202).
+// - A line is dragged by its grip to another place, a heading with its list, and a card on the board to another
+//   day's column (D202, D410: sort.js). A heading's "+" adds a line to its list (D411).
 // - On a phone a line shows its box and its words; its day, the bin and the rest come under the line tapped.
 //
 // What a line means is read by the server. Its answers are put in place line by line (`put`), so the line
 // being written keeps its field, its words and the keyboard whatever comes back in the meantime.
 import { t } from "./i18n.js";
+import { lifting, send, sortable } from "./sort.js";
 import { offer, toast } from "./ui.js";
 
 const line = document.getElementById("todo-line");
@@ -51,11 +53,13 @@ function caret(words, at = words.value.length) {
 const editing = (row) => row.contains(document.activeElement) && document.activeElement.matches("textarea");
 
 function put(page, mine = null) {
-  for (const id of ["todo-count", "todo-done", "todo-side", "hq-top"]) {
+  for (const id of ["todo-count", "todo-done", "todo-side", "todo-pieces", "hq-top"]) {
     const [here, there] = [document.getElementById(id), page.getElementById(id)];
     if (!here || !there) continue;
-    const [open, again] = [here.querySelector(".todo-done[open]"), there.querySelector(".todo-done")];
-    if (open && again) again.open = true;
+    here.querySelectorAll("details[data-keep][open]").forEach((d) => {
+      const again = there.querySelector(`details[data-keep="${CSS.escape(d.dataset.keep)}"]`);
+      if (again) again.open = true;
+    });
     here.replaceWith(document.adoptNode(there));
     offer(there);
   }
@@ -133,7 +137,7 @@ document.addEventListener("cps:page", (event) => {
   const [here, there] = [document.getElementById("todo"), event.detail.page.getElementById("todo")];
   if (!here || !there || here.className !== there.className) return; // another page, or the other view of this one
   event.preventDefault();
-  put(event.detail.page);
+  if (!lifting()) put(event.detail.page); // a line in hand stays there: the answer to where it is put says the rest
 });
 
 // One change after another, each made on the list the one before it left. `fields` is read when its turn
@@ -460,74 +464,49 @@ if (line && typing && line.getBoundingClientRect().bottom < innerHeight && !loca
   line.focus({ preventScroll: true });
 }
 
-// -- dragging (D202) --------------------------------------------------------------------------------
-function send(action, fields) {
-  // A form like the page's own, sent in the background by ui.js.
-  const f = document.createElement("form");
-  f.method = "post";
-  f.action = action;
-  f.dataset.async = "";
-  f.dataset.quiet = "";
-  f.dataset.region = "#todo, #todo-count, #todo-done, #todo-side, #hq-top";
-  f.hidden = true;
-  for (const [name, value] of Object.entries({ ...on(), ...fields })) {
-    const input = document.createElement("input");
-    input.type = "hidden";
-    input.name = name;
-    input.value = value;
-    f.appendChild(input);
+// -- in another order (D202, D410) -------------------------------------------------------------------
+// A line goes by its grip: under the mouse beside it, by touch among what the line tapped can do.
+const PARTS = "#todo, #todo-count, #todo-done, #todo-side, #todo-pieces, #hq-top";
+sortable({
+  name: "line",
+  item: ".todo-row[data-pos]",
+  zone: "#todo-rows",
+  grip: ".todo-grip",
+  into: (node) => node.closest("#todo-rows"),
+  host: (row) => row.closest(".todo-paper"),
+  drop: ({ item, before, after, undo }) =>
+    send(`${place()}/${item.dataset.id}/change`, { ...on(), ...(before ? { how: "before", to: before.dataset.id } : { how: "after", to: after.dataset.id }) }, PARTS, undo),
+});
+// The board's cards, from a day to another; in a day they keep the order of the list.
+sortable({
+  name: "day",
+  item: ".todo-cardrow",
+  zone: ".todo-cards",
+  grip: ".todo-grip",
+  anywhere: true,
+  into(node) {
+    const day = node.closest(".todo-col");
+    return day?.dataset.drop && day.querySelector(".todo-cards");
+  },
+  drop({ item, zone, home, undo }) {
+    if (zone === home) undo();
+    else send(`${place()}/${item.dataset.id}/day`, { ...on(), day: zone.closest(".todo-col").dataset.drop, back: "board" }, PARTS, undo);
+  },
+});
+
+// -- a list among the lists (D411) ------------------------------------------------------------------------
+// A heading's "+" opens a line at the end of its list; "New list" writes a heading where the next line goes.
+document.addEventListener("click", (event) => {
+  const add = event.target.closest?.(".todo-add");
+  if (add) {
+    let last = add.closest(".todo-row");
+    while (last.nextElementSibling && !last.nextElementSibling.matches(".is-heading")) last = last.nextElementSibling;
+    if (last.nextElementSibling) open(last);
+    else caret(line);
   }
-  document.body.appendChild(f);
-  f.requestSubmit();
-  setTimeout(() => f.remove(), 4000);
-}
-let dragged = null;
-document.addEventListener("pointerdown", (event) => {
-  const grip = event.target.closest && event.target.closest(".todo-grip");
-  if (grip && grip.closest(".todo-row[data-pos]")) grip.closest(".todo-row").draggable = true;
-});
-document.addEventListener("dragstart", (event) => {
-  const item = event.target.closest && event.target.closest(".todo-row[data-pos], .todo-cardrow");
-  if (!item) return;
-  dragged = item;
-  item.classList.add("is-dragging");
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/plain", item.dataset.id);
-});
-document.addEventListener("dragend", () => {
-  if (dragged) {
-    dragged.classList.remove("is-dragging");
-    if (dragged.classList.contains("todo-row")) dragged.draggable = false;
-  }
-  dragged = null;
-  document.querySelectorAll(".is-drop-above, .todo-col.is-over").forEach((n) => n.classList.remove("is-drop-above", "is-over"));
-});
-document.addEventListener("dragover", (event) => {
-  if (!dragged) return;
-  const target = dragged.classList.contains("todo-row")
-    ? event.target.closest && event.target.closest(".todo-row[data-pos]")
-    : event.target.closest && event.target.closest(".todo-col[data-drop]");
-  if (!target || target === dragged) return;
-  if (target.classList.contains("todo-col") && !target.dataset.drop) return;
+  if (!event.target.closest?.("#todo-list-new")) return;
   event.preventDefault();
-  document.querySelectorAll(".is-drop-above, .todo-col.is-over").forEach((n) => n.classList.remove("is-drop-above", "is-over"));
-  target.classList.add(target.classList.contains("todo-col") ? "is-over" : "is-drop-above");
-});
-document.addEventListener("drop", (event) => {
-  if (!dragged) return;
-  const row = event.target.closest && event.target.closest(".todo-row[data-pos]");
-  const col = event.target.closest && event.target.closest(".todo-col[data-drop]");
-  event.preventDefault();
-  if (dragged.classList.contains("todo-row") && row && row !== dragged) {
-    const from = Number(dragged.dataset.pos);
-    const at = Number(row.dataset.pos);
-    // Before the line it is dropped on.
-    send(`${place()}/${dragged.dataset.id}/change`, { how: "to", to: String(from < at ? at - 1 : at) });
-  } else if (dragged.classList.contains("todo-cardrow") && col && col.dataset.drop) {
-    send(`${place()}/${dragged.dataset.id}/day`, { day: col.dataset.drop, back: "board" });
-  }
-});
-document.addEventListener("pointerdown", (event) => {
-  const card = event.target.closest && event.target.closest(".todo-cardrow");
-  if (card && !event.target.closest("button, a, input")) card.draggable = true;
+  if (!/^#\s/.test(line.value)) line.value = `# ${line.value}`;
+  grow(line);
+  caret(line);
 });

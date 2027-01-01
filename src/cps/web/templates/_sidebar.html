@@ -22,7 +22,7 @@
 <a href="/p/{{ token }}{{ path }}"{% if full == "/p/" ~ token ~ path or here[3 + token | length:] in also %} aria-current="page"{% endif %}><span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 {% macro row(key, path, label, icon, count=0) -%}
-<a class="side-row" href="/p/{{ token }}{{ path }}"{% if place == key %} aria-current="page"{% endif %}>{{ lucide(icon) }}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
+<a class="side-row" href="/p/{{ token }}{{ path }}"{% if place == key %} aria-current="page"{% endif %}>{% if icon == "hq" %}{{ place_icon(icon) }}{% else %}{{ lucide(icon) }}{% endif %}<span class="grow">{{ label }}</span>{% if count %}<span class="side-count">{{ count }}</span>{% endif %}</a>
 {%- endmacro %}
 {% macro group(key, path, label, icon, count=0) -%}
 <details class="side-group" data-side="{{ key }}"{% if place == key %} open{% endif %}>
@@ -33,7 +33,7 @@
 <aside class="sidebar" aria-label="{{ _('Your plan') }}">
   <nav class="side-nav side-tree" aria-label="{{ _('Sections') }}">
     {{ row("today", "", _("Today"), "sun") }}
-    {{ row("hq", "/hq", _("Headquarters"), "folder-kanban") }}
+    {{ row("hq", "/hq", _("Headquarters"), "hq") }}
     {{ row("tasks", "/todo", _("To-do"), "list-checks", sidebar.todo) }}
     {{ row("focus", "/focus", _("Focus"), "timer") }}
     {% call group("calendar", "/week", _("Calendar"), "calendar") %}

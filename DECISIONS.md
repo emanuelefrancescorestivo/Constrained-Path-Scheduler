@@ -13624,3 +13624,39 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Rejected.** A chapter on the explaining pages: one line in "And also" leads there. Before and after of the tips: what they became is seen faster by touching them.
 
 **How to go back.** The two entries of `news.CHAPTERS` and the two macros of `_news_sky.html`.
+
+## D410. The headquarters in the student's own order
+
+**Asked.** The owner, on 2027-01-01, with a screenshot of the headquarters: "change the icon for quartier generale; i want to be able to drag and drop here and reorganise the deadlines and tasks".
+
+**Chosen.**
+
+- **A card goes where it is put, a piece where it is put, also onto another card.** A piece carries its steps, and takes the course of the page it lands on. All of a card's pieces open in it: three in sight and the rest on another page could not be put in order.
+- **An order, never a day.** A card moved keeps its exam's day and its deadline; the plan does not change. What is added later goes where its day puts it, and "Back to the order of the days" undoes it all. Put back by hand as the days have it, the cards follow them again.
+- **The grip is a menu too.** Dragged by a finger it lifts at once, so the rest of the card still scrolls the page; tapped, it says where to move and gives a piece to today or tomorrow; the arrow keys work on it; and without scripts it is the way. A mouse lifts a card from anywhere on it.
+- **One script for every order** (`static/sort.js`): the cards, the pieces, the lines of the to-do list and the board's. The one lifted is drawn over the page and its place is a gap; what was pressed stays in the page until it is let go, since a phone may stop telling where the finger is once the thing under it is taken away.
+  It takes the place of the browser's own dragging (D202), which a phone does not have.
+- **A line moves with what is under it**: its steps, and a heading with its whole list. Moving one line at a time had left the steps to the line above (AUDIT 349).
+- **The icon is a base's flag with its star**, drawn as the app's other places (D403): the boxes of a board said "another list".
+
+**Rejected.** A long press to lift, as on a phone's home screen: a finger that rests on a card to read it would lift it, and a link under it opens its own menu. A deadline moved by dragging its card along the days: the calendar is where days are.
+
+**How to go back.** `hq_order` in a plan's options is the order; without it the cards are by day.
+
+## D411. The to-do list is the student's own
+
+**Asked.** The owner, on 2027-01-01, with a screenshot of thirty rows, most of them the pieces of four exams: "the to do list this way is useless and overwhelming if it takes steps from the headquarters without reorganising them; this should be a useful space for a student to write down their to do lists and organise work".
+
+**What was wrong.** A project's pieces waited on its page (D375), an exam's did not: written on the exam's page they were kept as lines of its course, and so stood in the list, on Today and on the board as if they had been written there.
+
+**Chosen.**
+
+- **The list holds what was written in it.** A line says the page it was written on, an exam's too. Under the list, what of the headquarters has a day in the next seven, then one fold for each exam and project with the pieces left, in the headquarters' order. "Today" beside a piece gives it a day, and it comes up.
+- **Lines kept from before are told apart by what they say**: one of an exam's course without a day is that exam's piece, its steps with it, and a heading whose lines all are. Nothing is rewritten; a line given a day is on the list again.
+- **A heading is a list**: "New list" under the lines, a "+" beside each heading for a line of it, and its lines go with it when it is moved.
+- **Once an exam is over** its pieces are folded under "the exam is over" and go in a tap; they are never taken away by themselves.
+- "Table" is called "Your list", and the board has the page's whole width.
+
+**Rejected.** Taking the exams' pieces off the page altogether: who works from the list would have to go and look for them. Lists with a page each: a heading is enough, and needs no name before the first line.
+
+**How to go back.** `_pages_of` in `service.py` says whose each line is; returning only the lines' own `page` of a project brings the old list back.

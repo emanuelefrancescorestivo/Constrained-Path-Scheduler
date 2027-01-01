@@ -7,8 +7,12 @@
 {# D375 (the owner: "I have my mental tabs thinking, okay, I'm halfway through this, I'm halfway through that
    [...] like in a Notion style, where a student can create pages and can track the progress on these"): every
    exam ahead and every project, the nearest first, each with how far it is and what is next. An exam's page is
-   the plan's; a project is one line typed here. How far a piece is is said without opening its page. #}
-{% set regions = "#hq-cards, #todo-count" %}
+   the plan's; a project is one line typed here. How far a piece is is said without opening its page.
+   D410 (the owner, 2027-01-01: "i want to be able to drag and drop here and reorganise the deadlines and
+   tasks"): a card is dragged among the others, a piece in its card or onto another's, and all of a card's
+   pieces open in it. The grip is a menu too, for a tap, a keyboard and a page without scripts. The cards
+   are by day until one is moved. #}
+{% set regions = "#hq-cards, #todo-count, #hq-sort" %}
 {% set back = "hq" %}
 {% set hq = none %}
 {% set groups = [] %}
@@ -16,6 +20,22 @@
 {% import "_todo_words.html" as tw with context %}
 {% import "_todo_sheet.html" as sheet with context %}
 {% from "_ring.html" import ring %}
+{% macro piece(c, x, first, last) -%}
+<li class="hq-piece" id="p-{{ x.id }}" data-id="{{ x.id }}" data-page="{{ c.id }}">
+  <a class="grow" href="/p/{{ token }}/hq/{{ c.id }}#t-{{ x.id }}">{{ tw.words(x.parts) }}{% if x.when %} <small class="{% if x.late %}is-late{% endif %}">{{ x.when }}</small>{% endif %}</a>{{ sheet.far(x) }}
+  <details class="menu hq-grip">
+    <summary aria-label="{{ _('Move {what}: drag it, or choose where', what=x.text) }}" title="{{ _('Drag to move') }}">{{ lucide('grip-vertical') }}</summary>
+    <div class="menu-items">
+      {% if not x.hours %}<form method="post" action="/p/{{ token }}/todo/{{ x.id }}/day" data-async data-quiet data-region="{{ regions }}"><input type="hidden" name="back" value="hq">
+        <button type="submit" name="day" value="today">{{ _("Today") }}</button><button type="submit" name="day" value="tomorrow">{{ _("Tomorrow") }}</button>{% if x.when %}<button type="submit" name="day" value="none">{{ _("No day") }}</button>{% endif %}
+      </form>{% endif %}
+      {% if not (first and last) %}<form method="post" action="/p/{{ token }}/todo/{{ x.id }}/change" data-async data-quiet data-region="{{ regions }}" class="hq-way"><input type="hidden" name="back" value="hq"><input type="hidden" name="page" value="{{ c.id }}">
+        {% if not first %}<button type="submit" name="how" value="up">{{ _("Move up") }}</button>{% endif %}{% if not last %}<button type="submit" name="how" value="down">{{ _("Move down") }}</button>{% endif %}
+      </form>{% endif %}
+    </div>
+  </details>
+</li>
+{%- endmacro %}
 <div class="todo-top">
   <div class="page-title todo-title">
     <h1>{{ _("Headquarters") }}</h1>
@@ -30,23 +50,34 @@
   <input id="hq-line" name="line" maxlength="300" required autocomplete="off" enterkeyhint="go" value="{{ typed or '' }}" placeholder="{{ _('What are you preparing? “Biology presentation 12 May”') }}">
   <button type="submit" class="btn btn-primary btn-sm">{{ _("Add") }}</button>
 </form>
+<div id="hq-sort">{% if view.ordered %}<form method="post" action="/p/{{ token }}/hq" data-async data-region="{{ regions }}" class="hq-sort"><button type="submit" name="sort" value="day" class="btn btn-plain btn-sm">{{ lucide('calendar-days') }}{{ _("Back to the order of the days") }}</button></form>{% endif %}</div>
 <div id="hq-cards">
 {% if view.cards %}
 <ul class="hq-grid">
   {% for c in view.cards %}
-  <li class="card hq-card {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}">
-    <a class="hq-card-head" href="/p/{{ token }}/hq/{{ c.id }}">
+  <li class="card hq-card {% if c.color is not none %}c{{ c.color }}{% else %}cn{% endif %}" id="c-{{ c.id }}" data-id="{{ c.id }}">
+    <div class="hq-card-top"><a class="hq-card-head" href="/p/{{ token }}/hq/{{ c.id }}">
       <span class="hq-ring">{{ ring(c.progress.percent if c.progress else 0, "md", _("{n} % done", n=c.progress.percent if c.progress else 0)) }}<b aria-hidden="true">{% if c.progress %}{{ c.progress.percent }}{% else %}{{ lucide(c.icon) }}{% endif %}</b></span>
       <span class="grow"><b class="hq-name">{{ c.name }}</b>
-        <small>{{ c.kind_label }}{% if c.when %} · <span class="{% if c.late %}is-late{% elif c.soon %}is-soon{% endif %}">{{ c.when }}</span>{% endif %}{% if c.day %} · {{ c.day }}{% if c.at %} {{ c.at }}{% endif %}{% endif %}</small></span>
+        <small>{{ c.kind_label }}{% if c.when %} · <span class="{% if c.late %}is-late{% elif c.soon %}is-soon{% endif %}">{{ c.when }}</span>{% endif %}</small>{% if c.day %}<small>{{ c.day }}{% if c.at %} {{ c.at }}{% endif %}</small>{% endif %}</span>
     </a>
+    {% if view.cards | length > 1 %}<details class="menu hq-grip">
+      <summary aria-label="{{ _('Move {what}: drag it, or choose where', what=c.name) }}" title="{{ _('Drag to move') }}">{{ lucide('grip-vertical') }}</summary>
+      <div class="menu-items"><form method="post" action="/p/{{ token }}/hq/{{ c.id }}" data-async data-quiet data-region="{{ regions }}" class="hq-way">
+        {% if loop.index > 2 %}<button type="submit" name="move" value="first">{{ _("Move to the top") }}</button>{% endif %}{% if not loop.first %}<button type="submit" name="move" value="up">{{ _("Move up") }}</button>{% endif %}{% if not loop.last %}<button type="submit" name="move" value="down">{{ _("Move down") }}</button>{% endif %}
+      </form></div>
+    </details>{% endif %}</div>
     {% if c.weeks %}<p class="hq-weeks"><span class="hq-dots" aria-hidden="true">{% for w in c.weeks.all %}<i class="{% if w.done %}on{% elif w.ahead %}ahead{% endif %}"></i>{% endfor %}</span>{{ _("{done} of {n} weeks reviewed", done=c.weeks.done, n=c.weeks.of) }}</p>{% endif %}
-    {% if c.pieces %}
-    <ul class="hq-pieces">
-      {% for x in c.pieces %}<li class="hq-piece"><a class="grow" href="/p/{{ token }}/hq/{{ c.id }}#t-{{ x.id }}">{{ tw.words(x.parts) }}</a>{{ sheet.far(x) }}</li>
+    <ul class="hq-pieces" data-page="{{ c.id }}">
+      {% for x in c.pieces %}{{ piece(c, x, loop.first, loop.last and not c.rest) }}
       {% endfor %}
     </ul>
-    {% if c.more %}<a class="hq-more" href="/p/{{ token }}/hq/{{ c.id }}">{{ _n("{n} more", "{n} more", c.more) }} ›</a>{% endif %}
+    {% if c.rest %}<details class="hq-rest" data-keep="rest-{{ c.id }}"><summary class="hq-more">{{ _n("{n} more", "{n} more", c.more) }}</summary>
+    <ul class="hq-pieces" data-page="{{ c.id }}">
+      {% for x in c.rest %}{{ piece(c, x, false, loop.last) }}
+      {% endfor %}
+    </ul></details>{% endif %}
+    {% if c.pieces %}
     {% elif c.written %}<p class="hq-all muted">{{ lucide('circle-check') }}{{ _("Every piece is done.") }}</p>
     {% else %}<a class="hq-more" href="/p/{{ token }}/hq/{{ c.id }}">{{ _("Write its pieces") }} ›</a>{% endif %}
   </li>

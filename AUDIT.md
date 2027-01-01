@@ -2922,3 +2922,7 @@ faces on /2027: "how is the hat still off". Status: fixed; the crown is round ov
 
 **348. A day could be fuller than a day.** Severity: low. With each answer at its most the day to fill on /2027 makes twenty-five hours, and the tube was full to its brim, its roundness gone. Found by the owner. Status: fixed; a whole day stands under the brim,
 more than one makes every layer thinner, and the page says it: "some of it went together" (`tests/test_news.py`). On You the two weeks are drawn to the longest day, so none goes over.
+
+**349. A line of the to-do list moved without its steps, and its grip lay under its box.** Severity: medium, since D195 and D202. "Move up" and a drag moved one line: its steps stayed behind and became those of the line above, on the page, in an exam's pieces and in how far they are.
+Past a line already done, which is folded away, "Move up" seemed to do nothing. And where the list is narrower than 680 px, a laptop beside its column, the box's room for a finger covered the right half of the grip: a drag begun there ticked nothing and moved nothing. Found writing the headquarters' own
+order (D410) and trying it in Chromium. Status: fixed; a line goes with its steps and a heading with its list, among the lines in sight, and the grip is over the box's room (`tests/test_headquarters.py`).

@@ -185,9 +185,12 @@ def test_the_sidebar_the_tab_bar_and_the_pictures_are_lucides_or_the_apps(web, t
     side = you[you.index('<aside class="sidebar"') : you.index("</aside>")]
     tabs = you[you.index('<nav class="tabbar"') :]
     tabs = tabs[: tabs.index("</nav>")]
-    for part, count in ((side, 6), (tabs, 5)):  # D242: the five places and Moodle
+    # D242: the five places and Moodle; the headquarters' flag is the app's own (D410).
+    for part, count, own in ((side, 6, 1), (tabs, 5, 0)):
         drawn = re.findall(r"<svg[^>]*>", part)
-        assert len(drawn) >= count and all(d.startswith(LUCIDE[:-1]) for d in drawn), drawn
+        lucide = [d for d in drawn if not d.startswith('<svg class="place-icon"')]
+        assert len(drawn) >= count and all(d.startswith(LUCIDE[:-1]) for d in lucide), drawn
+        assert len(drawn) - len(lucide) == own
     assert str(icons.icon("book-open-text")) in side and str(icons.icon("circle-user")) in side
     settings = unescape(web.get(f"/p/{token}/settings").text)
     pictures = re.findall(r'<span class="art art-[a-z]+" aria-hidden="true">(<svg[^>]*>)', settings)
