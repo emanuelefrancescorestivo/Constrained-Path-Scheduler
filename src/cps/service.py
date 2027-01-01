@@ -9630,29 +9630,38 @@ def _memory_words(gain: Mapping | None, answer: str | None, zone: ZoneInfo, now:
 
 
 def rank_words(found: _learning.Rank | None) -> dict | None:
-    """A memory rank (D217) as the pages say it: "Silver II", its tier for its colour,
-    the days it starts at, and the next rank with the days it starts at."""
+    """A memory rank (D217) as the pages say it: its magnitude, at the head of a sentence and inside one, the
+    step its star is drawn at, the days it starts at, and the next magnitude with the days it starts at."""
     if found is None:
         return None
-    following = _learning.rank(found.next_floor) if found.next_floor is not None else None
+    above = (_learning.rank(floor) for floor, _tier, _division in _learning.RANK_FLOORS[found.step :])
+    following = next((r for r in above if r and r.tier != found.tier), None)
+    name = _rank_name(found)
     return {
-        "name": _rank_name(found),
+        "name": name,
+        "said": name[:1].lower() + name[1:],
         "tier": found.tier,
-        "division": found.division,
-        "roman": ("", "I", "II", "III")[found.division],
         "step": found.step,
         "floor": round(found.floor),
         "next": _rank_name(following) if following else None,
-        "next_days": round(found.next_floor) if found.next_floor is not None else None,
+        "next_days": round(following.floor) if following else None,
     }
 
 
-RANK_TIER_WORDS = {"bronze": "Bronze", "silver": "Silver", "gold": "Gold", "ice": "Ice", "mastery": "Mastery"}
+# D403: a rank is how bright a topic's star is, by the scale of astronomers: the first magnitude is the
+# brightest. (They were bronze, silver, gold and ice, the leagues' names, with three divisions each; a
+# division is now only a larger star, and the days beside it say how long it holds.)
+RANK_TIER_WORDS = {
+    "bronze": "Fifth magnitude",
+    "silver": "Fourth magnitude",
+    "gold": "Third magnitude",
+    "ice": "Second magnitude",
+    "mastery": "First magnitude",
+}
 
 
 def _rank_name(found: _learning.Rank) -> str:
-    tier = _(RANK_TIER_WORDS[found.tier])
-    return f"{tier} {('', 'I', 'II', 'III')[found.division]}".strip()
+    return _(RANK_TIER_WORDS[found.tier])
 
 
 def _rank_change(gain: Mapping, after: float) -> dict | None:
@@ -9663,11 +9672,13 @@ def _rank_change(gain: Mapping, after: float) -> dict | None:
     if now_rank is None or (before is not None and before.step == now_rank.step):
         return None
     change = "first" if before is None else "up" if now_rank.step > before.step else "down"
-    # A new metal is the one moment celebrated (D30): a division or a first rank is said
-    # without confetti, so the one D125 keeps for a recall against the odds stays rare.
-    new_tier = change == "up" and before is not None and before.tier != now_rank.tier
-    # Whole days it holds, never rounded up: 9.6 days read "holds 10 days. Silver I at 10 days" (AUDIT 213).
-    return {**(rank_words(now_rank) or {}), "change": change, "days": int(after), "new_tier": new_tier}
+    # A new magnitude is the one moment celebrated (D30): a step inside one, or a first rank, is said and no
+    # more, so that what D125 keeps for a recall against the odds stays rare.
+    moved = before is not None and before.tier != now_rank.tier
+    # Whole days it holds, never rounded up: 9.6 days read "holds 10 days", and the next rank "at 10 days"
+    # (AUDIT 213).
+    said = {"change": change, "moved": moved, "days": int(after), "new_tier": change == "up" and moved}
+    return {**(rank_words(now_rank) or {}), **said}
 
 
 # D341 (the owner, of Today's card, the calendar's sheet and the session's page: "there is a bunch of text
@@ -14070,6 +14081,11 @@ def _league_words(tier: int) -> dict:
     return {"league": key, "league_name": names[key], "tier": tier}
 
 
+def league_ladder() -> list[tuple[str, str]]:
+    """The five leagues in their order: their keys, and their names in the reader's language."""
+    return [(w["league"], w["league_name"]) for w in map(_league_words, range(len(_crests.LEAGUES)))]
+
+
 def crests_view(
     store: str | os.PathLike,
     subscription: Subscription,
@@ -14185,7 +14201,7 @@ def _league_cheer(
     })  # fmt: skip
     cheer = {
         "name": result["league_name"], "how": how, "icon": "trophy", "metal": result["league"],
-        "roman": "", "rare": False, "key": key, "more": 0, "league": True,
+        "roman": "", "rare": False, "key": key, "more": 0, "league": True, "was": result["was"],
     }  # fmt: skip
     return cheer, replace(base, options={**base.options, "cheered": kept})
 
@@ -14546,13 +14562,6 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     return {
         "on": True,
         "profile": me is not None,
-        # D223: the top three on a podium once the table moves anyone, the rest below it;
-        # the steps wear the metal of the league they climb to (Aurora's own at the top).
-        # AUDIT 153: only those who go up stand on it, so at a week's start, all at zero, it is empty.
-        "podium": [r for r in table if r["zone"] == "up"],
-        "below": [r for r in table if r["zone"] != "up"],
-        "step_metal": _step_metal(tier),
-        "lower_metal": _crests.LEAGUES[max(tier - 1, 0)],
         **_league_words(tier),
         "next_league": _league_words(min(tier + 1, len(_crests.LEAGUES) - 1))["league_name"],
         "lower_league": _league_words(max(tier - 1, 0))["league_name"],
@@ -14925,12 +14934,6 @@ def share_method(
 LEAGUE_SAID_DAYS = 3  # Today says last week's result on the new week's first three days
 
 
-def _step_metal(tier: int) -> str:
-    """The metal of a podium's steps in the league of `tier` (D223): the league its top
-    three climb to, so a metal always names a league; Aurora, the last, keeps its own."""
-    return _crests.LEAGUES[min(tier + 1, len(_crests.LEAGUES) - 1)]
-
-
 def _last_result(subscription: Subscription) -> dict | None:
     results = subscription.options.get("league", {}).get("results", ())
     return results[-1] if results else None
@@ -14939,10 +14942,9 @@ def _last_result(subscription: Subscription) -> dict | None:
 def league_week_view(
     store: str | os.PathLike, subscription: Subscription, now: datetime | None = None
 ) -> dict | None:
-    """The last week of the league settled, as its own screen (D223): the rank among how
-    many, the points, the league it led to, and the student on their step when they were in
-    the top three (the step in the metal of the league reached), else on the floor. None
-    when no week was settled with a table large enough to move anyone."""
+    """The last week of the league settled, as its own screen (D223): the rank among how many, the points, the
+    league played in that week (`was`) and the one it led to. None when no week was settled with a table large
+    enough to move anyone."""
     if not league_on(subscription):
         return None
     found = _last_result(subscription)
@@ -14962,12 +14964,10 @@ def league_week_view(
         "points": int(found.get("points", 0)),
         "up": to > was,
         "down": to < was,
-        "place": rank if rank <= _crests.LEAGUE_MOVE and found.get("points", 0) else 0,
-        "step_metal": _step_metal(was),
         "week": format_date(monday, "day"),
         "week_end": format_date(monday + timedelta(days=6), "day"),
         "me": {**public, "me": True, "level": crest["n"], "metal": crest["league"]},
-        "from": _league_words(was),
+        "was": _crests.LEAGUES[was],
         **_league_words(to),
     }
 
@@ -15001,8 +15001,7 @@ def league_result(subscription: Subscription, now: datetime | None = None) -> di
         "points": int(found.get("points", 0)),
         "up": to > int(found["from"]),
         "down": to < int(found["from"]),
-        "place": rank if rank <= _crests.LEAGUE_MOVE and found.get("points", 0) else 0,  # D223: its step
-        "step_metal": _step_metal(int(found["from"])),
+        "was": _crests.LEAGUES[int(found["from"])],
         **_league_words(to),
     }
 
@@ -31067,7 +31066,8 @@ def _ranks_view(
     ranked, each course's with its weeks in order, each a rank or none yet."""
     found = _learning.ranks(topics, answered)
     return {
-        "ladder": [rank_words(_learning.rank(floor)) for floor, _tier, _division in _learning.RANK_FLOORS],
+        # Each magnitude once, from the days it starts at.
+        "ladder": [rank_words(_learning.rank(f)) for f, _tier, step in _learning.RANK_FLOORS if step < 2],
         "overall": rank_words(found["overall"]),
         "ranked": found["ranked"],
         "least": found["least"],

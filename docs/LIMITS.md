@@ -439,8 +439,11 @@ the same commit.
 - Sharing a session (D224): the photo is put together on the device and never sent; since D233 a link to the session's
   own page gives a chat its preview. The share sheet was not tried (headless Chromium has none). Checked in Chromium only, at phone size
   and 1440 × 900, light and dark.
-- The league's podium (D223): its 30 % mixes and cones are the owner's pick from mock-ups; checked in Chromium only, at
-  phone size and 1440 × 900, light and dark, Today's card with the stylesheet alone.
+- Leagues, levels and ranks drawn as the sky (D403): the constellations are the stars' real places, flattened where
+  they stand, not a map projection, and only the stars that make the count; a friend with as many points as the last
+  who moves up stands over the line too, and the handle decides between them, as before. More than six in a league
+  have their names in the list under the picture. Seen in Chromium only, at a phone's and a laptop's size, in eight
+  looks; a climb was announced on a made-up week.
 - One look (D222): every plan that never chose in Appearance changes look at once. Checked in Chromium only, at phone size
   and 1440 × 900, light and dark.
 - The handwriting (D228): Caveat, one weight, for Spark's lines, Today's date and the pledge's sentence; its Latin file is

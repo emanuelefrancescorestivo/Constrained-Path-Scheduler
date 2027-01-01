@@ -20,9 +20,9 @@ STYLE = STATIC / "style.css"
 # Counted on D222's style.css and again on D403's, when the sizes of text became nine and the corners six;
 # lower them as values become tokens, never raise them.
 CEILINGS = {
-    "hex colours": 108,
-    "rgb colours": 41,
-    "font sizes": 37,
+    "hex colours": 93,
+    "rgb colours": 36,
+    "font sizes": 36,
     "corner radii": 3,
     "shadows": 16,
 }

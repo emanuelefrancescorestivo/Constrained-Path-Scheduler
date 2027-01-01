@@ -31,8 +31,8 @@ more than an impressive number.
     cps serve                                # the calendar feeds the Streamlit page publishes
     deploy/hetzner/new-env.sh                # the server's settings from three answers, its two keys made (D181); e-mail and AI, optional, unseen (D234)
     docker compose -f deploy/hetzner/compose.yaml up -d --build   # the pilot on its server, behind Caddy (D75, docs/HETZNER.md)
-    pytest                                   # 4000 passed, 17 deselected, 1 xfailed, about 450 s
-    pytest -m "slow or not slow" --cov=cps   # all 4017 + 1 xfailed, 94% coverage, about 10 min; CI runs this
+    pytest                                   # 4013 passed, 17 deselected, 1 xfailed, about 450 s
+    pytest -m "slow or not slow" --cov=cps   # all 4030 + 1 xfailed, 94% coverage, about 10 min; CI runs this
     ruff check . && ruff format --check . && mypy
     python demo.py                           # recomputes every number quoted in the docs
     python benchmarks/replanning.py          # planner vs greedy-0.90 and every-k, 100 seeds
@@ -56,6 +56,7 @@ more than an impressive number.
     TOKEN=<alex> node benchmarks/focus_loudness.mjs   # each focus sound's loudness at the page's output, from binaural's, and with music under it (D210, D320; Node + Playwright, ffmpeg)
     python benchmarks/star_sky.py            # the Star look's sky and its faint stars, by day and by night, and the gifts' Big Dipper (D328)
     python benchmarks/look_art.py            # the twelve looks with a place of their own: a page's sky and its ground (D349, D364)
+    python benchmarks/emblems.py             # the five leagues as bodies of the sky, files of the app (D403); run when a drawing there changes
     python benchmarks/glass_art.py [name]    # the looks' things in glass, by Today's title and in its next step's corner, the garden, and Spark's body (D394; pip install bpy==4.5.* fonttools pillow, in a venv of its own)
     python benchmarks/modern_fonts.py <folder>  # the letters of a finished course's cards, cut from Latin Modern Roman's own files (D395; fonttools and brotli, in a venv of its own)
     python benchmarks/neuron_ink.py          # the neuron drawn with a pen, how much of it is lit in each picture (D330)

@@ -1,30 +1,50 @@
-{# Crests (D189): one six-sided shield for everything a student earns. A level's crest
-   wears the league the student plays in this week, its number inside; a badge's crest
-   wears its tier's metal (bronze, silver, gold, ice), its icon inside; a badge not yet
-   earned is grey. The shape is CSS (`clip-path`), the metals are classes, so there is
-   no style attribute. Decoration: the words beside each crest say what it is. #}
+{# What a student has reached (D403; D189 had one six-sided shield for all of it). One shape for each idea: a
+   level is a real constellation with as many stars as its number, a league a body of the sky; a badge still
+   wears the crest, its tier's metal and its icon, until its own turn. What is reached is light, what is not
+   yet is its outline. The places are worked out in web/emblems.py, the colours are the look's (style.css);
+   decoration: the words beside each say what it is. #}
 
-{% macro level_crest(c, size="md") -%}
-<span class="crest crest-{{ size }} metal-{{ c.league }}" aria-hidden="true"><span class="crest-inner"><small>{{ _("Level") }}</small><b>{{ c.n }}</b></span></span>
+{# A league's body, a file the phone keeps (benchmarks/emblems.py); its outline before it is reached. #}
+{% macro league_orb(league, size="md", lit=True, cls="") -%}
+{% if lit %}<img class="orb orb-{{ size }}{% if cls %} {{ cls }}{% endif %}" src="{{ asset('league/' ~ league ~ '.svg') }}" width="120" height="120" alt="" decoding="async">{% else %}<svg class="orb orb-{{ size }} is-line{% if cls %} {{ cls }}{% endif %}" viewBox="0 0 120 120" aria-hidden="true">{{ emblems.outline(league) }}</svg>{% endif %}
 {%- endmacro %}
 
-{% macro level_chip(n, metal) -%}
-<span class="crest crest-chip metal-{{ metal }}" aria-hidden="true"><b>{{ n }}</b></span>
+{# A level's constellation. Its threads come first, so that the stars lie on them. #}
+{% macro level_figure(n, size="md") -%}
+{% set f = emblems.level(n) %}{% set g = fresh_id("lv") %}
+<svg class="lv lv-{{ size }}" viewBox="0 0 120 120" aria-hidden="true"><defs><radialGradient id="{{ g }}"><stop offset="0" class="lv-g0"/><stop offset="1" class="lv-g1"/></radialGradient></defs>{% for d in f.threads %}<path class="lv-thread" pathLength="1" d="{{ d }}"/>{% endfor %}{% for s in f.stars %}<g class="lv-at"><circle cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.glow }}" fill="url(#{{ g }})"/>{% if s.ray %}<path class="lv-star" d="{{ s.ray }}"/>{% endif %}<circle class="lv-star" cx="{{ s.x }}" cy="{{ s.y }}" r="{{ s.r }}"/></g>{% endfor %}</svg>
+{%- endmacro %}
+
+{# The name of that constellation, and its stars. #}
+{% macro level_sky(n) -%}
+{% set names = (_("Pole Star"), _("Canis Minor"), _("Triangulum"), _("Southern Cross"), _("Cassiopeia"), _("Lyra"), _("Big Dipper"), _("Orion")) %}{% set k = [n, 8] | min %}{{ names[k - 1] }}{% if k > 1 %}, {{ _n("{n} star", "{n} stars", k) }}{% endif %}
+{%- endmacro %}
+
+{# A friend's level, a number at the corner of their face. #}
+{% macro level_chip(n) -%}
+<span class="lv-chip" aria-hidden="true">{{ n }}</span>
 {%- endmacro %}
 
 {% macro badge_crest(icon, metal, roman="", size="") -%}
 <span class="crest-badge{% if size %} crest-badge-{{ size }}{% endif %}" aria-hidden="true"><span class="crest crest-fill metal-{{ metal }}">{{ lucide(icon) }}</span>{% if roman %}<span class="crest-roman metal-ink-{{ metal }}">{{ roman }}</span>{% endif %}</span>
 {%- endmacro %}
 
+{# How far along, ending in a star. #}
+{% macro star_bar(percent) -%}
+<span class="star-bar" aria-hidden="true"><span class="w{{ (percent // 10) * 10 }}"></span></span>
+{%- endmacro %}
+
 {# The level, as a card on Progress and the league's head. #}
 {% macro level_card(c, href="") -%}
 <{% if href %}a href="{{ href }}"{% else %}div{% endif %} class="card crest-card{% if href %} link-card{% endif %}">
-  {{ level_crest(c, "lg") }}
+  {{ level_figure(c.n, "lg") }}
   <span class="crest-card-words">
-    <b class="crest-card-title">{{ c.name }}<span class="muted"> · {{ c.league_name }}</span></b>
-    <span class="crest-bar" aria-hidden="true"><span class="w{{ (c.percent // 10) * 10 }}"></span></span>
+    <b class="crest-card-title">{{ c.name }}</b>
+    <small class="muted">{{ level_sky(c.n) }}</small>
+    {{ star_bar(c.percent) }}
     <span class="muted">{{ _("Level {n}: {points} of {next} points, then {name}", n=c.n, points=c.points | hours, next=c.next | hours, name=c.next_name) }}</span>
   </span>
+  <span class="crest-card-league">{{ league_orb(c.league) }}<small>{{ c.league_name }}</small></span>
 </{% if href %}a{% else %}div{% endif %}>
 {%- endmacro %}
 
@@ -59,55 +79,45 @@
 </ul>
 {%- endmacro %}
 
-{# The week's league: each friend's avatar, their level on a small crest at its corner,
-   their points this week; who moves up and who may move down. #}
-{% macro league_table(lg, token) -%}
-{% from "_people.html" import avatar %}
-<ol class="league-rows">
+{# The week's league (D189), each at the height of their points over a horizon, the one ahead on the right, a
+   thread from face to face; above the line one moves up (D403, in place of D223's podium). Up to six have their
+   name under them; of more, the names are in the list below. Who is at the foot and may move down is said in
+   words, since days of study keep one where they are. #}
+{% macro league_sky(lg, token) -%}
+{% from "_people.html" import avatar %}{% set sky = emblems.skyline(lg.rows) %}{% set many = lg.rows | length > 6 %}
+<div class="heights{% if many %} is-many{% endif %}">
+  <svg class="heights-land" viewBox="{{ sky.box }}" preserveAspectRatio="none" aria-hidden="true"><path class="hz-ground" d="{{ sky.ground }}"/><path class="hz-land" d="{{ sky.land }}"/>{% for d in sky.stems %}<path class="hz-stem" d="{{ d }}"/>{% endfor %}{% if sky.way %}<path class="hz-way" d="{{ sky.way }}"/>{% endif %}</svg>
+  {% if lg.enough %}<p class="heights-line at-{{ sky.line }}"><span>{{ _("Moving up to {league}", league=lg.next_league) if not lg.top else _("The top of the leagues") }}</span></p>{% endif %}
+  <ol>
+    {% for r in lg.rows %}
+    <li class="at-{{ sky.steps[loop.index0] }}{% if r.me %} is-me{% endif %}">{% set who %}<span class="heights-face">{{ avatar(r) }}{{ level_chip(r.level) }}</span><span class="heights-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}@{{ r.handle }}{% endif %}</span>{% endset %}
+      {% if not r.me and r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">{{ who }}</a>{% else %}{{ who }}{% endif %}
+      <span class="heights-points"><span aria-hidden="true">{{ r.points }}</span><span class="visually-hidden">{{ _n("{n} point", "{n} points", r.points) }}</span></span></li>
+    {% endfor %}
+  </ol>
+</div>
+{% if many %}<ol class="league-rows">
   {% for r in lg.rows %}
-  {% if lg.enough and loop.first %}<li class="league-zone zone-up">{{ _("Moving up to {league}", league=lg.next_league) if not lg.top else _("The top of the leagues") }}</li>{% endif %}
-  {% if lg.enough and r.rank == lg.move + 1 %}<li class="league-zone">{{ _("Staying in {league}", league=lg.league_name) }}</li>{% endif %}
-  {% if lg.enough and r.zone == "down" and (loop.first or lg.rows[loop.index0 - 1].zone != "down") %}<li class="league-zone zone-down">{{ _("Down to {league}, unless they study {n} days", league=lg.lower_league, n=lg.floor) }}</li>{% endif %}
-  <li class="league-row{% if r.me %} me{% endif %}">
-    <span class="league-rank">{{ r.rank }}</span>
-    <span class="league-face">{{ avatar(r) }}{{ level_chip(r.level, r.metal) }}</span>
-    <span class="league-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">@{{ r.handle }}</a>{% endif %}</span>
-    <b class="league-points">{{ r.points }}</b>
-  </li>
+  <li class="league-row{% if r.me %} me{% endif %}"><span class="league-rank">{{ r.rank }}</span><span class="league-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">@{{ r.handle }}</a>{% endif %}</span><b class="league-points">{{ r.points }}</b></li>
   {% endfor %}
+</ol>{% endif %}
+{% if lg.enough and not lg.rows[0].points %}<p class="hint">{{ _("Nobody has a point yet this week: the first session done rises first.") }}</p>{% endif %}
+{% set low = lg.rows | selectattr("zone", "equalto", "down") | list %}
+{% if lg.enough and low %}<p class="hint">{{ _("Down to {league}, unless they study {n} days", league=lg.lower_league, n=lg.floor) }}: {% for r in low %}{% if r.me %}{{ _("You") }}{% else %}@{{ r.handle }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{%- endmacro %}
+
+{# The five leagues in their order, the student's own marked: reached ones lit, the next ones engraved. #}
+{% macro league_way(tier) -%}
+<ol class="league-way">
+  {% for key, name in league_ladder() %}<li class="{% if loop.index0 == tier %}is-here{% elif loop.index0 > tier %}is-ahead{% endif %}"{% if loop.index0 == tier %} aria-current="true"{% endif %}>{{ league_orb(key, "md", loop.index0 <= tier) }}<small>{{ name }}</small></li>{% endfor %}
 </ol>
 {%- endmacro %}
 
-
-{# D223: the week's top three on a stage, each on a step in the metal of the league they climb
-   to (Aurora's own at the top), the second's a little towards silver and the third's towards
-   bronze, a cone of light over each; the list keeps its order (1, 2, 3), the stage draws them
-   2, 1, 3. The rest below, each zone under a pill in its league's metal. #}
-{% macro league_podium(lg, token) -%}
-{% from "_people.html" import avatar %}
-{% if lg.podium %}<p class="league-pill pill-{{ lg.step_metal }}">{{ _("Moving up to {league}", league=lg.next_league) if not lg.top else _("The top of the leagues") }}</p>
-<ol class="podium step-{{ lg.step_metal }}">
-  {% for r in lg.podium %}
-  <li class="podium-place p{{ r.rank }}{% if r.me %} me{% endif %}">
-    <i class="podium-cone" aria-hidden="true"></i>
-    <span class="league-face podium-face">{{ avatar(r) }}{{ level_chip(r.level, r.metal) }}</span>
-    <span class="podium-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">@{{ r.handle }}</a>{% endif %}</span>
-    <span class="podium-points">{{ _n("{n} point", "{n} points", r.points) }}</span>
-    <span class="podium-step" aria-hidden="true"><span>{{ r.rank }}</span></span>
-  </li>
-  {% endfor %}
-</ol>
-{% else %}<p class="hint podium-empty">{{ _("Nobody has a point yet this week: the first session done takes a step on the podium.") }}</p>{% endif %}
-<ol class="league-rows podium-below">
-  {% for r in lg.below %}
-  {% if loop.first and r.zone != "down" %}<li class="league-zone"><span class="league-pill pill-{{ lg.league }}">{{ _("Staying in {league}", league=lg.league_name) }}</span></li>{% endif %}
-  {% if r.zone == "down" and (loop.first or lg.below[loop.index0 - 1].zone != "down") %}<li class="league-zone"><span class="league-pill pill-{{ lg.lower_metal }}">{{ _("Down to {league}, unless they study {n} days", league=lg.lower_league, n=lg.floor) }}</span></li>{% endif %}
-  <li class="league-row{% if r.me %} me{% endif %}">
-    <span class="league-rank">{{ r.rank }}</span>
-    <span class="league-face">{{ avatar(r) }}{{ level_chip(r.level, r.metal) }}</span>
-    <span class="league-name">{% if r.me %}{{ _("You") }}{% elif r.handle %}<a href="/p/{{ token }}/u/{{ r.handle }}/compare" title="{{ _('Compare with me') }}">@{{ r.handle }}</a>{% endif %}</span>
-    <b class="league-points">{{ r.points }}</b>
-  </li>
-  {% endfor %}
-</ol>
+{# The move from one league to the next, once: the body one leaves sets, the one one plays in rises; a week that
+   moves nobody has its own stand still. Short, over the same words that stay under it; still as it ends where
+   motion is reduced. #}
+{% macro league_scene(was, now, face="") -%}
+<div class="league-scene{% if was == now %} is-still{% endif %}" aria-hidden="true">
+  <i class="scene-halo"></i>{% if was != now %}{{ league_orb(was, "xl", cls="scene-was") }}{% endif %}{{ league_orb(now, "xl", cls="scene-now") }}<i class="scene-hill"></i>{% if face %}<span class="scene-face">{{ face }}</span>{% endif %}
+</div>
 {%- endmacro %}

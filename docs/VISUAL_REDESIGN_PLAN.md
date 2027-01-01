@@ -8,7 +8,8 @@ them come after. The five questions at the end were answered as advised.
 | Phase | State |
 | --- | --- |
 | 1. Common ground | Done (DECISIONS.md D403) |
-| 2 to 9 | To do, in this order |
+| 2. Leagues and levels | Done (D403) |
+| 3 to 9 | To do, in this order |
 
 ## How each phase goes
 

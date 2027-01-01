@@ -1,12 +1,10 @@
-{# Memory ranks (D217): how long a topic holds 90 % without a review, in the crests'
-   metals (D189), Mastery in the aurora's. The crest's shape and metals are D189's
-   classes; it carries the division alone, and the words beside it say the rank. #}
-{% set RANK_METAL = {"bronze": "bronze", "silver": "silver", "gold": "gold", "ice": "ice", "mastery": "aurora"} %}
-
-{% macro rank_crest(r, size="md") -%}
-<span class="crest crest-{{ size }} rank-crest metal-{{ RANK_METAL[r.tier] }}" aria-hidden="true"><span class="crest-inner"><b>{{ r.roman or "★" }}</b></span></span>
+{# Memory ranks (D217): how long a topic holds 90 % without a review. A star (D403), larger the longer it holds,
+   through the ranks' thirteen steps, and called by its magnitude as astronomers do: the first is the brightest.
+   A topic not ranked yet is the small ring it is on the map. #}
+{% macro rank_star(r, size="md") -%}
+<svg class="mem mem-{{ size }}" viewBox="-12 -12 24 24" aria-hidden="true">{% if r %}{% set big = 4.4 + 0.6 * r.step %}<path class="mem-star" d="{{ emblems.star(big | round(1)) }}"/><circle class="mem-star" r="{{ (1.1 + big * 0.16) | round(1) }}"/>{% else %}<circle class="mem-hole" r="3.4"/>{% endif %}</svg>
 {%- endmacro %}
 
 {% macro rank_chip(r) -%}
-<span class="rank-chip rank-{{ r.tier }}">{{ r.name }}</span>
+<span class="rank-chip">{{ rank_star(r, "sm") }}{{ r.name }}</span>
 {%- endmacro %}
