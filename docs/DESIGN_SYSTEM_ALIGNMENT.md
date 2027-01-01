@@ -1,7 +1,9 @@
 # One universe: aligning the design system
 
-What the areas of [VISUAL_COHESION_AUDIT.md](VISUAL_COHESION_AUDIT.md) are to become, for the owner's yes. It adds
-to [DESIGN.md](DESIGN.md), which stays the working description of what is live: nothing here is in the app yet.
+What the areas of [VISUAL_COHESION_AUDIT.md](VISUAL_COHESION_AUDIT.md) are to become. Approved by the owner on
+1 January 2027, all but the study tips, which stay as they are: a tip has to be understood at a glance. It adds to
+[DESIGN.md](DESIGN.md), which stays the working description of what is live; how far it has come is in
+[VISUAL_REDESIGN_PLAN.md](VISUAL_REDESIGN_PLAN.md).
 
 ## The rule
 
@@ -45,7 +47,7 @@ A new look is then only layer 2 and, if it wants, layer 3. No part may ask which
 ## The scales
 
 - **Text**: nine sizes, from 12 px up; a phone's fields stay at 16 px or more (`tests/test_design.py`).
-- **Corners**: six: chip, field, tile, card, sheet, full.
+- **Corners**: a mark, a chip, a field, a tile, a card, a sheet, and round.
 - **Lines in drawings**: four, chosen by the size the drawing is seen at, not by the drawing.
 - **Shadows**: the ones that are properties today, and no others.
 

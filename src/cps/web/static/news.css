@@ -23,22 +23,22 @@ main.ns > .nw { margin-inline: 0; }
 .nw-words { position: relative; display: grid; justify-items: start; align-content: center; gap: 16px; min-width: 0; }
 .nw h1 { font-size: var(--nw-h1); line-height: 1.02; letter-spacing: -0.04em; text-wrap: balance; }
 .nw h2 { font-size: var(--nw-h2); line-height: 1.06; letter-spacing: -0.034em; text-wrap: balance; }
-.nw-words p { max-width: 44ch; font-size: 1.1rem; line-height: 1.5; }
+.nw-words p { max-width: 44ch; font-size: var(--type-6); line-height: 1.5; }
 .nw-words .nw-small { color: var(--nw-soft); font-size: var(--nw-small); }
 .nw-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 
 /* What is pressed: gold to begin, glass for the rest; each gives under the finger. */
 .nw :is(.nw-start, .nw-go, .nw-chip, .nw-pick) {
-  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 999px; font: inherit; font-size: 1.02rem; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: var(--radius-full); font: inherit; font-size: var(--type-5); font-weight: 700;
   text-decoration: none; white-space: nowrap; cursor: pointer; transition: transform 0.32s var(--ease-spring), background-color 0.2s;
 }
 .nw :is(.nw-start, .nw-go, .nw-chip, .nw-pick, .nw-bead):active { transform: scale(0.95); transition-duration: 0.08s; }
 .nw .nw-start {
-  min-height: 56px; padding: 0 30px; color: var(--nw-dark); font-size: 1.12rem; font-weight: 800;
+  min-height: 56px; padding: 0 30px; color: var(--nw-dark); font-size: var(--type-6); font-weight: 800;
   background: linear-gradient(180deg, #ffecc0, #ffd57c 48%, #f8b844); box-shadow: inset 0 1.5px 0 #fff9e8, inset 0 -9px 18px rgb(196 112 8 / 26%), 0 12px 34px rgb(255 190 90 / 34%);
 }
 .nw :is(.nw-go, .nw-chip, .nw-pick) { color: var(--nw-ink); background: var(--nw-pane-2); box-shadow: var(--nw-rim); }
-.nw :is(.nw-chip, .nw-pick) { min-height: 44px; padding: 0 18px; font-size: 1rem; font-weight: 650; }
+.nw :is(.nw-chip, .nw-pick) { min-height: 44px; padding: 0 18px; font-size: var(--type-5); font-weight: 650; }
 .nw :is(.nw-pick, .nw-chip)[aria-pressed="true"] { color: var(--nw-dark); background: #fff; box-shadow: none; }
 .nw :is(a, button, input):focus-visible { outline: 3px solid var(--nw-gold); outline-offset: 3px; }
 
@@ -96,7 +96,7 @@ main.ns > .nw { margin-inline: 0; }
 .nw-edge svg { width: 20px; height: 20px; margin-inline: -1px; stroke-width: 2.4; }
 .nw-cut.is-held .nw-edge b { transform: scale(1.12); }
 .nw-cut:has(input:focus-visible) .nw-edge b { outline: 3px solid var(--nw-gold); outline-offset: 3px; }
-.nw-tag { position: absolute; z-index: 1; bottom: 11.5%; padding: 6px 13px; border-radius: 999px; color: #fff; font-size: var(--nw-small); font-weight: 700; background: rgb(8 11 36 / 74%); box-shadow: inset 0 0 0 1px var(--nw-line); pointer-events: none; }
+.nw-tag { position: absolute; z-index: 1; bottom: 11.5%; padding: 6px 13px; border-radius: var(--radius-full); color: #fff; font-size: var(--nw-small); font-weight: 700; background: rgb(8 11 36 / 74%); box-shadow: inset 0 0 0 1px var(--nw-line); pointer-events: none; }
 .nw-tag.is-was { left: 7%; opacity: clamp(0, (var(--c) - 0.24) * 9, 1); }
 .nw-tag.is-is { right: 7%; opacity: clamp(0, (0.8 - var(--c)) * 9, 1); }
 .nw-told { min-height: 4.6em; text-align: center; }
@@ -111,7 +111,7 @@ main.ns > .nw { margin-inline: 0; }
 .nw-dress .nw-phone { --w: min(70vw, 300px); width: var(--w); }
 .nw-dress.is-turning .nw-phone img { animation: nw-turn 0.4s ease-out; }
 .nw-beads { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 14px; }
-.nw-bead { display: grid; justify-items: center; align-content: start; gap: 6px; width: 70px; padding: 0; border: 0; background: none; color: var(--nw-soft); font: inherit; font-size: 0.82rem; line-height: 1.2; cursor: pointer; transition: transform 0.32s var(--ease-spring); }
+.nw-bead { display: grid; justify-items: center; align-content: start; gap: 6px; width: 70px; padding: 0; border: 0; background: none; color: var(--nw-soft); font: inherit; font-size: var(--type-2); line-height: 1.2; cursor: pointer; transition: transform 0.32s var(--ease-spring); }
 .nw-bead i { width: 48px; height: 48px; border-radius: 50%; background: radial-gradient(circle at 32% 24%, rgb(255 255 255 / 95%), transparent 32%), radial-gradient(circle at 66% 88%, rgb(255 255 255 / 50%), transparent 38%), linear-gradient(150deg, color-mix(in srgb, var(--glow) 46%, #fff), var(--glow)); box-shadow: inset 0 0 0 1px var(--nw-edge), 0 8px 20px rgb(2 5 26 / 40%); }
 .nw-bead[aria-pressed="true"] { color: #fff; font-weight: 700; }
 .nw-bead[aria-pressed="true"] i { outline: 2.5px solid #fff; outline-offset: 4px; }
@@ -131,15 +131,15 @@ main.ns > .nw { margin-inline: 0; }
 .nw-chart .sky-thread { transition: opacity 0.5s; }
 .nw-chart .sky-thread.is-ahead { opacity: 0.1; }
 .nw-weeks { display: grid; gap: 8px; width: min(100%, 420px); text-align: center; }
-.nw-weeks b { font-size: 1.12rem; }
+.nw-weeks b { font-size: var(--type-6); }
 .nw-weeks input { width: 100%; height: 40px; margin: 0; accent-color: var(--nw-gold); }
 
 /* -- A word with Spark. */
 .nw-talk { position: relative; display: grid; gap: 12px; align-content: start; width: min(100%, 520px); min-width: 0; margin-inline: auto; padding-bottom: 96px; }
 .nw-talk [data-round]:not([hidden]) { display: grid; gap: 12px; }
-.nw-said { width: fit-content; max-width: 90%; padding: 13px 17px; border-radius: 22px; line-height: 1.48; box-shadow: var(--nw-rim); }
-.nw-said.is-me { justify-self: end; border-bottom-right-radius: 7px; background: linear-gradient(180deg, rgb(126 168 255 / 46%), rgb(86 120 236 / 46%)); }
-.nw-said.is-spark { border-bottom-left-radius: 7px; background: linear-gradient(180deg, rgb(110 240 218 / 22%), rgb(60 190 190 / 14%)); }
+.nw-said { width: fit-content; max-width: 90%; padding: 13px 17px; border-radius: var(--radius-lg); line-height: 1.48; box-shadow: var(--nw-rim); }
+.nw-said.is-me { justify-self: end; border-bottom-right-radius: var(--radius-xs); background: linear-gradient(180deg, rgb(126 168 255 / 46%), rgb(86 120 236 / 46%)); }
+.nw-said.is-spark { border-bottom-left-radius: var(--radius-xs); background: linear-gradient(180deg, rgb(110 240 218 / 22%), rgb(60 190 190 / 14%)); }
 .nw-from { display: flex; align-items: center; gap: 7px; margin-top: 8px !important; color: var(--nw-soft); font-size: var(--nw-small); }
 .nw-from svg { flex: none; width: 16px; height: 16px; }
 .nw-note { color: var(--nw-soft); font-size: var(--nw-small); }
@@ -156,7 +156,7 @@ main.ns > .nw { margin-inline: 0; }
 .nw-shots figcaption { margin-top: 13px; color: var(--nw-soft); font-size: var(--nw-small); line-height: 1.35; text-align: center; text-wrap: balance; }
 .nw-shots:is(.is-row, .is-cards) { justify-content: flex-start; margin-inline: calc(-1 * var(--nw-side)); padding: 10px var(--nw-side) 14px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
 .nw-shots:is(.is-row, .is-cards) figure { flex: 0 0 min(58vw, 236px); margin-top: 0; scroll-snap-align: center; }
-.nw-card { display: block; width: 100%; height: auto; border-radius: 16px; box-shadow: 0 0 0 1px var(--nw-line), var(--nw-fall); }
+.nw-card { display: block; width: 100%; height: auto; border-radius: var(--radius); box-shadow: 0 0 0 1px var(--nw-line), var(--nw-fall); }
 .nw-focus .ns-stay input { accent-color: var(--nw-gold); }
 
 /* -- A line each. */
@@ -180,8 +180,8 @@ main.ns > .nw { margin-inline: 0; }
 @media (min-width: 900px) {
   .nw-band:not(.nw-door, .nw-also, .nw-already, .nw-honest, .nw-dawn, .nw-keep) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 72px; }
   .nw-band:is(.nw-sky, .nw-exam, .nw-class) .nw-words { order: 2; }
-  .nw-words p { font-size: 1.22rem; }
-  .nw-words .nw-small { font-size: 1rem; }
+  .nw-words p { font-size: var(--type-7); }
+  .nw-words .nw-small { font-size: var(--type-5); }
   .nw-year { width: min(62vw, 116svh, 860px); }
   .nw-door { padding-top: clamp(20px, 4svh, 60px); }
   .nw-fan { height: clamp(200px, 30svh, 460px); }
@@ -195,7 +195,7 @@ main.ns > .nw { margin-inline: 0; }
   .nw-picks { grid-area: picks; flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
   .nw-cut { grid-area: cut; width: 344px; }
   .nw-told { grid-area: told; text-align: left; }
-  .nw-told p { margin: 0; font-size: 1.22rem; }
+  .nw-told p { margin: 0; font-size: var(--type-7); }
   .nw-shots.is-row { justify-content: center; overflow: visible; }
   .nw-shots.is-cards { justify-content: center; gap: 0; padding-block: 30px; overflow: visible; }
   .nw-shots.is-cards figure { flex: 0 0 270px; margin-inline: -12px; transition: transform 0.5s var(--ease-spring); }

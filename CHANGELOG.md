@@ -337,6 +337,8 @@
 
 ### Changed
 
+- One size for the same thing, on every page: the text has nine sizes where it had 83, and the corners of cards, fields and buttons six. Most things moved by less than a pixel; it is the ground for the new
+  drawings of leagues, levels, badges and icons (DECISIONS.md D403).
 - Linking Moodle is quick for whoever is not the first of their class: a lecture is downloaded and read once for everybody your Moodle shows it to
   (DECISIONS.md D348).
 - Focus: the stars and the library no longer play music with a tune by themselves. The stars have long, soft chords, the library a low steady hush,

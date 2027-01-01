@@ -60,7 +60,7 @@
 .cs-star.is-on a::after { border: 1.6px solid var(--accent); }
 .cs-star.is-on span { color: var(--accent-ink); }
 .cs-sky.has-near.is-touched .cs-star:not(.is-on, .is-near) { opacity: 0.4; } /* the rest steps back */
-.cs-star a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.cs-star a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: var(--radius-xs); }
 
 /* The card of the star chosen: the one the plan comes to first, until another is touched. */
 .cs-card { display: none; margin: 0; padding: 14px 16px 16px; }
@@ -68,21 +68,21 @@
 .cs-cards:has(.cs-card:target) .cs-card { display: none; }
 .cs-cards .cs-card:target { display: block; scroll-margin-top: 60vh; }
 .cs-card h3 { margin: 0 0 4px; font: 400 1.62rem/1.12 "Repetita Modern Display", "Repetita Modern", Georgia, serif; letter-spacing: -0.005em; overflow-wrap: anywhere; }
-.cs-card p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.cs-card p { margin: 0; color: var(--muted); font-size: var(--type-4); }
 .cs-says { color: var(--text) !important; }
 .cs-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .cs-acts form { margin: 0; }
 .cs-more a, .cs-rests a { color: var(--accent-ink); }
 .cs-rests { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; margin-top: 14px !important; }
 .cs-rests [data-names] a { font-weight: 600; }
-.cs-fix { font-size: 0.87rem; }
+.cs-fix { font-size: var(--type-3); }
 .cs-acts + .cs-more { margin-top: 14px !important; }
 .cs-why { font: italic 1.04rem/1.3 "Repetita Modern", Georgia, serif !important; }
 .cs-begin { margin-top: 8px !important; color: var(--text) !important; }
 .cs-begin a { color: var(--cs-hot); font-weight: 650; }
 .cs-form { scroll-margin: 80px 0 110px; margin: 10px 0 0; padding: 12px 0 2px; border-top: 0.5px solid var(--line); }
-.cs-form legend { margin-bottom: 8px; font-size: 1rem; font-weight: 600; letter-spacing: 0; }
-.cs-form .hint { margin: 10px 0; font-size: 0.87rem; }
+.cs-form legend { margin-bottom: 8px; font-size: var(--type-5); font-weight: 600; letter-spacing: 0; }
+.cs-form .hint { margin: 10px 0; font-size: var(--type-3); }
 .cs-wait { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 6px 0; }
 .cs-wait[hidden] { display: none; }
 .cs-wait svg { flex: none; width: 15px; height: 15px; }

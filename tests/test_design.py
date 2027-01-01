@@ -17,13 +17,14 @@ from cps import service
 STATIC = Path(__file__).resolve().parents[1] / "src" / "cps" / "web" / "static"
 STYLE = STATIC / "style.css"
 
-# Counted on D222's style.css; lower them as values become tokens, never raise them.
+# Counted on D222's style.css and again on D403's, when the sizes of text became nine and the corners six;
+# lower them as values become tokens, never raise them.
 CEILINGS = {
-    "hex colours": 123,
-    "rgb colours": 51,
-    "font sizes": 90,
-    "corner radii": 36,
-    "shadows": 30,
+    "hex colours": 108,
+    "rgb colours": 41,
+    "font sizes": 37,
+    "corner radii": 3,
+    "shadows": 16,
 }
 
 
@@ -57,6 +58,25 @@ def test_no_new_value_typed_by_hand():
     counts = {kind: len(values) for kind, values in hand_typed().items()}
     over = {kind: (counts[kind], CEILINGS[kind]) for kind in CEILINGS if counts[kind] > CEILINGS[kind]}
     assert not over, f"values typed by hand in rules, (now, ceiling): {over}; use a token"
+
+
+def test_the_scales_are_one_ladder_each_and_every_sheet_stands_on_them():
+    """D403: nine sizes of text, none under 12 px, and the corners from a mark to a sheet. A sheet of the app
+    asks for a step of them by name, and a name that is not a step would silently be no size at all."""
+    css = STYLE.read_text(encoding="utf-8")
+    sizes = [float(v) * 16 for v in re.findall(r"^  --type-\d: ([\d.]+)rem;", css, flags=re.M)]
+    assert sizes == [12, 13, 14, 15, 16, 17, 20, 24, 30]
+    names = ("-mark", "-xs", "-sm", "", "-lg", "-xl")
+    corners = [float(re.search(rf"^  --radius{n}: ([\d.]+)px;", css, flags=re.M).group(1)) for n in names]
+    assert corners == sorted(corners)
+    # A corner is each element's own, and what a browser gives an element that sets none is the same step.
+    for name, px in zip(names[1:], corners[1:], strict=True):
+        own = f'{{ syntax: "<length>"; inherits: false; initial-value: {px:g}px; }}'
+        assert f"@property --radius{name} {own}" in css
+    steps = {f"--type-{n}" for n in range(1, 10)} | {f"--radius{n}" for n in (*names, "-full")}
+    for sheet in STATIC.glob("*.css"):
+        used = set(re.findall(r"var\((--(?:type-\w+|radius[\w-]*))\)", sheet.read_text(encoding="utf-8")))
+        assert used <= steps, (sheet.name, used - steps)
 
 
 def test_a_new_plan_wears_the_front_page_and_one_from_before_keeps_the_notebook():
