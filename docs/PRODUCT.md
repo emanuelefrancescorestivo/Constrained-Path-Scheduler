@@ -41,7 +41,8 @@ about, and this project reads it:
 Student planners (MyStudyLife, Shovel, Ahead) organise classes and deadlines;
 flashcard tools (Anki, RemNote's exam scheduler) time reviews of cards. In a web
 search on 2026-09-29, none of them read a university timetable to plan study time
-around it; that is a search, not a proof.
+around it; that is a search, not a proof. Looked for again on 2027-01-01, one does,
+Focusity (docs/MARKET.md, section 7).
 
 ## What exists today (version 0.4, unreleased)
 

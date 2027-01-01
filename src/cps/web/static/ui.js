@@ -888,6 +888,7 @@ if (anchored) {
 // chips under it, as the new-task sheet's times are (D159); typing still works, and the
 // server reads "HH:MM" either way. A phone keeps its own wheel. Layout and input only.
 const CLOCK_TIME = /^([01]?\d|2[0-3]):?([0-5]\d)$/;
+let clocks = 0; // a page may have two fields of one name: each panel is its own field's (AUDIT 357)
 
 export function clockField(input) {
   if (input.dataset.clockReady || !window.matchMedia("(pointer: fine)").matches) return;
@@ -901,7 +902,7 @@ export function clockField(input) {
   const panel = document.createElement("div");
   panel.className = "clock-pick";
   panel.hidden = true;
-  input.setAttribute("aria-controls", (panel.id = `${input.id || input.name}-clock`));
+  input.setAttribute("aria-controls", (panel.id = `${input.id || `${input.name}-${(clocks += 1)}`}-clock`));
   input.setAttribute("aria-expanded", "false");
   input.after(panel);
   // A tap on a chip keeps the field focused, so the panel stays until a quarter is chosen.

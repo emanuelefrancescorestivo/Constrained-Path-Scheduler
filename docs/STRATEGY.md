@@ -59,6 +59,9 @@ tests, Gollwitzer and Sheeran 2006). Notifications of our own are deliberately a
 
 ## Rules we keep, because the alternatives work and we will not use them
 
+*Written before the leagues and the levels. Where a line below and a later decision differ, the decision holds: a
+weekly league among friends and levels that open decorations came at the owner's request (DECISIONS.md, D189 on).*
+
 - **No guilt.** No message about a lost streak, no sad mascot, no "you broke it".
   When a streak ends, the page shows the best streak and the next milestone.
 - **No currency, no store, no loot.** Nothing to buy, earn or spend.

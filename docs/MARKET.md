@@ -67,7 +67,8 @@ they change, and store prices differ by country.
 
 What none of them does, as far as a search can tell (docs/PRODUCT.md, 2026-09-29):
 read the university's timetable and plan revision around it, with exams found in it.
-That is a search, not a proof.
+That is a search, not a proof, and it no longer holds: looked for again on 2027-01-01,
+Focusity does the first half of it, in English and Hebrew (section 7).
 
 ## 3. What makes people come back: the evidence
 
@@ -209,9 +210,33 @@ in the UK 95 % of 1,054 undergraduates use AI in some way
 | **Klar** (Sweden, seen on 24 December) | a teacher in a chat that remembers what one got wrong and says what to do next, exams and flashcards on a topic; files and schedules from Canvas, and Moodle and Google Calendar among the names of its integrations; free with a daily limit, Pro $19 and Max $200 a month ([site](https://klarlabs.ai/)). "Pass your exam or get your money back" is one month of Pro, once per person, for a written exam at a Swedish university, against the transcript and the exam itself, whose questions it may then use ([terms, section 14](https://klarlabs.ai/terms)) | a class; a week planned around the timetable; a forecast set beside the mark |
 | **Anki** | free cards with FSRS; run by AnkiHub since February 2026, which some users distrust ([forum](https://forums.ankiweb.net/t/ankis-growing-up/68610)) | when to study; the course's files |
 
+**The nearest planners (looked for again on 2027-01-01).** What each says of itself on its own pages, read that day;
+"not said" means that those pages do not say it.
+
+| | reads | places the study itself | follows memory | questions from the course's files | a class | price |
+|---|---|---|---|---|---|---|
+| **Focusity** (English and Hebrew; "more than 700 students have already signed up", [site](https://www.focusity.co.il/en), [its comparison](https://www.focusity.co.il/en/blog/study-planner-apps)) | a timetable from Excel, PDF or a photo; Moodle; Google Calendar | yes, in the free hours | not said | flashcards and quizzes, one set free, ten a month paid | not said | free; $9.99 a month, $49.99 a year |
+| **Eduplanner** (English, [site](https://www.eduplanner.ai/)) | a syllabus, PDF or Word; Google Calendar | yes, paid | its decks only | yes, paid | boards for group work | $19.99 a month |
+| **iBlocus** (Brussels, in chats; "3,000+ students", [site](https://www.iblocus.com/en), [its comparison](https://www.iblocus.com/en/guides/meilleures-applis-blocus)) | what the student writes to it; Google Calendar | in the paid tier | no | no | not said | free; 6.49 € a month, 59.99 € a year |
+| **thefaculty** (Italy, free; with the medicine faculties' project of 44 universities, [brochure](https://www.unime.it/sites/default/files/2026-08/2026-NEW_Brochure%20MOOD%20Verticale.pdf)) | nothing of the student's: the entry exams' own programme | an "adaptive study plan", new in 2026 | not said | its own question bank | rankings | free |
+
+So a plan around a timetable is no longer ours alone, if it ever was. What none of these pages says: one set of
+material made once from a course's own files for everybody who takes it, and a plan that follows a model of memory
+topic by topic. None of the three planners is in French, Italian or Spanish as far as its pages say, and iBlocus,
+whose guide has a French address, reads no timetable.
+
+*Looked at and left: the "semestre filtro" of medicine in Italy.* 62,200 students enrolled for 2026/27
+([Sky TG24](https://tg24.sky.it/cronaca/2026/08/07/medicina-odontoiatria-veterinaria-posti-iscritti-semestre-filtro-2026-2027)),
+one programme and the same exam everywhere, on 10 December and 11 January
+([ministry's decree 249/2026](https://www.mur.gov.it/sites/default/files/2026-07/Decreto%20Direttoriale%20n.%20249%20del%2013-7-2026.pdf)):
+on paper the best first market, since what is made once would serve them all. But thefaculty is free there and comes
+from the universities themselves, and the courses at 1,550 € and more
+([Testbusters](https://www.testbusters.it/test-ammissione/medicina-odontoiatria-veterinaria/corso-semestre-filtro-plus-ottobre-2026))
+live on question banks checked by people, which this project has not.
+
 **What a student would leave behind here, and how easily another could give it.**
 
-1. *The plan and the dates*: copied soon; Google and Cinch are close.
+1. *The plan and the dates*: copied soon; Google, Cinch and Focusity are close.
 2. *The memory of what they know*: another tool starts from zero, and it is worth more each week. Ours starts from
    zero too: a student's Anki deck comes in as text only, without its history.
 3. *The class*: thirty people, their questions, a deck, one set of material made once (D263). No assistant has it, and

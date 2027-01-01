@@ -257,12 +257,15 @@ body {
 }
 a { color: var(--accent-ink); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 2px; }
+/* A link inside a sentence is told by more than its colour (AUDIT 357). One that stands alone, as the way back, is not. */
+:where(p, dd, figcaption, .hint, .start-in):not(.back, .footer, .section-title) > a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 50%, transparent); text-underline-offset: 0.2em; }
 h1, h2, h3 { line-height: 1.2; margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
 h1 { font-size: var(--type-9); font-weight: 700; }
 h2 { font-size: var(--type-6); font-weight: 650; }
 h3 { font-size: var(--type-5); font-weight: 650; }
 p { margin: 0.4rem 0; text-wrap: pretty; }
 small, .muted { color: var(--muted); }
+small { font-size: max(0.8333em, var(--type-1)); } /* the browser's own share, and never under 12 px (AUDIT 357) */
 .faint { color: var(--muted); } /* text, so readable: --faint stays for lines and placeholders */
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; border-radius: var(--radius-xs); }
@@ -4544,7 +4547,7 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
     top: min(0px, calc(50% - 22px)); bottom: min(0px, calc(50% - 22px));
   }
   :where(.footer, .section-title, .next-else, .syllabus-add, .week-meta, .hint, .grow, p.section) > a:not(.btn),
-  :where(a.post-link, a.muted) {
+  :where(a.post-link, a.muted, a.w-link, a.nx-else, a.link) {
     padding-block: 13px; margin-block: -13px;
   }
   /* Where controls are stacked closer than 44px, more room between the rows, so one
@@ -7003,7 +7006,7 @@ main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1f
 .run-moodle .moodle-key-steps li { margin: 0 0 6px; }
 
 /* D217: memory ranks. The star's size says how long it holds, the words beside it its magnitude (D403). */
-.rank-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 2px 9px 2px 5px; border-radius: var(--radius-full); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--type-1); font-weight: 700; white-space: nowrap; }
+.rank-chip { display: inline-flex; align-items: center; gap: 4px; flex: none; padding: 2px 9px 2px 5px; border-radius: var(--radius-full); background: var(--accent-soft); color: color-mix(in srgb, var(--accent-ink) 75%, var(--text)); font-size: var(--type-1); font-weight: 700; white-space: nowrap; }
 .banked-rank { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .ranks-card { display: grid; gap: 14px; }
 .ranks-head { display: flex; align-items: center; gap: 14px; }
@@ -7392,10 +7395,11 @@ html:not(.can-point) [data-point-start] { display: none; }
    toggles for what is nested inside". A place's name goes to its page; the arrow beside it opens
    or closes what is in it, indented under it, as Notion's sidebar does. */
 .side-tree { gap: 2px; }
-.side-group > summary { display: flex; align-items: center; gap: 2px; margin: 0; list-style: none; cursor: default; border-radius: var(--radius-xs); }
+.side-fold { position: relative; }
+.side-fold > a { margin-right: 30px; }
+.side-group > summary { position: absolute; top: 3px; right: 0; display: block; margin: 0; list-style: none; cursor: pointer; border-radius: var(--radius-xs); }
 .side-group > summary::-webkit-details-marker { display: none; }
 .side-group > summary::before { content: none; } /* the arrow is the button at the right */
-.side-group > summary > a { flex: 1; min-width: 0; }
 .side-chev {
   flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-xs);
   color: var(--muted); cursor: pointer;

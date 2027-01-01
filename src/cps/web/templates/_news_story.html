@@ -36,7 +36,8 @@
   {% elif c.key == "tips" %}{{ sky.stories(story.tips) }}
   {% elif c.key == "days" %}{{ sky.pour(story.day) }}
   {% elif c.key == "focus" %}{{ places.window(story.window) }}{% endif %}
-  {% if c.pictures %}<div class="nw-shots{% if c.key == 'keep' %} is-cards{% endif %}">
+  {# a row that scrolls is reached with the keyboard too (AUDIT 357) #}
+  {% if c.pictures %}<div class="nw-shots{% if c.key == 'keep' %} is-cards{% endif %}" tabindex="0" role="group" aria-label="{{ c.title }}">
     {% for x in c.pictures %}<figure>{% if c.key == "keep" %}<img class="nw-card" src="{{ asset(shots ~ x.name ~ '.webp') }}" width="540" height="960" alt="" loading="lazy" decoding="async">{% else %}{{ sky.phone(shots ~ x.name ~ ".webp") }}{% endif %}<figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}
   </div>{% endif %}
 </section>
@@ -49,6 +50,6 @@
 <section class="nw-band nw-already" aria-labelledby="nw-already">
   <div class="nw-words"><h2 id="nw-already">{{ _("If you have never seen it") }}</h2>
   <p>{{ _("Your classes and your exams make a plan of short self-tests, each just before you would forget. Your slides become games. Your class studies beside you.") }}</p></div>
-  <div class="nw-shots is-row">{% for x in story.already %}<figure>{{ sky.phone(shots ~ x.name ~ ".webp") }}<figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}</div>
+  <div class="nw-shots is-row" tabindex="0" role="group" aria-labelledby="nw-already">{% for x in story.already %}<figure>{{ sky.phone(shots ~ x.name ~ ".webp") }}<figcaption>{{ x.shows }}</figcaption></figure>{% endfor %}</div>
 </section>
 {% endif %}
