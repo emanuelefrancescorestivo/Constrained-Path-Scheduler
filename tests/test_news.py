@@ -152,7 +152,9 @@ def test_a_student_who_joined_after_is_not_told_and_a_later_entry_waits_for_its_
     assert service.news_today(late, MORNING) is None
     assert "New to you" not in _web(tmp_path).get(f"/p/{late.token}/news").text
 
-    soon = news.Entry(news.ENTRIES[-1].number + 1, LIVE + timedelta(days=7), "Move today's session", "x", "/week", "x")
+    soon = news.Entry(
+        news.ENTRIES[-1].number + 1, LIVE + timedelta(days=7), "Move today's session", "x", "/week", "x"
+    )
     monkeypatch.setattr(news, "ENTRIES", (*news.ENTRIES, soon))
     sub = _plan(tmp_path)
     assert service.news_today(sub, MORNING)["number"] == NEWEST.number  # not before its day
