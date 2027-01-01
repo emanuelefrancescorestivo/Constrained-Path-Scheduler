@@ -74,10 +74,10 @@ async function send(form, submitter, data = new FormData(form, submitter)) {
     const there = page.querySelector(selector);
     if (here && there) {
       there.querySelectorAll(".notice-ok").forEach((n) => n.remove()); // said by the toast
-      // A menu whose choices are saved as they are made stays open for the next one (D304).
+      // A menu whose choices are saved as they are made stays open for the next one (D304), and a fold as it was.
       here.querySelectorAll("details[data-keep][open]").forEach((d) => {
         const again = there.querySelector(`details[data-keep="${CSS.escape(d.dataset.keep)}"]`);
-        if (again && d.contains(form)) again.open = true;
+        if (again && (d.contains(form) || !d.matches(".menu"))) again.open = true;
       });
       swaps.push([here, document.adoptNode(there)]);
     }
@@ -182,7 +182,7 @@ document.addEventListener("submit", async (event) => {
     await understand(form, event.submitter);
     return;
   }
-  const task = form.closest(".task, .todo-now > li, .todo-row");
+  const task = form.closest(".task, .todo-now > li, .todo-row, .todo-piece");
   const isTask = form.action.endsWith("/tasks/done");
   const finishing = (isTask || "tick" in form.dataset) && form.elements.done && form.elements.done.value === "1";
   if (task && finishing) task.classList.add("ticking"); // the tick shows at once

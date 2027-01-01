@@ -4,6 +4,7 @@
 
 ### Added
 
+- Headquarters in your own order: drag an exam, a project or a piece where you want it, a piece onto another card too; its dots are also a menu, and a tap goes back to the order of the days (DECISIONS.md D410).
 - The study tips are stories: one a screen, drawn with a finger. What one does by habit beside what works better, in two drawings; what to do in a few words; and a button that opens the place where it is done, on your own courses where it can. Why, limits and
   sources are a tap away (DECISIONS.md D404).
 - Your days: each answer fills a tube of glass in its own colour, how the day was is its weather, and two weeks stand side by side (DECISIONS.md D405).
@@ -343,6 +344,8 @@
 
 ### Changed
 
+- The to-do list holds what you write there. The pieces of your exams and projects are under it, this week's first and the others folded under their exam or project; "New list" starts a list, and a heading is moved with what is under it (DECISIONS.md D411).
+- Headquarters has an icon of its own, and all of a card's pieces open in it. The board has the page's whole width (DECISIONS.md D410, D411).
 - repetita.eu/2027 tells the rest of the redesign: slide through the constellations of the levels, touch a face to see it large, and drag the glass over the league and the badges as they were (DECISIONS.md D403).
 - Settings line up: cards of one height, values that begin together, your e-mail on one line (DECISIONS.md D403).
 - A study method is a ring, an arc for each step as long as its minutes, in place of a small scene. In Trends every chart ends in a lit star where you are now, and an exam's forecast is two points joined: if you stopped today, and with your plan (DECISIONS.md D403).
@@ -502,6 +505,7 @@
 
 ### Fixed
 
+- A line of the to-do list moved up or dragged takes its steps with it, and can be lifted by the whole of its grip (AUDIT 349).
 - What's new and /2027: the looks to try have their colours again (AUDIT 346), a day with every answer at its most stays in its tube (348), and the screens beside the words wear the Neurons look by night, violet and gold as the page is.
 - The avatars' cap faces whoever looks at it (AUDIT 347).
 - On You the round buttons no longer cover your name and your university (AUDIT 345).

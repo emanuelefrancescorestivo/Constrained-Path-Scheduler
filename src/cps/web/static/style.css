@@ -6187,9 +6187,11 @@ main.site.todo-wide { max-width: none; }
 .todo-bin svg { width: 16px; height: 16px; }
 .todo-bin:hover, .todo-bin:focus-visible { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 :is(.todo-row, .todo-cardrow):is(:hover, :focus-within) :is(.todo-bin, .todo-grip) { opacity: 1; }
-@media (hover: none) { .todo-bin { opacity: 1; } .todo-grip { visibility: hidden; } }
-.todo-row.is-dragging, .todo-cardrow.is-dragging { opacity: 0.45; }
-.todo-row.is-drop-above { box-shadow: inset 0 2px 0 var(--accent); }
+@media (hover: none) { .todo-bin { opacity: 1; } .todo-grip { opacity: 0.7; } }
+.todo-grip { position: relative; z-index: 1; touch-action: none; -webkit-touch-callout: none; } /* over what the box beside it takes a tap in */
+.todo-grip::after { content: ""; position: absolute; inset: -13px 0 -13px -8px; } /* wide enough for a finger */
+.todo-grip.by-touch { display: none; }
+@media (hover: none) { .todo-cardrow .by-touch { display: grid; min-height: 32px; } }
 .todo-body { grid-column: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 0 8px; }
 .todo-edit { position: relative; flex: 1 1 14rem; min-width: 0; }
 .todo-head > :nth-child(3) { padding-left: 4px; }
@@ -6223,13 +6225,24 @@ main.site.todo-wide { max-width: none; }
 .todo-side .ctx-list .sq { display: inline-block; width: 7px; height: 7px; margin-right: 5px; background: var(--cc, var(--c-none)); }
 /* The board: a column a day, a card a line. */
 
-.todo-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 6px; }
-.todo-col { min-height: 220px; padding: 10px; border-radius: var(--radius-xs); background: var(--surface); border: 1px solid var(--line); }
-.todo-col.is-over { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.todo-board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr); gap: 12px; margin: 0 -16px; padding: 2px 16px 34px; overflow-x: auto; scrollbar-width: none; }
+.todo-board::-webkit-scrollbar { display: none; }
+.todo-col { min-height: 220px; margin: 0; padding: 14px; }
+.card.todo-col + .card.todo-col { margin-top: 0; }
 .todo-col h2 { display: flex; justify-content: space-between; margin: 0 0 8px; font-size: var(--type-2); font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; }
 .todo-cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.todo-cardrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) 32px; gap: 6px; align-items: start; padding: 8px; border-radius: var(--radius-xs); background: var(--fill-4); border: 1px solid var(--line); }
-.todo-cardrow[draggable="true"] { cursor: grab; }
+.todo-cardrow { display: grid; grid-template-columns: 22px minmax(0, 1fr) 32px; gap: 6px; align-items: start; padding: 10px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: inset 0 0 0 0.5px var(--line-strong); }
+.todo-cardrow { position: relative; cursor: grab; }
+.todo-cardrow .by-touch { grid-column: 3; }
+@media (hover: hover) { /* the bin over the card's corner: the words have the whole of it */
+  .todo-cardrow { grid-template-columns: 22px minmax(0, 1fr); gap: 8px; }
+  .todo-cardrow .todo-bin-form { position: absolute; top: 4px; right: 4px; }
+  .todo-cardrow .todo-bin { background: var(--surface); }
+}
+main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1fr); grid-template-areas: "list" "context"; } /* the days have the page's width, the rest is under them */
+.with-context.is-board > .todo-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; align-items: start; }
+.with-context.is-board > .todo-side > .card { margin: 0; }
+.is-sorting .todo-col[data-drop=""] { opacity: 0.5; } /* no day to give */
 .todo-cardrow .todo-tick { padding-top: 3px; }
 .todo-cardbody { display: grid; gap: 4px; min-width: 0; }
 .todo-cardbody .todo-text { padding: 0; overflow-wrap: anywhere; }
@@ -6275,7 +6288,7 @@ main.site.todo-wide { max-width: none; }
 .todo-ring { display: block; box-sizing: border-box; width: 22px; height: 22px; margin: auto; border: 2px dashed var(--line-strong); border-radius: 50%; }
 .todo-new { display: grid; grid-template-columns: 26px minmax(0, 1fr) 44px; column-gap: 10px; align-items: center; min-height: 46px; margin: 0; }
 .todo-paper .todo-new { padding-left: 26px; } /* under the lines' boxes, past the grip's column */
-.list-col > .todo-new { margin-bottom: 14px; padding: 0 4px 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-xs); background: var(--surface); }
+.list-col > .todo-new { margin-bottom: 14px; padding: 4px 6px 4px 14px; } /* over the board, a card of its own */
 .todo-new .todo-grow { grid-area: 1 / 2 / 2 / 4; } /* the whole line, until its button shows */
 .todo-new .todo-enter { grid-area: 1 / 3; visibility: hidden; }
 .todo-new:is(:focus-within, :has(textarea:not(:placeholder-shown))) .todo-grow { grid-area: 1 / 2; }
@@ -6299,12 +6312,12 @@ main.site.todo-wide { max-width: none; }
   .todo-row::after { content: ""; position: absolute; left: 36px; right: 0; bottom: 0; border-bottom: 0.5px solid var(--line); }
   .todo-row.is-step::after { left: 64px; }
   .todo-row:hover { background: none; }
-  .todo-grip { position: absolute; left: -14px; top: 12px; }
+  .todo-grip:not(.by-touch) { position: absolute; left: -14px; top: 12px; }
   .todo-body { grid-column: 2; }
   .todo-row.is-heading { padding-top: 12px; }
   .todo-row.is-heading:first-child { padding-top: 0; }
   .todo-row.is-heading::after { left: 0; }
-  .todo-row.is-heading .todo-body { grid-column: 1 / 3; align-items: baseline; }
+  .todo-row.is-heading .todo-body { grid-column: 1 / 3; align-items: baseline; padding-right: 70px; } /* beside what a line can do, not under it */
   .todo-tick, .todo-dash { min-height: 40px; }
   .todo-dash { display: grid; place-items: center; }
   .todo-row .todo-q { margin-top: 1px; }
@@ -6319,9 +6332,11 @@ main.site.todo-wide { max-width: none; }
 /* By touch: under the line tapped, with its day in a tap. */
 @media (hover: none) {
 @container todo (max-width: 680px) {
-  .todo-grip { display: none; }
+  .todo-row > .todo-grip { display: none; }
+  .todo-acts > .todo-grip { display: grid; flex: none; width: 36px; height: 40px; margin-left: -10px; }
   .todo-acts { display: none; position: static; justify-content: flex-start; gap: 6px; padding: 0 0 8px 4px; opacity: 1; background: none; }
   .todo-row.is-heading .todo-acts { grid-column: 1 / 3; }
+  .todo-row.is-heading .todo-body { padding-right: 0; }
   .todo-row.is-step .todo-acts { padding-left: 32px; }
   .todo-row:is(.is-open, :focus-within) .todo-acts { display: flex; }
   .todo-days { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
@@ -6331,6 +6346,56 @@ main.site.todo-wide { max-width: none; }
   .todo-bin, .todo-menu > summary { min-width: 40px; min-height: 40px; color: var(--muted); }
 }
 }
+
+/* D411: a heading is a list, with a line to add to it; under the student's own lines, what of the headquarters
+   is for this week, and the other pieces under the exam or the project they are of. */
+.todo-add { flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -6px 0; padding: 0; border: 0; border-radius: var(--radius-xs); background: none; color: var(--muted); cursor: pointer; }
+.todo-add svg { width: 16px; height: 16px; }
+.todo-add:hover { background: var(--fill-3); color: var(--accent-ink); }
+.todo-lists { margin: 8px 0 0; }
+.todo-lists .btn { display: inline-flex; align-items: center; gap: 6px; }
+.todo-lists svg { width: 16px; height: 16px; }
+.todo-pieces { display: grid; gap: 10px; margin-top: 30px; }
+.todo-pieces > .section-title { margin: 0 2px; }
+.todo-pieces > .card { margin: 0; padding: 2px 16px; }
+.todo-gathered { margin: 0; padding: 0; list-style: none; }
+.todo-piece { display: flex; align-items: center; gap: 12px; min-height: 46px; border-top: 0.5px solid var(--line); }
+.todo-gathered > .todo-piece:first-child { border-top: 0; }
+.todo-piece > a { flex: 1; min-width: 0; padding: 8px 0; color: var(--text); line-height: 1.35; text-decoration: none; overflow-wrap: anywhere; }
+.todo-piece small, .todo-of small { color: var(--muted); }
+.todo-piece.ticking > a { color: var(--muted); text-decoration: line-through; }
+.todo-piece.ticking .todo-box { background: var(--accent); border-color: var(--accent); }
+.todo-piece.ticking .todo-box svg { opacity: 1; }
+.todo-give { flex: none; margin: 0; }
+.todo-give button { min-height: 34px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-full); background: var(--fill-4); color: var(--text); font: inherit; font-size: var(--type-2); font-weight: 600; cursor: pointer; }
+.todo-give button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-ink); }
+.todo-give button.is-late { border-color: var(--danger); color: var(--danger-text); }
+.todo-of + .todo-of { border-top: 0.5px solid var(--line); }
+.todo-of > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; margin: 0; padding: 0; list-style: none; color: var(--text); cursor: pointer; }
+.todo-of > summary .grow { flex: 1; min-width: 0; line-height: 1.35; }
+.todo-of > summary::-webkit-details-marker { display: none; }
+.todo-of > summary::before { content: none; }
+.todo-of > summary::after { content: "›"; color: var(--muted); font-size: var(--type-6); transition: rotate 0.2s; }
+.todo-of[open] > summary::after { rotate: 90deg; }
+.todo-of > summary .hq-ring svg:not(.ring) { width: 14px; height: 14px; }
+.todo-of > summary small { margin-left: 4px; }
+.todo-of .ring-arc { stroke: var(--cc, var(--accent)); }
+.todo-of[open] > .todo-gathered { border-top: 0.5px solid var(--line); }
+.todo-of-way { margin: 0; padding: 8px 0 12px; }
+.todo-of > form { margin: 0; padding: 4px 0 10px; }
+
+/* D410: put in another order by hand (sort.js). The one lifted goes with the pointer; the place it would take is a
+   gap; what was pressed waits out of sight. */
+.is-lifted.is-lifted.is-lifted { position: fixed; top: 0; left: 0; opacity: 0; pointer-events: none; }
+.sort-lift.sort-lift.sort-lift { position: fixed; z-index: 95; top: 0; left: 0; display: block; margin: 0; padding: 0; list-style: none; pointer-events: none; will-change: transform; }
+.sort-lift.sort-lift.sort-lift > * { background: var(--elevated); border-radius: var(--radius-sm); box-shadow: var(--shadow); scale: 1.03; animation: sort-up 0.22s var(--ease-out); transition: scale 0.2s var(--ease-out); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.sort-lift.is-down > * { scale: 1; }
+@keyframes sort-up { from { scale: 1; box-shadow: none; } }
+.sort-lift > :is(.hq-piece, .todo-row) { padding-inline: 10px; margin-inline: -10px; border: 0; }
+.sort-lift > .hq-card { border-radius: var(--radius); }
+.sort-gap { list-style: none; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--cc, var(--accent)) 12%, transparent); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cc, var(--accent)) 40%, transparent); }
+.hq-grid > .sort-gap { border-radius: var(--radius); }
+.is-sorting, .is-sorting * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
 
 /* D375: the headquarters. How far a piece is, in quarters: four bars, tapped where they are. */
 .far { margin: 0; flex: none; }
@@ -6345,8 +6410,31 @@ main.site.todo-wide { max-width: none; }
 .hq-new:focus-within { box-shadow: 0 0 0 2px var(--accent); }
 .hq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .hq-grid > .hq-card { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 14px; }
-.hq-card-head { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
+.hq-card-top { display: flex; align-items: flex-start; gap: 4px; }
+.hq-card-head { display: flex; flex: 1; min-width: 0; align-items: center; gap: 12px; color: var(--text); text-decoration: none; }
+.hq-card:has(.menu[open]) { position: relative; z-index: 4; } /* its menu over the next card */
+.hq-grip { flex: none; margin-right: -8px; }
+.hq-grip > summary { display: grid; place-items: center; width: 32px; min-height: 44px; padding: 0; color: var(--muted); cursor: grab; touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.hq-grip > summary svg { width: 16px; height: 16px; }
+.hq-grip .menu-items { top: 42px; }
+.hq-grip .menu-items form { display: grid; margin: 0; }
+.hq-grip .menu-items form + form { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+@media (hover: hover) {
+  .hq-grip > summary { opacity: 0.35; transition: opacity 0.15s; }
+  :is(.hq-piece, .hq-card-top):is(:hover, :focus-within) .hq-grip > summary { opacity: 1; }
+  .hq-card { cursor: grab; }
+}
+.hq-sort { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+.hq-sort .btn { display: inline-flex; align-items: center; gap: 8px; }
+.hq-sort svg { width: 16px; height: 16px; }
+.hq-rest > summary.hq-more { display: flex; width: max-content; margin: 0; list-style: none; cursor: pointer; }
+.hq-rest > summary::-webkit-details-marker { display: none; }
+.hq-rest > summary::before { content: none; }
+.hq-rest > summary::after { content: "›"; margin-left: 5px; transition: rotate 0.2s; }
+.hq-rest[open] > summary::after { rotate: 90deg; }
+[data-sorting="piece"] .hq-pieces:not(:has(> li)) { min-height: 44px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
 .hq-card-head small, .hq-line { color: var(--muted); }
+.hq-card-head small { display: block; }
 .hq-name { display: block; line-height: 1.3; overflow-wrap: anywhere; }
 :is(.hq-card, .hq-head, .hq-tab, .hq-body).cn { --cc: var(--accent); } /* no course, no colour of its own */
 :is(.hq-card, .hq-head, .hq-tab) .ring-arc { stroke: var(--cc, var(--accent)); }
@@ -6364,7 +6452,9 @@ main.site.todo-wide { max-width: none; }
 .hq-dots i.ahead { background: none; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .hq-pieces { margin: 0; padding: 0; list-style: none; }
 .hq-piece { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 0.5px solid var(--line); }
-.hq-piece a { flex: 1; min-width: 0; padding: 8px 0; color: var(--text); line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
+.hq-piece small { margin-left: 4px; color: var(--muted); font-weight: 600; }
+.hq-piece small.is-late { color: var(--danger-text); }
+.hq-piece > a { flex: 1; min-width: 0; padding: 8px 0; color: var(--text); line-height: 1.3; text-decoration: none; overflow-wrap: anywhere; }
 .hq-piece.ticking a { color: var(--muted); text-decoration: line-through; }
 .hq-more { align-self: flex-start; padding: 6px 0; color: var(--accent-ink); font-size: var(--type-3); font-weight: 600; text-decoration: none; }
 .hq-all { display: flex; align-items: center; gap: 8px; margin: 0; }
@@ -8621,7 +8711,7 @@ label.check.check-long, .row + .pills { margin-top: 10px; }
 summary.adds::before { content: none; }
 /* The arrow at a row's end: on a touch screen the band a finger needs (D106) is this same ::after, and took
    the arrow to the row's upper left corner, over its mark. The rows are 44 px high by themselves. */
-:is(.week-fold, .plan-notes, .missed-fold) > summary::after { position: static; }
+:is(.week-fold, .plan-notes, .missed-fold, .todo-of, .hq-rest) > summary::after { position: static; }
 
 /* -- D320: the places a focus session is spent in --------------------------------------------------
    Seven scenes drawn by places.js on a canvas; under it the picture of the same place, which is what

@@ -321,6 +321,11 @@ OWN: dict[str, tuple[str, str, tuple[float, float, float]]] = {
         "A3.6 3.6 0 1 1 13.9 8ZM9.4 13.9 10.3 13.2M13.7 10.8 14.6 10.1",
         (12, 12, 2.6),
     ),
+    "hq": (  # the headquarters (D410): a base's flag, and the star it is there to reach
+        "M5.5 4.2H18.6L15.8 8.4 18.6 12.6H5.5Z",
+        "M5.5 2.8V21M5.5 4.2H18.6L15.8 8.4 18.6 12.6H5.5M3 21H11",
+        (18, 18.4, 3.9),
+    ),
 }
 
 # The tiles (`ART`) that stand for one of those places.

@@ -675,7 +675,7 @@ the same commit.
 - A study group's list (D204): members see who wrote and ticked each line, said on the page and the privacy page (approved by the
   owner on 2026-12-11, C2); no notice when a line is added; 100 lines and 200 characters are choices; a line sent from
   one's own list then lives apart. Checked in Chromium only, at 1280 px and phone size, light and dark.
-- The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; dragging needs a pointer and the script. Checked in Chromium only, at 1800 px dark, the board and phone size.
+- The whole to-do page (D202): the list shared with a study group (proposal 12) came with D204; "every" is read in four languages, an hour as the new-task sheet reads one (English "at 10" alone is not one); a note without a course offers no card; today's fit counts the hours written in the lines' tasks against the plan's free time; without the script a line is moved from its menu. Checked in Chromium only, at 1800 px dark, the board and phone size.
 - The to-do list as a note (D355): of a list pasted, the first 60 lines and 160 characters of each; one level of steps, where Notes and Notion have
   several; what is read is the mark before a line (a box, a bullet, a number, "#"), so a list copied without marks gives a to-do a line, its title too. The
   columns need 680 px of list. Written on in Chromium at phone and laptop size, with a slow connection and with none, and in WebKitGTK; not on an iPhone.
@@ -777,6 +777,12 @@ the same commit.
 - AI (D12), the coach (D65) included, has answered the review page's one test question on the pilot's
   server (D234); no student's sentence has been tried yet. With no `ANTHROPIC_API_KEY`, the rules answer, as they do whenever
   the model is off, over the cap or wrong.
+- An order by hand (D410): dragged with a mouse and with touches in Chromium, never on an iPhone or an iPad, where the page's
+  bar and keyboard may move it under the finger. The order is the plan's, on all its devices. One card at a time, and nothing
+  is dropped on a fold that is closed.
+- The to-do list as the student's own (D411): a line kept from before 2027-01-01 did not say where it was written, so one
+  without a day written on the list for a course with an exam is folded under that exam too. A course's exam taken out of the
+  plan brings its pieces back to the list.
 - The headquarters (D375): a kind not told by its name is "Something else", to change on the page; an exam's weeks are
   those of the timetable, so a course without lectures there has only the pieces written. Hours planned stay as they
   are when a piece is said half done. No file is uploaded to a project's page, and a project is one student's.

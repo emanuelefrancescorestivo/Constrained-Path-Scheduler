@@ -6,6 +6,50 @@
 // - The notes of a page are kept while they are written, a moment after the typing stops, and when the page is
 //   left or the phone put away.
 // - An assignment is read as soon as its file is chosen (D385); the page says so while it is.
+// - The cards and their pieces are put in another order by hand (D410): dragged, or by the arrow keys on a grip.
+import { send, sortable } from "./sort.js";
+
+const plan = location.pathname.split("/hq")[0];
+const ALL = "#hq-cards, #todo-count, #hq-sort";
+if (document.getElementById("hq-cards")) {
+  const grip = ".hq-grip > summary";
+  sortable({
+    name: "piece",
+    item: ".hq-piece",
+    zone: ".hq-pieces",
+    grip,
+    anywhere: true,
+    into: (node) => node.closest(".hq-pieces") || node.closest(".hq-card")?.querySelector(".hq-pieces"),
+    drop({ item, zone, before, after, undo }) {
+      const [from, to] = [item.dataset.page, zone.dataset.page];
+      const place = before ? { how: "before", to: before.dataset.id } : after ? { how: "after", to: after.dataset.id } : { how: "onto" };
+      // In the same card what is seen is how it is; onto another, both cards count their pieces again.
+      send(`${plan}/todo/${item.dataset.id}/change`, { ...place, page: from, back: "hq", ...(from === to ? {} : { onto: to }) }, from === to ? "#todo-count" : ALL, undo);
+    },
+  });
+  sortable({
+    name: "card",
+    item: ".hq-card",
+    zone: ".hq-grid",
+    grip,
+    grid: true,
+    anywhere: true,
+    into: (node) => node.closest(".hq-grid"),
+    drop: ({ item, before, after, undo }) =>
+      send(`${plan}/hq/${item.dataset.id}`, before ? { move: "before", to: before.dataset.id } : { move: "after", to: after.dataset.id }, "#hq-sort", undo),
+  });
+  const ways = { ArrowUp: "up", ArrowLeft: "up", ArrowDown: "down", ArrowRight: "down" };
+  document.addEventListener("keydown", (event) => {
+    const at = event.target.closest?.(grip);
+    if (!at || !ways[event.key] || at.parentElement.open) return;
+    event.preventDefault();
+    const button = at.parentElement.querySelector(`.hq-way button[value="${ways[event.key]}"]`);
+    const { id } = at.closest(".hq-piece, .hq-card");
+    button?.form.addEventListener("cps:done", () => document.getElementById(id)?.querySelector(grip)?.focus(), { once: true });
+    button?.form.requestSubmit(button);
+  });
+}
+
 const paint = (button, far) => button.querySelectorAll("i").forEach((bar, i) => bar.classList.toggle("on", far >= 25 * (i + 1)));
 
 document.addEventListener("click", (event) => {
