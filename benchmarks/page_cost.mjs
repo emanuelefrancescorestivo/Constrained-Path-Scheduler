@@ -36,6 +36,7 @@ const PAGES = {
   home: "/",
   today: `/p/${TOKEN}`,
   courses: `/p/${TOKEN}/courses`,
+  you: `/p/${TOKEN}/you`,
   course: `/p/${TOKEN}/courses/0`,
   week: `/p/${TOKEN}/week`,
   tips: `/p/${TOKEN}/tips?topic=brain`,

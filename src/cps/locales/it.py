@@ -7326,4 +7326,5 @@ MESSAGES: dict[str, str] = {
     "Fainter: forgotten, it holds less now. Recalled next time, it climbs back.": "Meno luminosa: dimenticato, ora regge meno. Ricordato la prossima volta, risale.",
     "Now {rank}": "Ora di {rank}",
     "Nobody has a point yet this week: the first session done rises first.": "Nessuno ha ancora un punto questa settimana: la prima sessione fatta è la prima a salire.",
+    "Your sky": "Il tuo cielo",
 }

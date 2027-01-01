@@ -14287,6 +14287,53 @@ def badge_words(key: str) -> dict | None:
     }
 
 
+SHELF_BADGES = 4  # on You's shelf (D403): the highest earned, or the first to earn, one of each group
+
+
+def badge_shelf(subscription: Subscription) -> dict:
+    """You's shelf of badges (D403): the highest the student has, and how many of all. Read from those already
+    announced (D267), which every look at Today or You brings up to date, so that nothing is counted twice;
+    with fewer than `SHELF_BADGES`, the first of the groups not there yet, still to earn."""
+    tiers: dict[str, int] = {}
+    earned = 0
+    for key in subscription.options.get("cheered") or ():
+        if badge_words(key) is None:
+            continue  # a climb in the league, or a badge the app no longer has
+        family, _sep, tier = key.rpartition("-")
+        rare = family == "rare"
+        tiers[key if rare else family] = 5 if rare else max(int(tier), tiers.get(family, 0))
+        earned += 1
+    shelf = [
+        {"name": _(r.name), "icon": r.icon, "tier": 0, "group": "", "rare": True, "lit": True}
+        for r in _crests.RARES
+        if f"rare-{r.key}" in tiers
+    ][:1]
+    mine = [(tiers.get(f.key, 0), f) for f in _crests.FAMILIES]
+    for tier, f in sorted((m for m in mine if m[0]), key=lambda m: -m[0]):
+        shelf.append(
+            {"name": _(f.name), "icon": f.icon, "tier": tier, "group": f.group, "rare": False, "lit": True}
+        )
+    there = {b["group"] for b in shelf}
+    for group, _name, _line in _crests.GROUPS:
+        if len(shelf) < SHELF_BADGES and group not in there:
+            first = next(f for _tier, f in mine if f.group == group)
+            shelf.append(
+                {
+                    "name": _(first.name),
+                    "icon": first.icon,
+                    "tier": 0,
+                    "group": group,
+                    "rare": False,
+                    "lit": False,
+                }
+            )
+    return {
+        "top": shelf[:SHELF_BADGES],
+        "earned": earned,
+        "total": 4 * len(_crests.FAMILIES) + len(_crests.RARES),
+    }
+
+
 def share_badges(
     store: str | os.PathLike, subscription: Subscription, keys: Sequence[str], now: datetime | None = None
 ) -> list[social.Post]:
@@ -14512,11 +14559,14 @@ def settle_league(
     return replace(subscription, options={**subscription.options, "league": state})
 
 
-def league_view(store: str | os.PathLike, subscription: Subscription, now: datetime | None = None) -> dict:
+def league_view(
+    store: str | os.PathLike, subscription: Subscription, now: datetime | None = None, *, levels: bool = True
+) -> dict:
     """This week's league (D189): the student and the friends who play, each with their
     avatar, their level on a small crest and their points this week, in order; who moves
     up and who may move down; the days left. `enough` is False below `LEAGUE_LEAST`,
-    when the table moves no one yet."""
+    when the table moves no one yet. Without `levels` (You, D403) the friends' are not
+    worked out: half the time this takes."""
     now = now or datetime.now(UTC)
     if not league_on(subscription):
         return {"on": False}
@@ -14540,7 +14590,6 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
     table = []
     for rank, key in enumerate(order, start=1):
         _key, profile, sub = next(r for r in rows if r[0] == key)
-        crest = crest_of(store, sub)
         move = _crests.league_move(rank, size, days_of[key], points=points[key]) if enough else 0
         public = profile.public() if profile else {"handle": "", "initial": "?", "hue": "c0", "face": None}
         if key == subscription.token and not public.get("face"):
@@ -14551,8 +14600,7 @@ def league_view(store: str | os.PathLike, subscription: Subscription, now: datet
                 "me": key == subscription.token,
                 "rank": rank,
                 "points": points[key],
-                "level": crest["n"],
-                "metal": crest["league"],
+                "level": crest_of(store, sub)["n"] if levels else None,
                 "zone": "up" if move > 0 else "down" if move < 0 else "stay",  # AUDIT 153: a point to go up
                 "days": days_of[key],
             }
@@ -31192,25 +31240,29 @@ def decor_spots(subscription: Subscription, taken: Sequence[tuple[float, float]]
     return found[:SKY_DECOR_SPOTS]
 
 
+def decor_placed(subscription: Subscription, taken: Sequence[tuple[float, float]] = ()) -> list[dict]:
+    """What the student placed in their sky, where it is drawn among the stars (`taken`)."""
+    return [
+        {"i": i, "kind": d["kind"], "x": d["x"], "y": d["y"], "name": _(SKY_DECOR_NAME[d["kind"]])}
+        for i, d in enumerate(decor_drawn(subscription.options.get("sky_decor") or [], taken))
+        if d.get("kind") in SKY_DECOR_LEVEL
+    ]
+
+
 def decorations_view(
     store: str | os.PathLike, subscription: Subscription, taken: Sequence[tuple[float, float]] = ()
 ) -> dict:
     """D231: what the student may place in their sky and at which level, what they placed, where it is
     drawn among the stars (`taken`), and how many places are left."""
     level = crest_of(store, subscription)["n"]
-    placed = decor_drawn(subscription.options.get("sky_decor") or [], taken)
     return {
         "level": level,
         "kinds": [
             {"key": key, "name": _(name), "level": needs, "unlocked": level >= needs}
             for key, name, needs in SKY_DECORATIONS
         ],
-        "placed": [
-            {"i": i, "kind": d["kind"], "x": d["x"], "y": d["y"], "name": _(SKY_DECOR_NAME[d["kind"]])}
-            for i, d in enumerate(placed)
-            if d.get("kind") in SKY_DECOR_LEVEL
-        ],
-        "left": max(0, SKY_DECOR_MOST - len(placed)),
+        "placed": decor_placed(subscription, taken),
+        "left": max(0, SKY_DECOR_MOST - len(subscription.options.get("sky_decor") or [])),
         "most": SKY_DECOR_MOST,
     }
 

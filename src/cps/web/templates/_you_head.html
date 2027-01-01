@@ -1,10 +1,13 @@
 {# You, as Strava's (D332; the owner: "instead of having progress as a sub page it should be like strava with
    immediately your activities stats progress", "settings more easily accessible"): who the student is, with
    sharing and Settings a tap away, then two tabs, each its own address, so that a link, a refresh and Back
-   land on it. Before including: `yat`, progress, activities or days (D381). #}
-{% from "_avatar.html" import face %}
+   land on it. Before including: `yat`, progress, activities or days (D381).
+   On Progress, with a plan, it is where one stands (D403): the face in the ring of the level, the level's
+   constellation, and the league, each friend at the height of their week's points. #}
+{% from "_avatar.html" import face %}{% set hero = yat == "progress" and crest %}
+{% if hero %}{% from "_crest.html" import level_row, league_orb, league_sky %}<section class="card you-hero{% if not league.on %} is-alone{% endif %}" aria-label="{{ _('You') }}">{% endif %}
 <div class="you-head">
-  <a class="you-face" href="/p/{{ token }}/avatar" aria-label="{% if my_avatar %}{{ _('Your avatar') }}{% else %}{{ _('Make your avatar') }}{% endif %}">{{ face(my_avatar, "you-me") }}</a>
+  <a class="you-face{% if hero %} has-ring{% endif %}" href="/p/{{ token }}/avatar" aria-label="{% if my_avatar %}{{ _('Your avatar') }}{% else %}{{ _('Make your avatar') }}{% endif %}">{% if hero %}<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="lv-track" cx="60" cy="60" r="56"/><circle class="lv-done" cx="60" cy="60" r="56" pathLength="100" stroke-dasharray="{{ crest.percent }} 100" transform="rotate(-90 60 60)"/><path class="lv-star" transform="rotate({{ (3.6 * crest.percent) | round(1) }} 60 60)" d="{{ emblems.star(8, 60, 4) }}"/></svg>{% endif %}{{ face(my_avatar, "you-me") }}{% if hero %}<b>{{ crest.n }}</b>{% endif %}</a>
   <div class="grow">
     <h1>{% if me %}<a href="/p/{{ token }}/profile">@{{ me.handle }}</a>{% else %}{{ _("You") }}{% endif %}</h1>
     {% if not me %}<p><a href="/p/{{ token }}/profile">{{ _("Make my profile") }} ›</a></p>{% elif me.university %}<p>{{ me.university }}</p>{% endif %}
@@ -14,6 +17,19 @@
   <a class="you-do" href="/p/{{ token }}/show" aria-label="{{ _('Share') }}" title="{{ _('Share') }}">{{ lucide('share') }}</a>
   <a class="you-do" href="/p/{{ token }}/settings" aria-label="{{ _('Settings') }}" title="{{ _('Settings') }}" data-tour="you-settings">{{ lucide('settings') }}</a>
 </div>
+{% if hero %}{{ level_row(crest) }}
+{% if league.on %}<div class="you-league">
+  <div class="league-head">
+    {{ league_orb(league.league, "lg") }}
+    <div><h2><a href="/p/{{ token }}/community#league">{{ league.league_name }}</a></h2>
+    {% set mine = league.rows | selectattr("me") | first %}{% if league.enough and mine and mine.points %}<p>{{ _n("{rank} of {size}, with {n} point.", "{rank} of {size}, with {n} points.", mine.points, rank=mine.rank, size=league.rows | length) }}</p>{% endif %}
+    <span class="muted">{{ _n("{n} day left this week", "{n} days left this week", league.days_left) }}</span></div>
+  </div>
+  {% if league.profile %}{{ league_sky(league, token, names=False) }}
+  {% if not league.enough %}<p class="hint">{{ _n("The league moves once {n} friend plays: people you follow who follow you back.", "The league moves once {n} friends play: people you follow who follow you back.", league.least - 1) }} <a href="/p/{{ token }}/people">{{ _("Find people") }}</a></p>{% endif %}
+  {% else %}<p class="hint">{{ _("Make your profile to play the weekly league with your friends.") }} <a href="/p/{{ token }}/profile">{{ _("Make my profile") }}</a></p>{% endif %}
+</div>{% endif %}
+</section>{% endif %}
 <nav class="segmented seg-links you-tabs" aria-label="{{ _('You') }}" data-tour="you-tabs">
   <a href="/p/{{ token }}/you"{% if yat == "progress" %} aria-current="page"{% endif %}>{{ _("Progress") }}</a>
   <a href="/p/{{ token }}/you/activities"{% if yat == "activities" %} aria-current="page"{% endif %}>{{ _("Activities") }}</a>

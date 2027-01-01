@@ -13480,6 +13480,17 @@ that uses it.
 
 Points, thresholds, who moves and when are untouched, and so is what is kept.
 
+**Phase 3, *You*, the league in front.** The page opened on the week's figures, and the level, the league, the badges and the map were a card, four tiles and a folded part. Now:
+
+- **The head says where one stands**: the face in a ring that fills as the next level comes nearer, the level's constellation, and the league with each friend at the height of their week. Without a league the head is the face and the level.
+- **The map is a picture**: the semester's own sky, its stars lit or not and the decorations where the student put them, and a tap opens the map. No name is on it: at that size none could be read.
+- **Four badges on a shelf**, the highest earned first, or the first to earn of each group, and how many of all. A badge is a lens of glass; what goes round it is its group (ticks for Habit, stars for Memory, a cross-hair for Focus, two orbits for Together),
+  its lit satellites its tier. The full collection takes the same drawing in phase 5.
+- **Your story, Rewards and Flashcards are a list**, each with an icon of its own: a line, one plane of glass, one lit star. The card that named the story a second time is gone.
+- Everything that was there is there, in the same words; the exams' bars keep the courses' colours and end in a star.
+
+The shelf reads the badges already announced (D267), not the whole count, which asks the store for everything the student ever did; a look at the page that announces one counts it. The league is read without the friends' levels, which ask each friend's plan.
+
 **Rejected.** A scale by ratio, as type foundries advise: it moves every page, and the sizes of a screen read at arm's length are a pixel apart for a reason. Sizes by role ("caption", "headline"): this app has more roles than sizes, and the
 names would be argued over. Leaving the sizes alone: each new page added one. Magnitudes to a decimal, as astronomers write them (4.7, then 4.3): exact, and nobody would read them at a glance, least of all that less is more. The stars' colours by rank:
-the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead.
+the metals again. A friend's place on a globe or an orbit: pretty, and one could not see who is ahead. Three columns on a laptop: the page is as wide as its text, and the days of the month ran into each other.
