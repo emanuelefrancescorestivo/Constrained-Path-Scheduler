@@ -119,7 +119,27 @@ async function gestures() {
   const tiles = await middle(page, ".place-tiles");
   await draw(300, tiles[1], -200, 3);
   await page.waitForTimeout(500);
-  check("a row that moves sideways moves", at() === "/focus" && (await page.locator(".place-tiles").evaluate((e) => e.scrollLeft)) > 40, at());
+  const along = () => page.locator(".place-tiles").evaluate((e) => Math.round(e.scrollLeft));
+  check("a row that moves sideways moves", at() === "/focus" && (await along()) > 40, `${at()} ${await along()} px along`);
+  const was = await along();
+  await draw(90, tiles[1], 120, 3);
+  await page.waitForTimeout(500);
+  check("and back, the page where it was", at() === "/focus" && (await along()) < was, `${at()} ${await along()} px along`);
+  // The row is in the middle of the screen: where it has no more to show, the finger is the page's (AUDIT 342).
+  const atEnd = async (end) => {
+    await open("/focus");
+    await page.locator(".place-tiles").evaluate((e, end) => e.scrollTo({ left: end ? e.scrollWidth : 0, behavior: "instant" }), end);
+    await page.waitForTimeout(400);
+  };
+  await atEnd(false);
+  await draw(90, tiles[1], 230, 3, { hold: true });
+  const followed = await moved();
+  await touch("touchEnd");
+  check("at the row's start, to the right, the page follows the finger and the calendar opens", followed > 180 && (await lands("/week")), `${Math.round(followed)} px, ${at()}`);
+  await atEnd(true);
+  await draw(310, tiles[1], -230, 3);
+  check("at its end, to the left, the Community opens", await lands("/community"), at());
+  await open("/focus");
   const go = await middle(page, ".tab-focus");
   await draw(go[0], go[1], -72, 0, { ms: 260 });
   check("slid along the bar from Let's go, the calendar opens and no session starts", await lands("/week"), at());

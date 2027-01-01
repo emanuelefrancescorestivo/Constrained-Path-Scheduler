@@ -2892,3 +2892,8 @@ by their names, "Dic – gen", whole at 360 and 393 px in the four languages; on
 all: over the blank form of "Log a session you did without the timer", and over a timer stopped after four seconds, which Finish does not keep (D318: five minutes at least, or a tap on Save). For the same
 reason a short session of the plan was told "+10 points" that it had not given; and Spark cheered at "0:05 of focus". Found on the same walk, by stopping the first session at once. Status: fixed; what is
 not kept says its minutes and the place it was spent in, and no streak, points, record or gift; under a minute nothing is celebrated, and the page goes straight on (`tests/test_focus_saved.py`).
+
+**342. A row in the middle of the screen kept every finger.** Severity: low, on a phone, in the swipe's first hours (D401). What scrolls sideways under a finger keeps its own swipe, whatever it has left to show: on Focus the
+row of places lies in the middle of the screen, where a thumb falls, and a finger drawn to the right from there did nothing with the row at its start, where it opens; the calendar beside was reached from above or from
+below it alone. Found walking the app as a student who uses it, on the demo set to New Year's Day. Status: fixed; a row keeps the finger only the way it still has something to show, as in an app, and at its end the page
+turns; the row does not bounce under it (`overscroll-behavior-x`). The calendar's hours keep theirs always: their days have no end (`tests/test_swipe.py`, `benchmarks/place_swipes.mjs`). Touches in Chromium, not an iPhone.

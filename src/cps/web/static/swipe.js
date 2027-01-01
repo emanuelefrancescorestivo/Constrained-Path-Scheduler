@@ -7,8 +7,8 @@
 // - What comes in is the place's own page, from the copy this device keeps to show it at once (sw.js), with its scripts
 //   left out: it is what the student is about to see, not to use. What a script draws there, the calendar and the
 //   place Focus is spent in, is drawn by it here too, once.
-// - What moves sideways by itself (the calendar's days, a row of pills) keeps its own swipe. The screen's edges are the
-//   phone's, for its way back.
+// - What moves sideways by itself (the calendar's days, a row of pills) keeps its own swipe; a row, for as long as it has
+//   more to show that way (AUDIT 342). The screen's edges are the phone's, for its way back.
 //
 // Without this script, or on a wide screen, the bar and the sidebar lead everywhere as before.
 
@@ -33,6 +33,9 @@ export function goes(dx, speed, width) {
   const on = Math.sign(dx) * speed; // with what comes in, or back where it was
   return on > FLICK || (Math.abs(dx) > FAR * width && on > -FLICK / 3);
 }
+
+// Whether a row that scrolls sideways has more to show to a finger drawn to the right (`back`), and to the left (`on`).
+export const shows = ({ scrollLeft, clientWidth, scrollWidth }) => ({ back: scrollLeft > 1, on: scrollLeft + clientWidth < scrollWidth - 1 });
 
 // How long what is left of the way takes, at the speed the finger had: never a crawl, never a jump.
 export const lasts = (left, speed) => Math.round(Math.min(300, Math.max(150, left / Math.max(Math.abs(speed), 1.1))));
@@ -333,18 +336,23 @@ function start(bar, page) {
   // -- the finger ---------------------------------------------------------------------------------
 
   const FIELDS = 'textarea, select, [contenteditable=""], [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="button"], [type="submit"])';
-  // Whether a finger down here may turn the page: not over what moves sideways or is moved by hand, nor over words
-  // being written.
-  function free(target) {
-    if (leaving || !narrow() || document.querySelector(":popover-open, dialog[open]")) return false;
-    if (document.activeElement?.matches(FIELDS) || !getSelection()?.isCollapsed) return false;
+  // Whether a finger down here may turn the page, and which ways what lies under it still scrolls: null over what is moved
+  // by hand, over the calendar's days, which never end, and over words being written.
+  function under(target) {
+    if (leaving || !narrow() || document.querySelector(":popover-open, dialog[open]")) return null;
+    if (document.activeElement?.matches(FIELDS) || !getSelection()?.isCollapsed) return null;
+    const ways = { back: false, on: false };
     for (let e = target; e && e !== document.body; e = e.parentElement) {
-      if (e.matches('input[type="range"], textarea, select, [contenteditable]')) return false;
+      if (e.matches('input[type="range"], textarea, select, [contenteditable]')) return null;
       const { overflowX, touchAction } = getComputedStyle(e);
-      if (touchAction === "none") return false;
-      if (/auto|scroll/.test(overflowX) && e.scrollWidth > e.clientWidth + 1) return false;
+      if (touchAction === "none") return null;
+      if (!/auto|scroll/.test(overflowX) || e.scrollWidth <= e.clientWidth + 1) continue;
+      if (e.matches(".cal-scroll")) return null;
+      const { back, on } = shows(e);
+      ways.back ||= back;
+      ways.on ||= on;
     }
-    return true;
+    return ways;
   }
 
   let finger = null;
@@ -361,8 +369,9 @@ function start(bar, page) {
     if ("swipe" in root.dataset && !leaving) home(); // one whose end was never heard: what it touched is gone
     finger = null;
     const touch = event.touches[0];
-    if (event.touches.length > 1 || touch.clientX < EDGE || touch.clientX > root.clientWidth - EDGE || !free(event.target)) return;
-    finger = { id: touch.identifier, x: touch.clientX, y: touch.clientY, across: false, dx: 0, went: [] };
+    if (event.touches.length > 1 || touch.clientX < EDGE || touch.clientX > root.clientWidth - EDGE) return;
+    const ways = under(event.target);
+    if (ways) finger = { id: touch.identifier, x: touch.clientX, y: touch.clientY, across: false, dx: 0, went: [], ways };
   }
 
   function move(event) {
@@ -372,7 +381,7 @@ function start(bar, page) {
     if (!finger.across) {
       const doing = meant(touch.clientX - finger.x, touch.clientY - finger.y);
       if (!doing) return;
-      if (doing === "along") {
+      if (doing === "along" || (touch.clientX > finger.x ? finger.ways.back : finger.ways.on)) {
         finger = null;
         return;
       }

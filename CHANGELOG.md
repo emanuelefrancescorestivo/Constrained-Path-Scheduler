@@ -479,6 +479,7 @@
 
 ### Fixed
 
+- On Focus a finger that starts on the row of places, in the middle of the screen, turns the page too, once the row has no more to show that way (AUDIT 342).
 - "First session done! Day 1 of your streak" is said once there is a session: no longer over the blank form of a session logged by hand, nor for a timer stopped at once. A session under five minutes says
   its minutes and its place, and no points or streak until you save it (AUDIT 341).
 - On the first plan each pace says, beside it, how much there is time for: "about 3 lectures in 10 before the exam", in place of "50 weeks of lectures" at the foot of the page (AUDIT 339).

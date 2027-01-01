@@ -13422,8 +13422,8 @@ stories to keep true. Blurring what is behind the panes: over a smooth ground no
 - **What comes in is the page one is about to see**, not a blank or a picture of it: the copy the phone already keeps to show it at once (D325), its scripts left out, the calendar and the place Focus is spent in drawn once by their own code.
   Measured, it is the page that then opens (`benchmarks/place_swipes.mjs`, in light and dark). Whatever is sent from the phone, a tick or a line, has the two pages beside asked for again at once, so that they say it too. What a page tells once
   is not told again as it comes in, and while a session runs Focus comes in as the place it is spent in.
-- **Each finger keeps its meaning.** The calendar's hours still turn its days (D294): there the title above them, or the bar, turns the page. What scrolls sideways does so; the screen's two edges are the phone's, for its own way back;
-  over a field being written in, or with a sheet open, the page stays.
+- **Each finger keeps its meaning.** The calendar's hours still turn its days (D294): there the title above them, or the bar, turns the page. What scrolls sideways does so, up to its end (AUDIT 342); the screen's two edges are the phone's, for its own
+  way back; over a field being written in, or with a sheet open, the page stays.
 - **Reading comes first.** No listener holds a finger back, so that a page scrolls as freely as before, whatever its scripts are at; only once a finger has gone across does the page stand still up and down. A second finger gives it back.
 - Reduced motion: the page follows the finger, and nothing glides after it. On a computer nothing changes.
 
