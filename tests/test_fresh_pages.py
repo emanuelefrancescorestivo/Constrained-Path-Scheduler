@@ -89,12 +89,12 @@ def test_what_moves_by_itself_is_no_change_and_a_new_release_is_one():
         '<html data-hour="96" lang="en"><meta name="theme-color" content="#f5d2e0"><body data-sky="morning" '
         'data-sun="97"><img src="/icon/week-4-96-auto.svg"><link href="/static/v/0123456789/style.css">'
         '<span class="dl-now dl-x13"></span><script>{"now":{"date":"2026-10-05","minute":500}}</script>'
-        '<clipPath id="pa563-round"></clipPath><span data-passing>Algebra · for 12 minutes</span>{more}'
+        '<g fill="url(#lv563)"></g><span data-passing>Algebra · for 12 minutes</span>{more}'
     )
     later = page
     for was, now in {
         '"96"': '"100"', "f5d2e0": "fad4d7", "morning": "afternoon", '"97"': '"101"', "4-96": "4-100",
-        "dl-x13": "dl-x14", "500": "505", "pa563": "pa999", "12 min": "17 min",
+        "dl-x13": "dl-x14", "500": "505", "lv563": "lv999", "12 min": "17 min",
     }.items():  # fmt: skip
         assert was in later
         later = later.replace(was, now)

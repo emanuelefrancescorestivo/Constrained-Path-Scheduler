@@ -27,7 +27,7 @@
   <div class="section-title"><h2>{{ _("Spark's gifts") }}</h2><small>{{ _("{done} of {n} found", done=g.opened | length, n=g.of) }}</small></div>
   <div class="card gf-card">
     {% if just_opened and g.opened %}{% set x = g.opened | last %}
-    <div class="gf-stage is-opening"><span class="gf-face">{{ face(x.spec, uid="gf-new") }}</span><span class="gf-box" aria-hidden="true">{{ gift.box() }}</span></div>
+    <div class="gf-stage is-opening"><span class="gf-face">{{ face(x.spec) }}</span><span class="gf-box" aria-hidden="true">{{ gift.box() }}</span></div>
     <p class="gf-name" role="status"><b>{{ x.name }}</b><small>{{ _("yours to keep, for your avatar") }}</small></p>
     {% if has_avatar %}<form method="post" action="/p/{{ token }}/rewards/wear"><input type="hidden" name="part" value="{{ x.part }}"><input type="hidden" name="key" value="{{ x.key }}"><button class="btn btn-primary" type="submit">{{ _("Put it on") }}</button></form>
     {% else %}<a class="btn btn-primary" href="/p/{{ token }}/avatar?wear={{ x.part }}:{{ x.key }}#maker">{{ _("Make your avatar with it") }}</a>{% endif %}
@@ -43,8 +43,8 @@
   </div>
   {% if g.opened %}<ul class="gf-shelf">
     {% for x in g.opened %}
-    <li class="{% if x.worn %}is-worn{% endif %}">{% if has_avatar and not x.worn %}<form method="post" action="/p/{{ token }}/rewards/wear"><input type="hidden" name="part" value="{{ x.part }}"><input type="hidden" name="key" value="{{ x.key }}"><button type="submit" title="{{ _('Put it on') }}"><span class="rw-face">{{ face(x.spec, uid="gf" ~ loop.index) }}</span><small>{{ x.name }}</small></button></form>
-      {% else %}<span class="rw-face">{{ face(x.spec, uid="gf" ~ loop.index) }}</span><small>{{ x.name }}</small>{% endif %}</li>
+    <li class="{% if x.worn %}is-worn{% endif %}">{% if has_avatar and not x.worn %}<form method="post" action="/p/{{ token }}/rewards/wear"><input type="hidden" name="part" value="{{ x.part }}"><input type="hidden" name="key" value="{{ x.key }}"><button type="submit" title="{{ _('Put it on') }}"><span class="rw-face">{{ face(x.spec) }}</span><small>{{ x.name }}</small></button></form>
+      {% else %}<span class="rw-face">{{ face(x.spec) }}</span><small>{{ x.name }}</small>{% endif %}</li>
     {% endfor %}
   </ul>{% endif %}
   {% if g.opened | length < g.of %}<p class="gf-rest" aria-hidden="true">{% for _i in range(g.of - (g.opened | length)) %}<span class="gf-box">{{ gift.box() }}</span>{% endfor %}</p>{% endif %}
@@ -91,7 +91,7 @@
   <ul class="rw-grid">
     {% for x in view.accessories %}
     <li class="card rw-item{% if not x.unlocked %} is-locked{% endif %}{% if x.worn %} is-chosen{% endif %}">
-      <span class="rw-face">{{ face(x.spec, uid="rw" ~ loop.index) }}</span>
+      <span class="rw-face">{{ face(x.spec) }}</span>
       <p class="rw-name">{{ x.name }}</p>
       {% if x.worn %}<p class="rw-on">{{ lucide('circle-check') }}{{ _("Worn") }}</p>
       {% elif x.unlocked %}<a class="btn btn-sm btn-tinted" href="/p/{{ token }}/avatar#av-head-{{ x.key }}">{{ _("Wear it") }}</a>

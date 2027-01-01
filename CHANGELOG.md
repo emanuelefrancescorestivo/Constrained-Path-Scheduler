@@ -337,6 +337,7 @@
 
 ### Changed
 
+- Your avatar, and everyone's, is drawn again in light and shade instead of ink: the same face, the same choices. In the maker the flag shows as soon as you choose it, and pages with many faces weigh less (DECISIONS.md D403).
 - Badges are lenses of glass in the colour of your theme: what goes round one says its group, its lit satellites its step; one still to earn is its outline, with how far you are. What earns them has not changed (DECISIONS.md D403).
 - What you earn lights up, with a few stars round it, where paper bits used to fall; and a new badge is announced on a night sky (DECISIONS.md D403).
 - The decorations of your map are drawn again, where you put them, and a place is offered only where no topic's name is (DECISIONS.md D403).

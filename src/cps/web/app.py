@@ -79,6 +79,7 @@ from . import (
     charts,
     covers,
     emblems,
+    faces,
     firing,
     forms,
     icon,
@@ -154,7 +155,6 @@ PASSING = tuple(
         r' data-(?:hour|sun|sky)="[^"]*"',
         r"/icon/week-\d+-[\w.]+-\w+\.svg",
         r'"now":\{[^}]*\}',
-        r"pa\d+-round",
         r'id="lv\d+"',  # a constellation's glow (D403), and where its stars ask for it
         r"url\(#lv\d+\)",
         r"<span data-passing[^>]*>[^<]*</span>",
@@ -601,8 +601,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["art_icons"] = icons.ART
     templates.env.globals["tile_icon"] = icons.tile
     templates.env.globals["material_icons"] = icons.MATERIAL  # a course's materials (D174)
-    # D153: an id no other element of the page has, for each avatar's clip path, since a
-    # feed draws the same person's avatar once per post.
+    templates.env.globals["face_address"] = faces.address  # a student's avatar, a picture (D403)
+    # D153: an id no other element of the page has, for what a page draws more than once.
     ids = itertools.count(1)
     templates.env.globals["fresh_id"] = lambda prefix: f"{prefix}{next(ids)}"
     templates.env.filters["nice_date"] = _nice_date
@@ -1699,6 +1699,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             return Response(status_code=404)
         return Response(drawing, media_type="image/svg+xml", headers=day_long)
 
+    @app.get("/face/{made}/{code}.svg")
+    def student_face(made: str, code: str) -> Response:
+        """A student's avatar (D115, D403): its address says what it shows, names of parts and nothing about
+        whose it is, so it is kept for good. A page kept from another release's gets this one, for a day."""
+        try:
+            drawing = faces.drawn(code)
+        except ValueError:
+            return Response(status_code=404)
+        kept = {"Cache-Control": YEAR_LONG} if made == faces.MADE else day_long
+        return Response(drawing, media_type="image/svg+xml", headers=kept)
+
     @app.get("/sky/{step:int}.css")
     def sky_sheet(step: int) -> Response:
         """The sky's colours at a moment of the day, light and dark (D76), for a page kept from before
@@ -1871,6 +1882,7 @@ def create_app(config: Config | None = None) -> FastAPI:
             # D143: the flag, the countries offered first, then every one.
             flags=service.flag_suggestions(store, subscription),
             countries=service.flag_countries(),
+            swatches=faces.SWATCHES,
             has_profile=service.profile_of(store, token) is not None,
         )
 

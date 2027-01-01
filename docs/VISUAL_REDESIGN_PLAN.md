@@ -12,7 +12,8 @@ them come after. The five questions at the end were answered as advised.
 | 3. *You* | Done (D403) |
 | 4. Icons | Done (D403) |
 | 5. Badges, rewards, decorations | Done (D403) |
-| 6 to 9 | To do, in this order |
+| 6. Avatars | Done (D403) |
+| 7 to 9 | To do, in this order |
 
 ## How each phase goes
 

@@ -128,12 +128,12 @@
   </div>
   <figure class="fr-now" data-live data-done="{{ l.points.done }}" data-proof="{{ l.points.proof }}">
     <ul>
-      {% for f in l.friends[:2] %}<li>{{ face(f.face, uid="fr" ~ loop.index) }}<span><b>@{{ f.handle }}</b><small>{{ _(f.course) }} · {{ _("{n} min", n=f.minutes) }}</small></span><button type="button" class="fr-join" data-join>{{ _("Join") }}</button></li>{% endfor %}
-      <li class="is-me" data-me>{{ face(l.faces[4], uid="frme") }}<span><b>{{ _("You") }}</b><small>{{ _("Now") }}</small></span><span class="fr-live-dot" aria-hidden="true"></span></li>
+      {% for f in l.friends[:2] %}<li>{{ face(f.face) }}<span><b>@{{ f.handle }}</b><small>{{ _(f.course) }} · {{ _("{n} min", n=f.minutes) }}</small></span><button type="button" class="fr-join" data-join>{{ _("Join") }}</button></li>{% endfor %}
+      <li class="is-me" data-me>{{ face(l.faces[4]) }}<span><b>{{ _("You") }}</b><small>{{ _("Now") }}</small></span><span class="fr-live-dot" aria-hidden="true"></span></li>
     </ul>
     <p class="fr-league-head">{{ lucide('trophy') }}{{ _("This week's league") }}</p>
     <ol class="fr-league" data-league>
-      {% for r in l.league %}{% if loop.last %}<li class="is-me" data-mine>{{ face(l.faces[4], uid="frlme") }}<b>{{ _("You") }}</b><span data-points>{{ r.points + l.points.done }}</span></li>{% endif %}<li>{{ face(r.face, uid="frl" ~ loop.index) }}<b>@{{ r.handle }}</b><span>{{ r.points }}</span></li>{% endfor %}
+      {% for r in l.league %}{% if loop.last %}<li class="is-me" data-mine>{{ face(l.faces[4]) }}<b>{{ _("You") }}</b><span data-points>{{ r.points + l.points.done }}</span></li>{% endif %}<li>{{ face(r.face) }}<b>@{{ r.handle }}</b><span>{{ r.points }}</span></li>{% endfor %}
     </ol>
     <figcaption>{{ _("Made-up classmates, studying now.") }}</figcaption>
   </figure>
@@ -157,7 +157,7 @@
     <p>{{ _("Tap a look: this whole page puts it on, and so will your plan.") }}</p>
   </div>
   <div class="fr-looks" role="group" aria-label="{{ _('Whole looks, in one tap') }}">{% for k in l.looks %}<button type="button" class="swatch-btn" data-look="{{ k.key }}" data-light="{{ k.light }}" data-dark="{{ k.dark }}" aria-pressed="{{ 'true' if loop.first else 'false' }}"><span class="swatch-pair" aria-hidden="true"><span class="swatch sw-{{ k.light }}"></span><span class="swatch sw-{{ k.dark }}"></span></span><b>{{ k.name }}</b></button>{% endfor %}</div>
-  <div class="fr-faces" data-faces aria-hidden="true">{% for f in l.faces %}<span>{{ face(f, uid="frf" ~ loop.index) }}</span>{% endfor %}</div>
+  <div class="fr-faces" data-faces aria-hidden="true">{% for f in l.faces %}<span>{{ face(f) }}</span>{% endfor %}</div>
 </div></section>
 
 {# What a session says of itself (D298), in the app's own numbers: `session` is a topic seen once and then recalled. #}
