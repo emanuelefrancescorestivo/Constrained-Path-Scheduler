@@ -7948,7 +7948,6 @@ main.site.ns { max-width: none; padding: 0 0 56px; }
   .board-bar :is([data-go="back"], [data-go="forward"]) { display: none; }
   .board-bar .view-pick select { padding: 4px 8px; }
   .legend-toggle { display: inline-flex; }
-  .legend-toggle[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
   .cal .legend { display: none; flex: none; border-top: 0; border-bottom: 0.5px solid var(--line); }
   .cal.show-legend .legend { display: flex; }
   .month-grid { grid-auto-rows: minmax(84px, 1fr); } /* six weeks over the tab bar, the courses' row shown */

@@ -267,6 +267,15 @@ def test_the_calendar_says_what_may_be_moved(plan):
     assert service.calendar_view(plan, monday, 7, NOW)["stays"] is False
 
 
+def test_a_class_skipped_says_what_its_time_does(plan):
+    """AUDIT 352: its time stays busy unless it is given to the plan (D275); its sheet always said free."""
+    at, summary = ALGEBRA
+    for free in (False, True):
+        sub = service.change_lecture(plan, at, summary, "skip", free=free, now=NOW)
+        skipped = next(x for x in _drawn(sub, date(2026, 11, 5), 1) if x["kind"] == "skipped")
+        assert skipped["busy"] is not free
+
+
 def test_a_class_at_the_hour_of_another_course_s_exam_is_still_a_class():
     """AUDIT 351: two exams at one hour, the second took the first's place; and the class there was red."""
     sub = service.new_subscription(

@@ -10404,6 +10404,7 @@ def calendar_view(
             item["catchable"] = item["past"] and item["at"] < ends.get(course, "")
         if item["kind"] in changed:
             item["weekly"] = not change.get("at")
+            item["busy"] = change.get("action") == "skip" and change.get("free") is False  # D275
             item["catch_up"] = change.get("task")  # a catch-up (D60) or a quiz's preparation (D61)
             item["exempt"] = bool(change.get("exempt"))
             if _missed_since(change):

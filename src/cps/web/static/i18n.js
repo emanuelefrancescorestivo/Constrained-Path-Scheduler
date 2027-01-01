@@ -114,6 +114,8 @@ const FR = {
   // Changing a class of the timetable (D60)
   "You skip this class every week: its time is free for the plan.": "Tu sautes ce cours chaque semaine : son temps est libre pour le plan.",
   "You skip this class: its time is free for the plan.": "Tu sautes ce cours : son temps est libre pour le plan.",
+  "You skip this class every week: its time stays busy.": "Tu sautes ce cours chaque semaine : son temps reste occupé.",
+  "You skip this class: its time stays busy.": "Tu sautes ce cours : son temps reste occupé.",
   "Its catch-up is in your tasks: {name}.": "Son rattrapage est dans tes tâches : {name}.",
   "Back in your week.": "De retour dans ta semaine.",
   "Restore every week": "Rétablir chaque semaine",
@@ -387,6 +389,8 @@ const IT = {
   // Changing a class of the timetable (D60)
   "You skip this class every week: its time is free for the plan.": "Salti questa lezione ogni settimana: il suo tempo è libero per il piano.",
   "You skip this class: its time is free for the plan.": "Salti questa lezione: il suo tempo è libero per il piano.",
+  "You skip this class every week: its time stays busy.": "Salti questa lezione ogni settimana: il suo tempo resta occupato.",
+  "You skip this class: its time stays busy.": "Salti questa lezione: il suo tempo resta occupato.",
   "Its catch-up is in your tasks: {name}.": "Il suo recupero è nelle tue attività: {name}.",
   "Back in your week.": "Di nuovo nella tua settimana.",
   "Restore every week": "Ripristina ogni settimana",
@@ -655,6 +659,8 @@ const ES = {
   "Copied.": "Copiado.",
   "You skip this class every week: its time is free for the plan.": "Te saltas esta clase cada semana: su tiempo queda libre para el plan.",
   "You skip this class: its time is free for the plan.": "Te saltas esta clase: su tiempo queda libre para el plan.",
+  "You skip this class every week: its time stays busy.": "Te saltas esta clase cada semana: su tiempo sigue ocupado.",
+  "You skip this class: its time stays busy.": "Te saltas esta clase: su tiempo sigue ocupado.",
   "Its catch-up is in your tasks: {name}.": "Su recuperación está en tus tareas: {name}.",
   "Back in your week.": "De vuelta en tu semana.",
   "Restore every week": "Restaurar todas las semanas",

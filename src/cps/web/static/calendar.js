@@ -347,8 +347,8 @@ export class Calendar {
       onclick: (event) => this.openRoutine(event.currentTarget),
     }, t("Your day"));
     const again = this.data.stays ? h("button", { type: "button", class: "legend-chip legend-day", onclick: () => this.again() }, t("Make the plan again")) : null;
-    if (!rows.length) return narrow() && day ? h("div", { class: "legend" }, day, again) : null;
-    return h("div", { class: "legend", role: "group", "aria-label": t("Courses shown") },
+    if (!rows.length) return narrow() && day ? h("div", { class: "legend" }, again, day) : null;
+    return h("div", { class: "legend", role: "group", "aria-label": t("Courses shown") }, again,
       rows.map((l) => h("button", {
         type: "button",
         class: `legend-chip ${l.color === null || l.color === undefined ? "cn" : `c${l.color}`}`,
@@ -360,7 +360,7 @@ export class Calendar {
         class: "legend-chip colour-switch",
         "aria-pressed": this.byCourse ? "true" : "false",
         onclick: () => this.toggleColour(),
-      }, h("span", { class: "dot" }), t("Colour by course")), day, again);
+      }, h("span", { class: "dot" }), t("Colour by course")), day);
   }
 
   get count() {
@@ -1638,6 +1638,8 @@ export class Calendar {
             ? t("From your timetable. You study on it: its hours are free for the plan.")
           : box.missed
             ? this.missedWords(box)
+          : box.kind === "skipped" && box.busy
+            ? (box.weekly ? t("You skip this class every week: its time stays busy.") : t("You skip this class: its time stays busy."))
           : box.kind === "skipped"
             ? (box.weekly ? t("You skip this class every week: its time is free for the plan.") : t("You skip this class: its time is free for the plan."))
             : box.kind === "quiz"

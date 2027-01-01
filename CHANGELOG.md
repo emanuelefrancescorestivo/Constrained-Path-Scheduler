@@ -508,7 +508,7 @@
 ### Fixed
 
 - On the calendar the short boxes' words are whole again, a narrow one gives its room to the title first, and a class you skip lies behind what you do instead (AUDIT 350).
-- A class at the hour of an exam is drawn as a class, and two exams at one hour are both there (AUDIT 351).
+- A class at the hour of an exam is drawn as a class, and two exams at one hour are both there (AUDIT 351); the sheet of a class you skip says whether its time stays busy (AUDIT 352).
 - A line of the to-do list moved up or dragged takes its steps with it, and can be lifted by the whole of its grip (AUDIT 349).
 - What's new and /2027: the looks to try have their colours again (AUDIT 346), a day with every answer at its most stays in its tube (348), and the screens beside the words wear the Neurons look by night, violet and gold as the page is.
 - The avatars' cap faces whoever looks at it (AUDIT 347).

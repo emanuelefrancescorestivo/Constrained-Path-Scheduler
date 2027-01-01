@@ -2928,8 +2928,11 @@ Past a line already done, which is folded away, "Move up" seemed to do nothing. 
 order (D410) and trying it in Chromium. Status: fixed; a line goes with its steps and a heading with its list, among the lines in sight, and the grip is over the box's room (`tests/test_headquarters.py`).
 
 **350. The calendar cut its own words, and gave half a day to a class nobody went to.** Severity: low. A lunch or a trip of half an hour was cut at its foot, its padding taking the room of its one line. A class skipped kept half of the day's width beside what was there instead, an exam in the owner's own
-week. A class an hour and a half tall in a narrow lane said "Comput…". On a phone a session's title lost its second line to its points and its hours, and in the week the coloured bar lay over the first letters. Found by the owner, with a screenshot, and in the pictures taken of it. Status: fixed; half an hour is as tall as its
+week. A class an hour and a half tall in a narrow lane said "Comput…". On a phone a session's title lost its second line to its points and its hours, and in the week the coloured bar lay over the first letters; the courses' button, once pressed, had its icon in the colour it stood on. Found by the owner, with a screenshot, and in the pictures taken of it. Status: fixed; half an hour is as tall as its
 line, a class skipped lies behind what is there and shows its edge, a narrow box gives its room to the title first, then its hours, then its points.
 
 **351. A class at the hour of an exam was drawn as the exam, and of two exams at one hour one was missing.** Severity: medium. The calendar told an exam by its hour alone: a class of another course which began when an exam the student gave did was red, under its own name, and the exam was nowhere. Two exams
 at one hour were one key of a dictionary. Found dragging an exam over a class (D413). Status: fixed; an event is the exam's by its hour and by its title, and the exam given stands beside the class (`tests/test_calendar_hand.py`, and every country's timetable in `tests/test_generality.py`).
+
+**352. The sheet of a class skipped said its time was free when it is kept busy.** Severity: low, since D275: a class skipped for an interview or a doctor keeps its hours unless they are given to the plan, and its sheet on the calendar still said the plan could use them. Found reading the sheets for D413. Status: fixed
+(`tests/test_calendar_hand.py`).
