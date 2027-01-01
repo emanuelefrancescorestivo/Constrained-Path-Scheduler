@@ -7603,7 +7603,7 @@ MESSAGES: dict[str, str] = {
     "All of it": "Tutto",
     "Understood": "Capito",
     "for you only": "solo per te",
-    "How much of it did you understand?": "Quanto l'hai capito?",
+    "How much of it did you understand?": "Quanto ne hai capito?",
     "If you like. Only you see it; your plan goes by your self-tests.": "Se ti va. Lo vedi solo tu; il tuo piano si basa sui tuoi autotest.",
     "Start from there next time, or ask now, while you know what is missing.": "La prossima volta riparti da lì, oppure chiedi ora che sai che cosa manca.",
     "I have just studied {course} and something is not clear yet. Ask me one question at a time to find out what.": "Ho appena studiato {course} e qualcosa non mi è ancora chiaro. Fammi una domanda alla volta per capire che cosa.",
