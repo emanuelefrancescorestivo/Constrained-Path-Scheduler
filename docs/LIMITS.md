@@ -125,6 +125,8 @@ the same commit.
 - An achievement announced (D267): only on Today, You and the cards' review, one at a time; the sound and the
   buzz need the tap that reveals it; an iPhone's buzz is a Safari 18 trick, not seen on an iPhone here.
 - Pointing at something (D268): only on the owner's marked devices; a device's mark is a cookie that lasts a year.
+- The tips as stories (D404): fifty-two drawings and a line for each tip, checked against the tip's words and sources, not with students. A button speaks of the student's own courses only where the plan holds something to speak of, and the
+  page says nothing of which tips were seen. Checked in Chromium only, with a finger, the keys and without the script.
 - A profile's achievements (D269): seen by its owner and their accepted followers only.
 - The six questions (D382) set what the app already had; no answer is known to make anybody study better. What one changed
   is counted on the sessions still to come, so the same answer says other numbers another day.

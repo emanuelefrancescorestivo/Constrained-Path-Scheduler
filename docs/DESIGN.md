@@ -16,6 +16,7 @@ The words the screens are made of, so a new one looks like the rest:
 | **header** | the sky of the hour (D76) as a band across the top of each page, under a 16 px grid, fading into the page | `--sky-base`, `--sky-1`, `--sky-2`, `--grid-line` |
 | **card** | glass (D394): a part of the look's card colour, light in its top left corner and a little in the one across, a bright edge, the accent gathered at its foot; one flat colour under them and one shadow, never a blur (AUDIT 330) | `--pane`, `--sheen`, `--pane-light`, `--g-top`, `--g-low` |
 | **drop** | what can be pressed: light on its top, its colour under it; it gives under the finger and comes back, and light gathers behind the glass where it is touched | `--beam`, `--drop-shine`, `--drop-top`, `--spring` |
+| **lit from inside** | the one thing to look at first on Today (D406): coloured glass, its light rising from the foot, and the two buttons pressed most, clear glass. What anything lets fall is grey, never its own colour | `--lit`, `--pearl`, `--pearl-ink`, `--drop-fall`, `--pane-fall` |
 | **field** | a step darker than the card | `--surface-2` |
 | **act** | orange: buttons, links, the selected tab | `--accent`, `--accent-ink` (text), `--on-accent` |
 | **meaning** | red for exams and today, green for done, the course colours for courses | `--danger`, `--ok`, `--c0` … `--c6` |

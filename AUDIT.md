@@ -2908,3 +2908,7 @@ step (464 pixels down), as the question on skipped lectures is (D344); every oth
 missed those are records, and its menu read "{'index': 0, 'course': 'Algebra 3', ...". Chosen, that was the task's course. So since the page of the courses has the records (D104), on a laptop above all, where "New task" is in the sidebar of every
 page; nobody had said so. Found by opening every page a made-up student can reach on 1 and 4 January, to look for dates that go wrong at the turn of the year: there were none. Status: fixed; the sheet has the names as its own, whatever page it is
 on, and a test reads every page of a plan for a record shown as the code writes it (`tests/test_pages_speak.py`).
+
+**345. On You at a laptop's width the three round buttons lay over the student's name.** Severity: medium, for who has the dashboard's button besides Share and Settings. The head of the page (D403) is half a card wide there, and in one row the ring of the
+level and three buttons left the name two letters, "@.", and the university under the buttons. The same row left a phone 120 pixels for both. Found by the owner, with a screenshot, on 1 January 2027; the made-up student it was checked with has two buttons. Status: fixed;
+the buttons stand under the name, which has the whole width beside the ring, on a phone too (`tests/test_you_and_terms.py`).

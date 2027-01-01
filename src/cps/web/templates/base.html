@@ -84,7 +84,7 @@
   {% endif %}
   <span class="spacer"></span>
   {% if token and not bare %}
-  <button type="button" class="btn btn-primary btn-sm wide-only" popovertarget="quick-add" title="{{ _('New task (N)') }}" data-tour="new-task">
+  <button type="button" class="btn btn-primary btn-pearl btn-sm wide-only" popovertarget="quick-add" title="{{ _('New task (N)') }}" data-tour="new-task">
     {{ lucide('plus') }}{{ _("New task") }}</button>
   {# D331: on a phone the courses are here, a tap from every page, and Focus has their place in the bar. #}
   <a class="icon-link phone-only topbar-courses" href="/p/{{ token }}/courses" aria-label="{{ _('Courses') }}"{% if section == 'courses' %} aria-current="page"{% endif %}>{{ lucide('book-open') }}</a>

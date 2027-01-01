@@ -57,7 +57,7 @@
   {% if card.memory %}{% from "_banked.html" import banked %}{{ banked(card.memory, card) }}{% endif %}
   {% if not card.reported %}
   <div class="nx-acts">
-    <form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="sid" value="{{ card.id }}"><button class="btn btn-primary nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button></form>
+    <form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="sid" value="{{ card.id }}"><button class="btn btn-primary btn-pearl nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button></form>
     <a class="nx-else" href="/p/{{ token }}/focus">{{ _("Study something else") }} ›</a>
     {{ busy_menu() }}
   </div>
@@ -96,7 +96,7 @@
   <h2 class="nx-title"><span class="dot" aria-hidden="true"></span>{{ f.course }}</h2>
   <p class="nx-sub">{{ _("A short session now starts your streak today.") }}</p>
   <div class="nx-acts">
-    <form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ f.course }}"><input type="hidden" name="goal" value="{{ f.minutes }}"><button class="btn btn-primary nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button></form>
+    <form method="post" action="/p/{{ token }}/focus/start"><input type="hidden" name="course" value="{{ f.course }}"><input type="hidden" name="goal" value="{{ f.minutes }}"><button class="btn btn-primary btn-pearl nx-go">{{ lucide('play') }}{{ _("Start focus") }}</button></form>
     <form method="post" action="/p/{{ token }}/first-day/later" class="nx-later"><button class="btn btn-plain">{{ _("Not now") }}</button></form>
     {{ busy_menu() }}
   </div>

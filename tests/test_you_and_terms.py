@@ -145,3 +145,14 @@ def test_the_terms_and_the_privacy_page_say_what_the_app_does_today(tmp_path):
     assert "given, without your name, to classmates whose Moodle has the same files" in privacy
     assert "nothing of yours is sent for it" in privacy
     assert "Una bozza del 26 dicembre 2026" in italian and "Cosa crea l'IA per la tua classe" in italian
+
+
+def test_the_head_leaves_the_name_the_width_beside_the_ring():
+    """AUDIT 345: in one row the ring and three buttons (the dashboard's is the third) left the name two
+    letters of a half card. The name has every column beside the ring, and the buttons the row under it."""
+    css = (Path(service.__file__).parent / "web/static/style.css").read_text(encoding="utf-8")
+    assert re.search(
+        r"\.you-hero \.you-head \{ display: grid; grid-template-columns: auto repeat\(3, 44px\)", css
+    )
+    assert ".you-hero .you-head > .grow { grid-column: 2 / -1;" in css
+    assert ".you-hero .you-do { grid-row: 2; }" in css

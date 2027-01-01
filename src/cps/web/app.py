@@ -85,6 +85,7 @@ from . import (
     icon,
     icons,
     mathml,
+    pairs,
     recapcards,
     sharecards,
     sky,
@@ -598,6 +599,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     templates.env.globals["busy_groups"] = service.busy_groups  # Settings' busy times (D173)
     templates.env.globals["busy_quick"] = service.quick_busy_view()
     templates.env.globals["tip_cover"] = covers.cover  # each tip's cover (D164)
+    templates.env.globals["tip_picture"] = pairs.picture  # and its two drawings, in the stories (D404)
     templates.env.globals["art_icons"] = icons.ART
     templates.env.globals["tile_icon"] = icons.tile
     templates.env.globals["material_icons"] = icons.MATERIAL  # a course's materials (D174)
@@ -2815,11 +2817,12 @@ def create_app(config: Config | None = None) -> FastAPI:
     def tips(request: Request, token: str, topic: str = "") -> HTMLResponse:
         """What research says about studying well, each tip with its evidence (D62),
         one topic at a time (D91)."""
-        if load(token) is None:
+        subscription = load(token)
+        if subscription is None:
             return missing(request)
         service.log_visit(store, token, config.clock())
         service.log_tips(store, token)
-        view = service.tips_view(topic[:20] or None)
+        view = service.tips_view(topic[:20] or None, store, subscription, config.clock())
         return page(request, "tips.html", token=token, view=view, tab="tips")
 
     def coach_page(

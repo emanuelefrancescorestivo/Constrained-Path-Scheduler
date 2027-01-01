@@ -1,0 +1,95 @@
+/* The study tips as stories (DECISIONS.md D404): one tip a screen, drawn sideways. The colours of the drawings are
+   the covers' (style.css, D168), which other pages show too. */
+main.site.tips-page { max-width: 62rem; }
+.tips-page > :is(.strengths-card, .link-card, .hint, .page-title) { max-width: 44rem; }
+.tips-name { margin: 2px 0 8px; font-size: var(--type-8); }
+
+/* Where one is: a bar a tip, the one on screen lit. Each is a way to its tip, and as tall as a finger needs. */
+.tip-dots { display: flex; gap: 5px; margin: 0 0 2px; }
+.tip-dots a { flex: 1; display: grid; align-items: center; min-height: 28px; }
+.tip-dots a::before { content: ""; height: 5px; border-radius: var(--radius-full); background: var(--fill-2); transition: background-color 0.3s var(--ease-out), transform 0.3s var(--ease-out); }
+.tip-dots [aria-current]::before { background: var(--accent); transform: scaleY(1.4); }
+
+/* The row: it scrolls by itself and stops on a tip, with a strip of the next in sight. */
+.tip-stage { position: relative; }
+.tip-reel {
+  display: flex; gap: 10px; margin-inline: calc(-1 * var(--gut, 10px)); padding: 6px var(--gut, 10px) 30px; scroll-padding-inline: var(--gut, 10px);
+  overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.tip-reel::-webkit-scrollbar { display: none; }
+.tip-reel:focus-visible { outline: none; }
+.tip-reel:focus-visible .tip { outline: 2px solid var(--accent); outline-offset: 2px; }
+.card.tip {
+  flex: 0 0 calc(100% - 14px); min-width: 0; margin: 0; padding: 18px 18px 14px; scroll-snap-align: center; scroll-snap-stop: always; scroll-margin-top: calc(var(--topbar) + 92px);
+  display: grid; grid-template-rows: 1fr auto; gap: 16px; min-height: min(580px, calc(100svh - 300px));
+}
+
+/* Instead of this, that: the first pressed into the glass and grey, the second in front of it, lifted and in colour. */
+.tip-pair { display: grid; grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr); align-items: center; }
+.tip figure { margin: 0; padding: 10px 10px 12px; border-radius: var(--radius-lg); }
+.tip figure svg.tip-cover { display: block; width: 100%; max-height: none; aspect-ratio: 120 / 100; color: var(--text); }
+.tip figcaption { display: flex; align-items: flex-start; justify-content: center; gap: 6px; min-height: 2.5em; margin-top: 8px; font-size: var(--type-3); font-weight: 650; line-height: 1.25; text-align: center; text-wrap: balance; }
+.tip figcaption svg { flex: none; width: 18px; height: 18px; margin-top: -1px; padding: 2.5px; border-radius: 50%; stroke-width: 3; }
+.tip-was { position: relative; z-index: 0; margin-right: -6px !important; padding-right: 16px !important; background: var(--fill-4); box-shadow: inset 0 2px 6px var(--glass-cut), inset 0 0 0 0.5px var(--glass-cut), 0 1px 0 var(--glass-lo); color: var(--muted); }
+.tip-was figcaption svg { background: var(--muted); color: var(--bg); }
+.tip-now { position: relative; z-index: 1; background: var(--glass-sheen), linear-gradient(to top, color-mix(in srgb, var(--accent) 26%, transparent), color-mix(in srgb, var(--accent) 8%, transparent) 70%), var(--surface); box-shadow: inset 0 1px 0 var(--glass-hi), inset 0 0 0 0.5px var(--glass-lo), 0 0 0 0.5px var(--glass-cut), 0 18px 30px -18px rgb(0 0 0 / 45%); }
+.tip-now figcaption svg { background: var(--accent); color: var(--on-accent); }
+/* Grey by its own colours, not by a filter, which a phone works out again at every frame of a scroll. */
+.tip-not :is(.a, .r, .gr, .pu, .pk, .y, .br, .nt, .bd) { fill: color-mix(in srgb, var(--muted) 62%, var(--surface)); }
+.tip-not :is(.a2, .r2, .gr2, .y2, .br2, .hr) { fill: color-mix(in srgb, var(--muted) 82%, var(--surface)); }
+.tip-not :is(.a3, .sn, .sk) { fill: color-mix(in srgb, var(--muted) 34%, var(--surface)); }
+.tip-not :is(.al, .rl, .yl, .pkl, .pk2l, .gr2l) { stroke: color-mix(in srgb, var(--muted) 72%, var(--surface)); }
+
+.tip-words { display: grid; justify-items: start; gap: 8px; }
+.tip-words > * { margin: 0; }
+.tip-words h2 { font-size: clamp(1.5rem, 6.4vw, 1.9rem); font-weight: 750; letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; }
+.tip-words > p { max-width: 46ch; font-size: var(--type-5); line-height: 1.4; color: color-mix(in srgb, var(--text) 82%, var(--muted)); text-wrap: pretty; }
+.tip-words > .btn { max-width: 100%; margin-top: 6px; min-height: 48px; padding: 10px 24px; white-space: normal; line-height: 1.2; }
+.tip-more { width: 100%; }
+.tip-more > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 40px; cursor: pointer; list-style: none; font-size: var(--type-2); color: var(--muted); }
+.tip-more > summary::-webkit-details-marker, .tip-more > summary::before { display: none; content: none; }
+.tip-more > summary b { color: var(--accent-ink); font-weight: 600; }
+.tip-more > summary b::after { content: " ›"; }
+.tip-more[open] > summary b::after { content: " ⌄"; }
+.tip-more p { margin: 6px 0; font-size: var(--type-4); line-height: 1.45; }
+.tip-more .tip-note { font-size: var(--type-3); }
+
+.tip-end { text-align: center; }
+.tip-end .tip-now { justify-self: center; align-self: center; width: min(100%, 300px); }
+.tip-end .tip-words { justify-items: center; }
+.tip-end .link { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* The arrows, for whoever has no finger on the glass: tips.js shows them. */
+.tip-go { position: absolute; z-index: 2; top: calc(50% - 40px); display: none; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; color: var(--text); background: var(--glass-sheen), var(--surface); box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-cut), 0 12px 20px -12px rgb(0 0 0 / 60%); cursor: pointer; transition: transform 0.2s var(--ease-out), opacity 0.2s; }
+.tip-go svg { width: 24px; height: 24px; }
+.tip-go:hover { transform: scale(1.06); }
+.tip-go:active { transform: scale(0.94); }
+.tip-go:disabled { opacity: 0; pointer-events: none; }
+.tip-go.is-back { left: -14px; } .tip-go.is-on { right: -14px; }
+
+@media (min-width: 760px) {
+  .tip-reel { --gut: 0px; gap: 18px; }
+  .card.tip { flex-basis: 100%; grid-template-rows: none; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); align-items: center; gap: 36px; min-height: 430px; padding: 28px 34px 28px 28px; }
+  .tip-words { gap: 12px; }
+  .tip-words h2 { font-size: var(--type-9); }
+  .tip-words > p { font-size: var(--type-6); }
+  .tip-end { text-align: left; } .tip-end .tip-words { justify-items: start; }
+  .tip-go:not([hidden]) { display: grid; }
+}
+
+/* It comes alive as it arrives: what works steps in front, what one did sinks back. Only with the script, and never
+   with motion reduced; without either, each tip stands as it ends. */
+.is-alive .tip figure { transition: transform 0.55s cubic-bezier(0.22, 1.35, 0.4, 1), opacity 0.35s var(--ease-out); }
+.is-alive .tip:not(.is-here) .tip-now { transform: translate(-16%, 7%) scale(0.8) rotate(-5deg); opacity: 0.55; }
+.is-alive .tip:not(.is-here) .tip-was { transform: translateX(9%) scale(1.08) rotate(2deg); }
+.is-alive .tip-end:not(.is-here) .tip-now { transform: translateY(8%) scale(0.86); }
+.is-alive .tip.is-here .tip-now { transition-delay: 0.08s; }
+@media (prefers-reduced-motion: reduce) { .is-alive .tip figure { transition: none; transform: none !important; opacity: 1 !important; } }
+:root[data-motion="reduce"] .is-alive .tip figure { transition: none; transform: none !important; opacity: 1 !important; }
+
+/* The topics, each by its picture. */
+.tip-doors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 158px), 1fr)); gap: 12px; margin: 0 0 14px; padding: 0; list-style: none; }
+.tip-doors .card { display: grid; align-content: start; gap: 2px; height: 100%; margin: 0; padding: 12px 14px 14px; color: inherit; text-decoration: none; transition: transform 0.25s var(--ease-out); }
+.tip-doors svg.tip-cover { width: 100%; max-height: none; aspect-ratio: 120 / 100; margin-bottom: 8px; }
+.tip-doors b { line-height: 1.2; } .tip-doors small { color: var(--muted); }
+.tip-doors .card:hover { transform: translateY(-2px); } .tip-doors .card:active { transform: scale(0.97); }

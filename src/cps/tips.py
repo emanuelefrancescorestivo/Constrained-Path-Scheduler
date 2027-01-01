@@ -80,6 +80,17 @@ class Tip:
     in_app: str = ""
 
 
+@dataclass(frozen=True)
+class Story:
+    """A tip on one screen (D404): what one does by habit, what works better, what to do and why, each as few
+    words as say it. What is more than that stays in the tip, a tap away."""
+
+    instead: str
+    better: str
+    short: str
+    line: str
+
+
 CHECKED = date(2026, 10, 15)
 READ = date(2026, 10, 22)  # the brain and motivation sources (D91)
 FOUND = date(2026, 11, 18)  # the clear-your-mind list's sources (D145)
@@ -734,6 +745,167 @@ TIPS = (
 )
 
 
+# Each tip as one screen of the stories (D404): the owner, on 2027-01-01, found that the tips had "lost
+# their purpose of being understood at a glance". A number in a line is one its sources state (tests).
+STORIES: dict[str, Story] = {
+    "self-test": Story(
+        "Rereading",
+        "Testing yourself",
+        "Close your notes. Then answer.",
+        "Of ten study techniques, testing yourself is one of the two most useful.",
+    ),
+    "spacing": Story(
+        "All on the last day",
+        "A little, on several days",
+        "The same hours, on different days.",
+        "Of ten study techniques, spreading study out is one of the two most useful.",
+    ),
+    "class-quizzes": Story(
+        "Only a mark",
+        "A way to study",
+        "A quiz in class is study too.",
+        "In 222 classroom studies, quizzes raised results more than restudying.",
+    ),
+    "interleave": Story(
+        "One kind at a time",
+        "Kinds mixed",
+        "Mix your exercises.",
+        "In one trial, mixed maths practice scored 62, the usual practice 38.",
+    ),
+    "pretest": Story(
+        "Only listening",
+        "Trying first",
+        "Try a few questions before the lecture.",
+        "Wrong answers help too, if you then study the right ones.",
+    ),
+    "attend": Story(
+        "Staying home",
+        "Being there",
+        "Go to class when you can.",
+        "In 69 studies, attendance and good grades went together.",
+    ),
+    "sleep-after": Story(
+        "Studying all night",
+        "Studying, then sleeping",
+        "Study. Then sleep.",
+        "While you sleep, the brain goes over what you learned and stores it.",
+    ),
+    "sleep-regular": Story(
+        "One long night before the exam",
+        "The same hours every night",
+        "Sleep well all term.",
+        "In one class, results went with the month's sleep, not with the last night's.",
+    ),
+    "bedtime-list": Story(
+        "Tomorrow, going round in your head",
+        "Tomorrow, on paper",
+        "Before bed, write tomorrow's list.",
+        "In one sleep laboratory, those who did fell asleep faster.",
+    ),
+    "exercise": Story(
+        "Staying in the armchair",
+        "Moving",
+        "Get moving.",
+        "One cardio workout improved long-term memory, in a meta-analysis.",
+    ),
+    "caffeine": Story(
+        "Coffee in the evening",
+        "Coffee in the morning",
+        "Coffee early, not late.",
+        "Even six hours before bed, a lot of caffeine cut sleep by over an hour.",
+    ),
+    "breaks": Story(
+        "When you feel like it",
+        "At times set before",
+        "Decide your breaks before you start.",
+        "In one study, those who did felt less tired and more focused.",
+    ),
+    "recall-strengthens": Story(
+        "Seeing it again",
+        "Bringing it back to mind",
+        "Pull it out of your head.",
+        "Testing words already known helped a lot. Studying them again did not.",
+    ),
+    "surprise": Story(
+        "Straight to the answer",
+        "A guess first",
+        "Guess, then look.",
+        "In animals, a surprise seems to tell the brain that there is something to learn.",
+    ),
+    "spacing-cells": Story(
+        "One long go",
+        "Several short ones",
+        "Pauses count, even for cells.",
+        "In a dish, four spaced signals worked better than one long one.",
+    ),
+    "curiosity": Story(
+        "From page one",
+        "From a question",
+        "Start with a question.",
+        "People remembered best the answers they were curious about.",
+    ),
+    "reward-memory": Story(
+        "All the same",
+        "What matters, marked",
+        "Remember why it matters.",
+        "In one study, people remembered more of what was worth remembering.",
+    ),
+    "rewards": Story(
+        "A treat at the end",
+        "Seeing how far you are",
+        "Look at your progress.",
+        "Promised prizes made people want to go on less; good feedback, more.",
+    ),
+    "choice": Story(
+        "One way only",
+        "You choose",
+        "Choose where to start.",
+        "In 41 studies, having a choice raised motivation and results.",
+    ),
+    "effort-feels": Story(
+        "It feels easy",
+        "It feels hard, and it stays",
+        "Harder can mean better.",
+        "In physics classes, those who felt they learned less had learned more.",
+    ),
+    "effort-reward": Story(
+        "Only the result",
+        "The way there too",
+        "Count the effort, not only the mark.",
+        "Effort that is rewarded may come to feel less unpleasant, one review suggests.",
+    ),
+    "mindset": Story(
+        "Only believing in it",
+        "Believing, and a method",
+        "A mindset alone is not enough.",
+        "In 273 studies, its link with grades was weak.",
+    ),
+    "track": Story(
+        "Going by memory",
+        "Writing it down",
+        "Note what you really did.",
+        "In 138 studies, keeping track helped people reach their goals.",
+    ),
+    "if-then": Story(
+        "“I'll study sometime”",
+        "“Tuesday at nine, in the library”",
+        "Decide when and where.",
+        "In 94 tests, a plan like this helped people reach their goals.",
+    ),
+    "plan-it": Story(
+        "Keeping it in your head",
+        "On the list, with a day",
+        "Write it down, with a day.",
+        "What is left undone keeps coming back to mind. A precise plan stops it.",
+    ),
+    "habit": Story(
+        "“It's all ruined”",
+        "Starting again tomorrow",
+        "One missed day undoes nothing.",
+        "In one study, skipping a day did not stop a habit from forming.",
+    ),
+}
+
 # What to do with a pause of the focus timer (D323), one at a time, each with what a study found: some
 # are about memory or attention, some only about how people felt, and each says which.
 RESTS = (
@@ -795,6 +967,8 @@ def sentences() -> set[str]:
         out |= {label, meaning}
     for tip in TIPS:
         out |= {tip.advice, tip.why, tip.limits} | ({tip.in_app} if tip.in_app else set())
+    for story in STORIES.values():
+        out |= {story.instead, story.better, story.short, story.line}
     for rest in RESTS:
         out |= {rest.what, rest.how, rest.why}
     return out

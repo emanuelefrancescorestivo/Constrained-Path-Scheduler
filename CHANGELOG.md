@@ -4,6 +4,10 @@
 
 ### Added
 
+- The study tips are stories: one a screen, drawn with a finger. What one does by habit beside what works better, in two drawings; what to do in a few words; and a button that opens the place where it is done, on your own courses where it can. Why, limits and
+  sources are a tap away (DECISIONS.md D404).
+- Your days: each answer fills a tube of glass in its own colour, how the day was is its weather, and two weeks stand side by side (DECISIONS.md D405).
+- The session to study is glass lit from inside, Start focus and New task are clear glass, and no button glows any more (DECISIONS.md D406).
 - A semester as a photographer's contact sheet, to share from Your story after the first exam: a black and white frame for each Focus session in the place it was spent in, and in colour, circled in red, the last one
   before each exam. The words in red pencil are yours to write (DECISIONS.md D402).
 - On a phone a finger across the screen turns the page: Today, the calendar, Focus, Community and You lie side by side, and the next one comes in under the finger. A finger slid along the bar carries its drop
@@ -496,6 +500,7 @@
 
 ### Fixed
 
+- On You the round buttons no longer cover your name and your university (AUDIT 345).
 - The new-task sheet offers the courses by their names on every page: opened from Courses, or from the lectures missed, its menu showed lines of code (AUDIT 344).
 - The New Year greeting is right under the next step on Today, and what Today asks or says is above the feed: both stood under every post of it, thousands of pixels down (AUDIT 343).
 - On Focus a finger that starts on the row of places, in the middle of the screen, turns the page too, once the row has no more to show that way (AUDIT 342).
