@@ -2,6 +2,7 @@
    after under a pane of glass, a look to try, a semester's sky to drag through, a word with Spark, the sun
    that comes up at the foot. news.css dresses them, news.js moves them; without it each stands as it ends. #}
 {% from "_starchart.html" import chart_ground, chart_name, chart_star %}
+{% from "_crest.html" import league_orb, level_figure, level_sky %}
 
 {% macro star(size, class="") %}<svg class="nw-star {{ class }}" viewBox="-24 -24 48 48" aria-hidden="true"><circle class="nw-halo" r="23"/><use href="#nw-{{ size }}"/></svg>{% endmacro %}
 
@@ -62,6 +63,26 @@
     {% endfor %}
   </svg>
   <label class="nw-weeks"><b data-week-say data-said="{{ _('Week {n}', n='{n}') }}">{{ _("Week {n}", n=story.weeks) }}</b><input type="range" min="1" max="{{ story.weeks }}" value="{{ story.weeks }}" aria-label="{{ _('Week of the semester') }}"></label>
+</div>
+{% endmacro %}
+
+{# What a student reaches (D403): the eight levels' real constellations, one at a time under a slider, and the five
+   leagues in their order, each a file of the app. Without the script the seventh stands. #}
+{% macro reached() %}
+<div class="nw-climb">
+  <div class="nw-levels" data-levels>
+    {% for n in range(1, 9) %}<figure class="nw-level"{% if n != 7 %} hidden{% endif %}>{{ level_figure(n, "nw") }}<figcaption>{{ level_sky(n) }}</figcaption></figure>{% endfor %}
+    <label class="nw-weeks"><b data-level-say data-said="{{ _('Level {n}', n='{n}') }}">{{ _("Level {n}", n=7) }}</b><input type="range" min="1" max="8" value="7" aria-label="{{ _('Level') }}"></label>
+  </div>
+  <ol class="nw-leagues">{% for key, name in league_ladder() %}<li>{{ league_orb(key, "nw") }}<span>{{ name }}</span></li>{% endfor %}</ol>
+</div>
+{% endmacro %}
+
+{# Faces to tap: the large one is the one touched. #}
+{% macro faces(all) %}
+<div class="nw-faces" data-faces>
+  <span class="nw-portrait"><img src="{{ face_address(all[0]) }}" width="120" height="120" alt="" loading="lazy" decoding="async" data-face></span>
+  <div class="nw-heads" role="group" aria-label="{{ _('Which face') }}">{% for one in all %}<button type="button" class="nw-head" aria-pressed="{{ 'true' if loop.first else 'false' }}" aria-label="{{ _('Face {n}', n=loop.index) }}"><img src="{{ face_address(one) }}" width="120" height="120" alt="" loading="lazy" decoding="async"></button>{% endfor %}</div>
 </div>
 {% endmacro %}
 

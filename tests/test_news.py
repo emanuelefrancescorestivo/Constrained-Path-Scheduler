@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 from datetime import UTC, date, datetime, timedelta
 from html import unescape
 from pathlib import Path
@@ -257,6 +258,27 @@ def test_the_story_is_on_whats_new_each_chapter_opening_what_it_tells(tmp_path):
     assert "https://wa.me/?text=" in page and "%2F2027%3Flang%3Den" in page  # sent to a friend, in one tap
     after = unescape(_web(tmp_path, AFTER).get(f"/p/{sub.token}/news").text)
     assert "%2Fnew%3Flang%3Den" in after
+
+
+def test_the_levels_and_the_faces_are_the_apps_own_to_try_on_the_page(tmp_path):
+    """D403: eight real constellations under a slider, the leagues' bodies in order, and faces to touch,
+    each a picture the app draws for anyone; without the script one of each stands."""
+    web = _web(tmp_path)
+    page = unescape(web.get("/2027?lang=en").text)
+    climb = page.split('class="nw-climb"', 1)[1].split("</ol>", 1)[0]
+    levels = climb.split("<figure")[1:]
+    assert [level.count('class="lv-at"') for level in levels] == list(range(1, 9))
+    assert sum(" hidden" not in level.split(">", 1)[0] for level in levels) == 1
+    assert "Southern Cross, 4 stars" in climb and "Orion, 8 stars" in climb
+    assert [climb.index(f"league/{key}.svg") for key, _n in service.league_ladder()] == sorted(
+        climb.index(f"league/{key}.svg") for key, _n in service.league_ladder()
+    )
+    faces = re.findall(r'src="(/face/[^"]+)"', page)
+    assert len(set(faces)) == len(news.FACES) and faces[0] == faces[1]  # the first is the one shown large
+    for address in set(faces):
+        assert web.get(address).status_code == 200, address
+    for face in news.FACES:  # each part under a name the app draws, or it would quietly be another
+        assert all(name in service.AVATAR_PARTS[part] for part, name in face.items()), face
 
 
 def test_the_app_as_it_was_and_as_it_is_and_what_it_already_did_for_who_meets_it(tmp_path):

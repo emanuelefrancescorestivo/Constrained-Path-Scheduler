@@ -7504,6 +7504,7 @@ def news_story(token: str | None = None, now: datetime | None = None) -> dict:
         # A made-up semester, to go through on the page (D396's chart): each topic's week, in order.
         "sky": [{"name": name, "weeks": [week - 1 for week in weeks]} for name, weeks in _news.SEMESTER],
         "weeks": max(max(weeks) for _name, weeks in _news.SEMESTER) + 1,
+        "faces": [dict(face) for face in _news.FACES],
         "window": story_places("fire" if gift else "sea"),
     }
 

@@ -337,6 +337,7 @@
 
 ### Changed
 
+- repetita.eu/2027 tells the rest of the redesign: slide through the constellations of the levels, touch a face to see it large, and drag the glass over the league and the badges as they were (DECISIONS.md D403).
 - Settings line up: cards of one height, values that begin together, your e-mail on one line (DECISIONS.md D403).
 - A study method is a ring, an arc for each step as long as its minutes, in place of a small scene. In Trends every chart ends in a lit star where you are now, and an exam's forecast is two points joined: if you stopped today, and with your plan (DECISIONS.md D403).
 - Your avatar, and everyone's, is drawn again in light and shade instead of ink: the same face, the same choices. In the maker the flag shows as soon as you choose it, and pages with many faces weigh less (DECISIONS.md D403).

@@ -276,6 +276,41 @@ for (const dress of all("[data-dress]")) {
   }
 }
 
+// The levels, one constellation after another: each lights its stars as it comes.
+for (const levels of all("[data-levels]")) {
+  const range = levels.querySelector("input");
+  const say = levels.querySelector("[data-level-say]");
+  const figures = all(".nw-level", levels);
+  let touched = false;
+  const show = (n) => {
+    range.value = n;
+    say.textContent = say.dataset.said.replace("{n}", n);
+    figures.forEach((figure, i) => { figure.hidden = i !== n - 1; });
+  };
+  range.addEventListener("input", () => { touched = true; show(Number(range.value)); });
+  if (!still()) {
+    reached(levels, async () => {
+      for (let n = 1; n <= 8 && !touched; n++) {
+        show(n);
+        await wait(620);
+      }
+    }, 0.5);
+  }
+}
+
+// A face touched is the one shown large.
+for (const faces of all("[data-faces]")) {
+  const shown = faces.querySelector("[data-face]");
+  const heads = all(".nw-head", faces);
+  for (const head of heads) {
+    head.addEventListener("click", () => {
+      for (const one of heads) one.setAttribute("aria-pressed", String(one === head));
+      shown.src = head.querySelector("img").src;
+      if (!still()) shown.animate([{ transform: "scale(0.9) rotate(-3deg)" }, { transform: "none" }], { duration: 520, easing: "cubic-bezier(0.3, 1.7, 0.5, 1)" });
+    });
+  }
+}
+
 // A semester's sky, week by week: a topic lights when it is tested, grows as it holds, reddens when left too long.
 for (const semester of all("[data-semester]")) {
   const range = semester.querySelector("input");

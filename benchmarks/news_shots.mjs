@@ -114,15 +114,21 @@ const down = (locator, gap) => locator.evaluate((e, g) => scrollTo(0, e.getBound
 const wear = (page, at, part, value) => page.request.post(`${at}/palette`, { form: { part, value }, maxRedirects: 0 });
 
 // The pages shown as they were and as they are (news.SCREENS), and what is brought to the top of each.
-const PAGES = [["today", ""], ["map", "/sky"], ["course", "/courses/0"], ["you", "/you"], ["week", "/week"]];
+// With an address of its own for the page as it was, where it stood elsewhere, and what is brought to the top.
+const PAGES = [["today", ""], ["map", "/sky"], ["course", "/courses/0"], ["you", "/you"], ["league", "/community", "#league"], ["badges", "/you?more=1", "#badges", "/progress?more=1"], ["week", "/week"]];
 
 async function pages(lang, at, which) {
   const page = await phone(lang);
   if (which === "is") await wear(page, at, "light", "neurons");
-  for (const [name, path] of PAGES) {
+  for (const [name, path, to, before] of PAGES) {
     if (!only(`${which}-${name}`)) continue;
-    await open(page, at + path);
+    await open(page, at + (which === "was" ? before || path : path));
     await page.evaluate(() => scrollTo(0, 0));
+    // Twice: what is under the screen is drawn, and takes its height, only as it is reached.
+    for (let i = 0; to && i < 2; i++) {
+      await down(page.locator(to).first(), 66);
+      await page.waitForTimeout(300);
+    }
     await page.waitForTimeout(300);
     await take(page, lang, `${which}-${name}`);
   }

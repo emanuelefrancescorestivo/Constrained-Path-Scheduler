@@ -30,6 +30,8 @@
   {{ words(c, loop.index) }}
   {% if c.key == "glass" %}{{ sky.dress(story, shots) }}
   {% elif c.key == "sky" %}{{ sky.semester(story, geo) }}
+  {% elif c.key == "reached" %}{{ sky.reached() }}
+  {% elif c.key == "face" %}{{ sky.faces(story.faces) }}
   {% elif c.key == "spark" %}{{ sky.talk(mascot("wave", "nw-drop")) }}
   {% elif c.key == "focus" %}{{ places.window(story.window) }}{% endif %}
   {% if c.pictures %}<div class="nw-shots{% if c.key == 'keep' %} is-cards{% endif %}">
