@@ -55,6 +55,7 @@ METHOD_STEP_MINUTES = 120
 # The method a session followed (D225): one of the app's by its key, or a student's (D229), "c-" and
 # its post's id; anything else is not kept.
 METHOD_KEY = re.compile(r"[a-z]+(-[a-z]+)*|c-[A-Za-z0-9_-]{6,24}")
+GRASPS = ("1", "2", "3", "4")  # D416: how much of a session its student says they understood, least first
 
 
 class SocialError(ValueError):
@@ -320,9 +321,10 @@ def create_post(
             # When the timer started (D80), for "starting on time": an instant, or nothing.
             with contextlib.suppress(ValueError):
                 clean["started"] = datetime.fromisoformat(str(data["started"])).isoformat(timespec="seconds")
-        if data.get("aim"):
-            # D178: what the session meant to finish, its steps, and whether it was finished.
-            clean["aim"] = " ".join(str(data["aim"]).split())[:120]
+        if data.get("aim") or data.get("steps"):
+            # D178: what the session meant to finish, its steps, and whether it was finished; steps written
+            # without an aim are kept as well (AUDIT 355).
+            clean["aim"] = " ".join(str(data.get("aim") or "").split())[:120]
             clean["finished"] = (
                 str(data.get("finished") or "")
                 if data.get("finished")
@@ -344,6 +346,8 @@ def create_post(
             clean["method"] = str(data["method"])[:40]
         if re.fullmatch(r"[a-z]{1,12}", str(data.get("how", ""))):
             clean["how"] = data["how"]  # D377: the way of working chosen before the timer, for its student
+        if str(data.get("grasp", "")) in GRASPS:
+            clean["grasp"] = int(data["grasp"])  # D416: how much they say they understood, for them alone
         spent = focusplaces.of(data)
         if spent is not None:
             # D320: the place the session was spent in and the moments seen there, its postcard.

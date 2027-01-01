@@ -13741,3 +13741,26 @@ What D120 decided on the words, the grid and the steps stays, and so does every 
 **Rejected.** Taking the address out: an old link, and who has no scripts, would find nothing.
 
 **How to go back.** The page's form without `data-without-spark`, and the old words.
+
+## D416. A session has a clock, a dock, and a Studio
+
+**Asked.** The owner, on 2027-01-01, with a long brief ("Repetita – Focus Section Redesign"): calm, ownership, progression. Dark glass where it helps and not everywhere, a blue for what is pressed and the colours of the place round it, the clock dominant, one unobtrusive dock, a hub for the path, the materials, the AI and the environment, a summary at the end with an optional self-assessment, and nothing of what is there taken out. Shown in five lines first, and built after their yes.
+
+**What was wrong.** The place was the best of the page and the rest lay over it: a title of two lines, a step, four round keys of one weight, and two sheets, "Tools" and "Where", in which a student looked for things by trying both. The sheets were white by day over a night scene. Spark could not be asked from there at all. A place changed the picture and nothing else.
+
+**Chosen.**
+
+- **The clock leads.** As large as the screen leaves it, over a darker round of the place, so the digits are read on a wood at noon as on a night sky. Under it a chip says where one is and what is heard: a tap on the one for silence, on the other to change either.
+- **One dock.** The step to do now, ticked there, over a mark for each step; then Studio, the pause in the middle, and Finish, which takes the blue when the length chosen is reached. A question to start with, or ten minutes more, takes its room from the clock: the page stays one screen.
+- **The Studio**: one panel with what "Tools" and "Where" held, in four parts. Path: the aim, the steps, how this week is studied, the day against the plan, the week's garden. Materials: the week's files, Moodle, all of the course, its flashcards. Spark, who was missing. Environment: the place, what is heard and how loud, the bells, and the app's own two settings of motion and glass, where what they change is in sight. Beside the clock on a laptop and on a phone lying down, from below elsewhere; on a phone, where it covers the clock, its head goes on telling the time.
+- **Each place lends two colours** (`data-scene`): a light one for the ring and for what is done, a deep one for the glass. What is pressed or chosen is the same blue in every place, 4.9:1 under white. The panel is the place's dark glass by day too.
+- **Glass on the dock and on what comes over it, and nowhere else.** Each blurred pane over a picture that moves is drawn again at every step of it: the chip and the keys at the top are flat, in the same colour.
+- **Spark is offered the step, not told it.** "Help me with this: …" is a button the student presses. What they wrote of their session, its aim and its steps, is not among what Spark is told (D383).
+- **The end, at a glance**: the time in a ring of the length chosen, what the session was for, its steps; then "Did you finish it?" and, to skip, "How much of it did you understand?", in four answers. The last one is kept with the session in the diary, is seen by its student alone whoever sees the session, and can be taken back with a second tap. Of a self-test it is not asked: how much came back says more.
+- **The plan does not use that answer.** Right after studying one feels surer than a test then shows (Koriat and Bjork 2005): the plan goes by the self-tests, and the page says so.
+
+**Rejected.** Glass on every key: the cost of five more panes, and a page of bubbles. The look's own colours on the running page: the twenty-four looks would each need its seven places. A tab for each part that opens a page: the sound would stop, and the clock be out of sight. Putting the length, the steps and the answer into one score of the session: a number nobody could say the meaning of. Making the diary's "Progress" private and using it for this: it is shown to who follows, and has been since D16.
+
+**Disclosed.** Looked at in Chromium only, at 320 to 1920 pixels, upright and lying down, with and without the script: never on an iPhone, where a blur over a moving picture is the phone's to bear. Whether any of this keeps somebody at their desk longer is for the pilot.
+
+**How to go back.** Revert the one release: the running page is one template with its rules, and what it keeps (`grasp`, in the session's own record) is ignored by the version before.

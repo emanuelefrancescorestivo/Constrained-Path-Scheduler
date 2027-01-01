@@ -279,7 +279,7 @@ def test_the_start_page_shows_the_places_and_starts_in_the_one_chosen(web, plan,
     assert service.focus_scene(sub)["sound"] == "off"  # silence: nothing is heard at the tap
 
 
-def test_the_running_page_is_the_place_with_four_keys(web, plan, clock, tmp_path):
+def test_the_running_page_is_the_place_with_its_dock(web, plan, clock, tmp_path):
     service.save_subscription(tmp_path, service.set_focus_scene(plan, scene="rain"))
     web.post(f"/p/{plan.token}/focus/start", data={"course": "Algebra 3", "goal": "25"})
     clock[0] = NOW + timedelta(minutes=5)
@@ -288,10 +288,11 @@ def test_the_running_page_is_the_place_with_four_keys(web, plan, clock, tmp_path
     assert 'data-scene="rain"' in page and "<canvas" in page and "places/rain-0.webp" in page
     assert f'content="{focusplaces.BY_KEY["rain"].top}"' in page  # the phone's own bar
     assert "In 4 min the rain eases" in page
-    for key in ("Sound", "Pause", "Tools", "Finish"):  # D323: the place is chosen from the top now
+    for key in ("Studio", "Finish"):  # D416: three keys, the pause in the middle
         assert f"<span>{key}</span>" in page, key
-    assert 'popovertarget="live-where" aria-label="Where"' in page
-    # The place changed from its sheet, with or without the script.
+    assert '<span class="visually-hidden">Pause</span>' in page
+    assert 'data-studio="place"><b id="live-place">Rain</b>' in page  # where, under the clock
+    # The place changed from the Studio, with or without the script.
     answer = web.post(f"/p/{plan.token}/focus/scene", data={"scene": "fire"}, follow_redirects=False)
     assert answer.status_code == 303
     assert _again(tmp_path, plan).options["focus"]["scene"] == "fire"
@@ -324,9 +325,10 @@ def test_the_places_are_light_to_send():
 
 def test_no_form_of_a_running_session_opens_its_page_again():
     """AUDIT 240: each did, and the sound stopped there; on a phone it starts only from another tap."""
-    page = (ROOT / "src/cps/web/templates/_live.html").read_text(encoding="utf-8")
+    templates = ROOT / "src/cps/web/templates"
+    page = "".join((templates / f"{name}.html").read_text(encoding="utf-8") for name in ("_live", "_studio"))
     forms = re.findall(r"<form [^>]*>", page)
-    assert len(forms) > 8
+    assert len(forms) > 12
     leaving = [f for f in forms if not re.search("data-(async|autosave|does)", f)]
     # Those the page's own script sends (the place, Finish; `data-does`, a pause and back), and the one that
     # ends it all.

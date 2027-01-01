@@ -14,6 +14,10 @@
 @property --radius { syntax: "<length>"; inherits: false; initial-value: 14px; }
 @property --radius-lg { syntax: "<length>"; inherits: false; initial-value: 20px; }
 @property --radius-xl { syntax: "<length>"; inherits: false; initial-value: 26px; }
+/* D416: a focus session's place lends it two colours, a light one and a deep one; said to be colours, they go from one
+   place's to the next one's by degrees. */
+@property --place-hue { syntax: "<color>"; inherits: true; initial-value: #8fe6a9; }
+@property --place-deep { syntax: "<color>"; inherits: true; initial-value: #14162a; }
 :root {
   color-scheme: light;
   /* Backgrounds (iOS grouped) */
@@ -114,14 +118,19 @@
   --tint-lecture: 7%;
   /* The front page's chart: the line of who crams (D188) */
   --nf-2: #7c5cf0;
-  /* D320: over a place, the same by day and by night: its ink, the glass its words and keys stand on, the
-     vine, and the shade that keeps the words read (places.js, SHADE, knows its top). A postcard is paper. */
+  /* D320: over a place, the same by day and by night: its ink, its keys and lines, and the shade that keeps the
+     words read (places.js, SHADE, knows its top). D416: what is pressed or chosen is the same blue in every place;
+     the glass is the place's own deep colour, this much of it. A postcard is paper. */
   --place-ink: #ffffff;
+  --place-soft: rgb(255 255 255 / 78%);
   --place-dark: #14162a;
-  --place-glass: rgb(8 10 22 / 46%);
+  --place-act: #2f66f0; /* white on it: 4.9:1 */
+  --place-act-ink: #b3ccff;
+  --place-veil: 60%; --place-veil-small: 74%; --place-veil-sheet: 86%; --place-blur: blur(22px) saturate(150%);
   --place-key: rgb(255 255 255 / 20%);
-  --place-line: rgb(255 255 255 / 24%);
-  --place-vine: #7ff0ae;
+  --place-line: rgb(255 255 255 / 22%);
+  --place-rim: inset 0 1px 0 rgb(255 255 255 / 20%), inset 0 0 0 0.5px rgb(255 255 255 / 16%);
+  --place-fall: 0 22px 44px -22px rgb(0 0 0 / 70%);
   --place-shade: linear-gradient(rgb(6 8 20 / 50%), rgb(6 8 20 / 18%) 34%, rgb(6 8 20 / 6%) 60%, rgb(6 8 20 / 66%));
   --place-shade-wide: linear-gradient(90deg, rgb(6 8 20 / 66%), rgb(6 8 20 / 40%) 38%, rgb(6 8 20 / 4%) 66%), linear-gradient(transparent 70%, rgb(6 8 20 / 40%));
   --place-rest: rgb(6 8 20 / 58%);
@@ -1888,8 +1897,8 @@ html:not(.settled) :is(.feed, .library, .group-list, .tiles) > :nth-child(n+5) {
 .focus-vine { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 /* No non-scaling stroke here: it measures dashes in screen pixels, not in pathLength. */
 .vine-track { fill: none; stroke: var(--place-line); stroke-width: 3; }
-.vine-grow { fill: none; stroke: var(--place-vine); stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray 900ms linear; }
-.vine-leaf { fill: var(--place-vine); opacity: 0; transition: opacity 600ms ease; }
+.vine-grow { fill: none; stroke: var(--place-hue); stroke-width: 5; stroke-linecap: round; transition: stroke-dasharray 900ms linear; }
+.vine-leaf { fill: var(--place-hue); opacity: 0; transition: opacity 600ms ease; }
 .vine-leaf.is-out { opacity: 0.9; }
 .vine-bud .bud { fill: var(--place-key); stroke: var(--place-ink); stroke-width: 1.6; }
 .vine-bud .flower { display: none; }
@@ -4590,10 +4599,24 @@ i.wl-band { background: var(--mem-review); opacity: 0.6; }
 .run-kept svg { width: 18px; height: 18px; flex: none; }
 .run-test { margin: 0 0 14px; scroll-margin-top: 72px; }
 .run-test > .hint { margin: 8px 0 0; }
-.run-aim { margin: 0 0 14px; }
-.run-aim p { margin: 0 0 10px; }
-.run-aim .row-buttons { justify-content: center; }
-.run-aim .row-buttons + .hint { margin: 10px 0 0; }
+/* D416: the session at a glance: its time in the ring of the length chosen, what it was for, its steps; then a tap each. */
+.run-sum { display: grid; gap: 18px; margin: 0 0 12px; text-align: left; }
+.run-sum :is(p, h2, form) { margin: 0; }
+.run-sum form { display: grid; gap: 10px; }
+.sum-top { display: flex; align-items: center; gap: 16px; }
+.sum-time { flex: none; display: grid; place-items: center; }
+.sum-time > * { grid-area: 1 / 1; }
+.sum-time b { max-width: 64px; text-align: center; font-size: var(--type-5); line-height: 1.15; letter-spacing: -0.02em; }
+.sum-what { flex: 1; min-width: 0; display: grid; gap: 5px; }
+.sum-what h2 { font-size: var(--type-7); }
+.sum-what p { overflow-wrap: anywhere; }
+.sum-what .sum-note { color: var(--muted); font-size: var(--type-3); }
+.sum-aim { margin: 0 0 8px; overflow-wrap: anywhere; }
+.sum-marks { display: flex; gap: 4px; }
+.sum-marks i { flex: 1; height: 5px; border-radius: var(--radius-full); background: var(--fill-2); }
+.sum-marks .is-done { background: var(--ok); }
+.sum-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.sum-ways .btn { min-height: 44px; padding-inline: 4px; white-space: normal; line-height: 1.15; }
 .log-drop { margin: 6px 0 0; text-align: center; }
 /* The study map (D133): a solid pane (no glass over moving tiles), pins that count */
 .study-map { height: min(58vh, 460px); border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--line); background: var(--surface); }
@@ -5718,8 +5741,6 @@ main.site:has(.settings-dash) { max-width: 72rem; }
    does not reach: it is set on the box too, in a rule apart for those that do not know it. */
 .moodle-change[open]::details-content { display: grid; gap: 8px; }
 .moodle-link { margin: 0; }
-.focus-moodle { margin: 8px 0 0; font-size: var(--type-4); }
-.focus-moodle small { color: var(--muted); font-size: var(--type-1); }
 .side-out { color: var(--muted); font-size: var(--type-3); }
 /* -- end of D163 */
 
@@ -5946,9 +5967,6 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .week-materials a { display: flex; gap: 8px; align-items: center; min-height: 32px; color: inherit; text-decoration: none; font-size: var(--type-4); }
 .week-materials a span { min-width: 0; overflow-wrap: anywhere; }
 @media (hover: hover) { .week-materials a:hover span { color: var(--accent-ink); } }
-.focus-materials { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px; }
-.focus-materials a { display: flex; gap: 8px; align-items: center; min-height: 36px; color: inherit; text-decoration: none; }
-.focus-materials a span { min-width: 0; overflow-wrap: anywhere; }
 
 
 /* -- Connections (D175) ------------------------------------------------------------------
@@ -6039,14 +6057,7 @@ main.site:has(.settings-dash) { max-width: 72rem; }
 .aim-add input { flex: 1 1 200px; min-width: 0; }
 
 /* D178 (the owner's 2B): the week's garden, a plant a day on a line of soil. */
-.focus-garden { padding: 14px 16px 12px; }
-.garden-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.garden-head h3 { margin: 0; font-size: var(--type-6); }
-.garden-head span { color: var(--muted); font-size: var(--type-3); font-weight: 600; }
-/* D280: on Focus the garden and the student's own AI are folds; the name is the tap. */
-summary.garden-head { cursor: pointer; align-items: center; }
-summary.garden-head h3 { flex: 1; }
-.focus-garden[open] > summary { margin-bottom: 10px; }
+/* D280: on Focus the student's own AI is a fold; its name is the tap. */
 details.elsewhere > summary { cursor: pointer; margin: 0; }
 details.elsewhere[open] > summary { margin-bottom: 8px; }
 details.elsewhere .hint { margin: 0 0 8px; }
@@ -7133,7 +7144,7 @@ main.site.todo-wide .with-context.is-board { grid-template-columns: minmax(0, 1f
 .method-ring text { fill: var(--text); font-size: 17px; font-weight: 750; letter-spacing: -0.02em; }
 .ring-round { fill: none; stroke: var(--fill-2); stroke-width: 9; }
 .ring-pane { fill: color-mix(in srgb, var(--accent) 9%, transparent); }
-.ring-arc { fill: none; stroke: var(--tone); stroke-width: 9; stroke-linecap: round; }
+.method-ring .ring-arc { fill: none; stroke: var(--tone); stroke-width: 9; stroke-linecap: round; }
 .ring-star { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; paint-order: stroke; }
 .tone-0 { --tone: var(--accent); }
 .tone-1 { --tone: color-mix(in srgb, var(--accent) 70%, var(--surface)); }
@@ -8833,73 +8844,121 @@ summary.adds::before { content: none; }
 .start-more[open] { display: grid; gap: 14px; }
 .start-more[open]::details-content { display: grid; gap: 14px; }  /* closed, Safari still keeps the gaps between its rows (AUDIT 261) */
 
+/* D416: the two colours of each place. The light one is its lamp, its water, its leaves: the ring round the clock, what
+   is done. The deep one is its shadow: the glass. */
+[data-scene="sea"] { --place-hue: #86e4dc; --place-deep: #171a45; }
+[data-scene="rain"] { --place-hue: #a9cdf5; --place-deep: #0f1f38; }
+[data-scene="fire"] { --place-hue: #ffb45e; --place-deep: #2b130b; }
+[data-scene="forest"] { --place-hue: #c3e88d; --place-deep: #0d2a20; }
+[data-scene="stars"] { --place-hue: #c5bcff; --place-deep: #0f1038; }
+[data-scene="cafe"] { --place-hue: #f7d295; --place-deep: #2c190e; }
+[data-scene="library"] { --place-hue: #93e8b6; --place-deep: #221812; }
+:is(.live, .float) {
+  --place-glass: color-mix(in srgb, var(--place-deep) var(--place-veil), transparent);
+  --place-stone: color-mix(in srgb, var(--place-deep) var(--place-veil-small), transparent);
+  --place-sheet: color-mix(in srgb, var(--place-deep) var(--place-veil-sheet), transparent);
+  --place-breath: radial-gradient(closest-side, color-mix(in srgb, var(--place-hue) 12%, transparent) 60%, color-mix(in srgb, var(--place-hue) 38%, transparent)); /* the circle of a pause */
+}
+:root[data-glass="clear"] { --place-veil: 38%; --place-veil-small: 58%; --place-veil-sheet: 74%; }
+:root[data-glass="solid"] { --place-veil: 100%; --place-veil-small: 100%; --place-veil-sheet: 100%; }
+@media (prefers-reduced-transparency: reduce) { :root:not([data-glass="clear"]) { --place-veil: 100%; --place-veil-small: 100%; --place-veil-sheet: 100%; } }
+@media (prefers-reduced-motion: no-preference) { :root:not([data-motion="reduce"]) .live { transition: --place-hue 0.9s ease, --place-deep 0.9s ease; } }
+
 /* While it runs: one screen, the place all of it. It scrolls only where a screen is too short for it. */
 body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 /* No line at the top without a network, as on the other pages: focus.js says what it means here. */
 .is-live > .offline-banner { display: none; }
 .live {
   position: relative; isolation: isolate; box-sizing: border-box; min-height: 100dvh; display: flex; flex-direction: column; color: var(--place-ink);
-  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
+  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
 }
 .live-scene { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--place-dark); }
 .live-scene::after { content: ""; position: absolute; inset: 0; background: var(--place-shade); }
-.live button:not(.btn) { font: inherit; cursor: pointer; }
+:where(.live) button:not(.btn) { font: inherit; cursor: pointer; }
 .live :focus-visible { outline-color: var(--place-ink); }
-.live-top { display: flex; align-items: center; gap: 12px; }
-.live-key { flex: none; min-width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; border-radius: var(--radius-lg); background: var(--place-glass); color: inherit; }
+/* Its glass (D416): the dock, and what comes over it. What is small (the chip, the keys at the top) is the place's deep
+   colour with the same rim and no blur, which a device would do again for each at every step of the place. */
+:is(.live-key, .live-air, .live-dock, .live-pane, .live .live-more button, .live .focus-cheers) { background: var(--place-stone); color: var(--place-ink); box-shadow: var(--place-rim); }
+:is(.live-dock, .live-pane) { background: var(--place-glass); -webkit-backdrop-filter: var(--place-blur); backdrop-filter: var(--place-blur); }
+.live-top { display: flex; align-items: center; gap: 10px; }
+.live-key { flex: none; min-width: 44px; height: 44px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0; border: 0; border-radius: var(--radius-full); }
 .live-key > svg { width: 22px; height: 22px; stroke-width: var(--pen-lg); }
 .live-people-key:has(.live-faces) { padding: 0 8px 0 4px; }
 .live-people-key .live-faces .avatar { box-shadow: none; }
-.live-where-key { overflow: hidden; box-shadow: 0 0 0 2px var(--place-glass); }
-.live-where-key img { width: 44px; height: 44px; }
 .live-key[hidden] { display: none; }
 .live .live-top .live-float-key { font-size: var(--type-3); font-weight: 600; }
-.live-float-key[aria-pressed="true"] { background: var(--place-ink); color: var(--place-dark); }
+.live-float-key[aria-pressed="true"] { background: var(--place-act); }
 .float-film { position: absolute; width: 2px; height: 2px; opacity: 0.01; pointer-events: none; }
-.live-title { flex: 1; min-width: 0; margin: 0; display: grid; text-shadow: var(--place-halo); }
-.live-title b { font-size: var(--type-7); line-height: 1.2; letter-spacing: -0.02em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.live-title small { color: inherit; font-size: var(--type-3); font-weight: 500; }
-.live-work { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 22px 0; }
-.live .focus-dial { width: min(290px, 70vw, 42dvh); }
+/* What is studied, and what for. */
+.live-title { flex: 1; min-width: 0; text-shadow: var(--place-halo); }
+.live-title :is(h1, p) { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.live-title h1 { font-size: var(--type-7); font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.live-title p { font-size: var(--type-3); font-weight: 500; line-height: 1.35; }
+.live-work { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 26px 0 20px; }
+/* The clock leads: as large as the screen leaves it, over a darker part of the place, so that the ring and the digits
+   are read on a wood at noon as on a night sky. */
+.live .focus-dial { width: min(318px, 76vw, 42dvh); }
+.live .focus-dial::before { content: ""; position: absolute; inset: -9%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--place-deep) 58%, transparent) 50%, color-mix(in srgb, var(--place-deep) 34%, transparent) 82%, transparent); }
 .live .focus-face { gap: 8px; text-shadow: var(--place-halo); }
 .live-next { max-width: min(11.5em, 64cqi); margin: 0; text-align: center; text-wrap: balance; font-size: var(--type-4); font-weight: 600; line-height: 1.3; }
-/* D323: the length is reached: ten minutes more to ask for, and Finish a little brighter. */
+/* D323: the length is reached: ten minutes more to ask for, and Finish is the key to press. */
 .live-more { margin: 0; }
-.live .live-more button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-lg); background: var(--place-glass); color: inherit; font-weight: 600; }
+.live .live-more button { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: var(--radius-full); font-weight: 600; }
 .live-more svg { width: 18px; height: 18px; }
-.live.is-over .focus-finish i { box-shadow: 0 0 0 6px var(--place-key); }
-.live .focus-cheers { margin: 0; padding: 8px 16px; border-radius: var(--radius-full); background: var(--place-glass); font-weight: 600; text-align: center; }
-.live-foot { display: grid; justify-items: center; gap: 16px; }
+/* D416: where, and what is heard there. */
+.live-air { display: flex; max-width: 100%; border-radius: var(--radius-full); }
+.live .live-air button { min-height: 44px; display: flex; align-items: center; gap: 7px; padding: 0 18px; border: 0; border-radius: var(--radius-full); background: none; color: inherit; font-size: var(--type-3); }
+.live .live-air #live-sound { min-width: 44px; justify-content: center; padding: 0; margin-right: -14px; }
+.live .live-air button[hidden] { display: none; }
+.live-air svg { width: 20px; height: 20px; }
+#live-sound[aria-pressed="true"] { color: var(--place-hue); }
+#live-sound[aria-pressed="true"] .is-silent, #live-sound:not([aria-pressed="true"]) .is-heard { display: none; }
+#live-heard { color: var(--place-soft); }
+#live-heard:empty { display: none; }
+.live .focus-cheers { margin: 0; padding: 8px 16px; border-radius: var(--radius-full); font-weight: 600; text-align: center; }
+.live .focus-cheers[hidden] { display: none; }
+.live-foot { display: grid; justify-items: center; gap: 12px; }
 .live-foot > div { width: 100%; max-width: 460px; }
-.live-pane { width: 100%; max-width: 460px; box-sizing: border-box; padding: 12px 16px; border-radius: var(--radius-lg); background: var(--place-glass); color: var(--place-ink); }
+.live-foot > div:empty { display: none; }
+.live-pane { width: 100%; max-width: 460px; box-sizing: border-box; padding: 12px 16px; border-radius: var(--radius-lg); }
 .live-pane p { margin: 0; }
-.live-question { display: grid; gap: 8px; max-height: 30dvh; overflow: auto; }
+.live-question { position: relative; display: grid; gap: 6px; padding-right: 48px; max-height: 30dvh; overflow: auto; }
 .live-question .focus-question-front { font-size: var(--type-6); font-weight: 600; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
-.live .live-question button { min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font-size: var(--type-3); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.live .live-question button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: inherit; }
+.live-question svg { width: 20px; height: 20px; }
 .focus-break { width: 100%; max-width: 460px; margin: 0; }
 .live .focus-break button { display: flex; align-items: center; gap: 12px; border: 0; font-weight: 600; text-align: left; }
 .focus-break svg { width: 18px; height: 18px; flex: none; }
 .focus-break .mascot { width: 34px; height: 34px; }
 .focus-break span { flex: 1; }
 .focus-break[hidden], .live-step[hidden] { display: none; }
-.live-step { display: flex; align-items: center; gap: 12px; padding: 0 16px; }
+/* D416: the dock: the step to do now over how far the steps are, then the keys, with the pause in the middle. */
+.live-dock { box-sizing: border-box; padding: 8px; border-radius: var(--radius-xl); box-shadow: var(--place-rim), var(--place-fall); }
+.live-step { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 0 14px 10px; }
 .live-step form { margin: 0; }
 .live-tick { position: relative; display: block; width: 26px; height: 26px; padding: 0; border: 2px solid var(--place-ink); border-radius: 50%; background: none; }
 .live-tick::before { content: ""; position: absolute; inset: -12px; }
-.live-tick:disabled { background: var(--place-ink); }
-.live .live-step-words { flex: 1; min-width: 0; min-height: 50px; display: flex; align-items: center; gap: 10px; padding: 8px 0; border: 0; background: none; color: inherit; font-weight: 600; text-align: left; }
+.live-tick:disabled { background: var(--place-hue); border-color: var(--place-hue); }
+.live .live-step-words { min-width: 0; min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 6px 0; border: 0; background: none; color: inherit; font-weight: 600; text-align: left; }
+.live-step-words:first-child { grid-column: 1 / -1; }
 .live-step-words > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.live-step-words > svg { flex: none; width: 22px; height: 22px; stroke-width: var(--pen-lg); }
-.live-step-words > small { flex: none; color: inherit; font-size: var(--type-3); }
-.live-keys { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+.live-step-words > svg { flex: none; width: 22px; height: 22px; stroke-width: var(--pen-lg); color: var(--place-hue); }
+.live-step-words > small { flex: none; color: var(--place-soft); font-size: var(--type-3); }
+.live-marks { grid-column: 1 / -1; display: flex; gap: 4px; margin: 0; }
+.live-marks i { flex: 1; height: 4px; border-radius: var(--radius-full); background: var(--place-key); transition: background 0.4s; }
+.live-marks .is-done { background: var(--place-hue); }
+.live-marks .is-now { background: var(--place-soft); }
+.live-keys { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; }
 .live-keys form { margin: 0; display: grid; }
-.live .live-keys button { min-width: 0; display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: inherit; font-size: var(--type-3); font-weight: 600; text-shadow: var(--place-halo); }
-.live .live-keys button[hidden] { display: none; }
-.live-keys i { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; background: var(--place-key); transition: background 0.2s; }
-.live-keys i svg { width: 24px; height: 24px; stroke-width: var(--pen-lg); }
-.live-keys i img { width: 100%; height: 100%; }
-.live-keys :is([aria-pressed="true"], .is-main) i { background: var(--place-ink); color: var(--place-dark); }
-.live-keys button:active i { opacity: 0.75; }
+.live .live-keys button { min-width: 0; min-height: 60px; display: grid; justify-items: center; align-content: center; gap: 3px; padding: 0; border: 0; border-radius: var(--radius-lg); background: none; color: inherit; font-size: var(--type-2); font-weight: 600; transition: background 0.3s; }
+.live-keys i { display: grid; place-items: center; }
+.live-keys svg { width: 24px; height: 24px; stroke-width: var(--pen-lg); }
+.live .live-keys .live-rest { width: 64px; min-height: 64px; border-radius: 50%; background: var(--place-act); transition: background 0.3s, scale 0.2s var(--ease-out); }
+.live-rest svg { width: 28px; height: 28px; stroke-width: var(--pen-xl); }
+.live.is-over .live-keys .live-rest { background: var(--place-key); }
+.live.is-over .live-keys .focus-finish { background: var(--place-act); }
+@media (hover: hover) { .live .live-keys button:not(.live-rest):hover { background: var(--place-key); } .live.is-over .live-keys .focus-finish:hover { background: var(--place-act); } .live .live-keys .live-rest:hover { scale: 1.04; } }
+.live .live-keys button:active { scale: 0.96; }
 /* A pause, in the middle of the screen; where it is too short for all of it, what is said scrolls and fades
    out over the keys, which stay in sight. */
 .live-pause {
@@ -8920,7 +8979,7 @@ body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 .pause-rest a { color: inherit; white-space: nowrap; }
 .pause-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 24px; }
 .live-pause small { color: inherit; font-size: var(--type-3); }
-.live-pause .pause-air { display: grid; place-items: center; width: min(210px, 26dvh); aspect-ratio: 1; margin: 18px 0; border-radius: 50%; background: var(--place-key); }
+.live-pause .pause-air { display: grid; place-items: center; width: min(210px, 26dvh); aspect-ratio: 1; margin: 18px 0; border-radius: 50%; background: var(--place-breath); }
 /* The way to rest that the circle leads: four seconds in, six out. Sixty breaths, the longest pause: it is
    followed with the eyes and not a page being read, so it does not rest after six seconds as others do (D93). */
 @media (prefers-reduced-motion: no-preference) {
@@ -8930,7 +8989,7 @@ body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 :root[data-motion="reduce"] .pause-lead { display: none; }
 @keyframes in-out { 0%, 100% { transform: scale(0.86); } 40% { transform: scale(1.06); } }
 .pause-clock { font-size: 3rem; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-.live .live-go { min-height: 54px; padding: 0 28px; border: 0; border-radius: var(--radius-full); background: var(--place-ink); color: var(--place-dark); font-weight: 700; }
+.live .live-go { min-height: 54px; padding: 0 28px; border: 0; border-radius: var(--radius-full); background: var(--place-act); color: var(--place-ink); font-weight: 700; }
 .live .live-link { min-height: 44px; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 /* D377: what comes before the timer, over the place: the aim, the way, then a circle to breathe with. */
 .live-arrive {
@@ -8950,45 +9009,128 @@ body.is-live { --top: var(--place-dark); background: var(--place-dark); }
 .live-arrive .arrive-aim h2 { margin-top: 8px; font-size: var(--type-6); letter-spacing: 0; }
 .arrive-ideas button, .arrive-hows label { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 0 16px; border: 0; border-radius: var(--radius-full); background: var(--place-key); color: inherit; font: inherit; font-size: var(--type-4); font-weight: 600; cursor: pointer; }
 .arrive-hows input { position: absolute; opacity: 0; pointer-events: none; }
-.arrive-hows label:has(:checked) { background: var(--place-ink); color: var(--place-dark); }
+.arrive-hows label:has(:checked) { background: var(--place-act); }
 .arrive-hows label:has(:focus-visible) { outline: 2px solid var(--place-ink); outline-offset: 2px; }
 .arrive-foot { flex: none; display: grid; justify-items: stretch; gap: 10px; }
 .live .live-go.is-plain { background: var(--place-key); color: inherit; }
 .arrive-air { justify-items: center; text-align: center; }
-.arrive-air .arrive-circle { width: min(230px, 30dvh); aspect-ratio: 1; margin: 26px 0 20px; border-radius: 50%; background: var(--place-key); }
+.arrive-air .arrive-circle { width: min(230px, 30dvh); aspect-ratio: 1; margin: 26px 0 20px; border-radius: 50%; background: var(--place-breath); }
 .arrive-now { font-size: var(--type-7); font-weight: 700; }
 .arrive-said { min-height: 1.5em; }
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion="reduce"]) .is-breathing .arrive-circle { animation: in-out 10s ease-in-out 6; }
 }
-/* Its sheets, over a place that stays in view: from below on a phone, beside the clock on a wide screen. */
-.live-sheet[popover] { max-height: 74dvh; }
-body[data-sky] .live-sheet[popover] { background: color-mix(in srgb, var(--bg) 94%, var(--text)); } /* no glass: the keys under it showed through */
+/* Its sheets, over a place that stays in view: from below on a phone, beside the clock on a wide screen. Of the place's
+   own dark glass by day too (D416): what is in them is the app's, and takes these colours in place of its theme's. */
+.live-sheet {
+  color-scheme: dark;
+  --bg: var(--place-deep); --text: var(--place-ink); --muted: var(--place-soft); --faint: rgb(255 255 255 / 62%);
+  --surface: rgb(255 255 255 / 9%); --surface-2: rgb(255 255 255 / 12%); --elevated: var(--place-deep); --material: transparent;
+  --line: rgb(255 255 255 / 14%); --line-strong: rgb(255 255 255 / 30%);
+  --fill: rgb(255 255 255 / 18%); --fill-2: rgb(255 255 255 / 15%); --fill-3: rgb(255 255 255 / 11%); --fill-4: rgb(255 255 255 / 9%);
+  --accent: var(--place-act); --accent-fill: var(--place-act); --accent-hover: var(--place-act); --accent-ink: var(--place-act-ink); --on-accent: var(--place-ink);
+  --accent-soft: color-mix(in srgb, var(--place-act) 34%, transparent);
+  --ok: var(--place-hue); --ok-soft: color-mix(in srgb, var(--place-hue) 20%, transparent);
+  --danger-text: #ffb4ab; --thumb: var(--place-act);
+  --glass-top: var(--surface); --glass-bottom: var(--surface); --glass-field: var(--surface); --glass-solid: var(--place-sheet); --glass-sheen: none;
+  --glass-rim: var(--line); --glass-hi: rgb(255 255 255 / 16%); --glass-lo: transparent; --glass-cut: transparent; --pane: var(--surface); --pane-light: none;
+}
+.live-sheet[popover], body[data-sky] .live-sheet[popover] {
+  max-height: 74dvh; border: 0; background: var(--place-sheet); color: var(--place-ink); box-shadow: var(--place-rim), var(--place-fall);
+  -webkit-backdrop-filter: var(--place-blur); backdrop-filter: var(--place-blur);
+}
+/* Said as strongly as the rule that makes the app's sheets their card's colour where glass is turned off: here that
+   colour is a veil, and the place showed through the words. */
+:root body[data-sky] .live-sheet.sheet[popover] { background: var(--place-sheet); }
 .live-sheet[popover]::backdrop { background: transparent; }
 @supports not selector(:popover-open) {
   .live-sheet { display: none; }
   .live-sheet.is-open { display: block; position: fixed; inset: auto 0 0; z-index: 2; }
 }
-.live-sheet :focus-visible { outline-color: var(--accent); }
+.live-sheet :focus-visible { outline-color: var(--accent-ink); }
+.live-sheet .sheet-head { border-bottom: 0; background: var(--place-sheet); -webkit-backdrop-filter: none; backdrop-filter: none; }
 .live-sheet .sheet-body { display: grid; gap: 18px; padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px)); }
 .live-sheet :is(form, h3, .card, .elsewhere) { margin: 0; }
 .live-sheet h3 { font-size: var(--type-6); }
 .live-sheet .live-list { margin: 0; }
 .live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
 .live-actions svg { width: 18px; height: 18px; }
+
+/* D416: the Studio. Its height does not change from a part to the next; each part scrolls by itself. */
+.live-studio[popover], body[data-sky] .live-studio[popover] { height: min(72dvh, 660px); overflow: hidden; }
+.live-studio:is(:popover-open, .is-open) { display: grid; grid-template-rows: auto auto minmax(0, 1fr); }
+.studio-pick { position: absolute; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.studio-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 6px 20px; }
+.studio-head h2 { flex: 1; margin: 0; font-size: var(--type-7); font-weight: 700; letter-spacing: -0.02em; }
+.studio-clock { font-size: var(--type-6); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--place-hue); }
+.live .studio-shut { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; color: inherit; }
+.studio-shut svg { width: 22px; height: 22px; stroke-width: var(--pen-lg); }
+.studio-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0 16px; padding: 4px; border-radius: var(--radius-lg); background: var(--fill-4); }
+.studio-tabs label { min-width: 0; min-height: 52px; display: grid; justify-items: center; align-content: center; gap: 3px; margin: 0; border-radius: var(--radius); color: var(--muted); font-size: var(--type-1); font-weight: 600; letter-spacing: -0.01em; cursor: pointer; transition: background 0.25s, color 0.25s; }
+.studio-tabs svg { width: 20px; height: 20px; }
+#studio-path:checked ~ .studio-tabs [for="studio-path"], #studio-stuff:checked ~ .studio-tabs [for="studio-stuff"],
+#studio-spark:checked ~ .studio-tabs [for="studio-spark"], #studio-place:checked ~ .studio-tabs [for="studio-place"] { background: var(--place-act); color: var(--place-ink); }
+#studio-path:focus-visible ~ .studio-tabs [for="studio-path"], #studio-stuff:focus-visible ~ .studio-tabs [for="studio-stuff"],
+#studio-spark:focus-visible ~ .studio-tabs [for="studio-spark"], #studio-place:focus-visible ~ .studio-tabs [for="studio-place"] { outline: 2px solid var(--place-ink); outline-offset: 2px; }
+.studio-part { display: none; }
+#studio-path:checked ~ .is-path, #studio-stuff:checked ~ .is-stuff, #studio-place:checked ~ .is-place {
+  display: grid; align-content: start; gap: 18px; overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+}
+#studio-spark:checked ~ .is-spark { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.studio-part :is(p, ul) { margin: 0; }
+.live-studio .aim-head h3 { min-width: 0; overflow-wrap: anywhere; }
+/* A step is a line to write on, and its box the dock's. */
+.live-studio .aim-edit { --glass-field: transparent; --glass-hi: transparent; }
+.live-studio .aim-edit:focus-within { --glass-field: var(--fill-3); }
+.live-studio .aim-box { width: 26px; height: 26px; box-sizing: border-box; border-color: var(--place-ink); border-radius: 50%; }
+.live-studio .aim-step.is-done .aim-box { border-color: var(--place-hue); background: var(--place-hue); color: var(--place-deep); }
+.live-studio .aim-tick .aim-step { width: 32px; justify-content: start; }
+.studio-way { color: var(--muted); }
+.live-studio .focus-study { display: grid; gap: 6px; padding: 14px 16px; }
+.studio-goals { display: grid; gap: 10px; padding: 14px 16px; }
+.studio-goals h3 small { color: var(--muted); font-size: var(--type-3); font-weight: 500; }
+.studio-goals h3:not(:first-child) { margin-top: 6px; }
+.studio-goals .garden-week { margin: 0; }
+.studio-links > li { padding: 0; }
+.studio-links > li + li::before { left: 32px; }
+.studio-links a { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 50px; color: inherit; text-decoration: none; }
+.studio-links a span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.studio-links svg { flex: none; width: 20px; height: 20px; }
+.studio-links a > :last-child { color: var(--muted); font-style: normal; }
+.studio-links small { color: var(--muted); }
+.studio-ai { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; padding: 12px 16px 0; }
+.studio-ai .elsewhere { flex: 1 1 240px; }
+.live-studio :is(.chat-foot, .chat-bar textarea) { background: none; }
+.live-studio .chat-bar textarea { background: var(--surface-2); }
+.live-studio #place-form { display: grid; gap: 18px; }
+.live-studio .place-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 10px; margin: 0; padding: 3px; overflow: visible; }
+.live-studio .place-tile { width: auto; min-width: 0; grid-template-columns: minmax(0, 1fr); text-align: center; letter-spacing: -0.01em; }
+.live-studio .place-tile img { width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; }
+.live-studio .place-tile input:checked + img { box-shadow: 0 0 0 2px var(--place-deep), 0 0 0 5px var(--place-act); }
+.live-studio .sound-volume input { accent-color: var(--place-hue); }
 @media (min-width: 760px) {
   .live { padding: 24px 32px 28px; }
   .live-work { justify-content: center; padding: 12px 0; }
-  .live .focus-dial { width: min(360px, 44dvh); }
+  .live .focus-dial { width: min(380px, 46dvh); }
   .live-next { font-size: var(--type-6); }
-  .live-sheet[popover] { width: 420px; max-height: calc(100dvh - 48px); margin: auto 24px auto auto; }
+  .live-sheet[popover], body[data-sky] .live-sheet[popover] { width: min(560px, 100vw - 48px); margin: auto auto 24px; border-radius: var(--radius-xl); }
+  .live-studio[popover], body[data-sky] .live-studio[popover] { height: min(52dvh, 620px); }
+}
+/* Beside the clock where there is a side: a laptop, a phone lying down. */
+@media (min-width: 1000px), (max-height: 520px) and (min-width: 560px) {
+  .live-sheet[popover], body[data-sky] .live-sheet[popover] { width: 420px; max-height: calc(100dvh - 48px); margin: auto 24px auto auto; border-radius: var(--radius-xl); }
+  .live-studio[popover], body[data-sky] .live-studio[popover] { height: min(760px, calc(100dvh - 112px)); margin: auto 24px 24px auto; }
+  .studio-clock { display: none; } /* the clock itself is in sight */
 }
 /* On a laptop the clock and its keys keep to the left, and the place opens beside them. */
 @media (min-width: 1000px) {
   .live-scene::after { background: var(--place-shade-wide); }
   .live-work, .live-foot { width: min(440px, 38vw); margin-left: clamp(24px, 6vw, 110px); }
-  .live .focus-dial { width: min(440px, 44dvh); }
+  .live .focus-dial { width: min(440px, 48dvh); }
 }
+/* What comes over the dock (a question, ten minutes more) takes its room from the clock: the page stays one screen. */
+@media (min-height: 641px) { .live:is(.is-over, :has(.live-question)) .focus-dial { width: min(300px, 70vw, 36dvh); } }
+@media (min-height: 641px) and (max-height: 720px) { .live:has(.live-question) .focus-dial { width: 28dvh; } }
 /* A short phone: the clock gives way, so that the keys stay on the screen. */
 @media (max-height: 640px) {
   .live-work { padding: 12px 0; }
@@ -8998,10 +9140,12 @@ body[data-sky] .live-sheet[popover] { background: color-mix(in srgb, var(--bg) 9
 @media (max-height: 520px) and (min-width: 560px) {
   .live { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 0 28px; }
   .live-top { grid-column: 1 / -1; }
-  .live-work { justify-content: center; padding: 8px 0; }
-  .live .focus-dial { width: min(290px, 66dvh); }
+  .live { padding-block: 16px; }
+  .live-work { justify-content: center; gap: 12px; padding: 4px 0 0; }
+  .live .focus-dial { width: min(290px, 56dvh); }
   .live-foot { align-content: center; }
-  .live.is-over .focus-dial { width: min(290px, 52dvh); }
+  .live.is-over .focus-dial { width: min(290px, 44dvh); }
+  .live-studio[popover], body[data-sky] .live-studio[popover] { height: calc(100dvh - 32px); margin-block: 16px; }
   .live-pause { padding-block: 14px; }
   .pause-body { grid-template-columns: auto minmax(0, 24em); align-content: safe center; gap: 4px 36px; }
   .live-pause .pause-air { grid-area: 1 / 1 / span 3; width: 44dvh; }

@@ -159,6 +159,17 @@ def test_a_place_has_an_icon_of_its_own_a_line_a_plane_and_one_star():
     }
 
 
+def test_the_rings_of_methods_leave_the_others_their_colour():
+    """AUDIT 356: a method's ring (D403) named its arcs as the ring of a share does, and said their colour for
+    both: the week's ring on Today was a grey circle."""
+    css = (WEB / "static" / "style.css").read_text(encoding="utf-8")
+    assert re.findall(r"^\.ring-arc \{([^}]*)\}", css, re.M) == [
+        " stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray 0.6s"
+        " cubic-bezier(0.2, 0.9, 0.3, 1); "
+    ]
+    assert ".method-ring .ring-arc { fill: none; stroke: var(--tone);" in css
+
+
 def test_an_icons_line_goes_with_the_size_it_is_seen_at():
     """D403: one line width for every size made a large icon coarse. A rule that sizes one from 22 px gives it
     the pen of that size; a smaller one has the grid's own. A tick in its box is heavier, to be seen."""

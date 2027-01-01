@@ -21,6 +21,38 @@
   {% if kept %}<p class="run-kept">{{ lucide("circle-check") }}{{ _("In your diary") }}</p>{% endif %}
   {# D320: the place the session was spent in, as it was left; what it says is the session's minutes. #}
   {% if card %}{{ postcard(card, today, "postcard") }}{% endif %}
+  {# D416 (the owner's "completion summary"): the session at a glance, its time against the length chosen, what it
+     was for and its steps; then, a tap each and both to skip, whether that is finished (D377) and how much of it
+     was understood, which its student alone sees. #}
+  {% if done and (done.aim or done.sum.steps or done.sum.grasp) %}{% set s = done.sum %}{% from "_ring.html" import ring %}
+  <section class="card run-sum">
+    <div class="sum-top">
+      <span class="sum-time">{{ ring(s.share, "lg", _("{done} of {n}", done=s.time, n=s.of) if s.of else s.time) }}<b aria-hidden="true">{{ s.time }}</b></span>
+      <div class="sum-what">
+        <h2>{{ draft.course }}</h2>
+        {% if done.aim %}<p>{{ done.aim.text }}</p>{% endif %}
+        {% if s.steps %}<p class="sum-marks" aria-hidden="true">{% for x in s.steps %}<i{% if x %} class="is-done"{% endif %}></i>{% endfor %}</p>{% endif %}
+        <p class="sum-note">{% if s.steps %}{{ _n("{done} of {n} step ticked", "{done} of {n} steps ticked", s.steps | length, done=s.done) }}{% elif s.of %}{{ _("{done} of {n}", done=s.time, n=s.of) }}{% endif %}</p>
+      </div>
+    </div>
+    {% if kept and done.aim %}
+    <form method="post" action="/p/{{ token }}/log/aim" id="run-aim" data-async data-quiet data-region="#run-aim">
+      <p><b>{{ _("Did you finish it?") }}</b></p>
+      <div class="sum-ways">{% for value, word in (("yes", _("Yes")), ("partly", _("In part")), ("no", _("No"))) %}<button type="submit" name="finished" value="{{ value }}" class="btn btn-sm{% if done.aim.answer == value %} btn-primary{% endif %}" aria-pressed="{{ 'true' if done.aim.answer == value else 'false' }}">{{ word }}</button>{% endfor %}</div>
+      {% if done.aim.answer == "no" %}<p class="hint">{{ _("It happens. A smaller aim next time is easier to finish.") }}</p>{% endif %}
+    </form>
+    {% endif %}
+    {% if s.grasp %}
+    <form method="post" action="/p/{{ token }}/log/grasp" id="run-grasp" data-async data-quiet data-region="#run-grasp">
+      <p><b>{{ _("How much of it did you understand?") }}</b></p>
+      <div class="sum-ways">{% for g in s.grasp %}<button type="submit" name="grasp" value="{{ 0 if g.said else g.key }}" class="btn btn-sm{% if g.said %} btn-primary{% endif %}" aria-pressed="{{ 'true' if g.said else 'false' }}">{{ g.words }}</button>{% endfor %}</div>
+      {% if s.said in (1, 2) %}<p class="hint">{{ _("Start from there next time, or ask now, while you know what is missing.") }} <a href="/p/{{ token }}/coach" data-spark data-ask="{{ _('I have just studied {course} and something is not clear yet. Ask me one question at a time to find out what.', course=draft.course) }}">{{ _("Ask Spark") }}</a></p>
+      {% elif s.said %}<p class="hint">{{ _("Right after studying it is easy to think you know more than you do: a self-test in a few days will tell.") }}</p>
+      {% else %}<p class="hint">{{ _("If you like. Only you see it; your plan goes by your self-tests.") }}</p>{% endif %}
+    </form>
+    {% endif %}
+  </section>
+  {% endif %}
   <div class="run-stats">
     {% if card %}<p><b>{{ _("{done} of {n}", done=card.seen, n=card.of) }}</b><small>{{ _("moments seen") }}</small></p>
     {% else %}<p><b>{{ draft.minutes }}</b><small>{{ _n("minute", "minutes", draft.minutes | int) }}</small></p>{% endif %}
@@ -58,15 +90,6 @@
     {% elif c.learn and c.reported == "done" and c.tested %}<p class="banked">{{ _("Its first self-test: {when}.", when=c.tested) }}</p>
     {% elif c.learn and c.reported == "struggled" %}<p class="banked">{{ _("One more session is planned for it.") }}</p>{% endif %}
   </section>
-  {% endif %}
-  {# D377: the aim given before the timer, answered where the session ends, in one tap. #}
-  {% if kept and done and done.aim %}
-  <form method="post" action="/p/{{ token }}/log/aim" class="card run-aim" id="run-aim" data-async data-quiet data-region="#run-aim">
-    <p><b>{{ _("Did you finish {aim}?", aim=done.aim.text) }}</b></p>
-    {% if draft.steps %}<p class="hint">{{ _n("{done} of {n} step ticked", "{done} of {n} steps ticked", draft.steps | length, done=draft.steps | selectattr("done") | list | length) }}</p>{% endif %}
-    <div class="row-buttons">{% for value, word in (("yes", _("Yes")), ("partly", _("In part")), ("no", _("No"))) %}<button type="submit" name="finished" value="{{ value }}" class="btn btn-sm{% if done.aim.answer == value %} btn-primary{% endif %}" aria-pressed="{{ 'true' if done.aim.answer == value else 'false' }}">{{ word }}</button>{% endfor %}</div>
-    {% if done.aim.answer == "no" %}<p class="hint">{{ _("It happens. A smaller aim next time is easier to finish.") }}</p>{% endif %}
-  </form>
   {% endif %}
   {% if done and done.points and not first %}<p class="hint">{{ _("Share what you did: once a classmate vouches for it, {n} more.", n=done.proof) }}</p>{% endif %}
   {# D350: a gift from Spark, after the first session and then a little further each time. #}
@@ -130,7 +153,8 @@
   {# D178 (the owner's 1A): what the session meant to finish; the steps ticked already
      answer, the student has the last word. It goes into the diary with the session. #}
   <fieldset class="card section finished-q">
-    <legend>{{ _("Did you finish {aim}?", aim=draft.aim) }}</legend>
+    <legend>{{ _("Did you finish it?") }}</legend>
+    <p class="sum-aim">{{ draft.aim }}</p>
     {% if draft.steps %}<p class="hint">{{ _n("{done} of {n} step ticked", "{done} of {n} steps ticked", draft.steps | length, done=draft.steps | selectattr("done") | list | length) }}</p>{% endif %}
     <div class="pills" role="radiogroup" aria-label="{{ _('Did you finish it?') }}">
       {% for value, word in (("yes", _("Yes")), ("partly", _("In part")), ("no", _("No"))) %}<label class="pill"><input type="radio" name="finished" value="{{ value }}"{% if draft.finished == value %} checked{% endif %}><span>{{ word }}</span></label>{% endfor %}

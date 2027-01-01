@@ -2,31 +2,14 @@
    coach; ui.js opens this sheet instead. D374: a conversation, its answers written as the model writes them
    (spark.js, fetched the first time it is opened); as tall as a phone's screen, a panel in a laptop's corner. #}
 {% from "_mascot.html" import mascot %}
+{% from "_chat.html" import chat with context %}
 <div id="spark-help" class="sheet spark-sheet" popover aria-label="{{ _('Ask Spark') }}" data-src="{{ asset('spark.js') }}" data-plan="{{ token }}">
   <div class="sheet-head">
     <button type="button" class="btn btn-plain" popovertarget="spark-help" popovertargetaction="hide">{{ _("Close") }}</button>
     <h2>Spark</h2>
     <button type="button" class="btn btn-plain" data-chat-new hidden>{{ _("New chat") }}</button>
   </div>
-  <div class="chat-log" data-chat-log role="log" aria-live="polite">
-    <div class="chat-hello">
-      {{ mascot("wave", "mascot-hello") }}
-      <p data-chat-hello>{{ _("Ask me anything: a lecture, an exercise, your plan.") }}</p>
-    </div>
-  </div>
-  <div class="chat-foot">
-    <div class="chat-chips" data-chat-chips></div>
-    <form method="post" action="/p/{{ token }}/coach" class="chat-bar" data-chat-bar>
-      <label class="visually-hidden" for="spark-question">{{ _("Your question") }}</label>
-      <textarea id="spark-question" name="question" rows="1" maxlength="{{ spark_most }}" required enterkeyhint="send" placeholder="{{ _('Ask Spark') }}"></textarea>
-      <button type="submit" class="chat-send" aria-label="{{ _('Send') }}">{{ lucide("arrow-up") }}</button>
-      <button type="button" class="chat-send chat-stop" data-chat-stop aria-label="{{ _('Stop') }}" hidden><i aria-hidden="true"></i></button>
-    </form>
-    <p class="chat-note"><span data-chat-note>{{ _("Spark is an AI and can be wrong. The conversation stays on this device.") }}</span> <a href="/p/{{ token }}/knows">{{ _("What Spark knows about you") }}</a></p>
-  </div>
-  <template data-chat-think><div class="chat-turn is-spark is-thinking">{{ mascot("think", "mascot-think") }}<span class="chat-dots" role="status" aria-label="{{ _('Spark is thinking') }}"><i></i><i></i><i></i></span></div></template>
-  {# D12, D374: the yes AI needs, asked where it is wanted. #}
-  <template data-chat-ask><div class="chat-turn is-spark"><div class="chat-say"><p>{{ _("To talk with you I use Claude, an AI by Anthropic. It is sent what you write here, your exams, the sessions of the coming days, the words and days of your to-dos, deadlines and projects, how you said you study, what you asked me to keep in mind and the lecture you are on; never your timetable, your notes or your classmates. Nothing of the conversation is kept on our server.") }}</p><p class="chat-acts"><button type="button" class="btn btn-primary btn-sm" data-chat-yes>{{ _("Turn AI on") }}</button> <a class="btn btn-sm btn-plain" href="/p/{{ token }}/settings/data#ai">{{ _("What is sent when AI is on") }}</a></p></div></div></template>
+  {{ chat() }}
 </div>
 {# Spark speaks first, seldom: on Today, when an exam is days away, once a day (ui.js). #}
 {% if spark_says %}<button type="button" class="spark-line" data-spark-says="{{ spark_says.key }}" data-ask="{{ spark_says.ask }}" hidden>{{ mascot("wave", "mascot-says") }}<span>{{ spark_says.words }}</span></button>{% endif %}

@@ -17645,6 +17645,8 @@ def focus_scene(subscription: Subscription) -> dict:
         volume = FOCUS_VOLUME
     on = bool(chosen.get("on", True))
     names = {key: _(name) for key, name, _icon in FOCUS_SOUNDS}
+    # D416: what is heard, said beside the place's name: its own sound where the name does not say it already.
+    own = {s.key: "" if names[s.sound] == _(s.name) else names[s.sound] for s in _focusplaces.SCENES}
     return {
         "key": scene.key,
         "name": _(scene.name),
@@ -17653,6 +17655,7 @@ def focus_scene(subscription: Subscription) -> dict:
         "music": music,
         "on": on,
         "sound": music if on else "off",  # the one choice the page asks: the place, with music, silence
+        "heard": _("Silence") if not on else names[music] if music else own[scene.key],
         "volume": volume,
         "pad": FOCUS_PAD,
         "places": [
@@ -17660,6 +17663,7 @@ def focus_scene(subscription: Subscription) -> dict:
                 "key": s.key,
                 "name": _(s.name),
                 "sound": s.sound,
+                "heard": own[s.key],
                 "moments": [_(what) for what in s.moments],
             }
             for s in _focusplaces.SCENES
@@ -18194,6 +18198,45 @@ def answer_aim(store: str | os.PathLike, subscription: Subscription, answer: str
     return replace(subscription, options={**subscription.options, "focus_draft": draft})
 
 
+# D416 (the owner's "optional self-assessment"): how much of it the student says they understood, asked once
+# at the end of a session, never of a self-test, whose own question is worth more. Theirs alone, whoever sees
+# the session; and the plan does not use it, for what one feels right after studying is not what comes back
+# later (Koriat and Bjork 2005): it goes by the self-tests.
+GRASP_WORDS = {1: "Not yet", 2: "In part", 3: "Mostly", 4: "All of it"}
+
+
+def say_grasp(store: str | os.PathLike, subscription: Subscription, answer: str) -> Subscription:
+    """How much of the session just ended the student says they understood, kept with it in the diary at once;
+    "0" takes it back."""
+    draft = subscription.options.get("focus_draft") or {}
+    if answer not in ("0", *social.GRASPS):
+        raise InvalidInput(_("choose one of the options shown"))
+    if not draft.get("post"):
+        return subscription
+    social.change_data(_store(store), subscription.token, str(draft["post"]), grasp=int(answer))
+    draft = {**draft, "grasp": int(answer)}
+    return replace(subscription, options={**subscription.options, "focus_draft": draft})
+
+
+def _session_sum(draft: Mapping, *, asks: bool) -> dict:
+    """A session at a glance (D416): its time against the length chosen, its steps, and the question of how
+    much was understood, where it is asked (`asks`)."""
+    minutes, goal = int(draft.get("minutes") or 0), int(draft.get("goal") or 0)
+    steps = [bool(x.get("done")) for x in draft.get("steps") or []]
+    said = int(draft.get("grasp") or 0)
+    return {
+        "time": duration_words(minutes),
+        "of": duration_words(goal) if goal else "",
+        "share": min(100, round(100 * minutes / goal)) if goal else 100,
+        "steps": steps,
+        "done": sum(steps),
+        "grasp": [{"key": k, "words": _(w), "said": k == said} for k, w in GRASP_WORDS.items()]
+        if asks
+        else [],
+        "said": said,
+    }
+
+
 def finish_focus(subscription: Subscription, *, now: datetime | None = None) -> Subscription:
     """Stop the timer; what it measured becomes the draft of the session's log.
     Without a single heartbeat (a browser without the script), the time is the time
@@ -18339,6 +18382,7 @@ def focus_view(subscription: Subscription, now: datetime | None = None, *, brief
             of_week=_capital(_weeks_words([date.fromisoformat(w) for w in weeks])),
             materials=week_materials(subscription, running, now, weeks) if running else [],
             study=week_study(subscription, running, now, weeks) if running else None,
+            course_page=_course_index(subscription, running) if running else None,  # D416: all of the course
             course=focus["course"],
             started=_iso(started),
             started_local=f"{started.astimezone(zone):%H:%M}",
@@ -18705,6 +18749,7 @@ def session_done_view(
         "unlocks": unlocks_next(store, subscription, now) if counts else [],  # D206
         "gift": counts and gift_earned(store, subscription, now),  # D350
         "aim": {"text": draft["aim"], "answer": draft.get("finished") or ""} if draft.get("aim") else None,
+        "sum": _session_sum(draft, asks=bool(kept) and test is None),  # D416
         "instead": _instead_words(subscription, draft.get("instead")),
         # D218: what today's self-tests of the course showed, the best rank raised among it.
         "learned": _learned_words(
@@ -18899,13 +18944,15 @@ def log_session(
         "kept": bool(kept),  # its effort and progress may stay unsaid
     }
     # D178: what the session meant to finish, its steps, and whether it was finished.
-    if draft.get("aim"):
+    if draft.get("aim") or draft.get("steps"):
         finished = str(form.get("finished") or draft.get("finished") or "")
-        data["aim"] = draft["aim"]
+        data["aim"] = draft.get("aim") or ""
         data["finished"] = finished if finished in FOCUS_FINISHED else ""
         data["steps"] = [{"text": x["text"], "done": bool(x.get("done"))} for x in draft.get("steps") or []]
     if draft.get("how"):
         data["how"] = draft["how"]  # D377
+    if draft.get("grasp"):
+        data["grasp"] = draft["grasp"]  # D416
     if timed and (
         draft.get("method") in _methods.BY_KEY
         or str(draft.get("method") or "").startswith(SHARED_METHOD_PREFIX)
@@ -19214,9 +19261,11 @@ def keep_finished_session(
             "started": started,
             "auto": True,
         }
-        if draft.get("aim"):
+        if draft.get("aim") or draft.get("steps"):
             data.update(
-                aim=draft["aim"], finished=draft.get("finished") or "", steps=draft.get("steps") or []
+                aim=draft.get("aim") or "",
+                finished=draft.get("finished") or "",
+                steps=draft.get("steps") or [],
             )
         if draft.get("how"):
             data["how"] = draft["how"]  # D377
@@ -19740,6 +19789,8 @@ def post_card(post: social.Post, *, viewer: str | None, now: datetime, zone: Zon
         postcard = _postcard(d)
         if postcard is not None:
             card["postcard"] = postcard  # D320
+        # D416: how much of it its student says they understood, for them alone.
+        card["grasp"] = _(GRASP_WORDS.get(int(d.get("grasp") or 0), "")) if card["mine"] else ""
         # D321: how often the phone turned an app away, for the one it happened to alone.
         turned = int(d.get("turned") or 0) if card["mine"] else 0
         card["turned"] = (
@@ -27072,7 +27123,9 @@ def spark_here(
     elif parts[2] == "focus":
         running = subscription.options.get("focus") or {}
         here["course"] = str(running.get("course") or said)
-        here["aim"] = str(running.get("aim") or "")
+        # D416: what the student is on, offered as the words of a message; told to nobody until they send it.
+        todo = next((str(x["text"]) for x in running.get("steps") or () if not x.get("done")), "")
+        here["doing"] = todo or str(running.get("aim") or "")
         sid = str(running.get("sid") or query.get("sid") or "")
         here["week"] = next(iter(_session_weeks(subscription, sid)), "")
     else:
@@ -27252,8 +27305,6 @@ def _spark_context(
     if here.get("session"):
         on["session"] = session_label(here["session"])
         on["topics"] = list(_syllabus_of(here["session"], index))[:6]
-    if here.get("aim"):
-        on["aim"] = here["aim"]
     if here.get("project"):
         on["project"] = here["project"]
     return {
@@ -27719,7 +27770,9 @@ def spark_hello(
         words, chips = _("Ready for {what}? I can go through it with you.", what=about), study
     elif here["page"] == "focus" and course:
         words = _("I am here while you study {course}. Stuck on something?", course=course)
-        chips = [_("Quiz me: five questions"), _("I am stuck: help me with the next step"), study[0]]
+        doing = here.get("doing")
+        stuck = _("Help me with this: {what}", what=doing) if doing else None
+        chips = [stuck or _("I am stuck: help me with the next step"), study[0], study[1], study[2]]
     elif here["project"]:
         words = _("{what}: ask me anything about it.", what=about)
         chips = [

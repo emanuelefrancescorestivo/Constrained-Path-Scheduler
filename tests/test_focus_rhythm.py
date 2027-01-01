@@ -234,7 +234,7 @@ def test_the_pages_start_with_an_aim_and_the_rhythm_and_show_the_pause(tmp_path)
         clock[0] = NOW + timedelta(minutes=40)
         web.post(f"/p/{sub.token}/focus/finish")
         log = unescape(web.get(f"/p/{sub.token}/log").text)
-        assert "Did you finish chapter 4?" in log and 'value="chapter 4"' in log
+        assert "<p>chapter 4</p>" in log and "Did you finish it?" in log and 'value="chapter 4"' in log
         # One tap where the end is celebrated (D377), the ticked steps' guess already pressed.
         assert re.search(r'value="yes" class="btn btn-sm btn-primary" aria-pressed="true"', log)
         assert "1 of 1 step ticked" in log
@@ -299,7 +299,7 @@ def test_the_weeks_garden_has_a_plant_a_day(tmp_path):
     config = Config(store=tmp_path, clock=lambda: clock[0], background=False, sweep_every=None)
     with TestClient(create_app(config)) as web:
         page = unescape(web.get(f"/p/{sub.token}/focus").text)
-    assert 'class="card focus-garden"' in page and "c0 is-bloom" in page and "Monday: in flower" in page
+    assert '<ol class="garden-week">' in page and "c0 is-bloom" in page and "Monday: in flower" in page
 
 
 def test_nothing_on_the_running_page_slides_over_its_neighbour():

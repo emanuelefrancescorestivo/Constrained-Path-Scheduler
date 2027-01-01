@@ -1,0 +1,163 @@
+{# D416 (the owner's "Focus Section Redesign", 2027-01-01): the Studio, all that a running session can use, in one
+   panel of the place's own glass: what to do, with what, Spark, and where. It holds what the sheets "Tools" and
+   "Where" did (D320), and Spark, who could not be asked from here.
+   One part at a time, by four radio buttons, so that it works without the script; a door elsewhere on the page
+   (`data-studio`) opens it on its own part (focus.js). #}
+{% from "_chat.html" import chat with context %}
+{% from "_places.html" import tiles, sounds, bells with context %}
+{% set parts = (("path", _("Path"), "list-checks"), ("stuff", _("Materials"), "book-open"), ("spark", "Spark", "message-circle"), ("place", _("Environment"), "image")) %}
+<div id="live-studio" class="sheet live-sheet live-studio" popover aria-label="{{ _('Studio') }}">
+  {% for key, word, _icon in parts %}<input type="radio" name="studio" id="studio-{{ key }}" value="{{ key }}" class="studio-pick" aria-label="{{ word }}"{% if loop.first %} checked{% endif %}>{% endfor %}
+  <div class="studio-head">
+    <h2>{{ _("Studio") }}</h2>
+    {# On a phone the panel covers part of the clock: its time goes on here. #}
+    <time class="studio-clock" id="studio-clock" aria-hidden="true"></time>
+    <button type="button" class="studio-shut" popovertarget="live-studio" popovertargetaction="hide" aria-label="{{ _('Close') }}">{{ lucide("x") }}</button>
+  </div>
+  <div class="studio-tabs">{% for key, word, icon in parts %}<label for="studio-{{ key }}">{{ lucide(icon) }}<span>{{ word }}</span></label>{% endfor %}</div>
+
+  {# -- what to do: this session's steps, how the week is studied, how far the day and the week are ---------- #}
+  <section class="studio-part is-path" aria-label="{{ _('Path') }}">
+    {# What the session means to finish, and its steps (D178, the owner's 1A and 1B). #}
+    {% set done_steps = focus.steps_done %}
+    <section class="focus-aim" id="focus-aim">
+      <div class="aim-head"><h3>{% if focus.aim %}{{ focus.aim }}{% else %}{{ _("Your steps") }}{% endif %}</h3>{% if focus.steps %}<span class="aim-count">{{ _("{done} of {n}", done=done_steps, n=focus.steps | length) }}</span>{% endif %}</div>
+      {% if focus.how_words %}<p class="studio-way">{{ focus.how_words }}</p>{% endif %}
+      {% if focus.steps %}
+      <div class="aim-bar" aria-hidden="true"><i class="w{{ ((10 * done_steps / (focus.steps | length)) | round | int) * 10 }}"></i></div>
+      <ul class="aim-steps">
+        {% for st in focus.steps %}
+        {# D273 (the owner: "i mistyped something and id like to change it but instead i get it done by
+           clicking on it"): the box ticks, the words are a field that keeps a change as it is made
+           (Enter saves it without the script). #}
+        <li class="aim-row{% if st.done %} is-done{% endif %}">
+          <form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}" class="aim-tick" data-async data-quiet data-region="#focus-aim,#live-step"><input type="hidden" name="done" value="{{ '0' if st.done else '1' }}"><button type="submit" class="aim-step{% if st.done %} is-done{% endif %}" aria-pressed="{{ 'true' if st.done else 'false' }}" aria-label="{{ _('Done: {step}', step=st.text) }}"><span class="aim-box" aria-hidden="true">{% if st.done %}{{ lucide("check") }}{% endif %}</span></button></form>
+          <form method="post" action="/p/{{ token }}/focus/step/{{ loop.index0 }}" class="aim-edit" data-autosave>
+            <label for="aim-text-{{ loop.index0 }}" class="visually-hidden">{{ _("Step {n}", n=loop.index) }}</label>
+            <input id="aim-text-{{ loop.index0 }}" name="text" value="{{ st.text }}" maxlength="80" autocomplete="off" enterkeyhint="done">
+            {% if st.what and loop.index0 == ns.now %}<small class="aim-what">{{ st.what }}</small>{% endif %}
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% endif %}
+      {% if focus.steps | length < focus.steps_most %}
+      <form method="post" action="/p/{{ token }}/focus/step" class="aim-add" data-async data-quiet data-region="#focus-aim,#live-step">
+        <label for="aim-step" class="visually-hidden">{{ _("A step") }}</label>
+        <input id="aim-step" name="step" maxlength="80" autocomplete="off" required placeholder="{% if focus.steps %}{{ _('Another step') }}{% else %}{{ _('Cut it into steps: the first one') }}{% endif %}">
+        <button type="submit" class="btn btn-sm btn-tinted">{{ _("Add") }}</button>
+      </form>
+      {% endif %}
+    </section>
+    {# D208: this week's part of the course's study plan. #}
+    {% if focus.study %}
+    <section class="card focus-study">
+      <h3>{{ focus.of_week or _("This week") }}</h3>
+      <p class="kicker">{% if focus.study.number %}{{ _("Week {n}", n=focus.study.number) }} · {% endif %}{{ focus.study.topics | join(" · ") | replace("_", " ") }}</p>
+      {% for h in focus.study.how %}<p><b>{{ h.name }}:</b> {{ h.what }}</p>{% endfor %}
+    </section>
+    {% endif %}
+    {# The day against the plan's own goal (D169, D320), and the week's garden (D178, the owner's 2B): a plant a
+       day from the sessions timed. #}
+    {% if (day and day.planned) or week_garden or focus.stakes %}
+    <section class="card studio-goals">
+      {% if day and day.planned %}
+      <h3>{{ _("Today") }}</h3>
+      <div class="aim-bar" aria-hidden="true"><i class="w{{ [((10 * day.minutes / day.planned) | round | int), 10] | min * 10 }}"></i></div>
+      <p>{{ _h("<b>{done} of {n}</b> in your plan, before this session", done=day.words or "0 min", n=day.planned_words) }}{% if day.streak %} · {{ _n("{n} day in a row", "{n} days in a row", day.streak) }}{% endif %}</p>
+      {% endif %}
+      {% if focus.stakes %}<p>{{ focus.stakes.words }}</p>{% endif %}
+      {% if week_garden %}
+      <h3>{{ _("Your garden") }} <small>{{ _("this week") }}</small></h3>
+      <ol class="garden-week">
+        {% for d in week_garden.days %}
+        <li class="{{ d.colour }} is-{{ d.state }}{% if d.today %} is-today{% endif %}{% if d.ahead %} is-ahead{% endif %}">
+          <svg viewBox="0 0 32 48" aria-hidden="true" focusable="false">
+            {% if d.state == "seed" %}<circle class="fg-seed" cx="16" cy="44" r="2.6"/>
+            {% elif d.state == "wilt" %}<path class="fg-dry" d="M16 47c0-10 0-16 3-20c2-3 5-3 6 0"/><path class="fg-dry-leaf" d="M16 38c-5 0-8 2-8 6c4 0 7-2 8-6z"/>
+            {% elif d.state == "sprout" %}<path class="fg-stem" d="M16 47V36"/><path class="fg-leaf" d="M16 38c-1-5-5-7-9-6c1 4 4 6 9 6z"/><path class="fg-leaf" d="M16 38c1-5 5-7 9-6c-1 4-4 6-9 6z"/>
+            {% else %}<path class="fg-stem" d="M16 47V18"/><path class="fg-leaf" d="M16 36c-2-6-7-8-12-7c2 5 6 7 12 7z"/><path class="fg-leaf" d="M16 30c2-6 7-8 12-7c-2 5-6 7-12 7z"/>
+            {% if d.state == "bloom" %}<g class="fg-flower"><circle cx="16" cy="9" r="4.2"/><circle cx="22.2" cy="13.5" r="4.2"/><circle cx="19.8" cy="20.6" r="4.2"/><circle cx="12.2" cy="20.6" r="4.2"/><circle cx="9.8" cy="13.5" r="4.2"/><circle class="fg-heart" cx="16" cy="15.4" r="3.1"/></g>{% endif %}
+            {% endif %}
+          </svg>
+          <span class="garden-day">{{ d.label }}</span><span class="visually-hidden">{{ _("{day}: {state}", day=d.name, state=d.said) }}</span>
+        </li>
+        {% endfor %}
+      </ol>
+      <p class="hint garden-note">{{ _("Each session timed plants its day: in flower when it reaches your length, drooping when it stops before half.") }}</p>
+      {% endif %}
+    </section>
+    {% endif %}
+    {# D321: the phone asks and goes back: how often it did, and a few minutes with the
+       apps open, first here for a message that cannot wait. #}
+    {% if focus.shield.works %}
+    <div class="live-shield" id="live-shield">
+      <p>{{ lucide("shield-check") }}<span>{% if focus.shield.open %}{{ _("Your apps are open until {time}", time=focus.shield.open) }}{% elif focus.shield.turned %}{{ focus.shield.words }}{% else %}{{ _("Your apps wait until you finish") }}{% endif %}</span></p>
+      {% if not focus.shield.open %}<form method="post" action="/p/{{ token }}/focus/shield/open" data-async data-quiet data-region="#live-shield"><button type="submit" class="btn btn-sm">{{ _("Open my apps for {n} minutes", n=focus.shield.minutes) }}</button></form>{% endif %}
+    </div>
+    {% endif %}
+    {% if lock.link %}<p class="live-actions"><a class="btn btn-sm" href="{{ lock.link }}">{{ lucide('shield-check') }}{{ _("Phone's Focus on or off") }}</a></p>{% endif %}
+    <p class="hint">{{ _("Started at {time}", time=focus.started_local) }}<span id="focus-away">{% if focus.interruptions %} · {{ _n("left the app {n} time ({minutes} min)", "left the app {n} times ({minutes} min)", focus.interruptions, minutes=focus.away_minutes) }}{% endif %}</span>. {{ _("The clock goes on if you leave this page to study with other tools.") }}</p>
+    <form method="post" action="/p/{{ token }}/focus/cancel" class="focus-cancel"><button class="btn btn-sm btn-plain">{{ _("Stop without saving") }}</button></form>
+  </section>
+
+  {# -- with what: the week's files, the course on Moodle, the course here ------------------------------------ #}
+  <section class="studio-part is-stuff" aria-label="{{ _('Materials') }}">
+    {% set fm = focus.moodle %}
+    {% macro out(url, icon, words) %}<li><a href="{{ url }}" rel="noopener noreferrer" target="_blank">{{ lucide(icon) }}<span>{{ words }}</span><i aria-hidden="true">↗</i></a></li>{% endmacro %}
+    {# D174: this week's materials of the course, read from its page; D163: its pages on Moodle. Another tab is time
+       away (D17), and studied time (D236). #}
+    <section>
+      <h3>{{ focus.of_week or _("This week") }}</h3>
+      {% if focus.materials or (fm and fm.linked) %}
+      <ul class="list studio-links">{% for m in focus.materials %}{{ out(m.url, material_icons[m.kind], m.title) }}{% endfor %}{% if fm and fm.linked %}{{ out(fm.pages.materials, "folder", _("Materials on Moodle")) }}{{ out(fm.pages.course, "link", _("Course page")) }}{% endif %}</ul>
+      {% else %}<p class="hint">{{ _("No file of {course} for this week yet.", course=focus.course) }}</p>{% endif %}
+    </section>
+    <section>
+      <h3>{{ _("In the app") }}</h3>
+      <ul class="list studio-links">
+        {% if focus.course_page is not none %}<li><a href="/p/{{ token }}/courses/{{ focus.course_page }}">{{ lucide("book-open") }}<span>{{ _("All of {course}", course=focus.course) }}</span>{{ lucide("chevron-right") }}</a></li>{% endif %}
+        <li><a href="/p/{{ token }}/cards{% if cards_due %}/review{% endif %}">{{ lucide("layers") }}<span>{{ _("Flashcards") }}{% if cards_due %} <small>{{ _n("{n} card to review", "{n} cards to review", cards_due) }}</small>{% endif %}</span>{{ lucide("chevron-right") }}</a></li>
+      </ul>
+    </section>
+    {% if can_point %}<p data-point-start><a class="btn btn-sm" href="#point" data-point>{{ _("Point at something") }}</a></p>{% endif %}
+  </section>
+
+  {# -- Spark, who knows the course and its week (service.spark_here), and the student's own AI (D238) --------- #}
+  <section class="studio-part is-spark" id="studio-chat" aria-label="Spark" data-src="{{ asset('spark.js') }}" data-plan="{{ token }}">
+    <div class="studio-ai">
+      {% if focus.elsewhere %}{% with e = focus.elsewhere, e_fold = true %}{% include "_elsewhere.html" %}{% endwith %}{% endif %}
+      <button type="button" class="btn btn-sm btn-plain" data-chat-new hidden>{{ _("New chat") }}</button>
+    </div>
+    {{ chat() }}
+  </section>
+
+  {# -- where: the place, what is heard there, and how it is shown, each kept as it is chosen (D165) ----------- #}
+  <section class="studio-part is-place" aria-label="{{ _('Environment') }}">
+    <form method="post" action="/p/{{ token }}/focus/scene" id="place-form" data-music="{{ scene.music }}">
+      {{ tiles(scene, sc.key, titled=true) }}
+      {{ sounds(scene) }}
+      <label class="sound-volume">{{ lucide('volume-2') }}<span class="visually-hidden">{{ _("Volume") }}</span><input type="range" name="volume" id="sound-volume" min="0" max="100" step="5" value="{{ scene.volume }}"></label>
+      {# D358: what an iPhone has in place of a window over the other apps; shown there by the script. #}
+      <p class="hint" id="sound-air" hidden>{{ _("With a sound on, the time left is in your phone's music controls, over any other app.") }}</p>
+      {{ bells(scene) }}
+      {# The app's own two settings (D30, D93), where what they change is seen at once. #}
+      <fieldset class="places bare">
+        <legend>{{ _("Motion") }}</legend>
+        <div class="pills">{% for value, word in (("auto", _("Automatic")), ("reduce", _("Reduced"))) %}<label class="pill"><input type="radio" name="motion" value="{{ value }}"{% if (motion or "auto") == value %} checked{% endif %}><span>{{ word }}</span></label>{% endfor %}</div>
+      </fieldset>
+      <fieldset class="places bare">
+        <legend>{{ _("Liquid glass") }}</legend>
+        <div class="pills">{% for value, word in (("auto", _("Turned on")), ("clear", _("See-through")), ("solid", _("Turned off"))) %}<label class="pill"><input type="radio" name="glass" value="{{ value }}"{% if (glass or "auto") == value %} checked{% endif %}><span>{{ word }}</span></label>{% endfor %}</div>
+        <p class="hint">{{ _("These two are the whole app's, as in Settings.") }}</p>
+      </fieldset>
+      <p class="live-actions"><button type="button" class="btn btn-sm" id="focus-full" hidden>{{ _("Full screen") }}</button></p>
+      <noscript><button type="submit" class="btn btn-primary btn-block">{{ _("Save") }}</button></noscript>
+      {# D210: where each recording comes from, as its notice says (static/sounds/NOTICE.md). #}
+      <details class="sound-credits"><summary>{{ _("Where the recordings come from") }}</summary>
+        <ul>{% for s in scene.sounds if s.credit %}<li><a href="{{ s.credit.page }}" rel="noopener noreferrer" target="_blank">{{ s.name }}: «{{ s.credit.title }}», {{ s.credit.author }} ↗</a></li>{% endfor %}</ul>
+        <p>{{ _("Each is in the public domain (CC0), cut into a loop by the app. Binaural is made by your browser and needs headphones.") }}</p>
+      </details>
+    </form>
+  </section>
+</div>

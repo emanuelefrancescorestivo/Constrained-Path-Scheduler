@@ -2810,8 +2810,8 @@ def create_app(config: Config | None = None) -> FastAPI:
                 store, subscription, (subscription.options.get("focus") or {}).get("opener")
             ),
             cards_due=service.cards_due(store, subscription, config.clock()),
-            # D169: today's minutes and the streak, under the sentence.
-            day=None if running else service.focus_day(store, subscription, config.clock()),
+            # D169: today's minutes and the streak, under the sentence; in the Studio while it runs (D416).
+            day=service.focus_day(store, subscription, config.clock()),
             tip=service.focus_tip(subscription),
             # While the timer runs: who the student follows is studying too (D108), and who
             # cheered them on (D178).
@@ -3096,6 +3096,17 @@ def create_app(config: Config | None = None) -> FastAPI:
             "aim answered",
         )
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log", 303)
+
+    @app.post("/p/{token}/log/grasp")
+    async def log_grasp(request: Request, token: str) -> Response:
+        """How much of the session just ended the student says they understood, in one tap (D416)."""
+        done = await focus_change(
+            request,
+            token,
+            lambda current, form: service.say_grasp(store, current, str(form.get("grasp") or "")),
+            "grasp said",
+        )
+        return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/log#run-grasp", 303)
 
     @app.post("/p/{token}/focus/step")
     async def focus_step(request: Request, token: str) -> Response:
@@ -3490,11 +3501,16 @@ def create_app(config: Config | None = None) -> FastAPI:
 
     @app.post("/p/{token}/focus/scene")
     async def focus_scene(request: Request, token: str) -> Response:
-        """D320: the place of the running session, its sound and its volume, saved as they change."""
+        """D320: the place of the running session, its sound and its volume, saved as they change; D416: how
+        much the app moves and its glass, which are the whole app's, changed from there too."""
 
         def change(current: service.Subscription, form: Any) -> service.Subscription:
             said = {k: str(form[k])[:20] for k in ("scene", "sound", "volume") if k in form}
-            return focus_ways(service.set_focus_scene(current, **said), form)
+            current = service.set_focus_scene(current, **said)
+            for key, keep in (("motion", service.set_motion), ("glass", service.set_glass)):
+                if key in form:
+                    current = keep(current, str(form[key])[:20])
+            return focus_ways(current, form)
 
         done = await focus_change(request, token, change, "focus place chosen")
         return done if isinstance(done, Response) else RedirectResponse(f"/p/{token}/focus", 303)
